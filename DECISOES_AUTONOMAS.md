@@ -12231,3 +12231,38 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **Por que:** o lock gerado traz `libxkbcommon` e `libxkbcommon-x11`, que vêm do fecho de dependências do KWin de teste. O compositor já instalava as duas peças antes; o lock só fixa a versão delas, e nada entra na biblioteca.
   - **Como fica o portão:** ele continua varrendo todo o resto. O selftest prova que o mesmo termo em qualquer outro arquivo reprova.
   - **Prova no servidor:** a rodada 46155568644, sobre o `45767855`, ficou vermelha exatamente por isso.
+- **D-WP1-0012 (CLO, por ordem do líder, 28/11 14:28; o líder ainda precisa ratificar): o artifact público com binários GPL/LGPL do CachyOS conta como distribuição e gera a obrigação de entregar o fonte** (GPL-3.0 §6, GPL-2.0 §3, LGPL-2.1 §4). É inferência do texto das licenças, marcada [ADVOGADO], e não é parecer vinculante.
+  - **A ordem das opções:**
+    1. a (d) com o fonte de cada pacote num segundo artifact do mesmo run, com a mesma retenção, mais `SOURCES.md`, as licenças, um manifesto e um gate por `pkgbase` e versão, com piso de zero;
+    2. a (d) privada;
+    3. a (b) GHCR com a imagem-fonte;
+    4. só o link para o espelho, que não serve.
+  - **A condição:** primeiro medir a fração de pacotes com fonte exato obtível. Abaixo de 100%, a escolha volta ao líder, entre a opção 2, o CachyOS flutuante e a opção 3.
+  - **O parecer:** `.trabalho/efic/pinC/parecer-clo-gpl-artifact.md`.
+- **D-WP1-0013 (CTO, por ordem do líder, 28/11 15:11; o líder ainda precisa ratificar): o CachyOS e a medição do fonte.**
+  - **A medição:** o `-Syu` traz 37 pacotes, 35 do Arch e 2 do CachyOS (`mesa` e `python`). Pela régua escrita antes, o fonte exato é obtível para os 37.
+  - **A recomendação, 1a híbrida:** os 35 vêm do Arch Linux Archive, com lock sha256 no repositório. Só `mesa` e `python` vão ao artifact, com o fonte deles.
+  - **A uniformidade:** o download vai para dentro do `cachyos.sh` pela API, com o mesmo token em todas as pernas. Nenhuma trava de lei é alargada.
+  - **Descartes:** a (d) privada é inviável, porque PR de fork não recebe segredo. O `b71f11b2`, como está, não pode ser enviado nem disparado.
+  - **O alarme de 30 s** é um defeito intermitente do `contido_dentro_selftest_varredura`, e não carga. Se voltar, vira fatia própria.
+  - **Arquivos:** `.trabalho/efic/pinC/decisao-cto-pinC.md`.
+- **D-WP1-0014 (líder, por AskUserQuestion, 28/11 16:35): o CachyOS fecha pelo meio-termo com o fonte (a opção 1a do CTO).** As palavras dele, verbatim: *"Meio-termo, com o fonte (Recomendado)"*.
+  - **Os 35 do Arch:** vêm do Arch Linux Archive, com lock sha256. Nenhum passo do CI os republica: nem artifact, nem `actions/cache`, nem imagem, nem release.
+  - **O artifact público de 90 dias:** leva só `mesa` e `python`, com o fonte exato, as licenças, um `SOURCES.md` com as ressalvas GPL do mesa (cabeçalhos do kernel) e do python (`gdbm`), e um portão que reprova qualquer origem diferente de `cachyos`.
+  - **O que o parecer pede:** a seção 7 do parecer do CLO; fica a ressalva [ADVOGADO].
+- **D-WP1-0015 (CTO, por ordem do líder, 28/11 16:59; o líder ainda precisa ratificar): a R9 da GL-RENAME.**
+  - **Os 80 AMBIG:** 78 propostas ficam e 2 mudam (`tools/auditoria_manifesto.py:25` vira GLOB; `ci_verde_completo_selftest.py:5` vira PROJ). Depois disso, AMBIG=0. O arquivo é `.trabalho/gl-rename/decisoes-r9.tsv`.
+  - **O clang-format gravado** passa à 23.1.6, a mesma do lock da onda.
+  - **A P8:** passa a imprimir quantas linhas conferiu e reprova com zero.
+  - **Quando entra:** no fechamento do lote, no `onda-wpng1`, depois do CachyOS e antes da mescla do PR #18, sem versão. A base é a emenda de 26/11 da L-32.
+  - **Para o líder ratificar:** cortar os mutantes M1-M8 (L-27 global); a frase nova da nota no `GODS_LAWS.md`; a mescla do PR #18 levar a troca.
+  - **Os detalhes:** `.trabalho/gl-rename/decisao-cto-r9.md`.
+- **D-WP1-0016 (líder, por AskUserQuestion, 28/11 18:02): as ratificações da GL-RENAME.** As respostas, verbatim:
+  - os mutantes M1-M8: *"Tirar os 8 (Recomendado)"*;
+  - a nota de equivalência com a frase nova do CTO: *"Aprovo com a frase (Recomendado)"*;
+  - a mescla do PR #18 com a troca: *"A junção leva a troca (Recomendado)"*;
+  - o gatilho da GL-44 no índice: *"Ignore. Ele só decide quando eu mandar"*.
+  - **Efeito da última resposta:** o bullet `LAW-INDEX-GAP` sai sem o pedido de texto da GL-44, e nenhum C-level propõe essa linha sem ordem do líder.
+  - **As ratificações de D-WP1-0015 que esta cobre:** as três primeiras.
+- **D-WP1-0017 (líder, 28/11 18:03): a ordem de aplicar a GL-RENAME.** Verbatim: *"Autorizo a troca do nome das leis"*.
+  - **Como entra:** os commits 1 e 2 da R9 vão ao `onda-wpng1` logo depois do commit final do CachyOS. Os dois são feitos por agente, nunca pelo main, e com uma só pessoa escrevendo na árvore de cada vez.

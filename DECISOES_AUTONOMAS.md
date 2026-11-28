@@ -12266,3 +12266,10 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **As ratificações de D-WP1-0015 que esta cobre:** as três primeiras.
 - **D-WP1-0017 (líder, 28/11 18:03): a ordem de aplicar a GL-RENAME.** Verbatim: *"Autorizo a troca do nome das leis"*.
   - **Como entra:** os commits 1 e 2 da R9 vão ao `onda-wpng1` logo depois do commit final do CachyOS. Os dois são feitos por agente, nunca pelo main, e com uma só pessoa escrevendo na árvore de cada vez.
+- **D-WP1-0018 (CTO, por ordem do líder, 28/11 18:58; para ratificação do líder): o conserto do CI num push só de texto (cifix4).**
+  - **A paridade:** fica a opção A. O `lint` ganha o passo `cmake --build build-preci` antes do "Inventario de paridade (lint)", sem ramo por modo. Ele só compila quando o seletor pulou o build, custa de 209 a 227 s e não atrasa a rodada. A paridade continua estrita, sem trava alargada.
+  - **O Windows lint:** recebe `exit 0` no fim do passo de seleção.
+  - **A errata da D6 de e3p2:** o `ctest -N` sem executáveis escreve "Could not find executable".
+  - **Os detalhes:** `.trabalho/efic/cifix4/decisao-cto-cifix4.md`.
+
+- **Prova do caminho subconjunto (cifix4, 28/11/2026):** este commit, só de documento, é a prova do caminho de defeito da rodada 46191139511. Ele tem de sair em modo `subconjunto` no `mudancas`, com `lint`, `Windows - Lint` e `Paridade` verdes nesse modo. O commit de conserto `dedd503c` já saiu verde em completo.

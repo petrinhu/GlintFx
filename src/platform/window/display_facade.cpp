@@ -37,7 +37,7 @@
 // validation.cpp/utf8_validation.cpp already document), so it needs
 // the SAME per-platform branch tests/header_hygiene_test.cpp and
 // src/platform/win32/display_adapter.hpp already use for exactly this
-// reason - GODS_LAWS.md L-04's "so(UNIX)/elseif(WIN32)" shape src/
+// reason - GODS_LAWS.md GL-04's "so(UNIX)/elseif(WIN32)" shape src/
 // platform/CMakeLists.txt itself already commits to, mirrored here at
 // the preprocessor level because a SINGLE TU, not a directory, is what
 // needs to pick a side this time.
@@ -48,7 +48,7 @@ namespace {
 
 static_assert(platform::display_backend_port<platform::selected_display_adapter>,
               "selected_display_adapter must satisfy display_backend_port - GODS_LAWS.md "
-              "L-19/L-40: gltfx_display's own facade wraps it directly, and a selection that "
+              "GL-19/GL-40: gltfx_display's own facade wraps it directly, and a selection that "
               "does not satisfy pump_events() has to fail to COMPILE here, never link a display "
               "handle whose pump_events() silently does nothing");
 

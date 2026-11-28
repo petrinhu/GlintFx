@@ -6,14 +6,14 @@
 #include <string_view>
 
 // color_diagnostic_vocabulary.hpp - GFSS-COLOR-PARSE, private helper
-// (GODS_LAWS.md L-17/L-40, docs/api-conventions.md R7): the SINGLE
+// (GODS_LAWS.md GL-17/GL-40, docs/api-conventions.md R7): the SINGLE
 // authoritative list of every identifier color_parse.cpp's own
 // glintfx::style::gltfx_gfss_diagnostic::expected (token.hpp) can hold
 // when the FAILING call was gltfx_gfss_parse_color(), not the
 // tokenizer.
 //
 // A SEPARATE FILE FROM diagnostic_vocabulary.hpp - DELIBERATE, NOT AN
-// OVERSIGHT (GODS_LAWS.md L-27, marked INFERENCE: this split is a
+// OVERSIGHT (GODS_LAWS.md GL-27, marked INFERENCE: this split is a
 // design choice made HERE, not a fact the service order for this
 // slice states). diagnostic_vocabulary.hpp's own header comment calls
 // itself "the SINGLE authoritative list of every identifier
@@ -33,7 +33,7 @@
 //      src/gfss/, tests/gfss_color_parse_test.cpp, tests/
 //      CMakeLists.txt - NOT tests/gfss_tokenizer_test.cpp). Appending
 //      rows to the shared list would either break that static_assert
-//      (a closed, already-verified fatia's own gate, GODS_LAWS.md L-12:
+//      (a closed, already-verified fatia's own gate, GODS_LAWS.md GL-12:
 //      "review adversarial... roda mutacao" already ran there once)
 //      or require touching a file outside this fatia's scope to keep
 //      it green - both worse than a second, equally-closed list.
@@ -43,11 +43,11 @@
 //      that file's header comment); color_parse.cpp diagnoses VALUE
 //      failures ABOVE the token stream (a hex literal with the wrong
 //      digit count, an rgb() with the wrong argument count) - the SAME
-//      "who paid this call site" distinction GODS_LAWS.md L-17's own
+//      "who paid this call site" distinction GODS_LAWS.md GL-17's own
 //      "quem paga a proxima feature" question asks. A single shared
 //      list that keeps growing every time a NEW layer starts producing
 //      the SAME diagnostic type is the "switch that gains a case per
-//      feature" shape L-17's own table of known monolith shapes names.
+//      feature" shape GL-17's own table of known monolith shapes names.
 //   3. gltfx_gfss_diagnostic::expected is `std::string_view expected`,
 //      not a closed enum - token.hpp's own header comment already
 //      documents that no static_assert freezes this type's shape yet
@@ -57,7 +57,7 @@
 //
 // SAME X-MACRO TECHNIQUE diagnostic_vocabulary.hpp AND token.hpp's OWN
 // GLINTFX_GFSS_TOKEN_KIND_LIST ALREADY USE, for the SAME reason
-// (GODS_LAWS.md L-40 achado 1 of 26/08/2026): one list, the named
+// (GODS_LAWS.md GL-40 achado 1 of 26/08/2026): one list, the named
 // constant AND the enumerable array both generated from it, so they
 // cannot drift apart. Private to this header - defined and #undef'd
 // immediately below, never leaks past this translation unit's parse of
@@ -113,7 +113,7 @@ GLINTFX_GFSS_COLOR_EXPECTED_LIST(GLINTFX_GFSS_COLOR_EXPECTED_CONSTANT)
 #undef GLINTFX_GFSS_COLOR_EXPECTED_CONSTANT
 
 // The list's own cardinality, counted mechanically - never a
-// hand-copied literal (GODS_LAWS.md L-40 achado 1).
+// hand-copied literal (GODS_LAWS.md GL-40 achado 1).
 inline constexpr std::size_t k_color_expected_vocabulary_count = [] {
     std::size_t count = 0;
 #define GLINTFX_GFSS_COLOR_EXPECTED_COUNT_ONE(name) ++count;
@@ -122,7 +122,7 @@ inline constexpr std::size_t k_color_expected_vocabulary_count = [] {
     return count;
 }();
 
-// Mechanically-built array for enumeration (GODS_LAWS.md L-40's "the
+// Mechanically-built array for enumeration (GODS_LAWS.md GL-40's "the
 // space is small, enumerate it whole") - gfss_color_parse_test.cpp
 // sweeps this, never a hand-picked subset, and a 15th identifier added
 // to the list above appears here with no second edit.

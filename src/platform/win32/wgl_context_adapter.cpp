@@ -27,14 +27,14 @@
 #include "platform/win32/window_adapter.hpp"
 
 // wgl_context_adapter.cpp - X-WGL (docs/plano-w6b-placa-e-laco.md
-// fatia 4, D-W6b-1/4/6/7/17/18, GODS_LAWS.md L-04/L-07/L-17/L-19/L-31):
+// fatia 4, D-W6b-1/4/6/7/17/18, GODS_LAWS.md GL-04/GL-07/GL-17/GL-19/GL-31):
 // the real WGL calls wgl_context_adapter.hpp's own header comment
 // names, one atom per named step, correspondence by correspondence
 // with egl_context_adapter.cpp one directory over (this fatia's own
 // team-lead briefing, 06/09/2026).
 //
 // GL FUNCTIONS DECLARED BY HAND, LINKED DIRECTLY AGAINST opengl32.lib
-// (GODS_LAWS.md L-07, D-W6b's own "aparato Mesa do servidor"): unlike
+// (GODS_LAWS.md GL-07, D-W6b's own "aparato Mesa do servidor"): unlike
 // the Wayland side (which resolves glGetString/glGetIntegerv through
 // eglGetProcAddress because this project never links -lGL at all),
 // glGetString and glGetIntegerv are GL 1.0/1.1 core functions Windows'
@@ -43,7 +43,7 @@
 // documents for glGetString, and src/platform/win32/CMakeLists.txt's
 // own sibling comment for user32 already establishes as the house
 // convention for a Win32 system library ("Win32 counts as system API
-// for the dependency-zero rule, GODS_LAWS.md L-07"). Declared here by
+// for the dependency-zero rule, GODS_LAWS.md GL-07"). Declared here by
 // hand rather than through a vendored <GL/gl.h> (this project
 // deliberately never includes one, src/render/gl_abi.hpp's own header
 // comment), sourced against the SAME vendored registry gl_abi.hpp is
@@ -61,7 +61,7 @@
 // WGL_ARB_pixel_format / WGL_ARB_multisample / WGL_ARB_framebuffer_sRGB
 // / WGL_ARB_create_context(_profile) token values below are copied from
 // their own published Khronos registry token tables (GODS_LAWS.md
-// L-29: a specification's PUBLIC token values are learned, not
+// GL-29: a specification's PUBLIC token values are learned, not
 // "plagiarized" - no implementation code is copied, only integer
 // constants a program needs to speak the extension), the SAME
 // technique tests/win32_runner_probe_test.cpp's own header comment
@@ -91,7 +91,7 @@ using gl_get_string_fn = const gl_ubyte *(WINAPI *)(gl_enum);
 using gl_get_integerv_fn = void(WINAPI *)(gl_enum, gl_int *);
 
 // The pixel format tokens (WGL_ARB_pixel_format, _multisample, _framebuffer_sRGB) live with the
-// cascade, in wgl_pixel_format_cascade.cpp (D-SRGB-2, L-17).
+// cascade, in wgl_pixel_format_cascade.cpp (D-SRGB-2, GL-17).
 // WGL_ARB_create_context / WGL_ARB_create_context_profile - same
 // values tests/win32_runner_probe_test.cpp already cites.
 constexpr int k_wgl_context_major_version_arb = 0x2091;
@@ -162,7 +162,7 @@ classify_current_gpu(std::string_view renderer_name, gl_get_integerv_fn get_inte
         // the SAME "no exception crosses a noexcept boundary" guard
         // dxcore_adapter_enumeration.cpp's own read_driver_description()/
         // enumerate_dxcore_adapters() already apply one file over
-        // (GODS_LAWS.md L-22; clang-tidy bugprone-exception-escape, CI
+        // (GODS_LAWS.md GL-22; clang-tidy bugprone-exception-escape, CI
         // run 34168049144, "Windows - Lint", 07/09/2026). This function
         // has no gltfx_rslt<T> to carry a failure through (it returns a
         // plain std::pair, D-W6b-37's own shape) - degrading to the
@@ -200,7 +200,7 @@ classify_current_gpu(std::string_view renderer_name, gl_get_integerv_fn get_inte
     const gltfx_gpu_kind kind =
         resolve_memory_separation(after_via1, definitely_not_software, via2);
 
-    // CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md L-04): the one real
+    // CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md GL-04): the one real
     // emission this project's structured-log recebedor carries -
     // WIN32 SIDE, the mirror of egl_context_adapter.cpp's own
     // classify_current_gpu() (same paragraph there, verbatim): calls
@@ -223,7 +223,7 @@ gltfx_rslt<void> win32_gl_context_adapter::set_pixel_format_once(
     std::span<const gltfx_gfx_option_entry> options) noexcept {
     // D-SRGB2-2/3: the extension, the choose, the query, the neutral decision, and only then the
     // one SetPixelFormat. The order of the refusals is gfx_format_decision.hpp's, the SAME the EGL
-    // adapter calls (L-04): no option is ever opened without being honored (D-W6b-17).
+    // adapter calls (GL-04): no option is ever opened without being honored (D-W6b-17).
     const wgl_format_request request = read_wgl_format_request(options);
     const bool srgb_advertised = loaded.advertised.framebuffer_srgb;
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: the dlsym-style cast.
@@ -271,7 +271,7 @@ win32_gl_context_adapter::create_context(void *create_context_attribs_arb) noexc
         static_cast<int>(k_gl_context_core_profile_bit),
         0,
     };
-    // GEMEO (GODS_LAWS.md L-17/L-22) - ver set_pixel_format_once()'s
+    // GEMEO (GODS_LAWS.md L-17/GL-22) - ver set_pixel_format_once()'s
     // own header comment acima para o incidente completo.
     ::SetLastError(0);
     HGLRC context = create(m_dc, nullptr, context_attribs);
@@ -282,7 +282,7 @@ win32_gl_context_adapter::create_context(void *create_context_attribs_arb) noexc
     }
     m_context = context;
 
-    // GEMEO (GODS_LAWS.md L-17/L-22) - mesmo motivo do comentario acima.
+    // GEMEO (GODS_LAWS.md L-17/GL-22) - mesmo motivo do comentario acima.
     ::SetLastError(0);
     if (::wglMakeCurrent(m_dc, m_context) == 0) {
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::platform_failure)
@@ -338,7 +338,7 @@ win32_gl_context_adapter::open(win32_window_adapter &window,
     }
     m_swap_interval_ext = loaded.value().swap_interval_ext;
 
-    // GEMEO (GODS_LAWS.md L-17/L-22) - ver set_pixel_format_once()'s
+    // GEMEO (GODS_LAWS.md L-17/GL-22) - ver set_pixel_format_once()'s
     // own header comment acima para o incidente completo.
     ::SetLastError(0);
     m_dc = ::GetDC(hwnd);
@@ -410,7 +410,7 @@ void win32_gl_context_adapter::close() noexcept {
 }
 
 gltfx_rslt<void> win32_gl_context_adapter::make_current() noexcept {
-    // GEMEO (GODS_LAWS.md L-17/L-22) - ver set_pixel_format_once()'s
+    // GEMEO (GODS_LAWS.md L-17/GL-22) - ver set_pixel_format_once()'s
     // own header comment acima para o incidente completo.
     ::SetLastError(0);
     if (::wglMakeCurrent(m_dc, m_context) == 0) {
@@ -421,7 +421,7 @@ gltfx_rslt<void> win32_gl_context_adapter::make_current() noexcept {
     return gltfx_rslt<void>::ok();
 }
 
-// swap_buffers(): why it is written this way (moved out of the body, L-17: a comment says WHY;
+// swap_buffers(): why it is written this way (moved out of the body, GL-17: a comment says WHY;
 // W8 deep verification C2-1, D-W8-2022). In the order of the code they explain:
 //
 // D-W6b-6's own Windows mechanism: present_would_skip() (IsIconic()
@@ -436,7 +436,7 @@ gltfx_rslt<void> win32_gl_context_adapter::make_current() noexcept {
 // SAME atom gltfx_loop's own oculto-wait sonda calls through the
 // gl_context_adapter_port, one check instead of two.
 //
-// GEMEO DO GEMEO (GODS_LAWS.md L-17/L-22, INCIDENTE-FONTE desta
+// GEMEO DO GEMEO (GODS_LAWS.md GL-17/L-22, INCIDENTE-FONTE desta
 // fatia, medido no integrador run 34171429194, "Windows -
 // estatico"): a fatia anterior (comentario logo abaixo) ja tinha
 // anexado ::GetLastError() aqui, mas NUNCA limpava o thread-local
@@ -457,7 +457,7 @@ gltfx_rslt<void> win32_gl_context_adapter::make_current() noexcept {
 // failure).
 //
 // with_os_error_code(::GetLastError()) - THE GEMEO this file
-// itself was missing (GODS_LAWS.md L-17/CLAUDE.md "ao corrigir,
+// itself was missing (GODS_LAWS.md GL-17/CLAUDE.md "ao corrigir,
 // procurar o gemeo"): every OTHER win32/ adapter that returns
 // platform_failure from a failed Win32 call already attaches
 // ::GetLastError() this same way (display_adapter.cpp,
@@ -496,7 +496,7 @@ gltfx_rslt<void> win32_gl_context_adapter::call_swap_interval(int interval) noex
             gltfx_err(gltfx_err_code::unsupported).with_rejected_value("vsync"));
     }
     const auto swap_interval = reinterpret_cast<wgl_swap_interval_ext_fn>(m_swap_interval_ext);
-    // GEMEO (GODS_LAWS.md L-17/L-22) - ver set_pixel_format_once()'s
+    // GEMEO (GODS_LAWS.md L-17/GL-22) - ver set_pixel_format_once()'s
     // own header comment (proximo do topo deste arquivo) para o
     // incidente completo.
     ::SetLastError(0);

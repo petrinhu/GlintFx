@@ -10,7 +10,7 @@
 #include <glintfx/gfui/node_view.hpp>
 
 // structural_match.hpp - GFSS-MATCH-STRUCT (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-40; docs/node-view-and-matching.md's own "What is
+// GL-17/GL-19/GL-20/GL-40; docs/node-view-and-matching.md's own "What is
 // not judged yet" section, item "Structural pseudo-classes"): the
 // evaluator behind compound_match.cpp's own switch, filling in the
 // structural half of what that section named as deferred - every
@@ -40,13 +40,13 @@
 // não entra na fatia"): every function below walks siblings with the
 // eight-fact contract's own previous_sibling()/next_sibling() one node
 // at a time. No index, no cache, no memoized position is built
-// anywhere in this file - GODS_LAWS.md L-32's own scope discipline
+// anywhere in this file - GODS_LAWS.md GL-32's own scope discipline
 // applies here just as much as to a whole new capability: the fatia
 // that was ordered is a linear-cost evaluator, not a faster one nobody
 // asked for yet.
 //
 // SEPARATE FILE FROM compound_match.cpp/.hpp AND FROM attribute_match.
-// hpp/.cpp - deliberate (GODS_LAWS.md L-17: "cada fatia distinta com
+// hpp/.cpp - deliberate (GODS_LAWS.md GL-17: "cada fatia distinta com
 // sua fronteira propria"): this file answers "does this ONE structural
 // requirement hold", never how a whole compound's several requirements
 // (id/state/tag/classes/attribute/structural) assemble into one
@@ -58,7 +58,7 @@ namespace glintfx::gfui::detail {
 
 // The seven argument-less structural names (selector_pseudo_
 // vocabulary.hpp's own GLINTFX_GFSS_SIMPLE_PSEUDO_LIST rows 6-12, in
-// the SAME order) - a closed enumeration, GODS_LAWS.md L-40's own "the
+// the SAME order) - a closed enumeration, GODS_LAWS.md GL-40's own "the
 // space is small, enumerate it whole".
 enum class structural_simple_kind : std::uint8_t {
     first_child,
@@ -138,7 +138,7 @@ structural_functional_kind_for_name(std::string_view name) noexcept;
 // see anb_parse.hpp's own header comment).
 //
 // PRECONDITION, NOT A HOSTILE-INPUT CASE (GFSS-SEL-PARSE-NTH reopened
-// 05/09/2026, GODS_LAWS.md L-20/L-40): `raw_argument` is valid An+B
+// 05/09/2026, GODS_LAWS.md GL-20/GL-40): `raw_argument` is valid An+B
 // syntax by the time it reaches a real match_compound() call -
 // selector_parse.cpp's own attach_anb_validation() already refused any
 // selector whose nth-* argument fails parse_anb() at PARSE time, with

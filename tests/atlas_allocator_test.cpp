@@ -14,8 +14,8 @@
 #include "harness/test_registry.hpp"
 
 // atlas_allocator_test.cpp - R2D-TEXTURE (docs/auditoria-api-texture.md, the atlas allocator;
-// GODS_LAWS.md L-04, L-20, L-22, L-40). The public allocator of core/atlas_allocator.hpp, through
-// its public API only, so the same cases run on every system of the build.
+// GODS_LAWS.md GL-04, GL-20, GL-22, GL-40). The public allocator of core/atlas_allocator.hpp,
+// through its public API only, so the same cases run on every system of the build.
 //
 // THE POSITIONS ARE WRITTEN HERE, worked out by hand from the four steps of the public header
 // before the implementation existed, never read back from the program. The fixed sequence below

@@ -14,7 +14,7 @@
 // seat_adapter.cpp - see seat_adapter.hpp's own header comment for
 // scope. wl_seat_capabilities()/wl_seat_name() below are called back
 // by libwayland-client's own C event-dispatch machinery - GODS_LAWS.md
-// L-22: no exception may unwind across that C stack frame. Both only
+// GL-22: no exception may unwind across that C stack frame. Both only
 // ever write into seat_capabilities (noexcept setters, platform/input/
 // seat_capabilities.cpp) and this class's own plain fields - the same
 // "pure reads/writes of a value type, never a Wayland request" shape

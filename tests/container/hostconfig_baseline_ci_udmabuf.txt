@@ -3,7 +3,7 @@
 # Measured baseline for check_isolation.sh's variant "ci_udmabuf" (KWIN-68-SEM-PLACA, the leader's decision of
 # 07/11/2026). It is the HostConfig of the container the wayland-container CI job and every local round start
 # since KWin 6.8: the "ci" shape plus EXACTLY ONE device, /dev/udmabuf, with read and write and without mknod.
-# Same discipline as hostconfig_baseline.txt (the "ci" variant, GODS_LAWS.md L-40, ISO-BASELINE): a live capture,
+# Same discipline as hostconfig_baseline.txt (the "ci" variant, GODS_LAWS.md GL-40, ISO-BASELINE): a live capture,
 # not hand-written.
 #
 # Capture (11/11/2026, Docker Server 29.9.2, image fedora:45; a HostConfig does not carry image content):
@@ -14,14 +14,14 @@
 #   docker rm glintfx-kwin68-cap-rw
 #
 # The container was NEVER started: `docker create` only builds the HostConfig, so the device was not opened by
-# the capture (GODS_LAWS.md L-09).
+# the capture (GODS_LAWS.md GL-09).
 #
 # Why this device, and why only it: since 6.8 KWin builds its software render device (llvmpipe) on the kernel's
 # udmabuf allocator, and without it or a GPU node it never paints (tests/container/Containerfile, the comment on
 # the dnf layer). /dev/udmabuf turns memory the process already owns into a dma-buf; it carries no input, no
 # screen and no GPU. It is still one more kernel surface inside the container, which is why it is the ONLY
 # device this variant accepts and why docs/adr-udmabuf-no-conteiner-de-teste.md records it as an accepted risk
-# with compensating controls. /dev/uinput (it injects into the leader's real session, GODS_LAWS.md L-09) and
+# with compensating controls. /dev/uinput (it injects into the leader's real session, GODS_LAWS.md GL-09) and
 # /dev/dri (a real GPU, CLAUDE.md "Isolamento" rule 4) are refused by this variant exactly as by "ci".
 #
 # The only difference from hostconfig_baseline.txt (the "ci" variant) is the Devices array: here it holds this

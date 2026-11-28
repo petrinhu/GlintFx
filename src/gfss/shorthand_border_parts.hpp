@@ -9,7 +9,7 @@
 #include "shorthand_longhand_table.hpp"
 
 // shorthand_border_parts.hpp - GFSS-SHORTHAND (TODO.md wave W6, GODS_
-// LAWS.md L-17/L-20/L-40, docs/plano-w6-folha-de-estilo.md D-W6-3):
+// LAWS.md GL-17/GL-20/GL-40, docs/plano-w6-folha-de-estilo.md D-W6-3):
 // border (12 longhands - 4 sides x {width, style, color}) and outline (3
 // longhands - {width, style, color}, no per-side variant) - the SAME
 // "1 to 3 components, each classified by WHAT it is, free order, each

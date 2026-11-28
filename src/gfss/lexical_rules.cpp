@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "lexical_rules.hpp"
 
-// lexical_rules.cpp - GFSS-TOKEN (GODS_LAWS.md L-17): the four
+// lexical_rules.cpp - GFSS-TOKEN (GODS_LAWS.md GL-17): the four
 // "consume" algorithms lexical_rules.hpp declares - see that header's
 // own comment for why these are out-of-line while the three "check"
 // predicates stay inline there.
@@ -36,7 +36,7 @@ void consume_optional_fraction(gltfx_gfss_cursor &cursor) noexcept {
 // Look-only half of 4.3.12 step 5: does an exponent genuinely start
 // here, and if so, how wide is its optional sign? Kept separate from
 // consume_optional_exponent below so THAT function never nests an
-// `if` inside an `if` (GODS_LAWS.md L-17/CONTRACT.md SS6.2).
+// `if` inside an `if` (GODS_LAWS.md GL-17/CONTRACT.md SS6.2).
 bool exponent_starts_here(const gltfx_gfss_cursor &cursor, std::size_t &out_sign_width) noexcept {
     const int marker = peek(cursor);
     if (marker != 'e' && marker != 'E') {

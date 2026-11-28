@@ -57,12 +57,12 @@
 #   em qualquer compilador, decidido por essa MESMA deteccao de
 #   arquitetura nativa - o outro DECLARA a limitacao com a causa, em
 #   vez de fingir que provou um caminho inalcancavel (GODS_LAWS.md
-#   L-27). main() confere essa invariante contando quantos cenarios
-#   rodaram de verdade e reprovando se for zero (GODS_LAWS.md L-40).
+#   GL-27). main() confere essa invariante contando quantos cenarios
+#   rodaram de verdade e reprovando se for zero (GODS_LAWS.md GL-40).
 #
 # Usage: check_install_packager_layout.sh <glintfx-source-dir> <package-src-dir> <cxx-compiler>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -115,7 +115,7 @@ build_and_install_glintfx() {
 # sendo: no Linux, onde este script sempre roda, o .pc TEM de ser
 # instalado - nenhuma mudanca de escopo em outra plataforma pode ter
 # como efeito colateral silencioso o .pc sumir aqui. Enumeracao, nao
-# busca por caminho fixo (GODS_LAWS.md L-40: a contagem aparece na
+# busca por caminho fixo (GODS_LAWS.md GL-40: a contagem aparece na
 # saida mesmo quando passa, e varredura vazia reprova).
 assert_pkgconfig_pc_installed() {
     prefix="$1"
@@ -176,7 +176,7 @@ declare_zero_flag_limitation() {
     echo "check_install_packager_layout.sh: zero-flag find_package path NOT exercised for '$cxx' on this image - CMAKE_CXX_LIBRARY_ARCHITECTURE is empty in $build_dir (compiler ABI detection found no arch-suffixed implicit library directory). CMake's automatic lib/<arch> search (Modules/CMakeParseLibraryArchitecture.cmake) never activates for this toolchain; that is a property of the compiler/distro packaging (Fedora/Arch/CachyOS gcc report no multiarch implicit dir), not a defect in glintfx or in glintfx-config.cmake.in. Proven instead by the hinted scenario above, which reproduces exactly what CMAKE_LIBRARY_ARCHITECTURE is set to automatically on a genuine Debian/Ubuntu multiarch toolchain."
 }
 
-# CLANG-INSTALL-LAYOUT-ARCH (GODS_LAWS.md L-40 DECISAO AUTONOMA 1): the
+# CLANG-INSTALL-LAYOUT-ARCH (GODS_LAWS.md GL-40 DECISAO AUTONOMA 1): the
 # mirror image of declare_zero_flag_limitation() above. On a compiler
 # whose OWN ABI detection reports a native library architecture (e.g.
 # Clang on Fedora: CMAKE_CXX_LIBRARY_ARCHITECTURE=x86_64-redhat-linux-
@@ -202,10 +202,10 @@ declare_hinted_limitation() {
 # from the hinted one above (CMAKE_INSTALL_LIBDIR is a cache variable
 # fixed at glintfx's own configure time, so it needs its own build dir).
 # Declares the limitation instead of running when this image's compiler
-# cannot autopopulate CMAKE_LIBRARY_ARCHITECTURE (GODS_LAWS.md L-27:
+# cannot autopopulate CMAKE_LIBRARY_ARCHITECTURE (GODS_LAWS.md GL-27:
 # honest negative result over a gate that overclaims). Runs for real
 # exactly when run_hinted_scenario() below declares instead of running
-# - see the invariant asserted in main() (GODS_LAWS.md L-40 DECISAO
+# - see the invariant asserted in main() (GODS_LAWS.md GL-40 DECISAO
 # AUTONOMA 2).
 run_native_zero_flag_scenario() {
     glintfx_src="$1"
@@ -255,7 +255,7 @@ run_hinted_scenario() {
     scenarios_executed_for_real=$((scenarios_executed_for_real + 1))
 }
 
-# GODS_LAWS.md L-40 DECISAO AUTONOMA 2: counts scenarios that resolved
+# GODS_LAWS.md GL-40 DECISAO AUTONOMA 2: counts scenarios that resolved
 # find_package FOR REAL (never merely declared), and reprova on zero -
 # the piso de varredura nao-vazia applied to this pair of scenarios.
 # The count is printed even when it passes, so "looked and proved" is
@@ -263,11 +263,11 @@ run_hinted_scenario() {
 # (run_hinted_scenario and run_native_zero_flag_scenario branch on the
 # SAME native_arch emptiness, in opposite directions), this value is
 # always exactly 1 in practice - but the assertion only enforces the
-# L-40 floor (count >= 1), which is the order actually given.
+# GL-40 floor (count >= 1), which is the order actually given.
 assert_scenario_coverage_nonempty() {
     count="$1"
     echo "check_install_packager_layout.sh: $count cenario(s) executado(s) de verdade (find_package resolvido de fato, nao apenas declarado)"
-    [ "$count" -ge 1 ] || fail "varredura vazia: 0 cenarios executados de verdade - nem o hinted nem o zero-flag resolveram find_package por conta propria (GODS_LAWS.md L-40)"
+    [ "$count" -ge 1 ] || fail "varredura vazia: 0 cenarios executados de verdade - nem o hinted nem o zero-flag resolveram find_package por conta propria (GODS_LAWS.md GL-40)"
 }
 
 main() {

@@ -9,7 +9,7 @@
 # keeps a 0.1 s -> 0.5 s jitter from reproving; the factor keeps a slow
 # test that merely drifted from reproving.
 #
-# The scope line is ALWAYS printed (GODS_LAWS.md L-40), zero included:
+# The scope line is ALWAYS printed (GODS_LAWS.md GL-40), zero included:
 #   comparacao: comparados N, sem base M (testes novos), reprovados K
 # No base file is declared out loud ("sem base"), never silence. A base
 # that exists but shares NO test name with the current run reproves: that

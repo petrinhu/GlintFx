@@ -16,7 +16,7 @@
 //
 // The light's height does not enter here: it belongs to the shadow
 // (core/light_2d.hpp). A field that this function ignored would describe it
-// wrongly (GODS_LAWS.md L-28), so the light has its own type.
+// wrongly (GODS_LAWS.md GL-28), so the light has its own type.
 
 namespace glintfx {
 

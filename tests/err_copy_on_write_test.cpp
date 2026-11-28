@@ -15,7 +15,7 @@
 #include "harness/win_dll_alloc_hook.hpp"
 
 // err_copy_on_write_test.cpp - T4 e T5 da onda W-ERRCOPY (TODO.md
-// ERR-COPY-FIX, ESCOPO.md Decisao 17, GODS_LAWS.md L-17/L-20/L-22/L-35
+// ERR-COPY-FIX, ESCOPO.md Decisao 17, GODS_LAWS.md GL-17/GL-20/GL-22/GL-35
 // do projeto): guardas de REGRESSAO da semantica nova (contexto
 // compartilhado + copia-na-escrita, src/core/err.cpp), nao TDD -
 // declarado com todas as letras porque chamar isto de "vermelho
@@ -38,13 +38,13 @@
 // de-escrever, degradando em silencio... o mesmo contrato que with_*()
 // ja tem hoje"). Reusa a MESMA tecnica de alocador armado que T3 (err_
 // copy_terminates_window_validation_test.cpp) e tests/fixation_write_
-// and_err_copy_oom_test.cpp ja' estabelecem - GODS_LAWS.md L-17 do
+// and_err_copy_oom_test.cpp ja' estabelecem - GODS_LAWS.md GL-17 do
 // projeto (nao reinventar).
 
 // ARMADILHA MEDIDA NO SERVIDOR REAL, NAO PRESUMIDA (pedido nro 10 pos-
 // merge, run 35414417506, tres legs Windows/SHARED: "Windows -
 // compartilhado", "Windows - Debug" e "Windows - Sanitizer (ASan)" -
-// GODS_LAWS.md L-04/L-17/L-27/L-44 do projeto): substituir `operator
+// GODS_LAWS.md GL-04/GL-17/GL-27/GL-44 do projeto): substituir `operator
 // new` NESTA TRADUCTION UNIT so alcanca alocacao que acontece DENTRO
 // DELA. No Windows/SHARED, `gltfx_err::ensure_context()` (privado,
 // chamado por `with_position()`, GLINTFX_API, os DOIS definidos em
@@ -60,7 +60,7 @@
 // CI real 25/08/2026; segundo uso: fixation_write_and_err_copy_oom_
 // test.cpp's own CASO 3, mesmo boundary, mesmo `gltfx_err`'s own copy
 // ctor). Este arquivo e' o TERCEIRO ponto de uso - leia o cabecalho
-// daquele header antes de tocar o que segue (GODS_LAWS.md L-17 do
+// daquele header antes de tocar o que segue (GODS_LAWS.md GL-17 do
 // projeto: nao reinventar).
 //
 // Sob MSVC AddressSanitizer, a mesma citacao ja registrada em
@@ -70,7 +70,7 @@
 // interception"), o que vence tanto o override desta TU quanto o IAT
 // patch de dentro da DLL - o mecanismo de FORCAR falha nao tem chance
 // de rodar, entao o caso e' declarado NAO APLICAVEL nesse alvo, nao
-// afrouxado (L-40: ausencia declarada E contada, nunca pulo calado).
+// afrouxado (GL-40: ausencia declarada E contada, nunca pulo calado).
 
 namespace {
 
@@ -260,7 +260,7 @@ GLINTFX_TEST(detach_under_forced_oom_degrades_without_corrupting_shared_owner) {
     g_force_alloc_failure = false;
 #if defined(_WIN32) && !defined(GLINTFX_STATIC_DEFINE)
     glintfx_test::disarm_forced_failure();
-    // REACH, provado, nao presumido (GODS_LAWS.md L-44/L-40, mesmo
+    // REACH, provado, nao presumido (GODS_LAWS.md L-44/GL-40, mesmo
     // idioma que fixation_write_and_err_copy_oom_test.cpp's own CASO 3
     // ja usa): patched_count() prova que o gancho conseguiu interceptar
     // pelo menos um slot da IAT (fato de INSTALACAO); o delta abaixo

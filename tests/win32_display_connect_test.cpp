@@ -10,7 +10,7 @@
 #include "platform/win32/display_adapter.hpp"
 
 // win32_display_connect_test.cpp - WIN-DISPLAY fatia 3 (TODO.md,
-// GODS_LAWS.md L-04/L-09/L-20/L-22, fechar-w1.md sec. 2.2): the
+// GODS_LAWS.md GL-04/GL-09/GL-20/GL-22, fechar-w1.md sec. 2.2): the
 // Windows counterpart of tests/display_connect_failure_test.cpp - the
 // success path this time, proved for real, on the real runner. Unlike
 // the Wayland refusal test, there is no known way to force
@@ -21,14 +21,14 @@
 // defers it rather than guessing. The refusal path a caller of
 // display_connection<win32_display_adapter>::connect() would see IS
 // already proved, generically, by tests/display_connection_fake_test.cpp
-// (GODS_LAWS.md L-22: "o erro injetado chega ao chamador intacto" -
+// (GODS_LAWS.md GL-22: "o erro injetado chega ao chamador intacto" -
 // that proof never depended on which adapter sits behind the port).
 //
 // win32_display_adapter is compiled a SECOND time directly into THIS
 // executable's own object set (tests/CMakeLists.txt), the same
 // technique tests/display_connect_failure_test.cpp already uses for
 // wayland_display_adapter: glintfx's own shared build hides everything
-// without GLINTFX_API (deliberately - GODS_LAWS.md L-19/WIN-DISPLAY,
+// without GLINTFX_API (deliberately - GODS_LAWS.md GL-19/WIN-DISPLAY,
 // "nada e exportado"), so a separate executable linking only against
 // glintfx::glintfx could never resolve these methods across that
 // boundary.
@@ -38,7 +38,7 @@
 // own "abre, usa, fecha" shape, fechar-w1.md sec. 1.3), and the same
 // sequence through display_connection<win32_display_adapter> (proves
 // the PORT wraps this adapter exactly like it wraps wayland_display_
-// adapter and fake_display_adapter - GODS_LAWS.md L-19, "o resto não
+// adapter and fake_display_adapter - GODS_LAWS.md GL-19, "o resto não
 // percebe" which adapter is underneath).
 
 GLINTFX_TEST(win32_adapter_opens_and_closes_a_real_message_only_window) {

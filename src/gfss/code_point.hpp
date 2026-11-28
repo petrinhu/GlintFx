@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// code_point.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md L-17):
+// code_point.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md GL-17):
 // answers exactly one question - "what CLASS does this code point
 // belong to?" - per CSS Syntax Module Level 3 section 4.2
-// ("Definitions"), read under GODS_LAWS.md L-29 (a public
+// ("Definitions"), read under GODS_LAWS.md GL-29 (a public
 // specification, never a line of RmlUi/SDL3 code). Not installed, not
 // part of glintfx's public surface - included via a quoted path from
 // the .cpp files under this directory that need it.
 //
 // THE "int code point or EOF" SENTINEL (design choice, GODS_LAWS.md
-// L-27, not a spec requirement): every function below takes a plain
+// GL-27, not a spec requirement): every function below takes a plain
 // `int`, -1 meaning "past the end of input" - the same shape C's own
 // getc()/EOF convention uses, chosen so every classification
 // predicate is a free function of one scalar, testable in complete
 // isolation from any cursor or source buffer.
 //
-// ASCII-ONLY CLASSIFICATION (scope decision, GODS_LAWS.md L-27): every
+// ASCII-ONLY CLASSIFICATION (scope decision, GODS_LAWS.md GL-27): every
 // predicate here answers correctly for any value 0-127 exactly as the
 // spec defines it, and answers false for every value 128 and above
 // EXCEPT is_non_ascii()/is_ident_start()/is_ident_continue(), which the
@@ -64,7 +64,7 @@ namespace glintfx::style::detail {
 // U+000A LINE FEED only - the spec's own definition (section 4.2), NOT
 // "any of CR/LF/CRLF": glintfx does not implement section 3.3's input
 // preprocessing pass (replacing CR/CRLF/FF with LF before
-// tokenization) in THIS slice - a scope decision (GODS_LAWS.md L-27,
+// tokenization) in THIS slice - a scope decision (GODS_LAWS.md GL-27,
 // declared, not silently skipped) left to whichever future gfss slice
 // owns reading a file from disk, since a std::string_view source
 // (this module's whole input contract) may already have been

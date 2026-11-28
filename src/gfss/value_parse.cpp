@@ -12,7 +12,7 @@
 #include "named_colors.hpp"
 #include "numeric_lexeme.hpp"
 
-// value_parse.cpp - GFSS-VALUE (TODO.md, GODS_LAWS.md L-17: each
+// value_parse.cpp - GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17: each
 // function below answers exactly one question of value_parse.hpp's own
 // header comment scope - one token kind decoded into its own nature,
 // never more than one per function).
@@ -154,7 +154,7 @@ constexpr std::array<length_unit_lookup_entry, 16> k_length_unit_lookup{{
 }};
 
 static_assert(k_length_unit_lookup.size() == gltfx_gfss_length_unit_count,
-              "GODS_LAWS.md L-40: k_length_unit_lookup's row count must track value.hpp's own "
+              "GODS_LAWS.md GL-40: k_length_unit_lookup's row count must track value.hpp's own "
               "gltfx_gfss_length_unit_count - a unit added to the enum without a lookup row here "
               "must not compile silently");
 
@@ -176,7 +176,7 @@ constexpr std::array<angle_unit_lookup_entry, 4> k_angle_unit_lookup{{
 }};
 
 static_assert(k_angle_unit_lookup.size() == gltfx_gfss_angle_unit_count,
-              "GODS_LAWS.md L-40: k_angle_unit_lookup's row count must track value.hpp's own "
+              "GODS_LAWS.md GL-40: k_angle_unit_lookup's row count must track value.hpp's own "
               "gltfx_gfss_angle_unit_count - a unit added to the enum without a lookup row here "
               "must not compile silently");
 
@@ -211,7 +211,7 @@ constexpr std::array<time_unit_lookup_entry, 6> k_time_unit_lookup{{
 }};
 
 static_assert(k_time_unit_lookup.size() == gltfx_gfss_time_unit_count,
-              "GODS_LAWS.md L-40: k_time_unit_lookup's row count must track value.hpp's own "
+              "GODS_LAWS.md GL-40: k_time_unit_lookup's row count must track value.hpp's own "
               "gltfx_gfss_time_unit_count - a unit added to the enum without a lookup row here "
               "must not compile silently");
 
@@ -313,7 +313,7 @@ value_parse_result dimension_token_value(const gltfx_gfss_token &token) noexcept
     // None of the three closed families recognized this dimension's
     // own unit text - a single GENERIC diagnostic, never one that
     // falsely narrows to "length" (this project's own GODS_LAWS.md
-    // L-27: never claim to know more than was actually determined -
+    // GL-27: never claim to know more than was actually determined -
     // at this point the parser has ALREADY tried all three families
     // and none matched, so naming just one of them would mislead
     // whoever reads the diagnostic about which unit the author might

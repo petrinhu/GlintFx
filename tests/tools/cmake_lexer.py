@@ -29,7 +29,7 @@
 # gramatica.
 #
 # GRAMATICA (cmake-language(7), lida em 24/09/2026 - GODS_LAWS.md
-# L-43/L-44 do projeto - https://cmake.org/cmake/help/latest/manual/
+# GL-43/GL-44 do projeto - https://cmake.org/cmake/help/latest/manual/
 # cmake-language.7.html):
 #
 #   - Um '#' que NAO e' imediatamente seguido por um bracket_open forma
@@ -51,7 +51,7 @@
 #   - Um comentario comeca com um '#' que NAO esta dentro de um
 #     Bracket Argument, Quoted Argument, nem escapado por '\'.
 #
-# O QUE ESTE MODULO NAO VE (GODS_LAWS.md L-40 aplicado ao proximo
+# O QUE ESTE MODULO NAO VE (GODS_LAWS.md GL-40 aplicado ao proximo
 # leitor, nao so' ao lider): variaveis (${...}) nunca sao expandidas -
 # a remocao de comentario nao depende disso. Um bracket_open ([, [=[,
 # ...) fora de qualquer posicao de argumento (ex.: dentro de um
@@ -215,10 +215,10 @@ def strip_comments(text):
     bracket_open). Argumento de colchete (sem o '#' na frente) tambem
     e' copiado verbatim, pela mesma razao.
 
-    GODS_LAWS.md L-40: texto vazio e' varredura vazia - reprova alto,
+    GODS_LAWS.md GL-40: texto vazio e' varredura vazia - reprova alto,
     nunca devolve string vazia calada."""
     if not text:
-        fail("strip_comments: texto vazio - GODS_LAWS.md L-40 (varredura vazia)")
+        fail("strip_comments: texto vazio - GODS_LAWS.md GL-40 (varredura vazia)")
 
     out = []
     i = 0
@@ -367,7 +367,7 @@ def _selftest_empty_text_reproves():
         strip_comments("")
     except SystemExit as exc:
         if exc.code == 1:
-            print("selftest: TEXTO-VAZIO OK (strip_comments reprova texto vazio, GODS_LAWS.md L-40)")
+            print("selftest: TEXTO-VAZIO OK (strip_comments reprova texto vazio, GODS_LAWS.md GL-40)")
             return True
         print(f"selftest: TEXTO-VAZIO FALHOU (codigo de saida errado: {exc.code})", file=sys.stderr)
         return False

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # conferir_lista_selftest.py - autoteste de tools/ci/conferir_lista.py (EFIC-CI-SELETIVO, E3, Ordem B,
-# decisao D2; GODS_LAWS.md L-20 e L-40 do projeto). Os JSON de inventario, universo e selecao saem do
+# decisao D2; GODS_LAWS.md GL-20 e GL-40 do projeto). Os JSON de inventario, universo e selecao saem do
 # `ctest --show-only=json-v1` REAL de um projeto CMake descartavel, criado em TMPDIR (nunca fixture
 # colada a mao). Sem cmake ou ctest no PATH o autoteste reprova: nao ha pulo.
 #

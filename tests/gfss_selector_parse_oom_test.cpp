@@ -11,7 +11,7 @@
 
 // gfss_selector_parse_oom_test.cpp - NOEXCEPT-ALLOC-B8 fatia F5
 // (/var/tmp/glintfx-plan/plano-conserto-noexcept.md sec. "F5",
-// GODS_LAWS.md L-04/L-09/L-17/L-20/L-22/L-27/L-40, ESCOPO.md Decisao 8,
+// GODS_LAWS.md GL-04/GL-09/GL-17/GL-20/GL-22/GL-27/GL-40, ESCOPO.md Decisao 8,
 // 16/09/2026, verbatim: "Devolve erro; o aplicativo decide"): proves
 // B2/B3/B4 of the audit (/var/tmp/builds/claude-1000/varredura-
 // noexcept/RELATORIO.md SS3) no longer end the WHOLE consumer process
@@ -101,14 +101,14 @@ constexpr std::size_t k_calls_allowed_before_the_armed_one = 5;
 
 // THE THREE-BRANCH VALVE (the SAME idiom err_context_test.cpp's own
 // header comment already establishes in full, "ASAN-OOM-FORCE-GAP" -
-// reused here verbatim rather than re-derived, GODS_LAWS.md L-07/L-27):
+// reused here verbatim rather than re-derived, GODS_LAWS.md GL-07/GL-27):
 // MSVC's own AddressSanitizer wins the operator-new-override race by
 // DEFAULT (learn.microsoft.com/cpp/sanitizers/asan-known-issues,
 // "Overriding operator new and delete" - without /INFERASANLIBS, which
 // neither this project's CMake nor CI passes), so this TU's own
 // override never gets a chance to run there and the two OOM cases below
 // would measure nothing. Declared, not silently skipped (GODS_LAWS.md
-// L-40). The getenv() OR-valve exists only so the MSVC-ASan declare-
+// GL-40). The getenv() OR-valve exists only so the MSVC-ASan declare-
 // and-return path can be forced and proven from a Linux machine that
 // has no MSVC ASan to run - never read by the real condition, never set
 // by CI - and is compiled out entirely on a plain Windows build (no

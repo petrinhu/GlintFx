@@ -10,8 +10,8 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// atlas_geometry_test.cpp - R2D-TEXTURE (core/atlas_geometry.hpp; GODS_LAWS.md L-17, L-20,
-// L-22). The shelves and free runs of one atlas, alone: the four steps of the placement, one per
+// atlas_geometry_test.cpp - R2D-TEXTURE (core/atlas_geometry.hpp; GODS_LAWS.md GL-17, GL-20,
+// GL-22). The shelves and free runs of one atlas, alone: the four steps of the placement, one per
 // case, the joining of what is freed, and the memory refused. atlas_geometry.cpp is compiled a
 // second time into this test (tests/CMakeLists.txt): it has no GLINTFX_API symbol. Every position
 // is a literal worked out by hand from the steps, never read back from the program.

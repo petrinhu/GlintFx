@@ -13,13 +13,13 @@
 #include "platform/loop/loop_callbacks_validation.hpp"
 
 // loop_callbacks_validation_test.cpp - LOOP-RUN fatia 6a (docs/plano-
-// w6b-fatias-6-8.md D-W6b-43, GODS_LAWS.md L-19/L-20/L-40), extended by
+// w6b-fatias-6-8.md D-W6b-43, GODS_LAWS.md GL-19/GL-20/GL-40), extended by
 // LOOP-CALLBACK-THROW (docs/plano-loop-callbacks.md sec. 5.1): the
 // closed {empty, filled}^3 matrix over on_frame/on_render/on_event -
 // eight cells, one GLINTFX_TEST per combination this file's own top
 // comment enumerates, plus the closed-enumeration test at the bottom
 // that re-runs all eight through one loop and prints the count
-// (GODS_LAWS.md L-40: a matrix silently missing a cell would still
+// (GODS_LAWS.md GL-40: a matrix silently missing a cell would still
 // look green without that) - PLUS the two destroy_context cells
 // D-LF-7 (LOOP-CONTEXT-OWNERSHIP, S1b, docs/plano-loop-callbacks.md
 // sec. 3.2) settles: filled WITH a context is accepted (posse
@@ -177,7 +177,7 @@ struct cell_t {
 // {empty, filled}^3, all eight cells, with the SAME expectation this
 // file's own eight named cases above already assert one at a time -
 // this is the same set, re-run through one loop so the count is
-// printed (GODS_LAWS.md L-40).
+// printed (GODS_LAWS.md GL-40).
 constexpr std::array<cell_t, 8> k_cells{{
     {false, false, false, "on_frame"},
     {false, false, true, "on_frame"},

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_gl_codegen_host_leak.py - CI gate for GL-CODEGEN-HOST-TOOL's H-5
-# (TODO.md, D-11 of docs/plano-fecho-w7b.md, GODS_LAWS.md L-19/L-40): a
+# (TODO.md, D-11 of docs/plano-fecho-w7b.md, GODS_LAWS.md GL-19/GL-40): a
 # real, end-to-end proof that none of the GL-CODEGEN-HOST-TOOL cache
 # variables (cmake/GlintfxGlCodegenHostTool.cmake,
 # cmake/GlintfxOptions.cmake) leak into the INSTALLED CMake package or
@@ -47,7 +47,7 @@
 # configure must receive it explicitly instead of falling back to
 # whatever generator happens to be on PATH.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -61,7 +61,7 @@ SCRIPT_NAME = "check_gl_codegen_host_leak.py"
 # Every GL-CODEGEN-HOST-TOOL identifier that is a BUILD-time-only
 # detail (cmake/GlintfxGlCodegenHostTool.cmake, cmake/GlintfxOptions.cmake)
 # and therefore must NEVER be referenced by an INSTALLED file. Closed
-# by construction (GODS_LAWS.md L-40 item 5), not a directed search:
+# by construction (GODS_LAWS.md GL-40 item 5), not a directed search:
 # every cache variable and every INTERNAL variable that module sets.
 FORBIDDEN_TOKENS = (
     "GLINTFX_GL_CODEGEN_EXECUTABLE",
@@ -74,7 +74,7 @@ FORBIDDEN_TOKENS = (
 
 # The two installed-file SHAPES a consumer's build could read (a
 # find_package(glintfx) CMake package tree, or a pkg-config .pc file) -
-# GODS_LAWS.md L-40's own piso de varredura: real_main() reproves if
+# GODS_LAWS.md GL-40's own piso de varredura: real_main() reproves if
 # NEITHER shape is found under the fresh install prefix (a broken
 # install that installed nothing is not "nothing to leak", it is a
 # varredura vazia).
@@ -111,7 +111,7 @@ def violations_in_file(path, tokens):
     return violations
 
 
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): zero .cmake/.pc
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): zero .cmake/.pc
 # files under the install prefix means the install itself is broken,
 # not that there is nothing to leak - reproves, never a silent pass.
 def require_nonempty_scan(file_count):
@@ -318,7 +318,7 @@ def selftest_negative_control(scratch, capture):
     return ok
 
 
-# Empty-scan control (GODS_LAWS.md L-40, the SAME belt check_no_x11.py's
+# Empty-scan control (GODS_LAWS.md GL-40, the SAME belt check_no_x11.py's
 # own selftest_empty_scan_control wears): an install prefix with no
 # .cmake/.pc file at all must REPROVE, never pass silently.
 def selftest_empty_scan_control(scratch, capture):

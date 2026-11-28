@@ -24,7 +24,7 @@
 // message_route.cpp's own header comment for the full reasoning.
 // Written from Microsoft's own current documentation (each mechanism
 // cited at its own call site) - this project has no usable Windows
-// toolchain on the machine that wrote it (GODS_LAWS.md L-27, same
+// toolchain on the machine that wrote it (GODS_LAWS.md GL-27, same
 // declared limitation display_adapter.cpp's own header comment already
 // uses for the fatia this one builds on).
 
@@ -34,7 +34,7 @@ namespace {
 
 // Same "refuse rather than silently substitute" widening app_user_
 // model_id.cpp's own widen_utf8() already uses - WET on purpose (two
-// call sites total in this file, GODS_LAWS.md L-17 "regra de 3": a
+// call sites total in this file, GODS_LAWS.md GL-17 "regra de 3": a
 // third occurrence anywhere in src/platform/win32/ is what would move
 // this into a shared atom, not two).
 [[nodiscard]] bool widen_utf8(std::string_view value, std::wstring &out) noexcept {
@@ -55,7 +55,7 @@ namespace {
     // unrelated std::vector allocation, and the same reasoning core/
     // err.cpp's own with_path()/with_rejected_value() already document:
     // letting this escape a noexcept function calls std::terminate(),
-    // exactly the process-abort GODS_LAWS.md L-22 and this project's
+    // exactly the process-abort GODS_LAWS.md GL-22 and this project's
     // "a lib NUNCA aborta o processo do consumidor" rule forbid.
     // Caught here and reported through the existing bool contract -
     // the caller already treats `false` as "could not widen", the
@@ -128,7 +128,7 @@ gltfx_rslt<void> win32_window_adapter::open(const win32_display_adapter &display
     // rect back to the 96-DPI logical baseline. Assigning m_dpi after
     // CreateWindowExW returns left exactly that window converting
     // against the DEFAULT 96 instead of the real DPI whenever a WM_SIZE
-    // genuinely arrived mid-creation - GODS_LAWS.md L-27's own "afirmar
+    // genuinely arrived mid-creation - GODS_LAWS.md GL-27's own "afirmar
     // valor sem ter lido" defect family, just one member behind
     // schedule instead of never read at all. m_state.apply_dpi() moves
     // here too for the same reason WIN-SIZE-AT-OPEN needs it seeded
@@ -154,7 +154,7 @@ gltfx_rslt<void> win32_window_adapter::open(const win32_display_adapter &display
         // api/winuser/nf-winuser-adjustwindowrectexfordpi): expands a
         // desired CLIENT rect into the OUTER window rect CreateWindowExW
         // itself expects. A failure here is treated the same as a 0x0
-        // request (CW_USEDEFAULT) - GODS_LAWS.md L-22, no exception, no
+        // request (CW_USEDEFAULT) - GODS_LAWS.md GL-22, no exception, no
         // abort over a sizing hint the system remains free to override
         // regardless (CreateWindowExW's own screen-bounds clipping,
         // WM_GETMINMAXINFO).
@@ -198,7 +198,7 @@ gltfx_rslt<void> win32_window_adapter::open(const win32_display_adapter &display
     // asserting a value never actually read, the same defect class the
     // m_dpi ordering fix above closes one member over). A failure here
     // is treated the same conservative way AdjustWindowRectExForDpi's
-    // own failure above is (GODS_LAWS.md L-22: no exception, no abort) -
+    // own failure above is (GODS_LAWS.md GL-22: no exception, no abort) -
     // the window this function's whole contract promises already
     // exists and is valid regardless.
     RECT client_rect{};

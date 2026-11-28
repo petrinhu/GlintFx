@@ -3,7 +3,7 @@
 #
 # check_loop_callback_truths.py - CI gate for the text half of
 # LOOP-CALLBACK-THROW (TODO.md; docs/plano-loop-callbacks.md sec.
-# 5.0 item 4, GODS_LAWS.md L-36/L-40).
+# 5.0 item 4, GODS_LAWS.md L-36/GL-40).
 #
 # WHY THIS GATE EXISTS: the leader made "well commented, in the code
 # AND in the documentation" a CRITERION OF ACCEPTANCE for this whole
@@ -64,11 +64,11 @@
 # own "WHAT THIS LAYER DOES NOT SOLVE" column is prose, never a single
 # quoted sentence) - only the two titles are anchored here. This
 # script's own mechanism does not change, only _ANCHORS grows
-# (GODS_LAWS.md L-40: never widen the allowlist/anchor list without a
+# (GODS_LAWS.md GL-40: never widen the allowlist/anchor list without a
 # citation of why - each entry below names the plan section it comes
 # from).
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -544,7 +544,7 @@ def selftest_missing_symbol_control(scratch):
     return True
 
 
-# Empty-list floor control (GODS_LAWS.md L-40): an empty anchor list
+# Empty-list floor control (GODS_LAWS.md GL-40): an empty anchor list
 # must be REFUSED, never presumed "nothing to check, so it passes".
 def selftest_empty_anchor_list_control(scratch):
     import contextlib

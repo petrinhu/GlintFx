@@ -24,7 +24,7 @@
 // after the upload is compared BYTE FOR BYTE with the batch, so a wrong offset, size or order
 // shows.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): no real driver is asked, so this proves the sequencing
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): no real driver is asked, so this proves the sequencing
 // and the bytes, never the cost of either technique nor what a real driver does with a corrupted
 // map; those are the live cells (tests/parity/draw2d_parity_test.cpp, printed as MEASURED). The
 // literal GL enumerators are the vendored registry's, never the constants the code uses (D-P1-5's

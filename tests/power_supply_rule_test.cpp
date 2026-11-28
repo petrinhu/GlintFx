@@ -15,7 +15,7 @@
 // power_supply_rule_test.cpp - GFX-PRESET, fatia P2 (docs/plano-w6b-fatias-5.md
 // sec. 5.1/5.2, D-W6b-34, F18): the closed enumeration of the Linux power rule
 // over the entries of /sys/class/power_supply, every cell, no sample
-// (GODS_LAWS.md L-40, project L-20).
+// (GODS_LAWS.md GL-40, project GL-20).
 //
 // THE RULE (D-W6b-34), in this order: (1) an entry is a SOURCE when its type is
 // not "Battery", and a SYSTEM BATTERY when its type is "Battery", its scope is

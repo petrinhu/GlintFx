@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // math2d_test.cpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
-// L-19/L-20/L-26/L-40): the closed proof of the six pieces this slice
+// GL-19/GL-20/GL-26/GL-40): the closed proof of the six pieces this slice
 // freezes on the public surface - vector, matrix, rectangle,
 // transform, angle and interpolation - across the project's two
 // precision families.
@@ -24,7 +24,7 @@
 //   4. The matrix is stored in the order the graphics card expects.
 //      -> mat3_memory_order_is_column_major_as_the_graphics_card_expects
 //
-// TWO CLOSED ENUMERATIONS (GODS_LAWS.md L-40), each printing a count
+// TWO CLOSED ENUMERATIONS (GODS_LAWS.md GL-40), each printing a count
 // derived from the list it walks, never from a hand-written number:
 // k_all_types (the seven frozen value types) and k_all_operations (the
 // six public functions). Adding an eighth type or a seventh function
@@ -108,8 +108,8 @@ constexpr double k_screen_precision_whole_number_limit = 16'777'216.0;
 } // namespace
 
 GLINTFX_TEST(every_public_math2d_type_has_the_frozen_layout) {
-    // GODS_LAWS.md L-19: a core value type's VISIBLE, STABLE LAYOUT is
-    // its contract, so the layout is what a test has to pin. L-40: the
+    // GODS_LAWS.md GL-19: a core value type's VISIBLE, STABLE LAYOUT is
+    // its contract, so the layout is what a test has to pin. GL-40: the
     // count printed below is derived from the loop that actually
     // walked the list, never from k_all_types.size() alone.
     std::size_t checked = 0;
@@ -520,7 +520,7 @@ GLINTFX_TEST(interpolation_returns_the_exact_endpoint_at_one_where_the_naive_for
         ++pairs;
     }
     GLINTFX_CHECK_EQ(pairs, k_starts.size());
-    // GODS_LAWS.md L-40, the non-empty sweep floor applied to the
+    // GODS_LAWS.md GL-40, the non-empty sweep floor applied to the
     // MEASUREMENT itself: if the naive form failed on NONE of these,
     // this case would be proving nothing and must say so rather than
     // print green.

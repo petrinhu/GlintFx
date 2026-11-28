@@ -17,8 +17,8 @@
 #include "selector_parse.hpp"
 #include "token_span_trim.hpp"
 
-// sheet_parse.cpp - GFSS-SHEET-PARSE (TODO.md, GODS_LAWS.md L-17/L-20/
-// L-27/L-28/L-40): the algorithm behind sheet_parse.hpp's own
+// sheet_parse.cpp - GFSS-SHEET-PARSE (TODO.md, GODS_LAWS.md GL-17/GL-20/
+// GL-27/GL-28/GL-40): the algorithm behind sheet_parse.hpp's own
 // parse_sheet() - see that file's own header comment for the recovery
 // policy and at-rule dispatch this implementation follows.
 //
@@ -34,7 +34,7 @@
 // `open_curly` token this file's own loop could mistake for a real one.
 //
 // TWO DIFFERENT BRACE QUESTIONS, TWO DIFFERENT SCANS, ON PURPOSE (GODS_
-// LAWS.md L-17, "a frase sem e"): find_prelude_end() below answers
+// LAWS.md GL-17, "a frase sem e"): find_prelude_end() below answers
 // "where does a selector's or an at-rule's own PRELUDE stop" - the
 // FIRST unnested `{`/`;` (a prelude cannot legitimately contain either
 // one un-nested inside itself, in this grammar, so no depth tracking is
@@ -45,11 +45,11 @@
 // and a hostile leaf's declaration value could nest brackets a real one
 // never would, LEI ZERO's own "base de consumidores aberta e
 // desconhecida"). Conflating the two into one function would make it
-// answer both questions at once, exactly what L-17's own "a unidade
+// answer both questions at once, exactly what GL-17's own "a unidade
 // paga por duas leis" smell describes.
 //
 // "NO MORE SHEET TO TRUST" IS THE ONLY FATAL CONDITION (GODS_LAWS.md
-// L-40's own "portao que nao olha e pior que ausente" - never GUESSING
+// GL-40's own "portao que nao olha e pior que ausente" - never GUESSING
 // where a construct would have ended): an unclosed `{` - a style rule's
 // own block, or an at-rule's own block - stops the WHOLE sheet scan,
 // with one diagnostic, exactly the community dossier's own Firefox

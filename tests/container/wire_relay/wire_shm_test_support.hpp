@@ -30,7 +30,7 @@
 // drives one relay connection through socketpairs. NOT an atom of the
 // relay. `inline` because it is included from more than one TU.
 //
-// GODS_LAWS.md L-09: pure process - memfd, socketpair and a directory
+// GODS_LAWS.md GL-09: pure process - memfd, socketpair and a directory
 // this header's own mkdtemp() creates; no window, no compositor.
 namespace glintfx::test::wire_relay {
 

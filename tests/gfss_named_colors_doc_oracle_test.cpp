@@ -20,7 +20,7 @@
 #include "harness/test_registry.hpp"
 
 // gfss_named_colors_doc_oracle_test.cpp - GFSS-COLOR-ORACLE (TODO.md,
-// GODS_LAWS.md L-17/L-20/L-27/L-29/L-36/L-40): the INDEPENDENT witness
+// GODS_LAWS.md GL-17/GL-20/GL-27/GL-29/L-36/GL-40): the INDEPENDENT witness
 // that named_colors.cpp's own 149-row k_table matches the real CSS
 // Color Module Level 4 specification - not merely that the code agrees
 // with itself. Molded on gfss_declaration_registry_doc_oracle_test.cpp
@@ -80,7 +80,7 @@ namespace {
     return buffer.str();
 }
 
-// --- tiny, hand-rolled fixture reading (GODS_LAWS.md L-07: no
+// --- tiny, hand-rolled fixture reading (GODS_LAWS.md GL-07: no
 // <regex>, matching this project's own hand-written parser house style
 // already set by tokenizer.cpp/selector_parse.cpp and reused by
 // gfss_declaration_registry_doc_oracle_test.cpp's own trim()) --------
@@ -141,7 +141,7 @@ struct fixture_color_row {
 // One row's own verdict - std::nullopt means the line parsed cleanly;
 // anything else names exactly what was wrong with it, printed by the
 // caller and folded into the "malformed line" failure the piso de
-// varredura (GODS_LAWS.md L-40) requires below.
+// varredura (GODS_LAWS.md GL-40) requires below.
 [[nodiscard]] std::optional<std::string> parse_one_row(std::string_view trimmed,
                                                        fixture_color_row &out) {
     const std::vector<std::string_view> fields = split_whitespace_fields(trimmed);
@@ -206,7 +206,7 @@ struct fixture_color_row {
 } // namespace
 
 // --- the piso de varredura nao-vazia, checked BEFORE any row-by-row
-// comparison below trusts the fixture at all (GODS_LAWS.md L-40): a
+// comparison below trusts the fixture at all (GODS_LAWS.md GL-40): a
 // broken read (wrong path, empty file) must fail loud here, never read
 // as "0 clean rows, nothing to report".
 
@@ -314,7 +314,7 @@ GLINTFX_TEST(named_color_table_matches_the_css_color_4_specification) {
 // black") - external spec fact, the SAME "not derivable from our own
 // fixture, marked as such" shape gfss_declaration_registry_doc_oracle_
 // test.cpp's own spec_derived table already uses for six refused-
-// shorthand details (GODS_LAWS.md L-27).
+// shorthand details (GODS_LAWS.md GL-27).
 
 GLINTFX_TEST(transparent_keyword_matches_the_css_color_4_specification_ss6_3_literal) {
     const std::string fixture_text = read_fixture();

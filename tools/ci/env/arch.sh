@@ -12,7 +12,7 @@
 # COMPORTAMENTO IDENTICO ao campo `instalar` que vivia na matriz do job
 # `linux` antes desta fatia (ci.yml, entradas "Arch - compartilhado/
 # estatico") - mesmos pacotes, mesma ordem, so' o LOCAL mudou.
-# GODS_LAWS.md L-04: CachyOS NAO reaproveita este script - imagem,
+# GODS_LAWS.md GL-04: CachyOS NAO reaproveita este script - imagem,
 # repositorios e toolchain proprios, script proprio (cachyos.sh).
 #
 # python3 explicito (DEPZERO-TRACE): o nome do pacote no Arch e'
@@ -61,5 +61,5 @@ cmake --version
 
 # Portao de manifesto (CI-PIN-PKG-A): o instalado tem de bater com
 # tools/ci/wave-manifest/arch.txt. Divergencia reprova o preparo e imprime
-# as duas listas (L-40: manifesto vazio reprova).
+# as duas listas (GL-40: manifesto vazio reprova).
 python3 "$(dirname "$0")/../../../tests/tools/check_wave_manifest.py" --slug arch

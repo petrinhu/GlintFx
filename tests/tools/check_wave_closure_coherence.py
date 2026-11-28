@@ -4,7 +4,7 @@
 # check_wave_closure_coherence.py - TODO.md item WAVE-CLOSURE-COHERENCE.
 #
 # Nasce do achado do lider, 09/09/2026: a linha de fechamento da onda W5
-# (`CI-VERDE-W5`, GODS_LAWS.md L-11, emenda de 09/09/2026) estava marcada
+# (`CI-VERDE-W5`, GODS_LAWS.md GL-11, emenda de 09/09/2026) estava marcada
 # "Concluido" enquanto QUATRO itens da propria onda ainda estavam abertos
 # (RSLT-ERR-RENAME e EXPORTS-PARITY-WIN entre eles). A onda foi declarada
 # fechada, ganhou marca de versao e rotulo publicados, carregando divida
@@ -15,7 +15,7 @@
 # pegada mecanicamente, nao por um lider revendo a tabela a olho.
 #
 # A REGRA: para toda linha de tabela cujo ID comeca com `CI-VERDE-`
-# (GODS_LAWS.md L-11, emenda de 09/09/2026 - "a partir de W5, toda onda
+# (GODS_LAWS.md GL-11, emenda de 09/09/2026 - "a partir de W5, toda onda
 # carrega uma linha propria de fechamento"), se essa linha esta com
 # Status = marcador de concluido, TODO item da MESMA onda (mesmo valor
 # normalizado da coluna Onda) tem que estar tambem concluido. Item
@@ -23,7 +23,7 @@
 # portao nao reconhece, com o fecho verde, reprova - a mensagem nomeia a
 # onda, a linha de fecho, e cada item fora de conformidade.
 #
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): zero linhas de item
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): zero linhas de item
 # lidas, ou zero linhas `CI-VERDE-*` encontradas numa tabela que tem
 # itens, e' sinal de parser quebrado ou de convencao mudada - nunca de
 # "nada a examinar" - e reprova. Onda SEM linha de fechamento e' outra
@@ -52,7 +52,7 @@
 # nenhuma delas compila nada, entao nao entra na trava de "um trabalho
 # pesado por vez" de GODS_LAWS.md L-11).
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 import re
 import sys
@@ -105,7 +105,7 @@ def split_row_columns(row_line):
 def parse_status_vocabulary(todo_text):
     """Le o vocabulario REAL de estado na secao "## Vocabulario de
     Status (fechado)" do proprio TODO.md - nunca hardcoded na cabeca de
-    quem escreveu este portao (GODS_LAWS.md L-17/L-40: o conjunto vem
+    quem escreveu este portao (GODS_LAWS.md L-17/GL-40: o conjunto vem
     do arquivo, e cresce quando o arquivo cresce). Retorna a lista de
     marcadores na ordem em que aparecem, ex. ["✅ Concluído", "⏳
     Pendente", ...]."""
@@ -242,14 +242,14 @@ def real_main(args):
     print(f"{SCRIPT_NAME}: {len(rows)} item(ns) de tabela lido(s) em {todo_path}, "
           f"{len(vocabulary)} estado(s) no vocabulario")
     if len(rows) == 0:
-        fail(f"varredura vazia (GODS_LAWS.md L-40): nenhuma linha de item encontrada em {todo_path} "
+        fail(f"varredura vazia (GODS_LAWS.md GL-40): nenhuma linha de item encontrada em {todo_path} "
              "- parser quebrado ou tabela vazia, nunca 'nada a examinar'")
 
     report = evaluate_closures(rows, vocabulary, done_marker)
     closures = report["closures"]
     print(f"{SCRIPT_NAME}: {len(closures)} linha(s) de fechamento '{CLOSURE_PREFIX}<onda>' encontrada(s)")
     if len(closures) == 0:
-        fail(f"varredura vazia (GODS_LAWS.md L-40): {len(rows)} item(ns) na tabela mas nenhuma linha "
+        fail(f"varredura vazia (GODS_LAWS.md GL-40): {len(rows)} item(ns) na tabela mas nenhuma linha "
              f"'{CLOSURE_PREFIX}<onda>' - convencao mudou ou parser quebrou, nunca 'nenhuma onda fechada'")
 
     for closure, key, members, is_done in report["examined"]:
@@ -378,7 +378,7 @@ def selftest_violated_wave_reproves(tmp_path):
     )
 
 
-# CONTROLE DE VARREDURA VAZIA (GODS_LAWS.md L-40): tabela sem NENHUMA
+# CONTROLE DE VARREDURA VAZIA (GODS_LAWS.md GL-40): tabela sem NENHUMA
 # linha de item e' parser quebrado, nao "nada a examinar" - reprova.
 def selftest_empty_sweep_reproves(tmp_path):
     path = tmp_path / "vazia.md"

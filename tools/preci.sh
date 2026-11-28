@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# tools/preci.sh - local mirror of the CI (GODS_LAWS.md L-23; TESTES.md
-# T15.2). Decision of the leader (L-23): NOT wired to a git hook, so
+# tools/preci.sh - local mirror of the CI (GODS_LAWS.md GL-23; TESTES.md
+# T15.2). Decision of the leader (GL-23): NOT wired to a git hook, so
 # pushing a documentation-only change is never slowed down by it.
 #
 # Usage:
@@ -53,7 +53,7 @@
 #                                     counts every real `assert()` in
 #                                     the tracked product source tree
 #                                     (reproves on zero, GODS_LAWS.md
-#                                     L-40 - GATE-DEBUG), configures a
+#                                     GL-40 - GATE-DEBUG), configures a
 #                                     SEPARATE build directory with
 #                                     -DCMAKE_BUILD_TYPE=Debug (CMake's
 #                                     own default Debug flags do NOT
@@ -85,7 +85,7 @@
 #                                     Standalone diagnostic mode: needs
 #                                     docker + an image this script never
 #                                     builds/pulls on its own (GODS_LAWS.md
-#                                     L-14) - a missing docker/image here
+#                                     GL-14) - a missing docker/image here
 #                                     is a declared, printed "NAO
 #                                     APLICAVEL", never a failure (WIN-
 #                                     CROSS-STAGE S2: this "diagnostic"
@@ -135,7 +135,7 @@
 #                                     build/ never blocks; git-failure: a
 #                                     non-repo directory aborts loud,
 #                                     never "found nothing, so pass" -
-#                                     GODS_LAWS.md L-40). --selftest never
+#                                     GODS_LAWS.md GL-40). --selftest never
 #                                     runs the guard against the REAL
 #                                     tree - see stage_untracked_guard's
 #                                     own comment for why. Registered as
@@ -143,7 +143,7 @@
 #                                     three tools are present (see
 #                                     tests/CMakeLists.txt).
 #
-# GODS_LAWS.md L-25: running this script without --lint-only/--selftest
+# GODS_LAWS.md GL-25: running this script without --lint-only/--selftest
 # triggers a heavy build and (outside --fast) a sanitizer build - both
 # are a watchcode window. Arm before, disarm after.
 
@@ -204,7 +204,7 @@ readonly FIXTURES_DIR="${ROOT_DIR}/tests/preci_fixtures"
 # unanchored `-L unit` (measured live: Total Tests: 1, should be 0).
 # Not exploitable today (the only labels in this tree are unit, consume
 # and selftest, none collide), but stage_sanitizer's own filter is
-# exactly what the GODS_LAWS.md L-40 empty-scan floor exists to protect:
+# exactly what the GODS_LAWS.md GL-40 empty-scan floor exists to protect:
 # if a future label ever contained "unit" as a substring, this
 # unanchored filter would keep silently matching after the real `unit`
 # label had vanished. Anchored once, here, and reused by both the real
@@ -213,7 +213,7 @@ readonly FIXTURES_DIR="${ROOT_DIR}/tests/preci_fixtures"
 # never drift apart.
 readonly CTEST_UNIT_LABEL_FILTER='^unit$'
 
-# GATE-PS-SYNTAX (TODO.md W2, GODS_LAWS.md L-36/L-40). Pinned image
+# GATE-PS-SYNTAX (TODO.md W2, GODS_LAWS.md L-36/GL-40). Pinned image
 # name, single source of truth for both the availability check and the
 # container launch in stage_ps_syntax below - never re-typed. Already
 # cached on this machine before this fatia (docker images), so this
@@ -235,7 +235,7 @@ readonly GLINTFX_PS_PIDS_LIMIT=128
 readonly GLINTFX_PS_MEMORY_BYTES=2147483648
 readonly GLINTFX_PS_CEILING_FORMAT='{{.HostConfig.PidsLimit}} {{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}'
 
-# --- enumeration (GODS_LAWS.md L-23/L-24 spirit: a gate has to prove it
+# --- enumeration (GODS_LAWS.md GL-23/GL-24 spirit: a gate has to prove it
 # looked at something). Each *_stage function below prints how many
 # files it scanned; require_nonempty is the shared floor that refuses
 # to call a stage "passed" when it scanned zero files ("varredura
@@ -291,13 +291,13 @@ enumerate_git_listing() {
 
 enumerate_tracked_cpp_hpp() {
     enumerate_git_listing "$ROOT_DIR" \
-        "enumerate_tracked_cpp_hpp: 'git ls-files' falhou em '$ROOT_DIR' - varredura recusada, nunca presumida vazia (GODS_LAWS.md L-40)" \
+        "enumerate_tracked_cpp_hpp: 'git ls-files' falhou em '$ROOT_DIR' - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)" \
         -- '*.cpp' '*.hpp' ':!:tests/preci_fixtures/*'
 }
 
 enumerate_tracked_cpp() {
     enumerate_git_listing "$ROOT_DIR" \
-        "enumerate_tracked_cpp: 'git ls-files' falhou em '$ROOT_DIR' - varredura recusada, nunca presumida vazia (GODS_LAWS.md L-40)" \
+        "enumerate_tracked_cpp: 'git ls-files' falhou em '$ROOT_DIR' - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)" \
         -- '*.cpp' ':!:tests/preci_fixtures/*'
 }
 
@@ -306,7 +306,7 @@ enumerate_tracked_cpp() {
 # scans every tracked *.ps1 in the repository, tools/ci/ included.
 enumerate_tracked_ps1() {
     enumerate_git_listing "$ROOT_DIR" \
-        "enumerate_tracked_ps1: 'git ls-files' falhou em '$ROOT_DIR' - varredura recusada, nunca presumida vazia (GODS_LAWS.md L-40)" \
+        "enumerate_tracked_ps1: 'git ls-files' falhou em '$ROOT_DIR' - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)" \
         -- '*.ps1'
 }
 
@@ -336,7 +336,7 @@ enumerate_dir_cpp_hpp() {
 # Lists NEW *.cpp/*.hpp files not yet known to git (git ls-files
 # --others), scoped to the same two extensions the real-pipeline lint
 # stages enumerate (enumerate_tracked_cpp_hpp/enumerate_tracked_cpp
-# above). GODS_LAWS.md L-40's own measured defect, first row of its
+# above). GODS_LAWS.md GL-40's own measured defect, first row of its
 # table: those stages walk ONLY what `git ls-files` already knows, so
 # a brand-new .cpp/.hpp dropped in the tree and never `git add`ed is
 # invisible to clang-format/clang-tidy/cppcheck/NOLINT-justification -
@@ -358,12 +358,12 @@ enumerate_dir_cpp_hpp() {
 # have another agent's WIP untracked *.cpp mid-onda right now (not
 # hypothetical: it does, as of this slice), and gating --selftest on
 # that would make --selftest's result depend on who else is working,
-# which is itself a variant of the L-40 defect (a portal whose
+# which is itself a variant of the GL-40 defect (a portal whose
 # verdict depends on something it never declares).
 #
 # A real failure of the underlying git command (not a git repository,
 # git missing, permission denied) is NEVER treated as "found nothing,
-# so pass" - that collapse is exactly what L-40 exists to forbid. It
+# so pass" - that collapse is exactly what GL-40 exists to forbid. It
 # fails loud immediately, in every caller, real pipeline or selftest
 # control alike (see run_selftest_untracked_guard_git_failure_control).
 #
@@ -379,7 +379,7 @@ enumerate_untracked_cpp_hpp() {
     listing_z="$(mktemp "${TMPDIR:-/tmp}/glintfx-preci-listing-XXXXXX")" || fail "mktemp falhou preparando enumeracao"
     if ! git -C "$dir" ls-files -z --others --exclude-standard -- '*.cpp' '*.hpp' ':!:tests/preci_fixtures/*' > "$listing_z"; then
         rm -f "$listing_z"
-        fail "untracked-guard: 'git ls-files --others' falhou em '$dir' (nao e um repositorio git, ou git indisponivel) - varredura recusada, nunca presumida vazia (GODS_LAWS.md L-40)"
+        fail "untracked-guard: 'git ls-files --others' falhou em '$dir' (nao e um repositorio git, ou git indisponivel) - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)"
     fi
     # GODS_LAWS.md L-45 lesson kept defensively, even though the file-
     # based `-z`/`read -d ''` form (unlike the here-string form this
@@ -459,13 +459,13 @@ require_no_untracked_source() {
 
 # --- real-pipeline stages (operate on the tracked tree) ---
 
-# GODS_LAWS.md L-40 / TODO.md PRECI-UNTRACKED: runs before every real
+# GODS_LAWS.md GL-40 / TODO.md PRECI-UNTRACKED: runs before every real
 # stage below (wired in main()), never inside --selftest (which never
 # touches $ROOT_DIR - see enumerate_untracked_cpp_hpp's own comment).
 stage_untracked_guard() {
     enumerate_untracked_cpp_hpp "$ROOT_DIR"
     require_no_untracked_source \
-        || fail "estagio untracked-guard recusado (arquivo *.cpp/*.hpp novo fora do 'git ls-files' acima - rode 'git add' antes de preci.sh; GODS_LAWS.md L-40, TODO.md PRECI-UNTRACKED)"
+        || fail "estagio untracked-guard recusado (arquivo *.cpp/*.hpp novo fora do 'git ls-files' acima - rode 'git add' antes de preci.sh; GODS_LAWS.md GL-40, TODO.md PRECI-UNTRACKED)"
 }
 
 stage_format() {
@@ -529,7 +529,7 @@ run_ps_container() {
 # erro de sintaxe real (medido: "Missing closing '}'..." contra um
 # fixture quebrado de proposito) sem precisar de nenhum modulo externo.
 #
-# Piso de varredura nao-vazia (GODS_LAWS.md L-40): "git ls-files
+# Piso de varredura nao-vazia (GODS_LAWS.md GL-40): "git ls-files
 # *.ps1" vazio reprova o estagio - um validador que nao encontra nada
 # e imprime verde e exatamente o defeito que este projeto persegue.
 #
@@ -559,7 +559,7 @@ run_ps_container() {
 stage_ps_syntax() {
     enumerate_tracked_ps1
     require_nonempty "sintaxe PowerShell" \
-        || fail "estagio sintaxe PowerShell recusado (varredura vazia de *.ps1 rastreado - GATE-PS-SYNTAX, GODS_LAWS.md L-40)"
+        || fail "estagio sintaxe PowerShell recusado (varredura vazia de *.ps1 rastreado - GATE-PS-SYNTAX, GODS_LAWS.md GL-40)"
     ps_syntax_sobre_files
 }
 
@@ -668,7 +668,7 @@ stage_build() {
 # What this mirror does NOT cover, on purpose:
 #  - the differential oracle of the layers gate, which the CI shared leg
 #    turns on: it runs only on the CI server, never on this machine
-#    (GODS_LAWS.md L-45 of the project); the guard O-13 of
+#    (GODS_LAWS.md GL-45 of the project); the guard O-13 of
 #    tests/tools/check_layers_oracle.py fails if this script so much as
 #    names the CMake option, so it is never named here;
 #  - the CI preparation steps (floor.sh, prova_checkout.sh, rerun_guard);
@@ -691,7 +691,7 @@ clang_compiler_present() {
 
 # Configures and builds <src> into <build> with clang++, -Werror and
 # `-k 0`. Prints the build output without Ninja's progress lines and ONE
-# summary line, always, even when it passes (GODS_LAWS.md L-40):
+# summary line, always, even when it passes (GODS_LAWS.md GL-40):
 #   clang[<mode>]: unidades=<entries of the compile database>
 #   rc_configure=<n> rc_build=<n> erros=<n> passos=<last [k/n] printed>
 #   arquivos_com_erro=[<files>]
@@ -757,7 +757,7 @@ clang_presence_or_skip() {
         echo "estagio $1: PULADO POR DECLARACAO (GLINTFX_PRECI_CLANG=skip, clang++ ausente) - a prova do segundo compilador fica so no servidor"
         return 1
     fi
-    fail "estagio $1 recusado: clang++ ausente do PATH - instalar o clang e' pedido ao lider (L-14 do projeto), ou defina GLINTFX_PRECI_CLANG=skip para um pulo DECLARADO (PRECI-CLANG-BUILD, GODS_LAWS.md L-02)"
+    fail "estagio $1 recusado: clang++ ausente do PATH - instalar o clang e' pedido ao lider (GL-14 do projeto), ou defina GLINTFX_PRECI_CLANG=skip para um pulo DECLARADO (PRECI-CLANG-BUILD, GODS_LAWS.md L-02)"
 }
 
 stage_clang_build() {
@@ -847,7 +847,7 @@ for entry in entries:
     # de garantir a invariante que GODS_LAWS.md L-36 exige, em vez de
     # computar duas vezes e comparar depois.
     if [ "${#in_bank[@]}" -eq 0 ]; then
-        fail "estagio clang-tidy recusado: 0 arquivo(s) no banco de compilacao (GODS_LAWS.md L-40, piso de varredura nao-vazia)"
+        fail "estagio clang-tidy recusado: 0 arquivo(s) no banco de compilacao (GODS_LAWS.md GL-40, piso de varredura nao-vazia)"
     fi
     run_tidy_batch "$BUILD_DIR" "$PRECI_JOBS" "${in_bank[@]}"
 }
@@ -994,7 +994,7 @@ nolint_sobre_files() {
     echo "NOLINT-justification: ok"
 }
 
-# NOEXCEPT-ALLOC-B8 fatia F6 (GODS_LAWS.md L-22: "nenhuma excecao
+# NOEXCEPT-ALLOC-B8 fatia F6 (GODS_LAWS.md GL-22: "nenhuma excecao
 # cruza a API publica"; docs/api-conventions.md R3): espelho local do
 # ctest case noexcept_alloc_test (tests/CMakeLists.txt) - roda como
 # estagio de LINT porque nao depende de build nenhum (o portao le
@@ -1005,11 +1005,11 @@ stage_noexcept_alloc() {
     python3 "$ROOT_DIR/tests/tools/check_noexcept_alloc.py" "$ROOT_DIR"
 }
 
-# GODS_LAWS.md L-23 portao 4. `gitleaks detect` (no flags) scans the
+# GODS_LAWS.md GL-23 portao 4. `gitleaks detect` (no flags) scans the
 # FULL git log by default on this machine's gitleaks 8.30.0, not just
 # the working tree - verified live against a throwaway repo before
 # wiring this stage in (a secret added in one commit and removed in the
-# next was still found). That is a stronger guarantee than L-23's own
+# next was still found). That is a stronger guarantee than GL-23's own
 # text describes ("por padrao, olha a arvore e nao o historico") - a
 # discrepancy reported alongside this slice, not silently absorbed.
 # .gitleaksignore carries the two known documentation false positives
@@ -1021,7 +1021,7 @@ stage_gitleaks() {
 }
 
 # GATE-CONT-LINK (CONT-WARMUP C-7, revisao-cont-warmup-c6.md CRITICO-3,
-# GODS_LAWS.md L-09/L-17/L-36/L-40): a QUINTA vez que "lista de fontes
+# GODS_LAWS.md GL-09/L-17/L-36/GL-40): a QUINTA vez que "lista de fontes
 # mantida a mao em tests/container/Containerfile" mordeu - desta vez o
 # atomo novo is_incoming_poll_connection_fatal() (C-6) nunca entrou nas
 # 22 fixtures que precisavam dele, e nem `preci.sh --fast` nem
@@ -1052,7 +1052,7 @@ stage_gitleaks() {
 # este estagio.
 stage_container_link() {
     sh "${ROOT_DIR}/tests/container/prepare_arch_ports_fixture.sh" "$ROOT_DIR" ||
-        fail "estagio container-link recusado: prepare_arch_ports_fixture.sh reprovou (ver acima) - GATE-CONT-LINK, GODS_LAWS.md L-17/L-36/L-40"
+        fail "estagio container-link recusado: prepare_arch_ports_fixture.sh reprovou (ver acima) - GATE-CONT-LINK, GODS_LAWS.md L-17/L-36/GL-40"
 }
 
 # PRECI-LINT-JOBS (GODS_LAWS.md L-11 global, section 5: at most 13 threads
@@ -1360,7 +1360,7 @@ stage_ctest() {
     stage_ctest_report "$jobs" "$junit"
 }
 
-# --- GATE-ASAN-HALT bite controls (GODS_LAWS.md L-27/L-36/L-40) ---
+# --- GATE-ASAN-HALT bite controls (GODS_LAWS.md L-27/L-36/GL-40) ---
 #
 # The real ctest suite stage_sanitizer runs below never contains a case
 # that deliberately corrupts memory or triggers undefined behavior on
@@ -1615,10 +1615,10 @@ run_sanitizer_bite_controls() {
 
     total=$((${#SANITIZER_BITE_EXERCISED[@]} + ${#SANITIZER_BITE_DECLARED[@]}))
     if [ "$total" -ne "${#SANITIZER_BITE_CASES[@]}" ]; then
-        fail "sanitizer-bite: varredura incompleta (${#SANITIZER_BITE_CASES[@]} casos na lista fechada, $total exercitados+declarados - GODS_LAWS.md L-40)"
+        fail "sanitizer-bite: varredura incompleta (${#SANITIZER_BITE_CASES[@]} casos na lista fechada, $total exercitados+declarados - GODS_LAWS.md GL-40)"
     fi
     if [ "${#SANITIZER_BITE_EXERCISED[@]}" -eq 0 ]; then
-        fail "sanitizer-bite: varredura vazia (nenhum caso exercitado - GODS_LAWS.md L-40)"
+        fail "sanitizer-bite: varredura vazia (nenhum caso exercitado - GODS_LAWS.md GL-40)"
     fi
 
     end_ts=$(date +%s)
@@ -1632,7 +1632,7 @@ run_sanitizer_bite_controls() {
 # fails by construction under ASan (its runtime has to come first in the
 # process) - see the comment on GLINTFX_SANITIZE in
 # cmake/GlintfxOptions.cmake. Own build directory, own configure: this
-# is a heavier, slower build than the normal one (GODS_LAWS.md L-23
+# is a heavier, slower build than the normal one (GODS_LAWS.md GL-23
 # portao 2), so it never shares a build tree with stage_configure above.
 #
 # run_sanitizer_bite_controls runs AFTER the real ctest run below, not
@@ -1653,7 +1653,7 @@ stage_sanitizer() {
 }
 
 # --- GATE-DEBUG (GODS_LAWS.md TODO.md item, DECISOES_AUTONOMAS.md D4,
-# L-40): -DCMAKE_BUILD_TYPE=Release (every OTHER stage above) defines
+# GL-40): -DCMAKE_BUILD_TYPE=Release (every OTHER stage above) defines
 # NDEBUG, which compiles every assert() in the product source tree to
 # nothing - zero cost, but also zero exercise. Before this stage
 # existed, no gate in this project ever built a tree where NDEBUG is
@@ -1711,26 +1711,26 @@ count_real_asserts_in_file() {
     echo "${count:-0}"
 }
 
-# Product scope only (GODS_LAWS.md L-40's own "enumeracao fechada":
+# Product scope only (GODS_LAWS.md GL-40's own "enumeracao fechada":
 # src/**/*.cpp and include/**/*.hpp are the two trees where product
-# code lives - CONTRACT.md/L-19): tests/ is excluded (harness and test
+# code lives - CONTRACT.md/GL-19): tests/ is excluded (harness and test
 # code are not the product under precondition), and third_party/ is
-# excluded (the Khronos gl.xml-generated header, L-07 EXCECAO No 1, is
+# excluded (the Khronos gl.xml-generated header, GL-07 EXCECAO No 1, is
 # machine-generated data, never hand-written product code with a
 # precondition of ours to guard). Same '*.cpp' '*.hpp' glob style
 # enumerate_tracked_cpp_hpp already uses above - git's pathspec glob
 # matches across directories with a bare '*.cpp', no '**' needed.
 enumerate_product_source_files() {
     enumerate_git_listing "$ROOT_DIR" \
-        "enumerate_product_source_files: 'git ls-files' falhou em '$ROOT_DIR' - varredura recusada, nunca presumida vazia (GODS_LAWS.md L-40)" \
+        "enumerate_product_source_files: 'git ls-files' falhou em '$ROOT_DIR' - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)" \
         -- '*.cpp' '*.hpp' ':!:tests/*' ':!:third_party/*'
 }
 
 # Sums count_real_asserts_in_file across every product source file.
-# This IS the "varredura" GODS_LAWS.md L-40 requires this gate to
+# This IS the "varredura" GODS_LAWS.md GL-40 requires this gate to
 # prove it performed - not the ctest test count below (a build with
 # zero registered tests and a build with zero assert()s are two
-# DIFFERENT empty-scan defects; L-40's own six measured cases are all
+# DIFFERENT empty-scan defects; GL-40's own six measured cases are all
 # distinct shapes of the same defect, never covered by a single floor).
 count_product_asserts() {
     enumerate_product_source_files
@@ -1768,7 +1768,7 @@ require_nonempty_asserts() {
 stage_debug() {
     count="$(count_product_asserts)"
     require_nonempty_asserts "debug" "$count" \
-        || fail "estagio debug recusado (varredura vazia de assert() de produto - GODS_LAWS.md L-40, GATE-DEBUG)"
+        || fail "estagio debug recusado (varredura vazia de assert() de produto - GODS_LAWS.md GL-40, GATE-DEBUG)"
 
     cmake -S "$ROOT_DIR" -B "$DEBUG_BUILD_DIR" -G Ninja "${CCACHE_CMAKE_ARGS[@]}" \
         -DCMAKE_BUILD_TYPE=Debug -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=ON
@@ -1786,7 +1786,7 @@ stage_debug() {
 # faltando um .cpp em tempo de LINK - em tres dias, 07-09/09/2026). E o
 # unico estagio deste script que precisa de docker + a imagem MSVC
 # (glintfx-msvc:latest, tools/msvc-container/README.md), nunca
-# construida/baixada por este script (GODS_LAWS.md L-14). WIN-CROSS-
+# construida/baixada por este script (GODS_LAWS.md GL-14). WIN-CROSS-
 # STAGE (plano em /var/tmp/glintfx-plan/win-cross-stage.md, sub-fatia
 # S1): entra tambem na RODADA COMPLETA (`preci.sh` sem flag), como
 # estagio 9, depois de stage_debug - so continua sendo o UNICO estagio
@@ -1809,7 +1809,7 @@ GLINTFX_WIN32_LINK_IMAGE="${GLINTFX_WIN32_LINK_IMAGE:-glintfx-msvc:latest}"
 #   "diagnostic" (--win32-link-only, sonda manual): comportamento
 #     inalterado desde a fatia anterior - rc 77 NUNCA reprova, so
 #     declara "NAO APLICAVEL". Ninguem e obrigado a ter o container so
-#     para rodar a sonda na mao (GODS_LAWS.md L-14).
+#     para rodar a sonda na mao (GODS_LAWS.md GL-14).
 #   "strict" (estagio 9 da rodada completa, o portao que de fato
 #     protege o push): rc 77 REPROVA por padrao - "calar" era
 #     exatamente o defeito que o desenho de 06/09 nomeou. A UNICA
@@ -2009,7 +2009,7 @@ run_selftest_rootdir_cd_failure_control() {
 }
 
 # --- selftest controls for the two ctest-based stages (stage_ctest,
-# stage_sanitizer): GODS_LAWS.md L-20, the finding that reproved this
+# stage_sanitizer): GODS_LAWS.md GL-20, the finding that reproved this
 # fatia's first revision (adversarial review, FUND-4). `ctest` exits 0
 # and prints "No tests were found!!!" on a build with zero registered
 # tests, or zero tests matching a `-L` filter - the file-count floor
@@ -2133,14 +2133,14 @@ run_selftest_ctest_count_controls() {
     run_selftest_ctest_count_substring_control
 }
 
-# --- selftest controls for stage_untracked_guard (GODS_LAWS.md L-40 /
+# --- selftest controls for stage_untracked_guard (GODS_LAWS.md GL-40 /
 # TODO.md PRECI-UNTRACKED). Every control below builds its OWN
 # throwaway git repo and points enumerate_untracked_cpp_hpp at it via
 # its directory parameter - never at $ROOT_DIR. Gating --selftest on
 # the real tree would make its result depend on whatever another agent
 # currently has in flight there (real, not hypothetical - see the
 # comment on enumerate_untracked_cpp_hpp), which is itself the shape
-# of defect L-40 exists to forbid: a verdict resting on something
+# of defect GL-40 exists to forbid: a verdict resting on something
 # undeclared.
 
 selftest_untracked_guard_repo_dir() {
@@ -2207,7 +2207,7 @@ run_selftest_untracked_guard_ignored_control() {
     echo "selftest: guarda de untracked - controle de arquivo ignorado OK (.gitignore respeitado, nao bloqueou)"
 }
 
-# The floor's own "empty scan" control (GODS_LAWS.md L-40 §4: "os tres
+# The floor's own "empty scan" control (GODS_LAWS.md GL-40 §4: "os tres
 # controles da casa sao obrigatorios... e varredura vazia"), adapted to
 # this floor's inverted semantics: here an empty FILES is normally the
 # GOOD outcome, so the defect this floor could reproduce is a REAL git
@@ -2330,7 +2330,7 @@ run_selftest_untracked_guard_controls() {
 }
 
 # --- selftest controls for stage_debug's assert-count floor
-# (GODS_LAWS.md L-40, GATE-DEBUG): count_real_asserts_in_file and
+# (GODS_LAWS.md GL-40, GATE-DEBUG): count_real_asserts_in_file and
 # require_nonempty_asserts are tested directly against throwaway
 # fixture files, never against the real tree (same reasoning as every
 # other selftest control in this script - enumerate_untracked_cpp_hpp's
@@ -2691,9 +2691,9 @@ run_selftest_preci_jobs_export_controls() {
 # R2b defect in TWO files (an internal function used only inside decltype;
 # Clang says -Wunneeded-internal-declaration, GCC says nothing) is REPROVED
 # with both errors counted and both files named, and one with zero
-# translation units is REPROVED (L-40).
+# translation units is REPROVED (GL-40).
 run_selftest_clang_stage_controls() {
-    log "selftest: estagio 3b (build com Clang): limpo passa, a forma do defeito do Clang de 30/10 reprova, projeto sem unidade reprova (PRECI-CLANG-BUILD, L-40)"
+    log "selftest: estagio 3b (build com Clang): limpo passa, a forma do defeito do Clang de 30/10 reprova, projeto sem unidade reprova (PRECI-CLANG-BUILD, GL-40)"
     # The selftest is the ctest case preci_selftest wherever clang-format,
     # clang-tidy and cppcheck exist (tests/CMakeLists.txt), and clang-tidy
     # does not bring clang++ along (Fedora's clang-tools-extra pulls only
@@ -2781,7 +2781,7 @@ run_selftest_clang_dirty_control() {
     esac
 }
 
-# The project of <dir> with no translation unit is reproved (L-40).
+# The project of <dir> with no translation unit is reproved (GL-40).
 run_selftest_clang_empty_control() {
     if saida="$(clang_build_tree "$1/vazio" "$1/vazio/b" compartilhado 2>&1)"; then
         selftest_cleanup_fail "$1" "selftest clang: o projeto SEM unidade de traducao passou (varredura vazia aprovada): $saida"
@@ -3112,7 +3112,7 @@ run_selftest_ps_container_controls() {
     [ "$ruins" = 0 ] || fail "selftest ps_container: $ruins caso(s) reprovado(s) (PRECI-TETO)"
 }
 
-# PRECI-TETO-FIX1 (GODS_LAWS.md L-36 global; L-40 of the project): the
+# PRECI-TETO-FIX1 (GODS_LAWS.md L-36 global; GL-40 of the project): the
 # container launch lines of the file $1, outside comments: `docker run`,
 # `docker create`, `docker container run` and `docker container create`.
 # The regex stays on one line, and the selftest fixture spells the word
@@ -3498,7 +3498,7 @@ run_container_link_only() {
 # that dies in stage k still leaves the k-1 measured stages on disk).
 # report_stage_times closes the run with the count of timed stages and
 # re-counts them from the JSON file itself: the printed number is only
-# believed when the file agrees (GODS_LAWS.md L-40).
+# believed when the file agrees (GODS_LAWS.md GL-40).
 STAGE_TIMES_NAMES=()
 STAGE_TIMES_SECS=()
 STAGE_TIMES_EXPECTED=0

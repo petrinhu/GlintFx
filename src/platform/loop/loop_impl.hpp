@@ -9,7 +9,7 @@
 #include "platform/loop/loop_book.hpp"
 
 // loop_impl.hpp - LOOP-RUN fatia 6b (docs/plano-w6b-fatias-6-8.md sec.
-// 8.3, D-W6b-41/44/49/55, GODS_LAWS.md L-17/L-19): the concrete type
+// 8.3, D-W6b-41/44/49/55, GODS_LAWS.md GL-17/GL-19): the concrete type
 // glintfx::loop_impl (forward-declared, opaque, in the public
 // include/glintfx/platform/loop/loop.hpp) actually IS - the same shape
 // display_impl.hpp/window_impl.hpp/gl_context_impl.hpp already give
@@ -74,7 +74,7 @@ struct loop_impl {
 // (this project's own git history, commit 4dc010d: a `noexcept`
 // function letting `bad_alloc` escape used to call std::terminate()
 // and take the consumer's whole process down with it - GODS_LAWS.md
-// L-22/docs/api-conventions.md R3, "nunca aborta o processo do
+// GL-22/docs/api-conventions.md R3, "nunca aborta o processo do
 // consumidor").
 //
 // EXTRACTED AS ITS OWN ATOM, RATHER THAN INLINED DIRECTLY INSIDE

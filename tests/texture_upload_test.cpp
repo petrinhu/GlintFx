@@ -30,7 +30,7 @@
 // context, the unpack state at each upload, every glTexImage2D with its bytes, the texture
 // parameters, the deletions.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): no window, no driver. What a real card does with the
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): no window, no driver. What a real card does with the
 // texture is the live cell of the texture parity test (fatia T4b). The literal GL enumerators are
 // the registry's (third_party/khronos/gl.xml), never the constants of the code under test, and the
 // stored bytes are literals from the formula (the T1 order and the T2a order, item 3).

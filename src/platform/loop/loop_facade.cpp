@@ -20,8 +20,8 @@
 #include "platform/window/window_impl.hpp"
 
 // loop_facade.cpp - LOOP-RUN fatia 6b (docs/plano-w6b-fatias-6-8.md
-// sec. 8.3, D-W6b-41/42/43/44/45/49/54/55, GODS_LAWS.md L-17/L-19/
-// L-22), cobertura S2 (docs/plano-loop-callbacks.md sec. S2.2):
+// sec. 8.3, D-W6b-41/42/43/44/45/49/54/55, GODS_LAWS.md GL-17/GL-19/
+// GL-22), cobertura S2 (docs/plano-loop-callbacks.md sec. S2.2):
 // the ONE translation unit that turns the frozen surface include/
 // glintfx/platform/loop/loop.hpp declares into a real handle - the
 // exact same "allocation and deallocation on the SAME side of the
@@ -209,7 +209,7 @@ gltfx_rslt<void> gltfx_loop::run(gltfx_loop_callbacks callbacks) noexcept {
 // `callbacks` is FROZEN public API (GLINTFX_API, include/glintfx/
 // platform/loop/loop.hpp:517) - changing this parameter to a const
 // reference would change the exported symbol's ABI (GODS_LAWS.md
-// L-26), a one-way door this fatia does not open on its own judgment.
+// GL-26), a one-way door this fatia does not open on its own judgment.
 // It is also a small (40-byte), trivially-copyable POD of five
 // pointer-sized fields (loop.hpp's own gltfx_loop_callbacks, the same
 // shape gltfx_log_sink/gltfx_gfss_cursor already use by value on
@@ -217,7 +217,7 @@ gltfx_rslt<void> gltfx_loop::run(gltfx_loop_callbacks callbacks) noexcept {
 // - by-value is the deliberate idiom here, not an oversight.
 // cppcheck-suppress passedByValue ; reason: see the comment above -
 // changing this to a const reference would break the ABI of a frozen
-// public API function (GODS_LAWS.md L-26).
+// public API function (GODS_LAWS.md GL-26).
 gltfx_rslt<void> gltfx_loop::set_callbacks(gltfx_loop_callbacks callbacks) noexcept {
     assert(m_impl != nullptr && "gltfx_loop::set_callbacks() called on a moved-from loop - the "
                                 "object no longer owns an impl");

@@ -16,7 +16,7 @@
 // IsPropertySupported=false, the software executor, the hybrid
 // running on the integrated GPU, the single-GPU desktop (the exact
 // cell the old DXGI-based D-W6b-31 left as `unknown`), and "software
-// vence integrada" (GODS_LAWS.md L-40).
+// vence integrada" (GODS_LAWS.md GL-40).
 //
 // RED, SEEN: before dxcore_gpu_kind.{hpp,cpp} existed, this file's own
 // #include line failed to compile.

@@ -33,7 +33,7 @@
 // of the 2D layer through the PUBLIC API only, READ BACK AS PIXELS from a real surface. ONE file,
 // no #if, no harness, the shape of draw2d_parity_test.cpp: the Windows side links it into an
 // add_executable() target (tests/CMakeLists.txt, if(WIN32)); the Linux side runs it as a container
-// fixture of this exact name, inside a nested compositor (GODS_LAWS.md L-09), never on the live
+// fixture of this exact name, inside a nested compositor (GODS_LAWS.md GL-09), never on the live
 // session.
 //
 // THE CRITERIA ARE FIXED HERE, BEFORE THE DATA EXISTS (GODS_LAWS.md L-43), asserted on both
@@ -1518,7 +1518,7 @@ int main() {
     }
     std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.srgb_on_cells_absent=%d\n",
                  on == mode_result::absent ? 1 : 0);
-    // Piso de varredura nao-vazia (GODS_LAWS.md L-40): a run that checked nothing is not a pass.
+    // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
     std::fprintf(stdout, "draw2d_texture_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
                  g_cells, g_failures);
     if (g_cells < 72) {

@@ -7,7 +7,7 @@
 #include <glintfx/gfss/token.hpp>
 
 // declaration_split.hpp - GFSS-DECL-PARSE, DP-2 (TODO.md wave W5,
-// GODS_LAWS.md L-17/L-20/L-27/L-28/L-40, plan
+// GODS_LAWS.md GL-17/GL-20/GL-27/GL-28/GL-40, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS1.1, SS5): answers exactly
 // one question - "where does each declaration in a tokenized block
 // END?" - never whether the tokens between two boundaries form a VALID

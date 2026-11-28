@@ -18,7 +18,7 @@
 #     que sai 127). `case` valida numerico (major e minor) antes de
 #     qualquer comparacao `-lt`/`-eq`;
 #   - python3 ou python no PATH (DEPZERO-TRACE, tests/CMakeLists.txt);
-#   - xdg-shell.xml presente (L-05, Wayland puro).
+#   - xdg-shell.xml presente (GL-05, Wayland puro).
 #
 # Compilador Clang (job `clang`, CXX=clang++): `clang++` define
 # `__GNUC__` = 4 por compatibilidade, entao o piso de GCC nao se aplica
@@ -105,7 +105,7 @@ check_python() {
 # Ecoa o caminho do xdg-shell.xml ou sai 1.
 check_xdg_shell() {
     xml="$(pkg-config --variable=pkgdatadir wayland-protocols 2>/dev/null)/stable/xdg-shell/xdg-shell.xml" || true
-    [ -f "$xml" ] || fail_floor "falta xdg-shell.xml em $xml (L-05, Wayland puro)"
+    [ -f "$xml" ] || fail_floor "falta xdg-shell.xml em $xml (GL-05, Wayland puro)"
     echo "$xml"
 }
 

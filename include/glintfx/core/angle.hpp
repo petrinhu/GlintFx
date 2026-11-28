@@ -4,7 +4,7 @@
 #include <glintfx/export.hpp>
 
 // core/angle.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
-// L-19/L-20/L-26): the core layer's angle value type, the one that
+// GL-19/GL-20/GL-26): the core layer's angle value type, the one that
 // carries its own unit.
 //
 // ============================================================
@@ -37,7 +37,7 @@
 // THE ONE ROUTE THAT DOES BYPASS THE UNIT-NAMING FUNCTION, stated
 // honestly instead of being left for someone to discover: because
 // gltfx_angle is an aggregate with a public member (which it MUST be -
-// GODS_LAWS.md L-19 makes the stable layout of a core value type the
+// GODS_LAWS.md GL-19 makes the stable layout of a core value type the
 // contract itself), a consumer can still write
 // `gltfx_angle{.radians = 1.5}` or `gltfx_angle{1.5}`. That is NOT the
 // defect the decision targets: both spellings name the unit at the
@@ -55,11 +55,11 @@
 // and only DEGREES gets the pair below. Adding
 // gltfx_angle_from_radians()/gltfx_angle_to_radians() would be two
 // public functions that do nothing a field access does not already do,
-// frozen forever (GODS_LAWS.md L-26) - the "e so mais um metodo"
-// shape L-17 names as the sound of a monolith growing.
+// frozen forever (GODS_LAWS.md GL-26) - the "e so mais um metodo"
+// shape GL-17 names as the sound of a monolith growing.
 //
 // WHY RADIANS AND NOT DEGREES AS THE CANONICAL FORM (implementer
-// inference, GODS_LAWS.md L-27 - the leader decided that the type
+// inference, GODS_LAWS.md GL-27 - the leader decided that the type
 // carries A unit, not WHICH one is stored): every trigonometric
 // function in the C++ standard library takes radians. Storing degrees
 // would mean converting on every single use inside the library,
@@ -70,7 +70,7 @@ namespace glintfx {
 // An angle, stored as radians.
 //
 // Trivial aggregate (Rule of Zero, CONTRACT.md SS2.2). The layout below
-// IS the public contract (GODS_LAWS.md L-26): exactly one double, so
+// IS the public contract (GODS_LAWS.md GL-26): exactly one double, so
 // the type costs the same as the number it wraps.
 struct gltfx_angle {
     double radians;

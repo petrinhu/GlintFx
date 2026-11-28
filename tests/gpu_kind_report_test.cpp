@@ -18,11 +18,11 @@
 #include "harness/test_registry.hpp"
 
 // gpu_kind_report_test.cpp - CL-7 of CORE-LOG (TODO.md, GODS_LAWS.md
-// L-04/L-17/L-19/L-20/L-40): resolve_gpu_kind_report(), the
+// GL-04/GL-17/GL-19/GL-20/GL-40): resolve_gpu_kind_report(), the
 // PLATFORM-AGNOSTIC atom plano/core-log.md Q6.2/D-LOG-8 calls for -
 // same shape as gpu_kind_seam.hpp's own two pure functions
 // (gpu_kind_seam_test.cpp is this file's own model), which this atom
-// WRAPS instead of duplicating (GODS_LAWS.md L-17: one table of
+// WRAPS instead of duplicating (GODS_LAWS.md GL-17: one table of
 // logic, not two).
 //
 // THE CONTROL-FLOW SPACE, enumerated (L-17): resolve_gpu_kind_report()

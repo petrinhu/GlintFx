@@ -3,7 +3,7 @@
 # GlintfxTest.cmake
 #
 # Single subject: the function that registers a test executable linked
-# against glintfx's own harness (GODS_LAWS.md L-07: no
+# against glintfx's own harness (GODS_LAWS.md GL-07: no
 # Catch2/GoogleTest), and the default timeout every ctest case gets when
 # it does not set its own.
 
@@ -127,7 +127,7 @@ function(glintfx_copy_runtime_dlls_after_build target)
     add_dependencies(${target} ${_copy})
 endfunction()
 
-# LABELS unit (FUND-4): the CI sanitizer job (GODS_LAWS.md L-23 portao 2)
+# LABELS unit (FUND-4): the CI sanitizer job (GODS_LAWS.md GL-23 portao 2)
 # runs `ctest -L unit` under GLINTFX_SANITIZE, never the full suite - the
 # shell-script consumption gates in tests/CMakeLists.txt link a plain,
 # non-sanitized consumer against the sanitized library on purpose, and

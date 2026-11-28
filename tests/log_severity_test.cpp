@@ -9,7 +9,7 @@
 #include "harness/test_registry.hpp"
 
 // log_severity_test.cpp - CL-1 of CORE-LOG (TODO.md, GODS_LAWS.md
-// L-19/L-20/L-26/L-40): gltfx_log_severity, the numeric, append-only
+// GL-19/GL-20/GL-26/GL-40): gltfx_log_severity, the numeric, append-only
 // severity scale plano/core-log.md Q2 fixes (folga de 100 entre
 // nomes, maior = mais grave, zero = desconhecido).
 //
@@ -63,7 +63,7 @@ GLINTFX_TEST(log_severity_unnamed_value_orders_and_degrades) {
     GLINTFX_CHECK(gltfx_log_severity_name(unnamed) == "unknown");
 }
 
-// L-40: the enumerated table itself, counted mechanically - a
+// GL-40: the enumerated table itself, counted mechanically - a
 // portal/gate that never prints what it enumerated is exactly the
 // defect class this project's gates exist to never ship (same
 // discipline as gltfx_node_facts_entry_count, node_view.hpp).

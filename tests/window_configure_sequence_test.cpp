@@ -48,7 +48,7 @@ GLINTFX_TEST(configure_with_zero_by_zero_size_reports_has_size_false) {
 }
 
 // The MIXED case, missing until an adversarial review proved it by
-// mutation (GODS_LAWS.md L-36/L-40, 06/09/2026): the two cases above
+// mutation (GODS_LAWS.md L-36/GL-40, 06/09/2026): the two cases above
 // (both zero, both nonzero) pass identically whether apply_configure()
 // combines the two dimensions with && or ||, because neither dimension
 // is ever zero while the other is nonzero - the review swapped &&

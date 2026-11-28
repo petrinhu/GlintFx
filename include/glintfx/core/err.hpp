@@ -12,7 +12,7 @@
 #include <glintfx/export.hpp>
 
 // core/err.hpp - gltfx_err (CE-2/CE-3) and gltfx_rslt<T> (CE-4) of
-// CORE-ERROR (TODO.md, GODS_LAWS.md L-19/L-22/L-26): the frozen-
+// CORE-ERROR (TODO.md, GODS_LAWS.md GL-19/GL-22/GL-26): the frozen-
 // footprint error envelope every fallible public call in glintfx
 // returns, and the return-value envelope that carries it.
 //
@@ -33,7 +33,7 @@
 // naming the diagnostic.
 //
 // gltfx_rslt<T> is a TEMPLATE, so - unlike gltfx_err above - it cannot
-// be PIMPL'd behind an opaque pointer (GODS_LAWS.md L-19's opacity
+// be PIMPL'd behind an opaque pointer (GODS_LAWS.md GL-19's opacity
 // clause is scoped to "handle e subsistema com estado"; a generic
 // value type instantiated per call site, where T may be a consumer's
 // own type, has no single definition to hide behind a library-side
@@ -45,7 +45,7 @@
 // ... e noexcept, porque a fronteira captura e traduz"): every
 // FALLIBLE FUNCTION SIGNATURE in glintfx is
 // `[[nodiscard]] gltfx_rslt<T> foo(...) noexcept` - internally it may
-// use exceptions freely (GODS_LAWS.md L-22/CONTRACT.md 6.4: exceptions
+// use exceptions freely (GODS_LAWS.md GL-22/CONTRACT.md 6.4: exceptions
 // are permitted INSIDE the library, forbidden only crossing the public
 // boundary), and its own top-level try/catch translates any of them
 // into `gltfx_rslt<T>::err(...)` before returning. gltfx_rslt<T>'s OWN
@@ -146,7 +146,7 @@
 // (there is no template here, but the same reasoning applies to any
 // concrete value type crossing the boundary), so its SIZE is ABI the
 // moment a consumer compiles against it and can never shrink or grow
-// again (GODS_LAWS.md L-26). The CONTENT behind the opaque pointer
+// again (GODS_LAWS.md GL-26). The CONTENT behind the opaque pointer
 // does not carry that constraint - it lives entirely inside
 // err.cpp, on the library's side of the boundary, and growing it
 // later (CE-3 and beyond) is additive, bumping B, never A.
@@ -175,7 +175,7 @@
 // fully inline (moving a pointer VALUE never needs err_context's
 // complete layout).
 //
-// COLLISION CHECKLIST (GODS_LAWS.md L-19/CORE-ERROR; extended by the
+// COLLISION CHECKLIST (GODS_LAWS.md GL-19/CORE-ERROR; extended by the
 // CE-1 correction to also cover standard-library names, not just
 // system macros - see err_code.hpp's own header comment for why):
 // `gltfx_err` and `err_context` were checked against both lists.
@@ -188,7 +188,7 @@
 
 namespace glintfx {
 
-// Opaque (GODS_LAWS.md L-19): the full layout is a private
+// Opaque (GODS_LAWS.md GL-19): the full layout is a private
 // implementation detail, defined ONLY in err.cpp. A consumer never
 // sees this type - gltfx_err below carries at most a pointer to one.
 struct err_context;
@@ -299,7 +299,7 @@ class gltfx_err {
     err_context *m_context = nullptr;
 };
 
-// Frozen footprint (GODS_LAWS.md L-19/L-26, CORE-ERROR CE-2): two
+// Frozen footprint (GODS_LAWS.md GL-19/GL-26, CORE-ERROR CE-2): two
 // pointers wide on every platform this project targets - the unit is
 // sizeof(void*), not a literal byte count, so this holds on both
 // 32-bit and 64-bit. m_code (4 bytes) plus alignment padding plus
@@ -310,7 +310,7 @@ class gltfx_err {
 // enforces the exact byte count on every build, on every platform,
 // never just this prose.
 static_assert(sizeof(gltfx_err) == 2 * sizeof(void *),
-              "gltfx_err footprint is frozen ABI, GODS_LAWS.md L-19/L-26 (CORE-ERROR CE-2)");
+              "gltfx_err footprint is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-ERROR CE-2)");
 
 // A type trait, not a promise: move must stay noexcept so a consumer's
 // own std::vector<gltfx_err> (or any other container) can move-grow

@@ -10,7 +10,7 @@
 // display_port_concept_test.cpp - ARCH-PORTS, TDD case R1 (CTO plan
 // sec. 2): proves platform::display_connection_port at the TYPE level,
 // with a NEGATIVE control as well as a positive one (GODS_LAWS.md
-// L-40: "concept que aceita qualquer coisa e o gemeo em compile-time
+// GL-40: "concept que aceita qualquer coisa e o gemeo em compile-time
 // do portao que conta zero e passa"). Every check here is a
 // static_assert, so the "vermelho" this file's own header comment for
 // TDD case R1 requires is a COMPILE FAILURE, not a runtime one:
@@ -42,7 +42,7 @@ namespace {
 // no nível de tipo"): everything display_connection_port asks for
 // EXCEPT a close() member. A concept that quietly accepted this type
 // anyway would be exactly the "porta gorda"/"aceita qualquer coisa"
-// defect GODS_LAWS.md L-19/L-40 name.
+// defect GODS_LAWS.md GL-19/GL-40 name.
 class missing_close {
   public:
     missing_close() noexcept = default;
@@ -70,7 +70,7 @@ static_assert(glintfx::platform::display_connection_port<glintfx::test::fake_dis
 // Negative control: a type missing close() must NOT satisfy the port.
 static_assert(!glintfx::platform::display_connection_port<missing_close>,
               "missing_close has no close() and must NOT satisfy display_connection_port - "
-              "a concept that accepts it anyway is the L-40 'aceita qualquer coisa' defect");
+              "a concept that accepts it anyway is the GL-40 'aceita qualquer coisa' defect");
 
 // GLINTFX_TEST cases exist so this file is registered as a genuine
 // ctest case with observable PASS/FAIL output (the static_asserts

@@ -79,7 +79,7 @@ PRAZO_PADRAO=60
 # o PRAZO inteiro - nao declara por uma UNICA falha isolada.
 PISO_FALHAS_CONSULTA=3
 
-# GATE-SELFTEST-ORFAO / GODS_LAWS.md L-40: mesmo guard, mesma razao de
+# GATE-SELFTEST-ORFAO / GODS_LAWS.md GL-40: mesmo guard, mesma razao de
 # rodar-caminho.sh (mesma pasta) - sem jq, os `jq -r` abaixo falham em
 # silencio e a leitura sai vazia como se o convidado tivesse devolvido
 # campo ausente.

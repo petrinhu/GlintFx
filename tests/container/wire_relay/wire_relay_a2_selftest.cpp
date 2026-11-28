@@ -3,7 +3,7 @@
 // wire_relay_a2_selftest.cpp - autoteste de WL-ACK-SMOKE-BLUNT, sub-
 // fatia A2 (motor de regras R1/R2 + injetor de erro) - docs/plano-
 // w7c.md SS3.A. A1 tem o proprio arquivo, wire_relay_a1_selftest.cpp
-// (GODS_LAWS.md L-17/L-34: um arquivo de casos por sub-fatia).
+// (GODS_LAWS.md GL-17/L-34: um arquivo de casos por sub-fatia).
 //
 // A orquestracao ("decodifica, classifica, avalia, repassa ou injeta
 // erro") mora em wire_relay_pipeline.hpp/.cpp desde A3 - o mesmo
@@ -153,7 +153,7 @@ GLINTFX_TEST(wire_relay_a2_ack_only_last_of_two_configures_passes) {
 }
 
 GLINTFX_TEST(wire_relay_a2_empty_scan_is_flagged) {
-    // GODS_LAWS.md L-40: a rule engine nobody ever fed has to report
+    // GODS_LAWS.md GL-40: a rule engine nobody ever fed has to report
     // that honestly (zero, not a made-up "nothing failed so it
     // passed") - the same zero-floor A1's message counter proves.
     const wire_rule_engine engine;

@@ -68,7 +68,7 @@ GLINTFX_TEST(extension_token_the_wgl_names_of_srgb_are_told_apart_by_whole_token
     GLINTFX_CHECK(!extension_token_listed("WGL_EXT_swap_control", "WGL_EXT_swap_control_tear"));
 }
 
-// L-40: a sweep that counts. Every (list, name, expected) cell below is checked and counted, and
+// GL-40: a sweep that counts. Every (list, name, expected) cell below is checked and counted, and
 // the test refuses to pass on fewer than the table has.
 GLINTFX_TEST(extension_token_the_whole_table_is_swept_and_counted) {
     struct cell {

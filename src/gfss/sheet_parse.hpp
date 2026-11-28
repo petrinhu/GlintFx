@@ -5,8 +5,8 @@
 
 #include "sheet_ast.hpp"
 
-// sheet_parse.hpp - GFSS-SHEET-PARSE (TODO.md, GODS_LAWS.md L-17/L-19/
-// L-20/L-27/L-28/L-40): reads a WHOLE gfss style sheet's TEXT into
+// sheet_parse.hpp - GFSS-SHEET-PARSE (TODO.md, GODS_LAWS.md GL-17/GL-19/
+// GL-20/GL-27/GL-28/GL-40): reads a WHOLE gfss style sheet's TEXT into
 // sheet_ast.hpp's own gfss_sheet_parse_result - the entry point
 // GFSS-SEL-PARSE-CORE's own header comment already calls "the leader of
 // this whole track's fifth row" in spirit: it is what turns raw text
@@ -24,10 +24,10 @@
 // comment): `@media` is recognized and ignored, with a diagnostic naming
 // it out-of-v1; `@keyframes` is recognized and its whole block captured
 // byte for byte, with NO diagnostic (it is accepted v1 vocabulary,
-// GODS_LAWS.md L-28 decisions 23-24); anything else is an unknown
+// GODS_LAWS.md GL-28 decisions 23-24); anything else is an unknown
 // at-rule, ignored, with a diagnostic naming what IS supported.
 //
-// INTERNAL, ON PURPOSE (GODS_LAWS.md L-19: "o header nasce interno, em
+// INTERNAL, ON PURPOSE (GODS_LAWS.md GL-19: "o header nasce interno, em
 // src/gfss/"), the SAME "public type via headers under include/glintfx/,
 // internal parser under src/" split every sibling *_parse.hpp in this
 // track already establishes - parse_sheet() below carries no

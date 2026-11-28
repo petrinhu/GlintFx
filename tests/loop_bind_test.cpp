@@ -13,8 +13,8 @@
 #include "harness/test_registry.hpp"
 
 // loop_bind_test.cpp - LOOP-CALLBACK-BIND (S1c, docs/plano-loop-callbacks.md sec. 3.3/S1c,
-// GODS_LAWS.md L-17/L-19/L-20/L-22/L-40): proves, line by line, the table that plan's own sec. 3.3
-// names - compilation properties as static_assert (the REAL proof, the same discipline
+// GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-40): proves, line by line, the table that plan's own
+// sec. 3.3 names - compilation properties as static_assert (the REAL proof, the same discipline
 // tests/loop_callbacks_type_test.cpp's own header comment already documents: if any of these
 // regressed, THIS FILE WOULD NOT COMPILE, before any GLINTFX_TEST case below ever ran) and the two
 // properties only observable at runtime (allocation count, F24; which
@@ -272,7 +272,7 @@ GLINTFX_TEST(loop_callback_bind_table_is_enumerated_in_full) {
     // compile-time half of the plan's own sec. 3.3 table (this file's
     // own top comment) - this case only counts them plus the four
     // runtime cases, so an empty or gutted translation unit could
-    // never pass silently (GODS_LAWS.md L-40).
+    // never pass silently (GODS_LAWS.md GL-40).
     constexpr int static_asserts_checked =
         3    /* refusal: temporary, rvalue, lvalue */
         + 1  /* stateless lambda needs no camada 3 */

@@ -14,7 +14,7 @@
 #
 # WHAT IT DOES NOT SEE. A branch of #if that this build did not take. The CI matrix covers the branches of each system.
 #
-# Standard library only (L-07). Identifiers and comments in English (L-21).
+# Standard library only (GL-07). Identifiers and comments in English (GL-21).
 #
 # USAGE: check_draw2d_include_direction.py --check --source <root> --build <build dir> --ninja <ninja>
 #            --generator <generator> --probe <generated probe .cpp>

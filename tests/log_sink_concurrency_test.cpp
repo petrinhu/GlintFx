@@ -22,7 +22,7 @@
 #include "harness/test_registry.hpp"
 
 // log_sink_concurrency_test.cpp - CL-6 of CORE-LOG (TODO.md,
-// GODS_LAWS.md L-19/L-20/L-26/L-40): plano/core-log.md Q5/D-LOG-5's
+// GODS_LAWS.md GL-19/GL-20/GL-26/GL-40): plano/core-log.md Q5/D-LOG-5's
 // concurrency promise - one atomic pointer, no mutex around the
 // consumer's own callback, ordered delivery PER THREAD, atomic swap,
 // reentrancy delivered.

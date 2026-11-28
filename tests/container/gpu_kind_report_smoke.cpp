@@ -20,7 +20,7 @@
 #include "platform/window/window_impl.hpp"
 
 // gpu_kind_report_smoke.cpp - CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md
-// L-04/L-09/L-20): the "caminho real disponivel na plataforma" half
+// GL-04/GL-09/GL-20): the "caminho real disponivel na plataforma" half
 // of Q6 (plano/core-log.md) - registers a recebedor through the
 // PUBLIC sink API (core/log/sink.hpp), opens display+window+EGL
 // context through the SAME public path facade_pin_smoke.cpp already
@@ -48,7 +48,7 @@
 // directly, no OS involved), this fixture goes through the REAL
 // wayland_egl_context_adapter::open() - the exact call classify_
 // current_gpu() lives inside - talking to the REAL kwin_wayland
-// compositor this container runs (GODS_LAWS.md L-09: never the
+// compositor this container runs (GODS_LAWS.md GL-09: never the
 // session vivo).
 
 namespace {

@@ -5,7 +5,7 @@
 #include "shorthand_expand_result.hpp"
 
 // shorthand_expand.hpp - GFSS-SHORTHAND (TODO.md wave W6, GODS_LAWS.md
-// L-17/L-19/L-20/L-40, docs/plano-w6-folha-de-estilo.md S-3/D-W6-3): THE
+// GL-17/GL-19/GL-20/GL-40, docs/plano-w6-folha-de-estilo.md S-3/D-W6-3): THE
 // ENTRY POINT of this whole fatia - given one accepted-but-crude
 // shorthand declaration (`is_shorthand == true`, declaration_parse.cpp's
 // own build_shorthand()), expands it into the N longhand declarations it

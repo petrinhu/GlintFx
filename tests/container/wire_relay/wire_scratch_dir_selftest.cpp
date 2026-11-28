@@ -5,7 +5,7 @@
 // descriptor of the directory it has just created, it fails the case
 // and leaves nothing behind in the caller's TMPDIR.
 //
-// GODS_LAWS.md L-09: pure process - fork(), one pipe, resource limits
+// GODS_LAWS.md GL-09: pure process - fork(), one pipe, resource limits
 // set in children only, a read-only descriptor of "/" opened and closed
 // again, and directories this file's own scratch_dir creates.
 #include "wire_shm_test_support.hpp"

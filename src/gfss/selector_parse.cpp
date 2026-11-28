@@ -14,12 +14,12 @@
 
 // selector_parse.cpp - GFSS-SEL-PARSE-CORE + GFSS-SEL-PARSE-PSEUDO-
 // ELEMENT + GFSS-SEL-PARSE-ATTR (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-27/L-28/L-40): the algorithm behind selector_parse.hpp's
+// GL-17/GL-20/GL-27/GL-28/GL-40): the algorithm behind selector_parse.hpp's
 // own parse_selector_list() - see that file's own header comment for
 // the design tensions (result shape, noexcept) this implementation
 // inherits rather than re-decides.
 //
-// GFSS-SEL-PARSE-ATTR'S OWN GRAMMAR, READ UNDER GODS_LAWS.md L-29/L-43
+// GFSS-SEL-PARSE-ATTR'S OWN GRAMMAR, READ UNDER GODS_LAWS.md GL-29/GL-43
 // (CSS2.1's own "attrib" production, since CSS Syntax Module Level 3's
 // generic tokenizer has no dedicated ATTRIB_MATCHOP token of its own -
 // this file's own match_attribute_operator() below explains why each
@@ -48,7 +48,7 @@
 // never by re-reading `text` a second time.
 //
 // ADJACENCY IS BYTE-POINTER EQUALITY, NOT "NO WHITESPACE TOKEN IN
-// BETWEEN" (scope decision made HERE, GODS_LAWS.md L-27, marked
+// BETWEEN" (scope decision made HERE, GODS_LAWS.md GL-27, marked
 // INFERENCE): CSS Selectors Level 4's own grammar requires a class
 // selector's '.' and a pseudo-class's ':' to be immediately followed
 // by their identifier, with NOTHING between them - not even a comment.
@@ -62,7 +62,7 @@
 // comment already establishes for this track's grammar.
 //
 // PAREN DEPTH IS COUNTED ON THE TOKEN STREAM, NEVER BY RECURSING INTO
-// THE ARGUMENT (GODS_LAWS.md L-40's own "anti-DoS de folha hostil"
+// THE ARGUMENT (GODS_LAWS.md GL-40's own "anti-DoS de folha hostil"
 // concern, named explicitly for GFSS-SEL-PARSE-NOT's future recursive
 // parse - TODO.md): capture_functional_argument() below is an
 // ITERATIVE loop over the flat token vector, tracking depth with a
@@ -82,16 +82,16 @@
 // SAME SHAPE color_parse_result (color_parse.hpp) ALREADY ESTABLISHES
 // for this track - never a bool-plus-out-param, and never throwing a
 // glintfx-defined exception across an internal call (this file has no
-// public boundary of its own to guard - GODS_LAWS.md L-22 governs the
+// public boundary of its own to guard - GODS_LAWS.md GL-22 governs the
 // PUBLIC surface, not a private helper's own return shape).
 //
-// GFSS-SEL-PARSE-NOT (TODO.md, 05/09/2026, GODS_LAWS.md L-17/L-20/L-40):
+// GFSS-SEL-PARSE-NOT (TODO.md, 05/09/2026, GODS_LAWS.md GL-17/GL-20/GL-40):
 // `:not(s1, s2, ...)` takes a LIST of COMPLEX selectors, verified
 // against the format's own doc example ("div:not(:nth-child(2),
 // p > *)") - not a forgiving-parse "skip what fails" list (CSS
 // Selectors Level 4's own `:not()` uses a plain, non-forgiving
 // <complex-selector-list>, unlike `:is()`/`:where()`'s own FORGIVING
-// list - read under GODS_LAWS.md L-29), so ONE malformed selector inside
+// list - read under GODS_LAWS.md GL-29), so ONE malformed selector inside
 // `:not()`'s own argument fails the WHOLE selector, the SAME "fail
 // closed, never half-accept" posture this file's own top-level
 // parse_selector_list_impl() already has for the outer list. The
@@ -245,7 +245,7 @@ struct simple_selector_outcome {
 };
 
 // GFSS-SEL-PARSE-PSEUDO-ELEMENT (TODO.md, 05/09/2026, GODS_LAWS.md
-// L-28 decision 11 of 26/08/2026): true iff `tokens[index]` is a ':'
+// GL-28 decision 11 of 26/08/2026): true iff `tokens[index]` is a ':'
 // immediately followed, with NO gap, by a SECOND ':' - CSS Selectors
 // Level 4's own "::" pseudo-element sigil is two adjacent colon
 // TOKENS, never one (GFSS-TOKEN's own tokenizer.cpp has no "::" token
@@ -389,7 +389,7 @@ struct not_argument_outcome {
 // (which would let an unbounded chain hide behind a single level's own
 // budget) and never two (double-counting the same step).
 // NOEXCEPT-ALLOC-B8 fatia F5 (/var/tmp/glintfx-plan/plano-conserto-
-// noexcept.md sec. "F5", GODS_LAWS.md L-20/L-22, ESCOPO.md Decisao 8):
+// noexcept.md sec. "F5", GODS_LAWS.md GL-20/GL-22, ESCOPO.md Decisao 8):
 // NOT noexcept anymore - the recursive parse_selector_list_impl() call
 // below allocates (its own tokenize() call, and every push_back() down
 // its own call tree), and this function's own caller chain up through
@@ -436,7 +436,7 @@ struct not_argument_outcome {
 // "this `:not(` is one nesting level too many", not a byte position that
 // was never reached.
 // NOEXCEPT-ALLOC-B8 fatia F5, EXTENSAO AUTORIZADA PELO LIDER (18/09/2026,
-// GODS_LAWS.md L-20/L-22, ESCOPO.md Decisao 8): NOT noexcept anymore -
+// GODS_LAWS.md GL-20/GL-22, ESCOPO.md Decisao 8): NOT noexcept anymore -
 // this function sits directly between parse_not_argument() (fixed by
 // this SAME fatia, below) and its own caller, parse_functional_pseudo()
 // (also fixed right below) - measured, not assumed (gfss_selector_
@@ -465,7 +465,7 @@ struct not_argument_outcome {
 }
 
 // GFSS-SEL-PARSE-NTH's OWN VALIDATION, WIRED IN HERE (TODO.md,
-// reopened 05/09/2026 - GODS_LAWS.md L-20/L-40, a defect found by
+// reopened 05/09/2026 - GODS_LAWS.md GL-20/GL-40, a defect found by
 // measurement: `:nth-child(banana)`, `:nth-child()` and `:nth-child(n+)`
 // were all ACCEPTED at this layer before this fatia, with the argument
 // left raw and unread - selector_pseudo_vocabulary.hpp's own five
@@ -565,7 +565,7 @@ parse_pseudo_selector(const token_vector &tokens, std::size_t &index, int depth)
                     .selector = {},
                     .diagnostic = make_diagnostic(next, k_expected_known_pseudo_class)};
         }
-        // GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md L-20/L-40,
+        // GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md GL-20/GL-40,
         // ESCOPO.md "As seis decisoes da manha de 02/09" SS1, verbatim
         // "Recusar na leitura da folha"): `name` is known pseudo-class
         // VOCABULARY (the check above already passed), but the eight-
@@ -769,7 +769,7 @@ struct compound_parse_outcome {
 // onto whatever `index` already points to - a single dispatch step of
 // parse_compound_selector()'s own loop, split out so that loop stays
 // under CONTRACT.md SS6.2's own line/nesting limits (GODS_LAWS.md
-// L-17). Returns std::nullopt for a token kind that cannot start (or
+// GL-17). Returns std::nullopt for a token kind that cannot start (or
 // continue) a compound selector - the caller reads that as "the
 // compound selector ends here", never as an error by itself.
 // NOEXCEPT-ALLOC-B8 fatia F5, EXTENSAO AUTORIZADA PELO LIDER (18/09/2026):
@@ -833,7 +833,7 @@ parse_one_simple_selector(const token_vector &tokens, std::size_t &index, int de
 // shape parse_complex_selector() below uses for its own combinator
 // loop).
 // NOEXCEPT-ALLOC-B8 fatia F5 (/var/tmp/glintfx-plan/plano-conserto-
-// noexcept.md sec. "F5", GODS_LAWS.md L-20/L-22, ESCOPO.md Decisao 8):
+// noexcept.md sec. "F5", GODS_LAWS.md GL-20/GL-22, ESCOPO.md Decisao 8):
 // NOT noexcept anymore - compound.simple_selectors.push_back() below
 // can throw std::bad_alloc. This function's own caller,
 // parse_complex_selector() below, is ALSO stripped of noexcept by this
@@ -876,7 +876,7 @@ struct complex_parse_outcome {
 // unconditionally would misreport trailing whitespace before a comma
 // as "expected a simple selector".
 // NOEXCEPT-ALLOC-B8 fatia F5 (/var/tmp/glintfx-plan/plano-conserto-
-// noexcept.md sec. "F5", GODS_LAWS.md L-20/L-22, ESCOPO.md Decisao 8):
+// noexcept.md sec. "F5", GODS_LAWS.md GL-20/GL-22, ESCOPO.md Decisao 8):
 // NOT noexcept anymore - complex_selector.rest.push_back() below can
 // throw std::bad_alloc, and this function's own caller, parse_
 // selector_list_impl() below, was never noexcept in the first place.

@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-// xml_reader.hpp - GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO No 1).
+// xml_reader.hpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1).
 //
 // Single subject: turns a byte stream into a flat sequence of
 // element/text events. This is a minimal, non-validating pull reader

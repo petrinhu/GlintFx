@@ -4,7 +4,7 @@
 #include <glintfx/core/vec2.hpp>
 
 // core/rect.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
-// L-19/L-20/L-26): the core layer's rectangle value types, one per
+// GL-19/GL-20/GL-26): the core layer's rectangle value types, one per
 // precision family (see core/vec2.hpp for why there are two).
 //
 // ============================================================
@@ -21,7 +21,7 @@
 //
 // ============================================================
 // WHAT THIS SLICE DOES ABOUT A NEGATIVE SIZE, AND WHY
-// implementer decision, GODS_LAWS.md L-27 - NOT the leader's, and
+// implementer decision, GODS_LAWS.md GL-27 - NOT the leader's, and
 // reported to the orchestrator as such
 // ============================================================
 //
@@ -33,7 +33,7 @@
 // THE THREE OPTIONS AND WHY THIS ONE:
 //
 //   (a) REJECT AT CONSTRUCTION. Impossible without giving up the one
-//       thing this slice exists to freeze: GODS_LAWS.md L-19 makes the
+//       thing this slice exists to freeze: GODS_LAWS.md GL-19 makes the
 //       VISIBLE, STABLE LAYOUT the contract of a core value type, which
 //       means an aggregate with public members and no constructor to
 //       hook. Rejecting would require a factory function returning
@@ -55,7 +55,7 @@
 // option (c) leaves untouched) plus the MEANING future slices must
 // honor. A checked factory can still be ADDED later without moving a
 // single byte or breaking a single consumer, which raises B, not A
-// (GODS_LAWS.md L-26). Had this instead frozen "negative means
+// (GODS_LAWS.md GL-26). Had this instead frozen "negative means
 // inverted", THAT would have been the one-way door, because consumers
 // would build data on it.
 //
@@ -75,9 +75,9 @@
 // reason "empty" is the honest reading and "inverted" is not.
 //
 // WHY THERE IS NO far_corner() FUNCTION HERE: it would be a public
-// function frozen forever (GODS_LAWS.md L-26) doing one addition the
+// function frozen forever (GODS_LAWS.md GL-26) doing one addition the
 // consumer can write inline, on a type whose fields are public
-// precisely so it can. GODS_LAWS.md L-17's warning about a surface
+// precisely so it can. GODS_LAWS.md GL-17's warning about a surface
 // that grows by "it is only one more method" cuts against adding it.
 
 namespace glintfx {

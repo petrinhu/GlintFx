@@ -19,7 +19,7 @@
 #include "harness/test_registry.hpp"
 
 // log_no_alloc_test.cpp - CL-5 of CORE-LOG (TODO.md, GODS_LAWS.md
-// L-19/L-20/L-26/L-40): the hot-path cost promise, plano/core-log.md
+// GL-19/GL-20/GL-26/GL-40): the hot-path cost promise, plano/core-log.md
 // Q4 - harness technique borrowed directly from err_no_alloc_test.cpp
 // (CE-2 of CORE-ERROR): replace the GLOBAL operator new/delete for
 // this executable (glintfx_add_test() gives every test case its OWN

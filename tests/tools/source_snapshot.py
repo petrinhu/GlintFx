@@ -104,7 +104,7 @@ def resolve_source(source_dir, scratch_dir):
         copied += 1
     if copied == 0:
         raise SnapshotError(
-            f"varredura vazia: nenhum arquivo para copiar de {real_source} (GODS_LAWS.md L-40, nunca presumida ok)"
+            f"varredura vazia: nenhum arquivo para copiar de {real_source} (GODS_LAWS.md GL-40, nunca presumida ok)"
         )
     return destination, copied
 

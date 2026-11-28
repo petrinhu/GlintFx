@@ -7,7 +7,7 @@
 // expected": measured on 12/10/2026 with the format_table event of zwp_linux_dmabuf_feedback_v1
 // and a real GPU (DECISOES_AUTONOMAS.md, D-W8-F07).
 //
-// GODS_LAWS.md L-09: pure process - test AF_UNIX sockets in a private directory and a pipe; never
+// GODS_LAWS.md GL-09: pure process - test AF_UNIX sockets in a private directory and a pipe; never
 // wayland-0.
 #include "wire_fd_plan.hpp"
 #include "wire_frame_writer.hpp"

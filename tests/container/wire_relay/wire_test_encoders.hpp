@@ -17,7 +17,7 @@
 
 // wire_test_encoders.hpp - shared test-only glue for the wire_relay
 // selftests (WL-ACK-SMOKE-BLUNT A1/A2, docs/plano-w7c.md SS3.A). NOT
-// an atom of the relay itself (GODS_LAWS.md L-17's "um arquivo por
+// an atom of the relay itself (GODS_LAWS.md GL-17's "um arquivo por
 // atomo" does not apply here the way it applies to wire_decoder.hpp/
 // wire_transport.hpp/etc - this is infrastructure the TEST files
 // share, the same role tests/harness/ plays for the whole suite):

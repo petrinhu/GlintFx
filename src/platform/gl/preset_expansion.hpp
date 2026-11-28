@@ -15,7 +15,7 @@
 // (docs/plano-w6b-fatias-5.md sec. 5.1, D-W6b-35 rule 5,
 // /var/tmp/cto-w7d/PLANO-errata.md D-P1-3): what a concrete preset means for
 // ONE opening list or ONE set_option() call. PURE, and WITHOUT ALLOCATION AND
-// WITHOUT A FAILURE PATH (GODS_LAWS.md L-22, docs/api-conventions.md R3, degrau
+// WITHOUT A FAILURE PATH (GODS_LAWS.md GL-22, docs/api-conventions.md R3, degrau
 // 1): the result is a value with a FIXED capacity - one entry per option of the
 // registry - so nothing can be too small. The draft returned a std::vector from
 // a `noexcept` function, which would let std::bad_alloc kill the consumer's

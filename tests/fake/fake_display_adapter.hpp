@@ -8,7 +8,7 @@
 
 // fake_display_adapter.hpp - ARCH-PORTS, CTO plan sec. 1.4: the
 // TEST-ONLY adapter that proves platform::display_connection<A> is
-// genuinely substitutable - the actual benefit GODS_LAWS.md L-19 wants
+// genuinely substitutable - the actual benefit GODS_LAWS.md GL-19 wants
 // from modeling the platform boundary as a concept instead of a
 // `virtual` interface. tests/display_connection_fake_test.cpp runs the
 // exact same open/use/close sequence through display_connection<fake_
@@ -46,7 +46,7 @@
 // INJECTABLE REFUSAL: open() consults a static "armed" flag and error
 // code before touching anything else, so a test can prove "the error
 // I injected reaches the caller of display_connection<A>::connect()
-// UNCHANGED" (GODS_LAWS.md L-22) without needing a real operating
+// UNCHANGED" (GODS_LAWS.md GL-22) without needing a real operating
 // system to refuse a real connection - that half is
 // tests/display_connect_failure_test.cpp's own job, against the REAL
 // adapter.

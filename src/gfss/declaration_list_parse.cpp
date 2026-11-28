@@ -7,7 +7,7 @@
 #include "shorthand_reset_notice.hpp"
 
 // declaration_list_parse.cpp - GFSS-DECL-PARSE, DP-8 (GODS_LAWS.md
-// L-17: each function below answers exactly one question of
+// GL-17: each function below answers exactly one question of
 // declaration_list_parse.hpp's own header comment scope).
 
 namespace glintfx::style::detail {
@@ -36,7 +36,7 @@ namespace {
 }
 
 // Appends one ALREADY-EXPANDED longhand to `result`, updating the SAME
-// two L-40 counters a directly-authored declaration would (D-DP-2/D-DP-
+// two GL-40 counters a directly-authored declaration would (D-DP-2/D-DP-
 // 4) - the one place BOTH fold_into_result() below and its own
 // shorthand branch push a final declaration, so the counters can never
 // drift between the two paths.
@@ -51,7 +51,7 @@ void append_declaration(gfss_declaration declaration, declaration_list_parse_res
 }
 
 // Folds ONE parsed declaration into `result` - accepted declarations
-// update the two L-40 counters D-DP-2/D-DP-4 require printed, rejected
+// update the two GL-40 counters D-DP-2/D-DP-4 require printed, rejected
 // ones append their own diagnostic; this is the one place that decides
 // which list a declaration_parse_result lands in.
 //

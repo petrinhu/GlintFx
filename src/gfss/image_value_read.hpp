@@ -14,7 +14,7 @@
 // gradient that this slice does not yet paint) from the already-tokenized
 // component values GFSS-TOKEN produced. Internal in this slice: the public
 // surface that consumes it (the image reference handed to the resolver) is a
-// later fatia; nothing here is a public header (GODS_LAWS.md L-19).
+// later fatia; nothing here is a public header (GODS_LAWS.md GL-19).
 //
 // THE TEXT IS VERBATIM (D-W8-373, GODS_LAWS.md Q-R06 / D-W8-329): the url text
 // is returned exactly as it is written between the quotes or the parentheses.

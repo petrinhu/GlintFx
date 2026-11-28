@@ -27,7 +27,7 @@
 #include "platform/window/window_impl.hpp"
 
 // gl_context_facade.cpp - GL-CONTEXT (docs/plano-w6b-placa-e-laco.md
-// fatia 2b, D-W6b-1/2/16/17/25, GODS_LAWS.md L-17/L-19/L-22): the ONE
+// fatia 2b, D-W6b-1/2/16/17/25, GODS_LAWS.md GL-17/GL-19/GL-22): the ONE
 // translation unit that knows what glintfx::gl_context_impl actually
 // IS - the exact same "allocation and deallocation on the SAME side of
 // the boundary" shape display_facade.cpp/window_facade.cpp already
@@ -79,7 +79,7 @@ namespace {
 
 static_assert(platform::gl_context_adapter_port<platform::selected_gl_context_adapter>,
               "selected_gl_context_adapter must satisfy gl_context_adapter_port - GODS_LAWS.md "
-              "L-19/L-40: gltfx_gl_context's own facade wraps it directly, and a selection "
+              "GL-19/GL-40: gltfx_gl_context's own facade wraps it directly, and a selection "
               "missing any one member has to fail to COMPILE here, never link a context handle "
               "whose set_option()/gpu() silently does nothing on one platform");
 
@@ -91,7 +91,7 @@ static_assert(platform::gl_context_adapter_port<platform::selected_gl_context_ad
 // what the concrete adapter's own open() receives - the adapter never
 // has to separately reason about "what wins between the opening list
 // and the registry's own default", this atom already resolved it once.
-// GODS_LAWS.md L-22/L-17 (gemeo de gfx_open_only_fixation.cpp's own
+// GODS_LAWS.md GL-22/L-17 (gemeo de gfx_open_only_fixation.cpp's own
 // resolve_gfx_open_only_fixation() - a fatia acima, no mesmo arquivo
 // que ESTA funcao roda logo em seguida, dentro de open()): reserve()/
 // push_back() abaixo podem lancar std::bad_alloc dentro de uma funcao
@@ -324,7 +324,7 @@ gltfx_rslt<gltfx_gl_context> gltfx_gl_context::open(gltfx_window &window,
             std::span<const gltfx_gfx_option_entry>(*window_impl_ptr->fixed_open_only_gfx_options);
     }
 
-    // FIX-OOM-B9 (fatia de conserto 19/09/2026, GODS_LAWS.md L-17/L-22
+    // FIX-OOM-B9 (fatia de conserto 19/09/2026, GODS_LAWS.md GL-17/GL-22
     // do projeto, docs/api-conventions.md R3): `fixation` NAO e' const -
     // a razao mora no ponto de escrita la embaixo (fix_now branch),
     // onde `fixation.fixed` precisa ser MOVIDO, nunca copiado. Nada
@@ -476,7 +476,7 @@ gltfx_rslt<gltfx_gl_context> gltfx_gl_context::open(gltfx_window &window,
     // believing something was fixed.
     //
     // FIX-OOM-B9 (achado do lint real do Windows, 19/09/2026, GODS_
-    // LAWS.md L-17/L-22 do projeto): esta linha ERA `= fixation.fixed`
+    // LAWS.md GL-17/GL-22 do projeto): esta linha ERA `= fixation.fixed`
     // (copia). `window_impl_ptr->fixed_open_only_gfx_options` e' um
     // `std::optional<std::vector<gltfx_gfx_option_entry>>`
     // (window_impl.hpp); copiar um `std::vector` no lado direito de

@@ -36,7 +36,7 @@
 #      como pre-requisito, so que pagando o custo extra de compilar).
 #      Sem essa lista candidata, MSVC nao tem como responder "qual e o
 #      CONJUNTO INTEIRO de macros ativas" - so pode responder pergunta
-#      pontual por nome. GATE-TREE-PARITY (GODS_LAWS.md L-04, decisao
+#      pontual por nome. GATE-TREE-PARITY (GODS_LAWS.md GL-04, decisao
 #      do lider: "O comportamento deve ser igual em qualquer OS") exige
 #      MESMO MECANISMO, comportamento igual, nas cinco plataformas - e
 #      a abordagem A nao tem caminho documentado para chegar la sem
@@ -84,7 +84,7 @@
 # justificativa) ou defeito real.
 #
 # O QUE CONTA COMO "MACRO LEGITIMA" (a lista fechada exigida pelo
-# orquestrador, GODS_LAWS.md L-40: "nao escreva uma lista de excecoes
+# orquestrador, GODS_LAWS.md GL-40: "nao escreva uma lista de excecoes
 # frouxa que esvazia o portao") - _LEGITIMATE_SURVIVING_MACROS abaixo,
 # HOJE VAZIA, POR MEDICAO, NAO POR PRESUNCAO:
 #
@@ -116,7 +116,7 @@
 # convencao que os 3 headers com macro hoje (token.hpp, value.hpp,
 # node_view.hpp) ja seguem.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -131,7 +131,7 @@ _HEADER_EXTENSIONS = (".hpp", ".h", ".hh", ".hxx")
 # The closed, counted, justified allowlist - see this file's own header
 # comment above for why it is empty TODAY, and what would earn an
 # entry (a citation of WHICH real header needs it and WHY, the same
-# bar GODS_LAWS.md L-40 sets for every other exception list in this
+# bar GODS_LAWS.md GL-40 sets for every other exception list in this
 # project).
 _LEGITIMATE_SURVIVING_MACROS = frozenset()
 
@@ -227,7 +227,7 @@ def classify_header(path):
     return leaks, len(define_names)
 
 
-# --- L-40 floor ------------------------------------------------------
+# --- GL-40 floor ------------------------------------------------------
 
 
 def require_nonempty_scan(value, what):
@@ -360,7 +360,7 @@ def selftest_negative_control(scratch):
 
 
 # Empty-scan floor control: an include_dir with zero headers must be
-# REFUSED, never presumed clean (GODS_LAWS.md L-40).
+# REFUSED, never presumed clean (GODS_LAWS.md GL-40).
 def selftest_empty_scan_control(scratch):
     include_dir = os.path.join(scratch, "empty_scan", "include")
     os.makedirs(include_dir, exist_ok=True)

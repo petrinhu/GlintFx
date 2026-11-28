@@ -12,7 +12,7 @@
 #include "harness/test_registry.hpp"
 
 // loop_open_alloc_failure_test.cpp - LOOP-RUN fatia 6b (docs/plano-
-// w6b-fatias-6-8.md sec. 8.3, F17, GODS_LAWS.md L-20/L-22/L-27): the
+// w6b-fatias-6-8.md sec. 8.3, F17, GODS_LAWS.md GL-20/GL-22/GL-27): the
 // TDD red/green witness for glintfx::allocate_loop_impl() (src/
 // platform/loop/loop_impl.hpp/.cpp) - proves the ONE allocation
 // gltfx_loop::open() makes for its own opaque impl degrades to
@@ -33,7 +33,7 @@
 // public or internal seam that fabricates an "already open" handle out
 // of nothing. A test that needs to run on all five systems, with no
 // live Wayland/Win32 connection (this file registers unguarded,
-// GODS_LAWS.md L-09: this is not a window/input/display test), cannot
+// GODS_LAWS.md GL-09: this is not a window/input/display test), cannot
 // call the public facade at all. allocate_loop_impl() is the pure-
 // enough atom that makes the ONE thing this case needs to prove -
 // "the allocation this facade's open() performs translates a failed
@@ -48,7 +48,7 @@
 // NO win_dll_alloc_hook.hpp NEEDED (unlike err_context_test.cpp's own
 // use of it, tests/harness/win_dll_alloc_hook.hpp's own header
 // comment): allocate_loop_impl() carries no GLINTFX_API (GODS_LAWS.md
-// L-19, "nada e exportado" for an internal atom) and this file's own
+// GL-19, "nada e exportado" for an internal atom) and this file's own
 // target_sources() (tests/CMakeLists.txt) recompiles loop_impl.cpp a
 // SECOND time, straight into THIS test binary - the exact same "no
 // DLL boundary to cross" shape gfx_open_only_fixation_test.cpp's own

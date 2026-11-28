@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // match_verdict.hpp - GFSS-MATCH-COMBINE (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-22/L-40; docs/plano-w6-folha-de-estilo.md, fatia
+// GL-17/GL-19/GL-20/GL-22/GL-40; docs/plano-w6-folha-de-estilo.md, fatia
 // S-2; ESCOPO.md "Ordem de produto de 15/09/2026", Decisao 8): the
 // four-value answer the match levels this track owns now speak -
 // compound_match.hpp's own match_compound() (one compound, one node,
@@ -21,12 +21,12 @@
 // a compound_match_verdict named "matched" for a whole complex
 // selector's own outcome would be a lie about WHAT was judged (a
 // single compound, never a chain of them), the exact kind of
-// misnamed-field GODS_LAWS.md L-17's "o nome e o arbitro" already
+// misnamed-field GODS_LAWS.md GL-17's "o nome e o arbitro" already
 // forbids. One vocabulary, two callers - not two vocabularies that
 // happen to share three spellings.
 //
 // SEPARATE FILE, NOT FOLDED BACK INTO compound_match.hpp (GODS_LAWS.md
-// L-17: "arquivo e atomo de assunto"): this enum is not compound_
+// GL-17: "arquivo e atomo de assunto"): this enum is not compound_
 // match's own private detail any more - complex_match.hpp/deferred_
 // simple_match.hpp both need it without needing compound_match.hpp's
 // own match_compound() declaration alongside it.
@@ -66,7 +66,7 @@ namespace glintfx::gfui::detail {
 // its own recursive call BACK into match_complex() for `:not()`'s
 // arguments (deferred_simple_match.cpp's own judge_not()) - never by
 // match_compound() itself (compound_match.cpp allocates nothing).
-// PUBLIC API IS UNCHANGED (L-22 of the project: no exception ever
+// PUBLIC API IS UNCHANGED (GL-22 of the project: no exception ever
 // crosses it, still true) and NOTHING here is exported
 // (GLINTFX_API) - this remains `glintfx::gfui::detail`'s own internal
 // vocabulary; whether/how a future public veredito (`GFSS-API`, W10)

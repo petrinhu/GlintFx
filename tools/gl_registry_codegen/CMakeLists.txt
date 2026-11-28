@@ -2,7 +2,7 @@
 #
 # tools/gl_registry_codegen/CMakeLists.txt
 #
-# Single subject: the gl_registry_codegen HOST tool (GODS_LAWS.md L-07
+# Single subject: the gl_registry_codegen HOST tool (GODS_LAWS.md GL-07
 # EXCECAO No 1) and the object library its own test suite links
 # against. This tool is NEVER linked into glintfx_library or installed
 # with it - it runs once, at build time, to turn the vendored
@@ -49,7 +49,7 @@ if(GLINTFX_GL_CODEGEN_HOST_MODE STREQUAL "native" OR
    GLINTFX_GL_CODEGEN_HOST_MODE STREQUAL "emulator")
     # The HOST (or, under "emulator", cross-built-but-emulator-wrapped)
     # executable itself - src/render/CMakeLists.txt's
-    # add_custom_command() is the only caller (GODS_LAWS.md L-07
+    # add_custom_command() is the only caller (GODS_LAWS.md GL-07
     # EXCECAO No 1: this tool never links into glintfx_library nor is
     # it installed with it).
     add_executable(gl_registry_codegen main.cpp)

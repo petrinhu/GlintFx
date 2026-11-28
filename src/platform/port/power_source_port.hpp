@@ -6,12 +6,12 @@
 #include "platform/port/power_source.hpp"
 
 // power_source_port.hpp - GFX-PRESET, fatia P2 (docs/plano-w6b-fatias-5.md
-// sec. 5.1, D-W6b-34, GODS_LAWS.md L-19): the compile-time contract a concrete
+// sec. 5.1, D-W6b-34, GODS_LAWS.md GL-19): the compile-time contract a concrete
 // power-source reader (Wayland reads /sys/class/power_supply, Win32 calls
 // GetSystemPowerStatus) is checked against, in the
 // selected_power_source_adapter_check.cpp of each backend. It includes the
 // VALUE type (power_source.hpp, created by P1) and adds only the concept: the
-// pure automatic rule needs the type and never this port (L-17/L-19).
+// pure automatic rule needs the type and never this port (GL-17/GL-19).
 //
 // ONE method, `read()`, `const` and `noexcept`: it answers "where does the
 // power come from RIGHT NOW", fresh at every call (the library rereads on every

@@ -4,7 +4,7 @@
 #include "gfss/property_table.hpp"
 
 // property_status.cpp - GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_
-// LAWS.md L-17/L-19/L-20/L-40, docs/gfss-property-registry-v1.md SS1
+// LAWS.md GL-17/GL-19/GL-20/GL-40, docs/gfss-property-registry-v1.md SS1
 // E1): implements property_status.hpp's own two INTERNAL accessors -
 // per-property lifecycle status, and the applied/reserved/total debt
 // count - both reading property_table.hpp's own shared k_property_

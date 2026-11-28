@@ -19,14 +19,14 @@
 // adapter reports the null handle is_open() already reports false
 // for. The non-null case (native_display() after a REAL open()) is
 // what egl_probe_smoke.cpp itself proves, inside the container
-// (GODS_LAWS.md L-09) - this file is not the place a real connection
+// (GODS_LAWS.md GL-09) - this file is not the place a real connection
 // could be opened from anyway (that needs a live compositor socket).
 //
 // wayland_display_adapter is compiled a SECOND time directly into
 // this executable's own object set (tests/CMakeLists.txt), same
 // technique display_bind_refusal_test.cpp/global_catalog_test.cpp
 // already use for a symbol with no GLINTFX_API (GODS_LAWS.md
-// L-19/ARCH-PORTS).
+// GL-19/ARCH-PORTS).
 
 GLINTFX_TEST(native_display_is_null_before_open) {
     const glintfx::platform::wayland_display_adapter adapter;

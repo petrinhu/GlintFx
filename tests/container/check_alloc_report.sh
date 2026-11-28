@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # check_alloc_report.sh - CONTAINER-LEAK-COUNTER sub-fatia S3 (/var/tmp/
-# glintfx-plan/leak-counter.md sec. 5, GODS_LAWS.md L-20/L-35/L-40/L-43/
+# glintfx-plan/leak-counter.md sec. 5, GODS_LAWS.md GL-20/L-35/GL-40/L-43/
 # L-45): QUEM APLICA O CRITERIO que a sub-fatia S2 (tests/container/
 # alloc_counter_hook.cpp) so mede e relata. O gancho nunca reprova nada
 # por si (o mesmo relatorio tem de sobreviver a uma fixture que ja
@@ -35,7 +35,7 @@
 #   alloc_live_ours       tem que ser 0 - qualquer outro valor e'
 #                         vazamento NOSSO, com os enderecos citados.
 #   alloc_new_calls       tem que ser > 0 - zero e' PISO DE VARREDURA
-#   alloc_delete_calls    (GODS_LAWS.md L-40): o gancho existe no
+#   alloc_delete_calls    (GODS_LAWS.md GL-40): o gancho existe no
 #                         binario mas nunca foi alcancado, nunca "esta
 #                         fixture nao aloca nada".
 #   alloc_ours_overflow   tem que ser 0 - a tabela de blocos vivos
@@ -135,7 +135,7 @@ EOF
 # dois arquivos de entrada e o inventario, comparando contra FILENAME.
 # NUNCA usar o truque classico "FNR==NR" para essa distincao aqui: ele
 # quebra exatamente no caso que este script existe para pegar
-# (inventario VAZIO, GODS_LAWS.md L-40) - com o primeiro arquivo em zero
+# (inventario VAZIO, GODS_LAWS.md GL-40) - com o primeiro arquivo em zero
 # linhas, NR nunca sai na frente de FNR, entao toda linha do LOG passaria
 # a bater "FNR==NR" e seria lida como se fosse nome de inventario (medido
 # ao vivo: seis linhas MEASURED de um log viraram seis fixtures falsas
@@ -173,7 +173,7 @@ BEGIN {
     # ISTO NAO E O CAMINHO COMPLETO, E NAO FINGE SER (achado da revisao
     # do team-lead, 24/09/2026, "nunca o caminho mais facil" - ligar o
     # contador sem nunca ler o que ele conta e o instrumento que afirma
-    # medir e nao mede, GODS_LAWS.md L-40/memoria feedback_afirma_que_
+    # medir e nao mede, GODS_LAWS.md GL-40/memoria feedback_afirma_que_
     # mede_e_nao_mede.md): o caminho completo e o rele encerrar de
     # forma ORDEIRA ao receber SIGTERM - sai do laco de accept(), fecha
     # as conexoes abertas, chama exit(0), e o atexit() do gancho imprime
@@ -252,7 +252,7 @@ FILENAME == inv_file_name {
 }
 END {
     if (inv_count == 0) {
-        print "ERRO: inventario vazio - GODS_LAWS.md L-40, sinal de coleta quebrada, nunca de ausencia real de fixtures" > "/dev/stderr"
+        print "ERRO: inventario vazio - GODS_LAWS.md GL-40, sinal de coleta quebrada, nunca de ausencia real de fixtures" > "/dev/stderr"
         exit_code = 1
     }
     with_contador = 0
@@ -282,11 +282,11 @@ END {
         foreign_delete = vals[name, "alloc_foreign_delete"] + 0
         printf "MEDIDO %s: new_calls=%d delete_calls=%d live_ours=%d live_third_party=%d ours_overflow=%d foreign_delete=%d\n", name, new_calls, delete_calls, live_ours, live_third_party, ours_overflow, foreign_delete
         if (new_calls == 0) {
-            printf "ERRO: %s: alloc_new_calls=0 (piso de varredura, GODS_LAWS.md L-40 - gancho nao alcancado)\n", name > "/dev/stderr"
+            printf "ERRO: %s: alloc_new_calls=0 (piso de varredura, GODS_LAWS.md GL-40 - gancho nao alcancado)\n", name > "/dev/stderr"
             exit_code = 1
         }
         if (delete_calls == 0) {
-            printf "ERRO: %s: alloc_delete_calls=0 (piso de varredura, GODS_LAWS.md L-40 - gancho nao alcancado)\n", name > "/dev/stderr"
+            printf "ERRO: %s: alloc_delete_calls=0 (piso de varredura, GODS_LAWS.md GL-40 - gancho nao alcancado)\n", name > "/dev/stderr"
             exit_code = 1
         }
         if (ours_overflow != 0) {
@@ -310,7 +310,7 @@ END {
     printf "fixtures_com_contador: %d de %d (isentos por daemon de longa duracao: %d)\n", with_contador, inv_count, isentos_daemon
     printf "vazamentos_ours: %d\n", total_live_ours
 
-    # S4 (leak-counter.md sec. 5 S4, GODS_LAWS.md L-40/L-43, achado da
+    # S4 (leak-counter.md sec. 5 S4, GODS_LAWS.md GL-40/L-43, achado da
     # revisao adversarial de 13/09/2026 - rev-leak-s4): tres regras,
     # nenhuma delas confia no autorrelato da fixture sozinha.
     #
@@ -323,7 +323,7 @@ END {
     #    vazio, acima.
     required_cycle_fixture = "alloc_cycle_growth_smoke"
     if (inv_count > 0 && !(required_cycle_fixture in inv)) {
-        printf "ERRO: %s ausente do inventario - GODS_LAWS.md L-40, exigencia nomeada (S4): esta fixture tem que aparecer no inventario mesmo que a fiacao dela tenha sido removida\n", required_cycle_fixture > "/dev/stderr"
+        printf "ERRO: %s ausente do inventario - GODS_LAWS.md GL-40, exigencia nomeada (S4): esta fixture tem que aparecer no inventario mesmo que a fiacao dela tenha sido removida\n", required_cycle_fixture > "/dev/stderr"
         exit_code = 1
     }
 
@@ -340,7 +340,7 @@ END {
     #    chegar la) - reprova aqui, antes do bloco abaixo (que so visita
     #    quem emitiu ALGUMA das tres).
     if ((required_cycle_fixture in inv) && !(required_cycle_fixture in cycle_owner)) {
-        printf "ERRO: %s: nenhuma linha MEASURED de ciclo encontrada (third_party_after_cycle_2, third_party_after_cycle_3, third_party_growth_c2_c3) - GODS_LAWS.md L-40, piso de varredura: fiacao de S4 removida\n", required_cycle_fixture > "/dev/stderr"
+        printf "ERRO: %s: nenhuma linha MEASURED de ciclo encontrada (third_party_after_cycle_2, third_party_after_cycle_3, third_party_growth_c2_c3) - GODS_LAWS.md GL-40, piso de varredura: fiacao de S4 removida\n", required_cycle_fixture > "/dev/stderr"
         exit_code = 1
     }
 
@@ -586,7 +586,7 @@ selftest_empty_inventory_control() {
         return 1
     fi
     if printf '%s\n' "$out" | grep -q 'inventario vazio'; then
-        echo "selftest: controle de INVENTARIO VAZIO OK (piso de varredura, GODS_LAWS.md L-40)"
+        echo "selftest: controle de INVENTARIO VAZIO OK (piso de varredura, GODS_LAWS.md GL-40)"
         return 0
     fi
     echo "selftest: controle de INVENTARIO VAZIO FALHOU" >&2

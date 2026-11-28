@@ -1,11 +1,11 @@
 # Plano de conserto: o ponteiro que aponta para a pilha morta (fachadas de display, janela e contexto)
 
 **Data:** 06/09/2026, 18:22 a 18:45 (hora real de `date`, America/Recife).
-**Autor:** Caetano, CTO (modelo `fable`), em modo autônomo (L-34): as decisões abaixo foram tomadas no lugar do líder e estão listadas na §12 para o main registrar em `DECISOES_AUTONOMAS.md`.
+**Autor:** Caetano, CTO (modelo `fable`), em modo autônomo (GL-34): as decisões abaixo foram tomadas no lugar do líder e estão listadas na §12 para o main registrar em `DECISOES_AUTONOMAS.md`.
 **Árvore verificada:** `282e7a6` (a árvore mudou três vezes enquanto este plano era escrito: `d8bbffa`, `babbd77`, `282e7a6`; toda linha citada foi reconferida contra `282e7a6`; linhas de arquivos que os dois agentes vivos estão editando podem deslocar).
 **Escopo deste documento:** só `docs/`. Nenhum código, CMake, teste ou workflow foi tocado, nenhum build ou `preci.sh` rodou, nada foi commitado (restrição do team-lead e L-11, um trabalho pesado por vez).
 
-> **Downgrade declarado (L-09, L-44):** nenhuma medição por execução foi feita. O container com `kwin_wayland` é trabalho pesado e o slot único está ocupado pelos dois agentes que compilam. Tudo que este plano chama de "confirmado" foi confirmado **por leitura do fonte com arquivo:linha**, do fonte do `libwayland-client` e do texto do protocolo instalado. O que ficou sem prova executada está listado na §13, e o primeiro passo da fatia (§8, T0) é exatamente essa execução, antes de qualquer conserto.
+> **Downgrade declarado (GL-09, L-44):** nenhuma medição por execução foi feita. O container com `kwin_wayland` é trabalho pesado e o slot único está ocupado pelos dois agentes que compilam. Tudo que este plano chama de "confirmado" foi confirmado **por leitura do fonte com arquivo:linha**, do fonte do `libwayland-client` e do texto do protocolo instalado. O que ficou sem prova executada está listado na §13, e o primeiro passo da fatia (§8, T0) é exatamente essa execução, antes de qualquer conserto.
 
 ---
 
@@ -41,7 +41,7 @@ Lido no fonte de `wayland-client.c` (espelho `gfxstrand/wayland` no GitHub; o `g
 
 ## 3. Varredura completa (L-17): "isolado ou padrão?"
 
-**Espaço enumerado inteiro:** todo sítio em `src/platform/**` que entrega um ponteiro para o próprio objeto a um mecanismo do sistema que chama de volta mais tarde. Comando da enumeração (GNU grep, não o wrapper interativo, L-75): `grep -rn -E 'add_listener\(|GetModuleHandleW\(nullptr\), this\)|lpParam|GWLP_USERDATA' src/`. Resultado: **10 sítios em 8 classes**, zero descartado. Contou mais que zero, o piso da L-40 está satisfeito.
+**Espaço enumerado inteiro:** todo sítio em `src/platform/**` que entrega um ponteiro para o próprio objeto a um mecanismo do sistema que chama de volta mais tarde. Comando da enumeração (GNU grep, não o wrapper interativo, L-75): `grep -rn -E 'add_listener\(|GetModuleHandleW\(nullptr\), this\)|lpParam|GWLP_USERDATA' src/`. Resultado: **10 sítios em 8 classes**, zero descartado. Contou mais que zero, o piso da GL-40 está satisfeito.
 
 | # | Sítio (arquivo:linha em `282e7a6`) | Classe | O que o callback escreve via `self` | O objeto muda de endereço depois de registrar? | Aviso tardio possível | Veredito |
 |---|---|---|---|---|---|---|
@@ -107,21 +107,21 @@ O que os dois lados fazem em comum: **o objeto que o sistema conhece pelo endere
 
 ## 7. O desenho, em detalhe
 
-### 7.1 As portas passam a exigir imobilidade (o gate em compile-time, L-19)
+### 7.1 As portas passam a exigir imobilidade (o gate em compile-time, GL-19)
 
-Um header novo, um átomo (L-17): `src/platform/port/pinned_adapter.hpp`, com um `concept pinned_adapter<A>` que exige `std::default_initializable<A>` e **nega** as quatro operações (`!std::is_copy_constructible_v`, `!std::is_copy_assignable_v`, `!std::is_move_constructible_v`, `!std::is_move_assignable_v`). Os três concepts trocam `std::movable<A>` por `pinned_adapter<A>`:
+Um header novo, um átomo (GL-17): `src/platform/port/pinned_adapter.hpp`, com um `concept pinned_adapter<A>` que exige `std::default_initializable<A>` e **nega** as quatro operações (`!std::is_copy_constructible_v`, `!std::is_copy_assignable_v`, `!std::is_move_constructible_v`, `!std::is_move_assignable_v`). Os três concepts trocam `std::movable<A>` por `pinned_adapter<A>`:
 
 - `src/platform/port/display_connection_port.hpp:55` (`std::default_initializable<A> && std::movable<A> && ...`);
 - `src/platform/port/window_adapter_port.hpp:58` (`std::movable<A> && ...`);
 - `src/platform/port/gl_context_adapter_port.hpp:77` (`std::movable<A> && ...`).
 
-Os três `static_assert` já existentes nas fachadas (`display_facade.cpp:50`, `window_facade.cpp:76`, `gl_context_facade.cpp:73`) passam a reprovar, com mensagem nomeada, qualquer seleção de adaptador que ainda seja movível. É o mesmo mecanismo de "porta em compile-time" que a L-19 já impõe; só muda o que a porta exige.
+Os três `static_assert` já existentes nas fachadas (`display_facade.cpp:50`, `window_facade.cpp:76`, `gl_context_facade.cpp:73`) passam a reprovar, com mensagem nomeada, qualquer seleção de adaptador que ainda seja movível. É o mesmo mecanismo de "porta em compile-time" que a GL-19 já impõe; só muda o que a porta exige.
 
-O comentário de `display_connection.hpp:23` chama a forma atual de "RAII, named-constructor idiom (L-22)". A L-22 é sobre exceção não cruzar fronteira e continua inteira: `open()` no lugar devolve `gltfx_rslt<void>` como todo `open()` do projeto já devolve. O que a forma antiga protegia ("nenhum objeto meio-construído escapa") continua valendo, porque o objeto default-construído é **fechado** (`is_open()` falso) e é exatamente o estado que cada adaptador já documenta para si (`window_adapter.hpp:65-68`).
+O comentário de `display_connection.hpp:23` chama a forma atual de "RAII, named-constructor idiom (GL-22)". A GL-22 é sobre exceção não cruzar fronteira e continua inteira: `open()` no lugar devolve `gltfx_rslt<void>` como todo `open()` do projeto já devolve. O que a forma antiga protegia ("nenhum objeto meio-construído escapa") continua valendo, porque o objeto default-construído é **fechado** (`is_open()` falso) e é exatamente o estado que cada adaptador já documenta para si (`window_adapter.hpp:65-68`).
 
 ### 7.2 Os adaptadores ficam imóveis
 
-Em cada uma das nove classes: copiar já é `= delete`; **mover vira `= delete` também**, e os corpos dos moves são apagados. Classes: `wayland_display_adapter`, `wayland_shell_adapter`, `wayland_seat_adapter`, `wayland_window_adapter`, `wayland_egl_context_adapter`, `win32_display_adapter`, `win32_window_adapter`, `win32_seat_adapter`, `win32_wgl_context_adapter`. O `wgl` não registra `this`, mas entra pela regra uniforme (a mesma razão que o líder deu em 02/09/2026 na L-04: regra uniforme, sem julgamento caso a caso). Os dois fakes (`tests/fake/fake_display_adapter.hpp:66-75`, `tests/fake/fake_gl_context_adapter.hpp:47-55`) acompanham, senão os concepts os recusam.
+Em cada uma das nove classes: copiar já é `= delete`; **mover vira `= delete` também**, e os corpos dos moves são apagados. Classes: `wayland_display_adapter`, `wayland_shell_adapter`, `wayland_seat_adapter`, `wayland_window_adapter`, `wayland_egl_context_adapter`, `win32_display_adapter`, `win32_window_adapter`, `win32_seat_adapter`, `win32_wgl_context_adapter`. O `wgl` não registra `this`, mas entra pela regra uniforme (a mesma razão que o líder deu em 02/09/2026 na GL-04: regra uniforme, sem julgamento caso a caso). Os dois fakes (`tests/fake/fake_display_adapter.hpp:66-75`, `tests/fake/fake_gl_context_adapter.hpp:47-55`) acompanham, senão os concepts os recusam.
 
 No Win32, os blocos de re-apontamento (`window_adapter.cpp:82-98`, `seat_adapter.cpp:244-266`) e os comentários que os justificam (`window_adapter.hpp:91-93`, `seat_adapter.hpp:125-131`) **são apagados**, não arquivados (L-67): com move deletado, são código inalcançável.
 
@@ -149,20 +149,20 @@ devolver handle(impl)
 
 **O que muda quando a alocação falha (pergunta 1 do briefing):** hoje a fachada abre primeiro e aloca depois, então uma alocação que falha depois de um `open()` bem-sucedido destrói o adaptador aberto e devolve `out_of_memory`; invertendo, a alocação que falha devolve `out_of_memory` **antes** de tocar o sistema, e nada é aberto para destruir. O único caso observável que muda é a **dupla falha** (alocação falharia **e** `open()` também falharia): hoje o consumidor recebe o erro do `open()`; depois, recebe `out_of_memory`. Os dois códigos de erro já existem e nenhum é novo; o caso é praticamente inobservável e fica declarado aqui, não escondido. Custo de desempenho: zero, é o mesmo único `new` em outra posição.
 
-**L-22:** nenhuma linha nova pode lançar. `new (std::nothrow)` já é o idioma; `open()` já é `noexcept` nos nove adaptadores; nada cruza a fronteira pública de forma diferente de hoje.
+**GL-22:** nenhuma linha nova pode lançar. `new (std::nothrow)` já é o idioma; `open()` já é `noexcept` nos nove adaptadores; nada cruza a fronteira pública de forma diferente de hoje.
 
 ### 7.5 A superfície pública não muda (pergunta 2 do briefing), e a prova
 
-- Nenhum arquivo de `include/glintfx/` é tocado: a prova é `git diff --stat <base>..<fix> -- include/` **vazio**, conferido pelo main antes de aceitar (L-12), mais os portões existentes de header público e exports em `tests/tools/` verdes.
+- Nenhum arquivo de `include/glintfx/` é tocado: a prova é `git diff --stat <base>..<fix> -- include/` **vazio**, conferido pelo main antes de aceitar (GL-12), mais os portões existentes de header público e exports em `tests/tools/` verdes.
 - Os handles públicos (`gltfx_display`, `gltfx_window`, `gltfx_gl_context`) continuam **movíveis**: o move deles move um ponteiro (`window_facade.cpp:188-199`), nunca o adaptador. O consumidor que faz `auto w = std::move(opened.value())` (como `tests/parity/window_parity_test.cpp:108` já faz) continua funcionando sem recompilar.
 - ABI: `display_impl`, `window_impl` e `gl_context_impl` são opacos e nunca aparecem em header público (é a razão de existir das três fachadas, comentário de `window_facade.cpp:21-28`); mudar o interior deles não é mudança de ABI.
-- Portanto **não é porta de mão única** e não exige revisão de API dedicada. A verificação de `SOVERSION`/versão (L-26) não é tocada.
+- Portanto **não é porta de mão única** e não exige revisão de API dedicada. A verificação de `SOVERSION`/versão (GL-26) não é tocada.
 
 ---
 
-## 8. Os vermelhos que provam o defeito (L-20, L-36, L-27), na ordem em que rodam
+## 8. Os vermelhos que provam o defeito (GL-20, L-36, L-27), na ordem em que rodam
 
-Todos os fixtures que executam rodam **no container** (L-09); os de compile-time e o unitário com fake rodam na suíte normal e no Windows. O implementador entrega a **saída literal** de cada vermelho e de cada verde (L-18), com o SHA contra o qual mediu (L-27).
+Todos os fixtures que executam rodam **no container** (GL-09); os de compile-time e o unitário com fake rodam na suíte normal e no Windows. O implementador entrega a **saída literal** de cada vermelho e de cada verde (L-18), com o SHA contra o qual mediu (L-27).
 
 | Id | Onde | O que faz | Vermelho esperado em `282e7a6` (antes do conserto) | Verde depois | Determinismo |
 |---|---|---|---|---|---|
@@ -170,7 +170,7 @@ Todos os fixtures que executam rodam **no container** (L-09); os de compile-time
 | **T1** `window_active_after_map_smoke` (Wayland, container) | `tests/container/`, público só | Display, janela 640x480, contexto, `make_current`, limpa, `swap_buffers()` até `presented`; depois `pump_events()` em laço com orçamento de 50 (o mesmo de `wait_first_configure`, `window_adapter.cpp:196`) até `window.state(active)` ficar verdadeiro. Reprova por esgotar o orçamento | O crash da fatia 5 **ou** orçamento esgotado sem `active` (o `configure` com `activated` escreve no cadáver). Os dois são vermelho | `active` verdadeiro dentro do orçamento | Alto: o `kwin_wayland --virtual` ativa a única janela mapeada, foi esse `configure` que a fatia 5 mediu. Se em alguma rodada o compositor não ativar, o fixture imprime `MEASURED window_active_after_map.roundtrips` e o orçamento é o único ajuste permitido, nunca a asserção |
 | **T2** `display_connection_fake_test` (unitário, **Linux e Windows**) | caso novo em `tests/display_connection_fake_test.cpp` | O fake grava `this` dentro de `open()` (campo novo `opened_at()`); o teste confere `&conexão.adapter() == conexão.adapter().opened_at()` | **Vermelho** com `connect()` por valor (endereços diferentes) | Verde com `open()` no lugar. O caso é reescrito para a API nova no mesmo commit do conserto; as duas saídas são entregues | Total, sem compositor, roda no job Windows: é a paridade da forma |
 | **T3** compile-time (**Linux e Windows**) | os três `static_assert` das fachadas | Trocar `std::movable` por `pinned_adapter` nas três portas **antes** de tocar as fachadas | As três fachadas **não compilam** (`std::move(adapter)` de tipo com move deletado, mais o `static_assert` da porta). Saída literal do compilador é o vermelho | Compila depois da §7.4 | Total |
-| **T4** `facade_pin_test` (Windows, suíte normal) | `tests/win32_facade_pin_test.cpp`, registrado no bloco `if(WIN32)` e pareado com T0 pelo nome (`tests/parity_aliases.txt`, mecanismo de `tests/tools/check_test_parity.py`) | Abre display e janela pela API pública; confere `GetWindowLongPtrW(hwnd, GWLP_USERDATA) == &impl->adapter` para a janela **e** para a janela só-de-mensagens do display (`native_handle()`, `display_adapter.hpp:174`) | A janela **passa** (re-apontamento, #9); o display **reprova** (#8). É um vermelho real no Windows, medido pelo servidor (L-04: nenhuma máquina aqui tem MSVC) | Os dois passam | Total |
+| **T4** `facade_pin_test` (Windows, suíte normal) | `tests/win32_facade_pin_test.cpp`, registrado no bloco `if(WIN32)` e pareado com T0 pelo nome (`tests/parity_aliases.txt`, mecanismo de `tests/tools/check_test_parity.py`) | Abre display e janela pela API pública; confere `GetWindowLongPtrW(hwnd, GWLP_USERDATA) == &impl->adapter` para a janela **e** para a janela só-de-mensagens do display (`native_handle()`, `display_adapter.hpp:174`) | A janela **passa** (re-apontamento, #9); o display **reprova** (#8). É um vermelho real no Windows, medido pelo servidor (GL-04: nenhuma máquina aqui tem MSVC) | Os dois passam | Total |
 
 **Mutações obrigatórias (L-27, sabotar cópia fora da árvore, commitar antes, provar que a mutação chegou):**
 
@@ -186,7 +186,7 @@ Todos os fixtures que executam rodam **no container** (L-09); os de compile-time
 | Portão | O que reprova | Onde | Auto-teste no mesmo commit (L-36) |
 |---|---|---|---|
 | **G1** concept `pinned_adapter` nas três portas | Qualquer adaptador selecionado por fachada que seja copiável ou movível | compile-time, Linux e Windows | M1 e M2 da §8 |
-| **G2** `tests/tools/check_self_registration_pinned.py` | Toda classe em `src/platform/**` com sítio de registro de `this` (`_add_listener(`, `CreateWindowExW(... this)`, `GWLP_USERDATA`, `lpParam`) cujo header **não** declare os quatro `= delete`. Existe porque G1 só cobre quem está atrás de uma porta: `wayland_seat_adapter` e `wayland_shell_adapter` (#2, #3) **não estão** | `add_test` em `tests/CMakeLists.txt`, rótulo `unit`, na suíte e no `preci.sh` como os portões irmãos de `tests/tools/` | Fixtures em `tests/preci_fixtures/`: positivo (classe registrada e imóvel passa), negativo (classe registrada e movível reprova), **vazio** (zero sítios reprova, L-40). Imprime `sítios/classes/aprovadas/reprovadas` sempre, mesmo zero |
+| **G2** `tests/tools/check_self_registration_pinned.py` | Toda classe em `src/platform/**` com sítio de registro de `this` (`_add_listener(`, `CreateWindowExW(... this)`, `GWLP_USERDATA`, `lpParam`) cujo header **não** declare os quatro `= delete`. Existe porque G1 só cobre quem está atrás de uma porta: `wayland_seat_adapter` e `wayland_shell_adapter` (#2, #3) **não estão** | `add_test` em `tests/CMakeLists.txt`, rótulo `unit`, na suíte e no `preci.sh` como os portões irmãos de `tests/tools/` | Fixtures em `tests/preci_fixtures/`: positivo (classe registrada e imóvel passa), negativo (classe registrada e movível reprova), **vazio** (zero sítios reprova, GL-40). Imprime `sítios/classes/aprovadas/reprovadas` sempre, mesmo zero |
 | **G3** T0 e T4 permanentes | Regressão de mecanismo em qualquer um dos dois sistemas | container (Wayland) e suíte (Windows), pareados por nome | M3 |
 | **G4** (fora desta fatia, INBOX) perna ASan dos fixtures de container | A classe inteira de "escreve em memória morta" nos caminhos que só o container exercita | novo estágio do job `wayland-container`, um trabalho pesado a mais (L-11) | A prova de estreia é o próprio crash da fatia 5 rodado **antes** do conserto sob ASan |
 
@@ -194,7 +194,7 @@ Todos os fixtures que executam rodam **no container** (L-09); os de compile-time
 
 ---
 
-## 10. Paridade (L-04): a mesma resposta nos dois sistemas, declarada e contada
+## 10. Paridade (GL-04): a mesma resposta nos dois sistemas, declarada e contada
 
 | Capacidade | Wayland | Windows | Como se prova |
 |---|---|---|---|
@@ -211,7 +211,7 @@ Mecanismo difere (proxy do Wayland, `GWLP_USERDATA` do Win32); comportamento e c
 
 **Quando pode começar:** só depois que `fatia5-paridade-gl` e `fix-win-estreia` fecharem e commitarem. Esta fatia toca `src/platform/wayland/`, `src/platform/win32/`, `src/platform/port/`, as três fachadas e `tests/CMakeLists.txt`, ou seja, as duas áreas em obra mais o que as une; rodar em paralelo colidiria (memória `feedback_dois_agentes_mesma_arvore`). Enquanto isso, o único passo permitido é **T0 medido contra a árvore atual** assim que o slot do container liberar, porque T0 não edita nada rastreado além de um fixture novo e dois acessores.
 
-**Uma fatia, um implementador (`sonnet`), um revisor adversarial distinto (L-12), o main verifica antes de despachar e antes de aceitar (L-34).** Ordem interna obrigatória: T0 e T2 vermelhos com saída literal; G1 (T3 vermelho); §7.2 a §7.4; T3, T2, T0, T1, T4 verdes; G2 com os três controles; M1 a M4; `preci.sh` espelho antes do commit (memória `feedback_espelho_local_antes_do_commit`); commit citando o ID do item (§12), `Status` para o símbolo de revisão da tabela no mesmo commit (L-24, L-63).
+**Uma fatia, um implementador (`sonnet`), um revisor adversarial distinto (GL-12), o main verifica antes de despachar e antes de aceitar (GL-34).** Ordem interna obrigatória: T0 e T2 vermelhos com saída literal; G1 (T3 vermelho); §7.2 a §7.4; T3, T2, T0, T1, T4 verdes; G2 com os três controles; M1 a M4; `preci.sh` espelho antes do commit (memória `feedback_espelho_local_antes_do_commit`); commit citando o ID do item (§12), `Status` para o símbolo de revisão da tabela no mesmo commit (L-24, L-63).
 
 **Porte estrutural:**
 
@@ -226,14 +226,14 @@ Mecanismo difere (proxy do Wayland, `GWLP_USERDATA` do Win32); comportamento e c
 
 ---
 
-## 12. Decisões tomadas no lugar do líder (L-34), para o main registrar em `DECISOES_AUTONOMAS.md`
+## 12. Decisões tomadas no lugar do líder (GL-34), para o main registrar em `DECISOES_AUTONOMAS.md`
 
 Nenhuma é porta de mão única (§7.5). Todas são reversíveis a custo de código interno.
 
 1. **D-UAF-1, pino em vez de re-apontar** (§6). *Pergunta que iria ao líder:* "o adaptador que já entregou o endereço ao sistema deve ficar imóvel, ou deve continuar movível e corrigir o registro a cada move?" *Opções:* A pino (recomendada), B re-apontar. *Escolhida:* A. *Por quê:* o defeito nasceu de depender da memória de cada autor; B mantém a dependência. *O que se perde:* adaptador como valor movível, `connect()` por valor, e o re-apontamento já escrito no Win32 (apagado). *Se reverter:* barato, mas reabre a classe de defeito.
-2. **D-UAF-2, regra uniforme: toda porta exige imobilidade, inclusive `wgl` que não registra nada** (§7.1, §7.2). *Opções:* só quem registra `this`; todos. *Escolhida:* todos, pela razão que o líder deu na L-04 em 02/09/2026 (julgamento caso a caso é onde se erra). *Se reverter:* barato.
+2. **D-UAF-2, regra uniforme: toda porta exige imobilidade, inclusive `wgl` que não registra nada** (§7.1, §7.2). *Opções:* só quem registra `this`; todos. *Escolhida:* todos, pela razão que o líder deu na GL-04 em 02/09/2026 (julgamento caso a caso é onde se erra). *Se reverter:* barato.
 3. **D-UAF-3, alocar antes de abrir, e a dupla falha passa a reportar `out_of_memory`** (§7.4). *Se reverter:* impossível reverter só isto sem reverter D-UAF-1.
-4. **D-UAF-4, sequência: uma fatia só, depois das duas em obra, com o gêmeo do Windows (#8) no mesmo commit** (§11), pela L-04 ("só entrego quando os dois sistemas tiverem"). *Alternativa recusada:* consertar o Wayland agora e o Windows depois.
+4. **D-UAF-4, sequência: uma fatia só, depois das duas em obra, com o gêmeo do Windows (#8) no mesmo commit** (§11), pela GL-04 ("só entrego quando os dois sistemas tiverem"). *Alternativa recusada:* consertar o Wayland agora e o Windows depois.
 5. **D-UAF-5, a perna ASan dos fixtures de container vai para a INBOX, não para esta fatia** (§9, G4). *Por quê:* é um trabalho pesado novo no CI e muda a matriz; merece fatia própria. *O que se perde enquanto isso:* a classe "escreve em memória morta" continua coberta só pelos portões desta fatia, não por sanitizer, nos caminhos de container.
 
 **Linha proposta para `TODO.md` (formato canônico da skill `tab_pendencias`, 10 colunas, WSJF calibrado pela lente de produto; o CoS ordena; a linha copia byte a byte o schema do próprio `TODO.md`, inclusive os dois símbolos que a tabela usa nas colunas `Status` e `Notas`):**

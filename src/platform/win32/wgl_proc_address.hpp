@@ -6,7 +6,7 @@
 #include <string_view>
 
 // platform/win32/wgl_proc_address.hpp - X-WGL (docs/plano-w6b-placa-e-
-// laco.md fatia 4, GODS_LAWS.md L-04/L-17/L-19): the Win32 mirror of
+// laco.md fatia 4, GODS_LAWS.md GL-04/GL-17/GL-19): the Win32 mirror of
 // what eglGetProcAddress already does for wayland_egl_context_adapter
 // (egl_context_adapter.cpp, fatia 3) - the ONE atom win32_gl_context_
 // adapter::proc_address() (context.hpp's own public contract) calls to
@@ -60,7 +60,7 @@ namespace glintfx::platform {
 // may hand back for a name it does not resolve (nullptr, or one of the
 // four sentinels 1/2/3/-1 - this header's own "THE SECOND HALF OF THE
 // ARMADILHA" paragraph). Declared here (no GLINTFX_API - this is an
-// internal atom, not public ABI, GODS_LAWS.md L-19) purely so tests/
+// internal atom, not public ABI, GODS_LAWS.md GL-19) purely so tests/
 // win32_wgl_proc_address_test.cpp can exercise it DIRECTLY against all
 // five documented shapes, independent of what any one driver happens
 // to produce - the same "no GLINTFX_API, compiled a second time

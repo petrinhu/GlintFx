@@ -59,7 +59,7 @@ bool is_unresolved_sentinel(const void *address) noexcept {
 // shape any other unresolvable name already gets), never truncated.
 //
 // NOEXCEPT-ALLOC-B8 fatia F1 (/var/tmp/glintfx-plan/plano-conserto-
-// noexcept.md, GODS_LAWS.md L-04): this used to be a PRIVATE
+// noexcept.md, GODS_LAWS.md GL-04): this used to be a PRIVATE
 // k_max_name_chars/copy_name_into() pair, duplicated on the Wayland
 // side (egl_context_adapter.cpp) with no mechanism keeping the two
 // tetos in sync - now both sides share the SAME copy_nul_terminated()

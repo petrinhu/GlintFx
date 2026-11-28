@@ -22,8 +22,8 @@
 #include "alloc_counter_snapshot.hpp"
 
 // alloc_counter_hook.cpp - CONTAINER-LEAK-COUNTER sub-fatia S2 (/var/
-// tmp/glintfx-plan/leak-counter.md sec. 5, GODS_LAWS.md L-04/L-07/
-// L-09/L-20/L-27/L-40/L-45): the allocation-counting gancho compiled
+// tmp/glintfx-plan/leak-counter.md sec. 5, GODS_LAWS.md GL-04/GL-07/
+// GL-09/GL-20/GL-27/GL-40/L-45): the allocation-counting gancho compiled
 // straight into each of the 18 container fixtures (Containerfile,
 // F4 - no libglintfx.so in this build, so there is no DSO boundary
 // this substitution could fail to cross).
@@ -509,7 +509,7 @@ __attribute__((constructor(101), section("gfx_alloc_hook"))) void init_hook() no
     if (std::atexit(&print_report) != 0) {
         // cert-err33-c: the return value is checked, never discarded.
         // There is no gltfx_rslt/exception channel this early (this
-        // runs before main(), GFX_HOOK_FN L-22 "no exception crosses
+        // runs before main(), GFX_HOOK_FN GL-22 "no exception crosses
         // the public API" does not even apply yet) - write(2) directly
         // is the only honest way to surface a failure this file's own
         // report would otherwise never get the chance to explain (if

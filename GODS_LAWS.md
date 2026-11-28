@@ -19,57 +19,58 @@
 5. **Nenhum agente revoga, flexibiliza ou reinterpreta lei.** Só o líder. Na dúvida sobre o alcance de uma lei, pergunte via `AskUserQuestion` antes de agir.
 6. Conflito entre uma lei daqui e qualquer outro documento (manual, memória, hábito, preferência do agente): **a lei daqui vence**.
 7. **`ESCOPO.md` (raiz) é o registro do que o produto É** — nome, formato, plataforma, API pública, versão. Onde uma lei aqui diz "migrado" ou "migrada" para `ESCOPO.md`, leia lá antes de decidir: a ausência de texto aqui não é ausência de decisão. Bloco marcado com âncora de comentário `DUP-BLOCK` (ver cabeçalho de `tests/tools/check_dup_laws.sh`) existe **integralmente nos dois arquivos**, byte a byte igual — o gate reprova se divergir.
+8. Até 28/11/2026 as leis deste projeto se chamavam `L-NN`. Desde então se chamam `GL-NN`, com o mesmo número e o mesmo texto (decisão do líder: *"Prefixar GL- e GW-"*). `L-NN` sem prefixo é lei global (`~/.claude/GODS_LAWS.md`), `GW-NN` é lei do GusWorld e `GM-NN` é lei do gusworld_mapeditor (prefixo `GM-`, decidido pelo líder pela sessão `configs`). Em registro anterior a essa data (`DECISOES_AUTONOMAS.md`, mensagens de commit, citações verbatim), `L-NN` pode ser deste projeto ou global: leia pelo assunto. `L-NN` cujo número não existe mais no arquivo global é da numeração antiga dele.
 
 ## Índice de gatilhos
 
 | Lei | Gatilho: dispara quando você vai... | Resumo |
 |---|---|---|
-| [L-01](#l-01) | procurar prior art, base de código ou "como era antes" | Projeto é do zero; o glintfx anterior não é base |
-| [L-02](#l-02) | desenhar API, escopo ou entregável | É biblioteca reutilizável, não aplicação final |
-| [L-03](#l-03) | criar build, escolher padrão de linguagem | C++23 + CMake |
-| [L-04](#l-04) | escrever CI, declarar suporte de plataforma, ou trocar a imagem ou uma ferramenta do CI | Cinco alvos; Fedora 44 primário; CachyOS é próprio, não Arch; a imagem e as ferramentas do CI ficam fixas durante a onda, e as novas só entram na troca de onda (20/11); no meio do ramo o CI para no primeiro erro e roda o mesmo subconjunto em todo sistema, e no fechamento todos os sistemas vão até o fim (26/11) |
-| [L-05](#l-05) | tocar janela, input, display ou exemplo de internet | Linux é Wayland puro, sem X11 |
-| [L-06](#l-06) | implementar teclado, keymap, texto digitado | Parser XKB próprio; `libxkbcommon` está fora |
-| [L-07](#l-07) | adicionar dependência, `FetchContent`, vendorizar | Zero além de stdlib e API do SO |
-| [L-08](#l-08) | criar repo, `LICENSE`, cabeçalho de arquivo, publicar | Público no GitHub, AGPL-3.0 |
-| [L-09](#l-09) | rodar teste que abre janela, injeta input ou captura tela, ou rodar qualquer teste no computador | Janela, entrada e tela em container com compositor Wayland dentro, nunca a sessão viva; o teste sem janela roda no computador, pela fila `pesado` e com teto (26/11) |
-| [L-10](#l-10) | escolher entre duas abordagens, decidir design ou arquitetura | Opções ao líder via `AskUserQuestion`, sem painel lateral |
-| [L-11](#l-11) | `git push`, merge em `main`, criar tag, publicar release, **ou apagar ramo remoto** | Cada parte pronta é mesclada e marcada sozinha, com o OK do líder em cada versão ou com o modo autônomo do projeto ligado e dentro do prazo (20/11 e 26/11); onda com mais de 7 dias envia ao ramo só o revisado limpo, mais cópia privada diária por `git bundle` (14/11); **ramo apagado ao mesclar, provado ancestral de `main` antes**; registro de decisão só no ramo da onda (26/11); **a cada push, apagar as imagens de teste de fatias fechadas (09/10)** |
-| [L-12](#l-12) | escrever ou revisar código de produto, ou abrir ou revisar qualquer fatia | Agente especialista executa; implementer, reviewer e orquestrador são distintos; a revisão tem no máximo duas rodadas e só aponta o que quebra o critério de pronto, escrito antes da fatia, que pode ficar mais exigente e nunca mais frouxo (20/11); revisão pesada só no que lê dado de fora e no que congela promessa pública, e o resto passa pelo CI e por conferência pontual (26/11) |
-| [L-13](#l-13) | escrever qualquer mensagem ao líder | Timestamp real `[DD/MM/YY - HH:MM:SS]` obtido do `date` |
-| [L-14](#l-14) | instalar, remover ou atualizar pacote de sistema | Pedir autorização; não instalar sozinho |
-| [L-15](#l-15) | fechar um marco ou notar a hora | Nunca mandar o líder descansar, dormir ou parar |
-| [L-16](#l-16) | abrir sessão, precisar de algo de outro projeto, ou receber ideia do Gus | Bus `gusworld_ia_autocomm`: como ler, enviar e responder |
-| [L-17](#l-17) | escrever função, arquivo, classe ou módulo novo do framework (`include/`, `src/`) | Proibido monolito; cada função é um átomo; teste, ferramenta e documento se organizam como for melhor; as cinco perguntas do revisor, só na revisão pesada (26/11) |
-| [L-18](#l-18) | ir executar qualquer trabalho de produto | Main só orquestra; C-level audita e cria e o agente operacional implementa, cada um no modelo e esforço de `/modelos_sessao`, sem modelo fixo, e prosa ou texto longo para leitor humano vai em `opus` com effort max (emendas de 02/10/2026 e 20/11/2026; `fable` só como advisor); commit ao fim de cada fatia; push ao fim de cada onda só se o GHA fechar verde, se todos os testes verdes. Desde 26/11, push ao `main` ao fim de cada parte, e CI seletivo no meio do ramo, completo no fechamento e no merge. |
-| [L-19](#l-19) | criar módulo, tocar a fronteira do SO, ou desenhar API pública | Camadas, portas em compile-time, fronteira pública opaca |
-| [L-20](#l-20) | escrever qualquer código com comportamento | TDD estrito: vermelho antes de verde, sem exceção |
-| [L-21](#l-21) | nomear qualquer coisa, ou escrever comentário e commit | Identificador e comentário em inglês, `snake_case`; commit escrito para quem não estava lá: título claro, texto explicativo em português e o mesmo em inglês, códigos internos só na linha de referências do fim (emenda de 21/10/2026) |
-| [L-22](#l-22) | projetar assinatura pública ou tratar erro | Nenhuma exceção cruza a API pública |
-| [L-23](#l-23) | commitar, ou fechar uma fatia, ou dar push | Portões de qualidade; a cada fatia, o `preci.sh --changed` confere só o que ela tocou, e a rodada `--fast` inteira roda só antes do envio ao GitHub; o portão é o CI (26/11) |
-| [L-24](#l-24) | pensar em cobertura, formatação ou auditoria | Sem meta de cobertura; clang-format LLVM; dossiê só antes da 1.0 |
-| [L-25](#l-25) | iniciar build pesado, ASan, teste de janela ou demo | Armar o `watchcode` na janela, e desarmar ao fim |
-| [L-26](#l-26) | criar tag, publicar release, ou mexer na versão | Versão e tag são `vA.B.C.D`; `SOVERSION` segue o `A` |
-| [L-27](#l-27) | escrever ordem de serviço, ou aceitar um corte proposto por agente | Fato separado de inferência; corte exige citação; passar a fonte, não o resumo |
-| [L-28](#l-28) | tocar folha de estilo, tema, layout de UI ou parser de estilo | RCSS é o formato, implementado em casa, sem RmlUi |
-| [L-29](#l-29) | não saber como se implementa algo, ou querer ver prior art | Pode LER e ESTUDAR qualquer biblioteca do tipo para aprender o jeito mais rápido e eficiente; ligar, clonar e copiar são proibidos; licença conferida na fonte antes de ler |
-| [L-30](#l-30) | tocar mapa, grade, colisão, rota ou visibilidade | Mapa é mecanismo da lib; o formato é nosso; conteúdo de jogo fica fora |
-| [L-31](#l-31) | tocar contexto gráfico, shader ou carregador de GL | OpenGL 3.3 core, nativo nas duas plataformas |
-| [L-32](#l-32) | escolher a próxima fatia a implementar, antes de a demo rodar, ou pôr item novo numa onda | Caminho principal sempre, mais no máximo UMA trilha paralela; a W9-I e a W9 são só produto, sem item novo de infraestrutura ou de processo (20/11); exceções de processo, só na troca de onda: GL-RENAME, congelamento dos pacotes do CI e o lote de eficácia (26/11) |
-| [L-33](#l-33) | tocar QUALQUER coisa de mapa: decisão, fatia, formato, código | Avisar o `mapeditor`; sessão fora do ar, mandar pelo bus |
-| [L-34](#l-34) | iniciar uma fatia ou onda de trabalho de produto | Ciclo de 4 passos: main+líder faz brainstorm, o C-level planeja e audita, main verifica e orquestra, agentes operacionais implementam, cada um no modelo de `/modelos_sessao` (emenda de 20/11/2026 na L-18); quem define fatia ou onda é o líder; a pesquisa só vale para a decisão que sobe ao líder, e a escolha de rotina vira uma linha (20/11); o main anota as decisões ao vivo num rascunho fora do repositório, e o agente da fatia as leva ao diário (26/11) |
-| [L-35](#l-35) | desenhar ou implementar a entrega de evento de entrada | Promessa pública do contrato: determinística, sem duplicação, sem reordenação; nasce com teste que a prova |
-| [L-36](#l-36) | decidir cursor do ponteiro, áudio no Linux, mapeamento de gamepad ou compose/tecla morta | Quatro decisões de escopo do líder que saem de `🎨 Pendente design` |
-| [L-37](#l-37) | o líder aprovar, rejeitar ou mudar algo, ou fechar item de alta prioridade | Avisar o Gus Dragon sem ele precisar perguntar |
-| [L-38](#l-38) | nomear artefato binário, ou cogitar extensão própria para qualquer arquivo | Dado é nosso e pode ter extensão própria; binário usa `.so` e `.dll`, o que o SO espera |
-| [L-39](#l-39) | ver QUALQUER coisa vinda do Gus Dragon, em qualquer dos cinco canais | É prioridade e é SEMPRE respondida; o ack não espera o líder e interrompe a onda |
-| [L-40](#l-40) | escrever, revisar ou confiar em QUALQUER portão de qualidade | Piso de varredura não-vazia: contou zero, reprova; a contagem aparece na saída mesmo quando passa |
-| [L-41](#l-41) | escrever QUALQUER coisa dirigida ao líder: mensagem, pergunta, relatório | Explique pelo EFEITO, nunca pela implementação; nome de arquivo, função ou tipo só se ele pedir |
-| [L-42](#l-42) | uma falha voltar para revisão pela SEGUNDA vez | Buscar na web ANTES da terceira tentativa; a busca traz opções, a escolha continua do projeto |
+| [GL-01](#gl-01) | procurar prior art, base de código ou "como era antes" | Projeto é do zero; o glintfx anterior não é base |
+| [GL-02](#gl-02) | desenhar API, escopo ou entregável | É biblioteca reutilizável, não aplicação final |
+| [GL-03](#gl-03) | criar build, escolher padrão de linguagem | C++23 + CMake |
+| [GL-04](#gl-04) | escrever CI, declarar suporte de plataforma, ou trocar a imagem ou uma ferramenta do CI | Cinco alvos; Fedora 44 primário; CachyOS é próprio, não Arch; a imagem e as ferramentas do CI ficam fixas durante a onda, e as novas só entram na troca de onda (20/11); no meio do ramo o CI para no primeiro erro e roda o mesmo subconjunto em todo sistema, e no fechamento todos os sistemas vão até o fim (26/11) |
+| [GL-05](#gl-05) | tocar janela, input, display ou exemplo de internet | Linux é Wayland puro, sem X11 |
+| [GL-06](#gl-06) | implementar teclado, keymap, texto digitado | Parser XKB próprio; `libxkbcommon` está fora |
+| [GL-07](#gl-07) | adicionar dependência, `FetchContent`, vendorizar | Zero além de stdlib e API do SO |
+| [GL-08](#gl-08) | criar repo, `LICENSE`, cabeçalho de arquivo, publicar | Público no GitHub, AGPL-3.0 |
+| [GL-09](#gl-09) | rodar teste que abre janela, injeta input ou captura tela, ou rodar qualquer teste no computador | Janela, entrada e tela em container com compositor Wayland dentro, nunca a sessão viva; o teste sem janela roda no computador, pela fila `pesado` e com teto (26/11) |
+| [GL-10](#gl-10) | escolher entre duas abordagens, decidir design ou arquitetura | Opções ao líder via `AskUserQuestion`, sem painel lateral |
+| [GL-11](#gl-11) | `git push`, merge em `main`, criar tag, publicar release, **ou apagar ramo remoto** | Cada parte pronta é mesclada e marcada sozinha, com o OK do líder em cada versão ou com o modo autônomo do projeto ligado e dentro do prazo (20/11 e 26/11); onda com mais de 7 dias envia ao ramo só o revisado limpo, mais cópia privada diária por `git bundle` (14/11); **ramo apagado ao mesclar, provado ancestral de `main` antes**; registro de decisão só no ramo da onda (26/11); **a cada push, apagar as imagens de teste de fatias fechadas (09/10)** |
+| [GL-12](#gl-12) | escrever ou revisar código de produto, ou abrir ou revisar qualquer fatia | Agente especialista executa; implementer, reviewer e orquestrador são distintos; a revisão tem no máximo duas rodadas e só aponta o que quebra o critério de pronto, escrito antes da fatia, que pode ficar mais exigente e nunca mais frouxo (20/11); revisão pesada só no que lê dado de fora e no que congela promessa pública, e o resto passa pelo CI e por conferência pontual (26/11) |
+| [GL-13](#gl-13) | escrever qualquer mensagem ao líder | Timestamp real `[DD/MM/YY - HH:MM:SS]` obtido do `date` |
+| [GL-14](#gl-14) | instalar, remover ou atualizar pacote de sistema | Pedir autorização; não instalar sozinho |
+| [GL-15](#gl-15) | fechar um marco ou notar a hora | Nunca mandar o líder descansar, dormir ou parar |
+| [GL-16](#gl-16) | abrir sessão, precisar de algo de outro projeto, ou receber ideia do Gus | Bus `gusworld_ia_autocomm`: como ler, enviar e responder |
+| [GL-17](#gl-17) | escrever função, arquivo, classe ou módulo novo do framework (`include/`, `src/`) | Proibido monolito; cada função é um átomo; teste, ferramenta e documento se organizam como for melhor; as cinco perguntas do revisor, só na revisão pesada (26/11) |
+| [GL-18](#gl-18) | ir executar qualquer trabalho de produto | Main só orquestra; C-level audita e cria e o agente operacional implementa, cada um no modelo e esforço de `/modelos_sessao`, sem modelo fixo, e prosa ou texto longo para leitor humano vai em `opus` com effort max (emendas de 02/10/2026 e 20/11/2026; `fable` só como advisor); commit ao fim de cada fatia; push ao fim de cada onda só se o GHA fechar verde, se todos os testes verdes. Desde 26/11, push ao `main` ao fim de cada parte, e CI seletivo no meio do ramo, completo no fechamento e no merge. |
+| [GL-19](#gl-19) | criar módulo, tocar a fronteira do SO, ou desenhar API pública | Camadas, portas em compile-time, fronteira pública opaca |
+| [GL-20](#gl-20) | escrever qualquer código com comportamento | TDD estrito: vermelho antes de verde, sem exceção |
+| [GL-21](#gl-21) | nomear qualquer coisa, ou escrever comentário e commit | Identificador e comentário em inglês, `snake_case`; commit escrito para quem não estava lá: título claro, texto explicativo em português e o mesmo em inglês, códigos internos só na linha de referências do fim (emenda de 21/10/2026) |
+| [GL-22](#gl-22) | projetar assinatura pública ou tratar erro | Nenhuma exceção cruza a API pública |
+| [GL-23](#gl-23) | commitar, ou fechar uma fatia, ou dar push | Portões de qualidade; a cada fatia, o `preci.sh --changed` confere só o que ela tocou, e a rodada `--fast` inteira roda só antes do envio ao GitHub; o portão é o CI (26/11) |
+| [GL-24](#gl-24) | pensar em cobertura, formatação ou auditoria | Sem meta de cobertura; clang-format LLVM; dossiê só antes da 1.0 |
+| [GL-25](#gl-25) | iniciar build pesado, ASan, teste de janela ou demo | Armar o `watchcode` na janela, e desarmar ao fim |
+| [GL-26](#gl-26) | criar tag, publicar release, ou mexer na versão | Versão e tag são `vA.B.C.D`; `SOVERSION` segue o `A` |
+| [GL-27](#gl-27) | escrever ordem de serviço, ou aceitar um corte proposto por agente | Fato separado de inferência; corte exige citação; passar a fonte, não o resumo |
+| [GL-28](#gl-28) | tocar folha de estilo, tema, layout de UI ou parser de estilo | RCSS é o formato, implementado em casa, sem RmlUi |
+| [GL-29](#gl-29) | não saber como se implementa algo, ou querer ver prior art | Pode LER e ESTUDAR qualquer biblioteca do tipo para aprender o jeito mais rápido e eficiente; ligar, clonar e copiar são proibidos; licença conferida na fonte antes de ler |
+| [GL-30](#gl-30) | tocar mapa, grade, colisão, rota ou visibilidade | Mapa é mecanismo da lib; o formato é nosso; conteúdo de jogo fica fora |
+| [GL-31](#gl-31) | tocar contexto gráfico, shader ou carregador de GL | OpenGL 3.3 core, nativo nas duas plataformas |
+| [GL-32](#gl-32) | escolher a próxima fatia a implementar, antes de a demo rodar, ou pôr item novo numa onda | Caminho principal sempre, mais no máximo UMA trilha paralela; a W9-I e a W9 são só produto, sem item novo de infraestrutura ou de processo (20/11); exceções de processo, só na troca de onda: GL-RENAME, congelamento dos pacotes do CI e o lote de eficácia (26/11) |
+| [GL-33](#gl-33) | tocar QUALQUER coisa de mapa: decisão, fatia, formato, código | Avisar o `mapeditor`; sessão fora do ar, mandar pelo bus |
+| [GL-34](#gl-34) | iniciar uma fatia ou onda de trabalho de produto | Ciclo de 4 passos: main+líder faz brainstorm, o C-level planeja e audita, main verifica e orquestra, agentes operacionais implementam, cada um no modelo de `/modelos_sessao` (emenda de 20/11/2026 na GL-18); quem define fatia ou onda é o líder; a pesquisa só vale para a decisão que sobe ao líder, e a escolha de rotina vira uma linha (20/11); o main anota as decisões ao vivo num rascunho fora do repositório, e o agente da fatia as leva ao diário (26/11) |
+| [GL-35](#gl-35) | desenhar ou implementar a entrega de evento de entrada | Promessa pública do contrato: determinística, sem duplicação, sem reordenação; nasce com teste que a prova |
+| [GL-36](#gl-36) | decidir cursor do ponteiro, áudio no Linux, mapeamento de gamepad ou compose/tecla morta | Quatro decisões de escopo do líder que saem de `🎨 Pendente design` |
+| [GL-37](#gl-37) | o líder aprovar, rejeitar ou mudar algo, ou fechar item de alta prioridade | Avisar o Gus Dragon sem ele precisar perguntar |
+| [GL-38](#gl-38) | nomear artefato binário, ou cogitar extensão própria para qualquer arquivo | Dado é nosso e pode ter extensão própria; binário usa `.so` e `.dll`, o que o SO espera |
+| [GL-39](#gl-39) | ver QUALQUER coisa vinda do Gus Dragon, em qualquer dos cinco canais | É prioridade e é SEMPRE respondida; o ack não espera o líder e interrompe a onda |
+| [GL-40](#gl-40) | escrever, revisar ou confiar em QUALQUER portão de qualidade | Piso de varredura não-vazia: contou zero, reprova; a contagem aparece na saída mesmo quando passa |
+| [GL-41](#gl-41) | escrever QUALQUER coisa dirigida ao líder: mensagem, pergunta, relatório | Explique pelo EFEITO, nunca pela implementação; nome de arquivo, função ou tipo só se ele pedir |
+| [GL-42](#gl-42) | uma falha voltar para revisão pela SEGUNDA vez | Buscar na web ANTES da terceira tentativa; a busca traz opções, a escolha continua do projeto |
 
 ---
 
-## L-01
+## GL-01
 
 **Data:** 21/08/2026. **Verbatim:** *"esse projeto é do zero"*.
 
@@ -77,7 +78,7 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **Aplicação:** ao encontrar rastro do predecessor (lixeira, remoto, memória de outra sessão), pare a investigação e siga do zero. Uma sessão já perdeu tempo escavando isso.
 
-## L-02
+## GL-02
 
 **Data:** 21/08/2026, via `AskUserQuestion`.
 
@@ -85,13 +86,13 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **Aplicação:** toda decisão de API se julga pelo consumidor externo, não pela conveniência interna. Regra de aplicação específica nunca entra na lib.
 
-## L-03
+## GL-03
 
 **Data:** 21/08/2026, via `AskUserQuestion`.
 
 **[Migrada inteira para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026.]** Esta lei não tinha conduta separável do fato de produto — só a decisão de stack (C++23 + CMake). Texto completo, verbatim, em `ESCOPO.md`.
 
-## L-04
+## GL-04
 
 **Data:** 21/08/2026, verbatim: *"Fedora, Ubuntu, CachyOs (proprio, nao um arch renomeado), Arch, Windows"* e, no mesmo dia, *"nosso OS principal é o fedora, na versao que eu uso"*.
 
@@ -117,16 +118,16 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 - Dentro de cada sistema, um passo vermelho continua sem esconder os seguintes, e os trabalhos fora das matrizes seguem independentes, porque a pergunta foi sobre sistemas. Esta leitura é INFERÊNCIA do agente; cancelar a rodada inteira no primeiro erro é decisão nova.
 - No meio do ramo, o portão de paridade só roda com todas as pernas verdes; no fechamento, roda como antes.
 - A paridade desta lei não muda: o fechamento de cada parte prova cada sistema numa rodada só.
-- A frase "A mesma suíte roda em todo sistema", no parágrafo de 24/09/2026 acima, vale no meio do ramo como o mesmo subconjunto em todo sistema (emenda de 26/11/2026 na L-18 do projeto, sobre o CI seletivo).
-- **Exceção nomeada à L-35 global**, no precedente da L-45 do projeto: no fechamento e no merge, todos os sistemas vão até o fim, porque a paridade desta lei se prova em cada sistema.
+- A frase "A mesma suíte roda em todo sistema", no parágrafo de 24/09/2026 acima, vale no meio do ramo como o mesmo subconjunto em todo sistema (emenda de 26/11/2026 na GL-18 do projeto, sobre o CI seletivo).
+- **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: no fechamento e no merge, todos os sistemas vão até o fim, porque a paridade desta lei se prova em cada sistema.
 
 **Data:** 24/09/2026, verbatim: *"varra também os mesmos SO que ela varre, junto com os que ja varremos"* ("ela" = o projeto astrometrica). Depois de o main argumentar contra (compilador abaixo do piso de C++23 em Rocky 9, Debian 12 e bases Ubuntu 22.04; Wayland/KWin antigos; custo por fatia com ~14 sistemas), o líder escolheu por `AskUserQuestion`: ***"Confirmar: suporte pleno nos ~14"***. **As plataformas suportadas passam a ser as cinco originais MAIS as distros que o projeto astrometrica varre** (lista exata, lida do CI dele, no plano de `PLATFORMS-ASTRO-PARITY`; na leitura de 24/09: Debian 12, Manjaro, Mint 22, openSUSE Tumbleweed, Pop!_OS 22, Rocky 9, Ubuntu 24 e Zorin 17, além do Arch que já era alvo). **Todas com suporte pleno:** cada uma com trabalho próprio verde, e as três consequências desta lei valem para todas, sem exceção. Onde o compilador padrão da distro não atinge o piso de C++23 do projeto, o preparo do ambiente daquela distro traz o compilador (mesma ordem de 27/08: *"instale a ferramenta nos que precisarem"*); **distro que não tiver caminho para o piso volta ao líder**, que decide se ela sai. Nenhum agente tira distro da lista por conta própria.
 
 **O TESTE DE JANELA USA A MESMA IMAGEM DO RESTO DA MATRIZ, COM UM DISPOSITIVO SÓ. Decisão do líder de 07/11/2026, por `AskUserQuestion` que nomeou esta lei, o `ESCOPO.md` §1 e a regra 4 do `CLAUDE.md`, disse o que elas protegem e argumentou contra primeiro, resposta verbatim: *"udmabuf no CI (Recommended)"*.** **O fato:** desde a versão 6.8 o KWin não compõe sem placa nem `/dev/udmabuf`. **O que vale:** a imagem do teste de janela em contêiner é a mesma do resto da matriz e, como ela, fica fixa durante a onda (decisão de 20/11/2026, logo abaixo); com isso o teste de janela anda junto com a matriz, em vez de ficar preso a um KWin antigo. O contêiner recebe `/dev/udmabuf` e nenhum outro dispositivo; `uinput` e `dri` continuam reprovando na linha de base do isolamento, e a chamada do portão sem o nome da variante continua recusando todo dispositivo, inclusive esse. É desvio de risco com controles compensatórios (L-77 global), registrado em `docs/adr-udmabuf-no-conteiner-de-teste.md`. **A exceção temporária de 06/11/2026** (esse teste preso no Fedora 44 com o KWin 6.7.5) **acabou** quando a fatia `KWIN-68-SEM-PLACA` entrou no tronco. Nada mais nesta lei muda.
 
-**AS FERRAMENTAS DO CI FICAM FIXAS DURANTE A ONDA. Decisão do líder de 20/11/2026, por `AskUserQuestion`, verbatim: *"Ferramentas fixas na onda"*.** **A regra:** a imagem de CI não muda enquanto a onda está aberta, e CMake, KWin e Clang novos só entram na troca de onda. **O efeito:** uma atualização que sai no meio da onda não derruba trabalho que estava verde. **O custo, que vem junto:** o alvo primário só passa a falhar como a máquina do líder na troca de onda, e não mais no dia da atualização. O motivo é a medição de 20/11/2026 descrita na L-32. Até a fatia que fixa a imagem no arquivo de CI entrar, o CI ainda pega a imagem do dia.
+**AS FERRAMENTAS DO CI FICAM FIXAS DURANTE A ONDA. Decisão do líder de 20/11/2026, por `AskUserQuestion`, verbatim: *"Ferramentas fixas na onda"*.** **A regra:** a imagem de CI não muda enquanto a onda está aberta, e CMake, KWin e Clang novos só entram na troca de onda. **O efeito:** uma atualização que sai no meio da onda não derruba trabalho que estava verde. **O custo, que vem junto:** o alvo primário só passa a falhar como a máquina do líder na troca de onda, e não mais no dia da atualização. O motivo é a medição de 20/11/2026 descrita na GL-32. Até a fatia que fixa a imagem no arquivo de CI entrar, o CI ainda pega a imagem do dia.
 
-## L-05
+## GL-05
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->
 
@@ -138,7 +139,7 @@ Sem backend X11, sem fallback por XWayland, sem Xlib, XCB, XTest ou framebuffer 
 
 <!-- DUP-BLOCK:L05-WAYLAND:END -->
 
-## L-06
+## GL-06
 
 <!-- DUP-BLOCK:L06-XKB:START -->
 
@@ -150,7 +151,7 @@ O compositor entrega o keymap em texto XKB por file descriptor. **Nós escrevemo
 
 <!-- DUP-BLOCK:L06-XKB:END -->
 
-## L-07
+## GL-07
 
 <!-- DUP-BLOCK:L07-DEPZERO:START -->
 
@@ -158,7 +159,7 @@ O compositor entrega o keymap em texto XKB por file descriptor. **Nós escrevemo
 
 **Zero dependência além da biblioteca padrão de C++23 e das APIs do sistema operacional.** Sem gerenciador de pacote de terceiros, sem `FetchContent` de biblioteca externa, sem vendorizar.
 
-Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categoria de Win32); `libxkbcommon` **não** conta (ver L-06). Mudança nessa fronteira é do líder.
+Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categoria de Win32); `libxkbcommon` **não** conta (ver GL-06). Mudança nessa fronteira é do líder.
 
 **Aplicação:** decode de imagem, rasterização de fonte, loader de GL, mixagem de áudio e decode de gamepad são escritos em casa. Ao topar com uma lacuna, **pare e pergunte**; não improvise dependência "só por enquanto".
 
@@ -185,13 +186,13 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 **Por que a pergunta chegou a ele em vez de o agente decidir:** seria o **primeiro arquivo Python do projeto** (medido: zero arquivos `.py` rastreados, zero menção a Python no fluxo de CI e nos 23 portões), então é precedente de casa, não só aplicação de regra existente.
 
-**O que a alternativa custava, medido e não estimado:** ler o registro do CMake com a própria linguagem de script dele **perdia 94% dos eventos em silêncio**, por semântica de lista — a forma exata do defeito que a L-40 existe para proibir. A escolha foi por medição, não por gosto.
+**O que a alternativa custava, medido e não estimado:** ler o registro do CMake com a própria linguagem de script dele **perdia 94% dos eventos em silêncio**, por semântica de lista — a forma exata do defeito que a GL-40 existe para proibir. A escolha foi por medição, não por gosto.
 
 ⚠️ **Isto NÃO abre a porta para biblioteca de terceiro em Python.** A autorização é para a linguagem como ferramenta, com biblioteca padrão apenas. Trazer pacote de terceiro em Python é dependência como qualquer outra, e continua sendo decisão do líder.
 
 <!-- DUP-BLOCK:L07-DEPZERO:END -->
 
-## L-08
+## GL-08
 
 **Data:** 21/08/2026, via `AskUserQuestion`.
 
@@ -199,7 +200,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 **Aplicação:** repo público significa que dado sensível se verifica no **histórico**, não na árvore (`git log --all -p | grep -ci <termo>`), e que screenshot ou frame derivado de captura de tela do líder passa por conferência antes de virar asset versionado.
 
-## L-09
+## GL-09
 
 **Data:** 21/08/2026, verbatim: *"qualquer teste que toque minha superficie (teclado, mouse, tela) deve ser feito em docker/sandbox"*. **REFORMADA e AMPLIADA em 29/08/2026, verbatim dele:** *"nenhum teste dinamico toca minha sessao, sempre fazer em docker"*.
 
@@ -209,7 +210,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 **Por que a lei cresceu:** a versão de 21/08 nomeava três superfícies (teclado, mouse, tela) e um agente disciplinado podia rodar a suíte inteira na máquina dele sem ferir a letra — foi o que aconteceu durante toda a onda do portão de dependência zero, com dezenas de execuções de `ctest` e `preci.sh` na sessão viva. **O risco que a ampliação fecha não é só o de janela ou tecla: é o de um teste em desenvolvimento consumir memória, derrubar processo ou travar a máquina do líder** — e em 29/08/2026, às 08:30, houve dois estouros de memória reais nesta máquina (o núcleo matou um processo de 24 GiB e o vigia do sistema matou uma aba de terminal por pressão sustentada). Teste que executa é código em prova; código em prova quebra por definição, e não quebra na máquina de quem está trabalhando.
 
-**Aplicação, superfície gráfica (o núcleo original da lei, que continua inteiro):** o container é a fronteira externa e o compositor vive dentro dele (`kwin_wayland --virtual` para headless, `--socket <nome>` com dimensões quando precisar de janela). Cobre janela, fullscreen, foco, iconify, captura de input, cursor, hotkey global, screenshot e GL na tela. Já abriu janela na sessão do líder por minutos e já travou o touchpad a ponto de exigir reboot. Três proibições absolutas: não montar o `XDG_RUNTIME_DIR` nem o socket `wayland-0` do host; **não montar `/dev/uinput` nem usar injetor baseado nele** (uinput injeta no kernel, não numa sessão, e a tecla chega na sessão real do líder mesmo dentro do container); nada de X11 (L-05). Provar o isolamento **antes** de interagir.
+**Aplicação, superfície gráfica (o núcleo original da lei, que continua inteiro):** o container é a fronteira externa e o compositor vive dentro dele (`kwin_wayland --virtual` para headless, `--socket <nome>` com dimensões quando precisar de janela). Cobre janela, fullscreen, foco, iconify, captura de input, cursor, hotkey global, screenshot e GL na tela. Já abriu janela na sessão do líder por minutos e já travou o touchpad a ponto de exigir reboot. Três proibições absolutas: não montar o `XDG_RUNTIME_DIR` nem o socket `wayland-0` do host; **não montar `/dev/uinput` nem usar injetor baseado nele** (uinput injeta no kernel, não numa sessão, e a tecla chega na sessão real do líder mesmo dentro do container); nada de X11 (GL-05). Provar o isolamento **antes** de interagir.
 
 **Aplicação, execução em geral (o que a ampliação acrescenta):** (REVOGADA em 26/11/2026 para o teste sem janela, ver a emenda de 26/11/2026 nesta lei) a suíte roda dentro de container, com o repositório montado e o diretório de construção **dentro do container ou em `/var/tmp`**, nunca em `/tmp` (que nesta máquina sai da RAM). Container por vez, derrubado ao fim. Quando o ambiente disponível não permitir rodar algo em container, **declare o downgrade** e diga o que ficou sem prova — jamais rode na sessão viva "só desta vez". Detalhe operacional em `CLAUDE.md`, seção "Isolamento obrigatório de teste".
 
@@ -232,7 +233,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
    **EMENDA (decisão autônoma do `team-lead`, 07/09/2026, sob o modo autônomo que o líder ligou nesta onda — a confirmar por ele): a ponte de arquivo foi testada na primeira máquina real e removida.** O backend padrão que o `virt-install` usa para `--filesystem type=mount` é `virtio-9p`, e o Windows **não tem cliente 9p** para dispositivo PCI genérico (medido ao vivo: o `Dispositivo PCI` aparecia como desconhecido em `devmgmt.msc`, único item sem driver em toda a máquina). No lugar dela, o canal `org.qemu.guest_agent.0` (`virtio-serial`, anexável a quente) faz transferência de arquivo (`guest-file-write`, com contagem de bytes e assinatura conferidas nas duas pontas) e execução de comando (`guest-exec`/`guest-exec-status`, código de saída e saída padrão/erro lidos do JSON, nunca de tela) pela própria API de gerência. **Isto é MENOS superfície, não mais:** some um dispositivo (a ponte 9p não funcionava e ainda contava como exposição), nenhuma pasta do hospedeiro fica montada no convidado. O portão de isolamento (`provar-isolamento.sh`, `/var/tmp/glintfx-win-lab/`) ganhou sexta categoria — canal para o convidado que não seja este agente declarado —, provada mordendo por sabotagem antes de confiar, mesmo rito das outras cinco. Regra 4 acima permanece como o PRINCÍPIO (nenhuma pasta do usuário, nenhuma rede da sessão do líder, resultado nunca por leitura de tela); o mecanismo mudou, o princípio não.
 5. **Provar o isolamento antes de interagir**, igual ao container: nenhum socket do hospedeiro atravessa a fronteira, nenhum dispositivo de entrada atravessa, e a tela do convidado não tem saída para a sessão. Provar por leitura da definição da máquina, não por impressão de que "não configurei isso".
 
-**DECISÃO DO LÍDER, 24/09/2026 (`AskUserQuestion`), sobre a distância entre a letra desta lei e a prática:** (REVOGADA em 26/11/2026, ver a emenda de 26/11/2026 logo abaixo) o `tools/preci.sh` roda o `ctest` direto na máquina do líder (só alguns estágios usam container), e autotestes Python/shell soltos também rodavam aqui. Pergunta levada a ele; resposta, verbatim da opção escolhida: *"Containerizar o espelho (Recomendado)"*. **Consequências:** (1) o espelho e os autotestes passam a rodar dentro de container por um item próprio da tabela (`PRECI-IN-CONTAINER`); (2) **até esse item entrar**, o `preci.sh` continua rodando nesta máquina como **downgrade declarado** - todo relato que cita uma rodada do espelho diz "rodado no hospedeiro, downgrade da L-09 até PRECI-IN-CONTAINER"; (3) **nenhum teste de superfície** (janela, input, GL, compositor) roda fora do container em hipótese nenhuma, nem durante o downgrade.
+**DECISÃO DO LÍDER, 24/09/2026 (`AskUserQuestion`), sobre a distância entre a letra desta lei e a prática:** (REVOGADA em 26/11/2026, ver a emenda de 26/11/2026 logo abaixo) o `tools/preci.sh` roda o `ctest` direto na máquina do líder (só alguns estágios usam container), e autotestes Python/shell soltos também rodavam aqui. Pergunta levada a ele; resposta, verbatim da opção escolhida: *"Containerizar o espelho (Recomendado)"*. **Consequências:** (1) o espelho e os autotestes passam a rodar dentro de container por um item próprio da tabela (`PRECI-IN-CONTAINER`); (2) **até esse item entrar**, o `preci.sh` continua rodando nesta máquina como **downgrade declarado** - todo relato que cita uma rodada do espelho diz "rodado no hospedeiro, downgrade da GL-09 até PRECI-IN-CONTAINER"; (3) **nenhum teste de superfície** (janela, input, GL, compositor) roda fora do container em hipótese nenhuma, nem durante o downgrade.
 
 **EMENDA de 26/11/2026, ordem do líder: o teste sem janela roda no computador, com teto; janela, entrada e tela continuam sempre em contêiner.** A pergunta foi se os testes que não abrem janela podiam rodar direto no computador do líder, com teto de memória e de processos, como a L-50 global permite. Ela foi levada com o argumento contra: esta lei cresceu depois de dois estouros de memória reais em 29/08/2026, e o teto da fila cobre o processo de teste, mas não os contêineres que a própria suíte sobe. O líder respondeu por AskUserQuestion, verbatim: *"Seguir a lei geral (Recomendado)"*. **A regra** (os dois primeiros itens são a decisão dele; os outros são desdobramento do agente, para torná-la executável):
 - O teste que não abre janela (a suíte do `ctest`, o `tools/preci.sh`, o portão de shell, o julgador em Python, o autoteste) roda no computador do líder, com teto de memória e de processos.
@@ -263,7 +264,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 ⚠️ **Consequência retroativa, dita para não se perder:** toda prova de suíte verde produzida nesta máquina **antes** de 29/08/2026 foi obtida na sessão viva. Ela não é invalidada — o que ela mediu continua medido —, mas o método muda daqui em diante, e a próxima execução de qualquer suíte é em container.
 
-## L-10
+## GL-10
 
 **Data:** regra permanente do líder, reafirmada neste projeto. **Alcance ampliado em 28/08/2026 por ordem dele, verbatim:** *"askuserquestion SEMPRE"*.
 
@@ -283,22 +284,22 @@ Diante de dúvida ou de mais de uma opção viável, apresentar 2 a 3 alternativ
 
 **Dever de contra-argumentar:** se uma decisão do líder for destrutiva, violar princípio do projeto ou inviabilizar marco, o agente nomeia o problema, explica o risco concreto, propõe alternativa e devolve a decisão a ele. Silêncio passivo é má prática. Reafirmada a ordem, executa por inteiro.
 
-## L-11
+## GL-11
 
 **Data:** regra permanente. **Verbatim:** *"commite cada fatia e push cada onda completada"*.
 
 **SEXTA EMENDA, de 20/11/2026, ordem do líder: merge e marca voltam a pedir aval, mesmo ao fim de onda com tudo verde.** Na sessão `configs`, em 20/11/2026, o líder escolheu, verbatim, *"Exigir autorização"*. Na sessão deste projeto, perguntado por `AskUserQuestion`, confirmou, verbatim, *"Confirmar a mudança (Recomendado)"*. **A regra** (o primeiro item é a decisão dele; os outros são desdobramento do agente, para torná-la executável):
 - Ao fim de onda, com a linha `CI-VERDE-<onda>` fechada, o merge em `main` e a marca só saem depois de uma de duas coisas: **o OK do líder no contexto**, ou **o modo autônomo ligado para este projeto**, isto é, a flag `~/.claude/autonomo/GlintFx.json` existindo e dentro do prazo dela. Sem nenhuma das duas, o main pergunta ao líder e espera a resposta.
-- **Flag vencida conta como desligada, e na dúvida se a flag vale, ela não vale** (a mesma regra que a L-34 dá ao modo autônomo).
-- **No modo autônomo, quem autoriza é a flag que o líder ligou, e não o C-level sentado na cadeira dele.** É esta a forma de aval a que a L-34 remete quando diz que merge e marca seguem pedindo aval.
+- **Flag vencida conta como desligada, e na dúvida se a flag vale, ela não vale** (a mesma regra que a GL-34 dá ao modo autônomo).
+- **No modo autônomo, quem autoriza é a flag que o líder ligou, e não o C-level sentado na cadeira dele.** É esta a forma de aval a que a GL-34 remete quando diz que merge e marca seguem pedindo aval.
 - **O portão não muda:** todas as fatias concluídas, o servidor verde lido da ferramenta e a linha `CI-VERDE-<onda>` em ✅. O aval não dispensa o portão, e o portão não dispensa o aval.
 - Casa com a L-24 global, que desde 20/11/2026 também pede o OK do líder para merge e marca.
 
 **EMENDA de 26/11/2026, ordem do líder: publicação por parte. Cada parte pronta sai na sua vez, com a sua versão.** A pergunta foi como publicar a onda do PNG, já que a onda 8 saiu como uma versão só, depois de muitas semanas, e a L-24 global pede que cada parte pronta saia na sua vez, numa versão pequena. Ela foi levada com o argumento contra: antes da 1.0 cada recurso novo sobe o segundo número, e muitas versões seguidas obrigam todo consumidor de fora a atualizar a exigência dele a cada uma; a marca pública não se desfaz, e cada uma pede o OK do líder; e a paridade exige cada parte completa em todos os sistemas antes de sair. O líder respondeu por AskUserQuestion, verbatim: *"Cada parte, a sua versão (Recomendado)"*. **A regra** (o primeiro item é a decisão dele; os outros são desdobramento do agente, para torná-la executável):
-- Cada parte pronta é mesclada no `main` sozinha, com uma passagem só do CI, e ganha a sua versão. O OK do líder vale para cada versão, ou o modo autônomo do projeto ligado e dentro do prazo (sexta emenda desta lei). O número segue a tabela da L-26 do projeto, que não muda.
-- **Parte** é o conjunto de linhas do `TODO.md` que entrega uma capacidade pública utilizável e completa em todos os sistemas suportados (L-04 do projeto). O plano da onda, escrito antes da primeira fatia, lista as partes e a linha `CI-VERDE-<parte>` de cada uma, sempre a última da parte.
-- **Ramo:** cada parte vive no seu ramo, `<onda>-<parte>`, aberto a partir do `main`, com o PR em rascunho desde o primeiro envio. O ramo da parte é apagado ao mesclar, provado ancestral do `main` antes (quarta emenda desta lei). A conferência de ramos esquecidos da quinta emenda, item 3, passa a aceitar o `main`, os ramos de parte vivos (no máximo um do caminho principal e um da trilha paralela, L-32 do projeto) e uma sonda de prova em curso.
-- **Uma passagem só** quer dizer uma rodada completa antes do merge, no fechamento da parte, sem repetir a mesma conferência. O CI do `main` depois do merge também roda tudo (emenda de 26/11/2026 na L-18 do projeto), porque é a rede contra a interação entre partes (L-35 global). São duas rodadas completas por parte, contra três no fechamento da W8.
+- Cada parte pronta é mesclada no `main` sozinha, com uma passagem só do CI, e ganha a sua versão. O OK do líder vale para cada versão, ou o modo autônomo do projeto ligado e dentro do prazo (sexta emenda desta lei). O número segue a tabela da GL-26 do projeto, que não muda.
+- **Parte** é o conjunto de linhas do `TODO.md` que entrega uma capacidade pública utilizável e completa em todos os sistemas suportados (GL-04 do projeto). O plano da onda, escrito antes da primeira fatia, lista as partes e a linha `CI-VERDE-<parte>` de cada uma, sempre a última da parte.
+- **Ramo:** cada parte vive no seu ramo, `<onda>-<parte>`, aberto a partir do `main`, com o PR em rascunho desde o primeiro envio. O ramo da parte é apagado ao mesclar, provado ancestral do `main` antes (quarta emenda desta lei). A conferência de ramos esquecidos da quinta emenda, item 3, passa a aceitar o `main`, os ramos de parte vivos (no máximo um do caminho principal e um da trilha paralela, GL-32 do projeto) e uma sonda de prova em curso.
+- **Uma passagem só** quer dizer uma rodada completa antes do merge, no fechamento da parte, sem repetir a mesma conferência. O CI do `main` depois do merge também roda tudo (emenda de 26/11/2026 na GL-18 do projeto), porque é a rede contra a interação entre partes (L-35 global). São duas rodadas completas por parte, contra três no fechamento da W8.
 - A ordem completa do fim de onda, no parágrafo desta lei que começa com "A ordem completa do fim de onda", vale para o fim de cada parte, com a linha `CI-VERDE-<parte>` no lugar de `CI-VERDE-<onda>`. O merge sai por agente operacional, nunca pela conversa principal (L-10 global).
 - A marca de versão da biblioteca não passa mais pelas fases do `DEPLOY_CHECKLIST.md`: elas ficam para as sete classes irreversíveis da L-70 global. A marca segue a publicação comum, com o portão e o aval acima.
 
@@ -313,7 +314,7 @@ Diante de dúvida ou de mais de uma opção viável, apresentar 2 a 3 alternativ
 | Trabalho **não verificado**, onda **em andamento**, ou qualquer envio que não seja o fecho | **Ramo próprio.** Nunca `main`. |
 | **Fim de onda**, com **tudo verde** (construção limpa nos dois modos, suíte inteira, portões locais, e o servidor verde) | `main`, e só então. |
 
-**Nota de 26/11/2026:** a "suíte inteira" da tabela acima é a da rodada completa do fechamento e do merge. No meio do ramo, o CI é seletivo (emenda de 26/11/2026 na L-18 do projeto).
+**Nota de 26/11/2026:** a "suíte inteira" da tabela acima é a da rodada completa do fechamento e do merge. No meio do ramo, o CI é seletivo (emenda de 26/11/2026 na GL-18 do projeto).
 
 **SEGUNDA EMENDA, de 06/09/2026, ordem do lider.** A auditoria das decisoes
 autonomas mediu que esta lei vinha sendo quebrada: um agente decidiu em 04/09
@@ -360,13 +361,13 @@ servidor). O que sai da regra e apenas o que nenhum portao le.
 **É sempre a ÚLTIMA linha da onda**, por construção: depende de todas as outras. E o `Depende de` dela é a onda inteira, não um item específico.
 
 **TERCEIRA EMENDA, de 22/09/2026, ordem do líder, levada pela LEI DAS LEIS.** Verbatim:
-*"Ao fim da onda, a tag é sempre aumentar um ponto no segundo número"*. Essa frase alteraria a L-26, e foi contestada antes (o aumento do segundo número avisa incompatibilidade ao consumidor, porque antes da 1.0 o pacote usa compatibilidade pela versão menor, e a subida para 0.5 tinha acabado de quebrar o consumidor de teste e deixar 8 trabalhos vermelhos; e o número deixaria de distinguir recurso de correção). Levada a escolha, o líder respondeu *"opcao 2"*: **a tabela da L-26 fica como está**.
+*"Ao fim da onda, a tag é sempre aumentar um ponto no segundo número"*. Essa frase alteraria a GL-26, e foi contestada antes (o aumento do segundo número avisa incompatibilidade ao consumidor, porque antes da 1.0 o pacote usa compatibilidade pela versão menor, e a subida para 0.5 tinha acabado de quebrar o consumidor de teste e deixar 8 trabalhos vermelhos; e o número deixaria de distinguir recurso de correção). Levada a escolha, o líder respondeu *"opcao 2"*: **a tabela da GL-26 fica como está**.
 
 **A regra que fica:**
 
 | Momento | O que o agente faz |
 |---|---|
-| Número da marca | **Pela tabela da L-26**: recurso novo sobe o segundo; só correção sobe o terceiro; só construção, empacotamento ou teste sobe o quarto. Nunca "sempre o segundo". |
+| Número da marca | **Pela tabela da GL-26**: recurso novo sobe o segundo; só correção sobe o terceiro; só construção, empacotamento ou teste sobe o quarto. Nunca "sempre o segundo". |
 | Onda em andamento | Continua valendo a primeira e a segunda emenda: ramo próprio, nunca `main`. |
 
 **Continuam proibidos:** marca antes do veredito do servidor; marca no meio de onda (REVOGADO em 26/11/2026: a marca sai a cada parte, ver a emenda de 26/11/2026 sobre publicação por parte nesta lei); merge de onda com qualquer trabalho vermelho ou item fora de concluído. O portão de fechamento é o que prova o verde, e não a impressão do agente.
@@ -382,7 +383,7 @@ servidor). O que sai da regra e apenas o que nenhum portao le.
 - **Fatia consertada → marca de VERSÃO, terceiro componente +1** (`v0.3.5.0`, `v0.3.6.0`, …). É a emenda de 08/09, que continua **inteira**: nada muda para a fatia.
 - **Fecho de onda → marca de ROTULO, com nome próprio** (`onda-w5`, `onda-w6`, …), apontando para o **mesmo commit** em que o servidor fechou verde e a linha `CI-VERDE-<onda>` virou ✅.
 
-**Por que o fecho de onda NÃO cresce um componente de versão, e esta é decisão de execução do agente, declarada:** o quarto componente já tem dono: a L-26 deste projeto o define como componente **de empacotamento**, e usá-lo para contar onda o descaracterizaria. O segundo componente significa mudança de comportamento público, que uma onda pode ou não ter. Sobraria disputar o terceiro com a marca de fatia, e duas regras crescendo o mesmo número é exatamente a ambiguidade que o líder pagou para evitar. **Rótulo com nome próprio não disputa nada**, e responde à pergunta que a marca de onda existe para responder: *qual commit fechou a W5?*
+**Por que o fecho de onda NÃO cresce um componente de versão, e esta é decisão de execução do agente, declarada:** o quarto componente já tem dono: a GL-26 deste projeto o define como componente **de empacotamento**, e usá-lo para contar onda o descaracterizaria. O segundo componente significa mudança de comportamento público, que uma onda pode ou não ter. Sobraria disputar o terceiro com a marca de fatia, e duas regras crescendo o mesmo número é exatamente a ambiguidade que o líder pagou para evitar. **Rótulo com nome próprio não disputa nada**, e responde à pergunta que a marca de onda existe para responder: *qual commit fechou a W5?*
 
 **A ordem completa do fim de onda, e nenhum passo se pula:** todas as fatias ✅ → empurrar → servidor fecha VERDE em todos os trabalhos (a linha `CI-VERDE-<onda>` é o portão, ver a emenda `CI-VERDE-<onda>` desta lei) → marcar essa linha ✅ → aval: OK do líder, ou modo autônomo ligado (flag dentro do prazo), pela sexta emenda → juntar, se houver ramo → marca de rótulo da onda. **O verde vem ANTES da marca**, sempre: foi por inverter isso que a `v0.3.0.0` nasceu prematura e que o líder me pegou de novo na W4.
 
@@ -410,7 +411,7 @@ servidor). O que sai da regra e apenas o que nenhum portao le.
 2. **Onda com mais de 7 dias.** A contagem parte do primeiro commit da onda, o primeiro depois do `git merge-base` com `origin/main`. Passado esse prazo, o trabalho vai ao **ramo da onda** (`onda-wN`), nunca a `main`, por avanço simples, e só **até o último commit cuja fatia teve a revisão fechada LIMPA**. Commit em revisão, ou atrás de um em revisão, espera. Merge em `main` e marca continuam só no fim da onda (terceira emenda).
 3. **Contra ramos esquecidos.** O envio vai sempre ao ramo único da onda, e nunca se cria ramo novo para isso. A cada envio, `git ls-remote --heads origin` precisa mostrar só `main`, o ramo da onda viva e, se houver, um ramo de sonda de prova ainda em curso. Qualquer outro ramo vai ao líder, com a prova de `git merge-base --is-ancestor`. O ramo da onda morre ao mesclar (quarta emenda).
 
-## L-12
+## GL-12
 
 **Data:** regra permanente.
 
@@ -418,18 +419,18 @@ servidor). O que sai da regra e apenas o que nenhum portao le.
 
 **Aplicação:** verificação de entregável **visual ou renderizado** é do `qa-engineer`, independente do implementer, nunca do orquestrador inline e nunca do líder. Ao verificar trabalho de outro agente, leia o **blob commitado** (`git show <sha>:<arquivo>`), não a árvore de trabalho, que pode estar sob mutation testing.
 
-**Emenda de 20/11/2026: a revisão tem teto de duas rodadas e só olha o critério de pronto.** Ordem do líder, por `AskUserQuestion`, verbatim: *"Revisão com teto de 2"*. O motivo é a medição de 20/11/2026 descrita na L-32. **A regra:**
+**Emenda de 20/11/2026: a revisão tem teto de duas rodadas e só olha o critério de pronto.** Ordem do líder, por `AskUserQuestion`, verbatim: *"Revisão com teto de 2"*. O motivo é a medição de 20/11/2026 descrita na GL-32. **A regra:**
 - **A revisão de uma fatia tem no máximo duas rodadas**, em qualquer camada. Acaba o "até sair limpa".
 - **O critério de pronto é escrito ANTES da fatia.** O padrão tem três partes: funciona, os portões passam e não há risco de segurança ou privacidade. A fatia pode acrescentar exigência a esse critério, escrita antes dela (por exemplo, uma promessa pública de forma), e nunca afrouxa nenhuma das três partes. Decisão do líder de 20/11/2026, verbatim: *"Só pode ficar mais exigente (Recomendado)"* (D-W8-1199).
 - **A revisão só aponta o que quebra esse critério.** O resto não é listado e não vira item do `TODO.md`. Esta parte é a mesma da L-43 global, refinada em 20/11/2026; o teto de duas rodadas é deste projeto.
 - **Transição:** na W8 em curso, as revisões já abertas terminam e as fatias seguem sem rodada nova, pela escolha do líder, verbatim: *"Terminam e seguem sem nova revisão (Recomendado)"*.
-- **Quebra do critério que ainda apareça na segunda rodada não abre uma terceira:** no N3 ela vira limite declarado e a fatia fecha, como abaixo; nas outras camadas, vai ao líder (L-10). Decisão do líder de 20/11/2026, verbatim: *"Sobe ao senhor decidir (Recomendado)"* (D-W8-1199).
+- **Quebra do critério que ainda apareça na segunda rodada não abre uma terceira:** no N3 ela vira limite declarado e a fatia fecha, como abaixo; nas outras camadas, vai ao líder (GL-10). Decisão do líder de 20/11/2026, verbatim: *"Sobe ao senhor decidir (Recomendado)"* (D-W8-1199).
 
 **Emenda de 11/10/2026: o rigor da revisão é por CAMADA.** O líder, ao ver dois dias sem código da biblioteca e cerca de 15 voltas de revisão sobre ferramentas que testam ferramentas de teste, disse, verbatim: *"Já sao mais de DOIS DIAS de teste! Isso definitivamente não é normal. Otimize isso! Descubra como!"* e *"Está incompatível o rigor dos testes com o código. Ou os códigos estão PÉSSIMOS ou o rigor dos testes está com OE"*. Perguntado por AskUserQuestion, escolheu **"Por camada (Recomendado)"**. Isso refina a ordem de 21/08 ("mantenha a verificação profunda"), que continua valendo **para o código da biblioteca**, dentro do teto de duas rodadas da emenda de 20/11/2026, acima:
 
 - **N1, código público da biblioteca (`src/`, `include/`):** revisão adversarial que executa e muta, em até duas rodadas. A mutação mira **só as linhas que a fatia mudou**, no máximo 10 por revisão (padrão do Google: "State of Mutation Testing at Google", arxiv 2102.11378).
 - **N2, portão que protege a sessão do líder** (por exemplo, `tests/container/check_isolation.sh`): mutação mirada na exclusão que ele protege e **uma** rodada de conserto.
-- **N3, ferramenta de teste comum** (autotestes, travas de registro, scripts de CI): revisão de leitura **pela correção**, e **um** caso vermelho conferido. A revisão pergunta se o código faz o que diz e se falha de forma visível. Ela **não** reprova por tamanho nem pelas cinco perguntas da L-17, que desde a emenda de 20/11/2026 valem só para o código do framework. A harmonização foi aprovada pelo líder no mesmo dia, por `AskUserQuestion`: *"Ajustar (Recomendado)"* (D-W8-1187). O revisor **não** procura mutantes próprios. Na segunda reprovação da mesma família, o que sobra vira limite declarado, e a fatia fecha.
+- **N3, ferramenta de teste comum** (autotestes, travas de registro, scripts de CI): revisão de leitura **pela correção**, e **um** caso vermelho conferido. A revisão pergunta se o código faz o que diz e se falha de forma visível. Ela **não** reprova por tamanho nem pelas cinco perguntas da GL-17, que desde a emenda de 20/11/2026 valem só para o código do framework. A harmonização foi aprovada pelo líder no mesmo dia, por `AskUserQuestion`: *"Ajustar (Recomendado)"* (D-W8-1187). O revisor **não** procura mutantes próprios. Na segunda reprovação da mesma família, o que sobra vira limite declarado, e a fatia fecha.
 - **N4, texto** (documento, comentário, diário): sem `preci` e sem revisor.
 
 Toda ordem de serviço declara no cabeçalho a camada e o critério de pronto. O rigor e o orçamento de rodadas saem da camada, nunca acima de duas rodadas, e não do julgamento do revisor. O CTO roda os comandos de cada ordem antes do despacho e anexa a saída à ordem.
@@ -437,13 +438,13 @@ Toda ordem de serviço declara no cabeçalho a camada e o critério de pronto. O
 **EMENDA de 26/11/2026, ordem do líder: a revisão pesada fica onde importa.** A pergunta foi quanto rigor de revisão vale daqui em diante, já que a L-35 global limita a revisão pesada (quebrar o código de propósito, as perguntas de monolito, a conferência repetida) a segurança, privacidade e o que não se desfaz, e o leitor de PNG lê arquivo vindo de qualquer lugar. Ela foi levada com o argumento contra: na W8 apareceram mutantes vivos em código que não lê arquivo de fora, e na W-PNG-1, que é quase toda leitura de arquivo hostil, o ganho de tempo é pequeno. O líder respondeu por AskUserQuestion, verbatim: *"Pesada só onde importa (Recomendado)"*. **A regra** (os dois primeiros itens são a decisão dele; os outros são desdobramento do agente, para torná-la executável):
 - A revisão pesada fica no código da biblioteca que lê dado vindo de fora (PNG, folha de estilo, marcação, mapa, e qualquer outro formato ou entrada que o consumidor entregue à biblioteca) e no que congela promessa pública (as fatias marcadas PMU: API, ABI, formato de dado e comportamento prometido).
 - O resto do código da biblioteca passa pelo CI e por uma conferência pontual.
-- **Revisão pesada** é a do N1 desta lei: adversarial, que executa e muta, com as cinco perguntas da L-17 do projeto respondidas no relatório, e com a re-verificação do main por sabotagem de família diferente (contrapeso de 22/09/2026 da L-34 do projeto).
-- **Conferência pontual** é o rigor do N3 aplicado ao código da biblioteca: o revisor lê o diff pelo critério de pronto, confere um caso vermelho e confere os números da L-17 do projeto (40 linhas, 4 parâmetros, 3 níveis), sem mutação e sem as cinco perguntas. O teto de duas rodadas continua.
+- **Revisão pesada** é a do N1 desta lei: adversarial, que executa e muta, com as cinco perguntas da GL-17 do projeto respondidas no relatório, e com a re-verificação do main por sabotagem de família diferente (contrapeso de 22/09/2026 da GL-34 do projeto).
+- **Conferência pontual** é o rigor do N3 aplicado ao código da biblioteca: o revisor lê o diff pelo critério de pronto, confere um caso vermelho e confere os números da GL-17 do projeto (40 linhas, 4 parâmetros, 3 níveis), sem mutação e sem as cinco perguntas. O teto de duas rodadas continua.
 - O cabeçalho da ordem de serviço declara "N1 pesada" ou "N1 leve" e, na pesada, a classe que a justifica. Na dúvida, é pesada.
-- N2, N3 e N4 não mudam, e a L-40 do projeto também não (ver a nota de 26/11/2026 nela).
-- **Exceção nomeada à L-35 global**, no precedente da L-45 do projeto: a fatia que congela promessa pública sem ler dado de fora tem revisão pesada aqui, por escolha do líder nesta resposta, mesmo não sendo segurança, privacidade nem deploy irreversível.
+- N2, N3 e N4 não mudam, e a GL-40 do projeto também não (ver a nota de 26/11/2026 nela).
+- **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: a fatia que congela promessa pública sem ler dado de fora tem revisão pesada aqui, por escolha do líder nesta resposta, mesmo não sendo segurança, privacidade nem deploy irreversível.
 
-## L-13
+## GL-13
 
 **Data:** regra permanente. **Verbatim:** *"você está esquecendo do timestamp nas suas mensagens. Formato [DD/MM/YY - HH:MM:SS]"*.
 
@@ -451,7 +452,7 @@ Toda ordem de serviço declara no cabeçalho a camada e o critério de pronto. O
 
 **Aplicação:** nunca estimar, inferir da conversa ou reaproveitar o timestamp anterior. Para situar evento no tempo, consultar fonte com data real (`git log --date=...`, journal, mtime), nunca a impressão de recência.
 
-## L-14
+## GL-14
 
 **Data:** regra permanente.
 
@@ -459,7 +460,7 @@ Toda ordem de serviço declara no cabeçalho a camada e o critério de pronto. O
 
 **Aplicação:** autorizado, rodar `--assumeno` antes para mostrar a transação, e conferir o resultado depois. Autorização para uma instalação **não** vale para a próxima.
 
-## L-15
+## GL-15
 
 **Data:** regra permanente. **Verbatim:** *"eu tenho 46 anos, nao preciso de babá me mandando dormir"*.
 
@@ -467,7 +468,7 @@ Toda ordem de serviço declara no cabeçalho a camada e o critério de pronto. O
 
 **Aplicação:** ao fechar um marco, oferecer o próximo passo de forma neutra e simétrica ("sigo para X ou paramos?"), sem inclinar para a pausa. Se ele manda a próxima tarefa, continuar sem re-oferecer pausa.
 
-## L-16
+## GL-16
 
 **Data:** 21/08/2026. **Verbatim:** *"a pasta [...] gusworld_ia_autocomm e o repo https://github.com/petrinhu/gusworld_ia_autocomm [...] serve de bus entre este projeto, GusWorld, Gus Dragon (meu filho [...] ele se comunica nesse bus via issues), o site de registro historico [...] e o gusworld_mapeditor"*.
 
@@ -487,13 +488,13 @@ O bus é o canal assíncrono entre as sessões do líder e o filho dele. Clone c
 
 **Nunca versionar** nome de batismo de menor nem segredo, mesmo em repo privado. O filho do líder aparece só como **"Gus Dragon"**, e esse apelido pode ser citado em público.
 
-## L-17
+## GL-17
 
 **Data:** 21/08/2026. **Verbatim:** *"projeto com proibicao de monolitos. Cada funcao é um átomo"*.
 
-**ESCOPO (emenda do líder, 20/11/2026, por `AskUserQuestion`, durante a verificação profunda da W8; D-W8-1186). Verbatim:** *"atomos para o framework glintfx. Os testes vocês faz como forem melhores"*, e, perguntado se as ferramentas de teste contam como teste ou como framework: *"eu expliquei a @GusWorld"*. O que ele explicou lá é a L-33 do GusWorld (19:43 do mesmo dia): *"Nenhuma regra de átomo vale fora do código do aplicativo [...] testes, ferramentas, scripts de CI, documentos, commits, itens de tabela e assets se organizam como for melhor em cada caso, sem obrigação de atomizar."* Aqui isso quer dizer:
+**ESCOPO (emenda do líder, 20/11/2026, por `AskUserQuestion`, durante a verificação profunda da W8; D-W8-1186). Verbatim:** *"atomos para o framework glintfx. Os testes vocês faz como forem melhores"*, e, perguntado se as ferramentas de teste contam como teste ou como framework: *"eu expliquei a @GusWorld"*. O que ele explicou lá é a GW-33 do GusWorld (19:43 do mesmo dia): *"Nenhuma regra de átomo vale fora do código do aplicativo [...] testes, ferramentas, scripts de CI, documentos, commits, itens de tabela e assets se organizam como for melhor em cada caso, sem obrigação de atomizar."* Aqui isso quer dizer:
 - **Esta lei (os números e a régua qualitativa) vale só para o código do framework:** `include/` e `src/`, o que vai para dentro da biblioteca entregue ao consumidor.
-- **Testes, ferramentas de teste e de verificação, scripts de CI, documentos, commits, itens de tabela e assets se organizam como for melhor em cada caso,** pelo critério técnico de quem os escreve e revisa, sem obrigação de atomizar. Um revisor não reprova nada disso pela L-17.
+- **Testes, ferramentas de teste e de verificação, scripts de CI, documentos, commits, itens de tabela e assets se organizam como for melhor em cada caso,** pelo critério técnico de quem os escreve e revisa, sem obrigação de atomizar. Um revisor não reprova nada disso pela GL-17.
 - O argumento contra foi apresentado antes da resposta (LEI DAS LEIS): teste longo esconde qual caso reprovou e mistura dado com lógica. O líder decidiu assim mesmo.
 
 **Monolito é proibido em todo nível:** função que faz mais de uma coisa, arquivo que reúne assuntos sem relação, classe que cresce até virar dona de tudo, módulo sem fronteira declarada. **Cada função é um átomo:** faz **uma** coisa, inteira, e o nome dela diz exatamente qual.
@@ -513,7 +514,7 @@ O bus é o canal assíncrono entre as sessões do líder e o filho dele. Clone c
 
 ### A regra QUALITATIVA: como se reconhece um monolito antes de contar
 
-**Data:** 24/08/2026. **Verbatim do líder:** *"tudo DEVE ser atomizado e NADA pode ser monolítico"*. Adaptada da L-19 do `gusworld_mapeditor`, com três divergências decididas por ele via `AskUserQuestion`: **os números acima FICAM e convivem** com esta regra; **o adaptador de plataforma NÃO tem isenção**; e a regra mora **aqui dentro**, não em lei própria.
+**Data:** 24/08/2026. **Verbatim do líder:** *"tudo DEVE ser atomizado e NADA pode ser monolítico"*. Adaptada da GM-19 do `gusworld_mapeditor`, com três divergências decididas por ele via `AskUserQuestion`: **os números acima FICAM e convivem** com esta regra; **o adaptador de plataforma NÃO tem isenção**; e a regra mora **aqui dentro**, não em lei própria.
 
 **Por que as duas metades convivem:** os números pegam o caso fácil, de forma mecânica e barata. Esta regra pega o difícil — **o monolito que respeita todos os limites**: cinco funções de trinta linhas que mudam por cinco motivos diferentes passam limpas por qualquer contagem.
 
@@ -521,7 +522,7 @@ O bus é o canal assíncrono entre as sessões do líder e o filho dele. Clone c
 
 > **Se mudanças vindas de LEIS DIFERENTES e não relacionadas obrigam a editar a MESMA unidade, ela está virando monolito.**
 
-Aqui as razões de mudar já estão catalogadas, porque as leis as fixaram: **L-05** (Wayland), **L-07** (dependência zero), **L-19** (camadas e fronteira), **L-22** (erro na borda), **L-26** (os três contratos), **L-28** (RCSS), **L-30** (mapa), **L-31** (OpenGL).
+Aqui as razões de mudar já estão catalogadas, porque as leis as fixaram: **GL-05** (Wayland), **GL-07** (dependência zero), **GL-19** (camadas e fronteira), **GL-22** (erro na borda), **GL-26** (os três contratos), **GL-28** (RCSS), **GL-30** (mapa), **GL-31** (OpenGL).
 
 ### As cinco perguntas do revisor
 
@@ -567,25 +568,25 @@ Esta regra nasce com **575 linhas** de C++ rastreado e o maior arquivo em **93**
 
 Regra qualitativa sem lugar no processo é regra que ninguém aplica.
 
-1. **Na revisão adversarial de cada fatia:** (desde 26/11/2026, só na revisão pesada, ver a emenda de 26/11/2026 na L-12 do projeto) para **cada unidade criada ou crescida**, o revisor responde as cinco perguntas e **grava as respostas no relatório**. **Silêncio sobre uma unidade conta como unidade não revisada** — silêncio não é prova de conformidade. A quinta se responde sempre, porque o diff sempre existe.
+1. **Na revisão adversarial de cada fatia:** (desde 26/11/2026, só na revisão pesada, ver a emenda de 26/11/2026 na GL-12 do projeto) para **cada unidade criada ou crescida**, o revisor responde as cinco perguntas e **grava as respostas no relatório**. **Silêncio sobre uma unidade conta como unidade não revisada** — silêncio não é prova de conformidade. A quinta se responde sempre, porque o diff sempre existe.
 2. **No `AUDITORIAS.md`**, capítulo 2 ("Camadas e atomização"). O auditor **não confia nos relatórios**: pega o maior arquivo de cada camada e o que mais aparece no `git log --stat`, responde ele mesmo as cinco perguntas, e compara.
-3. **Divergência tem dono.** Implementador e revisor discordando, ou separação com custo real, **vai ao líder pela L-10** — nunca sai no silêncio de um agente.
+3. **Divergência tem dono.** Implementador e revisor discordando, ou separação com custo real, **vai ao líder pela GL-10** — nunca sai no silêncio de um agente.
 
 **Ao despachar subagent** que crie unidade nova, o texto desta seção vai no prompt, e a ordem de serviço do revisor cita as cinco perguntas como parte do entregável.
 
 **O que a lei não é:** licença para fatiar em funções de uma linha sem sentido próprio, nem para criar helper genérico especulativo. `CONTRACT.md` §6 continua valendo: helper genérico só com **três ocorrências reais**. Átomo é a menor unidade **com significado**, não a menor unidade possível.
 
-## L-18
+## GL-18
 
 **Data:** 21/08/2026. **Verbatim:** *"a partir de agora, é regra, decore: main apenas orquestra, delega agentes, avalia retorno de agentes. Usa apenas agentes bigtech. Auditoria e criacao de projetos: clevel fable sempre. Implementadores sonnet."*
 
-**EMENDAS de 02/10/2026 e de 20/11/2026, ordens do líder: o modelo dos agentes.** A de 02/10/2026 foi levada pela LEI DAS LEIS: primeiro veio a ordem *"fable é so advisor!"* (11:02, depois que o main despachou um revisor em `fable`); depois, à pergunta sobre o texto desta lei, feita com o contra-argumento escrito (o `fable` era o revisor mais forte da casa, e a variedade de família diante do planejador `opus` era o contrapeso de 22/09/2026 da L-34), o líder respondeu, verbatim: *"clevel: respeitar o que for configurado na skill de modelos da sessao"*. Em 20/11/2026, na sessão `configs`, ele escolheu, verbatim, *"Seguir o /modelos_sessao"*, e na sessão deste projeto confirmou, verbatim, *"Confirmar a mudança (Recomendado)"*. **O que vale** (os três primeiros itens são as decisões dele; os outros são desdobramento do agente):
+**EMENDAS de 02/10/2026 e de 20/11/2026, ordens do líder: o modelo dos agentes.** A de 02/10/2026 foi levada pela LEI DAS LEIS: primeiro veio a ordem *"fable é so advisor!"* (11:02, depois que o main despachou um revisor em `fable`); depois, à pergunta sobre o texto desta lei, feita com o contra-argumento escrito (o `fable` era o revisor mais forte da casa, e a variedade de família diante do planejador `opus` era o contrapeso de 22/09/2026 da GL-34), o líder respondeu, verbatim: *"clevel: respeitar o que for configurado na skill de modelos da sessao"*. Em 20/11/2026, na sessão `configs`, ele escolheu, verbatim, *"Seguir o /modelos_sessao"*, e na sessão deste projeto confirmou, verbatim, *"Confirmar a mudança (Recomendado)"*. **O que vale** (os três primeiros itens são as decisões dele; os outros são desdobramento do agente):
 - **Modelo e esforço de todo agente despachado são os que `/modelos_sessao` tiver gravado para o grupo dele:** o C-level que planeja, audita, cria ou decide no modo autônomo segue o grupo Orquestrador + C-levels; o implementador e o revisor operacional seguem o grupo Demais agents.
 - **Regra por tarefa, por cima do grupo:** prosa ou texto longo cujo leitor final é humano vai com `opus` (ou maior) e `effort` max. O alcance exato dessa regra é o que a `/modelos_sessao` define, e não se repete aqui.
 - **`fable` serve só de advisor** (a ferramenta de conselho do main), nunca de agente despachado.
 - **A exceção nomeada da D-W8-1182 continua valendo:** os dois verificadores da verificação profunda da W8 rodam em `opus`, por decisão do líder, verbatim *"Opus só nesta verificação"*, e só nela.
-- **Fora a regra por tarefa e a exceção da D-W8-1182, nome de modelo em citação verbatim antiga (nesta lei, na L-32 e na L-34) é registro do que foi dito e não fixa nada.**
-- A L-12 continua intacta: implementador, revisor e orquestrador são agentes DISTINTOS, qualquer que seja o modelo.
+- **Fora a regra por tarefa e a exceção da D-W8-1182, nome de modelo em citação verbatim antiga (nesta lei, na GL-32 e na GL-34) é registro do que foi dito e não fixa nada.**
+- A GL-12 continua intacta: implementador, revisor e orquestrador são agentes DISTINTOS, qualquer que seja o modelo.
 
 **A thread principal (`main`) não executa trabalho de produto.** Ela faz exatamente três coisas: **orquestra**, **delega a agentes** e **avalia o retorno dos agentes**. Escrever código, escrever documento de produto, auditar, testar: nada disso é do `main`.
 
@@ -599,11 +600,11 @@ Regra qualitativa sem lugar no processo é regra que ninguém aplica.
 
 **Somente agentes da constelação bigtech.** Nada de agente genérico, anônimo ou improvisado.
 
-**O que continua sendo do `main`:** decidir o que delegar e em que ordem; escrever a ordem de serviço; **re-verificar o entregável** (build limpo, spot-check das afirmações arquivo:linha) porque relatório de agente não é prova (L-12); levar decisão ao líder (L-10); e falar com o líder (L-13).
+**O que continua sendo do `main`:** decidir o que delegar e em que ordem; escrever a ordem de serviço; **re-verificar o entregável** (build limpo, spot-check das afirmações arquivo:linha) porque relatório de agente não é prova (GL-12); levar decisão ao líder (GL-10); e falar com o líder (GL-13).
 
-**Aplicação ao briefar:** a ordem de serviço leva o caminho absoluto de `GODS_LAWS.md` e o texto das leis cujo gatilho casa com a task (L-16 do protocolo do bus vale o mesmo raciocínio: subagent não herda contexto).
+**Aplicação ao briefar:** a ordem de serviço leva o caminho absoluto de `GODS_LAWS.md` e o texto das leis cujo gatilho casa com a task (GL-16 do protocolo do bus vale o mesmo raciocínio: subagent não herda contexto).
 
-**Papéis distintos permanecem (L-12):** o agente que implementa não é o que revisa, e nenhum dos dois é o `main` que re-verifica.
+**Papéis distintos permanecem (GL-12):** o agente que implementa não é o que revisa, e nenhum dos dois é o `main` que re-verifica.
 
 ### Cadência de commit e push, e os dois portões de push
 
@@ -612,13 +613,13 @@ Esta lei também carrega, na própria linha de gatilho do índice, o texto do l�
 **Desdobramento do trecho de commit e push, escrito por este corpo para tornar a frase executável — o único texto verbatim do líder nesta seção é a citação acima, o resto é interpretação do orquestrador, não citação nova:**
 
 - **Commit ao fim de cada FATIA.** Barato e frequente; tira o trabalho da zona de risco antes de a fatia seguinte começar.
-- **Push ao fim de cada ONDA** (desde 26/11/2026, ao fim de cada PARTE, ver a emenda de 26/11/2026 sobre publicação por parte na L-11 do projeto), e só quando os **dois portões** fecham verde, sem exceção e sem "está quase":
+- **Push ao fim de cada ONDA** (desde 26/11/2026, ao fim de cada PARTE, ver a emenda de 26/11/2026 sobre publicação por parte na GL-11 do projeto), e só quando os **dois portões** fecham verde, sem exceção e sem "está quase":
   1. **O GitHub Actions (GHA) fechou verde.**
   2. **Todos os testes verdes.**
 - **Os dois são conjuntivos.** Um verde e um vermelho não é push adiado por pouco: é push proibido.
 - **Alcance:** os dois portões valem para **todo** push, sem categoria de commit que não conte. (desde 26/11/2026, no envio ao `main`; no meio do ramo vale o CI seletivo, ver a emenda de 26/11/2026 abaixo)
 
-**Relação com as leis vizinhas, para não se ler como conflito.** Esta seção **não substitui** a L-11 nem a L-12, **refina**: a L-11 já manda "commit local a cada fatia... push quando a onda fecha, depois do review e com os gates verdes" — aqui se nomeiam os dois portões concretos que compõem esse "gates verdes" (GHA verde e suíte de testes verde) e se fixa que valem para todo tipo de push, sem exceção de categoria. A L-12 continua sendo quem fixa que implementer, reviewer e orquestrador são agentes distintos. A L-34 fixa a ordem do ciclo (brainstorm, plano, verificação, implementação) em que este passo de commit e push se encaixa.
+**Relação com as leis vizinhas, para não se ler como conflito.** Esta seção **não substitui** a GL-11 nem a GL-12, **refina**: a GL-11 já manda "commit local a cada fatia... push quando a onda fecha, depois do review e com os gates verdes" — aqui se nomeiam os dois portões concretos que compõem esse "gates verdes" (GHA verde e suíte de testes verde) e se fixa que valem para todo tipo de push, sem exceção de categoria. A GL-12 continua sendo quem fixa que implementer, reviewer e orquestrador são agentes distintos. A GL-34 fixa a ordem do ciclo (brainstorm, plano, verificação, implementação) em que este passo de commit e push se encaixa.
 
 **Aplicação:** antes de todo push, diga em qual estado está cada um dos dois portões. Silêncio sobre um deles conta como vermelho, pela mesma razão do protocolo deste arquivo: silêncio não é prova de conformidade.
 
@@ -627,14 +628,14 @@ Esta lei também carrega, na própria linha de gatilho do índice, o texto do l�
 - No fechamento e no merge, o CI roda tudo.
 - A busca de segredo e o portão das leis rodam sempre, em todo modo.
 - O envio só de texto que nenhum teste lê pula os testes.
-- Sem commit verde no ramo, a base é o ponto em que o ramo saiu do `main` (L-35 global). Roda tudo quando a base não é ancestral do commit atual, quando muda um arquivo de tipo desconhecido, a construção, o CI, uma ferramenta ou o próprio seletor, e quando nenhum arquivo mudou: nada mudado nunca vira verde sem teste (L-40 do projeto).
+- Sem commit verde no ramo, a base é o ponto em que o ramo saiu do `main` (L-35 global). Roda tudo quando a base não é ancestral do commit atual, quando muda um arquivo de tipo desconhecido, a construção, o CI, uma ferramenta ou o próprio seletor, e quando nenhum arquivo mudou: nada mudado nunca vira verde sem teste (GL-40 do projeto).
 - Texto que nenhum teste lê é o arquivo que fica fora de `tests/`, que o seletor não acha citado, por caminho nem por nome, em nenhum teste, ferramenta ou arquivo de construção, e que não cai na varredura declarada de nenhum portão que percorre a árvore. Arquivo de dado sob `tests/` nunca conta como sem leitor, porque um teste pode carregá-lo pela pasta sem citar o nome.
 - O mecanismo é a condição em cada trabalho do CI, lida de um trabalho que calcula as mudanças, e nunca o filtro de caminho no gatilho. A documentação do GitHub diz que o trabalho pulado por filtro de caminho deixa a checagem exigida "Pending" e trava o merge, e que o trabalho pulado por condição conta como "Success".
 - O fechamento é o rótulo `ci-completo` no PR da parte; o merge é o envio ao `main`. O CI do meio do ramo roda pelo PR, e por isso a parte abre o PR, em rascunho, no primeiro envio.
-- A linha `CI-VERDE-<parte>` (emenda de 26/11/2026 na L-11 do projeto, publicação por parte) só fecha sobre uma rodada em modo completo, sem nenhum trabalho pulado além do `version-tag`, porque o trabalho pulado também aparece verde.
+- A linha `CI-VERDE-<parte>` (emenda de 26/11/2026 na GL-11 do projeto, publicação por parte) só fecha sobre uma rodada em modo completo, sem nenhum trabalho pulado além do `version-tag`, porque o trabalho pulado também aparece verde.
 - "Todos os testes verdes", o segundo portão de push desta lei, se lê nessas rodadas completas.
 
-## L-19
+## GL-19
 
 <!-- DUP-BLOCK:L19-OPAQUE:START -->
 
@@ -652,9 +653,9 @@ A arquitetura do GlintFx tem **três compromissos**, e nenhum deles é negociáv
 
 **Sobre hexagonal, para encerrar a dúvida:** o vocabulário de portas e adaptadores está adotado; a obrigação de interface virtual em runtime **não** está. Hexagonal clássico existe para proteger regra de negócio, que um framework 2D não tem, e cobra despacho virtual justamente onde este projeto não pode pagar.
 
-**Aplicação:** assunto novo nasce em módulo estreito próprio, com fronteira declarada (ver L-17), e nunca é acrescentado a um tipo existente porque "cabia lá". Ao propor `virtual` em tipo público, pare e justifique contra este item; na dúvida, pergunte ao líder.
+**Aplicação:** assunto novo nasce em módulo estreito próprio, com fronteira declarada (ver GL-17), e nunca é acrescentado a um tipo existente porque "cabia lá". Ao propor `virtual` em tipo público, pare e justifique contra este item; na dúvida, pergunte ao líder.
 
-### A atomização (L-17) continua valendo, e esta arquitetura tem três armadilhas contra ela
+### A atomização (GL-17) continua valendo, e esta arquitetura tem três armadilhas contra ela
 
 Cada uma destas é **achado de revisão**, não questão de gosto:
 
@@ -662,11 +663,11 @@ Cada uma destas é **achado de revisão**, não questão de gosto:
 2. **Porta gorda.** Um `concept` que exige vinte operações é interface inchada, com o mesmo defeito que o hexagonal clássico teria. **Concepts pequenos, compostos**: quem só precisa desenhar não deve satisfazer o requisito de áudio.
 3. **`#ifdef` dentro de função.** Adaptador escolhido em compile-time significa **um arquivo por plataforma, selecionado pelo CMake**, não bloco de pré-processador dentro do corpo da função. `#ifdef` picotando uma função é monolito montado pelo pré-processador, e some da leitura de quem revisa.
 
-Dito de forma direta: a arquitetura **reforça** a L-17 (camada e módulo estreito são atomização em escala maior), desde que estas três armadilhas sejam tratadas como violação.
+Dito de forma direta: a arquitetura **reforça** a GL-17 (camada e módulo estreito são atomização em escala maior), desde que estas três armadilhas sejam tratadas como violação.
 
 <!-- DUP-BLOCK:L19-OPAQUE:END -->
 
-## L-20
+## GL-20
 
 **Data:** 21/08/2026, decisão do líder.
 
@@ -676,9 +677,9 @@ Dito de forma direta: a arquitetura **reforça** a L-17 (camada e módulo estrei
 
 1. **Vermelho.** Escreva o teste. **Execute** e veja falhar. Teste que nunca foi visto falhando não prova nada: pode estar medindo outra coisa, ou nem estar sendo executado.
 2. **Verde.** Escreva o mínimo que faz passar.
-3. **Refatorar.** Limpe com a suíte verde como rede, aplicando a L-17.
+3. **Refatorar.** Limpe com a suíte verde como rede, aplicando a GL-17.
 
-**Aplicação ao delegar (L-18):** a ordem de serviço do agente de implementação exige **a saída real do teste falhando** antes da implementação, e a saída real dele passando depois. Relatório que só mostra o verde final não cumpriu a lei: falta a metade que prova que o teste morde.
+**Aplicação ao delegar (GL-18):** a ordem de serviço do agente de implementação exige **a saída real do teste falhando** antes da implementação, e a saída real dele passando depois. Relatório que só mostra o verde final não cumpriu a lei: falta a metade que prova que o teste morde.
 
 **O que está fora:** adaptador que só encaminha chamada ao sistema operacional, onde o teste honesto é de integração e não unitário, e código gerado. Fundação de build também está fora, e por isso a fundação criada em 21/08/2026 nasceu sem TDD, legitimamente: não havia comportamento a especificar. **A partir do primeiro módulo de verdade, não há mais essa saída.**
 
@@ -686,7 +687,7 @@ Dito de forma direta: a arquitetura **reforça** a L-17 (camada e módulo estrei
 
 O manual `TESTES.md` continua normativo para **como** testar; esta lei fixa **quando**.
 
-## L-21
+## GL-21
 
 **Data:** 21/08/2026, decisão do líder ao revisar o `CONTRACT.md` item a item.
 
@@ -717,7 +718,7 @@ O manual `TESTES.md` continua normativo para **como** testar; esta lei fixa **qu
 
 ### EMENDA de 21/10/2026 — a mensagem de commit é escrita para quem NÃO estava lá
 
-**Ordem do líder, verbatim:** *"as mensagens dos commits estão muito ruins. Só você entende. Um visitante do projeto que lê não entende nada. Eu mesmo não entendo nada do que tem escrito nos commits. Essas mensagens devem ter entendimento para você internamente, para mim e para visitantes externos. Mesmo que fiquem um texto mais longo. Torne lei do projeto."* E logo depois: *"Ponha alguma coisa em linguagem mais explicativa e natural"*. Por `AskUserQuestion` (LEI DAS LEIS: a alteração desta lei foi argumentada contra e confirmada), ele escolheu **emendar a L-21** e, para o idioma, verbatim: *"opcao 1 mais os codigos internos para que você tenha as referências sem dificuldade"* (a opção 1 era português e inglês).
+**Ordem do líder, verbatim:** *"as mensagens dos commits estão muito ruins. Só você entende. Um visitante do projeto que lê não entende nada. Eu mesmo não entendo nada do que tem escrito nos commits. Essas mensagens devem ter entendimento para você internamente, para mim e para visitantes externos. Mesmo que fiquem um texto mais longo. Torne lei do projeto."* E logo depois: *"Ponha alguma coisa em linguagem mais explicativa e natural"*. Por `AskUserQuestion` (LEI DAS LEIS: a alteração desta lei foi argumentada contra e confirmada), ele escolheu **emendar a GL-21** e, para o idioma, verbatim: *"opcao 1 mais os codigos internos para que você tenha as referências sem dificuldade"* (a opção 1 era português e inglês).
 
 **O defeito que esta emenda corrige:** a frase acima, *"o histórico é conversa dele com o projeto"*, virou na prática histórico escrito para os agentes. As mensagens saíram feitas de códigos internos (`D-W8-801`, `MR9F`, `fix1`, `S5-C1`), que só fazem sentido para quem estava na sessão. O líder não entendia, e o visitante do repositório público menos ainda.
 
@@ -735,7 +736,7 @@ O manual `TESTES.md` continua normativo para **como** testar; esta lei fixa **qu
 **O que NÃO muda:** identificador e comentário de código seguem em inglês e `snake_case`; histórico publicado não é reescrito (L-25 global: nada de `amend` em commit publicado). A forma nova vale daqui em diante.
 
 
-## L-22
+## GL-22
 
 <!-- DUP-BLOCK:L22-NOEXCEPT:START -->
 
@@ -743,13 +744,13 @@ O manual `TESTES.md` continua normativo para **como** testar; esta lei fixa **qu
 
 **Nenhuma exceção cruza a API pública.** Internamente exceção é permitida; na fronteira pública o erro sai como `std::expected` ou código de erro.
 
-**Por quê, e o motivo é de ABI, não de gosto:** a biblioteca é compartilhada por padrão (L-19). Exceção atravessando `.so` exige RTTI compatível entre a lib e o consumidor, e quebra quando os dois foram compilados por compiladores ou bibliotecas padrão diferentes.
+**Por quê, e o motivo é de ABI, não de gosto:** a biblioteca é compartilhada por padrão (GL-19). Exceção atravessando `.so` exige RTTI compatível entre a lib e o consumidor, e quebra quando os dois foram compilados por compiladores ou bibliotecas padrão diferentes.
 
 Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, sempre propagado ao chamador, e exceção não serve de fluxo de controle.
 
 <!-- DUP-BLOCK:L22-NOEXCEPT:END -->
 
-## L-23
+## GL-23
 
 **Data:** 21/08/2026, decisão do líder sobre a tabela de portões do `CONTRACT.md` §11.
 
@@ -759,52 +760,52 @@ Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, se
 2. **ASan e UBSan a cada fatia fechada.** Build separado, mais lento, e é o que salva C++ de defeito silencioso.
 3. **Análise estática no CI:** `clang-tidy` e `cppcheck`.
 
-   **A análise estática no Windows roda SEMPRE em paralelo (ordem do líder, 19/09/2026: _"Nos próximos runs com Windows, paralelize a checagem estática"_ — ortografia normalizada com autorização expressa dele no mesmo dia ("voce pode consertar a ortografia!"); nenhuma palavra foi trocada, acrescentada ou retirada).** Não é preferência de desempenho, é regra de portão: medido no servidor em 19/09/2026, o passo serial custava **43m44s / 44m25s / 45m22s / 34m47s** em quatro execuções seguidas contra os poucos minutos dos outros 23 jobs — era o gargalo inteiro da execução; o mesmo passo, paralelizado, mediu **14m10s**. O grau de paralelismo se LÊ do executor em tempo de execução (`$env:NUMBER_OF_PROCESSORS`), nunca se escreve um número fixo. A armadilha que esta regra carrega junto, porque quem paralelizar de novo vai cair nela: cada iteração de `ForEach-Object -Parallel` roda num runspace PRÓPRIO — variável de fora só entra com `$using:`, e contador incrementado lá dentro **se perde em silêncio**; a contagem de cobertura (`analisados` × `encontrados`, piso da L-40) tem de vir da saída agregada do pipeline, nunca de um contador compartilhado. Vale para toda checagem estática nova que nascer num job Windows, não só para a que existe hoje.
+   **A análise estática no Windows roda SEMPRE em paralelo (ordem do líder, 19/09/2026: _"Nos próximos runs com Windows, paralelize a checagem estática"_ — ortografia normalizada com autorização expressa dele no mesmo dia ("voce pode consertar a ortografia!"); nenhuma palavra foi trocada, acrescentada ou retirada).** Não é preferência de desempenho, é regra de portão: medido no servidor em 19/09/2026, o passo serial custava **43m44s / 44m25s / 45m22s / 34m47s** em quatro execuções seguidas contra os poucos minutos dos outros 23 jobs — era o gargalo inteiro da execução; o mesmo passo, paralelizado, mediu **14m10s**. O grau de paralelismo se LÊ do executor em tempo de execução (`$env:NUMBER_OF_PROCESSORS`), nunca se escreve um número fixo. A armadilha que esta regra carrega junto, porque quem paralelizar de novo vai cair nela: cada iteração de `ForEach-Object -Parallel` roda num runspace PRÓPRIO — variável de fora só entra com `$using:`, e contador incrementado lá dentro **se perde em silêncio**; a contagem de cobertura (`analisados` × `encontrados`, piso da GL-40) tem de vir da saída agregada do pipeline, nunca de um contador compartilhado. Vale para toda checagem estática nova que nascer num job Windows, não só para a que existe hoje.
 4. **Scan de segredo no CI:** `gitleaks`. Aviso honesto que a lei registra: `gitleaks` **não** pega nome de projeto e, por padrão, olha a árvore e não o histórico. Para dado sensível em repo público, a verificação é `git log --all -p | grep -ci <termo>`, com `-i`, nunca `git grep`.
 
-**`preci.sh` antes do push.** O `TESTES.md` T15 é adotado: existe um script local que espelha o CI (formatação, configure com avisos estritos, compilação, `clang-tidy`, `cppcheck`, `ctest`) e ele roda **antes** do push, não depois. Decisão do líder de **não** amarrá-lo a hook de pre-push, para não atrasar push de documentação. **EXCEÇÃO ESTREITA, autorizada pelo líder em 10/09/2026, por `AskUserQuestion`, e ela NÃO revoga a decisão acima:** o portão de coerência de versão (`VERSION-TAG-SYNC`) pode usar um gancho de pre-push que roda **apenas quando o que está sendo enviado é uma marca de versão** (`refs/tags/v*`), ignorando envio de ramo por completo. **A razão pela qual a exceção existe:** é o único ponto que BARRA a marca errada antes de ela sair; os outros dois pontos do portão apenas auditam, e marca publicada não se desfaz sem reescrever história. **O que a exceção NÃO autoriza:** amarrar o `preci.sh`, ou qualquer trabalho pesado, a pre-push - o motivo original da decisão (não atrasar push de documentação) segue intacto, e este gancho custa milissegundos e não constrói nada. Toda ampliação além de `refs/tags/v*` exige palavra nova do líder. As ferramentas que ele exige são instalação de sistema, portanto passam pelo líder (L-14).
+**`preci.sh` antes do push.** O `TESTES.md` T15 é adotado: existe um script local que espelha o CI (formatação, configure com avisos estritos, compilação, `clang-tidy`, `cppcheck`, `ctest`) e ele roda **antes** do push, não depois. Decisão do líder de **não** amarrá-lo a hook de pre-push, para não atrasar push de documentação. **EXCEÇÃO ESTREITA, autorizada pelo líder em 10/09/2026, por `AskUserQuestion`, e ela NÃO revoga a decisão acima:** o portão de coerência de versão (`VERSION-TAG-SYNC`) pode usar um gancho de pre-push que roda **apenas quando o que está sendo enviado é uma marca de versão** (`refs/tags/v*`), ignorando envio de ramo por completo. **A razão pela qual a exceção existe:** é o único ponto que BARRA a marca errada antes de ela sair; os outros dois pontos do portão apenas auditam, e marca publicada não se desfaz sem reescrever história. **O que a exceção NÃO autoriza:** amarrar o `preci.sh`, ou qualquer trabalho pesado, a pre-push - o motivo original da decisão (não atrasar push de documentação) segue intacto, e este gancho custa milissegundos e não constrói nada. Toda ampliação além de `refs/tags/v*` exige palavra nova do líder. As ferramentas que ele exige são instalação de sistema, portanto passam pelo líder (GL-14).
 
 **Modo padrão do espelho: `--fast`. Ordem do líder, 24/09/2026:** (a cada fatia, REVOGADO em 26/11/2026: ver a emenda abaixo) *"nunca mais rode o preci completo sem necessidade"*. O `tools/preci.sh` sem `--fast` (que acrescenta sanitizer, depuração, montagem Windows e ligação em container, e leva várias vezes mais) só roda quando a fatia muda o que esses estágios medem - código de produto sob sanitizer, `assert()` de produto, a superfície Windows ou a ligação no container - e o motivo é escrito no briefing do agente. Para um estágio só, use o modo dele (`--lint-only`, `--sanitizer-only`), nunca a rodada inteira. Todo briefing que pede o espelho escreve o comando literal, com `--fast`: a palavra "completo" já foi lida como "sem `--fast`" e prendeu a onda numa rodada longa sem necessidade (24/09/2026).
 
 **EMENDA de 26/11/2026, ordem do líder: a conferência local confere só o que a fatia tocou, e o portão é o CI.** A pergunta foi como fica a conferência local de cerca de 17 minutos a cada fatia, já que a L-35 global, em projeto com CI na nuvem, faz do CI o portão e deixa o pré-CI local opcional. Ela foi levada com o argumento contra: o espelho local já pegou defeitos que custariam uma volta de 22 minutos ou mais ao servidor, e uma conferência parcial pode deixar passar o teste que lê arquivo como texto. O líder respondeu por AskUserQuestion, verbatim: *"Só o que a fatia tocou (Recomendado)"*. **A regra** (os dois primeiros itens são a decisão dele; os outros são desdobramento do agente, para torná-la executável):
 - A cada fatia, o espelho confere só o que a fatia tocou: `tools/preci.sh --changed`.
 - A conferência inteira, `tools/preci.sh --fast`, roda só antes do envio ao GitHub, e o portão é o CI: o verde que fecha a fatia, a parte e a onda é o do servidor.
-- O `--changed` escolhe o que rodar pelo mesmo seletor do CI (emenda de 26/11/2026 na L-18 do projeto): formatação e lint só nos arquivos tocados, os testes dos alvos e dos portões que dependem deles, e tudo quando muda a construção, uma ferramenta ou o próprio seletor. A busca de segredo roda sempre.
-- Nada tocado não é verde: o `--changed` que não acha o que conferir reprova e pede a base (L-40 do projeto).
+- O `--changed` escolhe o que rodar pelo mesmo seletor do CI (emenda de 26/11/2026 na GL-18 do projeto): formatação e lint só nos arquivos tocados, os testes dos alvos e dos portões que dependem deles, e tudo quando muda a construção, uma ferramenta ou o próprio seletor. A busca de segredo roda sempre.
+- Nada tocado não é verde: o `--changed` que não acha o que conferir reprova e pede a base (GL-40 do projeto).
 - O envio agrupa fatias: cada fatia fecha com o `--changed` e o commit local, e o envio, com a rodada inteira antes, sai quando os commits revisados pedem o veredito do servidor, e sempre no fechamento da parte. Um envio a cada fatia devolveria a rodada inteira a cada fatia.
 - A rodada `--fast` inteira vai pela fila `pesado` com teto de 25 minutos (medida em 17 minutos em 26/11/2026); a do `--changed`, com o teto padrão da fila.
-- O N4 continua sem espelho (L-12 do projeto).
-- **Exceção nomeada à L-35 global**, no precedente da L-45 do projeto: a L-35 global diz que, com CI na nuvem, não se faz pré-CI obrigatório antes do push. Aqui a rodada inteira antes do envio continua, porque foi a escolha do líder nesta resposta.
+- O N4 continua sem espelho (GL-12 do projeto).
+- **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: a L-35 global diz que, com CI na nuvem, não se faz pré-CI obrigatório antes do push. Aqui a rodada inteira antes do envio continua, porque foi a escolha do líder nesta resposta.
 
-## L-24
+## GL-24
 
 **Data:** 21/08/2026, decisões do líder que ajustam os manuais.
 
-- **Sem meta numérica de cobertura.** O `TESTES.md` T1 pede 70% nos módulos críticos; **não vale aqui**. Com a L-20, todo código de comportamento nasce de um teste que falhou, então cobertura é consequência, não alvo. Métrica de cobertura premia linha executada, não comportamento verificado, e perseguir número produz teste escrito para a métrica.
+- **Sem meta numérica de cobertura.** O `TESTES.md` T1 pede 70% nos módulos críticos; **não vale aqui**. Com a GL-20, todo código de comportamento nasce de um teste que falhou, então cobertura é consequência, não alvo. Métrica de cobertura premia linha executada, não comportamento verificado, e perseguir número produz teste escrito para a métrica.
 - **Formatação: `clang-format` com base LLVM, indentação de 4, colunas 100.** Formatação deixa de ser assunto de revisão.
-- **Dossiê formal de auditoria (`AUDITORIAS.md`, e A2/A10 do `TESTES.md`) só antes da 1.0**, feito pelo `internal-auditor`, como portão de release. Até lá os portões automáticos da L-23 cobrem o dia a dia.
+- **Dossiê formal de auditoria (`AUDITORIAS.md`, e A2/A10 do `TESTES.md`) só antes da 1.0**, feito pelo `internal-auditor`, como portão de release. Até lá os portões automáticos da GL-23 cobrem o dia a dia.
 
 ### O que dos manuais foi descartado por inaplicável (21/08/2026)
 
-Registrado para ninguém reintroduzir por engano: tudo de **Qt** (§12.1), **T10 injeção de SQL** (não há banco), **§7 UI/UX e WCAG** (é manual de aplicação com formulário, não de biblioteca), o modelo de **camadas do §5** (frontend/middleware/backend/infra é desenho de aplicação; as camadas deste projeto estão na L-19), **T5 e T12**, scan de dependência e de CVE (dependência zero, L-07), e o piso de **C++20** do §12.1, superado pela L-03.
+Registrado para ninguém reintroduzir por engano: tudo de **Qt** (§12.1), **T10 injeção de SQL** (não há banco), **§7 UI/UX e WCAG** (é manual de aplicação com formulário, não de biblioteca), o modelo de **camadas do §5** (frontend/middleware/backend/infra é desenho de aplicação; as camadas deste projeto estão na GL-19), **T5 e T12**, scan de dependência e de CVE (dependência zero, GL-07), e o piso de **C++20** do §12.1, superado pela GL-03.
 
-## L-25
+## GL-25
 
 **Data:** 21/08/2026, decisão do líder.
 
 O `watchcode` é o daemon que varre o journal e os coredumps atrás de crash real (OOM, SIGSEGV, SIGABRT, coredump fora da linha de base). Ele fica armado **por janela, não permanentemente**.
 
-**Armar antes de:** build pesado, rodada de ASan ou UBSan, teste de janela ou de input em container (L-09), e execução de demo. **Desarmar ao fim da janela**, emitindo o semáforo.
+**Armar antes de:** build pesado, rodada de ASan ou UBSan, teste de janela ou de input em container (GL-09), e execução de demo. **Desarmar ao fim da janela**, emitindo o semáforo.
 
-**Por que não deixar ligado sempre, e o motivo é das nossas próprias leis:** a L-20 manda **ver o teste falhar** antes de existir código, e a revisão adversarial da L-12 roda **mutação**, quebrando o código de propósito. As duas coisas **fabricam crash legítimo**. Vigia ligado o tempo todo grita a cada ciclo vermelho correto, e um alarme que grita sempre deixa de ser lido. Nas janelas acima ninguém está quebrando nada de propósito, então todo achado é sinal.
+**Por que não deixar ligado sempre, e o motivo é das nossas próprias leis:** a GL-20 manda **ver o teste falhar** antes de existir código, e a revisão adversarial da GL-12 roda **mutação**, quebrando o código de propósito. As duas coisas **fabricam crash legítimo**. Vigia ligado o tempo todo grita a cada ciclo vermelho correto, e um alarme que grita sempre deixa de ser lido. Nas janelas acima ninguém está quebrando nada de propósito, então todo achado é sinal.
 
 **Ao achar crash desta sessão:** apresentar o semáforo vermelho com o que foi capturado e **perguntar ao líder** antes de abrir o ciclo de diagnóstico. Não delegar C-level por conta própria.
 
-**Fato técnico verificado em 21/08/2026:** o `core_pattern` desta máquina é `systemd-coredump`, e isso é do **kernel**, não do container. Logo, crash dentro do container de teste **aparece** no `coredumpctl` do hospedeiro, e o vigia cobre os testes de superfície da L-09.
+**Fato técnico verificado em 21/08/2026:** o `core_pattern` desta máquina é `systemd-coredump`, e isso é do **kernel**, não do container. Logo, crash dentro do container de teste **aparece** no `coredumpctl` do hospedeiro, e o vigia cobre os testes de superfície da GL-09.
 
 **Ruído conhecido, a descartar sem investigar:** coredump de binário sob `/var/tmp/*mutation-sandbox*` ou equivalente é mutação deliberada da revisão adversarial. Três desses foram descartados em 21/08/2026, por decisão do líder.
 
-## L-26
+## GL-26
 
 <!-- DUP-BLOCK:L26-VERSION:START -->
 
@@ -827,7 +828,7 @@ O `watchcode` é o daemon que varre o journal e os coredumps atrás de crash rea
 
 ### O terceiro contrato: DADO
 
-Acrescentado em 21/08/2026, depois que o CTO achou um furo real nesta lei ao desenhar o formato de arquivo de mapa (L-30).
+Acrescentado em 21/08/2026, depois que o CTO achou um furo real nesta lei ao desenhar o formato de arquivo de mapa (GL-30).
 
 Esta lei nasceu cobrindo **dois** contratos: **API** (código que compilava deixa de compilar) e **ABI** (binário incompatível). O **formato de arquivo é um terceiro**, e é o mais grave dos três: um `.so` incompatível manda o consumidor **recompilar**, mas **um arquivo salvo não se recompila**. Ele é dado do usuário final de quem consome a biblioteca, e ninguém o conserta com um rebuild.
 
@@ -839,11 +840,11 @@ Esta lei nasceu cobrindo **dois** contratos: **API** (código que compilava deix
 
 **Aplicação:** todo formato de arquivo que a lib publicar segue esta política, não só o de mapa. Revisão de porta de mão única sobre formato de arquivo usa **lente de dado persistido**, que é diferente da lente de ABI: a pergunta não é "quem recompila", é **"quem perde o arquivo"**.
 
-Tag e release continuam exigindo **aval explícito do líder no contexto** (L-11): esta lei fixa o formato, não autoriza taggear.
+Tag e release continuam exigindo **aval explícito do líder no contexto** (GL-11): esta lei fixa o formato, não autoriza taggear.
 
 <!-- DUP-BLOCK:L26-VERSION:END -->
 
-## L-27
+## GL-27
 
 **Data:** 21/08/2026, decisão do líder, nascida de um erro medido no mesmo dia.
 
@@ -859,31 +860,31 @@ Tag e release continuam exigindo **aval explícito do líder no contexto** (L-11
 
 **Padrão-mãe, para reconhecer o próximo caso:** já existe registro de que **exemplo inventado pelo orquestrador numa explicação vira spec**. Esta lei é o mesmo mecanismo com outra roupa: ali a origem era o próprio orquestrador, aqui era outro agente. **A regra geral é que tudo que atravessa o orquestrador sem marca de origem chega ao destino com autoridade de fato.**
 
-## L-28
+## GL-28
 
 **Data:** 21/08/2026, confirmado pelo líder.
 
 **[Grande parte migrada para `ESCOPO.md` §4 — `gfui`/`gfss`/`gfml`, 26/08/2026.]** A adoção do formato, os nomes `gfui`/`gfss`/`gfml`, a régua de legibilidade e as ~39+5+8+... decisões de escopo numeradas vivem lá por inteiro, verbatim. Aqui fica só a conduta desta lei:
 
-**Proibição concreta, com o caso que a originou.** Existe em `/var/tmp` um backup do GusWorld com ui-kit, mockups de tela, capturas e um `PORTING-RCSS.md` que se abre como *"notas do dev do glintfx revisando os componentes contra a versão vigente do glintfx"*. **Isso é o predecessor descrevendo o que já funcionava, e a L-01 o proíbe como base, referência ou canon.** Pior: usar aquele material como fonte da especificação é a premissa de **consumidor único** entrando por outra porta, já que a spec sairia do que **um jogo** precisava. Se em algum momento parecer mais barato "ver como o antigo fazia", **é exatamente o movimento proibido**.
+**Proibição concreta, com o caso que a originou.** Existe em `/var/tmp` um backup do GusWorld com ui-kit, mockups de tela, capturas e um `PORTING-RCSS.md` que se abre como *"notas do dev do glintfx revisando os componentes contra a versão vigente do glintfx"*. **Isso é o predecessor descrevendo o que já funcionava, e a GL-01 o proíbe como base, referência ou canon.** Pior: usar aquele material como fonte da especificação é a premissa de **consumidor único** entrando por outra porta, já que a spec sairia do que **um jogo** precisava. Se em algum momento parecer mais barato "ver como o antigo fazia", **é exatamente o movimento proibido**.
 
-**O que isto NÃO autoriza:** copiar implementação de terceiro (**L-01**, **L-07** e a proibição concreta desta lei continuam inteiras). **Adotar vocabulário público não é adotar código de ninguém** — o parser é escrito em casa, do zero, como todo o resto.
+**O que isto NÃO autoriza:** copiar implementação de terceiro (**GL-01**, **GL-07** e a proibição concreta desta lei continuam inteiras). **Adotar vocabulário público não é adotar código de ninguém** — o parser é escrito em casa, do zero, como todo o resto.
 
 **Como isto entra na revisão:** proposta de sintaxe ou de nome de propriedade que **encurte às custas da clareza** é **achado de revisão**, não otimização. E a pergunta que o revisor faz não é *"funciona?"* — é ***"uma pessoa que nunca viu este formato entende esta linha lendo uma vez?"***
 
 #### Termos de licença dos padrões — verificado em 26/08/2026
 
-**Podemos usar os mesmos nomes de propriedade e de elemento.** Nomes de propriedade são identificadores funcionais; os padrões são publicados **para serem implementados**; o que as licenças protegem é o **texto** da especificação e o **código** de implementações existentes. Nossas próprias leis (L-01, L-07, L-29) já são mais estritas que qualquer termo externo: escrevemos tudo do zero, sem consultar implementação de terceiro.
+**Podemos usar os mesmos nomes de propriedade e de elemento.** Nomes de propriedade são identificadores funcionais; os padrões são publicados **para serem implementados**; o que as licenças protegem é o **texto** da especificação e o **código** de implementações existentes. Nossas próprias leis (GL-01, GL-07, GL-29) já são mais estritas que qualquer termo externo: escrevemos tudo do zero, sem consultar implementação de terceiro.
 
-## L-29
+## GL-29
 
 **Data:** 21/08/2026. **Verbatim do líder:** *"você pode LER sem clonar os repos de rmlui e SDL3 para aprender, memorizar adequadamente como fazer aqui. Nào copie, não quero plágio. Mas pode refazer mais eficiente ou de maneiras diferentes."*
 
-**REAFIRMADA em 17/09/2026**, no instante em que o líder autorizou uma noite de trabalho autônomo, verbatim dele: *"Pode APRENDER com outras libs e frameworks, incluindo rmlui e sdl3, mas NUNCA copiar ou pinar nelas."* A palavra **pinar** acrescenta, em uma sílaba, o que a L-07 já dizia por outro caminho: além de não copiar linha, não se **prende** o projeto a elas - nem por dependência, nem por versão fixada, nem por "só este trecho, só desta vez". Aprender é irrestrito; depender é proibido; copiar é proibido.
+**REAFIRMADA em 17/09/2026**, no instante em que o líder autorizou uma noite de trabalho autônomo, verbatim dele: *"Pode APRENDER com outras libs e frameworks, incluindo rmlui e sdl3, mas NUNCA copiar ou pinar nelas."* A palavra **pinar** acrescenta, em uma sílaba, o que a GL-07 já dizia por outro caminho: além de não copiar linha, não se **prende** o projeto a elas - nem por dependência, nem por versão fixada, nem por "só este trecho, só desta vez". Aprender é irrestrito; depender é proibido; copiar é proibido.
 
 **AMPLIADA em 19/09/2026, por ordem do líder**, verbatim: *"melhore a lei de 'pode ler e estudar rmlui e sdl3' para 'pode ler e estudar outras bibliotecas do tipo para aprender como fazer, sem ligar, nem clonar, apenas APRENDER o modo mais rápido e eficiente'"*. **Não é alcance novo:** a reafirmação de 17/09 (acima) já dizia *"outras libs e frameworks, incluindo rmlui e sdl3"*; o que faltava era propagar isso para o resumo da tabela de gatilhos e para o parágrafo de permissão, que continuavam nomeando só as duas — a lei se contradizia. Esta emenda termina o serviço.
 
-**O que está PERMITIDO:** ler o código-fonte e a documentação de **qualquer biblioteca do mesmo tipo** (2D, gráfico, janela, entrada, interface, áudio, asset) para **aprender a técnica**: como um problema costuma ser atacado, que armadilhas existem, que estrutura de dados serve, e **qual é o jeito mais rápido e eficiente**. RmlUi e SDL3 continuam nomeados porque a L-43 os torna piso obrigatório de toda onda, não porque sejam teto. Aprender de prior art é engenharia normal, e a lei de dependência zero (L-07) proíbe **depender**, não proíbe **saber**.
+**O que está PERMITIDO:** ler o código-fonte e a documentação de **qualquer biblioteca do mesmo tipo** (2D, gráfico, janela, entrada, interface, áudio, asset) para **aprender a técnica**: como um problema costuma ser atacado, que armadilhas existem, que estrutura de dados serve, e **qual é o jeito mais rápido e eficiente**. RmlUi e SDL3 continuam nomeados porque a GL-43 os torna piso obrigatório de toda onda, não porque sejam teto. Aprender de prior art é engenharia normal, e a lei de dependência zero (GL-07) proíbe **depender**, não proíbe **saber**.
 
 **CONTROLE QUE VEM JUNTO DA AMPLIAÇÃO, decidido pelo líder na mesma ordem (`AskUserQuestion`, opção "Ampliar e manter o controle de licença"): antes de ler uma biblioteca ainda não liberada, CONFERIR A LICENÇA NA FONTE e registrar qual é.** A razão, e ela é concreta: o estreitamento original às duas **não era arbitrário** — carregava a verificação abaixo (MIT e zlib, conferidas no repositório delas em 21/08/2026). Ampliar sem levar o controle junto perderia essa garantia justamente onde ela custa caro: bibliotecas do mesmo domínio existem sob **copyleft forte**, ler código assim para "aprender" é terreno bem mais escorregadio que ler permissivo, e este é um repositório **público sob AGPL-3.0** com o nome do líder na autoria. Custo do controle: um minuto por biblioteca nova. Forma: uma linha no commit ou no comentário dizendo qual biblioteca foi lida e sob qual licença. **Licença não conferida = biblioteca não liberada para leitura.**
 
@@ -895,27 +896,27 @@ Tag e release continuam exigindo **aval explícito do líder no contexto** (L-11
 - **Nada de porte linha a linha** com nomes trocados. Traduzir a mesma implementação continua sendo cópia.
 - **Nada de copiar comentário, estrutura de arquivo ou organização interna** por decalque.
 
-**O que se espera em troca:** **refazer melhor, ou diferente.** Aprendida a ideia, a implementação é nossa, julgada pelos nossos critérios: dependência zero, camadas da L-19, átomos da L-17, ABI da L-26, e o consumidor externo desconhecido da LEI ZERO. Se a nossa saída for igual à deles, ou não aprendemos nada, ou copiamos.
+**O que se espera em troca:** **refazer melhor, ou diferente.** Aprendida a ideia, a implementação é nossa, julgada pelos nossos critérios: dependência zero, camadas da GL-19, átomos da GL-17, ABI da GL-26, e o consumidor externo desconhecido da LEI ZERO. Se a nossa saída for igual à deles, ou não aprendemos nada, ou copiamos.
 
-**Higiene de licença, que reforça a proibição em vez de relaxá-la.** RmlUi é **MIT** e SDL3 é **zlib** (verificado na fonte em 21/08/2026: o README do RmlUi diz "published under the MIT license"; o SDL declara zlib). As duas são permissivas, então **copiar seria legalmente possível mediante atribuição**, e é justamente isso que a lei recusa. Enquanto **nenhuma linha for copiada**, nenhuma obrigação de atribuição nasce, e o projeto segue AGPL-3.0 limpo (L-08). No instante em que alguém colar código, cria-se obrigação de aviso de licença **e** se viola esta lei.
+**Higiene de licença, que reforça a proibição em vez de relaxá-la.** RmlUi é **MIT** e SDL3 é **zlib** (verificado na fonte em 21/08/2026: o README do RmlUi diz "published under the MIT license"; o SDL declara zlib). As duas são permissivas, então **copiar seria legalmente possível mediante atribuição**, e é justamente isso que a lei recusa. Enquanto **nenhuma linha for copiada**, nenhuma obrigação de atribuição nasce, e o projeto segue AGPL-3.0 limpo (GL-08). No instante em que alguém colar código, cria-se obrigação de aviso de licença **e** se viola esta lei.
 
 **Como declarar, quando a leitura ajudar:** dizer no comentário ou no commit que a **técnica** veio de leitura de prior art, sem colar nada. Exemplo do tipo certo: *"abordagem de cascata por especificidade calculada em três dígitos, técnica comum em motores de CSS"*. Exemplo do tipo errado: colar o código deles e citar a fonte.
 
-**Não confundir com a L-01.** Esta lei fala de **projeto de terceiro**. O **predecessor `glintfx`** continua totalmente proibido como base, referência ou canon, e o mesmo vale para o backup do GusWorld citado na L-28. A diferença é real: aprender como o mundo resolve um problema é legítimo, e ressuscitar o nosso próprio código morto é o que o líder mandou não fazer.
+**Não confundir com a GL-01.** Esta lei fala de **projeto de terceiro**. O **predecessor `glintfx`** continua totalmente proibido como base, referência ou canon, e o mesmo vale para o backup do GusWorld citado na GL-28. A diferença é real: aprender como o mundo resolve um problema é legítimo, e ressuscitar o nosso próprio código morto é o que o líder mandou não fazer.
 
-## L-30
+## GL-30
 
 **Data:** 21/08/2026, decisão do líder.
 
 **[Grande parte migrada para `ESCOPO.md` §5 — Mapa, 26/08/2026.]** O mecanismo de mapa, a fronteira mecanismo/conteúdo e todas as decisões numeradas de formato/hitbox/UUID/criptografia vivem lá por inteiro, verbatim. Aqui fica só a conduta desta lei:
 
-**Aviso de escopo, registrado porque o líder decidiu com ele à vista:** busca de caminho e visibilidade são algoritmos com **muitas variantes**, e cada consumidor costuma querer a sua. Entram como escopo próprio, quebrados em fatias (L-17), com a superfície pública tratada como porta de mão única.
+**Aviso de escopo, registrado porque o líder decidiu com ele à vista:** busca de caminho e visibilidade são algoritmos com **muitas variantes**, e cada consumidor costuma querer a sua. Entram como escopo próprio, quebrados em fatias (GL-17), com a superfície pública tratada como porta de mão única.
 
-**O editor é projeto à parte.** `GusWorld_MapEditor` (`petrinhu/gusworld_mapeditor`) é o editor do formato e **não** faz parte deste repositório. Ele consome o formato como qualquer outro consumidor, e por decisão do líder a mudança foi comunicada pelo bus (L-16).
+**O editor é projeto à parte.** `GusWorld_MapEditor` (`petrinhu/gusworld_mapeditor`) é o editor do formato e **não** faz parte deste repositório. Ele consome o formato como qualquer outro consumidor, e por decisão do líder a mudança foi comunicada pelo bus (GL-16).
 
 **Lição de método que estas seis registram:** o ângulo de **quem escreve** o arquivo é estruturalmente diferente do de quem só o lê, e **nenhum consumidor que apenas lê traz esse ângulo, por definição**. Três das seis (a 3, a 4 e a 6) só existem porque um consumidor que **regrava** o arquivo estava na conversa. Isto **não** relativiza a LEI ZERO: nenhuma delas nomeia conteúdo de jogo nem serve só a estes dois; todas se justificam pelo consumidor externo desconhecido, e é assim que foram julgadas.
 
-## L-31
+## GL-31
 
 **Data:** 21/08/2026, decisão do líder.
 
@@ -923,7 +924,7 @@ Tag e release continuam exigindo **aval explícito do líder no contexto** (L-11
 
 **Nota de processo, registrada porque custou caro:** esta decisão foi levantada pelo CTO no **primeiro grafo do projeto**, com o pedido explícito de que fosse pedida na onda zero, e o orquestrador **não a levou ao líder**. Ela ficou parada o dia inteiro travando `GL-LOADER` (onda 2) e, por consequência, o caminho até a demo. Foi o CPO quem mediu o custo. **Decisão marcada como pendente de líder é bloqueio, não anotação**, e o orquestrador que a acumula está parando o projeto sem perceber.
 
-## L-32
+## GL-32
 
 **Data:** 21/08/2026, decisão do líder, com o número que ele fixou.
 
@@ -946,9 +947,9 @@ Tag e release continuam exigindo **aval explícito do líder no contexto** (L-11
 
 **Contra o número, e ele sabia disso ao decidir.** O CPO recomendava o mapa (agregado 9,4 contra 8,4) e o CTO o endossava. A escolha do líder é dele e não precisa de justificativa, mas o registro honesto é que a recomendação dos dois C-levels apontava para o outro lado — **e que o próprio CPO declarou a margem de 1,0 dentro do erro dos julgamentos dele**, recusando desempatar pelo decimal. Ou seja: o número nunca sustentou a recomendação com folga, e o líder decidiu num espaço que o dado deixava genuinamente aberto.
 
-**Consequência que fica registrada porque é a que morde:** dois consumidores (`gusworld` e `mapeditor`) estão esperando o formato de mapa, e o `mapeditor` **não tem o que editar sem ele** — o projeto dele é editor deste formato. A ordem empurra o formato para depois de toda a trilha de RCSS. Isso foi comunicado aos dois pelo bus, sem prometer data, como manda a L-33.
+**Consequência que fica registrada porque é a que morde:** dois consumidores (`gusworld` e `mapeditor`) estão esperando o formato de mapa, e o `mapeditor` **não tem o que editar sem ele** — o projeto dele é editor deste formato. A ordem empurra o formato para depois de toda a trilha de RCSS. Isso foi comunicado aos dois pelo bus, sem prometer data, como manda a GL-33.
 
-**Reconfirmado em 22/08/2026, com fato novo à vista.** Pouco depois da decisão, o `mapeditor` informou que o editor dele será **utilizável headless** por ordem do líder, e que por isso, **no dia em que o nosso leitor e escritor existirem, sem uma linha de janela, desenho ou entrada**, ele já exercita o formato de ponta a ponta nos cinco alvos a cada commit. O fato foi levado ao líder porque muda o lado do **valor** no scoring (o formato deixaria de esperar a onda 6 para ter consumidor real). **Ele manteve o RCSS, sem reabrir.** Registrado assim, com o fato nomeado, para que ninguém releia a L-32 daqui a um mês e conclua que a ordem foi fixada sem essa informação.
+**Reconfirmado em 22/08/2026, com fato novo à vista.** Pouco depois da decisão, o `mapeditor` informou que o editor dele será **utilizável headless** por ordem do líder, e que por isso, **no dia em que o nosso leitor e escritor existirem, sem uma linha de janela, desenho ou entrada**, ele já exercita o formato de ponta a ponta nos cinco alvos a cada commit. O fato foi levado ao líder porque muda o lado do **valor** no scoring (o formato deixaria de esperar a onda 6 para ter consumidor real). **Ele manteve o RCSS, sem reabrir.** Registrado assim, com o fato nomeado, para que ninguém releia a GL-32 daqui a um mês e conclua que a ordem foi fixada sem essa informação.
 
 **O que NÃO muda:** as seis decisões de formato de 22/08/2026 continuam fechadas, e o desenho das 14 fatias continua válido. O que se adia é a **implementação**, não o contrato — e adiar implementação de um contrato já fechado é barato, ao contrário do inverso.
 
@@ -960,11 +961,11 @@ Tag e release continuam exigindo **aval explícito do líder no contexto** (L-11
 
 **O número que motivou, medido pelo CTO em 27/08/2026 e não estimado:** em **dois dias** entraram **54 fatias novas**, enquanto a cadeia inteira até a primeira imagem na tela — contexto gráfico, laço principal, desenho em lote e demonstração — **continuava pendente do começo ao fim**. Palavra dele: ***"o escopo cresce por dia; a janela na tela, não"***.
 
-⚠️ **Por que isto é a MESMA lei e não uma nova:** a L-32 já limita **quantas frentes um implementador toca**, e nasceu do mesmo diagnóstico — trabalho flui para onde está desbloqueado, e desenhar é sempre mais desbloqueado que executar. **O teto de implementação sem teto de escopo só move o gargalo**: em vez de cinco trilhas meio-prontas, produz uma fila infinita e nenhuma janela.
+⚠️ **Por que isto é a MESMA lei e não uma nova:** a GL-32 já limita **quantas frentes um implementador toca**, e nasceu do mesmo diagnóstico — trabalho flui para onde está desbloqueado, e desenhar é sempre mais desbloqueado que executar. **O teto de implementação sem teto de escopo só move o gargalo**: em vez de cinco trilhas meio-prontas, produz uma fila infinita e nenhuma janela.
 
 **O que NÃO é congelado, e a distinção importa:** conversar, decidir, registrar e desenhar continuam livres. **O líder não deixa de decidir; a fila é que deixa de crescer.** O custo de desenhar cedo é quase zero e o benefício é real — a trilha de mapa foi desenhada inteira meses antes de poder ser executada, e o desenho não apodreceu.
 
-**O teto cai junto com o da L-32: quando a demo estiver verde.**
+**O teto cai junto com o da GL-32: quando a demo estiver verde.**
 
 
 **Emenda de 09/09/2026 — a ordem da tabela É a ordem de execução: nenhuma fatia se pula.** Ordem do líder, verbatim: *"Não pule nenhuma fatia, faça na sequencia da tabela. Se achar que uma fatia não é adequada para a onda, mova para outra onda."*
@@ -973,9 +974,9 @@ Tag e release continuam exigindo **aval explícito do líder no contexto** (L-11
 
 1. **Dentro da onda, a sequência é a das linhas do `TODO.md`, de cima para baixo.** Não se escolhe a de maior valor, nem a mais fácil, nem a que já está meio pronta. A tabela foi ordenada por dependência e valor no momento em que foi montada; reordenar por conveniência do dia desfaz esse trabalho em silêncio.
 
-   **AMPLIAÇÃO de 17/09/2026, ordem do líder, verbatim:** *"Nunca decidir pelo mais fácil, mas pelo mais completo e que satisfaça a comunidade e necessidades buscadas na web."* A regra acima proibia escolher a FATIA mais fácil; esta ampliação leva o mesmo critério para **dentro** da fatia, onde ele é mais fácil de burlar sem ninguém perceber: entre dois desenhos que passam nos mesmos testes, **vence o mais completo**, e completude se mede pela necessidade real de quem usa a biblioteca, nunca pelo que dá menos trabalho hoje; a pesquisa na web e em prior art entra quando a escolha sobe ao líder (emenda de 20/11/2026 na L-34). **Consequência operacional:** quando duas saídas empatam em esforço aparente, a escolha vira DECISÃO e precisa de razão escrita; quando a mais completa custa mais, ela ainda vence, e só o líder pode cortá-la. Isto é o antídoto do defeito que ele mesmo diagnosticou nesta casa e que a memória `feedback_caminho_menos_dificil` registra: o agente converge para o caminho menos difícil e apresenta o resultado como se fosse o desenho certo.
+   **AMPLIAÇÃO de 17/09/2026, ordem do líder, verbatim:** *"Nunca decidir pelo mais fácil, mas pelo mais completo e que satisfaça a comunidade e necessidades buscadas na web."* A regra acima proibia escolher a FATIA mais fácil; esta ampliação leva o mesmo critério para **dentro** da fatia, onde ele é mais fácil de burlar sem ninguém perceber: entre dois desenhos que passam nos mesmos testes, **vence o mais completo**, e completude se mede pela necessidade real de quem usa a biblioteca, nunca pelo que dá menos trabalho hoje; a pesquisa na web e em prior art entra quando a escolha sobe ao líder (emenda de 20/11/2026 na GL-34). **Consequência operacional:** quando duas saídas empatam em esforço aparente, a escolha vira DECISÃO e precisa de razão escrita; quando a mais completa custa mais, ela ainda vence, e só o líder pode cortá-la. Isto é o antídoto do defeito que ele mesmo diagnosticou nesta casa e que a memória `feedback_caminho_menos_dificil` registra: o agente converge para o caminho menos difícil e apresenta o resultado como se fosse o desenho certo.
 
-   **REFINAMENTO de 22/09/2026, ordem do líder, verbatim:** *"continue até fechar w8 ou até eu acordar. Se tiver dúvidas, peça a clevel opus effort high que busque na comunidade, na web, nos docs, nas bibliotecas semelhantes apenas para aprender, nunca linkar. NUNCA busque o caminho mais fácil, buque sempre o mais completo e que resolva as dores da comunidade, mesmo que crie nocas fatias ou ondas."* Três acréscimos ao critério de 17/09, e só eles: **(1) a dúvida tem dono** - não é o main quem a resolve por conta própria, é um C-level, que pesquisa comunidade, web, documentação e bibliotecas semelhantes quando a dúvida sobe ao líder (emenda de 20/11/2026 na L-34; a pesquisa é para APRENDER, nunca para ligar nem copiar: L-29); **(2) o critério de completude é a dor da comunidade**, não só a necessidade de quem usa a biblioteca hoje - o que outros projetos do tipo erraram, reclamaram e consertaram tarde entra no desenho desde já; **(3) completude pode criar trabalho novo** - se a saída completa exige fatia ou onda que não existia, ela é criada e registrada, e isso **não** conta como expansão indevida de escopo (a L-32 continua limitando a UMA trilha paralela, mas não limita o tamanho do que a completude exige dentro do caminho). **A parte temporal da ordem** (*"até fechar w8 ou até eu acordar"*) vale para a sessão de 22/09/2026 e não é regra permanente; as outras três partes são.
+   **REFINAMENTO de 22/09/2026, ordem do líder, verbatim:** *"continue até fechar w8 ou até eu acordar. Se tiver dúvidas, peça a clevel opus effort high que busque na comunidade, na web, nos docs, nas bibliotecas semelhantes apenas para aprender, nunca linkar. NUNCA busque o caminho mais fácil, buque sempre o mais completo e que resolva as dores da comunidade, mesmo que crie nocas fatias ou ondas."* Três acréscimos ao critério de 17/09, e só eles: **(1) a dúvida tem dono** - não é o main quem a resolve por conta própria, é um C-level, que pesquisa comunidade, web, documentação e bibliotecas semelhantes quando a dúvida sobe ao líder (emenda de 20/11/2026 na GL-34; a pesquisa é para APRENDER, nunca para ligar nem copiar: GL-29); **(2) o critério de completude é a dor da comunidade**, não só a necessidade de quem usa a biblioteca hoje - o que outros projetos do tipo erraram, reclamaram e consertaram tarde entra no desenho desde já; **(3) completude pode criar trabalho novo** - se a saída completa exige fatia ou onda que não existia, ela é criada e registrada, e isso **não** conta como expansão indevida de escopo (a GL-32 continua limitando a UMA trilha paralela, mas não limita o tamanho do que a completude exige dentro do caminho). **A parte temporal da ordem** (*"até fechar w8 ou até eu acordar"*) vale para a sessão de 22/09/2026 e não é regra permanente; as outras três partes são.
 2. **Achou que uma fatia não pertence à onda? MOVA-A para outra onda, explicitamente, com o motivo escrito na própria linha.** O que está proibido é pular: deixar a fatia onde está e seguir para a próxima, porque isso deixa a onda com um buraco que ninguém vê — a linha continua ali, marcada como pendente, e a onda é declarada fechada em cima dela.
 
 **Por que a segunda metade existe, e ela é o coração da ordem:** pular e mover parecem a mesma coisa e não são. Pular é decisão invisível, tomada por conveniência, que não deixa rastro; mover é decisão registrada, que muda o plano de propósito e pode ser conferida depois. O líder não proibiu mudar de ideia sobre onde uma fatia mora — proibiu mudar de ideia **sem dizer**.
@@ -996,7 +997,7 @@ O líder ordenou, verbatim: *"quero que volte a codar o framework 18:30 no máxi
 
 Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"*. **A regra:** a W9-I e a W9 entram sem item novo de infraestrutura ou de processo; o trabalho delas vai para o que o consumidor da biblioteca usa. **Exceção única** (a palavra única foi REVOGADA em 26/11/2026, ver a emenda abaixo), decidida pelo líder na mesma sessão, verbatim: *"Exceção: termina e entra (Recomendado)"*: a renomeação das leis para `GL-NN`, que já está em curso, termina e entra.
 
-**A medição que motivou esta decisão e as outras três do mesmo dia** (a pesquisa da L-34, o teto de revisão da L-12 e as ferramentas fixas da L-04), feita pelo líder: em 14 dias, 143 dos 196 commits (73%) foram de decisões, da tabela de pendências e de leis, e só 10 (5%) foram de código de produto; na W8, 20 dos 34 itens foram de processo.
+**A medição que motivou esta decisão e as outras três do mesmo dia** (a pesquisa da GL-34, o teto de revisão da GL-12 e as ferramentas fixas da GL-04), feita pelo líder: em 14 dias, 143 dos 196 commits (73%) foram de decisões, da tabela de pendências e de leis, e só 10 (5%) foram de código de produto; na W8, 20 dos 34 itens foram de processo.
 
 **EMENDA de 26/11/2026, ordem do líder: o lote fechado de ferramenta e CI entra agora, antes do PNG.** A pergunta foi se melhorias nas ferramentas de teste e no CI, que deixariam os testes mais rápidos, podiam entrar apesar da decisão acima, de só produto. Ela foi levada com o argumento contra: esta decisão nasceu da medição de 73% de commits de processo, um lote de eficácia é o tipo de item que cresce, e o slot único de trilha paralela da W-PNG-1 já é do `DRAW2D-IMPL-SPLIT`. Na primeira formulação, o líder respondeu *"nao entendi"*. Reformulada a pergunta, respondeu por AskUserQuestion, verbatim: *"Sim, agora, antes do PNG (Recomendado)"*. **A regra** (o primeiro item é a decisão dele; os outros são desdobramento do agente, para torná-la executável):
 - Um lote fechado de ferramenta e CI, só com os itens que o líder aprovou em 26/11/2026 (D-W8-1232 a D-W8-1234 e D-W8-1238), entra na troca de onda, antes da primeira fatia da W-PNG-1.
@@ -1004,32 +1005,32 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 - O lote anda antes do caminho principal e não ocupa o slot da trilha paralela: nenhuma fatia de produto da W-PNG-1 começa antes de ele fechar.
 - Com isto, as exceções de processo à decisão acima são três, todas da troca de onda: a renomeação das leis (GL-RENAME, 20/11/2026); o congelamento dos pacotes do CI, que a D-W8-1200 (21/11/2026, verbatim *"Agora só o pequeno (Recomendado)"*) mandou para a troca de onda e que não tinha entrado neste texto; e este lote.
 
-## L-33
+## GL-33
 
 **Data:** 21/08/2026. **Verbatim do líder:** *"sempre que tocar em mapa, avise o que fez a @MapEditor e se ele estiver inalcancavel, mande via bus"*.
 
-**Toda vez que este projeto toca em mapa, o `mapeditor` é avisado do que foi feito.** Não é cortesia, é obrigação: o GlintFx é **dono do formato de arquivo de mapa** (L-30) e o `gusworld_mapeditor` é quem **grava** nesse formato. Mudança nossa que ele descobre tarde é retrabalho dele, ou pior, arquivo gravado errado.
+**Toda vez que este projeto toca em mapa, o `mapeditor` é avisado do que foi feito.** Não é cortesia, é obrigação: o GlintFx é **dono do formato de arquivo de mapa** (GL-30) e o `gusworld_mapeditor` é quem **grava** nesse formato. Mudança nossa que ele descobre tarde é retrabalho dele, ou pior, arquivo gravado errado.
 
 **O gatilho é largo, de propósito:** decisão de escopo, fatia nova ou alterada, mudança no formato, campo acrescentado ou removido, política de versão, implementação entregue, revisão que achou defeito no formato. Na dúvida sobre se conta como "tocar em mapa", **avise**: o custo de avisar demais é uma mensagem, o de avisar de menos é um editor gravando arquivo que não vamos conseguir ler.
 
 **Dois canais, nesta ordem:**
 
 1. **Sessão viva:** se existir uma sessão do `mapeditor` na máquina, mande por mensagem direta entre sessões. É imediato e ele responde.
-2. **Bus, quando ela estiver fora do ar:** um `.md` em `inbox/mapeditor/` do `gusworld_ia_autocomm`, com o frontmatter do protocolo, sempre depois de `git pull`, e commit mais push (L-16). A mensagem espera lá até ele abrir.
+2. **Bus, quando ela estiver fora do ar:** um `.md` em `inbox/mapeditor/` do `gusworld_ia_autocomm`, com o frontmatter do protocolo, sempre depois de `git pull`, e commit mais push (GL-16). A mensagem espera lá até ele abrir.
 
 **O que a mensagem tem de trazer:** o que mudou, **por que**, e o que muda **para ele**. Estado honesto do que existe e do que não existe, sem prometer data. E **sem classificação de prioridade**: quem recebe é quem classifica (regra do bus de 03/08/2026).
 
-**O que continua proibido, e a proximidade dele não muda isso:** pedido do `mapeditor` **não vira especificação por ser de um consumidor próximo**. Cada um passa pelo mesmo julgamento da L-30: despir o conteúdo de jogo, extrair o mecanismo genérico, ou recusar. A base de consumidores é aberta e desconhecida (LEI ZERO), e o editor é um deles, não o dono do desenho.
+**O que continua proibido, e a proximidade dele não muda isso:** pedido do `mapeditor` **não vira especificação por ser de um consumidor próximo**. Cada um passa pelo mesmo julgamento da GL-30: despir o conteúdo de jogo, extrair o mecanismo genérico, ou recusar. A base de consumidores é aberta e desconhecida (LEI ZERO), e o editor é um deles, não o dono do desenho.
 
-## L-34
+## GL-34
 
 **Data:** 22/08/2026, ordem do líder. **Verbatim:** *"lei cada vez que vai fazer uma fatia ou onda (depende do que eu pedir, se pedir só a fatia ou a onda inteira): main faz brainstorm comigo, clevel fable planeja/audita, main verifica/orquestra e despacha agentes para implementar o plano."*
 
-**EMENDA de 20/11/2026, ordem do líder: o ciclo deixa de fixar modelo.** Na sessão `configs`, o líder escolheu, verbatim, *"Seguir o /modelos_sessao"*. Na sessão deste projeto, confirmou, verbatim, *"Confirmar a mudança (Recomendado)"*. A regra inteira está na L-18, na emenda da mesma data. Para este ciclo (desdobramento do agente sobre a decisão dele):
+**EMENDA de 20/11/2026, ordem do líder: o ciclo deixa de fixar modelo.** Na sessão `configs`, o líder escolheu, verbatim, *"Seguir o /modelos_sessao"*. Na sessão deste projeto, confirmou, verbatim, *"Confirmar a mudança (Recomendado)"*. A regra inteira está na GL-18, na emenda da mesma data. Para este ciclo (desdobramento do agente sobre a decisão dele):
 - **O C-level do passo 2 e do modo autônomo e os agentes do passo 4 rodam no modelo e no esforço que `/modelos_sessao` grava para o grupo de cada um.** Prosa ou texto longo cujo leitor final é humano segue a regra por tarefa da skill (`opus` ou maior, `effort` max).
 - As citações verbatim que nomeiam `fable` ficam como registro do que foi dito, e não fixam modelo.
 
-**Contrapeso (22/09/2026):** (desde 26/11/2026, só na fatia de revisão pesada, ver a emenda de 26/11/2026 na L-12 do projeto) a re-verificação do main (L-12: sabotagem de família DIFERENTE da do implementador e do planejador) não é opcional em nenhum plano do C-level.
+**Contrapeso (22/09/2026):** (desde 26/11/2026, só na fatia de revisão pesada, ver a emenda de 26/11/2026 na GL-12 do projeto) a re-verificação do main (GL-12: sabotagem de família DIFERENTE da do implementador e do planejador) não é opcional em nenhum plano do C-level.
 
 
 **Todo trabalho de produto passa por este ciclo de quatro passos, na ordem, sem pular nenhum.** O ciclo abre em cada **fatia** ou em cada **onda** — **quem define a unidade é o líder no pedido**, não o agente. Na dúvida sobre qual das duas ele quis, **pergunte antes de começar**; adivinhar o tamanho é começar errado.
@@ -1037,9 +1038,9 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 | # | Quem | O quê |
 |---|---|---|
 | **1** | **main + líder** | **Brainstorm.** O ciclo **não abre sem esta conversa.** Não é anúncio do que vou fazer: é discussão, com as opções na mesa e o líder decidindo o que entra. |
-| **2** | **C-level, no modelo e esforço de `/modelos_sessao`** | **Planeja e audita.** Produz o plano, marca porta de mão única, separa fato de inferência (L-27), e diz o que exige o líder (L-10). |
+| **2** | **C-level, no modelo e esforço de `/modelos_sessao`** | **Planeja e audita.** Produz o plano, marca porta de mão única, separa fato de inferência (GL-27), e diz o que exige o líder (GL-10). |
 | **3** | **main** | **Verifica e orquestra.** Confere o plano contra a árvore antes de despachar qualquer um. |
-| **4** | **agentes operacionais, no modelo de `/modelos_sessao`** | **Implementam o plano.** Nunca o main, nunca o C-level (L-18). |
+| **4** | **agentes operacionais, no modelo de `/modelos_sessao`** | **Implementam o plano.** Nunca o main, nunca o C-level (GL-18). |
 
 **Nenhum passo se funde com o outro.** As três misturas que esta lei existe para impedir:
 
@@ -1055,27 +1056,27 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 
 **Data:** 22/08/2026, ordem do líder. **Verbatim:** *"se eu pedir modo autonomo, clevel fable assume meu papel nas decisoes e main fica registrando as decisoes para eu avaliar quando sair de modo autonomo"*.
 
-**Quando ele pedir modo autônomo, o passo 1 muda de ocupante, e só ele:** o brainstorm passa a ser **main + C-level**, e **é o C-level quem decide** o que teria ido ao líder por `AskUserQuestion` (L-10). Os passos 2, 3 e 4 continuam **idênticos** — inclusive a exigência de que quem planeja não implementa, e de que o main verifique antes de despachar e antes de aceitar.
+**Quando ele pedir modo autônomo, o passo 1 muda de ocupante, e só ele:** o brainstorm passa a ser **main + C-level**, e **é o C-level quem decide** o que teria ido ao líder por `AskUserQuestion` (GL-10). Os passos 2, 3 e 4 continuam **idênticos** — inclusive a exigência de que quem planeja não implementa, e de que o main verifique antes de despachar e antes de aceitar.
 
 **Como o C-level decide cada dúvida no modo autônomo (emenda do líder, 29/09/2026).** Ordem, verbatim: *"Tem que pesquisar na web o que for mais completo e de desejo da comunidade. Depois, nas bibliotecas semelhantes, como elas fazem! NUNCA ir pelo mais rápido ou mais simples, e sim pela opção mais completa e mais desejada."*. A resposta dele sobre o alcance, também verbatim (ortografia das duas citações corrigida por pedido do líder, 29/09/2026: "pode corrigir minha ortografia"): *"Opção um, apenas fazer isso em modo autônomo. O CTO decide depois de tudo isso e registra para me mostrar quando eu pedir."* Toda dúvida que teria ido ao líder segue, no modo autônomo, esta ordem de três passos, e nenhum deles é pulado:
 
-1. **Busca na web** pela opção **mais completa e mais desejada pela comunidade**. Entram issues, discussões, documentação oficial e pedidos recorrentes dos usuários de bibliotecas do tipo, e o que a comunidade pede entra **com a fonte** (L-27).
-2. **Depois, as bibliotecas semelhantes:** como elas resolvem a mesma questão. Isso vale **para aprender a técnica, nunca para copiar** (L-29).
+1. **Busca na web** pela opção **mais completa e mais desejada pela comunidade**. Entram issues, discussões, documentação oficial e pedidos recorrentes dos usuários de bibliotecas do tipo, e o que a comunidade pede entra **com a fonte** (GL-27).
+2. **Depois, as bibliotecas semelhantes:** como elas resolvem a mesma questão. Isso vale **para aprender a técnica, nunca para copiar** (GL-29).
 3. **Só então o CTO decide**, e o critério é o da ordem: **nunca o mais rápido nem o mais simples, sempre o mais completo e o mais desejado**. A decisão entra em `DECISOES_AUTONOMAS.md` no instante em que é tomada, no formato do parágrafo seguinte, e o main **mostra o registro ao líder quando ele pedir**.
 
 **Salvaguardas escritas junto, e aceitas pelo líder na mesma pergunta (opção "confirmar, com salvaguardas"):**
-- as **leis do projeto vencem o desejo da comunidade**: por exemplo, dependência zero (L-07) e Wayland puro (L-05). "A comunidade quer X11" não autoriza backend X11;
+- as **leis do projeto vencem o desejo da comunidade**: por exemplo, dependência zero (GL-07) e Wayland puro (GL-05). "A comunidade quer X11" não autoriza backend X11;
 - a regra vale para **dúvida de desenho, comportamento ou decisão**, e não para ajuste mecânico óbvio;
-- ler outra biblioteca é **para aprender, nunca para copiar** (L-29).
+- ler outra biblioteca é **para aprender, nunca para copiar** (GL-29).
 
-Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder por `AskUserQuestion` (L-10).
+Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder por `AskUserQuestion` (GL-10).
 
 **O main vira escrivão, e essa é a contrapartida do poder que o C-level recebe.** Toda decisão tomada no lugar do líder é registrada **no instante em que é tomada**, em `DECISOES_AUTONOMAS.md` na raiz (quem escreve e onde foram REVOGADOS em 26/11/2026, ver a emenda abaixo), com:
 
-- **data e hora reais** (L-13), a **fatia ou onda** em que caiu, e **quem decidiu**;
+- **data e hora reais** (GL-13), a **fatia ou onda** em que caiu, e **quem decidiu**;
 - **a pergunta que teria ido a ele**, escrita como teria sido feita;
 - **as opções que estavam na mesa** e a escolhida, com o porquê em uma ou duas linhas;
-- **se é porta de mão única** (L-19, L-26), marcado como tal;
+- **se é porta de mão única** (GL-19, GL-26), marcado como tal;
 - **o que muda se ele reverter** — barato, caro, ou irreversível.
 
 **Escolha de rotina, a que não subiria ao líder, ocupa uma linha só:** o que se escolheu e por quê, sem os campos acima e sem pesquisa (emenda de 20/11/2026, mais abaixo).
@@ -1086,10 +1087,10 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **EMENDA de 26/11/2026, ordem do líder: o main anota fora do repositório, e o agente da fatia leva a anotação ao diário.** A pergunta foi quem escreve o diário de decisões, já que a L-10 global proíbe a conversa principal de escrever no projeto e esta lei fazia dela a escrivã ao vivo. Ela foi levada com o argumento contra: o rascunho fica numa pasta fora das cópias de segurança automáticas, e esta lei existe porque o que não está em disco não existiu, e a decisão entre dois commits fica fora do git. O líder respondeu por AskUserQuestion, verbatim: *"Rascunho fora, agente leva (Recomendado)"*. **A regra** (o primeiro item é a decisão dele; os outros são desdobramento do agente, para torná-la executável):
 - O main anota cada decisão ao vivo, no instante em que ela é tomada, num rascunho no scratchpad da sessão, fora do repositório, com os mesmos campos de antes. O agente da fatia leva a anotação ao `DECISOES_AUTONOMAS.md` no commit dele.
-- A ordem de serviço desse agente traz o caminho absoluto do rascunho e as linhas a levar. Ele as copia byte a byte, sem reescrever, e o main confere pelo blob commitado (L-12 do projeto) que cada linha entrou.
+- A ordem de serviço desse agente traz o caminho absoluto do rascunho e as linhas a levar. Ele as copia byte a byte, sem reescrever, e o main confere pelo blob commitado (GL-12 do projeto) que cada linha entrou.
 - Linha já levada não se edita no rascunho. Anotação nova vai num rascunho novo, com a data e o turno no nome (por exemplo `decisoes_26-11-tarde.md`).
 - Sem fatia aberta (entre ondas, numa pausa ou no fecho de marco, L-69 global), o main despacha um agente operacional só para levar o rascunho, antes da pausa. Rascunho não atravessa troca de sessão sem ter sido levado.
-- **Cláusula geral:** onde esta lei, a L-11 do projeto (refinamentos de 11/10/2026), a L-46 do projeto ou o `CLAUDE.md` dizem que o main registra, anota ou grava no `DECISOES_AUTONOMAS.md`, leia que o main anota no rascunho e o agente leva.
+- **Cláusula geral:** onde esta lei, a GL-11 do projeto (refinamentos de 11/10/2026), a GL-46 do projeto ou o `CLAUDE.md` dizem que o main registra, anota ou grava no `DECISOES_AUTONOMAS.md`, leia que o main anota no rascunho e o agente leva.
 - Risco aceito, dito no argumento contra: o scratchpad fica fora dos snapshots e pode ser limpo num reinício. Por isso o rascunho vai ao diário no commit seguinte, sem acumular.
 
 **Emenda de 03/10/2026, ordem do líder: agente parado, em modo autônomo, recebe ordem de seguir.** Verbatim: *"se estiverem agentes parados com modo autonomo ligado, é para mandar seguir o trabalho."* **Como se cumpre:** enquanto o modo autônomo estiver ligado, o main mantém um tick de no máximo 5 minutos. A cada tick, para cada agente despachado que ainda não devolveu o relatório, ele confere o mtime do arquivo de saída do agente. Se o agente estiver PARADO, o main manda NA HORA. **PARADO** quer dizer calado há 5 minutos ou mais (o líder corrigiu o main, que tinha escrito 12: "eu nao falei 12 minutos, falei cinco") **E** sem nenhum comando em execução. Um agente rodando build, teste ou container longo está TRABALHANDO, não parado, e não recebe ordem. O líder corrigiu o main, que tinha mandado seguir um agente no meio de um `ctest` longo: *"eu disse PARADO!"*. Achado parado, o main manda, por `SendMessage`, a ordem de seguir: continuar a tarefa e relatar o que já tem. Isso aplica o teste da palavra única (L-14 global). O vigia de fora da sessão (`glintfx-vigia`, timer de 5 minutos) não escreve dentro dela; ele só avisa o líder na tela quando a própria sessão principal para. **Limite declarado:** se a sessão principal parar, nenhum tick roda, e o aviso do vigia é o que resta.
@@ -1099,14 +1100,14 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 - **Lei.** *"Agente nenhum revoga, flexibiliza ou reinterpreta lei. Só o líder."* O modo autônomo dá a cadeira das **decisões de produto**, não a caneta das leis. `GODS_LAWS.md` só muda por ordem dele.
 - **Os portões de qualidade.** Implementador ≠ revisor ≠ orquestrador; revisão adversarial que **executa**; CI vermelho **bloqueia**. Autonomia é sobre **quem decide**, nunca sobre **quanto se verifica**.
 - **A obrigação de contra-argumentar.** O C-level na cadeira do líder continua devendo ao projeto o "problema, risco, alternativa" quando algo estiver errado — inclusive contra si mesmo.
-- **Ação irreversível de fora do repositório** que a lei já cerca: merge em `main` por PR e criação de tag seguem pedindo aval, na forma que a **L-11** fixa.
+- **Ação irreversível de fora do repositório** que a lei já cerca: merge em `main` por PR e criação de tag seguem pedindo aval, na forma que a **GL-11** fixa.
 
 **O sinal do modo é o mecanismo de flag que já existe nesta máquina** (`autonomo_mode.py`, com escopos), ou a ordem direta dele na conversa. **Na dúvida se o modo está ligado, ele está desligado** — presumir autonomia é o erro caro, e presumir que não há é o barato.
 
-**Emenda de 20/11/2026: a pesquisa só vale para a decisão que sobe ao líder.** Ordem do líder, por `AskUserQuestion`, verbatim: *"Pesquisa só se vai a você"*. O motivo é a medição de 20/11/2026 descrita na L-32. **A regra:**
-- **Só a decisão que sobe ao líder passa pela pesquisa:** as cinco fontes da emenda de 09/09/2026, logo abaixo, os três passos de 29/09/2026, as bibliotecas e a comunidade da emenda de 10/10/2026, o piso de 10 queixas de 13/10/2026, a L-44 e a completude pesquisada da L-32.
+**Emenda de 20/11/2026: a pesquisa só vale para a decisão que sobe ao líder.** Ordem do líder, por `AskUserQuestion`, verbatim: *"Pesquisa só se vai a você"*. O motivo é a medição de 20/11/2026 descrita na GL-32. **A regra:**
+- **Só a decisão que sobe ao líder passa pela pesquisa:** as cinco fontes da emenda de 09/09/2026, logo abaixo, os três passos de 29/09/2026, as bibliotecas e a comunidade da emenda de 10/10/2026, o piso de 10 queixas de 13/10/2026, a GL-44 e a completude pesquisada da GL-32.
 - **Escolha de rotina vira uma linha, sem pesquisa:** o que se escolheu e por quê.
-- **Sobe ao líder a decisão que iria a ele por `AskUserQuestion` (L-10), também quando, no modo autônomo, quem a toma é o C-level na cadeira dele:** nesse caso, o C-level pesquisa no lugar do líder. Escolha de rotina é a que não iria. Decisão do líder de 20/11/2026, verbatim: *"Sim, no lugar do senhor pesquisa (Recomendado)"* (D-W8-1199).
+- **Sobe ao líder a decisão que iria a ele por `AskUserQuestion` (GL-10), também quando, no modo autônomo, quem a toma é o C-level na cadeira dele:** nesse caso, o C-level pesquisa no lugar do líder. Escolha de rotina é a que não iria. Decisão do líder de 20/11/2026, verbatim: *"Sim, no lugar do senhor pesquisa (Recomendado)"* (D-W8-1199).
 
 **O efeito:** a pesquisa e o registro longo ficam para o que o líder decide ou ratifica, e a escolha do dia a dia cabe numa linha.
 
@@ -1117,36 +1118,36 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 1. **Manual oficial** do que está em jogo — a especificação, a documentação da plataforma, do compilador, do protocolo. É a fonte que decide, e é contra ela que valor esperado se confere (nunca contra a saída do próprio programa).
 2. **A dor da comunidade** — relato de quem já bateu nisso: issue, discussão, pergunta respondida, post-mortem. É onde mora a armadilha que o manual não conta.
 3. **A web em geral**, para o que as duas primeiras não cobrirem.
-4. **RmlUi e SDL3**, pela L-29 deste projeto: ler para **aprender a técnica**, jamais para copiar ou portar a implementação. E, junto deles, **qualquer outra biblioteca** que já tenha resolvido o mesmo problema — o espaço de referência não termina nesses dois nomes.
+4. **RmlUi e SDL3**, pela GL-29 deste projeto: ler para **aprender a técnica**, jamais para copiar ou portar a implementação. E, junto deles, **qualquer outra biblioteca** que já tenha resolvido o mesmo problema — o espaço de referência não termina nesses dois nomes.
 5. **O próprio aprendizado do modelo — SÓ se nada acima ajudou.** É o último recurso, e quando for usado, o registro em `DECISOES_AUTONOMAS.md` diz explicitamente que as quatro fontes anteriores foram buscadas e não responderam.
 
 **Por que a ordem importa, e não é formalidade:** decisão tomada de cabeça parece pesquisa quando é escrita com confiança. A L-22 global já fixou que *"a pesquisa deve ser feita antes do planejamento"* — briefing que já carrega o desenho escolhido transforma a pesquisa em confirmação, não em investigação. Esta emenda diz a mesma coisa do lado de quem DECIDE: o C-level na cadeira do líder herda o dever de fundamentar, não a licença de improvisar.
 
 **O que entra no registro:** a decisão registrada em `DECISOES_AUTONOMAS.md` passa a trazer **as fontes consultadas** e o que cada uma disse — ou a declaração explícita de que foram buscadas e nada responderam. Fonte não citada é fonte não consultada.
 
-**Relação com a L-43 deste projeto**, que é a irmã e continua valendo inteira: a L-43 obriga a busca **ao iniciar qualquer onda, antes de fatiar**; esta emenda obriga a mesma busca **a cada decisão que o C-level toma no lugar do líder**, inclusive as que aparecem no meio da onda, depois do plano pronto.
+**Relação com a GL-43 deste projeto**, que é a irmã e continua valendo inteira: a GL-43 obriga a busca **ao iniciar qualquer onda, antes de fatiar**; esta emenda obriga a mesma busca **a cada decisão que o C-level toma no lugar do líder**, inclusive as que aparecem no meio da onda, depois do plano pronto.
 
-**Relação com as leis vizinhas:** a **L-18** diz **quem** faz o quê (main orquestra, o C-level audita e cria, o agente operacional implementa, cada um no modelo de `/modelos_sessao`); a **L-34** fixa **em que ordem** e acrescenta o passo que faltava — o brainstorm com o líder **antes** de qualquer planejamento. A **L-10** continua valendo dentro do ciclo: decisão de design que apareça no passo 2 vai ao líder por `AskUserQuestion`, não é resolvida pelo C-level.
+**Relação com as leis vizinhas:** a **GL-18** diz **quem** faz o quê (main orquestra, o C-level audita e cria, o agente operacional implementa, cada um no modelo de `/modelos_sessao`); a **GL-34** fixa **em que ordem** e acrescenta o passo que faltava — o brainstorm com o líder **antes** de qualquer planejamento. A **GL-10** continua valendo dentro do ciclo: decisão de design que apareça no passo 2 vai ao líder por `AskUserQuestion`, não é resolvida pelo C-level.
 
-**Emenda de 10/10/2026: dúvida vai ao C-level antes de ir ao líder.** Ordem do líder, verbatim: *"se tiver dúvidas consulte clevel"*. **A regra:** quando o main tiver dúvida de execução ou de desenho, consulta primeiro o C-level do domínio (o CTO, para engenharia), no modelo e esforço da `/modelos_sessao`, e segue a decisão dele, registrada em `DECISOES_AUTONOMAS.md` para confirmação retroativa. **Refinamento do mesmo dia, verbatim:** *"se tiver duvidas, clevel busca outras libs para aprender, busque comunidade e web em geral, antes de resolver o problema sozinho"*: quando a dúvida sobe ao líder, o C-level consultado não a resolve de cabeça; antes de decidir, ou de levar as opções a ele, estuda como outras bibliotecas do tipo resolvem o mesmo problema (L-29: ler para aprender, nunca copiar), procura na comunidade (issues, fóruns, listas, revisões de código) e na web em geral, e cita as fontes. Sem essa pesquisa, a decisão volta para ser refeita. A dúvida de rotina ele resolve numa linha, sem pesquisa (emenda de 20/11/2026, acima). **Continua indo ao líder, sem exceção:** o que a L-11 reserva a ele (merge em `main`, marca, publicação), o que mexe em lei ou em canon global fora do projeto, o que apaga ou instala fora do que ele já autorizou, e a decisão de produto que ele já declarou como dele. Esta emenda não reduz a L-01 global; ela fixa que o C-level é o primeiro destino da dúvida, e o líder o segundo. **Refinamento de 11/10/2026, com regra nova, verbatim do líder:** *"o modo que indiquei antes é buscar como fazem as outras libs, comunidade, nunca fazer pelo mais facil, mas o mais completo. Se a duvida continuar, peça ajuda ao advisor (regra nova)."* (dita logo depois de *"pode continuar até eu mandar parar. Duvidas com um clevel do modo que indiquei antes"*). **A regra:** o C-level escolhe a opção mais completa, nunca a mais fácil, e pesquisa outras bibliotecas e a comunidade quando a dúvida sobe ao líder. **Regra nova:** se a dúvida continuar depois da decisão do C-level (pesquisa sem resposta clara, duas opções igualmente fundamentadas, ou o main vendo furo na decisão), o main consulta o advisor, que é a ferramenta de revisor mais forte disponível na sessão principal, e registra no `DECISOES_AUTONOMAS.md` a pergunta, a resposta e o que foi feito com ela. O advisor desempata depois do C-level, nunca no lugar da pesquisa dele. **Refinamento de 13/10/2026, verbatim do líder:** *"nunca busque pela resposta mais fácil, busque sempre a mais completa que satisfaça pelo menos 10 queixas da comunidade"*. **A regra:** na decisão que sobe ao líder, a opção escolhida pelo C-level tem de atender a pelo menos 10 queixas reais da comunidade (issues, fóruns, listas, revisões de código, discussões de bibliotecas do tipo), cada uma citada com a fonte na decisão e marcada como atendida pela opção; decisão que não chega a 10 queixas citadas volta para a pesquisa, e se a comunidade não tiver 10 queixas sobre o assunto, o C-level diz isso com a busca que fez, e a dúvida segue ao advisor. O piso de 10 vale para a escolha entre caminhos de desenho que sobe ao líder, não para a escolha de rotina nem para o conserto mecânico de um achado de revisão já especificado.
+**Emenda de 10/10/2026: dúvida vai ao C-level antes de ir ao líder.** Ordem do líder, verbatim: *"se tiver dúvidas consulte clevel"*. **A regra:** quando o main tiver dúvida de execução ou de desenho, consulta primeiro o C-level do domínio (o CTO, para engenharia), no modelo e esforço da `/modelos_sessao`, e segue a decisão dele, registrada em `DECISOES_AUTONOMAS.md` para confirmação retroativa. **Refinamento do mesmo dia, verbatim:** *"se tiver duvidas, clevel busca outras libs para aprender, busque comunidade e web em geral, antes de resolver o problema sozinho"*: quando a dúvida sobe ao líder, o C-level consultado não a resolve de cabeça; antes de decidir, ou de levar as opções a ele, estuda como outras bibliotecas do tipo resolvem o mesmo problema (GL-29: ler para aprender, nunca copiar), procura na comunidade (issues, fóruns, listas, revisões de código) e na web em geral, e cita as fontes. Sem essa pesquisa, a decisão volta para ser refeita. A dúvida de rotina ele resolve numa linha, sem pesquisa (emenda de 20/11/2026, acima). **Continua indo ao líder, sem exceção:** o que a GL-11 reserva a ele (merge em `main`, marca, publicação), o que mexe em lei ou em canon global fora do projeto, o que apaga ou instala fora do que ele já autorizou, e a decisão de produto que ele já declarou como dele. Esta emenda não reduz a L-01 global; ela fixa que o C-level é o primeiro destino da dúvida, e o líder o segundo. **Refinamento de 11/10/2026, com regra nova, verbatim do líder:** *"o modo que indiquei antes é buscar como fazem as outras libs, comunidade, nunca fazer pelo mais facil, mas o mais completo. Se a duvida continuar, peça ajuda ao advisor (regra nova)."* (dita logo depois de *"pode continuar até eu mandar parar. Duvidas com um clevel do modo que indiquei antes"*). **A regra:** o C-level escolhe a opção mais completa, nunca a mais fácil, e pesquisa outras bibliotecas e a comunidade quando a dúvida sobe ao líder. **Regra nova:** se a dúvida continuar depois da decisão do C-level (pesquisa sem resposta clara, duas opções igualmente fundamentadas, ou o main vendo furo na decisão), o main consulta o advisor, que é a ferramenta de revisor mais forte disponível na sessão principal, e registra no `DECISOES_AUTONOMAS.md` a pergunta, a resposta e o que foi feito com ela. O advisor desempata depois do C-level, nunca no lugar da pesquisa dele. **Refinamento de 13/10/2026, verbatim do líder:** *"nunca busque pela resposta mais fácil, busque sempre a mais completa que satisfaça pelo menos 10 queixas da comunidade"*. **A regra:** na decisão que sobe ao líder, a opção escolhida pelo C-level tem de atender a pelo menos 10 queixas reais da comunidade (issues, fóruns, listas, revisões de código, discussões de bibliotecas do tipo), cada uma citada com a fonte na decisão e marcada como atendida pela opção; decisão que não chega a 10 queixas citadas volta para a pesquisa, e se a comunidade não tiver 10 queixas sobre o assunto, o C-level diz isso com a busca que fez, e a dúvida segue ao advisor. O piso de 10 vale para a escolha entre caminhos de desenho que sobe ao líder, não para a escolha de rotina nem para o conserto mecânico de um achado de revisão já especificado.
 
-## L-35
+## GL-35
 
 **Data:** 23/08/2026, decisão do líder. **Origem:** cobrança do **Gus Dragon** na discussion 7 do bus, item (1), endereçada nominalmente ao GlintFx e ao GusWorld.
 
 **[Migrado para `ESCOPO.md` §7 — Entrada e periféricos, 26/08/2026.]** A promessa pública de entrega determinística de evento de entrada, o caso concreto do Gus Dragon e a divisão de responsabilidade consumidor/lib vivem lá por inteiro, verbatim.
 
-**Aplicação:** a garantia entra na revisão de API dedicada da superfície de entrada, tratada como porta de mão única (L-19), e o teste que a prova nasce vermelho.
+**Aplicação:** a garantia entra na revisão de API dedicada da superfície de entrada, tratada como porta de mão única (GL-19), e o teste que a prova nasce vermelho.
 
-## L-36
+## GL-36
 
-**Data:** 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion` (L-10).
+**Data:** 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion` (GL-10).
 
 **[Migrada inteira para `ESCOPO.md` §7 — Entrada e periféricos, 26/08/2026.]** As quatro decisões (cursor do ponteiro, áudio ALSA/PipeWire, gamepad sem banco, compose lendo arquivo do sistema) vivem lá por inteiro, verbatim, numeradas 1-4 como no original.
 
-## L-37
+## GL-37
 
-**Data:** 23/08/2026, decisão do líder: esta regra sai de dentro da L-16 e vira lei própria, porque **avisar o Gus Dragon é obrigação permanente e não detalhe de protocolo de bus**.
+**Data:** 23/08/2026, decisão do líder: esta regra sai de dentro da GL-16 e vira lei própria, porque **avisar o Gus Dragon é obrigação permanente e não detalhe de protocolo de bus**.
 
 **O pedido, dele, na issue 8 do bus, verbatim:** *"nao precisa dizer algo so quando falo, pode falar quando por exemplo @petrinhu atualiza algo, ou por exemplo quando ele aprova/rejeita/muda algo das minhas ideias"*.
 
@@ -1160,13 +1161,13 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **Formato, quando a resposta for na discussion 7** (o catálogo de bugs que ele mantém): timestamp, uma das três classificações que ele fixou (**Bug Consertado**, **Bug Funcional**, **Bug Possível**) e itens numerados entre parênteses. Ele tem 11 anos, programa, usa Manjaro e git — **o que ele não merece é resposta vaga**, e "não existe código disso ainda" é melhor resposta que estimativa inventada.
 
-## L-38
+## GL-38
 
 **Data:** 24/08/2026, decisão do líder: *"mantenha .so e .dll"*, depois de perguntar se a extensão da biblioteca dinâmica podia ser trocada.
 
 **[Migrada inteira para `ESCOPO.md` §9 — Empacotamento e artefatos, 26/08/2026.]** A política de extensão de artefato (binário segue o SO, dado é nosso) e a medição que a embasou vivem lá por inteiro, verbatim.
 
-## L-39
+## GL-39
 
 **Data:** 24/08/2026. **Ordem do líder, chegada pelo bus** — ele a deu à sessão do `site` com a instrução explícita de comunicá-la às outras três, e o texto abaixo é o **verbatim dele conforme relatado por aquela sessão**, não uma ordem recebida aqui em primeira mão:
 
@@ -1192,10 +1193,10 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **Por que isto virou lei em vez de continuar como boa vontade.** O `PROTOCOL.md` **já obrigava** a Resposta 2 automática — e mesmo assim, medido nas quatro sessões: a issue 8, onde ele escreveu *"Irei esperar as outras 3 IAs lerem e responderem"*, ficou **dois dias sem a nossa resposta**, e o canal de issue **não tinha vigilância em nenhuma das quatro sessões**, porque o ritual de abertura só olhava a pasta da `inbox`. **A regra existia e não estava sendo cumprida.** Regra que depende de lembrar não se cumpre; por isso vira lei com gatilho, e o gatilho é *"ver qualquer coisa vinda dele"*, não *"quando der"*.
 
-**Relação com a L-37, para não se ler como duplicata.** A **L-37 é a direção de saída**: avisá-lo **sem ele perguntar**, quando o líder aprova, rejeita ou muda algo dele, ou quando item de alta prioridade fecha. A **L-39 é a direção de entrada**: o que **ele manda** tem precedência e resposta garantida. Uma não implica a outra, e as duas juntas fecham o circuito.
+**Relação com a GL-37, para não se ler como duplicata.** A **GL-37 é a direção de saída**: avisá-lo **sem ele perguntar**, quando o líder aprova, rejeita ou muda algo dele, ou quando item de alta prioridade fecha. A **GL-39 é a direção de entrada**: o que **ele manda** tem precedência e resposta garantida. Uma não implica a outra, e as duas juntas fecham o circuito.
 
 
-## L-40
+## GL-40
 
 **Data:** 25/08/2026, decisão do líder por `AskUserQuestion`, depois de o mesmo defeito aparecer em **seis portões diferentes na mesma semana**.
 
@@ -1226,13 +1227,13 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 4. **Os três controles da casa são obrigatórios no autoteste**: positivo (coisa boa passa), negativo (coisa ruim reprova) e **varredura vazia** (nada para olhar reprova). **É o terceiro que pega o defeito real** — os dois primeiros passam com o portão cego.
 5. **A enumeração é fechada por construção, não por busca dirigida.** Se o espaço é pequeno e enumerável — extensões de header, campos de configuração, células de uma matriz —, **enumere-o inteiro** em vez de procurar dentro dele. Busca dirigida encontra o que você suspeita; enumeração encontra o que você não sabia que devia suspeitar.
 
-**Corolário sobre alegação (reforça a L-27):** *"isto é testado"* é afirmação **verificável**, e só se escreve depois de ver o portão **reprovar** o caso que ela promete cobrir. Duas fatias foram reprovadas nesta semana por alegar verificação que não existia, uma delas num documento público dirigido ao consumidor externo. **Antes de escrever "isto prova X", quebre X e veja o teste falhar.**
+**Corolário sobre alegação (reforça a GL-27):** *"isto é testado"* é afirmação **verificável**, e só se escreve depois de ver o portão **reprovar** o caso que ela promete cobrir. Duas fatias foram reprovadas nesta semana por alegar verificação que não existia, uma delas num documento público dirigido ao consumidor externo. **Antes de escrever "isto prova X", quebre X e veja o teste falhar.**
 
-**Nota de 26/11/2026, sobre a emenda de 26/11/2026 na L-12 do projeto (revisão pesada só onde importa):** ela não mexe nesta lei. Os três controles do autoteste e a estreia vermelha de todo portão novo continuam obrigatórios, porque são a prova do próprio portão, e não rigor de revisão.
+**Nota de 26/11/2026, sobre a emenda de 26/11/2026 na GL-12 do projeto (revisão pesada só onde importa):** ela não mexe nesta lei. Os três controles do autoteste e a estreia vermelha de todo portão novo continuam obrigatórios, porque são a prova do próprio portão, e não rigor de revisão.
 
 ---
 
-## L-41
+## GL-41
 
 **Data:** 27/08/2026, ordem do líder. **Verbatim dele:** *"Já pedi para nao ficar falando em codigo. TRansforme em lei."*
 
@@ -1256,13 +1257,13 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 ### EMENDA de 21/10/2026: relato de progresso se dá pelo que ficou útil
 
-**Ordem do líder, por `AskUserQuestion` ("Juntar na L-41 e apagar").** Ele perguntou *"avancamos algo durante a madrugada?"*, e o orquestrador respondeu com itens da tabela fechados e fatias. A resposta do líder, verbatim: *"Nãoq uero saber de fatias. Quero saber se algum trabalho proveitoso foi feito."* Depois de ouvir a resposta pelo efeito, ele confirmou: *"Ótimo, é isso que quero saber"*.
+**Ordem do líder, por `AskUserQuestion` ("Juntar na GL-41 e apagar").** Ele perguntou *"avancamos algo durante a madrugada?"*, e o orquestrador respondeu com itens da tabela fechados e fatias. A resposta do líder, verbatim: *"Nãoq uero saber de fatias. Quero saber se algum trabalho proveitoso foi feito."* Depois de ouvir a resposta pelo efeito, ele confirmou: *"Ótimo, é isso que quero saber"*.
 
 **A regra:** quando o líder pergunta se o trabalho avançou, a resposta começa pelo que ficou útil para quem usa a biblioteca, em linguagem comum, uma linha por ganho (por exemplo: "agora dá para desenhar elipses"). Fatia, item da tabela, contagem de commits e ritmo só entram se ele pedir. A medida da meta (L-06 global) continua disponível, mas vem só quando ele perguntar por ela.
 
 ---
 
-## L-42
+## GL-42
 
 **Data:** 27/08/2026, ordem do líder. **Verbatim dele:** *"se uma falha tiver necessidade de ser revista mais de uma vez, buscar na web por ajuda"*.
 
@@ -1279,70 +1280,70 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 3. **O que a documentação oficial garante e o que ela não garante?** Metade das cinco rodadas presumia comportamento que a documentação **nunca prometeu**.
 4. **Alguém já tentou e desistiu?** Saber por que uma abordagem foi abandonada vale mais que descobrir sozinho.
 
-⚠️ **O que a lei NÃO autoriza:** copiar código de terceiro (a L-29 continua valendo — ler para aprender é permitido, copiar não), nem trocar julgamento próprio por resultado de busca. **A busca traz opções; a escolha continua sendo do projeto**, e opção que muda o que a biblioteca aceita ou exige continua sendo **decisão do líder**.
+⚠️ **O que a lei NÃO autoriza:** copiar código de terceiro (a GL-29 continua valendo — ler para aprender é permitido, copiar não), nem trocar julgamento próprio por resultado de busca. **A busca traz opções; a escolha continua sendo do projeto**, e opção que muda o que a biblioteca aceita ou exige continua sendo **decisão do líder**.
 
 **Corolário de honestidade:** o resultado da busca entra no relatório **com a fonte**, separado do que foi medido em casa. Fato de terceiro citado sem fonte é indistinguível de invenção.
 
-## L-43
+## GL-43
 
 **Data:** 27/08/2026, ordem do líder. **Verbatim dele:** *"sempre que for iniciar onda de build, busque na web e em rmlui e sdl3 por modos de fazer o que precisa e dicas."*
 
 **Toda onda começa com uma busca. Web, mais RmlUi e SDL3, atrás de como se faz o que a onda vai fazer, e das armadilhas conhecidas. Antes da primeira linha, não depois do primeiro tropeço.**
 
-**Esta lei é o par PROATIVO da L-42, e as duas não se substituem.** A L-42 dispara **depois** de uma falha voltar pela segunda vez, e é remédio. Esta dispara **antes de existir falha**, e é prevenção. Quem cumpre a L-43 direito raramente precisa da L-42; quem só tem a L-42 paga cinco rodadas de conserto para descobrir o que uma busca de minutos entregaria.
+**Esta lei é o par PROATIVO da GL-42, e as duas não se substituem.** A GL-42 dispara **depois** de uma falha voltar pela segunda vez, e é remédio. Esta dispara **antes de existir falha**, e é prevenção. Quem cumpre a GL-43 direito raramente precisa da GL-42; quem só tem a GL-42 paga cinco rodadas de conserto para descobrir o que uma busca de minutos entregaria.
 
-**E é o par OBRIGATÓRIO da L-29.** A L-29 **permite** ler RmlUi e SDL3 para aprender; esta lei **obriga** essa leitura no início de onda. O que a L-29 diz sobre plágio continua valendo inteiro e sem abrandamento: **lê-se para aprender a técnica, nunca para copiar**: nem verbatim, nem por porte linha a linha, nem por decalque de estrutura. **Sem clonar.**
+**E é o par OBRIGATÓRIO da GL-29.** A GL-29 **permite** ler RmlUi e SDL3 para aprender; esta lei **obriga** essa leitura no início de onda. O que a GL-29 diz sobre plágio continua valendo inteiro e sem abrandamento: **lê-se para aprender a técnica, nunca para copiar**: nem verbatim, nem por porte linha a linha, nem por decalque de estrutura. **Sem clonar.**
 
 **O que a busca tem de procurar, no início de onda:**
 
 1. **Como o problema costuma ser atacado** e por quê. Estrutura de dados, ordem das etapas, o que se resolve em tempo de compilação e o que sobra para tempo de execução.
 2. **Que armadilhas são conhecidas.** Custa minutos ler o que já derrubou os outros, e custa dias descobrir sozinho.
-3. **O que a ferramenta que já está no projeto resolve sozinha.** Usar o que a ferramenta oferece **não fere a L-07**, porque não é dependência nova.
+3. **O que a ferramenta que já está no projeto resolve sozinha.** Usar o que a ferramenta oferece **não fere a GL-07**, porque não é dependência nova.
 4. **O que a documentação oficial garante, e o que ela apenas parece garantir.** Comportamento presumido sem promessa escrita é a origem recorrente de reprovação nesta casa.
 5. **O que alguém já tentou e abandonou.** Saber por que uma abordagem morreu vale mais que redescobrir.
 
-**Onde isso entra na cadência da L-34:** a busca é insumo do **planejamento**, não da implementação. Ela acontece **antes** de o `fable` fatiar a onda, e o resultado dela entra no plano; despachar implementação sem que a busca tenha acontecido é violação, ainda que o plano esteja bonito.
+**Onde isso entra na cadência da GL-34:** a busca é insumo do **planejamento**, não da implementação. Ela acontece **antes** de o `fable` fatiar a onda, e o resultado dela entra no plano; despachar implementação sem que a busca tenha acontecido é violação, ainda que o plano esteja bonito.
 
-**Corolário de honestidade, herdado da L-42 e reforçado aqui:** o que a busca trouxe entra no plano e no relatório **com a fonte**, e **separado do que foi medido em casa** (L-27). Fato de terceiro sem fonte é indistinguível de invenção. E **busca que não achou nada se declara**: "procurei X, Y e Z, não achei prior art" é resultado legítimo; **silêncio não é**, porque silêncio é indistinguível de não ter procurado.
+**Corolário de honestidade, herdado da GL-42 e reforçado aqui:** o que a busca trouxe entra no plano e no relatório **com a fonte**, e **separado do que foi medido em casa** (GL-27). Fato de terceiro sem fonte é indistinguível de invenção. E **busca que não achou nada se declara**: "procurei X, Y e Z, não achei prior art" é resultado legítimo; **silêncio não é**, porque silêncio é indistinguível de não ter procurado.
 
-⚠️ **O que a lei NÃO autoriza:** trocar julgamento do projeto por resultado de busca. **A busca traz opções; a escolha continua sendo nossa**, e opção que muda o que a biblioteca aceita, exige ou entrega continua sendo **decisão do líder** (L-10).
+⚠️ **O que a lei NÃO autoriza:** trocar julgamento do projeto por resultado de busca. **A busca traz opções; a escolha continua sendo nossa**, e opção que muda o que a biblioteca aceita, exige ou entrega continua sendo **decisão do líder** (GL-10).
 
 **Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** o verbatim diz *"onda de build"*. Está registrado aqui na leitura **ampla** (**toda onda que produza código**, não só onda de infraestrutura de construção), porque a ampla é o superconjunto seguro e barato. **Se o líder quis a leitura estreita, ele estreita; agente nenhum estreita sozinho.**
 
 ---
 
-## L-44
+## GL-44
 
 **Data:** 06/09/2026, ordem do líder. **Verbatim dele:**
 
 > *"nas duvidas, o clevel deve buscar na web o que o mercado utiliza na maioria das vezes e as dores dos usuários da web devem ser resolvidas também. Juntar isso tudo para responder as questões, não responder sozinho."*
 
-**Gatilho:** dispara quando um C-level vai **decidir, com dúvida, algo que sobe ao líder** — desenho de API, escolha entre alternativas, o que uma opção promete, o que fica de fora. A escolha de rotina vira uma linha, sem esta busca (emenda de 20/11/2026 na L-34).
+**Gatilho:** dispara quando um C-level vai **decidir, com dúvida, algo que sobe ao líder** — desenho de API, escolha entre alternativas, o que uma opção promete, o que fica de fora. A escolha de rotina vira uma linha, sem esta busca (emenda de 20/11/2026 na GL-34).
 
 **A lei tem DUAS metades, e nenhuma dispensa a outra:**
 
-1. **O que o mercado faz na maioria das vezes.** Não é para copiar (a L-29 continua valendo: aprender a técnica, nunca portar a implementação). É para saber qual é a forma que o consumidor **já espera encontrar**, porque contrariar a expectativa comum tem um custo que precisa ser pago conscientemente.
+1. **O que o mercado faz na maioria das vezes.** Não é para copiar (a GL-29 continua valendo: aprender a técnica, nunca portar a implementação). É para saber qual é a forma que o consumidor **já espera encontrar**, porque contrariar a expectativa comum tem um custo que precisa ser pago conscientemente.
 2. **As dores dos usuários, buscadas na web.** ⚠️ **Esta é a metade que costuma ficar de fora, e é a que o líder acrescentou.** Documentação oficial diz como a coisa deve funcionar; **quem usou diz onde ela machuca**. Relato de quem quebrou a cara — em fórum, em rastreador de defeito, em discussão pública — vale tanto quanto a especificação, porque descreve o que a especificação não conta.
 
 **E a terceira parte, que é a ordem propriamente dita:** *"juntar isso tudo para responder as questões, **não responder sozinho**"*. A decisão sai da **soma** das duas buscas com o julgamento do C-level, e a resposta **cita as fontes**. Decisão que sobe ao líder sem fonte, quando havia dúvida, viola esta lei.
 
-**Relação com a L-43, e as duas são distintas:** a L-43 obriga a busca **no início de onda**, sobre como o problema costuma ser atacado. Esta obriga a busca **em toda dúvida de decisão que sobe ao líder**, e acrescenta o eixo das **dores relatadas por quem usa**. A L-43 é sobre construir; esta é sobre **decidir**.
+**Relação com a GL-43, e as duas são distintas:** a GL-43 obriga a busca **no início de onda**, sobre como o problema costuma ser atacado. Esta obriga a busca **em toda dúvida de decisão que sobe ao líder**, e acrescenta o eixo das **dores relatadas por quem usa**. A GL-43 é sobre construir; esta é sobre **decidir**.
 
 **O que o líder está protegendo:** ele é o consumidor final do que a biblioteca decide, e a biblioteca é para distribuição, com base de consumidores aberta e desconhecida (o preâmbulo do `CLAUDE.md`). Um C-level que decide só com a documentação oficial na mão desenha para o caso que a documentação descreve, e **não para o caso que faz as pessoas xingarem em fórum**.
 
-## L-45
+## GL-45
 
 **Data:** 23/09/2026, decisão do líder por `AskUserQuestion`, levada pelo orquestrador segundo a LEI DAS LEIS (lei nomeada, texto citado, o que protege e o que se perde, antes de perguntar). **Verbatim da opção que ele escolheu:** *"Só no CI do servidor"*.
 
 **Exceção de escopo fechado à L-11 global** (*"PROIBIDO desenho que gasta um processo por item varrido"*): o **oráculo diferencial do portão de camadas** (sub-fatia L-5 de `LAYERS-GATE-GFSS-GFUI`), que compila cada fixture do autoteste com o compilador de verdade e exige que o portão reprove sempre que o compilador puxar cabeçalho proibido, **roda só nos trabalhos do CI do servidor (GitHub), nunca nesta máquina.**
 
-**O que a L-11 protege, e continua protegido:** o teto de 4000 processos por usuário desta máquina, cujo estouro derrubou o compositor gráfico em 01/09/2026. O oráculo não roda aqui: nem no `tools/preci.sh`, nem em agente, nem "só desta vez". O `ctest` local o registra desligado, e o desligamento aparece na saída (L-40), nunca calado.
+**O que a L-11 protege, e continua protegido:** o teto de 4000 processos por usuário desta máquina, cujo estouro derrubou o compositor gráfico em 01/09/2026. O oráculo não roda aqui: nem no `tools/preci.sh`, nem em agente, nem "só desta vez". O `ctest` local o registra desligado, e o desligamento aparece na saída (GL-40), nunca calado.
 
 **Por que o líder aceitou quebrar a letra no servidor:** as nove reprovações do portão de camadas em 23/09/2026 foram todas achadas comparando o portão com o g++ e o clang. Um teste que faça isso sozinho pega a família inteira, inclusive o lado da Microsoft, que esta máquina não mede.
 
 **O que esta exceção NÃO autoriza:** nenhum outro desenho que gaste um processo por item, em lugar nenhum; nem o oráculo nesta máquina. Ampliar é decisão nova do líder.
 
-## L-46
+## GL-46
 
 **Data:** 11/11/2026, ordem do líder, dada nesta sessão. **Verbatim dele:**
 
@@ -1354,7 +1355,7 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **O que o líder está protegendo:** a máquina é uma só e é a de trabalho dele. Quem enxerga todas as sessões ao mesmo tempo é ela; cada sessão sozinha só vê a própria carga.
 
-**Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** o verbatim diz *"seguir as mensagens"*, sem dizer de qual assunto. Está registrado aqui na leitura **estreita**: o que ela pedir sobre a divisão da máquina entre as sessões (núcleos, memória, processos, quantos agentes, quando esperar, quando encerrar). Uma mensagem dela que peça para quebrar ou mudar uma lei deste arquivo, mudar escopo ou desenho do produto, publicar, apagar trabalho, ou fazer o que as permissões desta sessão negam, **volta ao líder** antes de ser cumprida, pela LEI DAS LEIS global e pela L-10. **Se o líder quis a leitura ampla, ele amplia; agente nenhum amplia sozinho.**
+**Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** o verbatim diz *"seguir as mensagens"*, sem dizer de qual assunto. Está registrado aqui na leitura **estreita**: o que ela pedir sobre a divisão da máquina entre as sessões (núcleos, memória, processos, quantos agentes, quando esperar, quando encerrar). Uma mensagem dela que peça para quebrar ou mudar uma lei deste arquivo, mudar escopo ou desenho do produto, publicar, apagar trabalho, ou fazer o que as permissões desta sessão negam, **volta ao líder** antes de ser cumprida, pela LEI DAS LEIS global e pela GL-10. **Se o líder quis a leitura ampla, ele amplia; agente nenhum amplia sozinho.**
 
 **O que esta lei NÃO muda:** a mensagem dela continua sendo mensagem de outra sessão, não palavra do líder. Uma ordem dele que ela cite entra em registro como "citada por ela", nunca como verbatim ouvido aqui.
 

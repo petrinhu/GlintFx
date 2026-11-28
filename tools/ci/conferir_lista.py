@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # conferir_lista.py - conferencia da lista de testes selecionada antes do ctest (EFIC-CI-SELETIVO, E3,
-# Ordem B, decisao D2 do CTO; GODS_LAWS.md L-40 e L-04 do projeto). Uma unica ferramenta, a mesma em todo
+# Ordem B, decisao D2 do CTO; GODS_LAWS.md GL-40 e GL-04 do projeto). Uma unica ferramenta, a mesma em todo
 # sistema: nao existe gemeo em bash nem pwsh (so' le o veredito e o rc).
 #
 # Entradas (caminhos absolutos):
@@ -19,7 +19,7 @@
 #   S = nomes de --selecao, que devem ser iguais a E (rc 1 se diferirem, nos dois sentidos)
 #
 # Codigos de saida: 0 conferido (veredito `rodar`, ou `pular` quando E e' vazio); 1 reprova (A nao vazio,
-# S diferente de E, inventario vazio: piso L-40); 2 insumo ilegivel (arquivo ausente, JSON ruim, sem a
+# S diferente de E, inventario vazio: piso GL-40); 2 insumo ilegivel (arquivo ausente, JSON ruim, sem a
 # chave `tests`). Nenhum insumo ruim vira pulo ou verde.
 
 import argparse
@@ -78,7 +78,7 @@ def conferir(lista, inventario, universo, selecao):
         f"fora do filtro {len(fora_do_filtro)}; ausentes {len(faltantes)}"
     )
     if i == 0:
-        linhas.append("REPROVADO: inventario vazio (L-40 do projeto: piso de varredura)")
+        linhas.append("REPROVADO: inventario vazio (GL-40 do projeto: piso de varredura)")
         return 1, None, linhas
     if faltantes:
         linhas.append("REPROVADO: nomes da lista ausentes do inventario: " + ", ".join(faltantes))

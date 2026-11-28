@@ -7,7 +7,7 @@
 #include <glintfx/export.hpp>
 
 // core/mat3.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
-// L-19/L-20/L-26): the 3x3 affine matrix that reaches the graphics
+// GL-19/GL-20/GL-26): the 3x3 affine matrix that reaches the graphics
 // card, and the one function that builds it.
 //
 // ============================================================
@@ -32,7 +32,7 @@
 // is exactly where a reader used to row-major order does NOT expect it.
 //
 // THE SOURCE FOR THE CONVENTION, checked and not remembered
-// (GODS_LAWS.md L-43): the OpenGL reference for glUniformMatrix*fv
+// (GODS_LAWS.md GL-43): the OpenGL reference for glUniformMatrix*fv
 // states that when the `transpose` argument is GL_FALSE, "each matrix
 // is assumed to be supplied in column major order"; GL_TRUE means row
 // major. Storing column-major is therefore what lets the library hand
@@ -45,7 +45,7 @@
 // https://manpages.debian.org/jessie/opengl-4-man-doc/glUniformMatrix3fv.3G.en.html)
 //
 // WHY SINGLE PRECISION AND NOTHING ELSE: OpenGL 3.3 core, the
-// project's graphics target (ESCOPO.md SS6, GODS_LAWS.md L-31), has no
+// project's graphics target (ESCOPO.md SS6, GODS_LAWS.md GL-31), has no
 // double-precision matrix uniform at all - that only arrives with
 // OpenGL 4.0/4.1, which the leader refused. This type is the SCREEN
 // side of the two precision families core/vec2.hpp describes, and the
@@ -57,7 +57,7 @@
 // core/transform.hpp's own comment makes about composing transforms -
 // combining belongs to the slice that actually needs a scene graph,
 // with a type that can hold every result. A public multiply frozen
-// here today (GODS_LAWS.md L-26) would also invite composing IN SINGLE
+// here today (GODS_LAWS.md GL-26) would also invite composing IN SINGLE
 // PRECISION, chaining exactly the rounding the world/screen split
 // exists to keep out of the world side.
 //
@@ -75,7 +75,7 @@ namespace glintfx {
 // read the "READ THIS BEFORE YOU FIX ANYTHING" block above before
 // touching the order.
 //
-// Trivial aggregate; the layout IS the contract (GODS_LAWS.md L-26).
+// Trivial aggregate; the layout IS the contract (GODS_LAWS.md GL-26).
 // std::array, not a raw array, so the type stays assignable and
 // copyable by the Rule of Zero with no special member declared; it
 // allocates nothing, so nothing crosses the library boundary that

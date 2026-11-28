@@ -10,12 +10,12 @@
 #include "gfui/node_query.hpp"
 
 // structural_match.cpp - GFSS-MATCH-STRUCT (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-40): the algorithm behind structural_match.hpp's own
+// GL-17/GL-20/GL-40): the algorithm behind structural_match.hpp's own
 // seven simple and four functional evaluators - see that file's own
 // header comment for scope, the eleven-name closed vocabulary, and
 // why the traversal below stays linear on purpose.
 //
-// EVERY QUESTION IS ITS OWN NAMED FUNCTION (GODS_LAWS.md L-17's own
+// EVERY QUESTION IS ITS OWN NAMED FUNCTION (GODS_LAWS.md GL-17's own
 // "a frase sem e"), THEN TWO SMALL DISPATCHERS AT THE BOTTOM: the
 // eleven pseudo-classes read as eleven small, separately named
 // answers - not one function with an eleven-way if/else that would
@@ -133,7 +133,7 @@ namespace {
 
 // "Is there a non-negative integer n with a*n + b == position?" - the
 // literal reading of CSS Syntax Module Level 3's own "the An+B-th
-// element of a list" (An+B microsyntax, read under GODS_LAWS.md L-29),
+// element of a list" (An+B microsyntax, read under GODS_LAWS.md GL-29),
 // for a single already-computed 1-based `position`. `a == 0` collapses
 // to "position equals b exactly" (":nth-child(5)" parses to a=0, b=5,
 // anb_parse.hpp's own header comment); otherwise the candidate n is
@@ -192,7 +192,7 @@ bool structural_simple_holds(structural_simple_kind kind, const gltfx_node_view 
     }
     // Every structural_simple_kind enumerator is handled above - no
     // default case, so a kind added to the enum without a branch here
-    // fails to compile under -Werror (GODS_LAWS.md L-40's own "closed
+    // fails to compile under -Werror (GODS_LAWS.md GL-40's own "closed
     // enumeration is not closed" lesson).
     return false;
 }
@@ -201,7 +201,7 @@ bool structural_functional_holds(structural_functional_kind kind, std::string_vi
                                  const gltfx_node_view &node) noexcept {
     const style::detail::anb_parse_result parsed = style::detail::parse_anb(raw_argument);
     // INTERNAL CONTRACT VIOLATION, NOT HOSTILE LEAF CONTENT ANY MORE
-    // (GFSS-SEL-PARSE-NTH reopened 05/09/2026, GODS_LAWS.md L-20/L-40):
+    // (GFSS-SEL-PARSE-NTH reopened 05/09/2026, GODS_LAWS.md GL-20/GL-40):
     // `raw_argument` reaching a real match_compound() call was already
     // validated by selector_parse.cpp's own attach_anb_validation() at
     // PARSE time - a leaf author's own malformed text (`:nth-child
@@ -232,7 +232,7 @@ bool structural_functional_holds(structural_functional_kind kind, std::string_vi
         return anb_matches_position(parsed.value, position_from_end(node, true));
     }
     // Every structural_functional_kind enumerator is handled above -
-    // no default case, same GODS_LAWS.md L-40 reasoning as above.
+    // no default case, same GODS_LAWS.md GL-40 reasoning as above.
     return false;
 }
 

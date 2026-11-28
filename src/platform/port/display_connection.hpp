@@ -19,7 +19,7 @@
 // got.
 //
 // FACADE-PIN, OPENS IN PLACE, NEVER BY VALUE (docs/plano-conserto-
-// fachadas-uaf.md sec. 6/7.3, GODS_LAWS.md L-22): connect() - a
+// fachadas-uaf.md sec. 6/7.3, GODS_LAWS.md GL-22): connect() - a
 // fallible static factory that default-constructed the adapter on the
 // STACK, opened it there, then moved the NOW-OPEN adapter into the
 // display_connection it returned by value - is GONE. That move was
@@ -34,7 +34,7 @@
 // calls open() on THAT object, at the address it will live at for the
 // rest of its life. The promise open() keeps is unchanged from
 // connect()'s own: adapter.open()'s own gltfx_err is returned
-// UNCHANGED (GODS_LAWS.md L-22: "o erro injetado chega ao chamador
+// UNCHANGED (GODS_LAWS.md GL-22: "o erro injetado chega ao chamador
 // intacto") and the adapter is left exactly as A::open() itself left
 // it on failure - there is no "half-built display_connection" here any
 // more than there was with connect(), because default-construction
@@ -76,7 +76,7 @@ class display_connection {
     // Opens the adapter THIS object already owns, in place - never a
     // second object constructed elsewhere and moved in. adapter.open()'s
     // own gltfx_err is returned UNCHANGED on failure (GODS_LAWS.md
-    // L-22, same promise connect() used to keep) - m_adapter is left
+    // GL-22, same promise connect() used to keep) - m_adapter is left
     // exactly as A::open() itself left it, closed, ready for a caller
     // to retry or to destroy this display_connection outright.
     [[nodiscard]] gltfx_rslt<void> open() noexcept { return m_adapter.open(); }

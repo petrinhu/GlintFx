@@ -15,12 +15,12 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// gfss_tokenizer_test.cpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md L-20):
+// gfss_tokenizer_test.cpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-20):
 // the TDD red/green witness for glintfx::style::gltfx_gfss_next_token()/
 // gltfx_gfss_tokenize() - see tokenizer.hpp's own header comment for
 // the design (two-layer API, why this never returns gltfx_rslt<T>) and
 // token.hpp's for the CSS Syntax Module Level 3 source of the 25-class
-// vocabulary this file enumerates CLOSED (GODS_LAWS.md L-40).
+// vocabulary this file enumerates CLOSED (GODS_LAWS.md GL-40).
 
 namespace {
 
@@ -44,7 +44,7 @@ struct kind_sample {
     std::string_view expected_lexeme;
 };
 
-// ENUMERATION, not a directed sample (GODS_LAWS.md L-27/L-40): one row
+// ENUMERATION, not a directed sample (GODS_LAWS.md GL-27/GL-40): one row
 // per CSS Syntax Module Level 3 token class (see token.hpp's own
 // header comment for the source), in the SAME order token.hpp declares
 // the enum, so a class added there without a row here is easy to
@@ -81,7 +81,7 @@ constexpr std::array<kind_sample, 25> k_samples{{
 } // namespace
 
 GLINTFX_TEST(gltfx_gfss_tokenize_produces_every_one_of_the_25_closed_token_classes) {
-    // GODS_LAWS.md L-40 achado 1 of 26/08/2026: this used to compare
+    // GODS_LAWS.md GL-40 achado 1 of 26/08/2026: this used to compare
     // against a hand-copied literal (25) that had no link to
     // token.hpp's own enum - a 26th value added there compiled clean
     // and this static_assert kept passing. gltfx_gfss_token_kind_count
@@ -91,7 +91,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_produces_every_one_of_the_25_closed_token_class
     // compile instead of passing silently.
     constexpr std::size_t k_expected_count = glintfx::style::gltfx_gfss_token_kind_count;
     static_assert(k_samples.size() == k_expected_count,
-                  "GODS_LAWS.md L-40: this table IS the closed enumeration - one row per "
+                  "GODS_LAWS.md GL-40: this table IS the closed enumeration - one row per "
                   "CSS Syntax Module Level 3 token class, never a sampled subset");
 
     std::size_t checked = 0;
@@ -104,7 +104,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_produces_every_one_of_the_25_closed_token_class
         }
         ++checked;
     }
-    // GODS_LAWS.md L-40: zero checked would be a floor violation, not
+    // GODS_LAWS.md GL-40: zero checked would be a floor violation, not
     // a pass - the count is printed even when every case is green.
     GLINTFX_CHECK_EQ(checked, k_expected_count);
     std::println("gltfx_gfss_tokenize_produces_every_one_of_the_25_closed_token_classes: {} "
@@ -188,7 +188,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_skips_comments_between_real_tokens) {
     }
 }
 
-// GFSS-COMMENT-DIAG (TODO.md, GODS_LAWS.md L-28's own "linha aceita em
+// GFSS-COMMENT-DIAG (TODO.md, GODS_LAWS.md GL-28's own "linha aceita em
 // silencio e o defeito que o lider mandou eliminar"): 4.3.2's own EOF
 // branch (a comment that runs into the end of input before its own
 // "*/" is found) used to produce NOTHING - no token, no diagnostic, the
@@ -285,7 +285,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_treats_a_multibyte_utf8_code_point_as_one_ident
 // --- 4.3.12 "Consume a number": sign, fraction and exponent ----------
 //
 // Found MISSING by this fatia's own mutation-testing pass (GODS_LAWS.md
-// L-40's "prove the mutant reaches the code" discipline turned outward
+// GL-40's "prove the mutant reaches the code" discipline turned outward
 // on the test suite itself, not just on ONE function): the closed-
 // enumeration table above only ever fed consume_number() a bare "42",
 // which never exercises consume_optional_sign()/consume_optional_
@@ -301,7 +301,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_number_with_sign_fraction_and_exponent) {
     }
 }
 
-// --- the zero-progress guard's own predicate (GODS_LAWS.md L-40
+// --- the zero-progress guard's own predicate (GODS_LAWS.md GL-40
 // achado 2 of 26/08/2026) --------------------------------------------
 //
 // token_progress_guard.hpp's own header comment has the full
@@ -331,7 +331,7 @@ GLINTFX_TEST(token_made_forward_progress_false_on_a_non_eof_token_at_the_same_of
 // --- a realistic multi-token slice, the shape a real gfss declaration
 // will eventually be parsed from -------------------------------------
 
-// --- GFSS-TOKEN, GODS_LAWS.md L-40 CRITICO that reproved commit
+// --- GFSS-TOKEN, GODS_LAWS.md GL-40 CRITICO that reproved commit
 // 95c0f20: the consumer must receive a SIGNAL, never a plausible-but-
 // false token, on internal defect ------------------------------------
 //
@@ -375,7 +375,7 @@ GLINTFX_TEST(recover_from_forward_progress_violation_signals_the_consumer_not_a_
     GLINTFX_CHECK(next.kind == gltfx_gfss_token_kind::eof);
 }
 
-// T2: the vocabulary is enumerated CLOSED (GODS_LAWS.md L-40's "the
+// T2: the vocabulary is enumerated CLOSED (GODS_LAWS.md GL-40's "the
 // space is small, enumerate it whole", not a search of what call sites
 // happen to use), every identifier obeys R7 (docs/api-conventions.md:
 // snake_case, no space, never a sentence), and every one of the
@@ -385,7 +385,7 @@ GLINTFX_TEST(recover_from_forward_progress_violation_signals_the_consumer_not_a_
 //
 // EIGHT MORE IDENTIFIERS LIVE IN THIS SAME LIST SINCE 27/08/2026 (the
 // project leader's decision to consolidate every gfss diagnostic into
-// ONE list, GODS_LAWS.md L-27 - GFSS-SEL-PARSE-CORE's own commit added
+// ONE list, GODS_LAWS.md GL-27 - GFSS-SEL-PARSE-CORE's own commit added
 // six of them; GFSS-VALUE's own value_parse.cpp added two more,
 // component_value/known_length_unit, on 28/08/2026), and this file
 // does NOT prove any of those eight produced - that is gfss_selector_
@@ -398,7 +398,7 @@ GLINTFX_TEST(recover_from_forward_progress_violation_signals_the_consumer_not_a_
 // produces it, so it stays correct un-narrowed; only the four DIRECTED
 // production checks further down are scoped to what this binary can
 // actually exercise.
-// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md L-40): this used to be
+// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md GL-40): this used to be
 // static_assert(k_expected_vocabulary_count == 12, ...) - a human
 // tripwire, not a mechanical binding. Bumping that literal by hand
 // proved the LIST's total size changed, but nothing tied the bump to
@@ -445,7 +445,7 @@ constexpr std::array<diagnostic_sample, 4> k_tokenizer_diagnostic_samples{{
 
 static_assert(k_tokenizer_diagnostic_samples.size() + 1 ==
                   count_owned_by(gfss_diagnostic_producer::tokenizer),
-              "GODS_LAWS.md L-40 (GFSS-VOCAB-BIND): diagnostic_vocabulary.hpp's tokenizer-owned "
+              "GODS_LAWS.md GL-40 (GFSS-VOCAB-BIND): diagnostic_vocabulary.hpp's tokenizer-owned "
               "identifiers changed - add a directed production row to "
               "k_tokenizer_diagnostic_samples above (or account for it in the +1 if it can only "
               "be reached via the recovery atom directly); this does not compile otherwise");
@@ -473,7 +473,7 @@ GLINTFX_TEST(diagnostic_vocabulary_is_enumerated_closed_and_every_identifier_is_
         GLINTFX_CHECK(identifier.find(' ') == std::string_view::npos);
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, k_expected_vocabulary_count);
     std::println("diagnostic_vocabulary_is_enumerated_closed_and_every_identifier_is_produced: "

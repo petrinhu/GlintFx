@@ -2,16 +2,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # ci_verde_completo.py - instrumento da linha CI-VERDE-<parte> (EFIC-CI-SELETIVO, E3, D-W8-1231;
-# GODS_LAWS.md L-18 e L-40 do projeto, L-36 global). Diz se um run do CI foi COMPLETO de verdade: o modo
+# GODS_LAWS.md GL-18 e GL-40 do projeto, L-36 global). Diz se um run do CI foi COMPLETO de verdade: o modo
 # decidido pelo trabalho `mudancas` tem de ser `completo`, e todo trabalho tem de ter saido `success`,
 # com uma unica excecao: o trabalho de etiqueta pode sair `skipped` (ele so roda em etiqueta). Zero
-# trabalhos reprova (piso de varredura nao-vazia, L-40 do projeto). So biblioteca padrao (L-07 do projeto).
+# trabalhos reprova (piso de varredura nao-vazia, GL-40 do projeto). So biblioteca padrao (GL-07 do projeto).
 #
 # O trabalho de etiqueta e' identificado pelo NOME DE EXIBICAO exato (`name:` do job no ci.yml), que e' o
 # unico campo que `gh run view --json jobs` devolve: a chave do job (`version-tag`) nao vem no JSON. O
 # texto e' fixado aqui e conferido contra o ci.yml real pelo `ci_verde_completo_selftest.py --ci-yml`
 # (portao), entao renomear o job reprova no CI local, e nao so no servidor. Nome diferente nunca e'
-# excecao (L-40): igualdade exata, sem substring e sem caixa frouxa.
+# excecao (GL-40): igualdade exata, sem substring e sem caixa frouxa.
 #
 # Usage:
 #   ci_verde_completo.py <run-id> [--repo <dono/nome>] [--dir-mudancas <dir>]
@@ -81,7 +81,7 @@ def veredito(trabalhos, modo):
     total = len(trabalhos)
     resumo = f"trabalhos: {verdes} de {total}; pulados: {pulados}; modo: {modo}"
     if de_ci == 0:
-        return 1, f"REPROVADO: zero trabalhos de CI (L-40 do projeto); {resumo}"
+        return 1, f"REPROVADO: zero trabalhos de CI (GL-40 do projeto); {resumo}"
     if motivos:
         return 1, "REPROVADO: " + "; ".join(motivos) + f"; {resumo}"
     return 0, resumo

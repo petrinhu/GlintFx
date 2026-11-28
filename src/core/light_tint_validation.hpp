@@ -12,7 +12,7 @@
 // core/light_tint_validation.hpp - R2D-SPRITE-SHADE, H4 (docs/auditoria-api-sprite-shade.md,
 // section 2.1; decisions D-W8-325, D-W8-355, D-W8-380 and D-W8-397). Which input of
 // gltfx_light_tint() is refused, and by which name. One subject, taken out of light_tint.cpp, which
-// only computes the tints (GODS_LAWS.md L-17: a sentence with no "and"). NOT under
+// only computes the tints (GODS_LAWS.md GL-17: a sentence with no "and"). NOT under
 // include/glintfx/: internal, not frozen ABI. Pure: no state, no allocation, no operating system.
 //
 // Every refusal is a gltfx_err with code invalid_argument and the refused field's name in

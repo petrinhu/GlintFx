@@ -24,7 +24,7 @@
 // the real sources) - no glintfx.so, no CMake, no .pc file.
 //
 // WHAT THIS FIXTURE DOES NOT PROVE, DECLARED (docs/plano-w6a-
-// janela.md sec. 4 - "o que a L-09 impede esta onda de provar"):
+// janela.md sec. 4 - "o que a GL-09 impede esta onda de provar"):
 // whether the compositor actually SENDS an xdg_wm_base.ping during
 // this fixture's short lifetime is out of this fixture's control -
 // kwin_wayland may or may not ping a client this briefly connected

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # PLAN-SCOPE-DIFF declared absences (achado do time-lead, fatia de
-# fechamento de 06/09/2026, GODS_LAWS.md L-40/L-67). Mesma forma e a
+# fechamento de 06/09/2026, GODS_LAWS.md GL-40/L-67). Mesma forma e a
 # MESMA regra de morte do irmao desta casa, tests/parity_exceptions.txt
 # - a leitura completa desse arquivo, e da regra "concluido sem par"
 # que ele ja aplica, vale aqui trocando "sistema" por "arvore":

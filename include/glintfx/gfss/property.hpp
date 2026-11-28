@@ -9,7 +9,7 @@
 #include <glintfx/gfss/value.hpp>
 
 // property.hpp - GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.md
-// L-17/L-19/L-20/L-21/L-26/L-27/L-40, docs/gfss-property-registry-v1.
+// GL-17/GL-19/GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.
 // md - 340 lines, twenty-two decisions, CTO, ratified in the project
 // leader's own autonomous-mode order of 05/09/2026): the closed,
 // PUBLIC identity of every gfss style property the v1 registry ships
@@ -42,7 +42,7 @@
 //      Outline_Color" - the "gltfx-Iniciais_Maiusculas" shape is the
 //      SHEET's own convention for this library's OWN, non-standard
 //      additions, docs/gfss-property-registry-v1.md SS8; the C++
-//      identifier is always plain snake_case, GODS_LAWS.md L-21).
+//      identifier is always plain snake_case, GODS_LAWS.md GL-21).
 //   4. WHETHER IT INHERITS, and ITS INITIAL VALUE - the only two
 //      pieces of per-property metadata docs/gfss-property-registry-
 //      v1.md's own SS4 makes PUBLIC ("so inherited e o initial sao
@@ -54,7 +54,7 @@
 //
 // WHY gltfx_gfss_value IS THE INITIAL'S OWN RETURN TYPE, NOT A NEW
 // TAGGED UNION (design continuity, not a fresh decision - GODS_LAWS.md
-// L-27): value.hpp's own gltfx_gfss_value already carries "one decoded
+// GL-27): value.hpp's own gltfx_gfss_value already carries "one decoded
 // value component, whichever of its seven natures", including
 // `keyword` with a RAW TEXT payload ("keyword carries raw text, no
 // special-casing" - that file's own header comment). A property whose
@@ -241,7 +241,7 @@ enum class gltfx_gfss_property : std::uint16_t { // NOLINT(performance-enum-size
 };
 
 // Mechanically counted from GLINTFX_GFSS_PROPERTY_LIST above - never a
-// hand-copied literal (GODS_LAWS.md L-40 achado 1, same discipline as
+// hand-copied literal (GODS_LAWS.md GL-40 achado 1, same discipline as
 // value.hpp's own gltfx_gfss_value_kind_count). property.cpp's own
 // k_property_table carries a static_assert comparing its OWN row count
 // against this constant, so a property added to the X-macro list

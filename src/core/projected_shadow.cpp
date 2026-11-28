@@ -11,7 +11,7 @@
 // projected_shadow.cpp - R2D-SPRITE-SHADE, H1 (docs/auditoria-api-sprite-shade.md, sections 2 and
 // 4.1; decisions D-W8-319 to D-W8-326 and D-W8-370). Pure geometry: no state, no allocation, no
 // operating system. The refusals by name live in projected_shadow_validation.cpp, their own atom
-// (GODS_LAWS.md L-17); this file only computes the corners of an accepted shadow, one step per
+// (GODS_LAWS.md GL-17); this file only computes the corners of an accepted shadow, one step per
 // function.
 
 namespace glintfx {

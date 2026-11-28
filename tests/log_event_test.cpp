@@ -8,7 +8,7 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/core/log/value.hpp>
 
-// PRIVATE header (GODS_LAWS.md L-19: "o header nasce interno"), same
+// PRIVATE header (GODS_LAWS.md GL-19: "o header nasce interno"), same
 // "${PROJECT_SOURCE_DIR}/src" PRIVATE include dir the gfss tests
 // already add for their own internal headers (tests/CMakeLists.txt).
 // Only code that can see this struct's real layout can ever construct
@@ -20,7 +20,7 @@
 #include "harness/test_registry.hpp"
 
 // log_event_test.cpp - CL-3 of CORE-LOG (TODO.md, GODS_LAWS.md
-// L-19/L-20/L-26/L-40): gltfx_log_event, the semi-opaque envelope
+// GL-19/GL-20/GL-26/GL-40): gltfx_log_event, the semi-opaque envelope
 // plano/core-log.md Q3/D-LOG-4 fixes, in the mold of gltfx_err
 // (err.hpp) - a fixed, one-pointer-wide public footprint over a
 // private struct only this library's own translation units (and,

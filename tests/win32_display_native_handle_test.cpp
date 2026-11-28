@@ -44,7 +44,7 @@
 // conjunto de objetos deste executavel (tests/CMakeLists.txt), mesma
 // tecnica que win32_display_connect_test.cpp/win32_display_refusal_
 // test.cpp ja documentam (visibilidade oculta do glintfx.dll, GODS_
-// LAWS.md L-19 - "nada e exportado").
+// LAWS.md GL-19 - "nada e exportado").
 
 GLINTFX_TEST(win32_display_adapter_native_handle_is_null_before_open) {
     const glintfx::platform::win32_display_adapter adapter;

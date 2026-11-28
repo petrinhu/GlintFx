@@ -5,8 +5,8 @@
 #include <glintfx/platform/gl/context.hpp>
 
 // platform/gl/gl_context_desc_validation.hpp - GL-CONTEXT (docs/plano-
-// w6b-placa-e-laco.md fatia 2b, D-W6b-14/16/17, GODS_LAWS.md L-17/
-// L-19/L-22): the ONE pure atom gltfx_gl_context::open() (gl_context_
+// w6b-placa-e-laco.md fatia 2b, D-W6b-14/16/17, GODS_LAWS.md GL-17/
+// GL-19/GL-22): the ONE pure atom gltfx_gl_context::open() (gl_context_
 // facade.cpp) calls, BEFORE gfx_open_only_fixation.hpp (fatia 2a) ever
 // sees the request and BEFORE any adapter is asked whether it supports
 // anything - validates the WHOLE gltfx_gl_context_desc a caller

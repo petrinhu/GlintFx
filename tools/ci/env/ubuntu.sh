@@ -76,5 +76,5 @@ cmake --version
 
 # Portao de manifesto (CI-PIN-PKG-A): o instalado tem de bater com
 # tools/ci/wave-manifest/ubuntu.txt. Divergencia reprova o preparo e
-# imprime as duas listas (L-40: manifesto vazio reprova).
+# imprime as duas listas (GL-40: manifesto vazio reprova).
 python3 "$(dirname "$0")/../../../tests/tools/check_wave_manifest.py" --slug ubuntu

@@ -8,7 +8,7 @@
 > As seções T1-T12 e A1-A10 cobrem C/C++. As seções T13-T15 e A11-A13 cobrem os demais stacks.
 > Adapte os caminhos e nomes de módulos conforme o projeto alvo.
 >
-> **GlintFx (poda de 22/08/2026):** este projeto não usa Qt, SQL, PHP nem web  -  ver `GODS_LAWS.md` L-07 (dependência zero) e L-24 (lista do que foi descartado por inaplicável). As trilhas Python/Rust/Node/TS de T15 são referência genérica deste manual compartilhado; GlintFx só usa a trilha C++.
+> **GlintFx (poda de 22/08/2026):** este projeto não usa Qt, SQL, PHP nem web  -  ver `GODS_LAWS.md` GL-07 (dependência zero) e GL-24 (lista do que foi descartado por inaplicável). As trilhas Python/Rust/Node/TS de T15 são referência genérica deste manual compartilhado; GlintFx só usa a trilha C++.
 
 ---
 
@@ -25,11 +25,11 @@
 
 > **Índice corrigido em 22/08/2026 (achado da revisão contra a árvore).** Este índice tinha 24 entradas e as 24 estavam mortas: 9 seções tinham corpo (T1, T2, T4, T8, T10, T12, T14, T15, A2, A3, A10, sendo T10/T12 já removidas pela poda anterior) e 15 apontavam para nada; e das 9 com corpo, o próprio link estava errado por descasamento de slug (`## T1  -  Testes Unitários`, com espaço duplo dos dois lados do hífen, gera `t1-----testes-unitários` - cinco hífens, um por espaço mais o próprio hífen - e o índice escrevia só dois). Verificado gerando o slug real de cada cabeçalho com a biblioteca `github-slugger` (a mesma usada pelo ecossistema de ferramentas que replicam o GitHub) e comparando contra cada link do índice; zero mortas depois desta correção.
 >
-> **Removidas por não terem corpo, sem virar seção nova** (regra: âncora sem conteúdo sai do índice; conteúdo não se escreve de cabeça): item "Pré-requisitos e Instalação", T5 e T12 (dependência zero, `GODS_LAWS.md` L-07), T10 (sem SQL/banco no projeto), T6 (Teste de APIs, título herdado do template REST/HTTP já podado), T7 (Scanning de Binário, sem escopo definido aqui), T9 e T11 (Teste de Rede / Fuzzing de Protocolos de Rede, GlintFx não tem rede própria), "Classificação de Problemas" e "Formato de Patch" (sem corpo; a classificação de achado deste projeto já é normativa em `AUDITORIAS.md`, CRÍTICO/IMPORTANTE/COSMÉTICO). A1 e A4-A9 saem pelo mesmo motivo (sem corpo) e por precedente já registrado em L-24 (`GODS_LAWS.md`): a lei só torna A2 e A10 normativos a partir deste manual, o resto do dossiê de auditoria mora em `AUDITORIAS.md`.
+> **Removidas por não terem corpo, sem virar seção nova** (regra: âncora sem conteúdo sai do índice; conteúdo não se escreve de cabeça): item "Pré-requisitos e Instalação", T5 e T12 (dependência zero, `GODS_LAWS.md` GL-07), T10 (sem SQL/banco no projeto), T6 (Teste de APIs, título herdado do template REST/HTTP já podado), T7 (Scanning de Binário, sem escopo definido aqui), T9 e T11 (Teste de Rede / Fuzzing de Protocolos de Rede, GlintFx não tem rede própria), "Classificação de Problemas" e "Formato de Patch" (sem corpo; a classificação de achado deste projeto já é normativa em `AUDITORIAS.md`, CRÍTICO/IMPORTANTE/COSMÉTICO). A1 e A4-A9 saem pelo mesmo motivo (sem corpo) e por precedente já registrado em GL-24 (`GODS_LAWS.md`): a lei só torna A2 e A10 normativos a partir deste manual, o resto do dossiê de auditoria mora em `AUDITORIAS.md`.
 >
-> **Registrado sem virar seção, por pedido explícito (procedimento real que falta, não gap silencioso):** T3, Fuzzing de Inputs, nunca teve corpo neste manual, mas este projeto tem quatro parsers próprios que leem entrada não confiável e são candidato natural a fuzzing - XKB (`GODS_LAWS.md` L-06), RCSS (L-28), formato de mapa (L-30) e o decode de PNG que ainda vai nascer (L-07). O procedimento **ainda não foi escrito**; não inventei um aqui.
+> **Registrado sem virar seção, por pedido explícito (procedimento real que falta, não gap silencioso):** T3, Fuzzing de Inputs, nunca teve corpo neste manual, mas este projeto tem quatro parsers próprios que leem entrada não confiável e são candidato natural a fuzzing - XKB (`GODS_LAWS.md` GL-06), RCSS (GL-28), formato de mapa (GL-30) e o decode de PNG que ainda vai nascer (GL-07). O procedimento **ainda não foi escrito**; não inventei um aqui.
 >
-> **`A3  -  UI/UX e Acessibilidade` removida por incoerência com `CONTRACT.md`, achado da revisão.** `CONTRACT.md` já removeu a seção equivalente ("UI/UX Guidelines") por decisão registrada em `GODS_LAWS.md` L-24: "é manual de aplicação com formulário, não de biblioteca". A `A3` testava exatamente o mesmo domínio (contraste, navegação por teclado, "boas práticas" de UI/UX de aplicação) - o mesmo julgamento se aplica: GlintFx não tem tela de formulário nem paleta de cor própria para auditar; quem constrói UI com RCSS por cima da lib é o consumidor, e a paleta/contraste dele é dele, não da biblioteca (`GODS_LAWS.md` LEI ZERO, L-02). Isto estende um julgamento já feito pelo líder ao gêmeo deste manual; não é decisão nova. Se o líder discordar, é reversível: basta reintroduzir a seção em ambos os manuais.
+> **`A3  -  UI/UX e Acessibilidade` removida por incoerência com `CONTRACT.md`, achado da revisão.** `CONTRACT.md` já removeu a seção equivalente ("UI/UX Guidelines") por decisão registrada em `GODS_LAWS.md` GL-24: "é manual de aplicação com formulário, não de biblioteca". A `A3` testava exatamente o mesmo domínio (contraste, navegação por teclado, "boas práticas" de UI/UX de aplicação) - o mesmo julgamento se aplica: GlintFx não tem tela de formulário nem paleta de cor própria para auditar; quem constrói UI com RCSS por cima da lib é o consumidor, e a paleta/contraste dele é dele, não da biblioteca (`GODS_LAWS.md` LEI ZERO, GL-02). Isto estende um julgamento já feito pelo líder ao gêmeo deste manual; não é decisão nova. Se o líder discordar, é reversível: basta reintroduzir a seção em ambos os manuais.
 >
 > **T13 e A11-A13**, citados na introdução deste documento, continuam sem existir em lugar nenhum - gap pré-existente da introdução (linha 8), não específico de Qt/SQL/PHP/web, fora do escopo desta correção.
 
@@ -39,9 +39,9 @@
 
 **Objetivo:** verificar que cada módulo se comporta conforme especificado de forma isolada.
 
-**Ferramenta:** harness de teste próprio (`tests/harness/`, macro `GLINTFX_TEST`), executado via `ctest`  -  `GODS_LAWS.md` L-07 (dependência zero) exclui Catch2, GoogleTest e QtTest.
+**Ferramenta:** harness de teste próprio (`tests/harness/`, macro `GLINTFX_TEST`), executado via `ctest`  -  `GODS_LAWS.md` GL-07 (dependência zero) exclui Catch2, GoogleTest e QtTest.
 
-**Critério de aprovação:** 0 falhas. Sem meta numérica de cobertura (`GODS_LAWS.md` L-24, que descarta pelo nome o piso de 70% deste T1: com TDD estrito, L-20, todo código de comportamento nasce de um teste que falhou antes de existir, então cobertura é consequência do processo, não alvo perseguido à parte).
+**Critério de aprovação:** 0 falhas. Sem meta numérica de cobertura (`GODS_LAWS.md` GL-24, que descarta pelo nome o piso de 70% deste T1: com TDD estrito, GL-20, todo código de comportamento nasce de um teste que falhou antes de existir, então cobertura é consequência do processo, não alvo perseguido à parte).
 
 ---
 
@@ -71,7 +71,7 @@
 
 **Ferramentas:** `gitleaks` + `trufflehog`.
 
-> **Estado real (22/08/2026):** nenhuma das duas roda no CI ainda (mesma medição do T2/T4 contra `.github/workflows/ci.yml`). `GODS_LAWS.md` L-23 já adota `gitleaks` como portão do CI; falta implementar. Depende do item `FUND-4` do `TODO.md`, hoje ⏳ Pendente. Lembrete da própria L-23: `gitleaks` não pega nome de projeto e, por padrão, olha a árvore e não o histórico. Para dado sensível em repo público a verificação é `git log --all -p | grep -ci <termo>`, nunca `git grep`.
+> **Estado real (22/08/2026):** nenhuma das duas roda no CI ainda (mesma medição do T2/T4 contra `.github/workflows/ci.yml`). `GODS_LAWS.md` GL-23 já adota `gitleaks` como portão do CI; falta implementar. Depende do item `FUND-4` do `TODO.md`, hoje ⏳ Pendente. Lembrete da própria GL-23: `gitleaks` não pega nome de projeto e, por padrão, olha a árvore e não o histórico. Para dado sensível em repo público a verificação é `git log --all -p | grep -ci <termo>`, nunca `git grep`.
 
 ---
 
@@ -287,7 +287,7 @@ Container-level só é 100 % idêntico se a imagem do CI for pública e fixada p
 
 **Objetivo:** validar que nenhuma camada viola as regras de dependência da arquitetura.
 
-**Critério de aprovação:** zero violações críticas (import de API de plataforma  -  Wayland, GL, áudio, gamepad, arquivo  -  dentro do núcleo puro; `virtual` em tipo público fora do adaptador de porta; `#ifdef` de plataforma dentro do corpo de função. Ver `CONTRACT.md` §5 e `GODS_LAWS.md` L-19).
+**Critério de aprovação:** zero violações críticas (import de API de plataforma  -  Wayland, GL, áudio, gamepad, arquivo  -  dentro do núcleo puro; `virtual` em tipo público fora do adaptador de porta; `#ifdef` de plataforma dentro do corpo de função. Ver `CONTRACT.md` §5 e `GODS_LAWS.md` GL-19).
 
 ---
 

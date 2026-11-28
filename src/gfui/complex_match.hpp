@@ -7,7 +7,7 @@
 #include "gfui/match_verdict.hpp"
 
 // complex_match.hpp - GFSS-MATCH-COMBINE (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-22/L-28/L-40; docs/plano-w6-folha-de-estilo.md,
+// GL-17/GL-19/GL-20/GL-22/GL-28/GL-40; docs/plano-w6-folha-de-estilo.md,
 // fatia S-2): the entry point this whole fatia exists to ship -
 // match_complex(), whether one WHOLE gfss_complex_selector (compounds
 // glued by combinators, e.g. "button.primary #ok > a") matches ONE
@@ -68,7 +68,7 @@ namespace glintfx::gfui::detail {
 // shares that same three-value reasoning on those three - a chain
 // carrying `:placeholder-shown` or a pseudo-element anywhere along it
 // is honestly `deferred`, never a guessed `matched`/`rejected`
-// (GODS_LAWS.md L-40) - and adds the fourth, `resource_exhausted`, of
+// (GODS_LAWS.md GL-40) - and adds the fourth, `resource_exhausted`, of
 // its own (see below). `noexcept`, but NOT allocation-free: this
 // function walks an explicit, HEAP-ALLOCATED stack (`std::vector<
 // frame>`, one frame per compound still open) instead of recursing -
@@ -98,7 +98,7 @@ namespace glintfx::gfui::detail {
 // on this project's own Windows CI runner (GATE-DEBUG job), where the
 // bare `std::vector<frame> stack;` declaration, sitting BEFORE that
 // narrower try/catch even started, escaped a forced allocation
-// failure and called `std::terminate()` (GODS_LAWS.md L-04's own
+// failure and called `std::terminate()` (GODS_LAWS.md GL-04's own
 // "comportamento igual em todo sistema, provado em cada um" - a
 // platform this project's own matrix promises to cover, invisible to
 // every Linux job because libstdc++ never allocates on a `std::vector`'s
@@ -131,7 +131,7 @@ namespace glintfx::gfui::detail {
 // (complex_match.cpp's own combine(), deferred_simple_match.cpp's own
 // judge_not()/judge_deferred_simple_selectors()), never silently
 // downgraded to a guessed `matched`/`rejected`/`deferred`. GODS_LAWS.
-// md L-22's own "no exception crosses the public API" was already
+// md GL-22's own "no exception crosses the public API" was already
 // true before this fatia and remains true now - what changed is that
 // it is ALSO now true of this internal `noexcept` boundary, which it
 // was not.

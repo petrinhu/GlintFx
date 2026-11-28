@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# armadilha_selftest.sh - prova que o envoltorio de VM (D-A27, CI-SPLIT-PER-OS, L-09/L-50) MORDE:
+# armadilha_selftest.sh - prova que o envoltorio de VM (D-A27, CI-SPLIT-PER-OS, GL-09/L-50) MORDE:
 #  - virsh, virt-install, qemu-system-* , ssh e scp (bin/) registram e saem 97;
 #  - run_com_armadilha.sh roda o comando DENTRO de um bwrap (--unshare-all, /var/tmp, /run e
 #    /home privados, repositorio so' leitura), PROVA o isolamento antes do comando, reprova se o
@@ -11,7 +11,7 @@
 # Toda ferramenta chamada aqui e' inofensiva mesmo se o envoltorio estivesse quebrado
 # (test:///default, dominio falso, discos de 1 MiB criados por este proprio teste).
 #
-# Dois grupos (L-04: o que roda em todo sistema roda igual; o que depende de bwrap pula DECLARADO):
+# Dois grupos (GL-04: o que roda em todo sistema roda igual; o que depende de bwrap pula DECLARADO):
 #  GRUPO 1 (nao chama o envoltorio com PATH normal, roda em todo Linux): bins registram e saem 97,
 #    gates estaticos do envoltorio, "sem bwrap sai 77", GLINTFX_ARMADILHA_SIMULAR_SEM_BWRAP so' aqui.
 #  GRUPO 2 (exige bwrap utilizavel): isolamento, sentinela, reflink, symlink, lab visivel, disco,
@@ -163,7 +163,7 @@ g1_sem_bwrap_sai_77() {
   local saida rc
   saida="$(env PATH=/nonexistente /usr/bin/bash "$WRAP" /usr/bin/true 2>&1)"; rc=$?
   [ "$rc" -eq 77 ] || falha "sem bwrap o envoltorio deveria sair 77, obteve $rc: $saida"
-  printf '%s' "$saida" | grep -q "AUSENTE: bwrap (isolamento obrigatorio do laboratorio da VM, L-09/L-50)" || falha "sem bwrap a mensagem nao e a esperada: $saida"
+  printf '%s' "$saida" | grep -q "AUSENTE: bwrap (isolamento obrigatorio do laboratorio da VM, GL-09/L-50)" || falha "sem bwrap a mensagem nao e a esperada: $saida"
 }
 
 g1_auto_prova_recusa_raiz_gravavel() {

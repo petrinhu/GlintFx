@@ -12,7 +12,7 @@
 // 72754af ja tinha consertado do lado de egl_context_adapter.cpp's own
 // poll_and_dispatch_with_budget() - o MESMO defeito, sobrevivendo aqui
 // porque aquele conserto auditou o ponto conhecido em vez de enumerar
-// o espaco inteiro (GODS_LAWS.md L-17; a enumeracao completa, feita
+// o espaco inteiro (GODS_LAWS.md GL-17; a enumeracao completa, feita
 // depois, esta em tests/wait_points.txt).
 //
 // ESTE ARQUIVO E O ATOMO QUE OS DOIS SITIOS AGORA COMPARTILHAM, em vez

@@ -4,7 +4,7 @@
 #include <array>
 #include <cassert>
 
-// named_colors.cpp - GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md L-17):
+// named_colors.cpp - GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md GL-17):
 // the 149-row table named_colors.hpp's own header comment sources and
 // cross-checks, plus the three functions that answer "what keyword
 // names what color?" against it. This file is the ONE place the table

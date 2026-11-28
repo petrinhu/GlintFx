@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_image_freshness.sh - proves that a glintfx test image is the one of its WAVE, without a version written anywhere
-# (KWIN-68-SEM-PLACA; GODS_LAWS.md L-04: the image is frozen for the whole wave, by the digest of its base and by the
+# (KWIN-68-SEM-PLACA; GODS_LAWS.md GL-04: the image is frozen for the whole wave, by the digest of its base and by the
 # lock of its packages, and it moves only at the change of wave). Runs on the HOST, like
 # check_isolation.sh: it drives `docker run` and `docker buildx imagetools`, which do not exist inside the image.
 #
@@ -22,7 +22,7 @@
 # Usage: check_image_freshness.sh <image> <stamp>
 # Usage: check_image_freshness.sh --selftest   (the controls of the text judges: no docker, no network)
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -87,7 +87,7 @@ is_installed_kwin_package() {
     esac
 }
 
-# The three judges. Each one prints its line with both sides (GODS_LAWS.md L-40) and returns 1 when the image is
+# The three judges. Each one prints its line with both sides (GODS_LAWS.md GL-40) and returns 1 when the image is
 # not of the wave on its axis. An empty side never compares equal to another empty side: empty is a broken
 # measurement, never "nothing to compare".
 
@@ -109,7 +109,7 @@ judge_kwin() {
     is_installed_kwin_package "$1"
 }
 
-# verdict_line <judges> <diverged>: the count, printed also when it passes (GODS_LAWS.md L-40).
+# verdict_line <judges> <diverged>: the count, printed also when it passes (GODS_LAWS.md GL-40).
 verdict_line() {
     echo "check_image_freshness.sh: $1 conferencia(s), $2 divergente(s)"
     [ "$2" -eq 0 ]
@@ -129,7 +129,7 @@ main() {
     judge_base "$image_release" "$registry_release" "$reference" || diverged=$((diverged + 1))
     judge_kwin "$kwin_package" || diverged=$((diverged + 1))
     verdict_line 3 "$diverged" \
-        || fail "a imagem '$image' NAO e da onda: refaca com --pull e com GLINTFX_IMAGE_STAMP igual ao sha256 do lock desta execucao; lock novo so na troca de onda (KWIN-68-SEM-PLACA, GODS_LAWS.md L-04)"
+        || fail "a imagem '$image' NAO e da onda: refaca com --pull e com GLINTFX_IMAGE_STAMP igual ao sha256 do lock desta execucao; lock novo so na troca de onda (KWIN-68-SEM-PLACA, GODS_LAWS.md GL-04)"
     echo "check_image_freshness.sh: imagem da onda provada para '$image'"
 }
 

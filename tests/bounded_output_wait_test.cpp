@@ -11,7 +11,7 @@
 #include "platform/wayland/bounded_output_wait.hpp"
 
 // bounded_output_wait_test.cpp - INBOX (drenagem 06/09/2026, GODS_LAWS.md
-// L-17/L-20): the TDD red/green witness for glintfx::platform::
+// GL-17/GL-20): the TDD red/green witness for glintfx::platform::
 // wait_for_writable_until() (src/platform/wayland/bounded_output_wait.
 // hpp) - the atom display_adapter.cpp::flush_with_retry() and egl_
 // context_adapter.cpp::poll_and_dispatch_with_budget() now BOTH call
@@ -39,7 +39,7 @@
 // - the two are literally the same socket family and the same syscall
 // path. This is the SAME class of "adaptador que so encaminha chamada
 // ao sistema operacional" ARCH-PORTS' own declared TDD exception names
-// (GODS_LAWS.md L-20) - proven here with the REAL syscall, never a
+// (GODS_LAWS.md GL-20) - proven here with the REAL syscall, never a
 // fake, because unlike a wl_display connection this one needs no
 // compositor to construct.
 

@@ -8,7 +8,7 @@
 #include "harness/test_registry.hpp"
 
 // stroke_test.cpp - R2D-SHAPES, S1-fix1 (docs/auditoria-api-shapes.md, section 2, the fence of
-// draw2d/stroke.hpp; GODS_LAWS.md L-17, L-19, L-20, L-26). Proves the PUBLIC DEFAULTS and the
+// draw2d/stroke.hpp; GODS_LAWS.md GL-17, GL-19, GL-20, GL-26). Proves the PUBLIC DEFAULTS and the
 // ENUMERATOR VALUES of the stroke header, as the parecer fixes them. Every expected value below
 // is written from the parecer's fence, never read back from the header under test.
 //

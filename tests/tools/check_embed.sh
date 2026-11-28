@@ -34,7 +34,7 @@
 #
 # Usage: check_embed.sh <glintfx-source-dir> <embed-src-dir> <cxx-compiler>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -68,7 +68,7 @@ configure_embed() {
 # glintfx installed alongside its own artifacts (GlintfxOptions.cmake).
 # Kept as its own function, not a parameterized variant of
 # configure_embed(), because the two configure different consumer intent,
-# not the same intent with a knob (GODS_LAWS.md L-17: a name that needs
+# not the same intent with a knob (GODS_LAWS.md GL-17: a name that needs
 # "and"/a conditional to stay honest is two functions).
 configure_embed_with_install_opt_in() {
     embed_src="$1"

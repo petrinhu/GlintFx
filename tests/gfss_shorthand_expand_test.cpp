@@ -24,7 +24,7 @@
 #include "harness/test_registry.hpp"
 
 // gfss_shorthand_expand_test.cpp - GFSS-SHORTHAND (TODO.md wave W6,
-// GODS_LAWS.md L-20/L-40, docs/plano-w6-folha-de-estilo.md S-3): the
+// GODS_LAWS.md GL-20/GL-40, docs/plano-w6-folha-de-estilo.md S-3): the
 // TDD red/green witness for the eleven accepted shorthands' own
 // expansion (shorthand_longhand_table.hpp, shorthand_component_split.
 // hpp, shorthand_four_sides.hpp and its four siblings, shorthand_expand.
@@ -48,7 +48,7 @@ using namespace glintfx::style::detail;
 
 GLINTFX_TEST(eleven_shorthands_map_to_a_family_and_a_closed_longhand_list) {
     static_assert(k_shorthand_longhand_table.size() == 11,
-                  "GODS_LAWS.md L-40: eleven shorthand rows, shorthand_name_vocabulary.hpp");
+                  "GODS_LAWS.md GL-40: eleven shorthand rows, shorthand_name_vocabulary.hpp");
 
     struct expectation {
         std::string_view name;
@@ -82,7 +82,7 @@ GLINTFX_TEST(eleven_shorthands_map_to_a_family_and_a_closed_longhand_list) {
     GLINTFX_CHECK(checked == 11);
 }
 
-// GODS_LAWS.md L-36/L-40, finding #1 of the 16/09/2026 adversarial
+// GODS_LAWS.md L-36/GL-40, finding #1 of the 16/09/2026 adversarial
 // review (wave W6, batch 2): expand_shorthand() can no longer
 // dereference find_shorthand_longhand_entry() blindly - a name that
 // matches no table row (something that can only happen today if a

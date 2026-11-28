@@ -10,7 +10,7 @@
 #include "harness/test_registry.hpp"
 
 // fixed_step_test.cpp - LOOP-RUN fatia 6a (docs/plano-w6b-fatias-6-8.md
-// D-W6b-47, GODS_LAWS.md L-19/L-20/L-40): eight cases proving core/
+// D-W6b-47, GODS_LAWS.md GL-19/GL-20/GL-40): eight cases proving core/
 // fixed_step.hpp's own gltfx_fixed_step_accumulate() - see that
 // header's own top comment for the "spiral of death" rule cases 4/5
 // exist to prove, and core/time.hpp's own D8 rule for the TOTAL
@@ -151,7 +151,7 @@ namespace {
 // teto, sem teto") - eight cells, each built fresh (a fresh gltfx_
 // fixed_step per cell, never one shared and mutated across cells, so a
 // cell's own assertion is never polluted by a previous one's leftover
-// accumulated debt). GODS_LAWS.md L-21: identifiers stay in English -
+// accumulated debt). GODS_LAWS.md GL-21: identifiers stay in English -
 // below/equal/multiple/overflow x capped/uncapped are that plan's own
 // four-by-two matrix, renamed.
 enum class elapsed_shape : std::uint8_t { below, equal, multiple, overflow };
@@ -168,7 +168,7 @@ constexpr std::array<cap_shape, 2> k_cap_shapes{cap_shape::capped, cap_shape::un
 } // namespace
 
 GLINTFX_TEST(the_elapsed_by_cap_matrix_is_enumerated_in_full) {
-    // GODS_LAWS.md L-40: the count is printed even when every cell
+    // GODS_LAWS.md GL-40: the count is printed even when every cell
     // passes - a matrix that silently shrank to fewer than eight cells
     // would still look green without this.
     std::size_t cells_checked = 0;

@@ -3,9 +3,9 @@
 # draw2d_include_disk.py - the disk side of the draw2d direction gate (CONTRACT.md 5.3). It enumerates every file under
 # src/draw2d and include/glintfx/draw2d from the disk, not from git, so an untracked new file is seen, and sorts
 # each one into the closed classes: source, header, ignored by name, or unknown (refused by name). Zero files is
-# a refusal (L-40).
+# a refusal (GL-40).
 #
-# Standard library only (L-07). Identifiers and comments in English (L-21); messages to the user in
+# Standard library only (GL-07). Identifiers and comments in English (GL-21); messages to the user in
 # pt-br, without accents.
 
 import os
@@ -58,7 +58,7 @@ def classify_draw2d_files(source):
 
 def scan_disk(source):
     """The disk side of the gate: (sources, headers, problems). An unknown extension is a named problem, and a sweep
-    that found nothing is a refusal that names the root (L-40)."""
+    that found nothing is a refusal that names the root (GL-40)."""
     sources, headers, unknown = classify_draw2d_files(source)
     problems = [f"extensao fora da lista, arquivo nao julgavel: {rel}" for rel in unknown]
     if not sources and not headers:

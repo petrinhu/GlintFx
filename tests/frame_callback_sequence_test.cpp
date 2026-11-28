@@ -10,7 +10,7 @@
 #include "harness/test_registry.hpp"
 
 // frame_callback_sequence_test.cpp - W-EGL (docs/plano-w6b-placa-e-
-// laco.md fatia 3, D-W6b-6, GODS_LAWS.md L-20): the TDD red/green
+// laco.md fatia 3, D-W6b-6, GODS_LAWS.md GL-20): the TDD red/green
 // witness for glintfx::platform::frame_callback_sequence (src/
 // platform/wayland/frame_callback_sequence.hpp) - the exact five cases
 // the plan's own fatia 3 row names, driven "com proxy nulo": no

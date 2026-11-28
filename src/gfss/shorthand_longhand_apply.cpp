@@ -10,7 +10,7 @@
 #include "property_table.hpp"
 #include "property_value_contract.hpp"
 
-// shorthand_longhand_apply.cpp - GFSS-SHORTHAND (GODS_LAWS.md L-17: each
+// shorthand_longhand_apply.cpp - GFSS-SHORTHAND (GODS_LAWS.md GL-17: each
 // function below answers exactly one question of shorthand_longhand_
 // apply.hpp's own header comment scope).
 //

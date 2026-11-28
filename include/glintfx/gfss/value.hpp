@@ -8,8 +8,8 @@
 
 #include <glintfx/export.hpp>
 
-// gfss/value.hpp - GFSS-VALUE (TODO.md, GODS_LAWS.md L-17/L-19/L-20/
-// L-22/L-27/L-28/L-40, ESCOPO.md SS2 decision 5, ratified by the
+// gfss/value.hpp - GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/
+// GL-22/GL-27/GL-28/GL-40, ESCOPO.md SS2 decision 5, ratified by the
 // project leader 27/08/2026 with the list shown to him item by item -
 // "aceito todas"): the closed representation every gfss declaration
 // value decodes into, and the closed enum of length units gfss
@@ -44,7 +44,7 @@
 // identical reason).
 //
 // WHY THIS IS NOT std::variant<...> (design tension, deliberately
-// declared, not silently picked - GODS_LAWS.md L-27): gltfx_rslt<T>'s
+// declared, not silently picked - GODS_LAWS.md GL-27): gltfx_rslt<T>'s
 // own internal std::variant (docs/api-conventions.md R1) is safe
 // because gltfx_rslt<T> is a TEMPLATE, instantiated fresh in the
 // CONSUMER's own compiled code every time - std::variant never
@@ -72,7 +72,7 @@
 //
 // LENGTH UNITS - THE ENUM'S OWN PROVENANCE, AND A DISCREPANCY THIS
 // TRACK FOUND, FLAGGED, AND THE PROJECT LEADER HAS SINCE RESOLVED
-// (GODS_LAWS.md L-27): the original GFSS-VALUE delivery (d47dff7)
+// (GODS_LAWS.md GL-27): the original GFSS-VALUE delivery (d47dff7)
 // found ESCOPO.md SS2 decision 5 calling this "as treze unidades" over
 // an itemized, mechanically-countable list of only TWELVE - de tela
 // (px, dp); relativas a letra (em, rem, ex); relativas a janela (vw,
@@ -88,7 +88,7 @@
 // relative, joining vw/vh). This header now implements the FULL
 // itemized list (16 members, below), and gltfx_gfss_length_unit_count
 // is STILL derived mechanically FROM that list, never hand-copied -
-// the SAME discipline GODS_LAWS.md L-40's achado 1 already forces on
+// the SAME discipline GODS_LAWS.md GL-40's achado 1 already forces on
 // token.hpp's own gltfx_gfss_token_kind_count.
 //
 // PHYSICAL UNITS' OWN FIXED RATIO (ESCOPO.md SS2 decision 5: "96
@@ -104,7 +104,7 @@
 // BACK by the project leader after adversarial review found the
 // TDD cycle itself was not chronological (design and test were
 // written together, proven only afterwards by mutation - GODS_LAWS.md
-// L-20 is taxative, "sem excecao"). The redo below is the SAME
+// GL-20 is taxative, "sem excecao"). The redo below is the SAME
 // red-before-green cycle, PLUS the scope the leader grew in the same
 // sitting: two more natures (angle, time), four more length units
 // (vmin, vmax, ch, lh - 16 total), a four-member angle-unit enum, and
@@ -114,7 +114,7 @@
 // it).
 //
 // ACHADO 6 OF THE REVIEW THAT SENT THIS BACK, DECIDED HERE, NOT BY
-// ACCIDENT (GODS_LAWS.md L-27): "se angulo e tempo sao naturezas
+// ACCIDENT (GODS_LAWS.md GL-27): "se angulo e tempo sao naturezas
 // fisicamente distintas, misturar-las no mesmo campo de comprimento,
 // atras de um enum so, junta categorias incompativeis." DECISION: they
 // are NOT merged. gltfx_gfss_angle and gltfx_gfss_time are their OWN
@@ -134,10 +134,10 @@
 // new categories on the SAME reasoning, not a new one. The cost of
 // three parallel {magnitude, unit} layouts instead of one shared one is
 // three enums and three name functions instead of one - paid once, in
-// this pre-1.0 window (ESCOPO.md SS3's own L-26 duplicate: "SOVERSION
+// this pre-1.0 window (ESCOPO.md SS3's own GL-26 duplicate: "SOVERSION
 // 0 e nada de estabilidade prometida"), against a defect that would
 // otherwise be undetectable by the compiler AND by every closed-
-// enumeration test this file's own discipline (GODS_LAWS.md L-40)
+// enumeration test this file's own discipline (GODS_LAWS.md GL-40)
 // exists to make impossible to miss.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
@@ -150,7 +150,7 @@ namespace glintfx::style {
 
 // GLINTFX_GFSS_VALUE_KIND_LIST(X) - the closed set of value natures,
 // generated the SAME X-macro way token.hpp's own GLINTFX_GFSS_
-// TOKEN_KIND_LIST already is (GODS_LAWS.md L-40 achado 1: enum and
+// TOKEN_KIND_LIST already is (GODS_LAWS.md GL-40 achado 1: enum and
 // mechanically-derived count can never drift apart because both come
 // from this ONE list) - private to this header, defined and #undef'd
 // immediately below.
@@ -173,7 +173,7 @@ enum class gltfx_gfss_value_kind : std::uint8_t {
 // a hand-copied literal (see this header's own comment above, and
 // value_kind.cpp's own k_value_kind_table/static_assert, which is what
 // makes forgetting to register a 6th nature a COMPILE failure instead
-// of a silent gap - GODS_LAWS.md L-40's "prefira a forma que quebra a
+// of a silent gap - GODS_LAWS.md GL-40's "prefira a forma que quebra a
 // compilacao").
 inline constexpr std::size_t gltfx_gfss_value_kind_count = [] {
     std::size_t count = 0;
@@ -189,7 +189,7 @@ inline constexpr std::size_t gltfx_gfss_value_kind_count = [] {
 // sentence (docs/api-conventions.md R7) - defined in value_kind.cpp,
 // alongside the hand-authored, static_assert-guarded table that is
 // this header's own "add a nature without registering it and see it
-// fail to compile" proof (GODS_LAWS.md L-40). noexcept, never
+// fail to compile" proof (GODS_LAWS.md GL-40). noexcept, never
 // undefined behavior: a `kind` outside this table returns "unknown",
 // the SAME fallback gltfx_gfss_token_kind_name()/gltfx_err_code_name()
 // already use.

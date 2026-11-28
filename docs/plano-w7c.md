@@ -1,12 +1,12 @@
 # Plano da onda W7-C (drenagem): portões que afirmam medir e não medem
 
-**Autor:** C-level `opus`, esforço alto, sentado na cadeira do líder em modo autônomo (L-34 emendada em 22/09/2026). **Data real:** 23/09/26 - 06:37:43 (`date`). **Árvore conferida:** `da1e325` em `main`, com `TODO.md` e `tests/tools/check_layers.py` modificados por outro implementador (não tocados aqui). **Única escrita deste agente:** este arquivo, mais as medições brutas em `/var/tmp/glintfx-plan/w7c-medidas/`.
+**Autor:** C-level `opus`, esforço alto, sentado na cadeira do líder em modo autônomo (GL-34 emendada em 22/09/2026). **Data real:** 23/09/26 - 06:37:43 (`date`). **Árvore conferida:** `da1e325` em `main`, com `TODO.md` e `tests/tools/check_layers.py` modificados por outro implementador (não tocados aqui). **Única escrita deste agente:** este arquivo, mais as medições brutas em `/var/tmp/glintfx-plan/w7c-medidas/`.
 
-**Leis aplicadas e como:** L-43/L-22 (pesquisa feita ANTES do desenho, seção 2, com URL); L-29 (fontes lidas para aprender; licença conferida: SDL e GLFW Zlib, wlroots MIT, KWin GPL, Doorstop LGPL-3.0; nada ligado, clonado ou copiado); L-18/L-27 (seção 1 separa FATO, com o comando que o mediu, de INFERÊNCIA); L-32 refinada em 22/09 (vence o mais completo, medido pela dor da comunidade; o que a completude exige vira fatia; o congelamento de escopo de 27/08 continua valendo porque `DEMO-1` está `⏳ Pendente`); L-36/L-40 (cada sub-fatia nasce com estreia vermelha e piso de varredura não-vazia); L-17 (gêmeos enumerados, não buscados); L-24 (a onda fecha pela definição da seção 4); L-11 emendada em 22/09 (ramo próprio, merge e marca ao fim verde); L-26 (número da marca); L-09 (tudo que executa roda em container); L-14/L-51 e L-07 (o que isso me proíbe decidir está na seção 6).
+**Leis aplicadas e como:** GL-43/L-22 (pesquisa feita ANTES do desenho, seção 2, com URL); GL-29 (fontes lidas para aprender; licença conferida: SDL e GLFW Zlib, wlroots MIT, KWin GPL, Doorstop LGPL-3.0; nada ligado, clonado ou copiado); L-18/GL-27 (seção 1 separa FATO, com o comando que o mediu, de INFERÊNCIA); GL-32 refinada em 22/09 (vence o mais completo, medido pela dor da comunidade; o que a completude exige vira fatia; o congelamento de escopo de 27/08 continua valendo porque `DEMO-1` está `⏳ Pendente`); L-36/GL-40 (cada sub-fatia nasce com estreia vermelha e piso de varredura não-vazia); L-17 (gêmeos enumerados, não buscados); L-24 (a onda fecha pela definição da seção 4); GL-11 emendada em 22/09 (ramo próprio, merge e marca ao fim verde); GL-26 (número da marca); GL-09 (tudo que executa roda em container); GL-14/L-51 e GL-07 (o que isso me proíbe decidir está na seção 6).
 
 ---
 
-## 1. Fatos medidos (L-18/L-27)
+## 1. Fatos medidos (L-18/GL-27)
 
 Os números abaixo valem para a árvore `da1e325` e para o último CI verde (run `35808601262`, ramo `onda-w7b`). Todo número se remede na execução; aqui fica o comando.
 
@@ -45,7 +45,7 @@ Os números abaixo valem para a árvore `da1e325` e para o último CI verde (run
 
 ---
 
-## 2. Pesquisa, por item (L-43, L-34 emenda de 09/09: manual oficial, dor da comunidade, web, bibliotecas semelhantes)
+## 2. Pesquisa, por item (GL-43, GL-34 emenda de 09/09: manual oficial, dor da comunidade, web, bibliotecas semelhantes)
 
 ### 2.A `WL-ACK-SMOKE-BLUNT`
 
@@ -54,7 +54,7 @@ Os números abaixo valem para a árvore `da1e325` e para o último CI verde (run
 - **Dor da comunidade, medida em projetos grandes:** o Zed morria no Wayfire com `xdg_surface@26: error 3: xdg_surface has never been configured` porque comitava antes de confirmar <https://github.com/zed-industries/zed/issues/10976>; o SDL comitava buffer do tamanho velho depois de confirmar um redimensionamento, e o Weston matava a conexão <https://github.com/libsdl-org/SDL/issues/4563>; o Chromium precisou garantir "sequência de configuração confirmada antes de mapear" <https://groups.google.com/a/chromium.org/g/ozone-reviews/c/u2Wl_Oepxxo>; o VLC teve o mesmo conserto <https://vlc-devel.videolan.narkive.com/jJ3HYZJ0/patch-xdg-shell-needs-to-be-fully-configured>. **Padrão:** o programa funciona no KWin/GNOME e morre nos compositores estritos. É exatamente o nosso ambiente de teste: só KWin.
 - **Bibliotecas semelhantes (para aprender):** SDL3 (`SDL_waylandwindow.c`, Zlib) confirma na hora quando não está redimensionando, e durante redimensionamento interativo adia e confirma SÓ a mais recente no próximo aviso de quadro, para não atrasar; GLFW (`wl_window.c`, Zlib) confirma sempre dentro do tratador. **Lição:** as duas estratégias são legais; o oráculo não pode exigir "uma confirmação por configuração", tem de aceitar "confirmar a última".
 - **Técnica de retransmissor (relé) no fio:** o protocolo é "parcialmente autodescritivo", dá para analisar só as mensagens de interesse e repassar o resto; o descritor passado por `SCM_RIGHTS` só se associa à mensagem analisando-a; mensagens ficam abaixo de 4096 bytes; e rastrear identidade de objeto exige cuidado com criação e reuso <https://mstoeckl.com/notes/gsoc/blog.html>, <https://github.com/neonkore/waypipe>. Armadilha do núcleo: excesso de descritores em trânsito dá `ETOOMANYREFS` <https://github.com/feschber/lan-mouse/pull/491>.
-- **Alternativas conferidas e descartadas (seção 5, D1):** `WAYLAND_DEBUG` (prova só o que o cliente ENVIOU; nos compositores a saída do lado servidor mistura conexões sem identificar qual <https://github.com/wmww/wayland-debug/issues/5>); servidor falso sobre `libwayland-server` (fronteira da L-07); segundo compositor estrito no container (pacote novo, L-14).
+- **Alternativas conferidas e descartadas (seção 5, D1):** `WAYLAND_DEBUG` (prova só o que o cliente ENVIOU; nos compositores a saída do lado servidor mistura conexões sem identificar qual <https://github.com/wmww/wayland-debug/issues/5>); servidor falso sobre `libwayland-server` (fronteira da GL-07); segundo compositor estrito no container (pacote novo, GL-14).
 - **RmlUi:** não tem backend de protocolo próprio (delega janela a SDL/GLFW); procurado, nada a aprender aqui. Declarado, não silenciado.
 
 ### 2.B `LINK-PREFIX-RESIDUOS` (linha nova, seção 7)
@@ -100,11 +100,11 @@ Regras, lista fechada, cada uma com a fonte:
 - **R2 (protocolo):** confirmação com número nunca enviado, ou já consumido por uma confirmação posterior → erro de número inválido (xdg-shell `invalid_serial`; o wlroots usa `xdg_wm_base.invalid_surface_state`; o relé usa o do xdg-shell e o cabeçalho dele diz por quê). Confirmar só o último de vários é **aceito** (lição do SDL3).
 - **R3 (regra da CASA, não do protocolo, e declarada assim no cabeçalho e na saída):** depois de uma configuração injetada pelo relé, comit com buffer sem confirmar essa configuração ou uma posterior = "estado nunca aplicado". Existe porque os compositores estritos só aplicam o estado na confirmação; sem ela a janela fica presa no tamanho velho (a dor do SDL #4563).
 
-Arquitetura interna (L-17, L-19, átomos com nome próprio): transporte (laço de repasse, uma conexão a montante por cliente, fim de arquivo propagado nos dois sentidos, controle de descritores dimensionado para o teto do núcleo e `MSG_CTRUNC` reprovando alto); decodificador do fio (cabeçalho de 8 bytes, mensagem partida entre leituras, teto de 4096); tabela de objetos (só as interfaces que importam: `wl_display`, `wl_registry` com o nome da interface lido do `bind`, `wl_compositor`, `wl_surface`, `xdg_wm_base`, `xdg_surface`, `xdg_toplevel`, `wl_shm`, `wl_shm_pool`, `wl_buffer`, `wl_callback`; `delete_id` aposenta o número; objeto desconhecido é repassado, contado e nunca analisado); motor de regras; injetor (erro e configuração sintética). A separação transporte/regras deixa a porta pronta para os modos de falha da linha futura `WL-RELAY-FAULTS` (D21) **sem construí-los agora**.
+Arquitetura interna (GL-17, GL-19, átomos com nome próprio): transporte (laço de repasse, uma conexão a montante por cliente, fim de arquivo propagado nos dois sentidos, controle de descritores dimensionado para o teto do núcleo e `MSG_CTRUNC` reprovando alto); decodificador do fio (cabeçalho de 8 bytes, mensagem partida entre leituras, teto de 4096); tabela de objetos (só as interfaces que importam: `wl_display`, `wl_registry` com o nome da interface lido do `bind`, `wl_compositor`, `wl_surface`, `xdg_wm_base`, `xdg_surface`, `xdg_toplevel`, `wl_shm`, `wl_shm_pool`, `wl_buffer`, `wl_callback`; `delete_id` aposenta o número; objeto desconhecido é repassado, contado e nunca analisado); motor de regras; injetor (erro e configuração sintética). A separação transporte/regras deixa a porta pronta para os modos de falha da linha futura `WL-RELAY-FAULTS` (D21) **sem construí-los agora**.
 
 | # | Fatia | Lado | Nasce / muda | Teste vermelho de estreia | Prova Linux | Prova Windows | Par no portão |
 |---|---|---|---|---|---|---|---|
-| A1 | Transporte e decodificador do relé, modo transparente (sem regra) | Wayland | `tests/container/wire_relay/` (novo; um arquivo por átomo), `tests/container/Containerfile` (compila no estágio `arch-ports-builder`, sem pacote novo), `tests/container/prepare_arch_ports_fixture.sh` | Autoteste com par de soquetes e montante falso: mensagem partida em duas leituras, descritor que chega com o pedaço certo, controle truncado, interface desconhecida, e **zero mensagens decodificadas reprova** (L-40); antes do átomo existir, o autoteste não compila | `wire_relay_selftest` | — (o fio Wayland não existe no Windows, ausência permanente por desenho) | exceção `SEM-PENDENCIA`, `gemeo=nenhum` |
+| A1 | Transporte e decodificador do relé, modo transparente (sem regra) | Wayland | `tests/container/wire_relay/` (novo; um arquivo por átomo), `tests/container/Containerfile` (compila no estágio `arch-ports-builder`, sem pacote novo), `tests/container/prepare_arch_ports_fixture.sh` | Autoteste com par de soquetes e montante falso: mensagem partida em duas leituras, descritor que chega com o pedaço certo, controle truncado, interface desconhecida, e **zero mensagens decodificadas reprova** (GL-40); antes do átomo existir, o autoteste não compila | `wire_relay_selftest` | — (o fio Wayland não existe no Windows, ausência permanente por desenho) | exceção `SEM-PENDENCIA`, `gemeo=nenhum` |
 | A2 | Motor de regras R1/R2 e injetor de erro | Wayland | `tests/container/wire_relay/` | Autoteste: sequência com confirmação passa; comit antes da confirmação recebe `error 3` no objeto certo; número inventado recebe erro de número; confirmar só a última de duas configurações passa; varredura vazia reprova | `wire_relay_selftest` | — (idem) | idem |
 | A3 | Ligar o relé na frente do KWin para os dois caminhos | Wayland | `tests/container/run_compositor.sh` (KWin sobe num soquete a montante, o relé ocupa o nome que as fixturas já usam), `tests/container/check_isolation.sh` (a prova de isolamento passa a exigir a cadeia inteira dentro do container: cliente, relé, KWin), `.github/workflows/ci.yml` (passo do autoteste + linha no inventário de paridade), `tools/preci.sh` (espelho do mesmo passo) | **Mutação real, as duas, em cópia extraída (L-27):** confirmação removida em `window_adapter.cpp:294` tem de reprovar o `window_smoke` com `rejected_value == "xdg_surface"` E o `gl_context_parity_test` do container; sem o relé, as duas mutações passam (é o estado de hoje, F4) | `window_smoke`, `gl_context_parity_test` | o `gl_context_parity_test` do Windows continua como está (sem conceito de confirmação) | inalterado |
 | A4 | Configuração injetada: exercer o segundo sítio de confirmação | Wayland | `tests/container/wire_relay/` (injetor de configuração com número próprio, cuja confirmação o relé consome em vez de repassar, porque o KWin não conhece esse número); fixture existente ganha um cenário, ou fixture nova `window_reconfigure_smoke` | Mutação: `ack_pending_configure()` (`window_adapter.cpp:303`; desde 06/11/2026 é `ack_configure_for_commit`, e o rastreio de `WL-ACK-CONFIGURE-SEGUINTES` já passa por ele) vazio → R3 reprova; hoje nenhuma fixture passa por esse sítio (a saída do relé imprime quantas configurações por superfície; **1 por superfície reprova o cenário**, porque não exerceu nada) | `window_reconfigure_smoke` (ou o cenário novo, nome fixado pelo implementador e citado de volta aqui) | — (idem) | `SEM-PENDENCIA` |
@@ -121,7 +121,7 @@ Arquitetura interna (L-17, L-19, átomos com nome próprio): transporte (laço d
 
 | # | Fatia | Lado | Nasce / muda | Teste vermelho de estreia | Prova Linux | Prova Windows | Par no portão |
 |---|---|---|---|---|---|---|---|
-| B1 | Âncora de `/build` por "não é continuação de caminho" em vez de "espaço antes" | comum | `tests/tools/check_container_fixture_link.py` (`rewrite_build_prefix`) | Controles novos no `--selftest` com `--out=/build/x`, `'/build/x'` e `-I/build/inc`: hoje saem intactos (medido pelo orquestrador); depois, reescritos; os dois controles negativos atuais (`/var/tmp/builds/`, prosa inglesa) continuam intactos | `container_fixture_link_selftest` | `container_fixture_link_selftest` (portão de texto, roda nos dois, L-04) | mesmo nome |
+| B1 | Âncora de `/build` por "não é continuação de caminho" em vez de "espaço antes" | comum | `tests/tools/check_container_fixture_link.py` (`rewrite_build_prefix`) | Controles novos no `--selftest` com `--out=/build/x`, `'/build/x'` e `-I/build/inc`: hoje saem intactos (medido pelo orquestrador); depois, reescritos; os dois controles negativos atuais (`/var/tmp/builds/`, prosa inglesa) continuam intactos | `container_fixture_link_selftest` | `container_fixture_link_selftest` (portão de texto, roda nos dois, GL-04) | mesmo nome |
 | B2 | O controle `MULTI` exige o motivo certo da falha | comum | mesmo arquivo (`selftest_accumulates_multiple_failures`) | Plantar compilador inexistente: hoje o controle diz OK; depois, reprova porque o texto não traz `undefined reference` | idem | idem | idem |
 
 **Fecha quando:** os dois controles novos foram vistos vermelhos contra o código de antes e verdes depois, com a varredura das 663 ocorrências de `/build` em `tests/container/` reimpressa (contagem, não número copiado daqui).
@@ -151,7 +151,7 @@ Arquitetura interna (L-17, L-19, átomos com nome próprio): transporte (laço d
 |---|---|---|---|---|---|---|---|
 | D1 | Gramática de citação (forma "medição datada") | comum | `tests/tools/citation_grammar.py` (novo) | Autoteste do módulo: run sem número, SHA fora de crase e data sozinha NÃO são citação; `gh run view 34975391524` e `` `14427bc` `` são | `docs_count_vocab_selftest` | mesmo | mesmo |
 | D2 | Portão de vocabulário | comum | `tests/tools/check_docs_count_vocab.py` (novo), `tests/CMakeLists.txt` (`docs_count_vocab_test` e `_selftest`, sem guarda de sistema) | **Controle negativo = a ponte do revisor reconstruída** a partir das frases que motivaram tudo (`"Linux's 90"`, `"88"`, `"ten renamed pairs"`, `"forty controls"`, `"has N registered cases"`) mais `N of N jobs`: todas reprovam; positivo: os documentos reais passam; varredura vazia reprova | `docs_count_vocab_test` | mesmo | mesmo |
-| D3 | Calibração contra a árvore real ANTES de ligar (L-43 do projeto) | comum | relatório impresso no commit; se aparecer contagem viva sem citação num documento, o documento se conserta no mesmo commit (hoje, pela medição de F14, `tests/parity_exceptions.txt:528` precisa de decisão do implementador: é texto interno em `.txt`, citar a medição ou reescrever sem número) | Saída com "varreu N arquivos, M frases com forma de contagem, K isentas por citação, H por histórico, 0 vivas" | idem | idem | idem |
+| D3 | Calibração contra a árvore real ANTES de ligar (GL-43 do projeto) | comum | relatório impresso no commit; se aparecer contagem viva sem citação num documento, o documento se conserta no mesmo commit (hoje, pela medição de F14, `tests/parity_exceptions.txt:528` precisa de decisão do implementador: é texto interno em `.txt`, citar a medição ou reescrever sem número) | Saída com "varreu N arquivos, M frases com forma de contagem, K isentas por citação, H por histórico, 0 vivas" | idem | idem | idem |
 
 **Fecha quando:** o cabeçalho do portão diz o que ele NÃO vê (número por extenso fora da forma nomeada; número em imagem; paráfrase livre), os três controles da casa foram vistos vermelhos, e a calibração está no commit.
 
@@ -198,7 +198,7 @@ Arquitetura interna (L-17, L-19, átomos com nome próprio): transporte (laço d
 
 | # | Fatia | Lado | Nasce / muda | Teste vermelho de estreia | Prova Linux | Prova Windows | Par no portão |
 |---|---|---|---|---|---|---|---|
-| G1 | Controle negativo primeiro (L-20: vermelho antes do conserto) | comum | `tests/tools/check_passkey_unreachable.py` (novo), sondas de consumidor em `tests/passkey_probe/` (uma por chave, mais o gêmeo positivo sem a chamada), `tests/CMakeLists.txt` | Contra a árvore de hoje: as quatro sondas COMPILAM (é o defeito); no modo estático também LIGAM. O portão exige saída diferente de zero **E** diagnóstico de tipo incompleto (GCC/Clang `incomplete type`, MSVC `C2027`) **E** gêmeo positivo compilando | `passkey_unreachable_test` (nos dois modos) | mesmo, com MSVC | mesmo nome |
+| G1 | Controle negativo primeiro (GL-20: vermelho antes do conserto) | comum | `tests/tools/check_passkey_unreachable.py` (novo), sondas de consumidor em `tests/passkey_probe/` (uma por chave, mais o gêmeo positivo sem a chamada), `tests/CMakeLists.txt` | Contra a árvore de hoje: as quatro sondas COMPILAM (é o defeito); no modo estático também LIGAM. O portão exige saída diferente de zero **E** diagnóstico de tipo incompleto (GCC/Clang `incomplete type`, MSVC `C2027`) **E** gêmeo positivo compilando | `passkey_unreachable_test` (nos dois modos) | mesmo, com MSVC | mesmo nome |
 | G2 | Mover as quatro definições | comum | `include/glintfx/platform/window/display.hpp`, `window/window.hpp`, `gl/context.hpp`, `loop/loop.hpp` (só o `friend`), cabeçalho interno novo em `src/platform/`, `display_facade.cpp`, `window_facade.cpp`, `gl_context_facade.cpp`, `loop_facade.cpp`, os cinco testes de F22, `tests/container/prepare_arch_ports_fixture.sh` (encenar o cabeçalho interno) | G1 fica verde; a suíte inteira dos dois modos continua verde | `passkey_unreachable_test` | mesmo | mesmo |
 | G3 | Enumeração fechada que impede a quinta chave de nascer no lugar errado | comum | mesmo portão: todo `friend struct *_internal_access` em `include/` não pode ter definição completa em `include/` | Cópia com uma quinta chave definida no cabeçalho público reprova; zero chaves achadas reprova | idem | idem | idem |
 | G4 | Convenção e verdade escrita | comum | `docs/api-conventions.md` (regra nova: costura interna é tipo incompleto para o consumidor, com o portão como prova), comentário de `window_facade.cpp:48-60` (a prova deixa de viver fora da árvore) | E3 aceita a citação nova | idem | idem | idem |
@@ -213,14 +213,14 @@ Ver a seção 4. É a última linha, por construção.
 
 ## 4. Definição de fechamento da ONDA (L-24; CI verde não basta sozinho)
 
-1. Todas as linhas de onda `W7-C` estão ✅, incluindo a nova `LINK-PREFIX-RESIDUOS`; a passagem para ✅ só depois da verificação do main (L-12), **com sabotagem de família diferente da do planejador e da do implementador** (contrapeso obrigatório da emenda de 22/09 à L-34, porque planejador e orquestrador são da mesma família).
+1. Todas as linhas de onda `W7-C` estão ✅, incluindo a nova `LINK-PREFIX-RESIDUOS`; a passagem para ✅ só depois da verificação do main (GL-12), **com sabotagem de família diferente da do planejador e da do implementador** (contrapeso obrigatório da emenda de 22/09 à GL-34, porque planejador e orquestrador são da mesma família).
 2. Cada sub-fatia tem a estreia vermelha registrada: saída literal, código de saída lido de variável, e o SHA contra o qual se verificou (L-27).
 3. As duas mutações de confirmação (`window_adapter.cpp:294` e `:303`) reprovam no container, pelos dois caminhos, e voltam a passar sem a mutação.
 4. O espelho local (`tools/preci.sh`) inteiro verde, em container, antes de cada push (memória `feedback_espelho_local_antes_do_commit`); mudança em estado de processo passa também por `--sanitizer-only`.
 5. Ramo `onda-w7c` empurrado; `gh run view <id> --json conclusion,jobs` lido direto: número de trabalhos verdes igual ao total menos os pulados por desenho, e **cada pulado nomeado** (hoje, só "Versao == etiqueta (VERSION-TAG-SYNC)"); a lista de trabalhos da execução comparada com a de `ci.yml`, para provar que os passos novos (autoteste do relé nas duas pernas, os portões novos no `ctest`) rodaram de fato no servidor.
 6. Na execução do servidor, o portão de paridade imprime as contagens novas, e o de escopo de plano imprime o próprio escopo.
 7. INBOX atualizada: as entradas absorvidas saem de lá com o destino escrito; as linhas novas estão na tabela (seção 7).
-8. Merge em `main` e marca pela L-11 emendada; número pela L-26 (D19): sobe o `B` em relação à última marca existente no instante do fechamento, porque G muda o que um consumidor consegue compilar.
+8. Merge em `main` e marca pela GL-11 emendada; número pela GL-26 (D19): sobe o `B` em relação à última marca existente no instante do fechamento, porque G muda o que um consumidor consegue compilar.
 
 ---
 
@@ -228,7 +228,7 @@ Ver a seção 4. É a última linha, por construção.
 
 **D1. Como provar que a confirmação chegou, se o KWin não confere.**
 - Opções: (a) relé estrito em casa, dentro do container; (b) ler o registro de protocolo do próprio cliente (`WAYLAND_DEBUG`); (c) servidor falso sobre `libwayland-server`; (d) segundo compositor estrito dentro do container.
-- Escolhida: **(a)**. Recebe e assevera no fio, com o compositor real atrás (o caminho gráfico continua funcionando), e reproduz o comportamento dos compositores onde a comunidade se machuca. (b) prova só o envio e depende do formato do registro de uma versão da biblioteca do sistema; (c) mexe na fronteira da L-07 (decisão do líder); (d) é pacote novo (L-14/L-51).
+- Escolhida: **(a)**. Recebe e assevera no fio, com o compositor real atrás (o caminho gráfico continua funcionando), e reproduz o comportamento dos compositores onde a comunidade se machuca. (b) prova só o envio e depende do formato do registro de uma versão da biblioteca do sistema; (c) mexe na fronteira da GL-07 (decisão do líder); (d) é pacote novo (GL-14/L-51).
 - Fonte: F4, F5; Zed #10976; SDL #4563; blog do mstoeckl; waypipe. Mão única: não. Reverter: barato (o relé sai do `run_compositor.sh`).
 
 **D2. Linguagem do relé.** Opções: C++ no estágio de construção do container, ou Python. Escolhida: **C++**, porque a presença do `python3` na imagem final não foi medida (F7) e acrescentá-lo seria pacote novo. Mão única: não. Reverter: barato.
@@ -239,7 +239,7 @@ Ver a seção 4. É a última linha, por construção.
 
 **D5. O `window_smoke` se aposenta?** (a pergunta pendente D-W6b-12). Escolhida: **não se aposenta**; ele é a prova do caminho de memória compartilhada, e o `gl_context_parity_test` a do gráfico; o item responde pelos dois. A exceção de paridade dele vira ausência permanente por desenho (`SEM-PENDENCIA`): no Windows não existe confirmação de configuração. Mão única: não.
 
-**D6. Resíduos de um item já concluído.** Opções: reabrir `LINK-PREFIX-SUBSTRING`; linha nova na mesma onda; deixar na INBOX. Escolhida: **linha nova `LINK-PREFIX-RESIDUOS` logo depois da 532**. Reabrir apagaria o registro de que a primeira entrega foi verificada verde; deixar na INBOX deixa o gêmeo do defeito vivo no mesmo arquivo. Completude de um item da própria onda, permitida pelo refinamento de 22/09 da L-32. Mão única: não.
+**D6. Resíduos de um item já concluído.** Opções: reabrir `LINK-PREFIX-SUBSTRING`; linha nova na mesma onda; deixar na INBOX. Escolhida: **linha nova `LINK-PREFIX-RESIDUOS` logo depois da 532**. Reabrir apagaria o registro de que a primeira entrega foi verificada verde; deixar na INBOX deixa o gêmeo do defeito vivo no mesmo arquivo. Completude de um item da própria onda, permitida pelo refinamento de 22/09 da GL-32. Mão única: não.
 
 **D7. Apelido morto: avisar ou reprovar.** Escolhida: **reprovar**. Fonte: ESLint #18665 (aviso é ignorado), Rust `#[expect]`. Mão única: não.
 
@@ -265,7 +265,7 @@ Ver a seção 4. É a última linha, por construção.
 
 **D18. Chaves internas.** Opções: (a) controle de ligação só para a de display, aceitando que o modo estático alcança; (b) controle nos dois modos para as quatro, aceitando o estático medido; (c) tirar as quatro definições do cabeçalho público (tipo incompleto) e provar a falha de COMPILAÇÃO nos dois modos e nos dois sistemas. Escolhida: **(c)**. A mesma promessa nos dois modos, as quatro chaves cobertas (L-17), e a pergunta do modo estático some por construção. Fonte: GotW #76; documentação do CMake sobre `WILL_FAIL`/`PASS_REGULAR_EXPRESSION`. **Mão única: não**; tira superfície (devolver é acréscimo). Reverter: barato.
 
-**D19. Número da marca.** G faz um programa de consumidor que compilava deixar de compilar. Antes da 1.0 a quebra sobe o `B` (L-26). Escolhida: **subir o `B`** sobre a última marca existente no fechamento (hoje `v0.5.0.0`, então `v0.6.0.0` se nada marcar antes). Mão única: a marca publicada é.
+**D19. Número da marca.** G faz um programa de consumidor que compilava deixar de compilar. Antes da 1.0 a quebra sobe o `B` (GL-26). Escolhida: **subir o `B`** sobre a última marca existente no fechamento (hoje `v0.5.0.0`, então `v0.6.0.0` se nada marcar antes). Mão única: a marca publicada é.
 
 **D20. Versionar este plano em `docs/plano-w7c.md`**, com as tabelas no esquema que o portão de F reconhece, para que ele mesmo seja conferido por máquina. Mão única: não.
 
@@ -277,11 +277,11 @@ Ver a seção 4. É a última linha, por construção.
 
 ## 6. O que continua exigindo o líder
 
-1. **Segundo compositor estrito no container** (Weston headless ou um baseado em wlroots), como segunda testemunha além do relé: é pacote novo na imagem (L-14/L-51). Recomendação: vale a pena depois de `DEMO-1`; não bloqueia esta onda.
-2. **`libwayland-server` como ferramenta de teste**: muda a fronteira da L-07. Não usada neste plano.
+1. **Segundo compositor estrito no container** (Weston headless ou um baseado em wlroots), como segunda testemunha além do relé: é pacote novo na imagem (GL-14/L-51). Recomendação: vale a pena depois de `DEMO-1`; não bloqueia esta onda.
+2. **`libwayland-server` como ferramenta de teste**: muda a fronteira da GL-07. Não usada neste plano.
 3. **O portão de travessão classifica documentos internos em português (`docs/lente-*.md`) como públicos** (F13). Corrigir estreitaria um portão, e afrouxar portão não passa para o C-level. Só se registra na INBOX.
-4. **Ratificação retroativa de D1 a D22** ao sair do modo autônomo (L-34).
-5. **Marca e merge**: autorizados pela emenda de 22/09 à L-11 ao fim verde; o gancho local P2 exige a válvula de modo autônomo; é o main quem aciona.
+4. **Ratificação retroativa de D1 a D22** ao sair do modo autônomo (GL-34).
+5. **Marca e merge**: autorizados pela emenda de 22/09 à GL-11 ao fim verde; o gancho local P2 exige a válvula de modo autônomo; é o main quem aciona.
 
 ---
 
@@ -319,8 +319,8 @@ Ver a seção 4. É a última linha, por construção.
 - **Pista 2 (portões de texto):** B → C → D → E → F, em série (módulos compartilhados e `tests/CMakeLists.txt`).
 - **G depois das duas pistas fecharem** (colide com A e com E).
 - **`TODO.md` só o main edita**, em série, no fechamento de cada fatia.
-- **Trabalho pesado (L-11):** construção de imagem de container, suíte completa e compilação de sanitizador são um de cada vez entre as duas pistas; armar o `watchcode` na janela de cada um (L-25 do projeto). A pista 2 é leve até rodar a suíte inteira.
-- **Ordem da tabela (emenda de 09/09 à L-32):** as pistas começam juntas, mas nenhuma fatia se pula, e a ordem dos commits segue a ordem das linhas onde há colisão.
+- **Trabalho pesado (L-11):** construção de imagem de container, suíte completa e compilação de sanitizador são um de cada vez entre as duas pistas; armar o `watchcode` na janela de cada um (GL-25 do projeto). A pista 2 é leve até rodar a suíte inteira.
+- **Ordem da tabela (emenda de 09/09 à GL-32):** as pistas começam juntas, mas nenhuma fatia se pula, e a ordem dos commits segue a ordem das linhas onde há colisão.
 
 ---
 

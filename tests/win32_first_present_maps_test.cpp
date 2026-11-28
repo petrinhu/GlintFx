@@ -27,7 +27,7 @@
 #include "platform/win32/window_adapter.hpp"
 
 // win32_first_present_maps_test.cpp - WIN-MAP-FIRST-PRESENT (D-W8-38,
-// D-W8-41; GODS_LAWS.md L-04/L-20/L-36). D-W5-8 ("mapear e de quem
+// D-W8-41; GODS_LAWS.md GL-04/GL-20/L-36). D-W5-8 ("mapear e de quem
 // anexa buffer") and D-W5-13 (open() never shows) say a window is born
 // invisible and the FIRST presented frame maps it, on both systems. On
 // Wayland the first committed buffer maps the surface; this fixture is
@@ -52,7 +52,7 @@
 // Mesa 26 D3D12 driver (commit 21e5d19f) fails a swap with no GL command since the previous one.
 // The empty frame is covered by the slice PRESENT-EMPTY-FRAME (D-W8-48), not by this test.
 //
-// No Windows runs on the machine that wrote this file (L-27 declared):
+// No Windows runs on the machine that wrote this file (GL-27 declared):
 // the windows-latest job is the only place these cases execute.
 
 namespace {
@@ -97,7 +97,7 @@ void print_error_detail(std::string_view label, const glintfx::gltfx_err &err) n
                  err.os_error_code());
 }
 
-// Seam state for the order and failure cases (GODS_LAWS.md L-04: the order is only observable
+// Seam state for the order and failure cases (GODS_LAWS.md GL-04: the order is only observable
 // from inside the first frame, so the fake records what the adapter had done when it was asked
 // to show the window). Single-threaded fixture, plain statics.
 std::unique_ptr<glintfx::platform::win32_gl_context_adapter> g_seam_context;

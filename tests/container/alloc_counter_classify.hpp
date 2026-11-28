@@ -4,8 +4,8 @@
 #include <cstddef>
 
 // alloc_counter_classify.hpp - CONTAINER-LEAK-COUNTER sub-fatia S1
-// (/var/tmp/glintfx-plan/leak-counter.md sec. 5, GODS_LAWS.md L-04/
-// L-07/L-17/L-20/L-34): classificador PURO de quadro de pilha de
+// (/var/tmp/glintfx-plan/leak-counter.md sec. 5, GODS_LAWS.md GL-04/
+// GL-07/GL-17/GL-20/L-34): classificador PURO de quadro de pilha de
 // alocacao, o atomo que o gancho de contagem (S2) vai usar dentro do
 // container. PURO de proposito: aritmetica de intervalo de enderecos,
 // sem backtrace(), sem dl_iterate_phdr, sem estado global - e por

@@ -10,11 +10,11 @@
 # selects it (selected_display_adapter.hpp), and the internal TU that
 # proves the alias satisfies the port (selected_display_adapter_check.cpp -
 # see that file's own header comment). Registry, roundtrip and the
-# event pump are still out of scope here (GODS_LAWS.md L-05: that is
+# event pump are still out of scope here (GODS_LAWS.md GL-05: that is
 # WL-DISPLAY, a later fatia, in a later onda) - this fatia's own
 # adapter only opens and closes a connection.
 #
-# All PRIVATE (GODS_LAWS.md L-19: the public surface does not move for
+# All PRIVATE (GODS_LAWS.md GL-19: the public surface does not move for
 # an internal platform detail).
 #
 # WL-DISPLAY fatia A adds global_catalog.cpp (TODO.md): the pure
@@ -49,7 +49,7 @@
 # identical logic - not a "regra de 3" extraction, a "two callers, one
 # body" one (GODS_LAWS.md L-33).
 
-# INBOX (drenagem 06/09/2026, GODS_LAWS.md L-17) adds bounded_output_
+# INBOX (drenagem 06/09/2026, GODS_LAWS.md GL-17) adds bounded_output_
 # wait.cpp: the "poll() for POLLOUT with a TOTAL budget, never per
 # retry" atom, EXTRACTED the same "two callers, one body" way as
 # connection_failure.cpp right above - display_adapter.cpp's own
@@ -92,7 +92,7 @@ target_sources(glintfx_library PRIVATE
 )
 
 # GL-GPU-KIND (docs/plano-w6b-fatias-5.md sec. 4.1; docs/plano-w6b-
-# fatias-5b-revisao.md, D-W6b-30/33/38, GODS_LAWS.md L-04/L-07/L-19):
+# fatias-5b-revisao.md, D-W6b-30/33/38, GODS_LAWS.md GL-04/GL-07/GL-19):
 # "quem identifica as placas de video e o OS" (a ordem do lider de
 # 06/09/2026 esta fatia inteira executa) - drm_gpu_kind.cpp/egl_device_
 # dedup.cpp are the two pure, "Wayland-domain not Wayland-only" atoms

@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Decisões tomadas em modo autônomo
 
+> **Nota de equivalência de leis.** Até 28/11/2026 as leis deste projeto se chamavam `L-NN`. Desde então se chamam `GL-NN`, com o mesmo número e o mesmo texto (decisão do líder: *"Prefixar GL- e GW-"*). `L-NN` sem prefixo é lei global (`~/.claude/GODS_LAWS.md`), `GW-NN` é lei do GusWorld e `GM-NN` é lei do gusworld_mapeditor (prefixo `GM-`, decidido pelo líder pela sessão `configs`). Em registro anterior a essa data (`DECISOES_AUTONOMAS.md`, mensagens de commit, citações verbatim), `L-NN` pode ser deste projeto ou global: leia pelo assunto. `L-NN` cujo número não existe mais no arquivo global é da numeração antiga dele.
+
 Registro exigido pela **L-34**, seção "Modo autônomo". Enquanto o modo está ligado, o C-level `fable` senta na cadeira do líder para as decisões que teriam ido a ele por `AskUserQuestion` (L-10), e **o main é o escrivão**.
 
 **Regras deste arquivo, que são a contrapartida do poder que o `fable` recebe:**
@@ -12273,3 +12275,10 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **Os detalhes:** `.trabalho/efic/cifix4/decisao-cto-cifix4.md`.
 
 - **Prova do caminho subconjunto (cifix4, 28/11/2026):** este commit, só de documento, é a prova do caminho de defeito da rodada 46191139511. Ele tem de sair em modo `subconjunto` no `mudancas`, com `lint`, `Windows - Lint` e `Paridade` verdes nesse modo. O commit de conserto `dedd503c` já saiu verde em completo.
+
+## 28/11/2026 - 20:36 | GL-RENAME, commit 1: registro da amostra E-R5P (R9-4, item 1)
+
+- **Amostra cega E-R5P, semente 20261122:** 50 de 694 ocorrências, lidas às cegas pelo CTO em 20/11/2026, sem abrir o gabarito. Veredito: 50 de 50 do projeto, 0 erros; critério pré-registrado: no máximo 1 discordância. Passa.
+- **Arquivos:** `.trabalho/gl-rename/amostras/amostra-e-r5p-20261122.tsv` e `.gabarito.tsv`; veredito `.trabalho/cto-w8/veredito-e-r5p-20261122.txt` (md5 `8c70eab1`, hora do arquivo 22:28).
+- **Limite declarado:** não há veredito linha a linha. Sem reamostragem (regra global de não reamostrar).
+- **De onde vem:** a R9-4, item 1, da decisão `D-WP1-0015` (`.trabalho/gl-rename/decisao-cto-r9.md`). A regra de assunto da R5P foi conferida por esta amostra.

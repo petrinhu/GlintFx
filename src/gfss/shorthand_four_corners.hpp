@@ -9,7 +9,7 @@
 #include "shorthand_longhand_table.hpp"
 
 // shorthand_four_corners.hpp - GFSS-SHORTHAND (TODO.md wave W6, GODS_
-// LAWS.md L-17/L-20/L-40, docs/plano-w6-folha-de-estilo.md D-W6-3/D-W6-9,
+// LAWS.md GL-17/GL-20/GL-40, docs/plano-w6-folha-de-estilo.md D-W6-3/D-W6-9,
 // dossie SS3.2): border-radius - ONE shorthand, its own family, NEVER
 // sharing code with shorthand_four_sides.cpp. Two things make border-
 // radius its own family, not a side of that one: (1) its own corner

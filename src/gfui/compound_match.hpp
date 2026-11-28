@@ -7,10 +7,10 @@
 #include "gfui/match_verdict.hpp"
 
 // compound_match.hpp - GFSS-MATCH-SIMPLE (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-22/L-28/L-40; /var/tmp/glintfx-plan/gfss-match-
+// GL-17/GL-19/GL-20/GL-22/GL-28/GL-40; /var/tmp/glintfx-plan/gfss-match-
 // simple-plano.md): "decide se UM seletor composto casa com UM nó,
 // usando só os fatos que o próprio nó responde, sem olhar para nenhum
-// outro nó" (plan SS1, one sentence, GODS_LAWS.md L-17).
+// outro nó" (plan SS1, one sentence, GODS_LAWS.md GL-17).
 //
 // SCOPE, WITH THE DESTINATION OF EVERYTHING LEFT OUT (plan SS1's own
 // table, GROWN TWICE since the plan first shipped): type/universal/
@@ -62,7 +62,7 @@
 // depends on gfss/selector_ast.hpp (motor -> format, the correct
 // direction) but nothing in gfss/ ever depends back on gfui/.
 //
-// INTERNAL IN THIS SLICE (GODS_LAWS.md L-19: "o header nasce interno"):
+// INTERNAL IN THIS SLICE (GODS_LAWS.md GL-19: "o header nasce interno"):
 // not installed, not exported, no GLINTFX_API anywhere in this file.
 // GFSS-API (TODO.md, wave W10) is the dedicated review that decides
 // what, if anything, of this gets promoted to include/glintfx/.
@@ -86,7 +86,7 @@ namespace glintfx::gfui::detail {
 // "a:first-child" would have to answer true (a lie: :first-child was
 // never looked at) or false (also a lie: it might match once the
 // structural half is judged) - either one is exactly the "green
-// without looking" GODS_LAWS.md L-40 forbids. deferred tells the
+// without looking" GODS_LAWS.md GL-40 forbids. deferred tells the
 // truth: "what is mine is settled; what is not mine is still open".
 
 // `compound` is one gfss_compound_selector (glued simple selectors,

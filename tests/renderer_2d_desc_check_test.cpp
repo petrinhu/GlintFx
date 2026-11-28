@@ -61,7 +61,7 @@ GLINTFX_TEST(renderer_2d_desc_check_closed_table_of_the_cells) {
     }
     std::println("renderer_2d_desc_check_test: celulas={} erradas={}", checked, wrong);
     GLINTFX_CHECK_EQ(wrong, std::size_t{0});
-    GLINTFX_CHECK(checked >= 13U); // L-40: a table that checked nothing is not a pass
+    GLINTFX_CHECK(checked >= 13U); // GL-40: a table that checked nothing is not a pass
 }
 
 GLINTFX_TEST(renderer_2d_desc_check_the_default_is_a_quarter_pixel_and_accepted) {

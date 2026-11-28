@@ -28,7 +28,7 @@
 //   - the order of the checks: counts first (including too_many_vertices, before the multiple of
 //     three), then the index range, then the values;
 //   - every value of a vertex is looked at: the six slots (x, y and the four colour channels),
-//     enumerated whole (GODS_LAWS.md L-40, item 5), each with a NaN, and the colour ones with an
+//     enumerated whole (GODS_LAWS.md GL-40, item 5), each with a NaN, and the colour ones with an
 //     infinity too;
 //   - a NaN anywhere in the call is named before an infinity anywhere in the call;
 //   - the reason names are the tokens of the public vocabulary (frame_2d_report.hpp).

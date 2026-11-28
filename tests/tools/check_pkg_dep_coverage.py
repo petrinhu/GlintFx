@@ -55,7 +55,7 @@
 #   check_pkg_dep_coverage.py <repo-root-directory>
 #   check_pkg_dep_coverage.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import glob
 import os
@@ -147,7 +147,7 @@ def required_pkgconfig_modules(cmake_dir):
 def _read_env_script_text(env_dir, slug):
     """Le tools/ci/env/<slug>.sh cru. Devolve None se o script nao
     existir (o chamador decide como reportar a ausencia - nunca
-    assumida coberta, GODS_LAWS.md L-40)."""
+    assumida coberta, GODS_LAWS.md GL-40)."""
     if env_dir is None:
         return None
     script_path = os.path.join(env_dir, f"{slug}.sh")
@@ -270,7 +270,7 @@ def configure_targets(ci_yml_text, env_dir, image_to_slug):
             # o runner nativo (Windows) - GlintfxEgl.cmake so entra sob
             # if(UNIX) (CMakeLists.txt), entao nenhum modulo desta
             # verificacao se aplica a ele; nao e' lacuna, e' fora do
-            # escopo da lei L-05/L-07 que esta verificacao cobre.
+            # escopo da lei GL-05/GL-07 que esta verificacao cobre.
             continue
         imagem = container_match.group(1)
         slug = image_to_slug.get(imagem)
@@ -285,7 +285,7 @@ def configure_targets(ci_yml_text, env_dir, image_to_slug):
 
 def check_coverage(cmake_dir, ci_yml_text, env_dir, systems):
     """Devolve (ok: bool, relatorio: str). Nunca declara sucesso sem
-    contar (GODS_LAWS.md L-40): imprime encontrados/conferidos/
+    contar (GODS_LAWS.md GL-40): imprime encontrados/conferidos/
     faltando sempre, mesmo quando tudo bate.
 
     Duas verificacoes (D-A12 parte 4):
@@ -617,7 +617,7 @@ def selftest_declared_package_not_installed_in_other_job_reproves(scratch, captu
 
 # V3 (main, ja existia antes com outro nome): slug de familia linux SEM
 # script - nunca pode virar "cobertura ok" por omissao (GODS_LAWS.md
-# L-40). Esperado: reprova citando o slug, e NAO e' ignorado.
+# GL-40). Esperado: reprova citando o slug, e NAO e' ignorado.
 def selftest_missing_env_script_control(scratch, capture):
     fixture_dir = os.path.join(scratch, "v3-script-ausente")
     os.makedirs(fixture_dir, exist_ok=True)

@@ -79,7 +79,7 @@ namespace {
     // unrelated std::vector allocation, and the same reasoning core/
     // err.cpp's own with_path()/with_rejected_value() already document:
     // letting this escape a noexcept function calls std::terminate(),
-    // exactly the process-abort GODS_LAWS.md L-22 and this project's
+    // exactly the process-abort GODS_LAWS.md GL-22 and this project's
     // "a lib NUNCA aborta o processo do consumidor" rule forbid.
     // Caught here and reported through the existing bool contract -
     // the caller already treats `false` as "could not widen", the

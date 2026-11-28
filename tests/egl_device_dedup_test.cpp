@@ -12,7 +12,7 @@
 // sec. 4.1/4.4, F3, D-W6b-33): the 5-cell enumeration for dedup_egl_
 // devices() - the exact scenario F3 measured on the lider's own
 // machine (the NVIDIA EGLDeviceEXT counted twice), plus the two
-// boundaries that scenario depends on (GODS_LAWS.md L-40).
+// boundaries that scenario depends on (GODS_LAWS.md GL-40).
 //
 // RED, SEEN: before egl_device_dedup.{hpp,cpp} existed, this file's
 // own #include line failed to compile.

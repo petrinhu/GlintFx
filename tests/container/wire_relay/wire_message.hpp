@@ -12,7 +12,7 @@
 // rule_engine, wire_error_injector) speaks the SAME 8-byte-header
 // Wayland wire format - the same wl_closure wire layout xdg-shell.xml
 // and wayland.xml describe and every Wayland client library
-// implements (read to LEARN the shape, GODS_LAWS.md L-29 - nothing
+// implements (read to LEARN the shape, GODS_LAWS.md GL-29 - nothing
 // here links or copies libwayland): a uint32 object id, then a
 // uint32 word packing a uint16 opcode in its low bits and a uint16
 // total-message-size (header included) in its high bits, then the
@@ -44,7 +44,7 @@ inline constexpr std::size_t wire_header_size = 8;
 // abaixo de 4096 bytes" (mstoeckl's relay-technique note, cited in
 // the plan's own research section) - the cap this decoder enforces
 // so a message this relay cannot bound is never silently grown
-// without limit (GODS_LAWS.md L-40).
+// without limit (GODS_LAWS.md GL-40).
 inline constexpr std::size_t wire_message_size_cap = 4096;
 
 // The exact inverse of what a wire_decoder frames: header fields plus

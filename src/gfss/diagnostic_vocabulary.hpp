@@ -7,7 +7,7 @@
 #include <string_view>
 
 // diagnostic_vocabulary.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md
-// L-17/L-40, docs/api-conventions.md R7): the SINGLE authoritative list
+// GL-17/GL-40, docs/api-conventions.md R7): the SINGLE authoritative list
 // of every identifier gltfx_gfss_diagnostic::expected (token.hpp) can
 // ever hold - answers exactly one question, "what is the closed set of
 // tokens a diagnostic can name?", distinct from every file that
@@ -16,7 +16,7 @@
 // applies.
 //
 // SAME X-MACRO TECHNIQUE token.hpp's OWN GLINTFX_GFSS_TOKEN_KIND_LIST
-// ALREADY USES, for the SAME reason (GODS_LAWS.md L-40 achado 1 of
+// ALREADY USES, for the SAME reason (GODS_LAWS.md GL-40 achado 1 of
 // 26/08/2026, "a enumeracao fechada nao e fechada"): before this file
 // existed, "closing_quote", "closing_parenthesis" and "escape_sequence"
 // were THREE independently-typed string literals scattered across
@@ -31,7 +31,7 @@
 // macro follows).
 //
 // THREE OF THE FIRST FOUR ARE SPEC FACT MADE MACHINE-READABLE, ONE IS
-// OUR OWN DEFECT SIGNAL (GODS_LAWS.md L-27, fact vs. inference):
+// OUR OWN DEFECT SIGNAL (GODS_LAWS.md GL-27, fact vs. inference):
 // "closing_quote", "closing_parenthesis" and "escape_sequence" each
 // name a CONDITION the CSS Syntax Module Level 3 grammar itself
 // defines (see tokenizer.cpp's own header comment for the
@@ -45,13 +45,13 @@
 // glintfx, never the consumer's file, that this identifier blames.
 //
 // ONE LIST FOR THE WHOLE gfss TRACK, DECIDED BY THE PROJECT LEADER ON
-// 27/08/2026 - NOT PER PRODUCER LAYER (GODS_LAWS.md L-27, this
+// 27/08/2026 - NOT PER PRODUCER LAYER (GODS_LAWS.md GL-27, this
 // decision reached the implementer through the orchestrator, not
 // read from a spec or inferred here): this file used to be named, and
 // justified, as "GFSS-TOKEN's own" list, with the expectation that a
 // later layer (a value parser above the token stream, e.g. a color or
 // a selector parser) would open ITS OWN separate list, mirroring the
-// per-producer split GODS_LAWS.md L-17's own monolith table warns
+// per-producer split GODS_LAWS.md GL-17's own monolith table warns
 // against for a switch, applied here to vocabulary files instead. A
 // real, measured finding overturned that plan: the adversarial review
 // of the sibling GFSS-COLOR-PARSE fatia found that its own separate
@@ -81,7 +81,7 @@
 // 05/09/2026) ARE THE THIRD AND FOURTH FATIAS TO ADD ROWS HERE, BOTH
 // UNDER THE SAME 27/08/2026 POLICY: identifier_after_double_colon and
 // known_pseudo_element are selector_parse.cpp's OWN two new diagnostics
-// (that file's own parse_pseudo_element(), GODS_LAWS.md L-28 decision
+// (that file's own parse_pseudo_element(), GODS_LAWS.md GL-28 decision
 // 11) - same producer tag as GFSS-SEL-PARSE-CORE's own six, since both
 // live in the SAME producer file. anb_expression/anb_offset/end_of_
 // anb_expression are anb_parse.cpp's OWN three - a NEW producer file,
@@ -130,7 +130,7 @@
 // whose unit text matches NONE of the three no longer implies the
 // author meant "length" specifically, so keeping the old, narrower
 // name would have been a diagnostic that CLAIMS to know more than the
-// parser actually determined (GODS_LAWS.md L-27). Renamed, not left
+// parser actually determined (GODS_LAWS.md GL-27). Renamed, not left
 // pointing at a stale name: nothing outside this track's own three
 // producer files (value_parse.hpp/.cpp, gfss_value_test.cpp) ever
 // referenced the old spelling (grepped before the rename), and this
@@ -138,7 +138,7 @@
 // own "SOVERSION 0, nada de estabilidade prometida"). THE KNOWN
 // COLLISION THIS POLICY EXISTS TO PREVENT (this file's own paragraph
 // above) IS STILL OPEN, NOT RESOLVED BY THIS ADDITION (GODS_LAWS.md
-// L-28's own order of service for GFSS-VALUE, explicitly: "esta fatia
+// GL-28's own order of service for GFSS-VALUE, explicitly: "esta fatia
 // NAO a resolve... se voce tocar o vocabulario de diagnostico,
 // registre que a colisao segue aberta"): color_diagnostic_
 // vocabulary.hpp's own
@@ -155,7 +155,7 @@
 // files uses the NAMED constant below, never a literal string of its
 // own - the constant IS the spelling, checked once, here.
 //
-// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md L-40, achado IMPORTANTE-baixo
+// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md GL-40, achado IMPORTANTE-baixo
 // of the 27/08/2026 re-review): k_expected_vocabulary_count above was
 // already mechanical - counted from this SAME list, never a hand-copied
 // literal - but nothing tied that count to "every identifier has a
@@ -247,7 +247,7 @@
 // one means "this parser refused to even try, because reading further
 // would have meant allocating").
 //
-// GFSS-SEL-REJECT-ORPHAN (TODO.md wave W6, GODS_LAWS.md L-20/L-40,
+// GFSS-SEL-REJECT-ORPHAN (TODO.md wave W6, GODS_LAWS.md GL-20/GL-40,
 // decision of the leader in ESCOPO.md's own "As seis decisoes da manha
 // de 02/09" SS1, verbatim "Recusar na leitura da folha") IS THE
 // TWELFTH ROW HERE: `answerable_pseudo_class` is selector_parse.cpp's
@@ -352,7 +352,7 @@ GLINTFX_GFSS_DIAGNOSTIC_EXPECTED_LIST(GLINTFX_GFSS_DIAGNOSTIC_EXPECTED_CONSTANT)
 #undef GLINTFX_GFSS_DIAGNOSTIC_EXPECTED_CONSTANT
 
 // The list's own cardinality, counted mechanically - never a
-// hand-copied literal (GODS_LAWS.md L-40 achado 1, the same technique
+// hand-copied literal (GODS_LAWS.md GL-40 achado 1, the same technique
 // token.hpp's own gltfx_gfss_token_kind_count already uses).
 inline constexpr std::size_t k_expected_vocabulary_count = [] {
     std::size_t count = 0;
@@ -362,7 +362,7 @@ inline constexpr std::size_t k_expected_vocabulary_count = [] {
     return count;
 }();
 
-// Mechanically-built array for enumeration (GODS_LAWS.md L-40's "the
+// Mechanically-built array for enumeration (GODS_LAWS.md GL-40's "the
 // space is small, enumerate it whole") - a gate or a test sweeps this,
 // never a hand-picked subset, and a fifth identifier added to the list
 // above appears here with no second edit.

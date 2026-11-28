@@ -54,7 +54,7 @@ struct wayland_window_desc {
     std::string_view application_id;
 };
 
-// GODS_LAWS.md L-19 armadilha 2 ("porta gorda"), same reasoning
+// GODS_LAWS.md GL-19 armadilha 2 ("porta gorda"), same reasoning
 // shell_adapter.hpp already documents: this class takes a
 // wayland_display_adapter& and a wayland_shell_adapter& directly, not
 // the display_connection_port concept - display_connection<A>::
@@ -139,7 +139,7 @@ class wayland_window_adapter {
     // ONCE, at open() time; nothing here let a caller change it
     // afterward. gltfx_window::set_title() (window_facade.cpp) needs
     // BOTH sides to answer to the same public method, and GODS_LAWS.md
-    // L-04 forbids a public capability that only works on one system.
+    // GL-04 forbids a public capability that only works on one system.
     // Same validation, same "refused when not open" shape win32_
     // window_adapter::set_title() already documents - xdg_toplevel_
     // set_title() (xdg-shell.xml) is a fire-and-forget request with no
@@ -182,7 +182,7 @@ class wayland_window_adapter {
     // The three listeners' own callbacks (C function-pointer ABI).
     // PUBLIC ONLY so window_adapter.cpp's own anonymous-namespace
     // listener constants can take their address from outside the class -
-    // same shape and same GODS_LAWS.md L-19 reasoning wayland_display_
+    // same shape and same GODS_LAWS.md GL-19 reasoning wayland_display_
     // adapter::registry_global()/wayland_shell_adapter::xdg_wm_base_ping()
     // already document (this whole class is itself internal, never
     // under include/glintfx/).
@@ -300,7 +300,7 @@ class wayland_window_adapter {
     // repeat a code within one event, so 16 is headroom, not a tight
     // fit. A states array LONGER than this silently truncates the
     // extra entries rather than allocating in a noexcept C callback -
-    // GODS_LAWS.md L-22, the same "never allocate from a callback with
+    // GODS_LAWS.md GL-22, the same "never allocate from a callback with
     // no exception-handling contract" reasoning global_catalog::
     // insert()'s own header comment already documents for registry_
     // global().

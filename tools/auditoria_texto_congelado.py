@@ -17,7 +17,7 @@
 # script: nunca se edita a mao (o modo `verificar` reprova se alguem o
 # fizer ou se o corpo do parecer mudar).
 #
-# FAIL-CLOSED (GODS_LAWS.md L-36/L-40): uma emenda cujo texto antigo nao
+# FAIL-CLOSED (GODS_LAWS.md L-36/GL-40): uma emenda cujo texto antigo nao
 # aparece EXATAMENTE UMA VEZ nas cercas reprova com codigo 1, nomeando a
 # emenda. Zero cercas encontradas na secao 2 tambem reprova (varredura
 # vazia nao e "nada a emendar").
@@ -38,7 +38,7 @@
 #   auditoria_texto_congelado.py verificar <parecer.md>...
 #   auditoria_texto_congelado.py --selftest
 #
-# Cada funcao abaixo faz uma coisa so (GODS_LAWS.md L-17 do projeto).
+# Cada funcao abaixo faz uma coisa so (GODS_LAWS.md GL-17 do projeto).
 
 import os
 import sys

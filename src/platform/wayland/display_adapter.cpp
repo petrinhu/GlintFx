@@ -22,7 +22,7 @@
 
 // display_adapter.cpp - see display_adapter.hpp's own header comment
 // for scope. ARCH-PORTS's own connect/disconnect (TDD case R3,
-// GODS_LAWS.md L-20's declared exception: "adaptador que só encaminha
+// GODS_LAWS.md GL-20's declared exception: "adaptador que só encaminha
 // chamada ao sistema operacional... o teste honesto é de integração e
 // não unitário") is now EXTENDED by WL-DISPLAY fatia B with the
 // registry and its listener - proven the same way ARCH-PORTS proved
@@ -30,14 +30,14 @@
 // no-compositor refusal path (runnable on any Linux CI leg, unchanged
 // by this fatia - the refusal happens at wl_display_connect(), before
 // any registry code below is ever reached) and the container
-// integration case (TEST-WLCONT, GODS_LAWS.md L-09) for the
+// integration case (TEST-WLCONT, GODS_LAWS.md GL-09) for the
 // connect-to-a-real-compositor path, now also enumerating the globals
 // a real compositor announces.
 //
 // registry_global()/registry_global_remove() below are called back by
 // libwayland-client's own C event-dispatch machinery (wl_display_
 // roundtrip(), later the pump fatia D adds) with a bare `void *data`
-// it does nothing with except hand back unchanged - GODS_LAWS.md L-22:
+// it does nothing with except hand back unchanged - GODS_LAWS.md GL-22:
 // NO EXCEPTION may unwind across that C stack frame. global_catalog::
 // insert() can fail to allocate via its std::string/std::vector
 // members, but it never lets that surface as an exception here: it
@@ -105,7 +105,7 @@ gltfx_rslt<void> wayland_display_adapter::open() noexcept {
     // nullptr: resolve the DEFAULT socket the same way every Wayland
     // client does (reads WAYLAND_DISPLAY, falling back to the literal
     // name "wayland-0" resolved INSIDE XDG_RUNTIME_DIR) - never a
-    // hand-picked socket name. GODS_LAWS.md L-09 armadilha conhecida,
+    // hand-picked socket name. GODS_LAWS.md GL-09 armadilha conhecida,
     // named explicitly so the next reader of this file does not
     // re-derive it the hard way: UNSETTING WAYLAND_DISPLAY does NOT
     // protect a test from reaching a real compositor, because the
@@ -314,14 +314,14 @@ wayland_display_adapter::flush_with_retry(std::chrono::steady_clock::time_point 
 // arrived (by timeout OR by EINTR), so the caller can return success
 // without a read_and_dispatch_incoming() call that has nothing to do.
 // CONT-WARMUP C-2 (docs/plano-fecho-w7b.md D-10, GODS_LAWS.md L-17
-// "gemeo", L-20): this used to fold POLLHUP/POLLERR WITHOUT POLLIN
+// "gemeo", GL-20): this used to fold POLLHUP/POLLERR WITHOUT POLLIN
 // into the SAME "nothing to read yet" branch a genuine timeout takes -
 // the write-side twin (bounded_output_wait.cpp's own POLLERR|POLLHUP|
 // POLLNVAL-is-failure branch) already disagreed with that, and this
 // composite condition was wrong. The DECISION itself now lives in
 // classify_incoming_poll() (platform/wayland/incoming_poll_outcome.hpp)
 // - a pure atom, unit-tested with synthetic revents (tests/incoming_
-// poll_outcome_test.cpp) because GODS_LAWS.md L-20's own declared TDD
+// poll_outcome_test.cpp) because GODS_LAWS.md GL-20's own declared TDD
 // exception for an "adaptador que so encaminha chamada ao sistema
 // operacional" does not reach a function that never touches the OS at
 // all. DECLARADO (this fatia's own report,
@@ -390,7 +390,7 @@ wayland_display_adapter::wait_for_incoming_data(std::uint32_t timeout_ms,
         return gltfx_rslt<bool>::ok(true);
     }
     // Unreachable (the switch above is exhaustive over incoming_poll_
-    // outcome's four enumerators) - GODS_LAWS.md L-22 style safety net
+    // outcome's four enumerators) - GODS_LAWS.md GL-22 style safety net
     // only, never meant to be hit; treated as "nothing to read" rather
     // than silently falling through with no return.
     wl_display_cancel_read(m_display);

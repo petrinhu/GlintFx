@@ -3,7 +3,7 @@
 #
 # check_ctest_parallel_policy.py - CI-SPLIT-PER-OS A5 (docs/plano-ci-split-
 # per-os.md secao 4.8 e linha A5): a politica que impede o `ctest` paralelo
-# de falsear a suite. Leitura de texto pura (L-09), tres regras:
+# de falsear a suite. Leitura de texto pura (GL-09), tres regras:
 #
 #   1. NENHUMA repeticao automatica: `ctest ... --repeat` (until-pass,
 #      until-fail, after-timeout) e' proibido em ci.yml e tools/preci.sh -
@@ -21,7 +21,7 @@
 #      (so' le; medido por snapshot do diretorio de build antes/depois, ou,
 #      onde nao da' para medir aqui, declarado como inferencia no motivo).
 #
-# Piso de varredura (L-40): imprime SEMPRE quantos add_test recebem o
+# Piso de varredura (GL-40): imprime SEMPRE quantos add_test recebem o
 # diretorio de build e quantos estao cobertos por cada via; zero registros
 # reprova (varredura quebrada).
 #
@@ -284,7 +284,7 @@ MEASURED_HEAVY_MIN = 19  # piso LITERAL: a lista so' cresce; encolher exige edit
 
 
 def measured_heavy_floor_errors(cmake_text, known, minimo):
-    """Piso da lista (L-40): nem menos nomes que o minimo, nem nome que nao esta registrado em
+    """Piso da lista (GL-40): nem menos nomes que o minimo, nem nome que nao esta registrado em
     tests/CMakeLists.txt (typo ou teste removido)."""
     errors = []
     if len(known) < minimo:
@@ -320,7 +320,7 @@ def build_dir_errors(cmake_text):
     contagens = {"total": len(regs), "lock": 0, "serial": 0, "reads-only": 0, "private-subdir": 0}
     errors = []
     if not regs:
-        return ["varredura vazia: nenhum add_test recebe o diretorio de build em tests/CMakeLists.txt - L-40, coleta quebrada"], contagens
+        return ["varredura vazia: nenhum add_test recebe o diretorio de build em tests/CMakeLists.txt - GL-40, coleta quebrada"], contagens
     for nome, linha, _bloco in regs:
         via = classify(cmake_text, nome, linha)
         if via is None:
@@ -388,7 +388,7 @@ def real_main(args):
         f"{len(ps1)} .ps1 de tools/ci; chamadas ctest paralelas: {paralelas}"
     )
     if not ps1:
-        errors.append("varredura vazia: nenhum tools/ci/**/*.ps1 lido - L-40, coleta quebrada")
+        errors.append("varredura vazia: nenhum tools/ci/**/*.ps1 lido - GL-40, coleta quebrada")
     if errors:
         fail(f"{len(errors)} problema(s):\n  " + "\n  ".join(errors))
     print(f"{SCRIPT_NAME}: OK")

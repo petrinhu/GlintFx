@@ -10,7 +10,7 @@
 // frame and produces THE report - the ONE place a frame
 // reports anything (the leader's decision of 19/09/2026: drawing calls return nothing). It knows
 // nothing of GL or of the operating system, allocates nothing and can throw nothing, so it compiles
-// and runs on all five systems (GODS_LAWS.md L-19/L-22: src/draw2d/ never reaches src/platform/).
+// and runs on all five systems (GODS_LAWS.md GL-19/GL-22: src/draw2d/ never reaches src/platform/).
 //
 // THE REPORT ALWAYS EXISTS (B0-C2): a gltfx_rslt holds a value OR an error, so an error could not
 // carry the counts - exactly on the frame that failed, when they matter most. finish() therefore

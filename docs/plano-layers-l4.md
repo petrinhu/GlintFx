@@ -21,7 +21,7 @@ O defeito crítico é maior do que o revisor mediu. **Não é `#if`/`#else`: é 
 | c03 | `#define F fstream`, `#define HDR <F>`, `#include HDR` (identificador dentro de `<...>` é expandido) | `<fstream>` | PASSA |
 | c18 | `#define cstdint fstream`, `#define HDR <cstdint>`, `#include HDR` | `<fstream>` | PASSA |
 
-E, fora da família de macro, a raiz do INBOX `PORTAO-DE-CAMADA-AGULHA-SO-MORDE-ANGULO` é **muito mais larga** que o item diz: a lista de agulhas é uma **lista de proibidos** (busca dirigida), e a L-40 item 5 manda **enumeração fechada**. Medido **[FATO-CASA]**: todos estes PASSAM hoje e todos puxam o cabeçalho de verdade nos dois compiladores, exceto os marcados "só Windows", que dependem de sistema de arquivos sem distinção de caixa:
+E, fora da família de macro, a raiz do INBOX `PORTAO-DE-CAMADA-AGULHA-SO-MORDE-ANGULO` é **muito mais larga** que o item diz: a lista de agulhas é uma **lista de proibidos** (busca dirigida), e a GL-40 item 5 manda **enumeração fechada**. Medido **[FATO-CASA]**: todos estes PASSAM hoje e todos puxam o cabeçalho de verdade nos dois compiladores, exceto os marcados "só Windows", que dependem de sistema de arquivos sem distinção de caixa:
 
 `#include "fstream"` (c04), `<./fstream>` (c05), `<c++/16/fstream>` (c06), `"/usr/include/unistd.h"` (c07), `<bits/../fstream>` (c08), `#import <fstream>` (c10), `<linux/input.h>` (c11), `<pthread.h>`/`<dirent.h>`/`<poll.h>` (c12), e, só Windows mas na grafia canônica da documentação da Microsoft, **`<Windows.h>`, `<WinUser.h>`, `<gl/GL.h>` não mordem** (a agulha é sensível a caixa; conferido chamando `_FORBIDDEN_PATTERN.search` direto).
 
@@ -29,7 +29,7 @@ E, fora da família de macro, a raiz do INBOX `PORTAO-DE-CAMADA-AGULHA-SO-MORDE-
 
 ---
 
-## 1. Pesquisa (L-42), com fontes e licenças
+## 1. Pesquisa (GL-42), com fontes e licenças
 
 Separada do que foi medido em casa. Cada item diz de onde veio.
 
@@ -38,11 +38,11 @@ Separada do que foi medido em casa. Cada item diz de onde veio.
 - **[FATO-FONTE]** Ferramenta que usa o pré-processador do compilador só enxerga **uma configuração**. O include-what-you-use documenta exatamente isso: rodando com `-DTARGET_A`, sugere remover `#include` que só `-DTARGET_B` precisa, porque não tem como saber da outra configuração. Issue 1020 do IWYU, <https://groups.google.com/g/include-what-you-use/c/9CXZpyOV4Ac>. (Li só a discussão, nenhum código.)
 - **[FATO-FONTE]** A academia formalizou "todas as configurações ao mesmo tempo": o SuperC (Gazzillo e Grimm, PLDI 2012) resolve inclusão e macro **preservando** os condicionais, cada ramo com sua condição de presença. <https://dl.acm.org/doi/10.1145/2254064.2254103>, <https://paulgazzillo.com/papers/pldi12.pdf>. **[INFERÊNCIA]** A semântica de união deste plano é o caso degenerado desse modelo: toda condição de presença tratada como "pode ser verdadeira". Super-aproximação sólida (nunca perde um ramo), ao custo de falso positivo em ramo morto.
 - **[FATO-FONTE]** O GCC documenta a forma computada: se a linha expande para `<` ... `>`, **os tokens entre eles são combinados** (portanto passaram por expansão de macro, que é o que c03 mede); se expande para uma cadeia, o conteúdo não é reexaminado. E o próprio GCC **recomenda usar só "uma única macro de objeto que expande para uma cadeia"**, por portabilidade. <https://gcc.gnu.org/onlinedocs/cpp/Computed-Includes.html>.
-- **[FATO-FONTE]** No Windows, `os.walk(followlinks=False)` **segue junções** mesmo assim, e `os.path.islink()` devolve falso para junção. O defeito está aberto no CPython desde 2015, com remendos abandonados: <https://bugs.python.org/issue23407> → <https://github.com/python/cpython/issues/67596> (aberto, sem PR). `os.path.isjunction` só existe a partir do 3.12: <https://github.com/python/cpython/issues/99547>. **Consequência direta:** a recusa de atalho de L-3 (`_find_symlinked_directories`, baseada em `islink`) é **cega a junção no Windows**, e a junção é **percorrida** pelo `os.walk`: o conteúdo por trás dela é varrido no Windows e recusado no Linux. Comportamento diferente por sistema (L-04), e junção para um ancestral dá laço sem fim (L-11 global). Não é hipótese de laboratório: junção é o que o Bazel cria no Windows, justamente por não exigir privilégio.
+- **[FATO-FONTE]** No Windows, `os.walk(followlinks=False)` **segue junções** mesmo assim, e `os.path.islink()` devolve falso para junção. O defeito está aberto no CPython desde 2015, com remendos abandonados: <https://bugs.python.org/issue23407> → <https://github.com/python/cpython/issues/67596> (aberto, sem PR). `os.path.isjunction` só existe a partir do 3.12: <https://github.com/python/cpython/issues/99547>. **Consequência direta:** a recusa de atalho de L-3 (`_find_symlinked_directories`, baseada em `islink`) é **cega a junção no Windows**, e a junção é **percorrida** pelo `os.walk`: o conteúdo por trás dela é varrido no Windows e recusado no Linux. Comportamento diferente por sistema (GL-04), e junção para um ancestral dá laço sem fim (L-11 global). Não é hipótese de laboratório: junção é o que o Bazel cria no Windows, justamente por não exigir privilégio.
 
 ### 1.2 A ferramenta já resolve isso?
 
-- **[FATO-CASA]** `g++ -E`/`-M`/`-H` resolvem inclusão, macro e fase 4 de verdade, mas **para uma configuração só**. c13 (`#ifdef _WIN32` / `#include <windows.h>`): `g++ -E` no Linux não mostra nada, e o portão atual **reprova**, como deve (o job Windows ativa esse ramo). Trocar o portão pelo pré-processador perderia justamente o caso que a L-19 existe para barrar.
+- **[FATO-CASA]** `g++ -E`/`-M`/`-H` resolvem inclusão, macro e fase 4 de verdade, mas **para uma configuração só**. c13 (`#ifdef _WIN32` / `#include <windows.h>`): `g++ -E` no Linux não mostra nada, e o portão atual **reprova**, como deve (o job Windows ativa esse ramo). Trocar o portão pelo pré-processador perderia justamente o caso que a GL-19 existe para barrar.
 - **[FATO-CASA]** `-H` sobre um arquivo que só tem `#include <cstdint>` lista `/usr/include/sys/cdefs.h` na profundidade 5. Lista de dependências do compilador exige filtrar a profundidade 1, ou a agulha `sys/` morderia todo arquivo.
 - **[INFERÊNCIA]** Usar o compilador também exigiria as mesmas `-I`/`-D` do build, um processo por arquivo varrido (a L-11 global proíbe "desenho que gasta um processo por item varrido") e três dialetos de saída. **[DECISÃO]** O portão continua lendo texto, sem chamar compilador. **O compilador entra como ORÁCULO de teste, não como motor**: proposta de sub-fatia própria, seção 7.
 - **[FATO-FONTE]** O compilador da Microsoft "detecta a marca de ordem de bytes para decidir se o arquivo está em UTF-16 ou UTF-8; sem marca, usa a página de código do usuário, salvo `/utf-8` ou `/source-charset`" (<https://learn.microsoft.com/cpp/build/reference/utf-8-set-source-and-executable-character-sets-to-utf-8>) e aceita **"UTF-16 little endian com ou sem marca; UTF-16 big endian com ou sem marca; UTF-8 com marca"** (<https://learn.microsoft.com/cpp/build/reference/unicode-support-in-the-compiler-and-linker>). **[FATO-CASA]** Este projeto **não** passa `/utf-8` nem `/source-charset` (`grep` vazio em `cmake/` e `CMakeLists.txt`). **[FATO-CASA]** g++ e clang++ recusam UTF-16 e UTF-32, com e sem marca (clang: "UTF-16 (LE) byte order mark detected ... encoding is not supported"). Logo, a lacuna UTF-16 é **real e exclusiva do alvo Windows**, o único em que o arquivo compila.
@@ -57,11 +57,11 @@ Separada do que foi medido em casa. Cada item diz de onde veio.
 
 ### 1.4 Alguém já tentou e desistiu?
 
-- **[FATO-FONTE]** O verificador de dependência do Chromium (`buildtools/checkdeps/cpp_checker.py`, licença **estilo BSD, The Chromium Authors**, conferida no cabeçalho do arquivo em <https://chromium.googlesource.com/chromium/src/buildtools/+/refs/heads/main/checkdeps/cpp_checker.py>): reconhece só `#include "..."`/`#import "..."` por expressão regular; **não** trata `<...>`, emenda de linha, comentário, macro nem `include_next`; pula blocos `#if 0`; **recusa barra invertida no caminho**. As regras de inclusão dele (`DEPS`, `include_rules`) são **lista de permitidos**: <https://chromium.googlesource.com/chromium/src/+/master/buildtools/checkdeps/rules.py>. Li o comportamento para aprender, **nada foi copiado** (L-29). **Lição:** a ferramenta de referência desistiu da exatidão léxica e compensou com lista de permitidos e com recusa de forma estranha. Este plano faz a mesma troca de política sem abrir mão da exatidão já conquistada em L-1..L-3.
+- **[FATO-FONTE]** O verificador de dependência do Chromium (`buildtools/checkdeps/cpp_checker.py`, licença **estilo BSD, The Chromium Authors**, conferida no cabeçalho do arquivo em <https://chromium.googlesource.com/chromium/src/buildtools/+/refs/heads/main/checkdeps/cpp_checker.py>): reconhece só `#include "..."`/`#import "..."` por expressão regular; **não** trata `<...>`, emenda de linha, comentário, macro nem `include_next`; pula blocos `#if 0`; **recusa barra invertida no caminho**. As regras de inclusão dele (`DEPS`, `include_rules`) são **lista de permitidos**: <https://chromium.googlesource.com/chromium/src/+/master/buildtools/checkdeps/rules.py>. Li o comportamento para aprender, **nada foi copiado** (GL-29). **Lição:** a ferramenta de referência desistiu da exatidão léxica e compensou com lista de permitidos e com recusa de forma estranha. Este plano faz a mesma troca de política sem abrir mão da exatidão já conquistada em L-1..L-3.
 - **[FATO-FONTE]** O CPython desistiu de consertar `os.walk` com junção (1.1). Quem precisa de exatidão escreve o próprio percurso com `os.scandir` e `lstat`.
 - **[FATO-FONTE, já registrado no `TODO.md`]** O Clang teve o defeito da cadeia bruta no próprio varredor de dependência (PR #139504). A família "ferramenta lê diferente do compilador" é conhecida fora de casa.
 
-### 1.5 Licenças conferidas (L-29)
+### 1.5 Licenças conferidas (GL-29)
 
 | Fonte lida | Licença | Conferida onde | O que li |
 |---|---|---|---|
@@ -100,7 +100,7 @@ Separada do que foi medido em casa. Cada item diz de onde veio.
 
 **[FATO-FONTE, relatório do revisor]** Apagar o segundo laço de `require_no_symlinked_layer_dirs()` não derruba nenhum dos 14 controles. **[FATO-CASA, lendo o código]** Além disso, `include/glintfx/core` também nunca é exercitado (o controle só planta em `src/core/linked`), nem o ramo "a própria raiz da camada é atalho" (`check_layers.py:898`).
 
-**[DECISÃO]** O controle vira **tabela das seis pastas** (enumeração fechada, L-40 item 5): uma pasta-atalho plantada **em cada uma**, fixture própria por pasta, mais o caso da **raiz da camada** ser o atalho. A tabela deriva da mesma fonte que o código de produção usa (uma constante única com as seis pastas, substituindo `core_source_dirs` + `GFSS_GFUI_DIR_SPECS`), nunca redigitada; e o controle confere que o número de casos é igual ao número de pastas cobertas (mesma trava que `_NEEDLE_BITES_CASES` já usa).
+**[DECISÃO]** O controle vira **tabela das seis pastas** (enumeração fechada, GL-40 item 5): uma pasta-atalho plantada **em cada uma**, fixture própria por pasta, mais o caso da **raiz da camada** ser o atalho. A tabela deriva da mesma fonte que o código de produção usa (uma constante única com as seis pastas, substituindo `core_source_dirs` + `GFSS_GFUI_DIR_SPECS`), nunca redigitada; e o controle confere que o número de casos é igual ao número de pastas cobertas (mesma trava que `_NEEDLE_BITES_CASES` já usa).
 
 **A junção do Windows (1.1) entra aqui**, porque é o mesmo buraco noutro sistema. O percurso deixa de usar `os.walk` e passa a ser **próprio, com `os.scandir` e `lstat`**, classificando cada entrada numa **enumeração fechada de quatro tipos**: arquivo regular; pasta comum; **ligação** (atalho, ou qualquer ponto de nova análise do Windows: `st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT`, disponível em todo Python 3 do Windows, sem depender do `isjunction` do 3.12); e **outro** (FIFO, dispositivo, soquete). Ligação e outro **reprovam por presença, nomeados, sem abrir nem entrar**. Nunca se desce numa ligação: laço é impossível por construção.
 
@@ -116,7 +116,7 @@ Separada do que foi medido em casa. Cada item diz de onde veio.
 
 **`include_alias`:** qualquer ocorrência do identificador `include_alias` numa linha lógica (diretiva `pragma`, `_Pragma(...)` ou `__pragma(...)`) reprova, nomeada. **[FATO-CASA]** zero ocorrências hoje. Super-aproximação declarada: a palavra dentro de uma cadeia de texto também reprova (cadeias sobrevivem à fase 3 neste portão).
 
-**(b) Atalho de ARQUIVO quebrado** era contado e nunca reprovava. **[DECISÃO]** Resolvido pela classificação fechada de 2.2: atalho de arquivo (quebrado **ou não**) é "ligação" e reprova por presença, coerente com a decisão já tomada para pasta. E o `except OSError` de `violations_in_file()` deixa de devolver lista vazia: **arquivo regular que não abre reprova**, nomeado (a disciplina da L-40 aplicada a pasta ausente, agora também a arquivo).
+**(b) Atalho de ARQUIVO quebrado** era contado e nunca reprovava. **[DECISÃO]** Resolvido pela classificação fechada de 2.2: atalho de arquivo (quebrado **ou não**) é "ligação" e reprova por presença, coerente com a decisão já tomada para pasta. E o `except OSError` de `violations_in_file()` deixa de devolver lista vazia: **arquivo regular que não abre reprova**, nomeado (a disciplina da GL-40 aplicada a pasta ausente, agora também a arquivo).
 
 **(c) Extensão maiúscula invisível.** **[DECISÃO] Enumeração fechada de TODO arquivo regular das seis pastas**, no lugar do filtro por sufixo:
 - sufixo de C++ conhecido, comparado **sem distinção de caixa**: a lista atual unida à do GCC (1.3): `.c .cc .cp .cxx .cpp .c++ .h .hh .hp .hxx .hpp .h++ .tcc .ipp .tpp .inl .cppm .ixx .mpp .ccm .cxxm` → **varrido**;
@@ -131,7 +131,7 @@ Separada do que foi medido em casa. Cada item diz de onde veio.
 
 Razão, medida: o item descreve seis agulhas com `<` embutido; o problema real é que **qualquer lista de proibidos por subcadeia é busca dirigida**, e as sondas da seção 0 acharam onze formas que passam (aspas, `./`, `..`, caminho absoluto, caminho versionado, caixa, cabeçalho de SO que ninguém listou). Trocar seis agulhas por doze só mudaria quais formas passam.
 
-**[DECISÃO recomendada, D-1] Lista de permitidos fechada, com nomes comparados EXATOS e com distinção de caixa** (o mesmo veredito nos cinco sistemas, L-04):
+**[DECISÃO recomendada, D-1] Lista de permitidos fechada, com nomes comparados EXATOS e com distinção de caixa** (o mesmo veredito nos cinco sistemas, GL-04):
 
 1. **Biblioteca padrão:** as duas tabelas de [headers] de N4950 (C++23), **menos `fstream` e `filesystem`** (a proibição que existe desde ASSET-LOAD; nenhuma proibição nova é inventada aqui). Só na forma `<nome>` ou `"nome"`, sem nenhum `/`. Os `.h` de compatibilidade com C (`<stdint.h>`...) **não** entram: nenhum é usado hoje (**[FATO-CASA]**), e são a porta mais curta para cabeçalhos de SO de nome parecido.
 2. **Cabeçalho público do projeto:** `glintfx/core/...`, `glintfx/gfss/...`, `glintfx/gfui/...` que **exista** como arquivo regular em `include/glintfx/<camada>/`, conferido componente a componente contra `os.listdir` (caixa exata mesmo no NTFS), depois de recusar `..`, `.`, componente vazio e barra invertida. `glintfx/platform/...`, e qualquer outra coisa sob `glintfx/`, reprova: a regra que dá nome ao portão passa a ser provada pela ausência na lista.
@@ -161,7 +161,7 @@ O comentário `LIMITACAO DECLARADA` sobre UTF-16 (`check_layers.py:753-764`) é 
 
 ## 3. Controles novos do autoteste, cada um com o mutante que mata
 
-**Forma dos controles [DECISÃO; L-17 e a regra de três do `CONTRACT.md` §6]:** hoje há **sete** cópias do mesmo laço de ~40 linhas ("planta o conteúdo, espera reprovar ou passar, confere que citou o arquivo"). As famílias novas somariam mais seis. Um único **executor de tabela** substitui todas, com cada caso descrito por dados: nome; **bytes** do conteúdo (bytes, não texto: UTF-16 e nulo exigem); pasta onde plantar; arquivos extras da fixture; **veredito esperado** (`passes`, `reproves_policy`, `reproves_computed`, `reproves_directive`, `reproves_entry`, `reproves_encoding`); e o texto que a mensagem tem de conter. O executor confere **o motivo certo**, não só "reprovou": um caso que reprova pelo motivo errado esconde o mutante. As tabelas antigas migram para ele sem perder caso (contagem antes e depois no relatório). **Tabela vazia reprova o autoteste** (L-40 aplicada ao próprio autoteste).
+**Forma dos controles [DECISÃO; GL-17 e a regra de três do `CONTRACT.md` §6]:** hoje há **sete** cópias do mesmo laço de ~40 linhas ("planta o conteúdo, espera reprovar ou passar, confere que citou o arquivo"). As famílias novas somariam mais seis. Um único **executor de tabela** substitui todas, com cada caso descrito por dados: nome; **bytes** do conteúdo (bytes, não texto: UTF-16 e nulo exigem); pasta onde plantar; arquivos extras da fixture; **veredito esperado** (`passes`, `reproves_policy`, `reproves_computed`, `reproves_directive`, `reproves_entry`, `reproves_encoding`); e o texto que a mensagem tem de conter. O executor confere **o motivo certo**, não só "reprovou": um caso que reprova pelo motivo errado esconde o mutante. As tabelas antigas migram para ele sem perder caso (contagem antes e depois no relatório). **Tabela vazia reprova o autoteste** (GL-40 aplicada ao próprio autoteste).
 
 Todo caso "✓gcc/clang" é reconfirmado pelo implementador com `-H` (profundidade 1) antes de virar controle, e a linha de confirmação vai no comentário. Os marcados "docs MS" dizem isso no comentário, nunca "confirmado".
 
@@ -238,7 +238,7 @@ Notação: **M-xx** é o mutante, aplicado numa cópia fora da árvore (L-27); o
 | D14 | `notas.xyz` e `impl` (sem sufixo) | reprova entrada desconhecida | **M-D14** "pula o desconhecido" |
 | D15 | `CMakeLists.txt` com a linha `# include <fstream>` (comentário de CMake) | **passa**, contado como pulado | **M-D15** "varre `CMakeLists.txt`" (falso positivo) |
 
-**Ausência declarada e contada (L-04, L-40):** D10 não existe no Windows (NTFS não tem FIFO); D11 não existe no Linux (não há junção). O executor imprime "não aplicável neste sistema: <motivo>" e conta; **nunca pula calado**. Cada sistema prova o mesmo comportamento observável sobre ligação (presença recusada, conteúdo nunca lido), por mecanismos diferentes, exatamente o que a L-04 item 1 admite.
+**Ausência declarada e contada (GL-04, GL-40):** D10 não existe no Windows (NTFS não tem FIFO); D11 não existe no Linux (não há junção). O executor imprime "não aplicável neste sistema: <motivo>" e conta; **nunca pula calado**. Cada sistema prova o mesmo comportamento observável sobre ligação (presença recusada, conteúdo nunca lido), por mecanismos diferentes, exatamente o que a GL-04 item 1 admite.
 
 ### Família E: codificação
 
@@ -265,11 +265,11 @@ A sub-fatia L-4 só fecha quando **todos** valerem, com a prova de cada um no re
 3. **Não-regressão na árvore real** (cópia limpa do commit final): `check_layers.py <raiz>` sai com código 0 **lido de variável**, e imprime `violations: 0 in N files scanned, S skipped`, com **N = 133 e S = 3** se nada foi criado nas seis pastas desde `5d0c173`; se foi, N e S recalculados por enumeração independente (`find` nas seis pastas) e batendo com a saída, com N + S = total de entradas.
 4. **`--selftest` local verde**, com a contagem de casos por família impressa, nenhuma tabela vazia, e a soma de casos maior ou igual à de hoje (nenhum controle antigo perdido na migração para o executor).
 5. **CI verde nos cinco alvos**, inclusive os três trabalhos Windows, com o log do Windows mostrando D11 **executado** e D10 declarado não aplicável, e o do Linux o inverso. A lista de trabalhos do último run empurrado comparada com a do `ci.yml`.
-6. **Confirmação contra compilador:** todo caso "✓gcc/clang" reconfirmado com `-H` na profundidade 1, g++ e clang++, antes de virar controle. Casos "docs MS" (B5, B8, B9, C6..C8, E1..E5 no que toca o MSVC): confirmados no contêiner do compilador da Microsoft ou na VM Windows **se o orquestrador autorizar** (L-09); senão, o comentário diz "fonte: documentação da Microsoft, URL, não medido", nunca "confirmado".
-7. **L-17 no código novo:** nenhuma função com mais de 40 linhas, 4 parâmetros ou 3 níveis de aninhamento; nenhum nome com "e". As cinco perguntas do revisor respondidas para cada unidade criada ou crescida.
+6. **Confirmação contra compilador:** todo caso "✓gcc/clang" reconfirmado com `-H` na profundidade 1, g++ e clang++, antes de virar controle. Casos "docs MS" (B5, B8, B9, C6..C8, E1..E5 no que toca o MSVC): confirmados no contêiner do compilador da Microsoft ou na VM Windows **se o orquestrador autorizar** (GL-09); senão, o comentário diz "fonte: documentação da Microsoft, URL, não medido", nunca "confirmado".
+7. **GL-17 no código novo:** nenhuma função com mais de 40 linhas, 4 parâmetros ou 3 níveis de aninhamento; nenhum nome com "e". As cinco perguntas do revisor respondidas para cada unidade criada ou crescida.
 8. **L-67 no mesmo commit:** apagados `OS_HEADER_NEEDLES`, `UPPER_LAYER_NEEDLE`, `_FORBIDDEN_PATTERN` e `_NEEDLE_BITES_CASES` (se D-1 aprovada), `_collect_object_macros`, `_find_symlinked_directories`/`_walk_header_files` (substituídos pelo percurso próprio), o comentário `LIMITACAO DECLARADA` de UTF-16, a nota de agulha com `<` em `case_c`, e as duas linhas do INBOX no `TODO.md`. O comentário do topo descreve o portão como ele é, não a história de cada sub-fatia em prosa crescente.
 9. **`TODO.md`:** linha do item com L-4 registrada e `Status` 🔍 (nunca ✅ direto), no mesmo commit (L-63).
-10. **Portões de qualidade (L-23)** que o orquestrador rodar sobre o commit: verdes.
+10. **Portões de qualidade (GL-23)** que o orquestrador rodar sobre o commit: verdes.
 
 ---
 
@@ -282,8 +282,8 @@ A sub-fatia L-4 só fecha quando **todos** valerem, com a prova de cada um no re
 - **Não** dividir `check_layers.py` em módulos irmãos: seria o primeiro portão Python do projeto a importar módulo irmão, e há portões que enumeram `.py` em `tests/tools/` (ex.: `check_env_sweep.py`), efeito não medido. Proposta no INBOX.
 - **Não** mudar o registro no `ctest` (`layers_test`, `layers_selftest`), outro portão, ou arquivo fora de `tests/tools/check_layers.py` e `TODO.md` (mais `DECISOES_AUTONOMAS.md`, se o orquestrador pedir).
 - **Não** transcrever a lista da biblioteca padrão de memória: da tabela de N4950, com a URL no comentário.
-- **Não** rodar suíte completa nem build (L-09): `python3 check_layers.py --selftest` e o modo real numa cópia fora da árvore são o que se roda.
-- **Não** usar pacote de terceiro (L-07): só biblioteca padrão do Python.
+- **Não** rodar suíte completa nem build (GL-09): `python3 check_layers.py --selftest` e o modo real numa cópia fora da árvore são o que se roda.
+- **Não** usar pacote de terceiro (GL-07): só biblioteca padrão do Python.
 - **Não** declarar "confirmado" o que veio de documentação.
 
 ---
@@ -308,19 +308,19 @@ A sub-fatia L-4 só fecha quando **todos** valerem, com a prova de cada um no re
 
 ## 7. O que fica fora, e para onde vai
 
-- **Sub-fatia L-5 proposta: ORÁCULO DIFERENCIAL contra o compilador real, nos cinco alvos.** **[INFERÊNCIA]** A família inteira de defeitos deste portão (emenda, comentário, marca UTF-8, macro, dígrafo, CRLF, ramo condicional) foi achada por revisor humano comparando o portão com o compilador, sete vezes. Um teste `layers_oracle_test` que pega as fixtures do próprio autoteste (exportadas pelo script: **uma fonte só**), pré-processa cada uma com o compilador do build (`-H` no GCC/Clang, `/showIncludes /Zs` no MSVC: mecanismo diferente, mesma pergunta, L-04) e exige **"compilador puxou cabeçalho não permitido na profundidade 1 ⇒ portão reprovou"** transforma o compilador em revisor permanente, e é o único jeito de provar no CI o que é exclusivo da Microsoft (UTF-16, `include_alias`, barra invertida, caixa). Custo e dúvida: ~80 processos sequenciais do compilador por rodada (número fixo de fixtures, não proporcional à árvore), o que pode esbarrar na letra da L-11 global; por isso é **decisão D-2**, não do plano.
+- **Sub-fatia L-5 proposta: ORÁCULO DIFERENCIAL contra o compilador real, nos cinco alvos.** **[INFERÊNCIA]** A família inteira de defeitos deste portão (emenda, comentário, marca UTF-8, macro, dígrafo, CRLF, ramo condicional) foi achada por revisor humano comparando o portão com o compilador, sete vezes. Um teste `layers_oracle_test` que pega as fixtures do próprio autoteste (exportadas pelo script: **uma fonte só**), pré-processa cada uma com o compilador do build (`-H` no GCC/Clang, `/showIncludes /Zs` no MSVC: mecanismo diferente, mesma pergunta, GL-04) e exige **"compilador puxou cabeçalho não permitido na profundidade 1 ⇒ portão reprovou"** transforma o compilador em revisor permanente, e é o único jeito de provar no CI o que é exclusivo da Microsoft (UTF-16, `include_alias`, barra invertida, caixa). Custo e dúvida: ~80 processos sequenciais do compilador por rodada (número fixo de fixtures, não proporcional à árvore), o que pode esbarrar na letra da L-11 global; por isso é **decisão D-2**, não do plano.
 - **INBOX, itens novos para o orquestrador registrar:**
   - `PORTAO-DE-CAMADA-DIRECAO-ENTRE-PURAS`: o portão não verifica que `core` não inclui `gfss`/`gfui`, nem que `gfss` não inclui `gfui`. **[FATO-CASA]** a árvore de hoje respeitaria (core só inclui core; gfss inclui core e gfss; gfui inclui gfss e gfui).
   - `PORTAO-DE-CAMADA-CSTDIO`: `<cstdio>` e `<iostream>` fazem E/S de arquivo e não estão proibidos; a proibição de `fstream`/`filesystem` veio de ASSET-LOAD. Decisão de produto do líder.
-  - `CHECK-LAYERS-MODULOS`: dividir `check_layers.py` por assunto (leitura, fases 2/3, diretivas, política de nome, percurso, autoteste). L-17 pergunta 5: o mesmo arquivo aparece no diff de L-1, L-2, L-3 e L-4. Precedente de casa.
+  - `CHECK-LAYERS-MODULOS`: dividir `check_layers.py` por assunto (leitura, fases 2/3, diretivas, política de nome, percurso, autoteste). GL-17 pergunta 5: o mesmo arquivo aparece no diff de L-1, L-2, L-3 e L-4. Precedente de casa.
 
 ---
 
-## 8. Decisões que esperam confirmação (L-10 / L-34)
+## 8. Decisões que esperam confirmação (GL-10 / GL-34)
 
 | # | Decisão | Recomendação | Por quê | Se recusada |
 |---|---|---|---|---|
-| **D-1** | Trocar a lista de proibidos por **lista de permitidos fechada** (2.4) | **Sim** | É a enumeração fechada da L-40 item 5; a lista de proibidos deixou passar onze formas medidas; é o que o Chromium usa. Muda **o que o portão promete detectar**, e por isso o INBOX a chamou de decisão de produto. | Lista de proibidos normalizada (alternativa em 2.4); família C encolhe (sai C9 e a enumeração C12). |
+| **D-1** | Trocar a lista de proibidos por **lista de permitidos fechada** (2.4) | **Sim** | É a enumeração fechada da GL-40 item 5; a lista de proibidos deixou passar onze formas medidas; é o que o Chromium usa. Muda **o que o portão promete detectar**, e por isso o INBOX a chamou de decisão de produto. | Lista de proibidos normalizada (alternativa em 2.4); família C encolhe (sai C9 e a enumeração C12). |
 | **D-2** | Abrir **L-5, oráculo diferencial** | **Sim, depois de L-4** | Fecha a família na raiz e prova o lado Microsoft no CI. | L-4 fecha sozinha; casos da Microsoft ficam "docs, não medido". |
 | **D-3** | Absorver as duas lacunas do INBOX em L-4 | **Sim** | Mesma raiz (ler diferente do compilador); a ordem do líder de 22/09 pede o mais completo. O INBOX de AGULHA a declarou decisão de produto. | L-4 fecha só o relatório do revisor; as duas ficam no INBOX. |
 

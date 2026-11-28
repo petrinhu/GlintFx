@@ -160,7 +160,7 @@ endfunction()
 
 function(glintfx_write_package_version_file)
     # COMPATIBILITY stays SameMinorVersion for now, on purpose (VER-4C
-    # does NOT touch this policy - GODS_LAWS.md L-26: "Antes da 1.0:
+    # does NOT touch this policy - GODS_LAWS.md GL-26: "Antes da 1.0:
     # SameMinorVersion é o correto, porque B é onde a quebra mora
     # enquanto A é zero. Ao chegar na 1.0, isso muda para
     # SameMajorVersion e a mudança não pode ser esquecida."). This

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_dep_zero.py - CI + pre-commit gate for GODS_LAWS.md L-07 (zero
+# check_dep_zero.py - CI + pre-commit gate for GODS_LAWS.md GL-07 (zero
 # dependency besides the C++23 standard library and OS APIs).
 #
 # PORT of the former tests/tools/check_dep_zero.sh (POSIX sh + a
 # hand-written single-process awk engine, GATE-DEPZERO-NOFORK,
 # 01/09/2026), retired in the same fatia that wrote this file
-# (GODS_LAWS.md L-04, decisao do lider: "O comportamento deve ser
+# (GODS_LAWS.md GL-04, decisao do lider: "O comportamento deve ser
 # igual em qualquer OS"). The sh version was `if(UNIX)`-guarded in
 # tests/CMakeLists.txt and its pre-commit half (tools/git-hooks/
 # pre-commit) never ran on Windows at all - the exact gap this port
@@ -19,7 +19,7 @@
 # THE SCRIPT BEING PORTED IS THE SPECIFICATION: every sub-check, every
 # allowlist, every advice string, every printed message this file
 # emits is ported to preserve, byte for byte where practical, what the
-# sh version already decided (GODS_LAWS.md L-07's own history of
+# sh version already decided (GODS_LAWS.md GL-07's own history of
 # adversarial review findings, cited throughout as *** markers below).
 # Two deliberate, DECLARED departures from that "verbatim" rule:
 #
@@ -55,7 +55,7 @@
 #    sub-checks (a)/(b) run on Windows (this port's whole point) means
 #    tests/CMakeLists.txt must call this script from the `windows` CI
 #    job too - but sub-check (c) has NO Linux-shaped equivalent to run
-#    there: DEPZERO-PARITY-WIN (GODS_LAWS.md L-04, 03/09/2026) already
+#    there: DEPZERO-PARITY-WIN (GODS_LAWS.md GL-04, 03/09/2026) already
 #    gave Windows its OWN, separate parity script (tools/ci/check-dep-
 #    zero-win.ps1, dumpbin /imports against glintfx.dll), deliberately
 #    NOT folded into this file. So a THIRD library-path sentinel,
@@ -124,7 +124,7 @@
 #       departure 2 above) the argument is "WINDOWS-SEPARATE", same
 #       shape.
 #
-# GODS_LAWS.md L-40 (non-empty-scan floor), per sub-check:
+# GODS_LAWS.md GL-40 (non-empty-scan floor), per sub-check:
 #   (a) 0 CMake surface files scanned -> REPROVES (tree mode only;
 #       staged mode has a DECLARED pass for the legitimate
 #       zero-relevant-among-N-staged case).
@@ -148,7 +148,7 @@
 #   check_dep_zero.py --staged <source-root-directory>
 #   check_dep_zero.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -160,7 +160,7 @@ import tempfile
 
 SCRIPT_NAME = "check_dep_zero.py"
 
-# --- the closed allowlists (GODS_LAWS.md L-40 item 5: enumeration
+# --- the closed allowlists (GODS_LAWS.md GL-40 item 5: enumeration
 # closed by CONSTRUCTION) - every entry names WHY it is here, and
 # growing any of them is a conscious, reviewable edit of this file. ---
 
@@ -171,13 +171,13 @@ FIND_PACKAGE_ALLOWLIST = frozenset({"PkgConfig", "glintfx"})
 #   prove find_package(glintfx) works outside the tree.
 
 PKG_CHECK_MODULES_ALLOWLIST = frozenset({"wayland-client", "egl", "wayland-egl"})
-# wayland-client: GODS_LAWS.md L-07 - libwayland-client counts as OS
+# wayland-client: GODS_LAWS.md GL-07 - libwayland-client counts as OS
 #   API, same category as Win32.
 # egl, wayland-egl: added 06/09/2026 (W-EGL, docs/plano-w6b-placa-e-
 #   laco.md fatia 3, D-W6b-3, cmake/GlintfxEgl.cmake's own pkg_check_
 #   modules() call) - the SAME "API do sistema" category wayland-client
 #   already sits in (D-W6b-3, verbatim: "libEGL e libwayland-egl sob a
-#   L-07: (a) API do sistema, como libwayland-client"). EGL is the
+#   GL-07: (a) API do sistema, como libwayland-client"). EGL is the
 #   interface Wayland's own documentation names as the way to get GL
 #   onto a wl_surface; libwayland-egl ships from the SAME wayland-devel
 #   package wayland-client.h already comes from.
@@ -198,19 +198,19 @@ SO_HEADER_ALLOWLIST = frozenset(
         "sys/prctl.h",
         "sys/socket.h",
         # WL-ACK-SMOKE-BLUNT A1 (docs/plano-w7c.md SS3.A, GODS_LAWS.md
-        # L-07): wire_transport.cpp's own struct iovec (the readv/
+        # GL-07): wire_transport.cpp's own struct iovec (the readv/
         # writev-shaped scatter-gather array recvmsg()/sendmsg() take)
         # - glibc exposes this POSIX type through <sys/uio.h>, not
         # through <sys/socket.h> (which only forward-declares it),
         # same "API do sistema" category sys/socket.h already is.
         "sys/uio.h",
-        # GFX-PRESET P2 (D-P2-1, GODS_LAWS.md L-07): power_source_adapter.cpp lists
+        # GFX-PRESET P2 (D-P2-1, GODS_LAWS.md GL-07): power_source_adapter.cpp lists
         # /sys/class/power_supply with opendir()/readdir() (the POSIX directory API, allocation-free:
         # no std::filesystem, no container) - glibc's <dirent.h>, the same "API do sistema" category
         # unistd.h/sys/stat.h already are.
         "dirent.h",
         # WL-ACK-SMOKE-BLUNT A3 (docs/plano-w7c.md SS3.A, GODS_LAWS.md
-        # L-07): wire_relay_main.cpp's own struct sockaddr_un (bind()/
+        # GL-07): wire_relay_main.cpp's own struct sockaddr_un (bind()/
         # connect() need it to name a Unix domain socket by path) -
         # glibc exposes this POSIX type through <sys/un.h>, same "API
         # do sistema" category sys/socket.h/sys/uio.h already are.
@@ -233,7 +233,7 @@ SO_HEADER_ALLOWLIST = frozenset(
         "shellapi.h",
         # GL-GPU-KIND (docs/plano-w6b-fatias-5.md sec. 4.1, F3; docs/
         # plano-w6b-fatias-5b-revisao.md, D-W6b-30/38, GODS_LAWS.md
-        # L-07): drm_device_facts.cpp's own real DRM ioctl calls - one
+        # GL-07): drm_device_facts.cpp's own real DRM ioctl calls - one
         # justification per line, never a blanket "drm/*":
         #   - fcntl.h: open()/O_RDWR/O_CLOEXEC on the render node the
         #     EGL device query handed back.
@@ -247,7 +247,7 @@ SO_HEADER_ALLOWLIST = frozenset(
         # All five kernel-headers UAPI - Fedora's `kernel-headers`
         # (measured `rpm -qf`, F3 of the plan); Ubuntu's own
         # `linux-libc-dev` and Arch/CachyOS's own `linux-api-headers`
-        # are INFERENCE until the matrix run proves it (L-27) - the
+        # are INFERENCE until the matrix run proves it (GL-27) - the
         # run itself is the proof, not a second measurement here.
         "fcntl.h",
         "sys/ioctl.h",
@@ -257,7 +257,7 @@ SO_HEADER_ALLOWLIST = frozenset(
         "drm/amdgpu_drm.h",
         "drm/nouveau_drm.h",
         # GL-GPU-KIND, Windows (docs/plano-w6b-fatias-5b-revisao.md sec.
-        # 1.2/3, D-W6b-37, GODS_LAWS.md L-07): dxcore.h (which pulls in
+        # 1.2/3, D-W6b-37, GODS_LAWS.md GL-07): dxcore.h (which pulls in
         # dxcore_interface.h) is the REAL Windows SDK header shipping
         # the DXCore types - the SAME "API do sistema" category
         # windows.h already is, NOT a vendored third-party library.
@@ -276,7 +276,7 @@ SO_HEADER_ALLOWLIST = frozenset(
         # constants; the real header's own __uuidof()-based template
         # overloads are the only correct way to obtain them.
         "dxcore.h",
-        # GL-GPU-KIND, Windows (GODS_LAWS.md L-07): initguid.h is the
+        # GL-GPU-KIND, Windows (GODS_LAWS.md GL-07): initguid.h is the
         # Windows SDK header that redefines the DEFINE_GUID macro so a
         # GUID constant is DEFINED, not just declared extern - the
         # standard mechanism (learn.microsoft.com/windows/win32/
@@ -292,7 +292,7 @@ SO_HEADER_ALLOWLIST = frozenset(
         # that names the GUID by value.
         "initguid.h",
         # WIN-SEAT SF-1 (/var/tmp/glintfx-plan/win-seat.md, D-090918 in
-        # DECISOES_AUTONOMAS.md, GODS_LAWS.md L-07, 09/09/2026): dbt.h is
+        # DECISOES_AUTONOMAS.md, GODS_LAWS.md GL-07, 09/09/2026): dbt.h is
         # the Windows SDK header declaring the DBT_*/DEV_BROADCAST_*
         # types (DEV_BROADCAST_HDR, DEV_BROADCAST_DEVICEINTERFACE_W,
         # DBT_DEVTYP_DEVICEINTERFACE, DBT_DEVICEARRIVAL, DBT_DEVICE
@@ -310,7 +310,7 @@ SO_HEADER_ALLOWLIST = frozenset(
         # unchanged by this addition).
         "dbt.h",
         # CONTAINER-LEAK-COUNTER S2 (/var/tmp/glintfx-plan/leak-counter.
-        # md sec. 5, GODS_LAWS.md L-07): execinfo.h (backtrace(), the
+        # md sec. 5, GODS_LAWS.md GL-07): execinfo.h (backtrace(), the
         # GNU/glibc call that captures the raw stack frames an
         # allocation's classifier - tests/container/alloc_counter_
         # classify.{hpp,cpp}, S1 - decides `ours` vs `third_party` from)
@@ -325,11 +325,11 @@ SO_HEADER_ALLOWLIST = frozenset(
         # tests/container/ the same way sys/mman.h's own entry above
         # already is (built solely by tests/container/Containerfile
         # inside the wayland-container CI job, Linux-only by
-        # construction, GODS_LAWS.md L-09 - never CMake, never the
+        # construction, GODS_LAWS.md GL-09 - never CMake, never the
         # `windows` job).
         "execinfo.h",
         "link.h",
-        # SUITE-TMPDIR-PATHS fix1 (D-W8-995, GODS_LAWS.md L-07):
+        # SUITE-TMPDIR-PATHS fix1 (D-W8-995, GODS_LAWS.md GL-07):
         # sys/resource.h (setrlimit(), RLIMIT_NOFILE) and sys/wait.h
         # (waitpid(), WIFEXITED/WEXITSTATUS) are POSIX, shipped by glibc
         # - the same "API do sistema" category unistd.h/fcntl.h already
@@ -383,7 +383,7 @@ SO_HEADER_ALLOWLIST = frozenset(
 # munmap() are exactly that, not a third-party library. Scoped to
 # tests/container/ only (see this fixture's own header comment: the
 # whole directory is container-only, Linux-only by construction,
-# GODS_LAWS.md L-09) - grep confirms no other tracked file reaches for
+# GODS_LAWS.md GL-09) - grep confirms no other tracked file reaches for
 # sys/mman.h, and this header is never on a path any Windows build
 # compiles (tests/container/ is built only by tests/container/
 # Containerfile inside the wayland-container CI job, never by CMake,
@@ -430,7 +430,7 @@ SO_HEADER_ALLOWLIST = frozenset(
 # EGL/egl.h, EGL/eglext.h, wayland-egl.h added 06/09/2026 (GL-CONTEXT
 # fatia 1, docs/plano-w6b-placa-e-laco.md, G-1 sonda): decision D-W6b-3
 # already settled this BEFORE this line was ever written - "libEGL e
-# libwayland-egl sob a L-07: (a) API do sistema, como libwayland-
+# libwayland-egl sob a GL-07: (a) API do sistema, como libwayland-
 # client" - EGL is the system interface Wayland's own documentation
 # (registry.khronos.org/EGL/extensions/KHR/EGL_KHR_platform_wayland.txt)
 # names as the way to get GL onto a wl_surface, and libwayland-egl
@@ -446,7 +446,7 @@ SO_HEADER_ALLOWLIST = frozenset(
 # now carries the two real DT_NEEDED sonames fatia 3 adds.
 
 # fcntl.h, sys/socket.h added 06/09/2026 (INBOX, drenagem 06/09/2026,
-# GODS_LAWS.md L-17/L-07): tests/bounded_output_wait_test.cpp's own
+# GODS_LAWS.md GL-17/GL-07): tests/bounded_output_wait_test.cpp's own
 # make_permanently_full_write_fd() fixture - a real AF_UNIX SOCK_STREAM
 # socketpair() whose write end it drives to O_NONBLOCK (fcntl(),
 # F_GETFL/F_SETFL) so the write() loop that fills the kernel send
@@ -495,11 +495,11 @@ EXECUTE_PROCESS_PROGRAM_ALLOWLIST = frozenset({"pkg-config", "pkgconf"})
 # R8 already allows (tests/tools/check_dep_zero_trace.py).
 
 # --- messages the gate ORDERS a fix with, not just reports (English:
-# consumer-facing text, GODS_LAWS.md L-21 emenda) ---
+# consumer-facing text, GODS_LAWS.md GL-21 emenda) ---
 
 FETCH_ADVICE = (
     "REMOVE this block entirely. If the functionality is genuinely needed, STOP "
-    "and take it to the project leader (GODS_LAWS.md L-07): the answer is to "
+    "and take it to the project leader (GODS_LAWS.md GL-07): the answer is to "
     "write it in-house, never a dependency 'just for now'."
 )
 FINDPKG_ADVICE = (
@@ -515,7 +515,7 @@ PKGCHECK_ADVICE = (
 INCLUDE_ADVICE = (
     "REMOVE this include. A new OS API header goes on this gate's allowlist "
     "WITH a justification; a third-party library header has no allowlist fix "
-    "- GODS_LAWS.md L-07 says write it in-house."
+    "- GODS_LAWS.md GL-07 says write it in-house."
 )
 NEEDED_ADVICE = (
     "The binary links this library. Find the link flag that brought it in and "
@@ -526,19 +526,19 @@ INDIRECTION_ADVICE = (
     "REMOVE this call. This gate cannot verify what dependency-management code "
     "runs through indirection (cmake_language(), or an include() argument "
     "built entirely from a variable, with no literal filename in it) - "
-    "GODS_LAWS.md L-07: STOP and take an opaque, indirect call like this to "
+    "GODS_LAWS.md GL-07: STOP and take an opaque, indirect call like this to "
     "the leader; write the target literally instead."
 )
 FILE_NETWORK_ADVICE = (
     "REMOVE this call. file(DOWNLOAD/UPLOAD) is CMake's own native network "
-    "transfer; there is no allowlist fix - GODS_LAWS.md L-07: STOP and take it "
+    "transfer; there is no allowlist fix - GODS_LAWS.md GL-07: STOP and take it "
     "to the leader, the answer is to write it in-house, never a dependency "
     "'just for now'."
 )
 EXECUTE_PROCESS_ADVICE = (
     "REMOVE this call or route it through an allowlisted program. "
     "execute_process() runs an arbitrary program at configure time - "
-    "GODS_LAWS.md L-07: STOP and take it to the leader; only pkg-config/"
+    "GODS_LAWS.md GL-07: STOP and take it to the leader; only pkg-config/"
     "pkgconf are allowlisted here, and any other program is opaque to this "
     "gate by construction."
 )
@@ -602,7 +602,7 @@ def fail(message):
 
 
 def print_violation_header():
-    print(f"{SCRIPT_NAME}: PROHIBITED (GODS_LAWS.md L-07 zero dependency):", file=sys.stderr)
+    print(f"{SCRIPT_NAME}: PROHIBITED (GODS_LAWS.md GL-07 zero dependency):", file=sys.stderr)
 
 
 # --- generic helpers -----------------------------------------------------
@@ -697,7 +697,7 @@ class DepZeroEngine:
             "is NOT being cleared here: the CI oracle (ctest test dep_zero_trace, "
             "tests/tools/check_dep_zero_trace.py) is the authority that judges "
             "what CMake actually executes, and it WILL reprove a violation there "
-            "(GODS_LAWS.md L-07). Leader's decision, 28/08/2026: ambiguous forms "
+            "(GODS_LAWS.md GL-07). Leader's decision, 28/08/2026: ambiguous forms "
             "pass the hook with this warning so the CI can decide."
         )
 
@@ -858,7 +858,7 @@ def _read_lines_latin1(fname):
     against still matches identically under latin-1 decoding.
 
     Strips BOTH '\\n' and a trailing '\\r' (CRLF), never only '\\n'.
-    MEASURED (GODS_LAWS.md L-04, 04/09/2026, CI server run
+    MEASURED (GODS_LAWS.md GL-04, 04/09/2026, CI server run
     33878869418, commit 9288916): Windows checks this tree out with
     core.autocrlf, so a source line the file itself ends in CRLF; an
     '\\n'-only strip left the '\\r' on the line, rtrim_close_paren()
@@ -1041,7 +1041,7 @@ def is_git_repo(root):
 
 def materialize_staged_index(root, tmp_root, listing_raw):
     """Materializes the INDEX content (never the working tree,
-    GODS_LAWS.md L-12) into tmp_root via `git checkout-index -z
+    GODS_LAWS.md GL-12) into tmp_root via `git checkout-index -z
     --stdin`, fed the SAME -z listing already obtained - one further
     subprocess call, constant cost regardless of N."""
     try:
@@ -1086,7 +1086,7 @@ def check_needed_allowlist(library_path, allowlist):
             f"{SCRIPT_NAME}: (c) skipped on this platform - sub-check (c) parity "
             "here is covered separately by tools/ci/check-dep-zero-win.ps1 "
             "(dumpbin /imports against glintfx.dll), not duplicated in this file "
-            "(GODS_LAWS.md L-04, DEPZERO-PARITY-WIN, 03/09/2026)"
+            "(GODS_LAWS.md GL-04, DEPZERO-PARITY-WIN, 03/09/2026)"
         )
 
     if not os.path.isfile(library_path):
@@ -1096,11 +1096,11 @@ def check_needed_allowlist(library_path, allowlist):
 
     needed = needed_entries_of(library_path)
     if not needed:
-        return False, f"{SCRIPT_NAME}: empty scan (0 NEEDED entries in {library_path}) - GODS_LAWS.md L-40"
+        return False, f"{SCRIPT_NAME}: empty scan (0 NEEDED entries in {library_path}) - GODS_LAWS.md GL-40"
 
     violations = [f"{library_path}: {lib}\n  -> {NEEDED_ADVICE}" for lib in needed if lib not in allowlist]
     if violations:
-        lines = [f"{SCRIPT_NAME}: PROHIBITED (GODS_LAWS.md L-07 zero dependency):"]
+        lines = [f"{SCRIPT_NAME}: PROHIBITED (GODS_LAWS.md GL-07 zero dependency):"]
         lines.extend(violations)
         return False, "\n".join(lines)
 
@@ -1123,10 +1123,10 @@ def check_dep_zero_tree(root, library_path):
     engine = run_dep_zero_engine(root, root, paths)
 
     if engine.cmake_found == 0:
-        print(f"{SCRIPT_NAME}: empty scan (0 CMake surface files) - GODS_LAWS.md L-40", file=sys.stderr)
+        print(f"{SCRIPT_NAME}: empty scan (0 CMake surface files) - GODS_LAWS.md GL-40", file=sys.stderr)
         return False
     if engine.cxx_found == 0:
-        print(f"{SCRIPT_NAME}: empty scan (0 C++ surface files) - GODS_LAWS.md L-40", file=sys.stderr)
+        print(f"{SCRIPT_NAME}: empty scan (0 C++ surface files) - GODS_LAWS.md GL-40", file=sys.stderr)
         return False
 
     scan_failed = (
@@ -1149,7 +1149,7 @@ def check_dep_zero_tree(root, library_path):
                 f"{SCRIPT_NAME}: scan incomplete - {engine.failed} file(s) refused to "
                 f"open, cmake {engine.cmake_analyzed}/{engine.cmake_found} analyzed, "
                 f"c++ {engine.cxx_analyzed}/{engine.cxx_found} analyzed (GODS_LAWS.md "
-                "L-40 fail-closed)",
+                "GL-40 fail-closed)",
                 file=sys.stderr,
             )
             for rec in engine.failed_records:
@@ -1223,7 +1223,7 @@ def check_dep_zero_staged(root):
     if relevant_count == 0:
         print(
             f"{SCRIPT_NAME}: 0 relevant file(s) among {staged_count} staged file(s); "
-            "CMake/C++ surfaces untouched by this commit (GODS_LAWS.md L-40: "
+            "CMake/C++ surfaces untouched by this commit (GODS_LAWS.md GL-40: "
             "declared, not silent)"
         )
         return True
@@ -1244,7 +1244,7 @@ def check_dep_zero_staged(root):
                 f"{SCRIPT_NAME}: scan incomplete - {engine.failed} file(s) refused to "
                 f"open, cmake {engine.cmake_analyzed}/{engine.cmake_found} analyzed, "
                 f"c++ {engine.cxx_analyzed}/{engine.cxx_found} analyzed (GODS_LAWS.md "
-                "L-40 fail-closed)",
+                "GL-40 fail-closed)",
                 file=sys.stderr,
             )
             for rec in engine.failed_records:
@@ -1280,11 +1280,11 @@ def real_main(args):
         if not os.path.isdir(root):
             fail(f"directory not found: {root}")
         if not check_dep_zero_staged(root):
-            fail("L-07 zero dependency violation found in staged changes (see message above)")
+            fail("GL-07 zero dependency violation found in staged changes (see message above)")
         return
 
     if args and args[0] == "--binary-only":
-        # PARITY-GATE (TODO.md, GODS_LAWS.md L-04): sub-check (c) in
+        # PARITY-GATE (TODO.md, GODS_LAWS.md GL-04): sub-check (c) in
         # isolation, given ITS OWN ctest name (dep_zero_binary_test,
         # tests/CMakeLists.txt) instead of only ever running bundled
         # inside dep_zero_test's a+b+c verdict. Needed to have
@@ -1313,7 +1313,7 @@ def real_main(args):
     if not os.path.isdir(root):
         fail(f"directory not found: {root}")
     if not check_dep_zero_tree(root, library_path):
-        fail("L-07 zero dependency violation found (see message above)")
+        fail("GL-07 zero dependency violation found (see message above)")
 
 
 # --- fixtures and controls for --selftest -----------------------------------
@@ -1366,7 +1366,7 @@ def _clear_readonly_and_retry(func, path, _exc_info_or_exc):
 def remove_tree_tolerant(path, ignore_errors=False):
     """shutil.rmtree() that actually REMOVES a tree containing
     read-only files instead of merely reporting whether it could.
-    MEASURED (GODS_LAWS.md L-40, 04/09/2026): `git add`/`commit`
+    MEASURED (GODS_LAWS.md GL-40, 04/09/2026): `git add`/`commit`
     leave a fixture repo's `.git/objects/**` blobs read-only on
     Windows, and plain shutil.rmtree(path, ignore_errors=True) does
     not clear that bit - it SWALLOWS the PermissionError and leaves
@@ -1969,7 +1969,7 @@ def _cc_available():
 # all; every other control below passes "NONE" and never leaves
 # CMake-surface/include-surface text scanning.
 #
-# GODS_LAWS.md L-04 (decisao do lider, verbatim: "O comportamento deve
+# GODS_LAWS.md GL-04 (decisao do lider, verbatim: "O comportamento deve
 # ser igual em qualquer OS" - igual E PROVADO em cada sistema) forbids
 # a silent `if platform == win: pass`: a case that genuinely cannot be
 # exercised on a platform becomes an ausencia DECLARADA E CONTADA, not
@@ -1991,7 +1991,7 @@ def running_as_windows_linker(force_windows_needed_skip=False):
     GLINTFX_DEPZERO_SELFTEST_FORCE_WINDOWS_NEEDED_SKIP=1 escape hatch
     this fatia adds so the EXACT SAME declare-and-derive code path
     Windows CI exercises can be proven, and shown, green on Linux too
-    (GODS_LAWS.md L-40: a mechanism that only ever ran on the one
+    (GODS_LAWS.md GL-40: a mechanism that only ever ran on the one
     platform that never triggers it is not a proven mechanism) - the
     same convention check_spdx.py's own
     GLINTFX_SPDX_SELFTEST_FORCE_WINDOWS_HOSTILE_SKIP and
@@ -2508,7 +2508,7 @@ def selftest_tree_missing_worktree_file(scratch, capture):
 
 
 def selftest_crlf_line_ending_control(scratch, capture):
-    """L-04 paridade, MEASURED (CI server run 33878869418, commit
+    """GL-04 paridade, MEASURED (CI server run 33878869418, commit
     9288916): Windows checks this repository out with core.autocrlf,
     so cmake/*.cmake arrives CRLF-terminated. Before the fix,
     _read_lines_latin1() stripped only '\\n' and left a trailing
@@ -2558,7 +2558,7 @@ def selftest_readonly_cleanup_control():
     `git add`/`commit`; plain shutil.rmtree() then raises
     PermissionError, and shutil.rmtree(ignore_errors=True) merely
     SWALLOWS that error instead of removing the file - a hidden
-    cleanup failure, not a fix (GODS_LAWS.md L-40).
+    cleanup failure, not a fix (GODS_LAWS.md GL-40).
 
     Chmods a SUBDIRECTORY read-only (0o555, write bit off), not just
     a file: on POSIX, deletion permission comes from the directory's

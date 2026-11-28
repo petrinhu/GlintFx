@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_noexcept_alloc.py - TODO.md item NOEXCEPT-ALLOC-B8 fatia F6
-# (GODS_LAWS.md L-22 do projeto: "nenhuma excecao cruza a API publica";
+# (GODS_LAWS.md GL-22 do projeto: "nenhuma excecao cruza a API publica";
 # docs/api-conventions.md R3; ESCOPO.md Decisao 8/9/13: "Devolve erro; o
 # aplicativo decide", nunca std::terminate() no processo do consumidor).
 #
@@ -34,7 +34,7 @@
 #
 # POR QUE O `clang-tidy` (bugprone-exception-escape, JA LIGADO neste
 # projeto) NAO PEGA ISTO (pesquisa obrigatoria ANTES do desenho, L-22
-# global/L-43 do projeto - texto completo da pesquisa no plano desta
+# global/GL-43 do projeto - texto completo da pesquisa no plano desta
 # fatia): a analise so prova lancamento ANDANDO POR CORPOS DE FUNCAO
 # VISIVEIS. Na `libstdc++` (o compilador deste repositorio no Linux) o
 # lancador de `std::bad_alloc` mora FORA dos cabecalhos
@@ -217,9 +217,9 @@
 #   check_noexcept_alloc.py --selftest
 #
 # Identificadores e comentarios em ingles, snake_case (GODS_LAWS.md
-# L-21 do projeto); mensagens impressas em pt-br, como os demais
+# GL-21 do projeto); mensagens impressas em pt-br, como os demais
 # checadores desta casa (check_test_parity.py, check_spdx.py). Apenas
-# biblioteca padrao do Python 3 (GODS_LAWS.md L-07 do projeto -
+# biblioteca padrao do Python 3 (GODS_LAWS.md GL-07 do projeto -
 # dependencia zero: nenhum `pip install`).
 
 import argparse
@@ -230,7 +230,7 @@ import sys
 from pathlib import Path
 
 # GATE-ENV-SWEEP (mesmo remedio de check_test_parity.py/
-# check_measured_parity.py, GODS_LAWS.md L-40): TODO.md's own status
+# check_measured_parity.py, GODS_LAWS.md GL-40): TODO.md's own status
 # column and this script's own veredito line print non-Latin-1
 # characters ("✅", "⏳") - a Windows console's default legacy code page
 # has no slot for either, medido em outros portoes desta casa contra o
@@ -254,7 +254,7 @@ def fail(message):
 # MOTOR DE ANALISE DE TEXTO (portado de varre_noexcept.py, calibrado
 # contra c08d0ed/603db6f em 17/09/2026 - ver RELATORIO.md secao 1).
 # Cada funcao aqui responde exatamente a UMA pergunta do motor
-# (GODS_LAWS.md L-17).
+# (GODS_LAWS.md GL-17).
 # ============================================================
 
 KEYWORDS = {
@@ -704,7 +704,7 @@ def method_hits(s, start, end):
     # em producao, precisamente porque ela NAO lanca - allocation-form
     # nothrow), nunca filtrado pela regra automatica - um portao que
     # reprova codigo ja correto por essa lacuna e o mesmo defeito que
-    # este arquivo existe para fechar (GODS_LAWS.md L-40). Casada
+    # este arquivo existe para fechar (GODS_LAWS.md GL-40). Casada
     # ANTES da regra geral de "new", pela MESMA posicao inicial (as
     # duas regex casam a partir do "new" literal), para a regra geral
     # nunca ver esse sitio.
@@ -800,7 +800,7 @@ def parse_err_copy_ctor_noexcept(err_hpp_text):
     assinatura, False se a mesma declaracao existe SEM `noexcept`, e
     None se a declaracao nao foi encontrada (cabecalho mudou de forma
     - o chamador decide se isso e' fatal; real_main() trata None como
-    varredura quebrada e recusa, GODS_LAWS.md L-40, nunca presume nada
+    varredura quebrada e recusa, GODS_LAWS.md GL-40, nunca presume nada
     no lugar do numero que faltou).
 
     Ancorado por FORMA, na mesma familia de ancoragem por texto que
@@ -1164,7 +1164,7 @@ def enumerate_tracked_files(root):
     except (OSError, subprocess.CalledProcessError) as exc:
         fail(
             f"'git ls-files' falhou em '{root}' - varredura recusada, nunca presumida vazia "
-            f"(GODS_LAWS.md L-40): {exc}"
+            f"(GODS_LAWS.md GL-40): {exc}"
         )
     names = [p for p in proc.stdout.decode("utf-8", errors="replace").split("\0") if p]
     return sorted(names)
@@ -1399,7 +1399,7 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
     if funcoes_noexcept == 0:
         reasons.append(
             "funcoes_noexcept=0 - uma regua que deixou de casar chaves acha zero funcao e "
-            "imprime zero achado, o que parece limpeza mas e varredura quebrada (GODS_LAWS.md L-40)"
+            "imprime zero achado, o que parece limpeza mas e varredura quebrada (GODS_LAWS.md GL-40)"
         )
 
     # ---- DEGRAU 4: calibracao roda em TODA execucao ----
@@ -1623,7 +1623,7 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
             reasons.append(
                 f"familia B: {site_file}:{site_line} funcao {site_func}() e noexcept e aloca "
                 f"sem try eficaz (direto={finding['direct']}, herdado={finding['indirect']}) - "
-                "sem excecao em tests/noexcept_alloc_exceptions.txt (GODS_LAWS.md L-22)"
+                "sem excecao em tests/noexcept_alloc_exceptions.txt (GODS_LAWS.md GL-22)"
             )
 
     familia_B_achados = sum(1 for x in b_findings if not x["covered"])
@@ -1661,7 +1661,7 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
     reasons.extend(f"tests/noexcept_alloc_err_copy_baseline.txt: {e}" for e in err_copy_baseline_errors)
 
     # copia_de_err_sitios_analisados: TODO sitio `::err(` encontrado,
-    # copia ou nao (o UNIVERSO, piso da L-40 - "o que o portao OLHOU",
+    # copia ou nao (o UNIVERSO, piso da GL-40 - "o que o portao OLHOU",
     # nunca "o que ele ACHOU"). copia_de_err_achados: so' os que SAO
     # copia (familia C), dentro de noexcept, sem try eficaz.
     copia_de_err_sitios_analisados = sum(1 for h in tree["hits"] if h["type"] == "errcopy")
@@ -1672,7 +1672,7 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
         if h["func_noexcept"] and not h["protected"]:
             err_copy_current_sites.add((h["file"], str(h["line"]), h["kind"]))
 
-    # PISO (opt-in, GODS_LAWS.md L-40): "analisados=0 e' varredura
+    # PISO (opt-in, GODS_LAWS.md GL-40): "analisados=0 e' varredura
     # quebrada; achados=0 e' desfecho legitimo depois do conserto -
     # nunca inverter os dois". Desligado por padrao porque
     # copia_de_err_sitios_analisados=0 e' o resultado NORMAL de
@@ -1685,7 +1685,7 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
         reasons.append(
             "copia_de_err_sitios_analisados=0 - a varredura da familia C (copia de "
             "gltfx_err via '::err(') nao encontrou nenhum sitio na arvore real, o que "
-            "parece limpeza mas e' regua quebrada (GODS_LAWS.md L-40): a fabrica "
+            "parece limpeza mas e' regua quebrada (GODS_LAWS.md GL-40): a fabrica "
             "gltfx_rslt<T>::err() existe e e' chamada em toda a base"
         )
 
@@ -1823,7 +1823,7 @@ def real_main(args):
     if todo_path.exists():
         todo_text = todo_path.read_text(encoding="utf-8", errors="replace")
 
-    # MEDIDO, nunca assumido (GODS_LAWS.md L-40/L-43): a familia C so'
+    # MEDIDO, nunca assumido (GODS_LAWS.md GL-40/L-43): a familia C so'
     # deixa de acusar quando o construtor de copia REAL de `gltfx_err`
     # (include/glintfx/core/err.hpp) de fato carrega `noexcept` na
     # assinatura. Se a declaracao mudou de forma a ponto do parser nao
@@ -1840,12 +1840,12 @@ def real_main(args):
             f"nao encontrei a declaracao do construtor de copia de gltfx_err em "
             f"{err_hpp_path} na forma esperada ('gltfx_err(const gltfx_err &...)') - "
             "a varredura da familia C esta quebrada, nunca presumida noexcept nem "
-            "throwing no lugar do numero que faltou (GODS_LAWS.md L-40)"
+            "throwing no lugar do numero que faltou (GODS_LAWS.md GL-40)"
         )
 
     # enforce_err_copy_universe_floor=True: SO' aqui, no scan REAL do
     # projeto, "179 sitios ::err(" e' uma expectativa que faz sentido
-    # (GODS_LAWS.md L-40 - ver o comentario ao lado do uso da flag em
+    # (GODS_LAWS.md GL-40 - ver o comentario ao lado do uso da flag em
     # run_gate() para o porque de --selftest nao ligar isto).
     lines, ok, findings = run_gate(
         root, exceptions_text, baseline_text, todo_text, calibration_dir,
@@ -2322,7 +2322,7 @@ def selftest_err_copy_ratchet_matching_baseline_passes():
 
 
 def selftest_err_copy_universe_floor_reproves_when_enabled():
-    """PISO opt-in (GODS_LAWS.md L-40): com `enforce_err_copy_
+    """PISO opt-in (GODS_LAWS.md GL-40): com `enforce_err_copy_
     universe_floor=True` (o que real_main() liga), uma arvore sem
     NENHUM `::err(` reprova - "analisados=0 e' varredura quebrada"."""
     files = {"src/probe.cpp": "void f() noexcept {}\n"}

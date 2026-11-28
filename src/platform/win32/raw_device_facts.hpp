@@ -37,10 +37,10 @@
 // Windows, a mouse/receiver that exposes a handful of media keys
 // enumerates as RIM_TYPEKEYBOARD and reports keyboard=1 on Windows
 // while the SAME hardware reports keyboard=0 on Linux - a real,
-// measured behavioral divergence (GODS_LAWS.md L-04), not a difference
+// measured behavioral divergence (GODS_LAWS.md GL-04), not a difference
 // of mechanism. `keyboard_key_count == 0` (the driver did not report,
 // or the query failed) counts as PRESENT - "nao invente ausencia"
-// (GODS_LAWS.md L-04's own rule, seat_adapter.hpp's own predecessor
+// (GODS_LAWS.md GL-04's own rule, seat_adapter.hpp's own predecessor
 // comment already cites it) - only a device that POSITIVELY reports
 // fewer than the minimum is excluded.
 namespace glintfx::platform {

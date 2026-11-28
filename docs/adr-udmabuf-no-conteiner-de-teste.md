@@ -8,7 +8,7 @@
 
 ## Contexto
 
-O teste de janela roda num contêiner com o compositor KWin dentro dele (L-09 do `GODS_LAWS.md`). Até o KWin 6.7 o compositor virtual pintava sem dispositivo nenhum. A partir do 6.8, ele só pinta com um dispositivo de renderização: uma placa (`/dev/dri`) ou o alocador `/dev/udmabuf`, sobre o qual ele monta o dispositivo de renderização por software. Sem um dos dois, ele escreve `Found no render device!`, mantém a conexão aberta e nunca entrega um quadro, e toda fixture de janela trava.
+O teste de janela roda num contêiner com o compositor KWin dentro dele (GL-09 do `GODS_LAWS.md`). Até o KWin 6.7 o compositor virtual pintava sem dispositivo nenhum. A partir do 6.8, ele só pinta com um dispositivo de renderização: uma placa (`/dev/dri`) ou o alocador `/dev/udmabuf`, sobre o qual ele monta o dispositivo de renderização por software. Sem um dos dois, ele escreve `Found no render device!`, mantém a conexão aberta e nunca entrega um quadro, e toda fixture de janela trava.
 
 A saída provisória foi prender a imagem no Fedora 44 com o KWin 6.7.5, baixado por endereço fixo. Em 11/11/2026 os pacotes saíram do servidor do Fedora, a imagem deixou de montar e o CI ficou vermelho (run 43009619961).
 
@@ -22,7 +22,7 @@ A saída provisória foi prender a imagem no Fedora 44 com o KWin 6.7.5, baixado
 
 - O Docker não entrega dispositivo do hospedeiro a um contêiner por padrão; `--device` é a opção que abre essa porta.
 - A regra 4 da seção "Isolamento obrigatório de teste" do `CLAUDE.md` reservava dispositivo a decisão consciente por teste.
-- O precedente deste projeto com dispositivo no contêiner é ruim: `/dev/uinput` injeta no núcleo e chega à sessão real do líder (L-09).
+- O precedente deste projeto com dispositivo no contêiner é ruim: `/dev/uinput` injeta no núcleo e chega à sessão real do líder (GL-09).
 
 ## O que o dispositivo dá, e o que não dá
 

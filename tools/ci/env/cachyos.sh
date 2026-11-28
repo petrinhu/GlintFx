@@ -7,7 +7,7 @@
 # imprimir as versoes. A3c (D-A13): exporta tambem GLINTFX_PREP_SHA
 # (sha256 do PROPRIO script) - o passo "Checkout e' repositorio git" do
 # ci.yml confere esse valor contra o script real apos o checkout
-# definitivo. GODS_LAWS.md L-04: CachyOS NAO reaproveita arch.sh -
+# definitivo. GODS_LAWS.md GL-04: CachyOS NAO reaproveita arch.sh -
 # imagem, repositorios e toolchain proprios, script proprio.
 #
 # CI-PIN-PKG-C (D-WP1-0014, desenho 1a, parecer do CLO secao 7). O repositorio
@@ -25,7 +25,7 @@
 # Falha ALTO, com o run-id na mensagem, quando: o run-id esta vazio; a API nao
 # responde; o artifact esta ausente, expirado ou duplicado; o lock do repo
 # diverge do lock do artifact; ou qualquer sha256 diverge do lock (GODS_LAWS.md
-# L-40). Nunca cai para repositorio vivo, sem sha256.
+# GL-40). Nunca cai para repositorio vivo, sem sha256.
 #
 # Depois de provados, os pacotes entram num repositorio file:// local, com
 # SigLevel = Required DatabaseOptional (a assinatura original, do chaveiro da
@@ -58,10 +58,10 @@ falhou() {
     exit 1
 }
 
-[ -n "$run_id" ] || falhou "CACHYOS_REPO_RUN_ID vazio: nenhum repositorio da onda gerado ainda. Dispare o job cachyos-repo-gerar e commite o run-id (L-40)."
-[ -s "$LOCK" ] || falhou "lock ausente ou vazio: $LOCK (L-40)"
-[ -n "${GH_TOKEN:-}" ] || falhou "GH_TOKEN vazio: o passo Instalar toolchain nao recebeu o token do run (L-40)"
-[ -n "${GITHUB_REPOSITORY:-}" ] || falhou "GITHUB_REPOSITORY vazio (L-40)"
+[ -n "$run_id" ] || falhou "CACHYOS_REPO_RUN_ID vazio: nenhum repositorio da onda gerado ainda. Dispare o job cachyos-repo-gerar e commite o run-id (GL-40)."
+[ -s "$LOCK" ] || falhou "lock ausente ou vazio: $LOCK (GL-40)"
+[ -n "${GH_TOKEN:-}" ] || falhou "GH_TOKEN vazio: o passo Instalar toolchain nao recebeu o token do run (GL-40)"
+[ -n "${GITHUB_REPOSITORY:-}" ] || falhou "GITHUB_REPOSITORY vazio (GL-40)"
 
 rm -rf "$ONDA"
 mkdir -p "$ONDA/api" "$ONDA/zip" "$ONDA/onda" "$ONDA/pkgs" "$ONDA/repo"
@@ -71,7 +71,7 @@ cabecalhos=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.git
 # 1. Achar o artifact do run: exatamente um, nao expirado.
 curl --fail --silent --show-error --retry 3 --retry-delay 5 "${cabecalhos[@]}" \
     "$api/runs/$run_id/artifacts?name=$NOME_ARTIFACT&per_page=10" -o "$ONDA/api/artifacts.json" \
-    || falhou "API de artifacts do run $run_id nao respondeu (token, permissao actions: read ou run inexistente) (L-40)"
+    || falhou "API de artifacts do run $run_id nao respondeu (token, permissao actions: read ou run inexistente) (GL-40)"
 achados="$(python3 - "$ONDA/api/artifacts.json" "$NOME_ARTIFACT" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -82,26 +82,26 @@ for x in a:
 PY
 )"
 quantos="$(printf '%s\n' "$achados" | sed -n 1p)"
-[ "$quantos" = 1 ] || falhou "o run $run_id tem $quantos artifact(s) chamado(s) $NOME_ARTIFACT, esperado 1 (expirado ou duplicado) (L-40)"
+[ "$quantos" = 1 ] || falhou "o run $run_id tem $quantos artifact(s) chamado(s) $NOME_ARTIFACT, esperado 1 (expirado ou duplicado) (GL-40)"
 art_id="$(printf '%s\n' "$achados" | sed -n 2p | cut -d' ' -f1)"
 art_estado="$(printf '%s\n' "$achados" | sed -n 2p | cut -d' ' -f2)"
-[ "$art_estado" = vigente ] || falhou "artifact $NOME_ARTIFACT do run $run_id esta expirado (retention-days 90) (L-40)"
+[ "$art_estado" = vigente ] || falhou "artifact $NOME_ARTIFACT do run $run_id esta expirado (retention-days 90) (GL-40)"
 
 # 2. Baixar o zip (302 para o armazenamento; curl -L nao manda o token para o outro host).
 curl --fail --silent --show-error --location --retry 3 --retry-delay 5 "${cabecalhos[@]}" \
     "$api/artifacts/$art_id/zip" -o "$ONDA/zip/artifact.zip" \
-    || falhou "download do artifact $art_id do run $run_id falhou (L-40)"
-bsdtar -xf "$ONDA/zip/artifact.zip" -C "$ONDA/zip" || falhou "zip do artifact nao abriu (L-40)"
+    || falhou "download do artifact $art_id do run $run_id falhou (GL-40)"
+bsdtar -xf "$ONDA/zip/artifact.zip" -C "$ONDA/zip" || falhou "zip do artifact nao abriu (GL-40)"
 for arquivo in cachyos-onda.tar cachyos.lock manifesto.txt cachyos-versoes.txt SOURCES.md; do
-    [ -s "$ONDA/zip/$arquivo" ] || falhou "artifact do run $run_id sem $arquivo (L-40)"
+    [ -s "$ONDA/zip/$arquivo" ] || falhou "artifact do run $run_id sem $arquivo (GL-40)"
 done
 
 # 3. O lock do repo tem de ser o lock do artifact: lock velho nao passa.
 grep -v '^#' "$ONDA/zip/cachyos.lock" > "$ONDA/lock-artefato.txt"
 grep -v '^#' "$LOCK" > "$ONDA/lock-repo.txt"
 cmp -s "$ONDA/lock-artefato.txt" "$ONDA/lock-repo.txt" \
-    || falhou "tools/ci/env/lock/cachyos.lock diverge do lock do artifact do run $run_id (linhas de dados): o lock do repo esta velho (L-40)"
-bsdtar -xf "$ONDA/zip/cachyos-onda.tar" -C "$ONDA/onda" || falhou "cachyos-onda.tar nao abriu (L-40)"
+    || falhou "tools/ci/env/lock/cachyos.lock diverge do lock do artifact do run $run_id (linhas de dados): o lock do repo esta velho (GL-40)"
+bsdtar -xf "$ONDA/zip/cachyos-onda.tar" -C "$ONDA/onda" || falhou "cachyos-onda.tar nao abriu (GL-40)"
 
 # 4. Montar o repositorio: cada arquivo vem da sua fonte e tem o sha256 do lock.
 grep -v '^#' "$LOCK" > "$ONDA/lock-linhas.txt"
@@ -110,29 +110,29 @@ n_cachyos=0
 while read -r repo nome versao arq sha pbsha; do
     if [ "$repo" = cachyos ]; then
         origem="$ONDA/onda/binarios/$arq"
-        cp "$origem" "$ONDA/pkgs/$arq" || falhou "pacote cachyos ausente no artifact: $arq (L-40)"
-        cp "$origem.sig" "$ONDA/pkgs/$arq.sig" || falhou "assinatura ausente no artifact: $arq.sig (L-40)"
+        cp "$origem" "$ONDA/pkgs/$arq" || falhou "pacote cachyos ausente no artifact: $arq (GL-40)"
+        cp "$origem.sig" "$ONDA/pkgs/$arq.sig" || falhou "assinatura ausente no artifact: $arq.sig (GL-40)"
         n_cachyos=$((n_cachyos + 1))
     else
         letra="$(printf '%s' "$nome" | cut -c1)"
         url="$ALA/$letra/$nome/$arq"
         curl --fail --silent --show-error --location --retry 5 --retry-delay 5 -o "$ONDA/pkgs/$arq" "$url" \
-            || falhou "ALA nao serviu $arq (L-40)"
+            || falhou "ALA nao serviu $arq (GL-40)"
         curl --fail --silent --show-error --location --retry 5 --retry-delay 5 -o "$ONDA/pkgs/$arq.sig" "$url.sig" \
-            || falhou "ALA nao serviu a assinatura de $arq (L-40)"
+            || falhou "ALA nao serviu a assinatura de $arq (GL-40)"
         n_arch=$((n_arch + 1))
     fi
     sha_real="$(sha256sum "$ONDA/pkgs/$arq" | awk '{ print $1 }')"
-    [ "$sha_real" = "$sha" ] || falhou "sha256 de $arq diverge do lock: $sha_real != $sha (L-40)"
+    [ "$sha_real" = "$sha" ] || falhou "sha256 de $arq diverge do lock: $sha_real != $sha (GL-40)"
 done < "$ONDA/lock-linhas.txt"
 echo "cachyos.sh: lock conferido: $n_arch do Arch (ALA) e $n_cachyos cachyos (artifact)"
-[ "$n_cachyos" -ge 1 ] || falhou "piso: nenhum pacote cachyos no lock (L-40)"
-[ "$n_arch" -ge 1 ] || falhou "piso: nenhum pacote do Arch no lock (L-40)"
+[ "$n_cachyos" -ge 1 ] || falhou "piso: nenhum pacote cachyos no lock (GL-40)"
+[ "$n_arch" -ge 1 ] || falhou "piso: nenhum pacote do Arch no lock (GL-40)"
 
 cp "$ONDA"/pkgs/* "$ONDA/repo/"
 repo-add -q "$ONDA/repo/glintfx-onda-cachyos.db.tar.gz" "$ONDA"/repo/*.pkg.tar.zst \
-    || falhou "repo-add falhou (L-40)"
-[ -s "$ONDA/repo/glintfx-onda-cachyos.db.tar.gz" ] || falhou "banco do repositorio da onda nao foi gravado (L-40)"
+    || falhou "repo-add falhou (GL-40)"
+[ -s "$ONDA/repo/glintfx-onda-cachyos.db.tar.gz" ] || falhou "banco do repositorio da onda nao foi gravado (GL-40)"
 
 # Monta o pacman.conf: so' [options] da imagem, Include comentado, e um
 # repositorio file://. A imagem original fica guardada ao lado para diagnostico.
@@ -150,7 +150,7 @@ Server = file://$repo
 CONF
 install -m 0644 "$novo" /etc/pacman.conf
 
-# Prova (L-40): nenhum Include ativo, um unico repositorio efetivo, e o
+# Prova (GL-40): nenhum Include ativo, um unico repositorio efetivo, e o
 # servidor dele e' file:// e nada mais.
 if grep -q '^[[:space:]]*Include' /etc/pacman.conf; then
     falhou "Include ativo sobrou em /etc/pacman.conf"

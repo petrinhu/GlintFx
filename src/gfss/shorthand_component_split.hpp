@@ -8,7 +8,7 @@
 #include "declaration_split.hpp"
 
 // shorthand_component_split.hpp - GFSS-SHORTHAND (TODO.md wave W6,
-// GODS_LAWS.md L-17/L-20/L-33/L-40, docs/plano-w6-folha-de-estilo.md
+// GODS_LAWS.md GL-17/GL-20/L-33/GL-40, docs/plano-w6-folha-de-estilo.md
 // D-W6-3): answers exactly one question - "where does each SPACE-
 // SEPARATED component of a shorthand's own raw value begin and end?" -
 // never whether a component is a VALID value for any particular longhand

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_selftest_orphan.py - TODO.md item GATE-SELFTEST-ORFAO
-# (GODS_LAWS.md L-36/L-40, L-17).
+# (GODS_LAWS.md L-36/GL-40, L-17).
 #
 # THE DEFECT THIS CLOSES (achado de 10/09/2026, terceira reprovacao de
 # WIN-CROSS-STAGE, por um terceiro revisor independente): uma
@@ -14,10 +14,10 @@
 # tools/win-vm-lab/provar-isolamento.sh (achado na terceira reprovacao
 # - o mais grave dos quatro, porque e o autoteste que prova o
 # ISOLAMENTO da maquina virtual Windows contra a sessao de trabalho do
-# lider, GODS_LAWS.md L-09/L-50).
+# lider, GODS_LAWS.md GL-09/L-50).
 #
 # A CAUSA RAIZ, apontada pela pesquisa que a lei obriga na terceira
-# volta (GODS_LAWS.md L-22/L-42): o defeito nao e esforco de ninguem,
+# volta (GODS_LAWS.md L-22/GL-42): o defeito nao e esforco de ninguem,
 # e o METODO. O orquestrador declarou, no commit d9bdc2a, "40
 # ferramentas tem autoteste, ZERO orfas restantes" - e verdadeiro so
 # para tests/tools/, o unico diretorio que aquela varredura manual
@@ -52,7 +52,7 @@
 # procurando um bloco add_test(...) que cite AO MESMO TEMPO o caminho
 # da ferramenta e a flag de autoteste. Imprime SEMPRE as duas
 # contagens (declaradas, registradas), mesmo quando batem, e reprova
-# nomeando cada orfa (GODS_LAWS.md L-40: zero e sinal de varredura
+# nomeando cada orfa (GODS_LAWS.md GL-40: zero e sinal de varredura
 # quebrada, nunca "nada para proteger").
 #
 # CRITERIO POR CODIGO, NAO POR NOME DE ARQUIVO (exigencia do
@@ -80,7 +80,7 @@
 # de codigo acima (medido por grep dedicado antes de escrever este
 # gate).
 #
-# O QUE ESTE GATE NAO PEGA (declarado, GODS_LAWS.md L-40 aplicado ao
+# O QUE ESTE GATE NAO PEGA (declarado, GODS_LAWS.md GL-40 aplicado ao
 # proximo leitor, nao so ao lider):
 #
 #   * Um script cujo autoteste sempre roda incondicionalmente (sem
@@ -152,7 +152,7 @@ def flag_for_language(language):
     return "-SelfTest" if language == "ps1" else "--selftest"
 
 
-# --- per-language dispatch detection (GODS_LAWS.md L-17: uma funcao, uma
+# --- per-language dispatch detection (GODS_LAWS.md GL-17: uma funcao, uma
 # linguagem, nunca uma regex universal tentando cobrir as tres) -------
 
 
@@ -345,7 +345,7 @@ def read_text_lenient(path):
 
 # --- declared exceptions (tests/tools/selftest_orphan_exceptions.txt,
 # mesma forma e mesma regra de morte de tests/lib_source_exceptions.txt
-# e tests/parity_absences.txt - GODS_LAWS.md L-40: uma orfa que nao
+# e tests/parity_absences.txt - GODS_LAWS.md GL-40: uma orfa que nao
 # pode entrar na suite hoje por decisao de escopo de outro item nunca
 # vira silencio, vira LINHA, com motivo e dono, e essa linha morre
 # sozinha (reprova) no dia em que deixar de ser verdadeira) ----------
@@ -407,7 +407,7 @@ def real_main(args):
         fail(f"'git ls-files' falhou em '{root}' (nao e repositorio git, ou git indisponivel)")
 
     if not all_paths:
-        fail("varredura vazia: 0 arquivos rastreados ou nao-rastreados - GODS_LAWS.md L-40")
+        fail("varredura vazia: 0 arquivos rastreados ou nao-rastreados - GODS_LAWS.md GL-40")
 
     candidate_paths = [p for p in all_paths if p.endswith(_CANDIDATE_SUFFIXES)]
 
@@ -426,7 +426,7 @@ def real_main(args):
     if not declared_tools:
         fail(
             "varredura vazia: nenhuma ferramenta com --selftest/-SelfTest proprio encontrada - "
-            "GODS_LAWS.md L-40, isto e sinal de detector quebrado, nunca 'nada para proteger' "
+            "GODS_LAWS.md GL-40, isto e sinal de detector quebrado, nunca 'nada para proteger' "
             "(este repositorio tem ferramentas com autoteste conhecidas)"
         )
 
@@ -637,7 +637,7 @@ def selftest_comment_only_mention_never_flagged():
     return True
 
 
-# VERMELHO (piso de varredura vazia, GODS_LAWS.md L-40): zero
+# VERMELHO (piso de varredura vazia, GODS_LAWS.md GL-40): zero
 # candidatos .py/.sh/.ps1 no mapa de arquivos - discover_declared_
 # tools() tem que devolver lista vazia (o piso em si vive em real_main,
 # testado separadamente pela leitura do codigo - aqui prova-se que a

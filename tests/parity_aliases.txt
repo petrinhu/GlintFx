@@ -6,7 +6,7 @@
 # Uma linha aqui declara que DOIS nomes de teste, um por sistema, ja
 # provam o MESMO comportamento por MECANISMOS diferentes - o par
 # genuinamente existe dos dois lados, so o nome muda (GODS_LAWS.md
-# L-04: "mecanismo pode diferir; comportamento observavel e
+# GL-04: "mecanismo pode diferir; comportamento observavel e
 # cobertura, nao"). Isto e diferente de uma excecao
 # (tests/parity_exceptions.txt): excecao aceita uma AUSENCIA, apelido
 # reconhece uma PRESENCA sob outro nome. Um apelido nunca e
@@ -27,7 +27,7 @@
 # dep_zero_binary_win_test via dumpbin). Sem essa declaracao, tests/
 # tools/check_test_parity.py reprova a linha como "apelido bilateral
 # sem declaracao" (PARITY-ALIAS-HYGIENE, TODO.md W7-C, GODS_LAWS.md
-# L-17/L-40, D8, 23/09/2026: "reprovar salvo declaracao", nunca so
+# GL-17/GL-40, D8, 23/09/2026: "reprovar salvo declaracao", nunca so
 # avisar - a mesma licao do ESLint #18665, aviso e ignorado). O MESMO
 # portao tambem reprova um apelido MORTO - uma linha cuja dupla de
 # nomes nao aparece em inventario nenhum, teste renomeado ou apagado
@@ -86,7 +86,7 @@ lib_no_undef_selftest|no_undef_glintfx_win_selftest
 # connect() recusando sem compositor): cada um e' a recusa que O
 # MECANISMO DAQUELE SISTEMA usa para o mesmo passo (abrir a conexao/
 # fabrica de janela), nunca o MESMO mecanismo - exatamente a forma que
-# GODS_LAWS.md L-04 aceita ("mecanismo pode diferir; comportamento
+# GODS_LAWS.md GL-04 aceita ("mecanismo pode diferir; comportamento
 # observavel e cobertura, nao"). display_connect_failure_test ja tem
 # outro apelido acima (win32_display_connect_test, o caminho de
 # SUCESSO); esta segunda linha aqui cobre o caminho de RECUSA - as
@@ -184,7 +184,7 @@ install_packager_layout_test|install_packager_layout_win_test
 # via P-0) provam que o Wayland side reuniu os dois servicos que uma
 # janela precisa para existir - wl_compositor e xdg_wm_base. O Windows
 # nao tem "registry"/globals para ter par de MECANISMO (mesma porta que
-# L-05 fecha por desenho, mesma razao de display_bind_refusal_test em
+# GL-05 fecha por desenho, mesma razao de display_bind_refusal_test em
 # tests/parity_exceptions.txt) - mas win32_display_connect_test
 # (tests/CMakeLists.txt, if(WIN32)) ja prova o EFEITO equivalente do
 # lado Windows: "o sistema aceitou registrar a fabrica de janela", o
@@ -205,7 +205,7 @@ shell_smoke|win32_display_connect_test
 # (handle_message() chamado direto com wParam/lParam sinteticos, sem
 # janela nem CreateWindowExW) - o mesmo papel "callbacks com proxy
 # nulo" que window_adapter_listener_test ja prova do lado Wayland
-# (GODS_LAWS.md L-04: "mecanismo pode diferir; comportamento
+# (GODS_LAWS.md GL-04: "mecanismo pode diferir; comportamento
 # observavel e cobertura, nao"). Par verificado pelas duas fatias
 # (W-E e X-2) cobrindo o MESMO conjunto de fatos - tamanho vindo do
 # aviso real, close pegajoso, ativacao, DPI - nunca suposto.
@@ -234,7 +234,7 @@ window_adapter_listener_test|win32_window_close_request_test
 # capabilities + wl_seat.name / RAWINPUTDEVICELIST + SM_DIGITIZER) para
 # o seat_capabilities comum, incluindo "anuncio posterior sobrescreve o
 # anterior" - sem compositor e sem dispositivo real, cada um pelo
-# mecanismo do proprio sistema (GODS_LAWS.md L-04). Os dois arquivos ja
+# mecanismo do proprio sistema (GODS_LAWS.md GL-04). Os dois arquivos ja
 # se nomeiam como par nos proprios cabecalhos; a linha faltava.
 # A metade viva (bind real) ja e' MESMO NOME nos dois lados: seat_test
 # (fixture do container no Linux, ctest no Windows) - comum, sem linha.
@@ -245,7 +245,7 @@ seat_adapter_listener_test|win32_seat_translation_test
 # if(WIN32)) e egl_probe_smoke (tests/container/, fixture do container
 # Linux, fatia 1) provam a MESMA metade - "o sistema entrega o caminho
 # moderno de contexto grafico" - cada um pelo mecanismo do proprio
-# sistema (GODS_LAWS.md L-04): egl_probe_smoke cria contexto EGL 3.3
+# sistema (GODS_LAWS.md GL-04): egl_probe_smoke cria contexto EGL 3.3
 # core direto sobre o wl_surface real; win32_wgl_extension_loader_test
 # resolve wglChoosePixelFormatARB/wglCreateContextAttribsARB via uma
 # janela descartavel, o pre-requisito Windows para o MESMO fato.
@@ -302,13 +302,13 @@ frame_callback_sequence_test|win32_iconic_present_test|bilateral=frame_callback_
 # win32_facade_pin_test (tests/CMakeLists.txt, if(WIN32)) provam a
 # MESMA promessa - o ponteiro que o sistema operacional guarda para
 # chamar de volta aponta para o objeto vivo, nunca para um endereco de
-# pilha morto - por mecanismos diferentes (GODS_LAWS.md L-04):
+# pilha morto - por mecanismos diferentes (GODS_LAWS.md GL-04):
 # wl_proxy_get_user_data() no Wayland, GetWindowLongPtrW(GWLP_USERDATA)
 # no Win32.
 facade_pin_smoke|win32_facade_pin_test
 
 # FACADE-PIN, T1 (docs/plano-conserto-fachadas-uaf.md sec. 10, GODS_
-# LAWS.md L-04) - MOVIDO de tests/parity_exceptions.txt em 10/09/2026
+# LAWS.md GL-04) - MOVIDO de tests/parity_exceptions.txt em 10/09/2026
 # quando FACADE-PIN fechou como ✅ Concluido em TODO.md e a regra
 # "concluido sem par" reprovou a excecao antiga: window_active_after_
 # map_smoke prova, no Wayland, que um aviso TARDIO do compositor (o
@@ -322,7 +322,7 @@ facade_pin_smoke|win32_facade_pin_test
 # SW_SHOWNOACTIVATE de proposito; e win32_message_translation_test.
 # cpp:110-133 ja cobre a traducao de WM_ACTIVATE. Mecanismo difere
 # (proxy do Wayland, GWLP_USERDATA lido por mensagem no Win32);
-# comportamento e cobertura, nao (GODS_LAWS.md L-04). win32_facade_
+# comportamento e cobertura, nao (GODS_LAWS.md GL-04). win32_facade_
 # pin_test aparece como parceiro de DOIS nomes Linux (facade_pin_
 # smoke acima e este) - apply_aliases() em check_test_parity.py usa
 # dict de conjuntos (setdefault(...).add(...)) desde o achado do
@@ -334,7 +334,7 @@ window_active_after_map_smoke|win32_facade_pin_test
 # 38): "o leitor rodou de verdade contra o sistema real e isto e' o que
 # ele viu" - a MESMA cobertura ("dxcore_loaded"/"egl_device_queried" e
 # os valores crus que so o leitor conhece), por mecanismos diferentes
-# (GODS_LAWS.md L-04): enumerate_dxcore_adapters() (DXCore COM) no
+# (GODS_LAWS.md GL-04): enumerate_dxcore_adapters() (DXCore COM) no
 # Windows, query_egl_display_device()/eglQueryDeviceStringEXT no
 # Linux.
 egl_device_reader_probe|dxcore_reader_probe_test
@@ -345,7 +345,7 @@ egl_device_reader_probe|dxcore_reader_probe_test
 # provam a MESMA promessa publica - wait_events(budget_ms) genuinamente
 # DORME por ate o orcamento (nunca gira o processador) e acorda ANTES
 # do orcamento quando um evento real chega - por mecanismos diferentes
-# (GODS_LAWS.md L-04): poll(fd, budget_ms) sobre o wl_display real no
+# (GODS_LAWS.md GL-04): poll(fd, budget_ms) sobre o wl_display real no
 # Wayland, MsgWaitForMultipleObjectsEx() com o timer de alta resolucao
 # no Win32. Par verificado contra os dois lados existindo HOJE, nunca
 # suposto.
@@ -356,7 +356,7 @@ wait_events_smoke|win32_wait_events_test
 # e win32_gl_proc_address_oom_test (if(WIN32)) provam a MESMA promessa -
 # resolver um nome GL/WGL/EGL nunca aloca dentro de uma funcao noexcept,
 # entao um std::bad_alloc nunca vira std::terminate() no sitio - por
-# mecanismos diferentes (GODS_LAWS.md L-04): eglGetProcAddress() sobre
+# mecanismos diferentes (GODS_LAWS.md GL-04): eglGetProcAddress() sobre
 # um wayland_egl_context_adapter nunca open()'d do lado Linux,
 # resolve_wgl_proc_address() chamado direto do lado Windows (win32_gl_
 # context_adapter::proc_address() delega para ele numa linha so').
@@ -364,7 +364,7 @@ gl_proc_address_oom_test|win32_gl_proc_address_oom_test
 
 # WIN-MAP-FIRST-PRESENT (D-W8-38, D-W8-41, 06/10/2026): "o primeiro quadro
 # apresentado mapeia a janela" e a MESMA promessa nos dois sistemas, por
-# mecanismos diferentes (L-04). No Linux capture_known_color_smoke prova o
+# mecanismos diferentes (GL-04). No Linux capture_known_color_smoke prova o
 # mapeamento: o rele so grava o commit com buffer, que e o que mapeia a
 # superficie xdg_toplevel. No Windows quem prova o mapeamento isolado,
 # inclusive sob STARTUPINFO com SW_HIDE, e win32_first_present_maps_test.

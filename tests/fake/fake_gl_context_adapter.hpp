@@ -12,7 +12,7 @@
 #include "platform/gl/gpu_kind_state.hpp"
 
 // fake_gl_context_adapter.hpp - GL-CONTEXT (docs/plano-w6b-placa-e-
-// laco.md fatia 2b, GODS_LAWS.md L-19/L-20): the TEST-ONLY adapter that
+// laco.md fatia 2b, GODS_LAWS.md GL-19/GL-20): the TEST-ONLY adapter that
 // proves platform::gl_context_adapter_port is genuinely satisfiable -
 // the same benefit fake_display_adapter.hpp already gives display_
 // connection_port one directory over. Never part of glintfx_library's

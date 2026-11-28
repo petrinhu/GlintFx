@@ -4,7 +4,7 @@
 # run_capture_known_color_win32.py - QA-SCREEN-CAPTURE C2b-3 (D-W8-36, D-W8-37, D-W8-39, D-W8-40 of
 # /var/tmp/cto-w8/decisao-c2b.md): the DRIVER of the Windows capture proof, the counterpart of
 # tests/container/run_capture_known_color.sh. Test tooling, not product code. Standard library only
-# (L-07). Python, not sh: the Windows CI has no sh (the same reason the driver's selftest is
+# (GL-07). Python, not sh: the Windows CI has no sh (the same reason the driver's selftest is
 # UNIX-only there).
 #
 # For each srgb_framebuffer mode (off, on) it runs tests/tools/win32_window_capture.cpp's tool, which

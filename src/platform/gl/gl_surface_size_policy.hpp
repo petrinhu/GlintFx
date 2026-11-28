@@ -6,7 +6,7 @@
 #include <glintfx/core/err.hpp>
 
 // platform/gl/gl_surface_size_policy.hpp - GL-CONTEXT (docs/plano-w6b-
-// placa-e-laco.md fatia 2b, D-W6b-5, GODS_LAWS.md L-04/L-17): the ONE
+// placa-e-laco.md fatia 2b, D-W6b-5, GODS_LAWS.md GL-04/GL-17): the ONE
 // pure atom that decides "does the EGL surface need resizing before
 // the next frame" - the answer to D-W6b-5's own question, "quem
 // redimensiona o buffer quando pixel_size() muda". The Wayland

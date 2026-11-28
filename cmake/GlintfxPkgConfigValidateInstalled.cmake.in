@@ -27,7 +27,7 @@
 # path fragment entering from one more source without being made
 # absolute first (relative --prefix, relative DESTDIR, CWD-dependent
 # resolution of a relative includedir/libdir/-I/-L value). GODS_LAWS.md
-# L-42 ("uma falha revista mais de uma vez -> buscar na web"): CMake's
+# GL-42 ("uma falha revista mais de uma vez -> buscar na web"): CMake's
 # OWN build-in pkg-config format parser, cmake_pkg_config(), added in
 # CMake 3.31 (EXTRACT only) and completed with IMPORT/POPULATE in
 # CMake 4.1 - "generates CMake variables and targets from pkg-config
@@ -88,7 +88,7 @@
 #     "Resolution failed" under STRICT ("must be defined before used" -
 #     pcfiledir is never assigned by a "key=value" line, because it is
 #     supposed to be a BUILT-IN). Searched for a CMake issue tracker
-#     entry naming this gap explicitly (L-42) and found none; the CMake
+#     entry naming this gap explicitly (GL-42) and found none; the CMake
 #     documentation for cmake_pkg_config() (fetched 27/08/2026) never
 #     mentions "pcfiledir" at all, in either direction. Confirmed as a
 #     genuine, present-day gap in this version of the native
@@ -113,7 +113,7 @@
 #     libdir/includedir, Cflags:/Libs: tokenizing) is answered by CMake
 #     itself from this point on.
 #
-# WHAT THIS DOES NOT TRY TO HANDLE, DECLARED (GODS_LAWS.md L-27,
+# WHAT THIS DOES NOT TRY TO HANDLE, DECLARED (GODS_LAWS.md GL-27,
 # honest downgrade over silent overclaiming):
 #   - Cross-compilation needs nothing special here: every check below
 #     either reads the filesystem/calls cmake_pkg_config() (no binary
@@ -212,7 +212,7 @@
 # than once) should not have to reconfigure the whole tree just to
 # skip this one check on one of those invocations.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 # Forces `value` (a CMake variable NAME, passed by reference the way
 # every other in-place helper in this file does) absolute, anchored to
@@ -274,7 +274,7 @@
 # switch a script cannot flip with `-DWIN32=1` or any other CMake
 # variable. Relying on either native command here would make this
 # exact regression provable ONLY on a real Windows machine, which
-# GODS_LAWS.md project L-04 ("o comportamento deve ser igual em
+# GODS_LAWS.md project GL-04 ("o comportamento deve ser igual em
 # qualquer OS ... provado em cada [sistema]") does not accept for a
 # defect this project already measured. glintfx_pkgconfig_looks_rooted()
 # below is a PORTABLE, string-only reimplementation of the exact same
@@ -384,7 +384,7 @@ endfunction()
 # to produce (cmake/GlintfxLibrary.cmake's OUTPUT_NAME "glintfx" is the
 # same string on every platform; only the prefix/suffix a linker
 # actually writes to disk differ). A single source of truth, shared by
-# both content-check call sites below (GODS_LAWS.md L-17).
+# both content-check call sites below (GODS_LAWS.md GL-17).
 function(glintfx_pkgconfig_library_glob_patterns out_var)
     set(${out_var}
         "libglintfx.so*"
@@ -422,7 +422,7 @@ endfunction()
 #     pkg-config and pkgconf all keep a literal "#" (no spelling at all
 #     gives the 4.5.0 parser a literal "#").
 #
-# GODS_LAWS.md L-04 (the same behavior on every supported system) is why
+# GODS_LAWS.md GL-04 (the same behavior on every supported system) is why
 # the functions below exist. Before cmake_pkg_config() sees the scratch
 # copy, they rewrite it, logical line by logical line, into the ONE form
 # both parsers read the same way, and they refuse, themselves, what the
@@ -720,7 +720,7 @@ endfunction()
 # "library" - the only two things any path glintfx.pc emits ever
 # names, the same two shapes tests/tools/check_pkgconfig.sh's own
 # assert_dir_contains_expected_content already checks in CI.
-# GODS_LAWS.md L-40 floor: out_count is always set, even to zero - the
+# GODS_LAWS.md GL-40 floor: out_count is always set, even to zero - the
 # CALLER decides whether zero is a failure, this function only counts
 # and validates what it is given.
 #
@@ -826,12 +826,12 @@ endfunction()
 # pkg-config format parser, no pkg-config binary involved (see this
 # file's header, "Talking to the pkg-config BINARY itself") - and
 # validates every "-I"/"-L" token it extracts against real content on
-# disk. GODS_LAWS.md L-40 floor: a Cflags:/Libs: line with no "-I"/"-L"
+# disk. GODS_LAWS.md GL-40 floor: a Cflags:/Libs: line with no "-I"/"-L"
 # token at all makes cmake_pkg_config() return an EMPTY list, not an
 # error (measured: CMAKE_PKG_CONFIG_INCLUDES/LIBDIRS both come back
 # empty, with exit 0, against a real glintfx.pc with blank "Cflags:"/
 # "Libs:" fields) - the explicit EQUAL 0 checks below are what turn
-# that silent "nothing to report" into the FATAL_ERROR L-40 requires;
+# that silent "nothing to report" into the FATAL_ERROR GL-40 requires;
 # cmake_pkg_config() itself does not do this for us. FATAL_ERROR on
 # every platform, Windows included, unconditionally - this is the
 # check that used to run only AFTER a pkg-config binary conversation
@@ -856,7 +856,7 @@ function(glintfx_pkgconfig_validate_content_on_disk pc_file)
             "glintfx: glintfx.pc's own Cflags: field emitted ZERO -I "
             "flags (pc file: '${pc_file}') - an empty Cflags: line "
             "would make this validator scan nothing and still report "
-            "success (GODS_LAWS.md L-40). Skip this check with "
+            "success (GODS_LAWS.md GL-40). Skip this check with "
             "GLINTFX_SKIP_PKGCONFIG_VALIDATION=1 in the environment of "
             "this `cmake --install` invocation, then verify the "
             "install by hand."
@@ -867,7 +867,7 @@ function(glintfx_pkgconfig_validate_content_on_disk pc_file)
             "glintfx: glintfx.pc's own Libs: field emitted ZERO -L "
             "flags (pc file: '${pc_file}') - an empty Libs: line would "
             "make this validator scan nothing and still report success "
-            "(GODS_LAWS.md L-40). Skip this check with "
+            "(GODS_LAWS.md GL-40). Skip this check with "
             "GLINTFX_SKIP_PKGCONFIG_VALIDATION=1 in the environment of "
             "this `cmake --install` invocation, then verify the "
             "install by hand."
@@ -1094,7 +1094,7 @@ function(glintfx_validate_installed_pkgconfig)
         # tried) - a LAUNCH failure in the PARENT, never a real
         # conversation with a broken/incompatible pkg-config: there was
         # no conversation to have at all. Anti false-positive
-        # (GODS_LAWS.md L-27): this stays a DECLARED SKIP, never fatal,
+        # (GODS_LAWS.md GL-27): this stays a DECLARED SKIP, never fatal,
         # never silent - this file's own content check (LAYER A, above)
         # already confirmed the installed content is genuinely good;
         # only THIS binary's ability to be launched at all is
@@ -1247,7 +1247,7 @@ function(glintfx_pkgconfig_selftest_looks_rooted)
         message(FATAL_ERROR
             "glintfx: looks_rooted selftest internal error - checked "
             "${_glintfx_selftest_checked} of ${_glintfx_selftest_pair_count} "
-            "declared cases (GODS_LAWS.md L-40: a selftest that silently "
+            "declared cases (GODS_LAWS.md GL-40: a selftest that silently "
             "skips cases is not a selftest)."
         )
     endif()

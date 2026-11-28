@@ -11,7 +11,7 @@
 #include <glintfx/gfss/value.hpp>
 
 // declaration_ast.hpp - GFSS-DECL-PARSE (TODO.md wave W5, GODS_LAWS.md
-// L-17/L-19/L-20/L-22/L-27/L-28/L-40, plan
+// GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS3): the shape one READ
 // declaration takes, and the shape the whole block's read produces
 // (declaration_list_parse_result). Answers exactly one question - "how
@@ -19,7 +19,7 @@
 // never how it got there (declaration_parse.hpp/.cpp) nor where the
 // block's own boundaries are (declaration_split.hpp/.cpp).
 //
-// INTERNAL, ON PURPOSE (GODS_LAWS.md L-19: "o header nasce interno, em
+// INTERNAL, ON PURPOSE (GODS_LAWS.md GL-19: "o header nasce interno, em
 // src/gfss/"): the SAME "public type via value.hpp/token.hpp, internal
 // parser" split value_parse.hpp/color_parse.hpp/selector_parse.hpp
 // already establish for this track. Nothing here is GLINTFX_API; GFSS-
@@ -36,7 +36,7 @@
 // registry does not congeal, D-DP-4's own "raw_composite" contract
 // mark). Keeping these five apart, instead of cramming color into
 // `values` or `raw` into `values`, is the SAME "never claim to know
-// more than was actually determined" principle GODS_LAWS.md L-27 names
+// more than was actually determined" principle GODS_LAWS.md GL-27 names
 // project-wide: a consumer reading `form` never has to guess which
 // OTHER field is meaningful.
 
@@ -87,7 +87,7 @@ struct gfss_declaration {
 
 // The whole block's own read (plan SS3's own "e a entrada"): every
 // declaration this pass ACCEPTED, every diagnostic for one it REJECTED
-// (D-DP-2's other list), and the two counters GODS_LAWS.md L-40
+// (D-DP-2's other list), and the two counters GODS_LAWS.md GL-40
 // requires printed even when the underlying condition never fires
 // (raw_composite_count for D-DP-4's own declared debt; reserved_notice_
 // count for E1's own "ruido do property_reserved").
@@ -103,7 +103,7 @@ struct gfss_declaration {
 // it), so the inline style-attribute path (this SAME parse_declaration_
 // list(), never routed through a sheet) carries the SAME warning.
 // notice_count is the SAME "counted even at zero" discipline GODS_LAWS.
-// md L-40 already requires of raw_composite_count/reserved_notice_count
+// md GL-40 already requires of raw_composite_count/reserved_notice_count
 // above - never a stand-in for `notices.size()`, always kept equal to
 // it by construction (declaration_list_parse.cpp's own fold_into_
 // result(), the one place either grows).

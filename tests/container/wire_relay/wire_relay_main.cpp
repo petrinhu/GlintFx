@@ -22,7 +22,7 @@
 // behind the old serial relay and passed clean straight against
 // KWin). What is left here is process setup and main() only.
 //
-// GODS_LAWS.md L-09: this binary only ever runs INSIDE the isolated
+// GODS_LAWS.md GL-09: this binary only ever runs INSIDE the isolated
 // container run_compositor.sh already builds - it never touches the
 // leader's live session, never opens a display of its own outside
 // that container.
@@ -91,7 +91,7 @@ int listen_downstream(const std::string &path) {
 
 // "" when no capture directory was given; a given one that is not an
 // existing directory ends the process (a capture that cannot be saved
-// must not look like a capture that found nothing, GODS_LAWS.md L-40).
+// must not look like a capture that found nothing, GODS_LAWS.md GL-40).
 std::string capture_directory(int argc, const char *const *argv) {
     if (argc != 4) {
         return "";

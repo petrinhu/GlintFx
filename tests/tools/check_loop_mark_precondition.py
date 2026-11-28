@@ -3,7 +3,7 @@
 #
 # check_loop_mark_precondition.py - proves BOTH halves of camada 4's
 # own debug-only liveness guard (LOOP-CONTEXT-MARK, S1d, docs/plano-
-# loop-callbacks.md sec. 3.4 item 4, GODS_LAWS.md L-36/L-40): calling
+# loop-callbacks.md sec. 3.4 item 4, GODS_LAWS.md L-36/GL-40): calling
 # a bound method (through loop_bind.hpp's own thunks) on an
 # object that inherits from gltfx_loop_context_mark, after that
 # object's own destructor already ran, is a documented precondition
@@ -65,7 +65,7 @@
 # Usage:
 #   check_loop_mark_precondition.py <include-dir> <generated-include-dir> <runtime-dir> <linker-dir> <cxx-compiler> <compiler-id> <cxx-standard-flag> <msvc-runtime-library>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import ctypes
 import os
@@ -83,7 +83,7 @@ FIXTURE_SRC = ROOT_DIR / "tests" / "tools" / "fixtures" / "loop_mark_fixture.cpp
 # THUNK_NAME_BY_CASE is the second, discriminating fact.
 #
 # CONSERTO (13/09/2026, run 34777846858, job "Windows - compartilhado",
-# GODS_LAWS.md L-04/L-36): this discriminating name used to come from
+# GODS_LAWS.md GL-04/L-36): this discriminating name used to come from
 # the PLATFORM's own assert() diagnostic naming the failing function
 # (measured live on Linux - "bool glintfx::detail::gltfx_loop_frame_
 # thunk(...)" - g++/libstdc++'s own __assert_fail() message shape).

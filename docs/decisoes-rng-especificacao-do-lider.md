@@ -23,7 +23,7 @@ Leia ANTES de escrever qualquer arquivo, nesta ordem:
 
 1. AGENTS.md
 2. CONTRACT.md
-3. GODS_LAWS.md (L-19 camadas, L-21 nomes, L-26 layout/ABI, L-27 inferência, L-40 “só é testado depois de ver o gate falhar”)
+3. GODS_LAWS.md (GL-19 camadas, GL-21 nomes, GL-26 layout/ABI, GL-27 inferência, GL-40 “só é testado depois de ver o gate falhar”)
 4. docs/api-conventions.md (R1–R3 no que couber; este módulo é TOTAL / não-falível)
 5. TESTES.md
 6. include/glintfx/core/vec2.hpp e include/glintfx/core/time.hpp — o tom de header, o prefixo `gltfx_`, o namespace `glintfx`, `GLINTFX_API`, `[[nodiscard]]`, `noexcept`, Rule of Zero

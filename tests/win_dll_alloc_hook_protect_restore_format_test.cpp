@@ -11,13 +11,13 @@
 // win_dll_alloc_hook_protect_restore_format_test.cpp - proves, on every
 // platform this project builds on (not just Windows), the diagnostic-
 // formatting function harness/win_dll_alloc_hook.hpp gained to fix an
-// INBOX finding (GODS_LAWS.md L-40, 26/08/2026, achado 2 - "restoring
+// INBOX finding (GODS_LAWS.md GL-40, 26/08/2026, achado 2 - "restoring
 // memory protection without checking the return value"):
 // glintfx_test::detail::format_protect_restore_failure() must render a
 // message naming the phase and the OS error code, so a failed
 // VirtualProtect-restore is visible instead of swallowed.
 //
-// DECLARED SCOPE (GODS_LAWS.md L-09/L-20): this function is pure
+// DECLARED SCOPE (GODS_LAWS.md GL-09/GL-20): this function is pure
 // formatting - no Windows API call, no I/O - deliberately kept outside
 // harness/win_dll_alloc_hook.hpp's `#if defined(_WIN32) && ...` guard so
 // this file can prove it red/green on this (Linux) machine. The two
@@ -44,7 +44,7 @@ GLINTFX_TEST(format_protect_restore_failure_distinguishes_the_two_call_sites) {
     GLINTFX_CHECK(restore_phase_message.find("restore") != std::string::npos);
 }
 
-// GODS_LAWS.md L-40, INBOX achado (revisao adversarial de 26/08/2026,
+// GODS_LAWS.md GL-40, INBOX achado (revisao adversarial de 26/08/2026,
 // terceiro achado deste arquivo no mesmo dia, distinto dos dois acima):
 // patch_slot()'s FIRST VirtualProtect call - the one that asks for
 // write access to an IAT slot BEFORE the hook's pointer is written -
@@ -55,7 +55,7 @@ GLINTFX_TEST(format_protect_restore_failure_distinguishes_the_two_call_sites) {
 // patched AT ALL: on failure, that candidate simply never appears in
 // dll_alloc_hook::patched_count()/matched names, which is
 // INDISTINGUISHABLE from "this candidate's name was never found in the
-// import table" - exactly the ambiguity GODS_LAWS.md L-40 exists to
+// import table" - exactly the ambiguity GODS_LAWS.md GL-40 exists to
 // forbid. glintfx_test::detail::format_write_access_failure() closes
 // that gap: unlike format_protect_restore_failure() (phase + error
 // code only), it also names WHICH matched candidate could not be

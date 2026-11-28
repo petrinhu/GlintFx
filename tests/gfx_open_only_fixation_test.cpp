@@ -17,7 +17,7 @@
 #include "harness/test_registry.hpp"
 
 // gfx_open_only_fixation_test.cpp - C-OPT (docs/plano-w6b-placa-e-
-// laco.md sec. 14.1/14.2, D-W6b-25, GODS_LAWS.md L-20): the TDD red/
+// laco.md sec. 14.1/14.2, D-W6b-25, GODS_LAWS.md GL-20): the TDD red/
 // green witness for glintfx::platform::resolve_gfx_open_only_fixation()
 // (src/platform/gl/gfx_open_only_fixation.hpp).
 //
@@ -80,7 +80,7 @@ bool fixed_set_matches(const std::vector<gltfx_gfx_option_entry> &actual,
     return true;
 }
 
-// GODS_LAWS.md L-27/docs/api-conventions.md R3 witness: forces the
+// GODS_LAWS.md GL-27/docs/api-conventions.md R3 witness: forces the
 // std::vector::push_back() inside resolve_gfx_open_only_fixation()'s
 // own `fix_now` branch to fail with std::bad_alloc, and proves the
 // noexcept function degrades to `alloc_failed` instead of calling
@@ -139,7 +139,7 @@ bool fixed_set_matches(const std::vector<gltfx_gfx_option_entry> &actual,
 // so o override de operator new abaixo e o teste no fim deste arquivo
 // tocam nisso.
 //
-// PROVADO POR EXECUCAO, nao so por doc (GODS_LAWS.md L-27, tools/msvc-
+// PROVADO POR EXECUCAO, nao so por doc (GODS_LAWS.md GL-27, tools/msvc-
 // container/, cl.exe real 19.51.36256, 07/09/2026): compilar este
 // arquivo com `/MDd` e desmontar o `.obj` de gfx_open_only_fixation.cpp
 // com `dumpbin /disasm` mostra, literalmente, `std::_Container_base12
@@ -159,7 +159,7 @@ std::optional<std::size_t> g_fail_at_alloc_number;
 } // namespace
 
 // Global replacement, same shape as err_context_test.cpp's own -
-// gfx_open_only_fixation.cpp carries no GLINTFX_API (L-19, "nada e
+// gfx_open_only_fixation.cpp carries no GLINTFX_API (GL-19, "nada e
 // exportado") and is recompiled straight into THIS test binary (tests/
 // CMakeLists.txt's own target_sources() for gfx_open_only_fixation_
 // test), so there is no DLL boundary to cross and no need for that

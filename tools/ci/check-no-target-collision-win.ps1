@@ -3,7 +3,7 @@
 # check_no_target_collision.sh (FIX-CONSUMO-2, achado QA-3), registered
 # as no_target_collision_win_test (tests/CMakeLists.txt, if(WIN32)) and
 # paired with no_target_collision_test in tests/parity_aliases.txt
-# (PARITY-GATE, GODS_LAWS.md L-04).
+# (PARITY-GATE, GODS_LAWS.md GL-04).
 #
 # WHAT THE LINUX SCRIPT PROVES: a consumer that embeds glintfx via
 # add_subdirectory can name its OWN CMake target `glintfx` (the bare
@@ -16,7 +16,7 @@
 #
 # Usage: check-no-target-collision-win.ps1 -GlintfxSourceDir <path> -FixtureSrcDir <path>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(Mandatory = $true)][string]$GlintfxSourceDir,

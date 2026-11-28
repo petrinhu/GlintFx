@@ -5,7 +5,7 @@
 #include <glintfx/platform/loop/loop.hpp>
 
 // platform/loop/loop_callbacks_validation.hpp - LOOP-RUN fatia 6a
-// (docs/plano-w6b-fatias-6-8.md D-W6b-43, GODS_LAWS.md L-17/L-19/L-22):
+// (docs/plano-w6b-fatias-6-8.md D-W6b-43, GODS_LAWS.md GL-17/GL-19/GL-22):
 // the ONE place gltfx_loop::run() (a later fatia, 6b) checks a
 // gltfx_loop_callbacks before ever calling into any of them - the same
 // "validated once, common to every caller" shape src/platform/window/

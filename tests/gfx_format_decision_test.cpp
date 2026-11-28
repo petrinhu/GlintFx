@@ -144,7 +144,7 @@ GLINTFX_TEST(gfx_format_decision_the_table_enumerates_the_whole_space_once) {
     }
 }
 
-// L-40: the sweep counts what it checked and refuses to pass on fewer than 64.
+// GL-40: the sweep counts what it checked and refuses to pass on fewer than 64.
 GLINTFX_TEST(gfx_format_decision_all_64_combinations_give_the_ordered_refusal) {
     std::size_t checked = 0;
     for (const decision_row &row : k_decision_table) {

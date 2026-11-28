@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_ci_step_independence.py - CI-SPLIT-PER-OS A2 (docs/plano-ci-
-# split-per-os.md secao 4.2, GODS_LAWS.md L-04 item 3, L-40): "um passo
+# split-per-os.md secao 4.2, GODS_LAWS.md GL-04 item 3, GL-40): "um passo
 # vermelho nao esconde os passos seguintes do mesmo sistema" - medido
 # ao vivo no run 36036115151 (job `wayland-container`, perna `plain`):
 # um vermelho no passo 28 (`egl_protocol_error_smoke`) pulou os passos
@@ -14,7 +14,7 @@
 # tudo atras da primeira fixture que reprovasse.
 #
 # O QUE ESTE PORTAO EXIGE, por LEITURA DE TEXTO do ci.yml (nunca
-# executa nada - GODS_LAWS.md L-09, script puro de leitura):
+# executa nada - GODS_LAWS.md GL-09, script puro de leitura):
 #
 #   - todo PASSO DE TESTE (identificado por chamar `exec_fixture.sh`
 #     dentro do proprio `run:`) tem de ter `if:` citando `!cancelled()`
@@ -31,7 +31,7 @@
 #   check_ci_step_independence.py --check <ci.yml> [--job <nome>]
 #   check_ci_step_independence.py --selftest
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 import importlib.util
 import os
@@ -64,7 +64,7 @@ def fail(message):
 # Mesma logica que check_container_fixture_inventory.py's own
 # extract_job_block()/check_container_kill_order.py's own
 # extract_job_block() (a mesma funcao, ja duplicada uma vez antes desta
-# fatia - GODS_LAWS.md L-17 "regra de 3": esta e' a TERCEIRA copia; a
+# fatia - GODS_LAWS.md GL-17 "regra de 3": esta e' a TERCEIRA copia; a
 # extracao para um modulo compartilhado fica registrada como debito
 # conhecido, fora do escopo desta fatia (L-32 - nao mexer em dois
 # arquivos ja publicados so' por semelhanca de forma).
@@ -88,7 +88,7 @@ def extract_job_block(ci_yml_text, job_name):
     return None
 
 
-# F2 (achado do main, GODS_LAWS.md L-40): lista TODOS os nomes de job
+# F2 (achado do main, GODS_LAWS.md GL-40): lista TODOS os nomes de job
 # do arquivo, na ordem em que aparecem - usado pelo modo padrao (sem
 # `--job`) pra varrer o arquivo inteiro. `_JOB_HEADER_RE` sozinha NAO
 # basta aqui: `on:` tambem tem sub-chaves de 2 espacos (`  push:`,
@@ -840,7 +840,7 @@ def g3_errors(job_name, steps):
 # de uma lista de nomes: job com `id: build` e sem `container:` nem
 # `runs-on: windows-*` (ex.: o `wayland-container`, que constroi uma
 # imagem Docker no proprio runner) fica FORA do universo, e a fronteira
-# e' impressa (L-40). Nenhum job Windows pode ter a instalacao do CMake
+# e' impressa (GL-40). Nenhum job Windows pode ter a instalacao do CMake
 # escrita no proprio ci.yml (era copiada 4 vezes, regra de 3 estourada;
 # a sonda e' o download da Kitware, nunca o nome do passo). Os scripts
 # sao lidos pelo CONTEUDO: um piso que nao checa o que promete nao conta.
@@ -1001,7 +1001,7 @@ def g5_errors(job_name, job_block_text, steps, scripts=None):
 
 def run_check(job_name, job_block_text, steps, scripts=None):
     """Retorna (contagens, erros) - contagens e' {'testes': N,
-    'publicacoes': N} (GODS_LAWS.md L-40: piso de varredura impresso
+    'publicacoes': N} (GODS_LAWS.md GL-40: piso de varredura impresso
     SEMPRE, mesmo passando)."""
     test_steps = [(n, t) for n, t in steps if is_test_step(t)]
     publish_steps = [(n, t) for n, t in steps if is_publish_step(t)]
@@ -1041,7 +1041,7 @@ def _read_file(path):
         fail(f"arquivo nao encontrado: {path} ({exc})")
 
 
-# F2 (achado do main, GODS_LAWS.md L-40/L-04): `job_name` agora e'
+# F2 (achado do main, GODS_LAWS.md GL-40/GL-04): `job_name` agora e'
 # `None` por padrao - "todos os jobs" (docs/plano-ci-split-per-os.md:
 # 297, coluna gemeo: "o portao le o arquivo inteiro"), nunca so'
 # DEFAULT_JOB calado. `--job <nome>` continua existindo pra focar UM
@@ -1067,19 +1067,19 @@ def _parse_real_main_args(args):
 def _resolve_job_names(ci_yml_text, ci_yml_path, job_name):
     """`job_name=None`: TODOS os jobs do arquivo, na ordem em que
     aparecem - varredura vazia (nenhum job) reprova (GODS_LAWS.md
-    L-40). `job_name` explicito: so' ele (comportamento de --job
+    GL-40). `job_name` explicito: so' ele (comportamento de --job
     preservado)."""
     if job_name is not None:
         return [job_name]
     job_names = _all_job_names(ci_yml_text)
     if not job_names:
-        fail(f"varredura vazia: nenhum job encontrado em {ci_yml_path} - GODS_LAWS.md L-40")
+        fail(f"varredura vazia: nenhum job encontrado em {ci_yml_path} - GODS_LAWS.md GL-40")
     return job_names
 
 
 def _check_one_job(ci_yml_path, ci_yml_text, job_name, scripts):
     """(contagens, erros-com-prefixo-do-job) de UM job - extraida de
-    real_main() pra caber em 40 linhas (GODS_LAWS.md L-17)."""
+    real_main() pra caber em 40 linhas (GODS_LAWS.md GL-17)."""
     job_block = extract_job_block(ci_yml_text, job_name)
     if job_block is None:
         fail(f"job {job_name!r} nao encontrado em {ci_yml_path}")
@@ -1087,7 +1087,7 @@ def _check_one_job(ci_yml_path, ci_yml_text, job_name, scripts):
     if not steps:
         fail(
             f"varredura vazia: nenhum passo ('- name: ...') encontrado no job {job_name!r} de "
-            f"{ci_yml_path} - GODS_LAWS.md L-40, isto e sinal de coleta quebrada"
+            f"{ci_yml_path} - GODS_LAWS.md GL-40, isto e sinal de coleta quebrada"
         )
     counts, errors = run_check(job_name, job_block, steps, scripts)
     print(
@@ -1114,7 +1114,7 @@ def _load_scripts(ci_yml_path):
 
 
 def _print_piso_universe(universo):
-    """Piso de varredura do G5 (L-40): encontrados/exigidos por familia
+    """Piso de varredura do G5 (GL-40): encontrados/exigidos por familia
     e a fronteira (jobs com id: build fora do universo, NOMEADOS)."""
     por_familia = {f: sorted(j for j, x in universo.items() if x == f) for f in ("linux", "windows", "fora")}
     print(
@@ -1174,13 +1174,13 @@ def real_main(args):
     if job_name is None and not universo:
         fail(
             f"varredura vazia: 0 job(s) com id: build em {len(job_names)} job(s) - G5, "
-            "GODS_LAWS.md L-40, isto e sinal de coleta quebrada"
+            "GODS_LAWS.md GL-40, isto e sinal de coleta quebrada"
         )
 
     if total_testes == 0:
         fail(
             f"varredura vazia: 0 passo(s) de teste (exec_fixture.sh) em {len(job_names)} job(s) - "
-            "GODS_LAWS.md L-40, isto e sinal de coleta quebrada, nunca de arquivo sem fixture nenhuma"
+            "GODS_LAWS.md GL-40, isto e sinal de coleta quebrada, nunca de arquivo sem fixture nenhuma"
         )
     if all_errors:
         fail(f"{len(all_errors)} problema(s) de independencia de passo:\n  " + "\n  ".join(all_errors))
@@ -1343,7 +1343,7 @@ def selftest_missing_named_prerequisite_reproves():
 
 
 # F1 (achado do main, medido contra /var/tmp/glintfx-a2-verif/ci.yml,
-# GODS_LAWS.md L-40): pre-requisito com a direcao INVERTIDA - um passo
+# GODS_LAWS.md GL-40): pre-requisito com a direcao INVERTIDA - um passo
 # que so' roda quando o pre-requisito FALHOU (`!= 'success'`), o
 # oposto exato da regra - tinha de reprovar e passava calado, porque
 # _PREREQ_RE so' exigia QUALQUER comparacao contra `steps.X.outcome`.
@@ -1430,7 +1430,7 @@ def selftest_empty_job_reproves():
     if exit_code != 1:
         print(f"selftest: job sem passo nenhum nao reprovou (codigo {exit_code!r}): {output}", file=sys.stderr)
         return False
-    print("selftest: PISO-JOB-VAZIO OK (job sem passo nenhum reprova, GODS_LAWS.md L-40)")
+    print("selftest: PISO-JOB-VAZIO OK (job sem passo nenhum reprova, GODS_LAWS.md GL-40)")
     return True
 
 
@@ -1448,7 +1448,7 @@ def selftest_no_test_steps_reproves():
     if exit_code != 1:
         print(f"selftest: job sem passo de teste nenhum nao reprovou (codigo {exit_code!r}): {output}", file=sys.stderr)
         return False
-    print("selftest: PISO-SEM-TESTES OK (0 passo de teste reprova, GODS_LAWS.md L-40)")
+    print("selftest: PISO-SEM-TESTES OK (0 passo de teste reprova, GODS_LAWS.md GL-40)")
     return True
 
 
@@ -1472,7 +1472,7 @@ def selftest_scoped_to_named_job():
     return True
 
 
-# F2 (achado do main, GODS_LAWS.md L-40/L-04): o modo real so' varria
+# F2 (achado do main, GODS_LAWS.md GL-40/GL-04): o modo real so' varria
 # DEFAULT_JOB ('wayland-container') - um job DIFERENTE (ex.: `lint`,
 # ci.yml:2677/2681, "Inventario de paridade (lint)"/"Publicar
 # inventario de paridade (lint)") publicando `parity-inv-*` com

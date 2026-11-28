@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// anb.hpp - GFSS-SEL-PARSE-NTH (TODO.md, GODS_LAWS.md L-17/L-19/L-27;
-// source read under L-29/L-43: CSS Syntax Module Level 3 SS6 "The An+B
+// anb.hpp - GFSS-SEL-PARSE-NTH (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-27;
+// source read under GL-29/GL-43: CSS Syntax Module Level 3 SS6 "The An+B
 // microsyntax", https://www.w3.org/TR/css-syntax-3/#anb-microsyntax,
 // cross-checked against MDN's own :nth-child() page for the worked
 // examples anb_parse.cpp's own test suite enumerates): the closed
@@ -12,12 +12,12 @@
 // as A*n+B for every non-negative integer n=0,1,2,...
 //
 // SEPARATE FILE FROM anb_parse.hpp/.cpp - deliberate (GODS_LAWS.md
-// L-17: "arquivo e atomo de assunto"), the SAME split selector_ast.hpp/
+// GL-17: "arquivo e atomo de assunto"), the SAME split selector_ast.hpp/
 // selector_parse.hpp already establish for this track: this file
 // answers "what SHAPE does a parsed An+B value take", never "how do I
 // read An+B TEXT into that shape".
 //
-// long long, NOT int (GODS_LAWS.md L-27, marked INFERENCE): matches
+// long long, NOT int (GODS_LAWS.md GL-27, marked INFERENCE): matches
 // value.hpp's own gltfx_gfss_value::integer_value width - a hostile
 // author's own digit run (e.g. ":nth-child(99999999999999999999n)")
 // must SATURATE, never silently wrap or narrow into undefined
@@ -26,7 +26,7 @@
 // lexeme() already applies (ESCOPO.md SS2 decision 1) - anb_parse.cpp's
 // own decode_anb_integer() is where that saturation actually happens.
 //
-// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md L-19, the SAME
+// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md GL-19, the SAME
 // reasoning selector_ast.hpp's own header comment already gives for
 // this track): lives under src/gfss/, not include/glintfx/ - GFSS-API
 // (TODO.md, wave W10) is the dedicated review that decides the PUBLIC

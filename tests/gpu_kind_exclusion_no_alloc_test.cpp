@@ -14,7 +14,7 @@
 
 // gpu_kind_exclusion_no_alloc_test.cpp - NOEXCEPT-ALLOC-B8 fatia F3
 // (/var/tmp/glintfx-plan/plano-conserto-noexcept.md sec. "F3",
-// ESCOPO.md Decisao 10, GODS_LAWS.md L-04/L-09/L-20/L-22): proves the
+// ESCOPO.md Decisao 10, GODS_LAWS.md GL-04/GL-09/GL-20/GL-22): proves the
 // REAL SITE reached from BOTH platforms - resolve_kernel_and_
 // exclusion() (gpu_kind_seam.cpp), called by classify_current_gpu()
 // in egl_context_adapter.cpp (Linux) AND wgl_context_adapter.cpp
@@ -57,7 +57,7 @@
 // SECOND COMPILE, SAME TECHNIQUE AS gpu_kind_seam_test.cpp (tests/
 // CMakeLists.txt's own "the whole .cpp is one link unit" comment):
 // gpu_kind_seam.cpp and gpu_kind_exclusion.cpp carry no GLINTFX_API
-// (GODS_LAWS.md L-19 - neither lives under include/) and glintfx.so/
+// (GODS_LAWS.md GL-19 - neither lives under include/) and glintfx.so/
 // .dll hides them by default anyway (CXX_VISIBILITY_PRESET hidden,
 // cmake/GlintfxLibrary.cmake) - both are compiled a SECOND time
 // directly into this test's own executable, so this file's own global

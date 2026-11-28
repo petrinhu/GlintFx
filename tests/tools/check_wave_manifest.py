@@ -9,9 +9,9 @@
 # imprimem. O portao compara com o que a perna instalou de fato e REPROVA na
 # divergencia, imprimindo as duas listas.
 #
-# GODS_LAWS.md L-40: piso de varredura nao-vazia. Manifesto com zero entradas
+# GODS_LAWS.md GL-40: piso de varredura nao-vazia. Manifesto com zero entradas
 # REPROVA; varredura de instalados com zero itens REPROVA. Nunca sucesso
-# silencioso. L-36/L-40: o autoteste (--selftest) prova o vermelho, o verde e
+# silencioso. L-36/GL-40: o autoteste (--selftest) prova o vermelho, o verde e
 # a varredura vazia, e roda em todo sistema (so exercita a comparacao pura;
 # a coleta com dpkg-query/pacman so existe no servidor).
 #
@@ -65,9 +65,9 @@ def comparar(esperado, instalado):
     """Devolve a lista de divergencias. Lista vazia = verde."""
     divergencias = []
     if not esperado:
-        divergencias.append("manifesto com zero entradas (L-40)")
+        divergencias.append("manifesto com zero entradas (GL-40)")
     if not instalado:
-        divergencias.append("varredura de instalados com zero itens (L-40)")
+        divergencias.append("varredura de instalados com zero itens (GL-40)")
     for pacote in sorted(esperado):
         if pacote not in instalado:
             divergencias.append(f"{pacote}: esperado {esperado[pacote]}, ausente na instalacao")
@@ -177,7 +177,7 @@ def _conferir(slug, manifesto, fixture):
         print(f"check_wave_manifest: manifesto {slug}: {erro}", file=sys.stderr)
         return 1
     if not esperado:
-        print(f"check_wave_manifest: manifesto {caminho} tem zero entradas (L-40)", file=sys.stderr)
+        print(f"check_wave_manifest: manifesto {caminho} tem zero entradas (GL-40)", file=sys.stderr)
         return 1
     instalado = coletar(slug, sorted(esperado), fixture)
     print(f"check_wave_manifest: varreu {len(esperado)} pacote(s) do manifesto de {slug}")
@@ -196,7 +196,7 @@ def _conferir(slug, manifesto, fixture):
 def _gerar(slug, fixture):
     instalado = coletar(slug, [], fixture) if fixture else {}
     if not instalado:
-        print("check_wave_manifest: --gerar sem instalado: nada a gravar (L-40)", file=sys.stderr)
+        print("check_wave_manifest: --gerar sem instalado: nada a gravar (GL-40)", file=sys.stderr)
         return 1
     caminho = MANIFEST_DIR / f"{slug}.txt"
     corpo = "# manifesto gerado por --gerar; conferir antes de commitar\n"
@@ -218,7 +218,7 @@ def _piso():
             continue
         print(f"piso {slug}: {len(entradas)} entrada(s)")
         if not entradas:
-            print(f"piso {slug}: zero entradas REPROVA (L-40)", file=sys.stderr)
+            print(f"piso {slug}: zero entradas REPROVA (GL-40)", file=sys.stderr)
             falhas += 1
     stamp = {}
     for linha in STAMP_FILE.read_text(encoding="utf-8").splitlines():

@@ -13,7 +13,7 @@
 #include "harness/test_registry.hpp"
 
 // err_format_test.cpp - CE-5 of CORE-ERROR (TODO.md, GODS_LAWS.md
-// L-20/L-40): proves gltfx_err_fields() emits ONLY the fields that
+// GL-20/GL-40): proves gltfx_err_fields() emits ONLY the fields that
 // were actually attached (absent is OMITTED, never present-with-a-
 // zero-or-empty-value), that attached fields round-trip to the
 // correct textual token, and - the design decision the brief calls
@@ -98,7 +98,7 @@ GLINTFX_TEST(only_touched_fields_appear_the_rest_stay_omitted) {
     GLINTFX_CHECK(field_named(fields, "path"));
     // Never attached: must NOT appear at all - not with a zero/empty
     // value, absent entirely (the "campo ausente nao aparece na
-    // saida" requirement, GODS_LAWS.md L-22 read for the formatter).
+    // saida" requirement, GODS_LAWS.md GL-22 read for the formatter).
     GLINTFX_CHECK(!field_named(fields, "line"));
     GLINTFX_CHECK(!field_named(fields, "column"));
     GLINTFX_CHECK(!field_named(fields, "byte_offset"));
@@ -132,6 +132,6 @@ GLINTFX_TEST(vocabulary_is_identifier_tokens_never_a_sentence) {
     const auto *code = find_field(fields, "code");
     GLINTFX_CHECK(code != nullptr && code->value.find(' ') == std::string::npos);
 
-    // L-40: the count checked is printed even when everything passes.
+    // GL-40: the count checked is printed even when everything passes.
     std::println("err_format_test: {} token name(s) checked, none contains a space", checked);
 }

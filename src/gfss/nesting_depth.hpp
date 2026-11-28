@@ -4,7 +4,7 @@
 #include <glintfx/gfss/token.hpp>
 
 // nesting_depth.hpp - GFSS-DECL-PARSE, DP-2/DP-6 (TODO.md wave W5,
-// GODS_LAWS.md L-17/L-33/L-40): the ONE nesting-depth delta both
+// GODS_LAWS.md GL-17/L-33/GL-40): the ONE nesting-depth delta both
 // declaration_split.cpp (top-level `;`) and declaration_value_check.cpp
 // (top-level `,`) need to walk a token vector without stopping inside a
 // parenthesized/bracketed/braced construct - CONTRACT.md SS6.7's own

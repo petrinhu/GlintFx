@@ -54,8 +54,8 @@
 #include "platform/window/window_state.hpp"
 
 // egl_context_adapter.cpp - W-EGL (docs/plano-w6b-placa-e-laco.md
-// fatia 3, D-W6b-1/4/5/6/7/17/18, GODS_LAWS.md L-04/L-07/L-17/L-19/
-// L-31): the real EGL/libwayland-egl calls egl_context_adapter.hpp's
+// fatia 3, D-W6b-1/4/5/6/7/17/18, GODS_LAWS.md GL-04/GL-07/GL-17/GL-19/
+// GL-31): the real EGL/libwayland-egl calls egl_context_adapter.hpp's
 // own header comment names, one atom per named step - the mechanics
 // this file exercises were MEASURED, not guessed: G-1's own sonda
 // (tests/container/egl_probe_smoke.cpp, fatia 1) already proved this
@@ -66,7 +66,7 @@
 // CI uses (run 34028525955's own container job).
 //
 // GL FUNCTIONS DECLARED BY HAND, <GL/gl.h> NOT LINKED (GODS_LAWS.md
-// L-07, the SAME technique egl_probe_smoke.cpp/tests/win32_runner_
+// GL-07, the SAME technique egl_probe_smoke.cpp/tests/win32_runner_
 // probe_test.cpp already use, sourced against the SAME vendored
 // registry src/render/gl_abi.hpp is measured against, third_party/
 // khronos/gl.xml lines 176/1072-1074/1980-1981/6124): this adapter
@@ -182,7 +182,7 @@ read_format_requests(std::span<const gltfx_gfx_option_entry> options) noexcept {
 // platform` (linkage externo comum, exatamente como qualquer método de
 // classe deste arquivo), declarada em `src/platform/wayland/egl_
 // incoming_poll_step.hpp` - um cabeçalho INTERNO (`src/`, nunca
-// `include/glintfx/`, GODS_LAWS.md L-19 intacto) que só
+// `include/glintfx/`, GODS_LAWS.md GL-19 intacto) que só
 // tests/incoming_poll_wiring_test.cpp e este `.cpp` incluem. Nada mais
 // deste arquivo referenciava esta função por fora do namespace
 // anônimo (só o call site dentro de swap_buffers(), mais abaixo, na
@@ -205,7 +205,7 @@ read_format_requests(std::span<const gltfx_gfx_option_entry> options) noexcept {
 // EAGAIN) is NOT duplicated, though: it is bounded_output_wait.hpp's
 // own wait_for_writable_until(), the SAME atom display_adapter.cpp's
 // own flush_with_retry() now calls one directory over (INBOX, drenagem
-// 06/09/2026, GODS_LAWS.md L-17 - the two copies of this exact wait
+// 06/09/2026, GODS_LAWS.md GL-17 - the two copies of this exact wait
 // diverging is what let this file's OWN infinite wait, fixed once
 // already by 72754af with an inline write_deadline, and its sibling in
 // display_adapter.cpp go unnoticed for hours the first time around).
@@ -385,7 +385,7 @@ read_format_requests(std::span<const gltfx_gfx_option_entry> options) noexcept {
             return wl_display_dispatch_pending(display) != -1;
         }
         // Unreachable (the switch above is exhaustive over incoming_
-        // poll_outcome's four enumerators) - GODS_LAWS.md L-22 style
+        // poll_outcome's four enumerators) - GODS_LAWS.md GL-22 style
         // safety net only, never meant to be hit; treated as "nothing
         // to read" rather than silently falling through with no
         // return.
@@ -458,7 +458,7 @@ classify_current_gpu(void *egl_display, gl_get_integerv_fn get_integerv) noexcep
     if (devices.has_value()) {
         const std::vector<egl_device_facts> &survivors = devices.value();
 
-        // GODS_LAWS.md L-22: reserve()/push_back() abaixo podem lancar
+        // GODS_LAWS.md GL-22: reserve()/push_back() abaixo podem lancar
         // std::bad_alloc dentro de uma funcao noexcept - a mesma
         // guarda que gfx_open_only_fixation.cpp's own resolve_gfx_
         // open_only_fixation() ja aplica. Esta funcao devolve um
@@ -522,7 +522,7 @@ classify_current_gpu(void *egl_display, gl_get_integerv_fn get_integerv) noexcep
     const gltfx_gpu_kind kind =
         resolve_memory_separation(after_via1, definitely_not_software, via2);
 
-    // CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md L-04): the one real
+    // CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md GL-04): the one real
     // emission this project's structured-log recebedor carries -
     // WAYLAND SIDE. The Win32 mirror (wgl_context_adapter.cpp's own
     // classify_current_gpu()) calls the SAME two functions with its
@@ -541,7 +541,7 @@ classify_current_gpu(void *egl_display, gl_get_integerv_fn get_integerv) noexcep
 // swap_buffers()'s own vsync=off branch both need a fresh clock
 // reading to hand frame_callback_sequence::arm_pending()/pending_
 // older_than() (this same fatia) - that atom itself stays clock-
-// agnostic (GODS_LAWS.md L-17, "sem SO", frame_callback_sequence.hpp's
+// agnostic (GODS_LAWS.md GL-17, "sem SO", frame_callback_sequence.hpp's
 // own header comment), so THIS platform-layer file is where the one
 // real read happens, in one place, rather than at each of the three
 // call sites separately.
@@ -958,7 +958,7 @@ refusal_before_egl(const wayland_window_adapter &window,
 
 } // namespace
 
-// open(): why it is written this way (moved out of the body, L-17: a comment says WHY; W8 deep
+// open(): why it is written this way (moved out of the body, GL-17: a comment says WHY; W8 deep
 // verification C2-1, D-W8-2022).
 //
 // EGL-DEAD-DISPLAY-GUARD S3 (docs/plano-egl-dead-display-guard.md
@@ -1210,7 +1210,7 @@ void *wayland_egl_context_adapter::proc_address(std::string_view name) const noe
     // eglGetProcAddress() needs a NUL-terminated name; `name` is a
     // string_view that may not own one. NOEXCEPT-ALLOC-B8 fatia F1
     // (/var/tmp/glintfx-plan/plano-conserto-noexcept.md, GODS_LAWS.md
-    // L-04/L-20/L-22): a short-lived `const std::string owned(name)`
+    // GL-04/GL-20/GL-22): a short-lived `const std::string owned(name)`
     // used to pay for that terminator here - an allocating, throw-
     // capable constructor inside a function that promises `noexcept`
     // (docs/api-conventions.md R3). tests/gl_proc_address_oom_test.cpp

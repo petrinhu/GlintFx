@@ -5,7 +5,7 @@
 // (familia B). A forma de B1/B2/B3 (RELATORIO.md secao 3):
 // push_back() dentro de funcao noexcept, sem try ao redor - sob falta
 // de memoria, std::bad_alloc escapa e mata o processo do consumidor
-// (GODS_LAWS.md L-22 do projeto).
+// (GODS_LAWS.md GL-22 do projeto).
 #include <vector>
 
 namespace {

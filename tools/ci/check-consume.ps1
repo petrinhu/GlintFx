@@ -8,7 +8,7 @@
 #
 # Usage: check-consume.ps1 -BuildDir <path> -PackageSrcDir <path>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(Mandatory = $true)][string]$BuildDir,

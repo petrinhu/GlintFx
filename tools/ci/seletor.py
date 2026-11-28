@@ -3,7 +3,7 @@
 #
 # seletor.py - seletor unico do espelho local (tools/preci.sh) e do CI (EFIC-SELETOR, lote de eficacia,
 # D-W8-1231). Decide, a partir do que a mudanca tocou, quais testes e quais unidades de lint rodam. So
-# biblioteca padrao (L-07 do projeto).
+# biblioteca padrao (GL-07 do projeto).
 #
 # Dois subcomandos:
 #   classificar --raiz <dir> (--base <rev> [--head <rev>] | --arvore) [--saida <arq>]
@@ -15,7 +15,7 @@
 #       de construcao, e escreve a lista de testes e a de unidades de lint. A raiz efetiva e' --raiz, se dado,
 #       senao o campo `raiz` do JSON (que e' da maquina que classificou); ela tem de ser a raiz do git (E1-fix2).
 #
-# Codigos de saida: 0 ok; 1 subconjunto sem teste nem lint (resolver, L-40 do projeto) e so isso; 2 falha de
+# Codigos de saida: 0 ok; 1 subconjunto sem teste nem lint (resolver, GL-40 do projeto) e so isso; 2 falha de
 # guarda ou de insumo (conferencia de varredura, linha orfa, lista malformada, raiz errada, git, arquivo de
 # entrada ilegivel ou qualquer outra excecao). Nenhuma falha vira "pulado" em silencio.
 #
@@ -69,7 +69,7 @@ class Guarda(Exception):
 
 
 class SemAlvo(Exception):
-    """Subconjunto sem teste nem unidade de lint: sai com 1 (L-40 do projeto, nunca verde em silencio)."""
+    """Subconjunto sem teste nem unidade de lint: sai com 1 (GL-40 do projeto, nunca verde em silencio)."""
 
 
 def _git(raiz, *args):
@@ -940,7 +940,7 @@ def resolver(mudancas, build, ctest_json, raiz):
                     selecionados |= {t["name"] for t in testes if _alvo_do_teste(t) == alvo}
         if not selecionados and not lint:
             erro = SemAlvo("subconjunto sem teste nem unidade de lint: a classificacao disse que havia o que conferir "
-                           "(L-40 do projeto)")
+                           "(GL-40 do projeto)")
             erro.ausentes = sorted(ausentes)
             erro.geradas_fora = geradas_fora
             raise erro

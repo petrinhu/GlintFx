@@ -12,7 +12,7 @@
 #include "shorthand_longhand_table.hpp"
 
 // shorthand_longhand_apply.hpp - GFSS-SHORTHAND, D-W6-3/D-W6-4 (TODO.md
-// wave W6, GODS_LAWS.md L-17/L-33/L-40): the TWO atoms every family
+// wave W6, GODS_LAWS.md GL-17/L-33/GL-40): the TWO atoms every family
 // (shorthand_four_sides.cpp, shorthand_four_corners.cpp, shorthand_
 // axis_pair.cpp, shorthand_border_parts.cpp, shorthand_flex_flow.cpp)
 // needs and none of them owns alone - CONTRACT.md SS6.7's "regra de

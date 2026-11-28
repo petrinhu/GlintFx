@@ -8,7 +8,7 @@
 # entre outras). Um teste registrado em OUTRO arquivo (um `*.cmake` incluido por
 # `include()`, um `CMakeLists.txt` de subdiretorio) existe para o ctest mas e'
 # invisivel para elas: escapa do portao de corrida entre testes e vira falso orfao.
-# Comentario ("NOTE for the next editor") nao e' portao (L-40); este e'.
+# Comentario ("NOTE for the next editor") nao e' portao (GL-40); este e'.
 #
 # O QUE FAZ: varre todo arquivo `CMakeLists.txt` e `*.cmake` do repositorio (git
 # ls-files, rastreados e nao rastreados nao ignorados) e reprova se algum, fora das
@@ -27,7 +27,7 @@
 #      CMakeLists.txt da RAIZ tem `project(` por ser o projeto principal e NAO e'
 #      excluido por isso.
 #
-# Piso de varredura (L-40): imprime SEMPRE `arquivos_varridos=<n> excluidos=<e>
+# Piso de varredura (GL-40): imprime SEMPRE `arquivos_varridos=<n> excluidos=<e>
 # registros_fora=<k>`; n == 0 reprova; a ausencia de tests/CMakeLists.txt no
 # universo tambem (registro sumido nao e' "nenhum registro fora").
 #
@@ -160,7 +160,7 @@ def report(root, paths):
         print(f"{SCRIPT_NAME}: isento {item}")
     problemas = list(erros) + list(violacoes)
     if varridos == 0:
-        problemas.append("varredura vazia: nenhum CMakeLists.txt/*.cmake no universo - L-40, coleta quebrada")
+        problemas.append("varredura vazia: nenhum CMakeLists.txt/*.cmake no universo - GL-40, coleta quebrada")
     elif not any(c == REGISTRY for c, _ in excluidos):
         problemas.append(f"{REGISTRY} ausente do universo - o registro unico sumiu ou a coleta esta quebrada")
     for problema in problemas:

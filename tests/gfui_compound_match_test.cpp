@@ -22,7 +22,7 @@
 #include "harness/test_registry.hpp"
 
 // gfui_compound_match_test.cpp - GFSS-MATCH-SIMPLE (TODO.md, GODS_
-// LAWS.md L-20/L-40; /var/tmp/glintfx-plan/gfss-match-simple-plano.md
+// LAWS.md GL-20/GL-40; /var/tmp/glintfx-plan/gfss-match-simple-plano.md
 // SS6): TDD red/green witness for glintfx::gfui::detail::state_bit_
 // for_pseudo_class() (fatia B) and glintfx::gfui::detail::match_
 // compound() (fatias C/D/E) - see compound_match.hpp's own header
@@ -256,7 +256,7 @@ GLINTFX_TEST(match_compound_species_matrix_case_state_and_deferral) {
     // wave W5) now settle via compound_match.cpp's own attribute_and_
     // structural_selectors_hold() (PASS 2 step 5), and :placeholder-
     // shown no longer reaches this matcher at all - GFSS-SEL-REJECT-
-    // ORPHAN (TODO.md, GODS_LAWS.md L-20/L-40, ESCOPO.md's own
+    // ORPHAN (TODO.md, GODS_LAWS.md GL-20/GL-40, ESCOPO.md's own
     // "Recusar na leitura da folha") makes selector_parse.cpp reject it
     // at PARSE time, with its own dedicated red/green witness in
     // gfss_selector_parse_test.cpp - never silently deferred forever
@@ -319,7 +319,7 @@ GLINTFX_TEST(match_compound_species_matrix_case_state_and_deferral) {
 
     // Deferral: every pseudo-element (GFSS-SEL-PSEUDO-ELEMENT, 05/09/
     // 2026), enumerated whole from selector_pseudo_vocabulary.hpp's own
-    // closed list (GODS_LAWS.md L-17/L-40), never a hand-picked
+    // closed list (GODS_LAWS.md L-17/GL-40), never a hand-picked
     // sample. A pseudo-element ("::before", "::after") asks for a box
     // that does not exist in the consumer's tree - a node-only pass
     // like this one cannot judge it, so it defers the same way a
@@ -475,7 +475,7 @@ GLINTFX_TEST(match_compound_classes_bitmask_repetition_stop_and_fallback) {
             parse_one_compound(c.selector_text);
         // Verdict discarded on purpose - this loop measures visit
         // COUNT (compound_match.hpp's own match_compound() is
-        // [[nodiscard]]), so the read itself keeps GODS_LAWS.md L-40's
+        // [[nodiscard]]), so the read itself keeps GODS_LAWS.md GL-40's
         // own "never a green without looking" contract honored.
         const match_verdict verdict = match_compound(compound, counting_view);
         (void)verdict;
@@ -624,7 +624,7 @@ GLINTFX_TEST(match_compound_call_order_and_short_circuit_over_counting_tree) {
         // call to settle, muddying what this case exists to prove: the
         // deferred half of a compound costs NOTHING when the owned
         // half already holds. Was ":placeholder-shown" until GFSS-SEL-
-        // REJECT-ORPHAN (TODO.md, GODS_LAWS.md L-20/L-40) made
+        // REJECT-ORPHAN (TODO.md, GODS_LAWS.md GL-20/GL-40) made
         // selector_parse.cpp reject that name at parse time - ":scope"
         // is still unowned by THIS matcher today (GFSS-MATCH-COMBINE's
         // own future job, docs/node-view-and-matching.md), so it still

@@ -14,7 +14,7 @@
 // export does not break the symbol (FUND-1, item 7 of the service
 // order).
 //
-// Four-component version (VER-4C, GODS_LAWS.md L-26): the `version`
+// Four-component version (VER-4C, GODS_LAWS.md GL-26): the `version`
 // struct carries a fourth field, tweak_version, appended after the
 // three that already existed, without reordering them.
 //
@@ -35,22 +35,22 @@
 // offsetof() for position plus sizeof() of the field itself for
 // width, one pair per field, below.
 static_assert(sizeof(glintfx::version) == 16,
-              "glintfx::version total size must stay 16 bytes, GODS_LAWS.md L-26");
+              "glintfx::version total size must stay 16 bytes, GODS_LAWS.md GL-26");
 
 static_assert(offsetof(glintfx::version, major_version) == 0,
-              "major_version must stay the first field, GODS_LAWS.md L-26");
+              "major_version must stay the first field, GODS_LAWS.md GL-26");
 static_assert(sizeof(glintfx::version::major_version) == sizeof(std::uint32_t),
-              "major_version must stay a uint32_t, GODS_LAWS.md L-26");
+              "major_version must stay a uint32_t, GODS_LAWS.md GL-26");
 
 static_assert(offsetof(glintfx::version, minor_version) == 4,
-              "minor_version must stay the second field, GODS_LAWS.md L-26");
+              "minor_version must stay the second field, GODS_LAWS.md GL-26");
 static_assert(sizeof(glintfx::version::minor_version) == sizeof(std::uint32_t),
-              "minor_version must stay a uint32_t, GODS_LAWS.md L-26");
+              "minor_version must stay a uint32_t, GODS_LAWS.md GL-26");
 
 static_assert(offsetof(glintfx::version, patch_version) == 8,
-              "patch_version must stay the third field, GODS_LAWS.md L-26");
+              "patch_version must stay the third field, GODS_LAWS.md GL-26");
 static_assert(sizeof(glintfx::version::patch_version) == sizeof(std::uint32_t),
-              "patch_version must stay a uint32_t, GODS_LAWS.md L-26");
+              "patch_version must stay a uint32_t, GODS_LAWS.md GL-26");
 
 // tweak_version is the field mutant 2 targeted: it is LAST, so no
 // field after it can reveal a gap via offsetof() the way the three
@@ -59,9 +59,9 @@ static_assert(sizeof(glintfx::version::patch_version) == sizeof(std::uint32_t),
 // hid the mutation from the struct-wide sizeof() only works when
 // nothing measures the field directly.
 static_assert(offsetof(glintfx::version, tweak_version) == 12,
-              "tweak_version must stay the fourth field, GODS_LAWS.md L-26");
+              "tweak_version must stay the fourth field, GODS_LAWS.md GL-26");
 static_assert(sizeof(glintfx::version::tweak_version) == sizeof(std::uint32_t),
-              "tweak_version must stay a uint32_t, GODS_LAWS.md L-26");
+              "tweak_version must stay a uint32_t, GODS_LAWS.md GL-26");
 
 GLINTFX_TEST(runtime_version_matches_macros) {
     const glintfx::version v = glintfx::runtime_version();

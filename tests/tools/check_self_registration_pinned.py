@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_self_registration_pinned.py - FACADE-PIN, G2 (docs/plano-
-# conserto-fachadas-uaf.md sec. 9, GODS_LAWS.md L-19/L-36/L-40): the
+# conserto-fachadas-uaf.md sec. 9, GODS_LAWS.md GL-19/L-36/GL-40): the
 # portao that covers what G1 (the pinned_adapter<A> concept, platform/
 # port/adapter_pin.hpp) structurally CANNOT reach - a class that
 # registers its own address with the operating system but is never
@@ -29,7 +29,7 @@
 # in a .cpp maps to the class declared in the SIBLING .hpp of the same
 # base name - true for every file in src/platform/wayland/ and
 # src/platform/win32/ today (one class per file, this project's own
-# L-17 atomization). A future file that breaks this one-class-per-file
+# GL-17 atomization). A future file that breaks this one-class-per-file
 # convention is exactly the kind of drift the adversarial reviewer
 # checks for, not something this script tries to parse around.
 #
@@ -37,7 +37,7 @@
 #   check_self_registration_pinned.py <source-root-directory>
 #   check_self_registration_pinned.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -175,7 +175,7 @@ def check_self_registration_pinned(root):
     sites = cpp_files_with_registration_site(root)
     site_count = len(sites)
 
-    # GODS_LAWS.md L-40 (piso de varredura nao-vazia): zero sites found
+    # GODS_LAWS.md GL-40 (piso de varredura nao-vazia): zero sites found
     # is not "nothing to report" - it means the scan itself is broken
     # (wrong root, renamed subdirectory, needle list gone stale), and
     # this project has at least wayland_display_adapter.cpp/window_
@@ -183,7 +183,7 @@ def check_self_registration_pinned(root):
     if site_count == 0:
         print(
             f"{SCRIPT_NAME}: varredura vazia (0 sitio(s) de registro encontrado(s) sob "
-            f"{'/'.join(_SCAN_SUBDIRS)}) - GODS_LAWS.md L-40",
+            f"{'/'.join(_SCAN_SUBDIRS)}) - GODS_LAWS.md GL-40",
             file=sys.stderr,
         )
         return False
@@ -212,7 +212,7 @@ def check_self_registration_pinned(root):
             failures.append(
                 f"{header_path}: class {class_name} registers `this` in {cpp_path} but does not "
                 f"delete BOTH move special members ({class_name}(&&)=delete and "
-                "operator=(&&)=delete) - GODS_LAWS.md L-19/L-36 (FACADE-PIN, D-UAF-1)"
+                "operator=(&&)=delete) - GODS_LAWS.md GL-19/L-36 (FACADE-PIN, D-UAF-1)"
             )
 
     print(
@@ -239,7 +239,7 @@ def real_main(args):
     if not os.path.isdir(root):
         fail(f"directory not found: {root}")
     if not check_self_registration_pinned(root):
-        fail("self-registration pin violation found (GODS_LAWS.md L-19/L-36; see message above)")
+        fail("self-registration pin violation found (GODS_LAWS.md GL-19/L-36; see message above)")
 
 
 # --- fixtures and controls for --selftest -----------------------------

@@ -6,14 +6,14 @@
 // platform/window/window_state.hpp - W-C' (docs/plano-w6a-janela.md
 // fatia 4; D-W5-14 ampliada by decision 15 and D-W6a-20): the ONE
 // window state type both backends write into and every caller reads
-// from - GODS_LAWS.md L-04's "comportamento igual em todo sistema"
+// from - GODS_LAWS.md GL-04's "comportamento igual em todo sistema"
 // applied to a value type instead of to a function. There is exactly
 // one copy of this class, no #if anywhere in it, so the two backends
 // cannot drift apart by construction.
 //
 // D-W5-2 (confirmed): a window exposes CONSULTABLE STATE, never an
 // event queue - a queue is INPUT-EVENTS' job (W7), with the delivery
-// guarantee GODS_LAWS.md L-35 will require; a callback here would run
+// guarantee GODS_LAWS.md GL-35 will require; a callback here would run
 // consumer code from inside a libwayland/Win32 callback, which this
 // project's window layer never does.
 //
@@ -50,7 +50,7 @@ namespace glintfx::platform {
 
 // The four boolean facts D-W5-3/D-W6a-20/D-W6b-51 keep as flags on
 // window_state - distinct from the one-way close_requested() latch
-// below (GODS_LAWS.md L-17: a sticky, never-reset fact and a togglable
+// below (GODS_LAWS.md GL-17: a sticky, never-reset fact and a togglable
 // one are different subjects, not the same bit set).
 //
 // suspended (D-W6b-51, docs/plano-w6b-fatias-6-8.md): the system's own
@@ -62,7 +62,7 @@ namespace glintfx::platform {
 // LOOP-RUN's own present_would_skip() probe (a later fatia) consults -
 // see that fatia's own header comment for why a frame callback going
 // silent alone is not enough on a compositor that never sends this bit
-// (SDL#12156, read for the technique, not copied, GODS_LAWS.md L-29).
+// (SDL#12156, read for the technique, not copied, GODS_LAWS.md GL-29).
 enum class window_state_bit : std::uint8_t {
     active,
     maximized,
@@ -70,7 +70,7 @@ enum class window_state_bit : std::uint8_t {
     suspended,
 };
 
-// Plain, public-layout size (GODS_LAWS.md L-19's opacity clause is
+// Plain, public-layout size (GODS_LAWS.md GL-19's opacity clause is
 // scoped to handles/subsystems WITH STATE - this is neither, the same
 // exception glintfx::version and core/vec2.hpp's value types use).
 struct window_size {

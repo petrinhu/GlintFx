@@ -12,7 +12,7 @@
 #include <windows.h>
 
 // platform/win32/first_present_map.hpp - WIN-MAP-FIRST-PRESENT (D-W8-38,
-// D-W5-8, GODS_LAWS.md L-04/L-17/L-19): the one atom that makes the FIRST
+// D-W5-8, GODS_LAWS.md GL-04/GL-17/GL-19): the one atom that makes the FIRST
 // presented frame show the window on Windows, as the first committed
 // buffer maps the surface on Wayland ("mapear e de quem anexa buffer").
 // open() never shows the window (D-W5-13); the context adapter owns one
@@ -44,7 +44,7 @@ namespace glintfx::platform {
 // "failed" here).
 [[nodiscard]] DWORD show_window_now(HWND window) noexcept;
 
-// The seam the order and failure tests use (GODS_LAWS.md L-04/L-20): same
+// The seam the order and failure tests use (GODS_LAWS.md GL-04/GL-20): same
 // signature as show_window_now(). Production never replaces it.
 using first_present_show_fn = DWORD (*)(HWND) noexcept;
 

@@ -7,12 +7,12 @@
 # GlintfxLibrary.cmake; warnings and language standard come from
 # GlintfxCompileOptions.cmake; neither is redefined here.
 #
-# Each layer (GODS_LAWS.md L-19) is a visible CMake unit: its own
+# Each layer (GODS_LAWS.md GL-19) is a visible CMake unit: its own
 # add_subdirectory(), whose CMakeLists.txt only does
 # target_sources(glintfx_library ...) on the target created below.
 # platform/ (UNIX only for now, WL-PROTO) is the layer that touches the
 # OS - kept strictly separate from core/'s add_subdirectory() below, per
-# GODS_LAWS.md L-19 item 1 ("a single layer touches the OS") and the
+# GODS_LAWS.md GL-19 item 1 ("a single layer touches the OS") and the
 # check_layers.py gate that reproves core/ reaching into it.
 #
 # The CMake target is named `glintfx_library`, not the bare `glintfx`
@@ -20,8 +20,8 @@
 # add_subdirectory/FetchContent and happens to name one of its OWN
 # targets `glintfx` collided with ours (CMake target names share one
 # global namespace; CMake Error, policy CMP0002). The alias below is the
-# only name a consumer is ever meant to reference (GODS_LAWS.md L-19/
-# L-26: `glintfx::glintfx` is the public contract, unchanged); the bare
+# only name a consumer is ever meant to reference (GODS_LAWS.md GL-19/
+# GL-26: `glintfx::glintfx` is the public contract, unchanged); the bare
 # `glintfx_library` name is this build's internal implementation detail,
 # and GlintfxLibrary.cmake's EXPORT_NAME property keeps the INSTALLED
 # package's imported target `glintfx::glintfx` too, not
@@ -31,31 +31,31 @@ add_library(glintfx::glintfx ALIAS glintfx_library)
 
 add_subdirectory(core)
 
-# gfss layer (GFSS-TOKEN, GODS_LAWS.md L-19/L-28): pure core, same
+# gfss layer (GFSS-TOKEN, GODS_LAWS.md GL-19/GL-28): pure core, same
 # reason core/ above has no OS header - added as its own
 # add_subdirectory() rather than folded into core/'s (GODS_LAWS.md
-# L-17: a new subject gets its own module, never bolted onto an
+# GL-17: a new subject gets its own module, never bolted onto an
 # existing one "because it fits").
 add_subdirectory(gfss)
 
-# gfui layer (GFSS-NODE-VIEW, GODS_LAWS.md L-17/L-19/L-28): the
+# gfui layer (GFSS-NODE-VIEW, GODS_LAWS.md GL-17/GL-19/GL-28): the
 # motor's own module - see src/gfui/CMakeLists.txt's own header
 # comment for why this is its own add_subdirectory() rather than
-# folded into gfss/'s (GODS_LAWS.md L-17: a new subject gets its own
+# folded into gfss/'s (GODS_LAWS.md GL-17: a new subject gets its own
 # module, never bolted onto an existing one "because it fits").
 add_subdirectory(gfui)
 
-# render layer (GL-LOADER, GODS_LAWS.md L-07 EXCECAO No 1/L-19/L-31):
+# render layer (GL-LOADER, GODS_LAWS.md GL-07 EXCECAO No 1/GL-19/GL-31):
 # NOT guarded by if(UNIX) - GL 3.3 core is a Windows target too (WGL),
 # unlike the Wayland platform/ backend below. See src/render/
 # CMakeLists.txt's own header comment for the full reasoning.
 add_subdirectory(render)
 
-# draw2d layer (R2D-BATCH, GODS_LAWS.md L-19): above platform/gl, never included by platform/. Added after
+# draw2d layer (R2D-BATCH, GODS_LAWS.md GL-19): above platform/gl, never included by platform/. Added after
 # render/ because the layer talks GL through the generated loader header render/ produces.
 add_subdirectory(draw2d)
 
-# Unconditional as of ARCH-PORTS (GODS_LAWS.md L-19/L-40): the
+# Unconditional as of ARCH-PORTS (GODS_LAWS.md GL-19/GL-40): the
 # UNIX/WIN32/unsupported branching that used to live in THIS if(UNIX)
 # guard now lives inside src/platform/CMakeLists.txt itself, as a
 # three-state selection (UNIX selects Wayland; WIN32 is a declared

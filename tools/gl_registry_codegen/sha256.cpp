@@ -7,7 +7,7 @@
 #include <format>
 #include <vector>
 
-// GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO No 1). Straight
+// GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1). Straight
 // implementation of FIPS 180-4 SHA-256 - the constants (k, initial
 // hash value) are the standard's own published values, not derived;
 // tests/gl_sha256_test.cpp proves the RESULT against the standard's

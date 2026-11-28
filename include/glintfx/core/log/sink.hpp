@@ -6,7 +6,7 @@
 #include <glintfx/export.hpp>
 
 // core/log/sink.hpp - CL-4 of CORE-LOG (TODO.md W5, GODS_LAWS.md
-// L-19/L-22/L-26): the public recebedor of structured log events -
+// GL-19/GL-22/GL-26): the public recebedor of structured log events -
 // plano/core-log.md Q1/Q5, decisions D-LOG-1 and D-LOG-5.
 //
 // PLAIN FUNCTION POINTER + OPAQUE CONTEXT (D-LOG-1), NOT
@@ -47,7 +47,7 @@ struct gltfx_log_sink {
 
 // Registers `sink`, returning whatever was registered before (GLFW's
 // own error-callback convention, plano/core-log.md 1.1) - never fails
-// (no allocation, GODS_LAWS.md L-07/Q4), so this is not a
+// (no allocation, GODS_LAWS.md GL-07/Q4), so this is not a
 // gltfx_rslt<T>: R1 covers FALLIBLE calls, and this one cannot fail.
 //
 // PROMISE (D-LOG-5, Q5): the swap is atomic (one pointer). After this

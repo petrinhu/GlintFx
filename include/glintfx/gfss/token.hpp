@@ -7,11 +7,11 @@
 
 #include <glintfx/export.hpp>
 
-// gfss/token.hpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md L-19/L-20/L-28):
+// gfss/token.hpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28):
 // the closed vocabulary of token classes the gfss tokenizer can
 // produce, and the two value types every one of them carries.
 //
-// SOURCE OF THE VOCABULARY (GODS_LAWS.md L-27, fact vs. inference):
+// SOURCE OF THE VOCABULARY (GODS_LAWS.md GL-27, fact vs. inference):
 // ESCOPO.md SS4 fixes that gfss is modeled on the public web standards'
 // vocabulary, never on a single consumer's need. The 25 token classes
 // below, their names and the two "recovery" classes (bad_string,
@@ -20,7 +20,7 @@
 // section 4 "Tokenization" - the per-production subsections are cited
 // individually in tokenizer.hpp and in the .cpp files that implement
 // each one). This is a FACT read from the public specification, not an
-// agent's memory of it (GODS_LAWS.md L-29: reading a public standard to
+// agent's memory of it (GODS_LAWS.md GL-29: reading a public standard to
 // learn its shape is legitimate; nothing here is copied CODE from any
 // implementation, only the VOCABULARY a public spec defines for
 // anyone to implement).
@@ -65,7 +65,7 @@
 // being empty to mean "never attached".
 //
 // LEXEME IS THE RAW SOURCE SPAN, NOT A DECODED VALUE (scope decision
-// made HERE, GODS_LAWS.md L-27, marked as INFERENCE, not a spec fact):
+// made HERE, GODS_LAWS.md GL-27, marked as INFERENCE, not a spec fact):
 // gltfx_gfss_token::lexeme is a std::string_view into the CALLER's own
 // source buffer, unprocessed - escape sequences inside a string or
 // ident are NOT resolved to the code point they represent, and a
@@ -75,7 +75,7 @@
 // hex/rgb/hsl conversion - consumes these raw lexemes and does its own
 // decoding; bundling that here would make this единица answer two
 // unrelated questions ("what kind of token is this" AND "what value
-// does it hold once escapes are resolved"), which GODS_LAWS.md L-17's
+// does it hold once escapes are resolved"), which GODS_LAWS.md GL-17's
 // "a frase sem e" test rejects.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
@@ -103,7 +103,7 @@ namespace glintfx::style {
 // the 25 classes above: X(name) is expanded once per class, in spec
 // order. The enum right below AND gltfx_gfss_token_kind_count right
 // after it are BOTH generated from this one list, so they can never
-// drift apart (GODS_LAWS.md L-40 achado 1 of 26/08/2026, "a
+// drift apart (GODS_LAWS.md GL-40 achado 1 of 26/08/2026, "a
 // enumeracao fechada nao e fechada": before this macro existed, the
 // enum, token_kind.cpp's own name table and each test file's own
 // directed sample table were three INDEPENDENTLY hand-copied lists -
@@ -151,7 +151,7 @@ enum class gltfx_gfss_token_kind : std::uint8_t {
 // vocabulary (token_kind.cpp's own name-lookup table, and both
 // gfss_token_test.cpp/gfss_tokenizer_test.cpp) static_asserts its own
 // row count against this constant, so a class added to the list above
-// and nowhere else fails to COMPILE - GODS_LAWS.md L-40's "the count is
+// and nowhere else fails to COMPILE - GODS_LAWS.md GL-40's "the count is
 // compared before the verdict", now a compiler error instead of a
 // comment nobody re-reads.
 inline constexpr std::size_t gltfx_gfss_token_kind_count = [] {
@@ -167,7 +167,7 @@ inline constexpr std::size_t gltfx_gfss_token_kind_count = [] {
 // Returns the IDENTIFIER of `kind` (e.g. "bad_url"), never a sentence -
 // the same gltfx_err_code_name() convention (docs/api-conventions.md
 // R7), and what tests/tools/todo the closed-enumeration proof
-// (GODS_LAWS.md L-40) prints alongside its swept count so a failure
+// (GODS_LAWS.md GL-40) prints alongside its swept count so a failure
 // names which of the 25 classes was not produced. noexcept, never
 // undefined behavior: a `kind` value outside this table (a stale
 // binary reading a newer library's numbering, or a raw cast) returns

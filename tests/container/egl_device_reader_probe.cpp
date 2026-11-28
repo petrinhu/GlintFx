@@ -42,7 +42,7 @@
 // public header this test file is allowed to reach the same way
 // egl_protocol_error_smoke.cpp reaches internal atoms) needs.
 //
-// ONLY `egl_device_queried == 1` IS ASSERTED (GODS_LAWS.md L-40's own
+// ONLY `egl_device_queried == 1` IS ASSERTED (GODS_LAWS.md GL-40's own
 // non-empty floor) - every other value here is printed, never
 // compared, the same "measure before asserting" shape gl_context_
 // parity_test.cpp's own gpu_kind_raw already uses (sec. 4.6's own
@@ -100,7 +100,7 @@ int main() {
         glintfx::container_fixture::checked_fprintf(
             stderr, "egl_device_reader_probe: query_egl_display_device() nao conseguiu resolver "
                     "eglQueryDisplayAttribEXT/eglQueryDeviceStringEXT - egl_device_queried=0, "
-                    "esperado 1 (GODS_LAWS.md L-40)\n");
+                    "esperado 1 (GODS_LAWS.md GL-40)\n");
         return EXIT_FAILURE;
     }
 

@@ -6,7 +6,7 @@
 #include <glintfx/gfss/token.hpp>
 
 // token_progress_guard.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md
-// L-17/L-40 achado 2 of 26/08/2026): answers exactly one question -
+// GL-17/GL-40 achado 2 of 26/08/2026): answers exactly one question -
 // "did the single call to dispatch_token() that just ran (tokenizer.cpp)
 // honor its own internal contract of consuming at least one code point,
 // unless it returned <EOF-token>?" - distinct from every other private
@@ -25,7 +25,7 @@
 // reactions: assert() in a Debug build, and a release-safe forced
 // advance the assert alone never provided). Leaving dispatch_token()
 // itself deliberately broken to reach that test would violate
-// GODS_LAWS.md L-01/L-20's own spirit (no genuinely broken production
+// GODS_LAWS.md GL-01/GL-20's own spirit (no genuinely broken production
 // code committed just to make a test red); a pure, testable predicate
 // that both the real call site and the test can call with the SAME
 // synthetic inputs avoids that entirely. Not installed, not part of

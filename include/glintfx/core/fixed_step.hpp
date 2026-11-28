@@ -8,14 +8,14 @@
 #include <glintfx/export.hpp>
 
 // core/fixed_step.hpp - LOOP-RUN fatia 6a (docs/plano-w6b-fatias-6-8.md
-// D-W6b-47, GODS_LAWS.md L-02/L-19/L-20/L-26): the ONE optional atom a
+// D-W6b-47, GODS_LAWS.md GL-02/GL-19/GL-20/GL-26): the ONE optional atom a
 // consumer reaches for when it wants a passo fixo (physics, game
 // rules) instead of the loop's own raw, variable gltfx_frame_tick::
 // elapsed (platform/loop/loop.hpp).
 //
 // WHY THIS EXISTS AT ALL, INSTEAD OF THE LOOP JUST IMPOSING A FIXED
 // STEP (docs/plano-w6b-fatias-6-8.md sec. 1/4, prior art read to learn
-// from, GODS_LAWS.md L-29, nothing copied): GODS_LAWS.md L-02 forbids
+// from, GODS_LAWS.md GL-29, nothing copied): GODS_LAWS.md GL-02 forbids
 // application-level RULES inside this library, and "which dt the
 // physics uses" is exactly that - a game rule, not a framework
 // concern. A loop that imposed a fixed step on every consumer would
@@ -60,7 +60,7 @@ namespace glintfx {
 // independent fixed-rate subsystem (physics, a deterministic
 // simulation, and so on each get their own, the same way a consumer
 // owns one gltfx_loop per window). Value type of the core layer
-// (GODS_LAWS.md L-19's opacity clause is scoped to "handle e
+// (GODS_LAWS.md GL-19's opacity clause is scoped to "handle e
 // subsistema com estado" - this carries state, but no RESOURCE and no
 // hidden invariant a caller could violate by touching a field
 // directly, the same class core/time.hpp's own two value types and
@@ -86,7 +86,7 @@ struct gltfx_fixed_step {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_fixed_step>,
-              "GODS_LAWS.md L-19 item 3: gltfx_fixed_step's layout is the contract itself");
+              "GODS_LAWS.md GL-19 item 3: gltfx_fixed_step's layout is the contract itself");
 static_assert(std::is_trivially_copyable_v<gltfx_fixed_step>,
               "gltfx_fixed_step is a value type, safe to copy across the ABI boundary");
 

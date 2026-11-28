@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_ci_timeouts.py - TODO.md item CI-TIMEOUTS-GATE (GODS_LAWS.md
-# L-04/L-17/L-20/L-21/L-23/L-36/L-40).
+# GL-04/GL-17/GL-20/GL-21/GL-23/L-36/GL-40).
 #
 # O QUE FALTAVA ANTES DESTA FATIA: nenhum trabalho de
 # .github/workflows/ci.yml declarava `timeout-minutes` (medido:
@@ -63,14 +63,14 @@
 # re.search) ja recusa por construcao qualquer indentacao diferente de
 # 4 espacos exatos, sem precisar de um caso especial.
 #
-# PISO DE VARREDURA (GODS_LAWS.md L-40): tres niveis, cada um citado
+# PISO DE VARREDURA (GODS_LAWS.md GL-40): tres niveis, cada um citado
 # por nome, nenhum silencioso: (1) diretorio sem nenhum arquivo
 # *.yml/*.yaml; (2) arquivo sem a ancora `jobs:` reconhecivel; (3)
 # arquivo com `jobs:` e zero trabalhos dentro. Os tres reprovam, e a
 # mensagem sempre diz ONDE a varredura ficou vazia - nunca "nada para
 # proteger aqui".
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): registrado sem guarda de
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): registrado sem guarda de
 # sistema, mesma forma que check_windows_static_parallel.py - texto
 # puro, nenhum Docker, nenhuma ferramenta de sistema envolvida, roda
 # identico nas cinco plataformas.
@@ -79,7 +79,7 @@
 #   check_ci_timeouts.py --check <diretorio .github/workflows>
 #   check_ci_timeouts.py --selftest [diretorio .github/workflows]
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 import contextlib
 import io
@@ -107,7 +107,7 @@ CLASSES = {
 # workflow) nao tem teto numerico - a EXIGENCIA e' a ausencia da chave.
 REUSABLE_MARK = "reutilizavel"
 
-# Tabela fechada por arquivo de workflow (GODS_LAWS.md L-40 item 5:
+# Tabela fechada por arquivo de workflow (GODS_LAWS.md GL-40 item 5:
 # enumeracao fechada por construcao). Arquivo de workflow que nao
 # aparecer aqui e' tratado como "nao classificado" e reprova - nunca
 # como "fora de escopo, ignorar".
@@ -234,13 +234,13 @@ def classify_file(filename, text, table):
 
     if jobs is None:
         return None, [
-            f"{filename}: sem a ancora 'jobs:' reconhecivel - varredura vazia (GODS_LAWS.md L-40)"
+            f"{filename}: sem a ancora 'jobs:' reconhecivel - varredura vazia (GODS_LAWS.md GL-40)"
         ], Counter()
 
     if not jobs:
         return [], [
             f"{filename}: bloco 'jobs:' existe mas nao tem nenhum trabalho dentro - "
-            "varredura vazia (GODS_LAWS.md L-40)"
+            "varredura vazia (GODS_LAWS.md GL-40)"
         ], Counter()
 
     job_names = [name for name, _start, _end in jobs]
@@ -324,7 +324,7 @@ def real_main(args):
     if not arquivos:
         fail(
             f"varredura vazia: nenhum arquivo *.yml/*.yaml em {dir_path} - "
-            "GODS_LAWS.md L-40, isto e' sinal de portao quebrado (diretorio "
+            "GODS_LAWS.md GL-40, isto e' sinal de portao quebrado (diretorio "
             "renomeado/movido), nunca de ausencia real de workflow"
         )
 

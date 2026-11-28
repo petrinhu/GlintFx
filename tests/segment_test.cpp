@@ -9,7 +9,7 @@
 #include "harness/test_registry.hpp"
 
 // segment_test.cpp - R2D-SHAPES, fatia S3 (docs/auditoria-api-shapes.md section 2, D-W8-354;
-// GODS_LAWS.md L-19, L-26). Proves the frozen layout of gltfx_segment_world, a value type of the
+// GODS_LAWS.md GL-19, GL-26). Proves the frozen layout of gltfx_segment_world, a value type of the
 // core whose layout IS the contract: the start, then the end, both gltfx_vec2_world.
 
 static_assert(std::is_aggregate_v<glintfx::gltfx_segment_world>,

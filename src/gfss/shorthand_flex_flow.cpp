@@ -7,7 +7,7 @@
 #include "shorthand_component_split.hpp"
 #include "shorthand_longhand_apply.hpp"
 
-// shorthand_flex_flow.cpp - GFSS-SHORTHAND (GODS_LAWS.md L-17: this
+// shorthand_flex_flow.cpp - GFSS-SHORTHAND (GODS_LAWS.md GL-17: this
 // file's own function answers exactly one question of shorthand_flex_
 // flow.hpp's own header comment scope).
 

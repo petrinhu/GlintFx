@@ -7,12 +7,12 @@
 #include "render/gl_proc_address.hpp"
 
 // gl_proc_address_assign_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md
-// L-20). Proves the ONE hand-written mechanism the generated GL 3.3
+// GL-20). Proves the ONE hand-written mechanism the generated GL 3.3
 // core loader calls 344 times (src/render/gl_proc_address.hpp's own
 // header comment explains why this is hand-written and tested instead
 // of generated).
 //
-// This is a declared DOWNGRADE (GODS_LAWS.md L-09/TESTES.md): there is
+// This is a declared DOWNGRADE (GODS_LAWS.md GL-09/TESTES.md): there is
 // no real GL context to load against yet (GL-CONTEXT has not landed),
 // so this proves the RESOLUTION MECHANISM against a fake
 // gl_proc_address_fn, never a real eglGetProcAddress/wglGetProcAddress
@@ -20,7 +20,7 @@
 // function, called through this same mechanism, resolves a real
 // symbol correctly - that is GL-CONTEXT's own integration test, in a
 // later fatia, run inside the isolated Wayland container (GODS_LAWS.md
-// L-09).
+// GL-09).
 
 using glintfx::render::gl_context_proc_address_fn;
 using glintfx::render::gl_proc_address_fn;

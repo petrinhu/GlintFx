@@ -12,7 +12,7 @@
 #include <unistd.h>
 
 // kernel-headers UAPI, the SAME allowlisted category libwayland-client
-// already is for the dependency-zero rule (GODS_LAWS.md L-07,
+// already is for the dependency-zero rule (GODS_LAWS.md GL-07,
 // tests/tools/check_dep_zero.py's own SO_HEADER_ALLOWLIST, this
 // fatia's own addition): plain C ioctl argument structs, no runtime
 // library behind them at all.
@@ -25,7 +25,7 @@
 #include "platform/nul_terminated_name.hpp"
 
 // NOEXCEPT-ALLOC-B8 fatia F2 (/var/tmp/glintfx-plan/plano-conserto-
-// noexcept.md sec. "F2", D-2, GODS_LAWS.md L-04/L-20/L-22): read_drm_
+// noexcept.md sec. "F2", D-2, GODS_LAWS.md GL-04/GL-20/GL-22): read_drm_
 // device_facts() below used to build `const std::string node(node_
 // path)` inside a `noexcept` function - an allocating, throw-capable
 // constructor inside a boundary that promises `noexcept`, the SAME
@@ -52,7 +52,7 @@
 // HERE (revisao.md sec. 1.6 N4): its wire format (a generic ioctl
 // envelope, nvif_ioctl_v0, carrying a nested "mthd" call) lives ONLY in
 // libdrm's own nvif/cl0080.h, a THIRD-PARTY copy this project's
-// dependency-zero rule (L-07) forbids including - and this project has
+// dependency-zero rule (GL-07) forbids including - and this project has
 // no nouveau hardware anywhere (this machine's own NVIDIA runs the
 // proprietary nvidia-drm driver, F3) to verify a hand-rolled wire
 // format against. `nouveau_platform` stays at its default (-1, "not
@@ -76,7 +76,7 @@ namespace {
         return true;
     }
 
-    // GODS_LAWS.md L-22: constructing the std::vector<char>/std::string::
+    // GODS_LAWS.md GL-22: constructing the std::vector<char>/std::string::
     // assign() below can throw std::bad_alloc inside a noexcept function -
     // the SAME guard gfx_open_only_fixation.cpp's own resolve_gfx_
     // open_only_fixation() already applies. Degrades to `false`, the
@@ -126,7 +126,7 @@ void query_i915_local_memory(int fd, bool &has_local_out) noexcept {
         return;
     }
 
-    // GODS_LAWS.md L-22: constructing the std::vector<std::byte> below
+    // GODS_LAWS.md GL-22: constructing the std::vector<std::byte> below
     // can throw std::bad_alloc inside a noexcept function - the SAME
     // guard read_driver_name() already applies, in this same file.
     // Degrades to the SAME early return this atom already uses when
@@ -161,7 +161,7 @@ void query_xe_local_memory(int fd, bool &has_local_out) noexcept {
         return;
     }
 
-    // GODS_LAWS.md L-22: same guard as query_i915_local_memory() above,
+    // GODS_LAWS.md GL-22: same guard as query_i915_local_memory() above,
     // for the same class of allocation (std::vector<std::byte> inside
     // a noexcept function).
     try {

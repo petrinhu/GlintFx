@@ -27,7 +27,7 @@ bool is_incoming_poll_connection_fatal(incoming_poll_outcome outcome,
         return false;
     }
     // Unreachable (the switch above is exhaustive over incoming_poll_
-    // outcome's four enumerators) - GODS_LAWS.md L-22 style safety net
+    // outcome's four enumerators) - GODS_LAWS.md GL-22 style safety net
     // only, never meant to be hit. Defaults to FALSE (not fatal), the
     // SAME default both call sites' own "unreachable" fallback already
     // returns (display_adapter.cpp::wait_for_incoming_data(), egl_

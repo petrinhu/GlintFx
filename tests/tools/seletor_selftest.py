@@ -3,7 +3,7 @@
 #
 # seletor_selftest.py - autoteste do seletor unico do espelho e do CI (EFIC-SELETOR, lote de eficacia,
 # D-W8-1231). Monta repositorios git temporarios sob TMPDIR e roda tools/ci/seletor.py por subprocesso, com
-# um JSON de ctest e um codemodel de fixture pequenos. So biblioteca padrao (L-07 do projeto).
+# um JSON de ctest e um codemodel de fixture pequenos. So biblioteca padrao (GL-07 do projeto).
 #
 # Casos (do plano de E1, secao 4):
 #   1 positivo: so tests/x_test.cpp mudou -> subconjunto, so o teste x
@@ -790,7 +790,7 @@ def main():
     falhas = [name for name, ok in RESULTS if not ok]
     print(f"selftest: {len(RESULTS)} verificacoes, {len(RESULTS) - len(falhas)} OK, {len(falhas)} falharam")
     if not RESULTS:
-        print("selftest: FALHOU - zero verificacoes (L-40 do projeto)", file=sys.stderr)
+        print("selftest: FALHOU - zero verificacoes (GL-40 do projeto)", file=sys.stderr)
         return 1
     return 1 if falhas else 0
 

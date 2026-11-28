@@ -9,7 +9,7 @@
 #include <glintfx/core/err_code.hpp>
 
 // core/err_format.hpp - CE-5 of CORE-ERROR (TODO.md, GODS_LAWS.md
-// L-17/L-22): enumerates a gltfx_err as (name, value) TOKENS, for a
+// GL-17/GL-22): enumerates a gltfx_err as (name, value) TOKENS, for a
 // consumer to build ITS OWN message in ITS OWN language.
 //
 // DESIGN DECISION, NOT A v1 GAP - THIS NEVER CHANGES (decision of the
@@ -34,7 +34,7 @@
 // either - the shape a natural-language sentence would have and an
 // identifier token never does.
 //
-// ABSENT FIELDS ARE OMITTED, NOT EMPTY (GODS_LAWS.md L-22 read the
+// ABSENT FIELDS ARE OMITTED, NOT EMPTY (GODS_LAWS.md GL-22 read the
 // other way): err.hpp's own CE-3 convention already answers "was this
 // diagnostic field ever attached?" with 0/empty; this file reads that
 // SAME signal to decide whether the token appears in the output AT
@@ -58,7 +58,7 @@
 
 namespace glintfx {
 
-// Not ABI-frozen (GODS_LAWS.md L-19/L-26): unlike gltfx_err, this type
+// Not ABI-frozen (GODS_LAWS.md GL-19/GL-26): unlike gltfx_err, this type
 // never crosses the library boundary as a parameter or return of an
 // EXPORTED function (see "HEADER-ONLY BY DESIGN" above) - it is
 // constructed and destroyed entirely inside the consumer's own

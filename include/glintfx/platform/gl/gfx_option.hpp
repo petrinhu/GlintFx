@@ -9,7 +9,7 @@
 #include <glintfx/export.hpp>
 
 // platform/gl/gfx_option.hpp - C-OPT (docs/plano-w6b-placa-e-laco.md
-// fatia 2a, D-W6b-16/17, GODS_LAWS.md L-19/L-26): the MECHANISM the
+// fatia 2a, D-W6b-16/17, GODS_LAWS.md GL-19/GL-26): the MECHANISM the
 // leader's own three orders of 06/09/2026 resolve into - "quero o
 // maior numero possivel de opcoes graficas" against "biblioteca para
 // distribuicao, promessa minima" (this project's own LEI ZERO). The
@@ -26,7 +26,7 @@
 //   1. gltfx_gfx_option - the id. std::uint16_t, ONE explicit numeric
 //      value per enumerator, NEVER reordered, NEVER reused once
 //      shipped (the same append-only contract gltfx_err_code already
-//      carries, GODS_LAWS.md L-26). tests/tools/check_gfx_option_ids.py
+//      carries, GODS_LAWS.md GL-26). tests/tools/check_gfx_option_ids.py
 //      is the CI gate that reproves a reorder or a reused number - see
 //      that script's own header for the ledger it keeps once the first
 //      option is ever retired.
@@ -58,7 +58,7 @@
 // gltfx_gfx_option_info::name is exactly the string a consumer's own
 // saved settings file is expected to write and read back - "vsync",
 // "frame_rate_cap", and so on (docs/plano-w6b-placa-e-laco.md sec.
-// 11.2's own "nome (dado, L-26)" column). Once an option ships, this
+// 11.2's own "nome (dado, GL-26)" column). Once an option ships, this
 // string never changes meaning; a name retired for one reason is never
 // handed to a different option later (the same discipline gltfx_err_
 // code's own enumerator names already carry).

@@ -93,7 +93,7 @@ struct active_connection {
 
 using connection_list = std::vector<std::unique_ptr<active_connection>>;
 
-// listen_fd e o caminho do montante agrupados (GODS_LAWS.md L-17,
+// listen_fd e o caminho do montante agrupados (GODS_LAWS.md GL-17,
 // teto de 4 parametros) - todo ponto de entrada abaixo que precisa
 // aceitar uma conexao nova recebe os dois juntos.
 struct relay_endpoints {

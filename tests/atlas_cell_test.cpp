@@ -16,7 +16,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// atlas_cell_test.cpp - R2D-TEXTURE, fatia T6-B1 (draw2d/atlas_cell.hpp; GODS_LAWS.md L-17, L-20,
+// atlas_cell_test.cpp - R2D-TEXTURE, fatia T6-B1 (draw2d/atlas_cell.hpp; GODS_LAWS.md L-17, GL-20,
 // L-43). The arithmetic of the texture atlas, alone: atlas_cell.cpp is compiled a second time into
 // this test (tests/CMakeLists.txt). Every expected value is a literal worked out by hand from
 // texture_atlas.hpp, or the formula written below, never a reading of the program's output.

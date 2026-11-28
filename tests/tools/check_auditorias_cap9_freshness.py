@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_auditorias_cap9_freshness.py - AUDCAP9-FRESHNESS-GAP
-# (GODS_LAWS.md L-36/L-40, TODO.md INBOX, achado do inventario de
+# (GODS_LAWS.md L-36/GL-40, TODO.md INBOX, achado do inventario de
 # exercicio da onda W3, 19/09/2026).
 #
 # O QUE DECAIU ANTES, E JA DE NOVO: `DOC-AUDCAP9` corrigiu texto
@@ -104,7 +104,7 @@ def fail(message):
 def extract_chapter_9(text):
     """Returns chapter 9's body (exclusive of its own heading line), or
     None if the heading is gone - absence is a FAILURE to report
-    (GODS_LAWS.md L-40), never a silent pass."""
+    (GODS_LAWS.md GL-40), never a silent pass."""
     m = CHAPTER_HEADING_RE.search(text)
     if m is None:
         return None
@@ -142,7 +142,7 @@ def extract_claimed_job_names(flat_text):
 def extract_ci_job_names(ci_yml_text):
     """Top-level job keys of the 'jobs:' block in ci.yml (2-space
     indent, everything after the literal '\\njobs:\\n' line) - returns
-    None if that block is missing entirely (GODS_LAWS.md L-40: absence
+    None if that block is missing entirely (GODS_LAWS.md GL-40: absence
     is reported, never presumed empty-and-fine)."""
     idx = ci_yml_text.find("\njobs:\n")
     if idx == -1:
@@ -270,7 +270,7 @@ def check_auditorias_cap9_freshness(auditorias_md_path):
     if chapter is None:
         print(
             f"{SCRIPT_NAME}: capitulo '## 9.' nao encontrado em {auditorias_md_path} "
-            "(GODS_LAWS.md L-40: ausencia e' falha, nunca sucesso silencioso)",
+            "(GODS_LAWS.md GL-40: ausencia e' falha, nunca sucesso silencioso)",
             file=sys.stderr,
         )
         return False
@@ -309,7 +309,7 @@ def check_auditorias_cap9_freshness(auditorias_md_path):
             print(f"  {f}", file=sys.stderr)
 
     if n_claimed == 0 and found_c == 0:
-        # Piso de varredura nao-vazia (GODS_LAWS.md L-40): um capitulo 9
+        # Piso de varredura nao-vazia (GODS_LAWS.md GL-40): um capitulo 9
         # que nao cita NENHUM nome de job e NENHUM 'confira com' e' sinal
         # de que a extracao quebrou (o capitulo real sempre cita os
         # dois), nao de capitulo limpo - reprova por principio, nunca
@@ -317,7 +317,7 @@ def check_auditorias_cap9_freshness(auditorias_md_path):
         ok = False
         print(
             f"{SCRIPT_NAME}: varredura vazia (0 nome de job e 0 comando 'confira com' "
-            "no capitulo 9) - extracao provavelmente quebrada, GODS_LAWS.md L-40",
+            "no capitulo 9) - extracao provavelmente quebrada, GODS_LAWS.md GL-40",
             file=sys.stderr,
         )
 
@@ -330,7 +330,7 @@ def check_auditorias_cap9_freshness(auditorias_md_path):
 def _write_fixture_tree(tmp_path, chapter_body, ci_yml_jobs_block, extra_files=None):
     auditorias = tmp_path / "AUDITORIAS.md"
     auditorias.write_text(
-        f"# Doc\n\n## 8. Anterior\n\ncorpo\n\n## 9. Portões automáticos de qualidade: estado hoje (L-23)\n\n"
+        f"# Doc\n\n## 8. Anterior\n\ncorpo\n\n## 9. Portões automáticos de qualidade: estado hoje (GL-23)\n\n"
         f"{chapter_body}\n\n## 10. Proximo\n\ncorpo\n",
         encoding="utf-8",
     )
@@ -481,9 +481,9 @@ def selftest_empty_scan_fails():
         auditorias = _write_fixture_tree(tmp_path, "corpo sem job nenhum e sem confira com nada.", _CLEAN_JOBS_BLOCK)
         ok = check_auditorias_cap9_freshness(auditorias)
     if ok:
-        print("selftest: controle EMPTY-SCAN FALHOU (0 job + 0 confira-com deveria reprovar pelo piso L-40)", file=sys.stderr)
+        print("selftest: controle EMPTY-SCAN FALHOU (0 job + 0 confira-com deveria reprovar pelo piso GL-40)", file=sys.stderr)
         return False
-    print("selftest: controle EMPTY-SCAN OK (varredura vazia reprova, GODS_LAWS.md L-40)")
+    print("selftest: controle EMPTY-SCAN OK (varredura vazia reprova, GODS_LAWS.md GL-40)")
     return True
 
 

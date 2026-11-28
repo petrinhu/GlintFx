@@ -10,7 +10,7 @@
 #include "diagnostic_vocabulary.hpp"
 
 // token_progress_recovery.hpp - GFSS-TOKEN, private helper
-// (GODS_LAWS.md L-17/L-22/L-40; fix for the CRITICO that reproved
+// (GODS_LAWS.md GL-17/GL-22/GL-40; fix for the CRITICO that reproved
 // commit 95c0f20): answers exactly one question - "gltfx_gfss_next_
 // token() already KNOWS (token_progress_guard.hpp's own
 // token_made_forward_progress() said false) that dispatch_token() just
@@ -35,7 +35,7 @@
 // false) and 95c0f20 chose not to say so - this file exists so that
 // choice is never made again.
 //
-// EOF, NOT "KEEP GOING WITH A LOUD DIAGNOSTIC" (GODS_LAWS.md L-27,
+// EOF, NOT "KEEP GOING WITH A LOUD DIAGNOSTIC" (GODS_LAWS.md GL-27,
 // decision of the project leader executed here, not a spec fact - CSS
 // itself has no concept of an internal implementer defect, see
 // diagnostic_vocabulary.hpp's own header comment): continuing to

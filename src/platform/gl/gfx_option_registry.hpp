@@ -9,7 +9,7 @@
 #include <glintfx/platform/gl/gfx_option.hpp>
 
 // platform/gl/gfx_option_registry.hpp - C-OPT (docs/plano-w6b-placa-e-
-// laco.md fatia 2a, sec. 11.2, GODS_LAWS.md L-17/L-26/L-40): the ONE
+// laco.md fatia 2a, sec. 11.2, GODS_LAWS.md GL-17/GL-26/GL-40): the ONE
 // master table of the eight options v1 ships, in id order - the SAME
 // "one table, shared, header-only, inline constexpr" shape src/gfss/
 // property_table.hpp already established for this project's other
@@ -118,7 +118,7 @@ inline constexpr std::array<gfx_option_row, 9> k_gfx_option_table{{
 
 static_assert(k_gfx_option_table.size() ==
                   static_cast<std::size_t>(gltfx_gfx_option::suggested_preset) + 1,
-              "GODS_LAWS.md L-40: k_gfx_option_table's row count must equal the id of "
+              "GODS_LAWS.md GL-40: k_gfx_option_table's row count must equal the id of "
               "suggested_preset plus one - this catches a changed value of suggested_preset or "
               "a changed array size; it does NOT see an enumerator added after "
               "suggested_preset (check_gfx_option_ids.py does)");
@@ -136,13 +136,13 @@ constexpr bool gfx_option_table_is_dense() noexcept {
 }
 
 static_assert(gfx_option_table_is_dense(),
-              "GODS_LAWS.md L-40: k_gfx_option_table must be dense - row i has id i and a "
+              "GODS_LAWS.md GL-40: k_gfx_option_table must be dense - row i has id i and a "
               "non-empty name; a removed, duplicated or out-of-order row must not compile "
               "(an enumerator added after suggested_preset without a row is NOT seen here; "
               "check_gfx_option_ids.py catches it)");
 
 // Linear scan, shared by every accessor in gfx_option_registry.cpp -
-// one atom, one job (GODS_LAWS.md L-17), the same technique property_
+// one atom, one job (GODS_LAWS.md GL-17), the same technique property_
 // table.hpp's own find_property_entry() already uses. Returns nullptr
 // for an `id` this build's table does not carry.
 inline const gfx_option_row *find_gfx_option_row(gltfx_gfx_option id) noexcept {

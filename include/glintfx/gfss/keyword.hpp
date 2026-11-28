@@ -7,8 +7,8 @@
 
 #include <glintfx/export.hpp>
 
-// keyword.hpp - GFSS-PROP-REGISTRY (TODO.md, GODS_LAWS.md L-17/L-19/
-// L-20/L-21/L-26/L-27/L-40, docs/gfss-property-registry-v1.md SS4/E2):
+// keyword.hpp - GFSS-PROP-REGISTRY (TODO.md, GODS_LAWS.md GL-17/GL-19/
+// GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md SS4/E2):
 // the closed enumeration of every SIMPLE value word a gfss property's
 // own accepted grammar names as a bare alternative (`display: block |
 // flex | none`, `position: static | relative | absolute`, and so on) -
@@ -53,7 +53,7 @@
 // the author of a gfss sheet writes.
 //
 // SAME X-MACRO / MECHANICAL-COUNT DISCIPLINE AS value.hpp (GODS_LAWS.
-// md L-40 achado 1): the enum and its count both derive from ONE list
+// md GL-40 achado 1): the enum and its count both derive from ONE list
 // below, so a word added to it without a matching name-table row in
 // keyword_kind.cpp fails to COMPILE (that file's own static_assert),
 // never silently returns "unknown" at runtime for a real member.

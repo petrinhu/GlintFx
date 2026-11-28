@@ -8,10 +8,10 @@
 // 5.1, D-W6b-34; /var/tmp/cto-w7d/PLANO-errata.md D-P2-1): the Linux reader of where the machine's
 // power comes from. It reads /sys/class/power_supply/<supply>/{type,scope,present,online,status}
 // with POSIX opendir/readdir/openat/read (the operating system's own API; NO popen, NO process, NO
-// library beyond the standard one - GODS_LAWS.md L-07, L-11) and folds each supply, one at a time,
+// library beyond the standard one - GODS_LAWS.md GL-07, L-11) and folds each supply, one at a time,
 // into the pure rule (power_supply_rule.hpp).
 //
-// NEVER ALLOCATES (GODS_LAWS.md L-22, R3 degrau 1): every value read from a file sits in a
+// NEVER ALLOCATES (GODS_LAWS.md GL-22, R3 degrau 1): every value read from a file sits in a
 // 32-character buffer on the stack (the kernel's own vocabulary here is a dozen characters:
 // Documentation/ABI/testing/sysfs-class-power); the directory is visited entry by entry, with no
 // list; nothing can throw, so read() has no try/catch. A value longer than the buffer is UNREADABLE

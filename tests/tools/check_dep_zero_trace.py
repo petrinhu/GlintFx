@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_dep_zero_trace.py - CI oracle for GODS_LAWS.md L-07 (dependency
+# check_dep_zero_trace.py - CI oracle for GODS_LAWS.md GL-07 (dependency
 # zero) that ASKS CMAKE WHAT IT EXECUTED instead of interpreting the
 # TEXT of CMakeLists.txt/*.cmake files.
 #
@@ -62,7 +62,7 @@
 #
 # PYTHON3 IS THE AUTHORIZED TOOL FOR THIS JOB, NOT A HOUSE-STYLE BREAK
 # ----------------------------------------------------------------
-# GODS_LAWS.md L-07, "ESCLARECIMENTO DE FRONTEIRA" of 28/08/2026: a
+# GODS_LAWS.md GL-07, "ESCLARECIMENTO DE FRONTEIRA" of 28/08/2026: a
 # tool that helps BUILD OR VERIFY and is never linked into the shipped
 # artifact is not a dependency - the same category pkg-config,
 # wayland-scanner, CMake and Ninja already lived in. python3 is
@@ -72,12 +72,12 @@
 # lacked it and needed one explicit install line each;
 # cachyos/cachyos:latest already ships python3 3.14.7; windows-latest
 # ships Python 3.12.10 by default per actions/runner-images' own
-# Windows2025-Readme.md, fetched 29/08/2026 - GODS_LAWS.md L-43). The
+# Windows2025-Readme.md, fetched 29/08/2026 - GODS_LAWS.md GL-43). The
 # ALTERNATIVE was measured and rejected, not assumed inferior:
 # `cmake -P` with `string(JSON)` parsed only 1409 of 22330 real trace
 # lines on this project's own tree - CMake's OWN list semantics lose
 # 94% of the events IN SILENCE, which is the exact defect class
-# GODS_LAWS.md L-40 exists to forbid. Reading CMake's own trace with
+# GODS_LAWS.md GL-40 exists to forbid. Reading CMake's own trace with
 # CMake's own scripting language reopens the "guess the escape" war
 # the leader ordered closed. A real interpreter (json.loads, stdlib
 # only, no third-party package) does not have that failure mode.
@@ -171,7 +171,7 @@
 #        same shape as every other "declared downgrade" already in
 #        this codebase (see check_exports.sh's own Windows note).
 #
-# FOUR FLOOR CHECKS (GODS_LAWS.md L-40: "contou zero, reprova - nunca
+# FOUR FLOOR CHECKS (GODS_LAWS.md GL-40: "contou zero, reprova - nunca
 # um sucesso silencioso"), every one of them printed on BOTH verdicts:
 #   (i)   PARITY - every non-header line of the trace file must parse
 #         as JSON; a line that does not is counted and REPROVES with
@@ -181,11 +181,11 @@
 #         live regression guard even though json.loads does not share
 #         that failure mode, because "a parser as PROMISE, not a
 #         parser as absence of a bug I have seen" is exactly what
-#         L-40 asks for.
+#         GL-40 asks for.
 #   (ii)  NON-EMPTY REPO SCAN - at least one trace event must be
 #         sourced from a file under the source root, and the count is
 #         printed on the passing path too (never just on failure) -
-#         GODS_LAWS.md L-40 item 3, "a contagem aparece na saida,
+#         GODS_LAWS.md GL-40 item 3, "a contagem aparece na saida,
 #         mesmo quando passa".
 #   (iii) POSITIVE SENTINEL - the root CMakeLists.txt's own project()
 #         call MUST appear in the trace, on all five platforms; on
@@ -244,7 +244,7 @@
 #       IS "run cmake for real"; there is no meaningful way to fake
 #       that and still prove anything.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import json
 import os
@@ -257,7 +257,7 @@ import time
 
 SCRIPT_NAME = "check_dep_zero_trace.py"
 
-# --- the closed, form-based rule tables (GODS_LAWS.md L-07) -------------
+# --- the closed, form-based rule tables (GODS_LAWS.md GL-07) -------------
 
 # R1: commands whose mere EXECUTION, under any name that resolves to
 # them, is the violation - see the header comment for why indirection
@@ -286,7 +286,7 @@ FETCH_COMMANDS = frozenset({
 # R1 (which does not depend on which module file a call routes
 # through) is the primary defense for the commands this entry would
 # have covered regardless. Declared here rather than silently dropped
-# (GODS_LAWS.md L-27: fact separated from inference).
+# (GODS_LAWS.md GL-27: fact separated from inference).
 FETCH_MODULE_BASENAMES = frozenset({
     "fetchcontent.cmake",
     "externalproject.cmake",
@@ -296,7 +296,7 @@ FETCH_MODULE_BASENAMES = frozenset({
 # R3: find_package() names this project already accepts, casefolded.
 #
 # NOTE, kept because it is a real, measured finding (GODS_LAWS.md
-# L-27): this gate's own registration (tests/CMakeLists.txt) first
+# GL-27): this gate's own registration (tests/CMakeLists.txt) first
 # tried find_package(Python3 COMPONENTS Interpreter REQUIRED) to
 # resolve the interpreter, and R3 correctly reproved it the first time
 # this test ran for real ("find_package() outside the allowlist:
@@ -312,7 +312,7 @@ FETCH_MODULE_BASENAMES = frozenset({
 # "python3"/"Python3" is therefore NOT in this allowlist: nothing in
 # this project's real CMake surface calls find_package(Python3)
 # anymore, and adding an unused entry would be exactly the kind of
-# allowlist drift GODS_LAWS.md L-07 exists to prevent (an entry that
+# allowlist drift GODS_LAWS.md GL-07 exists to prevent (an entry that
 # no longer maps to any real, exercised call).
 FIND_PACKAGE_ALLOWLIST = frozenset({"pkgconfig", "glintfx"})
 
@@ -349,7 +349,7 @@ PKG_CHECK_MODULES_KEYWORDS = frozenset({
 # egl, wayland-egl: added 06/09/2026 (W-EGL, docs/plano-w6b-placa-e-
 # laco.md fatia 3, D-W6b-3, cmake/GlintfxEgl.cmake's own pkg_check_
 # modules() call) - the SAME "API do sistema" category wayland-client
-# already sits in (GODS_LAWS.md L-07: EGL is the interface Wayland's
+# already sits in (GODS_LAWS.md GL-07: EGL is the interface Wayland's
 # own documentation names as the way to get GL onto a wl_surface, and
 # libwayland-egl ships from the SAME wayland-devel package wayland-
 # client.h already comes from). tests/tools/check_dep_zero.py's own
@@ -364,7 +364,7 @@ PKG_CHECK_MODULES_ALLOWLIST = frozenset({"wayland-client", "egl", "wayland-egl"}
 # "portao que nunca rodou no ambiente real nao e portao" - a number
 # for a platform this fatia has not yet exercised in real CI is a
 # guess, not a measurement, and a guess written down as a fact ages
-# into exactly the L-40 defect this whole file exists to avoid). If a
+# into exactly the GL-40 defect this whole file exists to avoid). If a
 # real Windows CI run reproves R6(b) on a legitimate library, measure
 # the log and add it here with the same citation shape as this
 # comment - never widen this ahead of the measurement.
@@ -430,7 +430,7 @@ FILE_SUBCOMMANDS_FORBIDDEN = frozenset({"download", "upload"})
 # glintfx_locate_xdg_shell_protocol_xml(): `execute_process(COMMAND
 # "${PKG_CONFIG_EXECUTABLE}" --variable=pkgdatadir wayland-protocols
 # ...)`, resolving where the SYSTEM's wayland-protocols package keeps
-# xdg-shell.xml - GODS_LAWS.md L-05's own Wayland-without-vendoring
+# xdg-shell.xml - GODS_LAWS.md GL-05's own Wayland-without-vendoring
 # design depends on this call existing), so an unconditional block
 # would false-positive on the very first real run (the exact "portao
 # que barra o certo e desligado" failure the leader named). Judged by
@@ -743,7 +743,7 @@ def evaluate_r1_forbidden_commands(events):
                     event.get("file", "?"),
                     event.get("line", "?"),
                     f"forbidden fetch/vendor command executed: {cmd}(...)"
-                    " (GODS_LAWS.md L-07)",
+                    " (GODS_LAWS.md GL-07)",
                 )
             )
     return violations
@@ -760,7 +760,7 @@ def evaluate_r2_forbidden_modules(events):
     29/08/2026) - repeating the same violation dozens of times would
     bury the file:line that actually matters under noise, which is
     its own kind of "the gate does not really look" (GODS_LAWS.md
-    L-40).
+    GL-40).
     """
     first_seen = {}
     counts = {}
@@ -779,7 +779,7 @@ def evaluate_r2_forbidden_modules(events):
                 event.get("line", "?"),
                 f"forbidden CMake module executed: {basename}"
                 f" ({counts[basename]} statement(s) traced from it)"
-                " (GODS_LAWS.md L-07)",
+                " (GODS_LAWS.md GL-07)",
             )
         )
     return violations
@@ -839,7 +839,7 @@ def evaluate_r3_find_package(events, source_root):
                         event.get("file", "?"),
                         event.get("line", "?"),
                         f"find_package() outside the allowlist: {name}"
-                        " (GODS_LAWS.md L-07)",
+                        " (GODS_LAWS.md GL-07)",
                     )
                 )
         elif cmd == "include":
@@ -862,7 +862,7 @@ def evaluate_r3_find_package(events, source_root):
                 "our own tree include()s a find_package()-shaped module"
                 f" outside the allowlist: {witness_name}"
                 " (bypasses find_package() entirely, direct or indirect -"
-                " either way it ran) (GODS_LAWS.md L-07)",
+                " either way it ran) (GODS_LAWS.md GL-07)",
             )
         )
     return violations
@@ -890,7 +890,7 @@ def evaluate_r4_pkg_check_modules(events):
                         event.get("file", "?"),
                         event.get("line", "?"),
                         "pkg_check_modules() names a module outside the"
-                        f" allowlist: {token!r} (GODS_LAWS.md L-07)",
+                        f" allowlist: {token!r} (GODS_LAWS.md GL-07)",
                     )
                 )
     return violations
@@ -919,7 +919,7 @@ def evaluate_r5_add_subdirectory(events, source_root):
                     event.get("line", "?"),
                     "add_subdirectory() names a directory outside the"
                     f" source root: {args[0]} (resolves to"
-                    f" {os.path.realpath(target)}) (GODS_LAWS.md L-07)",
+                    f" {os.path.realpath(target)}) (GODS_LAWS.md GL-07)",
                 )
             )
     return violations
@@ -945,7 +945,7 @@ def evaluate_r7_file_network(events):
                     event.get("line", "?"),
                     f"file({args[0]} ...) is CMake's own native network"
                     " transfer command, forbidden unconditionally"
-                    " (GODS_LAWS.md L-07)",
+                    " (GODS_LAWS.md GL-07)",
                 )
             )
     return violations
@@ -1033,7 +1033,7 @@ def evaluate_r8_execute_process(events, source_root, build_dir):
                         event.get("file", "?"),
                         event.get("line", "?"),
                         "execute_process() runs a program outside the"
-                        f" allowlist: {program!r} (GODS_LAWS.md L-07)",
+                        f" allowlist: {program!r} (GODS_LAWS.md GL-07)",
                     )
                 )
                 continue
@@ -1049,7 +1049,7 @@ def evaluate_r8_execute_process(events, source_root, build_dir):
                         f" allowlisted ({program!r}) but whose PATH"
                         " resolves INSIDE the tree being judged - a"
                         " genuine system tool never does"
-                        " (GODS_LAWS.md L-07)",
+                        " (GODS_LAWS.md GL-07)",
                     )
                 )
     return violations
@@ -1134,7 +1134,7 @@ def evaluate_r6_codemodel(codemodel, reply_dir, source_root, build_dir):
                         "?",
                         f"target '{target_name}' has paths.source outside"
                         f" the source root: {source_path}"
-                        " (GODS_LAWS.md L-07)",
+                        " (GODS_LAWS.md GL-07)",
                     )
                 )
             # ORDEM DE SERVICO OS-WINDOWS-R9 rodada 2 (29/08/2026): THE
@@ -1173,7 +1173,7 @@ def evaluate_r6_codemodel(codemodel, reply_dir, source_root, build_dir):
                                 "?",
                                 f"target '{target_name}' links a fragment"
                                 f" outside the allowlist: {fragment!r}"
-                                " (GODS_LAWS.md L-07)",
+                                " (GODS_LAWS.md GL-07)",
                             )
                         )
 
@@ -1253,13 +1253,13 @@ def evaluate_r6_codemodel(codemodel, reply_dir, source_root, build_dir):
                         " outside BOTH the source root and the build"
                         f" directory: {raw_path} (resolves to"
                         f" {os.path.realpath(resolved_src)})"
-                        " (GODS_LAWS.md L-07)",
+                        " (GODS_LAWS.md GL-07)",
                     )
                 )
     return violations, note, r9_diagnostics, compiled_targets_missing_sources
 
 
-# --- the four floor checks (GODS_LAWS.md L-40) ------------------------------
+# --- the four floor checks (GODS_LAWS.md GL-40) ------------------------------
 
 
 def check_floor_parity(trace_lines, events, invalid_count):
@@ -1272,7 +1272,7 @@ def check_floor_parity(trace_lines, events, invalid_count):
             f" out of {expected} trace line(s) (not valid JSON, or valid"
             ' JSON missing "file"/"cmd" - REVIEW3-DEPZERO-TRACE.md'
             " CRITICO #4) - a parser that loses or misreads lines"
-            " silently is the exact defect GODS_LAWS.md L-40 forbids",
+            " silently is the exact defect GODS_LAWS.md GL-40 forbids",
         )
     return True, f"FLOOR(parity): {parsed}/{expected} trace line(s) parsed"
 
@@ -1285,7 +1285,7 @@ def check_floor_nonempty_repo_scan(events, source_root):
         return (
             False,
             "FLOOR(repo-scan): 0 trace events sourced from the repository"
-            " - empty scan (GODS_LAWS.md L-40)",
+            " - empty scan (GODS_LAWS.md GL-40)",
         )
     return (
         True,
@@ -1331,7 +1331,7 @@ def check_floor_sentinel(events, source_root, require_pkgconfig_sentinel):
             "FLOOR(sentinel): the root CMakeLists.txt's own project() call"
             " never appeared in the trace - the configure did not really"
             " run against this tree, or the trace was truncated"
-            " (GODS_LAWS.md L-40)",
+            " (GODS_LAWS.md GL-40)",
         )
     if not require_pkgconfig_sentinel:
         return True, "FLOOR(sentinel): root project() seen"
@@ -1345,14 +1345,14 @@ def check_floor_sentinel(events, source_root, require_pkgconfig_sentinel):
             False,
             "FLOOR(sentinel): root project() seen, but the second"
             " (non-Windows) sentinel - find_package(PkgConfig) - never"
-            " appeared (GODS_LAWS.md L-40)",
+            " appeared (GODS_LAWS.md GL-40)",
         )
     return True, "FLOOR(sentinel): root project() and find_package(PkgConfig) seen"
 
 
 def check_floor_codemodel_nonempty(codemodel, codemodel_error):
     if codemodel_error is not None:
-        return False, f"FLOOR(codemodel): {codemodel_error} (GODS_LAWS.md L-40)"
+        return False, f"FLOOR(codemodel): {codemodel_error} (GODS_LAWS.md GL-40)"
     target_count = sum(
         len(c.get("targets", [])) for c in codemodel.get("configurations", [])
     )
@@ -1360,13 +1360,13 @@ def check_floor_codemodel_nonempty(codemodel, codemodel_error):
         return (
             False,
             "FLOOR(codemodel): codemodel resolved with 0 targets"
-            " (GODS_LAWS.md L-40)",
+            " (GODS_LAWS.md GL-40)",
         )
     return True, f"FLOOR(codemodel): {target_count} target(s) resolved"
 
 
 def check_floor_r9_sources_nonempty(compiled_targets_missing_sources):
-    """GODS_LAWS.md L-40, the piso item 2 of ORDEM DE SERVICO OS-
+    """GODS_LAWS.md GL-40, the piso item 2 of ORDEM DE SERVICO OS-
     WINDOWS-R9 rodada 2 demands, on TOP of check_floor_codemodel_
     nonempty above, not instead of it: "codemodel resolved with >= 1
     target" (the existing floor) does NOT imply "R9 examined >= 1
@@ -1405,7 +1405,7 @@ def check_floor_r9_sources_nonempty(compiled_targets_missing_sources):
     green platform) included. If it ever reproves there, that is not a
     false alarm to silence; it is this exact silent gap having reached
     the one target the whole mechanism exists to protect - GODS_LAWS.md
-    L-40's own reason to exist ("contou zero, reprova"), not a downgrade.
+    GL-40's own reason to exist ("contou zero, reprova"), not a downgrade.
     """
     if compiled_targets_missing_sources:
         return (
@@ -1416,7 +1416,7 @@ def check_floor_r9_sources_nonempty(compiled_targets_missing_sources):
             " EXECUTABLE/STATIC_LIBRARY/SHARED_LIBRARY/MODULE_LIBRARY/"
             "OBJECT_LIBRARY should always report at least one. Zero is"
             " not proof the tree is clean, it is proof nobody looked"
-            " (GODS_LAWS.md L-40)",
+            " (GODS_LAWS.md GL-40)",
         )
     return True, "FLOOR(r9-sources): every compiled-type target reported >= 1 source"
 
@@ -1506,7 +1506,7 @@ def judge(source_root, build_dir, trace_path, require_pkgconfig_sentinel):
         report.notes.append(r6_note)
         report.r9_diagnostics.extend(r9_diagnostics)
 
-        # FLOOR(r9-sources), GODS_LAWS.md L-40 (ORDEM DE SERVICO
+        # FLOOR(r9-sources), GODS_LAWS.md GL-40 (ORDEM DE SERVICO
         # OS-WINDOWS-R9 rodada 2, item 2 - "vale mesmo que o item 1 se
         # resolva"): check_floor_codemodel_nonempty above only proves
         # "the codemodel has >= 1 target"; it says nothing about
@@ -1660,7 +1660,7 @@ def real_main(argv):
         print(f"{SCRIPT_NAME}: {line}")
     for note in report.notes:
         print(f"{SCRIPT_NAME}: {note}")
-    # Printed on BOTH verdicts (GODS_LAWS.md L-40, same reasoning as the
+    # Printed on BOTH verdicts (GODS_LAWS.md GL-40, same reasoning as the
     # floor lines above: a declaration read only on the green path is a
     # declaration nobody reads on the day it would matter most).
     print(f"{SCRIPT_NAME}: {scope_declaration()}")
@@ -1668,7 +1668,7 @@ def real_main(argv):
 
     if report.violations or not report.floor_ok:
         print(
-            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-07 dependencia zero):",
+            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-07 dependencia zero):",
             file=sys.stderr,
         )
         for violation in report.violations:
@@ -1728,7 +1728,7 @@ def cmake_path_literal(path):
     string literal unconverted again.
 
     NOTE ON THIS DOCSTRING ITSELF (found while writing it, GODS_LAWS.md
-    L-27 - a fact too on-the-nose not to record): an earlier draft of
+    GL-27 - a fact too on-the-nose not to record): an earlier draft of
     this exact paragraph spelled the invalid escape out literally
     inside this docstring's own text - which made THIS FILE fail to
     py_compile with the SAME "truncated escape" class of error the
@@ -2444,7 +2444,7 @@ project(positive_multiline NONE)
 find_package(
     PkgConfig
 )
-# A real target, so FLOOR(codemodel) (GODS_LAWS.md L-40, "0 targets
+# A real target, so FLOOR(codemodel) (GODS_LAWS.md GL-40, "0 targets
 # reproves") judges what this control actually means to prove, not an
 # unrelated, empty-project artifact of the fixture being minimal.
 add_custom_target(dummy)
@@ -2487,7 +2487,7 @@ add_custom_target(dummy)
     )
 
 
-# Floor controls (GODS_LAWS.md L-40: positive / negative / empty-scan
+# Floor controls (GODS_LAWS.md GL-40: positive / negative / empty-scan
 # are not enough on their own - this file's floors are proven directly).
 
 
@@ -2564,7 +2564,7 @@ def selftest_is_under_root_rejects_empty_and_relative(scratch):
     cwd = os.getcwd()
     empty_rejected = is_under_root("", cwd) is False
     relative_rejected = is_under_root("some/relative/path", cwd) is False
-    # Positive control alongside the two negatives (GODS_LAWS.md L-40:
+    # Positive control alongside the two negatives (GODS_LAWS.md GL-40:
     # a check that only ever returns False could be trivially "correct"
     # by being broken in the OTHER direction) - a real absolute path
     # genuinely under cwd must still be accepted.

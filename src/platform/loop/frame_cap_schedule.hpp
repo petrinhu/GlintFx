@@ -6,7 +6,7 @@
 #include <glintfx/core/time.hpp>
 
 // platform/loop/frame_cap_schedule.hpp - LOOP-RUN fatia 6a (docs/
-// plano-w6b-fatias-6-8.md D-W6b-49, GODS_LAWS.md L-17/L-19/L-20): the
+// plano-w6b-fatias-6-8.md D-W6b-49, GODS_LAWS.md GL-17/GL-19/GL-20): the
 // pure atom that decides HOW LONG to wait before the next frame a
 // frame-rate cap allows, without ever sleeping or reading a real clock
 // itself - the same "the caller supplies `now`, the atom only decides"

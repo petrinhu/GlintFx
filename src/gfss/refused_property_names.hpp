@@ -6,7 +6,7 @@
 #include <string_view>
 
 // refused_property_names.hpp - GFSS-DECL-PARSE, DP-4/D-DP-5 (TODO.md
-// wave W5, GODS_LAWS.md L-17/L-40, docs/api-conventions.md R7, plan
+// wave W5, GODS_LAWS.md GL-17/GL-40, docs/api-conventions.md R7, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS2 D-DP-5, TODO.md's own
 // E3 amendment of 05/09/2026): the CLOSED, ten-name list of sheet names
 // this fatia RECOGNIZES as real CSS but REFUSES - each with the
@@ -29,7 +29,7 @@
 // SAME "recognized-and-refused, never silent" policy, its own `detail`
 // naming the one longhand this registry actually has.
 //
-// A GAP THIS FILE DECLARES RATHER THAN HIDES (GODS_LAWS.md L-27): CSS's
+// A GAP THIS FILE DECLARES RATHER THAN HIDES (GODS_LAWS.md GL-27): CSS's
 // real `place-items`/`place-self` expand to `align-items`+`justify-
 // items` and `align-self`+`justify-self` respectively - this registry
 // (docs/gfss-property-registry-v1.md SS6) has NO `justify-items`/

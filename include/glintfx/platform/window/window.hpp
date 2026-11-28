@@ -9,7 +9,7 @@
 #include <glintfx/export.hpp>
 
 // platform/window/window.hpp - W-D' (docs/plano-w6a-janela.md fatia 6,
-// GODS_LAWS.md L-26 "porta de mao unica"): the PUBLIC vocabulary a
+// GODS_LAWS.md GL-26 "porta de mao unica"): the PUBLIC vocabulary a
 // caller uses to describe and read back a window, frozen ahead of the
 // concrete handle that will use it (gltfx_window itself is NOT in this
 // header yet - see the "WHAT THIS HEADER DELIBERATELY DOES NOT FREEZE
@@ -37,13 +37,13 @@
 //   accessor it feeds exactly.
 //
 //   PRIOR ART (docs/plano-w6a-janela.md sec. 0, learned not copied,
-//   GODS_LAWS.md L-29): SDL needed a full major version (2.0.1's
+//   GODS_LAWS.md GL-29): SDL needed a full major version (2.0.1's
 //   SDL_GL_GetDrawableSize() bolted on years after SDL_GetWindowSize()
 //   already shipped, consolidated properly only in SDL3's
 //   SDL_GetWindowSizeInPixels()) to correct exactly the ambiguity this
 //   project is refusing to ever introduce. There is no
 //   SDL_GetWindowSize()-shaped method anywhere in this vocabulary, on
-//   purpose, and there never will be - GODS_LAWS.md L-26: this is a
+//   purpose, and there never will be - GODS_LAWS.md GL-26: this is a
 //   porta de mao unica, and the absence of the ambiguous form IS the
 //   mechanism, not a naming convention someone could "helpfully"
 //   restore later.
@@ -62,7 +62,7 @@
 // value type whose STABLE LAYOUT IS the contract - the same exception
 // glintfx::version, glintfx::gltfx_rgba and glintfx::vec2 already use):
 // gltfx_window_size and gltfx_window_desc are data, not handles over
-// state, so GODS_LAWS.md L-19's opacity clause does not reach them.
+// state, so GODS_LAWS.md GL-19's opacity clause does not reach them.
 // gltfx_window itself is the OPPOSITE case - a handle WITH state,
 // opaque PIMPL, the same shape gltfx_display (display.hpp, this
 // directory) already has.
@@ -85,7 +85,7 @@ class gltfx_display;
 // type itself, only by the NAME of whichever method returned it or
 // field that asked for it. Mirrors glintfx::platform::window_state's
 // internal window_size field-for-field (src/platform/window/window_
-// state.hpp) - two independent types on purpose (GODS_LAWS.md L-19:
+// state.hpp) - two independent types on purpose (GODS_LAWS.md GL-19:
 // internal code never programs against a public GLINTFX_API type, and
 // vice versa), kept in step by hand until a future fatia's own
 // translation code needs both in the same expression.
@@ -95,16 +95,16 @@ struct gltfx_window_size {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_window_size>,
-              "GODS_LAWS.md L-19 item 3: gltfx_window_size's layout is the contract itself");
+              "GODS_LAWS.md GL-19 item 3: gltfx_window_size's layout is the contract itself");
 static_assert(std::is_trivially_copyable_v<gltfx_window_size>,
-              "GODS_LAWS.md L-19 item 3: gltfx_window_size is a value type, safe to copy across "
+              "GODS_LAWS.md GL-19 item 3: gltfx_window_size is a value type, safe to copy across "
               "the ABI boundary");
 
 // The four boolean facts D-W5-3/D-W6b-51 keep as flags on a gltfx_
 // window's own state query - the public mirror of glintfx::platform::
 // window_state_bit (src/platform/window/window_state.hpp), same four
 // names, same order, two independent enums for the same GODS_LAWS.md
-// L-19 reason gltfx_window_size and window_size stay independent
+// GL-19 reason gltfx_window_size and window_size stay independent
 // types above. Deliberately excludes close_requested (D-W5-3's own
 // minimum keeps that as its own one-way latch, never a fifth bit here -
 // window_state.hpp's own header comment already explains why a
@@ -132,7 +132,7 @@ enum class gltfx_window_state_bit : std::uint8_t {
 // invalid UTF-8 byte sequence in either field is a DIFFERENT, later
 // concern (a future gltfx_window::open() rejects it the same way
 // src/platform/window/window_desc_validation.hpp's internal validator
-// already does for both backends alike, GODS_LAWS.md L-04) - not
+// already does for both backends alike, GODS_LAWS.md GL-04) - not
 // something this plain-data type enforces on construction.
 //
 // logical_size IS THE FIELD DECISION 15 RENAMED: never a bare `size`.
@@ -147,7 +147,7 @@ struct gltfx_window_desc {
     gltfx_window_size logical_size;
 };
 
-// Opaque (GODS_LAWS.md L-19): the full layout - today, either a
+// Opaque (GODS_LAWS.md GL-19): the full layout - today, either a
 // platform::wayland_window_adapter or a platform::win32_window_adapter,
 // plus GL-CONTEXT's own D-W6b-25 open_only fixation bookkeeping
 // (docs/plano-w6b-placa-e-laco.md sec. 14.2) - is a private
@@ -182,7 +182,7 @@ struct window_internal_access {
 
 // gltfx_window - WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatias
 // 6/9/11, absorbed into one fatia by the CTO's own decision, porta de
-// mão única, GODS_LAWS.md L-26): the public window handle this header
+// mão única, GODS_LAWS.md GL-26): the public window handle this header
 // deferred until both platforms had a concrete adapter to translate
 // into (see this file's own top comment). Named-constructor idiom, the
 // exact same shape gltfx_display::open() (display.hpp) already uses:
@@ -278,7 +278,7 @@ struct window_internal_access {
 class gltfx_window {
   public:
     // Opens a window against an already-open `display` - GODS_LAWS.md
-    // L-22: any refusal (an invalid title/application_id, a display
+    // GL-22: any refusal (an invalid title/application_id, a display
     // that is not open, a platform-specific failure) comes back as an
     // ordinary gltfx_err through this gltfx_rslt<gltfx_window>, never
     // an exception, never a half-open object. See this class's own

@@ -13,7 +13,7 @@
 // own header comment names why this is honest as a unit test (no
 // Wayland type reachable from the code under test). The real bind()
 // against a live compositor is fatia 5's own shell_smoke, inside the
-// container (GODS_LAWS.md L-09).
+// container (GODS_LAWS.md GL-09).
 //
 // global_catalog.cpp is compiled a SECOND time directly into this
 // executable's own object set (tests/CMakeLists.txt) - the same

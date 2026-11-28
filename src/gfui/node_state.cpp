@@ -4,13 +4,13 @@
 #include <array>
 
 // node_state.cpp - GFSS-NODE-VIEW, fatia A (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-40): the name of each of the five gltfx_node_state
+// GL-17/GL-20/GL-40): the name of each of the five gltfx_node_state
 // bits, in ONE table - the SAME technique gfss/value_kind.cpp's own
 // k_value_kind_table already established for gltfx_gfss_value_kind_
 // name()/gltfx_gfss_length_unit_name().
 //
 // THE static_assert BELOW IS THIS FATIA'S OWN "ADD WITHOUT
-// REGISTERING IT, WATCH IT FAIL TO COMPILE" PROOF (GODS_LAWS.md L-40):
+// REGISTERING IT, WATCH IT FAIL TO COMPILE" PROOF (GODS_LAWS.md GL-40):
 // the table's own <..., N> size is a HAND-WRITTEN literal (5), not
 // gltfx_node_state_count itself - if it read the mechanical count
 // instead, a bit added to node_view.hpp's own GLINTFX_NODE_STATE_LIST
@@ -44,7 +44,7 @@ constexpr std::array<node_state_entry, 5> k_node_state_table{{
 }};
 
 static_assert(k_node_state_table.size() == gltfx_node_state_count,
-              "GODS_LAWS.md L-40: k_node_state_table's row count must track node_view.hpp's own "
+              "GODS_LAWS.md GL-40: k_node_state_table's row count must track node_view.hpp's own "
               "gltfx_node_state_count - a bit added to the enum without a name row here must not "
               "compile silently");
 

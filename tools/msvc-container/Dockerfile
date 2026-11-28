@@ -2,7 +2,7 @@
 #
 # tools/msvc-container/Dockerfile
 #
-# FERRAMENTA DE DESENVOLVIMENTO, NAO DEPENDENCIA DO PRODUTO (GODS_LAWS.md L-07):
+# FERRAMENTA DE DESENVOLVIMENTO, NAO DEPENDENCIA DO PRODUTO (GODS_LAWS.md GL-07):
 # o GlintFx continua com dependencia zero alem da stdlib e da API do SO. Esta
 # imagem existe so para encurtar o ciclo local de correcao do lado Windows -
 # ela nunca e linkada nem distribuida com a biblioteca, e nao entra no CI real

@@ -21,32 +21,32 @@ glintfx_add_test(err_no_alloc_test)
 glintfx_add_test(err_context_test)
 
 # ERR-COPY-RED, T1 (TODO.md, ESCOPO.md Decisao 17, GODS_LAWS.md
-# L-20/L-35): vermelho de COMPILACAO - o static_assert do proprio
+# GL-20/L-35): vermelho de COMPILACAO - o static_assert do proprio
 # arquivo reprova o build, nao uma asserção em runtime. Ver o header
 # comment do arquivo para a razao exata.
 glintfx_add_test(err_copy_is_nothrow_static_assert_test)
 
 # ERR-COPY-FIX, T4/T5 (TODO.md, ESCOPO.md Decisao 17, GODS_LAWS.md
-# L-20/L-35 do projeto): guardas de regressao da semantica nova
+# GL-20/GL-35 do projeto): guardas de regressao da semantica nova
 # (contexto compartilhado + copia-na-escrita) - ver o header comment
 # do arquivo para a razao de nao serem TDD.
 glintfx_add_test(err_copy_on_write_test)
 glintfx_add_test(rslt_test)
 glintfx_add_test(err_format_test)
 
-# QA gate fix, 27/08/2026 (GODS_LAWS.md L-20/L-40): proves
+# QA gate fix, 27/08/2026 (GODS_LAWS.md GL-20/GL-40): proves
 # glintfx::test::ensure_check_failure_was_recorded() (harness/check.hpp),
 # the invariant check harness_main.cpp's catch (const case_check_failed &)
 # clause now calls instead of the empty body clang-tidy's
 # bugprone-empty-catch reproved - see the test file's own header comment.
 glintfx_add_test(harness_check_invariant_test)
 
-# CORE-COLOR (TODO.md, GODS_LAWS.md L-19/L-26): frozen layout of
+# CORE-COLOR (TODO.md, GODS_LAWS.md GL-19/GL-26): frozen layout of
 # gltfx_rgba plus the round-trip/premultiply conversions - see
 # color_test.cpp's own header comment.
 glintfx_add_test(color_test)
 
-# R2D-SHAPES, S1 (docs/auditoria-api-shapes.md section 2; GODS_LAWS.md L-19/L-20/L-26): frozen
+# R2D-SHAPES, S1 (docs/auditoria-api-shapes.md section 2; GODS_LAWS.md GL-19/GL-20/GL-26): frozen
 # layout of the public formas-2D types - the vertex of fill_triangles() (vertex_2d_layout_test)
 # and the ellipse of core/ellipse.hpp (ellipse_test). See each file's own header comment.
 glintfx_add_test(vertex_2d_layout_test)
@@ -88,7 +88,7 @@ target_sources(atlas_allocator_impl_test PRIVATE
 # draw2d/stroke.hpp, each as the parecer fixes them - see stroke_test.cpp's own header comment.
 glintfx_add_test(stroke_test)
 
-# CORE-TIME (TODO.md W3, GODS_LAWS.md L-19/L-20/L-26): the core
+# CORE-TIME (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-26): the core
 # layer's public representation of elapsed time - gltfx_duration/
 # gltfx_time_point and the four gltfx_duration_*/gltfx_now() functions
 # (gltfx_now() added by LOOP-RUN fatia 6a, D-W6b-52) - see
@@ -96,7 +96,7 @@ glintfx_add_test(stroke_test)
 glintfx_add_test(time_test)
 
 # CORE-FIXED-STEP (LOOP-RUN fatia 6a, docs/plano-w6b-fatias-6-8.md
-# D-W6b-47, GODS_LAWS.md L-19/L-20/L-40): the optional passo-fixo atom
+# D-W6b-47, GODS_LAWS.md GL-19/GL-20/GL-40): the optional passo-fixo atom
 # a consumer reaches for on top of the raw, variable gltfx_frame_tick::
 # elapsed - see fixed_step_test.cpp's own header comment. gltfx_fixed_
 # step_accumulate() is public API (GLINTFX_API, exported from
@@ -104,12 +104,12 @@ glintfx_add_test(time_test)
 # exactly like time_test/math2d_test above.
 glintfx_add_test(fixed_step_test)
 
-# CORE-LOG CL-1 (TODO.md W5, GODS_LAWS.md L-19/L-20/L-26/L-40): the
+# CORE-LOG CL-1 (TODO.md W5, GODS_LAWS.md GL-19/GL-20/GL-26/GL-40): the
 # numeric, append-only severity scale plano/core-log.md Q2 fixes - see
 # log_severity_test.cpp's own header comment.
 glintfx_add_test(log_severity_test)
 
-# CORE-LOG CL-2 (TODO.md W5, GODS_LAWS.md L-19/L-20/L-26/L-40): the
+# CORE-LOG CL-2 (TODO.md W5, GODS_LAWS.md GL-19/GL-20/GL-26/GL-40): the
 # tagged, non-allocating value/field types plano/core-log.md Q3
 # fixes - see log_field_test.cpp's own header comment. The two macros
 # hand the test the REAL committed header paths, so its own "no
@@ -121,39 +121,39 @@ target_compile_definitions(log_field_test PRIVATE
     "GLTFX_LOG_FIELD_HEADER_SOURCE=\"${PROJECT_SOURCE_DIR}/include/glintfx/core/log/field.hpp\""
 )
 
-# CORE-LOG CL-3 (TODO.md W5, GODS_LAWS.md L-19/L-20/L-26/L-40): the
+# CORE-LOG CL-3 (TODO.md W5, GODS_LAWS.md GL-19/GL-20/GL-26/GL-40): the
 # semi-opaque event envelope plano/core-log.md Q3/D-LOG-4 fixes - see
 # log_event_test.cpp's own header comment. Needs src/core/log/
-# event_data.hpp, a PRIVATE header (GODS_LAWS.md L-19: "o header nasce
+# event_data.hpp, a PRIVATE header (GODS_LAWS.md GL-19: "o header nasce
 # interno") - the SAME "${PROJECT_SOURCE_DIR}/src" PRIVATE include dir
 # gfss_tokenizer_test/gfss_color_parse_test already add for their own
 # private headers, above in this file.
 glintfx_add_test(log_event_test)
 target_include_directories(log_event_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-# CORE-LOG CL-4 (TODO.md W5, GODS_LAWS.md L-19/L-20/L-26/L-40): sink
+# CORE-LOG CL-4 (TODO.md W5, GODS_LAWS.md GL-19/GL-20/GL-26/GL-40): sink
 # registration and delivery, plano/core-log.md Q1/Q5/D-LOG-1/D-LOG-5 -
 # see log_sink_test.cpp's own header comment. Needs src/core/log/
-# emit.hpp, a PRIVATE header (GODS_LAWS.md L-19) declaring the
+# emit.hpp, a PRIVATE header (GODS_LAWS.md GL-19) declaring the
 # GLINTFX_API-exported (but not publicly documented) log_emit() this
 # test calls directly against the SAME already-linked registry
 # gltfx_log_set_sink/get_sink (public, sink.hpp) manipulate.
 glintfx_add_test(log_sink_test)
 target_include_directories(log_sink_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-# CORE-LOG CL-5 (TODO.md W5, GODS_LAWS.md L-19/L-20/L-26/L-40): the
+# CORE-LOG CL-5 (TODO.md W5, GODS_LAWS.md GL-19/GL-20/GL-26/GL-40): the
 # hot-path cost promise, plano/core-log.md Q4 - see
 # log_no_alloc_test.cpp's own header comment (harness of
 # err_no_alloc_test.cpp/CE-2).
 glintfx_add_test(log_no_alloc_test)
 target_include_directories(log_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-# CORE-LOG CL-6 (TODO.md W5, GODS_LAWS.md L-19/L-20/L-26/L-40):
+# CORE-LOG CL-6 (TODO.md W5, GODS_LAWS.md GL-19/GL-20/GL-26/GL-40):
 # concurrency promise, plano/core-log.md Q5/D-LOG-5 - see
 # log_sink_concurrency_test.cpp's own header comment (downgrade
 # declared: ASan/UBSan, not TSan).
 #
-# NO find_package(Threads)/Threads::Threads (GODS_LAWS.md L-07,
+# NO find_package(Threads)/Threads::Threads (GODS_LAWS.md GL-07,
 # dependencia zero - the CI gate check_dep_zero.py refused it):
 # measured live (this machine, GCC 16.2.1/glibc 2.43 - forced relink,
 # `ldd` shows no separate libpthread) that std::thread from the C++23
@@ -182,18 +182,18 @@ target_include_directories(log_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src"
 glintfx_add_test(log_sink_concurrency_test)
 target_include_directories(log_sink_concurrency_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-# CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md L-04/L-17/L-19/L-20/L-26/
-# L-40): resolve_gpu_kind_report()/report_gpu_kind_resolved(), the
+# CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md GL-04/GL-17/GL-19/GL-20/GL-26/
+# GL-40): resolve_gpu_kind_report()/report_gpu_kind_resolved(), the
 # platform-agnostic atom plano/core-log.md Q6.2/D-LOG-8 - see
 # gpu_kind_report_test.cpp's own header comment. Needs src/platform/
-# gl/gpu_kind_report.hpp, a PRIVATE header (GODS_LAWS.md L-19) - same
+# gl/gpu_kind_report.hpp, a PRIVATE header (GODS_LAWS.md GL-19) - same
 # "${PROJECT_SOURCE_DIR}/src" PRIVATE include dir gpu_kind_seam_test
 # already adds below for its own sibling private header.
 glintfx_add_test(gpu_kind_report_test)
 target_include_directories(gpu_kind_report_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # resolve_gpu_kind_report() (gpu_kind_report.cpp) has no GLINTFX_API -
-# deliberately (GODS_LAWS.md L-19: internal, not part of the frozen
+# deliberately (GODS_LAWS.md GL-19: internal, not part of the frozen
 # public ABI) - so this test recompiles it, and the two seam functions
 # it calls, a SECOND time into its own object set, the SAME technique
 # gpu_kind_seam_test below already uses for those same two functions.
@@ -203,7 +203,7 @@ target_sources(gpu_kind_report_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/gl/gpu_kind_exclusion.cpp"
 )
 
-# CORE-MATH2D (TODO.md W4, GODS_LAWS.md L-19/L-20/L-26/L-40): the six
+# CORE-MATH2D (TODO.md W4, GODS_LAWS.md GL-19/GL-20/GL-26/GL-40): the six
 # frozen pieces of the core layer's 2D math - vector, matrix,
 # rectangle, transform, angle and interpolation - across the project's
 # two precision families (double in the world, single on the screen).
@@ -214,7 +214,7 @@ target_sources(gpu_kind_report_test PRIVATE
 # exactly like version_test.
 glintfx_add_test(math2d_test)
 
-# ASSET-LOAD (TODO.md W3, GODS_LAWS.md L-19/L-20/L-22/L-40, ESCOPO.md
+# ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
 # include/glintfx/platform/asset/file.hpp's own header comment (moved
 # there from include/glintfx/asset/ by the lider's own ruling,
@@ -226,7 +226,7 @@ glintfx_add_test(math2d_test)
 # exactly like version_test above.
 glintfx_add_test(asset_load_test)
 
-# GFSS-TOKEN (TODO.md, GODS_LAWS.md L-19/L-20/L-28): the gfss tokenizer's
+# GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
 # gfss_token_test.cpp's own header comment.
 glintfx_add_test(gfss_token_test)
@@ -234,7 +234,7 @@ glintfx_add_test(gfss_token_test)
 # GFSS-TOKEN: the CSS-core scanning algorithm itself, on top of the
 # types above - see gfss_tokenizer_test.cpp's own header comment.
 #
-# GODS_LAWS.md L-40 achado 2 of 26/08/2026 ("a guarda de progresso so
+# GODS_LAWS.md GL-40 achado 2 of 26/08/2026 ("a guarda de progresso so
 # protege em depuracao"): this test also needs
 # src/gfss/token_progress_guard.hpp, a PRIVATE header, to exercise the
 # zero-progress guard's own predicate directly - the SAME
@@ -247,12 +247,12 @@ glintfx_add_test(gfss_token_test)
 glintfx_add_test(gfss_tokenizer_test)
 target_include_directories(gfss_tokenizer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-# GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md L-19/L-20/L-28/L-40): hex/
+# GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28/GL-40): hex/
 # rgb()/rgba()/hsl()/hsla()/named-keyword color parsing built on top of
 # GFSS-TOKEN's own token stream - see gfss_color_parse_test.cpp's own
 # header comment. Needs src/gfss/color_parse.hpp and src/gfss/
 # named_colors.hpp, both PRIVATE headers not yet promoted to
-# include/glintfx/ (GODS_LAWS.md L-19: "o header nasce interno") - the
+# include/glintfx/ (GODS_LAWS.md GL-19: "o header nasce interno") - the
 # SAME "${PROJECT_SOURCE_DIR}/src" PRIVATE include dir gfss_tokenizer_test
 # above already adds for its own private headers.
 glintfx_add_test(gfss_color_parse_test)
@@ -261,7 +261,7 @@ target_include_directories(gfss_color_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/
 # color_parse.cpp/named_colors.cpp define glintfx::style::detail::
 # parse_color()/named_color_count()/named_color_at()/
 # lookup_named_color() with NO GLINTFX_API - deliberately (GODS_LAWS.md
-# L-19: not yet a public, ABI-frozen symbol), which means glintfx_library
+# GL-19: not yet a public, ABI-frozen symbol), which means glintfx_library
 # (a SHARED library, hidden default visibility) never puts them in its
 # dynamic symbol table. This test needs to call them DIRECTLY, so it
 # compiles the SAME two .cpp files a SECOND time, straight into its own
@@ -276,14 +276,14 @@ target_sources(gfss_color_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
 
-# GFSS-SEL-PARSE-CORE (TODO.md, GODS_LAWS.md L-19/L-20/L-28/L-40):
+# GFSS-SEL-PARSE-CORE (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28/GL-40):
 # selector grammar core (tag/.class/#id/*, compound, the four
 # combinators, comma-separated list, every argument-less pseudo-class
 # and the five functional ones recognized by name with a raw argument)
 # built on top of GFSS-TOKEN's own token stream - see gfss_selector_
 # parse_test.cpp's own header comment. Needs src/gfss/selector_parse.hpp
 # and its own private siblings (selector_ast.hpp, selector_pseudo_
-# vocabulary.hpp), none promoted to include/glintfx/ (GODS_LAWS.md L-19:
+# vocabulary.hpp), none promoted to include/glintfx/ (GODS_LAWS.md GL-19:
 # "o header nasce interno") - the SAME "${PROJECT_SOURCE_DIR}/src"
 # PRIVATE include dir gfss_tokenizer_test/gfss_color_parse_test above
 # already add for their own private headers. Diagnostics this parser
@@ -296,7 +296,7 @@ glintfx_add_test(gfss_selector_parse_test)
 target_include_directories(gfss_selector_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # selector_parse.cpp defines glintfx::style::detail::parse_selector_list()
-# with NO GLINTFX_API - deliberately (GODS_LAWS.md L-19: not yet a
+# with NO GLINTFX_API - deliberately (GODS_LAWS.md GL-19: not yet a
 # public, ABI-frozen symbol) - the SAME reason gfss_color_parse_test
 # above compiles color_parse.cpp/named_colors.cpp a second time instead
 # of linking the hidden copy inside glintfx_library's own .so. This
@@ -307,7 +307,7 @@ target_include_directories(gfss_selector_parse_test PRIVATE "${PROJECT_SOURCE_DI
 target_sources(gfss_selector_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
     # GFSS-SEL-PARSE-NTH (05/09/2026): parse_anb() carries no GLINTFX_API by
-    # design (GODS_LAWS.md L-19 - it is an internal microparser, not public
+    # design (GODS_LAWS.md GL-19 - it is an internal microparser, not public
     # surface), so this target cannot reach it through the shared object and
     # compiles the source directly, the same way it already does for
     # selector_parse.cpp above.
@@ -315,7 +315,7 @@ target_sources(gfss_selector_parse_test PRIVATE
 )
 
 # NOEXCEPT-ALLOC-B8 fatia F5 (/var/tmp/glintfx-plan/plano-conserto-
-# noexcept.md sec. "F5", GODS_LAWS.md L-09/L-20/L-40): a SEPARATE
+# noexcept.md sec. "F5", GODS_LAWS.md GL-09/GL-20/GL-40): a SEPARATE
 # executable from gfss_selector_parse_test above, on purpose - this one
 # replaces the global operator new/delete to force an allocation
 # failure (gfss_selector_parse_oom_test.cpp's own header comment), and
@@ -332,7 +332,7 @@ target_sources(gfss_selector_parse_oom_test PRIVATE
 )
 
 # NOEXCEPT-ALLOC-B8 fatia F4 (/var/tmp/glintfx-plan/plano-conserto-
-# noexcept.md sec. "F4", GODS_LAWS.md L-20/L-40): proves, by COUNTING
+# noexcept.md sec. "F4", GODS_LAWS.md GL-20/GL-40): proves, by COUNTING
 # (the SAME idiom err_no_alloc_test/log_no_alloc_test/gfui_complex_
 # match_resource_exhausted_test above already establish), that parse_
 # anb() (anb_parse.cpp) never touches the heap any more - this OWN
@@ -350,7 +350,7 @@ target_sources(gfss_anb_parse_no_alloc_test PRIVATE
 )
 
 # GFSS-SPECIFICITY (docs/plano-w6-folha-de-estilo.md fatia S-1,
-# GODS_LAWS.md L-19): specificity_of_simple()/specificity_of_compound()/
+# GODS_LAWS.md GL-19): specificity_of_simple()/specificity_of_compound()/
 # specificity_of_complex() (src/gfss/specificity.hpp) carry no
 # GLINTFX_API either - deliberately, the SAME reason every other
 # internal gfss header above compiles its own .cpp a second time here
@@ -365,12 +365,12 @@ target_sources(gfss_specificity_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/specificity.cpp"
 )
 
-# GFSS-VALUE (TODO.md, GODS_LAWS.md L-17/L-19/L-20/L-22/L-27/L-28/L-40):
+# GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40):
 # the closed value-nature/length-unit representation (public,
 # include/glintfx/gfss/value.hpp - [PMU], ratified by the project
 # leader 27/08/2026) and its own single-token decoder
 # (glintfx::style::detail::parse_value(), src/gfss/value_parse.hpp, NOT
-# yet promoted to include/glintfx/ - GODS_LAWS.md L-19) - see gfss_
+# yet promoted to include/glintfx/ - GODS_LAWS.md GL-19) - see gfss_
 # value_test.cpp's own header comment. Needs the SAME
 # "${PROJECT_SOURCE_DIR}/src" PRIVATE include dir every other internal
 # gfss header above already adds.
@@ -378,7 +378,7 @@ glintfx_add_test(gfss_value_test)
 target_include_directories(gfss_value_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # value_parse.cpp defines glintfx::style::detail::parse_value() with NO
-# GLINTFX_API - deliberately (GODS_LAWS.md L-19), the SAME reason
+# GLINTFX_API - deliberately (GODS_LAWS.md GL-19), the SAME reason
 # gfss_color_parse_test/gfss_selector_parse_test above each compile
 # their own internal .cpp a second time instead of linking the hidden
 # copy inside glintfx_library's own .so. value_parse.cpp itself calls
@@ -400,7 +400,7 @@ target_sources(gfss_value_test PRIVATE
 
 # GFSS-IMAGE-VALUE (R2D-IMAGE-RESOLVER, fatia R1; docs/auditoria-api-image-resolver.md):
 # the reader of an image-bearing value (none / url(...) / a gradient out of
-# this slice), internal in this slice (GODS_LAWS.md L-19). It compiles its own
+# this slice), internal in this slice (GODS_LAWS.md GL-19). It compiles its own
 # .cpp a second time, the SAME reason gfss_value_test above does: the reader is
 # not GLINTFX_API, so the library's hidden copy cannot be linked from here.
 glintfx_add_test(gfss_image_value_test)
@@ -409,14 +409,14 @@ target_sources(gfss_image_value_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/image_value_read.cpp"
 )
 
-# GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.md L-17/L-19/L-20/
-# L-26/L-27/L-40, docs/gfss-property-registry-v1.md - 340 lines,
+# GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.md GL-17/GL-19/GL-20/
+# GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md - 340 lines,
 # twenty-two decisions, CTO, ratified in the project leader's own
 # autonomous-mode order of 05/09/2026): the closed 104-property
 # registry (public, include/glintfx/gfss/property.hpp, keyword.hpp -
 # [PMU], one-way door) plus its own internal applied/reserved lifecycle
 # accessor (src/gfss/property_status.hpp, NOT promoted to include/
-# glintfx/ - GODS_LAWS.md L-19, the SAME "GFSS-API decides the public
+# glintfx/ - GODS_LAWS.md GL-19, the SAME "GFSS-API decides the public
 # shape" reasoning value_parse.hpp/color_parse.hpp already carry for
 # this slice) - see gfss_property_registry_test.cpp's own header
 # comment. Needs the SAME "${PROJECT_SOURCE_DIR}/src" PRIVATE include
@@ -443,8 +443,8 @@ target_sources(gfss_property_registry_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
 )
 
-# GFSS-DECL-PARSE (TODO.md wave W5, GODS_LAWS.md L-17/L-19/L-20/L-22/
-# L-27/L-28/L-40, plan /var/tmp/glintfx-plan/gfss-decl-parse.md): the
+# GFSS-DECL-PARSE (TODO.md wave W5, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/
+# GL-27/GL-28/GL-40, plan /var/tmp/glintfx-plan/gfss-decl-parse.md): the
 # declaration block - parse, recovery by declaration, validation against
 # the property registry's own contract (D-DP-4), `!important`, the three
 # universal keywords and `currentColor` - built on top of GFSS-TOKEN's
@@ -456,7 +456,7 @@ glintfx_add_test(gfss_declaration_parse_test)
 target_include_directories(gfss_declaration_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # None of this fatia's own new .cpp files carry GLINTFX_API
-# (deliberately - GODS_LAWS.md L-19, the SAME "GFSS-API decides the
+# (deliberately - GODS_LAWS.md GL-19, the SAME "GFSS-API decides the
 # public shape" reasoning every other internal gfss header above
 # already carries), so this test recompiles them, and every internal
 # .cpp they call into, a second time into its own object set - the SAME
@@ -507,7 +507,7 @@ target_sources(gfss_keyword_detail_oom_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
 )
 
-# GFSS-SHEET-PARSE (TODO.md wave W6, GODS_LAWS.md L-17/L-19/L-20/L-40):
+# GFSS-SHEET-PARSE (TODO.md wave W6, GODS_LAWS.md GL-17/GL-19/GL-20/GL-40):
 # reads a WHOLE sheet - recovery by rule, `@media`/`@keyframes`/unknown
 # at-rule dispatch - built on top of BOTH GFSS-SEL-PARSE-CORE's own
 # selector reader AND GFSS-DECL-PARSE's own declaration-block reader
@@ -518,7 +518,7 @@ glintfx_add_test(gfss_sheet_parse_test)
 target_include_directories(gfss_sheet_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # sheet_parse.cpp defines glintfx::style::detail::parse_sheet() with NO
-# GLINTFX_API (GODS_LAWS.md L-19 - not yet public, ABI-frozen surface),
+# GLINTFX_API (GODS_LAWS.md GL-19 - not yet public, ABI-frozen surface),
 # so this test recompiles it, and every internal .cpp BOTH of its own
 # two dependency chains need, a second time into its own object set -
 # the UNION of gfss_selector_parse_test's own list above (selector_
@@ -553,7 +553,7 @@ target_sources(gfss_sheet_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_reset_notice.cpp"
 )
 
-# GFSS-SHORTHAND (TODO.md wave W6, GODS_LAWS.md L-17/L-19/L-20/L-40,
+# GFSS-SHORTHAND (TODO.md wave W6, GODS_LAWS.md GL-17/GL-19/GL-20/GL-40,
 # docs/plano-w6-folha-de-estilo.md S-3): the eleven accepted shorthands'
 # own expansion into longhands - shorthand_longhand_table.hpp's own
 # closed family/longhand-list table, shorthand_component_split.hpp's own
@@ -590,8 +590,8 @@ target_sources(gfss_shorthand_expand_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_reset_notice.cpp"
 )
 
-# GFSS-SHORTHAND, S-3b (TODO.md wave W6, GODS_LAWS.md L-17/L-19/L-20/
-# L-40, docs/plano-w6-folha-de-estilo.md S-3b/D-W6-14, decisao do lider
+# GFSS-SHORTHAND, S-3b (TODO.md wave W6, GODS_LAWS.md GL-17/GL-19/GL-20/
+# GL-40, docs/plano-w6-folha-de-estilo.md S-3b/D-W6-14, decisao do lider
 # D4, 15/09/2026): the "reset acidental" warning - shorthand_reset_
 # notice.hpp/.cpp's own pure atom, built on the SAME declaration
 # pipeline gfss_shorthand_expand_test above already links (declaration_
@@ -625,7 +625,7 @@ target_sources(gfss_shorthand_reset_notice_test PRIVATE
 )
 
 # GFSS-DECL-PARSE review remediation (achado CRITICO da revisao
-# adversarial de 9266b31, GODS_LAWS.md L-27/L-36/L-40): the oracle that
+# adversarial de 9266b31, GODS_LAWS.md GL-27/L-36/GL-40): the oracle that
 # proves k_property_value_contracts/k_shorthand_names/
 # k_refused_property_names against docs/gfss-property-registry-v1.md
 # itself, read as a REAL committed file at test run time - never a
@@ -642,14 +642,14 @@ target_compile_definitions(gfss_declaration_registry_doc_oracle_test PRIVATE
     "GLTFX_GFSS_REGISTRY_DOC_SOURCE=\"${PROJECT_SOURCE_DIR}/docs/gfss-property-registry-v1.md\""
 )
 
-# GFSS-COLOR-ORACLE (TODO.md, GODS_LAWS.md L-17/L-20/L-27/L-29/L-36/
-# L-40): the INDEPENDENT witness that named_colors.cpp's own 149-row
+# GFSS-COLOR-ORACLE (TODO.md, GODS_LAWS.md GL-17/GL-20/GL-27/GL-29/L-36/
+# GL-40): the INDEPENDENT witness that named_colors.cpp's own 149-row
 # k_table matches the real CSS Color 4 specification - see gfss_named_
 # colors_doc_oracle_test.cpp's own header comment for the achado this
 # closes (gfss_color_parse_test.cpp's own enumeration loop compares
 # parse_color() against the SAME table it is backed by, proving only
 # self-agreement). Needs src/gfss/color_parse.hpp/named_colors.hpp,
-# both PRIVATE headers (GODS_LAWS.md L-19) - the SAME
+# both PRIVATE headers (GODS_LAWS.md GL-19) - the SAME
 # "${PROJECT_SOURCE_DIR}/src" PRIVATE include dir gfss_color_parse_test
 # above already adds, and the SAME "compile the .cpp a second time"
 # technique for the same reason (no GLINTFX_API, not in the .so's
@@ -684,15 +684,15 @@ target_compile_definitions(gfss_named_colors_doc_oracle_test PRIVATE
 )
 unset(_gfss_named_colors_fixture_source)
 
-# GFSS-NODE-VIEW, fatia A (TODO.md, GODS_LAWS.md L-17/L-19/L-20/L-26/
-# L-28/L-40, ESCOPO.md SS2 decision 6): the five gltfx_node_state
+# GFSS-NODE-VIEW, fatia A (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-26/
+# GL-28/GL-40, ESCOPO.md SS2 decision 6): the five gltfx_node_state
 # pseudo-class bits, their frozen numeric values and
 # gltfx_node_state_name()/gltfx_node_state_has() - see gfui_node_
 # state_test.cpp's own header comment.
 glintfx_add_test(gfui_node_state_test)
 
-# GFSS-NODE-VIEW, fatia B+C (TODO.md, GODS_LAWS.md L-17/L-19/L-20/
-# L-22/L-26/L-28/L-40, ESCOPO.md SS2 decision 6): the ten-entry table
+# GFSS-NODE-VIEW, fatia B+C (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/
+# GL-22/GL-26/GL-28/GL-40, ESCOPO.md SS2 decision 6): the ten-entry table
 # (gltfx_node_facts), the three-pointer view (gltfx_node_view), the
 # attribute answer (gltfx_node_attribute) and gltfx_node_facts_first_
 # missing() (fatia B), plus navigation over the two alien fixture
@@ -703,8 +703,8 @@ glintfx_add_test(gfui_node_state_test)
 glintfx_add_test(gfui_node_view_test)
 target_include_directories(gfui_node_view_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-# GFSS-MATCH-SIMPLE (TODO.md, GODS_LAWS.md L-17/L-19/L-20/L-22/L-28/
-# L-40, /var/tmp/glintfx-plan/gfss-match-simple-plano.md): whether a
+# GFSS-MATCH-SIMPLE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-28/
+# GL-40, /var/tmp/glintfx-plan/gfss-match-simple-plano.md): whether a
 # compound selector matches ONE node - see gfui_compound_match_test.
 # cpp's own header comment for the four fatias (B state-pseudo-class
 # table, C species/case/deferral over parsed text, D class-enumeration
@@ -717,7 +717,7 @@ target_include_directories(gfui_compound_match_test PRIVATE "${PROJECT_SOURCE_DI
 
 # compound_match.cpp and selector_parse.cpp define glintfx::gfui::
 # detail::match_compound()/glintfx::style::detail::parse_selector_
-# list() with NO GLINTFX_API - deliberately (GODS_LAWS.md L-19), the
+# list() with NO GLINTFX_API - deliberately (GODS_LAWS.md GL-19), the
 # SAME reason gfss_selector_parse_test above compiles selector_parse.
 # cpp a second time instead of linking the hidden copy inside glintfx_
 # library's own .so. This test needs the real parser AND the real
@@ -736,7 +736,7 @@ target_sources(gfui_compound_match_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
 
-# GFSS-MATCH-ATTR (TODO.md, GODS_LAWS.md L-17/L-19/L-20/L-22/L-40):
+# GFSS-MATCH-ATTR (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-40):
 # whether ONE attribute simple selector ("[foo]", "[foo=bar]", the six
 # comparison operators) holds against ONE node, plus its wiring into
 # compound_match.cpp's own match_compound() - see gfui_match_attr_test.
@@ -751,7 +751,7 @@ target_include_directories(gfui_match_attr_test PRIVATE "${PROJECT_SOURCE_DIR}/s
 # attribute_match.cpp/compound_match.cpp/selector_parse.cpp define
 # glintfx::gfui::detail::attribute_selector_holds()/match_compound()/
 # glintfx::style::detail::parse_selector_list() with NO GLINTFX_API -
-# deliberately (GODS_LAWS.md L-19), the SAME reason gfui_compound_
+# deliberately (GODS_LAWS.md GL-19), the SAME reason gfui_compound_
 # match_test above compiles compound_match.cpp/selector_parse.cpp a
 # second time instead of linking the hidden copy inside glintfx_
 # library's own .so.
@@ -763,7 +763,7 @@ target_sources(gfui_match_attr_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
 
-# GFSS-MATCH-STRUCT (TODO.md, GODS_LAWS.md L-17/L-19/L-20/L-40): the
+# GFSS-MATCH-STRUCT (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-40): the
 # eleven structural pseudo-classes (first/last/only-child, first/last/
 # only-of-type, :empty, and the four An+B functions nth-child/nth-
 # last-child/nth-of-type/nth-last-of-type), plus their wiring into
@@ -787,7 +787,7 @@ target_sources(gfui_match_struct_test PRIVATE
 )
 
 # NOEXCEPT-ALLOC-B8 fatia F4 (/var/tmp/glintfx-plan/plano-conserto-
-# noexcept.md sec. "F4", GODS_LAWS.md L-20/L-22/L-40; ESCOPO.md
+# noexcept.md sec. "F4", GODS_LAWS.md GL-20/GL-22/GL-40; ESCOPO.md
 # "Ordem de produto de 15/09/2026", Decisao 8): ":nth-child(2n+1)"
 # reached at MATCH TIME, through match_compound() - this OWN
 # executable (never gfui_match_struct_test above) replaces the global
@@ -807,8 +807,8 @@ target_sources(gfui_nth_child_oom_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
 
-# GFSS-MATCH-COMBINE (TODO.md, GODS_LAWS.md L-17/L-19/L-20/L-22/L-28/
-# L-40, docs/plano-w6-folha-de-estilo.md fatia S-2): whether a WHOLE
+# GFSS-MATCH-COMBINE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-28/
+# GL-40, docs/plano-w6-folha-de-estilo.md fatia S-2): whether a WHOLE
 # complex selector (compounds glued by the four combinators) matches
 # ONE subject node, right to left, with backtrack - see gfui_complex_
 # match_test.cpp's own header comment for the matrix, the `:not()`/
@@ -832,7 +832,7 @@ target_sources(gfui_complex_match_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfui/complex_match.cpp"
 )
 
-# GFUI-VERDICT-RESOURCE-EXHAUSTED (TODO.md, GODS_LAWS.md L-20/L-40;
+# GFUI-VERDICT-RESOURCE-EXHAUSTED (TODO.md, GODS_LAWS.md GL-20/GL-40;
 # ESCOPO.md "Ordem de produto de 15/09/2026", Decisao 8; docs/plano-
 # w6-folha-de-estilo.md SS11): match_complex() is `noexcept` AND
 # allocates its own explicit std::vector<frame> stack - this OWN
@@ -858,7 +858,7 @@ target_sources(gfui_complex_match_resource_exhausted_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfui/complex_match.cpp"
 )
 
-# GODS_LAWS.md L-40, INBOX achado 1 of 26/08/2026 ("o portao passa, mas
+# GODS_LAWS.md GL-40, INBOX achado 1 of 26/08/2026 ("o portao passa, mas
 # nao diz o que verificou"): glintfx_test::format_patch_diagnostic()
 # lives OUTSIDE harness/win_dll_alloc_hook.hpp's `#if defined(_WIN32)`
 # guard on purpose, so this cross-platform gate can prove it red/green
@@ -867,7 +867,7 @@ target_sources(gfui_complex_match_resource_exhausted_test PRIVATE
 # touch.
 glintfx_add_test(win_dll_alloc_hook_format_test)
 
-# GODS_LAWS.md L-40, INBOX achado 2 of 26/08/2026 ("restauracao de
+# GODS_LAWS.md GL-40, INBOX achado 2 of 26/08/2026 ("restauracao de
 # protecao de memoria sem conferir retorno"):
 # glintfx_test::detail::format_protect_restore_failure() lives OUTSIDE
 # the same guard for the same reason - see
@@ -875,17 +875,17 @@ glintfx_add_test(win_dll_alloc_hook_format_test)
 # comment.
 glintfx_add_test(win_dll_alloc_hook_protect_restore_format_test)
 
-# X-0 (TODO.md, GODS_LAWS.md L-09/L-40): win32_runner_probe_test.cpp's
+# X-0 (TODO.md, GODS_LAWS.md GL-09/GL-40): win32_runner_probe_test.cpp's
 # whole body lives inside `#if defined(_WIN32)` (see that file's own
 # header comment for why) - registering it unconditionally would ask
 # every non-Windows leg of the five-platform matrix to link an empty
 # translation unit with zero registered cases. Guarded here instead,
 # with the SAME "declared absence, not silence" shape
 # src/platform/CMakeLists.txt's own WIN32/UNIX branch already uses
-# (GODS_LAWS.md L-40: a gate that is skipped must say so, never just
+# (GODS_LAWS.md GL-40: a gate that is skipped must say so, never just
 # not run). user32 carries CreateWindowExW/RegisterClassExW/
 # DestroyWindow/PeekMessageW - Win32 counts as system API for the
-# dependency-zero rule (GODS_LAWS.md L-07), same category as
+# dependency-zero rule (GODS_LAWS.md GL-07), same category as
 # libwayland-client on Linux.
 #
 # opengl32/gdi32 were added for X-GL-0 (docs/plano-w6a-janela.md sec.
@@ -905,7 +905,7 @@ else()
     message(STATUS "glintfx: win32_runner_probe_test skipped (Windows-only probe, see its own header comment)")
 endif()
 
-# GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO No 1): the minimal XML
+# GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1): the minimal XML
 # pull reader tools/gl_registry_codegen/xml_reader.hpp/.cpp uses to walk
 # the vendored gl.xml at build time - see gl_xml_reader_test.cpp's own
 # header comment. Linked against gl_registry_codegen_lib, NOT
@@ -941,7 +941,7 @@ add_test(NAME gl_proc_address_assign_test COMMAND gl_proc_address_assign_test)
 set_tests_properties(gl_proc_address_assign_test PROPERTIES LABELS unit)
 
 # NOEXCEPT-ALLOC-B8 fatia F1 (/var/tmp/glintfx-plan/plano-conserto-
-# noexcept.md sec. "F1", GODS_LAWS.md L-04/L-20/L-33): unit coverage of
+# noexcept.md sec. "F1", GODS_LAWS.md GL-04/GL-20/L-33): unit coverage of
 # the shared, allocation-free copy_nul_terminated() atom itself
 # (src/platform/nul_terminated_name.hpp) - pure template, no OS header,
 # unguarded on all five systems, the same shape check_layers.py's own
@@ -963,7 +963,7 @@ glintfx_apply_compile_options(gl_loader_codegen_test)
 add_test(NAME gl_loader_codegen_test COMMAND gl_loader_codegen_test)
 set_tests_properties(gl_loader_codegen_test PROPERTIES LABELS unit)
 
-# GL-LOADER: hand-written SHA-256 (GODS_LAWS.md L-07: no OpenSSL/
+# GL-LOADER: hand-written SHA-256 (GODS_LAWS.md GL-07: no OpenSSL/
 # libcrypto dependency for this build-time tool either) - see
 # gl_sha256_test.cpp's own header comment.
 add_executable(gl_sha256_test gl_sha256_test.cpp)
@@ -972,13 +972,13 @@ glintfx_apply_compile_options(gl_sha256_test)
 add_test(NAME gl_sha256_test COMMAND gl_sha256_test)
 set_tests_properties(gl_sha256_test PROPERTIES LABELS unit)
 
-# GL-LOADER (GODS_LAWS.md L-40): the CLI itself, end to end, proving the
+# GL-LOADER (GODS_LAWS.md GL-40): the CLI itself, end to end, proving the
 # required controls at the process-exit-code level - positive
 # (the real vendored file with its real, matching sha256 succeeds),
 # negative (a deliberately wrong --expect-sha256 reproves, GODS_LAWS.md
-# L-07 EXCECAO No 1 obligation 3), and empty-scan (a well-formed
+# GL-07 EXCECAO No 1 obligation 3), and empty-scan (a well-formed
 # registry that resolves ZERO GL functions reproves, never a silent
-# success - the exact defect class L-40 exists to forbid). WILL_FAIL
+# success - the exact defect class GL-40 exists to forbid). WILL_FAIL
 # TRUE is CTest's own mechanism for "this process MUST exit non-zero",
 # no shell script needed. GLINTFX_GL_XML_SHA256 comes from src/render/
 # CMakeLists.txt's own file(SHA256 ...) call (CACHE INTERNAL, computed
@@ -1099,13 +1099,13 @@ add_test(
 set_tests_properties(measured_leak_filter_selftest PROPERTIES LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
-# Wayland protocol binding link gate (WL-PROTO, GODS_LAWS.md L-05/L-07):
+# Wayland protocol binding link gate (WL-PROTO, GODS_LAWS.md GL-05/GL-07):
 # proves the wayland-scanner build step (cmake/GlintfxWaylandProtocols.cmake,
 # src/platform/wayland/) actually turns the SYSTEM xdg-shell.xml into a
 # header this TU can #include and a symbol it can reference. Linux/
 # Wayland-only slice, same declared downgrade as the other if(UNIX)
 # gates in this file: Windows has no Wayland backend by design
-# (GODS_LAWS.md L-05).
+# (GODS_LAWS.md GL-05).
 #
 # glintfx_add_wayland_xdg_shell_binding() is called a SECOND time here,
 # on wl_proto_link_test itself, not only on glintfx_library
@@ -1115,7 +1115,7 @@ set_tests_properties(measured_leak_filter_selftest PROPERTIES LABELS selftest
 # __attribute__((visibility("hidden"))) (measured live in the
 # generated xdg-shell-protocol.c; wayland-scanner's own --help text
 # calls private-code "strongly recommended" over public-code for
-# exactly this reason - GODS_LAWS.md L-19 wants the same thing, the
+# exactly this reason - GODS_LAWS.md GL-19 wants the same thing, the
 # public surface must not move). A HIDDEN symbol never enters a shared
 # library's dynamic symbol table, so a SEPARATE executable linking
 # against glintfx::glintfx cannot resolve xdg_wm_base_interface across
@@ -1139,13 +1139,13 @@ set_tests_properties(measured_leak_filter_selftest PROPERTIES LABELS selftest
 # from a plain C++ TU wrapped in extern "C", and the compiled data is
 # correct (name "xdg_wm_base") - it does not, and should not, prove
 # that a hidden private-code symbol crosses a library boundary, because
-# GODS_LAWS.md L-19 does not want it to.
+# GODS_LAWS.md GL-19 does not want it to.
 if(UNIX)
     glintfx_add_test(wl_proto_link_test)
     glintfx_add_wayland_xdg_shell_binding(wl_proto_link_test)
 endif()
 
-# ARCH-PORTS (TODO.md, GODS_LAWS.md L-19/L-20/L-22/L-40): the display
+# ARCH-PORTS (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40): the display
 # connection port, proved OS-agnostically below, plus the one Wayland-
 # only adapter case that stays if(UNIX)-guarded further down
 # (display_connect_failure_test).
@@ -1162,7 +1162,7 @@ endif()
 # The cases below used to sit inside the if(UNIX) guard that
 # still wraps display_connect_failure_test further down, on the theory
 # that everything in this ARCH-PORTS block was Wayland-only. That
-# theory was wrong for these three (GODS_LAWS.md L-04, "comportamento
+# theory was wrong for these three (GODS_LAWS.md GL-04, "comportamento
 # igual em todo sistema", achado de 03/09/2026): global_catalog.{hpp,
 # cpp} include only <cstdint>/<string>/<string_view>/<vector>/
 # <algorithm>/<new> (every "wl_" mention in the header is a comment,
@@ -1174,7 +1174,7 @@ endif()
 # registered unconditionally now, same as asset_load_test/
 # hygiene_coverage_test/spdx_test above.
 #
-# WL-DISPLAY fatia A (TODO.md, GODS_LAWS.md L-19/L-20): the pure
+# WL-DISPLAY fatia A (TODO.md, GODS_LAWS.md GL-19/GL-20): the pure
 # global catalog.
 glintfx_add_test(global_catalog_test)
 target_include_directories(global_catalog_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -1212,14 +1212,14 @@ target_include_directories(display_connection_fake_test PRIVATE "${PROJECT_SOURC
 glintfx_add_test(display_backend_port_concept_test)
 target_include_directories(display_backend_port_concept_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-# W-C' (docs/plano-w6a-janela.md fatia 4, GODS_LAWS.md L-04): the
+# W-C' (docs/plano-w6a-janela.md fatia 4, GODS_LAWS.md GL-04): the
 # window's neutral state, its text-field validation, and the seat's
 # input-device-class facts - all five files below are OS-agnostic (no
 # Wayland or Win32 type reachable from any of them, same as the three
 # cases just above), so all five are registered UNGUARDED, never
 # inside an if(UNIX)/if(WIN32) block, and each compiles its own .cpp a
 # SECOND time directly into the test (none of these types has
-# GLINTFX_API - GODS_LAWS.md L-19, "nada e exportado" - so there is no
+# GLINTFX_API - GODS_LAWS.md GL-19, "nada e exportado" - so there is no
 # hidden library symbol to link against, only source to recompile,
 # same technique display_port_concept_test's own neighbors use above).
 glintfx_add_test(window_state_test)
@@ -1242,7 +1242,7 @@ target_sources(window_desc_validation_test PRIVATE
 )
 
 # ERR-COPY-RED, T3 (TODO.md, ESCOPO.md Decisao 17, GODS_LAWS.md
-# L-09/L-20/L-35): recompila window_desc_validation.cpp (sem
+# GL-09/GL-20/L-35): recompila window_desc_validation.cpp (sem
 # GLINTFX_API, mesma tecnica de window_desc_validation_test acima) na
 # MESMA TU do override de operator new deste teste, pra que o alocador
 # armado alcance o sitio real - so' a copia de gltfx_err
@@ -1265,8 +1265,8 @@ target_sources(seat_capabilities_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
 )
 
-# C-OPT (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md L-17/
-# L-19/L-20/L-26/L-40): the append-only graphics-option registry
+# C-OPT (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md GL-17/
+# GL-19/GL-20/GL-26/GL-40): the append-only graphics-option registry
 # (include/glintfx/platform/gl/gfx_option.hpp, gltfx_gfx_option and its
 # four public discovery functions) and its two pure atoms - see each
 # test file's own header comment. All three are OS-agnostic (no
@@ -1282,7 +1282,7 @@ glintfx_add_test(gfx_option_registry_test)
 
 # gfx_option_validation_test and gfx_open_only_fixation_test recompile
 # their own atom's .cpp a second time (neither carries GLINTFX_API -
-# GODS_LAWS.md L-19, "nada e exportado" - so there is no hidden library
+# GODS_LAWS.md GL-19, "nada e exportado" - so there is no hidden library
 # symbol to link against, only source to recompile, the same technique
 # window_desc_validation_test above already uses). gfx_option_registry.
 # hpp's own table and find_gfx_option_row() are `inline` - reachable
@@ -1299,7 +1299,7 @@ target_sources(gfx_open_only_fixation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/gl/gfx_open_only_fixation.cpp"
 )
 
-# FIX-OOM-B9 (conserto 19/09/2026, GODS_LAWS.md L-17/L-20/L-22/L-27):
+# FIX-OOM-B9 (conserto 19/09/2026, GODS_LAWS.md GL-17/GL-20/GL-22/GL-27):
 # mecanismo dos dois sitios de familia B consertados nesta fatia
 # (gl_context_facade.cpp's own open()/fix_now branch e gpu_enumeration_
 # facade.cpp's own query()/ramo Windows) - ver o header comment do
@@ -1316,7 +1316,7 @@ target_sources(fixation_write_and_err_copy_oom_test PRIVATE
 )
 
 # GL-CONTEXT (docs/plano-w6b-placa-e-laco.md fatia 2b, GODS_LAWS.md
-# L-17/L-19/L-20/L-26/L-40): the four OS-agnostic pure atoms this fatia
+# GL-17/GL-19/GL-20/GL-26/GL-40): the four OS-agnostic pure atoms this fatia
 # adds on top of C-OPT above - the descriptor-shape validator, the GL
 # 3.3-core version policy, the EGL-surface resize policy (D-W6b-5) and
 # the GPU-kind storage atom (D-W6b-13) - plus a compile-only proof that
@@ -2349,9 +2349,9 @@ target_sources(dxcore_gpu_kind_test PRIVATE
 )
 
 # LOOP-RUN fatia 6a (docs/plano-w6b-fatias-6-8.md sec. 8.1, GODS_LAWS.md
-# L-17/L-19/L-20/L-40): three pure atoms under src/platform/loop/, none
+# GL-17/GL-19/GL-20/GL-40): three pure atoms under src/platform/loop/, none
 # reaching an operating-system header - the same "no #if anywhere in
-# it, GODS_LAWS.md L-04 applied to a value type" shape window_state_
+# it, GODS_LAWS.md GL-04 applied to a value type" shape window_state_
 # test.cpp already gives one directory over - so all three register
 # unguarded and run on all five platforms, exactly like frame_callback_
 # sequence_test just above.
@@ -2407,8 +2407,8 @@ target_sources(loop_bind_test PRIVATE
 glintfx_add_test(loop_context_mark_test)
 
 # alloc_counter_classify_test - CONTAINER-LEAK-COUNTER sub-fatia S1
-# (/var/tmp/glintfx-plan/leak-counter.md sec. 5, GODS_LAWS.md L-04/
-# L-07/L-17/L-20): o classificador PURO que decide, por aritmetica de
+# (/var/tmp/glintfx-plan/leak-counter.md sec. 5, GODS_LAWS.md GL-04/
+# GL-07/GL-17/GL-20): o classificador PURO que decide, por aritmetica de
 # intervalo de enderecos (sem backtrace()/dl_iterate_phdr/estado), se
 # um quadro de pilha de alocacao e "nosso" ou "de terceiro" - o atomo
 # que o gancho de S2 vai usar dentro do container. Testado aqui, fora
@@ -2424,7 +2424,7 @@ target_sources(alloc_counter_classify_test PRIVATE
 )
 
 # loop_open_alloc_failure_test - LOOP-RUN fatia 6b (docs/plano-w6b-
-# fatias-6-8.md sec. 8.3, F17, GODS_LAWS.md L-20/L-22/L-27): recompiles
+# fatias-6-8.md sec. 8.3, F17, GODS_LAWS.md GL-20/GL-22/GL-27): recompiles
 # loop_impl.cpp a SECOND time, straight into this test binary - the
 # SAME "no GLINTFX_API, no DLL boundary to cross" technique gfx_open_
 # only_fixation_test above already uses (that target's own comment) -
@@ -2466,7 +2466,7 @@ target_sources(store_loop_callbacks_test PRIVATE
 )
 
 # loop_engine_test - LOOP-RUN (cobertura), S2 (docs/plano-loop-callbacks.md
-# sec. S2.2/S2.4, GODS_LAWS.md L-17/L-19/L-20/L-40), plus
+# sec. S2.2/S2.4, GODS_LAWS.md GL-17/GL-19/GL-20/GL-40), plus
 # LOOP-CONTEXT-OWNERSHIP's own T13..T16 (S1b, sec. S1b): the motor
 # extraido de loop_facade.cpp (loop_engine.hpp), exercitado com os
 # doubles de tests/fake/fake_loop_ports.hpp mais o platform::window_
@@ -2492,7 +2492,7 @@ target_sources(loop_engine_test PRIVATE
 # Wayland-only from here down: the real adapter case.
 if(UNIX)
     # wayland_display_adapter has no GLINTFX_API (deliberately - GODS_
-    # LAWS.md L-19/ARCH-PORTS, "nada e exportado"), so glintfx.so's own
+    # LAWS.md GL-19/ARCH-PORTS, "nada e exportado"), so glintfx.so's own
     # -fvisibility=hidden (cmake/GlintfxLibrary.cmake) never puts its
     # methods in the dynamic symbol table. This test compiles display_
     # adapter.cpp a SECOND time, directly into its own object set - the
@@ -2624,7 +2624,7 @@ if(UNIX)
     # Wayland type is reachable from shell_requirements.{hpp,cpp} -
     # see that header's own comment). The real bind() against a live
     # compositor is fatia 5's own shell_smoke, inside the container
-    # (GODS_LAWS.md L-09) - if(UNIX)-guarded here (not registered
+    # (GODS_LAWS.md GL-09) - if(UNIX)-guarded here (not registered
     # unguarded like global_catalog_test/window_configure_sequence_
     # test above) because its Windows-side twin is a DIFFERENT
     # mechanism entirely (win32_display_connect_test, the window-class
@@ -2648,7 +2648,7 @@ if(UNIX)
     # same property the callback declarations' own header comments
     # already document. open()/wait_first_configure() themselves (the
     # paths that DO call into a live compositor) are proven for real by
-    # window_smoke, inside the container (GODS_LAWS.md L-09), via P-0's
+    # window_smoke, inside the container (GODS_LAWS.md GL-09), via P-0's
     # own inventory - never by this target.
     #
     # display_adapter.cpp/global_catalog.cpp are linked here ONLY
@@ -2691,7 +2691,7 @@ if(UNIX)
     glintfx_add_wayland_xdg_shell_binding(window_adapter_listener_test)
 
     # NOEXCEPT-ALLOC-B8 fatia F1 (/var/tmp/glintfx-plan/plano-conserto-
-    # noexcept.md sec. "F1", GODS_LAWS.md L-04/L-09/L-19/L-20/L-22):
+    # noexcept.md sec. "F1", GODS_LAWS.md GL-04/GL-09/GL-19/GL-20/GL-22):
     # wayland_egl_context_adapter::proc_address() (egl_context_adapter.
     # cpp) under a forced allocation failure - see gl_proc_address_
     # oom_test.cpp's own header comment for why NO live compositor is
@@ -2742,7 +2742,7 @@ if(UNIX)
 
     # incoming_poll_wiring_test - CONT-WARMUP C-6, EMENDA (ordem do
     # team-lead sobre o residual declarado da primeira rodada de C-6,
-    # GODS_LAWS.md L-12/L-17/L-20/L-27): chama wait_for_incoming_data()
+    # GODS_LAWS.md GL-12/GL-17/GL-20/GL-27): chama wait_for_incoming_data()
     # (display_adapter.cpp) e poll_and_dispatch_with_budget() (egl_
     # context_adapter.cpp) REAIS, com um `::poll()` fabricado (a
     # costura poll_impl, incoming_poll_syscall.hpp) devolvendo cada
@@ -2794,7 +2794,7 @@ if(UNIX)
     # EGL-DEAD-DISPLAY-GUARD S1 (docs/plano-egl-dead-display-guard.md
     # sec. 3, D-S2): hermético, mesma família de incoming_poll_wiring_
     # test logo acima - socketpair() + wl_display_connect_to_fd() real,
-    # sem compositor e sem container (GODS_LAWS.md L-09). Precisa da
+    # sem compositor e sem container (GODS_LAWS.md GL-09). Precisa da
     # MESMA árvore de fontes que incoming_poll_wiring_test (poll_and_
     # dispatch_with_budget() vive em egl_context_adapter.cpp e arrasta
     # o resto), porque o segundo caso deste alvo escreve um evento
@@ -2849,7 +2849,7 @@ if(UNIX)
     glintfx_add_egl(connection_failure_test)
 
     # NOEXCEPT-ALLOC-B8 fatia F2 (/var/tmp/glintfx-plan/plano-conserto-
-    # noexcept.md sec. "F2", GODS_LAWS.md L-04/L-09/L-20/L-22): read_drm_
+    # noexcept.md sec. "F2", GODS_LAWS.md GL-04/GL-09/GL-20/GL-22): read_drm_
     # device_facts() (drm_device_facts.cpp) under a forced allocation
     # failure. Self-contained second compile - unlike gl_proc_address_
     # oom_test.cpp above, this site touches no Wayland/EGL header at all
@@ -2889,7 +2889,7 @@ if(UNIX)
     # open()/close() themselves (the paths that DO call into a live
     # compositor, including the version-aware wl_seat_release()/wl_
     # seat_destroy() choice in close()) are proven for real by
-    # seat_test, inside the container (GODS_LAWS.md L-09, tests/
+    # seat_test, inside the container (GODS_LAWS.md GL-09, tests/
     # container/seat_test.cpp), via P-0's own inventory - never by
     # this target.
     glintfx_add_test(seat_adapter_listener_test)
@@ -2924,7 +2924,7 @@ if(UNIX)
     target_compile_options(seat_adapter_listener_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
 endif()
 
-# WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md L-04/L-09): the Windows
+# WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows
 # counterpart of display_connect_failure_test above - the real success
 # path this time, proved live on the windows-latest GitHub Actions
 # runner (the same runner tests/win32_runner_probe_test.cpp already
@@ -2933,7 +2933,7 @@ endif()
 # own if(WIN32) block already uses.
 if(WIN32)
     # win32_display_adapter has no GLINTFX_API (deliberately - GODS_
-    # LAWS.md L-19/WIN-DISPLAY, "nada e exportado"), so glintfx.dll's
+    # LAWS.md GL-19/WIN-DISPLAY, "nada e exportado"), so glintfx.dll's
     # own hidden visibility never puts its methods in the exported
     # symbol table. This test compiles display_adapter.cpp a SECOND
     # time, directly into its own object set - the exact same technique
@@ -2945,7 +2945,7 @@ if(WIN32)
     target_sources(win32_display_connect_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         # window_message_route.cpp/window_state.cpp - link-only (X-2/
-        # WIN-WINDOW fatia 9's own review, GODS_LAWS.md L-04): display_
+        # WIN-WINDOW fatia 9's own review, GODS_LAWS.md GL-04): display_
         # adapter.cpp's own shared window_proc has a real call to win32_
         # window_adapter_route_message() (window_message_route.hpp),
         # which must resolve at LINK time even though this fixture's own
@@ -2969,7 +2969,7 @@ endif()
 # open()), so que para win32_display_adapter::native_handle() em vez
 # de wayland_display_adapter::native_display(). Mesmo if(WIN32)/
 # segunda-compilacao que win32_display_connect_test acima (win32_
-# display_adapter nao tem GLINTFX_API - GODS_LAWS.md L-19).
+# display_adapter nao tem GLINTFX_API - GODS_LAWS.md GL-19).
 if(WIN32)
     glintfx_add_test(win32_display_native_handle_test)
     target_include_directories(win32_display_native_handle_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -3051,7 +3051,7 @@ if(WIN32)
     # display_adapter &`) - this fixture never calls open(). Alias of
     # seat_adapter_listener_test (tests/parity_aliases.txt) - same
     # "proxy nulo"/"listas sinteticas" role, different mechanism
-    # (GODS_LAWS.md L-04).
+    # (GODS_LAWS.md GL-04).
     glintfx_add_test(win32_seat_translation_test)
     target_include_directories(win32_seat_translation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_seat_translation_test PRIVATE
@@ -3145,14 +3145,14 @@ if(WIN32)
     # values - no window, no CreateWindowExW, no live message queue.
     # Alias of window_adapter_listener_test (tests/parity_aliases.txt) -
     # same "proxy nulo"/"listas sinteticas"/"mensagens sinteticas" role,
-    # different mechanism (GODS_LAWS.md L-04).
+    # different mechanism (GODS_LAWS.md GL-04).
     glintfx_add_test(win32_message_translation_test)
     target_include_directories(win32_message_translation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_message_translation_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
         # window_message_route.cpp: handle_message() itself now lives
         # here, split out of window_adapter.cpp (X-2/WIN-WINDOW fatia 9's
-        # own review, GODS_LAWS.md L-17/L-04) - this fixture calls it
+        # own review, GODS_LAWS.md GL-17/GL-04) - this fixture calls it
         # directly ("mensagens sinteticas" above), so it is no longer
         # optional the way it is for the display/seat-only fixtures.
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
@@ -3173,7 +3173,7 @@ if(WIN32)
     # listener_test (tests/parity_aliases.txt): the "close pegajoso e
     # janela viva" case is the same fact the Wayland side's own
     # xdg_toplevel_close case already covers, by a completely different
-    # mechanism (GODS_LAWS.md L-04).
+    # mechanism (GODS_LAWS.md GL-04).
     glintfx_add_test(win32_window_close_request_test)
     target_include_directories(win32_window_close_request_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_window_close_request_test PRIVATE
@@ -3182,7 +3182,7 @@ if(WIN32)
         # reaches handle_message() through display_adapter.cpp's own
         # shared window_proc, exactly like production code - split out
         # of window_adapter.cpp (X-2/WIN-WINDOW fatia 9's own review,
-        # GODS_LAWS.md L-17/L-04), so it is linked here explicitly now.
+        # GODS_LAWS.md GL-17/GL-04), so it is linked here explicitly now.
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
@@ -3194,10 +3194,10 @@ if(WIN32)
 endif()
 
 # X-WGL (docs/plano-w6b-placa-e-laco.md fatia 4, D-W6b-1/4/6/7/17/18,
-# GODS_LAWS.md L-04/L-09/L-40): the Win32 mirror of W-EGL's own frame_
+# GODS_LAWS.md GL-04/GL-09/GL-40): the Win32 mirror of W-EGL's own frame_
 # callback_sequence_test/egl_probe_smoke (fatia 3) - win32_gl_context_
 # adapter, wgl_extension_loader and wgl_proc_address have no GLINTFX_
-# API (GODS_LAWS.md L-19), so every fixture below compiles the
+# API (GODS_LAWS.md GL-19), so every fixture below compiles the
 # production .cpp files a SECOND time, the same technique every other
 # win32/*_test target above already uses.
 if(WIN32)
@@ -3373,7 +3373,7 @@ endif()
 # WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatia 11, absorved into
 # one fatia by the CTO's own decision): window_parity_test.cpp
 # (tests/parity/) is the ONE file, only-public-API, no-#if proof this
-# project's own paridade law (GODS_LAWS.md L-04) exists to require -
+# project's own paridade law (GODS_LAWS.md GL-04) exists to require -
 # see that file's own header comment. NOT registered through
 # glintfx_add_test() (cmake/GlintfxTest.cmake): that function expects a
 # GLINTFX_TEST-based source using glintfx_test_harness, and this file
@@ -3399,7 +3399,7 @@ endif()
 # 29): gl_context_parity_test.cpp (tests/parity/) is window_parity_
 # test's own gemeo one layer up - ONE file, only-public-API, no-#if,
 # proving gltfx_gl_context behaves identically on both systems
-# (GODS_LAWS.md L-04). Same mechanism as window_parity_test right
+# (GODS_LAWS.md GL-04). Same mechanism as window_parity_test right
 # above: linked against the PUBLIC glintfx::glintfx target directly,
 # if(WIN32) only here - the Linux side of this SAME name is the
 # container fixture P-0 feeds into the paridade inventory instead.
@@ -3423,7 +3423,7 @@ endif()
 # test.cpp (tests/parity/) is the third member of the window_parity_
 # test/gl_context_parity_test family - ONE file, only-public-API,
 # no-#if, proving gltfx_loop behaves identically on both systems
-# (GODS_LAWS.md L-04), this time over the WHOLE stack (display, window,
+# (GODS_LAWS.md GL-04), this time over the WHOLE stack (display, window,
 # graphics context and loop) through the packaged library boundary.
 # Same mechanism as the two above: linked against the PUBLIC glintfx::
 # glintfx target directly, if(WIN32) only here - the Linux side of this
@@ -3533,7 +3533,7 @@ endif()
 # linked (inertly, by glintfx_add_test()) AND window_internal_access::
 # get() (declared in the public header, DEFINED only in window_facade.
 # cpp, never placed in glintfx.dll's own export table, GODS_LAWS.md
-# L-19) PLUS the sources below recompiled standalone to reach the ONE
+# GL-19) PLUS the sources below recompiled standalone to reach the ONE
 # HWND it has to minimize.
 # GLINTFX_LIBRARY_STATIC_DEFINE is what makes that hybrid compile
 # (without it MSVC raises C4273 "inconsistent dll linkage" for a TU
@@ -3644,7 +3644,7 @@ endif()
 # GLINTFX_API) AND the two internal passkeys display_internal_access::
 # get()/window_internal_access::get() (declared in the public header,
 # DEFINED only in display_facade.cpp/window_facade.cpp, GODS_LAWS.md
-# L-19 - never placed in glintfx.dll's own export table, so a consumer
+# GL-19 - never placed in glintfx.dll's own export table, so a consumer
 # linking against the packaged library can never resolve them).
 # win32_facade_pin_test.cpp's own header comment carries the full
 # reasoning. Every source below is the WHOLE chain those two public
@@ -3709,7 +3709,7 @@ endif()
 # STRUCTURAL read of this very file - no compile, no Windows, no MSVC
 # needed - so it catches the next occurrence of the same mistake on the
 # machine that writes it, not only on the server five minutes later.
-# Registered WITHOUT a platform guard (GODS_LAWS.md L-04): it reads
+# Registered WITHOUT a platform guard (GODS_LAWS.md GL-04): it reads
 # text, builds nothing.
 find_program(GLINTFX_PYTHON3_EXECUTABLE NAMES python3 python REQUIRED)
 add_test(
@@ -3743,7 +3743,7 @@ glintfx_add_test(header_hygiene_test)
 # for the declared generated-header limitation).
 #
 # Ported from POSIX sh to python3 and registered WITHOUT an if(UNIX)
-# guard (GODS_LAWS.md L-04, decisao do lider de 02/09/2026: "O
+# guard (GODS_LAWS.md GL-04, decisao do lider de 02/09/2026: "O
 # comportamento deve ser igual em qualquer OS" - the sh version's
 # if(UNIX) guard meant nobody checked header hygiene coverage on
 # Windows at all). Same GLINTFX_PYTHON3_EXECUTABLE discovery
@@ -3769,12 +3769,12 @@ add_test(
 )
 set_tests_properties(hygiene_coverage_selftest PROPERTIES LABELS selftest)
 
-# SPDX header coverage gate (GODS_LAWS.md L-08: publico no GitHub,
+# SPDX header coverage gate (GODS_LAWS.md GL-08: publico no GitHub,
 # AGPL-3.0). Ported from POSIX sh (tests/tools/check_spdx.sh, invoked
 # directly by the ubuntu-only "leis" job in .github/workflows/ci.yml,
 # never registered here nor exercised on any other platform) to
 # python3 and registered here, WITHOUT an if(UNIX) guard, for the same
-# L-04 reason as hygiene_coverage_test immediately above - this makes
+# GL-04 reason as hygiene_coverage_test immediately above - this makes
 # it run inside the SAME ctest invocation the linux and windows CI
 # jobs already execute on all five platforms. See tests/tools/
 # check_spdx.py's own header for GATE-SPDX-UNTRACKED, the coverage fix
@@ -3799,7 +3799,7 @@ add_test(
 set_tests_properties(spdx_selftest PROPERTIES LABELS selftest)
 
 # Seletor unico do espelho e do CI (EFIC-SELETOR, lote de eficacia, D-W8-1231): autoteste da classificacao
-# (tools/ci/seletor.py) sobre repositorios git temporarios sob TMPDIR. So biblioteca padrao (L-07 do projeto).
+# (tools/ci/seletor.py) sobre repositorios git temporarios sob TMPDIR. So biblioteca padrao (GL-07 do projeto).
 # Sem PASS_REGULAR_EXPRESSION e sem expect_exit_and_line: o codigo de saida conta.
 #
 # glintfx-nested-build: heavy - o --selftest cria repositorios git e dezenas de subprocessos git (um por caso) e mediu 60,4 s no Windows compartilhado (rodada 45936134734, 27/11/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por MEDICAO, na mesma forma do layers_selftest (custo de sistema de arquivos e de processos, nao build aninhado). O trinco serializa o seletor com os pesados, que e' a disputa de nucleos que a regua quer evitar.
@@ -3833,7 +3833,7 @@ add_test(
 )
 set_tests_properties(machine_paths_selftest PROPERTIES LABELS selftest)
 
-# NOEXCEPT-ALLOC-B8 fatia F6 (GODS_LAWS.md L-22 do projeto: "nenhuma
+# NOEXCEPT-ALLOC-B8 fatia F6 (GODS_LAWS.md GL-22 do projeto: "nenhuma
 # excecao cruza a API publica"; docs/api-conventions.md R3; ESCOPO.md
 # Decisao 8/9/13). Promovido de /var/tmp/builds/claude-1000/varredura-
 # noexcept/varre_noexcept.py (a regua ja calibrada, 17/09/2026) para
@@ -3860,12 +3860,12 @@ add_test(
 )
 set_tests_properties(noexcept_alloc_selftest PROPERTIES LABELS selftest)
 
-# Vendor purity gate (GODS_LAWS.md L-07 EXCECAO No 1: third_party/
+# Vendor purity gate (GODS_LAWS.md GL-07 EXCECAO No 1: third_party/
 # khronos/ e a UNICA excecao de glintfx a lei de dependencia zero).
 # PORTED from POSIX sh (tests/tools/check_vendor_purity.sh, invoked
 # directly by the ubuntu-only "leis" job in .github/workflows/ci.yml,
 # never registered here nor exercised on any other platform) to
-# python3 and registered here WITHOUT a system guard, same L-04 reason
+# python3 and registered here WITHOUT a system guard, same GL-04 reason
 # as spdx_test immediately above - this makes it run inside the SAME
 # ctest invocation the linux and windows CI jobs already execute on
 # all five platforms. See tests/tools/check_vendor_purity.py's own
@@ -3902,7 +3902,7 @@ set_tests_properties(vendor_purity_selftest PROPERTIES LABELS selftest)
 # `${cxx} -E -Wp,-v -xc++ -`, never a hardcoded /usr/include) actually
 # contains.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04, decisao do lider: "O
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04, decisao do lider: "O
 # comportamento deve ser igual em qualquer OS"): PORTED from POSIX sh +
 # tests/tools/enumerate_names.awk (a separate scratch file the sh
 # version wrote at runtime) to a single python3 file that reimplements
@@ -3931,7 +3931,7 @@ set_tests_properties(vendor_purity_selftest PROPERTIES LABELS selftest)
 # resolved earlier in this file (hygiene_coverage_test's own
 # registration above) - find_program() is idempotent across repeated
 # calls with the same cache variable, so it is not re-called here.
-# glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (310,66 s serial no Windows compartilhado, run 36202987723, medido pelo CTO com o TIMEOUT de 900 s da epoca; TIMEOUT 1230 desde EMBED-WIN-TIMEOUT); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, L-04)
+# glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (310,66 s serial no Windows compartilhado, run 36202987723, medido pelo CTO com o TIMEOUT de 900 s da epoca; TIMEOUT 1230 desde EMBED-WIN-TIMEOUT); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, GL-04)
 add_test(
     NAME public_name_collision_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -4031,7 +4031,7 @@ set_tests_properties(public_name_collision_selftest PROPERTIES LABELS selftest)
 # glintfx.dll), registered in the `windows` CI job next to
 # check-dep-zero-win.ps1 (DEPZERO-PARITY-WIN) and
 # check-port-privacy-win.ps1 (PORT-PRIVACY-WIN) - the same
-# different-mechanism/same-coverage split GODS_LAWS.md L-04 asks for.
+# different-mechanism/same-coverage split GODS_LAWS.md GL-04 asks for.
 #
 # MEASURED, not assumed (the reasoning lives in that script's own
 # header): the leak this test guards against - two libstdc++ internals
@@ -4069,7 +4069,7 @@ if(BUILD_SHARED_LIBS AND UNIX)
     set_tests_properties(visibility_selftest PROPERTIES LABELS selftest)
 endif()
 
-# LIB-NO-UNDEF gate (GODS_LAWS.md L-36/L-40, TODO.md): the OPPOSITE
+# LIB-NO-UNDEF gate (GODS_LAWS.md L-36/GL-40, TODO.md): the OPPOSITE
 # direction of visibility_test above - read tests/tools/check_no_undef_
 # glintfx.py's own header for the real defect this closes (commit
 # 8eb7d73: compound_match.cpp called four structural_* functions plus
@@ -4090,7 +4090,7 @@ endif()
 # --shared or --static from the SAME BUILD_SHARED_LIBS variable that
 # decides which artifact this configured tree even produces. --static
 # never reproves by symbol content (declared and counted in the
-# script's own output every run, GODS_LAWS.md L-40 - a .a has no link
+# script's own output every run, GODS_LAWS.md GL-40 - a .a has no link
 # step of its own, so cross-object "undefined" is the expected shape,
 # not a defect); the real link-time guarantee for a static consumer is
 # out of this repository's reach. Windows counterpart: tools/ci/check-
@@ -4129,7 +4129,7 @@ if(UNIX)
 endif()
 
 # Source-parity gate (TODO.md item GATE-LIB-SOURCE-PARITY, GODS_LAWS.md
-# L-36/L-40), the DECLARED pair of lib_no_undef_test right above: that
+# L-36/GL-40), the DECLARED pair of lib_no_undef_test right above: that
 # gate audits SYMBOLS (nothing of ours left unresolved in the shipped
 # artifact); this one audits SOURCE (nothing on disk under src/
 # platform/<dir>/ left OUT of that same directory's own target_sources(
@@ -4142,7 +4142,7 @@ endif()
 # target_sources() caught the missing wayland/seat_adapter.cpp and the
 # never-wired src/platform/input/seat_capabilities.cpp.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): pure text scanner over
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): pure text scanner over
 # versioned CMakeLists.txt files plus `git ls-files` - nothing
 # platform-specific to diverge on, registered without a system guard,
 # same shape as dup_laws_test/sibling_lists_test above. "nas duas
@@ -4168,11 +4168,11 @@ add_test(
 )
 set_tests_properties(lib_source_parity_selftest PROPERTIES LABELS selftest)
 
-# Layer gate (GODS_LAWS.md L-19, item 1: "a CI gate reproves the
+# Layer gate (GODS_LAWS.md GL-19, item 1: "a CI gate reproves the
 # violation"). PORTED from POSIX sh (tests/tools/check_layers.sh,
 # if(UNIX)-guarded, never exercised on Windows) to python3 and
 # registered here WITHOUT a system guard (GATE-TREE-PARITY,
-# GODS_LAWS.md L-04, decisao do lider: "O comportamento deve ser igual
+# GODS_LAWS.md GL-04, decisao do lider: "O comportamento deve ser igual
 # em qualquer OS") - same shape as hygiene_coverage_test/spdx_test
 # above. The old tests/tools/check_layers.sh is deleted in the same
 # fatia.
@@ -4183,7 +4183,7 @@ add_test(
 )
 set_tests_properties(layers_test PROPERTIES LABELS consume)
 
-# GODS_LAWS.md L-40 achado (revisao adversarial, 25/08/2026):
+# GODS_LAWS.md GL-40 achado (revisao adversarial, 25/08/2026):
 # layers_test was the ONLY test wired to this gate, and always ran
 # against the real repo root (never empty) - the empty-scan floor
 # inside check_layers.py was never exercised by the suite otherwise.
@@ -4201,7 +4201,7 @@ set_tests_properties(layers_selftest PROPERTIES LABELS selftest RESOURCE_LOCK gl
 # draw2d never includes gfss, neither directly nor through a header of core or of any other module. The gate reads the
 # dependency list the COMPILER wrote during this build (the Ninja deps log, read by ONE `ninja -t deps`) for every
 # object compiled from src/draw2d, and fails if any of them reached glintfx/gfss/ or src/gfss/. One process for the
-# whole tree, never one compiler run per file (GODS_LAWS.md global L-11, item 6, and project L-45). It requires the
+# whole tree, never one compiler run per file (GODS_LAWS.md global L-11, item 6, and project GL-45). It requires the
 # Ninja generator (every CI job and tools/preci.sh use it) and fails, naming the generator, under any other.
 # RESOURCE_LOCK glintfx_build_dir: `ninja -t deps` opens the deps log of this build directory, and Ninja may rewrite
 # that log when it opens it; the lock keeps every other writer of the build directory away meanwhile.
@@ -4246,11 +4246,11 @@ add_test(
 set_tests_properties(draw2d_include_direction_selftest PROPERTIES LABELS selftest)
 
 # ORACULO DIFERENCIAL DE CAMADAS (LAYERS-GATE-GFSS-GFUI sub-fatia L-5,
-# docs/plano-layers-l5.md, GODS_LAWS.md projeto L-45, decisao do lider
+# docs/plano-layers-l5.md, GODS_LAWS.md projeto GL-45, decisao do lider
 # 23/09/2026): pergunta ao COMPILADOR DE VERDADE (-H no GCC/Clang,
 # /showIncludes no MSVC) o que cada fixture de check_layers.py de fato
 # puxa, e reprova quando o compilador viu cabecalho proibido ser puxado e
-# o portao, pra aquela MESMA fixture, deixou passar. A L-45 e' inequivoca:
+# o portao, pra aquela MESMA fixture, deixou passar. A GL-45 e' inequivoca:
 # o oraculo SO' roda no CI do servidor - registrado SEM guarda de sistema
 # (mesma forma de layers_test acima), pra dar PARIDADE DE INVENTARIO nos
 # dois lados do ctest -N em TODO sistema.
@@ -4269,10 +4269,10 @@ set_tests_properties(draw2d_include_direction_selftest PROPERTIES LABELS selftes
 # se roda ou pula, recebendo a opcao `GLINTFX_LAYERS_ORACLE` como quinto
 # argumento (`ON`/`OFF`, literal do CMake) - so' roda quando ela e' `ON`
 # **e** `GITHUB_ACTIONS` e' "true" ao mesmo tempo (skip_if_not_enabled(),
-# GODS_LAWS.md L-45: nem ligando a opcao a mao nesta maquina). Com a
+# GODS_LAWS.md GL-45: nem ligando a opcao a mao nesta maquina). Com a
 # opcao OFF (default, ou em qualquer perna/trabalho fora dos seis
 # escolhidos), o `ctest` local mostra "Skipped" - visivel (GODS_LAWS.md
-# L-40), nunca um pulo calado - e NENHUM processo do oraculo nasce.
+# GL-40), nunca um pulo calado - e NENHUM processo do oraculo nasce.
 # glintfx-build-dir: reads-only - so' le compile_commands.json do build dir; escreve so' em fixtures temporarias (snapshot antes/depois: 0 alteracoes, 29/09/2026)
 add_test(
     NAME layers_oracle_test
@@ -4318,7 +4318,7 @@ add_test(
 set_tests_properties(extract_oracle_report_selftest PROPERTIES LABELS selftest)
 
 # FACADE-PIN, G2 (docs/plano-conserto-fachadas-uaf.md sec. 9, GODS_
-# LAWS.md L-19/L-36): the portao G1 (the pinned_adapter<A> concept
+# LAWS.md GL-19/L-36): the portao G1 (the pinned_adapter<A> concept
 # every port now requires) structurally cannot reach - a class that
 # registers `this` with the OS but is never selected through a port at
 # all (wayland_shell_adapter, wayland_seat_adapter). Unguarded, same
@@ -4340,7 +4340,7 @@ add_test(
 set_tests_properties(self_registration_pinned_selftest PROPERTIES LABELS selftest)
 
 # C-OPT id gate (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md
-# L-26/L-40): gltfx_gfx_option's own append-only numeric ids (include/
+# GL-26/GL-40): gltfx_gfx_option's own append-only numeric ids (include/
 # glintfx/platform/gl/gfx_option.hpp), cross-checked against the
 # registry table's own row order and "dado" name strings (src/platform/
 # gl/gfx_option_registry.hpp) - see that script's own header for the
@@ -4361,15 +4361,15 @@ add_test(
 )
 set_tests_properties(gfx_option_ids_selftest PROPERTIES LABELS selftest)
 
-# L-05/L-06 gate (GODS_LAWS.md, "Gate L-05/L-06" job of
+# GL-05/GL-06 gate (GODS_LAWS.md, "Gate GL-05/GL-06" job of
 # .github/workflows/ci.yml): proves the repository has no forbidden
-# term (see tests/tools/check_no_x11.py's own header for the L-40
+# term (see tests/tools/check_no_x11.py's own header for the GL-40
 # findings this gate exists to close). Wiring it here too, not only in
 # the standalone CI job, gives a local `ctest -R x11` and folds it into
 # the same consume/selftest label taxonomy as the other gates in this
 # file.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04, decisao do lider: "O
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04, decisao do lider: "O
 # comportamento deve ser igual em qualquer OS"): PORTED from POSIX sh
 # (tests/tools/check_no_x11.sh, if(UNIX)-guarded, never exercised on
 # Windows even though the check itself is plain-text scanning with no
@@ -4389,7 +4389,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_x11.py" --selftest
 )
 # FAIL_REGULAR_EXPRESSION, the SAME belt dep_zero_trace_selftest/spdx_
-# selftest wear (GODS_LAWS.md L-40): check_no_x11.py's own aggregator
+# selftest wear (GODS_LAWS.md GL-40): check_no_x11.py's own aggregator
 # (a plain Python `all(controls)` over each control's own boolean
 # return) does not share the POSIX-sh shared-global-variable collision
 # the sh sibling's own DEPZERO-SELFTEST-FIX had to close, but the belt
@@ -4399,7 +4399,7 @@ set_tests_properties(x11_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
-# GODS_LAWS.md L-17/L-22 gate (o gemeo do gemeo, TDD para o achado do
+# GODS_LAWS.md L-17/GL-22 gate (o gemeo do gemeo, TDD para o achado do
 # time-lead nesta fatia, LASTERROR-CLEAR): prova que todo Win32/WGL
 # call em src/platform/win32/ cujo fracasso este projeto atribui via
 # ::GetLastError() tem o thread-local LIMPO (::SetLastError(0);)
@@ -4429,7 +4429,7 @@ set_tests_properties(win32_last_error_cleared_selftest PROPERTIES
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # GL-GPU-KIND driver-name table gate (docs/plano-w6b-fatias-5b-
-# revisao.md sec. 3/4.3, D-W6b-30/38, GODS_LAWS.md L-40): proves gpu.
+# revisao.md sec. 3/4.3, D-W6b-30/38, GODS_LAWS.md GL-40): proves gpu.
 # hpp's own GLINTFX-DRM-DRIVER-TABLE marked line and drm_gpu_kind.cpp's
 # own if-chain name the SAME set of DRM driver names. Registered
 # unguarded from birth (check_drm_driver_table.py's own header - the
@@ -4451,13 +4451,13 @@ set_tests_properties(drm_driver_table_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
-# Port privacy gate (ARCH-PORTS, TDD case R5, GODS_LAWS.md L-19/L-40):
+# Port privacy gate (ARCH-PORTS, TDD case R5, GODS_LAWS.md GL-19/GL-40):
 # proves the ARCH-PORTS gatilho de parada holds - nothing installed,
 # nothing exported, adapter list closed - see check_port_privacy.sh's
 # own header for the four sub-checks. The library-path argument is
 # "NONE" in static mode (sub-check (d), the dynamic-symbol scan, has no
 # artifact to inspect there and says so instead of skipping silently -
-# GODS_LAWS.md L-40). POSIX sh; same declared downgrade as layers_test
+# GODS_LAWS.md GL-40). POSIX sh; same declared downgrade as layers_test
 # above.
 if(UNIX)
     if(BUILD_SHARED_LIBS)
@@ -4480,7 +4480,7 @@ if(UNIX)
     set_tests_properties(port_privacy_selftest PROPERTIES LABELS selftest)
 endif()
 
-# Dependency-zero gate (DEPZERO-GATE, TODO.md, GODS_LAWS.md L-07/L-40):
+# Dependency-zero gate (DEPZERO-GATE, TODO.md, GODS_LAWS.md GL-07/GL-40):
 # proves NOTHING in the tracked tree introduces a third-party
 # dependency - three sub-checks (CMake surface, include surface, the
 # built artifact's own DT_NEEDED) closed by FORM and POLARITY, never by
@@ -4493,7 +4493,7 @@ endif()
 # in BOTH commit (tools/git-hooks/pre-commit, installed by
 # tools/git-hooks/install.sh) and CI - this is the CI half.
 #
-# DEPZERO-GATE-PY (GODS_LAWS.md L-04, decisao do lider: "O
+# DEPZERO-GATE-PY (GODS_LAWS.md GL-04, decisao do lider: "O
 # comportamento deve ser igual em qualquer OS"): sub-checks (a)/(b)
 # used to be POSIX sh, `if(UNIX)`-guarded, and NEVER ran on the
 # `windows` CI job or in the pre-commit hook on Windows - the exact gap
@@ -4511,7 +4511,7 @@ endif()
 # (tools/ci/check-dep-zero-win.ps1, dumpbin /imports). The library-path
 # argument is therefore three-valued, not two: the real .so on a shared
 # Linux/BSD build, "NONE" in static mode (unchanged, GODS_LAWS.md
-# L-40's declared-skip shape), and "WINDOWS-SEPARATE" on WIN32 (a
+# GL-40's declared-skip shape), and "WINDOWS-SEPARATE" on WIN32 (a
 # THIRD declared skip, honest and distinct from the static one -
 # check_dep_zero.py's own check_needed_allowlist() and this port's
 # selftest_needed_windows_separate_skip control, see that file's own
@@ -4541,7 +4541,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_dep_zero.py" --selftest
 )
-# DEPZERO-SELFTEST-FIX (28/08/2026, GODS_LAWS.md L-40): belt on top of
+# DEPZERO-SELFTEST-FIX (28/08/2026, GODS_LAWS.md GL-40): belt on top of
 # the exit code, same shape dep_zero_trace_selftest/spdx_selftest/
 # vendor_purity_selftest below already wear - costs nothing and keeps
 # the taxonomy uniform across every selftest in this file.
@@ -4564,7 +4564,7 @@ set_tests_properties(dep_zero_selftest PROPERTIES TIMEOUT 210)
 # to live only INSIDE dep_zero_test's bundled a+b+c verdict. On
 # Windows this prints the "declared not applicable, see check-dep-
 # zero-win.ps1" message and passes - the real binary check on Windows
-# runs there, not here, by design (GODS_LAWS.md L-04, mechanism
+# runs there, not here, by design (GODS_LAWS.md GL-04, mechanism
 # differs, coverage does not).
 add_test(
     NAME dep_zero_binary_test
@@ -4586,7 +4586,7 @@ set_tests_properties(dep_zero_binary_selftest PROPERTIES
     FAIL_REGULAR_EXPRESSION "FAILED")
 
 # Dependency-zero TRACE gate (DEPZERO-TRACE, TODO.md, GODS_LAWS.md
-# L-07/L-12/L-40; decision of the leader, 28/08/2026, AskUserQuestion:
+# GL-07/GL-12/GL-40; decision of the leader, 28/08/2026, AskUserQuestion:
 # "Trocar o mecanismo: perguntar ao CMake"): the second oracle for the
 # SAME law dep_zero_test above enforces, asking the CMake INTERPRETER
 # what it actually executed (--trace-expand --trace-format=json-v1,
@@ -4595,7 +4595,7 @@ set_tests_properties(dep_zero_binary_selftest PROPERTIES
 # tests/tools/check_dep_zero_trace.py's own header comment carries the
 # full rationale (the nine escapes two adversarial reviews found
 # against the text-based sub-check (a), why python3 is the authorized
-# tool for this specific job under GODS_LAWS.md L-07's own
+# tool for this specific job under GODS_LAWS.md GL-07's own
 # "ferramenta de build" clarification of 28/08/2026, and the six rules
 # R1..R6 this file judges the trace/codemodel against). check_dep_
 # zero.sh's OWN sub-checks (b) (include surface) and (c) (the built
@@ -4661,7 +4661,7 @@ set_tests_properties(dep_zero_trace PROPERTIES LABELS consume RUN_SERIAL TRUE RE
 # it does not touch this build directory at all, so it needs neither
 # RUN_SERIAL nor the source/build-dir arguments dep_zero_trace above
 # takes. FAIL_REGULAR_EXPRESSION, the SAME belt dep_zero_selftest above
-# already wears (GODS_LAWS.md L-40): this script's own aggregator
+# already wears (GODS_LAWS.md GL-40): this script's own aggregator
 # (selftest_main(), a plain Python list comprehension over each
 # control's boolean return - no POSIX-sh shared-global-variable
 # collision is even POSSIBLE here, unlike the bug DEPZERO-SELFTEST-FIX
@@ -4689,7 +4689,7 @@ set_tests_properties(dep_zero_trace_selftest PROPERTIES
 # tests/tools/check_dup_laws.py's own header for the two motives of
 # duplication - decisao do lider vs. duvida do orquestrador).
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04, decisao do lider: "O
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04, decisao do lider: "O
 # comportamento deve ser igual em qualquer OS"): PORTED from POSIX sh
 # (tests/tools/check_dup_laws.sh, if(UNIX)-guarded, never exercised on
 # Windows even though the check itself is plain-text comparison with no
@@ -4711,7 +4711,7 @@ add_test(
 set_tests_properties(dup_laws_selftest PROPERTIES LABELS selftest)
 
 # Sibling-list gate (TODO.md item GATE-SIBLING-LIST, GODS_LAWS.md
-# L-36/L-40, 09/09/2026): generalizes dup_laws_test's own anchor-pair
+# L-36/GL-40, 09/09/2026): generalizes dup_laws_test's own anchor-pair
 # idea (right above) from a hardcoded two-file byte-for-byte compare to
 # any number of pairs, discovered by GROUP NAME across the whole
 # tracked tree, compared by TOKEN-SET equality - required because this
@@ -4727,7 +4727,7 @@ set_tests_properties(dup_laws_selftest PROPERTIES LABELS selftest)
 # zero-win.ps1's own IMPORT_ALLOWLIST_EXACT are exactly such a pair,
 # and legitimately never equal - left unmarked on purpose).
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): pure text scanner over
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): pure text scanner over
 # versioned files (git ls-files), nothing platform-specific to
 # diverge on - registered without a system guard, same shape as
 # dup_laws_test right above.
@@ -4757,7 +4757,7 @@ set_tests_properties(sibling_lists_selftest PROPERTIES LABELS selftest)
 # check_pkg_dep_coverage.py para a fonte de cada linha) - nunca
 # hardcoded contra a lista de pacotes de hoje.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): scanner de texto puro sobre
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): scanner de texto puro sobre
 # arquivos versionados, sem executar nada especifico de plataforma -
 # registrado sem guarda de sistema, mesma forma de x11_test/
 # dup_laws_test acima.
@@ -4776,7 +4776,7 @@ add_test(
 set_tests_properties(pkg_dep_coverage_selftest PROPERTIES LABELS selftest)
 
 # [[nodiscard]] gate (CE-4 of CORE-ERROR, TODO.md; RSLT-PARITY-WIN,
-# GODS_LAWS.md L-04, ordem do lider 03/09/2026): proves
+# GODS_LAWS.md GL-04, ordem do lider 03/09/2026): proves
 # glintfx::gltfx_rslt<T>'s [[nodiscard]] is a real compiler diagnostic
 # by compiling a fixture that drops the result (must FAIL) and one that
 # uses it (must succeed) - see check_nodiscard_rslt.py's own header.
@@ -4834,7 +4834,7 @@ add_test(
 set_tests_properties(nodiscard_rslt_test PROPERTIES LABELS consume)
 
 # Debug-only precondition guard (correction of 25/08/2026, GODS_LAWS.md
-# CORE-ERROR; RSLT-PARITY-WIN, GODS_LAWS.md L-04, ordem do lider
+# CORE-ERROR; RSLT-PARITY-WIN, GODS_LAWS.md GL-04, ordem do lider
 # 03/09/2026): proves BOTH halves of gltfx_rslt<T>::value()/error()'s
 # assert()-based precondition check - stops deterministically with a
 # message in a Debug-flags compile (NDEBUG undefined), costs nothing
@@ -4864,7 +4864,7 @@ set_tests_properties(nodiscard_rslt_test PROPERTIES LABELS consume)
 # cascade). CMAKE_CXX23_STANDARD_COMPILE_OPTION replaces it here too.
 #
 # CRT-LINK-WIN (Windows static-mode estreia, coordinator report
-# 04/09/2026, GODS_LAWS.md L-04): once STD-FLAG-WIN above let this
+# 04/09/2026, GODS_LAWS.md GL-04): once STD-FLAG-WIN above let this
 # fixture actually reach LINK, the static BUILD_SHARED_LIBS mode failed
 # there instead (LNK2038, RuntimeLibrary mismatch) - glintfx.lib links
 # straight into the fixture's own binary in that mode, and MSVC's
@@ -4878,7 +4878,7 @@ set_tests_properties(nodiscard_rslt_test PROPERTIES LABELS consume)
 # flip this).
 #
 # CRT-LINK-WIN-GENEX (second estreia of the SAME fatia, coordinator
-# report 04/09/2026, GODS_LAWS.md L-04): the bare $<TARGET_PROPERTY:...>
+# report 04/09/2026, GODS_LAWS.md GL-04): the bare $<TARGET_PROPERTY:...>
 # above still failed, one step further than CRT-LINK-WIN's own fix -
 # check_rslt_precondition.py rejected the value it received with
 # "unrecognized MSVC_RUNTIME_LIBRARY value:
@@ -5050,7 +5050,7 @@ endif()
 # identico ao log do CI. Corrigido, mesmo container, verde.
 #
 # Varredura completa do que mais este fixture aninhado assume do
-# ambiente e nao recebe explicitamente (GODS_LAWS.md L-40 item 5 -
+# ambiente e nao recebe explicitamente (GODS_LAWS.md GL-40 item 5 -
 # enumeracao fechada por construcao, nao busca dirigida - todo
 # `${...}` e todo include()/find_program()/find_package() em
 # tests/embed_dll_colocation/CMakeLists.txt E nos dois arquivos reais
@@ -5396,7 +5396,7 @@ endif()
 
 # E2c: o autoteste do auxiliar que copia a fonte para o rascunho (tests/tools/source_snapshot.py).
 # D-W8-1282 (27/11/2026): saiu do if(UNIX), pois o autoteste e' Python puro e roda nos dois sistemas
-# (L-04: o mesmo comportamento em todo sistema, cada um provando). Ver source_snapshot.py para o
+# (GL-04: o mesmo comportamento em todo sistema, cada um provando). Ver source_snapshot.py para o
 # que e' portavel e o unico controle que pula no Windows, declarado na saida.
 add_test(
     NAME source_snapshot_selftest
@@ -5414,7 +5414,7 @@ set_tests_properties(source_snapshot_selftest PROPERTIES LABELS selftest)
 # honors both halves of its escape hatch, and fails CLOSED with a
 # self-sufficient diagnostic on a real broken library artifact, a
 # real missing glintfx.pc, a real missing header tree, and a
-# hand-assembled empty-Cflags/Libs fixture (GODS_LAWS.md L-40), while
+# hand-assembled empty-Cflags/Libs fixture (GODS_LAWS.md GL-40), while
 # degrading to a WARNING (not a FATAL_ERROR) when pkg-config itself is
 # absent from PATH - see check_pkgconfig_validate.py's own header for
 # the scenarios it actually exercises. The "eight" this
@@ -5428,7 +5428,7 @@ set_tests_properties(source_snapshot_selftest PROPERTIES LABELS selftest)
 # jobs ever try (GODS_LAWS.md LEI ZERO: the base of consumers is
 # public and unknown).
 #
-# ENSINANDO O VALIDADOR (GODS_LAWS.md L-04, decisao do lider,
+# ENSINANDO O VALIDADOR (GODS_LAWS.md GL-04, decisao do lider,
 # 04/09/2026). O historico importa aqui porque ha uma decisao MORTA no
 # caminho: em 27/08 o CTO decidiu, em modo autonomo, tornar o glintfx.pc
 # um artefato so de Unix; o LIDER REVERTEU no mesmo dia, verbatim - "O
@@ -5451,7 +5451,7 @@ set_tests_properties(source_snapshot_selftest PROPERTIES LABELS selftest)
 # Unix names, so on a real Windows install it would have found NOTHING
 # to delete and the broken-library control would have passed without
 # ever biting. The port reproves outright when that removal count comes
-# up zero (GODS_LAWS.md L-40), instead of trusting a later assertion to
+# up zero (GODS_LAWS.md GL-40), instead of trusting a later assertion to
 # catch it by accident. The old .sh is deleted in the same fatia.
 # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
 add_test(
@@ -5493,7 +5493,7 @@ set_tests_properties(pkgconfig_validate_selftest PROPERTIES LABELS selftest)
 # names a real layout somewhere and is handled by the pkg-config gate
 # above instead of refused.
 #
-# INSTALL-PARITY-WIN (GODS_LAWS.md L-04, decisao do lider: "O
+# INSTALL-PARITY-WIN (GODS_LAWS.md GL-04, decisao do lider: "O
 # comportamento deve ser igual em qualquer OS"): PORTED from POSIX sh
 # (tests/tools/check_blank_install_dir_rejected.sh, if(UNIX)-guarded,
 # never exercised on Windows) to python3 and registered here WITHOUT a
@@ -5506,7 +5506,7 @@ set_tests_properties(pkgconfig_validate_selftest PROPERTIES LABELS selftest)
 # project(glintfx LANGUAGES CXX) at CMakeLists.txt:18 resolves the
 # compiler before glintfx_require_nonblank_install_subdir ever runs -
 # so that nested configure needs its own -DCMAKE_CXX_COMPILER, it does
-# not inherit this one's. Confirmed live (GODS_LAWS.md L-14, container
+# not inherit this one's. Confirmed live (GODS_LAWS.md GL-14, container
 # only): on the Ubuntu CI job, which installs ONLY g++-14 (no plain
 # c++/g++ symlink), the un-pinned nested configure failed with "No
 # CMAKE_CXX_COMPILER could be found" before ever reaching the blank-var
@@ -5526,7 +5526,7 @@ set_tests_properties(blank_install_dir_rejected_test PROPERTIES LABELS consume R
 # normalize_wrapped_message) - no nested cmake configure, no compiler
 # needed. Closes the same "own gate never proved against itself" gap
 # layers_selftest/public_name_collision_selftest already closed for
-# their siblings (GODS_LAWS.md L-40).
+# their siblings (GODS_LAWS.md GL-40).
 # glintfx-blob: fora - roda cmake --install de fixtura (pesado); coberto pelo ctest do preci
 add_test(
     NAME blank_install_dir_rejected_selftest
@@ -5547,7 +5547,7 @@ set_tests_properties(blank_install_dir_rejected_selftest PROPERTIES LABELS selft
 # relative - the common, GNUInstallDirs-default case) are proven to
 # stay unaffected in the same run. Same GATE-TREE-PARITY shape as
 # blank_install_dir_rejected_test above: unguarded by platform
-# (GODS_LAWS.md L-04), resolved via GLINTFX_PYTHON3_EXECUTABLE.
+# (GODS_LAWS.md GL-04), resolved via GLINTFX_PYTHON3_EXECUTABLE.
 # glintfx-nested-build: heavy - quatro configures CMake aninhados com o compilador real (um por cenario), um build aninhado em miniatura; mediu 41,3 s no Windows estatico do run 39546765562 (6,1 a 23,9 s, mediana 9,7 s, nos 45 runs verdes), onde a regua de 40 s do ctest_aggregate.py reprovou; trinco por MEDICAO (MEASURED_HEAVY em check_ctest_parallel_policy.py)
 add_test(
     NAME libdir_includedir_mix_rejected_test
@@ -5561,7 +5561,7 @@ set_tests_properties(libdir_includedir_mix_rejected_test PROPERTIES LABELS consu
 # --selftest: pure text-processing controls (classify_configure_result)
 # - no nested cmake configure, no compiler needed. Same
 # "own gate never proved against itself" closure as
-# blank_install_dir_rejected_selftest above (GODS_LAWS.md L-40).
+# blank_install_dir_rejected_selftest above (GODS_LAWS.md GL-40).
 # glintfx-blob: fora - roda cmake --install de fixtura (pesado); coberto pelo ctest do preci
 add_test(
     NAME libdir_includedir_mix_rejected_selftest
@@ -5570,7 +5570,7 @@ add_test(
 )
 set_tests_properties(libdir_includedir_mix_rejected_selftest PROPERTIES LABELS selftest)
 
-# Macro-balance gate (TODO.md HDR-MACRO-BALANCE, GODS_LAWS.md L-40):
+# Macro-balance gate (TODO.md HDR-MACRO-BALANCE, GODS_LAWS.md GL-40):
 # proves every "#define" a public header under PROJECT_SOURCE_DIR/include
 # introduces is "#undef"'d in the SAME file, closing the exact gap the
 # 27/08/2026 adversarial review found by experiment (removing
@@ -5581,7 +5581,7 @@ set_tests_properties(libdir_includedir_mix_rejected_selftest PROPERTIES LABELS s
 # `-dM` diff, and why the compiler-based one hits a hard MSVC-parity
 # wall check_public_name_collision.py's own NAMES-PARITY-WIN research
 # already documented). Pure Python, zero subprocess spawn (GODS_LAWS.md
-# L-11), unguarded by platform (GATE-TREE-PARITY, GODS_LAWS.md L-04) -
+# L-11), unguarded by platform (GATE-TREE-PARITY, GODS_LAWS.md GL-04) -
 # text scanning has no per-OS mechanism to diverge.
 add_test(
     NAME macro_balance_test
@@ -5600,14 +5600,14 @@ set_tests_properties(macro_balance_selftest PROPERTIES LABELS selftest)
 
 # Loop-callback-truths gate (TODO.md LOOP-CALLBACK-THROW,
 # docs/plano-loop-callbacks.md sec. 5.0 item 4, GODS_LAWS.md
-# L-36/L-40): the leader made "well commented, in the code AND the
+# L-36/GL-40): the leader made "well commented, in the code AND the
 # documentation" a criterion of ACCEPTANCE for this fix
 # (DECISOES_AUTONOMAS.md D-091010) - this is the mechanical proof that
 # criterion is met, a closed list of anchor phrases each tied to the
 # exact symbol/section it governs (see check_loop_callback_truths.py's
 # own header comment for the two anchor kinds and why "somewhere in
 # the file" is never enough). Pure Python, text only, unguarded by
-# platform (GATE-TREE-PARITY, GODS_LAWS.md L-04) - same reasoning as
+# platform (GATE-TREE-PARITY, GODS_LAWS.md GL-04) - same reasoning as
 # macro_balance_test right above.
 add_test(
     NAME loop_callback_truths_test
@@ -5625,7 +5625,7 @@ add_test(
 set_tests_properties(loop_callback_truths_selftest PROPERTIES LABELS selftest)
 
 # Environment-fact sweep gate (TODO.md GATE-ENV-SWEEP, GODS_LAWS.md
-# L-40): closed enumeration of tests/tools/, tests/container/, cmake/,
+# GL-40): closed enumeration of tests/tools/, tests/container/, cmake/,
 # tools/ci/ and .github/workflows/ci.yml, requiring every use of a
 # closed, named vocabulary of machine-fact primitives (tool
 # availability, core count, JSON list order, null-vs-empty-array,
@@ -5637,7 +5637,7 @@ set_tests_properties(loop_callback_truths_selftest PROPERTIES LABELS selftest)
 # the signal vocabulary is keyed on
 # named remedy functions rather than generic primitives (measured live:
 # the generic form fired on eleven UNRELATED, safe uses across the
-# real tree - GODS_LAWS.md L-40's own warning against a heuristic that
+# real tree - GODS_LAWS.md GL-40's own warning against a heuristic that
 # produces noise nobody reads). Pure Python, zero subprocess spawn,
 # unguarded by platform - same GATE-TREE-PARITY shape as
 # macro_balance_test above.
@@ -5672,7 +5672,7 @@ set_tests_properties(env_sweep_selftest PROPERTIES LABELS selftest)
 # the LLVM tooling - registering this test unconditionally would turn a
 # missing tool on those jobs into a spurious ctest failure that has
 # nothing to do with the code. The dedicated `lint` CI job (Fedora 44,
-# GODS_LAWS.md L-04 primary target) DOES install the three tools, and a
+# GODS_LAWS.md GL-04 primary target) DOES install the three tools, and a
 # developer's own machine typically has them too (TESTES.md T15.0); both
 # get this test for free. POSIX sh (bash); same declared Windows
 # downgrade as every other gate in this file.
@@ -5716,7 +5716,7 @@ endif()
 # reprova qualquer digito que volte a aparecer na narrativa, fora das
 # duas isencoes que restam no proprio check_readme_volatile_numbers.py
 # (spans entre crases, e citacoes L-NN). Registrado SEM guarda de
-# plataforma (GODS_LAWS.md L-04): este portao le texto, nao constroi
+# plataforma (GODS_LAWS.md GL-04): este portao le texto, nao constroi
 # nada, nao ha razao para rodar em so um SO.
 add_test(
     NAME readme_volatile_numbers_test
@@ -5741,7 +5741,7 @@ set_tests_properties(readme_volatile_numbers_selftest PROPERTIES LABELS selftest
 # secao que a propria CLAUDE.md declara "nao carrega contador" (ver
 # check_claude_md_state_numbers.py's own header para a razao completa
 # de nao escanear o documento inteiro). Registrado SEM guarda de
-# plataforma (GODS_LAWS.md L-04): le texto, constroi nada.
+# plataforma (GODS_LAWS.md GL-04): le texto, constroi nada.
 add_test(
     NAME claude_md_state_numbers_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -5770,7 +5770,7 @@ set_tests_properties(claude_md_state_numbers_selftest PROPERTIES LABELS selftest
 # de job entre crases, contagem por extenso da lista de jobs, e as
 # proprias promessas "confira com `grep ...`" do capitulo, executadas de
 # verdade contra a arvore). Registrado SEM guarda de plataforma
-# (GODS_LAWS.md L-04): le texto e executa grep-equivalente em Python
+# (GODS_LAWS.md GL-04): le texto e executa grep-equivalente em Python
 # puro, sem depender do binario `grep` no PATH do job `windows`.
 add_test(
     NAME audcap9_freshness_test
@@ -5799,7 +5799,7 @@ set_tests_properties(audcap9_freshness_selftest PROPERTIES LABELS selftest)
 # TRES ancoras fixas que o proprio paragrafo cita entre aspas/crases
 # (nome do passo, marcador de comentario, "Ninja exclusively") - ver o
 # cabecalho do proprio script para a razao completa de nao tentar mais
-# que isso. Registrado SEM guarda de plataforma (GODS_LAWS.md L-04): le
+# que isso. Registrado SEM guarda de plataforma (GODS_LAWS.md GL-04): le
 # dois arquivos de texto, nao builda nada.
 add_test(
     NAME readme_windows_build_anchors_test
@@ -5818,7 +5818,7 @@ add_test(
 set_tests_properties(readme_windows_build_anchors_selftest PROPERTIES LABELS selftest)
 
 # Pre-commit hook chain gate (TODO.md INBOX drenagem 06/09/2026,
-# GODS_LAWS.md L-36/L-40): tools/git-hooks/pre-commit is a plain text
+# GODS_LAWS.md L-36/GL-40): tools/git-hooks/pre-commit is a plain text
 # file this repository's own tree can read directly, so this gate reads
 # the VERSIONED source and reproves the moment check_dep_zero.py's own
 # `--staged` invocation or check_spdx.py's own invocation stops
@@ -5827,7 +5827,7 @@ set_tests_properties(readme_windows_build_anchors_selftest PROPERTIES LABELS sel
 # never chained the license gate at all, on top of never having been
 # installed in that clone - install.sh's own header explains why THAT
 # half can never be checked from inside the tree). Registered WITHOUT a
-# platform guard (GODS_LAWS.md L-04): this portao reads text, builds
+# platform guard (GODS_LAWS.md GL-04): this portao reads text, builds
 # nothing, no reason to run on only one OS.
 add_test(
     NAME precommit_hook_chain_test
@@ -5849,11 +5849,11 @@ set_tests_properties(precommit_hook_chain_selftest PROPERTIES LABELS selftest)
 # that enforces "nunca em-dash em texto user-facing"
 # (~/.claude/hooks/no_mdash.py / ~/.claude/githooks/no_mdash_staged.py)
 # classifies "public" by name/folder and never runs on the server nor
-# travels with a clone - it does not know this project's own L-21
+# travels with a clone - it does not know this project's own GL-21
 # ("documento se decide pelo LEITOR") and does not match `docs/*.md`.
 # SAME SHAPE as spdx_test/precommit_hook_chain_test immediately above:
 # registered UNGUARDED (this portao reads text, builds nothing, no
-# reason to run on only one OS - GODS_LAWS.md L-04), so it runs inside
+# reason to run on only one OS - GODS_LAWS.md GL-04), so it runs inside
 # the SAME ctest invocation the five platforms already execute, and is
 # exercised by tools/preci.sh's own ctest stage with no dedicated
 # preci.sh stanza (same as spdx_test/vendor_purity_test/readme_
@@ -5874,7 +5874,7 @@ add_test(
 set_tests_properties(dash_pubdoc_selftest PROPERTIES LABELS selftest)
 
 # Version-vs-tag gate (TODO.md item VERSION-TAG-SYNC, 5.33, WM1;
-# GODS_LAWS.md do projeto L-26/L-23; ESCOPO.md SS3 tem a regra por
+# GODS_LAWS.md do projeto GL-26/GL-23; ESCOPO.md SS3 tem a regra por
 # extenso). O defeito medido: em 10/09/2026 `project(glintfx VERSION
 # ...)` ainda declarava 0.3.0.0 com sete etiquetas ja publicadas em
 # cima (v0.3.1.0 ate v0.3.7.0) - nenhum portao via a etiqueta,
@@ -5890,7 +5890,7 @@ set_tests_properties(dash_pubdoc_selftest PROPERTIES LABELS selftest)
 # DECLARADO, nunca fatal (um tarball de consumidor com
 # GLINTFX_BUILD_TESTS=ON so ve esta linha passar, nunca falhar) -
 # ver o cabecalho do script. Sem guarda de plataforma tambem
-# (GODS_LAWS.md L-04 do projeto): le git e texto, roda igual nos
+# (GODS_LAWS.md GL-04 do projeto): le git e texto, roda igual nos
 # cinco alvos.
 add_test(
     NAME version_matches_tag_test
@@ -5908,8 +5908,8 @@ add_test(
 )
 set_tests_properties(version_matches_tag_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 
-# Rounding-order gate (TODO.md GATE-LLROUND-ORDER, GODS_LAWS.md L-20/
-# L-36/L-40): closed static check that every llround/lround/round/
+# Rounding-order gate (TODO.md GATE-LLROUND-ORDER, GODS_LAWS.md GL-20/
+# L-36/GL-40): closed static check that every llround/lround/round/
 # nearbyint/rint call under src/ and include/ is either guarded by a
 # std::clamp(...) nested in its OWN argument expression (src/core/
 # color.cpp, src/gfss/color_parse.cpp) or preceded, in the SAME
@@ -5941,7 +5941,7 @@ add_test(
 )
 set_tests_properties(round_order_selftest PROPERTIES LABELS selftest)
 
-# PARITY-GATE (TODO.md, GODS_LAWS.md L-04/L-36/L-40): the mechanical
+# PARITY-GATE (TODO.md, GODS_LAWS.md GL-04/L-36/GL-40): the mechanical
 # gate this item exists to build - confronts the ctest inventory
 # (`ctest -N`, GODS_LAWS.md L-45) two systems actually register,
 # reproving any test name present on one side and absent on the other
@@ -5969,7 +5969,7 @@ set_tests_properties(round_order_selftest PROPERTIES LABELS selftest)
 # CI-SPLIT-PER-OS A3a (D-A12, docs/plano-ci-split-per-os.md): fonte
 # unica de sistemas (tools/ci/systems.txt), carregada por ci_systems.py
 # - biblioteca importada por check_test_parity.py e check_measured_
-# parity.py. D1 (achado do main, GODS_LAWS.md L-40): --selftest so'
+# parity.py. D1 (achado do main, GODS_LAWS.md GL-40): --selftest so'
 # usa fixtura em memoria, NUNCA toca tools/ci/systems.txt - o unico
 # controle contra o arquivo real e' o --check abaixo, um add_test
 # SEPARADO (D-A12 parte e), pra A7 acrescentar uma distro sem mudar o
@@ -6000,7 +6000,7 @@ add_test(
 set_tests_properties(test_parity_selftest PROPERTIES LABELS selftest)
 
 # PARITY-LOCAL-MIRROR I1 (TODO.md W7-C, docs/plano-w7c-adendo-
-# revalidacao.md SS3.I, GODS_LAWS.md L-04/L-20/L-40): o modo --textual
+# revalidacao.md SS3.I, GODS_LAWS.md GL-04/GL-20/GL-40): o modo --textual
 # roda a METADE de check_test_parity.py que nao depende do inventario
 # `ctest -N` do outro sistema - a forma de cada linha de tests/
 # parity_exceptions.txt e tests/parity_aliases.txt, e o item de cada
@@ -6008,7 +6008,7 @@ set_tests_properties(test_parity_selftest PROPERTIES LABELS selftest)
 # MESMA funcao que --compare chama, reusada aqui sem copiar). Ao
 # contrario de test_parity_selftest acima (so fixture sintetica), este
 # caso roda contra os TRES arquivos REAIS da arvore - e por isso
-# registrado SEM guarda de sistema (GODS_LAWS.md L-04, mesma forma
+# registrado SEM guarda de sistema (GODS_LAWS.md GL-04, mesma forma
 # GATE-TREE-PARITY de check_wave_closure_coherence_test/dup_laws_test):
 # roda igual em Linux e em Windows, porque nenhum dos tres arquivos que
 # ele le e especifico de sistema. Nasceu porque a regra "excecao aponta
@@ -6026,12 +6026,12 @@ add_test(
 )
 set_tests_properties(parity_textual_test PROPERTIES LABELS consume)
 
-# LINT-CONTAINER-SMOKES (TODO.md, GODS_LAWS.md L-09/L-40): puts every
+# LINT-CONTAINER-SMOKES (TODO.md, GODS_LAWS.md GL-09/GL-40): puts every
 # tests/container/*.cpp fixture INTO this build's compile_commands.json
 # (tests/container/CMakeLists.txt's own header comment has the full
 # reasoning - an OBJECT library, COMPILED ONLY, never linked, never run
-# on the host, GODS_LAWS.md L-09). if(UNIX): the fixtures are Wayland/
-# EGL-only (GODS_LAWS.md L-05), the same guard tests/container/
+# on the host, GODS_LAWS.md GL-09). if(UNIX): the fixtures are Wayland/
+# EGL-only (GODS_LAWS.md GL-05), the same guard tests/container/
 # CMakeLists.txt itself carries, and the same guard every other
 # container-* gate below already uses.
 if(UNIX)
@@ -6087,7 +6087,7 @@ endif()
 # truth it cross-checks (Containerfile COPY lines vs. ci.yml append
 # lines, both directions).
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): registered here WITHOUT a
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): registered here WITHOUT a
 # system guard, same shape as dup_laws_test/spdx_test/test_parity_
 # selftest above - the script only ever reads two plain-text files
 # already present in any checkout (tests/container/Containerfile and
@@ -6115,8 +6115,8 @@ add_test(
 )
 set_tests_properties(container_fixture_inventory_selftest PROPERTIES LABELS selftest)
 
-# Container fixture KILL ORDER gate (13/09/2026, GODS_LAWS.md L-04/L-17/
-# L-36/L-40, conserto do commit 8e88ac5): a regra "fatal_error_smoke
+# Container fixture KILL ORDER gate (13/09/2026, GODS_LAWS.md GL-04/GL-17/
+# L-36/GL-40, conserto do commit 8e88ac5): a regra "fatal_error_smoke
 # roda por ULTIMO entre as fixtures do container" vivia so' como
 # comentario no passo "WL-DISPLAY fatia C" de .github/workflows/ci.yml.
 # Comentario nao e' portao: CONTAINER-LEAK-COUNTER S4 (alloc_cycle_
@@ -6130,7 +6130,7 @@ set_tests_properties(container_fixture_inventory_selftest PROPERTIES LABELS self
 # order.py's own header para a forma completa do achado e o motivo da
 # fonte de verdade escolhida.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): registrado sem guarda de
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): registrado sem guarda de
 # sistema, mesma forma que container_fixture_inventory_test/_selftest
 # acima - o script so' le .github/workflows/ci.yml, texto puro, nenhum
 # Docker envolvido, entao roda identico nas cinco plataformas. Nenhuma
@@ -6152,7 +6152,7 @@ add_test(
 )
 set_tests_properties(container_kill_order_selftest PROPERTIES LABELS selftest)
 
-# CI-SPLIT-PER-OS A2 (GODS_LAWS.md L-04 item 3, L-40): "um passo
+# CI-SPLIT-PER-OS A2 (GODS_LAWS.md GL-04 item 3, GL-40): "um passo
 # vermelho nao esconde os passos seguintes do mesmo sistema" - medido
 # ao vivo no run 36036115151, 22 passos pulados atras de um vermelho
 # no job wayland-container. Registrado sem guarda de sistema, mesma
@@ -6456,7 +6456,7 @@ set_tests_properties(ci_system_uniformity_selftest PROPERTIES LABELS selftest)
 # CI-PIN-PKG-A (D-W8-2091, ordem do CTO): portao de manifesto de pacote das
 # pernas Ubuntu e Arch. O autoteste roda em todo sistema (so' a comparacao
 # pura, com fixtures em memoria); o piso confere que nenhum manifesto ficou
-# vazio e que o carimbo da onda tem formato valido (GODS_LAWS.md L-40).
+# vazio e que o carimbo da onda tem formato valido (GODS_LAWS.md GL-40).
 add_test(
     NAME wave_manifest_selftest
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -6476,7 +6476,7 @@ set_tests_properties(wave_manifest_piso_test PROPERTIES LABELS consume)
 # licenca, manifesto e a ressalva GPL) e a trava que impede qualquer passo do CI
 # de republicar os pacotes do Arch. O autoteste roda em todo sistema (fixtures
 # de texto); o teste real le o ci.yml da arvore. A conferencia real do tar roda
-# no contenedor do gerador (GODS_LAWS.md L-40: piso e sabotagem nos dois sentidos).
+# no contenedor do gerador (GODS_LAWS.md GL-40: piso e sabotagem nos dois sentidos).
 add_test(
     NAME cachyos_onda_selftest
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -6500,7 +6500,7 @@ set_tests_properties(cachyos_nao_republica_test PROPERTIES LABELS consume)
 
 # CI-PIN-PKG-B (D-W8-2090, ordem do CTO, item 3): a UNIAO dos pacotes Fedora sai dos proprios pontos de instalacao
 # (tools/ci/env/fedora.sh, ci.yml, Containerfile). O autoteste roda em todo sistema (texto puro); o teste real le o
-# repositorio e reprova se algum ponto sumir ou vier vazio (GODS_LAWS.md L-40: varredura vazia nunca e verde).
+# repositorio e reprova se algum ponto sumir ou vier vazio (GODS_LAWS.md GL-40: varredura vazia nunca e verde).
 add_test(
     NAME fedora_lock_union_selftest
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -6515,8 +6515,8 @@ add_test(
 )
 set_tests_properties(fedora_lock_union_test PROPERTIES LABELS consume)
 
-# Container fixture INCLUDES gate (06/09/2026, GODS_LAWS.md L-04/L-17/
-# L-36/L-40, conserto dos dois vermelhos da onda W6b): closes the blind
+# Container fixture INCLUDES gate (06/09/2026, GODS_LAWS.md GL-04/L-17/
+# L-36/GL-40, conserto dos dois vermelhos da onda W6b): closes the blind
 # spot the whole-tree rewrite of prepare_arch_ports_fixture.sh's own
 # copy_source_tree() opens by construction - staging every .hpp/.cpp/.h
 # under src/, include/ and tests/parity/ instead of a hand-named list of
@@ -6543,7 +6543,7 @@ add_test(
 set_tests_properties(container_fixture_includes_selftest PROPERTIES LABELS selftest)
 
 # Container fixture LINK gate (08/09/2026, GODS_LAWS.md L-11/L-17/L-36/
-# L-40, quarta mordida de "lista de fontes mantida a mao" - server run
+# GL-40, quarta mordida de "lista de fontes mantida a mao" - server run
 # 34192811273): sibling of container_fixture_includes_selftest above,
 # closing the blind spot that gate cannot by construction - it proves
 # every #include resolves, never that the resulting TUs LINK. A
@@ -6607,7 +6607,7 @@ add_test(
 )
 set_tests_properties(configure_ack_trace_selftest PROPERTIES LABELS selftest)
 
-# CONTAINER-LOG-SIGNAL-FIRST (TODO.md, GODS_LAWS.md L-40/L-45/L-49,
+# CONTAINER-LOG-SIGNAL-FIRST (TODO.md, GODS_LAWS.md GL-40/L-45/L-49,
 # /var/tmp/glintfx-plan/cauda-w6b.md sec. 4.1): tests/container/
 # exec_fixture.sh e' o atomo que os 18 passos `docker exec ... | tee
 # -a` do job `wayland-container` (.github/workflows/ci.yml) passam a
@@ -6619,7 +6619,7 @@ set_tests_properties(configure_ack_trace_selftest PROPERTIES LABELS selftest)
 # capturada, para que uma fixture morta por sinal nao esconda o
 # veredito atras do ruido do driver. --selftest exercita os quatro
 # controles (sucesso limpo, morte por sinal, reprovacao comum, piso
-# de varredura vazia de GODS_LAWS.md L-40) via `--runner "sh -c"` -
+# de varredura vazia de GODS_LAWS.md GL-40) via `--runner "sh -c"` -
 # uma substituicao do `docker exec` real que so' o --selftest usa,
 # entao roda por completo sem Docker.
 #
@@ -6646,7 +6646,7 @@ if(UNIX)
     set_tests_properties(container_exec_fixture_selftest PROPERTIES LABELS selftest
         ENVIRONMENT "GLINTFX_PYTHON3=${GLINTFX_PYTHON3_EXECUTABLE}")
 
-    # HOST-ALERT-GATE (13/10/2026, GODS_LAWS.md L-09 e L-50): teste nenhum
+    # HOST-ALERT-GATE (13/10/2026, GODS_LAWS.md GL-09 e L-50): teste nenhum
     # chega a mesa do lider. O selftest prova o vermelho e o verde do portao SO
     # sobre registros de exemplo do diario e, desde o redesenho de 14/10/2026,
     # roda a medicao inteira contra um hospedeiro de mentira (nao acende alerta
@@ -6681,7 +6681,7 @@ if(UNIX)
 endif()
 
 # CONTAINER-LEAK-COUNTER sub-fatia S3 (/var/tmp/glintfx-plan/leak-
-# counter.md sec. 5, GODS_LAWS.md L-36/L-40): check_alloc_report.sh e
+# counter.md sec. 5, GODS_LAWS.md L-36/GL-40): check_alloc_report.sh e
 # QUEM APLICA O CRITERIO que o gancho de S2 (tests/container/alloc_
 # counter_hook.cpp) so mede e relata - o job `wayland-container`
 # (.github/workflows/ci.yml) chama este script em modo real, nas duas
@@ -6706,7 +6706,7 @@ if(UNIX)
     set_tests_properties(container_alloc_report_selftest PROPERTIES LABELS selftest)
 endif()
 
-# CONT-WARMUP (TODO.md, GODS_LAWS.md L-35/L-36/L-40): run_compositor.sh's
+# CONT-WARMUP (TODO.md, GODS_LAWS.md L-35/L-36/GL-40): run_compositor.sh's
 # own wait_for_compositor_ready() used to prove only that a process
 # named kwin_wayland EXISTS (`pgrep -x kwin_wayland`), never that it
 # already ACCEPTS a connection - measured live, 06/09/2026 (the first
@@ -6761,7 +6761,7 @@ endif()
 # o script em modo `--exec`, nunca `--selftest`, e zero entrada
 # aparecia em `ctest -N`. A rede que impede a MESMA reprovacao de
 # voltar so funcionava se um humano digitasse o comando (GODS_LAWS.md
-# L-36/L-40, "portao que nunca mordeu" aplicado ao autoteste do
+# L-36/GL-40, "portao que nunca mordeu" aplicado ao autoteste do
 # proprio portao). Mesmo idioma de container_fixture_link_selftest
 # logo acima: as tres sub-verificacoes "real-toolchain" desta selftest
 # exigem docker + a imagem `glintfx-msvc:latest` (ver DEFAULT_IMAGE no
@@ -6807,8 +6807,8 @@ set_tests_properties(collect_measured_selftest PROPERTIES
 
 # extract_css_named_colors.py: generates tests/fixtures/css_color_4_
 # named_colors.txt from a LOCAL, never-committed copy of the CSS Color
-# 4 spec source (GFSS-COLOR-ORACLE, TODO.md, GODS_LAWS.md L-07/L-08/
-# L-29) - the SAME shape as collect_measured.py immediately above:
+# 4 spec source (GFSS-COLOR-ORACLE, TODO.md, GODS_LAWS.md GL-07/GL-08/
+# GL-29) - the SAME shape as collect_measured.py immediately above:
 # never called with --selftest anywhere else, its REAL invocation needs
 # external input this repository deliberately never commits (the spec
 # TEXT itself), so only --selftest is registered here as a ctest case -
@@ -6845,7 +6845,7 @@ set_tests_properties(check_measured_parity_selftest PROPERTIES
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # PARITY-LOCAL-MIRROR I2 (TODO.md W7-C, docs/plano-w7c-adendo-
-# revalidacao.md SS3.I, GODS_LAWS.md L-04/L-17/L-20/L-40): o gemeo de
+# revalidacao.md SS3.I, GODS_LAWS.md GL-04/L-17/GL-20/GL-40): o gemeo de
 # parity_textual_test acima, para o portao de MEASURED em vez do
 # portao de ctest. O modo --textual roda so a parte que nao depende de
 # nenhuma colheita MEASURED - a forma de tests/measured_exceptions.txt
@@ -7021,7 +7021,7 @@ if(WIN32)
 
     # CI-CONSUME (Concluido): par de embed_test (if(UNIX) acima,
     # tools/check_embed.sh) - ver tests/parity_aliases.txt.
-    # glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (75,24 s serial no Windows no run 36202987723; ate 117,05 s no Windows Debug no run 38669031219, com TIMEOUT proprio de 360 s desde EMBED-WIN-TIMEOUT); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, L-04)
+    # glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (75,24 s serial no Windows no run 36202987723; ate 117,05 s no Windows Debug no run 38669031219, com TIMEOUT proprio de 360 s desde EMBED-WIN-TIMEOUT); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, GL-04)
     add_test(
         NAME embed_win_test
         COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
@@ -7087,8 +7087,8 @@ if(WIN32)
     # tres sao checagem real (mecanismo diferente, cobertura igual);
     # o quarto e uma convencao de empacotamento GNU/Linux que nao
     # existe no MSVC, e por isso e ausencia DECLARADA e CONTADA, nunca
-    # um teste que some (GODS_LAWS.md L-40).
-    # glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (36,25 s serial no Windows, run 36202987723, medido pelo CTO); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, L-04)
+    # um teste que some (GODS_LAWS.md GL-40).
+    # glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (36,25 s serial no Windows, run 36202987723, medido pelo CTO); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, GL-04)
     add_test(
         NAME install_includedir_win_test
         COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
@@ -7101,7 +7101,7 @@ if(WIN32)
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
     set_tests_properties(install_includedir_win_test PROPERTIES TIMEOUT 210)
 
-    # glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (37,52 s serial no Windows, run 36202987723, medido pelo CTO); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, L-04)
+    # glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (37,52 s serial no Windows, run 36202987723, medido pelo CTO); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, GL-04)
 
     add_test(
         NAME no_target_collision_win_test
@@ -7149,7 +7149,7 @@ if(WIN32)
 endif()
 
 # WAIT-POINTS gate (INBOX, drenagem 06/09/2026, GODS_LAWS.md L-17/L-36/
-# L-40): "a promessa publica de que o desenho e o bombeamento de
+# GL-40): "a promessa publica de que o desenho e o bombeamento de
 # eventos nunca prendem o aplicativo" foi furada duas vezes por um
 # poll() sem teto (72754af consertou o primeiro sitio; display_adapter.
 # cpp::flush_with_retry() era o gemeo, vivo ate este commit, porque a
@@ -7160,7 +7160,7 @@ endif()
 # PODE bloquear, e confere cada sitio contra tests/wait_points.txt (o
 # manifesto - ver o cabecalho dele para o formato e a classificacao).
 # Registrado SEM guarda de sistema, a MESMA forma de layers_test acima
-# (GATE-TREE-PARITY, GODS_LAWS.md L-04): e' Python puro sobre texto
+# (GATE-TREE-PARITY, GODS_LAWS.md GL-04): e' Python puro sobre texto
 # fonte, nenhuma compilacao envolvida, entao o comportamento e' o mesmo
 # em qualquer plataforma.
 add_test(
@@ -7199,7 +7199,7 @@ if(UNIX)
 endif()
 
 # flush_retry_policy_test - LOOP-RUN fatia 7, conserto pos-revisao
-# (docs/plano-w6b-fatias-6-8.md, D-W6b-57; GODS_LAWS.md L-20): the red/
+# (docs/plano-w6b-fatias-6-8.md, D-W6b-57; GODS_LAWS.md GL-20): the red/
 # green witness for the policy atom that replaced flush_with_retry()'s
 # own fixed 100ms budget and unconditional m_fatal latch (this file's
 # own header comment on flush_retry_policy.hpp names the defect). Pure
@@ -7218,7 +7218,7 @@ if(UNIX)
 endif()
 
 # incoming_poll_outcome_test - CONT-WARMUP C-2 (docs/plano-fecho-w7b.md
-# D-10; GODS_LAWS.md L-20): the red/green witness for the READ-side
+# D-10; GODS_LAWS.md GL-20): the red/green witness for the READ-side
 # twin of flush_retry_policy_test right above - the pure atom display_
 # adapter.cpp::wait_for_incoming_data() calls to decide what a
 # completed poll() means, proven with synthetic `revents` because the
@@ -7237,7 +7237,7 @@ endif()
 
 # incoming_poll_reaction_test - CONT-WARMUP C-6 (revisao adversarial C-5,
 # /var/tmp/glintfx-plan/revisao-cont-warmup-c5.md, achado CRITICO-2;
-# GODS_LAWS.md L-17/L-20/L-27): the red/green witness for is_incoming_
+# GODS_LAWS.md GL-17/GL-20/GL-27): the red/green witness for is_incoming_
 # poll_connection_fatal() (src/platform/wayland/incoming_poll_reaction.
 # hpp) - the atom that closes the exact gap CRITICO-2 named: the
 # decision "is a classify_incoming_poll() outcome a real connection
@@ -7258,7 +7258,7 @@ if(UNIX)
     )
 endif()
 
-# check_wave_closure_coherence_test - GODS_LAWS.md L-11 (emenda de
+# check_wave_closure_coherence_test - GODS_LAWS.md GL-11 (emenda de
 # 09/09/2026: toda onda a partir da W5 carrega uma linha propria de
 # fechamento, `CI-VERDE-<onda>`). Achado do lider, 09/09/2026: a linha
 # de fechamento da W5 estava marcada Concluido com QUATRO itens da
@@ -7271,7 +7271,7 @@ endif()
 # coluna Onda) tambem esta concluido - reprovando nomeando a onda, a
 # linha de fecho e cada item fora de conformidade. Python puro sobre
 # texto de TODO.md, nenhuma compilacao envolvida - registrado SEM
-# guarda de sistema, a mesma forma GATE-TREE-PARITY (GODS_LAWS.md L-04)
+# guarda de sistema, a mesma forma GATE-TREE-PARITY (GODS_LAWS.md GL-04)
 # de dup_laws_test/round_order_test acima.
 add_test(
     NAME check_wave_closure_coherence_test
@@ -7293,7 +7293,7 @@ add_test(
 )
 set_tests_properties(check_wave_closure_coherence_selftest PROPERTIES LABELS selftest)
 
-# GATE-SELFTEST-ORFAO (TODO.md, GODS_LAWS.md L-17/L-36/L-40): fecha a
+# GATE-SELFTEST-ORFAO (TODO.md, GODS_LAWS.md L-17/L-36/GL-40): fecha a
 # classe de defeito que ja reincidiu QUATRO vezes neste repositorio -
 # uma ferramenta com autoteste proprio (--selftest/-SelfTest) que NADA
 # MECANICO chama, entao so protege se um humano lembrar de digitar o
@@ -7302,8 +7302,8 @@ set_tests_properties(check_wave_closure_coherence_selftest PROPERTIES LABELS sel
 # achados junto; e tools/win-vm-lab/provar-isolamento.sh, achado na
 # terceira reprovacao - o mais grave dos quatro, porque e' o autoteste
 # que prova o isolamento da VM Windows contra a sessao de trabalho do
-# lider, GODS_LAWS.md L-09/L-50). A causa raiz (pesquisa obrigatoria na
-# terceira volta, GODS_LAWS.md L-22/L-42): varredura MANUAL por
+# lider, GODS_LAWS.md GL-09/L-50). A causa raiz (pesquisa obrigatoria na
+# terceira volta, GODS_LAWS.md L-22/GL-42): varredura MANUAL por
 # diretorio erra de novo por construcao - cada rodada consertou o
 # orfao que aquela varredura enxergava (tests/tools/), e a proxima
 # tinha o mesmo ponto cego geometrico (provar-isolamento.sh mora em
@@ -7321,7 +7321,7 @@ set_tests_properties(check_wave_closure_coherence_selftest PROPERTIES LABELS sel
 #
 # Python puro sobre texto (git ls-files + leitura de arquivo) mais
 # `git` no PATH - nada platform-specific, registrado SEM guarda de
-# sistema, mesma forma GATE-TREE-PARITY (GODS_LAWS.md L-04) de
+# sistema, mesma forma GATE-TREE-PARITY (GODS_LAWS.md GL-04) de
 # check_wave_closure_coherence_test logo acima.
 add_test(
     NAME check_selftest_orphan_test
@@ -7338,8 +7338,8 @@ add_test(
 )
 set_tests_properties(check_selftest_orphan_selftest PROPERTIES LABELS selftest)
 
-# SELFTEST-CHECK-CANARY, CANARY-2 (D-W8-357, GODS_LAWS.md L-33, L-36, L-40): one owner for check(). The
-# SELFTEST-CHECK-CANARY, CANARY-3 (D-W8-360 to D-W8-362, GODS_LAWS.md L-17, L-36, L-40): the EFFECT of check().
+# SELFTEST-CHECK-CANARY, CANARY-2 (D-W8-357, GODS_LAWS.md L-33, L-36, GL-40): one owner for check(). The
+# SELFTEST-CHECK-CANARY, CANARY-3 (D-W8-360 to D-W8-362, GODS_LAWS.md L-17, L-36, GL-40): the EFFECT of check().
 # Every module of the repository that names check is imported, and its check, called with a false condition,
 # must stop with a non-zero SystemExit. The --selftest is the executor's form, so its line is a site of
 # check_no_pass_regex.cmake (the helper's site leaves and this one enters: the count stays 12).
@@ -7383,7 +7383,7 @@ set_tests_properties(check_selftest_check_effect_selftest PROPERTIES LABELS self
 # em vez de registro condicional (o outro precedente da casa,
 # preci_selftest): registro condicional faria o teste SUMIR do
 # inventario de paridade Linux x Windows em metade da matriz -
-# exatamente a assimetria silenciosa que GODS_LAWS.md L-04 proibe.
+# exatamente a assimetria silenciosa que GODS_LAWS.md GL-04 proibe.
 # Com SKIP_RETURN_CODE o teste continua LISTADO (ctest -N) em toda
 # perna, so nao executa onde a ferramenta falta.
 add_test(
@@ -7407,7 +7407,7 @@ set_tests_properties(check_format_selftest PROPERTIES SKIP_RETURN_CODE 77)
 # win32_test_link_selftest/container_fixture_link_selftest ja usam
 # acima neste arquivo (CTest SKIP_RETURN_CODE).
 #
-# GUARDA DE PLATAFORMA (conserto de 10/09/2026, GODS_LAWS.md L-04/L-17,
+# GUARDA DE PLATAFORMA (conserto de 10/09/2026, GODS_LAWS.md GL-04/L-17,
 # achado no run 34505397461/commit 32b7044): o comentario anterior dizia
 # "registrado SEM guarda de plataforma" e estava ERRADO na pratica - um
 # script POSIX sh (`#!/usr/bin/env bash`, sem shebang que o Windows
@@ -7435,7 +7435,7 @@ if(UNIX)
     set_tests_properties(win_vm_lab_isolamento_selftest PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
-# D-A27 (CI-SPLIT-PER-OS, L-09/L-50, C-1 do CTO): os seis selftests de tools/win-vm-lab rodam
+# D-A27 (CI-SPLIT-PER-OS, GL-09/L-50, C-1 do CTO): os seis selftests de tools/win-vm-lab rodam
 # SEMPRE por run_com_armadilha.sh: DENTRO de um bwrap (--unshare-all, /var/tmp, /run e /home
 # privados, repositorio so' leitura), com o isolamento provado antes, virsh/virt-install/
 # qemu-system-*/ssh/scp na frente do PATH (registram e saem 97) e reprovacao se o log nao
@@ -7451,7 +7451,7 @@ if(UNIX)
     set_tests_properties(armadilha_selftest PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
-# WIN-RUNNER-PROPRIO sub-fatia V-1 (GODS_LAWS.md L-35/L-36/L-40/L-45,
+# WIN-RUNNER-PROPRIO sub-fatia V-1 (GODS_LAWS.md L-35/L-36/GL-40/L-45,
 # 22/09/2026): os dois runners que levam um binario ao convidado Windows e
 # leem o resultado (tools/win-vm-lab/rodar-caminho.sh, por caminho completo;
 # rodar-um.sh, por nome em C:\Users\glintfx\) tinham `set -u` sem `set -e` e
@@ -7508,7 +7508,7 @@ if(UNIX)
     # WIN-RUNNER-PROPRIO sub-fatia V-3 (22/09/2026): coletor de resultado por
     # guest-file-read, com md5 conferido nas duas pontas (o hash pedido ao
     # CONVIDADO via certutil -hashfile, contra o hash calculado sobre a copia
-    # local depois da reconstrucao) e piso de varredura nao-vazia (L-40) -
+    # local depois da reconstrucao) e piso de varredura nao-vazia (GL-40) -
     # pedir a coleta de um diretorio sem arquivo nenhum e' recusa, nunca
     # sucesso silencioso. MESMA forma hermetica dos quatro vizinhos acima
     # (duble de virsh, nunca libvirt/QEMU real; SKIP_RETURN_CODE 77 para
@@ -7541,7 +7541,7 @@ if(UNIX)
     set_tests_properties(win_vm_lab_consolidar_selftest PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
-# Checagem estatica SERIAL em job Windows (GODS_LAWS.md L-23 item 3,
+# Checagem estatica SERIAL em job Windows (GODS_LAWS.md GL-23 item 3,
 # ordem do lider 19/09/2026: "Nos proximos runs com Windows, paralelize
 # a checagem estatica"). Ja cumprida hoje para o unico passo real
 # (`clang-tidy - src/` do job `windows-lint`, paralelizado pelo commit
@@ -7555,7 +7555,7 @@ endif()
 # a exclusao de linha de comentario que a prosa deste proprio ci.yml
 # exige.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): registrado sem guarda de
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): registrado sem guarda de
 # sistema, mesma forma que container_kill_order_test/check_no_x11_test
 # acima - o script so' le .github/workflows/ci.yml, texto puro, nenhum
 # Docker envolvido, roda identico nas cinco plataformas.
@@ -7578,7 +7578,7 @@ add_test(
 set_tests_properties(check_windows_static_parallel_selftest PROPERTIES LABELS selftest)
 
 # Teto de tempo por trabalho no CI (TODO.md CI-TIMEOUTS-GATE, GODS_LAWS.md
-# L-04/L-17/L-20/L-23/L-36/L-40). A fatia CI-TIMEOUTS deu timeout-minutes
+# GL-04/GL-17/GL-20/GL-23/L-36/GL-40). A fatia CI-TIMEOUTS deu timeout-minutes
 # aos 15 trabalhos de .github/workflows/ci.yml, por classe medida contra
 # execucoes reais do servidor (ver o bloco de comentario logo abaixo de
 # 'jobs:' em ci.yml). Este portao e' o anti-regressao: casa a lista de
@@ -7590,7 +7590,7 @@ set_tests_properties(check_windows_static_parallel_selftest PROPERTIES LABELS se
 # assim que ele cobre o arquivo irmao que ainda nao nasceu sem ninguem
 # lembrar de atualiza-lo.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): registrado sem guarda de sistema,
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): registrado sem guarda de sistema,
 # mesma forma que check_windows_static_parallel_test acima - texto puro,
 # nenhum Docker, roda identico nas cinco plataformas.
 add_test(
@@ -7611,7 +7611,7 @@ add_test(
 )
 set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
 
-# EFIC-CI-SELETIVO (E3, D-W8-1231; GODS_LAWS.md L-40 do projeto): autoteste do instrumento
+# EFIC-CI-SELETIVO (E3, D-W8-1231; GODS_LAWS.md GL-40 do projeto): autoteste do instrumento
 # tools/ci/ci_verde_completo.py. Controles em memoria: nenhum gh, nenhum git, nenhum Docker. Sem
 # guarda de sistema, mesma forma que check_ci_timeouts_selftest acima.
 add_test(
@@ -7681,11 +7681,11 @@ set_tests_properties(python_unbuffered_selftest PROPERTIES LABELS selftest)
 # wire relay's frame captures. raw_to_png.py turns conn<N>_surface<S>.raw
 # plus .meta into PNG with an md5 per image and REJECTS zero images
 # (CAPTURE-ZERO-FRAME-VERDICT); image_probe.py checks pixel probes on a
-# PNG and rejects zero probes. Each one's --selftest runs the three L-40
+# PNG and rejects zero probes. Each one's --selftest runs the three GL-40
 # controls (good passes, bad rejects, empty rejects). Standard library
-# only (L-07). The consumer is P3 (capture_known_color_smoke).
+# only (GL-07). The consumer is P3 (capture_known_color_smoke).
 # Each selftest below is checked by tests/tools/expect_exit_and_line.cmake (D-W8-114, GODS_LAWS.md
-# L-36/L-40): its exit code must be 0 AND its "N controles OK" line must appear exactly once, with N the
+# L-36/GL-40): its exit code must be 0 AND its "N controles OK" line must appear exactly once, with N the
 # exact control count. A main that never runs prints no line and fails; a selftest that prints the line
 # and then exits 1 also fails. The count is exact, so dropping one control is a visible failure.
 add_test(
@@ -7742,7 +7742,7 @@ set_tests_properties(nvidia_cdi_mounts_selftest PROPERTIES LABELS selftest)
 # capture of a frame against the client's own glReadPixels of the same frame,
 # pixel by pixel, alpha included. Its --selftest runs on a 2x2 image
 # asymmetric in both axes and in every channel (a missing flip or a missing
-# R/B swap changes a byte), plus the L-40 controls (equal passes, one byte
+# R/B swap changes a byte), plus the GL-40 controls (equal passes, one byte
 # rejects, empty/ambiguous capture rejects) and the real process exit codes.
 # The consumer is tests/container/run_capture_known_color.sh.
 add_test(
@@ -7868,9 +7868,9 @@ endif()
 # declared in parity_exceptions.txt). The ctest runs the DRIVER (tests/tools/run_example_capture_win32.py): it
 # launches the capture tool, which launches the example built by the tree (its options and examples/bin come from
 # the glintfx root, cmake/GlintfxExamples.cmake), and judges both captures with the 12 static probes. Executes on the
-# CI runner only (a real desktop, GODS_LAWS.md L-09). The Mesa opengl32 sits beside the example in examples/bin
+# CI runner only (a real desktop, GODS_LAWS.md GL-09). The Mesa opengl32 sits beside the example in examples/bin
 # (ci.yml). RUN_SERIAL: another window could cover this one and give a false OCLUIDA. TARGET first_window: a tree
-# configured with the examples OFF and the tests ON configures on Windows as it does on Linux (L-04); in the CI the
+# configured with the examples OFF and the tests ON configures on Windows as it does on Linux (GL-04); in the CI the
 # parity gate fails if the name is missing.
 # WORKING_DIRECTORY is the example's own folder (EXAMPLE-RUN-DIR, D-W8-226): the example runs from where a consumer
 # runs it. From tests/, Windows found glintfx.dll in the CURRENT folder (the copy put there for the tests, which the
@@ -7978,7 +7978,7 @@ endif()
 # The ctest runs the DRIVER (tests/tools/run_capture_known_color_win32.py): it launches the capture tool, which
 # launches the fixture, reads its window by PrintWindow and by BitBlt of the screen, and compares both against
 # the fixture's own glReadPixels. Executes on the CI runner only (the window needs a real desktop, GODS_LAWS.md
-# L-09: never on the leader's live session); locally this target is only compiled (MSVC in a container).
+# GL-09: never on the leader's live session); locally this target is only compiled (MSVC in a container).
 # The Mesa opengl32 sits beside the fixture in ${builddir}/tests, like every GL test of this file.
 # RUN_SERIAL: ANOTHER test window running in parallel could cover this one's client area, and the BitBlt
 # would give a false OCLUIDA. (The output directory below lives in the build tree, and RUN_SERIAL also
@@ -8047,7 +8047,7 @@ set_tests_properties(test_name_inventory_selftest PROPERTIES
 # (igualdade entre sistemas / medicao) e reprova qualquer alegacao sem
 # uma das tres formas de citacao (teste citado, static_assert nomeado,
 # "by construction") nem excecao valida em tests/claim_exceptions.txt -
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia) aplicado tambem ao
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia) aplicado tambem ao
 # proprio arquivo de excecoes (regra de morte identica a check_test_
 # parity.py's own alias hygiene, C3).
 # glintfx-nested-build: heavy - o --check varre include/**/*.hpp e mediu 57,13 s no Arch estatico (mediana 8,22 s em 179 amostras de 13 runs); trinco por MEDICAO (run 38247951304, Arch estatico, o run em que quatro testes deram Timeout, acima da regua de 40 s do ctest_aggregate.py; MEASURED_HEAVY em check_ctest_parallel_policy.py, EMBED-WIN-TIMEOUT D-W8-529), vira `PROCESSORS n` medido
@@ -8080,7 +8080,7 @@ set_tests_properties(claim_citations_selftest PROPERTIES TIMEOUT 180)
 # check_selftest_orphan_test #223): citation_grammar.py declara
 # --selftest no proprio analisador desde a D1, mas nenhum add_test()
 # o citava - o portao de orfaos (GATE-SELFTEST-ORFAO) pegou certo.
-# Registrado aqui, sem guarda de sistema (L-04) e sem excecao em
+# Registrado aqui, sem guarda de sistema (GL-04) e sem excecao em
 # selftest_orphan_exceptions.txt - o registro e' o conserto, nao uma
 # excecao a documentar.
 add_test(
@@ -8098,7 +8098,7 @@ set_tests_properties(citation_grammar_selftest PROPERTIES
 # importado de check_dash_pubdoc.py (nunca copiado), regra da data
 # (D2b) e citacao de medicao datada (D1, citation_grammar.py) como
 # isencao. Registrado UNGUARDED (le texto, nao constroi nada - GODS_
-# LAWS.md L-04), mesma forma de dash_pubdoc_test logo acima.
+# LAWS.md GL-04), mesma forma de dash_pubdoc_test logo acima.
 add_test(
     NAME docs_count_vocab_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -8128,7 +8128,7 @@ set_tests_properties(docs_count_vocab_selftest PROPERTIES
 # especifica) continua sendo ferramenta manual, exercida pelo proprio
 # --selftest (28 controles, a maioria via real_main()) e por quem fecha
 # uma fatia, nao um ctest automatico contra um marcador fixo. Registrado
-# UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md L-04),
+# UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md GL-04),
 # mesma forma de docs_count_vocab_test/claim_citations_test acima.
 add_test(
     NAME plan_scope_diff_test
@@ -8160,21 +8160,21 @@ set_tests_properties(plan_scope_diff_selftest PROPERTIES
 # docs/plano-w7c-adendo-revalidacao.md SS3.A) - wire_relay_selftest
 # proves the relay's transport+decoder atoms in transparent mode (A1)
 # and the rule engine R1/R2 + error injector atoms (A2), tests/
-# container/wire_relay/*.cpp (GODS_LAWS.md L-17: um arquivo por
+# container/wire_relay/*.cpp (GODS_LAWS.md GL-17: um arquivo por
 # atomo). Unlike every OTHER *.cpp under tests/container/, these do
 # NOT enter the compile-only glintfx_container_smokes OBJECT library
 # (tests/container/CMakeLists.txt) - that second listing is WL-ACK-
 # SMOKE-BLUNT's sub-fatia A0, explicitly out of scope for A1/A2 (docs/
 # plano-w7c-adendo-revalidacao.md SS3.A table). This target instead
 # runs DIRECTLY on the host, the same way every other *_selftest in
-# THIS file already does: GODS_LAWS.md L-09's own socketpair-only
+# THIS file already does: GODS_LAWS.md GL-09's own socketpair-only
 # exception (see wire_relay_selftest.cpp's own header comment) - no
 # compositor, no container, no wayland-0, no XDG_RUNTIME_DIR; the
 # autoteste uses only socketpair() and a fake upstream this process
 # writes itself.
 #
 # if(UNIX): socketpair()/sendmsg()/recvmsg()/SCM_RIGHTS are POSIX -
-# WL-ACK-SMOKE-BLUNT is Wayland-only by this project's own L-05 (no
+# WL-ACK-SMOKE-BLUNT is Wayland-only by this project's own GL-05 (no
 # X11, no Windows Wayland), so this target simply does not exist on
 # Windows (parity exception SEM-PENDENCIA, tests/parity_exceptions.txt).
 if(UNIX)
@@ -8191,10 +8191,10 @@ if(UNIX)
         # e um atomo socketpair-puro como os sete acima (accept()/
         # connect() de verdade sobre soquetes AF_UNIX de teste, ver o
         # cabecalho daquele arquivo), mas continua fora do container
-        # (L-09 permite, mesma excecao "soquete AF_UNIX de teste,
+        # (GL-09 permite, mesma excecao "soquete AF_UNIX de teste,
         # nunca wayland-0" que o resto deste alvo ja usa).
         "${CMAKE_CURRENT_SOURCE_DIR}/container/wire_relay/wire_relay_connection_set.cpp"
-        # GODS_LAWS.md L-17/L-34 applied to the TEST too (team-lead's
+        # GODS_LAWS.md GL-17/L-34 applied to the TEST too (team-lead's
         # A2 review, 24/09/2026): one selftest source per sub-fatia,
         # sharing wire_test_encoders.hpp's inline glue instead of one
         # 557-line file - both compile into this SAME executable

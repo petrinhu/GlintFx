@@ -12,11 +12,11 @@
 
 // draw2d/embedded_program.hpp - R2D-BATCH, fatia B3b (docs/plano-w7d.md sec. 4.3, D-W7D-15,
 // docs/auditoria-api-draw2d.md B0 R7/R9, PLANO-errata.md D-API-10): the ONE drawing program the
-// renderer embeds, written in GLSL 330 core (the only GL this library targets, GODS_LAWS.md L-31),
+// renderer embeds, written in GLSL 330 core (the only GL this library targets, GODS_LAWS.md GL-31),
 // and the function that compiles and links it through an ALREADY LOADED gl_function_table.
 //
 // It takes the table, never a context: this file includes nothing of the operating system or of
-// src/platform/ (GODS_LAWS.md L-19), so it compiles and runs on all five systems and can be
+// src/platform/ (GODS_LAWS.md GL-19), so it compiles and runs on all five systems and can be
 // exercised against a table of fakes. The caller (the renderer, B4) makes the context current and
 // loads the table through the context's own resolver first.
 //
@@ -43,7 +43,7 @@
 // of the event `draw2d_program_rejected` (category "draw2d", severity err: the library's own
 // program being refused is why the renderer cannot open). It is read into a buffer of
 // k_driver_log_capacity bytes on the STACK and TRUNCATED to it - no allocation, no std::string
-// (GODS_LAWS.md L-22, R3 degrau 1); a longer message is cut, never refused, and the cut is SAID:
+// (GODS_LAWS.md GL-22, R3 degrau 1); a longer message is cut, never refused, and the cut is SAID:
 // the event carries a second field, the boolean `driver_log_truncated`, true when the message did
 // not fit (the driver's own GL_INFO_LOG_LENGTH, which counts the terminator, is larger than the
 // buffer); a third field, `reason`, is a TOKEN that says why (shader_compile_failed,

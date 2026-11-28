@@ -47,7 +47,7 @@
 // (it genuinely added a reference), never on RPC_E_CHANGED_MODE or a
 // hard failure.
 //
-// DECLARED LIMITATION (GODS_LAWS.md L-27, no Windows toolchain on this
+// DECLARED LIMITATION (GODS_LAWS.md GL-27, no Windows toolchain on this
 // machine - same declared shape display_adapter.cpp's own header
 // comment already uses): written and reviewed against Microsoft's
 // current documentation, never compiled or run here. window_parity_

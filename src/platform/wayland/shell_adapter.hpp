@@ -32,7 +32,7 @@ namespace glintfx::platform {
 
 class wayland_display_adapter;
 
-// GODS_LAWS.md L-19 armadilha 2 ("porta gorda"): this class takes a
+// GODS_LAWS.md GL-19 armadilha 2 ("porta gorda"): this class takes a
 // wayland_display_adapter& directly, not the display_connection_port
 // concept (src/platform/port/) - display_connection<A>'s own
 // adapter() accessor (D-W5-10) is docs/plano-w6a-janela.md fatia 6/
@@ -114,7 +114,7 @@ class wayland_shell_adapter {
     // The xdg_wm_base listener's own single callback (C function-
     // pointer ABI). PUBLIC ONLY so shell_adapter.cpp's own anonymous-
     // namespace xdg_wm_base_listener constant can take its address
-    // from outside the class - same shape and same GODS_LAWS.md L-19
+    // from outside the class - same shape and same GODS_LAWS.md GL-19
     // reasoning wayland_display_adapter::registry_global() already
     // documents (this whole class is itself internal, never under
     // include/glintfx/).

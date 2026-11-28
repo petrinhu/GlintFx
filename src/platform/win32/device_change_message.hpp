@@ -18,7 +18,7 @@
 // D-090918 in DECISOES_AUTONOMAS.md): the PURE half of classifying a
 // WM_DEVICECHANGE message win32_seat_adapter's own window procedure
 // (seat_adapter.cpp) receives after RegisterDeviceNotificationW - split
-// out as its own atom (GODS_LAWS.md L-17) so a test can feed a
+// out as its own atom (GODS_LAWS.md GL-17) so a test can feed a
 // SYNTHETIC (WPARAM, DEV_BROADCAST_HDR*) pair, no window, no live
 // registration, the same "prove the pure half on its own" role win32_
 // seat_adapter::translate() already plays for the device-list-to-

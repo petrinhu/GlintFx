@@ -28,8 +28,8 @@
 #include "harness/test_registry.hpp"
 
 // texture_atlas_test.cpp - R2D-TEXTURE, fatia T6-B1 (draw2d/texture_atlas_impl.hpp; GODS_LAWS.md
-// L-17, L-20, L-22). The texture atlas against a FAKE context and a table of FAKE GL functions that
-// keep what the code asked of the card (the shape of texture_update_test): the empty image the
+// GL-17, GL-20, GL-22). The texture atlas against a FAKE context and a table of FAKE GL functions
+// that keep what the code asked of the card (the shape of texture_update_test): the empty image the
 // texture is made from, and every glTexSubImage2D with its rectangle and its bytes. The interior,
 // the allocator's interior and the making and writing of a texture are compiled a second time into
 // this test (tests/CMakeLists.txt). Every place and every texel expected is a literal worked out by
@@ -37,7 +37,7 @@
 // back from the program. Opaque straight-sRGB texels are stored as they come (alpha 1 multiplies
 // nothing), so the bytes the card receives are the image's bytes, extruded.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): no window, no driver; the atlas on a real context is
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): no window, no driver; the atlas on a real context is
 // the cells of draw2d_texture_parity_test.
 
 using glintfx::gltfx_atlas_slot;

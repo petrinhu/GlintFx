@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # composed_photo.sh - QA-COMPOSED-PATH G2 (plano-fechamento-w8-r2.md sec. 5.4) and QA-COMPOSED-PHOTOS G4a: ONE
-# composed photo of one example, on ONE card, in a container (GODS_LAWS.md L-09), proved card by
+# composed photo of one example, on ONE card, in a container (GODS_LAWS.md GL-09), proved card by
 # tests/tools/composed_photo_facts.py and pixel by tests/tools/image_probe.py.
 #
 # Usage: composed_photo.sh <image> <example> <out-dir> <intel|nvidia>

@@ -61,7 +61,7 @@ principal_ellipse principal_of(const conjugate_ellipse &ellipse) noexcept {
     const double sc = std::ldexp(c, -exponent);
     const double sd = std::ldexp(d, -exponent);
     // The closed form of the 2x2 singular values (J. Blinn, learned and rewritten, GODS_LAWS.md
-    // L-29): the larger is sqrt(e^2 + h^2) + sqrt(f^2 + g^2), and the turn of its direction is
+    // GL-29): the larger is sqrt(e^2 + h^2) + sqrt(f^2 + g^2), and the turn of its direction is
     // half the sum of the angles of (f, g) and (e, h).
     const double e = 0.5 * (sa + sd);
     const double f = 0.5 * (sa - sd);

@@ -7,7 +7,7 @@
 #include <cstdlib>
 
 // checked_stdio.hpp - LINT-CONTAINER-SMOKES (TODO.md, GODS_LAWS.md
-// L-17/L-40): .clang-tidy enables cert-* project-wide, and cert-err33-c
+// GL-17/GL-40): .clang-tidy enables cert-* project-wide, and cert-err33-c
 // requires the return of std::fprintf()/std::setvbuf() (both on CERT's
 // own "checked function" list - unchecked I/O can silently drop a
 // diagnostic or leave a stream unbuffered) to be checked. Every
@@ -18,7 +18,7 @@
 // calls and 18 std::setvbuf() calls across 18 files, 269 identical
 // findings, not 269 distinct bugs.
 //
-// GODS_LAWS.md L-17's own DRY "regra de 3": the SAME unchecked-return
+// GODS_LAWS.md GL-17's own DRY "regra de 3": the SAME unchecked-return
 // shape repeating 269 times across 18 files is the textbook case for
 // extracting the check ONCE, never scattering 269 near-identical
 // `if (... < 0) { ... }` blocks (or 269 NOLINTNEXTLINE lines, each
@@ -28,7 +28,7 @@
 // response for a throwaway smoke-test fixture: if the fixture cannot
 // even report its own status, it has nothing else to report; std::exit()
 // makes that observable to the SAME channel that already decides
-// pass/fail for these fixtures (GODS_LAWS.md L-09: the wayland-
+// pass/fail for these fixtures (GODS_LAWS.md GL-09: the wayland-
 // container CI job reads the container-run process's own exit code,
 // tests/container/exec_fixture.sh), instead of silently limping on
 // with a corrupted diagnostic stream.

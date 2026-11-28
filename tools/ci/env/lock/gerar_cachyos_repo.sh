@@ -27,7 +27,7 @@
 # Uso (dentro do contenedor, nunca na maquina do lider):
 #   gerar_cachyos_repo.sh <pasta com cachyos.sh> <pasta de saida> <pasta tests/tools>
 #
-# Piso (GODS_LAWS.md L-40): cada falha reprova com codigo diferente de zero. A
+# Piso (GODS_LAWS.md GL-40): cada falha reprova com codigo diferente de zero. A
 # verificacao final e' o portao tests/tools/check_cachyos_onda.py, rodado sobre o
 # que sobe; se ele reprova, nada sobe.
 
@@ -43,11 +43,11 @@ fail() {
     exit 1
 }
 
-[ -s "$script" ] || fail "cachyos.sh ausente ou vazio: $script (L-40)"
+[ -s "$script" ] || fail "cachyos.sh ausente ou vazio: $script (GL-40)"
 
 # A lista de hoje e' lida da PROPRIA linha de instalacao de cachyos.sh (uma so' fonte).
 linhas_pacman="$(grep -c '^[[:space:]]*pacman -Syu --noconfirm' "$script" || true)"
-[ "$linhas_pacman" -eq 1 ] || fail "cachyos.sh deve ter exatamente 1 linha 'pacman -Syu --noconfirm' (achei $linhas_pacman) (L-40)"
+[ "$linhas_pacman" -eq 1 ] || fail "cachyos.sh deve ter exatamente 1 linha 'pacman -Syu --noconfirm' (achei $linhas_pacman) (GL-40)"
 lista="$(awk '
     /^[ \t]*pacman -Syu --noconfirm/ { p = 1; sub(/^[ \t]*pacman -Syu --noconfirm/, "") }
     p {
@@ -58,7 +58,7 @@ lista="$(awk '
         if (!continua) exit
     }
 ' "$script")"
-[ -n "$(printf '%s' "$lista" | tr -d ' \t')" ] || fail "lista de pacotes vazia (L-40)"
+[ -n "$(printf '%s' "$lista" | tr -d ' \t')" ] || fail "lista de pacotes vazia (GL-40)"
 echo "gerar_cachyos_repo: lista de hoje: $lista"
 
 trab="$saida/trabalho"
@@ -69,7 +69,7 @@ mkdir -p "$cache" "$ala" "$pub"
 log="$trab/pacman.log"
 
 # ---------------------------------------------------------------------------
-# 1. Baixar o fecho para cache limpo, com rotacao de espelho (L-42).
+# 1. Baixar o fecho para cache limpo, com rotacao de espelho (GL-42).
 # ---------------------------------------------------------------------------
 maximo=10
 tentativa=0
@@ -93,9 +93,9 @@ while [ "$tentativa" -lt "$maximo" ]; do
         fi
         continue
     fi
-    fail "falha ao baixar o fecho (sem sinal de assinatura ou tentativas esgotadas) (L-40)"
+    fail "falha ao baixar o fecho (sem sinal de assinatura ou tentativas esgotadas) (GL-40)"
 done
-[ "$codigo" -eq 0 ] || fail "nao baixou o fecho (L-40)"
+[ "$codigo" -eq 0 ] || fail "nao baixou o fecho (GL-40)"
 
 # ---------------------------------------------------------------------------
 # 2. Origem de cada repositorio: a primeira secao do pacman-conf que tem o
@@ -106,37 +106,37 @@ origem="$trab/origem.txt"
 for repo in $(pacman-conf --repo-list); do
     pacman -Sl "$repo" | awk -v r="$repo" 'NF >= 3 { print r, $2, $3 }' >>"$origem"
 done
-[ -s "$origem" ] || fail "origem vazia: nenhum repositorio listou pacote (L-40)"
+[ -s "$origem" ] || fail "origem vazia: nenhum repositorio listou pacote (GL-40)"
 
 itens="$trab/itens.txt"
 : >"$itens"
 n_arquivos=0
 for arq in "$cache"/*.pkg.tar.zst; do
-    [ -e "$arq" ] || fail "cache sem nenhum .pkg.tar.zst (L-40)"
+    [ -e "$arq" ] || fail "cache sem nenhum .pkg.tar.zst (GL-40)"
     n_arquivos=$((n_arquivos + 1))
     base_arq="$(basename "$arq")"
-    [ -s "$arq.sig" ] || fail "pacote sem assinatura .sig: $base_arq (L-40)"
+    [ -s "$arq.sig" ] || fail "pacote sem assinatura .sig: $base_arq (GL-40)"
     info="$(bsdtar -xOf "$arq" .PKGINFO)"
     nome="$(printf '%s\n' "$info" | sed -n 's/^pkgname = //p' | head -1)"
     pkgbase="$(printf '%s\n' "$info" | sed -n 's/^pkgbase = //p' | head -1)"
     versao="$(printf '%s\n' "$info" | sed -n 's/^pkgver = //p' | head -1)"
-    [ -n "$nome" ] && [ -n "$pkgbase" ] && [ -n "$versao" ] || fail "PKGINFO sem pkgname/pkgbase/pkgver: $base_arq (L-40)"
+    [ -n "$nome" ] && [ -n "$pkgbase" ] && [ -n "$versao" ] || fail "PKGINFO sem pkgname/pkgbase/pkgver: $base_arq (GL-40)"
     repo="$(awk -v n="$nome" -v v="$versao" '$2 == n && $3 == v { print $1; exit }' "$origem")"
-    [ -n "$repo" ] || fail "origem nao achada para $nome $versao (L-40)"
+    [ -n "$repo" ] || fail "origem nao achada para $nome $versao (GL-40)"
     sha="$(sha256sum "$arq" | awk '{ print $1 }')"
     bsha=""
     if [ "$repo" = cachyos ]; then
         bsha="$(bsdtar -xOf "$arq" .BUILDINFO | sed -n 's/^pkgbuild_sha256sum = //p' | head -1)"
-        [ -n "$bsha" ] || fail "cachyos sem pkgbuild_sha256sum no .BUILDINFO: $nome (L-40)"
+        [ -n "$bsha" ] || fail "cachyos sem pkgbuild_sha256sum no .BUILDINFO: $nome (GL-40)"
     fi
     printf '%s %s %s %s %s %s %s %s\n' "$repo" "$nome" "$versao" "$base_arq" "$sha" "${bsha:--}" "$pkgbase" "$arq" >>"$itens"
 done
-[ "$n_arquivos" -gt 0 ] || fail "zero pacotes no cache (L-40)"
+[ "$n_arquivos" -gt 0 ] || fail "zero pacotes no cache (GL-40)"
 n_cachyos=$(awk '$1 == "cachyos"' "$itens" | wc -l)
 n_arch=$(awk '$1 != "cachyos"' "$itens" | wc -l)
 echo "gerar_cachyos_repo: $n_arquivos arquivo(s): $n_arch de core/extra/multilib, $n_cachyos de cachyos"
-[ "$n_cachyos" -ge 1 ] || fail "piso: nenhum pacote cachyos no fecho (L-40)"
-[ "$n_arch" -ge 1 ] || fail "piso: nenhum pacote do Arch no fecho (L-40)"
+[ "$n_cachyos" -ge 1 ] || fail "piso: nenhum pacote cachyos no fecho (GL-40)"
+[ "$n_arch" -ge 1 ] || fail "piso: nenhum pacote do Arch no fecho (GL-40)"
 
 # ---------------------------------------------------------------------------
 # 3. Os pacotes do Arch: prova cada sha256 no ALA. Nunca basta HTTP 200 (o
@@ -151,24 +151,24 @@ awk '$1 != "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
     # e mesmo assim o sha256 e' conferido contra o espelho em todo caso.
     if [ ! -s "$ala/$arq" ]; then
         curl -fsSL --retry 5 --retry-delay 5 -o "$ala/$arq.part" "$url" \
-            || fail "ALA nao serviu $arq (L-40)"
+            || fail "ALA nao serviu $arq (GL-40)"
         mv "$ala/$arq.part" "$ala/$arq"
     fi
     if [ ! -s "$ala/$arq.sig" ]; then
         curl -fsSL --retry 5 --retry-delay 5 -o "$ala/$arq.sig.part" "$url.sig" \
-            || fail "ALA nao serviu a assinatura de $arq (L-40)"
+            || fail "ALA nao serviu a assinatura de $arq (GL-40)"
         mv "$ala/$arq.sig.part" "$ala/$arq.sig"
     fi
     sha_ala="$(sha256sum "$ala/$arq" | awk '{ print $1 }')"
-    [ "$sha_ala" = "$sha" ] || fail "sha256 do ALA diverge do espelho para $arq: ALA=$sha_ala espelho=$sha (L-40)"
-    cmp -s "$ala/$arq.sig" "$caminho.sig" || fail "assinatura do ALA diverge da do espelho para $arq (L-40)"
+    [ "$sha_ala" = "$sha" ] || fail "sha256 do ALA diverge do espelho para $arq: ALA=$sha_ala espelho=$sha (GL-40)"
+    cmp -s "$ala/$arq.sig" "$caminho.sig" || fail "assinatura do ALA diverge da do espelho para $arq (GL-40)"
     echo "gerar_cachyos_repo: ALA confirma $arq"
 done
 # Ate aqui, a pipeline do while so' prova em subshell; o veredito real e' o
 # de cada fail acima, que sai com codigo nao zero e para o script pelo set -e.
 # Conferencia de contagem: todo arquivo do Arch tem de ter copia no ALA.
 n_ala=$(find "$ala" -maxdepth 1 -name '*.pkg.tar.zst' | wc -l)
-[ "$n_ala" -eq "$n_arch" ] || fail "ALA: $n_ala arquivo(s) provados, esperados $n_arch (L-40)"
+[ "$n_ala" -eq "$n_arch" ] || fail "ALA: $n_ala arquivo(s) provados, esperados $n_arch (GL-40)"
 
 # ---------------------------------------------------------------------------
 # 4. Lock: repo nome versao arquivo sha256 pkgbuild_sha256 (- para o Arch).
@@ -182,7 +182,7 @@ lock="$pub/cachyos.lock"
     awk '{ print $1, $2, $3, $4, $5, $6 }' "$itens" | sort -k1,1 -k2,2
 } >"$lock"
 n_lock=$(grep -cv '^#' "$lock" || true)
-[ "$n_lock" -eq "$n_arquivos" ] || fail "lock com $n_lock linha(s), esperadas $n_arquivos (L-40)"
+[ "$n_lock" -eq "$n_arquivos" ] || fail "lock com $n_lock linha(s), esperadas $n_arquivos (GL-40)"
 
 # ---------------------------------------------------------------------------
 # 5. Os dois pacotes cachyos: achar o commit da receita pelo hash do PKGBUILD.
@@ -190,7 +190,7 @@ n_lock=$(grep -cv '^#' "$lock" || true)
 pkgb="$trab/pkgbuilds"
 rm -rf "$pkgb"
 git clone -q --filter=blob:none --no-checkout https://github.com/CachyOS/CachyOS-PKGBUILDS.git "$pkgb" \
-    || fail "nao clonou CachyOS-PKGBUILDS (L-40)"
+    || fail "nao clonou CachyOS-PKGBUILDS (GL-40)"
 
 stage="$trab/stage"
 rm -rf "$stage"
@@ -205,7 +205,7 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
     pk_path="$(git -C "$pkgb" ls-tree -r --name-only HEAD \
         | awk -v b="$pkgbase" '{ n = split($0, p, "/"); if (n >= 2 && p[n] == "PKGBUILD" && p[n - 1] == b) print }')"
     [ "$(printf '%s\n' "$pk_path" | grep -c .)" -eq 1 ] \
-        || fail "receita de $pkgbase: esperava 1 PKGBUILD, achei $(printf '%s\n' "$pk_path" | grep -c .) (L-40)"
+        || fail "receita de $pkgbase: esperava 1 PKGBUILD, achei $(printf '%s\n' "$pk_path" | grep -c .) (GL-40)"
     dir="$(dirname "$pk_path")"
 
     # Commit cujo PKGBUILD tem o pkgbuild_sha256sum do binario (provado por hash, nao por versao).
@@ -217,25 +217,25 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
             break
         fi
     done
-    [ -n "$achado" ] || fail "nenhum commit dos ultimos 500 de $dir tem o PKGBUILD de $nome (sha $bsha) (L-40)"
+    [ -n "$achado" ] || fail "nenhum commit dos ultimos 500 de $dir tem o PKGBUILD de $nome (sha $bsha) (GL-40)"
 
     # O .SRCINFO daquele commit tem de dar a mesma versao do binario (epoch:pkgver-pkgrel).
-    srcinfo="$(git -C "$pkgb" show "$achado:$dir/.SRCINFO")" || fail "sem .SRCINFO em $dir@$achado (L-40)"
+    srcinfo="$(git -C "$pkgb" show "$achado:$dir/.SRCINFO")" || fail "sem .SRCINFO em $dir@$achado (GL-40)"
     s_ep="$(printf '%s\n' "$srcinfo" | sed -n 's/^[[:space:]]*epoch = //p' | head -1)"
     s_pv="$(printf '%s\n' "$srcinfo" | sed -n 's/^[[:space:]]*pkgver = //p' | head -1)"
     s_pr="$(printf '%s\n' "$srcinfo" | sed -n 's/^[[:space:]]*pkgrel = //p' | head -1)"
     esperado="$s_pv-$s_pr"
     [ -n "$s_ep" ] && esperado="$s_ep:$esperado"
-    [ "$esperado" = "$versao" ] || fail "versao do .SRCINFO ($esperado) diverge do binario ($versao) em $dir@$achado (L-40)"
+    [ "$esperado" = "$versao" ] || fail "versao do .SRCINFO ($esperado) diverge do binario ($versao) em $dir@$achado (GL-40)"
 
     # Extrai a pasta da receita daquele commit e confere as fontes.
     fonte_dir="$trab/fonte-$pkgbase"
     rm -rf "$fonte_dir"
     mkdir -p "$fonte_dir"
     git -C "$pkgb" archive "$achado" "$dir" | tar -x -C "$fonte_dir" \
-        || fail "git archive falhou para $dir@$achado (L-40)"
+        || fail "git archive falhou para $dir@$achado (GL-40)"
     rec="$fonte_dir/$dir"
-    [ -s "$rec/PKGBUILD" ] || fail "receita extraida sem PKGBUILD: $dir (L-40)"
+    [ -s "$rec/PKGBUILD" ] || fail "receita extraida sem PKGBUILD: $dir (GL-40)"
 
     # Pares source/somas do pkgbase, arquivo por arquivo, sem excecao. A familia de
     # soma e' a que a receita declara, na ordem sha256sums, sha512sums, b2sums (o
@@ -263,22 +263,22 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
     ' "$rec/.SRCINFO" >"$trab/pares-$pkgbase.txt"
     cabecalho="$(head -1 "$trab/pares-$pkgbase.txt")"
     case "$cabecalho" in
-        X) fail "$pkgbase: .SRCINFO com fonte ou soma por arquitetura, nao tratado (L-40)" ;;
-        N0) fail "$pkgbase: .SRCINFO sem fonte, ou sem nenhuma soma (sha256sums, sha512sums ou b2sums) (L-40)" ;;
-        "N "*) fail "$pkgbase: .SRCINFO com fonte e soma em numero diferente: $cabecalho (L-40)" ;;
+        X) fail "$pkgbase: .SRCINFO com fonte ou soma por arquitetura, nao tratado (GL-40)" ;;
+        N0) fail "$pkgbase: .SRCINFO sem fonte, ou sem nenhuma soma (sha256sums, sha512sums ou b2sums) (GL-40)" ;;
+        "N "*) fail "$pkgbase: .SRCINFO com fonte e soma em numero diferente: $cabecalho (GL-40)" ;;
         "F "*) familia="${cabecalho#F }" ;;
-        *) fail "$pkgbase: saida inesperada do leitor de .SRCINFO (L-40)" ;;
+        *) fail "$pkgbase: saida inesperada do leitor de .SRCINFO (GL-40)" ;;
     esac
     case "$familia" in
         sha256sums) cmdsoma=sha256sum ;;
         sha512sums) cmdsoma=sha512sum ;;
         b2sums) cmdsoma=b2sum ;;
-        *) fail "$pkgbase: familia de soma desconhecida: $familia (L-40)" ;;
+        *) fail "$pkgbase: familia de soma desconhecida: $familia (GL-40)" ;;
     esac
     sed '1d' "$trab/pares-$pkgbase.txt" >"$trab/pares2-$pkgbase.txt"
     npares=$(grep -c . "$trab/pares2-$pkgbase.txt")
-    [ "$npares" -ge 1 ] || fail "$pkgbase: .SRCINFO sem nenhuma fonte (L-40)"
-    grep -q 'SKIP' "$trab/pares2-$pkgbase.txt" && fail "$pkgbase: fonte com soma SKIP, nao ha prova de integridade (L-40)"
+    [ "$npares" -ge 1 ] || fail "$pkgbase: .SRCINFO sem nenhuma fonte (GL-40)"
+    grep -q 'SKIP' "$trab/pares2-$pkgbase.txt" && fail "$pkgbase: fonte com soma SKIP, nao ha prova de integridade (GL-40)"
 
     tarballs="$trab/src-$pkgbase"
     mkdir -p "$tarballs"
@@ -291,13 +291,13 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
         esac
         if [ -n "$url" ]; then
             curl -fsSL --retry 5 --retry-delay 5 -o "$tarballs/$nome_arq" "$url" \
-                || fail "fonte $nome_arq nao baixou de $url (L-40)"
+                || fail "fonte $nome_arq nao baixou de $url (GL-40)"
         else
-            [ -s "$rec/$nome_arq" ] || fail "fonte local ausente na receita: $nome_arq (L-40)"
+            [ -s "$rec/$nome_arq" ] || fail "fonte local ausente na receita: $nome_arq (GL-40)"
             cp "$rec/$nome_arq" "$tarballs/$nome_arq"
         fi
         h="$($cmdsoma "$tarballs/$nome_arq" | awk '{ print $1 }')"
-        [ "$h" = "$soma" ] || fail "$familia de $nome_arq diverge do .SRCINFO ($h != $soma) (L-40)"
+        [ "$h" = "$soma" ] || fail "$familia de $nome_arq diverge do .SRCINFO ($h != $soma) (GL-40)"
     done <"$trab/pares2-$pkgbase.txt"
     echo "gerar_cachyos_repo: $pkgbase: $npares fonte(s) conferida(s) contra o .SRCINFO ($familia)"
 
@@ -340,16 +340,16 @@ done
 #    upload-artifact), e as folhas soltas na raiz.
 # ---------------------------------------------------------------------------
 n_manifesto=$(grep -c . "$manifesto" || true)
-[ "$n_manifesto" -eq "$n_cachyos" ] || fail "manifesto com $n_manifesto linha(s), esperadas $n_cachyos (L-40)"
+[ "$n_manifesto" -eq "$n_cachyos" ] || fail "manifesto com $n_manifesto linha(s), esperadas $n_cachyos (GL-40)"
 
 tar -C "$stage" -cf "$pub/cachyos-onda.tar" binarios fonte licencas \
-    || fail "tar da publicacao falhou (L-40)"
+    || fail "tar da publicacao falhou (GL-40)"
 
 versoes="$pub/cachyos-versoes.txt"
 : >"$versoes"
 for pacote in $lista; do
     linha="$(awk -v n="$pacote" '$2 == n { print $2, $3; exit }' "$origem")"
-    [ -n "$linha" ] || fail "pacote $pacote da lista sem versao na origem (L-40)"
+    [ -n "$linha" ] || fail "pacote $pacote da lista sem versao na origem (GL-40)"
     echo "$linha" >>"$versoes"
 done
 
@@ -391,9 +391,9 @@ done
 rm -f "$commits"
 
 
-# Portao final (L-40 e sabotagem): o que sobe tem de passar no mesmo portao
+# Portao final (GL-40 e sabotagem): o que sobe tem de passar no mesmo portao
 # que a perna usa para o artifact. Reprovacao aqui impede o upload.
 python3 "$testes/check_cachyos_onda.py" --publicar "$pub" \
-    || fail "portao de correspondencia reprovou o que ia subir (L-40)"
+    || fail "portao de correspondencia reprovou o que ia subir (GL-40)"
 
 echo "gerar_cachyos_repo: publicacao pronta em $pub: $(ls "$pub" | tr '\n' ' ')"

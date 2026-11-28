@@ -8,7 +8,7 @@
 #include <glintfx/platform/gl/gpu.hpp>
 
 // platform/gl/gpu_kind_report.hpp - CL-7 of CORE-LOG (TODO.md W5,
-// GODS_LAWS.md L-04/L-17/L-19/L-22): the FIRST real emission this
+// GODS_LAWS.md GL-04/GL-17/GL-19/GL-22): the FIRST real emission this
 // project's structured-log recebedor carries (plano/core-log.md
 // Q6.2/D-LOG-8) - a consumer's own recebedor learns WHICH gpu kind
 // this run resolved to and, crucially, WHY (which of the three vias
@@ -16,7 +16,7 @@
 // (gpu.hpp) never carried on its own.
 //
 // WRAPS gpu_kind_seam.hpp's own two pure functions, NEVER duplicates
-// their logic (GODS_LAWS.md L-17, "table of data once"):
+// their logic (GODS_LAWS.md GL-17, "table of data once"):
 // resolve_gpu_kind_report() below calls resolve_kernel_and_exclusion()
 // and resolve_memory_separation() with the EXACT SAME inputs a caller
 // already has (both adapters already compute kernel_kind,
@@ -34,7 +34,7 @@
 // adapter.cpp and win32/wgl_context_adapter.cpp - call the SAME two
 // functions below, at the SAME point (immediately before their own
 // `return {kind, enumeration_index};`), so paridade (GODS_LAWS.md
-// L-04) is guaranteed by the COMPILER sharing one definition, never
+// GL-04) is guaranteed by the COMPILER sharing one definition, never
 // by two files read side by side. `git grep -n '#if.*_WIN32'` on this
 // file (and its .cpp) must stay empty.
 //

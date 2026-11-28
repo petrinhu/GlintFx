@@ -6,7 +6,7 @@
 # portao que REPROVA quando um teste da casa gera, no hospedeiro, um alerta que
 # chega a mesa do lider: uma negacao do SELinux (AVC) de um conteiner nosso, ou
 # um core dump que o systemd-coredump recebe de um processo nosso (cada um vira
-# um aviso do setroubleshoot ou do DrKonqi). GODS_LAWS.md L-09 e L-50: teste
+# um aviso do setroubleshoot ou do DrKonqi). GODS_LAWS.md GL-09 e L-50: teste
 # nenhum chega a superficie do lider.
 #
 # ATRIBUICAO (o portao nunca culpa a casa pelo que e de outro projeto):
@@ -58,7 +58,7 @@
 #   - alguma se aplica e falta o que a mede (docker e a imagem da casa e o
 #     diario de auditoria legivel, para o AVC; o diario do sistema legivel e o
 #     escopo do systemd-run, para o core dump): REPROVA (rc 1), com o que falta.
-#     Fonte ausente reprova, nunca passa (L-40 do projeto);
+#     Fonte ausente reprova, nunca passa (GL-40 do projeto);
 #   - "legivel" e medido por CONTEUDO, nunca so pelo rc do journalctl: ao menos
 #     um registro de auditoria (o AVC), ao menos um registro do kernel (o
 #     diario do sistema). Sem permissao, o journalctl sai 0 e nao mostra nada;
@@ -459,7 +459,7 @@ def run_house_container(repo: Path, run=None) -> tuple[str, str, list[str]]:
 
 def wait_for_sentinel(since: float, marker: str, run=None, sleep=None) -> bool:
     """Escreve um registro neutro e espera le-lo: prova que a leitura do diario
-    alcanca a janela (piso nao-vazio, L-40). Depois, 5 s para o systemd-coredump.
+    alcanca a janela (piso nao-vazio, GL-40). Depois, 5 s para o systemd-coredump.
     O logger que falta ou falha e fonte ausente: False, com a razao (D-W8-428)."""
     run = subprocess.run if run is None else run
     sleep = time.sleep if sleep is None else sleep

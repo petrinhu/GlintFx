@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# tools/preci.ps1 - Windows mirror of tools/preci.sh (GODS_LAWS.md L-04,
+# tools/preci.ps1 - Windows mirror of tools/preci.sh (GODS_LAWS.md GL-04,
 # item reopened as FUND-4 pela lei de paridade). Read tools/preci.sh's
 # own header comment first - it is the specification this file mirrors,
 # and its decisions (piso de varredura nao-vazia, no cega
 # -ErrorAction SilentlyContinue, one process per real command rather
-# than per scanned item) apply here identically, GODS_LAWS.md L-40.
+# than per scanned item) apply here identically, GODS_LAWS.md GL-40.
 #
 # LANGUAGE DECISION (documented once, so it is not re-litigated per
 # fatia): PowerShell, not Python, even though two gates in this tree
@@ -27,7 +27,7 @@
 # feel native (double-clickable, debuggable in the PowerShell ISE/VS
 # Code PowerShell extension, no separate interpreter to explain).
 #
-# SCOPE, DECLARED (GODS_LAWS.md L-40: a mirror that claims to cover more
+# SCOPE, DECLARED (GODS_LAWS.md GL-40: a mirror that claims to cover more
 # than it does is worse than one that admits a gap):
 #
 #   COVERED - everything the `windows` job of .github/workflows/ci.yml
@@ -56,7 +56,7 @@
 #     alvo primario" (Fedora), regardless of which OS authored the push.
 #     A Windows preci mirror exists to run BEFORE PUSH what the server
 #     WILL run; adding a stage the server never runs on this OS would
-#     not be paridade, it would be scope inflation past what L-04 asks
+#     not be paridade, it would be scope inflation past what GL-04 asks
 #     for.
 #
 #   - ASan/UBSan (preci.sh's stage_sanitizer, GLINTFX_SANITIZE). MSVC
@@ -71,7 +71,7 @@
 #          this toolchain today is a SILENT NO-OP: the option is
 #          accepted, the flag never reaches the compiler, and a stage
 #          built around it would print green having sanitized nothing -
-#          exactly the defect GODS_LAWS.md L-40 exists to forbid.
+#          exactly the defect GODS_LAWS.md GL-40 exists to forbid.
 #          Wiring MSVC's own /fsanitize=address flag is a cmake/ change,
 #          outside this file's declared scope (tools/ only per this
 #          fatia's briefing); it is real follow-up work, not done here.
@@ -109,7 +109,7 @@
 #                                     right before Invoke-SelfTest below
 #                                     for exactly what this covers and
 #                                     what it declares out of scope,
-#                                     GODS_LAWS.md L-36/L-40.
+#                                     GODS_LAWS.md L-36/GL-40.
 #
 # Invoke it as `pwsh -File`, not by dot-sourcing or typing `.\preci.ps1`
 # straight into an interactive session: PowerShell's `exit` terminates
@@ -129,7 +129,7 @@
 # server's own runner, before that job carried its own dedicated
 # "Preparar ambiente do compilador" step to avoid it).
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [ValidateSet("shared", "static", "both")]
@@ -208,7 +208,7 @@ function Test-CMakeVersionFloor([string]$rootDir) {
 }
 
 # Mirrors preci.sh's enumerate_untracked_cpp_hpp / require_no_untracked_
-# source (stage_untracked_guard), GODS_LAWS.md L-40 PRECI-UNTRACKED: a
+# source (stage_untracked_guard), GODS_LAWS.md GL-40 PRECI-UNTRACKED: a
 # brand-new *.cpp/*.hpp never `git add`ed is invisible to every gate
 # that only walks `git ls-files`. `--exclude-standard` respects
 # .gitignore exactly like `git status` (build directories never block).
@@ -223,10 +223,10 @@ function Test-CMakeVersionFloor([string]$rootDir) {
 # against a disposable directory, without the process-ending `Fail`
 # call below ever firing mid-selftest. A real failure of the underlying
 # `git` command (not a repo, git missing) THROWS - it is never allowed
-# to collapse into "found nothing, so pass" (GODS_LAWS.md L-40); Test-
+# to collapse into "found nothing, so pass" (GODS_LAWS.md GL-40); Test-
 # UntrackedGuard turns that into the same loud Fail() it already used
 # before this split, unchanged.
-# GATE-PS-UNWRAP (03/09/2026, GODS_LAWS.md L-36/L-40 - achado do
+# GATE-PS-UNWRAP (03/09/2026, GODS_LAWS.md L-36/GL-40 - achado do
 # autoteste rodando pela primeira vez no servidor real, controle
 # negativo reprovado). O `@(...)` AQUI DENTRO da funcao nao basta: por
 # baixo, `return X` escreve X no pipeline de saida da funcao, e quando
@@ -251,7 +251,7 @@ function Test-CMakeVersionFloor([string]$rootDir) {
 function Get-UntrackedCppHpp([string]$rootDir) {
     $listing = git -C $rootDir ls-files --others --exclude-standard -- '*.cpp' '*.hpp' ':!:tests/preci_fixtures/*'
     if ($LASTEXITCODE -ne 0) {
-        throw "'git ls-files --others' falhou em '$rootDir' - varredura recusada, nunca presumida vazia (GODS_LAWS.md L-40)"
+        throw "'git ls-files --others' falhou em '$rootDir' - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)"
     }
     return @($listing | Where-Object { $_ -ne "" })
 }
@@ -266,7 +266,7 @@ function Test-UntrackedGuard([string]$rootDir) {
     if ($files.Count -gt 0) {
         Write-Host "untracked-guard: $($files.Count) arquivo(s) *.cpp/*.hpp novo(s), fora do controle de versao:" -ForegroundColor Red
         $files | ForEach-Object { Write-Host "  $_" }
-        Fail "estagio untracked-guard recusado - rode 'git add' antes de preci.ps1 (GODS_LAWS.md L-40)"
+        Fail "estagio untracked-guard recusado - rode 'git add' antes de preci.ps1 (GODS_LAWS.md GL-40)"
     }
     Write-Host "untracked-guard: 0 arquivo(s) *.cpp/*.hpp novo(s) fora do controle de versao"
 }
@@ -291,7 +291,7 @@ function Assert-NonEmptyTests([string]$stageName, [string]$buildDir, [string[]]$
     $listOutput = & ctest --test-dir $buildDir -N @extraArgs
     $total = Get-CTestTotalCount $listOutput
     if ($total -eq 0) {
-        Fail "$stageName recusado (varredura vazia de testes, GODS_LAWS.md L-40)"
+        Fail "$stageName recusado (varredura vazia de testes, GODS_LAWS.md GL-40)"
     }
     Write-Host "${stageName}: $total teste(s) varrido(s)"
 }
@@ -341,7 +341,7 @@ function Invoke-Ctest([string]$buildDir) {
 # silently kill this ENTIRE mirror right after the first matrix entry's
 # build, with exit code 0, having never run ctest, the win32 probe, or
 # either consumption gate. That is a varredura-vazia defect of exactly
-# the shape GODS_LAWS.md L-40 exists to forbid, just self-inflicted by
+# the shape GODS_LAWS.md GL-40 exists to forbid, just self-inflicted by
 # this file instead of by a scanned-zero stage. Spawning each helper as
 # its OWN child `pwsh` process sidesteps this entirely: a child
 # process's exit code lands in $LASTEXITCODE like any other external
@@ -419,7 +419,7 @@ function Invoke-MatrixEntry([string]$rootDir, [string]$ciDir, [string]$label, [s
     Write-Host "preci.ps1: modo $label VERDE"
 }
 
-# --- PRECI-WIN-SELFTEST (03/09/2026, GODS_LAWS.md L-36/L-40 - "um
+# --- PRECI-WIN-SELFTEST (03/09/2026, GODS_LAWS.md L-36/GL-40 - "um
 # portao so conta depois de PROVADO vermelho", "zero e sinal de
 # varredura quebrada"): this file existed since its own header's dated
 # comments with no selftest and no CI step calling it at all - measured,
@@ -442,7 +442,7 @@ function Invoke-MatrixEntry([string]$rootDir, [string]$ciDir, [string]$label, [s
 #     such line, or N=0, parses to 0 and Assert-NonEmptyTests's own
 #     caller would then refuse it).
 #
-# NOT COVERED, WITH THE MEASURED REASON (GODS_LAWS.md L-40: a mirror
+# NOT COVERED, WITH THE MEASURED REASON (GODS_LAWS.md GL-40: a mirror
 # that claims more than it proves is worse than one that admits a gap):
 #
 #   - clang-format / clang-tidy / cppcheck / gitleaks / GATE-DEBUG
@@ -567,7 +567,7 @@ function Invoke-SelfTestUntrackedGuardIgnoredControl() {
 
 # A REAL failure of the underlying git command (not a repository, git
 # missing) must never collapse into "found nothing, so pass"
-# (GODS_LAWS.md L-40) - it has to throw, which Test-UntrackedGuard turns
+# (GODS_LAWS.md GL-40) - it has to throw, which Test-UntrackedGuard turns
 # into a loud Fail(). This control asserts the throw itself, isolated
 # from Test-UntrackedGuard's process-ending Fail() call.
 function Invoke-SelfTestUntrackedGuardGitFailureControl() {
@@ -581,7 +581,7 @@ function Invoke-SelfTestUntrackedGuardGitFailureControl() {
             $threw = $true
         }
         if (-not $threw) {
-            Write-Error "selftest: guarda de untracked - controle de FALHA REAL DE GIT FALHOU: diretorio sem repositorio deveria abortar a varredura (excecao), mas nao lancou nada - isso seria 'nao achei nada, entao passa' (GODS_LAWS.md L-40)"
+            Write-Error "selftest: guarda de untracked - controle de FALHA REAL DE GIT FALHOU: diretorio sem repositorio deveria abortar a varredura (excecao), mas nao lancou nada - isso seria 'nao achei nada, entao passa' (GODS_LAWS.md GL-40)"
             return $false
         }
         Write-Host "selftest: guarda de untracked - controle de falha real de git OK (nunca vira aprovacao silenciosa)"
@@ -632,7 +632,7 @@ function Invoke-SelfTest() {
     if (-not (Invoke-SelfTestCtestCountPositiveControl)) { $ok = $false }
     if (-not (Invoke-SelfTestCtestCountEmptyScanControl)) { $ok = $false }
     if (-not $ok) {
-        Fail "preci.ps1 -Selftest: FALHOU (ver acima) - GODS_LAWS.md L-36/L-40"
+        Fail "preci.ps1 -Selftest: FALHOU (ver acima) - GODS_LAWS.md L-36/GL-40"
     }
     Write-Host "preci.ps1 -Selftest: TODOS OS CONTROLES PASSARAM (escopo declarado no bloco PRECI-WIN-SELFTEST acima deste comentario, no arquivo-fonte)"
 }
@@ -662,7 +662,7 @@ if ($Selftest) {
     Main
 }
 
-# GATE-PS-EXITCODE (04/09/2026, GODS_LAWS.md L-45/L-40 - achado do
+# GATE-PS-EXITCODE (04/09/2026, GODS_LAWS.md L-45/GL-40 - achado do
 # autoteste imprimindo "TODOS OS CONTROLES PASSARAM" e mesmo assim
 # derrubando o job com "Process completed with exit code 1"). Sem este
 # `exit 0` explicito, `pwsh -File` devolve como codigo de saida do
@@ -672,7 +672,7 @@ if ($Selftest) {
 # capturada e tratada corretamente antes. O controle de falha real de git
 # (Invoke-SelfTestUntrackedGuardGitFailureControl, acima) chama
 # deliberadamente `git ls-files` num diretorio sem `.git` - isso e
-# CORRETO, e o proprio ponto do controle (GODS_LAWS.md L-40: falha real
+# CORRETO, e o proprio ponto do controle (GODS_LAWS.md GL-40: falha real
 # de git tem que lancar excecao, nunca virar "nao achei nada, entao
 # passa"), e o `catch` em volta trata a excecao como esperado. Mas
 # `throw` NAO limpa $LASTEXITCODE (ele fica em 128, o codigo de saida

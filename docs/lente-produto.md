@@ -2,7 +2,7 @@
 
 **Por que este arquivo existe aqui, e não em `/var/tmp`:** a fonte original das parcelas de cada nota da `TODO.md` (`/var/tmp/glintfx-plan/lente-produto.md`, Tabelas A-D e adendos 1-6) **sumiu**. Medido em 10/09/2026: o diretório `/var/tmp/glintfx-plan/` só guarda arquivos de 06/09/2026 em diante; nenhum dos documentos de agosto (lente, grafo do CTO, escopo de RCSS, escopo de mapa, auditoria de premissa) sobreviveu; `git log --all` nunca teve nenhum deles. O sistema declara `/var/tmp` como temporário com validade de 30 dias (`/usr/lib/tmpfiles.d/tmp.conf`: `q /var/tmp 1777 root root 30d`) e roda a limpeza diariamente (`systemd-tmpfiles-clean.service`, última às 01:45 de 10/09/2026). Se foi essa limpeza ou outra coisa que apagou os arquivos de agosto, não dá para atribuir sem medir (L-44 global); o que é certo é que qualquer canon ali está com prazo de validade por desenho do sistema.
 
-**Este arquivo mora em `docs/` porque `docs/` é rastreado pelo git** (`git check-ignore docs/x.md` devolve nada; 25 arquivos de `docs/` versionados em 10/09/2026), sobe ao GitHub a cada fechamento de onda (L-11 do projeto) e ainda fica sob a pasta sincronizada pelo IDrive. Some só se alguém apagar e commitar o apagamento, e aí o histórico ainda guarda.
+**Este arquivo mora em `docs/` porque `docs/` é rastreado pelo git** (`git check-ignore docs/x.md` devolve nada; 25 arquivos de `docs/` versionados em 10/09/2026), sobe ao GitHub a cada fechamento de onda (GL-11 do projeto) e ainda fica sob a pasta sincronizada pelo IDrive. Some só se alguém apagar e commitar o apagamento, e aí o histórico ainda guarda.
 
 **Regra de manutenção:** toda nota nova ou corrigida na coluna `WSJF` da `TODO.md` entra aqui com as parcelas e a conta, no mesmo commit. A `TODO.md` transpõe o número; a derivação vive aqui. Número sem derivação aqui é número sem dono.
 
@@ -44,7 +44,7 @@ A lente antiga levou as parcelas; os números finais ficaram. As âncoras abaixo
 | `FACADE-PIN` 24,00 | S | 24 | Conserto de defeito que derrubava o processo do consumidor, barato |
 | `WIN-GL` 23,00 | S | 23 | Par Windows de capacidade já entregue no Wayland, barato |
 | `CLANG-JOB` 16,00 | S | 16 | Portão de verificação barato (segundo compilador) |
-| `TEST-WLCONT` 11,33 | M | 34 | Infraestrutura de verificação exigida por lei (L-09), médio |
+| `TEST-WLCONT` 11,33 | M | 34 | Infraestrutura de verificação exigida por lei (GL-09), médio |
 | `WIN-CROSS-STAGE` 8,00 | M | 24 | Portão de verificação médio, sem valor direto ao consumidor |
 | `WIN-INPUT` 7,67 | M | 23 | Par Windows de entrada (teclado e ponteiro) |
 | `WL-KEYBOARD` 6,00 | M | 18 | Eventos de tecla no Wayland, pós-demo |
@@ -57,7 +57,7 @@ Leitura das âncoras que guiou as sete notas abaixo: **portão de verificação 
 
 ### 4.1 `WIN-SCALE` (`TODO.md:521`) - WSJF **3,67**
 
-- **Fato:** par de `WL-SCALE` (WSJF 3,33, M, W9); prerrequisito `WIN-WINDOW` fechado. Pela paridade (L-04 do projeto) a capacidade "escala de tela" só fecha com os dois lados.
+- **Fato:** par de `WL-SCALE` (WSJF 3,33, M, W9); prerrequisito `WIN-WINDOW` fechado. Pela paridade (GL-04 do projeto) a capacidade "escala de tela" só fecha com os dois lados.
 - **Valor 5:** P1 e P2 em Windows com HiDPI (maioria dos portáteis atuais) recebem janela nítida no tamanho certo em vez do borrão que o sistema aplica a processo sem consciência de DPI. Mesmo valor do irmão Wayland: é a mesma capacidade vista por outro sistema.
 - **Criticidade 3:** nada de W6b espera por ela; `WL-SCALE` está em W9 e o par fecha junto. Igual ao irmão.
 - **Redução de Risco 3:** um ponto acima do irmão, porque o lado Windows carrega a armadilha de **estado de processo**: consciência de DPI é por processo, e biblioteca pública não pode tomá-la do consumidor (a mesma classe de defeito que reabriu `WIN-SEAT` com `RegisterRawInputDevices`, `TODO.md:510`). A fatia é onde essa decisão se fixa e se testa, antes de virar promessa.
@@ -83,7 +83,7 @@ Leitura das âncoras que guiou as sete notas abaixo: **portão de verificação 
 
 - **Fato:** prerrequisitos declarados `WIN-INPUT` e `WIN-KEYTRANS`. **Achado de dependência não declarada:** o harness compara contra o interpretador de mapa de teclas do lado Wayland, e a perna de tecla morta desse interpretador é `KEYMAP-COMPOSE` (`TODO.md:454`, **W12**, 2,67); a perna de terceiro nível é `KEYMAP-MODSTATE` (W11c). Em W11c o harness tem contra o que provar terceiro nível, mas **não tem contra o que provar tecla morta**: esse lado só nasce em W12.
 - **Valor 8:** para o P2 com leiaute de tecla morta (português, francês, alemão, e o `us-intl` que muita gente usa) o campo de texto só funciona com esta metade; sem ela é a capacidade ausente, não reduzida. E o harness é o que o P1 mais pesa (§2: *"comportamento igual nos dois sistemas"*) tornado observável: sem ele, "mesmo texto" é esperança; com ele, é promessa provada a cada mudança de qualquer dos dois lados.
-- **Criticidade 5:** a promessa pública de entrega igual nos dois sistemas (L-35 do projeto) fica quebrada para texto até esta metade fechar; nenhum item da tabela espera por ela.
+- **Criticidade 5:** a promessa pública de entrega igual nos dois sistemas (GL-35 do projeto) fica quebrada para texto até esta metade fechar; nenhum item da tabela espera por ela.
 - **Redução de Risco 8:** duas coisas. (a) A armadilha conhecida do Windows: consultar a tradução pode engolir a tecla morta pendente, e o acento seguinte sai errado; descobrir isso com o `gfui` já digitando custa retrabalho na entrada inteira. (b) O harness torna visível, antes de chegar ao consumidor, a classe de defeito que nenhum outro portão pega: os dois tradutores divergindo em silêncio, com o consumidor de teclado diferente do nosso descobrindo por último. Não é 13 pela mesma régua de 4.5: 13 é para classe com defeito já medido (o caso de 4.3), e aqui ainda não existe código para ter divergido.
 - **Tamanho M:** estado de tecla morta, terceiro nível, e o harness com leiaute-fixture igual nos dois lados (um leiaute com tecla morta carregado no servidor Windows e o mesmo leiaute em texto XKB no container). Não é L: não se escreve interpretador aqui, o sistema faz o leiaute; o que se escreve é a prova.
 - **Conta:** `(8 + 5 + 8) / 3 = 21 / 3 = 7,00`.
@@ -91,7 +91,7 @@ Leitura das âncoras que guiou as sete notas abaixo: **portão de verificação 
 
 #### As três perguntas do orquestrador, respondidas
 
-1. **A soma não fecha em 21, e é sinal de valor escondido.** CoD da inteira: 21. CoD das metades: 13 + 21 = **34**. O que a fatia grande escondia: a metade simples é uma capacidade entregável sozinha, com valor próprio (5) e um seam próprio (RR 3), e custa **um ponto**; presa dentro de uma M de 7,00 ela ficava na fila com a nota do conjunto. A metade difícil mantém o Valor 8 da inteira porque, para o consumidor de tecla morta, a capacidade não existe sem ela, e porque o harness é a única prova da promessa. A criticidade 5 aparece nas duas porque cada uma tem espera concreta própria (a simples: a difícil e o campo do `gfui`; a difícil: a L-35).
+1. **A soma não fecha em 21, e é sinal de valor escondido.** CoD da inteira: 21. CoD das metades: 13 + 21 = **34**. O que a fatia grande escondia: a metade simples é uma capacidade entregável sozinha, com valor próprio (5) e um seam próprio (RR 3), e custa **um ponto**; presa dentro de uma M de 7,00 ela ficava na fila com a nota do conjunto. A metade difícil mantém o Valor 8 da inteira porque, para o consumidor de tecla morta, a capacidade não existe sem ela, e porque o harness é a única prova da promessa. A criticidade 5 aparece nas duas porque cada uma tem espera concreta própria (a simples: a difícil e o campo do `gfui`; a difícil: a GL-35).
 2. **Onde mora o valor: inverte no CoD, não inverte no WSJF.** A metade difícil carrega mais CoD (21 contra 13): o Valor 8 e a RR 8 estão nela, pelo harness. Mas ela custa três pontos e a simples custa um, e o divisor é o tamanho: 13,00 contra 7,00. A ordem simples antes de difícil se sustenta pelas duas razões ao mesmo tempo: por dependência (a difícil precisa do seam da simples) e por WSJF. Se a simples fosse M, a nota dela cairia a 4,33 e a difícil (7,00) viria primeiro pelo número, mas a dependência ainda venceria. Não há cenário em que a difícil vá antes.
 3. **A metade simples virou S.** O tamanho da inteira era M porque juntava tecla morta, terceiro nível e harness; tirados os três, sobra um seam e uma prova no leiaute do servidor. É S pelo mesmo critério que fez `CONTAINER-LOG-SIGNAL-FIRST` (4.6) ser S: uma unidade com nome próprio e uma estreia vermelha.
 
@@ -131,7 +131,7 @@ Leitura das âncoras que guiou as sete notas abaixo: **portão de verificação 
 - **Valor 1:** consumidor não vê nada. Mínimo da régua.
 - **Criticidade 3:** cada vermelho de container repete a armadilha; com a perna de sanitizer (4.3) entrando, mortes por sinal ficam mais frequentes e mais importantes de ler certo.
 - **Redução de Risco 5:** elimina a classe de diagnóstico trocado que a L-49 global existe para impedir (código ≥128 lido como falta de pacote), na fonte que está dentro do processo, que é a que a lei manda preferir.
-- **Tamanho S:** um ajudante de shell único que imprime o nome do sinal quando o código é ≥128, chamado por cada passo (L-17: nem vinte cópias, nem um script que faz tudo), com estreia vermelha de um passo que morre por sinal.
+- **Tamanho S:** um ajudante de shell único que imprime o nome do sinal quando o código é ≥128, chamado por cada passo (GL-17: nem vinte cópias, nem um script que faz tudo), com estreia vermelha de um passo que morre por sinal.
 - **Conta:** `(1 + 3 + 5) / 1 = 9,00`.
 - **Por que a maior nota entre as cinco lacunas, apesar do valor mínimo:** custa um ponto. Fazê-la primeiro não atrasa nada e faz todo vermelho seguinte da onda ser lido certo, inclusive os da perna de sanitizer.
 

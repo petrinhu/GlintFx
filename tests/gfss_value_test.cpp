@@ -14,7 +14,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// gfss_value_test.cpp - GFSS-VALUE (TODO.md, GODS_LAWS.md L-20/L-40):
+// gfss_value_test.cpp - GFSS-VALUE (TODO.md, GODS_LAWS.md GL-20/GL-40):
 // the TDD red/green witness for glintfx::style::gltfx_gfss_value/
 // gltfx_gfss_value_kind/gltfx_gfss_length/gltfx_gfss_length_unit
 // (value.hpp) and glintfx::style::detail::parse_value() (value_parse.
@@ -92,12 +92,12 @@ GLINTFX_TEST(gltfx_gfss_value_kind_name_covers_every_nature_with_its_exact_ident
         {gltfx_gfss_value_kind::angle, "angle"},
         {gltfx_gfss_value_kind::time, "time"},
     };
-    // GODS_LAWS.md L-40: this table IS the closed enumeration - a 6th
+    // GODS_LAWS.md GL-40: this table IS the closed enumeration - a 6th
     // nature added to value.hpp's own X-macro list without a matching
     // row here fails to compile, not just this suite's own verdict.
     static_assert(sizeof(k_samples) / sizeof(k_samples[0]) ==
                       glintfx::style::gltfx_gfss_value_kind_count,
-                  "GODS_LAWS.md L-40: keep this table in sync with value.hpp's own enum, never "
+                  "GODS_LAWS.md GL-40: keep this table in sync with value.hpp's own enum, never "
                   "sample a subset");
 
     int checked = 0;
@@ -136,7 +136,7 @@ GLINTFX_TEST(gltfx_gfss_length_unit_name_covers_every_unit_with_its_exact_identi
     };
     static_assert(sizeof(k_samples) / sizeof(k_samples[0]) ==
                       glintfx::style::gltfx_gfss_length_unit_count,
-                  "GODS_LAWS.md L-40: keep this table in sync with value.hpp's own enum, never "
+                  "GODS_LAWS.md GL-40: keep this table in sync with value.hpp's own enum, never "
                   "sample a subset");
 
     int checked = 0;
@@ -171,7 +171,7 @@ GLINTFX_TEST(gltfx_gfss_angle_unit_name_covers_every_unit_with_its_exact_identif
     };
     static_assert(sizeof(k_samples) / sizeof(k_samples[0]) ==
                       glintfx::style::gltfx_gfss_angle_unit_count,
-                  "GODS_LAWS.md L-40: keep this table in sync with value.hpp's own enum, never "
+                  "GODS_LAWS.md GL-40: keep this table in sync with value.hpp's own enum, never "
                   "sample a subset");
 
     int checked = 0;
@@ -206,7 +206,7 @@ GLINTFX_TEST(gltfx_gfss_time_unit_name_covers_every_unit_with_its_exact_identifi
     };
     static_assert(sizeof(k_samples) / sizeof(k_samples[0]) ==
                       glintfx::style::gltfx_gfss_time_unit_count,
-                  "GODS_LAWS.md L-40: keep this table in sync with value.hpp's own enum, never "
+                  "GODS_LAWS.md GL-40: keep this table in sync with value.hpp's own enum, never "
                   "sample a subset");
 
     int checked = 0;
@@ -233,7 +233,7 @@ GLINTFX_TEST(parse_value_ident_token_decodes_to_keyword_with_raw_lexeme) {
 // ESCOPO.md SS2 decision 5: the three universal keywords decode
 // through the SAME plain keyword branch - value.hpp's own header
 // comment: their semantics are GFSS-INHERIT's job, not this fatia's.
-// Enumerated CLOSED (all three, GODS_LAWS.md L-40), not one sample.
+// Enumerated CLOSED (all three, GODS_LAWS.md GL-40), not one sample.
 GLINTFX_TEST(parse_value_the_three_universal_keywords_decode_as_plain_keywords) {
     constexpr std::string_view k_universal_keywords[] = {"inherit", "initial", "unset"};
     int checked = 0;
@@ -321,12 +321,12 @@ GLINTFX_TEST(parse_value_dimension_token_decodes_every_one_of_the_length_units) 
         {"5cm", gltfx_gfss_length_unit::cm, 5.0},     {"5mm", gltfx_gfss_length_unit::mm, 5.0},
         {"5pt", gltfx_gfss_length_unit::pt, 5.0},     {"5pc", gltfx_gfss_length_unit::pc, 5.0},
     };
-    // GODS_LAWS.md L-40: closed against value.hpp's own mechanically
+    // GODS_LAWS.md GL-40: closed against value.hpp's own mechanically
     // counted enum, not a hand-copied literal - the SAME discipline
     // the two name-covering tests above already apply.
     static_assert(sizeof(k_samples) / sizeof(k_samples[0]) ==
                       glintfx::style::gltfx_gfss_length_unit_count,
-                  "GODS_LAWS.md L-40: keep this table in sync with value.hpp's own enum, never "
+                  "GODS_LAWS.md GL-40: keep this table in sync with value.hpp's own enum, never "
                   "sample a subset");
 
     int checked = 0;
@@ -362,7 +362,7 @@ GLINTFX_TEST(parse_value_dimension_token_decodes_every_one_of_the_angle_units) {
     };
     static_assert(sizeof(k_samples) / sizeof(k_samples[0]) ==
                       glintfx::style::gltfx_gfss_angle_unit_count,
-                  "GODS_LAWS.md L-40: keep this table in sync with value.hpp's own enum, never "
+                  "GODS_LAWS.md GL-40: keep this table in sync with value.hpp's own enum, never "
                   "sample a subset");
 
     int checked = 0;
@@ -407,7 +407,7 @@ GLINTFX_TEST(parse_value_dimension_token_decodes_every_one_of_the_time_units) {
     };
     static_assert(sizeof(k_samples) / sizeof(k_samples[0]) ==
                       glintfx::style::gltfx_gfss_time_unit_count,
-                  "GODS_LAWS.md L-40: keep this table in sync with value.hpp's own enum, never "
+                  "GODS_LAWS.md GL-40: keep this table in sync with value.hpp's own enum, never "
                   "sample a subset");
 
     int checked = 0;
@@ -687,7 +687,7 @@ GLINTFX_TEST(parse_value_length_angle_and_time_never_populate_each_others_field)
 
 // --- the two value_parse-owned diagnostics, bound to the shared list -
 
-// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md L-40): parse_value_unsupported_
+// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md GL-40): parse_value_unsupported_
 // token_kind_fails_with_component_value_diagnostic and parse_value_
 // dimension_token_with_unknown_unit_fails_with_diagnostic above already
 // prove component_value/known_dimension_unit for real - what was
@@ -710,7 +710,7 @@ GLINTFX_TEST(parse_value_diagnostics_are_produced_from_the_shared_vocabulary) {
     };
     static_assert(sizeof(k_value_diagnostic_samples) / sizeof(k_value_diagnostic_samples[0]) ==
                       count_owned_by(gfss_diagnostic_producer::value_parse),
-                  "GODS_LAWS.md L-40 (GFSS-VOCAB-BIND): diagnostic_vocabulary.hpp's "
+                  "GODS_LAWS.md GL-40 (GFSS-VOCAB-BIND): diagnostic_vocabulary.hpp's "
                   "value_parse-owned identifiers changed - add a directed production row to "
                   "k_value_diagnostic_samples above, this does not compile otherwise");
 

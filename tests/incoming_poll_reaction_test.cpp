@@ -14,7 +14,7 @@
 
 // incoming_poll_reaction_test.cpp - CONT-WARMUP C-6 (revisao adversarial
 // C-5, /var/tmp/glintfx-plan/revisao-cont-warmup-c5.md, achado
-// CRITICO-2, GODS_LAWS.md L-17/L-20/L-27): the red/green witness for
+// CRITICO-2, GODS_LAWS.md GL-17/GL-20/GL-27): the red/green witness for
 // glintfx::platform::is_incoming_poll_connection_fatal() (src/platform/
 // wayland/incoming_poll_reaction.hpp) - the atom BOTH read-side call
 // sites (display_adapter.cpp::wait_for_incoming_data(), egl_context_
@@ -31,8 +31,8 @@
 //     as a plain bool, never reading real errno itself (this header's
 //     own comment), so "injecting" those two states is just passing the
 //     right value - no separate injection mechanism, nothing added to
-//     the public API (GODS_LAWS.md L-19), no exception involved
-//     (L-22).
+//     the public API (GODS_LAWS.md GL-19), no exception involved
+//     (GL-22).
 //  2. REAL KERNEL, FABRICATED DESCRIPTOR - a closed fd, a socketpair
 //     with its peer closed, and a pipe with one byte queued, each
 //     poll()ed for REAL (not synthetic revents) and chained through
@@ -48,7 +48,7 @@
 // incoming_poll_reaction.cpp existed - link failed with "undefined
 // reference to glintfx::platform::is_incoming_poll_connection_fatal",
 // a valid red for a function whose DECLARATION already existed (the
-// header) but whose body did not (GODS_LAWS.md L-20's own precedent,
+// header) but whose body did not (GODS_LAWS.md GL-20's own precedent,
 // CONT-WARMUP C-5's own report: "build falhou em erro de COMPILACAO...
 // estado vermelho valido").
 //

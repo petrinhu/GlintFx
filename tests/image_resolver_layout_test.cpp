@@ -11,7 +11,7 @@
 #include "harness/test_registry.hpp"
 
 // image_resolver_layout_test.cpp - W8 deep verification, round 1, finding C4-1 (D-W8-2008;
-// GODS_LAWS.md L-20, L-26). The leader ratified that the packets the library and the consumer's
+// GODS_LAWS.md GL-20, GL-26). The leader ratified that the packets the library and the consumer's
 // resolver exchange NEVER change shape: new data comes in a packet of a new type, as Vulkan does
 // (D-W8-1247, ratified 20/11/2026). This test is what makes that promise fail loudly if someone
 // breaks it: adding, removing, retyping or reordering a field of gltfx_image_reference,
@@ -21,7 +21,7 @@
 // The header tells the CONSUMER never to take the size of gltfx_image_reference; the library
 // takes it here only to guard its own promise. Every expected size is written from the field
 // types, never as a number measured on this machine, so the same facts hold on every target
-// (L-04: Linux and Windows, 64-bit).
+// (GL-04: Linux and Windows, 64-bit).
 
 namespace {
 

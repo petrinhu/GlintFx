@@ -14,7 +14,7 @@
 #include "platform/port/adapter_pin.hpp"
 
 // gl_context_adapter_port.hpp - GL-CONTEXT (docs/plano-w6b-placa-e-
-// laco.md fatia 2b, D-W6b-1, GODS_LAWS.md L-04/L-19): the compile-time
+// laco.md fatia 2b, D-W6b-1, GODS_LAWS.md GL-04/GL-19): the compile-time
 // contract gl_context_facade.cpp's own gltfx_gl_context will check a
 // concrete Wayland EGL adapter (fatia 3) / Win32 WGL adapter (fatia 4)
 // against, once either exists - the sibling concept window_adapter_
@@ -24,7 +24,7 @@
 //
 // DELIBERATELY EXCLUDES open(), FOR THE SAME REASON window_adapter_
 // port.hpp ALREADY DOES (that header's own comment, "porta gorda",
-// GODS_LAWS.md L-19 armadilha 2): a Wayland gl-context adapter's own
+// GODS_LAWS.md GL-19 armadilha 2): a Wayland gl-context adapter's own
 // open() needs the ALREADY-OPEN wayland_window_adapter it renders onto
 // (to reach the wl_surface D-W6b-1's own F2 fact names); a Win32
 // gl-context adapter's own open() needs the win32_window_adapter (to

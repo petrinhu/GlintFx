@@ -12,7 +12,7 @@
 // 5.md sec. 4.4; docs/plano-w6b-fatias-5b-revisao.md sec. 4.3): the
 // closed 7-cell enumeration for match_dxcore_adapter() - LUID first,
 // substring reserve, and the ambiguity boundary that keeps a wrong
-// guess from ever standing in for "not found" (GODS_LAWS.md L-40).
+// guess from ever standing in for "not found" (GODS_LAWS.md GL-40).
 //
 // RED, SEEN: before dxcore_adapter_match.{hpp,cpp} existed, this
 // file's own #include line failed to compile.

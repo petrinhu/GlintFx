@@ -17,7 +17,7 @@
 
 // gfui_complex_match_resource_exhausted_test.cpp -
 // GFUI-VERDICT-RESOURCE-EXHAUSTED (TODO.md, GODS_LAWS.md
-// L-20/L-22/L-40; ESCOPO.md "Ordem de produto de 15/09/2026",
+// GL-20/GL-22/GL-40; ESCOPO.md "Ordem de produto de 15/09/2026",
 // Decisao 8; docs/plano-w6-folha-de-estilo.md SS11): TDD red/green
 // witness for the fix - match_complex() (complex_match.cpp) is
 // `noexcept` AND allocates its own explicit std::vector<frame> stack;
@@ -28,7 +28,7 @@
 // (and propagated honestly through deferred_simple_match.cpp's own
 // judge_not(), for the ":not()" recursive case) and turned into
 // match_verdict::resource_exhausted instead - never a guessed
-// matched/rejected/deferred (GODS_LAWS.md L-40's own "adiamento vence
+// matched/rejected/deferred (GODS_LAWS.md GL-40's own "adiamento vence
 // acerto silencioso", extended here to "exaustao vence tudo").
 //
 // FORCED, NOT INSPECTED (same technique tests/err_context_test.cpp
@@ -41,7 +41,7 @@
 // win_dll_alloc_hook.hpp machinery: complex_match.cpp and
 // deferred_simple_match.cpp define glintfx::gfui::detail::
 // match_complex()/judge_deferred_simple_selectors() with NO
-// GLINTFX_API (GODS_LAWS.md L-19, deliberately - see complex_match.
+// GLINTFX_API (GODS_LAWS.md GL-19, deliberately - see complex_match.
 // hpp's own header comment) - tests/CMakeLists.txt compiles BOTH a
 // SECOND time directly into THIS test's own executable (the same
 // second-compile gfui_complex_match_test.cpp's own CMakeLists.txt

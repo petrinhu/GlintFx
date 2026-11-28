@@ -21,7 +21,7 @@
 // gl_function_table of FAKES: which token an error carries, that the driver's message goes to the
 // log (as a field, truncated) and never into the error, and that no GL object outlives a failure.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): there is no real context here, so this proves the
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): there is no real context here, so this proves the
 // sequencing and the error/log routing, NEVER that a real driver accepts the GLSL text. That is
 // the job of the first cell of tests/parity/draw2d_parity_test.cpp, which runs in the container
 // against a real context.

@@ -2,7 +2,7 @@
 #
 # run_example_capture_win32_selftest.py - the controls of run_example_capture_win32.py, loaded only by that driver's
 # own --selftest (CAPTURE-DRIVER-SPLIT, D-W8-178, D-W8-185: a driver's controls live beside it). Standard library only
-# (L-07). R2D-SHAPES S6 (D-W8-1081): the table of examples, its probe files, its sources and the command line of the
+# (GL-07). R2D-SHAPES S6 (D-W8-1081): the table of examples, its probe files, its sources and the command line of the
 # second example have controls here.
 
 from pathlib import Path
@@ -353,7 +353,7 @@ CONTROL_NAME_PREFIX = "selftest_"
 # The binding constructs of the language, from The Python Language Reference, section 4.2.1 "Binding of names"
 # (https://docs.python.org/3/reference/executionmodel.html). Type parameter lists exist since Python 3.12; the
 # names are looked up so this module still imports on an older interpreter, where parsing the table's rows written
-# in that syntax raises SyntaxError and stops the selftest loudly (L-40).
+# in that syntax raises SyntaxError and stops the selftest loudly (GL-40).
 TYPE_PARAMETER_NODES = tuple(getattr(ast, name) for name in ("TypeVar", "ParamSpec", "TypeVarTuple")
                              if hasattr(ast, name))
 
@@ -456,7 +456,7 @@ BINDING_FORMS = [
 
 def driver_layout_ok(controls, dispatches):
     """The decided layout (D-W8-137, D-W8-185, D-W8-206): no control in the driver, and the dispatch exactly once.
-    Zero dispatches is also how an empty or unread driver looks, so it fails too (L-40: a scan of nothing)."""
+    Zero dispatches is also how an empty or unread driver looks, so it fails too (GL-40: a scan of nothing)."""
     return not controls and dispatches == 1
 
 

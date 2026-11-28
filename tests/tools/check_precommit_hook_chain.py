@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_precommit_hook_chain.py - GODS_LAWS.md L-36/L-40 gate.
+# check_precommit_hook_chain.py - GODS_LAWS.md L-36/GL-40 gate.
 #
 # INBOX (drenagem de 06/09/2026, "nenhum portao de arquivo esta armado
 # neste clone: o gancho local nunca foi instalado aqui"): the finding's
@@ -12,7 +12,7 @@
 # never versioned - see install.sh's own header). (2) EVEN when
 # installed, tools/git-hooks/pre-commit only ever chained tests/tools/
 # check_dep_zero.py - the license gate (tests/tools/check_spdx.py,
-# SPDX-GATE, GODS_LAWS.md L-08) ran in CI only, so a file born without
+# SPDX-GATE, GODS_LAWS.md GL-08) ran in CI only, so a file born without
 # its SPDX header would not be caught until the server did. This gate
 # closes (2) as a permanent regression check: it reads the VERSIONED
 # source of the hook and reproves the moment any gate's own filename

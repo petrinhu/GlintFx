@@ -38,7 +38,7 @@ namespace glintfx::platform {
 
 class wayland_display_adapter;
 
-// GODS_LAWS.md L-19 armadilha 2 ("porta gorda"), same reasoning
+// GODS_LAWS.md GL-19 armadilha 2 ("porta gorda"), same reasoning
 // wayland_shell_adapter/wayland_window_adapter already document: this
 // class takes a wayland_display_adapter& directly, not the
 // display_connection_port concept - display_connection<A>::adapter()
@@ -145,7 +145,7 @@ class wayland_seat_adapter {
     // wl_seat_listener's own two callbacks (C function-pointer ABI).
     // PUBLIC ONLY so seat_adapter.cpp's own anonymous-namespace
     // wl_seat_listener constant can take their address from outside
-    // the class - same shape and same GODS_LAWS.md L-19 reasoning
+    // the class - same shape and same GODS_LAWS.md GL-19 reasoning
     // wayland_shell_adapter::xdg_wm_base_ping() already documents
     // (this whole class is itself internal, never under include/
     // glintfx/).

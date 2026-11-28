@@ -15,14 +15,14 @@
 //
 // HEADER-ONLY, NO OS HEADER: it lives at the root of platform/ (next to nul_terminated_name.hpp) so
 // the Wayland and the Win32 adapters can both use it without either including from the other
-// (L-19), and it runs under the same unit test on every system.
+// (GL-19), and it runs under the same unit test on every system.
 
 namespace glintfx::platform {
 
 // Whether `name` is one of the space-separated tokens of `list`: the WHOLE token, never a substring
 // of a longer one nor a prefix of one. Runs of spaces are skipped. A null list lists nothing, and
 // an empty `name` is never listed. Allocation-free and noexcept: it is called from adapter paths
-// that promise no exception crosses the public API (L-22).
+// that promise no exception crosses the public API (GL-22).
 [[nodiscard]] inline bool extension_token_listed(const char *list, std::string_view name) noexcept {
     if (list == nullptr || name.empty()) {
         return false;

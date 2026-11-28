@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # MEASURED key exceptions (achado do time-lead, 06/09/2026, conserto
-# da mesma tarde - GODS_LAWS.md L-04/L-40). Este arquivo e' uma
+# da mesma tarde - GODS_LAWS.md GL-04/GL-40). Este arquivo e' uma
 # TERCEIRA coisa, distinta das outras duas irmas desta casa:
 #
 #   - tests/parity_exceptions.txt: ausencia PERMANENTE OU COM ITEM de

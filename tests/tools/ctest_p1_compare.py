@@ -20,7 +20,7 @@
 #       rodada paralela, lida das respostas de `gh api runs/<id>/jobs`. Ganho abaixo
 #       de 50% REPROVA e a regua NAO se move (L-43): "P3 reprovado, ganho medido X%".
 #
-# Piso de varredura (L-40): 0 pernas ou menos de 6 rodadas reprova.
+# Piso de varredura (GL-40): 0 pernas ou menos de 6 rodadas reprova.
 #
 # Usage:
 #   ctest_p1_compare.py --rounds <r0> <r1> <r2> <r3> <r4> <r5> [--jobs <j0> ... <j5>]
@@ -167,7 +167,7 @@ def compare(round_dirs, jobs_files=None):
         return 1, [], [f"{ROUNDS} rodadas esperadas (r0 serial + r1..r5 paralelas), recebi {len(round_dirs)}"]
     legs = find_legs(round_dirs[0])
     if not legs:
-        return 1, [], [f"varredura vazia: nenhuma perna `ctest-junit-*` em {round_dirs[0]} - L-40"]
+        return 1, [], [f"varredura vazia: nenhuma perna `ctest-junit-*` em {round_dirs[0]} - GL-40"]
     relatorio, erros = [], []
     maximos, timeouts = {}, {}
     for leg in legs:
@@ -199,11 +199,11 @@ def compare(round_dirs, jobs_files=None):
             with open(caminho, "r", encoding="utf-8") as handle:
                 dados.append(json.load(handle))
         linhas, e3 = p3_report(dados)
-        # Piso de varredura (L-40): menos jobs medidos que pernas do P1 (ou zero) e' coleta
+        # Piso de varredura (GL-40): menos jobs medidos que pernas do P1 (ou zero) e' coleta
         # quebrada, nunca "P3 ok" (CALIBRATION_STEPS com nomes inexistentes passava calado).
         if len(linhas) < max(1, len(legs)):
             e3.append(
-                f"P3: {len(linhas)} job(s) medido(s), menos que as {len(legs)} perna(s) do P1 - varredura vazia (L-40), "
+                f"P3: {len(linhas)} job(s) medido(s), menos que as {len(legs)} perna(s) do P1 - varredura vazia (GL-40), "
                 f"coleta quebrada (o nome do passo de calibracao mudou?)"
             )
         relatorio.append(f"P3: {len(linhas)} job(s) com passo de calibracao (Testes compartilhado/estatico) medido")
@@ -227,7 +227,7 @@ def _check(nome, condicao, detalhe=""):
 
 def selftest_main():
     if not os.path.isdir(os.path.join(FIXTURES, "p1_rounds", "ok")):
-        fail(f"fixtures ausentes em {FIXTURES}/p1_rounds - varredura vazia (L-40)")
+        fail(f"fixtures ausentes em {FIXTURES}/p1_rounds - varredura vazia (GL-40)")
     controles = []
     rc, rel, erros = compare(_rounds("ok"))
     texto = "\n".join(rel)
@@ -255,7 +255,7 @@ def selftest_main():
                             rc == 0 and "P2 serial_lento" not in texto, texto + str(erros)))
     controles.append(_check("estrutura: menos de 6 rodadas reprova", compare(_rounds("ok")[:5])[0] == 1))
     controles.append(_check("varredura vazia: rodada sem pernas reprova", compare([FIXTURES] * ROUNDS)[0] == 1))
-    # P3 com 0 jobs medidos e' varredura vazia (L-40): CALIBRATION_STEPS com nomes inexistentes
+    # P3 com 0 jobs medidos e' varredura vazia (GL-40): CALIBRATION_STEPS com nomes inexistentes
     # NAO pode passar calado; e menos jobs que pernas do P1 tambem reprova.
     jobs_real = os.path.join(FIXTURES, "rerun_guard", "run36523231561_attempt1_jobs.json")
     global CALIBRATION_STEPS

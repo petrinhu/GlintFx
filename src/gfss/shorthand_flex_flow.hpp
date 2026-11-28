@@ -9,7 +9,7 @@
 #include "shorthand_longhand_table.hpp"
 
 // shorthand_flex_flow.hpp - GFSS-SHORTHAND (TODO.md wave W6, GODS_LAWS.
-// md L-17/L-20/L-40, docs/plano-w6-folha-de-estilo.md D-W6-3): flex-flow
+// md GL-17/GL-20/GL-40, docs/plano-w6-folha-de-estilo.md D-W6-3): flex-flow
 // - flex-direction (4 words, `entry.longhands[0]`) and flex-wrap (3
 // words, `entry.longhands[1]`), 1 or 2 components, FREE ORDER, disjoint
 // keyword sets (CSS Flexible Box Layout Module Level 1's own

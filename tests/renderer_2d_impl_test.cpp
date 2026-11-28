@@ -34,9 +34,10 @@
 // what the report and the error say - against a FAKE host and a table of FAKE GL functions that
 // keep the bytes sent to the vertex buffer, so the paint order and the transform can be read back.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): no window, no driver. The real open() (which builds the
-// host from a gltfx_gl_context) and what a real card does with the frame are the live cell of the
-// parity test (B5). The literal GL enumerators are the registry's, never the constants of the code.
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): no window, no driver. The real open() (which builds
+// the host from a gltfx_gl_context) and what a real card does with the frame are the live cell of
+// the parity test (B5). The literal GL enumerators are the registry's, never the constants of the
+// code.
 
 // S2b-fix2 (F-1 of the N1 re-review): the destructor is private, so only
 // renderer_2d_impl::destroy() deletes the interior; destroy() makes the context current and deletes
@@ -1978,7 +1979,7 @@ GLINTFX_TEST(renderer_2d_impl_a_refused_flush_adds_no_draw_call_and_no_switch) {
 namespace {
 
 // One textured call of the refusal tables, and the reason it must give (T4b-B1-fix1, D-W8-498:
-// the tables live here, so each test stays within the limits of L-17).
+// the tables live here, so each test stays within the limits of GL-17).
 struct rect_case {
     const glintfx::texture_2d_impl *texture = nullptr;
     gltfx_texture_paint paint{};
@@ -2443,7 +2444,7 @@ constexpr glintfx::gltfx_ellipse_world k_circle{{100.0, 100.0}, 10.0, 10.0, {0.0
 }
 
 // The report of the frame, or an empty one when finish_frame() failed (the check before it then
-// fails): the checks stay at the top level of each test, within three levels (L-17).
+// fails): the checks stay at the top level of each test, within three levels (GL-17).
 [[nodiscard]] glintfx::gltfx_frame_2d_report
 report_or_empty(const glintfx::gltfx_rslt<glintfx::gltfx_frame_2d_report> &finished) {
     return finished.has_value() ? finished.value() : glintfx::gltfx_frame_2d_report{};

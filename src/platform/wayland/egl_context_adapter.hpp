@@ -15,8 +15,8 @@
 #include "platform/wayland/frame_callback_sequence.hpp"
 
 // platform/wayland/egl_context_adapter.hpp - W-EGL (docs/plano-w6b-
-// placa-e-laco.md fatia 3, D-W6b-1/4/5/6/7/17/18, GODS_LAWS.md L-04/
-// L-07/L-17/L-19/L-31): the ONE type that turns an already-open
+// placa-e-laco.md fatia 3, D-W6b-1/4/5/6/7/17/18, GODS_LAWS.md GL-04/
+// GL-07/GL-17/GL-19/GL-31): the ONE type that turns an already-open
 // wayland_window_adapter's own wl_surface (window_adapter.hpp, WL-
 // WINDOW fatia W-E) into a real, current-able OpenGL 3.3 core context -
 // wayland_egl_context_adapter, checked against platform::gl_context_

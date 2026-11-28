@@ -3,7 +3,7 @@
 # src/platform/CMakeLists.txt
 #
 # Single subject: the layer that touches the operating system
-# (GODS_LAWS.md L-19), and - as of ARCH-PORTS - the THREE-STATE
+# (GODS_LAWS.md GL-19), and - as of ARCH-PORTS - the THREE-STATE
 # backend selection for platform::display_connection_port (CTO plan
 # sec. 1.3). This file is now entered on EVERY platform (src/CMakeLists.txt
 # calls add_subdirectory(platform) unconditionally, no longer wrapped
@@ -32,7 +32,7 @@ add_subdirectory(window)
 
 # input/ is added unconditionally too, same reasoning as port/ and
 # window/ above: seat_capabilities.hpp/.cpp (S-A', docs/plano-w6a-
-# janela.md fatia 4, GODS_LAWS.md L-19) is the ONE shared value type
+# janela.md fatia 4, GODS_LAWS.md GL-19) is the ONE shared value type
 # both seat mechanisms (wayland/seat_adapter.cpp's S-B, win32/
 # seat_adapter.cpp's Y-1) write into through set_capability() and
 # every caller reads through has_capability() - it only includes
@@ -82,18 +82,18 @@ add_subdirectory(gl)
 # window_adapter.cpp and win32/window_adapter.cpp below.
 add_subdirectory(loop)
 
-# UNIX: selects the Wayland backend (WL-PROTO, GODS_LAWS.md L-05 -
+# UNIX: selects the Wayland backend (WL-PROTO, GODS_LAWS.md GL-05 -
 # Wayland is the only Linux surface this project targets). wayland/'s
 # own CMakeLists.txt wires in wayland_display_adapter and the internal
 # TU (selected_display_adapter_check.cpp) whose static_assert proves,
 # on EVERY build that reaches this branch, that the selection actually
 # satisfies platform::display_connection_port - a build that somehow
 # wired in nothing usable fails to COMPILE here, never links an empty
-# platform layer in silence (GODS_LAWS.md L-40).
+# platform layer in silence (GODS_LAWS.md GL-40).
 if(UNIX)
     add_subdirectory(wayland)
 
-# WIN32: WIN-DISPLAY (TODO.md, GODS_LAWS.md L-04 reabertura de
+# WIN32: WIN-DISPLAY (TODO.md, GODS_LAWS.md GL-04 reabertura de
 # ARCH-PORTS por paridade - "so entrego janela quando os dois sistemas
 # tiverem") gives Windows its own backend directory here, the same
 # shape wayland/ has above - win32/ wires in win32_display_adapter and
@@ -111,13 +111,13 @@ elseif(WIN32)
 # danger this branch exists to close is not "Windows has no backend
 # today" (that is the declared, named WIN32 case right above) - it is
 # a SIXTH, unknown platform passing this file in silence and compiling
-# an empty platform layer nobody decided to accept (GODS_LAWS.md L-40:
+# an empty platform layer nobody decided to accept (GODS_LAWS.md GL-40:
 # "o portao nao erra a analise - ele nao olha, e imprime verde",
 # applied here to a configure step instead of a shell gate).
 else()
     message(FATAL_ERROR
         "glintfx: unsupported platform for the display connection port "
-        "(GODS_LAWS.md L-19/ARCH-PORTS) - supported today: UNIX (Wayland backend) "
+        "(GODS_LAWS.md GL-19/ARCH-PORTS) - supported today: UNIX (Wayland backend) "
         "and WIN32 (backend pending, WIN-WINDOW, TODO.md). A build reaching this "
         "point on any other platform must fail loud here, never compile an empty "
         "platform layer in silence.")

@@ -6,14 +6,14 @@
 #include "gfss/selector_ast.hpp"
 
 // combinator_step.hpp - GFSS-MATCH-COMBINE (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-40; docs/plano-w6-folha-de-estilo.md, fatia S-2, D-W6-2):
+// GL-17/GL-20/GL-40; docs/plano-w6-folha-de-estilo.md, fatia S-2, D-W6-2):
 // ONE atom - given a combinator and a node, the single next CANDIDATE
 // to its left along that combinator's own axis. Nothing here decides
 // whether that candidate is the ONLY one to try (`>`/`+`, D-W6-2's own
 // "passo unico") or the first of several to try in turn
 // (`descendant`/`~`, D-W6-2's own "iteram... e retrocedem") - that
 // decision, and the loop it drives, belongs to complex_match.cpp's own
-// caller, never to this file (GODS_LAWS.md L-17: this file answers
+// caller, never to this file (GODS_LAWS.md GL-17: this file answers
 // exactly one question, "what is next", never "how many times do I
 // ask it").
 //

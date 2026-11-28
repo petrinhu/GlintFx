@@ -35,7 +35,7 @@
 # recognized and SKIPPED (this project's own build/CI machines already
 # carry the wayland-client/wayland-egl/egl/wayland-protocols dev
 # packages a native `cmake --build` already depends on - GODS_LAWS.md
-# L-14 forbids installing packages without the leader's authorization,
+# GL-14 forbids installing packages without the leader's authorization,
 # and none is needed here); every `wayland-scanner`/`g++`/`gcc` line
 # runs for real, with `/build` rewritten to the throwaway directory.
 # Any reason a target fails to link - a missing atom, a genuine ODR
@@ -45,7 +45,7 @@
 # GODS_LAWS.md L-11 (no fork-per-item-scanned): this is NOT a sweep
 # that forks a process per file varrido - it is the build itself,
 # fewer than twenty subprocess calls total, the same count `docker
-# build` would spend on this exact stage. GODS_LAWS.md L-40 (piso de
+# build` would spend on this exact stage. GODS_LAWS.md GL-40 (piso de
 # varredura nao-vazia): the g++/gcc invocation count is printed
 # unconditionally, and zero reproves - a Containerfile that stops
 # naming any compile step is a broken portao, not a clean one.
@@ -75,9 +75,9 @@
 # script's own header comment already gives for running the includes
 # gate there: .github/workflows/ci.yml's `wayland-container` job runs
 # that script BEFORE `docker build`, so a link gap reproves before the
-# far more expensive image build ever starts (GODS_LAWS.md L-40).
+# far more expensive image build ever starts (GODS_LAWS.md GL-40).
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -241,7 +241,7 @@ def apply_copy(src_token, dst_token, context_dir, staged_dir, build_dir):
 _OUTPUT_RE = re.compile(r"-o\s+(\S+)")
 
 
-# CONSERTO 08/09/2026 (server run 34221347502, GODS_LAWS.md L-17/L-42/
+# CONSERTO 08/09/2026 (server run 34221347502, GODS_LAWS.md L-17/GL-42/
 # L-49): every classifier below used to split a subcommand with plain
 # `str.split()` - fine while every token was bare text, but --selftest's
 # own fixture builders below now wrap the HOST-discovered compiler
@@ -282,7 +282,7 @@ def is_dnf_line(subcommand):
 # there) or a full path with a ".exe" suffix (MinGW g++ on Windows).
 # Fixed 08/09/2026 (server run 34215308251, GODS_LAWS.md L-17/L-36):
 # the exact-match version left compile_total at zero for those two
-# shapes, which run_link_check()'s own L-40 floor then read as "varredura
+# shapes, which run_link_check()'s own GL-40 floor then read as "varredura
 # vazia" - a portao that congeals "the token is spelled exactly g++" as
 # an environment fact.
 _COMPILE_TOKEN_RE = re.compile(
@@ -305,7 +305,7 @@ def is_cmake_line(subcommand):
 
 # A g++ invocation that gets the library from its INSTALLED glintfx.pc (`$(pkg-config ... glintfx)`), the way a
 # consumer does, instead of recompiling sources: counted and printed, so the set of fixtures linked against
-# the real install is visible and can never shrink to zero unnoticed (GODS_LAWS.md L-40).
+# the real install is visible and can never shrink to zero unnoticed (GODS_LAWS.md GL-40).
 _PKG_CONFIG_GLINTFX_RE = re.compile(r"pkg-config[^)]*\bglintfx\b")
 
 
@@ -543,7 +543,7 @@ def stderr_tail(stderr_text, n=STDERR_TAIL_LINES):
 
 
 # Returns (summary_dict, errors) - summary is printed UNCONDITIONALLY
-# (GODS_LAWS.md L-40: the count appears even when the gate passes).
+# (GODS_LAWS.md GL-40: the count appears even when the gate passes).
 def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
     instructions = extract_instructions(extract_builder_stage_lines(containerfile_text))
 
@@ -631,7 +631,7 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
     if compile_total == 0:
         errors.append(
             "varredura vazia: nenhuma invocacao g++/gcc encontrada no estagio arch-ports-builder de "
-            "tests/container/Containerfile - GODS_LAWS.md L-40, isto e sinal de coleta quebrada"
+            "tests/container/Containerfile - GODS_LAWS.md GL-40, isto e sinal de coleta quebrada"
         )
     for failure in failures:
         errors.append(
@@ -683,7 +683,7 @@ def real_main(args):
     # HOST - it only needs them INSIDE the Docker image `docker build`
     # produces right after this script runs, so the host missing them
     # is a real, standing fact of that job's own design, not a bug to
-    # paper over here. Per GODS_LAWS.md L-14 this gate still NEVER
+    # paper over here. Per GODS_LAWS.md GL-14 this gate still NEVER
     # installs anything on its own - the fix is not to provision the
     # packages, it is for the gate to decline gracefully: a declared,
     # counted skip (never a silent pass, never a hard failure) that
@@ -704,7 +704,7 @@ def real_main(args):
         print(
             f"{SCRIPT_NAME}: PULADO - pkg-config nao encontra {missing_packages} neste host. Este "
             "portao roda os mesmos g++/wayland-scanner do Containerfile FORA do container, contra "
-            "os pacotes de desenvolvimento que o HOST precisaria ter para isso (GODS_LAWS.md L-14: "
+            "os pacotes de desenvolvimento que o HOST precisaria ter para isso (GODS_LAWS.md GL-14: "
             "instala-los exige autorizacao do lider, e este portao nunca instala por conta propria) "
             "- o `docker build` que roda logo depois continua sendo a prova real do link, DENTRO do "
             "container, que ja tem esses pacotes; isto e so o atalho barato que fica indisponivel "
@@ -722,7 +722,7 @@ def real_main(args):
             print(
                 f"{SCRIPT_NAME}: PULADO - {missing_tools} nao encontrado(s) no PATH deste host. Este portao "
                 "executa o `cmake` do estagio da biblioteca do Containerfile FORA do container (GODS_LAWS.md "
-                "L-14: instalar exige autorizacao do lider e este portao nunca instala) - o `docker build` "
+                "GL-14: instalar exige autorizacao do lider e este portao nunca instala) - o `docker build` "
                 "que roda logo depois continua sendo a prova real do link, DENTRO do container.",
                 file=sys.stderr,
             )
@@ -1105,7 +1105,7 @@ def selftest_empty_containerfile_reproves(scratch):
 def _write_multi_fixture_sources(context_dir, staged_dir):
     """Escreve os fontes do cenario MULTI (atom/consumer staged, dois
     .cpp de contexto) - metade de _build_multi_fixture (teto de linhas
-    L-17)."""
+    GL-17)."""
     _write(os.path.join(staged_dir, "src", "atom.hpp"), "#pragma once\nint atom_value();\n")
     _write(os.path.join(staged_dir, "src", "atom.cpp"), '#include "atom.hpp"\nint atom_value() { return 42; }\n')
     _write(os.path.join(staged_dir, "src", "consumer.hpp"), "#pragma once\nint consumer_value();\n")
@@ -1125,7 +1125,7 @@ def _write_multi_fixture_sources(context_dir, staged_dir):
 
 def _multi_fixture_containerfile_text(compiler):
     """O texto do Containerfile do cenario MULTI - metade de
-    _build_multi_fixture (teto de linhas L-17)."""
+    _build_multi_fixture (teto de linhas GL-17)."""
     # shlex.quote(): same reasoning as _build_base_fixture()'s own
     # comment beside its quoted_compiler - this token is host-discovered
     # and about to be embedded, unparsed, into text handed to `sh -c`.
@@ -1151,7 +1151,7 @@ def _multi_fixture_containerfile_text(compiler):
 
 def _build_multi_fixture(scratch, compiler):
     """Fabrica o Containerfile/contexto do cenario MULTI (dois alvos que
-    faltam atom.cpp no link) - fatorado (L-17) de selftest_accumulates_
+    faltam atom.cpp no link) - fatorado (GL-17) de selftest_accumulates_
     multiple_failures para ser reusado, sem duplicar, pela estreia de B2
     (compilador inexistente) em selftest_multi_reproves_when_compiler_
     missing() abaixo."""
@@ -1388,7 +1388,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         print(
             f"{SCRIPT_NAME} --selftest: nenhum compilador GNU-compativel encontrado (CMAKE_CXX_COMPILER nao e "
             f"GNU/Clang/AppleClang e nenhum candidato {_SELFTEST_COMPILER_CANDIDATES} esta no PATH) - os 6 "
-            "controles que compilam ficam PULADOS, contados e declarados, nunca escondidos (GODS_LAWS.md L-40)",
+            "controles que compilam ficam PULADOS, contados e declarados, nunca escondidos (GODS_LAWS.md GL-40)",
             file=sys.stderr,
         )
 

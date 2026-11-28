@@ -8,7 +8,7 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/export.hpp>
 
-// core/log/emit.hpp - CL-4/CL-5 of CORE-LOG (GODS_LAWS.md L-19: "o
+// core/log/emit.hpp - CL-4/CL-5 of CORE-LOG (GODS_LAWS.md GL-19: "o
 // header nasce interno"). NOT under include/glintfx/: no public
 // header ever declares this, so a consumer can never call it
 // directly - the library itself is the only caller (CL-7's GPU-kind

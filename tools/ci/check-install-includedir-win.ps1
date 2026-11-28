@@ -3,7 +3,7 @@
 # check_install_includedir.sh (FIX-CONSUMO-2, achado QA-1), registered
 # as install_includedir_win_test (tests/CMakeLists.txt, if(WIN32)) and
 # paired with install_includedir_test in tests/parity_aliases.txt
-# (PARITY-GATE, GODS_LAWS.md L-04).
+# (PARITY-GATE, GODS_LAWS.md GL-04).
 #
 # WHAT THE LINUX SCRIPT PROVES, read for its INTENT and not its
 # mechanism (the lider's own instruction for closing this gap): a
@@ -19,7 +19,7 @@
 #
 # Usage: check-install-includedir-win.ps1 -GlintfxSourceDir <path>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(Mandatory = $true)][string]$GlintfxSourceDir

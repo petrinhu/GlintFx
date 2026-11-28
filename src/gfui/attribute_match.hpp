@@ -6,7 +6,7 @@
 #include "gfss/selector_ast.hpp"
 
 // attribute_match.hpp - GFSS-MATCH-ATTR (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-22/L-40; docs/node-view-and-matching.md's own
+// GL-17/GL-19/GL-20/GL-22/GL-40; docs/node-view-and-matching.md's own
 // "What is not judged yet" section, item "Attribute selectors"): the
 // evaluator behind compound_match.cpp's own switch, filling in the
 // `attribute` case that section names as deferred until this fatia
@@ -16,7 +16,7 @@
 // match_compound() already documents for its callers.
 //
 // SEPARATE FILE FROM compound_match.cpp/.hpp - deliberate (GODS_LAWS.md
-// L-17: "cada fatia distinta com sua fronteira propria"): this file
+// GL-17: "cada fatia distinta com sua fronteira propria"): this file
 // answers ONE question ("does this attribute requirement hold"), never
 // how a whole compound assembles its verdict from several requirements
 // (id/state/tag/classes/attribute/structural) - that assembly stays in
@@ -24,7 +24,7 @@
 // already calls into gfui/node_query.hpp and gfui/state_pseudo_class_
 // table.hpp for its own owned requirements.
 //
-// SIX OPERATORS, NOT SEVEN (GODS_LAWS.md L-27, fact vs inference,
+// SIX OPERATORS, NOT SEVEN (GODS_LAWS.md GL-27, fact vs inference,
 // selector_ast.hpp's own header comment on GFSS-SEL-PARSE-ATTR):
 // TODO.md's own GFSS-MATCH-ATTR row says "os 7 operadores" and then
 // names exactly six by symbol (=, ~=, |=, ^=, $=, *=), with bare
@@ -55,7 +55,7 @@
 // attribute's value is content the document's author wrote, not
 // vocabulary the leaf grammar defines, so every operator below compares
 // it EXACT, byte for byte. gfss's own documentation (read under
-// GODS_LAWS.md L-28/L-29) specifies no case-insensitivity flag for
+// GODS_LAWS.md GL-28/GL-29) specifies no case-insensitivity flag for
 // attribute selectors (unlike CSS Selectors Level 4's own optional
 // "i"/"s" suffix), and selector_ast.hpp's own gfss_simple_selector
 // carries no such flag either - so there is nothing here to opt into

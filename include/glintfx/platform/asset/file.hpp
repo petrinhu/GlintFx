@@ -14,7 +14,7 @@
 #include <glintfx/core/err_code.hpp>
 
 // platform/asset/file.hpp - ASSET-LOAD (TODO.md W3, GODS_LAWS.md
-// L-19/L-20/L-22/L-40, ESCOPO.md SS2 decisions 4 and 8): the "path to
+// GL-19/GL-20/GL-22/GL-40, ESCOPO.md SS2 decisions 4 and 8): the "path to
 // bytes" atom. gltfx_load_file_bytes() does exactly the three things
 // ESCOPO.md's own decision 4 names, and NOTHING else: reads the file,
 // resolves/classifies the path, and reports failure through
@@ -26,26 +26,26 @@
 // UNDER include/glintfx/platform/, BY THE LIDER'S OWN RULING (28/08/2026,
 // adversarial review of ASSET-LOAD): the first version of this header
 // lived at include/glintfx/asset/, arguing that std::filesystem/
-// std::ifstream are portable stdlib (GODS_LAWS.md L-07) and need no
+// std::ifstream are portable stdlib (GODS_LAWS.md GL-07) and need no
 // port+concept+adapter, so the reasoning that puts Wayland/GL behind
 // that machinery ("the API genuinely differs per operating system, and
 // a test needs to swap in a fake") does not hold here. That reasoning
 // stands ON ITS OWN TERMS - it is why this file carries no adapter, no
-// concept, no fake to swap - but it answered a QUESTION L-19 never
-// asked. L-19's own text names "arquivo" alongside Wayland/GL/audio/
+// concept, no fake to swap - but it answered a QUESTION GL-19 never
+// asked. GL-19's own text names "arquivo" alongside Wayland/GL/audio/
 // gamepad as living in the one layer that touches the OS, full stop;
 // it does not condition that on the adapter machinery being needed.
 // The question went to the lider, who chose to obey the letter of
-// L-19: THIS FILE MOVES, unconditionally. This is not reopened here,
+// GL-19: THIS FILE MOVES, unconditionally. This is not reopened here,
 // nor argued against - a future editor who wants a different answer
 // asks the lider again, does not read this comment as license to move
-// it back (GODS_LAWS.md L-27).
+// it back (GODS_LAWS.md GL-27).
 //
 // STILL HEADER-ONLY, STILL NO PORT/ADAPTER (that half of the original
 // reasoning is untouched by the move above): a unit test still
 // exercises the real filesystem directly (a scratch temp directory,
 // not a fake adapter) without touching keyboard/mouse/screen - the
-// surface GODS_LAWS.md L-09's container isolation actually guards -
+// surface GODS_LAWS.md GL-09's container isolation actually guards -
 // and src/platform/CMakeLists.txt's UNIX/WIN32/unsupported branch
 // (ARCH-PORTS) never has to gate this file, because it needs no
 // per-platform backend directory to select.
@@ -75,7 +75,7 @@
 // std::filesystem::status() failure, or a read that failed mid-stream)
 // - with os_error_code() carrying the raw errno/status code where one
 // exists. Adding a domain-specific code later is compatible (bumps B,
-// GODS_LAWS.md L-26/CE-1's own append-only contract); reusing the
+// GODS_LAWS.md GL-26/CE-1's own append-only contract); reusing the
 // generic ones today is not a placeholder for that, it is the honest
 // v1 answer - none of the six scenarios this file's own test proves
 // needs a MORE specific code to be actionable.
@@ -122,7 +122,7 @@ namespace detail {
 //     inteira, tests/ incluido), e esse chamador ja' protege - acrescentar
 //     noexcept+try DENTRO destas duas funcoes tambem seria duplicar uma
 //     protecao que ja existe, exatamente o excesso que GODS_LAWS.md
-//     L-17 tambem proibe (fragmentacao/ruido sem ganho);
+//     GL-17 tambem proibe (fragmentacao/ruido sem ganho);
 // (2) a fragilidade NAO fica sem vigilancia: tests/tools/
 //     check_noexcept_alloc.py JA' pega mecanicamente um segundo chamador
 //     `noexcept` desprotegido, por propagacao transitiva por NOME - PROVADO
@@ -153,7 +153,7 @@ namespace detail {
     const std::filesystem::file_status status = std::filesystem::status(fs_path, status_ec);
 
     // ORDER CORRECTED BY A RED TEST, NOT BY READING THE STANDARD FIRST
-    // (GODS_LAWS.md L-42/L-43 - "o que a documentacao garante, e o que
+    // (GODS_LAWS.md GL-42/GL-43 - "o que a documentacao garante, e o que
     // apenas parece garantir"): the type() check below runs BEFORE the
     // status_ec check on purpose, even though most prose describing
     // std::filesystem::status() says a nonexistent path is "not an
@@ -191,7 +191,7 @@ namespace detail {
 // 0 - `contents` stays empty).
 //
 // TWO DIFFERENT SIGNALS FOR "this short read was a REAL I/O failure,
-// not merely end-of-file", one per platform - GODS_LAWS.md L-04 (TODO.md
+// not merely end-of-file", one per platform - GODS_LAWS.md GL-04 (TODO.md
 // ASSET-PARITY-WIN, 04/09/2026): mecanismo pode diferir por sistema,
 // comportamento observavel e cobertura, nao. On POSIX, stream.bad() is
 // that signal (libstdc++'s own read() sets badbit for a genuine failure,
@@ -241,7 +241,7 @@ namespace detail {
 //
 // LOCAL VARIABLE NAMED "contents", NOT "bytes" (docs/api-conventions.md
 // R6, tests/tools/check_public_name_collision.sh's own mechanical gate,
-// GODS_LAWS.md L-40): the gate's enumerate_names.awk flags a bare
+// GODS_LAWS.md GL-40): the gate's enumerate_names.awk flags a bare
 // "TYPE name;" line even inside an INLINE function body, on purpose -
 // this whole file is header-only (see this file's own "HEADER-ONLY,
 // DELIBERATELY" comment above), so its body text is parsed inside
@@ -299,7 +299,7 @@ read_stream_bytes(std::ifstream &stream, std::string_view path_view) {
 // gltfx_load_file_bytes - the public entry point. Orchestrates the
 // three atoms above (classify, open, read) - allowed to orchestrate
 // because it DELEGATES each step rather than doing the work itself
-// (GODS_LAWS.md L-17: this is the same shape
+// (GODS_LAWS.md GL-17: this is the same shape
 // platform::display_connection<A>::connect() already uses to wrap
 // adapter.open()).
 [[nodiscard]] inline gltfx_rslt<std::vector<std::byte>>

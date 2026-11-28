@@ -17,7 +17,7 @@
 
 // gfui_nth_child_oom_test.cpp - NOEXCEPT-ALLOC-B8 fatia F4
 // (/var/tmp/glintfx-plan/plano-conserto-noexcept.md sec. "F4",
-// ESCOPO.md Decisao 11, 17/09/2026, GODS_LAWS.md L-20/L-22/L-40): TDD
+// ESCOPO.md Decisao 11, 17/09/2026, GODS_LAWS.md GL-20/GL-22/GL-40): TDD
 // red/green witness for the fix, AT THE EXACT POINT ESCOPO.md's own
 // Decisao 8 (16/09/2026, "a biblioteca nunca mata o processo do
 // consumidor") was promised for and, before this fatia, was NOT kept
@@ -42,7 +42,7 @@
 // pass-through to malloc/free that can be armed to fail on demand.
 // compound_match.cpp/attribute_match.cpp/structural_match.cpp/
 // anb_parse.cpp/selector_parse.cpp all carry NO GLINTFX_API
-// (GODS_LAWS.md L-19) - tests/CMakeLists.txt compiles all five a
+// (GODS_LAWS.md GL-19) - tests/CMakeLists.txt compiles all five a
 // SECOND time directly into this executable's own object set, never
 // sharing gfui_compound_match_test/gfui_match_struct_test's own
 // binaries (each glintfx_add_test() target is its own executable;

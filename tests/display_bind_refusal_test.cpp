@@ -17,7 +17,7 @@
 // path, clamped through global_catalog::clamp_version - already fully
 // proven by clamp_version_picks_the_smaller_of_supported_and_announced
 // in tests/global_catalog_test.cpp) is fatia 5/W-B's own shell_smoke,
-// inside the container (GODS_LAWS.md L-09): this file touches no real
+// inside the container (GODS_LAWS.md GL-09): this file touches no real
 // Wayland socket, and reaches no code path past the closed-adapter
 // check - the fake_global and interface reference below are never
 // dereferenced.
@@ -41,7 +41,7 @@
 // executable's own object set (tests/CMakeLists.txt) - the same
 // technique display_connect_failure_test.cpp and global_catalog_test.
 // cpp already use for a symbol with no GLINTFX_API (GODS_LAWS.md
-// L-19/ARCH-PORTS, "nada e exportado" - glintfx.so's own
+// GL-19/ARCH-PORTS, "nada e exportado" - glintfx.so's own
 // -fvisibility=hidden never puts wayland_display_adapter's methods in
 // the dynamic symbol table, so a separate executable linking only
 // against glintfx::glintfx could never resolve them across that .so

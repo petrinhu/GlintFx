@@ -3,7 +3,7 @@
 // wire_relay_shm_writer_selftest.cpp - autoteste de QA-SCREEN-CAPTURE
 // P1 (D-W8-32), so o WRITER e o VEREDITO: o que vai para o disco, o
 // marcador "nenhum quadro" e a contagem zero que reprova (GODS_LAWS.md
-// L-40). Pixels escritos a mao num memfd, como nos outros dois
+// GL-40). Pixels escritos a mao num memfd, como nos outros dois
 // arquivos de P1.
 #include "wire_capture_verdict.hpp"
 #include "wire_frame_writer.hpp"

@@ -11,7 +11,7 @@
 #include "gfss/ascii_case.hpp"
 
 // state_pseudo_class_table.hpp - GFSS-MATCH-SIMPLE fatia B (TODO.md,
-// GODS_LAWS.md L-17/L-20/L-28/L-40; /var/tmp/glintfx-plan/gfss-match-
+// GODS_LAWS.md GL-17/GL-20/GL-28/GL-40; /var/tmp/glintfx-plan/gfss-match-
 // simple-plano.md SS3.4): answers exactly one question, "which
 // gltfx_node_state bit does this pseudo-class NAME (as gfss's own
 // grammar spells it, hyphenated: "focus-visible") ask for" - the
@@ -22,7 +22,7 @@
 // state_name()).
 //
 // WHY A SEPARATE TABLE, NOT A REUSE OF node_state.cpp's OWN ONE (the
-// plan's own L-17 "duas razoes de mudar" argument): node_state.cpp's
+// plan's own GL-17 "duas razoes de mudar" argument): node_state.cpp's
 // table answers "what is this BIT called, for diagnostics" (R7); this
 // one answers "what bit does THIS WORD OF THE LEAF SPELL, gfss's own
 // pseudo-class vocabulary (selector_pseudo_vocabulary.hpp's own
@@ -45,7 +45,7 @@
 // matcher and the parser agree.
 //
 // std::optional<gltfx_node_state>, not a bool-plus-out-param: this
-// header is internal (GODS_LAWS.md L-19, not GLINTFX_API), so docs/
+// header is internal (GODS_LAWS.md GL-19, not GLINTFX_API), so docs/
 // api-conventions.md R1's own public-boundary convention does not
 // govern it - std::optional is simply the clearer shape for a private,
 // five-row lookup this small.
@@ -69,7 +69,7 @@ inline constexpr std::array<state_pseudo_class_entry, 5> k_state_pseudo_class_ta
     {"checked", gltfx_node_state::checked},
 }};
 
-// GODS_LAWS.md L-40's own "add without registering it, watch it fail
+// GODS_LAWS.md GL-40's own "add without registering it, watch it fail
 // to compile" proof - the SAME technique node_state.cpp's own k_node_
 // state_table already applies, for the SAME reason: the table's own
 // size above is a HAND-WRITTEN literal (5), so it can silently drift
@@ -77,7 +77,7 @@ inline constexpr std::array<state_pseudo_class_entry, 5> k_state_pseudo_class_ta
 // the moment a sixth state bit is added there without a matching row
 // here - this static_assert turns that drift into a compile error.
 static_assert(k_state_pseudo_class_table.size() == gltfx_node_state_count,
-              "GODS_LAWS.md L-40: k_state_pseudo_class_table's row count must track "
+              "GODS_LAWS.md GL-40: k_state_pseudo_class_table's row count must track "
               "node_view.hpp's own gltfx_node_state_count - a state bit added to the enum "
               "without a matching pseudo-class name row here must not compile silently");
 

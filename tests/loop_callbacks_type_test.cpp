@@ -8,8 +8,8 @@
 #include "harness/test_registry.hpp"
 
 // loop_callbacks_type_test.cpp - LOOP-CALLBACK-THROW (TODO.md;
-// docs/plano-loop-callbacks.md sec. 3.1/5.1, GODS_LAWS.md L-17/
-// L-19/L-20/L-22/L-40): the fix for the finding TODO.md names - a
+// docs/plano-loop-callbacks.md sec. 3.1/5.1, GODS_LAWS.md GL-17/
+// GL-19/GL-20/GL-22/GL-40): the fix for the finding TODO.md names - a
 // consumer callback that throws used to kill the consumer's process
 // with zero protection, because gltfx_loop_callbacks held
 // `std::function`, whose TYPE says nothing about `noexcept`. Layer 1
@@ -22,12 +22,12 @@
 // THE PROOF IS THE static_assert MATRIX BELOW, not the GLINTFX_TEST
 // cases - this is the same shape tests/display_backend_port_concept_
 // test.cpp's own header comment already documents ("the 'vermelho'
-// GODS_LAWS.md L-20 requires is a static_assert, not a runtime
+// GODS_LAWS.md GL-20 requires is a static_assert, not a runtime
 // failure"): a callback that is not noexcept does not produce a
 // TU that compiles and then fails at runtime, it produces a TU that
 // does not compile at all. Each GLINTFX_TEST below re-checks the SAME
 // condition through GLINTFX_CHECK, purely so ctest reports a per-case
-// PASS/FAIL and a printed count (GODS_LAWS.md L-40) - if the type
+// PASS/FAIL and a printed count (GODS_LAWS.md GL-40) - if the type
 // system's own refusal ever regressed (someone loosens a `using` back
 // to accepting a throwing function), THIS FILE WOULD STOP COMPILING
 // before any of these GLINTFX_CHECK lines ever ran; a green ctest run
@@ -110,7 +110,7 @@ static_assert(
     "gltfx_on_frame_fn must be nothrow-invocable through its own type");
 
 // --- runtime re-checks, purely for a per-case PASS/FAIL and a printed
-// count (GODS_LAWS.md L-40) - see this file's own top comment for why
+// count (GODS_LAWS.md GL-40) - see this file's own top comment for why
 // these are NOT the proof --------------------------------------------
 
 GLINTFX_TEST(throwing_on_frame_does_not_convert_to_the_pointer_type) {

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_format.py - pre-commit gate for clang-format compliance
-# (GODS_LAWS.md L-23 portao 1 / L-24, literal: "clang-format com base
+# (GODS_LAWS.md GL-23 portao 1 / GL-24, literal: "clang-format com base
 # LLVM, indentacao de 4, colunas 100").
 #
 # ORIGEM (LOOP-FMT-CLASS, 10/09/2026): o job `Lint` do CI reprovou por
@@ -29,7 +29,7 @@
 # enumerate_tracked_cpp_hpp() ('*.cpp' '*.hpp' ':!:tests/preci_fixtures/
 # *') - um arquivo que este gancho deixa passar e exatamente um arquivo
 # que o job `lint` tambem deixaria passar, e vice-versa (GODS_LAWS.md
-# L-04: servidor e local concordam). Only DIFFERENCE deliberada: este
+# GL-04: servidor e local concordam). Only DIFFERENCE deliberada: este
 # gate roda em modo STAGED (conteudo do INDICE, nunca da working tree -
 # a mesma razao de check_dep_zero.py --staged: um `git add -p` parcial
 # pode deixar a working tree com hunks que NUNCA vao ser commitados, e
@@ -38,7 +38,7 @@
 # ARVORE inteira (working tree apos checkout, forma que o CI usa) - os
 # dois nunca competem, cada um cobre o momento que lhe cabe.
 #
-# GODS_LAWS.md L-40 ("portao que nunca reprova nao e portao", "o
+# GODS_LAWS.md GL-40 ("portao que nunca reprova nao e portao", "o
 # defeito que afirma medir e nao mede"): quando 'clang-format' nao
 # esta no PATH, este gate NUNCA finge ter checado - imprime um aviso
 # impossivel de ignorar (MISSING_TOOL_BANNER) e deixa o commit passar
@@ -89,7 +89,7 @@ MISSING_TOOL_BANNER = f"""\
 ================================================================
 {SCRIPT_NAME}: 'clang-format' NAO ENCONTRADO NO PATH.
 A FORMATACAO NAO FOI VERIFICADA NESTE COMMIT.
-Este gancho DECLARA a lacuna (GODS_LAWS.md L-40: um portao que cala
+Este gancho DECLARA a lacuna (GODS_LAWS.md GL-40: um portao que cala
 quando a ferramenta falta e o defeito "afirma medir e nao mede") -
 nunca finge ter passado. O commit segue em frente porque
 GODS_LAWS.md L-51 proibe instalar pacote sem autorizacao do lider;
@@ -108,7 +108,7 @@ GATE_SKIP_RETURN_CODE = 77
 # CONSERTO (10/09/2026, item LOOP-FMT-CLASS, achado no run 34526530748
 # / commit a59a297): check_format_selftest foi registrado SEM guarda
 # de ferramenta (be66fa6) - a mesma classe de defeito que este proprio
-# gate existe para varrer em codigo C++ (GODS_LAWS.md L-36/L-40, "o
+# gate existe para varrer em codigo C++ (GODS_LAWS.md L-36/GL-40, "o
 # defeito que afirma medir e nao mede"). O controle NEGATIVO do
 # selftest (selftest_negative_control) so prova algo se clang-format
 # de fato reprovar um arquivo desformatado - sem a ferramenta,
@@ -137,13 +137,13 @@ GATE_SKIP_RETURN_CODE = 77
 # CI ele so e' EXERCIDO onde a ferramenta falta, nunca onde ela esta.
 # Isto e uma lacuna de cobertura conhecida e relatada ao lider (nao
 # corrigida aqui por conta propria - abrir job/passo novo em CI e'
-# decisao dele, GODS_LAWS.md L-51/L-14), nao escondida por este skip.
+# decisao dele, GODS_LAWS.md L-51/GL-14), nao escondida por este skip.
 #
 # Por que SKIP_RETURN_CODE (como win_vm_lab_isolamento_selftest) em
 # vez de registro condicional (como preci_selftest, tests/CMakeLists.
 # txt): registro condicional faz o teste SUMIR do inventario de
 # paridade Linux x Windows em metade da matriz - exatamente a
-# assimetria silenciosa que GODS_LAWS.md L-04 proibe. Com
+# assimetria silenciosa que GODS_LAWS.md GL-04 proibe. Com
 # SKIP_RETURN_CODE, o teste continua LISTADO (ctest -N) em toda perna,
 # so nao EXECUTA onde a ferramenta falta - "Not Run", nunca "Passed"
 # nem ausente do registro.
@@ -173,7 +173,7 @@ def is_relevant_path(path):
     """Mesmo criterio de tools/preci.sh's enumerate_tracked_cpp_hpp():
     '*.cpp'/'*.hpp', exceto tests/preci_fixtures/* (a arvore de
     fixtures de --selftest, deliberadamente suja - nunca deve reprovar
-    um commit real, GODS_LAWS.md L-40)."""
+    um commit real, GODS_LAWS.md GL-40)."""
     return path.endswith(FORMAT_EXTENSIONS) and not path.startswith(FIXTURES_PREFIX)
 
 
@@ -292,7 +292,7 @@ def check_format_paths(content_root, relevant_paths):
     violations); found == checked sempre aqui por construcao (nao ha
     'arquivo recusou abrir' possivel - o proprio git checkout-index ja
     teria falhado antes), mas o chamador ainda confere a igualdade
-    explicitamente (GODS_LAWS.md L-40: nunca presumida)."""
+    explicitamente (GODS_LAWS.md GL-40: nunca presumida)."""
     found = len(relevant_paths)
     checked = 0
     violations = []
@@ -322,7 +322,7 @@ def check_format_staged(root):
         print(
             f"{SCRIPT_NAME}: 0 arquivo(s) relevante(s) entre {staged_count} staged; "
             "*.cpp/*.hpp fora de tests/preci_fixtures/ intocados por este commit "
-            "(GODS_LAWS.md L-40: declarado, nunca silencioso)"
+            "(GODS_LAWS.md GL-40: declarado, nunca silencioso)"
         )
         return True
 
@@ -346,7 +346,7 @@ def check_format_staged(root):
 
     if checked != found or violations:
         print(
-            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-23 portao 1 / L-24): codigo "
+            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-23 portao 1 / GL-24): codigo "
             "staged nao esta clang-formatado:",
             file=sys.stderr,
         )
@@ -357,7 +357,7 @@ def check_format_staged(root):
         if checked != found:
             print(
                 f"{SCRIPT_NAME}: varredura incompleta - {checked}/{found} arquivo(s) "
-                "verificados (GODS_LAWS.md L-40 fail-closed)",
+                "verificados (GODS_LAWS.md GL-40 fail-closed)",
                 file=sys.stderr,
             )
         print(
@@ -558,7 +558,7 @@ def selftest_missing_tool_control(scratch, capture):
     """Simula 'clang-format' ausente do PATH (o exato cenario dos
     containers de implementer sem a ferramenta) - prova que o gancho
     DECLARA a lacuna (banner) e deixa o commit passar, nunca finge ter
-    checado (GODS_LAWS.md L-40)."""
+    checado (GODS_LAWS.md GL-40)."""
     root = os.path.join(scratch, "missing_tool")
     init_fixture_repo(root)
     write_house_style(root)
@@ -680,7 +680,7 @@ def selftest_readonly_cleanup_on_failure_control(scratch):
 
 
 def selftest_main():
-    # Guarda ANTES de tocar disco (GODS_LAWS.md L-40/L-36): 'clang-format'
+    # Guarda ANTES de tocar disco (GODS_LAWS.md GL-40/L-36): 'clang-format'
     # ausente do PATH REAL deste processo (nao do PATH privado que
     # selftest_missing_tool_control monta por conta propria mais abaixo -
     # aquele controle continua rodando sempre, simulando a ausencia

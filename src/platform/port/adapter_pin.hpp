@@ -5,7 +5,7 @@
 #include <type_traits>
 
 // adapter_pin.hpp - FACADE-PIN (docs/plano-conserto-fachadas-uaf.md
-// sec. 6/7.1, GODS_LAWS.md L-19/L-36): the compile-time contract that
+// sec. 6/7.1, GODS_LAWS.md GL-19/L-36): the compile-time contract that
 // replaces std::movable<A> in the three port concepts (display_
 // connection_port.hpp, window_adapter_port.hpp, gl_context_adapter_
 // port.hpp) - an adapter that hands its own address to the operating
@@ -24,7 +24,7 @@
 // gl_context_facade.cpp's own static_assert) - a future adapter that
 // forgets to delete its own move members fails to COMPILE here, the
 // same "the build breaks instead of linking something incomplete"
-// contract GODS_LAWS.md L-19/L-40 already gives the narrower ports this
+// contract GODS_LAWS.md GL-19/GL-40 already gives the narrower ports this
 // widens.
 //
 // WHY THIS IS G1's OWN MECHANISM, AND WHY IT IS NOT ENOUGH BY ITSELF

@@ -12,7 +12,7 @@
 # /fp:precise generates no contraction; Visual Studio 2019 could contract
 # by default, learn.microsoft.com/cpp/build/reference/fp-specify-floating-
 # point-behavior), which keeps the bits the same on every system
-# (GODS_LAWS.md L-04). tests/tools/msvc_floor_check.cmake runs this
+# (GODS_LAWS.md GL-04). tests/tools/msvc_floor_check.cmake runs this
 # function on both sides of the floor.
 
 function(glintfx_require_msvc_floor msvc_version)

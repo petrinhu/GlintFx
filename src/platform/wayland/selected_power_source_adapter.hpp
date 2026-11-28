@@ -4,7 +4,7 @@
 #include "platform/wayland/power_source_adapter.hpp"
 
 // selected_power_source_adapter.hpp - GFX-PRESET, fatia P2
-// (docs/plano-w6b-fatias-5.md sec. 5.1, GODS_LAWS.md L-19), the exact sibling
+// (docs/plano-w6b-fatias-5.md sec. 5.1, GODS_LAWS.md GL-19), the exact sibling
 // of selected_gl_context_adapter.hpp one file over
 // ("adaptador escolhido na compilacao"): gl_context_impl.hpp (P3) expects to
 // find EXACTLY this file, under EXACTLY this name, on a non-Windows build.

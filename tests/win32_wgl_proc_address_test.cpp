@@ -17,7 +17,7 @@
 #include "platform/win32/wgl_proc_address.hpp"
 
 // win32_wgl_proc_address_test.cpp - X-WGL (docs/plano-w6b-placa-e-
-// laco.md fatia 4, GODS_LAWS.md L-04/L-20): the test that bites the
+// laco.md fatia 4, GODS_LAWS.md GL-04/GL-20): the test that bites the
 // exact armadilha this fatia's own busca names (sec. 0, "WGL moderno")
 // - a resolver that only ever calls wglGetProcAddress never resolves
 // an OpenGL 1.1 core function like glGetString. This fixture never
@@ -33,7 +33,7 @@
 // GL context whatsoever, unlike wglGetProcAddress.
 //
 // This project has no Windows toolchain on the machine that wrote this
-// file (GODS_LAWS.md L-27, the same declared limitation tests/win32_
+// file (GODS_LAWS.md GL-27, the same declared limitation tests/win32_
 // runner_probe_test.cpp's own header comment already carries) - the
 // windows CI job is the first place any of this ever actually runs.
 
@@ -42,7 +42,7 @@ GLINTFX_TEST(wgl_naive_proc_address_lookup_needs_a_fallback_exactly_when_unresol
     // fatia would have shipped - only wglGetProcAddress, no fallback.
     //
     // THIRD REVISION OF THIS CASE, and the second correction is the
-    // lesson to keep (GODS_LAWS.md L-44/L-42): the FIRST revision
+    // lesson to keep (GODS_LAWS.md L-44/GL-42): the FIRST revision
     // asserted strict nullptr for the naive lookup. The SECOND
     // (Microsoft's own reference page, learn.microsoft.com/windows/
     // win32/api/wingdi/nf-wingdi-wglgetprocaddress, "Return value":

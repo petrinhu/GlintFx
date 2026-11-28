@@ -15,7 +15,7 @@
 #include "harness/test_registry.hpp"
 
 // gfui_match_attr_test.cpp - GFSS-MATCH-ATTR (TODO.md, GODS_LAWS.md
-// L-20/L-40): TDD red/green witness for glintfx::gfui::detail::
+// GL-20/GL-40): TDD red/green witness for glintfx::gfui::detail::
 // attribute_selector_holds() (attribute_match.hpp/.cpp) in isolation,
 // and for its wiring into compound_match.cpp's own match_compound(),
 // which no longer defers every attribute selector once this fatia

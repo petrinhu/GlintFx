@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_facade_export_boundary.py - GODS_LAWS.md L-36/L-40 gate.
+# check_facade_export_boundary.py - GODS_LAWS.md L-36/GL-40 gate.
 #
 # CI run 34067447918 (commit ddd40b3): win32_facade_pin_test recompiled
 # src/platform/window/display_facade.cpp/window_facade.cpp/src/core/

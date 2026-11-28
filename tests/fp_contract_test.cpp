@@ -4,7 +4,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// fp_contract_test.cpp - S5-A-fix3 (D-W8-441, D-W8-443; GODS_LAWS.md L-04): every glintfx target
+// fp_contract_test.cpp - S5-A-fix3 (D-W8-441, D-W8-443; GODS_LAWS.md GL-04): every glintfx target
 // rounds each floating-point operation as written; the compiler never fuses a * b + c into one
 // multiply-add (cmake/GlintfxCompileOptions.cmake: -ffp-contract=off under GCC and Clang; MSVC's
 // /fp:precise does not contract). The values discriminate by construction, before the code:

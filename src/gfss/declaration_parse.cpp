@@ -13,7 +13,7 @@
 #include "property_value_contract.hpp"
 #include "token_span_trim.hpp"
 
-// declaration_parse.cpp - GFSS-DECL-PARSE, DP-7 (GODS_LAWS.md L-17:
+// declaration_parse.cpp - GFSS-DECL-PARSE, DP-7 (GODS_LAWS.md GL-17:
 // each function below answers exactly one question of declaration_
 // parse.hpp's own header comment scope - one step of D-DP-8's own fixed
 // order, never more than one per function).

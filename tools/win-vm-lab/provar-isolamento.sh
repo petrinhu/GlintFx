@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Portao (L-40, L-45): prova por leitura da definicao libvirt que a VM Windows
+# Portao (GL-40, L-45): prova por leitura da definicao libvirt que a VM Windows
 # respeita as regras de isolamento do CLAUDE.md do GlintFx (secao da
-# maquina virtual, L-09 GODS_LAWS.md). Le a definicao, nunca interage com a VM.
+# maquina virtual, GL-09 GODS_LAWS.md). Le a definicao, nunca interage com a VM.
 #
-# Toda categoria varrida IMPRIME A CONTAGEM, mesmo quando da zero (L-40): zero
+# Toda categoria varrida IMPRIME A CONTAGEM, mesmo quando da zero (GL-40): zero
 # achado tem de ser porque a definicao esta limpa, nunca porque o portao nao
 # olhou. Reprova (exit 1) se achar QUALQUER uma das seis coisas proibidas.
 #
@@ -43,13 +43,13 @@ set -o pipefail
 # GATE-SELFTEST-ORFAO (10/09/2026, ao registrar este script em
 # tests/CMakeLists.txt): as seis varreduras acima dependem de
 # `xmlstarlet` sem checar a presenca dele - achado ao ligar --selftest
-# na suite, GODS_LAWS.md L-40 ("o defeito que afirma medir e nao
+# na suite, GODS_LAWS.md GL-40 ("o defeito que afirma medir e nao
 # mede"). Sem esta guarda, `xmlstarlet` ausente faz cada `$(xmlstarlet
 # ...)` falhar em silencio (command-not-found, substituicao de comando
 # vazia), e as contagens saem "encontrados=0" - o MESMO formato de uma
 # definicao genuinamente limpa. Isso e' particularmente grave aqui:
 # este e' o portao que prova o isolamento da VM Windows contra a
-# sessao do lider (GODS_LAWS.md L-09/L-50); um "aprovado" por
+# sessao do lider (GODS_LAWS.md GL-09/L-50); um "aprovado" por
 # ferramenta ausente e' pior que nenhum portao. `exit 77` (nunca 0 ou
 # 1) e' o mesmo codigo de ausencia DECLARADA que win32_test_link_
 # selftest/container_fixture_link_selftest ja usam em tests/
@@ -377,7 +377,7 @@ rodar_varredura() {
 # funcao extrai a contagem exata da linha "[7/7] ... encontrados=N" e
 # compara contra o esperado, em vez de confiar so no codigo de saida geral
 # (rc=1 nao distingue "achou 2" de "achou 3" - so a contagem exata prova
-# que TODOS os casos de borda foram pegos, GODS_LAWS.md L-40).
+# que TODOS os casos de borda foram pegos, GODS_LAWS.md GL-40).
 extrair_encontrados_categoria7() {
   local saida="$1"
   echo "$saida" | grep -oE '^\[7/7\].*encontrados=[0-9]+' | grep -oE '[0-9]+$'
@@ -391,7 +391,7 @@ extrair_encontrados_categoria7() {
 # desta funcao existir. Cada nome de fonte esperado tem de aparecer
 # EXATAMENTE uma vez (nao "pelo menos uma"): ausencia e duplicata sao os
 # dois lados do mesmo defeito, e so a contagem exata pega os dois
-# (GODS_LAWS.md L-40, L-42: a regua tem de distinguir os dois estados).
+# (GODS_LAWS.md GL-40, L-42: a regua tem de distinguir os dois estados).
 verificar_nomes_borda() {
   local saida="$1"
   local -a nomes_esperados=(

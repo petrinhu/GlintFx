@@ -6,7 +6,7 @@
 # GODS_LAWS.md L-11 lesson ("no process per item scanned") it already
 # paid for once.
 #
-# GAP THIS CLOSES (DEPZERO-PARITY-WIN, GODS_LAWS.md L-04 reabertura por
+# GAP THIS CLOSES (DEPZERO-PARITY-WIN, GODS_LAWS.md GL-04 reabertura por
 # paridade, 03/09/2026): check_dep_zero.sh's sub-check (c) runs `readelf
 # -d` on the Linux .so and never touches glintfx.dll - src/platform/
 # win32/ (WIN-DISPLAY) links user32 (target_link_libraries(glintfx_
@@ -29,7 +29,7 @@
 #
 # WHAT THIS PROVES: the DLL's import table (`dumpbin /imports`) names
 # only DLLs on the closed IMPORT_ALLOWLIST below. An entry outside it
-# means the binary links a third party - GODS_LAWS.md L-07, dependency
+# means the binary links a third party - GODS_LAWS.md GL-07, dependency
 # zero - and it does not matter whether check-dep-zero.sh's sibling
 # scripts on the other four platforms would ever see it; this is the
 # only place the Windows artifact's own truth is read.
@@ -63,7 +63,7 @@
 #   check-dep-zero-win.ps1 -Modo <compartilhado|estatico> -BuildDir <path>
 #   check-dep-zero-win.ps1 -SelfTest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(ParameterSetName = "Real", Mandatory = $true)][string]$Modo,
@@ -77,14 +77,14 @@ $ErrorActionPreference = "Stop"
 # (src/platform/win32/CMakeLists.txt's own comment: "carries
 # RegisterClassExW/CreateWindowExW/DestroyWindow/UnregisterClassW/
 # DefWindowProcW/GetModuleHandleW - Win32 counts as system API for the
-# dependency-zero rule, GODS_LAWS.md L-07, same category as
+# dependency-zero rule, GODS_LAWS.md GL-07, same category as
 # libwayland-client on Linux"), and the default MSVC dynamic C++ runtime
 # redistributable DLLs for this toolset (VCRUNTIME140.dll,
 # VCRUNTIME140_1.dll for the x64 SEH thunk, MSVCP140.dll, ucrtbase.dll -
 # the last one covers a build where the Universal CRT resolves directly
 # instead of through the api-ms-win-crt-*.dll forwarder family below).
 #
-# DEBUG-CRT-NAMES (05/09/2026, GODS_LAWS.md L-07 - decisao do lider):
+# DEBUG-CRT-NAMES (05/09/2026, GODS_LAWS.md GL-07 - decisao do lider):
 # job `windows-debug` (GATE-DEBUG) reprovou aqui na estreia dele porque
 # esta lista so tinha as quatro DLLs acima SEM sufixo - as variantes de
 # ENTREGA (Release). `cmake/GlintfxLibrary.cmake` fixa
@@ -100,7 +100,7 @@ $ErrorActionPreference = "Stop"
 # 2019/redistribution) nomeia exatamente os quatro pares abaixo. Isto
 # NAO e uma categoria nova de dependencia: e' o MESMO componente do
 # sistema que a lista ja aceita (a variante Release), na variante de
-# depuracao - GODS_LAWS.md L-07 trata Win32/CRT como API do sistema, e
+# depuracao - GODS_LAWS.md GL-07 trata Win32/CRT como API do sistema, e
 # uma letra no nome nao muda a categoria. O proprio cabecalho deste
 # arquivo ja previa exatamente este cenario como "the FIRST failure
 # mode, not a design defect" antes de o job `windows-debug` sequer
@@ -109,7 +109,7 @@ $ErrorActionPreference = "Stop"
 # SHELL32.dll/OLE32.dll/PROPSYS.dll (WIN-WINDOW fatia X-2, docs/plano-
 # w6a-janela.md fatia 9, D-W6a-21, 05/09/2026): src/platform/win32/
 # app_user_model_id.cpp's own three system libraries, none third-party
-# (GODS_LAWS.md L-07 treats the Win32 shell/COM/property-system surface
+# (GODS_LAWS.md GL-07 treats the Win32 shell/COM/property-system surface
 # as system API for the SAME reason USER32.dll already is above) - each
 # one is the ONE DLL that exports the ONE Microsoft API this project's
 # own app_user_model_id.hpp cites: SHGetPropertyStoreForWindow
@@ -122,7 +122,7 @@ $ErrorActionPreference = "Stop"
 # propsys.lib/propsys.dll, the Shell Property System component).
 #
 # OPENGL32.dll/GDI32.dll added by X-WGL (docs/plano-w6b-placa-e-laco.md
-# fatia 4, D-W6b-3's own rule applied to Windows, GODS_LAWS.md L-07,
+# fatia 4, D-W6b-3's own rule applied to Windows, GODS_LAWS.md GL-07,
 # 06/09/2026): src/platform/win32/CMakeLists.txt now links `opengl32
 # gdi32` (wgl_context_adapter.cpp/wgl_extension_loader.cpp/wgl_proc_
 # address.cpp, this fatia's own three atoms) - opengl32.dll carries
@@ -135,7 +135,7 @@ $ErrorActionPreference = "Stop"
 # neither is a third-party library, same reasoning this file's own
 # header already applies to every other DLL on this list.
 # GL-GPU-KIND (docs/plano-w6b-fatias-5b-revisao.md sec. 3/4.1, D-W6b-
-# 37, GODS_LAWS.md L-07): dxcore_adapter_enumeration.cpp's own DXCore
+# 37, GODS_LAWS.md GL-07): dxcore_adapter_enumeration.cpp's own DXCore
 # COM enumeration reaches dxcore.dll ONLY through LoadLibraryW() +
 # GetProcAddress("DXCoreCreateAdapterFactory") - never a static import,
 # never dxcore.lib linked - so `dxcore.dll` is deliberately ABSENT from
@@ -161,7 +161,7 @@ $IMPORT_ALLOWLIST_EXACT = @(
 # toolset instead of (or alongside) ucrtbase.dll directly.
 $IMPORT_ALLOWLIST_PREFIX = "api-ms-win-crt-"
 
-$IMPORT_ADVICE = "The DLL imports this library. Find the link flag or the source that pulled it in and REMOVE it. There is no allowlist fix for third-party linkage without the leader's order (GODS_LAWS.md L-07) - if it is a legitimate CRT/OS DLL missing from this script's allowlist, that is a conscious, reviewed edit of tools/ci/check-dep-zero-win.ps1, cited in the commit, never an environment-variable escape hatch."
+$IMPORT_ADVICE = "The DLL imports this library. Find the link flag or the source that pulled it in and REMOVE it. There is no allowlist fix for third-party linkage without the leader's order (GODS_LAWS.md GL-07) - if it is a legitimate CRT/OS DLL missing from this script's allowlist, that is a conscious, reviewed edit of tools/ci/check-dep-zero-win.ps1, cited in the commit, never an environment-variable escape hatch."
 
 function Test-ImportedDllAllowed([string]$dllName) {
     foreach ($known in $IMPORT_ALLOWLIST_EXACT) {
@@ -205,11 +205,11 @@ function Invoke-CheckDepZeroWin([string]$libraryPath) {
 
     $imported = Get-DumpbinImportedDlls $output
     if ($imported.Count -eq 0) {
-        # GODS_LAWS.md L-40 (piso de varredura nao-vazia): every real PE
+        # GODS_LAWS.md GL-40 (piso de varredura nao-vazia): every real PE
         # image imports at least KERNEL32.dll - zero parsed here means
         # the parser broke or dumpbin's output shape changed, never "a
         # clean binary".
-        Write-Error "check-dep-zero-win.ps1: varredura vazia (0 imported DLLs parsed from $libraryPath) - GODS_LAWS.md L-40. Either dumpbin's output shape changed or the parser in this file is broken; this is never a legitimate pass."
+        Write-Error "check-dep-zero-win.ps1: varredura vazia (0 imported DLLs parsed from $libraryPath) - GODS_LAWS.md GL-40. Either dumpbin's output shape changed or the parser in this file is broken; this is never a legitimate pass."
         exit 1
     }
 
@@ -230,13 +230,13 @@ function Invoke-CheckDepZeroWin([string]$libraryPath) {
     # laco evita a terminacao prematura (nao le
     # $ErrorActionPreference); o `exit 1` no fim, fora do laco, ainda
     # reprova o `ctest` normalmente. Conta impressa SEMPRE, mesmo
-    # quando zero violam (GODS_LAWS.md L-40) - "encontrados" e o total
+    # quando zero violam (GODS_LAWS.md GL-40) - "encontrados" e o total
     # de DLLs importadas, "violaram" e' quantas delas, pra confirmar
     # que o laco andou ate' o fim e nao morreu no meio.
     $violations = @($imported | Where-Object { -not (Test-ImportedDllAllowed $_) })
     Write-Host "check-dep-zero-win.ps1: ${libraryPath}: $($imported.Count) DLL(s) importada(s) encontrada(s), $($violations.Count) violaram o allowlist"
     if ($violations.Count -gt 0) {
-        Write-Host "check-dep-zero-win.ps1: PROHIBITED (GODS_LAWS.md L-07 zero dependency):"
+        Write-Host "check-dep-zero-win.ps1: PROHIBITED (GODS_LAWS.md GL-07 zero dependency):"
         foreach ($v in $violations) {
             Write-Host "  ${libraryPath}: $v"
             Write-Host "    -> $IMPORT_ADVICE"
@@ -251,7 +251,7 @@ function Invoke-RealMode([string]$modo, [string]$buildDir) {
         # Same declared skip shape as check_dep_zero.sh's own sub-check
         # (c) under BUILD_SHARED_LIBS=OFF: a static .lib has no import
         # table to inspect - never a silent skip, always a printed
-        # reason (GODS_LAWS.md L-40).
+        # reason (GODS_LAWS.md GL-40).
         Write-Host "check-dep-zero-win.ps1: skipped - modo 'estatico' produces a static .lib, which has no dumpbin /imports table to inspect"
         return
     }
@@ -339,7 +339,7 @@ function Invoke-SelfTestNegativeControl() {
 # `$ErrorActionPreference = "Stop"`, nunca alcancando a segunda. Este
 # controle prova a METADE que da' pra provar sem dumpbin.exe/pwsh
 # nesta maquina (DECLARED LIMITATION, ja no cabecalho deste arquivo,
-# GODS_LAWS.md L-40 nao esconde o que nao faz): que o FILTRO
+# GODS_LAWS.md GL-40 nao esconde o que nao faz): que o FILTRO
 # (`Where-Object`) devolve as DUAS, nao so a primeira. Nao prova que o
 # `Write-Host` dentro do `foreach` de Invoke-CheckDepZeroWin de fato
 # imprime as duas sem abortar - essa metade so o servidor Windows
@@ -373,7 +373,7 @@ function Invoke-SelfTestEmptyScanControl() {
         Write-Error "selftest: controle de VARREDURA VAZIA FALHOU (parser deveria ter extraido 0 nomes de um texto sem DLLs)"
         return $false
     }
-    Write-Host "selftest: controle de VARREDURA VAZIA OK (0 DLLs extraidas de texto sem tabela de importacao - a chamada real trataria isto como reprovacao, GODS_LAWS.md L-40)"
+    Write-Host "selftest: controle de VARREDURA VAZIA OK (0 DLLs extraidas de texto sem tabela de importacao - a chamada real trataria isto como reprovacao, GODS_LAWS.md GL-40)"
     return $true
 }
 

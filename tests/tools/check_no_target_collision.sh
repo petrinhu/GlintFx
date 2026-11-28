@@ -15,7 +15,7 @@
 #
 # Usage: check_no_target_collision.sh <glintfx-source-dir> <fixture-src-dir> <cxx-compiler>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 

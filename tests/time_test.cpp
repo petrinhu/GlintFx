@@ -11,7 +11,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// time_test.cpp - CORE-TIME (TODO.md W3, GODS_LAWS.md L-19/L-20/L-26):
+// time_test.cpp - CORE-TIME (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-26):
 // the core layer's public representation of elapsed time. ESCOPO.md
 // SS2, decision 3 (27/08/2026, verbatim "Exato, com atalho") ratifies
 // the shape: an EXACT integer nanosecond count is the canonical form
@@ -19,7 +19,7 @@
 // ALONGSIDE it, never replacing it. That decision fixes the WHAT; the
 // concrete names below (gltfx_duration/gltfx_time_point/the three
 // gltfx_duration_* functions) are an implementer inference
-// (GODS_LAWS.md L-27), not a leader decision, chosen for the same
+// (GODS_LAWS.md GL-27), not a leader decision, chosen for the same
 // reason CORE-ERROR/CORE-COLOR already prefix their public names: an
 // unprefixed `duration`/`time_point` would spell EXACTLY
 // std::chrono::duration/std::chrono::time_point, a real, likely
@@ -34,7 +34,7 @@
 // other public function in this project already follows is the
 // smaller, better-understood surface.
 //
-// RED, proved by real compilation (GODS_LAWS.md L-20): this file was
+// RED, proved by real compilation (GODS_LAWS.md GL-20): this file was
 // written and built BEFORE include/glintfx/core/time.hpp existed at
 // all - the build failed with "glintfx/core/time.hpp: No such file or
 // directory", the same shape CORE-COLOR's own first slice documents
@@ -43,7 +43,7 @@
 
 namespace {
 
-// ENUMERATION, not directed search (GODS_LAWS.md L-27/L-40, "enumere o
+// ENUMERATION, not directed search (GODS_LAWS.md GL-27/GL-40, "enumere o
 // espaco pequeno quando ele for fechado" - the exact practice
 // err_code_test.cpp's own header comment names): time.hpp declares
 // EXACTLY FOUR public free functions - this list is hand-written and
@@ -68,7 +68,7 @@ constexpr std::array<time_operation, 4> k_all_operations{
 } // namespace
 
 GLINTFX_TEST(every_public_time_operation_is_exercised) {
-    // GODS_LAWS.md L-40: a closed enumeration whose printed count
+    // GODS_LAWS.md GL-40: a closed enumeration whose printed count
     // never matches its own declared total is exactly the "portal that
     // scans nothing and prints green" this law exists to forbid - so
     // the loop below counts what it actually exercised instead of
@@ -116,7 +116,7 @@ GLINTFX_TEST(every_public_time_operation_is_exercised) {
     }
 
     GLINTFX_CHECK_EQ(exercised, k_all_operations.size());
-    // L-40: the count is printed even when everything passes.
+    // GL-40: the count is printed even when everything passes.
     std::println("every_public_time_operation_is_exercised: {} of {} public operation(s) exercised",
                  exercised, k_all_operations.size());
 }
@@ -124,7 +124,7 @@ GLINTFX_TEST(every_public_time_operation_is_exercised) {
 GLINTFX_TEST(time_point_difference_is_never_negative_for_monotonic_readings) {
     // A synthetic monotonic sequence, non-decreasing WITH REPEATS
     // (delta == 0 is a legal pair - two readings can land in the same
-    // clock tick) - not a hand-picked pair, GODS_LAWS.md L-27/L-40. The
+    // clock tick) - not a hand-picked pair, GODS_LAWS.md GL-27/GL-40. The
     // property under test: for ANY (earlier_index <= later_index) pair
     // drawn from a non-decreasing sequence - the only order a
     // monotonic clock's own contract allows - the elapsed duration is
@@ -152,7 +152,7 @@ GLINTFX_TEST(time_point_difference_is_never_negative_for_monotonic_readings) {
 
 GLINTFX_TEST(duration_seconds_round_trip_does_not_accumulate_error) {
     // Directed round trip (integer -> seconds -> integer), GODS_LAWS.md
-    // L-20's own service order: proves the canonical nanosecond count
+    // GL-20's own service order: proves the canonical nanosecond count
     // survives to_seconds()/from_seconds() exactly, not just
     // approximately - the property decision 3 exists to guarantee
     // ("nunca acumula erro"). Samples span from zero, through
@@ -204,7 +204,7 @@ GLINTFX_TEST(duration_between_extremes_of_type_are_well_defined_in_both_orders) 
     //   runtime error: signed integer overflow: 9223372036854775807 -
     //   -9223372036854775808 cannot be represented in type 'long int'
     // Nothing in gltfx_time_point's signature stops a caller from
-    // constructing exactly this pair - GODS_LAWS.md L-23's sanitizer
+    // constructing exactly this pair - GODS_LAWS.md GL-23's sanitizer
     // gate does not currently fail the build on this trap either (a
     // separate, already-open finding), so there is NO safety net
     // catching this class of bug today; the fix below has to be
@@ -222,7 +222,7 @@ GLINTFX_TEST(duration_between_extremes_of_type_are_well_defined_in_both_orders) 
     // gltfx_time_point in, one gltfx_duration out, still noexcept -
     // the fix lives entirely inside the function body.
     //
-    // ENUMERATION (GODS_LAWS.md L-40), extremes of the type in BOTH
+    // ENUMERATION (GODS_LAWS.md GL-40), extremes of the type in BOTH
     // orders: every expected value below was computed INDEPENDENTLY,
     // in Python, via the same two's-complement modular arithmetic the
     // fix uses - never derived from this file's own C++ formula, so
@@ -273,7 +273,7 @@ GLINTFX_TEST(duration_from_seconds_is_a_total_saturating_conversion) {
     // called std::llround(seconds * 1'000'000'000.0) UNCONDITIONALLY.
     // For NaN, +-infinity, or any magnitude whose scaled product
     // cannot fit in std::int64_t, glibc's std::llround - an
-    // UNINSTRUMENTED system math-library call, GODS_LAWS.md L-23's
+    // UNINSTRUMENTED system math-library call, GODS_LAWS.md GL-23's
     // sanitizer gate does not see inside it - returned the SAME
     // sentinel bit pattern for every one of these cases. Reproduced
     // live, before this fix: NaN, +infinity, -infinity, 1e300 and
@@ -296,7 +296,7 @@ GLINTFX_TEST(duration_from_seconds_is_a_total_saturating_conversion) {
     // reader), never a pure conversion's.
     //
     // THE BOUNDARY PAIRS BELOW ARE DELIBERATE, not redundant with a
-    // single edge-exact case (GODS_LAWS.md L-27's own lesson: "testar
+    // single edge-exact case (GODS_LAWS.md GL-27's own lesson: "testar
     // so na fronteira exata nao basta - alargar o limite mantem a
     // borda dentro do intervalo alargado"): an off-by-one in the range
     // comparison (`>` where `>=` was meant, or vice versa) would pass
@@ -357,7 +357,7 @@ GLINTFX_TEST(now_advances_and_never_runs_backwards) {
     // The clock genuinely ADVANCES, not merely "never observed going
     // backwards" (a frozen/constant reading would pass every check
     // above too) - spin up to 10 million reads, and stop the instant
-    // two consecutive readings differ. GODS_LAWS.md L-40's own "portao
+    // two consecutive readings differ. GODS_LAWS.md GL-40's own "portao
     // vazio nao prova nada" applies here to a loop that could otherwise
     // run 10^7 times and prove nothing: `advanced` is asserted true,
     // never inferred from the loop simply finishing.

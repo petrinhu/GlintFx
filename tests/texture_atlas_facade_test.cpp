@@ -23,8 +23,8 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// texture_atlas_facade_test.cpp - R2D-TEXTURE, fatia T6-B1-fix1 (GODS_LAWS.md L-09 rule 6, L-20,
-// L-22). The public handle gltfx_texture_atlas over a LINK SEAM: texture_atlas_facade.cpp and
+// texture_atlas_facade_test.cpp - R2D-TEXTURE, fatia T6-B1-fix1 (GODS_LAWS.md GL-09 rule 6, GL-20,
+// GL-22). The public handle gltfx_texture_atlas over a LINK SEAM: texture_atlas_facade.cpp and
 // texture_2d_facade.cpp are recompiled into this test (tests/CMakeLists.txt), and everything they
 // forward to is a fake below, which keeps what it was given. So what texture_atlas.hpp, LIFETIME,
 // says of a move is counted without a window: which interior and which texture record each call
@@ -32,8 +32,8 @@
 // counted through the handle, because open() always uses the library's own; giving the interior
 // back is what this test counts, and draw2d::destroy_texture_atlas() itself is texture_atlas_test.
 //
-// A DECLARED DOWNGRADE (L-09 rule 6): this is the seam of the decision, not the library end to end.
-// The refusals by name for a moved-from atlas are texture_atlas_test (the interior called with
+// A DECLARED DOWNGRADE (GL-09 rule 6): this is the seam of the decision, not the library end to
+// end. The refusals by name for a moved-from atlas are texture_atlas_test (the interior called with
 // nullptr) and, through the real library on a real context, cell AT5 of draw2d_texture_parity_test.
 
 using glintfx::gltfx_atlas_slot;

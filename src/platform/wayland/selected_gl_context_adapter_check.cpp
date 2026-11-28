@@ -3,7 +3,7 @@
 #include "platform/wayland/selected_gl_context_adapter.hpp"
 
 // selected_gl_context_adapter_check.cpp - W-EGL (docs/plano-w6b-placa-
-// e-laco.md fatia 3, GODS_LAWS.md L-19/L-40), the exact sibling of
+// e-laco.md fatia 3, GODS_LAWS.md GL-19/GL-40), the exact sibling of
 // selected_window_adapter_check.cpp one file over: the internal TU
 // that proves the SELECTION, not just the adapter type, satisfies
 // platform::gl_context_adapter_port. If a future edit to wayland_egl_
@@ -22,7 +22,7 @@ namespace glintfx::platform {
 
 static_assert(gl_context_adapter_port<selected_gl_context_adapter>,
               "selected_gl_context_adapter must satisfy gl_context_adapter_port - GODS_LAWS.md "
-              "L-19/L-40/W-EGL: the compile-time selection wired in a type that does not satisfy "
+              "GL-19/GL-40/W-EGL: the compile-time selection wired in a type that does not satisfy "
               "the port contract");
 
 } // namespace glintfx::platform

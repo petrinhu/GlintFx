@@ -6,7 +6,7 @@
 # network, no image: every input is text written here. It has no main and no dispatch of its own; $0 is still
 # check_image_freshness.sh.
 #
-# The three controls GODS_LAWS.md L-40 asks of every gate are all here, for each judge: a good input passes, a bad
+# The three controls GODS_LAWS.md GL-40 asks of every gate are all here, for each judge: a good input passes, a bad
 # one is refused, and an EMPTY one is refused too (an empty side is a broken measurement, never "nothing to compare").
 
 FRESHNESS_SELFTEST_CHECKS=0
@@ -101,7 +101,7 @@ selftest_empty_kwin_answer_is_refused() {
 
 # -- controls: the verdict ---------------------------------------------------------------------------------------------
 
-# The count line says how many judges diverged, and it is printed also when none did (GODS_LAWS.md L-40).
+# The count line says how many judges diverged, and it is printed also when none did (GODS_LAWS.md GL-40).
 selftest_verdict_prints_the_count_and_passes_on_zero() {
     out="$( (verdict_line 3 0) 2>&1 )" || { echo "veredito reprovou com zero divergentes" >&2; return 1; }
     [ "$out" = "check_image_freshness.sh: 3 conferencia(s), 0 divergente(s)" ] \

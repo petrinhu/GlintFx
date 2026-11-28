@@ -11,7 +11,7 @@
 // docs/auditoria-api-draw2d.md B0-C1): the PURE atom that turns the four corners of one piece
 // from WORLD position (double) into PIXEL position (float) through ONE transform. It knows
 // nothing of GL, of the operating system or of any batch: it takes values and returns values, so
-// it compiles and runs on all five systems, and includes nothing but core/ (GODS_LAWS.md L-19:
+// it compiles and runs on all five systems, and includes nothing but core/ (GODS_LAWS.md GL-19:
 // src/draw2d/ never reaches src/platform/).
 //
 // THE DECISION THIS ATOM CARRIES (the leader's precision decision, "mundo double, tela float"):

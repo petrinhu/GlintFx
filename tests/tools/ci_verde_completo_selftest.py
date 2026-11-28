@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # ci_verde_completo_selftest.py - autoteste de tools/ci/ci_verde_completo.py (EFIC-CI-SELETIVO, E3,
-# D-W8-1231; GODS_LAWS.md L-40 e L-36 globais). Controles em memoria: nenhum GitHub, nenhum gh, nenhum
+# D-W8-1231; GODS_LAWS.md GL-40 e L-36 globais). Controles em memoria: nenhum GitHub, nenhum gh, nenhum
 # git. Cada caso fixa o veredito esperado para um conjunto de trabalhos e um modo.
 #
 # Usage:
@@ -12,7 +12,7 @@
 # Regra que os controles travam: num run do modo `completo`, todo trabalho sai `success`, exceto o
 # trabalho de etiqueta (nome de exibicao exato `NOME_REAL_TRABALHO_SO_EM_TAG`, igual ao `name:` do
 # `ci.yml`), que pode sair `skipped`. Um trabalho pulado com qualquer outro nome reprova; zero
-# trabalhos reprova (L-40 do projeto: piso de varredura nao-vazia).
+# trabalhos reprova (GL-40 do projeto: piso de varredura nao-vazia).
 #
 # O nome literal NAO vem do instrumento: a fixture o escreve aqui, copiado do `name:` do job no
 # `ci.yml` e de um run real (S6, rodada 46001049918). Se o instrumento e' trocado por um nome
@@ -91,7 +91,7 @@ def _casos():
         ("positivo_completo_verde", verde, "completo", 0, "trabalhos: 7 de 7; pulados: 1; modo: completo"),
         # negativo: um trabalho pulado que nao e' o de etiqueta reprova
         ("negativo_pulado_nao_tag", com_pulado, "completo", 1, "pulados"),
-        # vazio: zero trabalhos reprova (L-40 do projeto)
+        # vazio: zero trabalhos reprova (GL-40 do projeto)
         ("vazio_zero_trabalhos", [], "completo", 1, "zero trabalhos"),
         # so o trabalho de etiqueta (zero trabalhos de CI de fato) tambem reprova: nao e' verde de CI
         ("so_version_tag_reprova", so_tag, "completo", 1, "zero trabalhos"),

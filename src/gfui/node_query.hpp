@@ -7,7 +7,7 @@
 #include <glintfx/gfui/node_view.hpp>
 
 // node_query.hpp - GFSS-NODE-VIEW fatia C, INTERNAL header (TODO.md,
-// GODS_LAWS.md L-19: "o header nasce interno" - not installed, not
+// GODS_LAWS.md GL-19: "o header nasce interno" - not installed, not
 // exported; NOT under include/glintfx/ - promoting any of this is
 // GFSS-MATCH-SIMPLE's own decision, W10, plano SS3.3). One-line
 // forwarders from a gltfx_node_view to the fact its own table

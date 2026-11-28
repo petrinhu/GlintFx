@@ -25,7 +25,7 @@
 #
 # Usage: check-embed.ps1 -GlintfxSourceDir <path> -EmbedSrcDir <path>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(Mandatory = $true)][string]$GlintfxSourceDir,
@@ -73,7 +73,7 @@ function Invoke-ConfigureEmbed([string]$embedSrc, [string]$embedBuild, [string]$
 # glintfx installed alongside its own artifacts (GlintfxOptions.cmake).
 # Kept as its own function, not a parameterized variant of
 # Invoke-ConfigureEmbed(), because the two configure different consumer
-# intent, not the same intent with a knob (GODS_LAWS.md L-17: a name that
+# intent, not the same intent with a knob (GODS_LAWS.md GL-17: a name that
 # needs "and"/a conditional to stay honest is two functions) - mirrors
 # check_embed.sh's configure_embed()/configure_embed_with_install_opt_in()
 # split exactly.
@@ -95,7 +95,7 @@ function Invoke-BuildEmbed([string]$embedBuild) {
 # explains a loader failure instead of only reporting its symptom.
 # Windows has no build-tree equivalent of the ELF RPATH the Linux side
 # relies on (embed_test never needed this function - CMake auto-embeds
-# a build-tree RPATH into the Linux executable, GODS_LAWS.md L-27:
+# a build-tree RPATH into the Linux executable, GODS_LAWS.md GL-27:
 # confirmed live, not assumed, by reading the DLL search order Microsoft
 # publishes: the executable's OWN folder is searched, the rest of the
 # build tree is not - learn.microsoft.com/windows/win32/dlls/

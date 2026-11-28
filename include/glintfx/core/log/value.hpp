@@ -7,7 +7,7 @@
 #include <type_traits>
 
 // core/log/value.hpp - CL-2 of CORE-LOG (TODO.md W5, GODS_LAWS.md
-// L-19/L-22/L-26): gltfx_log_value, D-LOG-3's "identifier plus typed
+// GL-19/GL-22/GL-26): gltfx_log_value, D-LOG-3's "identifier plus typed
 // fields, never a sentence" carried one field at a time.
 //
 // NO standard-library sum type here (plano/core-log.md Q3): that
@@ -57,7 +57,7 @@ struct gltfx_log_value {
     // types flags a struct declared directly inside an anonymous
     // union as a non-standard extension, and this project's build
     // turns every warning into an error (-Werror/WX, GODS_LAWS.md
-    // L-23). Same footprint either way.
+    // GL-23). Same footprint either way.
     struct text_view {
         const char *data;
         std::size_t size;
@@ -65,7 +65,7 @@ struct gltfx_log_value {
 
     gltfx_log_value_kind kind = gltfx_log_value_kind::unknown;
 
-    // Anonymous union (GODS_LAWS.md L-07: no standard-library sum
+    // Anonymous union (GODS_LAWS.md GL-07: no standard-library sum
     // type here - see header comment above). `as_text` is a view,
     // never an owner: the pointer is only ever valid for as long as
     // the caller's own buffer is (same rule gltfx_log_event's own
@@ -174,7 +174,7 @@ struct gltfx_log_value {
     }
 };
 
-// Frozen layout (GODS_LAWS.md L-19/L-26): sizeof measured on this
+// Frozen layout (GODS_LAWS.md GL-19/GL-26): sizeof measured on this
 // project's platforms as 3 pointer-widths (kind, padded to one
 // pointer-width, plus the two-pointer-wide union) - the same
 // "sizeof(void*) units, not a literal byte count" convention err.hpp's

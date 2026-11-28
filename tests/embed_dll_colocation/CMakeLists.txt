@@ -17,7 +17,7 @@
 # included, none of which has a Windows toolchain to prove the DLL move
 # end to end for real. That end-to-end proof is, and stays,
 # check-embed.ps1's Invoke-RunEmbed job (it runs the real produced
-# executable and reads its real exit code - GODS_LAWS.md L-20, "não um
+# executable and reads its real exit code - GODS_LAWS.md GL-20, "não um
 # teste que só confere se um arquivo existe"). This fixture's job is
 # narrower and earlier: proving WHICH target property gets touched,
 # under WHICH variables, before that binary is ever built - the
@@ -27,7 +27,7 @@
 # tests/embed/ and tests/embed_name_collision/): an independent
 # configure, run via add_test() in tests/CMakeLists.txt.
 #
-# GODS_LAWS.md L-17: each assert_* macro below asks exactly one
+# GODS_LAWS.md GL-17: each assert_* macro below asks exactly one
 # question; a failed one calls message(FATAL_ERROR ...), which fails
 # THIS cmake -S/-B invocation itself - the test's pass/fail signal.
 
@@ -81,7 +81,7 @@ endmacro()
 # Each case below creates its OWN IMPORTED target instead of sharing
 # one: a shared target would carry a property set by an earlier case
 # into a later one, corrupting the very thing being asserted
-# (GODS_LAWS.md L-17: a fixture that grows shared state per case is a
+# (GODS_LAWS.md GL-17: a fixture that grows shared state per case is a
 # monolith warning sign - this sidesteps it by making the target
 # disposable, not by growing the setup).
 

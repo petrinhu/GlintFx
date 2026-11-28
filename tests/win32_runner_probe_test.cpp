@@ -16,7 +16,7 @@
 #include "harness/test_registry.hpp"
 #include "platform/win32/wgl_srgb_pixel_format.hpp"
 
-// win32_runner_probe_test.cpp - X-0 (TODO.md, GODS_LAWS.md L-09/L-40):
+// win32_runner_probe_test.cpp - X-0 (TODO.md, GODS_LAWS.md GL-09/GL-40):
 // a DIAGNOSTIC probe, not a witness for a backend that does not exist
 // yet. src/platform/CMakeLists.txt's own WIN32 branch says so in
 // plain terms ("no display backend on this platform yet, WIN-WINDOW
@@ -76,7 +76,7 @@
 // different, distinguishable output instead of the same ambiguous
 // zero.
 //
-// DECLARED SCOPE, per GODS_LAWS.md L-27 (fact vs inference) and the
+// DECLARED SCOPE, per GODS_LAWS.md GL-27 (fact vs inference) and the
 // order that produced this file: this project has no Windows
 // toolchain on this machine (clang-cl exists here but without a
 // standard library or the Windows SDK, measured before writing a line
@@ -101,7 +101,7 @@
 // context, or only the software "GDI Generic" 1.1 renderer every
 // GPU-less VM is expected to fall back to (that expectation itself is
 // declared, not measured - see this file's own header comment style
-// and GODS_LAWS.md L-27/L-44: a hypothesis is not a fact until this
+// and GODS_LAWS.md GL-27/L-44: a hypothesis is not a fact until this
 // probe's own printed line confirms it)? Same two rules as the
 // original case: ONE assertion each (that the window/device context
 // this case needs to even ask the question came into existence -
@@ -123,7 +123,7 @@
 // wingdi.h - they are core OpenGL, declared by <GL/gl.h>, a header
 // this project deliberately never includes even for the SHIPPED
 // library (see src/render/gl_abi.hpp's own header comment: GODS_LAWS.md
-// L-07 forbids depending on a system GL header, because a consumer
+// GL-07 forbids depending on a system GL header, because a consumer
 // machine may have the GL RUNTIME but not the GL development headers).
 // This test file stays just as self-contained as gl_abi.hpp - rather
 // than pull that production header in through a new CMake include
@@ -142,7 +142,7 @@
 // the cross-platform GL 3.3 core function set, never a single
 // platform's context-creation extension, so nothing here was in scope
 // to vendor). Values below are copied from the extensions' own
-// published token tables (GODS_LAWS.md L-29: a specification's PUBLIC
+// published token tables (GODS_LAWS.md GL-29: a specification's PUBLIC
 // token values are learned, not "plagiarized" - no implementation code
 // is copied, only integer constants a program needs to speak the
 // extension), fetched live while writing this revision:
@@ -398,7 +398,7 @@ GLINTFX_TEST(windows_runner_reports_window_creation_and_message_pump_state) {
         ::DispatchMessageW(&msg);
     }
 
-    // GODS_LAWS.md L-40 (piso de varredura nao-vazia): every count is
+    // GODS_LAWS.md GL-40 (piso de varredura nao-vazia): every count is
     // printed even at zero - a silent zero would be indistinguishable
     // from "this loop never ran at all". Four names, two sources
     // (this file's header comment explains why they can legitimately

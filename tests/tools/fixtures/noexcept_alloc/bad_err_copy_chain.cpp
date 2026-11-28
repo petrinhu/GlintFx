@@ -12,7 +12,7 @@
 // lvalue chama o construtor de copia, que aloca (src/core/err.cpp:34)
 // e nao e' `noexcept`. Sob falta de memoria, dentro desta funcao
 // `noexcept` sem `try`, mata o processo do consumidor (GODS_LAWS.md
-// L-22 do projeto). Mimico minimo, mesma forma textual do
+// GL-22 do projeto). Mimico minimo, mesma forma textual do
 // `err.hpp`/`err.cpp` reais (ESCOPO.md Decisao 17) - nao compila
 // sozinho, nao precisa: este portao e' analise de texto.
 //

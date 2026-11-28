@@ -12,11 +12,11 @@
 #include "gl_registry_codegen/registry_parser.hpp"
 #include "gl_registry_codegen/sha256.hpp"
 
-// main.cpp - GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO No 1, L-40).
+// main.cpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1, GL-40).
 //
 // CLI entry point of the build-time gl_registry_codegen tool
 // (src/render/CMakeLists.txt is the only caller). Every function below
-// is one atom (GODS_LAWS.md L-17): read the input, resolve the
+// is one atom (GODS_LAWS.md GL-17): read the input, resolve the
 // registry, render the two files, write them only if changed, verify
 // integrity when asked. main() itself is the composition, not the
 // logic.
@@ -25,7 +25,7 @@
 //   gl_registry_codegen <gl.xml path> <output dir> [max-version]
 //                        [--expect-sha256=<hex>]
 //
-// max-version defaults to 3.3 (GODS_LAWS.md L-31/ESCOPO.md SS6: OpenGL
+// max-version defaults to 3.3 (GODS_LAWS.md GL-31/ESCOPO.md SS6: OpenGL
 // 3.3 core is the only target this project's shipped loader ever
 // generates for) - present as an optional positional argument so
 // tests/gl_registry_codegen_cli_test.cpp's fixtures can exercise a
@@ -33,7 +33,7 @@
 //
 // --expect-sha256 is OPTIONAL, deliberately: the real build
 // (src/render/CMakeLists.txt) always passes it, pinned to the value
-// recorded in third_party/khronos/README.md (GODS_LAWS.md L-07 EXCECAO
+// recorded in third_party/khronos/README.md (GODS_LAWS.md GL-07 EXCECAO
 // No 1, obligation 3 - the permanent proof the vendored file is still
 // byte-for-byte verbatim); a test fixture never does, because a
 // fixture's whole point is to NOT be the real file, and forcing every
@@ -151,7 +151,7 @@ int main(int argc, char **argv) {
              "| gl_registry_codegen --codegen-abi");
     }
 
-    // GODS_LAWS.md L-22 ("nenhuma exceção cruza a API pública") applied
+    // GODS_LAWS.md GL-22 ("nenhuma exceção cruza a API pública") applied
     // to this tool's own public boundary: its CLI, i.e. main() itself.
     // Everything this try wraps is free to throw internally
     // (parse_max_version_argument()'s own parse_decimal_number() call,
@@ -172,7 +172,7 @@ int main(int argc, char **argv) {
             if (actual_sha256 != expect_sha256) {
                 fail("integridade do arquivo vendorizado falhou: '" + input_path.string() +
                      "' tem sha256 " + actual_sha256 + ", esperado " + expect_sha256 +
-                     " (GODS_LAWS.md L-07 EXCECAO No 1, obrigacao 3 - o arquivo deve permanecer "
+                     " (GODS_LAWS.md GL-07 EXCECAO No 1, obrigacao 3 - o arquivo deve permanecer "
                      "verbatim; "
                      "atualize third_party/khronos/README.md APENAS se o lider autorizou "
                      "re-vendorizar)");
@@ -182,14 +182,14 @@ int main(int argc, char **argv) {
         const std::vector<glintfx::gl_codegen::gl_command> commands =
             glintfx::gl_codegen::build_gl_registry(xml_content, max_version);
 
-        // GODS_LAWS.md L-40: zero functions generated is a FAILURE,
+        // GODS_LAWS.md GL-40: zero functions generated is a FAILURE,
         // never a silent success - the exact defect class this law
         // exists to forbid (a gate that scans nothing and prints
         // green).
         if (commands.empty()) {
             fail("varredura vazia: '" + input_path.string() +
                  "' nao resolveu NENHUMA funcao GL <= " + std::to_string(max_version) +
-                 " core - GODS_LAWS.md L-40 reprova, nunca declara sucesso silencioso");
+                 " core - GODS_LAWS.md GL-40 reprova, nunca declara sucesso silencioso");
         }
 
         const std::filesystem::path header_path = output_dir / "gl_functions.hpp";

@@ -3,7 +3,7 @@
 #
 # composed_photo_facts.py - QA-COMPOSED-PATH G2 (plano-fechamento-w8-r2.md sec. 5.4, D-W8-254/267):
 # the facts of one composed photo, read from what tests/container/composed_photo.sh copied out of
-# the container. Test tooling, not product code. Standard library only (L-07).
+# the container. Test tooling, not product code. Standard library only (GL-07).
 #
 # It answers two questions, and writes the capture where tests/tools/raw_to_png.py reads it:
 #   1. Which card composed? photo_verdict(): "Compositing Type: OpenGL" or, since KWin 6.8 composes

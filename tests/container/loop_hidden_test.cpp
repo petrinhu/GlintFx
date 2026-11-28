@@ -130,7 +130,7 @@
 // INSTRUMENTO: std::clock() no POSIX ja e' tempo de PROCESSADOR
 // (glibc), o que este arquivo sempre mediu certo.
 //
-// O QUE ESTE ARQUIVO GANHA, PELA L-17 DO PROJETO ("o gemeo exato" - a
+// O QUE ESTE ARQUIVO GANHA, PELA GL-17 DO PROJETO ("o gemeo exato" - a
 // calibracao vai as DUAS metades, nao a uma): a MESMA celula de
 // calibracao, medindo a MESMA razao com o MESMO instrumento (std::clock),
 // para provar que ELE JA PASSA sem precisar de troca - 60 ms girando
@@ -142,7 +142,7 @@
 // L-27: copia fora da arvore, nunca in-place): /var/tmp/builds/
 // claude-1000/glintfx-calib-proof/ (calib_check.cpp/calib_check_
 // sabotaged.cpp), compilados e executados em container
-// (glintfx-devbuild:latest, GODS_LAWS.md L-09), 15/09/2026 - a MESMA
+// (glintfx-devbuild:latest, GODS_LAWS.md GL-09), 15/09/2026 - a MESMA
 // logica de medicao (std::clock() real neste arquivo), com a UNICA
 // linha que le CPU trocada por relogio de parede na copia sabotada.
 // Real: instrumento_giro_permille=997 (>=800 OK), instrumento_sono_
@@ -151,7 +151,7 @@
 // relogio de parede - o giro NAO distingue os dois instrumentos),
 // instrumento_sono_permille=1000 (<=250 FALHOU - a assinatura ~1000 que
 // um relogio de parede produziria), exit=1. A celula de sono e' a que
-// morde; a de giro fica como o segundo controle (positivo) que a L-40
+// morde; a de giro fica como o segundo controle (positivo) que a GL-40
 // exige.
 // ===================================================================
 //
@@ -172,7 +172,7 @@
 // por execucao sem comprar nenhuma seguranca nova (GODS_LAWS.md L-43:
 // nao se mexe num criterio/instrumento que ja mede bem so por simetria
 // textual). As duas metades ficarem com janelas diferentes e' portanto
-// deliberado, nao descuido - e a divergencia que a L-17 do projeto
+// deliberado, nao descuido - e a divergencia que a GL-17 do projeto
 // ("gemeo exato") exige nomear em vez de deixar implicita.
 //
 // ASSIMETRIA DE ISOLAMENTO, 06/10/2026 (LOOP-HIDDEN-SERIAL): o gemeo
@@ -197,7 +197,7 @@ gl_clear_color_fn g_clear_color = nullptr;
 gl_clear_fn g_clear = nullptr;
 
 // Eight assertions per vsync mode, two modes - the constant, never a
-// running total (GODS_LAWS.md L-40: a run that stops early prints a
+// running total (GODS_LAWS.md GL-40: a run that stops early prints a
 // smaller number and that mismatch is itself the reproval).
 constexpr int k_checks_per_mode = 8;
 // CALIBRACAO DO INSTRUMENTO DE CPU (este arquivo's own header comment):
@@ -784,7 +784,7 @@ int main() {
         glintfx::container_fixture::checked_fprintf(
             stderr,
             "loop_hidden_test: FAIL - %d assercoes avaliadas, %d planejadas "
-            "(GODS_LAWS.md L-40)\n",
+            "(GODS_LAWS.md GL-40)\n",
             g_assertions_evaluated, k_planned_assertions);
         return EXIT_FAILURE;
     }
@@ -796,6 +796,6 @@ int main() {
     }
 
     // RAII teardown in reverse order of creation - no explicit close()
-    // anywhere (GODS_LAWS.md L-22).
+    // anywhere (GODS_LAWS.md GL-22).
     return EXIT_SUCCESS;
 }

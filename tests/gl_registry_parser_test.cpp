@@ -10,8 +10,8 @@
 
 #include "gl_registry_codegen/registry_parser.hpp"
 
-// gl_registry_parser_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md L-20,
-// L-27). Proves registry_parser.hpp/.cpp against small, self-contained
+// gl_registry_parser_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-20,
+// GL-27). Proves registry_parser.hpp/.cpp against small, self-contained
 // fixtures that reproduce the exact shapes measured live in the real
 // vendored gl.xml (docs/api-conventions.md's own methodology: enumerate
 // the small space, do not guess it) - never against the 2.7 MB real

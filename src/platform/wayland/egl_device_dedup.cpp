@@ -6,7 +6,7 @@
 namespace glintfx::platform {
 
 std::vector<std::size_t> dedup_egl_devices(std::span<const egl_device_facts> devices) noexcept {
-    // GODS_LAWS.md L-22: push_back() abaixo (nas duas listas) pode
+    // GODS_LAWS.md GL-22: push_back() abaixo (nas duas listas) pode
     // lancar std::bad_alloc dentro de uma funcao noexcept - a mesma
     // guarda que este arquivo's own chamador (egl_device_enumeration.
     // cpp's own enumerate_egl_devices()) ja aplica em volta desta

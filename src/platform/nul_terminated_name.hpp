@@ -7,7 +7,7 @@
 
 // platform/nul_terminated_name.hpp - NOEXCEPT-ALLOC-B8 fatia F1
 // (/var/tmp/glintfx-plan/plano-conserto-noexcept.md sec. "F1",
-// GODS_LAWS.md L-04/L-33): the ONE atom that copies a std::string_view
+// GODS_LAWS.md GL-04/L-33): the ONE atom that copies a std::string_view
 // into a fixed-capacity, NUL-terminated buffer WITHOUT ever
 // allocating - src/platform/win32/wgl_proc_address.cpp's own
 // copy_name_into() (the shape this atom generalizes) already
@@ -29,7 +29,7 @@
 // GENERIC OVER THE BUFFER'S OWN CAPACITY (std::array<char, N>&), not
 // hard-coded to 256: F1's own caller (proc name, k_max_proc_name_chars
 // below) and F2's own caller (a DRM device node path, PATH_MAX) need
-// two DIFFERENT teto sizes - D-2 of the plan (paridade da L-04
+// two DIFFERENT teto sizes - D-2 of the plan (paridade da GL-04
 // aplicada mecanicamente ao numero que o lado Windows ja usa, PATH_MAX
 // para caminho de no DRM, "o teto que o proprio open() do sistema ja
 // impoe"). One template, two instantiations, paridade guaranteed by
@@ -68,11 +68,11 @@ inline constexpr std::size_t k_max_proc_name_chars = 256;
 // valid index of a std::array<char, N> (valid indices are 0..N-1),
 // which a `>` comparison alone would have let through as undefined
 // behaviour. The FIRST cut of this function used `>` instead of `>=`
-// on purpose (GODS_LAWS.md L-20's own "o vermelho e de execucao...
+// on purpose (GODS_LAWS.md GL-20's own "o vermelho e de execucao...
 // nunca de compilacao") - the red that case captured, and the SHA it
 // was captured against, are both cited in this fatia's own commit
 // message and closing report, never repeated here (this comment would
-// itself rot the next time this file is read, GODS_LAWS.md L-44).
+// itself rot the next time this file is read, GODS_LAWS.md GL-44).
 template <std::size_t N>
 [[nodiscard]] bool copy_nul_terminated(std::array<char, N> &buffer,
                                        std::string_view name) noexcept {

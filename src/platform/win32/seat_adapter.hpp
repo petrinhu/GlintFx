@@ -22,10 +22,10 @@
 #include "platform/win32/raw_device_facts.hpp"
 
 // platform/win32/seat_adapter.hpp - Y-1 (docs/plano-w6a-janela.md
-// fatia 13, TODO.md WIN-SEAT, GODS_LAWS.md L-04). REDESENHADO em
+// fatia 13, TODO.md WIN-SEAT, GODS_LAWS.md GL-04). REDESENHADO em
 // 09/09/2026 (D-090918, DECISOES_AUTONOMAS.md; plano completo em
 // /var/tmp/glintfx-plan/win-seat.md, produto da pesquisa que GODS_LAWS.md
-// L-43 exige ANTES de fatiar): a fatia original (05/09/2026) registrava
+// GL-43 exige ANTES de fatiar): a fatia original (05/09/2026) registrava
 // RAW INPUT (RegisterRawInputDevices + RIDEV_DEVNOTIFY) para saber
 // quando um dispositivo mudava - e a propria Microsoft desaconselha isso
 // PARA UMA BIBLIOTECA, verbatim (learn.microsoft.com/windows/win32/api/
@@ -84,19 +84,19 @@
 // getting-started-with-multi-touch-messages: "there is no support for
 // plug and play").
 //
-// SDL3 lido para a TECNICA, nada copiado (GODS_LAWS.md L-29, win-seat.md
+// SDL3 lido para a TECNICA, nada copiado (GODS_LAWS.md GL-29, win-seat.md
 // sec. 1.5): SDL_hid.c's own WIN_InitDeviceNotification usa CM_Register_
 // Notification (cfgmgr32.dll carregada a mao, thread propria); este
 // adaptador NAO adota isso - RegisterDeviceNotificationW entrega pela
 // MESMA bomba de mensagens da thread do display (pump_events),
-// preservando a entrega deterministica da GODS_LAWS.md L-35 sem cadeado
+// preservando a entrega deterministica da GODS_LAWS.md GL-35 sem cadeado
 // algum. O que SIM foi aprendido do SDL3 e' mantido: o aviso e' so' um
 // GATILHO, a verdade sempre vem de RE-ENUMERAR do zero
 // (recompute_capabilities(), a mesma funcao open() ja chamava e
 // continua chamando).
 //
 // O QUE SO' O SERVIDOR WINDOWS PROVA (win-seat.md sec. 4, GODS_LAWS.md
-// L-09/L-27): que RegisterDeviceNotificationW aceita esta janela so' de
+// GL-09/GL-27): que RegisterDeviceNotificationW aceita esta janela so' de
 // mensagens como destinatario (handle nao-nulo); que o assento DEIXA de
 // ocupar o slot de raw input do processo
 // (GetRegisteredRawInputDevices == 0, o teste que prova o defeito de
@@ -106,10 +106,10 @@
 // sistema de fato ENVIA WM_DEVICECHANGE registrado quando um teclado/
 // mouse real e' conectado/removido - so' o laboratorio Windows opcional
 // (D-WS-8, win-seat.md sec. 4) prova isso, nunca a sessao viva do lider
-// (GODS_LAWS.md L-09). Nada neste arquivo foi compilado nem executado
+// (GODS_LAWS.md GL-09). Nada neste arquivo foi compilado nem executado
 // nesta maquina (sem toolchain Windows utilizavel, mesma limitacao
 // declarada por display_adapter.cpp's own header comment, GODS_LAWS.md
-// L-27).
+// GL-27).
 //
 // WHY A SECOND HWND, UNDER THE DISPLAY'S OWN CLASS, RATHER THAN A SECOND
 // RegisterClassExW: unchanged by this redesign - see this header's own
@@ -143,7 +143,7 @@ class win32_seat_adapter {
     // `display` must already be open (win32_display_adapter::is_open()
     // true) - reading that precondition failure back as
     // gltfx_err_code::invalid_argument (never an assert/abort -
-    // GODS_LAWS.md L-22, no exception crosses the public boundary).
+    // GODS_LAWS.md GL-22, no exception crosses the public boundary).
     //
     // On success: creates the message-only window under `display`'s own
     // class, subclasses it with seat_window_proc, registers TWO device

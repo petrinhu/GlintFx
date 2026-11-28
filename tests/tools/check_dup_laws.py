@@ -9,7 +9,7 @@
 #
 # PORT of the former tests/tools/check_dup_laws.sh (POSIX sh), retired
 # in the same fatia that wrote this file (GATE-TREE-PARITY, GODS_LAWS.md
-# L-04, decisao do lider: "O comportamento deve ser igual em qualquer
+# GL-04, decisao do lider: "O comportamento deve ser igual em qualquer
 # OS" - the sh version was if(UNIX)-guarded in tests/CMakeLists.txt, so
 # GODS_LAWS.md/ESCOPO.md drift was never checked on the Windows CI job,
 # even though the check itself is plain text comparison with no
@@ -18,10 +18,10 @@
 # check_vendor_purity.py already proved works on all five platforms.
 #
 # GODS_LAWS.md e ESCOPO.md tem blocos DUPLICADOS por inteiro (nao
-# ponteiro): as leis L-05 e L-07 por decisao explicita do lider (as
+# ponteiro): as leis GL-05 e GL-07 por decisao explicita do lider (as
 # duas opcoes apresentadas a ele diziam que duas copias divergem se so
-# uma for editada, e ele escolheu duplicar mesmo assim), e L-06, L-19,
-# L-22, L-26 e a LEI ZERO por duvida GENUINA de classificacao do
+# uma for editada, e ele escolheu duplicar mesmo assim), e GL-06, GL-19,
+# GL-22, GL-26 e a LEI ZERO por duvida GENUINA de classificacao do
 # orquestrador (regra aplicada: "onde houver duvida, DUPLICA", para o
 # lider poder desfazer depois sem perder nada).
 #
@@ -36,7 +36,7 @@
 # byte iguais. Se um dia divergirem (alguem editou um lado e esqueceu
 # do outro), ele reprova.
 #
-# Aplica GODS_LAWS.md L-40 (piso de varredura nao-vazia) em DUAS
+# Aplica GODS_LAWS.md GL-40 (piso de varredura nao-vazia) em DUAS
 # camadas: (a) zero blocos encontrados em QUALQUER um dos dois
 # arquivos e' reprovacao, nunca sucesso silencioso; (b) o conjunto de
 # IDs tem de ser o MESMO nos dois arquivos - um ID que existe so de um
@@ -52,7 +52,7 @@
 # vazia, e conjunto de IDs divergente) contra fixtures descartaveis
 # sob tempfile.mkdtemp, nunca contra a arvore rastreada real.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import difflib
 import os

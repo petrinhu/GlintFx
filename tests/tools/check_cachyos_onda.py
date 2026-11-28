@@ -16,7 +16,7 @@
 #   - licenca: cada pkgbase tem ao menos um arquivo de licenca;
 #   - manifesto e SOURCES.md: uma linha por binario, origem cachyos, e a frase
 #     de ressalva do CLO (parecer, secao 7.4, item 3);
-#   - piso (GODS_LAWS.md L-40): zero binario, zero pacote cachyos no lock ou
+#   - piso (GODS_LAWS.md GL-40): zero binario, zero pacote cachyos no lock ou
 #     lock sem linha do Arch reprovam. A contagem aparece na saida.
 #
 # Modos:
@@ -105,27 +105,27 @@ def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
     cy_lock = {l["arq"]: l for l in lock if l["repo"] == "cachyos"}
     arch_lock = [l for l in lock if l["repo"] != "cachyos"]
 
-    # Piso (L-40): a varredura nao pode ser vazia.
+    # Piso (GL-40): a varredura nao pode ser vazia.
     if not cy_lock:
-        erros.append("piso: lock sem nenhum pacote cachyos (L-40)")
+        erros.append("piso: lock sem nenhum pacote cachyos (GL-40)")
     if not arch_lock:
-        erros.append("piso: lock sem nenhum pacote do Arch (L-40)")
+        erros.append("piso: lock sem nenhum pacote do Arch (GL-40)")
     if not binarios:
-        erros.append("piso: artifact sem nenhum binario (L-40)")
+        erros.append("piso: artifact sem nenhum binario (GL-40)")
 
     for l in lock:
         if l["repo"] == "cachyos" and l["pbsha"] in ("", "-"):
-            erros.append(f"lock: {l['arq']} cachyos sem pkgbuild_sha256 (L-40)")
+            erros.append(f"lock: {l['arq']} cachyos sem pkgbuild_sha256 (GL-40)")
         if l["repo"] != "cachyos" and l["pbsha"] != "-":
-            erros.append(f"lock: {l['arq']} do Arch com pkgbuild_sha256 (formato) (L-40)")
+            erros.append(f"lock: {l['arq']} do Arch com pkgbuild_sha256 (formato) (GL-40)")
         if l["repo"] not in REPOS_ARCH | {"cachyos"}:
-            erros.append(f"lock: repo inesperado {l['repo']} em {l['arq']} (L-40)")
+            erros.append(f"lock: repo inesperado {l['repo']} em {l['arq']} (GL-40)")
 
     # Origem: so' pacote cachyos pode estar no artifact.
     for arq, b in sorted(binarios.items()):
         l = cy_lock.get(arq)
         if l is None:
-            erros.append(f"origem: {arq} nao e' pacote cachyos no lock (pode ser do Arch) (L-40)")
+            erros.append(f"origem: {arq} nao e' pacote cachyos no lock (pode ser do Arch) (GL-40)")
             continue
         if b["nome"] != l["nome"] or b["versao"] != l["versao"]:
             erros.append(f"origem: {arq} tem nome/versao {b['nome']} {b['versao']}, lock diz {l['nome']} {l['versao']}")
@@ -134,11 +134,11 @@ def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
         if b["pbsha"] != l["pbsha"]:
             erros.append(f"fonte: {arq} pkgbuild_sha256sum do .BUILDINFO diverge do lock")
         if not b.get("sig"):
-            erros.append(f"assinatura: {arq} sem .sig no artifact (L-40)")
+            erros.append(f"assinatura: {arq} sem .sig no artifact (GL-40)")
 
     for arq in sorted(cy_lock):
         if arq not in binarios:
-            erros.append(f"artifact: {arq} esta no lock como cachyos mas nao foi publicado (L-40)")
+            erros.append(f"artifact: {arq} esta no lock como cachyos mas nao foi publicado (GL-40)")
 
     # Fonte exato por pkgbase.
     pkgbases = sorted({b["pkgbase"] for b in binarios.values()})
@@ -146,32 +146,32 @@ def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
     for pb in pkgbases:
         f = fontes.get(pb)
         if f is None:
-            erros.append(f"fonte: {pb} sem a pasta fonte/{pb}/ no artifact (L-40)")
+            erros.append(f"fonte: {pb} sem a pasta fonte/{pb}/ no artifact (GL-40)")
             continue
         if not f.get("commit"):
-            erros.append(f"fonte: {pb} sem COMMIT (L-40)")
+            erros.append(f"fonte: {pb} sem COMMIT (GL-40)")
         bin_pbsha = {b["pbsha"] for b in binarios.values() if b["pkgbase"] == pb}
         if f.get("pbsha") not in bin_pbsha:
             erros.append(f"fonte: {pb} PKGBUILD com sha {f.get('pbsha')} diferente do .BUILDINFO")
         if not f.get("esperados"):
-            erros.append(f"fonte: {pb} sem nenhuma fonte no .SRCINFO (L-40)")
+            erros.append(f"fonte: {pb} sem nenhuma fonte no .SRCINFO (GL-40)")
         for nome, esperado in f.get("esperados", []):
             real = f.get("arquivos", {}).get(nome)
             if real is None:
-                erros.append(f"fonte: {pb} sem o arquivo {nome} (L-40)")
+                erros.append(f"fonte: {pb} sem o arquivo {nome} (GL-40)")
             elif real != esperado:
-                erros.append(f"fonte: {pb} {nome} sha {real} diverge do .SRCINFO {esperado} (L-40)")
+                erros.append(f"fonte: {pb} {nome} sha {real} diverge do .SRCINFO {esperado} (GL-40)")
         if f.get("esperados") and all(f.get("arquivos", {}).get(n) == s for n, s in f["esperados"]):
             n_fontes_ok += 1
         if licencas.get(pb, 0) < 1:
-            erros.append(f"licenca: {pb} sem nenhum texto de licenca (L-40)")
+            erros.append(f"licenca: {pb} sem nenhum texto de licenca (GL-40)")
 
     # Manifesto: uma linha por binario, origem cachyos.
     if len(manifesto) != len(binarios):
-        erros.append(f"manifesto: {len(manifesto)} linha(s) para {len(binarios)} binario(s) (L-40)")
+        erros.append(f"manifesto: {len(manifesto)} linha(s) para {len(binarios)} binario(s) (GL-40)")
     for m in manifesto:
         if m["origem"] != "cachyos":
-            erros.append(f"manifesto: {m['nome']} com origem {m['origem']} (L-40)")
+            erros.append(f"manifesto: {m['nome']} com origem {m['origem']} (GL-40)")
     manifestados = {m["sha"] for m in manifesto}
     for arq, b in binarios.items():
         if b["sha"] not in manifestados:
@@ -180,7 +180,7 @@ def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
     if FRASE_CLO not in sources_md:
         erros.append("SOURCES.md: falta a ressalva do CLO (parecer 7.4, item 3)")
     if not versoes:
-        erros.append("cachyos-versoes.txt vazio (L-40)")
+        erros.append("cachyos-versoes.txt vazio (GL-40)")
 
     contagens = {
         "binarios": len(binarios),
@@ -235,7 +235,7 @@ def coletar(pub):
     pub = Path(pub)
     for nome in ARQUIVOS_PUBLICACAO:
         if not (pub / nome).is_file():
-            raise SystemExit(f"publicacao sem {nome} (L-40)")
+            raise SystemExit(f"publicacao sem {nome} (GL-40)")
     lock = ler_lock(pub / "cachyos.lock")
     tmp = Path(tempfile.mkdtemp(prefix="cachyos-onda-"))
     with tarfile.open(pub / "cachyos-onda.tar") as tar:
@@ -267,7 +267,7 @@ def coletar(pub):
         por_arq, familia, entradas, sums = pares_do_srcinfo(
             (d / ".SRCINFO").read_text(encoding="utf-8")) if (d / ".SRCINFO").is_file() else (False, "", [], [])
         if por_arq or not familia or len(entradas) != len(sums) or "SKIP" in sums:
-            raise SystemExit(f"{pb}: .SRCINFO com arquitetura, sem soma, desigual ou SKIP (L-40)")
+            raise SystemExit(f"{pb}: .SRCINFO com arquitetura, sem soma, desigual ou SKIP (GL-40)")
         esperados, arquivos = [], {}
         for entrada, soma in zip(entradas, sums):
             nome = nome_do_arquivo_da_fonte(entrada)
@@ -389,7 +389,7 @@ def _autoteste():
     controle("negativo: origem declarada diferente de cachyos no manifesto", True,
              lambda a: a["manifesto"][0].update({"origem": "extra"}))
 
-    # Varredura vazia (L-40): zero em tudo tem de reprovar e nunca passar.
+    # Varredura vazia (GL-40): zero em tudo tem de reprovar e nunca passar.
     erros_vazio, cont_vazio = _decidir_fixture(lambda a: (a.update({"binarios": {}, "manifesto": [], "lock": []})))
     ok_vazio = len(erros_vazio) > 0 and any("piso" in e for e in erros_vazio)
     print(f"selftest varredura vazia reprova: {'ok' if ok_vazio else 'FALHOU'} ({len(erros_vazio)} erro(s))")

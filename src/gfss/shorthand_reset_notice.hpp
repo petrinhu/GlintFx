@@ -10,7 +10,7 @@
 #include "declaration_ast.hpp"
 
 // shorthand_reset_notice.hpp - GFSS-SHORTHAND, S-3b (TODO.md wave W6,
-// GODS_LAWS.md L-17/L-20/L-40, docs/plano-w6-folha-de-estilo.md S-3b/
+// GODS_LAWS.md GL-17/GL-20/GL-40, docs/plano-w6-folha-de-estilo.md S-3b/
 // D-W6-14, decisao do lider D4, 15/09/2026): the pure atom that finds
 // the "reset acidental" the dossie desta onda names as the community's
 // own dor numero um dos atalhos (SS1 item 3.1) - a shorthand SILENTLY

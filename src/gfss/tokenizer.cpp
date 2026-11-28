@@ -13,8 +13,8 @@
 #include "token_progress_guard.hpp"
 #include "token_progress_recovery.hpp"
 
-// tokenizer.cpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md L-17/L-19/L-20/
-// L-22/L-28): the CSS Syntax Module Level 3 "consume a token"
+// tokenizer.cpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/
+// GL-22/GL-28): the CSS Syntax Module Level 3 "consume a token"
 // dispatch (section 4.3.1) and every per-token-class production it
 // calls (4.3.2 through 4.3.6) - see token.hpp/tokenizer.hpp's own
 // header comments for the design decisions this file executes
@@ -23,7 +23,7 @@
 //
 // EVERY "this is a parse error" IN THE SPEC BECOMES ONE OF FOUR
 // SPEC-DRIVEN gltfx_gfss_diagnostic::expected TOKENS (design choice
-// made HERE, GODS_LAWS.md L-27, marked INFERENCE - the spec names the
+// made HERE, GODS_LAWS.md GL-27, marked INFERENCE - the spec names the
 // CONDITION, never a machine-readable label for it), each spelled from
 // diagnostic_vocabulary.hpp's own single list, never a literal of its
 // own: "closing_quote" (an unterminated string, 4.3.5's newline and
@@ -35,7 +35,7 @@
 // produce.
 //
 // UNTERMINATED COMMENTS ARE THE FOURTH, ADDED BY GFSS-COMMENT-DIAG
-// (TODO.md, GODS_LAWS.md L-28's own "linha aceita em silencio e o
+// (TODO.md, GODS_LAWS.md GL-28's own "linha aceita em silencio e o
 // defeito que o lider mandou eliminar") - UNLIKE THE OTHER THREE, THE
 // GRAMMAR PRODUCES NO TOKEN OF ANY KIND FOR A COMMENT AT ALL (4.3.2's
 // own EOF branch, section 2.2's own "the parser attempts to recover
@@ -55,7 +55,7 @@
 //
 // A FOURTH TOKEN, "internal_tokenizer_defect", NAMES SOMETHING THE
 // SPEC HAS NO CONCEPT OF: THIS LIBRARY FAILING ITS OWN INTERNAL
-// CONTRACT, NEVER A MALFORMED CONSUMER SOURCE (GODS_LAWS.md L-40, fix
+// CONTRACT, NEVER A MALFORMED CONSUMER SOURCE (GODS_LAWS.md GL-40, fix
 // for the CRITICO that reproved commit 95c0f20 - see
 // token_progress_recovery.hpp's own header comment, and this file's
 // own gltfx_gfss_next_token() comment further down, for the full
@@ -95,7 +95,7 @@ gltfx_gfss_diagnostic make_diagnostic(const gltfx_gfss_cursor &cursor,
 
 // The nine punctuation classes that are exactly one code point wide
 // and never branch on what follows - ONE table, not a switch growing
-// a case per feature (GODS_LAWS.md L-17, the same technique
+// a case per feature (GODS_LAWS.md GL-17, the same technique
 // token_kind.cpp's own name table already uses).
 struct single_char_entry {
     char ch;
@@ -224,7 +224,7 @@ bool consume_url_escape_or_flag_bad(gltfx_gfss_cursor &cursor,
 }
 
 // 4.3.6's own "whitespace" branch, factored out so consume_url_token
-// itself never nests an `if` inside an `if` (GODS_LAWS.md L-17).
+// itself never nests an `if` inside an `if` (GODS_LAWS.md GL-17).
 gltfx_gfss_token_kind consume_url_trailing_whitespace(gltfx_gfss_cursor &cursor,
                                                       gltfx_gfss_diagnostic &diagnostic) noexcept {
     consume_whitespace(cursor);
@@ -494,7 +494,7 @@ bool gltfx_gfss_next_token(gltfx_gfss_cursor &cursor, gltfx_gfss_token &out_toke
     const gltfx_gfss_token_kind kind = dispatch_token(cursor, diagnostic);
 
     // ZERO-PROGRESS GUARD, found by this fatia's own mutation-testing
-    // pass (GODS_LAWS.md L-20): every dispatch_token() branch above
+    // pass (GODS_LAWS.md GL-20): every dispatch_token() branch above
     // guarantees at least one code point of progress through a
     // DIFFERENT mechanism per branch (the opening quote/bracket/at-
     // sign/backslash is consumed unconditionally before any further
@@ -516,7 +516,7 @@ bool gltfx_gfss_next_token(gltfx_gfss_cursor &cursor, gltfx_gfss_token &out_toke
     // runs in the build glintfx actually SHIPS (Release, -DNDEBUG,
     // where the assert compiles out) has now changed TWICE:
     //
-    // 26/08/2026 (GODS_LAWS.md L-40 achado 2, "a guarda de progresso so
+    // 26/08/2026 (GODS_LAWS.md GL-40 achado 2, "a guarda de progresso so
     // protege em depuracao"): the FIRST version of this guard was
     // assert() alone, on the SAME convention gltfx_rslt<T>'s
     // precondition guard uses (docs/api-conventions.md R1) - but that
@@ -532,7 +532,7 @@ bool gltfx_gfss_next_token(gltfx_gfss_cursor &cursor, gltfx_gfss_token &out_toke
     // violation, so gltfx_gfss_tokenize()'s loop would always
     // terminate.
     //
-    // 27/08/2026 (this fatia, GODS_LAWS.md L-40 - a NEW CRITICO the
+    // 27/08/2026 (this fatia, GODS_LAWS.md GL-40 - a NEW CRITICO the
     // adversarial review of 95c0f20 found): forcing an advance
     // terminates the LOOP, but manufactures a token stream that LOOKS
     // like real output - measured live, neutralizing

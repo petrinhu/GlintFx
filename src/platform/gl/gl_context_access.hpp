@@ -12,7 +12,7 @@
 // the surface and the making-current - as free functions over the opaque interior pointer that
 // gl_context_internal_access::get() returns (context.hpp), and it includes NOTHING but the stdlib
 // and the public error type: not the adapter of the platform, not a header of the operating system
-// (GODS_LAWS.md L-19).
+// (GODS_LAWS.md GL-19).
 //
 // It takes the INTERIOR, not the handle, on purpose: the renderer holds what the context handle
 // points to, so moving the handle while the renderer is alive stays harmless (B0, D-API-06); a

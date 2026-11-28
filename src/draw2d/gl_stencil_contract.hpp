@@ -6,7 +6,7 @@
 #include "gl_functions.hpp"
 
 // draw2d/gl_stencil_contract.hpp - R2D-SPRITE-SHADE H3a-fix1 (the N1 review of H3a, I-2;
-// GODS_LAWS.md L-17): what the drawing layer sets of the STENCIL in GL, over an already loaded
+// GODS_LAWS.md GL-17): what the drawing layer sets of the STENCIL in GL, over an already loaded
 // gl_function_table (no context, no operating system): the state of each pass of shadow_group.hpp,
 // the clear before the first shadow of a segment, and the values GL starts with. Taken out of
 // gl_state_contract.hpp, which keeps the closed list of what a barrier leaves; that list calls

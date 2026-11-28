@@ -3,7 +3,7 @@
 #
 # check_measured_parity.py - the READER half of MEASURED-COLLECTOR
 # (docs/plano-w6a-janela.md, achado do time-lead 06/09/2026). Lives in
-# the `parity` job (.github/workflows/ci.yml, GODS_LAWS.md L-04) - the
+# the `parity` job (.github/workflows/ci.yml, GODS_LAWS.md GL-04) - the
 # ONE place in this project's whole CI where a Linux artifact and a
 # Windows artifact are ever downloaded side by side - because what
 # decides whether a measured fact deserves to become a promise is the
@@ -56,7 +56,7 @@
 #
 # SCANCOUNT NUNCA ENTRA NESTAS CINCO SEÇÕES (mesmo achado, "dois
 # ajustes de forma no coletor"): uma contagem de varredura exaustiva
-# (gfui_*_test's own L-40 counts) e' identica nos cinco sistemas POR
+# (gfui_*_test's own GL-40 counts) e' identica nos cinco sistemas POR
 # CONSTRUÇÃO - nenhuma chamada de SO por perto, so' logica C++23 pura -
 # entao compara-la nunca responde uma pergunta real de paridade, so'
 # reafirma que codigo deterministico e' deterministico. Contada por
@@ -65,7 +65,7 @@
 # WHAT THIS SCRIPT DOES NOT DO, ON PURPOSE (the CTO's own item 4,
 # "a regra que fecha o ciclo"): it never fails the `parity` job because
 # a key is divergent or unilateral - only because the TOTAL sweep came
-# back empty (GODS_LAWS.md L-40, the same floor collect_measured.py
+# back empty (GODS_LAWS.md GL-40, the same floor collect_measured.py
 # itself already enforces one layer down), OR because "divergentes nao
 # declaradas" plus "obrigatoria" together are nonzero (achado do CTO,
 # segunda rodada: THIS is the real closing metric, never "divergentes
@@ -193,7 +193,7 @@ def parse_todo_status(todo_text):
     """Same 12-column parse as check_test_parity.py's own parse_todo_
     status_text() (ID at index 2, Status at index 9) - copied, not
     imported, the same WET choice tests/tools/check_plan_scope_diff.py
-    already made one file over (GODS_LAWS.md L-17 "regra de 3": this
+    already made one file over (GODS_LAWS.md GL-17 "regra de 3": this
     is the second copy, not yet the third that would trigger
     extraction)."""
     status_by_item = {}
@@ -224,7 +224,7 @@ def validate_key_exception_deaths(key_exceptions, todo_status, todo_text=None):
     to a MEASURED key instead of a ctest name.
 
     A SECOND death, found by auditoria independente (GODS_LAWS.md
-    L-36 do projeto, "portao que aceita ponteiro para o nada"): an
+    GL-36 do projeto, "portao que aceita ponteiro para o nada"): an
     item that does not exist AT ALL in TODO.md used to fall through
     this same `if status is not None` check without ever being
     flagged - `todo_status.get(item)` returned None, the concluded
@@ -455,7 +455,7 @@ def real_main(args):
     print(f"{SCRIPT_NAME}: {linux_scancount} linha(s) SCANCOUNT do lado Linux, "
           f"{windows_scancount} linha(s) SCANCOUNT do lado Windows (colhidas, nunca comparadas)")
 
-    # GODS_LAWS.md L-40: zero chave MEASURED dos DOIS lados e' sempre
+    # GODS_LAWS.md GL-40: zero chave MEASURED dos DOIS lados e' sempre
     # coleta quebrada (a mesma logica de piso ja aplicada, um layer
     # abaixo, por collect_measured.py's proprio real_main()) - nunca
     # reprova por divergencia, por "herdada" ou por "obrigatoria" (este
@@ -463,7 +463,7 @@ def real_main(args):
     if not linux_values and not windows_values:
         fail(
             "0 chave(s) MEASURED em QUALQUER dos dois lados - varredura vazia (GODS_LAWS.md "
-            "L-40): a colheita de uma das pernas (ou das duas) esta quebrada, nunca "
+            "GL-40): a colheita de uma das pernas (ou das duas) esta quebrada, nunca "
             "'nada para comparar'"
         )
 
@@ -488,7 +488,7 @@ def real_main(args):
 
 
 # --- textual mode (PARITY-LOCAL-MIRROR I2, TODO.md W7-C, GODS_LAWS.md ---
-# L-04/L-17/L-40) -----------------------------------------------------
+# GL-04/L-17/GL-40) -----------------------------------------------------
 #
 # O gemeo de check_test_parity.py's own textual_main() (mesma familia
 # de defeito, achado N4 do adendo, docs/plano-w7c-adendo-revalidacao.md
@@ -526,7 +526,7 @@ def textual_main(args):
         f"{len(todo_status)} item(ns) lido(s) de TODO.md"
     )
 
-    # GODS_LAWS.md L-40, o mesmo piso que o gemeo em check_test_parity.py
+    # GODS_LAWS.md GL-40, o mesmo piso que o gemeo em check_test_parity.py
     # aplica: TODO.md tem centenas de linhas de item em toda execucao
     # real deste portao - ler zero e sinal de leitura quebrada, nunca de
     # tabela genuinamente vazia. tests/measured_exceptions.txt, ao
@@ -535,7 +535,7 @@ def textual_main(args):
     if not todo_status:
         fail(
             "varredura vazia: TODO.md nao tem item de tabela nenhum reconhecido - "
-            "GODS_LAWS.md L-40, isto e sinal de leitura quebrada, nunca de tabela vazia"
+            "GODS_LAWS.md GL-40, isto e sinal de leitura quebrada, nunca de tabela vazia"
         )
 
     death_errors = validate_key_exception_deaths(key_exceptions, todo_status, todo_text)
@@ -560,7 +560,7 @@ def textual_main(args):
 # uniao Linux, do mesmo jeito que check_test_parity.py's --compare
 # encobria uma lacuna so'-no-CachyOS antes da A1.
 #
-# LIMITACAO DECLARADA (GODS_LAWS.md L-40, mesmo principio do "WHAT THIS
+# LIMITACAO DECLARADA (GODS_LAWS.md GL-40, mesmo principio do "WHAT THIS
 # SCRIPT DOES NOT DO" no topo do arquivo): --per-system SO classifica
 # PRESENCA por sistema (herdada/obrigatoria, reusando classify_
 # unilateral() sem copiar nem alterar - a funcao ja e' agnostica de
@@ -569,12 +569,12 @@ def textual_main(args):
 # generalizacao (o que "divergente" significa quando 4 de 5 sistemas
 # concordam e um diverge) e' desenho que este item nao especificou, e
 # escreve-la aqui seria inventar critério sem CTO - a mesma classe de
-# risco que GODS_LAWS.md L-01/L-34 pede que va ao planejamento antes.
+# risco que GODS_LAWS.md L-01/GL-34 pede que va ao planejamento antes.
 # --measured-exceptions/--todo (a regra de morte por chave) tambem
 # ficam de fora deste modo por hoje, pela mesma razao. Igual ao modo
 # --compare, --per-system e' um RELATORIO (nunca falha por conteudo
 # divergente ou unilateral) - so' falha pelo piso de varredura vazia
-# (GODS_LAWS.md L-40), generalizado por sistema.
+# (GODS_LAWS.md GL-40), generalizado por sistema.
 #
 # CI-SPLIT-PER-OS A3a (D-A12): fonte UNICA de sistemas, tools/ci/
 # systems.txt via ci_systems.py - esta era uma copia INDEPENDENTE,
@@ -654,7 +654,7 @@ def _load_per_system_owners(exceptions_path, aliases_path):
     return exception_owners, alias_owners
 
 
-# GODS_LAWS.md L-04 item 2 + L-40 (piso de sistemas, gemeo do mesmo
+# GODS_LAWS.md GL-04 item 2 + GL-40 (piso de sistemas, gemeo do mesmo
 # controle acrescentado a check_test_parity.py's own --per-system na
 # mesma fatia): um sistema esperado que nunca recebeu slug=arquivo
 # nenhum e' coleta quebrada silenciosa, nao "nada a reportar dele".
@@ -665,7 +665,7 @@ def _per_system_piso_errors(system_values):
     errors = []
     if faltando:
         errors.append(
-            "piso de sistemas (GODS_LAWS.md L-40): sistema(s) da lista de alvos sem "
+            "piso de sistemas (GODS_LAWS.md GL-40): sistema(s) da lista de alvos sem "
             f"arquivo MEASURED nenhum recebido, nunca pulado(s) em silencio: {faltando}"
         )
     inesperados = sorted(recebidos - esperados)
@@ -677,7 +677,7 @@ def _per_system_piso_errors(system_values):
     if not any(system_values.values()):
         errors.append(
             "0 chave(s) MEASURED em QUALQUER sistema recebido - varredura vazia "
-            "(GODS_LAWS.md L-40): a colheita de uma perna (ou de todas) esta quebrada, "
+            "(GODS_LAWS.md GL-40): a colheita de uma perna (ou de todas) esta quebrada, "
             "nunca 'nada para comparar'"
         )
     return errors
@@ -842,7 +842,7 @@ def compute_per_system_value_comparison(uniao_chaves, system_values, key_excepti
 def _group_value_comparison(comparacao):
     """Retorna os cinco grupos que a secao imprime - separados aqui de
     _print_per_system_value_report() (que so' imprime) pela mesma regra
-    de GODS_LAWS.md L-17 que ja divide o resto deste arquivo."""
+    de GODS_LAWS.md GL-17 que ja divide o resto deste arquivo."""
     iguais = {k: c for k, c in comparacao.items() if c["categoria"] == "iguais"}
     divergentes = {k: c for k, c in comparacao.items() if c["categoria"] == "divergentes"}
     div_decl = {k: c for k, c in divergentes.items() if c["divergencia_declarada"]}
@@ -882,7 +882,7 @@ def _print_per_system_value_report(grupos):
         print(f"  instavel no sistema {slug}: {chave}")
 
 
-# GODS_LAWS.md L-40: linha de escopo SEMPRE impressa, mesmo com tudo
+# GODS_LAWS.md GL-40: linha de escopo SEMPRE impressa, mesmo com tudo
 # zerado - "chaves: N" e' o tamanho da uniao inteira (nao so' as >=2
 # sistemas que entram na comparacao de valor), "sistemas por chave" e'
 # o min/max de cobertura entre TODAS as chaves da uniao.
@@ -920,7 +920,7 @@ def _load_per_system_measured_exceptions(measured_exceptions_path, todo_path):
 def _run_value_mode(uniao, system_values, classificacao_presenca, parsed):
     """A metade de per_system_main() que so' roda quando --measured-
     exceptions foi dado - extraida so' para caber no teto de 40 linhas
-    de GODS_LAWS.md L-17, nao por responsabilidade nova."""
+    de GODS_LAWS.md GL-17, nao por responsabilidade nova."""
     key_exceptions, todo_status, todo_text = _load_per_system_measured_exceptions(
         parsed.measured_exceptions, parsed.todo
     )
@@ -1388,7 +1388,7 @@ def _run_textual_main_capturing(tmp_path, exceptions_text, todo_text):
 
 
 # Controle POSITIVO: excecao por chave apontando para item PENDENTE -
-# passa, e o piso L-40 imprime as duas contagens.
+# passa, e o piso GL-40 imprime as duas contagens.
 def selftest_textual_positive_control(tmp_path):
     exit_code, output = _run_textual_main_capturing(
         tmp_path,
@@ -1404,7 +1404,7 @@ def selftest_textual_positive_control(tmp_path):
         return False
     if "1 excecao(oes) por chave, 1 item(ns) lido(s) de TODO.md" not in output:
         print(
-            f"selftest: TEXTUAL-POSITIVO FALHOU (piso L-40 nao imprimiu as duas contagens): "
+            f"selftest: TEXTUAL-POSITIVO FALHOU (piso GL-40 nao imprimiu as duas contagens): "
             f"{output!r}",
             file=sys.stderr,
         )
@@ -1488,7 +1488,7 @@ def selftest_textual_prose_only_item_accepted(tmp_path):
     return True
 
 
-# Piso L-40 do proprio modo --textual: TODO.md sem nenhuma linha de
+# Piso GL-40 do proprio modo --textual: TODO.md sem nenhuma linha de
 # tabela reconhecida reprova como varredura vazia.
 def selftest_textual_empty_todo_reproves(tmp_path):
     exit_code, output = _run_textual_main_capturing(tmp_path, "", "so prosa aqui, nenhuma linha de tabela\n")
@@ -1502,7 +1502,7 @@ def selftest_textual_empty_todo_reproves(tmp_path):
     if "varredura vazia" not in output:
         print(
             f"selftest: TEXTUAL-TODO-VAZIO FALHOU (reprovou, mas nao com a mensagem de "
-            f"varredura vazia - GODS_LAWS.md L-40): {output!r}",
+            f"varredura vazia - GODS_LAWS.md GL-40): {output!r}",
             file=sys.stderr,
         )
         return False
@@ -1648,7 +1648,7 @@ def _write_five_systems(tmp_path, prefix, values_by_slug):
     simula pernas discordando (compartilhado/estatico) dentro do MESMO
     sistema, o cenario M5. Slugs ausentes do dict ficam de fora (usado
     por M2, fedora sem medir a chave nenhuma). Chave fixa "some_test.k" -
-    nenhum controle ainda precisou de outra (GODS_LAWS.md L-17, regra
+    nenhum controle ainda precisou de outra (GODS_LAWS.md GL-17, regra
     de 3 - extrai-se um parametro so' na terceira ocorrencia real)."""
     argv = []
     for slug, valores in values_by_slug.items():

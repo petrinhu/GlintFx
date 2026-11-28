@@ -8,7 +8,7 @@
 #include "gfss/property_status.hpp"
 
 // property_table.hpp - GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.
-// md L-17/L-19/L-20/L-26/L-27/L-40, docs/gfss-property-registry-v1.md
+// md GL-17/GL-19/GL-20/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md
 // - 340 lines, twenty-two decisions, CTO, ratified 05/09/2026): the
 // ONE master table of the v1 registry's own per-property metadata,
 // shared, header-only, by BOTH property.cpp (the PUBLIC accessors
@@ -54,7 +54,7 @@
 // initial_seconds) exist because DRY's own "regra de 3" (GODS_LAWS.md
 // L-33) is triggered by orders of magnitude here - 104 rows share
 // seven possible value.hpp natures, so each factory is used far more
-// than three times, and each is a ONE-LINE atom (GODS_LAWS.md L-17):
+// than three times, and each is a ONE-LINE atom (GODS_LAWS.md GL-17):
 // it sets `kind` and exactly the one field that nature actually reads,
 // following value.hpp's own convention verbatim ("value.kind = ...;
 // value.<field> = ...;", never a designated-initializer literal a
@@ -365,13 +365,13 @@ inline constexpr std::array<property_entry, 104> k_property_table{{
 }};
 
 static_assert(k_property_table.size() == gltfx_gfss_property_count,
-              "GODS_LAWS.md L-40: k_property_table's row count must track property.hpp's own "
+              "GODS_LAWS.md GL-40: k_property_table's row count must track property.hpp's own "
               "gltfx_gfss_property_count - a property added to the X-macro list without a matching "
               "row here must not compile silently");
 
 // Shared lookup, used by both property.cpp (public accessors) and
 // property_status.cpp (internal status accessor) - one atom, one job
-// (GODS_LAWS.md L-17), so neither .cpp writes its own copy of the same
+// (GODS_LAWS.md GL-17), so neither .cpp writes its own copy of the same
 // linear scan.
 inline const property_entry *find_property_entry(gltfx_gfss_property property) noexcept {
     for (const property_entry &entry : k_property_table) {

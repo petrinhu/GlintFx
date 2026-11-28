@@ -4,8 +4,8 @@
 #include <glintfx/gfss/token.hpp>
 #include <glintfx/gfss/value.hpp>
 
-// value_parse.hpp - GFSS-VALUE (TODO.md, GODS_LAWS.md L-17/L-19/L-20/
-// L-22/L-27/L-28/L-40): decodes ONE already-tokenized gfss component
+// value_parse.hpp - GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/
+// GL-22/GL-27/GL-28/GL-40): decodes ONE already-tokenized gfss component
 // value (a single <ident-token>/<number-token>/<percentage-token>/
 // <dimension-token> - GFSS-TOKEN's own token.hpp) into its typed
 // glintfx::style::gltfx_gfss_value (value.hpp) - never more than one
@@ -16,7 +16,7 @@
 // representacao, em GFSS-VALUE" is this file's half of that split).
 //
 // INTERNAL IN THIS SLICE, ON PURPOSE - THE TYPE IS PUBLIC, THE PARSER
-// IS NOT (GODS_LAWS.md L-19: "o header nasce interno, em src/gfss/"):
+// IS NOT (GODS_LAWS.md GL-19: "o header nasce interno, em src/gfss/"):
 // value.hpp's own gltfx_gfss_value/gltfx_gfss_length/gltfx_gfss_value_
 // kind/gltfx_gfss_length_unit ARE the [PMU]-frozen public layout this
 // fatia's own service order congeals - GFSS-PROP-REGISTRY (TODO.md)

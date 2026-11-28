@@ -9,7 +9,7 @@
 #include <glintfx/platform/gl/gfx_option.hpp>
 
 // platform/gl/gfx_open_only_fixation.hpp - C-OPT (docs/plano-w6b-
-// placa-e-laco.md sec. 14.1/14.2, D-W6b-25, GODS_LAWS.md L-17/L-19):
+// placa-e-laco.md sec. 14.1/14.2, D-W6b-25, GODS_LAWS.md GL-17/GL-19):
 // the pure atom behind "a second context on the same window with a
 // different open_only option is refused, identically, on every
 // system, before any adapter is asked" - the fix for the Windows/

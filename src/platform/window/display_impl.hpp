@@ -18,7 +18,7 @@
 // consumer the same way every other src/platform/port/ file already
 // is) so window_facade.cpp (this fatia's own new TU) can reach the
 // SAME definition through gltfx_display::internal_impl() (display.hpp's
-// own internal seam) - GODS_LAWS.md L-17: two translation units that
+// own internal seam) - GODS_LAWS.md GL-17: two translation units that
 // both need to know what display_impl IS share ONE definition, never a
 // second copy that could drift.
 //

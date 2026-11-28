@@ -7,7 +7,7 @@
 # wayland-container CI job [...] use", read: the invocation that job used when this file was measured.
 #
 # Measured baseline for check_isolation.sh's whole-block HostConfig
-# compare (GODS_LAWS.md L-40, ISO-BASELINE). This is a live capture,
+# compare (GODS_LAWS.md GL-40, ISO-BASELINE). This is a live capture,
 # not hand-written: `docker create --cap-drop=ALL --cap-add=SYS_NICE
 # glintfx-wltest:latest` (the exact invocation the wayland-container CI
 # job and this project's own docs use - no --security-opt, no other
@@ -28,7 +28,7 @@
 #      and no `docker run`/`create` flag controls this list's cpuN
 #      entries directly, so literal-comparing them would fail on every
 #      host with a different core count, which is exactly the "alarme
-#      constante que ninguem le" GODS_LAWS.md L-40 warns against.
+#      constante que ninguem le" GODS_LAWS.md GL-40 warns against.
 #      check_isolation.sh does NOT drop this signal silently: it
 #      separately asserts the STRIPPED entry count equals `nproc` on
 #      the host running the check (assert_cpu_masked_path_count_matches_host),
@@ -57,7 +57,7 @@
 # host topology, so an exact-text mismatch in their CONTENT is real
 # signal, not noise.
 #
-# ORDER-DRIFT (27/08/2026, GODS_LAWS.md L-40/ISO-BASELINE): their
+# ORDER-DRIFT (27/08/2026, GODS_LAWS.md GL-40/ISO-BASELINE): their
 # ORDER, unlike their content, is not something Docker promises to
 # hold stable. The real `wayland-container` CI job (ubuntu-latest)
 # reproved the positive control the first time it ran anywhere but the
@@ -81,7 +81,7 @@
 # for why that restriction is what keeps a smuggled device/mount
 # breaking the match on content, same as before this fix.
 #
-# NULL-DRIFT (27/08/2026, GODS_LAWS.md L-40/ISO-BASELINE): a second
+# NULL-DRIFT (27/08/2026, GODS_LAWS.md GL-40/ISO-BASELINE): a second
 # runner-to-runner divergence, same root cause as ORDER-DRIFT one layer
 # earlier - `docker inspect` promises neither a stable element ORDER
 # for a populated array (ORDER-DRIFT, above) nor a stable choice of

@@ -15,7 +15,7 @@
 #include "diagnostic_vocabulary.hpp"
 
 // anb_parse.cpp - GFSS-SEL-PARSE-NTH (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-27/L-40; source read under L-29/L-43): the algorithm
+// GL-17/GL-20/GL-27/GL-40; source read under GL-29/GL-43): the algorithm
 // behind anb_parse.hpp's own parse_anb() - see that file's own header
 // comment for the design tensions (result shape, noexcept) this
 // implementation inherits rather than re-decides, and this comment for
@@ -23,7 +23,7 @@
 //
 // THE 16 PRODUCTIONS, READ FROM CSS SYNTAX MODULE LEVEL 3 SS6.2 "THE
 // <AN+B> TYPE" (https://www.w3.org/TR/css-syntax-3/#anb-microsyntax,
-// GODS_LAWS.md L-29/L-43 - read to LEARN the grammar, never to copy an
+// GODS_LAWS.md GL-29/GL-43 - read to LEARN the grammar, never to copy an
 // implementation of it):
 //
 //   1. odd                                   6. -n
@@ -55,7 +55,7 @@
 //
 // numeric_prefix_length()/split_dimension_lexeme() BELOW ARE A
 // DELIBERATE, DOCUMENTED DUPLICATE OF value_parse.cpp's OWN
-// split_dimension_lexeme() (GODS_LAWS.md L-27, marked INFERENCE, NOT a
+// split_dimension_lexeme() (GODS_LAWS.md GL-27, marked INFERENCE, NOT a
 // DRY violation left unexamined): that file's own version re-runs
 // lexical_rules.hpp's own consume_number() on a throwaway cursor,
 // which is the MORE PRINCIPLED technique (it can never disagree with
@@ -77,7 +77,7 @@
 //
 // NOEXCEPT-ALLOC-B8 fatia F4 (/var/tmp/glintfx-plan/plano-conserto-
 // noexcept.md sec. "F4", ESCOPO.md Decisao 11, 17/09/2026,
-// GODS_LAWS.md L-04/L-20/L-40/L-43): parse_anb() below used to call
+// GODS_LAWS.md GL-04/GL-20/GL-40/L-43): parse_anb() below used to call
 // tokenizer.hpp's own gltfx_gfss_tokenize(), an INLINE convenience
 // that grows a std::vector<gltfx_gfss_token> one push_back() at a
 // time - allocating, inside a function this file declares `noexcept`.

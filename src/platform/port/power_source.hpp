@@ -9,7 +9,7 @@
 //
 // A value type on its own, apart from the adapter port, on purpose: the pure
 // automatic rule (auto_preset_rule.hpp) needs only this type, and must not
-// include the header of a system port to get it (GODS_LAWS.md L-17/L-19). P2
+// include the header of a system port to get it (GODS_LAWS.md GL-17/GL-19). P2
 // adds src/platform/port/power_source_port.hpp, which INCLUDES this file and
 // adds only the concept `power_source_adapter_port`.
 //

@@ -36,7 +36,7 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 set(CMAKE_C_FLAGS_INIT "/Z7")
 set(CMAKE_CXX_FLAGS_INIT "/Z7")
 #
-# GODS_LAWS.md L-09/L-68 (ordem do lider, 07/09/2026, "matriz de
+# GODS_LAWS.md GL-09/L-68 (ordem do lider, 07/09/2026, "matriz de
 # roteamento" - README.md deste diretorio): compilar e ligar sao do
 # container, sempre; EXECUTAR um binario (o que CMAKE_CROSSCOMPILING_
 # EMULATOR abaixo faria o `ctest` fazer via `wine64`) nunca e' oraculo

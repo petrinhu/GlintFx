@@ -5,10 +5,10 @@
 # INSTALLED glintfx. It installs the build tree into a prefix of its own, configures examples/ on its own
 # with CMAKE_PREFIX_PATH pointing only there (the find_package branch of examples/CMakeLists.txt,
 # D-W8-86), and builds it. It never runs an example. Test tooling, not product code. Standard library only
-# (L-07). Python, so the same gate runs on Linux and on Windows.
+# (GL-07). Python, so the same gate runs on Linux and on Windows.
 #
 # The examples are a CLOSED enumeration: every examples/<name>/ with a CMakeLists.txt. Zero examples is a
-# refusal (L-40). An example counts as built when its build directory holds an executable named like the
+# refusal (GL-40). An example counts as built when its build directory holds an executable named like the
 # example (<name>, or <name>.exe on Windows), directly or in the <config> subdirectory a multi-config generator
 # uses: the convention of one main executable per example.
 #

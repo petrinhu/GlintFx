@@ -91,8 +91,8 @@
 #      LOAD-BEARING for a real static link (adversarial review,
 #      PKG-DIST achado 4 - corrects an earlier, WRONG version of this
 #      scenario that only claimed the first two and cited
-#      GODS_LAWS.md L-19 as the reason a real link proof was
-#      impossible; L-19 governs glintfx's INSTALLED, DISTRIBUTED
+#      GODS_LAWS.md GL-19 as the reason a real link proof was
+#      impossible; GL-19 governs glintfx's INSTALLED, DISTRIBUTED
 #      public surface, and does not reach a throwaway .cpp generated
 #      by THIS SCRIPT at test time, never tracked, never installed,
 #      never distributed - that citation was simply wrong, proven
@@ -231,7 +231,7 @@
 # own absolute-libdir fallback branch in cmake/GlintfxInstall.cmake -
 # no scenario here currently asserts on that literal value, but
 # leaving it to whatever a PREVIOUS scenario happened to cache would be
-# exactly the kind of silent cross-scenario coupling GODS_LAWS.md L-27
+# exactly the kind of silent cross-scenario coupling GODS_LAWS.md GL-27
 # exists to rule out, so it never is).
 #
 # The net effect: the SIX scenarios below, and every assertion each
@@ -243,7 +243,7 @@
 #
 # Usage: check_pkgconfig.sh <glintfx-source-dir> <raw-consumer-source-file> <cxx-compiler>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -451,7 +451,7 @@ assert_version_has_four_components() {
     version="$(PKG_CONFIG_PATH="$pkgconfig_dir" pkg-config --modversion glintfx)"
     case "$version" in
         *.*.*.*) : ;;
-        *) fail "glintfx.pc Version is '${version}', expected four dot-separated components (GODS_LAWS.md L-26)" ;;
+        *) fail "glintfx.pc Version is '${version}', expected four dot-separated components (GODS_LAWS.md GL-26)" ;;
     esac
     echo "check_pkgconfig.sh: glintfx.pc Version is ${version}"
 }
@@ -728,7 +728,7 @@ PROBE_EOF
 }
 
 # DECISAO AUTONOMA 4 (TODO.md CLANG-PKGCONFIG-PROBE, GODS_LAWS.md
-# L-40): proves the PREMISE itself, executed BEFORE the two link
+# GL-40): proves the PREMISE itself, executed BEFORE the two link
 # controls below - compiles the probe to an OBJECT FILE ONLY (-c, no
 # link) and requires `nm` to show xdg_wm_base_interface as UNDEFINED
 # ("U") in that object. That fact is exactly what the two link
@@ -737,7 +737,7 @@ PROBE_EOF
 # the way Clang did here), THIS assertion names what broke instead of
 # letting the negative control fail later with a message that blames
 # Libs.private for a regression that was never its fault. Counted and
-# printed even when it passes (GODS_LAWS.md L-40 item 3).
+# printed even when it passes (GODS_LAWS.md GL-40 item 3).
 assert_probe_object_carries_undefined_wayland_symbol() {
     pkgconfig_dir="$1"
     probe_src="$2"

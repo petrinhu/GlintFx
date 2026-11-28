@@ -7,12 +7,12 @@
 #include "gfui/node_query.hpp"
 
 // attribute_match.cpp - GFSS-MATCH-ATTR (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-22/L-40): the algorithm behind attribute_match.hpp's own
+// GL-17/GL-20/GL-22/GL-40): the algorithm behind attribute_match.hpp's own
 // attribute_selector_holds() - see that file's own header comment for
 // scope, the six-vs-seven operator count, and the name/value case
 // policy.
 //
-// EVERY OPERATOR IS ITS OWN NAMED FUNCTION (GODS_LAWS.md L-17's own
+// EVERY OPERATOR IS ITS OWN NAMED FUNCTION (GODS_LAWS.md GL-17's own
 // "a frase sem e"): one function, one CSS attribute-matching rule, so
 // the name alone states what it checks, and a defect in one operator
 // never hides inside a branch of another. token_matches_value() below
@@ -24,7 +24,7 @@ namespace glintfx::gfui::detail {
 namespace {
 
 // "[foo~=\"bar\"]" (CSS Selectors' own "includes" operator, read under
-// GODS_LAWS.md L-29): `value` splits on ASCII whitespace into TOKENS
+// GODS_LAWS.md GL-29): `value` splits on ASCII whitespace into TOKENS
 // (never an empty token - two consecutive spaces do not produce one),
 // and the selector holds if any token equals `needle` exactly. An
 // EMPTY `needle` never matches: no token produced by splitting is ever
@@ -104,7 +104,7 @@ namespace {
     }
     // Every gfss_attribute_operator enumerator is handled above - no
     // default case, so an operator added to the enum without a branch
-    // here fails to compile under -Werror (GODS_LAWS.md L-40's own
+    // here fails to compile under -Werror (GODS_LAWS.md GL-40's own
     // "closed enumeration is not closed" lesson, selector_ast.hpp's
     // own header comment on the SAME technique for gfss_combinator).
     return false;

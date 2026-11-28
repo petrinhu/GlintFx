@@ -48,7 +48,7 @@ gltfx_rslt<std::vector<egl_device_facts>> enumerate_egl_devices() noexcept {
             gltfx_err(gltfx_err_code::unsupported).with_rejected_value("egl_device_enumeration"));
     }
 
-    // GODS_LAWS.md L-22: reserve()/push_back() below (nas duas listas)
+    // GODS_LAWS.md GL-22: reserve()/push_back() below (nas duas listas)
     // podem lancar std::bad_alloc dentro de uma funcao noexcept - a
     // mesma guarda "nenhuma excecao cruza uma fronteira noexcept" que
     // gfx_open_only_fixation.cpp's own resolve_gfx_open_only_fixation()
@@ -99,7 +99,7 @@ enumerate_gpus_egl(std::vector<std::string> &names_out) noexcept {
     // from it (this header's own top comment) - no push_back below
     // ever reallocates names_out.
     //
-    // GODS_LAWS.md L-22: assign()/reserve()/push_back() below can all
+    // GODS_LAWS.md GL-22: assign()/reserve()/push_back() below can all
     // throw std::bad_alloc despite this function's own noexcept - the
     // same guard enumerate_egl_devices() (this file's own sibling
     // above) already applies. Already returns gltfx_rslt<T>, so the

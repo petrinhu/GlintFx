@@ -33,7 +33,7 @@
 # a pipe kept open on both sides; the deadline is ONE `read -t`. A read that returns with neither data
 # nor timeout (broken descriptor) is a broken clock and fails closed.
 #
-# Identifiers are English (project L-21); the printed messages are Portuguese and fixed.
+# Identifiers are English (project GL-21); the printed messages are Portuguese and fixed.
 
 # Test hook: the selftest redefines it (in a subshell) to break the descriptor before the read.
 contido_hook_before_read() { :; }
@@ -788,7 +788,7 @@ contido_inside_selftest() {
         # of the ~560-process sweep, 2 s idle and 9-19 s under 64 spinners (measured, 0,5-1,3 s with it).
         strace -f --seccomp-bpf -o "$dir/strace.sweep" -e trace=clone,clone3,fork,vfork bash -c "$body; contido_live_in_group 1" >/dev/null 2>&1
         forks="$(grep -c -E '^[0-9]+ +(clone|clone3|fork|vfork)\(' "$dir/strace.sweep" || true)"
-        # Positive control (L-36/L-40): the SAME strace line must SEE a fork when there is one, so a filter that
+        # Positive control (L-36/GL-40): the SAME strace line must SEE a fork when there is one, so a filter that
         # recorded nothing could not pass the zero-fork check above in silence.
         local forks_bite
         strace -f --seccomp-bpf -o "$dir/strace.bite" -e trace=clone,clone3,fork,vfork bash -c 'x="$(true)"' >/dev/null 2>&1
@@ -844,7 +844,7 @@ contido_inside_selftest() {
     for group in $k_groups; do
         selftest_wants "$group" && echo "contido_dentro --selftest: grupo $group: ${group_cases[$group]} caso(s)" >&2
     done
-    # L-40: a group that ran ZERO cases is a broken sweep, never a clean group (a block renamed by mistake
+    # GL-40: a group that ran ZERO cases is a broken sweep, never a clean group (a block renamed by mistake
     # would leave its ctest entry green while proving nothing).
     for group in $k_groups; do
         if selftest_wants "$group" && [ "${group_cases[$group]}" -eq 0 ]; then

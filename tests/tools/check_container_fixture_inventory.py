@@ -3,7 +3,7 @@
 #
 # check_container_fixture_inventory.py - closes a blind spot that the
 # author of P-0 (docs/plano-w6a-janela.md fatia 1, D-W6a-19,
-# GODS_LAWS.md L-04/L-36/L-40) named in his own report, verbatim:
+# GODS_LAWS.md GL-04/L-36/GL-40) named in his own report, verbatim:
 # "o mecanismo NAO e' auto-descoberto [...] se alguem esquecer, o
 # piso de varredura nao pega (o arquivo continua nao-vazio por causa
 # dos outros fixtures), e o nome esquecido fica invisivel ao portao
@@ -71,7 +71,7 @@
 #   check_container_fixture_inventory.py --compare <Containerfile> <ci.yml>
 #   check_container_fixture_inventory.py --selftest
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 import re
 import sys
@@ -162,7 +162,7 @@ def parse_ci_appends(job_block_text):
 # Qualquer outra forma que escreva nesse destino reprova, citando a
 # linha completa.
 #
-# LIMITACAO DECLARADA (leitura de TEXTO do ci.yml, GODS_LAWS.md L-09 -
+# LIMITACAO DECLARADA (leitura de TEXTO do ci.yml, GODS_LAWS.md GL-09 -
 # nunca executa nada): ainda escapam (1) escrita indireta por variavel
 # (`f=parity_inventory.txt; echo "x" >> "$f"` - o token apos `>>` e'
 # literalmente `"$f"`, nao `parity_inventory.txt`); (2) um script
@@ -208,7 +208,7 @@ def _invalid_payload_errors(job_block_text):
 
 
 # Veredicto inteiro como lista de erros - vazia significa que o
-# portao passa. Piso de varredura (GODS_LAWS.md L-40) primeiro: zero
+# portao passa. Piso de varredura (GODS_LAWS.md GL-40) primeiro: zero
 # de qualquer lado e' coleta quebrada, nunca "nao ha fixture nenhum".
 def run_comparison(containerfile_fixtures, ci_appends):
     errors = []
@@ -216,14 +216,14 @@ def run_comparison(containerfile_fixtures, ci_appends):
     if not containerfile_fixtures:
         errors.append(
             "varredura vazia: nenhum fixture 'COPY --from=... /usr/local/bin/<nome>' "
-            "encontrado em tests/container/Containerfile - GODS_LAWS.md L-40, isto e "
+            "encontrado em tests/container/Containerfile - GODS_LAWS.md GL-40, isto e "
             "sinal de coleta quebrada, nunca de ausencia real de fixtures"
         )
     if not ci_appends:
         errors.append(
             f"varredura vazia: nenhuma linha 'echo \"<nome>\" >> parity_inventory.txt' "
             f"encontrada no job {WAYLAND_CONTAINER_JOB!r} de .github/workflows/ci.yml - "
-            "GODS_LAWS.md L-40, isto e sinal de coleta quebrada, nunca de ausencia real "
+            "GODS_LAWS.md GL-40, isto e sinal de coleta quebrada, nunca de ausencia real "
             "de fixtures"
         )
     if not containerfile_fixtures or not ci_appends:

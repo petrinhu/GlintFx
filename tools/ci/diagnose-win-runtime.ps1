@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # diagnose-win-runtime.ps1 - WIN-HANG evidence gathering, step 2 of the
-# service order (GODS_LAWS.md L-27: fact before fix). Runs BETWEEN the
+# service order (GODS_LAWS.md GL-27: fact before fix). Runs BETWEEN the
 # build and the ctest call in the Windows shared job, so it inspects the
 # exact same build-shared tree that ctest is about to exercise.
 #
@@ -9,7 +9,7 @@
 # now bounded by DART_TESTING_TIMEOUT (see cmake/GlintfxTest.cmake)
 # instead of CTest's built-in 1500s default.
 #
-# Each function does one thing (GODS_LAWS.md L-17).
+# Each function does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(Mandatory = $true)][string]$BuildDir,

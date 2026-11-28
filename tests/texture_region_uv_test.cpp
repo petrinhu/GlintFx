@@ -117,7 +117,7 @@ GLINTFX_TEST(texture_region_uv_answers_nothing_it_cannot_say) {
                        .has_value());
 }
 
-// texture_region.hpp (L-19, T4b-A-fix1, C-5 of the review): texel coordinates are their own type.
+// texture_region.hpp (GL-19, T4b-A-fix1, C-5 of the review): texel coordinates are their own type.
 // A world vector or rectangle neither converts to a texel one nor builds one (with braces or with
 // parentheses), and the other way round; a mistake of unit does not compile.
 GLINTFX_TEST(texture_region_texel_and_world_do_not_mix) {

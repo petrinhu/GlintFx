@@ -60,7 +60,7 @@
 namespace {
 
 // One open() + one non-empty-catalog check, reused for both adapters
-// below (GODS_LAWS.md L-17 "regra de 3" does not apply - exactly two
+// below (GODS_LAWS.md GL-17 "regra de 3" does not apply - exactly two
 // call sites, WET is the house default under three - but "open this
 // one and check its catalog" is a real atom with its own name, not a
 // convenience wrapper, and the failure message needs the caller's own

@@ -16,14 +16,14 @@
 #include "harness/test_registry.hpp"
 
 // arc_parameters_test.cpp - R2D-SHAPES, fatia S5-A (TODO.md ARC-VIEWPORT-TESSELLATION; decisions
-// D-W8-269, D-W8-377, D-W8-378, and the fix1 decisions D-W8-398 to D-W8-404; GODS_LAWS.md L-17,
-// L-20, L-40).
+// D-W8-269, D-W8-377, D-W8-378, and the fix1 decisions D-W8-398 to D-W8-404; GODS_LAWS.md GL-17,
+// GL-20, GL-40).
 //
 // The expected numbers are FIXED here, written before the implementation existed, from
 // /var/tmp/cto-w8/r20/s5a/contas/modelo_arco2.py, an independent model outside the library (never
 // from the program's output). Each closed case was chosen so that no hull comparison is closer than
 // 0.015 pixel to its edge (the model prints that slack), so the last bit of cos and sin on each
-// system cannot change a count (GODS_LAWS.md L-04).
+// system cannot change a count (GODS_LAWS.md GL-04).
 //
 // The two sweeps at the end do not fix counts: they check the contract itself on 400 curves each,
 // made by fixed integer generators (the same numbers on every system), and print how many they
@@ -407,7 +407,7 @@ bool piece_holds(const arc_request &request, const pixel_box &surface, double fr
 }
 
 // The pieces of an answer whose hull touches the grown surface: the ones the contract is checked
-// on. The floor of a sweep (GODS_LAWS.md L-40): none would prove nothing.
+// on. The floor of a sweep (GODS_LAWS.md GL-40): none would prove nothing.
 std::size_t pieces_on_surface(const arc_request &request, const pixel_box &surface,
                               std::span<const double> t) {
     std::size_t touching = 0U;
@@ -509,7 +509,7 @@ GLINTFX_TEST(arc_parameters_sweep_meets_the_error_on_the_surface) {
 // draws 200 half curves on each of the two surfaces from a generator of its own (drawn_half_curve):
 // the same contract piece by piece, with the end at pi, and the floor: every curve crosses the
 // surface, so at least one of its pieces touches it, or the sweep measured nothing (GODS_LAWS.md
-// L-40).
+// GL-40).
 namespace {
 
 // What the half sweep counted: the curves checked, the ones that failed, the pieces measured on the
@@ -571,7 +571,7 @@ GLINTFX_TEST(arc_parameters_sweep_of_the_half_curve_meets_the_error_on_the_surfa
 // pass 2^39.5, drawn_axes()), axes up to 1e4 apart in length and 0.1 pi to 0.9
 // pi apart in direction, errors from 1/16 to 8 pixels, a reach of 0 on half of them and from 1 to
 // 4096 pixels on the other half, each crossing one of the two surfaces at a point drawn on it. The
-// floor (GODS_LAWS.md L-40): every curve has at least one piece on the surface.
+// floor (GODS_LAWS.md GL-40): every curve has at least one piece on the surface.
 namespace {
 
 using glintfx::test_support::near_bound;

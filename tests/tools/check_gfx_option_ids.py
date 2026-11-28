@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_gfx_option_ids.py - CI gate for C-OPT (docs/plano-w6b-placa-e-
-# laco.md fatia 2a, D-W6b-16, GODS_LAWS.md L-26/L-40).
+# laco.md fatia 2a, D-W6b-16, GODS_LAWS.md GL-26/GL-40).
 #
 # WHAT THIS PROTECTS: gltfx_gfx_option (include/glintfx/platform/gl/
 # gfx_option.hpp) is an APPEND-ONLY public enum - once an id ships, its
@@ -121,7 +121,7 @@ def parse_table_rows(text):
 def require_nonempty_scan(count, what):
     if count == 0:
         print(
-            f"{SCRIPT_NAME}: varredura vazia (0 {what} encontrado(s)) - GODS_LAWS.md L-40",
+            f"{SCRIPT_NAME}: varredura vazia (0 {what} encontrado(s)) - GODS_LAWS.md GL-40",
             file=sys.stderr,
         )
         return False
@@ -266,7 +266,7 @@ def real_main(args):
     if not os.path.isdir(root):
         fail(f"directory not found: {root}")
     if not check_gfx_option_ids(root):
-        fail("violacao de id de opcao grafica encontrada (GODS_LAWS.md L-26; ver mensagem acima)")
+        fail("violacao de id de opcao grafica encontrada (GODS_LAWS.md GL-26; ver mensagem acima)")
 
 
 # --- fixtures and controls for --selftest -----------------------------

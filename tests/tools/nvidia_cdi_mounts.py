@@ -4,7 +4,7 @@
 # nvidia_cdi_mounts.py - QA-COMPOSED-PHOTOS G4a (errata D-W8-1745). Reads the NVIDIA CDI specification whose
 # --host-driver-version equals the loaded driver, and prints the read-only bind mounts that the GeForce photo
 # container needs. Only a fixed allow-list of driver files passes; a --link is followed to an allow-listed file.
-# Test tooling, not product code. Standard library only (L-07): the specification is read as text, not through
+# Test tooling, not product code. Standard library only (GL-07): the specification is read as text, not through
 # a YAML library.
 #
 # USAGE: nvidia_cdi_mounts.py <driver_version> <spec> [<spec> ...]

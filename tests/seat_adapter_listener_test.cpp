@@ -31,7 +31,7 @@
 // declared out of reach for this onda in docs/plano-w6a-janela.md sec.
 // 4 item 4 ("valor das capacidades do seat... impresso, nao exigido,
 // ate medido") - tests/container/seat_test.cpp, inside the container
-// (GODS_LAWS.md L-09), proves the bind against a REAL compositor and
+// (GODS_LAWS.md GL-09), proves the bind against a REAL compositor and
 // prints whatever it announced, exactly once, because a headless test
 // compositor with no input devices attached has no mechanism this
 // fixture's own short lifetime can use to trigger a SECOND capabilities

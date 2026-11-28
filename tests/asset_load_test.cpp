@@ -34,14 +34,14 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// asset_load_test.cpp - ASSET-LOAD (TODO.md, GODS_LAWS.md L-20/L-22/
-// L-40, ESCOPO.md SS2 decisions 4 and 8): TDD witness for
+// asset_load_test.cpp - ASSET-LOAD (TODO.md, GODS_LAWS.md GL-20/GL-22/
+// GL-40, ESCOPO.md SS2 decisions 4 and 8): TDD witness for
 // glintfx::asset::gltfx_load_file_bytes(), the "path to bytes" atom -
 // reads the whole file, classifies the path before opening it, and
-// reports failure through gltfx_rslt<T> (L-22), never a cache (ESCOPO
+// reports failure through gltfx_rslt<T> (GL-22), never a cache (ESCOPO
 // decision 4: "carrega e nao guarda nada para reaproveitar").
 //
-// CLOSED MATRIX, SIX SCENARIOS, GODS_LAWS.md L-40 ("enumeracao fechada
+// CLOSED MATRIX, SIX SCENARIOS, GODS_LAWS.md GL-40 ("enumeracao fechada
 // por construcao, a contagem aparece na saida mesmo quando passa"):
 // nonexistent path, no read permission, path names a directory (not a
 // regular file), an empty file (success, zero bytes - NOT an error),
@@ -77,13 +77,13 @@
 // mid_stream_read_failure_is_io_failure_not_silent_partial_success
 // below closes that gap with a GENUINE OS-level read failure on EVERY
 // supported platform, not a simulated stream state - two DIFFERENT
-// mechanisms for the SAME observable outcome (GODS_LAWS.md L-04,
+// mechanisms for the SAME observable outcome (GODS_LAWS.md GL-04,
 // 02/09/2026: "mecanismo pode diferir por sistema; comportamento
 // observavel e cobertura, nao"):
 //   - POSIX (#else below): reading /proc/self/mem from its own start
 //     (virtual address 0, the kernel's own null-page guard, always
 //     unmapped) measured live on this toolchain (GCC 16/libstdc++,
-//     GODS_LAWS.md L-42/L-43) as std::filesystem::status() reporting
+//     GODS_LAWS.md GL-42/GL-43) as std::filesystem::status() reporting
 //     file_type::regular (so require_regular_file() lets it through)
 //     and the FIRST std::ifstream::read() setting badbit with zero
 //     bytes gotten.
@@ -128,7 +128,7 @@ int g_scenarios_exercised = 0;
 constexpr int k_total_scenarios = 6;
 
 // make_scratch_dir - one fresh, empty, uniquely-named directory per
-// call, never reused across scenarios (GODS_LAWS.md L-17: an atom that
+// call, never reused across scenarios (GODS_LAWS.md GL-17: an atom that
 // needs "and" in its name was not an atom - this one only creates).
 [[nodiscard]] std::filesystem::path make_scratch_dir(std::string_view tag) {
     static int counter = 0;
@@ -181,12 +181,12 @@ struct privilege_drop_outcome {
 // uid swap and undo it. Same non-copyable, destructor-restores shape
 // as exclusive_handle_guard below, for a process privilege level
 // instead of a file HANDLE. The swap is BEST-EFFORT (GODS_LAWS.md
-// L-40's own "estado impresso, nunca degradacao silenciosa", applied
+// GL-40's own "estado impresso, nunca degradacao silenciosa", applied
 // here as decision D2 of the ASSET-PARITY-ROOT plan): dropped()/
 // drop_errno() let the caller SEE what happened; no_read_permission_
 // is_io_failure below never asserts on them, only on the read outcome.
 //
-// SANITIZER REGRESSION (GODS_LAWS.md L-23 portao 2, ASan/UBSan job,
+// SANITIZER REGRESSION (GODS_LAWS.md GL-23 portao 2, ASan/UBSan job,
 // caught the very fatia that introduced this class - fixed 21/09/2026):
 // a successful seteuid() is not credential-neutral on Linux. The
 // kernel's commit_creds() resets the process's "dumpable" attribute
@@ -273,7 +273,7 @@ class unprivileged_euid_guard {
     privilege_drop_outcome m_outcome;
 };
 
-// print_privilege_state - reports, never asserts (GODS_LAWS.md L-40:
+// print_privilege_state - reports, never asserts (GODS_LAWS.md GL-40:
 // state printed on every run, passing or failing). Reads the CURRENT
 // effective uid itself, at the instant it is called, so a caller that
 // invokes this right before the read it is about to make gets the
@@ -335,13 +335,13 @@ GLINTFX_TEST(nonexistent_relative_path_is_not_found) {
 }
 
 // NO CHMOD 0000 EQUIVALENT ON WINDOWS (measured, not assumed -
-// GODS_LAWS.md L-42/L-43): FILE_ATTRIBUTE_READONLY only blocks WRITES;
+// GODS_LAWS.md GL-42/GL-43): FILE_ATTRIBUTE_READONLY only blocks WRITES;
 // there is no attribute that blocks a read the way Unix's permission
 // bits do, so a version of this scenario that just skipped the chmod
 // call under _WIN32 (what this file did until this fix) left the file
 // fully readable, gltfx_load_file_bytes() genuinely succeeded, and the
 // scenario silently proved nothing on that platform - GODS_LAWS.md
-// L-40's own "varredura que contou zero reprova" caught it in the
+// GL-40's own "varredura que contou zero reprova" caught it in the
 // closed-matrix count at the bottom of this file.
 //
 // THE NATIVE WINDOWS FAILURE THIS SCENARIO USES INSTEAD: a sharing
@@ -410,7 +410,7 @@ GLINTFX_TEST(no_read_permission_is_io_failure) {
     }();
 
     // UNCONDITIONAL, no branch on whether the drop above succeeded
-    // (GODS_LAWS.md L-40, ASSET-PARITY-ROOT plan decision D2): a
+    // (GODS_LAWS.md GL-40, ASSET-PARITY-ROOT plan decision D2): a
     // privileged process WITHOUT the capability to cross a permission
     // bit is already denied by chmod 0000 alone and cannot make the
     // drop either - measured live in this project's own container
@@ -570,7 +570,7 @@ GLINTFX_TEST(mid_stream_read_failure_is_io_failure_not_silent_partial_success) {
 }
 #endif
 
-// Closes the matrix (GODS_LAWS.md L-40): relies on declaration-order
+// Closes the matrix (GODS_LAWS.md GL-40): relies on declaration-order
 // registration within this ONE translation unit (test_registry.cpp's
 // own comment: CaseRegistrar's static constructor runs in file order),
 // so this is the LAST GLINTFX_TEST in the file, on purpose - every

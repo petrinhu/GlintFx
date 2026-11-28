@@ -4,7 +4,7 @@
 #include <array>
 
 // keyword_kind.cpp - GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.md
-// L-17/L-40): name and value live in ONE table, the SAME technique
+// GL-17/GL-40): name and value live in ONE table, the SAME technique
 // value_kind.cpp/token_kind.cpp already established - this file
 // answers exactly one question, "what SHEET spelling names this
 // keyword?", nothing else. keyword.hpp's own header comment carries
@@ -14,7 +14,7 @@
 // repeated here.
 //
 // THE static_assert BELOW IS THIS FATIA'S OWN "ADD WITHOUT
-// REGISTERING IT, WATCH IT FAIL TO COMPILE" PROOF (GODS_LAWS.md L-40,
+// REGISTERING IT, WATCH IT FAIL TO COMPILE" PROOF (GODS_LAWS.md GL-40,
 // same discipline as value_kind.cpp's own two tables): the array's own
 // <..., 56> size is a HAND-WRITTEN literal, not gltfx_gfss_keyword_
 // count itself - a word added to keyword.hpp's own X-macro list
@@ -93,7 +93,7 @@ constexpr std::array<keyword_entry, 56> k_keyword_table{{
 }};
 
 static_assert(k_keyword_table.size() == gltfx_gfss_keyword_count,
-              "GODS_LAWS.md L-40: k_keyword_table's row count must track keyword.hpp's own "
+              "GODS_LAWS.md GL-40: k_keyword_table's row count must track keyword.hpp's own "
               "gltfx_gfss_keyword_count - a word added to the X-macro list without a matching "
               "name row here must not compile silently");
 

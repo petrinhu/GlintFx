@@ -36,7 +36,7 @@ bool goes_with(double turn, double sense) noexcept {
 }
 
 // The three corners of one triangle, by vertex index, in winding order: grouped so the writer
-// keeps to four parameters (L-17; W8 deep verification C2-1, D-W8-2022).
+// keeps to four parameters (GL-17; W8 deep verification C2-1, D-W8-2022).
 struct triangle_corners {
     std::size_t a;
     std::size_t b;

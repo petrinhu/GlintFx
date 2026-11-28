@@ -14,12 +14,12 @@
 #include "harness/test_registry.hpp"
 
 // gfss_sheet_parse_test.cpp - GFSS-SHEET-PARSE (TODO.md, GODS_LAWS.md
-// L-20/L-27/L-40): the TDD witness for
+// GL-20/GL-27/GL-40): the TDD witness for
 // glintfx::style::detail::parse_sheet() (sheet_parse.hpp) - see that
 // file's own header comment for the recovery policy and at-rule dispatch
 // each case below proves.
 //
-// Prova exigida pela linha do item (TODO.md, GFSS-SHEET-PARSE, L-40):
+// Prova exigida pela linha do item (TODO.md, GFSS-SHEET-PARSE, GL-40):
 // os TRES comportamentos - `@media` (diagnostico de fora-da-v1), bloco
 // de animacao (`@keyframes`, guardado cru, SEM diagnostico, conteudo
 // integro conferido byte a byte) e at-rule desconhecida (diagnostico com
@@ -37,7 +37,7 @@ using glintfx::style::detail::k_expected_supported_at_rule;
 using glintfx::style::detail::parse_sheet;
 
 // FIRST ASSERTION (this fatia's own service order, captured BEFORE
-// sheet_parse.cpp existed - GODS_LAWS.md L-20 "veja o teste falhar"): a
+// sheet_parse.cpp existed - GODS_LAWS.md GL-20 "veja o teste falhar"): a
 // single, well-formed rule is read, its selector recognized, and its
 // declaration read.
 GLINTFX_TEST(gltfx_gfss_parse_sheet_reads_one_well_formed_rule) {
@@ -93,7 +93,7 @@ GLINTFX_TEST(gltfx_gfss_parse_sheet_keeps_a_rule_whose_one_declaration_is_bad) {
                  "recovery ok");
 }
 
-// THE MATRIX (TODO.md's own "Prova (L-40)" line, verbatim): the three
+// THE MATRIX (TODO.md's own "Prova (GL-40)" line, verbatim): the three
 // at-rule behaviors, enumerated together so no fourth or fifth case can
 // sneak into ANY of the three without a row here proving it.
 GLINTFX_TEST(gltfx_gfss_parse_sheet_dispatches_the_three_at_rule_behaviors) {
@@ -209,7 +209,7 @@ GLINTFX_TEST(gltfx_gfss_parse_sheet_recovers_from_a_stray_closing_brace) {
 }
 
 // THE ONE FATAL CONDITION (sheet_parse.cpp's own header comment, GODS_
-// LAWS.md L-40's own "no more sheet to trust"): a `{` that never finds
+// LAWS.md GL-40's own "no more sheet to trust"): a `{` that never finds
 // its own matching `}` stops the WHOLE sheet - the rule after it is
 // NEVER read, the community dossier's own Firefox failure mode (item
 // 4.5) proven here on purpose, refused rather than silently swallowed.
@@ -272,7 +272,7 @@ GLINTFX_TEST(gltfx_gfss_parse_sheet_stops_when_a_selector_prelude_never_reaches_
 }
 
 // An EMPTY sheet is a valid, zero-rule result - not a floor violation
-// of THIS parser's own count (GODS_LAWS.md L-40's own "zero varridos
+// of THIS parser's own count (GODS_LAWS.md GL-40's own "zero varridos
 // reprova" governs the TEST's own enumeration of SCENARIOS, proven by
 // this whole file having more than zero test cases - it does not mean
 // every individual sheet under test must itself be non-empty).

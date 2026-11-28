@@ -6,7 +6,7 @@
 #include <glintfx/core/err.hpp>
 
 // platform/wayland/connection_failure.hpp - GL-CONTEXT fatia 5 (docs/
-// plano-w6b-fatias-5.md, D-W6b-28, GODS_LAWS.md L-17/L-33): the ONE
+// plano-w6b-fatias-5.md, D-W6b-28, GODS_LAWS.md GL-17/L-33): the ONE
 // atom that turns "this wl_display connection just died" into a
 // gltfx_err naming WHICH interface's request the compositor rejected -
 // display_adapter.cpp's own build_fatal_error() (WL-DISPLAY fatia C,

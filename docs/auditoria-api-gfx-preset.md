@@ -2,13 +2,13 @@
 
 # Parecer P0: revisão de API dedicada de `GFX-PRESET`
 
-**Quem:** revisor de API dedicado da W7-D (agente `api-review`), distinto do CTO que planejou (`cto-review`) e do implementador (`impl-da14`), pela L-12 do projeto e da global. **Data real:** 29/09/26 - 23:05 (`date`). **Árvore:** os cabeçalhos foram lidos e o fixture montado a partir do blob `e39fcb021bf08d3d12fd8e6e991cf2a55e4464ad` (`git archive`, nunca a árvore de trabalho, que tinha trabalho de outro agente). **Nada no repositório foi editado.**
+**Quem:** revisor de API dedicado da W7-D (agente `api-review`), distinto do CTO que planejou (`cto-review`) e do implementador (`impl-da14`), pela GL-12 do projeto e da global. **Data real:** 29/09/26 - 23:05 (`date`). **Árvore:** os cabeçalhos foram lidos e o fixture montado a partir do blob `e39fcb021bf08d3d12fd8e6e991cf2a55e4464ad` (`git archive`, nunca a árvore de trabalho, que tinha trabalho de outro agente). **Nada no repositório foi editado.**
 
 **Plano lido:** `/var/tmp/cto-w7d/PLANO.md`. O briefing mandava md5 `892f16ce331c8d43cb37fc5f7d30f085`; medi **`e923192a5aaaf72a5f6792a486df5e86`** às 22:46 (mtime 22:46, avisado ao team-lead no mesmo minuto) e li essa versão inteira. Às 23:03 o arquivo estava em **`bd73502a64fa2b4c41d338ce4c09de1e`**; o `diff` entre as duas toca só três linhas de redação (desambiguação da B3a do adendo, §0 item 3 e D-W7D-19), nada nas §3 e §4 que regem esta revisão.
 
-**Fontes internas lidas inteiras ou na seção pedida:** `docs/plano-w7d.md` §3 e §9; `docs/plano-w7d-adendo-revalidacao.md` §3.A e §6; `docs/plano-w6b-fatias-5.md` §2 (D-W6b-34, 35, 44) e §5; `docs/api-conventions.md` R1 a R10 e a auditoria de colisão; `GODS_LAWS.md` do projeto L-12, L-17, L-19, L-21, L-22, L-26, L-27, L-28, L-29, L-34; `include/glintfx/platform/gl/gfx_option.hpp`, `context.hpp`; `src/platform/gl/gfx_option_registry.hpp`; `docs/wiki/API-Graphics-Context.md`.
+**Fontes internas lidas inteiras ou na seção pedida:** `docs/plano-w7d.md` §3 e §9; `docs/plano-w7d-adendo-revalidacao.md` §3.A e §6; `docs/plano-w6b-fatias-5.md` §2 (D-W6b-34, 35, 44) e §5; `docs/api-conventions.md` R1 a R10 e a auditoria de colisão; `GODS_LAWS.md` do projeto GL-12, GL-17, GL-19, GL-21, GL-22, GL-26, GL-27, GL-28, GL-29, GL-34; `include/glintfx/platform/gl/gfx_option.hpp`, `context.hpp`; `src/platform/gl/gfx_option_registry.hpp`; `docs/wiki/API-Graphics-Context.md`.
 
-**Leis aplicadas e como:** L-12 (sou o terceiro agente; não implementei nem planejei); L-21 (texto de cabeçalho em inglês internacional, parecer em pt-br); L-22 e R3 (nenhuma exceção cruza, tudo `noexcept`); L-27 (cada achado separa FATO, com `arquivo:linha` ou medição, de INF); L-29 (bibliotecas de terceiros lidas só em documentação ou cabeçalho público, licença conferida, nada copiado); L-34 com a emenda de 29/09 (cada dúvida no formato da lei, com fontes); L-11 global (um trabalho pesado por vez: esperei o `preci --fast` de outro agente terminar, `pgrep` vazio às 23:03, antes de rodar o portão); L-09 (nada abriu janela, GPU ou entrada).
+**Leis aplicadas e como:** GL-12 (sou o terceiro agente; não implementei nem planejei); GL-21 (texto de cabeçalho em inglês internacional, parecer em pt-br); GL-22 e R3 (nenhuma exceção cruza, tudo `noexcept`); GL-27 (cada achado separa FATO, com `arquivo:linha` ou medição, de INF); GL-29 (bibliotecas de terceiros lidas só em documentação ou cabeçalho público, licença conferida, nada copiado); GL-34 com a emenda de 29/09 (cada dúvida no formato da lei, com fontes); L-11 global (um trabalho pesado por vez: esperei o `preci --fast` de outro agente terminar, `pgrep` vazio às 23:03, antes de rodar o portão); GL-09 (nada abriu janela, GPU ou entrada).
 
 ---
 
@@ -155,7 +155,7 @@ O que P3 acrescenta ao cabeçalho publicado é EXATAMENTE o diff abaixo (gerado 
  } // namespace glintfx
 ````
 
-**O que congela, dito em uma frase por item:** o id `suggested_preset = 8` (append-only, nunca renumerado); o nome de dado `"suggested_preset"` (contrato de DADO, L-26; entra na linha 9 do registro com `choice`, `read_only`, faixa 1 a 3, padrão 2, como D-W6b-44 já fixava); os catorze números nomeados das linhas 5 a 8 (contrato de DADO: os números já estavam congelados pelo registro desde a fatia 2a, `src/platform/gl/gfx_option_registry.hpp:79-98`; o que P0 congela a mais são só os NOMES deles); as duas assinaturas; a regra de degradação de cada uma; as quatro regras de semântica do bloco "SUGGESTED PRESET". **O que NÃO congela:** o conteúdo das linhas de cada predefinição (é dado da biblioteca, pode mudar numa versão B, e o cabeçalho manda o consumidor ler em vez de gravar número), nem a regra automática de 12 células (D-W6b-34, interna).
+**O que congela, dito em uma frase por item:** o id `suggested_preset = 8` (append-only, nunca renumerado); o nome de dado `"suggested_preset"` (contrato de DADO, GL-26; entra na linha 9 do registro com `choice`, `read_only`, faixa 1 a 3, padrão 2, como D-W6b-44 já fixava); os catorze números nomeados das linhas 5 a 8 (contrato de DADO: os números já estavam congelados pelo registro desde a fatia 2a, `src/platform/gl/gfx_option_registry.hpp:79-98`; o que P0 congela a mais são só os NOMES deles); as duas assinaturas; a regra de degradação de cada uma; as quatro regras de semântica do bloco "SUGGESTED PRESET". **O que NÃO congela:** o conteúdo das linhas de cada predefinição (é dado da biblioteca, pode mudar numa versão B, e o cabeçalho manda o consumidor ler em vez de gravar número), nem a regra automática de 12 células (D-W6b-34, interna).
 
 ---
 
@@ -183,7 +183,7 @@ O que P3 acrescenta ao cabeçalho publicado é EXATAMENTE o diff abaixo (gerado 
 - FATO: os valores de `preset` (`manual=0` a `automatic=4`), de `auto_choice_reason` (`none=0` a `unknown_gpu=5`) e de `power_source` (`unknown=0`, `mains=1`, `battery=2`) só existem em comentário de `src/platform/gl/gfx_option_registry.hpp:79-98`, que não é instalado. `gfx_option.hpp:125` promete que cada `choice` tem os valores "documented per option", e nenhum cabeçalho público os documenta (`grep -rn 'power_saving\|on_battery\|mains' include/` vazio). A wiki, `docs/wiki/API-Graphics-Context.md:63-65`, também não.
 - INF: com `suggested_preset`, a lacuna vira defeito de uso: ler "2" e não saber que é `balanced` anula o item inteiro ("entrega os melhores valores para o consumidor usar").
 - Resolução congelada: catorze constantes `inline constexpr std::int64_t k_gltfx_...` (decisão D-API-P0-1).
-- Gêmeo fora do escopo (L-17 global): `vsync` (0/1/2) e `gpu_preference` (0/1/2) têm a mesma lacuna. Recomendação: linha na INBOX, fora desta onda (escopo novo antes da demo, L-32).
+- Gêmeo fora do escopo (L-17 global): `vsync` (0/1/2) e `gpu_preference` (0/1/2) têm a mesma lacuna. Recomendação: linha na INBOX, fora desta onda (escopo novo antes da demo, GL-32).
 
 **P0-I2. IMPORTANTE. A degradação do rascunho transforma um erro de índice em "desligar a sincronia" em silêncio.** FATO e resolução na linha R4 da tabela acima (D-API-P0-2).
 
@@ -206,12 +206,12 @@ O que P3 acrescenta ao cabeçalho publicado é EXATAMENTE o diff abaixo (gerado 
 
 ---
 
-## 5. Decisões no formato da L-34 (confirmar retroativamente; quem decide no modo autônomo é o CTO)
+## 5. Decisões no formato da GL-34 (confirmar retroativamente; quem decide no modo autônomo é o CTO)
 
 **D-API-P0-1. Os números das linhas de predefinição ganham nome público.**
 - Pergunta que iria ao líder: "O consumidor lê `suggested_preset = 2`. Publicamos o significado dos números? Como?"
 - Opções: (a) só comentário no cabeçalho; (b) constantes `inline constexpr std::int64_t`; (c) `enum class gltfx_gfx_preset : std::int64_t`; (d) função que devolve o token (`"balanced"`).
-- Fontes: `gfx_option.hpp:125` (a promessa "documented per option"); precedente da casa de constante pública com prefixo `k_gltfx_` (`k_gltfx_gpu_index_unknown`, `gpu.hpp`; `k_gltfx_max_frame_elapsed`, `loop.hpp`); SDL3 publica valores nomeados como `#define`/`enum` para toda propriedade (documentação `wiki.libsdl.org`, lida em 23/09 e 29/09, licença zlib); L-28 ("uma pessoa que nunca viu entende lendo uma vez?": `k_gltfx_preset_balanced` sim, `2` não).
+- Fontes: `gfx_option.hpp:125` (a promessa "documented per option"); precedente da casa de constante pública com prefixo `k_gltfx_` (`k_gltfx_gpu_index_unknown`, `gpu.hpp`; `k_gltfx_max_frame_elapsed`, `loop.hpp`); SDL3 publica valores nomeados como `#define`/`enum` para toda propriedade (documentação `wiki.libsdl.org`, lida em 23/09 e 29/09, licença zlib); GL-28 ("uma pessoa que nunca viu entende lendo uma vez?": `k_gltfx_preset_balanced` sim, `2` não).
 - Escolha: **(b)**. (a) deixa número mágico no código do consumidor; (c) obriga um `static_cast` em cada `set_option` porque o canal de valor é `std::int64_t` (D-W6b-17, congelado), o que é pior de ler que o número; (d) é conveniência, fica em INBOX (P0-K2). (b) não custa ABI (cabeçalho só), e os números já estavam congelados como dado.
 - Porta de mão única: **sim** (nomes públicos). Custo de reverter: alto depois de publicado; zero agora.
 
@@ -228,7 +228,7 @@ O que P3 acrescenta ao cabeçalho publicado é EXATAMENTE o diff abaixo (gerado 
 
 ## 6. Estreia: o portão de colisão, e a separação P3/P4 por máquina
 
-Tudo rodou contido (`systemd-run --user --scope -p TasksMax=...`), com `TMPDIR=/var/tmp`, num fixture fora da árvore, depois de `pgrep -af '^bash tools/preci.sh'` sair vazio. Nada abriu janela, GPU ou entrada (L-09).
+Tudo rodou contido (`systemd-run --user --scope -p TasksMax=...`), com `TMPDIR=/var/tmp`, num fixture fora da árvore, depois de `pgrep -af '^bash tools/preci.sh'` sair vazio. Nada abriu janela, GPU ou entrada (GL-09).
 
 **6.1 Controle positivo (L-36: portão só conta depois de visto vermelho).** Um enumerador `major` plantado em `probe/control.hpp`.
 - Primeira tentativa, com o `enum` numa linha só: o portão passou (rc=0). **O defeito era da minha sonda, não do portão:** o extrator dele lê enumeradores só nas linhas seguintes à abertura do `enum` (forma declarada no cabeçalho do script). Registrado para quem repetir.

@@ -38,7 +38,7 @@
 // fatia of this one, in flight concurrently) - a build compiling
 // gltfx_display's facade against a Windows selected_display_adapter
 // that has not yet grown pump_events() is SUPPOSED to fail to compile
-// here, loudly, the same GODS_LAWS.md L-19/L-40 "the build breaks
+// here, loudly, the same GODS_LAWS.md GL-19/GL-40 "the build breaks
 // instead of linking something incomplete" contract src/platform/
 // wayland/selected_display_adapter_check.cpp's own static_assert
 // already gives display_connection_port. A LATER backend (docs/plano-

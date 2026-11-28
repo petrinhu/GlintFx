@@ -27,7 +27,7 @@
 // by the fused multiply-add correction), never from a difference that cancels: a long thin ellipse
 // keeps its thickness. The two half-axes use only operations that round once (with the build's
 // -ffp-contract=off, cmake/GlintfxCompileOptions.cmake), so every system gives them the same bits
-// (GODS_LAWS.md L-04); the direction comes from atan2, cos and sin of the system's library, whose
+// (GODS_LAWS.md GL-04); the direction comes from atan2, cos and sin of the system's library, whose
 // last bit may differ between systems.
 //
 // THE NORMAL ANGLE phi of a point of the curve is the angle of its OUTWARD normal, measured from

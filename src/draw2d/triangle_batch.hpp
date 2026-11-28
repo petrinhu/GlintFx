@@ -18,7 +18,7 @@
 // (SDL_RenderGeometry), RmlUi 6 and raylib do - so that one mechanism serves the quad of today and
 // the shapes and images that come after: the vertex format is fixed once, here. It knows nothing of
 // GL or of the operating system, so it compiles and runs on all five systems; it includes nothing
-// but core/ and the pure atoms of draw2d/ (GODS_LAWS.md L-19: src/draw2d/ never reaches
+// but core/ and the pure atoms of draw2d/ (GODS_LAWS.md GL-19: src/draw2d/ never reaches
 // src/platform/).
 //
 // THE VERTEX (36 bytes, R2D-TEXTURE T4a, D-W8-23 and D-W8-406): position float2 in PIXELS, texture
@@ -40,7 +40,7 @@
 // change in ANY of the four starts another.
 // Reordering to merge more (sokol_gp) is a later unit, after textures exist.
 //
-// MEMORY, WITHOUT std::vector AND WITHOUT A FAILURE THAT THROWS (GODS_LAWS.md L-22, R3): the three
+// MEMORY, WITHOUT std::vector AND WITHOUT A FAILURE THAT THROWS (GODS_LAWS.md GL-22, R3): the three
 // buffers grow through a batch_allocator (realloc-shaped: null on failure, the old block
 // untouched), so nothing here can throw. A piece is added WHOLE or not at all: every buffer it
 // needs is grown BEFORE anything is written, so a failed allocation leaves the batch exactly as it

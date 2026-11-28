@@ -25,7 +25,7 @@
 # Same house shape as check_blank_install_dir_rejected.py (its own
 # header explains the ASSERT-WRAP class this file inherits the fix
 # for): an ordinary ctest case, unguarded by platform (GODS_LAWS.md
-# L-04, GATE-TREE-PARITY), resolved via
+# GL-04, GATE-TREE-PARITY), resolved via
 # find_program(...NAMES python3 python REQUIRED)
 # (GLINTFX_PYTHON3_EXECUTABLE).
 #
@@ -33,7 +33,7 @@
 #   check_libdir_includedir_mix_rejected.py <glintfx-source-dir> <cxx-compiler>
 #   check_libdir_includedir_mix_rejected.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -230,7 +230,7 @@ def real_main(args):
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
-    # Piso de varredura nao-vazia (GODS_LAWS.md L-40 item 5): conta o
+    # Piso de varredura nao-vazia (GODS_LAWS.md GL-40 item 5): conta o
     # que foi encontrado (SCENARIOS) contra o que foi de fato analisado
     # - as duas devem bater, e nenhuma pode ser zero.
     found = len(SCENARIOS)
@@ -345,7 +345,7 @@ def selftest_classify_same_kind_unexpected_failure_control():
 # style requires caught it, and this comment is the correction: drop
 # the control instead of keeping a vacuous one).
 def selftest_scenario_list_control():
-    """L-40's closed-enumeration floor for THIS gate's own fixed
+    """GL-40's closed-enumeration floor for THIS gate's own fixed
     scenario list (GODS_LAWS.md L-17: espaco pequeno e fechado ->
     enumerar inteiro): exactly os quatro cruzamentos de
     CMAKE_INSTALL_LIBDIR x CMAKE_INSTALL_INCLUDEDIR (abs/rel cada),

@@ -10,7 +10,7 @@
 #include "harness/test_registry.hpp"
 
 // ellipse_test.cpp - R2D-SHAPES, S1 (docs/auditoria-api-shapes.md section 2; decision D-W8-07;
-// GODS_LAWS.md L-17, L-19, L-20, L-26). Proves the frozen layout and the default field values
+// GODS_LAWS.md GL-17, GL-19, GL-20, GL-26). Proves the frozen layout and the default field values
 // of gltfx_ellipse_world: centre (gltfx_vec2_world), radius_x, radius_y (double, named so the
 // reader sees which one is horizontal), and rotation (gltfx_angle, never a bare double, so
 // degrees cannot pass for radians).
@@ -35,7 +35,7 @@ static_assert(std::is_same_v<decltype(glintfx::gltfx_ellipse_world::radius_y), d
               "radius_y must be double, world units");
 static_assert(
     std::is_same_v<decltype(glintfx::gltfx_ellipse_world::rotation), glintfx::gltfx_angle>,
-    "the rotation must be gltfx_angle, never a bare double (L-19)");
+    "the rotation must be gltfx_angle, never a bare double (GL-19)");
 
 static_assert(offsetof(glintfx::gltfx_ellipse_world, center) == 0,
               "center must stay the first field");

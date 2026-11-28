@@ -8,9 +8,9 @@
 #include "selector_ast.hpp"
 
 // specificity.hpp - GFSS-SPECIFICITY (docs/plano-w6-folha-de-estilo.md
-// fatia S-1, TODO.md, GODS_LAWS.md L-17/L-19/L-20/L-27/L-40): CSS
+// fatia S-1, TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-27/GL-40): CSS
 // Selectors Level 4 section 17's own three-component specificity
-// vector, read under GODS_LAWS.md L-29 - one COUNT per column (never a
+// vector, read under GODS_LAWS.md GL-29 - one COUNT per column (never a
 // packed integer, D-W6-1 of the plan above: a hundred classes must
 // never overflow into a single id's own weight, the exact defect the
 // CSS-Tricks article the plan cites already documents for that
@@ -67,7 +67,7 @@
 // below returns gfss_specificity directly, never a diagnostic-shaped
 // result the way the parser does.
 //
-// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md L-19, the SAME
+// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md GL-19, the SAME
 // reasoning selector_ast.hpp's own header comment already gives for
 // this track): lives under src/gfss/, not include/glintfx/ -
 // GFSS-API (TODO.md, wave W10) is the dedicated review that decides
@@ -95,7 +95,7 @@ struct gfss_specificity {
 };
 
 // Adds one to `value`, clamped at std::uint32_t's own maximum instead
-// of wrapping to zero (GODS_LAWS.md L-43: the library never trusts a
+// of wrapping to zero (GODS_LAWS.md GL-43: the library never trusts a
 // stylesheet's own author to be well-behaved, LEI ZERO's own "base de
 // consumidores aberta e desconhecida" - a machine-generated selector
 // list with an absurd id count must saturate, never wrap around into a

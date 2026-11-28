@@ -7,14 +7,14 @@
 #include <glintfx/export.hpp>
 
 // core/color.hpp - gltfx_rgba (CORE-COLOR, TODO.md, GODS_LAWS.md
-// L-19/L-26): the frozen-layout color value type. Value type of the
-// core layer (GODS_LAWS.md L-19's opacity clause is scoped to "handle
+// GL-19/GL-26): the frozen-layout color value type. Value type of the
+// core layer (GODS_LAWS.md GL-19's opacity clause is scoped to "handle
 // e subsistema com estado" - this is neither; the layout stable IS
 // the contract, the same exception glintfx::version already uses).
 //
 // SIX DECISIONS OF THE PROJECT LEADER, 26/08/2026, via AskUserQuestion
 // (see /var/tmp/glintfx-plan/core-color-opcoes.md for the full option
-// analysis these answer - CTO Caetano, L-27 provenance):
+// analysis these answer - CTO Caetano, GL-27 provenance):
 //
 //   1. FOUR 32-BIT FLOATS, 16 BYTES - not small integers. brilho
 //      intenso e soma de luz need to represent light BRIGHTER than
@@ -23,7 +23,7 @@
 //      channel layout.
 //   2. ALPHA LIVES INSIDE THIS TYPE, not bolted on later - adding a
 //      channel afterwards would change sizeof(), an ABI break
-//      (GODS_LAWS.md L-26) this project can still avoid by deciding
+//      (GODS_LAWS.md GL-26) this project can still avoid by deciding
 //      once, now.
 //   3. THE NUMBERS ARE PHYSICAL LIGHT, LINEAR SCALE - not the
 //      display-encoded (gamma/sRGB-curve) value a monitor receives.
@@ -54,7 +54,7 @@
 //      gltfx_rgba_to_srgb8) and the premultiply helper
 //      (gltfx_rgba_premultiplied). Parsing #rrggbb/rgb()/hsl()/
 //      oklch() text is OUT OF SCOPE - it is its own slice in the RCSS
-//      track (GODS_LAWS.md L-28) and returns a FALLIBLE
+//      track (GODS_LAWS.md GL-28) and returns a FALLIBLE
 //      gltfx_rslt<gltfx_rgba>, unlike everything in this header,
 //      none of which can fail.
 //
@@ -62,7 +62,7 @@
 // above - the leader decided the canonical type is continuous/linear;
 // nothing in his six decisions names how the 8-bit round-trip
 // SIGNATURE should look, marked here as INFERENCE, GODS_LAWS.md
-// L-27): CONTRACT.md SS6.2 caps a function at 4 parameters and tells
+// GL-27): CONTRACT.md SS6.2 caps a function at 4 parameters and tells
 // the author to wrap the rest in a struct; a per-channel byte OUTPUT
 // would need FIVE parameters (the input color plus four out-params)
 // to convert TO the display's format. A packed integer would need
@@ -74,7 +74,7 @@
 // bytes, no gap.
 //
 // FIELD NAMES `red`/`green`/`blue`/`alpha` (design choice made HERE,
-// GODS_LAWS.md L-27, NOT one of the six decisions above - the CTO's
+// GODS_LAWS.md GL-27, NOT one of the six decisions above - the CTO's
 // own option analysis offered this pairing as the alternative to the
 // shorter `r`/`g`/`b`/`a`, "escolha de gosto... com a checagem R6
 // obrigatoria sobre o escolhido"): docs/api-conventions.md R6's own
@@ -83,7 +83,7 @@
 // `a` as colliding with a Makefile COMMENT under /usr/include/pcp -
 // the English sentence "# define a target that is never up-to-date."
 // happens to spell "define a" - a false positive (verified
-// independently in this same review, GODS_LAWS.md L-40: an
+// independently in this same review, GODS_LAWS.md GL-40: an
 // enumeration of every real #define in every header this project's
 // compiler actually searches, 12390 files, found zero macro literally
 // named `r`, `g`, `b`, or `a`), but the gate is what this slice is
@@ -110,7 +110,7 @@ struct gltfx_rgba {
     float alpha;
 };
 
-// Frozen footprint (GODS_LAWS.md L-19/L-26, decision 1): the unit is
+// Frozen footprint (GODS_LAWS.md GL-19/GL-26, decision 1): the unit is
 // sizeof(float)/alignof(float), not a literal byte count, the same
 // relative-unit technique err.hpp's own footprint assertion uses for
 // pointers. The PER-FIELD order lock (red first, green second, ...)
@@ -119,9 +119,9 @@ struct gltfx_rgba {
 // that file's own comment for why sizeof() alone cannot catch a field
 // reorder or a narrowed field.
 static_assert(sizeof(gltfx_rgba) == 4 * sizeof(float),
-              "gltfx_rgba footprint is frozen ABI, GODS_LAWS.md L-19/L-26 (CORE-COLOR)");
+              "gltfx_rgba footprint is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-COLOR)");
 static_assert(alignof(gltfx_rgba) == alignof(float),
-              "gltfx_rgba alignment is frozen ABI, GODS_LAWS.md L-19/L-26 (CORE-COLOR)");
+              "gltfx_rgba alignment is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-COLOR)");
 static_assert(std::is_trivially_copyable_v<gltfx_rgba>,
               "gltfx_rgba must stay trivially copyable, CORE-COLOR (no owned resource)");
 
@@ -140,16 +140,16 @@ struct gltfx_rgba8 {
 };
 
 static_assert(sizeof(gltfx_rgba8) == 4 * sizeof(std::uint8_t),
-              "gltfx_rgba8 footprint is frozen ABI, GODS_LAWS.md L-19/L-26 (CORE-COLOR)");
+              "gltfx_rgba8 footprint is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-COLOR)");
 static_assert(alignof(gltfx_rgba8) == alignof(std::uint8_t),
-              "gltfx_rgba8 alignment is frozen ABI, GODS_LAWS.md L-19/L-26 (CORE-COLOR)");
+              "gltfx_rgba8 alignment is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-COLOR)");
 static_assert(std::is_trivially_copyable_v<gltfx_rgba8>,
               "gltfx_rgba8 must stay trivially copyable, CORE-COLOR (no owned resource)");
 
 // Decision 6, first half: round-trip with the display's 8-bit format.
 // gltfx_rgba_from_srgb8() applies the sRGB opto-electronic transfer
 // function per COLOR channel (IEC 61966-2-1 - public, standard math,
-// read under GODS_LAWS.md L-29, never a line of RmlUi/SDL3 code) to
+// read under GODS_LAWS.md GL-29, never a line of RmlUi/SDL3 code) to
 // convert FROM the display-encoded byte INTO decision 3's linear
 // light; alpha is copied straight through with NO transfer function,
 // because alpha is a coverage fraction, not light, in this convention

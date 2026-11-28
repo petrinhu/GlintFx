@@ -25,7 +25,7 @@
 #     corrigir.
 #
 # TRES FORMAS DE CITACAO ACEITAS, no MESMO bloco de comentario
-# contiguo (GODS_LAWS.md L-40: enumeradas, fechado):
+# contiguo (GODS_LAWS.md GL-40: enumeradas, fechado):
 #   1. Teste citado: uma frase-gatilho ("Proved by:", "proven by",
 #      "proved live by" e as outras formas de "proved"/"proven" ate
 #      "by", ou "see") SEGUIDA, NA MESMA FRASE, por um nome que EXISTE
@@ -52,11 +52,11 @@
 # existir em TODO.md e NAO estar concluido; entrada morre e reprova
 # quando o item fecha).
 #
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): zero blocos de
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): zero blocos de
 # comentario varridos, ou zero arquivo .hpp varrido, reprova - sinal
 # de leitor quebrado, nunca "nenhum cabecalho existe".
 #
-# O QUE ESTE PORTAO NAO VE (GODS_LAWS.md L-40, declarado tambem no
+# O QUE ESTE PORTAO NAO VE (GODS_LAWS.md GL-40, declarado tambem no
 # relatorio de cada execucao):
 #   - Uma citacao escrita fora das formas de frase-gatilho ("Exercised
 #     by `x`", "`x` proves this") nao conta, e o fim de frase e' uma
@@ -395,7 +395,7 @@ def real_main(args):
         fail(f"'git ls-files' falhou em '{root}' (nao e repositorio git, ou git indisponivel)")
     hpp_relpaths = sorted(p for p in hpp_relpaths if p.startswith("include/") and p.endswith(".hpp"))
     if not hpp_relpaths:
-        fail("varredura vazia: 0 cabecalho(s) .hpp em include/ - GODS_LAWS.md L-40")
+        fail("varredura vazia: 0 cabecalho(s) .hpp em include/ - GODS_LAWS.md GL-40")
     hpp_texts = {p: read_text_lenient(os.path.join(root, p)) for p in hpp_relpaths}
 
     exceptions_path = os.path.join(root, EXCEPTIONS_RELPATH)
@@ -436,7 +436,7 @@ def real_main(args):
     if counts["blocks_scanned"] == 0:
         fail(
             "varredura vazia: nenhum bloco de comentario com vocabulario fechado encontrado - "
-            "GODS_LAWS.md L-40, isto e sinal de vocabulario/extrator quebrado, nunca 'nenhuma "
+            "GODS_LAWS.md GL-40, isto e sinal de vocabulario/extrator quebrado, nunca 'nenhuma "
             "alegacao existe' (o vocabulario ja apareceu em dezenas de cabecalhos, medido em "
             "24/09/2026)"
         )

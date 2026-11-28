@@ -19,7 +19,7 @@
 
 // alloc_cycle_growth_smoke.cpp - CONTAINER-LEAK-COUNTER sub-fatia S4
 // (/var/tmp/glintfx-plan/leak-counter.md sec. 5 S4, GODS_LAWS.md
-// L-09/L-20/L-27/L-40/L-43): the 19th fixture, and the only place in
+// GL-09/GL-20/L-27/GL-40/L-43): the 19th fixture, and the only place in
 // this whole gate where the `third_party` class stops being MEASURED
 // and starts being JUDGED. S1-S3 already prove this library's own code
 // never leaves a block alive; this fixture asks a narrower, harder
@@ -74,7 +74,7 @@
 // context's.
 //
 // THE CONTAINER RESTRICTS THIS TO SOFTWARE RENDERING (GODS_LAWS.md
-// L-09 rule 4, no /dev/dri by default): this fixture renders through
+// GL-09 rule 4, no /dev/dri by default): this fixture renders through
 // llvmpipe like every other GL fixture in this image - the classifier
 // (S1) does not care WHICH driver third_party allocations came from,
 // only that they came from outside this executable's own [__

@@ -5,7 +5,7 @@
 # (GODS_LAWS.md projeto L-5, docs/plano-layers-l5.md - o plano e' a
 # fonte executavel; este comentario resume, nao substitui).
 #
-# O QUE ISTO PROVA: check_layers.py (o portao, GODS_LAWS.md L-19) le
+# O QUE ISTO PROVA: check_layers.py (o portao, GODS_LAWS.md GL-19) le
 # TEXTO e decide se um arquivo de camada pura puxa cabecalho proibido.
 # Este oraculo pergunta a MESMA coisa ao COMPILADOR DE VERDADE (`-H` no
 # GCC/Clang, `/showIncludes` no MSVC) e reprova quando o compilador viu
@@ -16,7 +16,7 @@
 # compilador so' puxou permitido) e' relatado como "super-aproximacao",
 # NUNCA reprova o oraculo.
 #
-# GODS_LAWS.md L-45, INTEIRA (decisao do lider, 23/09/2026): o oraculo
+# GODS_LAWS.md GL-45, INTEIRA (decisao do lider, 23/09/2026): o oraculo
 # SO' RODA NO CI DO SERVIDOR. `real_compiler_executor()` abaixo recusa
 # ser chamado durante `--selftest` (levanta excecao - O-0), e
 # `oracle_main()` recusa QUALQUER processo quando `GITHUB_ACTIONS` nao
@@ -32,7 +32,7 @@
 # escrita a mao pra exercitar um caso de borda que nenhuma das duas
 # fontes acima cobre sozinha).
 #
-# ENV-DRIFT (GODS_LAWS.md L-04): a leitura de `GITHUB_ACTIONS` abaixo
+# ENV-DRIFT (GODS_LAWS.md GL-04): a leitura de `GITHUB_ACTIONS` abaixo
 # e' fato do AMBIENTE, nao do repositorio - documentada pelo GitHub
 # como "Always set to true when GitHub Actions is running the
 # workflow" (docs.github.com/actions/reference/workflows-and-actions/
@@ -41,7 +41,7 @@
 # de LINE_ENDING que check_env_sweep.py vigia): toda ocorrencia aqui
 # vem com esta mesma declaracao por perto.
 #
-# Each function below does one thing (GODS_LAWS.md L-17): <=40 linhas,
+# Each function below does one thing (GODS_LAWS.md GL-17): <=40 linhas,
 # <=4 parametros (agrupados em _OracleContext quando um dado e' comum a
 # varias chamadas - ver a classe abaixo), <=3 niveis de aninhamento.
 
@@ -75,7 +75,7 @@ _MANIFEST_FILENAME = "manifest.json"
 # verdade, sem sufixo nenhum), com a propriedade CTest SKIP_RETURN_
 # CODE. Codigo 77 e' o valor convencional do CTest pra "pulado"
 # (documentado por CMake, nao inventado aqui) - ctest --test-dir <b>
-# -R layers_oracle mostra "Skipped" (visivel, GODS_LAWS.md L-40) em
+# -R layers_oracle mostra "Skipped" (visivel, GODS_LAWS.md GL-40) em
 # vez de "Not Run (Disabled)".
 _SKIP_RETURN_CODE = 77
 
@@ -106,7 +106,7 @@ class _IncludeTreeError(Exception):
 
 class _RealExecutorDuringSelftestError(Exception):
     """O-0 (docs/plano-layers-l5.md §10.1): o executor REAL foi chamado
-    com a marca de autoteste ativa - GODS_LAWS.md L-45 proibe qualquer
+    com a marca de autoteste ativa - GODS_LAWS.md GL-45 proibe qualquer
     compilador nesta maquina, inclusive por engano dentro do
     autoteste."""
 
@@ -131,7 +131,7 @@ def real_compiler_executor(command, cwd, timeout):
     inteiro roda sem compilador nenhum."""
     if _SELFTEST_MODE_ACTIVE:
         raise _RealExecutorDuringSelftestError(
-            "executor real chamado durante --selftest (GODS_LAWS.md L-45): "
+            "executor real chamado durante --selftest (GODS_LAWS.md GL-45): "
             "nenhum compilador roda fora do CI do servidor"
         )
     env = dict(os.environ)
@@ -148,7 +148,7 @@ def real_compiler_executor(command, cwd, timeout):
 
 class _OracleContext:
     """Agrupa o que uma invocacao de compilador precisa (GODS_LAWS.md
-    L-17: sem isto quase toda funcao de baixo nivel passaria de quatro
+    GL-17: sem isto quase toda funcao de baixo nivel passaria de quatro
     parametros). `layer_dirs` muda a cada CASO (raiz propria); o resto
     e' fixo pro trabalho de CI inteiro - ver run_oracle()."""
 
@@ -195,7 +195,7 @@ class _OracleContext:
         # linhas fora do formato de arvore (-H/showIncludes), somado a
         # CADA chamada de _parse_tree() pro trabalho INTEIRO (calibracao
         # + sentinelas + todos os casos) - impresso sempre por
-        # run_oracle(), nunca so' na falha (GODS_LAWS.md L-40).
+        # run_oracle(), nunca so' na falha (GODS_LAWS.md GL-40).
         self.out_of_tree_lines_total = 0
 
 
@@ -311,7 +311,7 @@ def extract_include_dir_tokens(tokens, dialect):
 
 
 class _RemapRoots:
-    """Agrupa as raizes que o remapeamento precisa (GODS_LAWS.md L-17:
+    """Agrupa as raizes que o remapeamento precisa (GODS_LAWS.md GL-17:
     reduz `remap_include_dirs`/`_remap_one_include_dir` pro teto de 4
     parametros - achado da propria varredura AST desta rodada: com
     `dialect` acrescentado em L-5g, o construtor tinha ido pra 5;
@@ -321,7 +321,7 @@ class _RemapRoots:
     - nunca `os.path` cru: o mesmo defeito e' mesmo conserto de
     `normalize_compiler_path`/`classify_include_path` (achado
     23/09/2026, run 35906529355, O-18) - o `--selftest` roda IGUAL em
-    todo host (GODS_LAWS.md L-04), e so' ali dialeto e host podem
+    todo host (GODS_LAWS.md GL-04), e so' ali dialeto e host podem
     divergir."""
 
     __slots__ = ("build_dir", "source_root", "fixture_root", "generated_fixture_dir", "dialect")
@@ -362,7 +362,7 @@ def remap_include_dirs(dirs, roots):
     ORDEM da linha de comando; a pasta dos GERADOS (regra 1) entra so'
     UMA VEZ, mesmo que mais de um `-I` real va' pra ela (secao 2).
     Devolve `(pastas_remapeadas, contagem_por_regra)` - a contagem e'
-    IMPRESSA sempre (GODS_LAWS.md L-40)."""
+    IMPRESSA sempre (GODS_LAWS.md GL-40)."""
     result = []
     counts = {"build": 0, "fonte": 0, "outra": 0}
     generated_already_added = False
@@ -522,14 +522,14 @@ def _normcase_for_dialect(dialect, path):
     `os.path.normcase()`/`sys.platform` - que so' dobram caixa se o
     HOST for Windows. O dialeto MSVC roda em CI real no Windows, mas o
     autoteste (O-11) prova o comportamento em QUALQUER host, inclusive
-    Linux (GODS_LAWS.md L-04)."""
+    Linux (GODS_LAWS.md GL-04)."""
     return path.lower() if dialect == "MSVC" else path
 
 
 def _path_module_for_dialect(dialect):
     """achado do conserto de 23/09/2026 (run 35906529355, job Windows,
     layers_oracle_selftest FALHOU: caminho POSIX enlatado do autoteste
-    virou caminho de unidade Windows - GODS_LAWS.md L-04): a sintaxe do
+    virou caminho de unidade Windows - GODS_LAWS.md GL-04): a sintaxe do
     caminho e' do DIALETO do compilador, nunca do HOST que roda o
     Python. `os.path` (isabs/join/realpath) e' escolhido pelo HOST
     (ntpath se o processo roda em Windows, posixpath se roda em Linux),
@@ -538,7 +538,7 @@ def _path_module_for_dialect(dialect):
     (`D:\\usr\\include\\...`) mesmo sem tocar disco nenhum. Em producao
     isto nunca aparecia porque dialeto e host sempre coincidem (GNU so'
     roda em job Linux, MSVC so' no windows-debug); o autoteste, que roda
-    IGUAL nos seis trabalhos (GODS_LAWS.md L-04), e' o unico lugar onde
+    IGUAL nos seis trabalhos (GODS_LAWS.md GL-04), e' o unico lugar onde
     dialeto e host podem divergir - MSVC dialeto Windows, autoteste GNU
     rodando no MESMO processo Windows."""
     return ntpath if dialect == "MSVC" else posixpath
@@ -559,7 +559,7 @@ def normalize_compiler_path(dialect, raw_path, workdir):
 def _parse_tree(ctx, raw_output, workdir):
     """Parse + normalizacao num passo so' - tudo a jusante trabalha com
     caminho JA normalizado, sem precisar carregar dialeto/workdir por
-    toda parte (GODS_LAWS.md L-17). docs/plano-layers-l5-adendo-
+    toda parte (GODS_LAWS.md GL-17). docs/plano-layers-l5-adendo-
     calibracao.md L-5d: "repassa a contagem" de linhas fora do formato
     - via EFEITO COLATERAL em `ctx.out_of_tree_lines_total` (o mesmo
     padrao ja usado por `ctx.msvc_prefix`/`ctx.layer_dirs`), nao por um
@@ -647,7 +647,7 @@ def compare_direction(pulled_forbidden, returncode, veredito_real):
 
 class _CalibrationExpectedPaths:
     """Agrupa os dois caminhos ESPERADOS que `evaluate_calibration()`
-    confere contra a arvore reconstruida (GODS_LAWS.md L-17: reduz a
+    confere contra a arvore reconstruida (GODS_LAWS.md GL-17: reduz a
     assinatura de `evaluate_calibration` de 5 pra 4 parametros - mesmo
     motivo de `_OracleContext`/`_CalibrationRawResult`)."""
 
@@ -664,7 +664,7 @@ class _CalibrationResult:
     calibracao - informativo desde L-5f, que repoe o papel dele na
     classificacao de CASO pelos vazios de `std_stubs/`), `census`
     (nomes-base do C-2, pro piso e pro relatorio), `absent` (nomes
-    permitidos FORA do censo, sempre impressos - GODS_LAWS.md L-40) e
+    permitidos FORA do censo, sempre impressos - GODS_LAWS.md GL-40) e
     `cstdint_children` (os filhos do `<cstdint>` REAL sob a sentinela,
     na ORDEM em que apareceram - de onde `X` da sentinela de sombra e'
     escolhido, secao 1.6)."""
@@ -783,7 +783,7 @@ def evaluate_calibration(ctx, normalized_nodes, expected, stdlib_permitidos):
 class _CalibrationRawResult:
     """Agrupa o resultado cru da UMA invocacao de calibracao (raw_output
     + returncode) - existe so' pra `_format_calibration_diagnostics`
-    caber em 4 parametros (GODS_LAWS.md L-17), mesmo motivo de
+    caber em 4 parametros (GODS_LAWS.md GL-17), mesmo motivo de
     `_OracleContext`."""
 
     __slots__ = ("raw_output", "returncode")
@@ -809,7 +809,7 @@ def _is_tree_output_line(ctx, line):
 def _format_calibration_diagnostics(ctx, normalized_nodes, sentinel_norm, raw_result):
     """docs/plano-layers-l5.md §7.1, achado 23/09/2026 (run 35906529355,
     35912952114): a mensagem de falha de instrumento passa a IMPRIMIR o
-    dado cru, nunca so' o nome do defeito (GODS_LAWS.md L-40/L-44) - os
+    dado cru, nunca so' o nome do defeito (GODS_LAWS.md GL-40/L-44) - os
     nos de profundidade 1 JA' normalizados, o `sentinel_norm` esperado,
     as 20 primeiras E as 20 ULTIMAS linhas CRUAS de `-H`/`/showIncludes`
     (a rodada anterior so' tinha as primeiras - o dado que faltou pra
@@ -842,7 +842,7 @@ def _format_calibration_diagnostics(ctx, normalized_nodes, sentinel_norm, raw_re
 def _print_calibration_report(ctx, result):
     """docs/plano-layers-l5-adendo-calibracao.md L-5e: censo, ausentes
     e (no MSVC) o prefixo aprendido - impressos SEMPRE, nunca so' na
-    falha (GODS_LAWS.md L-40)."""
+    falha (GODS_LAWS.md GL-40)."""
     print(f"{SCRIPT_NAME}: calibracao: censo={len(result.census)} (piso {_MIN_STDLIB_PATHS})")
     print(f"{SCRIPT_NAME}: calibracao: ausentes ({len(result.absent)}): {result.absent!r}")
     if ctx.dialect == "MSVC":
@@ -1016,7 +1016,7 @@ def run_sentinels(ctx, scratch, calib_result, stdlib_permitidos):
 
 def _run_one_alvo(ctx, scratch_dir, alvo_abs_path, include_dirs):
     """UMA invocacao SEQUENCIAL de compilador (docs/plano-layers-l5.md
-    §3.1: "nada de pool de processos" - a L-45 abre excecao a L-11 so'
+    §3.1: "nada de pool de processos" - a GL-45 abre excecao a L-11 so'
     no servidor e SEM paralelismo). Devolve o texto BRUTO - quem chama
     decide como interpretar (a calibracao MSVC precisa do texto cru pra
     aprender o prefixo ANTES de qualquer parse). `include_dirs` chega
@@ -1126,7 +1126,7 @@ def _read_adendo_named_case_labels(adendo_path):
     LEITURA ESTRITA da fonte. REPROVA (falha de instrumento, nunca
     pulo) se a secao "### 5.1" nao existir, se o item 3 (a linha que
     comeca com "3." e cita "Nenhum") nao existir dentro dela, ou se
-    zero rotulos forem encontrados entre crases (GODS_LAWS.md L-40)."""
+    zero rotulos forem encontrados entre crases (GODS_LAWS.md GL-40)."""
     with open(adendo_path, "r", encoding="utf-8") as handle:
         text = handle.read()
     section_start = _ADENDO_SECTION_5_1_PATTERN.search(text)
@@ -1156,9 +1156,9 @@ def _read_check_layers_case_names(check_layers_path, repo_root):
     `check_layers.py --export-fixtures <pasta-vazia>` - o MESMO
     subprocesso que `oracle_main()` ja usa (nao e' import - docs/plano-
     layers-l5.md §2, D-2; e nao e' o ORACULO, nenhum compilador
-    envolvido, so' check_layers() plantando texto - GODS_LAWS.md L-45
+    envolvido, so' check_layers() plantando texto - GODS_LAWS.md GL-45
     nao se aplica) - e le os nomes REAIS do manifesto exportado.
-    REPROVA se zero (falha de instrumento, L-40)."""
+    REPROVA se zero (falha de instrumento, GL-40)."""
     scratch = tempfile.mkdtemp(prefix="glintfx-layers-oracle-o31-", dir=os.environ.get("TMPDIR"))
     try:
         export_dir = os.path.join(scratch, "export")
@@ -1185,7 +1185,7 @@ def _short_label(full_case_name):
 def _print_named_case_buckets(case_buckets):
     """docs/plano-layers-l5-adendo-calibracao.md secao 5.1 item 3
     (L-5h item b): imprime o balde de CADA caso nomeado, SEMPRE - "nao
-    encontrado" e' impresso, nunca omitido (GODS_LAWS.md L-40), pro
+    encontrado" e' impresso, nunca omitido (GODS_LAWS.md GL-40), pro
     relatorio mostrar C21a/C21b como concorda-passa sem depender de
     leitura externa."""
     for name in _NAMED_CASES_ADENDO_5_1:
@@ -1195,7 +1195,7 @@ def _print_named_case_buckets(case_buckets):
 class _RunProblems:
     """Agrupa as duas listas de problema que `_final_report()` confere -
     violacoes (L-5) e casos NOMEADOS presos em 'recusado' (L-5h) -
-    GODS_LAWS.md L-17: mantem `_final_report` em 4 parametros."""
+    GODS_LAWS.md GL-17: mantem `_final_report` em 4 parametros."""
 
     __slots__ = ("violations", "named_recusado")
 
@@ -1292,7 +1292,7 @@ def _prepare_case_configuration(ctx, manifest, scratch):
     e as pastas de inclusao "genericas" que so' a sentinela de sombra
     usa (`_judge_one_case`/`run_calibration`/`_judge_sentinel` montam
     as PROPRIAS por raiz, a cada chamada - L-5g). Fatorada de
-    `run_oracle` pelo teto de linhas de L-17 (achado da revisao
+    `run_oracle` pelo teto de linhas de GL-17 (achado da revisao
     independente, 23/09/2026: `run_oracle` tinha ido pra 45 linhas)."""
     ctx.camadas_puras = manifest["camadas_puras"]
     ctx.generated_stub_dir = os.path.join(scratch, "stubs")
@@ -1319,7 +1319,7 @@ def _judge_all_cases(ctx, scratch, export_dir, compilar_cases):
     """Roda `_judge_one_case()` pra cada caso "compilar", devolvendo os
     baldes agregados, as violacoes, e o balde de CADA caso por NOME
     (`case_buckets` - secao 5.1 item 3, L-5h). Fatorada de
-    `run_oracle` pelo teto de linhas de L-17."""
+    `run_oracle` pelo teto de linhas de GL-17."""
     buckets = collections.Counter()
     violations = []
     case_buckets = {}
@@ -1346,7 +1346,7 @@ def run_oracle(ctx, manifest, export_dir, scratch):
     buckets, violations, case_buckets = _judge_all_cases(ctx, scratch, export_dir, compilar_cases)
 
     # docs/plano-layers-l5-adendo-calibracao.md L-5d: total de linhas
-    # fora do formato de arvore, SEMPRE impresso (GODS_LAWS.md L-40) -
+    # fora do formato de arvore, SEMPRE impresso (GODS_LAWS.md GL-40) -
     # acumulado por _parse_tree() em CADA chamada (calibracao,
     # sentinelas, todos os casos "compilar"), nunca so' na falha.
     print(f"{SCRIPT_NAME}: linhas fora da arvore (total do trabalho): {ctx.out_of_tree_lines_total}")
@@ -1360,7 +1360,7 @@ def run_oracle(ctx, manifest, export_dir, scratch):
 
 
 def _oracle_should_run(oracle_option_flag):
-    """docs/plano-layers-l5.md §6.2 item 2 (GODS_LAWS.md L-45),
+    """docs/plano-layers-l5.md §6.2 item 2 (GODS_LAWS.md GL-45),
     reformado por DECISOES_AUTONOMAS.md 23/09/2026: SO' roda quando as
     DUAS coisas sao verdade ao mesmo tempo - dentro do CI real do
     servidor (`GITHUB_ACTIONS == "true"`, fato do AMBIENTE, nunca do
@@ -1379,10 +1379,10 @@ def skip_if_not_enabled(oracle_option_flag):
     ANTES de qualquer processo quando `_oracle_should_run()` for falso -
     nesta maquina (e em toda perna sem a opcao ligada) o oraculo e'
     desligado por LEI, nunca por "pulo" silencioso: a mensagem e'
-    sempre impressa (GODS_LAWS.md L-40)."""
+    sempre impressa (GODS_LAWS.md GL-40)."""
     if not _oracle_should_run(oracle_option_flag):
         print(
-            f"{SCRIPT_NAME}: oraculo desligado nesta maquina - GODS_LAWS.md L-45, "
+            f"{SCRIPT_NAME}: oraculo desligado nesta maquina - GODS_LAWS.md GL-45, "
             "so' roda no CI do servidor com GLINTFX_LAYERS_ORACLE=ON"
         )
         sys.exit(_SKIP_RETURN_CODE)
@@ -1390,7 +1390,7 @@ def skip_if_not_enabled(oracle_option_flag):
 
 def check_preci_sh_excludes_oracle(preci_sh_text):
     """O-13 (docs/plano-layers-l5.md §6.2 item 3): `tools/preci.sh` e' o
-    espelho LOCAL do CI - a L-45 diz "nem no tools/preci.sh". Devolve
+    espelho LOCAL do CI - a GL-45 diz "nem no tools/preci.sh". Devolve
     True quando o texto NAO cita o nome da opcao."""
     return "GLINTFX_LAYERS_ORACLE" not in preci_sh_text
 
@@ -1405,7 +1405,7 @@ def _read_compile_command(build_dir, dialect):
     tokeniza, e extrai flags (secao 3.3) + pastas de inclusao CRUAS
     (secao 2, L-5g) - fonte UNICA pras duas familias fechadas, nunca
     escritas/copiadas no codigo (D-L5g-1). Fatorada de `oracle_main`
-    pelo teto de linhas de L-17 (achado da revisao independente,
+    pelo teto de linhas de GL-17 (achado da revisao independente,
     23/09/2026: `oracle_main` tinha ido pra 42 linhas)."""
     with open(os.path.join(build_dir, "compile_commands.json"), "r", encoding="utf-8") as handle:
         compile_commands = json.load(handle)
@@ -1420,7 +1420,7 @@ def _read_compile_command(build_dir, dialect):
 
 # LAYERS-ORACLE-REPORT sub-fatia J3 (docs/plano-w7c-adendo-revalidacao.md
 # secao 3.J, decisao D-A11, 24/09/2026): forma FIXA da linha de tempo,
-# fixada ANTES de qualquer medicao real existir (GODS_LAWS.md L-43 do
+# fixada ANTES de qualquer medicao real existir (GODS_LAWS.md GL-43 do
 # projeto) - a promessa do adendo de calibracao (docs/plano-layers-l5-
 # adendo-calibracao.md secao 5.1 item 2) de imprimir o tempo de parede
 # do oraculo nunca tinha sido cumprida (INBOX LAYERS-ORACULO-SEM-TEMPO-
@@ -1433,7 +1433,7 @@ def _print_oracle_wall_time(elapsed_seconds):
     fica no `finally:` de `oracle_main`, incondicional - roda tanto no
     sucesso quanto na reprovacao, NUNCA so' quando o oraculo reprova
     (selftest_oracle_o32_wall_time_always_printed prova isso por leitura
-    da propria fonte, L-45: o oraculo real nunca roda nesta maquina)."""
+    da propria fonte, GL-45: o oraculo real nunca roda nesta maquina)."""
     print(f"{_ORACLE_WALL_TIME_PREFIX}{elapsed_seconds:.2f}s")
 
 
@@ -1774,7 +1774,7 @@ def selftest_oracle_o8_calibration_instrument_failures(scratch, capture):
 def _o21_scenarios(filler_nodes, sentinel_norm, leaf_norm):
     """Os quatro cenarios (b)-(e) do O-21 (docs/plano-layers-l5-adendo-
     calibracao.md L-5e), fatorados pra `selftest_oracle_o21_*` caber no
-    teto de linhas de L-17. `filler_nodes` (60 cabecalhos SINTETICOS,
+    teto de linhas de GL-17. `filler_nodes` (60 cabecalhos SINTETICOS,
     profundidade 1) completa o censo em TODOS os cenarios que chegam
     ate' o piso."""
     cstdint_path = "/usr/include/c++/16/cstdint"
@@ -1967,7 +1967,7 @@ def selftest_oracle_o24_empty_leaf_trap(scratch, capture):
 
 
 def _fake_executor_by_command_marker(marker, when_marker_output, otherwise_output):
-    """Executor FALSO (O-0/L-45: nunca chama compilador de verdade) que
+    """Executor FALSO (O-0/GL-45: nunca chama compilador de verdade) que
     decide a saida ENLATADA pela PRESENCA de um token no COMANDO (ex.:
     o `-I` de `std_stubs/`) - o suficiente pra diferenciar configuracao
     REAL de configuracao de CASO na mesma bateria, sem sequencia
@@ -1984,7 +1984,7 @@ def _fake_executor_by_command_marker(marker, when_marker_output, otherwise_outpu
 def _run_shadow_sentinel_capturing(ctx, scratch, calib_result, stdlib_permitidos):
     """Roda `_run_shadow_sentinel()` capturando stdout e a excecao (se
     houver) - devolve `(ok_run, texto_impresso)`. Fatorada de
-    `selftest_oracle_o25_shadow_sentinel` pelo teto de linhas de L-17
+    `selftest_oracle_o25_shadow_sentinel` pelo teto de linhas de GL-17
     (achado da revisao independente, 23/09/2026: a funcao tinha ido
     pra 52 linhas)."""
     import contextlib
@@ -2054,7 +2054,7 @@ def _build_o19_fake_raw_output():
 def _o19_diagnostic_checks(raised, message):
     """As oito exigencias do diagnostico de falha de instrumento (O-19)
     - fatorada de `selftest_oracle_o19_calibration_diagnostics_on_
-    failure` pelo teto de linhas de L-17 (achado da revisao
+    failure` pelo teto de linhas de GL-17 (achado da revisao
     independente, 23/09/2026: a funcao tinha ido pra 53 linhas -
     nascida em L-5b/L-5c, mesmo item LAYERS-GATE-GFSS-GFUI que L-5d-g,
     entao dentro do escopo do fechamento, nao divida antiga)."""
@@ -2086,7 +2086,7 @@ def selftest_oracle_o19_calibration_diagnostics_on_failure(scratch, capture):
     `sentinel_norm` esperado, returncode, 20 primeiras linhas cruas, 20
     ultimas linhas cruas, 20 ultimas linhas NAO-arvore), nunca so' o
     nome do defeito. Usa um executor FALSO com `returncode=1` (nunca o
-    real - O-0/L-45) que devolve uma saida -H sem a sentinela e maior
+    real - O-0/GL-45) que devolve uma saida -H sem a sentinela e maior
     que 20 linhas, pra reproduzir de verdade o caminho de
     `run_calibration` (nao so' `evaluate_calibration` isolada, que e' o
     que O-8 ja cobre) E provar que as janelas de primeiras/ultimas
@@ -2223,7 +2223,7 @@ def selftest_oracle_o11_msvc_case_insensitive_path(scratch, capture):
     """O-11: MSVC, caixa DIFERENTE entre calibracao e fixture -> MESMO
     caminho - dobrado pelo ARGUMENTO de dialeto (_normcase_for_dialect),
     nunca por `os.path.normcase()` cru (que so' dobra em host Windows -
-    GODS_LAWS.md L-04, o autoteste prova isto em QUALQUER host)."""
+    GODS_LAWS.md GL-04, o autoteste prova isto em QUALQUER host)."""
     del scratch, capture
     upper = normalize_compiler_path("MSVC", "D:\\Proj\\Src\\Core\\X.HPP", "/tmp")
     lower = normalize_compiler_path("MSVC", "d:\\proj\\src\\core\\x.hpp", "/tmp")
@@ -2241,7 +2241,7 @@ def selftest_oracle_o11_msvc_case_insensitive_path(scratch, capture):
 def _run_o18_scenario_with_simulated_windows_host():
     """Troca `os.path`/`os.sep` que o MODULO enxerga por `ntpath`/`"\\\\"`
     - simula "processo rodando em Windows" SEM host Windows real, sem
-    tocar disco, sem compilador (GODS_LAWS.md L-45) - e roda a MESMA
+    tocar disco, sem compilador (GODS_LAWS.md GL-45) - e roda a MESMA
     fixture GNU que quebrou no CI (`x.hpp` sob `/tmp/x`, run
     35906529355). Restaura os dois no `finally`, pra nao vazar estado
     pro resto da bateria; devolve so' a lista `forbidden`, que O-18
@@ -2317,7 +2317,7 @@ def _check_skip_combinations(combinations):
     """Roda `_run_skip_if_not_enabled()` pra cada `(GITHUB_ACTIONS,
     oracle_option_flag, esperado)` da lista e devolve True so' se TODAS
     baterem - fatorado pra manter os controles O-12/O-12b sob o teto de
-    linhas de L-17 (achado da revisao independente, 23/09/2026)."""
+    linhas de GL-17 (achado da revisao independente, 23/09/2026)."""
     ok = True
     for github_actions_value, oracle_option_flag, expect_skip in combinations:
         exited_with, text = _run_skip_if_not_enabled(oracle_option_flag, github_actions_value)
@@ -2330,8 +2330,8 @@ def _check_skip_combinations(combinations):
                 file=sys.stderr,
             )
             ok = False
-        elif expect_skip and "GODS_LAWS.md L-45" not in text:
-            print(f"selftest: FALHOU (pulou mas nao citou L-45): {text!r}", file=sys.stderr)
+        elif expect_skip and "GODS_LAWS.md GL-45" not in text:
+            print(f"selftest: FALHOU (pulou mas nao citou GL-45): {text!r}", file=sys.stderr)
             ok = False
     return ok
 
@@ -2343,7 +2343,7 @@ def _prove_m_o12_diverges():
     que `_oracle_should_run()` calcula, e confere que diverge do real
     (achado da revisao independente, 23/09/2026: extraida de
     `selftest_oracle_o12_skips_outside_ci` pra manter as duas sob o
-    teto de 40 linhas de L-17)."""
+    teto de 40 linhas de GL-17)."""
     mutant_should_run = (os.environ.get("GITHUB_ACTIONS") == "true") or ("ON" == "ON")
     real_should_run = _oracle_should_run("OFF")  # fora do CI (sem GITHUB_ACTIONS aqui) e opcao OFF
     if mutant_should_run == real_should_run:
@@ -2366,7 +2366,7 @@ def selftest_oracle_o12_skips_outside_ci(scratch, capture):
     del scratch, capture
     combinations = (
         (None, "OFF", True),   # fora do CI, opcao off -> pula
-        (None, "ON", True),    # fora do CI, opcao on -> pula (L-45: nem ligando a mao)
+        (None, "ON", True),    # fora do CI, opcao on -> pula (GL-45: nem ligando a mao)
         ("true", "OFF", True),  # dentro do CI, opcao off (perna estatica etc) -> pula
         ("true", "ON", False),  # dentro do CI, opcao on -> RODA (nao pula)
     )
@@ -2705,7 +2705,7 @@ def selftest_oracle_o30_named_case_buckets_printed(scratch, capture):
     """O-30 (L-5h item b): `_print_named_case_buckets()` imprime os
     SEIS casos nomeados, sempre - um caso AUSENTE do dicionario (nunca
     julgado, por qualquer motivo) sai como "nao encontrado", nunca
-    omitido (GODS_LAWS.md L-40)."""
+    omitido (GODS_LAWS.md GL-40)."""
     del scratch
     partial = {"C14_own_header_exists": "concorda-passa", "C21a_generated_export": "concorda-passa"}
     outcome = capture(lambda: _print_named_case_buckets(partial))
@@ -2772,7 +2772,7 @@ def _check_wall_time_line_form():
 def _check_wall_time_print_is_unconditional():
     """Metade 2 de O-32: a chamada que imprime o tempo esta dentro do
     `finally:` de `oracle_main`, ANTES do `if not ok:` - lida na
-    PROPRIA FONTE deste arquivo (GODS_LAWS.md L-45 impede rodar o
+    PROPRIA FONTE deste arquivo (GODS_LAWS.md GL-45 impede rodar o
     oraculo real aqui; mesmo padrao de selftest_oracle_o13_preci_sh_
     guard e selftest_oracle_o31_named_cases_match_adendo_source acima).
     Devolve (estrutural_ok, detalhe)."""
@@ -2896,7 +2896,7 @@ def _run_one_selftest_group(scratch, capture, group):
 
 
 def selftest_main():
-    """GODS_LAWS.md L-45: marca `_SELFTEST_MODE_ACTIVE` durante a rodada
+    """GODS_LAWS.md GL-45: marca `_SELFTEST_MODE_ACTIVE` durante a rodada
     inteira, em cima da guarda do proprio executor real (defesa em
     profundidade, alem do controle O-0 que testa a guarda direto)."""
     global _SELFTEST_MODE_ACTIVE

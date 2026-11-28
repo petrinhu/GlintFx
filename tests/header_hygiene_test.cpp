@@ -22,7 +22,7 @@
 // macros (`#define major(dev) gnu_dev_major (dev)`, only expands when
 // immediately followed by `(`) - the struct's fields were renamed to
 // major_version/minor_version/patch_version specifically to avoid
-// that collision (HDR-HYGIENE, GODS_LAWS.md L-19 PMU), so removing
+// that collision (HDR-HYGIENE, GODS_LAWS.md GL-19 PMU), so removing
 // <sys/types.h>/<sys/sysmacros.h> from above changes NOTHING here
 // today for version.hpp - it is a plain data struct with no methods,
 // so there is no call-like USE SITE of its field names to exercise
@@ -81,14 +81,14 @@
 #ifdef _WIN32
 // Deliberately NOT defining NOMINMAX or WIN32_LEAN_AND_MEAN first:
 // <windows.h>'s min/max are function-like macros, the same class of
-// collision as major/minor on Linux (GODS_LAWS.md L-04, Windows leg).
+// collision as major/minor on Linux (GODS_LAWS.md GL-04, Windows leg).
 #include <windows.h>
 #endif
 
 // WL-WINDOW-HANDLE: the real <windows.h> above only ever runs on the
 // one Windows leg - this shim carries the SPECIFIC subset of its own
 // hostile macros (near/far) onto the other four platforms too, so the
-// SAME collision class is checked everywhere (GODS_LAWS.md L-04). A
+// SAME collision class is checked everywhere (GODS_LAWS.md GL-04). A
 // no-op on an actual Windows build (see the shim's own header comment
 // for why) - never a second, possibly-drifted definition alongside the
 // real <windows.h> above.
@@ -527,7 +527,7 @@ GLINTFX_TEST(core_log_use_sites_survive_hostile_system_headers) {
 
     // gltfx_log_sink/gltfx_log_set_sink/gltfx_log_get_sink - CL-4's
     // registry, exercised end to end (set, get, remove) - never left
-    // registered past this case (GODS_LAWS.md L-40: state leaking into
+    // registered past this case (GODS_LAWS.md GL-40: state leaking into
     // a later case is not a clean slate).
     const glintfx::gltfx_log_sink sink{[](void *, const glintfx::gltfx_log_event &) noexcept {},
                                        nullptr, glintfx::gltfx_log_severity::err};
@@ -591,7 +591,7 @@ GLINTFX_TEST(window_header_survives_hostile_system_headers) {
 // (docs/plano-w6a-janela.md fatia 6): glintfx/platform/window/
 // display.hpp is only exercised at DECLARATION site here, never by an
 // actual call to gltfx_display::open()/pump_events() - GODS_LAWS.md
-// L-09 forbids opening any real display connection from this ctest
+// GL-09 forbids opening any real display connection from this ctest
 // (it runs in the plain unit-test job, never inside the isolated
 // compositor container this project's window-opening tests require).
 // The declaration-site guarantee this file's own header comment
@@ -612,7 +612,7 @@ GLINTFX_TEST(window_header_survives_hostile_system_headers) {
 // P-0 shared name - a strict SUPERSET of what a standalone `public_
 // display_test` would have proven, never a narrower substitute. A
 // second fixture proving a strict subset of an existing one would be
-// fragmentation, not coverage (GODS_LAWS.md L-17), so none was ever
+// fragmentation, not coverage (GODS_LAWS.md GL-17), so none was ever
 // written under that name.
 GLINTFX_TEST(display_header_declaration_survives_hostile_system_headers) { GLINTFX_CHECK(true); }
 
@@ -620,7 +620,7 @@ GLINTFX_TEST(display_header_declaration_survives_hostile_system_headers) { GLINT
 // WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatias 6/9/11, absorbed
 // into one fatia): the exact sibling of the gltfx_display case above,
 // for gltfx_window (this fatia's own class, added to window.hpp) -
-// same declaration-site-only guarantee, same GODS_LAWS.md L-09 reason
+// same declaration-site-only guarantee, same GODS_LAWS.md GL-09 reason
 // a real open() cannot run from this ctest. A REAL call-expression
 // proof of gltfx_window's own behavior lives in tests/parity/window_
 // parity_test.cpp (this SAME fatia), staged and run as a container

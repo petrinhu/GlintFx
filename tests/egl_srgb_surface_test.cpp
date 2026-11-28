@@ -79,7 +79,7 @@ GLINTFX_TEST(egl_srgb_surface_probe_that_fails_is_a_platform_failure_with_the_se
 
 GLINTFX_TEST(egl_srgb_surface_whole_space_of_codes_and_probes) {
     // 15 first codes x (1 probe-created + 15 probe codes) = 240 combinations, each checked against
-    // the rule of D-SRGB2-7. L-40: fewer than 240 checked fails.
+    // the rule of D-SRGB2-7. GL-40: fewer than 240 checked fails.
     std::size_t checked = 0;
     for (const EGLint first : k_codes) {
         for (std::size_t i = 0; i <= k_codes.size(); ++i) {

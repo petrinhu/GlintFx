@@ -18,12 +18,12 @@ namespace glintfx::platform {
 namespace {
 
 // The refusal of an id that no row registered (W8 deep verification C2-1, D-W8-2022: the branch
-// left validate_gfx_option_entry() for its own atom, L-17). Why it is written this way:
+// left validate_gfx_option_entry() for its own atom, GL-17). Why it is written this way:
 // No name to report for an id nobody registered - the decimal
 // numeric value is the only honest token available (docs/
 // api-conventions.md R7: a token, never a sentence).
 //
-// GODS_LAWS.md L-22: printed by std::to_chars into a stack
+// GODS_LAWS.md GL-22: printed by std::to_chars into a stack
 // buffer, so this branch owns no allocation at all and nothing
 // in it can throw across this function's own noexcept. The
 // buffer holds the widest std::uint16_t (digits10 + 1 = five

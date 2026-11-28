@@ -8,7 +8,7 @@
 // (com quadro e sem quadro). O atomo puro e o writer tem os proprios
 // arquivos de autoteste.
 //
-// GODS_LAWS.md L-09: processo puro - socketpair, soquetes AF_UNIX de
+// GODS_LAWS.md GL-09: processo puro - socketpair, soquetes AF_UNIX de
 // teste num diretorio temporario proprio e um memfd; nunca wayland-0.
 #include "wire_frame_writer.hpp"
 #include "wire_shm_blocked_forward_probe.hpp"

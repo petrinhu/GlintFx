@@ -11,7 +11,7 @@
 #include "value_parse.hpp"
 
 // declaration_value_check.cpp - GFSS-DECL-PARSE, DP-6 (GODS_LAWS.md
-// L-17: each function below answers exactly one question of
+// GL-17: each function below answers exactly one question of
 // declaration_value_check.hpp's own header comment scope).
 // trim_whitespace_tokens() itself now lives in token_span_trim.hpp -
 // see that file's own header comment for why (CONTRACT.md SS6.7's

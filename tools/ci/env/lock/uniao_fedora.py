@@ -12,7 +12,7 @@
 #     linhas `RUN ... dnf -y install ...`, com continuacao por barra invertida).
 #
 # Saida: uma linha por pacote, em ordem, na stdout. Sem nenhum pacote ou sem
-# nenhum ponto num arquivo REPROVA (GODS_LAWS.md L-40: varredura vazia nunca
+# nenhum ponto num arquivo REPROVA (GODS_LAWS.md GL-40: varredura vazia nunca
 # vira sucesso). Diagnostico (contagem por arquivo) vai para a stderr.
 #
 # Modos:
@@ -113,14 +113,14 @@ def uniao(fontes):
     for nome, texto, formato in fontes:
         pontos = extrair(texto, formato)
         if not pontos:
-            raise ValueError(f"{nome}: nenhum ponto de instalacao 'dnf -y install' (varredura vazia, L-40)")
+            raise ValueError(f"{nome}: nenhum ponto de instalacao 'dnf -y install' (varredura vazia, GL-40)")
         contagem[nome] = len(pontos)
         for pacotes in pontos:
             if not pacotes:
-                raise ValueError(f"{nome}: ponto de instalacao sem pacote (L-40)")
+                raise ValueError(f"{nome}: ponto de instalacao sem pacote (GL-40)")
             conjunto.update(pacotes)
     if not conjunto:
-        raise ValueError("uniao vazia (L-40)")
+        raise ValueError("uniao vazia (GL-40)")
     return sorted(conjunto), contagem
 
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Caminho de CONSOLIDACAO da sobreposicao (item WIN-RUNNER-PROPRIO, sub-fatia
 # V-6a, docs/plano-fecho-w7b.md secao 2.2.2, GODS_LAWS.md deste projeto
-# L-09/L-11/L-51). Junta as mudancas gravadas numa sobreposicao qcow2 de
+# GL-09/GL-11/L-51). Junta as mudancas gravadas numa sobreposicao qcow2 de
 # volta ao disco BASE dela (`qemu-img commit`) -- o oposto do que
 # `sessao.sh` faz (que so' cria/descarta sobreposicoes, nunca consolida).
 #
@@ -37,7 +37,7 @@
 set -u
 set -o pipefail
 
-# GATE-SELFTEST-ORFAO / GODS_LAWS.md L-40: mesma guarda que sessao.sh
+# GATE-SELFTEST-ORFAO / GODS_LAWS.md GL-40: mesma guarda que sessao.sh
 # (mesma pasta) ja usa para qemu-img/flock.
 for _ferramenta in qemu-img flock sha256sum cp; do
   if ! command -v "$_ferramenta" >/dev/null 2>&1; then
@@ -125,7 +125,7 @@ fazer_copia_seguranca() {
 }
 
 # --- consolidacao propriamente dita -----------------------------------------
-# GODS_LAWS.md L-17 (achado da revisao independente, 23/09/2026): a forma
+# GODS_LAWS.md GL-17 (achado da revisao independente, 23/09/2026): a forma
 # anterior desta funcao tinha SEIS parametros posicionais (dom connect
 # lock_file base overlay backup) e 49 linhas -- viola os dois tetos
 # duros. `verificar_overlay_pronta`/`executar_commit` abaixo saem dela
@@ -154,7 +154,7 @@ verificar_overlay_pronta() {
 }
 
 # executar_commit: o `qemu-img commit` em si, isolado para consolidar_overlay
-# ficar dentro do teto de linhas (L-17).
+# ficar dentro do teto de linhas (GL-17).
 executar_commit() {
   local overlay="$1" base="$2" backup="$3" rc soma_base_pos
 
@@ -316,7 +316,7 @@ STUB
 }
 
 # TERCEIRA GUARDA, com prova propria (achado do team-lead, 23/09/2026: a
-# guarda existia mas nunca tinha sido vista reprovando - L-20, codigo sem
+# guarda existia mas nunca tinha sido vista reprovando - GL-20, codigo sem
 # teste que ja viu falhar nao conta). Dublê de `cp` que IGNORA
 # `--reflink=always` e produz uma copia DIFERENTE do base (so os primeiros
 # 10 bytes, nunca o arquivo inteiro) -- simula o cenario que a guarda

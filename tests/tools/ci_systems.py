@@ -6,7 +6,7 @@
 # Nao e' um portao de linha de comando como os outros scripts deste
 # diretorio - e' uma BIBLIOTECA, importada por check_test_parity.py,
 # check_measured_parity.py e check_ci_systems_source.py (GODS_LAWS.md
-# L-17: uma responsabilidade - carregar e validar o arquivo, nunca
+# GL-17: uma responsabilidade - carregar e validar o arquivo, nunca
 # comparar contra o ci.yml, isso e' check_ci_systems_source.py, nem
 # julgar paridade, isso e' os dois scripts de paridade).
 #
@@ -50,7 +50,7 @@ class CiSystemsError(ValueError):
 # entradas de matriz, R1), os dois modulos passaram a se importar um
 # ao outro - ImportError na hora. Movida para ci_systems.py, a
 # biblioteca comum que os dois JA importavam sem ciclo (GODS_LAWS.md
-# L-17, "extracao para modulo compartilhado registrada como debito
+# GL-17, "extracao para modulo compartilhado registrada como debito
 # conhecido" - virou bloqueador real, nao mais adiavel).
 _JOB_HEADER_RE = re.compile(r"^  ([A-Za-z][A-Za-z0-9_-]*):\s*$")
 
@@ -71,7 +71,7 @@ def extract_job_block(ci_yml_text, job_name):
     return None
 
 
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia) + D-A12 (M5/M6):
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia) + D-A12 (M5/M6):
 # arquivo vazio reprova; ausencia de QUALQUER sistema de uma das duas
 # familias tambem reprova - um systems.txt sem windows nenhum faria
 # todo consumidor Windows desaparecer calado.
@@ -82,7 +82,7 @@ def parse_systems_text(text, source_label="tools/ci/systems.txt"):
     lines = [ln for ln in lines if ln and not ln.startswith("#")]
     if not lines:
         raise CiSystemsError(
-            f"{source_label}: arquivo vazio - GODS_LAWS.md L-40, piso de varredura nao-vazia"
+            f"{source_label}: arquivo vazio - GODS_LAWS.md GL-40, piso de varredura nao-vazia"
         )
     systems = {}
     for line in lines:
@@ -215,7 +215,7 @@ def args_per_system(systems, directory):
     return " ".join(f"{slug}={directory}/{slug}.txt" for slug in sorted(systems))
 
 
-# A3a-fix F1 (revisao do CTO, GODS_LAWS.md L-45 do projeto: "nenhum
+# A3a-fix F1 (revisao do CTO, GODS_LAWS.md GL-45 do projeto: "nenhum
 # outro desenho que gaste um processo por item, em lugar nenhum"): o
 # job `parity` chamava `python3 ... slug-of-artifact`/`family-of` UMA
 # VEZ POR ARTEFATO (E por arquivo, no laco interno do MEASURED) - um
@@ -225,7 +225,7 @@ def args_per_system(systems, directory):
 # subprocess), concatena os arquivos que batem com `file_glob` no
 # arquivo por sistema e na uniao (linux/windows), e devolve os numeros
 # (legs encontrados, "Total Tests:" extraido de cada leg) para quem
-# chama decidir o piso de varredura (GODS_LAWS.md L-40) - nunca faz
+# chama decidir o piso de varredura (GODS_LAWS.md GL-40) - nunca faz
 # I/O de disco alem de ler/escrever os proprios arquivos.
 class ArtifactSplitResult:
     __slots__ = ("legs_found", "per_leg", "per_system_counts")
@@ -321,7 +321,7 @@ def selftest_empty_file_reproves():
         if not _expect_error(parse_systems_text, texto):
             print(f"selftest: VAZIO-REPROVA FALHOU (texto {texto!r} deveria ter reprovado)")
             return False
-    print("selftest: VAZIO-REPROVA OK (arquivo vazio ou so' comentarios reprova, GODS_LAWS.md L-40)")
+    print("selftest: VAZIO-REPROVA OK (arquivo vazio ou so' comentarios reprova, GODS_LAWS.md GL-40)")
     return True
 
 
@@ -494,7 +494,7 @@ def selftest_args_per_system():
 
 # A3a-fix F1: split_artifacts() concatena os legs de um download (forma
 # "parity", um arquivo fixo por leg, com "Total Tests:") num UNICO
-# processo - nunca subprocess por leg (GODS_LAWS.md L-45 do projeto).
+# processo - nunca subprocess por leg (GODS_LAWS.md GL-45 do projeto).
 def selftest_split_artifacts_parity_shape():
     scratch = tempfile.mkdtemp(prefix="glintfx-ci-systems-selftest-")
     artifacts_dir = Path(scratch) / "artifacts"
@@ -557,7 +557,7 @@ def selftest_split_artifacts_measured_shape():
 
 # leg com slug desconhecido (nenhum slug de systems.txt e' prefixo do
 # resto) tem que reprovar via CiSystemsError, nunca ser ignorado em
-# silencio (GODS_LAWS.md L-40).
+# silencio (GODS_LAWS.md GL-40).
 def selftest_split_artifacts_unknown_slug_reproves():
     scratch = tempfile.mkdtemp(prefix="glintfx-ci-systems-selftest-")
     artifacts_dir = Path(scratch) / "artifacts"

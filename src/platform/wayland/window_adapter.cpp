@@ -19,7 +19,7 @@
 // window_adapter.cpp - see window_adapter.hpp's own header comment for
 // scope. Every *_configure/*_close/*_enter/*_leave/*_preferred_buffer_
 // scale callback below is called back by libwayland-client's own C
-// event-dispatch machinery - GODS_LAWS.md L-22: no exception may unwind
+// event-dispatch machinery - GODS_LAWS.md GL-22: no exception may unwind
 // across that C stack frame, which is why none of them ever calls
 // anything that can throw (window_state's own setters are all noexcept,
 // window_configure_sequence::apply_configure() is noexcept).
@@ -235,7 +235,7 @@ gltfx_rslt<void> wayland_window_adapter::apply_desc(const wayland_window_desc &d
     // CONSERTO (varredura de 07/09/2026, mesma familia de bugs de gfx_
     // open_only_fixation.cpp): std::string(...) below CAN throw std::
     // bad_alloc despite this function's own noexcept - GODS_LAWS.md
-    // L-22, letting it escape would call std::terminate() and kill the
+    // GL-22, letting it escape would call std::terminate() and kill the
     // consumer's process on the very path that opens a window. Unlike
     // global_catalog.hpp's own insert() (a C-callback with no error
     // channel at all), apply_desc() ALREADY returns gltfx_rslt<void> -
@@ -352,7 +352,7 @@ gltfx_rslt<void> wayland_window_adapter::set_title(std::string_view title) noexc
     // way win32_window_adapter::set_title()'s own SetWindowTextW call
     // never special-cases an empty string either.
     //
-    // GODS_LAWS.md L-22: same guard apply_desc() above already applies
+    // GODS_LAWS.md GL-22: same guard apply_desc() above already applies
     // to the identical std::string(...) construction - this function
     // also has a gltfx_rslt<void> to carry the honest failure through.
     try {

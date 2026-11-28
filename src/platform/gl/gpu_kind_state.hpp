@@ -6,12 +6,12 @@
 #include <glintfx/platform/gl/gpu.hpp>
 
 // platform/gl/gpu_kind_state.hpp - GL-CONTEXT (docs/plano-w6b-placa-
-// e-laco.md fatia 2b, sec. 10.3, D-W6b-13, GODS_LAWS.md L-17/L-19):
+// e-laco.md fatia 2b, sec. 10.3, D-W6b-13, GODS_LAWS.md GL-17/GL-19):
 // the ONE pure atom both adapters (fatias 3/4) embed to hold "what
 // this system has told the library about its own GPU" - what
 // gltfx_gl_context::gpu() (context.hpp) ultimately reads back.
 //
-// SHARED, NOT DUPLICATED PER PLATFORM (GODS_LAWS.md L-17): the RULES
+// SHARED, NOT DUPLICATED PER PLATFORM (GODS_LAWS.md GL-17): the RULES
 // that decide `shared` vs `dedicated` from a real kernel/DXGI answer
 // belong to fatia 5b's own platform-specific atoms (drm_gpu_kind.hpp,
 // dxgi_gpu_kind.hpp) - this atom does not know what a DRM device or a

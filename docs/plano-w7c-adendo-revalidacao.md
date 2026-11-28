@@ -1,8 +1,8 @@
 # Adendo ao plano da W7-C: revalidação contra a árvore depois da W7-B
 
-**Autor:** Caetano (CTO), C-level `opus`, esforço alto, em modo autônomo (L-34 emendada em 22/09/2026). **Data real:** 24/09/26 - 00:05:14 (`date`). **Árvore conferida:** `023e1c7` em `main` no início da leitura; `c0fb96f` e `7d09889` (do main, durante a leitura) não mudam nenhum fato abaixo além do citado em A0. **Não reescreve** `docs/plano-w7c.md` (escrito sobre `da1e325`, 23/09 06:37); diz, item por item, o que mudou, o que já foi feito e o que ficou obsoleto. **Única escrita deste agente:** este arquivo. Nada executado além de leitura, `grep`, `git log`/`git show`, `gh run view` e importação somente-leitura de dois módulos Python do portão (para chamar funções de análise de texto, sem escrita).
+**Autor:** Caetano (CTO), C-level `opus`, esforço alto, em modo autônomo (GL-34 emendada em 22/09/2026). **Data real:** 24/09/26 - 00:05:14 (`date`). **Árvore conferida:** `023e1c7` em `main` no início da leitura; `c0fb96f` e `7d09889` (do main, durante a leitura) não mudam nenhum fato abaixo além do citado em A0. **Não reescreve** `docs/plano-w7c.md` (escrito sobre `da1e325`, 23/09 06:37); diz, item por item, o que mudou, o que já foi feito e o que ficou obsoleto. **Única escrita deste agente:** este arquivo. Nada executado além de leitura, `grep`, `git log`/`git show`, `gh run view` e importação somente-leitura de dois módulos Python do portão (para chamar funções de análise de texto, sem escrita).
 
-**Leis aplicadas e como:** L-43 e L-44 (pesquisa onde a árvore mudou o problema, seção 2, com URL); L-18/L-27 (seção 1 separa FATO, com comando, de INFERÊNCIA, marcada `INF`); L-17 (gêmeos enumerados, não buscados: seções 1.C e 3); L-20/L-36/L-40 (cada sub-fatia nova com estreia vermelha e piso); L-24 (fechamento escrito antes do dado, seção 4); L-45 (o oráculo de camadas não roda aqui; tudo que depende dele se prova no servidor); L-11 global (um trabalho pesado por vez; nenhum desenho de um processo por item); L-04 (portão de texto roda nos dois sistemas); L-22 (terceira tentativa não se faz por palpite).
+**Leis aplicadas e como:** GL-43 e GL-44 (pesquisa onde a árvore mudou o problema, seção 2, com URL); L-18/GL-27 (seção 1 separa FATO, com comando, de INFERÊNCIA, marcada `INF`); L-17 (gêmeos enumerados, não buscados: seções 1.C e 3); GL-20/L-36/GL-40 (cada sub-fatia nova com estreia vermelha e piso); L-24 (fechamento escrito antes do dado, seção 4); GL-45 (o oráculo de camadas não roda aqui; tudo que depende dele se prova no servidor); L-11 global (um trabalho pesado por vez; nenhum desenho de um processo por item); GL-04 (portão de texto roda nos dois sistemas); L-22 (terceira tentativa não se faz por palpite).
 
 ---
 
@@ -87,7 +87,7 @@ Comando: para cada `docs/plano-*.md`, a linha anterior a cada separador `|---`. 
 
 ---
 
-## 2. Pesquisa nova (L-43, L-44), só onde a árvore mudou o problema
+## 2. Pesquisa nova (GL-43, GL-44), só onde a árvore mudou o problema
 
 O resto da pesquisa do plano (seção 2 de `docs/plano-w7c.md`) continua valendo; não foi refeita.
 
@@ -127,7 +127,7 @@ D6 não foi executada (F1). **Ação do main, antes de despachar B:** registrar 
 
 ### 3.C `PARITY-ALIAS-HYGIENE`: o que o plano pedia está entregue
 
-C1, C2, C3 e C4 estão na árvore (N1) e o servidor imprimiu as contagens (F9). **Falta só:** a revisão adversarial da P-4 (`78390d3`), que o próprio item pede, com a sabotagem de família diferente exigida pela emenda de 22/09 à L-34. **Fecha quando:** o relatório da revisão da P-4 está em disco, com os mutantes que ela executou; e a primeira execução do servidor DEPOIS de `c0fb96f` imprime "0 morta(s)" e nenhum erro de "concluido sem par" (é a primeira vez que a regra de morte por item concluído mordeu um caso real, N2, e a troca de dono precisa ser vista verde no servidor, não lida).
+C1, C2, C3 e C4 estão na árvore (N1) e o servidor imprimiu as contagens (F9). **Falta só:** a revisão adversarial da P-4 (`78390d3`), que o próprio item pede, com a sabotagem de família diferente exigida pela emenda de 22/09 à GL-34. **Fecha quando:** o relatório da revisão da P-4 está em disco, com os mutantes que ela executou; e a primeira execução do servidor DEPOIS de `c0fb96f` imprime "0 morta(s)" e nenhum erro de "concluido sem par" (é a primeira vez que a regra de morte por item concluído mordeu um caso real, N2, e a troca de dono precisa ser vista verde no servidor, não lida).
 
 Nada novo entra neste item: o que N2 e N3 revelaram é outro defeito (o portão só morde no servidor) e vira linha própria (3.I), para C não ser reaberto depois de quatro sub-fatias.
 
@@ -135,7 +135,7 @@ Nada novo entra neste item: o que N2 e N3 revelaram é outro defeito (o portão 
 
 **O que mudou:** F14 estava errado (10 frases, não 4), e F13 revelou que 34 dos 57 arquivos do universo são `.txt` de código ou dado. **D11 continua de pé** (reusar a enumeração do portão de travessão, nunca copiá-la): o universo ser mais largo que "documento ao consumidor" deixa o portão mais estrito, e "`43 of 53` apply to a Windows job" num comentário de `CMakeLists` apodrece do mesmo jeito que num `README` (o leitor é quem mantém o projeto). **Muda o vocabulário e a calibração (D-A9):**
 
-- A forma `N of M` só é contagem quando `M` NÃO é seguido de `/`: "achado 2 of 26/08/2026" é data escrita com "of", e é o que produziu três falsos positivos em `tests/CMakeLists.txt` (`:195`, `:793`, `:802`). Esta regra se fixa ANTES de ligar o portão (L-43 do projeto) e tem controle próprio.
+- A forma `N of M` só é contagem quando `M` NÃO é seguido de `/`: "achado 2 of 26/08/2026" é data escrita com "of", e é o que produziu três falsos positivos em `tests/CMakeLists.txt` (`:195`, `:793`, `:802`). Esta regra se fixa ANTES de ligar o portão (GL-43 do projeto) e tem controle próprio.
 - **Nenhuma isenção nova.** Saída de ferramenta entre aspas (`tests/package/CMakeLists.txt:31`) se resolve passando o trecho para crases, que já é isenção; parâmetro de desenho copiado ("`100 consecutive pairs`", `docs/gl-loop-portability-matrix.md:46`) é cópia de uma constante que tem dono no teste (`time_test`) e se reescreve citando o teste, sem o número. Criar isenção "entre aspas" ou "parâmetro" abriria o furo que o portão existe para fechar.
 - **O que D3 tem de resolver, medido hoje:** quatro frases vivas (`tests/CMakeLists.txt:2773`, `tests/package/CMakeLists.txt:31`, `docs/gl-loop-portability-matrix.md:46`, `tests/parity_exceptions.txt:636`); duas isentas por histórico (`CHANGELOG.md:160`, `:170`, dentro de `## [0.2.0.0]`, abaixo de `## [Unreleased]` em `:9`); uma isenta por citação (`docs/gl-loop-portability-matrix.md:38`, run `34975391524` e SHA `14427bc` no mesmo período); três que a regra da data tira. **Remedir na hora; estes números são deste adendo, não do portão.**
 
@@ -159,10 +159,10 @@ A regra de três (L-33) está cumprida por medição, não por previsão. **Deci
 
 | # | Fatia | Lado | Nasce / muda | Teste vermelho de estreia | Prova Linux | Prova Windows | Par no portão |
 |---|---|---|---|---|---|---|---|
-| E0 | Analisador léxico de CMake | comum | `tests/tools/cmake_lexer.py` (novo), `tests/CMakeLists.txt` (`cmake_lexer_selftest`) | Autoteste com `#[[ add_test(NAME fantasma) ]]`, `#[=[ ... ]=]` contendo `]]`, `message("glintfx_add_test(x) # nao e comentario")`, aspas com `\"` e continuação por barra: cada um tem saída esperada escrita antes; texto vazio reprova (L-40). Mutantes que matam: tratar `#[[` como comentário de linha; ignorar o número de `=`; tratar `#` dentro de aspas como comentário | `cmake_lexer_selftest` | `cmake_lexer_selftest` | mesmo nome |
+| E0 | Analisador léxico de CMake | comum | `tests/tools/cmake_lexer.py` (novo), `tests/CMakeLists.txt` (`cmake_lexer_selftest`) | Autoteste com `#[[ add_test(NAME fantasma) ]]`, `#[=[ ... ]=]` contendo `]]`, `message("glintfx_add_test(x) # nao e comentario")`, aspas com `\"` e continuação por barra: cada um tem saída esperada escrita antes; texto vazio reprova (GL-40). Mutantes que matam: tratar `#[[` como comentário de linha; ignorar o número de `=`; tratar `#` dentro de aspas como comentário | `cmake_lexer_selftest` | `cmake_lexer_selftest` | mesmo nome |
 | E1 | Inventário de nomes de teste | comum | `tests/tools/test_name_inventory.py` (novo, consome E0) | O do plano, mais: registro dentro de `#[[ ]]` NÃO entra no inventário | `claim_citations_selftest` | mesmo | mesmo |
 | E1b | `check_selftest_orphan.py` consome E0 | comum | `tests/tools/check_selftest_orphan.py` (`extract_add_test_blocks`) | Controle novo: registro do autoteste SÓ dentro de comentário tem de reprovar como órfão; contra o código de hoje, passa (é o verde falso da tabela acima) | `check_selftest_orphan_selftest` (`tests/CMakeLists.txt:5304`) | mesmo | mesmo |
-| E1c | `check_win32_test_link.py` e `check_facade_export_boundary.py` consomem E0 | comum | os dois arquivos (só o corte de comentário e a contagem bruta) | O caso da INBOX (`glintfx_add_test(` dentro de `message(...)` e de `#[[ ]]`) plantado no autoteste de cada um: hoje vira alvo fantasma; depois, não. **Regra do escoteiro (D-A10):** toda função das 16 de `WIN-CROSS-GATE-L17` que E1c tocar sai dentro dos tetos da L-17 no mesmo commit; as não tocadas ficam na INBOX | autotestes dos dois portões | mesmo | mesmo |
+| E1c | `check_win32_test_link.py` e `check_facade_export_boundary.py` consomem E0 | comum | os dois arquivos (só o corte de comentário e a contagem bruta) | O caso da INBOX (`glintfx_add_test(` dentro de `message(...)` e de `#[[ ]]`) plantado no autoteste de cada um: hoje vira alvo fantasma; depois, não. **Regra do escoteiro (D-A10):** toda função das 16 de `WIN-CROSS-GATE-L17` que E1c tocar sai dentro dos tetos da GL-17 no mesmo commit; as não tocadas ficam na INBOX | autotestes dos dois portões | mesmo | mesmo |
 
 E2, E3 e E4 do plano ficam como estão. **Fecha quando** (acrescido): os três leitores importam `cmake_lexer`, e `grep -nE 'def _strip_cmake_comment|find\("#"\)' tests/tools/*.py` não acha mais corte de comentário de CMake fora dele (o comando é o piso: contar zero só vale se o mesmo comando, rodado antes, contou os três).
 
@@ -207,7 +207,7 @@ F21 a F23 valem. D18 fica (tipo incompleto para o consumidor, nos dois modos). A
 |---|---|---|---|---|---|---|---|
 | J1 | Extração do relatório num roteiro só, por bloco de teste | comum | `tests/tools/extract_oracle_report.py` (novo: lê o `LastTest.log`, separa por bloco de teste do próprio `ctest` e devolve só o do `layers_oracle_test`; bloco ausente ou vazio reprova), `.github/workflows/ci.yml` (as três cópias, `:644`, `:3247`, `:3401`, viram chamada ao roteiro), `tests/CMakeLists.txt` (`extract_oracle_report_selftest`) | **Controle que reproduz o furo:** registro de teste falso contendo SÓ o bloco do `layers_oracle_selftest`; o `grep` de hoje, aplicado a ele, devolve linhas (medir e registrar); o roteiro novo reprova. Mutante que mata: casar pelo prefixo `check_layers_oracle.py:` em vez de pelo bloco | `extract_oracle_report_selftest` | mesmo | mesmo |
 | J2 | Saída sem buffer em todo portão Python | comum | `tests/CMakeLists.txt` (no fim do arquivo, `PYTHONUNBUFFERED=1` acrescentado à propriedade `ENVIRONMENT` de todos os testes do diretório, lidos da propriedade `TESTS`), `.github/workflows/ci.yml` (`env:` do fluxo) | Portão novo pequeno sobre `ctest --show-only=json-v1`: todo teste registrado carrega a variável; zero testes lidos reprova. Mutante que mata: acrescentar só aos testes cujo comando contém `python` (um teste que chama o Python por roteiro de shell fica de fora e o portão tem de acusar) | `python_unbuffered_test` | mesmo | mesmo |
-| J3 | Tempo no relatório do oráculo | comum | `tests/tools/check_layers_oracle.py` (tempo de parede medido e impresso, sempre) | Só o servidor prova (L-45). Controle local no autoteste do oráculo: a linha de tempo existe e tem a forma fixada antes; mutante que mata: imprimir só quando reprova | `layers_oracle_selftest` | mesmo | mesmo |
+| J3 | Tempo no relatório do oráculo | comum | `tests/tools/check_layers_oracle.py` (tempo de parede medido e impresso, sempre) | Só o servidor prova (GL-45). Controle local no autoteste do oráculo: a linha de tempo existe e tem a forma fixada antes; mutante que mata: imprimir só quando reprova | `layers_oracle_selftest` | mesmo | mesmo |
 
 **Fecha quando:** no servidor, o relatório de cada um dos seis trabalhos com o oráculo ligado contém só o bloco do caso real, em ordem, com a linha de tempo; e a estreia de J1 (o `grep` antigo aceitando o autoteste sozinho) está registrada.
 
@@ -218,7 +218,7 @@ F21 a F23 valem. D18 fica (tipo incompleto para o consumidor, nos dois modos). A
 Escrita antes de qualquer dado desta onda existir (L-43). Os oito critérios do plano ficam; mudam ou se acrescentam:
 
 1. **Critério 1** passa a incluir as linhas novas `LINK-PREFIX-RESIDUOS`, `PARITY-LOCAL-MIRROR` e `LAYERS-ORACLE-REPORT`.
-2. **Critério 5:** a contagem de trabalhos não se lê do plano ("hoje 25") nem da linha `CI-VERDE-W7C` ("hoje 22 de 22", texto velho): mede-se na execução de fechamento; em `35944510792` eram 26, com um pulado por desenho. A lista de trabalhos comparada com `ci.yml` tem de mostrar, rodando de fato: o autoteste do relé nas duas pernas do `wayland-container`; `parity_textual_test` e `measured_parity_textual_test` na lista de testes executados de um trabalho Linux E de um Windows (L-04); o roteiro de J1 nos seis trabalhos com oráculo.
+2. **Critério 5:** a contagem de trabalhos não se lê do plano ("hoje 25") nem da linha `CI-VERDE-W7C` ("hoje 22 de 22", texto velho): mede-se na execução de fechamento; em `35944510792` eram 26, com um pulado por desenho. A lista de trabalhos comparada com `ci.yml` tem de mostrar, rodando de fato: o autoteste do relé nas duas pernas do `wayland-container`; `parity_textual_test` e `measured_parity_textual_test` na lista de testes executados de um trabalho Linux E de um Windows (GL-04); o roteiro de J1 nos seis trabalhos com oráculo.
 3. **Novo 9:** a primeira execução do servidor depois de `c0fb96f` imprime zero erro de "concluido sem par" no passo de paridade (fecha o N2 por leitura do servidor, não do commit).
 4. **Novo 10:** `docs/plano-w7c.md` e este adendo passam pelo portão de escopo de plano (F4) no esquema v1; o que ele achar ausente vira declaração com item aberto ou prova de entrega, antes do fechamento.
 5. **Novo 11, contra a família desta onda:** para cada portão novo ou alterado, o relatório de fechamento traz a linha "o que ele NÃO vê", copiada do cabeçalho dele; portão sem essa linha não fecha.
@@ -242,14 +242,14 @@ Escrita antes de qualquer dado desta onda existir (L-43). Os oito critérios do 
 | 6 | `DOCS-COUNT-VOCAB` (D1, D2, D2b, D3) | usa `citation_grammar.py`, que E3 depois estende |
 | 7 | `CLAIM-CITATIONS` E2, E3, E4 | estende D1 |
 | 8 | `PLAN-SCOPE-COLUMNS` (F0 a F4) | consome E1; confere este adendo e o plano |
-| 9 | `WL-ACK-SMOKE-BLUNT` A0, A3 (com A3b), A4, A5 (com A5b), A6 | trabalho pesado em container, um de cada vez, com `watchcode` armado (L-25 do projeto); A6 mexe em `tests/parity_exceptions.txt`, que I1 já terá tornado conferível localmente |
+| 9 | `WL-ACK-SMOKE-BLUNT` A0, A3 (com A3b), A4, A5 (com A5b), A6 | trabalho pesado em container, um de cada vez, com `watchcode` armado (GL-25 do projeto); A6 mexe em `tests/parity_exceptions.txt`, que I1 já terá tornado conferível localmente |
 | 10 | `DISPLAY-PASSKEY-CONTROL` (G1 a G4) | colide com E2 (cabeçalhos públicos) e com A (fixturas do container); último por construção |
 | 11 | `CI-VERDE-W7C` | sempre a última |
 
 **Em paralelo, fora da árvore:**
 
 - **Laboratório do relé (A1, A2):** um implementador numa pasta fora da árvore RASTREADA: subpasta do projeto ignorada pelo git, como a L-55 global manda para cópia de trabalho (o `.gitignore` já tem essa forma para `tests/container/_arch_ports_src/`, `.gitignore:85`); o main escolhe o nome e confere com `git check-ignore -v` antes de despachar, só com arquivos novos e o autoteste por par de soquetes, sem compositor e sem container. Entra na árvore na posição 9, por cópia conferida por `md5` nas duas pontas (L-13 global).
-- **Revisores:** só leem a árvore e mutam em cópia fora dela; um por fatia fechada, nunca o mesmo agente que implementou (L-12).
+- **Revisores:** só leem a árvore e mutam em cópia fora dela; um por fatia fechada, nunca o mesmo agente que implementou (GL-12).
 - **Pesado:** nenhum `preci.sh` completo, construção de imagem ou sanitizador enquanto outro estiver rodando, inclusive entre a fila e o laboratório.
 
 ---
@@ -286,7 +286,7 @@ Opções: consertar só o leitor da INBOX; **átomo único e migração dos trê
 Opções: estreitar o universo para `.md`; isentar texto entre aspas e parâmetro de desenho; **manter o universo, só a regra da data (escolhida)**. Porquê: estreitar afrouxa um portão; isenção por aspas é furo; a regra da data corrige um falso positivo medido sem abrir nada. Mão única: não. Reverter: barato. Fonte: F13, F14 (medição); Vale `existence` (seção 2.D do plano: vocabulário nomeado, exceção explícita).
 
 **D-A10: `WIN-CROSS-GATE-L17` não entra na onda; a função das 16 que E1c tocar sai dentro dos tetos no mesmo commit.**
-Opções: refatorar as 16 na W7-C; **regra do escoteiro só no que for tocado (escolhida)**; nada. Porquê: é débito de forma, sem defeito de medição (não é a família desta onda), num portão cujo autoteste mais pesado precisa do compilador real; a L-17 cobra a unidade tocada na revisão da fatia. Mão única: não. Reverter: barato. **Recomendação ao main, não decisão:** juntar `WIN-CROSS-GATE-L17` e `PARITY-GATE-DEBITO-L17-PRE-EXISTENTE` numa linha única de débito de forma dos portões, quando a tabela abrir espaço (congelamento de 27/08 até `DEMO-1`).
+Opções: refatorar as 16 na W7-C; **regra do escoteiro só no que for tocado (escolhida)**; nada. Porquê: é débito de forma, sem defeito de medição (não é a família desta onda), num portão cujo autoteste mais pesado precisa do compilador real; a GL-17 cobra a unidade tocada na revisão da fatia. Mão única: não. Reverter: barato. **Recomendação ao main, não decisão:** juntar `WIN-CROSS-GATE-L17` e `PARITY-GATE-DEBITO-L17-PRE-EXISTENTE` numa linha única de débito de forma dos portões, quando a tabela abrir espaço (congelamento de 27/08 até `DEMO-1`).
 
 **D-A11: linha nova `LAYERS-ORACLE-REPORT`, absorvendo três entradas da INBOX, com o conserto do buffer para todo portão Python.**
 Opções: consertar só o oráculo; deixar na INBOX; **linha própria, com o gêmeo de N9 incluído (escolhida)**. Porquê: J1 é verde falso no passo que existe para acusar ausência (N8); o buffer é o comportamento documentado do Python e atinge todos os portões (N9, L-17). Mão única: não. Reverter: barato. Fontes: `sys.stdout` e `-u` (seção 2); run `35946636755` (medido pela INBOX).
@@ -322,4 +322,4 @@ As absorções do plano (seção 7 dele) continuam: `REGEX-DE-FATIA-CEGO-A-MAIUS
 2. **J2 pode mudar a saída de algum portão que alguém lê por posição** (o relatório do oráculo, o `MEASURED`). Contenção: J2 vem depois de J1, que já lê por bloco; qualquer leitor por posição que quebrar é defeito de leitor, achado, não escondido.
 3. **O esquema v1 pode travar a escrita de planos futuros.** Contenção: o esquema é a forma que quatro planos já usam; plano sem fatia (um adendo de calibração, por exemplo) entra no legado com motivo, e a lista só encolhe por conversão, nunca cresce sem commit que o diga.
 4. **E1c mexe em três portões que funcionam.** Contenção: cada um ganha o controle do caso fantasma ANTES da troca, e a troca não pode mudar a contagem real sobre `tests/CMakeLists.txt` (medida antes e depois, impressa).
-5. **Planejador e orquestrador são da mesma família** (L-34, emenda de 22/09): este adendo pede, como o plano, sabotagem de família diferente na verificação do main.
+5. **Planejador e orquestrador são da mesma família** (GL-34, emenda de 22/09): este adendo pede, como o plano, sabotagem de família diferente na verificação do main.

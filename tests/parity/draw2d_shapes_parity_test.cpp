@@ -25,7 +25,7 @@
 // the triangle methods of the 2D layer through the PUBLIC API only, READ BACK AS PIXELS from a real
 // surface. ONE file, no #if, no harness: the Windows side links it into an add_executable() target
 // (tests/CMakeLists.txt, if(WIN32)); the Linux side runs it as a container fixture of this exact
-// name, inside a nested compositor (GODS_LAWS.md L-09), never on the live session.
+// name, inside a nested compositor (GODS_LAWS.md GL-09), never on the live session.
 //
 // THE CRITERIA ARE FIXED HERE, BEFORE THE DATA EXISTS (GODS_LAWS.md L-43), and asserted on both
 // systems:
@@ -608,7 +608,7 @@ void run_all_cells(const session &s, glintfx::gltfx_gl_context &context) {
     cell_open_checks_the_context_first(context);
 }
 
-// Piso de varredura nao-vazia (GODS_LAWS.md L-40): a run that checked nothing is not a pass.
+// Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
 int verdict() {
     std::fprintf(stdout, "draw2d_shapes_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
                  g_cells, g_failures);
@@ -620,7 +620,7 @@ int verdict() {
 }
 
 // The renderer over a current context, the surface size checked, then every cell (S5-C1: the
-// steps of the old main(), split so that each stays within 40 lines, L-17).
+// steps of the old main(), split so that each stays within 40 lines, GL-17).
 int run_with_context(glintfx::gltfx_gl_context &context) {
     if (const glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
         std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL make_current()\n");

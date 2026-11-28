@@ -24,7 +24,7 @@ message_header parse_header_unchecked(const std::uint8_t *bytes) {
     std::memcpy(&header.object_id, bytes, sizeof(header.object_id));
     // Second wire word: opcode in the low 16 bits, message size
     // (header included) in the high 16 bits - the wl_closure layout
-    // learned from the protocol's own wire format (GODS_LAWS.md L-29:
+    // learned from the protocol's own wire format (GODS_LAWS.md GL-29:
     // learned, not copied from any library's source).
     std::uint32_t opcode_and_size = 0;
     std::memcpy(&opcode_and_size, bytes + 4, sizeof(opcode_and_size));
@@ -65,7 +65,7 @@ std::optional<decoded_message> wire_decoder::take_message() {
     // Independent defense, deliberately NOT sharing poll()'s check
     // (see parse_header_unchecked's own comment): a caller that skips
     // poll() - or calls this directly on a buffer that never held a
-    // full message, GODS_LAWS.md L-09's own control - gets a clean
+    // full message, GODS_LAWS.md GL-09's own control - gets a clean
     // std::nullopt here, never an out-of-bounds read, regardless of
     // whether poll() was ever called at all.
     if (m_buffer.size() < wire_header_size) {

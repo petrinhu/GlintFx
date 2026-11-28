@@ -19,7 +19,7 @@
 #include "platform/wayland/egl_incoming_poll_step.hpp"
 
 // connection_failure_test.cpp - EGL-DEAD-DISPLAY-GUARD S1 (docs/plano-
-// egl-dead-display-guard.md sec. 3, GODS_LAWS.md L-17/L-20/L-40):
+// egl-dead-display-guard.md sec. 3, GODS_LAWS.md GL-17/GL-20/GL-40):
 // hermético, sem compositor e sem container (o mesmo padrão de
 // tests/incoming_poll_wiring_test.cpp e tests/display_connect_failure_
 // test.cpp, um diretório ao lado): socketpair() real + wl_display_
@@ -30,7 +30,7 @@
 // PRIMEIRA prova hermética de build_connection_failure()/wl_display_
 // get_protocol_error() sobre um erro REAL de protocolo: até aqui só
 // egl_protocol_error_smoke.cpp (tests/container/) provava isso, contra
-// um compositor de verdade dentro de container (L-09). connection_
+// um compositor de verdade dentro de container (GL-09). connection_
 // failure_if_dead() é o átomo que decide SE há erro a relatar; este
 // arquivo prova as duas metades - "ainda não morreu" (nullopt) e
 // "morreu, e o nome vem certo" (platform_failure/EPROTO/"wl_display").
@@ -90,7 +90,7 @@ std::vector<std::uint8_t> encode_wl_display_error_on_itself() {
     // EINVAL, no_memory=2 para ENOMEM, e SÓ implementation=3 (ou
     // qualquer valor >3) vira EPROTO. "código 0" do plano original
     // (D-S-Atom) media EINVAL, não EPROTO - achado corrigido aqui, com
-    // o motivo registrado (GODS_LAWS.md L-27: previsão de agente
+    // o motivo registrado (GODS_LAWS.md GL-27: previsão de agente
     // anterior confirmada OU derrubada por medição, nunca aceita sem
     // conferir).
     constexpr std::uint32_t wl_display_error_code_implementation = 3;

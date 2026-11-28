@@ -9,7 +9,7 @@
 // context adapter decides about the `open_only` format options from what the driver answered.
 // Header-only, pure, no OS header: the EGL adapter and the WGL adapter both call it, so the order
 // of the refusals and the rule of option_support(srgb_framebuffer) CANNOT differ between the two
-// systems (L-04): there is only one copy.
+// systems (GL-04): there is only one copy.
 //
 // THE ORDER OF THE REFUSALS (D-SRGB2-3), the first rule that matches decides:
 //   (1) sRGB asked and the driver does not advertise it: srgb_framebuffer;

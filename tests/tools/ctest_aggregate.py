@@ -3,7 +3,7 @@
 #
 # ctest_aggregate.py - CI-SPLIT-PER-OS A2 (achados 4 e A1 da revisao do
 # CTO, 29/09/2026): o resultado agregado de um job de ctest, MEDIDO da
-# mesma forma nos dois sistemas (L-04), por STATUS.
+# mesma forma nos dois sistemas (GL-04), por STATUS.
 #
 # HISTORICO DOS DOIS DEFEITOS (nao repetir):
 #   1. `executados=$declarados` no ci.yml: a checagem `executados !=
@@ -29,7 +29,7 @@
 #
 # "executados" = passou + falhou de verdade; "nao_rodou" = notrun contado como falha.
 #
-# Reprova se: declarados == 0 (varredura vazia, L-40); JUnit ausente ou
+# Reprova se: declarados == 0 (varredura vazia, GL-40); JUnit ausente ou
 # ilegivel; casos no JUnit != declarados (caso nao reportado = pulado
 # calado); qualquer teste DESLIGADO; qualquer falha. Teste PULADO nao
 # reprova (e' legitimo, ex.: sem GPU), mas e' impresso a parte e NUNCA
@@ -82,7 +82,7 @@ def parse_declared(inventory_path):
     if inventory is None or not _TOTAL_RE.search(inventory):
         return None, (
             f"rodape 'Total Tests: N' nao encontrado em {inventory_path} - ctest -N nao terminou "
-            f"de escrever, ou o formato mudou (GODS_LAWS.md L-40)"
+            f"de escrever, ou o formato mudou (GODS_LAWS.md GL-40)"
         )
     return int(_TOTAL_RE.search(inventory).group(1)), None
 
@@ -139,7 +139,7 @@ def verdict(declared, counts, errors, motivos=()):
     """Lista de causas de reprovacao (vazia = aprovado)."""
     problems = list(errors)
     if declared == 0:
-        problems.append("piso de varredura vazia (GODS_LAWS.md L-40): 'ctest -N' nao registrou teste nenhum")
+        problems.append("piso de varredura vazia (GODS_LAWS.md GL-40): 'ctest -N' nao registrou teste nenhum")
     if declared is not None and counts is not None:
         total = sum(counts.values())
         if total != declared:
@@ -288,7 +288,7 @@ def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=
                 problems.append("GLINTFX_PARALELISMO ausente - o passo 'Testes' nao gravou o grau (linha de escopo do plano 4.8)")
             problems.extend(heavy_errors(testes, duracoes, HEAVY_LIMIT_S if heavy_limit is None else heavy_limit))
             folga = slack_offenders(testes, duracoes)
-            # SEMPRE impressa, inclusive com zero (L-40).
+            # SEMPRE impressa, inclusive com zero (GL-40).
             print(
                 f"folga P2: {len(folga)} teste(s) acima de TIMEOUT/3"
                 + (": " + " ".join(f"{n}={t:.1f}/{to:g}" for n, t, to in sorted(folga, key=lambda f: -f[1])) if folga else "")
@@ -384,7 +384,7 @@ def _case_default_timeout():
 def selftest_main():
     real = read_text(_fixture("junit_allpass.xml"))
     if real is None:
-        print(f"{SCRIPT_NAME} --selftest: fixtures ausentes em {FIXTURES} - varredura vazia (L-40)", file=sys.stderr)
+        print(f"{SCRIPT_NAME} --selftest: fixtures ausentes em {FIXTURES} - varredura vazia (GL-40)", file=sys.stderr)
         sys.exit(1)
     um_a_menos = re.sub(r'\t<testcase name="passa2".*?</testcase>\n', "", real, flags=re.DOTALL)
     sem_rodape = os.path.join(FIXTURES, "junit_allpass.xml")  # arquivo sem "Total Tests:"

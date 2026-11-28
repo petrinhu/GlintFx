@@ -18,7 +18,7 @@
 #include <glintfx/platform/window/window.hpp>
 
 // present_empty_frame_parity_test.cpp - PRESENT-EMPTY-FRAME (W8, plan of 07/10/2026, D-W8-50 to
-// D-W8-54; GODS_LAWS.md L-04): ONE file, ONLY the public API, NO #if of any
+// D-W8-54; GODS_LAWS.md GL-04): ONE file, ONLY the public API, NO #if of any
 // kind - the same family as gl_context_parity_test.cpp and draw2d_parity_test.cpp. The Windows side
 // links this file into an ordinary add_executable()/add_test() target (tests/CMakeLists.txt,
 // if(WIN32)); the Linux side stages and runs it as a container fixture of this EXACT name.
@@ -53,7 +53,7 @@
 // is not measured yet (item MEASURED-EXC-POS-WLFRAME, TODO.md).
 //
 // GL FUNCTIONS: glClear/glClearColor are declared by hand and resolved through proc_address() of
-// the context of EACH cell (the table is per context on WGL), never linked (GODS_LAWS.md L-07).
+// the context of EACH cell (the table is per context on WGL), never linked (GODS_LAWS.md GL-07).
 
 namespace {
 
@@ -155,7 +155,7 @@ classify(const glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> &swap) {
     return false;
 }
 
-// P0 - the ruler (GODS_LAWS.md L-40, item 5: the space is small and closed, so it is ENUMERATED,
+// P0 - the ruler (GODS_LAWS.md GL-40, item 5: the space is small and closed, so it is ENUMERATED,
 // not searched). The expected table is written out literally, row by row, 4 classes x 3
 // expectations.
 struct ruler_row {
@@ -230,7 +230,7 @@ bool cell_ruler() {
             std::fprintf(stderr,
                          "present_empty_frame_parity_test: FALHOU aparato de CI sem expectativa "
                          "declarada (GLINTFX_EMPTY_FRAME_EXPECT ausente com GITHUB_ACTIONS "
-                         "definida; GODS_LAWS.md L-40)\n");
+                         "definida; GODS_LAWS.md GL-40)\n");
             return false;
         }
         expected = expected_class::none;
@@ -498,7 +498,7 @@ int main() {
                  g_failures);
     if (g_checks == 0) {
         std::fprintf(stderr, "present_empty_frame_parity_test: FALHOU zero verificacoes avaliadas "
-                             "(GODS_LAWS.md L-40, piso de varredura nao-vazia)\n");
+                             "(GODS_LAWS.md GL-40, piso de varredura nao-vazia)\n");
         return EXIT_FAILURE;
     }
     return (ok && g_failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;

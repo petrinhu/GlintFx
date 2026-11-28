@@ -19,7 +19,7 @@
 #include "platform/window/window_state.hpp"
 
 // loop_engine_test.cpp - LOOP-RUN (cobertura), S2 (docs/plano-loop-
-// callbacks.md sec. S2.4, GODS_LAWS.md L-20/L-40): the cases (count
+// callbacks.md sec. S2.4, GODS_LAWS.md GL-20/GL-40): the cases (count
 // them with `grep -c '^GLINTFX_TEST(' tests/loop_engine_test.cpp` -
 // anchored at the start of the line so this very sentence, which
 // names the macro, is never counted as a case of its own; this file
@@ -481,7 +481,7 @@ GLINTFX_TEST(context_pointer_is_byte_identical_in_every_callback) {
 // consumer keeps calling step() the way a veto (D-W6b-54) does. S3
 // removes the `closing` read from gating these two steps; this test is
 // NOT touched by that commit - it goes green because the code under it
-// changed, exactly the L-20 shape this sub-fatia's own briefing names.
+// changed, exactly the GL-20 shape this sub-fatia's own briefing names.
 GLINTFX_TEST(close_latched_consumer_keeps_stepping_waits_still_happen) {
     engine_fixture fx;
     // The clock advances only by its own step (1 ms/read), never by

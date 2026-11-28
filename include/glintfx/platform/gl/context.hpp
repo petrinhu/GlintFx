@@ -11,7 +11,7 @@
 #include <glintfx/platform/gl/gpu.hpp>
 
 // platform/gl/context.hpp - GL-CONTEXT (docs/plano-w6b-placa-e-laco.md
-// fatia 2b, D-W6b-1/2/4/5/6/7/17/25, GODS_LAWS.md L-19/L-22/L-26): the
+// fatia 2b, D-W6b-1/2/4/5/6/7/17/25, GODS_LAWS.md GL-19/GL-22/GL-26): the
 // public handle a consumer opens ON TOP of an already-open gltfx_
 // window (glintfx/platform/window/window.hpp) to get an OpenGL 3.3
 // core context, make it current, present a frame, and resolve GL
@@ -119,7 +119,7 @@
 // (fatia 6), contexts shared across threads, MSAA/sRGB actually honored by a
 // driver (fatias 3/4 answer via option_support(), never this header).
 //
-// OPAQUE, PIMPL (CONTRACT.md's own opacity clause, GODS_LAWS.md L-19,
+// OPAQUE, PIMPL (CONTRACT.md's own opacity clause, GODS_LAWS.md GL-19,
 // the SAME shape gltfx_display/gltfx_window already use): the real
 // layout - today, either a Wayland EGL adapter or a Win32 WGL adapter,
 // picked by src/platform/gl/gl_context_facade.cpp's own #if - lives
@@ -166,7 +166,7 @@ struct gltfx_gl_context_desc {
     std::size_t option_count = 0;
 };
 
-// Opaque (GODS_LAWS.md L-19): the full layout is a private
+// Opaque (GODS_LAWS.md GL-19): the full layout is a private
 // implementation detail, defined ONLY in gl_context_facade.cpp. A
 // consumer never sees this type - gltfx_gl_context below carries only
 // a pointer to one, the exact same shape gltfx_display/gltfx_window
@@ -210,7 +210,7 @@ struct gl_context_internal_access {
 class gltfx_gl_context {
   public:
     // Opens a context over an already-open `window` - GODS_LAWS.md
-    // L-22: any refusal (an unknown/out-of-range/read-only option in
+    // GL-22: any refusal (an unknown/out-of-range/read-only option in
     // `desc`, an open_only option that disagrees with what this SAME
     // window already fixed - item 4 above -, an unsupported option
     // this driver does not have, or a platform-specific failure)

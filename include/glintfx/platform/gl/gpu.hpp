@@ -11,7 +11,7 @@
 // platform/gl/gpu.hpp - GL-CONTEXT/GL-GPU-KIND (docs/plano-w6b-placa-
 // e-laco.md fatia 2b, sec. 10, D-W6b-13/14; docs/plano-w6b-fatias-5.md
 // sec. 4, D-W6b-30; docs/plano-w6b-fatias-5b-revisao.md, D-W6b-37/38,
-// GODS_LAWS.md L-19/L-26): the ONE thing this library promises about
+// GODS_LAWS.md GL-19/GL-26): the ONE thing this library promises about
 // which GPU(s) render a consumer's contexts - INFORMING, never
 // CHOOSING (sec. 10.1's own busca: choosing a GPU is a request the
 // executable itself has to make on Windows - exported variables an
@@ -148,7 +148,7 @@ struct gltfx_gpu_info {
     std::uint32_t enumeration_index = k_gltfx_gpu_index_unknown;
 };
 
-// Opaque (GODS_LAWS.md L-19): the real layout - a std::vector<gltfx_
+// Opaque (GODS_LAWS.md GL-19): the real layout - a std::vector<gltfx_
 // gpu_info> plus the std::string storage its own string_view names
 // point into (gpu_enumeration_impl.hpp) - lives entirely inside gpu_
 // enumeration_facade.cpp, never installed, never public. The SAME
@@ -184,7 +184,7 @@ class gltfx_gpu_enumeration {
     // has no way to enumerate" - it fails with gltfx_rslt's own error
     // path, `gltfx_err_code::unsupported`, `rejected_value()` naming
     // the missing mechanism ("egl_device_enumeration" on Linux,
-    // "dxcore" on Windows) - GODS_LAWS.md L-40's own "contou zero,
+    // "dxcore" on Windows) - GODS_LAWS.md GL-40's own "contou zero,
     // reprova" is a caller-side floor (`count() >= 1`), not something
     // this factory silently swallows into an empty success.
     [[nodiscard]] GLINTFX_API static gltfx_rslt<gltfx_gpu_enumeration> query() noexcept;

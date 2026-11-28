@@ -13,7 +13,7 @@
 // drm_gpu_kind.hpp beside it); only the adapter that fills the entries (power_source_adapter.cpp)
 // is Linux-only.
 //
-// NO CONTAINER, NO OWNING STRING (D-P2-1, GODS_LAWS.md L-22, docs/api-conventions.md R3 degrau 1):
+// NO CONTAINER, NO OWNING STRING (D-P2-1, GODS_LAWS.md GL-22, docs/api-conventions.md R3 degrau 1):
 // an entry holds `std::string_view`s over a buffer the CALLER owns, and the rule can be fed ONE
 // ENTRY AT A TIME (power_supply_tally), so the adapter never materializes a list. The views are
 // only read during the call that receives them.

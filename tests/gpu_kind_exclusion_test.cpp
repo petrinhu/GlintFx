@@ -15,14 +15,14 @@
 // fatias-5b-revisao.md sec. 1.5/4.3, D-W6b-38): the closed 8-cell
 // enumeration for gpu_kind_after_exclusion() - every shape the plan's
 // own table names, including the two/three-placa and the "shared
-// never rebaixa nem promove" boundaries (GODS_LAWS.md L-40).
+// never rebaixa nem promove" boundaries (GODS_LAWS.md GL-40).
 //
 // REESCRITO (NOEXCEPT-ALLOC-B8 fatia F3, /var/tmp/glintfx-plan/plano-
 // conserto-noexcept.md sec. F3): apply_gpu_kind_exclusion(span) virou
 // gpu_kind_after_exclusion(span, index), pura, sem alocar - as MESMAS
 // 8 celulas continuam aqui, uma a uma, contra a funcao nova (perder
 // uma celula aqui e perder cobertura que hoje existe, GODS_LAWS.md
-// L-40). all_after_exclusion() abaixo e um HELPER SO DE TESTE (aloca
+// GL-40). all_after_exclusion() abaixo e um HELPER SO DE TESTE (aloca
 // livremente - nunca roda atras da fronteira noexcept da biblioteca)
 // que chama gpu_kind_after_exclusion() uma vez por indice e monta o
 // vetor que a suite antiga comparava direto - a celula 8 (lista

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_claude_md_state_numbers.py - GODS_LAWS.md L-36/L-40 gate.
+# check_claude_md_state_numbers.py - GODS_LAWS.md L-36/GL-40 gate.
 #
 # INBOX (item novo do lider, 06/09/2026 - docs/auditoria-decisoes-
 # autonomas.md F2): "não criar portão mecânico para número volátil em
@@ -59,7 +59,7 @@ SCRIPT_NAME = "check_claude_md_state_numbers.py"
 SECTION_HEADING = "## Estado atual do repositório"
 
 _BACKTICK_SPAN_RE = re.compile(r"`[^`]*`")
-_LAW_CITATION_RE = re.compile(r"\bL-\d+\b")
+_LAW_CITATION_RE = re.compile(r"\b(?:GL|GW|GM|L)-\d+\b")
 _DATE_RE = re.compile(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b")
 _VERSION_RE = re.compile(r"\bv?\d+\.\d+(?:\.\d+)*\b")
 _HEX_SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
@@ -83,7 +83,7 @@ def extract_state_section(text, heading=SECTION_HEADING):
     """Returns the text from `heading` (exclusive of the heading line
     itself) up to the next `## ` heading, or None if `heading` is not
     found at all - a missing section is a FACT to report (GODS_LAWS.md
-    L-40), never silently skipped as if it passed."""
+    GL-40), never silently skipped as if it passed."""
     start = text.find(heading)
     if start == -1:
         return None
@@ -127,7 +127,7 @@ def check_claude_md_state_numbers(claude_md_path):
     if section is None:
         print(
             f"{SCRIPT_NAME}: secao {SECTION_HEADING!r} nao encontrada em {claude_md_path} "
-            f"(GODS_LAWS.md L-40: ausencia e' falha, nunca sucesso silencioso)",
+            f"(GODS_LAWS.md GL-40: ausencia e' falha, nunca sucesso silencioso)",
             file=sys.stderr,
         )
         return False
@@ -156,7 +156,7 @@ def check_claude_md_state_numbers(claude_md_path):
 def selftest_clean_section_passes():
     text = (
         f"# Doc\n\n{SECTION_HEADING}\n\n"
-        "Regra: nenhum numero solto aqui. Data valida: 21/08/2026. Lei: L-04. "
+        "Regra: nenhum numero solto aqui. Data valida: 21/08/2026. Lei: GL-04. "
         "Versao: `v0.1.0.0`. Comando: `git rev-list --count HEAD`. SHA: `a1b2c3d`.\n\n"
         "## Outra secao\n\nConteudo com 42 numeros aqui - fora do escopo, ignorado.\n"
     )
@@ -170,6 +170,25 @@ def selftest_clean_section_passes():
         return False
     print("selftest: controle CLEAN-SECTION OK (secao limpa nao reprova)")
     return True
+
+
+def selftest_gl_citation_exempt():
+    text = (
+        f"# Doc\n\n{SECTION_HEADING}\n\n"
+        "Lei do projeto: GL-04 e GW-17, citacao de lei nao e numero solto.\n\n"
+        "## Outra secao\n\nignorado\n"
+    )
+    section = extract_state_section(text)
+    violations = find_violations(section)
+    if violations:
+        print(
+            "selftest: controle GL-EXEMPT FALHOU (GL-04 e GW-17 sao citacao, nao deveriam reprovar)",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: controle GL-EXEMPT OK (citacao GL-NN e isenta, como L-NN)")
+    return True
+
 
 
 def selftest_bare_digit_fails():
@@ -235,6 +254,7 @@ def selftest_main():
         real_claude_md = Path(__file__).resolve().parents[2] / "CLAUDE.md"
         controls = [
             selftest_clean_section_passes(),
+            selftest_gl_citation_exempt(),
             selftest_bare_digit_fails(),
             selftest_outside_section_ignored(),
             selftest_missing_section_fails(tmp_path),

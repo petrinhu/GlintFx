@@ -29,7 +29,7 @@
 # da árvore rastreada - mais fraco que caminho completo, mas nunca
 # falso-negativo por causa da elipse do português.
 #
-# GODS_LAWS.md L-40 (piso de varredura não-vazia): zero caminho
+# GODS_LAWS.md GL-40 (piso de varredura não-vazia): zero caminho
 # EXTRAÍDO da linha é sempre sinal de o marcador não ter casado (linha
 # errada, ou o marcador mudou de forma no documento) - nunca "esta
 # fatia não promete nada", e reprova. Isso é diferente de "algum
@@ -483,7 +483,7 @@ def real_main(args):
     print(f"{SCRIPT_NAME}: {len(candidates)} caminho(s) citado(s) na coluna de entregáveis")
     if len(candidates) == 0:
         fail(
-            "0 caminho(s) citado(s) - varredura vazia (GODS_LAWS.md L-40): o marcador achou a "
+            "0 caminho(s) citado(s) - varredura vazia (GODS_LAWS.md GL-40): o marcador achou a "
             "linha errada, ou a coluna de entregáveis mudou de forma sem este script acompanhar"
         )
 
@@ -517,7 +517,7 @@ def real_main(args):
     if not test_candidates and not any_cell_declares_absence and test_name_columns:
         fail(
             "0 nome(s) de teste citado(s) nas colunas de Prova/Par no portão - varredura vazia "
-            "(GODS_LAWS.md L-40): nem uma celula declara ausencia com \"—\""
+            "(GODS_LAWS.md GL-40): nem uma celula declara ausencia com \"—\""
         )
 
     test_existing, test_missing, test_declared, test_undeclared, test_dead = [], [], [], [], []
@@ -911,7 +911,7 @@ def real_audit_main(args):
         f"{legacy_count} de legado, {len(entries)} linha(s) em {parsed.legacy}"
     )
     if len(plan_paths) == 0:
-        fail(f'0 planos varridos por "{parsed.plans_glob}" - varredura vazia (GODS_LAWS.md L-40)')
+        fail(f'0 planos varridos por "{parsed.plans_glob}" - varredura vazia (GODS_LAWS.md GL-40)')
 
     if errors:
         fail(f"{len(errors)} problema(s) de escopo de plano:\n  " + "\n  ".join(errors))
@@ -1163,7 +1163,7 @@ def selftest_missing_todo_file_reproves(tmp_path):
 
 
 def selftest_test_name_column_zero_candidates_reproves(tmp_path):
-    """F2: 'coluna de prova sem nenhum nome reprova pelo piso' (L-40) -
+    """F2: 'coluna de prova sem nenhum nome reprova pelo piso' (GL-40) -
     celula de Prova sem NENHUM token entre crases e sem declarar ausencia
     com '—' tem que reprovar, mesmo com o caminho da coluna de
     entregaveis existindo."""
@@ -1386,7 +1386,7 @@ def selftest_zero_candidates_reproves():
                 real_main([plan_path, "--marker", "MARCADOR-TESTE"])
             except SystemExit as exc:
                 if exc.code == 1 and "varredura vazia" in buffer.getvalue():
-                    print("selftest: zero caminhos citados reprova (RED, piso L-40) - ok")
+                    print("selftest: zero caminhos citados reprova (RED, piso GL-40) - ok")
                     return True
                 print(f"selftest: codigo/mensagem inesperados: {exc.code} / {buffer.getvalue()}",
                       file=sys.stderr)

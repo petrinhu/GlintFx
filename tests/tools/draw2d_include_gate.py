@@ -7,7 +7,7 @@
 # The count `dependencias_unicas` is the number of DISTINCT dependency paths in the union of every closure. It is not
 # a sum over the objects: a header included by many objects counts once.
 #
-# Standard library only (L-07). Identifiers and comments in English (L-21); messages to the user in
+# Standard library only (GL-07). Identifiers and comments in English (GL-21); messages to the user in
 # pt-br, without accents.
 
 import sys
@@ -65,6 +65,6 @@ def print_report(report):
 
 
 def verdict(report):
-    """Exit 0 only with no problem, no violation, and at least one analyzed file (L-40)."""
+    """Exit 0 only with no problem, no violation, and at least one analyzed file (GL-40)."""
     analyzed = len(report.sources) + len(report.headers)
     return 0 if not report.problems and not report.violations and analyzed > 0 else 1

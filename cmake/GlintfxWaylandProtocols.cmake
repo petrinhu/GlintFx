@@ -2,14 +2,14 @@
 #
 # GlintfxWaylandProtocols.cmake
 #
-# Single subject: turns the SYSTEM xdg-shell.xml (GODS_LAWS.md L-07:
+# Single subject: turns the SYSTEM xdg-shell.xml (GODS_LAWS.md GL-07:
 # never vendored, located on the machine that builds glintfx via
 # pkg-config) into a C client binding via wayland-scanner, and wires
 # it PRIVATE into a glintfx target. Nothing in this file decides what
 # uses the binding at runtime (that is src/platform/wayland/, born in a
 # later fatia) - this module only knows how to GENERATE and ATTACH it.
 #
-# Included only under if(UNIX) (root CMakeLists.txt, GODS_LAWS.md L-05:
+# Included only under if(UNIX) (root CMakeLists.txt, GODS_LAWS.md GL-05:
 # Wayland is a Linux-only surface); the two find calls below would
 # simply fail on a platform with no libwayland-client/wayland-scanner,
 # which is correct there, not a bug to guard against here.
@@ -37,7 +37,7 @@ pkg_check_modules(GlintfxWaylandClient REQUIRED wayland-client)
 find_program(GLINTFX_WAYLAND_SCANNER_EXE wayland-scanner REQUIRED)
 
 # Single directory the generated .h/.c pair for every protocol lands
-# in. PRIVATE by construction (GODS_LAWS.md L-19: the public surface
+# in. PRIVATE by construction (GODS_LAWS.md GL-19: the public surface
 # does not move) - nothing under this directory is ever added to
 # glintfx's own include dirs or installed; only the specific targets
 # that call glintfx_add_wayland_xdg_shell_binding() below, or a test
@@ -73,7 +73,7 @@ endfunction()
 # Runs wayland-scanner twice over the located XML: client-header (the
 # public-shaped C declarations, incl. `extern const struct wl_interface
 # xdg_wm_base_interface;`) and private-code (the C definitions, meant
-# to be compiled once and kept internal - GODS_LAWS.md L-07's own
+# to be compiled once and kept internal - GODS_LAWS.md GL-07's own
 # scanner strongly recommends private-code over public-code for
 # exactly that reason). Idempotent: safe to call more than once, the
 # custom commands/target are only declared the first time.
@@ -104,8 +104,8 @@ function(glintfx_generate_xdg_shell_binding)
     )
 
     # LANGUAGE C: the generated .c is fed to the C compiler, never the
-    # C++ one (GODS_LAWS.md L-03 is C++23 for glintfx's own code; this
-    # file is 100% generated, not glintfx's code - GODS_LAWS.md L-20
+    # C++ one (GODS_LAWS.md GL-03 is C++23 for glintfx's own code; this
+    # file is 100% generated, not glintfx's code - GODS_LAWS.md GL-20
     # excludes generated code from TDD for exactly this reason).
     set_source_files_properties("${generated_source}" PROPERTIES
         LANGUAGE C
@@ -131,7 +131,7 @@ endfunction()
 # .c becomes one of target's own sources (so it links straight into
 # the library's object set, no separate static archive to manage), the
 # generated header's directory is a PRIVATE include dir (GODS_LAWS.md
-# L-19: never PUBLIC, the public surface does not move), and
+# GL-19: never PUBLIC, the public surface does not move), and
 # wayland-client (wayland-client.h, pulled in by the generated
 # client-header, plus the real libwayland-client symbols a later
 # fatia's connection code will call) is linked PRIVATE via the plain

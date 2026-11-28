@@ -9,7 +9,7 @@
 
 // err_copy_is_nothrow_static_assert_test.cpp - T1 da onda W-ERRCOPY
 // (TODO.md ERR-COPY-RED, ESCOPO.md Decisao 17, GODS_LAWS.md
-// L-20/L-35): a Decisao 17 fixa que a copia de gltfx_err vira noexcept
+// GL-20/L-35): a Decisao 17 fixa que a copia de gltfx_err vira noexcept
 // e livre de alocacao (contagem de referencia intrusiva dentro de
 // err_context, com copia-na-escrita - plano da onda, secao 5(d)). Hoje
 // gltfx_err(const gltfx_err&) e' declarado em include/glintfx/core/

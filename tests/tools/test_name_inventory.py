@@ -20,12 +20,12 @@
 #   2. Fixturas do container (tests/container/Containerfile) - reusa
 #      parse_containerfile_fixtures() de check_container_fixture_
 #      inventory.py.
-#   3. Casos GLINTFX_TEST(nome) do harness proprio (GODS_LAWS.md L-07:
+#   3. Casos GLINTFX_TEST(nome) do harness proprio (GODS_LAWS.md GL-07:
 #      sem Catch2/GoogleTest) - varredura textual de todo *.cpp
 #      rastreado, linha que comeca (depois de strip) por
 #      "GLINTFX_TEST(nome)".
 #
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): inventario vazio
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): inventario vazio
 # reprova - e' sinal de leitor quebrado, nunca "nenhum teste existe".
 #
 # Usage:
@@ -149,7 +149,7 @@ def real_main(args):
         fail(f"'git ls-files' falhou em '{root}' (nao e repositorio git, ou git indisponivel)")
     cpp_paths = [p for p in cpp_paths if p.endswith(".cpp")]
     if not cpp_paths:
-        fail("varredura vazia: 0 arquivo(s) .cpp rastreado(s) - GODS_LAWS.md L-40")
+        fail("varredura vazia: 0 arquivo(s) .cpp rastreado(s) - GODS_LAWS.md GL-40")
     cpp_texts = {p: read_text_lenient(os.path.join(root, p)) for p in cpp_paths}
 
     names = build_inventory_from_texts(cmake_text, containerfile_text, cpp_texts)
@@ -163,7 +163,7 @@ def real_main(args):
     if not names:
         fail(
             "varredura vazia: inventario de nomes de teste ficou vazio - GODS_LAWS.md "
-            "L-40, isto e sinal de leitor quebrado, nunca 'nenhum teste existe'"
+            "GL-40, isto e sinal de leitor quebrado, nunca 'nenhum teste existe'"
         )
 
     return names
@@ -285,7 +285,7 @@ def _selftest_glintfx_test_macro_names_included():
     return True
 
 
-# VERMELHO (piso de varredura vazia, GODS_LAWS.md L-40): as tres fontes
+# VERMELHO (piso de varredura vazia, GODS_LAWS.md GL-40): as tres fontes
 # vazias tem que devolver inventario vazio - o piso em si (real_main
 # reprovando) se prova por leitura do codigo, aqui prova-se que a
 # funcao pura nao inventa nome do nada.

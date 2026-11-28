@@ -2,9 +2,9 @@
 
 > **Registro do produto, não da conduta.** `GODS_LAWS.md` continua sendo a autoridade sobre COMO o agente trabalha (agente especialista, TDD, `AskUserQuestion`, portões de qualidade). Este arquivo é a autoridade sobre O QUE o GlintFx É: nome, formato, plataforma, API pública, versão, licenciamento. **Nasceu em 26/08/2026, ordem do líder, verbatim:** *"As god laws são leis minhas para você executar ao fazer o projeto, não decisões sobre o projeto."*
 >
-> **Proveniência de cada seção:** cada decisão preserva data e citação de origem (número da lei em `GODS_LAWS.md`, ou linha do `TODO.md`, ou arquivo de planejamento) — L-27 (fato separado de inferência) vale aqui como em qualquer outro documento. Onde este arquivo diz "migrado", a lei de origem em `GODS_LAWS.md` ficou reduzida a um ponteiro.
+> **Proveniência de cada seção:** cada decisão preserva data e citação de origem (número da lei em `GODS_LAWS.md`, ou linha do `TODO.md`, ou arquivo de planejamento) — GL-27 (fato separado de inferência) vale aqui como em qualquer outro documento. Onde este arquivo diz "migrado", a lei de origem em `GODS_LAWS.md` ficou reduzida a um ponteiro.
 >
-> **Blocos marcados `<!-- DUP-BLOCK:ID:START/END -->` são DUPLICADOS por inteiro** — o texto entre as âncoras é idêntico, byte a byte, ao que está em `GODS_LAWS.md`. Dois motivos de duplicação, distintos e marcados como tal em cada bloco: (a) **decisão do líder** (L-05 Wayland, L-07 dependência zero — ele escolheu duplicar em vez de apontar, sabendo que duas cópias divergem se só uma for editada); (b) **dúvida de classificação do orquestrador, NÃO decisão do líder** (L-06, L-19, L-22, L-26, e a `LEI ZERO`) — a regra aplicada nestes cinco casos foi *"onde houver dúvida genuína, DUPLICA"*, para o líder poder desfazer depois sem que nada se perca enquanto isso. `tests/tools/check_dup_laws.sh` prova que as duas cópias de cada bloco continuam iguais; se um dia divergirem, o portão reprova.
+> **Blocos marcados `<!-- DUP-BLOCK:ID:START/END -->` são DUPLICADOS por inteiro** — o texto entre as âncoras é idêntico, byte a byte, ao que está em `GODS_LAWS.md`. Dois motivos de duplicação, distintos e marcados como tal em cada bloco: (a) **decisão do líder** (GL-05 Wayland, GL-07 dependência zero — ele escolheu duplicar em vez de apontar, sabendo que duas cópias divergem se só uma for editada); (b) **dúvida de classificação do orquestrador, NÃO decisão do líder** (GL-06, GL-19, GL-22, GL-26, e a `LEI ZERO`) — a regra aplicada nestes cinco casos foi *"onde houver dúvida genuína, DUPLICA"*, para o líder poder desfazer depois sem que nada se perca enquanto isso. `tests/tools/check_dup_laws.sh` prova que as duas cópias de cada bloco continuam iguais; se um dia divergirem, o portão reprova.
 
 ---
 
@@ -12,29 +12,29 @@
 
 ### O que é o GlintFx
 
-**Origem:** `GODS_LAWS.md` L-02, 21/08/2026, via `AskUserQuestion`.
+**Origem:** `GODS_LAWS.md` GL-02, 21/08/2026, via `AskUserQuestion`.
 
 O GlintFx é **biblioteca/framework reutilizável**, não aplicação final. O entregável é a **API pública, os headers e o pacote CMake**. Domínio: framework 2D completo (janela, loop, render2d, input, gamepad, áudio, fonte, asset, math2d); o consumidor escreve só a lógica dele.
 
 ### C++23 + CMake
 
-**Origem:** `GODS_LAWS.md` L-03 (migrada inteira), 21/08/2026, via `AskUserQuestion`.
+**Origem:** `GODS_LAWS.md` GL-03 (migrada inteira), 21/08/2026, via `AskUserQuestion`.
 
 **C++23 + CMake.** Sem exceção de linguagem sem ordem do líder.
 
 ### Cinco plataformas, Fedora 44 primário, CachyOS próprio
 
-**Origem:** `GODS_LAWS.md` L-04, 21/08/2026, verbatim: *"Fedora, Ubuntu, CachyOs (proprio, nao um arch renomeado), Arch, Windows"* e, no mesmo dia, *"nosso OS principal é o fedora, na versao que eu uso"*.
+**Origem:** `GODS_LAWS.md` GL-04, 21/08/2026, verbatim: *"Fedora, Ubuntu, CachyOs (proprio, nao um arch renomeado), Arch, Windows"* e, no mesmo dia, *"nosso OS principal é o fedora, na versao que eu uso"*.
 
 Cinco alvos originais, **uma entrada distinta na matriz de CI para cada um** (ampliados em 24/09/2026, ver o fim desta subseção). **Fedora 44 é o alvo primário**, por ser o sistema do líder: ⚠️ **O pino foi SOLTO em 27/08/2026, por ordem do líder** (verbatim: *"solte para latest estável"*, e depois *"ponha todos como latest e instale a ferramenta nos que precisarem"*): **todas as imagens da matriz passam a ser `latest`**. **A razão de o pino existir continua valendo** — o alvo primário tem de falhar quando a máquina dele falharia —, e ela **continua satisfeita**: foi medido em 27/08/2026 que `fedora:latest` **é a mesma versão da máquina dele**, com a mesma ferramenta de build na mesma versão. **O que muda é quem acompanha:** antes alguém tinha de subir o número à mão quando ele atualizasse; agora o alvo primário acompanha sozinho. ⚠️ **O risco que isso assume, declarado:** o dia em que o Fedora lançar uma versão nova, o CI passa a testá-la **antes** de a máquina dele subir — e o alvo primário deixa de espelhar a máquina dele naquele intervalo. **Se isso morder, o conserto é voltar a pinar**, e a decisão é dele. **CachyOS não é Arch renomeado** e não é coberto pelo job de Arch: toolchain, flags de otimização, kernel e empacotamento diferem.
 
-⚠️ **Teste de janela em contêiner, decisão do líder de 07/11/2026** (verbatim: *"udmabuf no CI (Recommended)"*)**:** a imagem desse teste segue `fedora:latest` e o KWin do repositório do dia, como a matriz, e o contêiner recebe `/dev/udmabuf` e nenhum outro dispositivo. Texto em `GODS_LAWS.md`, L-04; risco aceito e controles em `docs/adr-udmabuf-no-conteiner-de-teste.md`.
+⚠️ **Teste de janela em contêiner, decisão do líder de 07/11/2026** (verbatim: *"udmabuf no CI (Recommended)"*)**:** a imagem desse teste segue `fedora:latest` e o KWin do repositório do dia, como a matriz, e o contêiner recebe `/dev/udmabuf` e nenhum outro dispositivo. Texto em `GODS_LAWS.md`, GL-04; risco aceito e controles em `docs/adr-udmabuf-no-conteiner-de-teste.md`.
 
-⚠️ **Ampliação de 24/09/2026, ordem do líder:** *"varra também os mesmos SO que ela varre, junto com os que ja varremos"* ("ela" = o projeto astrometrica). Depois de o main argumentar contra (compilador abaixo do piso de C++23 em Rocky 9, Debian 12 e bases Ubuntu 22.04; Wayland/KWin antigos; custo por fatia com ~14 sistemas), o líder escolheu por `AskUserQuestion`: ***"Confirmar: suporte pleno nos ~14"***. Os alvos passam a ser os cinco acima **mais** as distros varridas pelo projeto astrometrica, todas com suporte pleno (texto inteiro e regras na L-04 de `GODS_LAWS.md`; item `PLATFORMS-ASTRO-PARITY`). **Fedora continua sendo o alvo primário.**
+⚠️ **Ampliação de 24/09/2026, ordem do líder:** *"varra também os mesmos SO que ela varre, junto com os que ja varremos"* ("ela" = o projeto astrometrica). Depois de o main argumentar contra (compilador abaixo do piso de C++23 em Rocky 9, Debian 12 e bases Ubuntu 22.04; Wayland/KWin antigos; custo por fatia com ~14 sistemas), o líder escolheu por `AskUserQuestion`: ***"Confirmar: suporte pleno nos ~14"***. Os alvos passam a ser os cinco acima **mais** as distros varridas pelo projeto astrometrica, todas com suporte pleno (texto inteiro e regras na GL-04 de `GODS_LAWS.md`; item `PLATFORMS-ASTRO-PARITY`). **Fedora continua sendo o alvo primário.**
 
 ### Wayland puro, sem X11 (decisão do líder de duplicar)
 
-**Origem:** `GODS_LAWS.md` L-05, 21/08/2026. Duplicada por DECISÃO EXPLÍCITA do líder (não dúvida do orquestrador) — a opção apresentada a ele dizia que duas cópias divergem se só uma for editada, e ele escolheu duplicar mesmo assim.
+**Origem:** `GODS_LAWS.md` GL-05, 21/08/2026. Duplicada por DECISÃO EXPLÍCITA do líder (não dúvida do orquestrador) — a opção apresentada a ele dizia que duas cópias divergem se só uma for editada, e ele escolheu duplicar mesmo assim.
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->
 
@@ -48,7 +48,7 @@ Sem backend X11, sem fallback por XWayland, sem Xlib, XCB, XTest ou framebuffer 
 
 ### Dependência zero (decisão do líder de duplicar)
 
-**Origem:** `GODS_LAWS.md` L-07, 21/08/2026. Duplicada por DECISÃO EXPLÍCITA do líder, mesmo caso de L-05 acima.
+**Origem:** `GODS_LAWS.md` GL-07, 21/08/2026. Duplicada por DECISÃO EXPLÍCITA do líder, mesmo caso de GL-05 acima.
 
 <!-- DUP-BLOCK:L07-DEPZERO:START -->
 
@@ -56,7 +56,7 @@ Sem backend X11, sem fallback por XWayland, sem Xlib, XCB, XTest ou framebuffer 
 
 **Zero dependência além da biblioteca padrão de C++23 e das APIs do sistema operacional.** Sem gerenciador de pacote de terceiros, sem `FetchContent` de biblioteca externa, sem vendorizar.
 
-Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categoria de Win32); `libxkbcommon` **não** conta (ver L-06). Mudança nessa fronteira é do líder.
+Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categoria de Win32); `libxkbcommon` **não** conta (ver GL-06). Mudança nessa fronteira é do líder.
 
 **Aplicação:** decode de imagem, rasterização de fonte, loader de GL, mixagem de áudio e decode de gamepad são escritos em casa. Ao topar com uma lacuna, **pare e pergunte**; não improvise dependência "só por enquanto".
 
@@ -83,7 +83,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 **Por que a pergunta chegou a ele em vez de o agente decidir:** seria o **primeiro arquivo Python do projeto** (medido: zero arquivos `.py` rastreados, zero menção a Python no fluxo de CI e nos 23 portões), então é precedente de casa, não só aplicação de regra existente.
 
-**O que a alternativa custava, medido e não estimado:** ler o registro do CMake com a própria linguagem de script dele **perdia 94% dos eventos em silêncio**, por semântica de lista — a forma exata do defeito que a L-40 existe para proibir. A escolha foi por medição, não por gosto.
+**O que a alternativa custava, medido e não estimado:** ler o registro do CMake com a própria linguagem de script dele **perdia 94% dos eventos em silêncio**, por semântica de lista — a forma exata do defeito que a GL-40 existe para proibir. A escolha foi por medição, não por gosto.
 
 ⚠️ **Isto NÃO abre a porta para biblioteca de terceiro em Python.** A autorização é para a linguagem como ferramenta, com biblioteca padrão apenas. Trazer pacote de terceiro em Python é dependência como qualquer outra, e continua sendo decisão do líder.
 
@@ -91,7 +91,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 ### Público, AGPL-3.0
 
-**Origem:** `GODS_LAWS.md` L-08, 21/08/2026, via `AskUserQuestion`.
+**Origem:** `GODS_LAWS.md` GL-08, 21/08/2026, via `AskUserQuestion`.
 
 Repositório **público no GitHub, licença AGPL-3.0**.
 
@@ -111,7 +111,7 @@ Repositório **público no GitHub, licença AGPL-3.0**.
 
 ### Nenhuma exceção cruza a API pública
 
-**Origem:** `GODS_LAWS.md` L-22 (duplicada por dúvida de classificação, não decisão do líder).
+**Origem:** `GODS_LAWS.md` GL-22 (duplicada por dúvida de classificação, não decisão do líder).
 
 <!-- DUP-BLOCK:L22-NOEXCEPT:START -->
 
@@ -119,7 +119,7 @@ Repositório **público no GitHub, licença AGPL-3.0**.
 
 **Nenhuma exceção cruza a API pública.** Internamente exceção é permitida; na fronteira pública o erro sai como `std::expected` ou código de erro.
 
-**Por quê, e o motivo é de ABI, não de gosto:** a biblioteca é compartilhada por padrão (L-19). Exceção atravessando `.so` exige RTTI compatível entre a lib e o consumidor, e quebra quando os dois foram compilados por compiladores ou bibliotecas padrão diferentes.
+**Por quê, e o motivo é de ABI, não de gosto:** a biblioteca é compartilhada por padrão (GL-19). Exceção atravessando `.so` exige RTTI compatível entre a lib e o consumidor, e quebra quando os dois foram compilados por compiladores ou bibliotecas padrão diferentes.
 
 Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, sempre propagado ao chamador, e exceção não serve de fluxo de controle.
 
@@ -127,7 +127,7 @@ Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, se
 
 ### Camadas, porta em compile-time, superfície pública opaca
 
-**Origem:** `GODS_LAWS.md` L-19 (duplicada por dúvida de classificação, não decisão do líder — a promessa de opacidade da API é fato de produto, mas a arquitetura em camadas é conduta; não separei os dois com confiança, então duplicou inteira).
+**Origem:** `GODS_LAWS.md` GL-19 (duplicada por dúvida de classificação, não decisão do líder — a promessa de opacidade da API é fato de produto, mas a arquitetura em camadas é conduta; não separei os dois com confiança, então duplicou inteira).
 
 <!-- DUP-BLOCK:L19-OPAQUE:START -->
 
@@ -145,9 +145,9 @@ A arquitetura do GlintFx tem **três compromissos**, e nenhum deles é negociáv
 
 **Sobre hexagonal, para encerrar a dúvida:** o vocabulário de portas e adaptadores está adotado; a obrigação de interface virtual em runtime **não** está. Hexagonal clássico existe para proteger regra de negócio, que um framework 2D não tem, e cobra despacho virtual justamente onde este projeto não pode pagar.
 
-**Aplicação:** assunto novo nasce em módulo estreito próprio, com fronteira declarada (ver L-17), e nunca é acrescentado a um tipo existente porque "cabia lá". Ao propor `virtual` em tipo público, pare e justifique contra este item; na dúvida, pergunte ao líder.
+**Aplicação:** assunto novo nasce em módulo estreito próprio, com fronteira declarada (ver GL-17), e nunca é acrescentado a um tipo existente porque "cabia lá". Ao propor `virtual` em tipo público, pare e justifique contra este item; na dúvida, pergunte ao líder.
 
-### A atomização (L-17) continua valendo, e esta arquitetura tem três armadilhas contra ela
+### A atomização (GL-17) continua valendo, e esta arquitetura tem três armadilhas contra ela
 
 Cada uma destas é **achado de revisão**, não questão de gosto:
 
@@ -155,7 +155,7 @@ Cada uma destas é **achado de revisão**, não questão de gosto:
 2. **Porta gorda.** Um `concept` que exige vinte operações é interface inchada, com o mesmo defeito que o hexagonal clássico teria. **Concepts pequenos, compostos**: quem só precisa desenhar não deve satisfazer o requisito de áudio.
 3. **`#ifdef` dentro de função.** Adaptador escolhido em compile-time significa **um arquivo por plataforma, selecionado pelo CMake**, não bloco de pré-processador dentro do corpo da função. `#ifdef` picotando uma função é monolito montado pelo pré-processador, e some da leitura de quem revisa.
 
-Dito de forma direta: a arquitetura **reforça** a L-17 (camada e módulo estreito são atomização em escala maior), desde que estas três armadilhas sejam tratadas como violação.
+Dito de forma direta: a arquitetura **reforça** a GL-17 (camada e módulo estreito são atomização em escala maior), desde que estas três armadilhas sejam tratadas como violação.
 
 <!-- DUP-BLOCK:L19-OPAQUE:END -->
 
@@ -186,9 +186,9 @@ Dito de forma direta: a arquitetura **reforça** a L-17 (camada e módulo estrei
 
 ### As 6 decisões de 26/08/2026 sobre o tipo de cor (`CORE-COLOR`) — porta de mão única
 
-Por `AskUserQuestion` (L-10), com as opções escritas pelo CTO em `/var/tmp/glintfx-plan/core-color-opcoes.md` e os fatos verificados por ele na documentação pública dos padrões (seções citadas, não de memória).
+Por `AskUserQuestion` (GL-10), com as opções escritas pelo CTO em `/var/tmp/glintfx-plan/core-color-opcoes.md` e os fatos verificados por ele na documentação pública dos padrões (seções citadas, não de memória).
 
-| # | Decisão | Régua da L-26 |
+| # | Decisão | Régua da GL-26 |
 |---|---|---|
 | 40 | **Quatro números decimais de 32 bits, 16 bytes.** Não inteiros pequenos de 4 bytes. | congela `A` (binário) |
 | 41 | **A transparência fica DENTRO do tipo.** | congela `A` (binário) |
@@ -203,13 +203,13 @@ Por `AskUserQuestion` (L-10), com as opções escritas pelo CTO em `/var/tmp/gli
 
 ⚠️ **Por que a decisão 42 é a mais perigosa das seis:** trocar a escala depois **quebra a cor na tela de todo consumidor SEM quebrar compilação nenhuma**. Nada acusa, nada falha, e o desenho fica errado. Por isso o significado dos números vai **escrito no cabeçalho** e provado por teste de ida e volta com valores fixados, não deixado como convenção implícita.
 
-**Fatos verificados na fonte pelo CTO em 26/08/2026** (L-27, com a seção citada): o padrão de cor guarda alfa **cru** e pré-multiplica só durante a interpolação, desfazendo ao final; somar luz de forma fisicamente correta exige espaço **linear em intensidade**; e o `oklch()` tem chroma teoricamente ilimitado, expressando cores **fora do alcance da tela**.
+**Fatos verificados na fonte pelo CTO em 26/08/2026** (GL-27, com a seção citada): o padrão de cor guarda alfa **cru** e pré-multiplica só durante a interpolação, desfazendo ao final; somar luz de forma fisicamente correta exige espaço **linear em intensidade**; e o `oklch()` tem chroma teoricamente ilimitado, expressando cores **fora do alcance da tela**.
 
-**Descartada com razão registrada:** números decimais de 16 bits. O fornecimento deles no padrão da linguagem é **condicional**, e o projeto não controla isso nas cinco plataformas da L-04.
+**Descartada com razão registrada:** números decimais de 16 bits. O fornecimento deles no padrão da linguagem é **condicional**, e o projeto não controla isso nas cinco plataformas da GL-04.
 
 ### Duas decisões do líder de 27/08/2026 sobre o que o consumidor recebe
 
-**Origem:** decisão dele por `AskUserQuestion`, depois de as duas opções lhe serem explicadas pelo efeito e não pela implementação (L-41).
+**Origem:** decisão dele por `AskUserQuestion`, depois de as duas opções lhe serem explicadas pelo efeito e não pela implementação (GL-41).
 
 #### 1. A leitura de cor entra na API pública COM o diagnóstico rico
 
@@ -248,7 +248,7 @@ A biblioteca informa o tempo decorrido como **contagem inteira de uma unidade mi
 
 **Verbatim da opção que ele escolheu:** *"Ratifico, sem guardar"*.
 
-A parte pública de carregamento faz três coisas: lê o arquivo, resolve o caminho, e reporta erro pela via da L-22. **Não guarda o que já leu.**
+A parte pública de carregamento faz três coisas: lê o arquivo, resolve o caminho, e reporta erro pela via da GL-22. **Não guarda o que já leu.**
 
 **A razão de produto, e é o argumento que decidiu:** escolher **como** guardar seria **impor a nossa política a todo consumidor**, e cada um tem a sua — quem carrega uma vez no início não quer pagar por memória retida, quem recarrega em laço quer. Guardar vira **item próprio** no dia em que existir carga medida que justifique, nunca por especulação.
 
@@ -282,13 +282,13 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 
 #### 7. A exigência mínima da ferramenta de build SOBE, e o leitor caseiro morre
 
-**Verbatim dele:** *"opcao 2 e instala no ubuntu a versao necessaria e deixa a ressalva na documentacao"*. **Decisão de 27/08/2026**, tomada com o custo na mão e depois de uma busca na web feita sob a L-42 recém-criada.
+**Verbatim dele:** *"opcao 2 e instala no ubuntu a versao necessaria e deixa a ressalva na documentacao"*. **Decisão de 27/08/2026**, tomada com o custo na mão e depois de uma busca na web feita sob a GL-42 recém-criada.
 
 **O que muda:** a leitura do descritor de empacotamento passa a usar o **mecanismo nativo da própria ferramenta de build**, que já existe pronto e testado por quem a mantém. **O leitor escrito em casa deixa de existir.**
 
 **Por que, e o número que decidiu:** aquele leitor caseiro **falhou CINCO vezes em dois dias**, sempre da mesma família — um pedaço de caminho entrando de alguma fonte sem ser completado. A cada rodada um revisor achava outra ocorrência. **Não é falta de cuidado de quem escreveu: é superfície que não deveria ser nossa.**
 
-**O custo, declarado ANTES da escolha e aceito:** o mecanismo nativo exige versão da ferramenta **mais nova que a nossa exigência de hoje**, e **a versão que o Ubuntu 24.04 entrega de fábrica é exatamente a nossa mínima atual**. Subir **corta o Ubuntu 24.04 de fábrica**, e ele é um dos cinco alvos da L-04.
+**O custo, declarado ANTES da escolha e aceito:** o mecanismo nativo exige versão da ferramenta **mais nova que a nossa exigência de hoje**, e **a versão que o Ubuntu 24.04 entrega de fábrica é exatamente a nossa mínima atual**. Subir **corta o Ubuntu 24.04 de fábrica**, e ele é um dos cinco alvos da GL-04.
 
 **A saída que ele escolheu, e é a parte que evita o abandono do alvo:** ⚠️ **o nosso CI instala a versão necessária no Ubuntu**, e **a ressalva fica ESCRITA na documentação do empacotador** — quem estiver naquele sistema precisa de uma versão mais nova que a de fábrica, e o documento diz isso e diz como obter. **O alvo continua suportado; o que muda é que ele passa a ter um pré-requisito nomeado.**
 
@@ -331,7 +331,7 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 
 ### Versão `vA.B.C.D`, `SOVERSION`, e o terceiro contrato (DADO)
 
-**Origem:** `GODS_LAWS.md` L-26 (duplicada por dúvida de classificação, não decisão do líder — a tabela A/B/C/D é contrato de produto, mas o "quando taggear" é protocolo de release já espelhado em L-11/L-18; não separei os dois com confiança).
+**Origem:** `GODS_LAWS.md` GL-26 (duplicada por dúvida de classificação, não decisão do líder — a tabela A/B/C/D é contrato de produto, mas o "quando taggear" é protocolo de release já espelhado em GL-11/GL-18; não separei os dois com confiança).
 
 <!-- DUP-BLOCK:L26-VERSION:START -->
 
@@ -354,7 +354,7 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 
 ### O terceiro contrato: DADO
 
-Acrescentado em 21/08/2026, depois que o CTO achou um furo real nesta lei ao desenhar o formato de arquivo de mapa (L-30).
+Acrescentado em 21/08/2026, depois que o CTO achou um furo real nesta lei ao desenhar o formato de arquivo de mapa (GL-30).
 
 Esta lei nasceu cobrindo **dois** contratos: **API** (código que compilava deixa de compilar) e **ABI** (binário incompatível). O **formato de arquivo é um terceiro**, e é o mais grave dos três: um `.so` incompatível manda o consumidor **recompilar**, mas **um arquivo salvo não se recompila**. Ele é dado do usuário final de quem consome a biblioteca, e ninguém o conserta com um rebuild.
 
@@ -366,7 +366,7 @@ Esta lei nasceu cobrindo **dois** contratos: **API** (código que compilava deix
 
 **Aplicação:** todo formato de arquivo que a lib publicar segue esta política, não só o de mapa. Revisão de porta de mão única sobre formato de arquivo usa **lente de dado persistido**, que é diferente da lente de ABI: a pergunta não é "quem recompila", é **"quem perde o arquivo"**.
 
-Tag e release continuam exigindo **aval explícito do líder no contexto** (L-11): esta lei fixa o formato, não autoriza taggear.
+Tag e release continuam exigindo **aval explícito do líder no contexto** (GL-11): esta lei fixa o formato, não autoriza taggear.
 
 <!-- DUP-BLOCK:L26-VERSION:END -->
 
@@ -386,14 +386,14 @@ O value type `glintfx::version` ganha o **quarto campo** (`tweak_version`), para
 
 - **`HEAD` carrega uma etiqueta `vA.B.C.D`:** a versão declarada tem de ser **igual, nos quatro componentes**. É a cláusula que pega o dano real.
 - **`HEAD` sem etiqueta:** a declarada tem de ser **maior ou igual** à etiqueta `v*` alcançável mais alta (comparação numérica por componente, nunca de string — `0.10.0.0 > 0.9.0.0`). Igual é o estado normal entre duas etiquetas; maior é o estado legítimo "à frente, ainda não etiquetado".
-- **Zero etiquetas `v[0-9]*` alcançáveis** (com histórico presente): reprova pelo piso de varredura não-vazia (`GODS_LAWS.md` L-40) — este repositório carrega etiqueta desde `v0.2.0.0`, ver zero é sinal de checkout raso ou varredura quebrada, não de regra inaplicável.
+- **Zero etiquetas `v[0-9]*` alcançáveis** (com histórico presente): reprova pelo piso de varredura não-vazia (`GODS_LAWS.md` GL-40) — este repositório carrega etiqueta desde `v0.2.0.0`, ver zero é sinal de checkout raso ou varredura quebrada, não de regra inaplicável.
 - **Sem `.git`** (tarball de consumidor): **pulo declarado, nunca fatal** — a verificação não faz sentido fora de um clone.
 
 **A consequência que o líder aceitou de olhos abertos, e que fica registrada aqui para não se perder:** o quarto componente (`D`, "build ou revisão de empacotamento, sem mudança de código", tabela acima) **também** entra na igualdade exigida. Isso significa que **mesmo uma revisão de empacotamento pura** (sem nenhuma linha de código tocada) precisa subir o `D` em `project(glintfx VERSION A.B.C.D ...)` **antes** de a etiqueta correspondente ser criada — do contrário o portão reprova pela mesma regra que pega o dano real, só que no quarto campo em vez do primeiro três. Provado por mutação em cópia fora da árvore, `19/09/2026`: `0.4.0.1` declarado contra a etiqueta real `v0.4.0.0` reprova, isolado dos outros três componentes.
 
-**Onde roda:** `ctest` (portanto `tools/preci.sh` e as cinco plataformas do CI, sem guarda de sistema — lê git e texto, comportamento igual em todo lugar, `GODS_LAWS.md` do projeto L-04) e um job dedicado `version-tag` em `.github/workflows/ci.yml`, disparado só por `push: tags: v[0-9]*` — os demais jobs da matriz ganharam `if: github.ref_type != 'tag'` para não reencenar a suíte inteira a cada etiqueta publicada (nunca acontecia antes, o gatilho só tinha `branches`).
+**Onde roda:** `ctest` (portanto `tools/preci.sh` e as cinco plataformas do CI, sem guarda de sistema — lê git e texto, comportamento igual em todo lugar, `GODS_LAWS.md` do projeto GL-04) e um job dedicado `version-tag` em `.github/workflows/ci.yml`, disparado só por `push: tags: v[0-9]*` — os demais jobs da matriz ganharam `if: github.ref_type != 'tag'` para não reencenar a suíte inteira a cada etiqueta publicada (nunca acontecia antes, o gatilho só tinha `branches`).
 
-**O que o portão NÃO cobre, por escrito:** uma declaração à frente da última etiqueta por tempo indefinido, sem que ninguém nunca etiqueie. Não é a classe de dano medida (a lib anuncia um número que ainda não foi publicado, não um número velho) e decidir "quanto tempo à frente é demais" é protocolo de release (`GODS_LAWS.md` do projeto L-11: etiqueta exige aval explícito do líder no contexto), não algo que um portão julga.
+**O que o portão NÃO cobre, por escrito:** uma declaração à frente da última etiqueta por tempo indefinido, sem que ninguém nunca etiqueie. Não é a classe de dano medida (a lib anuncia um número que ainda não foi publicado, não um número velho) e decidir "quanto tempo à frente é demais" é protocolo de release (`GODS_LAWS.md` do projeto GL-11: etiqueta exige aval explícito do líder no contexto), não algo que um portão julga.
 
 
 ### Publicar marca NÃO reexecuta a bateria completa
@@ -412,14 +412,14 @@ O value type `glintfx::version` ganha o **quarto campo** (`tweak_version`), para
 
 ## §4 — `gfui` / `gfss` / `gfml`
 
-**Origem:** `GODS_LAWS.md` L-28 (grande parte migrada; a lei manteve só a conduta — proibição de consultar `PORTING-RCSS.md`, critério de revisão, e a nota de licença dos padrões). Texto completo abaixo, verbatim, incluindo todas as decisões numeradas de escopo (as 5 de 21/08, as 22 e as 8 e as 5 de fecho e as 3 da fronteira de glifos, de 26/08).
+**Origem:** `GODS_LAWS.md` GL-28 (grande parte migrada; a lei manteve só a conduta — proibição de consultar `PORTING-RCSS.md`, critério de revisão, e a nota de licença dos padrões). Texto completo abaixo, verbatim, incluindo todas as decisões numeradas de escopo (as 5 de 21/08, as 22 e as 8 e as 5 de fecho e as 3 da fronteira de glifos, de 26/08).
 
 
 **Data:** 21/08/2026, confirmado pelo líder. **Verbatim relatado:** *"usaremos rcss, é o que quis dizer com rcss, mas sem ligar rml"*.
 
-**O GlintFx adota o RCSS como formato de folha de estilo, e o implementa em casa.** O **RmlUi está fora**: a lei de dependência zero (L-07) não abre exceção para ele, e adotar o formato não é adotar a biblioteca.
+**O GlintFx adota o RCSS como formato de folha de estilo, e o implementa em casa.** O **RmlUi está fora**: a lei de dependência zero (GL-07) não abre exceção para ele, e adotar o formato não é adotar a biblioteca.
 
-**De onde a especificação sai, e de onde NÃO sai.** A lista do que o parser precisa suportar vem do **formato RCSS** e das decisões de escopo do líder por `AskUserQuestion` (L-10), julgadas pelo **consumidor externo desconhecido** (LEI ZERO e L-02). **Nunca** dos mockups, do ui-kit ou das telas de um consumidor específico.
+**De onde a especificação sai, e de onde NÃO sai.** A lista do que o parser precisa suportar vem do **formato RCSS** e das decisões de escopo do líder por `AskUserQuestion` (GL-10), julgadas pelo **consumidor externo desconhecido** (LEI ZERO e GL-02). **Nunca** dos mockups, do ui-kit ou das telas de um consumidor específico.
 
 
 **Ratificação de 22/08/2026, pedida pelo próprio líder.** A sessão do `gusworld` relatou que ele queria decidir sobre esse `PORTING-RCSS.md` conosco, e a decisão dele, tomada por `AskUserQuestion`, foi **não abrir, sem exceção**. O argumento que a sustenta, e que vale como método para qualquer documento futuro do gênero: a lista de recursos que um consumidor precisou é, por construção, um **subconjunto** do que a documentação pública do formato já define, logo o documento **não pode ensinar nada que a fonte já não tenha**. O único acréscimo real dele seria **ordem de importância derivada de um consumidor**, que é exatamente o que a LEI ZERO proíbe. O risco não é copiar código: é a lista **parar a pergunta certa**, trocando "o que o formato define?" por "o que está na lista?". Precedente empírico registrado no mesmo dia: o escopo de RCSS foi fechado **sem** o documento, indo à documentação do formato, e nesse caminho o CTO **corrigiu três erros próprios** que a memória carregava.
@@ -438,9 +438,9 @@ O value type `glintfx::version` ganha o **quarto campo** (`tweak_version`), para
 
 **O que motivou, e é reconhecimento de um argumento dele:** um motor de estilo sozinho entrega pouco ao consumidor externo desconhecido. *"Eu digo a cor do seu nó, você escreve o layout"* é proposta difícil de sustentar numa biblioteca 2D — e havia risco real de entregar 21 fatias que ninguém consegue usar sem escrever motor de layout próprio. **Layout resolve a inutilidade; marcação resolveria conveniência de autoria, e custa um parser inteiro a mais.** Por isso a divisão.
 
-**O contra-argumento que apresentei antes, e que fica registrado para não ser redescoberto:** marcação mais estilo mais layout **é um motor de navegador**; a trilha de estilo sozinha já é a maior do projeto com 21 fatias, e marcação mais layout plausivelmente a igualariam, crescendo a tabela em cerca de um quinto. Pior, **a demo ainda não rodou** — janela, contexto gráfico, laço e demonstração seguem pendentes, e a **L-32** existe exatamente contra este cenário, que o próprio texto dela descreve: chegar com meia biblioteca pronta **e nenhuma janela na tela**. **O líder cortou pelo meio: pegou o que resolve o problema real, adiou o que era conveniência.**
+**O contra-argumento que apresentei antes, e que fica registrado para não ser redescoberto:** marcação mais estilo mais layout **é um motor de navegador**; a trilha de estilo sozinha já é a maior do projeto com 21 fatias, e marcação mais layout plausivelmente a igualariam, crescendo a tabela em cerca de um quinto. Pior, **a demo ainda não rodou** — janela, contexto gráfico, laço e demonstração seguem pendentes, e a **GL-32** existe exatamente contra este cenário, que o próprio texto dela descreve: chegar com meia biblioteca pronta **e nenhuma janela na tela**. **O líder cortou pelo meio: pegou o que resolve o problema real, adiou o que era conveniência.**
 
-**Risco de contaminação, que continua valendo com força redobrada:** o predecessor usava RmlUi, e **construir layout do zero é onde a tentação de "ver como o antigo fazia" fica mais forte**, porque é o trabalho mais difícil e o mais parecido com o que já existia. **A L-01 e a proibição concreta desta lei continuam inteiras.** Se em algum momento parecer mais barato consultar aquele material, **é exatamente o movimento proibido.**
+**Risco de contaminação, que continua valendo com força redobrada:** o predecessor usava RmlUi, e **construir layout do zero é onde a tentação de "ver como o antigo fazia" fica mais forte**, porque é o trabalho mais difícil e o mais parecido com o que já existia. **A GL-01 e a proibição concreta desta lei continuam inteiras.** Se em algum momento parecer mais barato consultar aquele material, **é exatamente o movimento proibido.**
 
 **De onde a especificação sai agora — e isto é INFERÊNCIA minha sobre a decisão dele, não verbatim, sujeita a correção:** ao batizar os formatos de `gfss` e `gfml` e ao dizer *"com as propriedades de html"*, ele os torna **formatos nossos modelados no vocabulário dos padrões web**, e não mais o formato de terceiro que a versão original desta lei adotava. **A fonte da especificação passa a ser a documentação pública dos padrões (CSS e HTML), nunca um consumidor específico** — e a proibição de tirar a lista do que um jogo precisou **continua exatamente como está**, pelo mesmo argumento: a lista de um consumidor é subconjunto do que o padrão já define, e o risco não é copiar código, é **a lista parar a pergunta certa**.
 
@@ -458,7 +458,7 @@ O value type `glintfx::version` ganha o **quarto campo** (`tweak_version`), para
 | **`gfss`** | **o formato de folha de estilo** que ele lê |
 | **`gfml`** | **o formato de marcação**, com as propriedades de HTML — **decidido, não aberto** |
 
-**Por que a distinção importa e não é preciosismo:** `gfss` e `gfml` são **formatos de dado** — arquivos que o consumidor escreve, e que a **L-26 governa como o terceiro contrato de versão**, aquele em que a pergunta é *"quem perde o arquivo"*. **`gfui` é código** — módulo, superfície pública, símbolo exportado, governado pelos contratos de API e de ABI. **Confundir os três é confundir três réguas de compatibilidade diferentes**, e quebrar formato não custa o mesmo que quebrar assinatura.
+**Por que a distinção importa e não é preciosismo:** `gfss` e `gfml` são **formatos de dado** — arquivos que o consumidor escreve, e que a **GL-26 governa como o terceiro contrato de versão**, aquele em que a pergunta é *"quem perde o arquivo"*. **`gfui` é código** — módulo, superfície pública, símbolo exportado, governado pelos contratos de API e de ABI. **Confundir os três é confundir três réguas de compatibilidade diferentes**, e quebrar formato não custa o mesmo que quebrar assinatura.
 
 ### Legibilidade humana é REQUISITO, não gosto — 26/08/2026
 
@@ -476,11 +476,11 @@ O value type `glintfx::version` ganha o **quarto campo** (`tweak_version`), para
 
 **Encurtar precisa provar ganho de legibilidade.** Toda proposta de sintaxe, nome de propriedade ou qualquer encurtamento em `gfss`, `gfml` ou em outra API e formato do GlintFx tem de provar ganho real de legibilidade, e não apenas economia de caracteres. Encurtar por encurtar é regressão, não otimização. O critério do revisor não é "funciona?", e sim "uma pessoa que nunca viu isto entende esta linha lendo uma vez?". Se a resposta depende de consultar a documentação, de lembrar uma convenção interna ou de decifrar uma abreviação, o encurtamento falhou e vale a forma por extenso. Esta é a heurística de clareza que vence a elegância. Regra de 21/08/2026, nascida da revisão do formato RCSS; estava nas leis globais da máquina e foi transferida para este canon por decisão do líder em 20/11/2026.
 
-**Aplicação:** o parser de RCSS é escopo grande e nasce com item próprio no `TODO.md`, quebrado em fatias (L-17), sob TDD estrito (L-20), com a superfície pública julgada como porta de mão única (L-19). Card, deck, bancada e mercado são design de **aplicação**, e regra de aplicação específica nunca entra na lib (L-02).
+**Aplicação:** o parser de RCSS é escopo grande e nasce com item próprio no `TODO.md`, quebrado em fatias (GL-17), sob TDD estrito (GL-20), com a superfície pública julgada como porta de mão única (GL-19). Card, deck, bancada e mercado são design de **aplicação**, e regra de aplicação específica nunca entra na lib (GL-02).
 
 ### Decisões de escopo da v1 do RCSS, tomadas pelo líder em 21/08/2026
 
-Cinco decisões, por `AskUserQuestion` (L-10). **Não são mais perguntas.**
+Cinco decisões, por `AskUserQuestion` (GL-10). **Não são mais perguntas.**
 
 1. **Como o motor enxerga a árvore do consumidor: contrato preenchido pelo consumidor**, sem template na superfície pública. Motivo dele: não obriga quem já tem programa pronto a trocar o que tem, e não solda a biblioteca ao código dele. O motor funciona com qualquer árvore.
 2. **Folha imutável após o parse.** A única dinâmica é o estado de pseudo-classe do nó, com recomputação sob demanda. Simples, seguro entre threads por construção, e cobre `:hover`, `:focus` e `:checked`.
@@ -490,11 +490,11 @@ Cinco decisões, por `AskUserQuestion` (L-10). **Não são mais perguntas.**
 
 **Defaults registrados para veto, que o líder não vetou:** namespace `glintfx::style` com IDs de item `RCSS-*`; as cores modernas `lab()`, `lch()`, `oklab()` e `oklch()` fora da v1; e, quanto a aspas no valor de seletor de atributo, seguir a convenção do CSS (aceitar identificador sem aspas e string com aspas), já que a documentação do formato não especifica.
 
-**Fatos do formato, verificados na documentação pública sob a L-29 e não de memória:** o formato **não tem `!important`**, **não tem a palavra `inherit`** e **não tem folha de estilo embutida do próprio motor**, o que simplifica cascata e herança; **pseudo-elementos não existem** no formato; a especificidade de `:not()` é a do sub-seletor mais específico, sem contar a si mesma; as cores nomeadas são **19**, não a tabela completa do CSS.
+**Fatos do formato, verificados na documentação pública sob a GL-29 e não de memória:** o formato **não tem `!important`**, **não tem a palavra `inherit`** e **não tem folha de estilo embutida do próprio motor**, o que simplifica cascata e herança; **pseudo-elementos não existem** no formato; a especificidade de `:not()` é a do sub-seletor mais específico, sem contar a si mesma; as cores nomeadas são **19**, não a tabela completa do CSS.
 
 ### As 22 decisões de escopo de 26/08/2026 — `gfss`, layout, render e fonte
 
-Todas por `AskUserQuestion` (L-10), na sessão em que o Caetano (CTO) derivou a lista de propriedades a partir da documentação pública dos padrões. **Não são mais perguntas.** Onde uma diverge do CSS, a divergência está declarada e vai para a documentação do formato — o consumidor não pode descobrir por acidente.
+Todas por `AskUserQuestion` (GL-10), na sessão em que o Caetano (CTO) derivou a lista de propriedades a partir da documentação pública dos padrões. **Não são mais perguntas.** Onde uma diverge do CSS, a divergência está declarada e vai para a documentação do formato — o consumidor não pode descobrir por acidente.
 
 **Fato que governa as onze primeiras, e precisa ser lido antes delas:** com o `gfss` sendo **formato nosso** modelado no vocabulário dos padrões, o que antes era *fato herdado do RCSS* passou a ser **decisão nossa**. Valor inicial, presença ou ausência de recurso: tudo que a versão anterior desta lei registrava como "verificado na doc do formato" precisa de ratificação, e é isso que as decisões abaixo fazem.
 
@@ -518,7 +518,7 @@ Todas por `AskUserQuestion` (L-10), na sessão em que o Caetano (CTO) derivou a 
 
 | # | Decisão |
 |---|---|
-| 12 | **A trilha de layout é desenhada AGORA** (13 fatias `LAYOUT-*`), executada **depois da W10**, no **mesmo slot** da L-32 — layout consome estilo computado, é continuação da mesma trilha, não uma segunda disputando o teto. Precedente: as 14 fatias de mapa esperam desenhadas sem custo. |
+| 12 | **A trilha de layout é desenhada AGORA** (13 fatias `LAYOUT-*`), executada **depois da W10**, no **mesmo slot** da GL-32 — layout consome estilo computado, é continuação da mesma trilha, não uma segunda disputando o teto. Precedente: as 14 fatias de mapa esperam desenhadas sem custo. |
 | 13 | **Medir texto: interface separada e opcional.** A biblioteca pergunta o tamanho do texto a quem a usa; quem não responde continua funcionando, sem ajuste automático. **Não trava** o congelamento de `GFSS-NODE-VIEW` na W3. |
 | 14 | **Ajuste automático de caixa ao conteúdo é REQUISITO, e o motivo é i18n.** Verbatim do líder: *"portugues e ingles e outras linguas tem palavras de tamanhos diferentes. no i18n, se a palavra em outra lingua for maior, 'estoura' e clipa as margens"*. Consequência direta: **`LAYOUT-MEASURE-CONTRACT` sobe para o começo da trilha**, antes de `LAYOUT-SIZE-RESOLVE`, porque resolver largura automática passa a depender dela. |
 | 15 | **Texto que não cabe numa caixa que não pode crescer: transborda VISÍVEL, com diagnóstico.** Nunca cortar em silêncio. Erro de tradução que some sem aviso chega ao usuário final; erro que estoura na cara é consertado antes. Quebrar em linhas e reticências dependem do motor de texto e ficam para a trilha de fonte. |
@@ -527,7 +527,7 @@ Todas por `AskUserQuestion` (L-10), na sessão em que o Caetano (CTO) derivou a 
 
 Critério transversal, e é ele que explica o bloco inteiro: **propriedade que a folha aceita e o motor ignora é o defeito que o líder mandou eliminar** ao dizer que biblioteca sozinha era inútil. Cada uma abaixo nasce ao lado do código que a pinta.
 
-⚠️ **CORREÇÃO da mesma sessão, decidida depois destas seis (L-32):** as seis foram aprovadas para a W7, que vem **antes** da `DEMO-1` da W8 — e isso era exatamente o cenário que a L-32 existe para impedir, *meia biblioteca pronta e nenhuma janela na tela*. Medido no ato: `DEMO-1` carrega **31,00** de pontuação, a maior da tabela inteira, contra 20,00 do segundo colocado. **O bloco inteiro passa para DEPOIS da `DEMO-1`.** Verbatim da escolha do líder: *"Depois da demo"*. Nada foi cortado — só reordenado. Onde as linhas abaixo dizem W7, leia **pós-demo**.
+⚠️ **CORREÇÃO da mesma sessão, decidida depois destas seis (GL-32):** as seis foram aprovadas para a W7, que vem **antes** da `DEMO-1` da W8 — e isso era exatamente o cenário que a GL-32 existe para impedir, *meia biblioteca pronta e nenhuma janela na tela*. Medido no ato: `DEMO-1` carrega **31,00** de pontuação, a maior da tabela inteira, contra 20,00 do segundo colocado. **O bloco inteiro passa para DEPOIS da `DEMO-1`.** Verbatim da escolha do líder: *"Depois da demo"*. Nada foi cortado — só reordenado. Onde as linhas abaixo dizem W7, leia **pós-demo**.
 
 | # | Decisão |
 |---|---|
@@ -565,7 +565,7 @@ Aplicação concreta da seção anterior desta lei, registrada porque é o prime
 
 ### As 8 decisões de 26/08/2026 sobre movimento e luz — animação REABERTA
 
-Todas por `AskUserQuestion` (L-10), na mesma sessão, algumas horas depois das 22 anteriores. Nasceram de uma pergunta do líder — *"temos brilho? com fadein, fadeout, pulse, velocidade de fade, tempo de fade, propriedades predefinidas (heartbeat [velocidade], breath [velocidade], outros [sugira]"* — cuja resposta medida foi **não temos nada disso**: zero ocorrências de brilho, glow ou bloom na tabela inteira e nas leis, e a metade animada explicitamente fora da v1.
+Todas por `AskUserQuestion` (GL-10), na mesma sessão, algumas horas depois das 22 anteriores. Nasceram de uma pergunta do líder — *"temos brilho? com fadein, fadeout, pulse, velocidade de fade, tempo de fade, propriedades predefinidas (heartbeat [velocidade], breath [velocidade], outros [sugira]"* — cuja resposta medida foi **não temos nada disso**: zero ocorrências de brilho, glow ou bloom na tabela inteira e nas leis, e a metade animada explicitamente fora da v1.
 
 #### ⚠️ REVOGAÇÃO da decisão 5 de 21/08/2026
 
@@ -577,30 +577,30 @@ A quinta decisão de escopo desta lei dizia: *"Animação, transição e `@keyfr
 
 | # | Decisão |
 |---|---|
-| 23 | **Animação REABRE**, com a trilha desenhada agora e **executada depois da `DEMO-1`** — mesma disciplina da L-32 aplicada ao bloco de render horas antes. A demo continua na frente de tudo. |
+| 23 | **Animação REABRE**, com a trilha desenhada agora e **executada depois da `DEMO-1`** — mesma disciplina da GL-32 aplicada ao bloco de render horas antes. A demo continua na frente de tudo. |
 | 24 | **Tamanho: o conjunto COMPLETO** — transição de propriedade (ir de um valor a outro com duração e curva), presets nomeados, **e animação escrita à mão pelo autor da folha**, com quadros próprios. É a mais cara das três opções apresentadas: exige um sistema de linha do tempo **além** do de curvas. Registrado como custo aceito de olhos abertos, não como surpresa futura. |
 | 25 | **Duração e curva são parâmetros SEPARADOS.** Duração é quanto tempo leva; curva é *como* leva — começa devagar, passa do alvo e volta, chega batendo. **A curva é o que faz um botão parecer mecânico ou vivo com a mesma duração**, e é o parâmetro que quase todo formato esquece de expor. Nenhum dos dois é opcional na superfície pública. |
 | 26 | **Brilho: sombra MAIS uma peça própria de brilho intenso.** O halo simples vem de graça da sombra de caixa (sombra sem deslocamento e com cor viva **é** brilho); a peça própria é a que faz a luz vazar para fora do elemento do jeito que fogo e magia parecem em jogo. |
 | 27 | **Mistura aditiva entra como CAPACIDADE GERAL**, não como detalhe interno do brilho. **É o que separa luz de tinta:** quando uma luz brilha sobre um fundo, ela **soma** com o que está atrás; sem isso o halo fica leitoso, como vidro fosco por cima, nunca luminoso. Serve a neon, fogo, magia, explosão, faísca e raio — decidir só para o neon seria resolver um caso de uma capacidade que serve a dez. **Não existia em lugar nenhum da tabela** — ausência medida, não lembrada. |
 | 28 | **`neon` é PRESET com parâmetros**, não peça separada. A receita tem quatro camadas: **núcleo quase branco** (dessaturado — este é o segredo, e o erro comum), **halo curto e saturado**, **halo largo e fraco**, e **soma com o fundo**. Escrever o texto na cor do neon produz **adesivo colorido**; escrever quase branco com a cor no halo produz **luz**. Empacotar a receita evita que quase todo consumidor erre na primeira tentativa. Combinado com `flicker`, dá o letreiro com defeito sem nada novo. |
-| 29 | **Presets com sorteio (`flicker`, `twinkle`, `ember`): semente NO CONTRATO.** Fixada a semente, a animação repete idêntica e o teste consegue verificá-la; sem fixar, varia normalmente. Nasce da tensão com a **L-35** (entrega determinística): animação com sorteio não é reproduzível em teste a menos que a semente seja parte do contrato público. **Nenhuma outra parte da biblioteca tem esse problema hoje** — este é o primeiro. |
+| 29 | **Presets com sorteio (`flicker`, `twinkle`, `ember`): semente NO CONTRATO.** Fixada a semente, a animação repete idêntica e o teste consegue verificá-la; sem fixar, varia normalmente. Nasce da tensão com a **GL-35** (entrega determinística): animação com sorteio não é reproduzível em teste a menos que a semente seja parte do contrato público. **Nenhuma outra parte da biblioteca tem esse problema hoje** — este é o primeiro. |
 | 30 | **A lista de presets da v1, treze:** `breath` (onda lenta, vivo em espera), `heartbeat` (dois pulsos e pausa, vida baixa), `pulse` (onda simples, atenção sem alarme), `throb` (sobe de golpe, desce devagar — impacto), `blink` (liga/desliga duro), `flicker` (irregular — tocha, néon quebrado), `shimmer` (faixa de luz varrendo — item raro), `twinkle` (picos curtos aleatórios — estrela), `ember` (variação lenta e fraca — brasa), `charge` (cresce ao pico e estoura), `alarm` (pulso duro e rítmico — perigo), `wave` (atraso crescente entre vizinhos — menu que acorda item a item) e `neon`. **Presets são baratos depois que o motor de curvas existir — são uma tabela.** ⚠️ **`wave` é o único que não age sobre UM elemento**, e sim coordena vários com atraso progressivo: mecanismo diferente dos outros doze, e por isso fatia própria. |
 
 ### As 5 decisões de fecho de 26/08/2026 — as perguntas que o fatiamento devolveu
 
-Por `AskUserQuestion` (L-10), depois de o CTO entregar as 37 fatias e devolver cinco perguntas. **Não são mais perguntas.**
+Por `AskUserQuestion` (GL-10), depois de o CTO entregar as 37 fatias e devolver cinco perguntas. **Não são mais perguntas.**
 
 | # | Decisão |
 |---|---|
 | 31 | **A pontuação das 37 fatias novas passa pelo Capitolino (CPO).** O CTO pontuou **por analogia** com a escala do CPO, e quem criou a escala revisa quem a usou. Motivo aceito: a pontuação decide a **ordem de execução** de 37 fatias, e errar nela custa meses gastos na sequência errada. Parcelas em `/var/tmp/glintfx-plan/fatias-2608-caetano.md`. |
 | 32 | **A escolha do método de guarda dos glifos é REABERTA**, antes de a trilha de fonte fechar. Ela estava tomada **por consequência** e não por decisão: `FONT-RASTER` especifica *"rasterização scanline com AA"*, o que exclui guardar distância à borda. ⚠️ **É de mão única no sentido mais literal:** só pode ser escolhida **antes de a primeira letra ser gravada**. O que está em jogo: guardar distância à borda entrega contorno, sombra e brilho de texto **de graça no shader** e escala sem borrar em qualquer tamanho; o desenho direto exige desenhar a palavra oito vezes deslocada para obter contorno, com quinas imperfeitas. |
-| 33 | **Reticências em texto truncado: fatia futura**, desenhada e esperando a trilha de fonte entregar a montagem de linha. Até lá vale a decisão 15 sem alteração — **transborda visível com diagnóstico**. Não entra dentro da fatia de montagem de linha: truncar é política própria, e fatia que faz duas coisas viola a L-17. |
-| 34 | **Filtros: os baratos numa fatia, o desfoque em outra.** Escurecer, clarear, tirar a cor, saturar, girar matiz, inverter e sépia são **uma conta por pixel** e cabem juntos; **o desfoque precisa de desenho fora da tela e dois passes**, mais memória. Misturar custos tão diferentes na mesma unidade é o que a L-17 proíbe. Uso ancorado em jogo: desfoque = fundo borrado atrás do menu de pausa; tirar a cor = item indisponível ou jogo pausado; clarear = botão sob o mouse. |
+| 33 | **Reticências em texto truncado: fatia futura**, desenhada e esperando a trilha de fonte entregar a montagem de linha. Até lá vale a decisão 15 sem alteração — **transborda visível com diagnóstico**. Não entra dentro da fatia de montagem de linha: truncar é política própria, e fatia que faz duas coisas viola a GL-17. |
+| 34 | **Filtros: os baratos numa fatia, o desfoque em outra.** Escurecer, clarear, tirar a cor, saturar, girar matiz, inverter e sépia são **uma conta por pixel** e cabem juntos; **o desfoque precisa de desenho fora da tela e dois passes**, mais memória. Misturar custos tão diferentes na mesma unidade é o que a GL-17 proíbe. Uso ancorado em jogo: desfoque = fundo borrado atrás do menu de pausa; tirar a cor = item indisponível ou jogo pausado; clarear = botão sob o mouse. |
 | 35 | **As duas violações de dependência da trilha de mapa são consertadas AGORA, com o dominó.** `MAP-OBJECTS` e `MAP-COLLIDE-GRID` estão na W3 dependendo de `CORE-MATH2D`, que está na W4 — logo são **impuxáveis mesmo com o slot livre**. Confirmado contra o histórico (`git show 7ec2190:TODO.md`): **é defeito pré-existente, não introduzido pelo fatiamento de 26/08**. Conserto: mover as duas para a W5 e empurrar o que vem depois. É trabalho de tabela, não de código, e se faz enquanto a trilha está parada — deixar quebrado é tropeço garantido para quem puxar a trilha um dia. |
 
 ### Decisão 36, de 26/08/2026 — o método de guarda dos glifos é HÍBRIDO
 
-Fecha a decisão 32 (reabertura). Por `AskUserQuestion` (L-10), com as quatro opções na mesa e a comparação escrita do CTO (`/var/tmp/glintfx-plan/glifos-comparacao.md`) como insumo.
+Fecha a decisão 32 (reabertura). Por `AskUserQuestion` (GL-10), com as quatro opções na mesa e a comparação escrita do CTO (`/var/tmp/glintfx-plan/glifos-comparacao.md`) como insumo.
 
 **A escolha do líder: HÍBRIDO desde o começo** — letra desenhada nos corpos pequenos, campo de distância nos grandes.
 
@@ -620,7 +620,7 @@ Fecha a decisão 32 (reabertura). Por `AskUserQuestion` (L-10), com as quatro op
 
 ### As 3 decisões de 26/08/2026 sobre a fronteira dos glifos — busca na web, e a decisão 36 posta à prova
 
-Por `AskUserQuestion` (L-10), depois de o líder mandar **buscar na web** o valor da fronteira. A busca não devolveu o número esperado; devolveu algo melhor e algo incômodo.
+Por `AskUserQuestion` (GL-10), depois de o líder mandar **buscar na web** o valor da fronteira. A busca não devolveu o número esperado; devolveu algo melhor e algo incômodo.
 
 **FATO 1 — não existe número universal publicado.** O guia de referência sobre a técnica declara que *"cada fonte + faixa de distância se comporta diferente em tamanhos diferentes"* e recomenda **comparar com a própria fonte**. **O corpo-limite tem de ser MEDIDO nesta casa, não copiado.** Fonte: `redblobgames.com/articles/sdf-fonts/`.
 
@@ -632,7 +632,7 @@ Por `AskUserQuestion` (L-10), depois de o líder mandar **buscar na web** o valo
 |---|---|
 | 37 | **O híbrido fica de pé, MAS ganha um passo obrigatório antes: MEDIR.** Comparar as duas saídas lado a lado em corpo pequeno **com a faixa já alargada pela fórmula do FATO 2**. ⚠️ **Se a medição mostrar que a faixa alargada basta, o caminho de bitmap se torna dispensável e a decisão 36 CAI sem ter custado nada** — por isso a medição vem antes de qualquer implementação do segundo caminho. Isto não revoga a 36; põe-na à prova com evidência, que é o oposto de decidir por autoridade (a do autor da técnica ou a minha). |
 | 38 | **A fronteira se expressa como RAZÃO DE RESOLUÇÃO EFETIVA**, não como corpo declarado na folha: **tamanho real na tela ÷ tamanho gravado**, contando a escala do monitor **e** a escala de transformação acumulada. Motivo medido: `font-size: 14px` não significa 14 pixels na tela em nenhum dos três casos que o projeto já tem — tela HiDPI (a do líder é fracionária), `transform: scale()` (decisão 21) e animação de escala (decisão 24). **Ganho de brinde:** a travessia do limite durante animação deixa de ser degrau arbitrário e vira **função contínua do tamanho real** — o problema que a própria decisão 36 criou (registrado como consequência 2) fica muito menor. Dependências, conferidas na tabela e já na ordem certa: escala do monitor (`WL-SCALE`, W6), escala de transformação (`R2D-TRANSFORM`, W10), corpo-limite (`FONT-HYBRID-THRESHOLD`, W13). |
-| 39 | **A variante do campo de distância é a de TRÊS CANAIS**, a que preserva quinas — fechando a pergunta que a decisão 36 deixou aberta. Argumento do custo de errar, que foi o eixo decisivo: **descer de três canais para o simples é trivial; subir reabre formato de depósito e shader já congelados.** Custo declarado, mantido da recomendação do CTO: a atribuição de arestas a canais é a peça mais delicada de todo o trabalho, e é exatamente onde a L-29 obriga a refazer diferente em vez de copiar. Fecha `FONT-FIELD-VARIANT` (W6), que sai de `🎨 Pendente design`. |
+| 39 | **A variante do campo de distância é a de TRÊS CANAIS**, a que preserva quinas — fechando a pergunta que a decisão 36 deixou aberta. Argumento do custo de errar, que foi o eixo decisivo: **descer de três canais para o simples é trivial; subir reabre formato de depósito e shader já congelados.** Custo declarado, mantido da recomendação do CTO: a atribuição de arestas a canais é a peça mais delicada de todo o trabalho, e é exatamente onde a GL-29 obriga a refazer diferente em vez de copiar. Fecha `FONT-FIELD-VARIANT` (W6), que sai de `🎨 Pendente design`. |
 
 **Nota de método, que vale além deste caso:** a busca foi ordenada para achar um número e **não achou nenhum**. O que ela achou foi (a) a confirmação de que o eixo da pergunta do líder era o certo e (b) um argumento contra uma decisão dele tomada minutos antes. **Os dois foram relatados**, o segundo com a ressalva do viés da fonte. Resultado negativo de busca é resultado — e busca que só confirma o que já se queria fazer não teria valido a chamada.
 
@@ -640,18 +640,18 @@ Por `AskUserQuestion` (L-10), depois de o líder mandar **buscar na web** o valo
 
 ## §5 — Mapa
 
-**Origem:** `GODS_LAWS.md` L-30 (grande parte migrada; a lei manteve só a conduta — aviso de escopo sobre pathfinding, nota sobre o editor ser projeto à parte, e a lição de método). Texto completo abaixo, verbatim.
+**Origem:** `GODS_LAWS.md` GL-30 (grande parte migrada; a lei manteve só a conduta — aviso de escopo sobre pathfinding, nota sobre o editor ser projeto à parte, e a lição de método). Texto completo abaixo, verbatim.
 
 
 **Data:** 21/08/2026, decisão do líder.
 
 **O GlintFx tem mecanismo de mapa.** Matriz `x,y` simples, objetos posicionados nela, hitbox, parede, porta e ponto de teleporte (escada, buraco e afins).
 
-**O GlintFx é DONO do formato de arquivo de mapa.** A lib publica o formato e o carregador; o editor e o jogo são **consumidores** dele. Consequência que a decisão assume de olhos abertos: **o formato vira API pública e contrato de ABI** (L-19 e L-26), qualquer consumidor no mundo passa a depender dele, e mudá-lo depois quebra todos. Por isso o formato nasce com revisão de API dedicada e versionamento explícito.
+**O GlintFx é DONO do formato de arquivo de mapa.** A lib publica o formato e o carregador; o editor e o jogo são **consumidores** dele. Consequência que a decisão assume de olhos abertos: **o formato vira API pública e contrato de ABI** (GL-19 e GL-26), qualquer consumidor no mundo passa a depender dele, e mudá-lo depois quebra todos. Por isso o formato nasce com revisão de API dedicada e versionamento explícito.
 
 **Escopo dentro da lib, decidido pelo líder:** matriz e objetos, hitbox e consulta de colisão, **mais busca de caminho e visibilidade**. Porta e teleporte entram como **marcador genérico com destino**.
 
-**A fronteira que separa mecanismo de conteúdo, e ela é a parte que mais se esquece.** Cidade, dungeon, estrada e floresta são **conteúdo de um jogo**, não mecanismo. A lib entrega a **matriz e as consultas**; o que se põe dentro dela é do consumidor. **A lib nunca sabe o que é uma dungeon**, nunca sabe que uma escada é uma escada: ela sabe que existe um marcador com um destino, e quem dá sentido é quem consome (L-02 e LEI ZERO). Nomear tipo de cenário dentro da lib é o mesmo erro de premissa que a LEI ZERO existe para impedir, entrando por outra porta.
+**A fronteira que separa mecanismo de conteúdo, e ela é a parte que mais se esquece.** Cidade, dungeon, estrada e floresta são **conteúdo de um jogo**, não mecanismo. A lib entrega a **matriz e as consultas**; o que se põe dentro dela é do consumidor. **A lib nunca sabe o que é uma dungeon**, nunca sabe que uma escada é uma escada: ela sabe que existe um marcador com um destino, e quem dá sentido é quem consome (GL-02 e LEI ZERO). Nomear tipo de cenário dentro da lib é o mesmo erro de premissa que a LEI ZERO existe para impedir, entrando por outra porta.
 
 
 
@@ -661,7 +661,7 @@ Por `AskUserQuestion` (L-10), depois de o líder mandar **buscar na web** o valo
 2. **Leitor e escritor são os dois públicos.** O escritor nasce de qualquer forma para os testes, e gravar e reler o mesmo mapa é a prova mais forte que o formato tem; publicá-lo evita que cada editor escreva o seu e derivem entre si.
 3. **Posição de objeto é contínua**, em unidades de célula. Marcador de porta e de teleporte continua ancorado na célula.
 4. **O mapa aceita mudança permanente** em runtime (parede destruída, porta aberta de vez), sem a lib saber o porquê. Travessia condicional por ator é outra coisa, e já está resolvida pela máscara de consulta.
-5. **Versionamento do formato:** ver a seção "O terceiro contrato: DADO" da L-26, que esta trilha obrigou a escrever.
+5. **Versionamento do formato:** ver a seção "O terceiro contrato: DADO" da GL-26, que esta trilha obrigou a escrever.
 
 ### Decisões de hitbox e geometria, tomadas pelo líder em 22/08/2026
 
@@ -686,9 +686,9 @@ Cada objeto do mapa carrega um **UUID** gravado no arquivo. Ele **não** é a po
 
 ### Seis decisões de formato e colisão, tomadas pelo líder em 22/08/2026
 
-Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus: a necessidade do lado de **quem lê** o mapa (`gusworld`) e a do lado de **quem escreve** o arquivo (`mapeditor`). As seis foram por `AskUserQuestion` (L-10), todas na recomendação do CTO. **Não são mais perguntas.** Dossiê: `/var/tmp/glintfx-plan/mapa-decisoes.md`.
+Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus: a necessidade do lado de **quem lê** o mapa (`gusworld`) e a do lado de **quem escreve** o arquivo (`mapeditor`). As seis foram por `AskUserQuestion` (GL-10), todas na recomendação do CTO. **Não são mais perguntas.** Dossiê: `/var/tmp/glintfx-plan/mapa-decisoes.md`.
 
-1. **O registro de volume de colisão é uma LISTA por objeto**, cada volume com `{forma, offset, rotação, sensor, enabled}`. `sensor` diz se o volume **bloqueia** ou apenas **notifica** sobreposição; `enabled` é alternável em runtime pela lógica do consumidor, e é o que faz uma porta abrir e fechar **sem recarregar o mapa**. Argumento que decidiu, do `mapeditor`, verbatim: *"uma área de interação é, por definição, **maior** que o volume sólido do mesmo objeto... Se o objeto só puder ter um volume, esse caso não se representa, e o consumidor é empurrado a criar dois objetos sobrepostos para simular um."* **Porta de mão única plena:** o layout do registro de objeto é contrato de DADO (L-26) — um-volume-embutido contra lista-contada não se troca depois sem subir o `A`.
+1. **O registro de volume de colisão é uma LISTA por objeto**, cada volume com `{forma, offset, rotação, sensor, enabled}`. `sensor` diz se o volume **bloqueia** ou apenas **notifica** sobreposição; `enabled` é alternável em runtime pela lógica do consumidor, e é o que faz uma porta abrir e fechar **sem recarregar o mapa**. Argumento que decidiu, do `mapeditor`, verbatim: *"uma área de interação é, por definição, **maior** que o volume sólido do mesmo objeto... Se o objeto só puder ter um volume, esse caso não se representa, e o consumidor é empurrado a criar dois objetos sobrepostos para simular um."* **Porta de mão única plena:** o layout do registro de objeto é contrato de DADO (GL-26) — um-volume-embutido contra lista-contada não se troca depois sem subir o `A`.
 
 2. **Bit `blocks_path` separado de `blocks_move`, desde a v1.** O caso real que não se representa sem ele: célula **livre para andar** por onde a busca automática de caminho **não deve** mandar ninguém (água rasa, zona de perigo). A máscara de travessia da seção anterior **não** resolve, porque ela só **desbloqueia**, nunca desencoraja. Prazo, argumento do `mapeditor` verbatim: *"a busca de caminho é de vocês, então essa separação **nasce agora ou não nasce**. Depois que a superfície pública existir, separar vira quebra."*
 
@@ -698,14 +698,14 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 5. **Camada única por célula na v1, RATIFICADA, com reserva normativa da evolução multicamada por chunk aditivo escrita na spec.** A decisão anterior do líder fica de pé; o que se acrescenta é o caminho escrito, porque o `mapeditor` precisa saber **agora** para não desenhar uma ferramenta de várias camadas que o formato não aceita. É aditivo puro: como o valor da célula já é opaco, camada extra é passagem sem interpretação. Prova pública que motivou: o RPG Maker MV cortou para uma camada, a comunidade sentiu como perda real, e o MZ voltou atrás.
 
-6. **Preservação de chunk desconhecido ao REGRAVAR é exigência NORMATIVA do formato**, com **bit safe-to-copy** na taxonomia de chunk (técnica do PNG). **Pular na leitura e preservar na escrita são capacidades diferentes**, e só a primeira estava decidida: pular exige saber onde o bloco acaba; preservar exige guardar os bytes originais intactos e reemiti-los. O cenário concreto: um autor com o editor **desatualizado** abre um mapa gravado por versão mais nova e salva — sem preservação, ele **destrói em silêncio** o dado de quem tinha a versão mais nova, sem aviso nenhum, porque do ponto de vista do editor aquele bloco nunca existiu. O bit safe-to-copy distingue o chunk que pode ser copiado às cegas do que ficaria **stale** após edição; sem ele, a escolha é entre perda silenciosa e corrupção silenciosa. **É o maior porta de mão única do dossiê:** o bit mora no ID do chunk, imutável depois do primeiro arquivo gravado no mundo — **nasce em `MAP-FMT-SPEC` ou não nasce.** Julgado pela lente do DADO (L-26), a pergunta é *"quem perde o arquivo"*, e a resposta da omissão é *"o usuário final de um terceiro, sem aviso"*.
+6. **Preservação de chunk desconhecido ao REGRAVAR é exigência NORMATIVA do formato**, com **bit safe-to-copy** na taxonomia de chunk (técnica do PNG). **Pular na leitura e preservar na escrita são capacidades diferentes**, e só a primeira estava decidida: pular exige saber onde o bloco acaba; preservar exige guardar os bytes originais intactos e reemiti-los. O cenário concreto: um autor com o editor **desatualizado** abre um mapa gravado por versão mais nova e salva — sem preservação, ele **destrói em silêncio** o dado de quem tinha a versão mais nova, sem aviso nenhum, porque do ponto de vista do editor aquele bloco nunca existiu. O bit safe-to-copy distingue o chunk que pode ser copiado às cegas do que ficaria **stale** após edição; sem ele, a escolha é entre perda silenciosa e corrupção silenciosa. **É o maior porta de mão única do dossiê:** o bit mora no ID do chunk, imutável depois do primeiro arquivo gravado no mundo — **nasce em `MAP-FMT-SPEC` ou não nasce.** Julgado pela lente do DADO (GL-26), a pergunta é *"quem perde o arquivo"*, e a resposta da omissão é *"o usuário final de um terceiro, sem aviso"*.
 
 
 ### Ordem dos elementos no arquivo: campo explícito, decidido pelo líder em 24/08/2026
 
 **Os elementos são gravados na ordem de um CAMPO EXPLÍCITO de ordem que cada objeto carrega**, e não na ordem em que aparecem na estrutura de quem gravou.
 
-**O problema que isto resolve, trazido pelo `mapeditor` com o uso concreto que a L-27 exige.** O critério anterior era "ordem da lista do modelo", e ele quebra no caso mais banal que existe num editor: **apagar um objeto e desfazer**. O mapa fica semanticamente idêntico, mas quase toda pilha de comando reanexa o objeto restaurado ao **fim** da lista, porque devolvê-lo ao índice original é bem mais difícil. O arquivo então sai diferente, o diff acusa todos os objetos seguintes como alterados, **e o portão de ida e volta byte a byte falha sem existir defeito nenhum no formato nem no escritor** — perdendo justamente a prova mais forte que o formato tem.
+**O problema que isto resolve, trazido pelo `mapeditor` com o uso concreto que a GL-27 exige.** O critério anterior era "ordem da lista do modelo", e ele quebra no caso mais banal que existe num editor: **apagar um objeto e desfazer**. O mapa fica semanticamente idêntico, mas quase toda pilha de comando reanexa o objeto restaurado ao **fim** da lista, porque devolvê-lo ao índice original é bem mais difícil. O arquivo então sai diferente, o diff acusa todos os objetos seguintes como alterados, **e o portão de ida e volta byte a byte falha sem existir defeito nenhum no formato nem no escritor** — perdendo justamente a prova mais forte que o formato tem.
 
 **Por que o campo explícito, e não a ordenação por UUID que o `mapeditor` propôs.** As duas resolvem o desfazer, e as duas honram o princípio que ele mesmo formulou e que esta casa adota: ***significado implícito em posição é a categoria de contrato que quebra em silêncio***. A diferença é o custo para o consumidor externo desconhecido (LEI ZERO): ordenar por UUID **descarta a ordem de autoria**, e numa biblioteca **2D** ordem de desenho não é caso raro — é o que praticamente todo consumidor precisa. Empurrá-la para as propriedades nomeadas transformaria uma necessidade universal em convenção que cada um resolve do seu jeito, e reabriria por baixo a divergência entre editores que publicar o escritor existe para fechar. Com o campo, **a ordem de serialização serve à revisão de mudança e a ordem de desenho serve ao jogo, sem uma sequestrar a outra**.
 
@@ -748,7 +748,7 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 **Consequência de escopo:** qualquer proposta futura de assinatura, DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta.
 
-**Porta de mão única:** o selo mora na taxonomia de bloco, ao lado do bit safe-to-copy da decisão 6. **Nasce em `MAP-FMT-SPEC` ou não nasce.** A escolha do algoritmo concreto é do CTO, dentro da lei de dependência zero (L-07) e implementada em casa.
+**Porta de mão única:** o selo mora na taxonomia de bloco, ao lado do bit safe-to-copy da decisão 6. **Nasce em `MAP-FMT-SPEC` ou não nasce.** A escolha do algoritmo concreto é do CTO, dentro da lei de dependência zero (GL-07) e implementada em casa.
 
 ### EMENDA de 25/08/2026 — a fronteira nomeada substitui a proibição absoluta
 
@@ -789,19 +789,19 @@ Em 21/08/2026 o **Gus Dragon** pediu, nomeando o GlintFx: *"GlintFx e Mapeditor 
 - **Toda consulta aceita uma máscara de travessia.** Célula bloqueante cuja marca casa com a máscara conta como transponível **só naquela consulta**, por ator, sem estado. A lib nunca sabe o que a marca significa.
 - **"Parede rachada" e "porta do chefe" nunca aparecem na lib.** São bits que o consumidor nomeia. Propor bit nomeado dentro da biblioteca é violação desta lei e achado de revisão.
 
-**Lição de método registrada:** necessidade descrita em palavras por um consumidor é insumo **legítimo**; copiar o que a lib antiga fazia continua **proibido** (L-01 e L-28). A diferença é a forma, não a origem.
+**Lição de método registrada:** necessidade descrita em palavras por um consumidor é insumo **legítimo**; copiar o que a lib antiga fazia continua **proibido** (GL-01 e GL-28). A diferença é a forma, não a origem.
 
 ---
 
 ## §6 — Render e gráfico
 
-**Origem:** `GODS_LAWS.md` L-31, 21/08/2026, decisão do líder.
+**Origem:** `GODS_LAWS.md` GL-31, 21/08/2026, decisão do líder.
 
 **A API gráfica do GlintFx é OpenGL 3.3 core.**
 
-**Por quê, na razão que decidiu:** roda **nativo nas duas plataformas** (por EGL no Linux, por WGL no Windows), sem camada de tradução, o que preserva a lei de dependência zero (L-07). E o piso de placa de vídeo é amplo, o que importa quando a base de consumidores é **aberta e desconhecida** (LEI ZERO).
+**Por quê, na razão que decidiu:** roda **nativo nas duas plataformas** (por EGL no Linux, por WGL no Windows), sem camada de tradução, o que preserva a lei de dependência zero (GL-07). E o piso de placa de vídeo é amplo, o que importa quando a base de consumidores é **aberta e desconhecida** (LEI ZERO).
 
-**O que foi recusado, e por quê:** OpenGL 4.x traz recursos que um render 2D de quadrados não exige e corta máquina mais velha de consumidor que não conhecemos. OpenGL ES 3.x **não existe no Windows** sem camada de tradução de terceiro, e isso colide de frente com a L-07.
+**O que foi recusado, e por quê:** OpenGL 4.x traz recursos que um render 2D de quadrados não exige e corta máquina mais velha de consumidor que não conhecemos. OpenGL ES 3.x **não existe no Windows** sem camada de tradução de terceiro, e isso colide de frente com a GL-07.
 
 ---
 
@@ -865,7 +865,7 @@ Em 21/08/2026 o **Gus Dragon** pediu, nomeando o GlintFx: *"GlintFx e Mapeditor 
 
 ### Parser XKB próprio
 
-**Origem:** `GODS_LAWS.md` L-06 (duplicada por dúvida de classificação, não decisão do líder — a lista de escopo mínimo do parser é fato de produto, mas também é dimensionamento de trabalho; não separei os dois com confiança).
+**Origem:** `GODS_LAWS.md` GL-06 (duplicada por dúvida de classificação, não decisão do líder — a lista de escopo mínimo do parser é fato de produto, mas também é dimensionamento de trabalho; não separei os dois com confiança).
 
 <!-- DUP-BLOCK:L06-XKB:START -->
 
@@ -879,25 +879,25 @@ O compositor entrega o keymap em texto XKB por file descriptor. **Nós escrevemo
 
 ### Entrada determinística: promessa pública
 
-**Origem:** `GODS_LAWS.md` L-35, 23/08/2026, decisão do líder. **Origem do pedido:** cobrança do Gus Dragon na discussion 7 do bus, item (1), endereçada nominalmente ao GlintFx e ao GusWorld.
+**Origem:** `GODS_LAWS.md` GL-35, 23/08/2026, decisão do líder. **Origem do pedido:** cobrança do Gus Dragon na discussion 7 do bus, item (1), endereçada nominalmente ao GlintFx e ao GusWorld.
 
-**A entrega de evento de entrada é uma PROMESSA PÚBLICA do contrato: determinística, sem duplicação e sem reordenação.** Nasce com teste que a prova, antes de existir a implementação (L-20).
+**A entrega de evento de entrada é uma PROMESSA PÚBLICA do contrato: determinística, sem duplicação e sem reordenação.** Nasce com teste que a prova, antes de existir a implementação (GL-20).
 
 **O caso concreto que a originou, e ele não é teórico:** o jogador aperta confirmar duas vezes rápido numa tela de carregamento que dura vários quadros, e entra em dois saves ao mesmo tempo. O Gus Dragon descreveu o bug e escreveu que **a lib e o consumidor são os dois responsáveis** — e estava certo, com a divisão que o `gusworld` fez e que adotamos:
 
-- **Do consumidor, e é a maior parte:** o guarda "estou carregando, não aceito outro carregar" é regra de jogo. Pedir que a lib impeça isso exigiria que ela entendesse save, config e tela de carregamento — conceito de jogo que a **L-02** recusa. **Ninguém está pedindo isso.**
+- **Do consumidor, e é a maior parte:** o guarda "estou carregando, não aceito outro carregar" é regra de jogo. Pedir que a lib impeça isso exigiria que ela entendesse save, config e tela de carregamento — conceito de jogo que a **GL-02** recusa. **Ninguém está pedindo isso.**
 - **Nossa, e é o que esta lei fixa:** se o mesmo evento chegar duas vezes, ou se a ordem variar entre quadros, **o guarda do consumidor deixa de ser suficiente** — ele estaria filtrando um comando duplicado que nunca deveria ter existido.
 
 **Por que virou promessa escrita e não "qualidade de implementação":** promessa dá ao consumidor em que se apoiar ao desenhar a lógica dele, e dá a nós um teste guardando. E é **barato agora**, porque não existe uma linha de código de entrada escrita — depois, endurecer vira quebra e afrouxar vira perda silenciosa.
 
 ### Cursor, áudio, gamepad, compose — as quatro decisões de 23/08/2026
 
-**Origem:** `GODS_LAWS.md` L-36 (migrada inteira), 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion`. **Não são mais perguntas** — os itens correspondentes saem de `🎨 Pendente design`.
+**Origem:** `GODS_LAWS.md` GL-36 (migrada inteira), 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion`. **Não são mais perguntas** — os itens correspondentes saem de `🎨 Pendente design`.
 
-1. **Cursor do ponteiro (`WL-POINTER`): as DUAS opções, e quem escolhe é o consumidor.** Ou a lib lê o **tema de cursor do sistema**, e o ponteiro fica igual ao resto do desktop do usuário (inclusive o tema grande de quem depende dele por acessibilidade), ou o **consumidor fornece a própria imagem**. Nenhuma das duas é imposta. A leitura do tema depende de como classificamos a biblioteca de cursor do Wayland sob a **L-07** — se ela não contar como API do SO, lemos o formato de arquivo em casa.
+1. **Cursor do ponteiro (`WL-POINTER`): as DUAS opções, e quem escolhe é o consumidor.** Ou a lib lê o **tema de cursor do sistema**, e o ponteiro fica igual ao resto do desktop do usuário (inclusive o tema grande de quem depende dele por acessibilidade), ou o **consumidor fornece a própria imagem**. Nenhuma das duas é imposta. A leitura do tema depende de como classificamos a biblioteca de cursor do Wayland sob a **GL-07** — se ela não contar como API do SO, lemos o formato de arquivo em casa.
 2. **Áudio no Linux (`AUD-BACKEND`): ALSA agora, PipeWire depois.** ALSA é a interface do próprio kernel e existe em **toda** máquina Linux, inclusive nas que não têm servidor de som moderno; o PipeWire intercepta ALSA, então o caminho funciona também no desktop atual. O PipeWire nativo entra **depois**, como caminho adicional escolhido em tempo de execução — **aditivo, nunca substituto**. Motivo que decidiu: base de consumidores aberta e desconhecida (LEI ZERO), e nenhuma máquina pode ficar de fora em nenhum momento.
 3. **Gamepad (`GP-MAP`): só o cru e a dedução própria. NENHUM banco de dados.** A lib entrega eixos e botões numerados mais o identificador do aparelho, e por cima disso deduz um layout genérico do que o próprio dispositivo declara. **Banco de mapeamento não entra**, nem de terceiro nem nosso.
-4. **Compose e tecla morta (`KEYMAP-COMPOSE`): ler o arquivo de dados do sistema.** A tabela padrão vive em pasta cujo nome carrega "X11" por história, e o líder decidiu que **ler um arquivo de texto não é usar X11** — a **L-05** proíbe o protocolo, a biblioteca e o backend, não um arquivo de dados.
+4. **Compose e tecla morta (`KEYMAP-COMPOSE`): ler o arquivo de dados do sistema.** A tabela padrão vive em pasta cujo nome carrega "X11" por história, e o líder decidiu que **ler um arquivo de texto não é usar X11** — a **GL-05** proíbe o protocolo, a biblioteca e o backend, não um arquivo de dados.
 
 ---
 
@@ -973,7 +973,7 @@ A Semente do Caos Primevo. Não é um número. É o grão roubado do instante an
 
 ### Extensão de artefato: `.so`/`.dll` para binário, própria para dado
 
-**Origem:** `GODS_LAWS.md` L-38 (migrada inteira), 24/08/2026, decisão do líder: *"mantenha .so e .dll"*, depois de perguntar se a extensão da biblioteca dinâmica podia ser trocada.
+**Origem:** `GODS_LAWS.md` GL-38 (migrada inteira), 24/08/2026, decisão do líder: *"mantenha .so e .dll"*, depois de perguntar se a extensão da biblioteca dinâmica podia ser trocada.
 
 **O artefato binário do GlintFx usa as extensões que o sistema operacional espera: `.so` no Linux e `.dll` no Windows. Não se inventa extensão para binário.**
 
@@ -1014,7 +1014,7 @@ A Semente do Caos Primevo. Não é um número. É o grão roubado do instante an
 
 O achado que as trouxe: a decisão 5 fechava **cinco** categorias, mas o líder tem **vinte e dois efeitos nomeados**, dos quais **dez são de movimento**. Movimento exige **ângulo** (girar) e **tempo** (duração, atraso), e **nenhum dos dois é comprimento**. Eram categorias inteiras faltando, no mesmo nível de "número" e "porcentagem".
 
-⚠️ **Por que não podia esperar:** categoria é **porta de mão única**. Acrescentar categoria depois **quebra folha já escrita** por quem consome. As unidades concretas de cada uma estão em desenho pelo CTO, sob a L-43 (busca antes de decidir).
+⚠️ **Por que não podia esperar:** categoria é **porta de mão única**. Acrescentar categoria depois **quebra folha já escrita** por quem consome. As unidades concretas de cada uma estão em desenho pelo CTO, sob a GL-43 (busca antes de decidir).
 
 **Sobre porcentagem virar unidade, cogitado e NÃO adotado:** reverteria a decisão dele de 26/08 de que porcentagem é categoria própria que **nunca vira comprimento na leitura**. A razão original continua de pé: **porcentagem de quê?** depende da propriedade, e guardar como comprimento obrigaria a resolver cedo demais, com a informação errada.
 
@@ -1022,7 +1022,7 @@ O achado que as trouxe: a decisão 5 fechava **cinco** categorias, mas o líder 
 
 **Impacto declarado:** `GFSS-VALUE` (`d47dff7`) foi entregue com **cinco** categorias e **doze** unidades. **Precisa ser emendada antes de fechar.**
 
-**GFSS-VALUE-2, execução (28/08/2026) — refação sob ciclo TDD correto, mais o escopo ampliado nas seis decisões acima.** A revisão adversarial de `d47dff7` aprovou o código, mas barrou a fatia por questão de LEI: o autor admitiu que desenho e teste nasceram juntos, prova de mordida veio depois por mutação, e a L-20 é taxativa ("sem exceção"). O líder mandou refazer com o ciclo correto — vermelho real, por execução, antes de cada verde — e ampliar o escopo no mesmo movimento. Entregue como três etapas, cada uma com o vermelho mostrado antes do verde:
+**GFSS-VALUE-2, execução (28/08/2026) — refação sob ciclo TDD correto, mais o escopo ampliado nas seis decisões acima.** A revisão adversarial de `d47dff7` aprovou o código, mas barrou a fatia por questão de LEI: o autor admitiu que desenho e teste nasceram juntos, prova de mordida veio depois por mutação, e a GL-20 é taxativa ("sem exceção"). O líder mandou refazer com o ciclo correto — vermelho real, por execução, antes de cada verde — e ampliar o escopo no mesmo movimento. Entregue como três etapas, cada uma com o vermelho mostrado antes do verde:
 
 1. **Naturezas** — `angle` e `time` entram no enum `gltfx_gfss_value_kind` (7 no total). Vermelho: falha de compilação real (`'angle' is not a member of ...`). Verde: `gfss_value_test` 100%.
 2. **Unidades** — quatro unidades de ângulo (`deg rad grad turn`), seis de tempo (`ms s min h ns frames`, as cinco grafias do padrão mais `frames`), e as dezesseis de comprimento (as doze antigas mais `ch lh vmin vmax`).
@@ -1033,28 +1033,28 @@ O achado que as trouxe: a decisão 5 fechava **cinco** categorias, mas o líder 
    - **Ângulo, comportamento de parsing** — teste que só referencia os tipos (não `name()`), red genuíno por asserção (`deg.ok` falso, `/var/tmp/glintfx-plan/redo-A1-angle-parse-RED.log`, 09:58:27) antes da tabela de busca entrar em `value_parse.cpp` (`redo-A2-angle-parse-GREEN.log`, 09:59:10).
    - **Tempo, comportamento de parsing** — mesma forma, red genuíno (`ms.ok` falso, `redo-B1-time-parse-RED.log`, 09:59:37) antes da tabela de tempo (`redo-B2-time-parse-GREEN.log`, 10:01:25).
    - **Round-trip `name()`** — vermelho aqui é honestamente de **LINK** (`undefined reference to gltfx_gfss_angle_unit_name`/`..._time_unit_name`, `redo-C1-red-build.log`, 10:01:55), não de asserção — declarado como tal, não maquiado; verde após `value_kind.cpp` implementar as duas funções (`redo-C2-name-GREEN.log`, 10:02:31).
-   - Cobertura fechada (L-40, todas as 4 + todas as 6 unidades), teste dedicado de `frames` sem conversão de 60 Hz, teste de colisão `min`/`min()`, e o guardrail de isolamento entre as três naturezas foram acrescentados por cima do mecanismo já verde, sem vermelho fabricado (o guardrail de isolamento, em particular, é consequência de desenho, não comportamento novo — mesma honestidade que o item 3 abaixo já registrava para esse caso). Suíte completa da árvore isolada: 58/58 (`redo-D2-final-ctest-shared.log`, encerrado 10:0x).
+   - Cobertura fechada (GL-40, todas as 4 + todas as 6 unidades), teste dedicado de `frames` sem conversão de 60 Hz, teste de colisão `min`/`min()`, e o guardrail de isolamento entre as três naturezas foram acrescentados por cima do mecanismo já verde, sem vermelho fabricado (o guardrail de isolamento, em particular, é consequência de desenho, não comportamento novo — mesma honestidade que o item 3 abaixo já registrava para esse caso). Suíte completa da árvore isolada: 58/58 (`redo-D2-final-ctest-shared.log`, encerrado 10:0x).
    
    Todos os logs citados ficam em `/var/tmp/glintfx-plan/` (scratch, não versionado) como evidência; o código de produção real (`60b23f5`) **não foi alterado** por esta correção — ele já estava certo, aprovado por duas revisões e por mutação. O que estava errado era só o registro de como o ciclo TDD daquela sub-parte foi (não foi) provado.
 
    ⚠️ **CORREÇÃO 2 (28/08/2026, mesma sessão, ainda mais tarde no dia) — a sub-parte comprimento (12→16), fechando a lacuna que a CORREÇÃO acima deixou explicitamente aberta.** Medida pelo mesmo método: o que o commit `e579ad6` já continha, quando o registro foi escrito, e se as duas coisas são compatíveis.
 
-   **Resultado: o ciclo SUSTENTA.** Ao contrário de ângulo/tempo, `git show e579ad6:include/glintfx/gfss/value.hpp` confirma que o enum `gltfx_gfss_length_unit` tinha, naquele commit, só os 12 membros ORIGINAIS (`px dp em rem ex vw vh in cm mm pt pc`) — `ch`, `lh`, `vmin`, `vmax` **não existiam**. `git show e579ad6:tests/gfss_value_test.cpp` confirma que o arquivo de teste, no mesmo commit, **também não referenciava** nenhum dos quatro. O registro `/var/tmp/glintfx-plan/red4-lengthunits.log` (carimbo 08:57:42, **depois** de `e579ad6` às 08:53:40 e **antes** de `60b23f5` às 09:06:39) mostra erro de compilação genuíno — `'ch' is not a member of 'glintfx::style::gltfx_gfss_length_unit'` — que só é possível se o teste foi editado para referenciar os quatro novos membros **antes** de o enum ganhá-los, exatamente a ordem que a L-20 exige. `green4-lengthunits.log` (08:58:53) mostra o mesmo teste passando depois de `value.hpp`/`value_parse.cpp`/`value_kind.cpp` ganharem os quatro membros e a fiação correspondente. `full-build-after-angle-time.log` (08:57:11, um checkpoint de build completo logo antes do red) e a sequência `full-build-units.log`/`full-ctest-units.log`/`static-build-units.log`/`static-ctest-units.log` (08:59 a 09:06, todos antes do commit) mostram o trabalho de comprimento acontecendo numa janela contígua, sem lacuna nem log fora de ordem. **Nenhuma contradição encontrada; nenhuma refação necessária** — diferente de ângulo/tempo, aqui não há worktree isolado nem par vermelho-verde novo para registrar, porque o par antigo já é honesto.
+   **Resultado: o ciclo SUSTENTA.** Ao contrário de ângulo/tempo, `git show e579ad6:include/glintfx/gfss/value.hpp` confirma que o enum `gltfx_gfss_length_unit` tinha, naquele commit, só os 12 membros ORIGINAIS (`px dp em rem ex vw vh in cm mm pt pc`) — `ch`, `lh`, `vmin`, `vmax` **não existiam**. `git show e579ad6:tests/gfss_value_test.cpp` confirma que o arquivo de teste, no mesmo commit, **também não referenciava** nenhum dos quatro. O registro `/var/tmp/glintfx-plan/red4-lengthunits.log` (carimbo 08:57:42, **depois** de `e579ad6` às 08:53:40 e **antes** de `60b23f5` às 09:06:39) mostra erro de compilação genuíno — `'ch' is not a member of 'glintfx::style::gltfx_gfss_length_unit'` — que só é possível se o teste foi editado para referenciar os quatro novos membros **antes** de o enum ganhá-los, exatamente a ordem que a GL-20 exige. `green4-lengthunits.log` (08:58:53) mostra o mesmo teste passando depois de `value.hpp`/`value_parse.cpp`/`value_kind.cpp` ganharem os quatro membros e a fiação correspondente. `full-build-after-angle-time.log` (08:57:11, um checkpoint de build completo logo antes do red) e a sequência `full-build-units.log`/`full-ctest-units.log`/`static-build-units.log`/`static-ctest-units.log` (08:59 a 09:06, todos antes do commit) mostram o trabalho de comprimento acontecendo numa janela contígua, sem lacuna nem log fora de ordem. **Nenhuma contradição encontrada; nenhuma refação necessária** — diferente de ângulo/tempo, aqui não há worktree isolado nem par vermelho-verde novo para registrar, porque o par antigo já é honesto.
 
-   **Mas a frase geral erra a caracterização mesmo assim, só que por outro motivo.** "Falha de asserção, não só falha de compilação" **não descreve** o que `red4-lengthunits.log` de fato mostra: é uma falha de **compilação** (`'ch' is not a member of...`), não uma asserção em tempo de execução (`result.ok` falso). Não é fabricação nem viola a ordem cronológica — é a MESMA classe de vermelho que a etapa 1 (linha acima, "Naturezas") já usa sem disputa, e a mesma classe que a CORREÇÃO acima documentou como honesta para o round-trip `name()` de ângulo/tempo. A lei L-20 pede "execute e veja falhar", e um `ninja` que para no `cc1plus` com erro de compilação **é** uma execução que falhou — a linha exigida por L-20 está do lado de dentro, não do lado de fora. A frase geral só erra ao alegar UNIFORMEMENTE, para as três famílias, um tipo de vermelho ("falha de asserção, não só falha de compilação") que nenhuma das três efetivamente teve nesta forma: naturezas foi compilação (documentado, sem disputa), comprimento foi compilação (agora confirmado), e só ângulo/tempo teria sido assertivo — se o registro citado para eles não fosse, ele próprio, impossível pela ordem do commit (ver CORREÇÃO acima).
+   **Mas a frase geral erra a caracterização mesmo assim, só que por outro motivo.** "Falha de asserção, não só falha de compilação" **não descreve** o que `red4-lengthunits.log` de fato mostra: é uma falha de **compilação** (`'ch' is not a member of...`), não uma asserção em tempo de execução (`result.ok` falso). Não é fabricação nem viola a ordem cronológica — é a MESMA classe de vermelho que a etapa 1 (linha acima, "Naturezas") já usa sem disputa, e a mesma classe que a CORREÇÃO acima documentou como honesta para o round-trip `name()` de ângulo/tempo. A lei GL-20 pede "execute e veja falhar", e um `ninja` que para no `cc1plus` com erro de compilação **é** uma execução que falhou — a linha exigida por GL-20 está do lado de dentro, não do lado de fora. A frase geral só erra ao alegar UNIFORMEMENTE, para as três famílias, um tipo de vermelho ("falha de asserção, não só falha de compilação") que nenhuma das três efetivamente teve nesta forma: naturezas foi compilação (documentado, sem disputa), comprimento foi compilação (agora confirmado), e só ângulo/tempo teria sido assertivo — se o registro citado para eles não fosse, ele próprio, impossível pela ordem do commit (ver CORREÇÃO acima).
 
    **Conclusão desta segunda correção:** endosso a sub-parte comprimento como ciclo TDD genuíno e cronologicamente sólido; corrijo apenas a frase-guarda-chuva do item 2, que generalizava "falha de asserção" para as três famílias quando duas delas (comprimento e, na descrição correta, naturezas) sempre foram de compilação. Nenhum código de produção foi tocado por esta segunda correção — o achado é só sobre o registro.
-3. **O resto** — a decisão do achado 6 (ver abaixo), a semântica de `frames` provada por teste dedicado, o guardrail de três vias (comprimento/ângulo/tempo nunca se confundem), o renome do diagnóstico `known_length_unit` → `known_dimension_unit`, e o experimento de enumeração fechada da L-40.
+3. **O resto** — a decisão do achado 6 (ver abaixo), a semântica de `frames` provada por teste dedicado, o guardrail de três vias (comprimento/ângulo/tempo nunca se confundem), o renome do diagnóstico `known_length_unit` → `known_dimension_unit`, e o experimento de enumeração fechada da GL-40.
 
 **A decisão do achado 6, feita explicitamente, não por descuido:** comprimento, ângulo e duração são **dimensões fisicamente incompatíveis**, e a fatia NÃO os mistura atrás de um enum ou struct compartilhado. `gltfx_gfss_angle` e `gltfx_gfss_time` nasceram como tipos e enums **próprios** (`gltfx_gfss_angle_unit`, `gltfx_gfss_time_unit`), nunca uma extensão de `gltfx_gfss_length_unit`. A razão está escrita no cabeçalho de `include/glintfx/gfss/value.hpp`: um consumidor que pudesse escrever um comprimento com o valor de enum que na verdade significa "graus" receberia um valor que o TIPO afirma ser comprimento mas é ângulo — exatamente o defeito de mistura silenciosa que a decisão 5 original já nomeava para número/inteiro/comprimento, estendido aqui à mesma razão.
 
 **A semântica de `frames` (decisão 3), implementada no limite exato que essa fatia cobre:** o campo `gltfx_gfss_value::duration` preserva a magnitude **exatamente como escrita** — `"3frames"` decodifica para magnitude `3.0`, unidade `frames`, nunca `50.0` (o valor convertido a 60 Hz). A conversão da referência fixa de 60 Hz para nanossegundos, e a duplicação de frame por monitor real, é trabalho do `GFSS-RESOLVE` futuro — esta fatia só registra `frames` como um lexema válido da natureza tempo, sem fazer nenhuma aritmética de 60 Hz.
 
-**O diagnóstico único renomeado:** `known_length_unit` virou `known_dimension_unit` — o parser de dimensão agora tenta três famílias fechadas em sequência (comprimento, ângulo, tempo) antes de falhar, e nomear a falha como "esperava comprimento" seria alegar mais do que o parser realmente determinou (L-27). Pré-1.0, sem consumidor externo, sem custo de migração.
+**O diagnóstico único renomeado:** `known_length_unit` virou `known_dimension_unit` — o parser de dimensão agora tenta três famílias fechadas em sequência (comprimento, ângulo, tempo) antes de falhar, e nomear a falha como "esperava comprimento" seria alegar mais do que o parser realmente determinou (GL-27). Pré-1.0, sem consumidor externo, sem custo de migração.
 
 #### As seis decisões de 28/08/2026 sobre ângulo, tempo e cadência
 
-Nascidas de o líder ter pedido para **ver a lista** de unidades e ter percebido que faltavam categorias inteiras. Desenho do CTO sob a L-43, com 31 fontes, em `/var/tmp/glintfx-plan/valor-angulo-tempo.md`.
+Nascidas de o líder ter pedido para **ver a lista** de unidades e ter percebido que faltavam categorias inteiras. Desenho do CTO sob a GL-43, com 31 fontes, em `/var/tmp/glintfx-plan/valor-angulo-tempo.md`.
 
 **1. Tempo se escreve com a grafia do padrão: `h`, `min`, `s`, `ms`, `ns`.** ⚠️ **Isto CONTRARIA o verbatim inicial dele** (*"sec, mili-sec"*), e ele mudou depois de ver o custo: usar grafia própria faria a biblioteca **rejeitar toda folha escrita no padrão**, o oposto da razão pela qual ele mesmo aceitou as unidades físicas. **Milissegundo é o padrão quando a unidade é omitida**, e esse padrão mora **no esquema da propriedade**, nunca na leitura: número cru continua sendo número, e a decisão 5 de 26/08 sai intacta.
 
@@ -1089,7 +1089,7 @@ Ou seja: **referência fixa de 60 Hz, duração preservada em qualquer monitor**
 
 **O mecanismo existe e foi confirmado com fonte:** a especificação do Wayland manda o compositor **não sinalizar** o aviso de "pode desenhar" para superfície invisível, e o Firefox usa exatamente isso. Logo: **janela oculta não computa nada**, e **taxa variável é acompanhada por construção**, em vez de combatida por um laço de intervalo fixo.
 
-**Fica escrito para a fatia de laço e apresentação nascer com isto**, não ser remendada depois: passo **medido**, nunca assumido; janela oculta não computa; teste no container da L-09.
+**Fica escrito para a fatia de laço e apresentação nascer com isto**, não ser remendada depois: passo **medido**, nunca assumido; janela oculta não computa; teste no container da GL-09.
 
 ##### ⚠️ `gltfx-Time_Loop` é NOME COMERCIAL, não é palavra de folha de estilo
 
@@ -1104,13 +1104,13 @@ Ou seja: **referência fixa de 60 Hz, duração preservada em qualquer monitor**
 
 ⚠️ **A convenção de nomes do §8 NÃO se aplica a este caso.** Ali, `gltfx-Iniciais_Maiusculas` é a forma de uma **propriedade nossa que se escreve na folha**. Aqui a grafia é a mesma **por escolha de marca**, e o objeto é outro: é o nome pelo qual a função é **anunciada**, não pelo qual é **invocada**.
 
-⚠️ **Ao próximo agente que ler isto:** se você encontrar `gltfx-Time_Loop` num documento e for tentado a criar a propriedade correspondente, **não crie**. Ela não existe por decisão explícita. A funcionalidade já tem forma, e é a extensão da palavra do padrão. **Criar a propriedade produziria duas maneiras de dizer a mesma coisa**, que é o que a régua de legibilidade da L-28 existe para evitar, e desfaria o argumento de divulgação que sustenta a decisão 4: *"melhoramos sem quebrar"* só vale enquanto a palavra usada for a do padrão.
+⚠️ **Ao próximo agente que ler isto:** se você encontrar `gltfx-Time_Loop` num documento e for tentado a criar a propriedade correspondente, **não crie**. Ela não existe por decisão explícita. A funcionalidade já tem forma, e é a extensão da palavra do padrão. **Criar a propriedade produziria duas maneiras de dizer a mesma coisa**, que é o que a régua de legibilidade da GL-28 existe para evitar, e desfaria o argumento de divulgação que sustenta a decisão 4: *"melhoramos sem quebrar"* só vale enquanto a palavra usada for a do padrão.
 
 **O líder delimitou o alcance com a própria voz:** *"NESTE CASO"*. Não é regra geral para nomear tudo; é a decisão de marca desta função.
 
 ### As três decisões de abertura da onda seguinte  `[28/08/26 - 15:14:12]`
 
-Levadas ao líder antes de a onda abrir, pela cadência da L-34. As três eram dele por natureza: uma muda **o que a biblioteca aceita**, e duas são **porta de mão única**.
+Levadas ao líder antes de a onda abrir, pela cadência da GL-34. As três eram dele por natureza: uma muda **o que a biblioteca aceita**, e duas são **porta de mão única**.
 
 #### 1. Mistura de caminho absoluto e relativo no empacotamento: **RECUSAR, com erro claro**
 
@@ -1136,7 +1136,7 @@ Propriedade nova entra **no fim** da lista, e **nenhum identificador já publica
 
 Antes de escrever, o arquiteto **levanta o que cada um dos cinco alvos exige** e desenha a forma que serve a todos. ⚠️ **Custo aceito:** a fatia demora mais para começar. **Em troca, o adaptador de Windows não descobre tarde que a forma não serve** — e essa é a classe de erro que custa nos cinco de uma vez.
 
-⚠️ **RESSALVA DELE, e ela é reforço de lei, não novidade:** *"linux é apenas wayland"*. **Não existe X11 no levantamento.** Ao enumerar o que "o Linux exige", o que vale é **exclusivamente o protocolo Wayland** — nada de acomodar, prever ou deixar espaço para o sistema de janelas antigo, nem sequer como caso hipotético que "não custa nada". Isto é a **L-05**, e ele a reafirmou no exato momento em que o risco de a esquecer era maior: um levantamento de "o que cada plataforma exige" é onde a suposição de X11 entraria sem ninguém notar.
+⚠️ **RESSALVA DELE, e ela é reforço de lei, não novidade:** *"linux é apenas wayland"*. **Não existe X11 no levantamento.** Ao enumerar o que "o Linux exige", o que vale é **exclusivamente o protocolo Wayland** — nada de acomodar, prever ou deixar espaço para o sistema de janelas antigo, nem sequer como caso hipotético que "não custa nada". Isto é a **GL-05**, e ele a reafirmou no exato momento em que o risco de a esquecer era maior: um levantamento de "o que cada plataforma exige" é onde a suposição de X11 entraria sem ninguém notar.
 
 ---
 
@@ -1188,7 +1188,7 @@ Nome de elemento e de condição de estado ignoram maiúsculas; nome de classe e
 
 **A alternativa que ele descartou:** a função existir nos dois desde já e recusar no Windows com erro claro, o que manteria a entrega do Wayland andando ao custo de um intervalo em que a mesma chamada abre janela num sistema e recusa no outro.
 
-**Onde a lei mora:** refundida na L-04 do `GODS_LAWS.md` deste projeto, que já era a lei de plataformas, em vez de virar entrada nova. O gatilho dela foi ampliado: dispara agora também ao **fechar qualquer fatia** e ao **escrever ramo condicional por sistema**, não só ao mexer no CI.
+**Onde a lei mora:** refundida na GL-04 do `GODS_LAWS.md` deste projeto, que já era a lei de plataformas, em vez de virar entrada nova. O gatilho dela foi ampliado: dispara agora também ao **fechar qualquer fatia** e ao **escrever ramo condicional por sistema**, não só ao mexer no CI.
 
 ### Paridade, dois refinamentos do líder  `[02/09/26 - 11:19:54]`
 
@@ -1330,9 +1330,9 @@ As duas primeiras entram como pedidas. A terceira **mudou depois da objeção**,
 
 ### Decisão 3 - a extensão própria
 
-**`.gf.anim`**, escolhida pelo líder. Segue a forma do precedente do mapa (`.gw.map`): sobrenome curto identificando a origem, mais a palavra que diz o que é. O arquivo descreve os ciclos - quais desenhos, em que ordem, quanto tempo cada um, qual direção - e é dado, não binário, o que a **L-38** já autoriza (*"Dado é nosso e pode ter extensão própria"*).
+**`.gf.anim`**, escolhida pelo líder. Segue a forma do precedente do mapa (`.gw.map`): sobrenome curto identificando a origem, mais a palavra que diz o que é. O arquivo descreve os ciclos - quais desenhos, em que ordem, quanto tempo cada um, qual direção - e é dado, não binário, o que a **GL-38** já autoriza (*"Dado é nosso e pode ter extensão própria"*).
 
-**O que NÃO foi decidido aqui, e não deve ser inventado por agente nenhum:** a gramática de dentro do arquivo, como as três fontes de quadro se declaram nele, e como o ciclo se liga à direção do personagem. Isso é fatiamento, e o fatiamento passa pelo passo 2 da L-34 com pesquisa antes (L-43), olhando como o RmlUi, o SDL3 e os motores 2D resolvem o mesmo problema.
+**O que NÃO foi decidido aqui, e não deve ser inventado por agente nenhum:** a gramática de dentro do arquivo, como as três fontes de quadro se declaram nele, e como o ciclo se liga à direção do personagem. Isso é fatiamento, e o fatiamento passa pelo passo 2 da GL-34 com pesquisa antes (GL-43), olhando como o RmlUi, o SDL3 e os motores 2D resolvem o mesmo problema.
 
 ## Ordem de produto de 15/09/2026: :where(), especificidade zero, e mais duas decisões da folha de estilo `[15/09/26 - 17:40:46]`
 
@@ -1402,7 +1402,7 @@ A Decisão 8 (16/09/2026) nasceu olhando para um mecanismo, o casamento de selet
 
 **A decisão:** os 8 primeiros são consertados **em fatia própria, antes de a onda W6 continuar**, começando pelos três que o consumidor alcança sozinho. A segunda família fica **registrada com o número medido**, não consertada agora, e a escolha entre eliminá-la ou declará-la como limitação do modo de depuração da Microsoft continua aberta.
 
-**Um achado de paridade que a varredura trouxe de brinde, e que a L-04 já proibia:** a mesma falha foi consertada no lado Windows em `babbd77` (nome copiado para buffer de tamanho fixo) e **continua viva no lado Wayland**, no mesmo ponto, com a mesma forma. Verde num sistema nunca autorizou declarar o outro coberto.
+**Um achado de paridade que a varredura trouxe de brinde, e que a GL-04 já proibia:** a mesma falha foi consertada no lado Windows em `babbd77` (nome copiado para buffer de tamanho fixo) e **continua viva no lado Wayland**, no mesmo ponto, com a mesma forma. Verde num sistema nunca autorizou declarar o outro coberto.
 
 ### Decisão 10 - o risco aceito em 07/09/2026 fica REVOGADO
 
@@ -1468,7 +1468,7 @@ Um dos oito pontos da Decisão 9 vive na leitura da fórmula de `:nth-child(2n+1
 
 ### Decisão 14 - o mecanismo do Clang que PROVA ausência de alocação entra por piloto, em fatia própria
 
-**Origem:** relato do orquestrador, não verbatim do líder. Decisão dele em 18/09/2026, por `AskUserQuestion`, sobre achado da pesquisa obrigatória que precede o planejamento (L-22 global, L-43 do projeto).
+**Origem:** relato do orquestrador, não verbatim do líder. Decisão dele em 18/09/2026, por `AskUserQuestion`, sobre achado da pesquisa obrigatória que precede o planejamento (L-22 global, GL-43 do projeto).
 
 **O achado da pesquisa:** a análise de efeitos de função do Clang (`[[clang::nonallocating]]` / `[[clang::nonblocking]]`, diagnosticada por `-Wfunction-effects`) **prova, em tempo de compilação, que uma função não aloca**, inclusive por cadeia de chamadas, e assume o pior para função sem definição visível. É categoricamente diferente de tudo mais que a pesquisa encontrou: `-Wterminate` do GCC e `throwInNoexceptFunction` do cppcheck só veem `throw` escrito à mão e **não servem** (medido na documentação das duas ferramentas, não por chute); `bugprone-exception-escape` do clang-tidy só anda por corpos visíveis e por isso **é cego do lado do GCC**, onde o lançador mora fora do cabeçalho.
 

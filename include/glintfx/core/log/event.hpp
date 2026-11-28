@@ -9,7 +9,7 @@
 #include <glintfx/export.hpp>
 
 // core/log/event.hpp - CL-3 of CORE-LOG (TODO.md W5, GODS_LAWS.md
-// L-19/L-22/L-26): gltfx_log_event, D-LOG-4's semi-opaque envelope,
+// GL-19/GL-22/GL-26): gltfx_log_event, D-LOG-4's semi-opaque envelope,
 // in the mold of gltfx_err (err.hpp).
 //
 // OPAQUE ON PURPOSE, SAME REASON AS err_context (err.hpp's own header
@@ -37,7 +37,7 @@
 // std::string_view/std::span it reads through, become dangling the
 // moment the sink call returns.
 //
-// ONE POINTER WIDE, FROZEN (GODS_LAWS.md L-26): the only member is a
+// ONE POINTER WIDE, FROZEN (GODS_LAWS.md GL-26): the only member is a
 // pointer to an incomplete type, so this class's OWN footprint can
 // never grow or shrink by accident - see the static_assert below.
 

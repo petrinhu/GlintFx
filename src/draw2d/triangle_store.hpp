@@ -11,7 +11,7 @@
 // draw2d/triangle_store.hpp - R2D-SHAPES, fatia S2b-0 (docs/plano-fechamento-w8-r19.md, D-W8-367):
 // the DEPOSIT of the triangle pieces of a frame - the pixel vertices and the local indices they
 // were submitted with, copied in and held until the flush. It is a subject of its own (GODS_LAWS.md
-// L-17): the piece list (piece_list.hpp) decides the ORDER of the pieces, this store only keeps
+// GL-17): the piece list (piece_list.hpp) decides the ORDER of the pieces, this store only keeps
 // what they carry. Memory as the batch has it (pod_buffer.hpp): through a realloc-shaped allocator,
 // no std::vector, no exception. A refused room leaves the store exactly as it was.
 namespace glintfx::draw2d {

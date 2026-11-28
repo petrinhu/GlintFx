@@ -5,7 +5,7 @@
 # to a temporary folder, the compile database that goes with them, and canned `ninja -t deps` texts in the real format.
 # No compiler and no ninja run here: the judges run on the fixtures through check_tree with a canned `run`.
 #
-# Standard library only (L-07). Identifiers and comments in English (L-21).
+# Standard library only (GL-07). Identifiers and comments in English (GL-21).
 
 import argparse
 import contextlib

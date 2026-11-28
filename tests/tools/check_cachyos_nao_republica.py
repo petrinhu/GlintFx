@@ -16,7 +16,7 @@
 #       so' a pasta publicar/;
 #   R4  nenhum passo publica imagem ou release (docker push, docker commit,
 #       docker save, ghcr.io, gh release, action-gh-release);
-#   R5  piso (L-40): ha job gerador, ha upload-artifact varrido, e cada passo
+#   R5  piso (GL-40): ha job gerador, ha upload-artifact varrido, e cada passo
 #       varrido e' contado na saida. Zero varredura reprova.
 #
 # Modos:
@@ -79,7 +79,7 @@ def varrer(texto):
             n_cache += 1
             for p in PROIBIDOS_CACHE:
                 if p in valores:
-                    erros.append(f"R1 linha {i + 1}: actions/cache mexe em '{p}' (pacote do Arch, GODS_LAWS.md L-40)")
+                    erros.append(f"R1 linha {i + 1}: actions/cache mexe em '{p}' (pacote do Arch, GODS_LAWS.md GL-40)")
                     break
         if "actions/upload-artifact" in bloco.lower():
             n_upload += 1
@@ -90,7 +90,7 @@ def varrer(texto):
 
     gerador = job_gerador(linhas)
     if gerador is None:
-        erros.append(f"R3: job {JOB_GERADOR} ausente (piso, L-40)")
+        erros.append(f"R3: job {JOB_GERADOR} ausente (piso, GL-40)")
         n_gerador_uploads = 0
     else:
         n_gerador_uploads = 0
@@ -108,7 +108,7 @@ def varrer(texto):
                 erros.append(f"R4 linha {i + 1}: '{p}' publica imagem ou release (parecer CLO 7.2)")
 
     if n_upload == 0:
-        erros.append("R5: nenhum upload-artifact varrido (piso, L-40)")
+        erros.append("R5: nenhum upload-artifact varrido (piso, GL-40)")
     contagens = {"passos_upload": n_upload, "passos_cache": n_cache,
                  "uploads_no_gerador": n_gerador_uploads if gerador is not None else 0}
     return erros, contagens
@@ -184,7 +184,7 @@ def main(argv):
     erros, cont = varrer(texto)
     resumo = ", ".join(f"{k}={v}" for k, v in cont.items())
     if cont.get("passos_upload", 0) == 0:
-        print(f"check_cachyos_nao_republica: REPROVADO, zero upload varrido ({resumo}) (L-40)", file=sys.stderr)
+        print(f"check_cachyos_nao_republica: REPROVADO, zero upload varrido ({resumo}) (GL-40)", file=sys.stderr)
         return 1
     if erros:
         print(f"check_cachyos_nao_republica: REPROVADO ({resumo})", file=sys.stderr)

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_no_x11.py - CI gate for GODS_LAWS.md L-05 (Linux e Wayland
-# puro, sem X11) e L-06 (parser de keymap proprio; libxkbcommon fora).
+# check_no_x11.py - CI gate for GODS_LAWS.md GL-05 (Linux e Wayland
+# puro, sem X11) e GL-06 (parser de keymap proprio; libxkbcommon fora).
 #
 # PORT of the former tests/tools/check_no_x11.sh (POSIX sh), retired
 # in the same fatia that wrote this file (GATE-TREE-PARITY, GODS_LAWS.md
-# L-04, decisao do lider: "O comportamento deve ser igual em qualquer
+# GL-04, decisao do lider: "O comportamento deve ser igual em qualquer
 # OS" - the sh version was if(UNIX)-guarded in tests/CMakeLists.txt,
 # so nothing checked X11/libxkbcommon-forbidden terms on the Windows
 # CI job at all, even though every term this gate looks for is plain
@@ -15,7 +15,7 @@
 # shape check_layers.py and check_vendor_purity.py already proved
 # works on all five platforms.
 #
-# The sh version's own header documented three GODS_LAWS.md L-40
+# The sh version's own header documented three GODS_LAWS.md GL-40
 # achados against the block it replaced (inline in the "leis" job of
 # .github/workflows/ci.yml at the time): empty scan passed silently,
 # tools/ and .github/ were never swept, and the forbidden-term list was
@@ -36,7 +36,7 @@
 # arquivo (SELF_PATH_SUFFIX abaixo), nunca de um diretorio, nunca de
 # outro arquivo - ver selftest_self_exclusion_control.
 #
-# EXCECAO DE CAMINHO EXATO, decisao do lider D-WP1-0011 (28/11/2026, sob a L-05): o lock Fedora da onda,
+# EXCECAO DE CAMINHO EXATO, decisao do lider D-WP1-0011 (28/11/2026, sob a GL-05): o lock Fedora da onda,
 # tools/ci/env/lock/fedora.versionlock.toml, e a segunda e ultima excecao. Ele traz libxkbcommon porque e o fecho de
 # dependencias do KWin de teste; o lock so fixa a versao e nada entra na biblioteca. Nenhuma outra exclusao: nao e
 # por diretorio, por extensao nem por glob - ver selftest_lock_exclusion_control.
@@ -49,7 +49,7 @@
 # vazia, autoexclusao estreita, excecao de caminho do lock) contra fixtures descartaveis sob
 # tempfile.mkdtemp, nunca contra a arvore rastreada real.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -63,18 +63,18 @@ SCRIPT_NAME = "check_no_x11.py"
 # usado tanto no modo real quanto nas fixtures do --selftest.
 SELF_PATH_SUFFIX = "tests/tools/check_no_x11.py"
 
-# Excecao de CAMINHO EXATO, decisao do lider D-WP1-0011 (28/11/2026), sob a L-05: o lock Fedora da onda traz
+# Excecao de CAMINHO EXATO, decisao do lider D-WP1-0011 (28/11/2026), sob a GL-05: o lock Fedora da onda traz
 # libxkbcommon e libxkbcommon-x11 porque sao o fecho de dependencias do KWin de teste. O compositor ja os
-# instalava; o lock so fixa a versao, e nada entra na biblioteca (L-06 segue valendo). Nao e por diretorio, nao
+# instalava; o lock so fixa a versao, e nada entra na biblioteca (GL-06 segue valendo). Nao e por diretorio, nao
 # e por extensao, nao e por glob: so este arquivo, e so neste caminho. O selftest prova o irmao e o homonimo.
 LOCK_PATH_SUFFIX = "tools/ci/env/lock/fedora.versionlock.toml"
 
 # As duas unicas excecoes, ambas de caminho exato e comparadas por igualdade (nunca por prefixo, glob ou extensao).
 EXACT_PATH_EXCLUSIONS = (SELF_PATH_SUFFIX, LOCK_PATH_SUFFIX)
 
-# Termos proibidos pela L-05 (Wayland puro, sem X11) e L-06 (parser de
+# Termos proibidos pela GL-05 (Wayland puro, sem X11) e GL-06 (parser de
 # keymap proprio, libxkbcommon fora) - ver o cabecalho acima para a
-# origem de cada um. Fechado por construcao (GODS_LAWS.md L-40 item 5),
+# origem de cada um. Fechado por construcao (GODS_LAWS.md GL-40 item 5),
 # nao ampliado por busca dirigida.
 FORBIDDEN_NEEDLES = (
     r"Xlib\.h",
@@ -139,7 +139,7 @@ def violations_in_file(path):
     return violations
 
 
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): zero files found
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): zero files found
 # under any of the code dirs is not "nothing to report", and reproves -
 # the exact achado (a) the sh version's own header names.
 def require_nonempty_scan(file_count):
@@ -165,7 +165,7 @@ def check_no_x11(root):
 
     if violations:
         print(
-            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-05 Wayland puro, L-06 keymap proprio):",
+            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-05 Wayland puro, GL-06 keymap proprio):",
             file=sys.stderr,
         )
         for path, lineno in violations:

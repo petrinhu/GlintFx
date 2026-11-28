@@ -24,7 +24,7 @@
 // that renderer), and the answer is used inside that paint call only: the
 // library copies what it needs (the GL name and the region) before the call
 // returns, and it never keeps the texture pointer. The texture belongs to
-// the consumer, and so does its lifetime (GODS_LAWS.md L-19).
+// the consumer, and so does its lifetime (GODS_LAWS.md GL-19).
 //
 // The reference is the text the stylesheet wrote between the quotes, kept
 // VERBATIM (D3): the reader in gfss decodes nothing, and the CSS escapes
@@ -33,7 +33,7 @@
 // This header never sees the quotes. It never resolves an address either: a
 // relative address is relative to the stylesheet that wrote it (CSS Values 4,
 // section 4.5.1), and the consumer joins the two. The library has no URL
-// parser (GODS_LAWS.md L-07).
+// parser (GODS_LAWS.md GL-07).
 //
 // Event (R9), born with the first paint bridge: name "image_without_owner",
 // category "draw2d.image", severity warn. Fields: reference (text, at most 256

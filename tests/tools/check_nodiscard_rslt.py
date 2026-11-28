@@ -9,7 +9,7 @@
 # compiler this project ships a public API for, not just the one that
 # happens to be running the session that writes the test.
 #
-# RSLT-PARITY-WIN (TODO.md, GODS_LAWS.md L-04, ordem do lider
+# RSLT-PARITY-WIN (TODO.md, GODS_LAWS.md GL-04, ordem do lider
 # 03/09/2026): this file REPLACES check_nodiscard_rslt.sh, which was
 # POSIX sh and registered only under if(UNIX) - "Windows... does not
 # have `sh` by default" (this project's own declared downgrade,
@@ -23,7 +23,7 @@
 # 28/08/2026, verbatim: "Trocar o mecanismo: perguntar ao CMake") -
 # here the mechanism traded away is not CMake-text-vs-trace, it is
 # POSIX-sh-vs-a-language-that-runs-everywhere. Python was already the
-# authorized tool for exactly this class of job (GODS_LAWS.md L-07's
+# authorized tool for exactly this class of job (GODS_LAWS.md GL-07's
 # own "ferramenta de build" clarification of 28/08/2026), and
 # GLINTFX_PYTHON3_EXECUTABLE (tests/CMakeLists.txt, resolved via
 # find_program(NAMES python3 python REQUIRED) for dep_zero_trace) is
@@ -70,7 +70,7 @@
 # time per-compiler.
 #
 # CRT-LINK-WIN, CHECKED AND RULED OUT (coordinator report 04/09/2026,
-# GODS_LAWS.md L-04): rslt_precondition_test's static-mode Windows
+# GODS_LAWS.md GL-04): rslt_precondition_test's static-mode Windows
 # fixture failed at LINK with LNK2038 (RuntimeLibrary mismatch between
 # glintfx.lib and a fixture compiled without an explicit /MD or /MT -
 # see check_rslt_precondition.py's own CRT-LINK-WIN header comment for
@@ -87,7 +87,7 @@
 #
 # Usage: check_nodiscard_rslt.py <include-dir> <generated-include-dir> <cxx-compiler> <compiler-id> <cxx-standard-flag>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import pathlib
 import subprocess

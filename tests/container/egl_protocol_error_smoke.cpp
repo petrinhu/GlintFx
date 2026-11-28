@@ -305,7 +305,7 @@ int main() {
         established_rejected_value = primary_rejected;
     } else {
         // RESERVE PROVOCATION, fixed BEFORE the data existed (D-W6b-29,
-        // GODS_LAWS.md L-42/L-43): the compositor did not reject scale
+        // GODS_LAWS.md GL-42/L-43): the compositor did not reject scale
         // 0 - never a second attempt at the SAME request, the next
         // step is xdg_toplevel_set_max_size(-1, -1) (xdg-shell.xml: a
         // negative size is invalid), naming `xdg_toplevel` instead.

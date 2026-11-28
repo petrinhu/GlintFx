@@ -8,7 +8,7 @@
 #include "gfui/node_query.hpp"
 
 // deferred_simple_match.cpp - GFSS-MATCH-COMBINE (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-40; docs/plano-w6-folha-de-estilo.md, fatia S-2): the
+// GL-17/GL-20/GL-40; docs/plano-w6-folha-de-estilo.md, fatia S-2): the
 // algorithm behind deferred_simple_match.hpp's own judge_deferred_
 // simple_selectors() - see that file's own header comment for scope
 // and what stays out of it.
@@ -17,7 +17,7 @@
 // match_compound() ALREADY USES: a compound carrying `:scope` AND
 // `:placeholder-shown` where `:scope` fails is rejected outright, the
 // `:placeholder-shown` gap never even reached - the SAME short-circuit
-// this whole track applies everywhere (GODS_LAWS.md L-40's own "a
+// this whole track applies everywhere (GODS_LAWS.md GL-40's own "a
 // resposta certa custa o mínimo necessario para ser certa").
 
 namespace glintfx::gfui::detail {

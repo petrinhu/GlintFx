@@ -7,7 +7,7 @@
 // janela.md fatia 4): the one set of input-device-class facts both
 // seat mechanisms feed and every caller reads - the same "one shared
 // value type, no #if" shape window_state.hpp uses for the window's own
-// state (GODS_LAWS.md L-04).
+// state (GODS_LAWS.md GL-04).
 //
 // Wayland's wl_seat.capabilities event and Win32's
 // GetRawInputDeviceList + SM_DIGITIZER answer the SAME three

@@ -7,7 +7,7 @@
 #include <vector>
 
 // global_catalog.hpp - WL-DISPLAY fatia A (TODO.md, GODS_LAWS.md
-// L-19/L-20): the pure, Wayland-free half of the registry - a plain
+// GL-19/GL-20): the pure, Wayland-free half of the registry - a plain
 // record of every (name, interface, version) triple a wl_registry
 // listener announces, plus the version-clamp rule wayland-book's
 // registry/binding chapter documents as the universal binding
@@ -16,7 +16,7 @@
 // linked in - fatia B (the registry listener itself) is the only
 // thing that ever calls insert()/remove() from real Wayland callbacks.
 //
-// L-19 opacity does not reach this file (it is not a handle over a
+// GL-19 opacity does not reach this file (it is not a handle over a
 // system resource, just a value type), but it stays INTERNAL all the
 // same: lives under src/platform/wayland/, never under include/
 // glintfx/ - no consumer of the public library API ever sees a
@@ -53,7 +53,7 @@ class global_catalog {
     // function catches that internally rather than letting it escape -
     // display_adapter.cpp's registry_global() is a callback invoked by
     // libwayland-client's own C event-dispatch machinery, which gives
-    // it no exception-handling contract at all (GODS_LAWS.md L-22).
+    // it no exception-handling contract at all (GODS_LAWS.md GL-22).
     // Returns false when the allocation failed and this global was NOT
     // recorded (the catalog is left exactly as it was before the
     // call - a failed replace does not corrupt the existing entry, a
@@ -107,7 +107,7 @@ class global_catalog {
 
     // The universal Wayland client-binding rule (wayland-book,
     // registry/binding chapter; SDL3's own SDL_min() at the bind call
-    // site, read to learn the technique, GODS_LAWS.md L-29 - not
+    // site, read to learn the technique, GODS_LAWS.md GL-29 - not
     // copied): binding to a version ABOVE what the server just
     // announced is a protocol error the server is entitled to kill
     // the connection over, so every bind() call in this project clamps

@@ -8,7 +8,7 @@
 #include "selector_ast.hpp"
 
 // selector_parse.hpp - GFSS-SEL-PARSE-CORE (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-22/L-27/L-28/L-40): reads gfss selector TEXT into
+// GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40): reads gfss selector TEXT into
 // selector_ast.hpp's own gfss_selector_list - a tag/.class/#id/*
 // simple selector, a compound of several glued together with no
 // combinator between them, the four combinators, a comma-separated
@@ -55,7 +55,7 @@
 // compares them against anything. Neither omission is a defect of this
 // file; both are named fatias with their own service order.
 //
-// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md L-19: "o header
+// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md GL-19: "o header
 // nasce interno, em src/gfss/"): this header lives here, not under
 // include/glintfx/, and parse_selector_list() below is not
 // GLINTFX_API. GFSS-API (TODO.md, wave W10) is the dedicated review
@@ -64,7 +64,7 @@
 // freezes that.
 //
 // DIAGNOSTIC-SHAPED RESULT, THE SAME UNRESOLVED TENSION color_parse.
-// hpp's OWN HEADER COMMENT ALREADY NAMES (GODS_LAWS.md L-27, marked
+// hpp's OWN HEADER COMMENT ALREADY NAMES (GODS_LAWS.md GL-27, marked
 // INFERENCE - read that file's own comment before "fixing" this to
 // match core/color.hpp's forward-looking gltfx_rslt<T> prediction):
 // selector_parse_result below follows the SAME line/column/"what was
@@ -78,7 +78,7 @@
 //
 // WHY THIS IS NOT noexcept, UNLIKE color_parse.hpp's OWN parse_color()
 // (design tension resolved by a DIFFERENT precedent than the one
-// above, GODS_LAWS.md L-27, marked INFERENCE): color_parse.hpp's own
+// above, GODS_LAWS.md GL-27, marked INFERENCE): color_parse.hpp's own
 // parse_color() returns a single gltfx_rgba - a plain scalar struct,
 // no allocation anywhere in its signature. This file's own
 // parse_selector_list() returns a gfss_selector_list, which is

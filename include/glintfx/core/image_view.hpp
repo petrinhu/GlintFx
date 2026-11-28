@@ -22,9 +22,9 @@
 // call that receives the view with invalid_argument, rejected_value()
 // "bytes_per_row" or "pixels".
 //
-// PIXEL FORMAT: append-only (GODS_LAWS.md L-26). A value is never
+// PIXEL FORMAT: append-only (GODS_LAWS.md GL-26). A value is never
 // renumbered and never reused. Names are spelled out (GODS_LAWS.md
-// L-28): the reader sees the color space and the alpha convention
+// GL-28): the reader sees the color space and the alpha convention
 // without opening this header. An 8-bit alpha-only format for glyph
 // coverage is added later by appending a value, in R2D-TEXT.
 // A value this build does not know is refused by name, never read as

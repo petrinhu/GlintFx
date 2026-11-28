@@ -11,7 +11,7 @@
 #
 # Uso: aplicar_fedora_lock.sh <pasta com fedora.versionlock.toml e fedora-updates-archive.repo>
 #
-# Piso (GODS_LAWS.md L-40): lock vazio, repositorio sem a linha enabled=1, ou contagem diferente reprovam.
+# Piso (GODS_LAWS.md GL-40): lock vazio, repositorio sem a linha enabled=1, ou contagem diferente reprovam.
 
 set -eu
 
@@ -24,16 +24,16 @@ fail() {
     exit 1
 }
 
-[ -s "$lock" ] || fail "lock ausente ou vazio: $lock (L-40)"
-[ -s "$archive" ] || fail "repositorio updates-archive ausente ou vazio: $archive (L-40)"
+[ -s "$lock" ] || fail "lock ausente ou vazio: $lock (GL-40)"
+[ -s "$archive" ] || fail "repositorio updates-archive ausente ou vazio: $archive (GL-40)"
 
 entradas="$(grep -c '^\[\[packages\]\]' "$lock" || true)"
-[ "${entradas:-0}" -gt 0 ] || fail "lock sem nenhuma entrada (L-40)"
+[ "${entradas:-0}" -gt 0 ] || fail "lock sem nenhuma entrada (GL-40)"
 
 install -m 0644 "$lock" /etc/dnf/versionlock.toml
 sed 's/^enabled=.*/enabled=1/' "$archive" > /etc/yum.repos.d/fedora-updates-archive.repo
-grep -q '^enabled=1$' /etc/yum.repos.d/fedora-updates-archive.repo || fail "updates-archive sem enabled=1 (L-40)"
+grep -q '^enabled=1$' /etc/yum.repos.d/fedora-updates-archive.repo || fail "updates-archive sem enabled=1 (GL-40)"
 
 dnf_entradas="$(dnf5 --disablerepo='*' versionlock list 2>/dev/null | grep -c '^Package name:' || true)"
 echo "aplicar_fedora_lock: lock sha256=$(sha256sum "$lock" | cut -c1-64) entradas=$entradas dnf5=$dnf_entradas"
-[ "$dnf_entradas" -eq "$entradas" ] || fail "dnf5 le $dnf_entradas entrada(s) de $entradas no lock (L-40)"
+[ "$dnf_entradas" -eq "$entradas" ] || fail "dnf5 le $dnf_entradas entrada(s) de $entradas no lock (GL-40)"

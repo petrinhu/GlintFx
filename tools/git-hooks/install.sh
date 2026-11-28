@@ -4,7 +4,7 @@
 # tools/git-hooks/install.sh - copies tools/git-hooks/pre-commit into
 # $(git rev-parse --git-common-dir)/hooks/pre-commit, idempotent
 # (re-running just overwrites with the current version - no state to
-# corrupt). GODS_LAWS.md L-07/D1: without this step the commit half of
+# corrupt). GODS_LAWS.md GL-07/D1: without this step the commit half of
 # the dependency-zero gate never runs, because .git/hooks/ is NOT
 # versioned by git itself.
 #

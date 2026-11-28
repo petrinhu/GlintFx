@@ -69,7 +69,7 @@ void describe_attribute(const render::gl_function_table &gl, GLuint index, int c
 }
 
 // The four attributes of batch_vertex on the bound array buffer (T4a-fix1, D-W8-447: taken out of
-// create_vertex_stream(), which had reached 39 of the 40 lines GODS_LAWS.md L-17 allows).
+// create_vertex_stream(), which had reached 39 of the 40 lines GODS_LAWS.md GL-17 allows).
 void describe_vertex_layout(const render::gl_function_table &gl) noexcept {
     describe_attribute(gl, 0, 2, 0);
     describe_attribute(gl, 1, 2, k_texcoord_offset);

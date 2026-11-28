@@ -18,7 +18,7 @@
 #include "harness/test_registry.hpp"
 
 // projected_shadow_test.cpp - R2D-SPRITE-SHADE, H1 (docs/auditoria-api-sprite-shade.md, sections
-// 2 and 4.1; decisions D-W8-323 to D-W8-326 and D-W8-370; GODS_LAWS.md L-17, L-20, L-21).
+// 2 and 4.1; decisions D-W8-323 to D-W8-326 and D-W8-370; GODS_LAWS.md GL-17, GL-20, GL-21).
 //
 // The expected values are FIXED here, written before the implementation existed. They come from
 // the parecer's examples and the r2 section 7 table, never from the program's output.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Portao (L-40): reprova se achar a senha do laboratorio, ou qualquer coisa
+# Portao (GL-40): reprova se achar a senha do laboratorio, ou qualquer coisa
 # que se pareca com ela, dentro de tools/win-vm-lab/. Nasce provado por
 # sabotagem em copia, nunca aceito sem morder primeiro (ver
 # check-sem-segredo.selftest.sh).

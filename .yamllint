@@ -12,7 +12,7 @@
 # embutido). Quem tenta reproduzir a alegacao sem saber que a checagem
 # real rodou com line-length desligado conclui, ERRADO, que ela e
 # falsa - exatamente o problema que corroi confianca em relatorio
-# (GODS_LAWS.md L-27/L-40: alegacao verificavel so vale depois de
+# (GODS_LAWS.md GL-27/GL-40: alegacao verificavel so vale depois de
 # provada, e reproduzivel por qualquer um, nao so por quem a escreveu).
 #
 # line-length: DESLIGADA de proposito. Um workflow do GitHub Actions

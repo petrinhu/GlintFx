@@ -7,7 +7,7 @@
 #include <glintfx/gfss/token.hpp>
 
 // property_name_lookup.hpp - GFSS-DECL-PARSE, DP-4 (TODO.md wave W5,
-// GODS_LAWS.md L-17/L-20/L-27/L-40, plan
+// GODS_LAWS.md GL-17/GL-20/GL-27/GL-40, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS2 D-DP-5): answers exactly
 // one question - "what does this sheet spelling of a property name
 // resolve to?" - a real registry property, an accepted shorthand

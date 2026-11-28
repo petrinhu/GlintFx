@@ -3,7 +3,7 @@
 #
 # tools/ci/env/fedora.sh - CI-SPLIT-PER-OS A3b (docs/plano-ci-split-
 # per-os.md secao 4.4): preparo do alvo Fedora (primario, GODS_LAWS.md
-# L-04). TRES responsabilidades e nada mais (secao 4.4): instalar,
+# GL-04). TRES responsabilidades e nada mais (secao 4.4): instalar,
 # exportar CC/CXX para o passo seguinte ($GITHUB_ENV) e imprimir as
 # versoes. A3c (D-A13): exporta tambem GLINTFX_PREP_SHA (sha256 do
 # PROPRIO script) - o passo "Checkout e' repositorio git" do ci.yml
@@ -15,7 +15,7 @@
 # (primario) - compartilhado/estatico") - mesmos pacotes, mesma ordem,
 # so' o LOCAL mudou.
 #
-# python3 explicito (DEPZERO-TRACE, GODS_LAWS.md L-07/L-40): tests/
+# python3 explicito (DEPZERO-TRACE, GODS_LAWS.md GL-07/GL-40): tests/
 # CMakeLists.txt exige find_program(...NAMES python3 python REQUIRED)
 # - sem o interprete, o CONFIGURE inteiro cai. MEDIDO ao vivo,
 # 29/08/2026: Fedora tem pacote "python3" (dnf), expondo /usr/sbin/

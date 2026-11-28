@@ -56,7 +56,7 @@
 #
 # LIMITE DECLARADO E RESPEITADO: o proximo passo obvio seria forcar o
 # dialogo grafico de instalacao do Mono via um servidor grafico virtual
-# do sistema antigo - PROIBIDO pela L-05 deste projeto (Wayland puro,
+# do sistema antigo - PROIBIDO pela GL-05 deste projeto (Wayland puro,
 # nenhuma ferramenta do ecossistema antigo neste repositorio, nem em
 # producao nem em teste), e por isso NAO tentado.
 #

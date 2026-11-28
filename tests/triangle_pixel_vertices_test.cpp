@@ -18,7 +18,7 @@
 
 // triangle_pixel_vertices_test.cpp - R2D-SHAPES, S2b-fix1 (N1 review of 00cdbb4e, I-8 and M10):
 // the pixel vertices of one triangle call, taken out of renderer_2d_impl. Proved here with no
-// window and no GL (the third question of GODS_LAWS.md L-17: the atom builds alone):
+// window and no GL (the third question of GODS_LAWS.md GL-17: the atom builds alone):
 //   - the vertices are turned by the batch transform, each colour kept as given;
 //   - only the last call's vertices are held;
 //   - a buffer that cannot grow answers out_of_memory and holds nothing (M10 of the review);

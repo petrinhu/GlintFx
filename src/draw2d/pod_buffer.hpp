@@ -10,7 +10,7 @@
 // triangle_batch in B4, GODS_LAWS.md L-33: the growable block of trivially copyable elements was
 // the same three-line shape for the vertices, the indices and the runs of the batch, and a FOURTH
 // copy - the pending pieces of the frame - is what made it the place for it). Memory WITHOUT
-// std::vector AND WITHOUT A FAILURE THAT THROWS (L-22, R3): growth goes through a realloc-shaped
+// std::vector AND WITHOUT A FAILURE THAT THROWS (GL-22, R3): growth goes through a realloc-shaped
 // allocator (null on failure, the old block untouched), so nothing here can throw, and a failed
 // growth leaves the buffer exactly as it was.
 namespace glintfx::draw2d {

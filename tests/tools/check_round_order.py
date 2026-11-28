@@ -52,7 +52,7 @@
 # measured against the real tree, not assumed).
 #
 # WHAT COUNTS AS A "ROUNDING CALL" (closed vocabulary, GODS_LAWS.md
-# L-40 - enumerable, revisable by a human in a minute): llround,
+# GL-40 - enumerable, revisable by a human in a minute): llround,
 # lround, round, nearbyint, rint - the five <cmath> functions that
 # convert a floating-point value to the nearest integer and can invoke
 # implementation-defined/undefined behavior for an out-of-range or
@@ -79,7 +79,7 @@
 # rounding call in a header (an inline function, say) carries the exact
 # same risk this item names.
 #
-# METHOD, DECLARED HONESTLY (GODS_LAWS.md L-40: "nao esconde o que nao
+# METHOD, DECLARED HONESTLY (GODS_LAWS.md GL-40: "nao esconde o que nao
 # faz"): this is a TEXTUAL, line-oriented scan, not a real C++ parser.
 # It finds the innermost enclosing brace-delimited block that "looks
 # like a function" (its own header, back to the previous statement
@@ -99,7 +99,7 @@
 # in a lambda exists in this project's tree today (measured), so this
 # is a documented limitation, not an observed gap.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -158,7 +158,7 @@ def read_text(path):
 
 # --- masking: comments and literals blanked, line/column layout kept
 # byte-for-byte identical, so every offset computed on the masked text
-# is valid on the ORIGINAL text too (GODS_LAWS.md L-40's own declared
+# is valid on the ORIGINAL text too (GODS_LAWS.md GL-40's own declared
 # limitation, same shape check_macro_balance.py's strip_line_comments()
 # already carries: single-line "//" and single-line "/* */" only - no
 # multi-line block comment exists anywhere under src/ or include/ today,
@@ -413,7 +413,7 @@ def scan_file(path):
     return results
 
 
-# --- L-40 floor ------------------------------------------------------
+# --- GL-40 floor ------------------------------------------------------
 
 
 def require_nonempty_scan(value, what):

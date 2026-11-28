@@ -5,7 +5,7 @@
 // conventions.md R6, "Correction to this rule's own text" finding,
 // 09/09/2026): sibling of hostile_win32_macros_shim.hpp and
 // hostile_gawk_macros_shim.hpp, same directory, same reason (GODS_
-// LAWS.md L-04, "comportamento igual em todo sistema").
+// LAWS.md GL-04, "comportamento igual em todo sistema").
 //
 // THE REAL COLLISION THIS REPRODUCES: libattr's attr/error_context.h
 // (Linux, `libattr-devel`) declares a FUNCTION-LIKE macro, roughly
@@ -42,7 +42,7 @@
 // instead of a bare undeclared-identifier error that would point at
 // the wrong line.
 //
-// DELIBERATELY NARROW (GODS_LAWS.md L-17 "regra de 3", same discipline
+// DELIBERATELY NARROW (GODS_LAWS.md GL-17 "regra de 3", same discipline
 // the win32/gawk shims already state): only `error`, the one name this
 // fatia's own rename was about. Grows the same way those two shims
 // already grow: a new hostile name is added here the moment a real

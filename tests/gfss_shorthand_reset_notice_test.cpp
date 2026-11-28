@@ -21,7 +21,7 @@
 #include "harness/test_registry.hpp"
 
 // gfss_shorthand_reset_notice_test.cpp - GFSS-SHORTHAND, S-3b (TODO.md
-// wave W6, GODS_LAWS.md L-20/L-40, docs/plano-w6-folha-de-estilo.md
+// wave W6, GODS_LAWS.md GL-20/GL-40, docs/plano-w6-folha-de-estilo.md
 // S-3b/D-W6-14, decisao do lider D4, 15/09/2026): the TDD red/green
 // witness for the "reset acidental" warning - a shorthand SILENTLY
 // erasing a longhand the SAME block already wrote, explicitly, before

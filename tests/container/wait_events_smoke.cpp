@@ -17,7 +17,7 @@
 #include "platform/wayland/display_adapter.hpp"
 
 // wait_events_smoke.cpp - LOOP-RUN fatia 7 (docs/plano-w6b-fatias-6-8.md
-// sec. 8.2/§6.1, GODS_LAWS.md L-09): proves wayland_display_adapter::
+// sec. 8.2/§6.1, GODS_LAWS.md GL-09): proves wayland_display_adapter::
 // wait_events() genuinely SLEEPS for up to its budget instead of
 // spinning, against a REAL compositor, and genuinely wakes up EARLY
 // when a real event arrives - the two halves of D-W6b-50's own

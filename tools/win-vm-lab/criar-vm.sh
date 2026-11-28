@@ -3,7 +3,7 @@
 #
 # Cria (mas NAO arranca) a maquina virtual Windows 11 Enterprise LTSC 2024
 # do laboratorio isolado do GlintFx. Terceira fronteira de isolamento da
-# L-09 (GODS_LAWS.md do projeto): teste que EXECUTA nunca toca a sessao
+# GL-09 (GODS_LAWS.md do projeto): teste que EXECUTA nunca toca a sessao
 # viva do lider. Gerencia inteira por linha de comando (virt-install /
 # virsh); virt-manager e virt-viewer NAO estao instalados de proposito.
 #
@@ -133,7 +133,7 @@ if [ "$N_VIOSCSI" -eq 0 ] || [ "$N_NETKVM" -eq 0 ]; then
   exit 1
 fi
 
-# Nao basta contar arquivo em algum lugar (L-40): confere que o .inf esta
+# Nao basta contar arquivo em algum lugar (GL-40): confere que o .inf esta
 # EXATAMENTE no caminho que o autounattend.xml vai pedir a letra E:\...\.
 for esperado in \
   "${ANSWER_DIR}/vioscsi/w11/amd64/vioscsi.inf" \
@@ -165,7 +165,7 @@ echo
 echo "=== 4. Definicao da VM (virt-install) ==="
 echo "  arrancar de verdade: $([ "$ARRANCAR" -eq 1 ] && echo SIM || echo 'NAO -- so --print-xml')"
 
-# --- as cinco regras da secao 'maquina virtual' da L-09, aplicadas aqui ---
+# --- as cinco regras da secao 'maquina virtual' da GL-09, aplicadas aqui ---
 #
 # Regra 1 (linha de comando, nunca grafica): nenhum --autoconsole grafico,
 #   --noautoconsole sempre. Checado acima que virt-manager/virt-viewer nao

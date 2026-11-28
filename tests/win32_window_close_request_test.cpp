@@ -33,7 +33,7 @@
 // time directly into this executable's own object set (tests/
 // CMakeLists.txt), the same technique win32_display_connect_test.cpp
 // and win32_seat_translation_test.cpp already use for their own
-// adapters: neither has GLINTFX_API (GODS_LAWS.md L-19, "nada e
+// adapters: neither has GLINTFX_API (GODS_LAWS.md GL-19, "nada e
 // exportado"), so a separate executable linking only against
 // glintfx::glintfx could never resolve these methods across that
 // hidden-visibility boundary.

@@ -3558,6 +3558,17 @@ jobs:
       # `linux` ja trocou; conferido pelo portao check_ci_step_
       # independence.py, que agora varre o arquivo inteiro, nao so o
       # job `wayland-container`.
+      # CIFIX4 (decisao do CTO, rodada 46191139511, D-WP1-0018): em subconjunto sem alvo compilado o
+      # preci pula o build (estagio 3, "precisa de build: nao"), e o `ctest -N` abaixo escreve "Could not
+      # find executable" na saida padrao para cada executavel ausente; a paridade reprova essa linha. Este
+      # passo compila a arvore antes do inventario. Incondicional: em completo e em subconjunto com C++ o
+      # build ja foi feito pelo preci, e o cmake so' confere. O clang-tidy continua so' nos arquivos tocados.
+      - name: Build para o inventario de paridade (lint)
+        if: ${{ !cancelled() }}
+        run: |
+          export CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
+          cmake --build build-preci
+
       - name: Inventario de paridade (lint)
         if: ${{ !cancelled() }}
         run: ctest --test-dir build-preci -N > parity_inventory.txt
@@ -3942,6 +3953,9 @@ jobs:
             Write-Error "FALHOU: resolver rc=$rc"; exit 1
           }
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- selecao de lint (E3): $((Get-Content -LiteralPath (Join-Path $sel 'lint.txt') | Measure-Object -Line).Lines) arquivo(s) na lista"
+          # E3-CIFIX4: o rc 1 (SemAlvo) e' resultado aceito, e o $LASTEXITCODE = 1 dele ficaria no
+          # wrapper do passo pwsh, que sai com ele (a mesma armadilha de G5). Saida explicita com 0.
+          exit 0
 
       # PROVA que o clang-tidy ENXERGA o codigo de Windows (piso de
       # varredura nao-vazia, GODS_LAWS.md L-40) - nao basta o passo

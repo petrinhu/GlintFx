@@ -12352,3 +12352,49 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - D-API-4: o inflate fica fora do público.
   - D-API-5: a ponte de textura aceita só `rgba8`.
   - D-API-6: como o texto comprimido chega ao consumidor (DIV-01).
+- **D-WP1-0037 (líder, por AskUserQuestion, 29/11 07:10): as quatro DIV da API de PNG que são do líder, todas na opção recomendada.** As respostas, verbatim:
+  - **DIV-01, o texto embutido:** *"Contar, reservar e receber (Recomendado)"*.
+  - **DIV-03, o atalho:** *"Um dono simples da memória (Recomendado)"*.
+  - **DIV-04, os IDAT que sobram depois do fim:** *"Ignorar, se estiverem íntegros (Recomendado)"*.
+  - **DIV-05, o sRGB:** *"Só quando o arquivo declara sRGB (Recomendado)"*.
+  - **Onde estão as opções:** `.trabalho/wpng1/api-png/auditoria-api-png.md`, na §7.2.
+- **D-WP1-0038 (CTO, modo autônomo, 29/11 07:21; para ratificação): DIV-02, 06, 07 e 08 da API de PNG.**
+  - **DIV-02 (a):** as opções vão para `png_info.hpp`, o que reverte a §3 da ordem. O `png_decode.hpp` passa a sair em duas fatias.
+  - **DIV-06 (b):** os cinco blocos saem crus já nesta onda, como o plano de 20/11 mandava. Há duas tolerâncias que se desfazem depois: o mDCV sem cICP e o índice de bKGD além da paleta, ambos descartados. A primeira é da mesma classe da DIV-04 e merece o olho do líder na ratificação.
+  - **DIV-07:** as seis mudanças foram aceitas. A posição dos erros dos dados da imagem no primeiro IDAT emenda a D-W8-1877. A recusa do 284 com extra 31 depende da medição da IMG-INFLATE. O `png_decode_owned_test` usa o alocador no executável; no Windows compartilhado ele não alcança a DLL, o que fica como limite declarado.
+  - **DIV-08:** nem (a) nem (b).
+  - **Os detalhes:** `.trabalho/wpng1/api-png/decisao-cto-div.md`.
+- **D-WP1-0039 (main, modo autônomo, 29/11 08:08; para ratificação): retry do banco do pacman no preparo do Arch.**
+  - **Origem:** a rodada 46249128747 caiu no "Instalar toolchain" do Arch. O `archive.archlinux.org` respondeu "Operation too slow" ao baixar o `extra.db`, uma falha de rede no preparo.
+  - **O que se fez:** o implementador pôs um retry no `tools/ci/env/arch.sh` (`91c0d71a`), em vez de só reexecutar a rodada.
+  - **Por que vale:** é conserto de instabilidade da fonte datada que a D-WP1-0014 escolheu. O retry não traz ferramenta nova e não muda nenhuma versão.
+  - **A prova:** a rodada 46253948094 saiu VERDE.
+  - **O resultado:** com o `42b8bf0e`, a IMG-MODULES fica ✅.
+- **D-WP1-0040 (líder, por AskUserQuestion, 29/11 de manhã): a §12 da API de PNG e o fim da revisão.** As respostas, verbatim:
+  - **A família A no PNG:** *"Esperar o conserto geral (Recomendado)"*. O PNG segue a Decisão 15 de 18/09, e o cabeçalho avisa do defeito herdado.
+  - **A emenda da D-W8-1877 (DIV-07) e a tolerância do mDCV (DIV-06):** *"Ratifico as duas (Recomendado)"*.
+  - **O I-1 residual da R2:** *"Corrigir a frase e aceitar (Recomendado)"*. O redator apaga "and the process goes on" do `png_decode_owned.hpp` (auditoria-api-png.md:1154), o revisor confere só esse trecho, e o texto fica aceito, sem terceira rodada.
+  - **O sentido do `limit_exceeded` com o teto de `size_t` (DIV-11):** *"Ratifico (Recomendado)"*.
+- **D-WP1-0041 (líder, por AskUserQuestion, 29/11 16:07): ratificações das decisões autônomas pendentes.** As respostas, verbatim:
+  - **D-WP1-0024, as partes E2, E3 e E4 (as folgas das travas do CI):** *"Ratifico as três (Recomendado)"*.
+  - **D-WP1-0030, as sementes de constantes, e D-WP1-0039, o retry do pacman no Arch:** *"Ratifico as duas (Recomendado)"*.
+  - **D-WP1-0031 a 0036 (D-API-1 a D-API-6):** *"Ratifico as seis (Recomendado)"*.
+  - **D-WP1-0038, DIV-02 e DIV-08** (a DIV-06 e a DIV-07 já foram ratificadas na D-WP1-0040): *"Ratifico as duas (Recomendado)"*.
+  - **O que sobra:** nenhuma decisão autônoma da série D-WP1 está pendente de ratificação.
+- **D-WP1-0042 (líder, 29/11 16:12): o modo autônomo foi ligado de novo.** A ordem, verbatim, foi *"ligue modo autonomo"*. Vale até 30/11/2026 às 16:12, com os escopos push e clean.
+- **D-WP1-0043 (líder, 29/11 16:17): o líder autoriza, verbatim, *"autorizo push/merge/tag"*.**
+  - **O que cobre:**
+    - o push aos ramos da onda;
+    - a mescla de cada parte da W-PNG-1 na `main` quando ela fechar, com CI completo verde e a linha `CI-VERDE-<parte>` em ✅;
+    - a marca de versão da parte, com o número pela GL-26 (o B sobe na parte PNG; na parte SPLIT, a inferência é que suba o C).
+  - **O que segue valendo:** a GL-11 exige o OK do líder em cada versão ou o modo autônomo ligado e dentro do prazo. O modo está ligado até 30/11 às 16:12.
+- **D-WP1-0044 (CTO, modo autônomo, 29/11 16:45; para ratificação): a R3 da API de PNG. A ponte `gltfx_png_texture_view()` recusa lado zero como `invalid_argument`.**
+  - **Como recusa:** a ficha diz "width" e depois "height", antes de "output_format" e "pixels". É a mesma ordem de `create_texture()` (`src/draw2d/texture_request_check.cpp:34-42`).
+  - **De onde vem:** é o IMPORTANTE novo da conferência estreita da R3 (`revisao-r3-trechos.md`).
+  - **O caso de teste:** sai `height_0_empty_pixels_accepted_without_division` e entra `zero_side_refused_by_name_before_pixels`.
+  - **Por que recusar:** recusar agora pode virar aceite depois sem quebrar ninguém.
+- **D-WP1-0045 (CTO, modo autônomo, 29/11 17:19; para ratificação): a R3b da API de PNG, com a DIV-13 e a DIV-14 resolvidas pela opção (A).**
+  - **DIV-13:** a ponte `gltfx_png_texture_view()` também recusa `pixel_format` e `bytes_per_row` com as fichas do `check_image_view()`, porque o consumidor pode montar um `gltfx_png_decoded` à mão. A ordem das recusas fica "width", "height", "output_format", "pixel_format", "bytes_per_row" e "pixels".
+  - **DIV-14:** o "in this order" fica no texto, provado pelo caso novo `bridge_refusals_in_order`.
+  - **Fechamento:** o texto fecha sem rodada nova (GL-12).
+- **D-WP1-0046 (líder, 29/11 17:41): pausa ao fim dos dois agentes.** As palavras dele: *"quando acabar os dois agentes, pause"*. Os dois agentes são o redator da R3b e o agente que grava o texto da API de PNG no ramo. Ao fim deles, a sessão salva o estado e pausa, sem trabalho novo.

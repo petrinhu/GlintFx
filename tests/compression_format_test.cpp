@@ -39,6 +39,14 @@ GLINTFX_TEST(deflate_symbol_counts_match_rfc1951) {
                      static_cast<std::size_t>(30));
 }
 
+// RFC 1951 section 3.2.7: the code lengths are themselves sent with the
+// alphabet "0 - 15: Represent code lengths of 0 - 15", so no Huffman code in a
+// deflate stream is longer than 15 bits.
+GLINTFX_TEST(deflate_max_code_length_is_15) {
+    GLINTFX_CHECK_EQ(glintfx::compression::detail::k_deflate_max_code_length,
+                     static_cast<std::uint8_t>(15));
+}
+
 // RFC 1951 section 3.2.7: "HCLEN, # of Code Length codes - 4 (4 - 19)".
 GLINTFX_TEST(deflate_code_length_codes_count_is_19) {
     GLINTFX_CHECK_EQ(glintfx::compression::detail::k_deflate_code_length_symbols,

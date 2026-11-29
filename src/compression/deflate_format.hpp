@@ -4,12 +4,14 @@
 #include <cstddef>
 #include <cstdint>
 
-// deflate_format.hpp - IMG-MODULES (TODO.md): the format constants of the
-// deflate stream (RFC 1951) and of its zlib wrapper (RFC 1950). Internal to
-// the library: this header is not installed and has no code, only numbers
-// transcribed from the norms and checked by tests/compression_format_test.cpp.
-// The CRC-32 and Adler-32 routines and the inflate decoder come in later
-// slices (IMG-INFLATE, IMG-PNG-CHUNKS).
+// deflate_format.hpp - IMG-MODULES (TODO.md): the format constants that this
+// file gathers, all transcribed from norms and checked by
+// tests/compression_format_test.cpp. The file reunites three norm sections:
+// the deflate stream (RFC 1951), its zlib wrapper (RFC 1950), and the Adler-32
+// modulus, which RFC 1950 section 2.2 defines (the zlib checksum is Adler-32
+// and is the envelope's trailer). Internal to the library: this header is not
+// installed and has no code. The CRC-32 and Adler-32 routines and the inflate
+// decoder come in later slices (IMG-INFLATE, IMG-PNG-CHUNKS).
 
 namespace glintfx::compression::detail {
 
@@ -26,7 +28,13 @@ inline constexpr std::size_t k_deflate_match_max = 258;
 // length codes (section 3.2.5), which the static_assert below ties together.
 inline constexpr std::size_t k_deflate_literal_length_symbols = 286;
 inline constexpr std::size_t k_deflate_length_symbol_base = 257;
-inline constexpr std::size_t k_deflate_length_symbol_extra = 29;
+inline constexpr std::size_t k_deflate_length_code_count = 29;
+
+// RFC 1951 section 3.2.7: the code lengths are sent with the alphabet "0 - 15:
+// Represent code lengths of 0 - 15", so no Huffman code in a deflate stream is
+// longer than 15 bits. The norm states the cap through this alphabet; it does
+// not spell the number out in a sentence.
+inline constexpr std::uint8_t k_deflate_max_code_length = 15;
 
 // RFC 1951 section 3.2.6: distance codes 30 and 31 "will never actually occur
 // in the compressed data", so 30 distance symbols are valid.
@@ -59,6 +67,6 @@ static_assert(k_deflate_window_size ==
 
 // RFC 1951 section 3.2.7: 286 = 257 + 29.
 static_assert(k_deflate_literal_length_symbols ==
-              k_deflate_length_symbol_base + k_deflate_length_symbol_extra);
+              k_deflate_length_symbol_base + k_deflate_length_code_count);
 
 } // namespace glintfx::compression::detail

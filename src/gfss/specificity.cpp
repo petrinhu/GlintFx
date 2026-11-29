@@ -4,7 +4,7 @@
 #include <vector>
 
 // specificity.cpp - GFSS-SPECIFICITY (docs/plano-w6-folha-de-estilo.md
-// fatia S-1, TODO.md, GODS_LAWS.md L-17/L-20/L-27/L-40): the algorithm
+// fatia S-1, TODO.md, GODS_LAWS.md GL-17/GL-20/GL-27/GL-40): the algorithm
 // behind specificity.hpp's own three functions - see that file's own
 // header comment for the design rationale (why lexicographic three
 // counters, why `:not()` is the one exception) this implementation
@@ -94,7 +94,7 @@ gfss_specificity specificity_of_simple(const gfss_simple_selector &simple) noexc
     // Every gfss_simple_selector_kind enumerator is handled above with
     // NO default label on purpose (the SAME closed-enumeration
     // technique src/gfui/compound_match.cpp's own collect_requirements()
-    // already uses for this exact enum, GODS_LAWS.md L-40 achado 1): a
+    // already uses for this exact enum, GODS_LAWS.md GL-40 achado 1): a
     // 9th kind added to selector_ast.hpp with no matching case here
     // fails to COMPILE under -Werror (-Wswitch), never silently returns
     // a zero specificity. This line only satisfies "a non-void function

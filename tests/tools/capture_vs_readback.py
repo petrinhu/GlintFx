@@ -4,7 +4,7 @@
 # capture_vs_readback.py - QA-SCREEN-CAPTURE P3 (D-W8-33): compares the
 # wire relay's capture of a frame against the client's own glReadPixels
 # of the SAME frame, taken before the swap, pixel by pixel, alpha
-# included. Test tooling, not product code. Standard library only (L-07).
+# included. Test tooling, not product code. Standard library only (GL-07).
 #
 # CAPTURE side (writer: tests/container/wire_relay/wire_frame_writer.hpp,
 # reader of the same files: tests/tools/raw_to_png.py): exactly one
@@ -23,7 +23,7 @@
 # convention is mapped explicitly and tested by selftest, not hidden in
 # the client.
 #
-# VERDICT (L-40): zero pixels compared is a rejection; any differing
+# VERDICT (GL-40): zero pixels compared is a rejection; any differing
 # pixel is a rejection; the summary line is always printed.
 #
 # USAGE: capture_vs_readback.py [--alpha-absent-declared] <capture_dir> <readback.raw> <readback.meta>
@@ -203,7 +203,7 @@ def selftest_capture_directory_controls():
         (Path(tmp) / "capture").mkdir()
         (Path(tmp) / "rb.raw").write_bytes(READBACK_RGBA)
         (Path(tmp) / "rb.meta").write_text(READBACK_META)
-        check("diretorio de captura vazio e recusado (L-40: zero quadros)",
+        check("diretorio de captura vazio e recusado (GL-40: zero quadros)",
               rejects(compare, Path(tmp) / "capture", Path(tmp) / "rb.raw", Path(tmp) / "rb.meta"))
     with tempfile.TemporaryDirectory() as tmp:
         case = write_case(tmp)
@@ -309,7 +309,7 @@ def real_main(args):
     for x, y, cap, rb in samples:
         print(f"{SCRIPT_NAME}: FAIL pixel ({x},{y}) capture={cap} readback={rb}", file=sys.stderr)
     if pixels == 0:
-        print(f"{SCRIPT_NAME}: zero pixels compared: REJECTED (L-40)", file=sys.stderr)
+        print(f"{SCRIPT_NAME}: zero pixels compared: REJECTED (GL-40)", file=sys.stderr)
         return 1
     return 1 if differing else 0
 

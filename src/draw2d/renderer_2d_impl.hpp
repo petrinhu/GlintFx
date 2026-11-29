@@ -49,7 +49,7 @@
 // with no window and no GL. The public facade (renderer_2d_facade.cpp) is the thin piece that
 // builds the real host from a gltfx_gl_context.
 //
-// Nothing here includes a header of src/platform/ or of the operating system (GODS_LAWS.md L-19).
+// Nothing here includes a header of src/platform/ or of the operating system (GODS_LAWS.md GL-19).
 namespace glintfx {
 
 namespace draw2d {

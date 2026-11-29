@@ -7,7 +7,7 @@
 
 #include "code_point.hpp"
 
-// cursor_ops.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md L-17):
+// cursor_ops.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md GL-17):
 // answers exactly one question - "how do I look at, and step past,
 // the next code point of a gltfx_gfss_cursor?" - distinct from
 // code_point.hpp's own question ("what CLASS does a code point
@@ -16,7 +16,7 @@
 // classes themselves do.
 //
 // UTF-8 SEQUENCE LENGTH IS CLASSIFICATION, NOT VALIDATION (scope
-// decision, GODS_LAWS.md L-27, not a spec requirement): the CSS
+// decision, GODS_LAWS.md GL-27, not a spec requirement): the CSS
 // grammar operates on already-decoded Unicode code points; this
 // module operates on UTF-8 bytes and only ever needs to know HOW MANY
 // BYTES one code point occupies, never its numeric value (every

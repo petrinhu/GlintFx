@@ -131,7 +131,7 @@ probe_png() {
 
 # probe_sets <png> <probes-dir> <set>...: probe_png once per "<label>:<file>:<count>" set, the file read under
 # <probes-dir>, the rc file <out>/<example>/<label>.rc. Prints one line, "sondas_<label>=<0|1>" per set, and returns 0
-# only when every set passed. No set at all is a failure (L-40: a judge of nothing).
+# only when every set passed. No set at all is a failure (GL-40: a judge of nothing).
 probe_sets() {
     png="$1"
     probes_dir="$2"

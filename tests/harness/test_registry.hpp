@@ -5,7 +5,7 @@
 #include <vector>
 
 // test_registry.hpp - test case registry of glintfx's own harness
-// (FUND-1, GODS_LAWS.md L-07: no Catch2/GoogleTest).
+// (FUND-1, GODS_LAWS.md GL-07: no Catch2/GoogleTest).
 //
 // Each test TU declares a case with GLINTFX_TEST(name); the macro
 // creates a static object whose constructor registers it in the

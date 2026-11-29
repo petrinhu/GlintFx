@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_win32_last_error_cleared.py - CI gate for GODS_LAWS.md L-22 (o
+# check_win32_last_error_cleared.py - CI gate for GODS_LAWS.md GL-22 (o
 # SO relata o erro, a lib nunca inventa) and L-17 (lei do gemeo:
 # achado de robustez nunca e' isolado, varre-se a superficie inteira
 # atras do irmao). Every Win32/WGL call this project attributes to a
@@ -214,7 +214,7 @@ def check_file(path):
     return violations
 
 
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): zero files found is
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): zero files found is
 # a broken scan, never "nothing to report".
 def require_nonempty_scan(file_count):
     if file_count == 0:
@@ -238,7 +238,7 @@ def check_win32_last_error_cleared(root):
 
     if violations:
         print(
-            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-17/L-22, o gemeo desta fatia):",
+            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-17/GL-22, o gemeo desta fatia):",
             file=sys.stderr,
         )
         for path, lineno, reason in violations:

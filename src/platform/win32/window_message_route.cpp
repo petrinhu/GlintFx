@@ -7,7 +7,7 @@
 
 // window_message_route.cpp - split out of window_adapter.cpp (fix for
 // the link defect the windows-latest runner found live, GODS_LAWS.md
-// L-04): win32_display_connect_test, win32_display_refusal_test,
+// GL-04): win32_display_connect_test, win32_display_refusal_test,
 // two_displays_test, win32_seat_translation_test and seat_test
 // (tests/CMakeLists.txt) each compile display_adapter.cpp (two of them
 // also seat_adapter.cpp) on their OWN, without window_adapter.cpp,
@@ -35,7 +35,7 @@
 // dependency this file's own object needs is platform/window/
 // window_state.cpp (window_state's member functions are out-of-line).
 //
-// This is also a genuine atom by GODS_LAWS.md L-17's own "a pergunta
+// This is also a genuine atom by GODS_LAWS.md GL-17's own "a pergunta
 // das leis" test, not just a workaround: window_adapter.cpp changes
 // for window LIFECYCLE reasons (D-W5-13, D-W6a-21, D-W6a-23); this
 // file changes for MESSAGE ROUTING reasons (sec. 5 risk 2/6 of docs/

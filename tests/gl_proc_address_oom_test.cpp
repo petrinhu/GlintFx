@@ -11,7 +11,7 @@
 
 // gl_proc_address_oom_test.cpp - NOEXCEPT-ALLOC-B8 fatia F1
 // (/var/tmp/glintfx-plan/plano-conserto-noexcept.md sec. "F1",
-// GODS_LAWS.md L-04/L-09/L-20/L-22): proves the REAL SITE, not just
+// GODS_LAWS.md GL-04/GL-09/GL-20/GL-22): proves the REAL SITE, not just
 // the atom (proc_name_buffer_test.cpp on its own would only prove form
 // 1 of the plan's own sec. 10 table, "o teste do atomo e honesto e
 // verde; o sitio continua com std::string") - wayland_egl_context_
@@ -36,7 +36,7 @@
 // parameter) - a DEFAULT-CONSTRUCTED, NEVER-open()'d adapter (the
 // adapter's own ctor is `noexcept = default`, no EGL call at all) is
 // therefore enough to exercise the real production call, without
-// GODS_LAWS.md L-09's nested-compositor container machinery: this
+// GODS_LAWS.md GL-09's nested-compositor container machinery: this
 // test never opens a window, a display connection or a GL context: it
 // only ever calls proc_address() and lets the (idempotent-safe,
 // egl_context_adapter.hpp's own contract) destructor run close() on
@@ -80,7 +80,7 @@
 // unit" comment, e.g. window_adapter_listener_test): glintfx.so hides
 // this class by default (CXX_VISIBILITY_PRESET hidden,
 // cmake/GlintfxLibrary.cmake), and it is not public API anyway
-// (GODS_LAWS.md L-19) - egl_context_adapter.cpp is compiled a SECOND
+// (GODS_LAWS.md GL-19) - egl_context_adapter.cpp is compiled a SECOND
 // time directly into this test's own executable, so this file's own
 // global operator new/delete override below reaches every allocation
 // production code performs, with no DSO boundary to cross (this file's

@@ -5,7 +5,7 @@
 
 // platform/wayland/incoming_poll_reaction.hpp - CONT-WARMUP C-6 (revisao
 // adversarial C-5, /var/tmp/glintfx-plan/revisao-cont-warmup-c5.md,
-// achado CRITICO-2, GODS_LAWS.md L-17 "gemeo"): the ONE pure atom both
+// achado CRITICO-2, GODS_LAWS.md GL-17 "gemeo"): the ONE pure atom both
 // read-side call sites (display_adapter.cpp::wait_for_incoming_data(),
 // egl_context_adapter.cpp::poll_and_dispatch_with_budget()) now call to
 // decide what a classify_incoming_poll() outcome MEANS for the
@@ -52,15 +52,15 @@
 // proprio `EINTR`, nunca sao passados por um `::poll()` real de teste -
 // esta funcao ja os recebe como VALOR PURO (`errno_is_eintr`), entao
 // "injetar" e' so' passar o parametro certo, sem mecanismo de injecao
-// separado (nada entra na API PUBLICA da biblioteca - L-19 - e nenhuma
-// excecao cruza nada - L-22, esta funcao nem lanca).
+// separado (nada entra na API PUBLICA da biblioteca - GL-19 - e nenhuma
+// excecao cruza nada - GL-22, esta funcao nem lanca).
 namespace glintfx::platform {
 
 [[nodiscard]] bool is_incoming_poll_connection_fatal(incoming_poll_outcome outcome,
                                                      bool errno_is_eintr) noexcept;
 
 // incoming_poll_reaction_fn - CONT-WARMUP C-8 (revisao-cont-warmup-c7.md
-// S2.4/S2.5, GODS_LAWS.md L-17 "gemeo"): a MESMA costura que incoming_
+// S2.4/S2.5, GODS_LAWS.md GL-17 "gemeo"): a MESMA costura que incoming_
 // poll_syscall.hpp ja da a `::poll()` em si (um ponteiro de funcao com o
 // atomo real como padrao), agora um nivel acima, para a DECISAO que um
 // caller toma com o resultado do poll(). Sem esta costura, o mutante que

@@ -14,7 +14,7 @@
 #include <glintfx/core/err.hpp>
 
 // platform/win32/wgl_extension_loader.hpp - X-WGL (docs/plano-w6b-
-// placa-e-laco.md fatia 4, GODS_LAWS.md L-04/L-17/L-19/L-29): the ONE
+// placa-e-laco.md fatia 4, GODS_LAWS.md GL-04/GL-17/GL-19/GL-29): the ONE
 // atom that resolves the four WGL extension functions win32_gl_
 // context_adapter::open() (this fatia) needs BEFORE it can touch the
 // real window's own pixel format - wglChoosePixelFormatARB,

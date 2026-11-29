@@ -14,7 +14,7 @@
 // TYPE level, the same "positive control plus a negative control"
 // shape display_port_concept_test.cpp already establishes one file
 // over for the narrower display_connection_port. Every check here is
-// a static_assert - the "vermelho" GODS_LAWS.md L-20 requires is a
+// a static_assert - the "vermelho" GODS_LAWS.md GL-20 requires is a
 // COMPILE FAILURE, verified by deleting local_backend_with_pump's own
 // pump_events() and confirming the positive-control static_assert
 // below stops compiling, before this file's production counterpart
@@ -26,7 +26,7 @@
 // but was never given a pump_events() member, which is exactly the ONE
 // capability display_backend_port adds - a concept that quietly
 // accepted it anyway would be the same "porta gorda"/"aceita qualquer
-// coisa" defect GODS_LAWS.md L-19/L-40 name, this time for the
+// coisa" defect GODS_LAWS.md GL-19/GL-40 name, this time for the
 // REFINED concept instead of the base one. Adding pump_events() to the
 // shared fixture instead would blur that distinction (every existing
 // display_connection_port-only case would start satisfying the wider
@@ -86,7 +86,7 @@ static_assert(glintfx::platform::display_backend_port<local_backend_with_pump>,
 // display_backend_port.
 static_assert(!glintfx::platform::display_backend_port<glintfx::test::fake_display_adapter>,
               "fake_display_adapter has no pump_events() and must NOT satisfy "
-              "display_backend_port - a concept that accepts it anyway is the L-40 'aceita "
+              "display_backend_port - a concept that accepts it anyway is the GL-40 'aceita "
               "qualquer coisa' defect");
 
 GLINTFX_TEST(local_backend_with_pump_satisfies_the_port) {

@@ -23,7 +23,7 @@
 // And a fake never loses what it receives: a call it has no field for counts in dropped_calls, and
 // glClear keeps its whole mask.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): this proves that the layer asks GL for each item, in a
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): this proves that the layer asks GL for each item, in a
 // model. It does not prove what a real driver does with the calls; that is the pixel read of the
 // live cells (tests/parity/draw2d_parity_test.cpp, with the renderer of B4). The literal
 // enumerators below are the ones of the vendored registry, never the constants the code uses
@@ -511,7 +511,7 @@ GLINTFX_TEST(gl_state_contract_no_function_makes_a_call_the_model_would_drop) {
 }
 
 // The instrument of the case above, seen counting: each of the seven fakes that filter by argument
-// counts what it leaves out (GODS_LAWS.md L-40: a count that never moved proves nothing).
+// counts what it leaves out (GODS_LAWS.md GL-40: a count that never moved proves nothing).
 GLINTFX_TEST(gl_state_contract_each_fake_that_filters_counts_what_it_drops) {
     const gl_function_table table = fake_table();
     plant_hostile_state();

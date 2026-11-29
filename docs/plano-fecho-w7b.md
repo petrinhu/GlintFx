@@ -1,10 +1,10 @@
 # Fecho da onda W7-B: plano e decisões autônomas
 
-Escrito em 22/09/2026, entre 22:44 e 23:2x (fonte da hora: `date`), pelo C-level `opus` (esforço alto) que a L-34
+Escrito em 22/09/2026, entre 22:44 e 23:2x (fonte da hora: `date`), pelo C-level `opus` (esforço alto) que a GL-34
 emendada põe na cadeira do líder durante o modo autônomo. **Não escrevi nada na árvore do repositório**; esta é a única
 escrita.
 
-**Convenção (L-18/L-27):** `[FATO]` traz na mesma frase o comando ou o caminho que mediu. `[FONTE]` é texto de terceiro,
+**Convenção (L-18/GL-27):** `[FATO]` traz na mesma frase o comando ou o caminho que mediu. `[FONTE]` é texto de terceiro,
 com URL. `[INFERÊNCIA]` é dedução minha, não medida. `[A MEDIR]` não pode virar base de decisão antes de medido.
 Aspas só em texto literal.
 
@@ -16,7 +16,7 @@ Aspas só em texto literal.
 |---|---|
 | Itens da W7-B fora de concluído | `awk -F'\|' '$4 ~ /W7-B/'` sobre `TODO.md`: `LAYERS-GATE-GFSS-GFUI` 🔍 (l.618), `WIN-RUNNER-PROPRIO` ⏳ (l.620), `CONT-WARMUP` 🔍 (l.621), `GL-CODEGEN-HOST-TOOL` ⏳ (l.622), `WIN-CROSS-TESTS-LINK` ⏳ (l.623), `CI-VERDE-W7B` ⏳ (l.624). Os outros oito da onda estão ✅. |
 | Ramo da onda | `git log origin/onda-w7b -3` = `180f528`, 3 commits à frente de `origin/main` (`98035e8`). Run `35807569060` no ramo, `in_progress` às 22:45. |
-| Desvio de L-11 já consumado | `git log v0.5.0.0..HEAD` mostra 23 commits da W7-B (de `7592af3` a `98035e8`) que chegaram a `origin/main` **antes** de o ramo `onda-w7b` existir. Os runs de `main` que os exercitaram estão `success` (`gh run list`). Não é reversível sem ação destrutiva e **não é decisão minha**: é fato para o main registrar e o líder ver. |
+| Desvio de GL-11 já consumado | `git log v0.5.0.0..HEAD` mostra 23 commits da W7-B (de `7592af3` a `98035e8`) que chegaram a `origin/main` **antes** de o ramo `onda-w7b` existir. Os runs de `main` que os exercitaram estão `success` (`gh run list`). Não é reversível sem ação destrutiva e **não é decisão minha**: é fato para o main registrar e o líder ver. |
 | Linha de base da máquina Windows | `virsh -c qemu:///session domstate glintfx-win11-lab` = `desligado`; `gh api repos/petrinhu/GlintFx/actions/runners --jq .total_count` = `0`. |
 | Versões | `virsh --version` = 12.0.0; `qemu-system-x86_64 --version` = 10.2.2 (Fedora 44). |
 | Disco | `btrfs filesystem usage /`: `Device unallocated` 50,23 GiB, `Free (estimated)` mínimo 36,48 GiB. `/var/tmp` é btrfs no mesmo subvolume da raiz (`findmnt -T /var/tmp`). |
@@ -24,10 +24,10 @@ Aspas só em texto literal.
 
 ---
 
-## 1. Pesquisa, por item (L-43, L-22, L-34 emenda de 09/09, L-44)
+## 1. Pesquisa, por item (GL-43, L-22, GL-34 emenda de 09/09, GL-44)
 
 Ordem das fontes seguida: manual oficial, dor da comunidade, web, bibliotecas semelhantes. Nenhum código de terceiro
-foi lido nesta pesquisa (só documentação, rastreadores e listas); a L-29 não foi acionada.
+foi lido nesta pesquisa (só documentação, rastreadores e listas); a GL-29 não foi acionada.
 
 ### 1.1 `WIN-RUNNER-PROPRIO`
 
@@ -149,11 +149,11 @@ linha pede o defeito de `6e049ad` (alvo que recompila o adaptador e não liga **
 
 ---
 
-## 2. Desenho e sub-fatias por item aberto (na ordem da tabela, L-32)
+## 2. Desenho e sub-fatias por item aberto (na ordem da tabela, GL-32)
 
 Regras que valem para todas: implementador `sonnet`; revisor adversarial **distinto** que executa e muta; re-verificação
-do main com sabotagem de **família diferente** da do implementador e da minha (L-34 emenda de 22/09, contrapeso
-obrigatório); todo teste que executa roda em container (L-09); **um trabalho pesado por vez** (L-11 global); código de
+do main com sabotagem de **família diferente** da do implementador e da minha (GL-34 emenda de 22/09, contrapeso
+obrigatório); todo teste que executa roda em container (GL-09); **um trabalho pesado por vez** (L-11 global); código de
 saída sempre de variável (`rc=$?`).
 
 ### 2.1 `LAYERS-GATE-GFSS-GFUI` (🔍 hoje)
@@ -207,7 +207,7 @@ Critérios fixados **aqui, antes do dado** (L-43 global).
 | P0 | O libvirt aceita a cópia avulsa com mesmo nome e identificador sem mexer no permanente | `sha256sum` de `virsh dumpxml --inactive` antes e depois da sessão; `virsh dominfo` durante mostra `Persistente: sim` e estado `executando` | as duas somas iguais. **Se o `create` recusar**, a sessão para, nada mais roda, e a pergunta volta a mim (o plano B, identificador novo, tem o custo da D-2) |
 | P1 | O que arrancou é o que o portão aprovou | `provar-isolamento.sh --file` sobre `virsh dumpxml` **vivo** (sem `--inactive`) | sete categorias, `rc=0` |
 | P2 | `guest-info` do agente | `qemu-agent-command ... '{"execute":"guest-info"}'` | versão registrada; `guest-file-read`, `guest-exec`, `guest-exec-status` presentes e habilitados |
-| P3 | Reprodutibilidade (a razão forte da sobreposição) | binários `wgl_proc_address_test.exe` e o mutante **recompilados do HEAD** no container MSVC (L-09: compilar é do container), levados por `transferir-executar.sh`, rodados por `rodar-um.sh` | real `0`, mutante diferente de `0`, os dois lidos da variável; mesmo par de 07/09 (`bateria-14-COM-MESA.txt`) |
+| P3 | Reprodutibilidade (a razão forte da sobreposição) | binários `wgl_proc_address_test.exe` e o mutante **recompilados do HEAD** no container MSVC (GL-09: compilar é do container), levados por `transferir-executar.sh`, rodados por `rodar-um.sh` | real `0`, mutante diferente de `0`, os dois lidos da variável; mesmo par de 07/09 (`bateria-14-COM-MESA.txt`) |
 | P4 | Limite de bytes do `guest-file-read` | arquivo criado no convidado por `fsutil file createnew` com 50331649 bytes (48 MiB + 1); leitura com `count` = 65536, 1 MiB, 8 MiB, 16 MiB, 48 MiB, 48 MiB + 1 | critério da D-6 |
 | E3 | Nada persiste | marca escrita no convidado; sessão fechada; **nova sessão** procura a marca | marca ausente **e** `sha256sum` do disco base, do arquivo de NVRAM e de todos os arquivos do diretório de estado do TPM idênticos antes e depois das duas sessões. `stat -c %Y` sozinho não basta (hora pode ser tocada sem conteúdo mudar, e o inverso) |
 | E4 | O convidado não sai | sondas **TCP** de dentro do convidado (`curl.exe -m 5` e `Test-NetConnection -Port`) para `10.0.2.2:445`, `10.0.2.3:53` e um destino externo; estado do adaptador por `Get-NetAdapter` | as três falham **e** o adaptador aparece desconectado. **Calibração da régua** (D-5): a mesma sonda contra um ouvinte TCP aberto no próprio convidado em `127.0.0.1` tem de **passar**; sem isso, "falhou" não distingue enlace desligado de sonda quebrada. Nada de ICMP |
@@ -231,7 +231,7 @@ V-6b e V-7** (D-1).
 | C-3 | **Gêmeo `wait_events()`** (L-17): mesma prova com `wait_events(orçamento)` numa conexão cujo par morreu, cliente sem nada a escrever | a chamada volta com erro fatal na primeira vez, e o tempo gasto é medido e impresso | contra o código de hoje: medir se gira em laço (a inferência da §1.3). **Se o código de hoje já travar fatal aqui, a inferência cai e isso se registra**, sem inventar defeito |
 | C-4 | Revisão independente de `de72850` inteira mais C-1 a C-3 | revisor executa e muta (ex.: tirar o `timeout`, voltar o ramo de `POLLHUP`) | as mutações |
 
-**Paridade (L-04):** a morte do compositor não tem par no Windows (a fila de mensagens não "morre" por fora). A
+**Paridade (GL-04):** a morte do compositor não tem par no Windows (a fila de mensagens não "morre" por fora). A
 exceção de paridade tem de ser escrita em `tests/parity_exceptions.txt` com esse motivo, nunca pulada em silêncio.
 **Fechamento:** C-1 a C-4 aprovados; `Status` → ✅.
 
@@ -283,7 +283,7 @@ Pesada (docker + imagem MSVC); um de cada vez. **Fechamento:** X-1 a X-3 aprovad
 
 ### 2.6 `CI-VERDE-W7B`
 
-Sem mudança de texto: fecha como a L-11 manda. Ver §3.
+Sem mudança de texto: fecha como a GL-11 manda. Ver §3.
 
 ---
 
@@ -296,7 +296,7 @@ A onda está fechada quando, e só quando, **todos** os itens abaixo são verdad
    do implementador que **executou e mutou**, e re-verificação do main com sabotagem de família diferente.
 2. **Nada pulado, tudo que saiu foi movido com motivo:** V-6b e V-7 estão na linha nova `WIN-LAB-INSTALAR` (W9) com o
    motivo escrito; as duas entradas da INBOX absorvidas (D-8, D-9) saíram da INBOX.
-3. **Espelho local verde, em container (L-09):** `tools/preci.sh` rodada completa, modos compartilhado e estático,
+3. **Espelho local verde, em container (GL-09):** `tools/preci.sh` rodada completa, modos compartilhado e estático,
    inclusive o estágio 9 (`win32-link`, modo estrito), e `check_test_parity.py --compare`. Códigos lidos de variável.
 4. **Linha de base preservada:** `gh api repos/petrinhu/GlintFx/actions/runners --jq .total_count` = `0`;
    `domstate` = `desligado`; soma do `dumpxml --inactive` igual à de antes da V-5; somas do disco base, do NVRAM e do
@@ -306,7 +306,7 @@ A onda está fechada quando, e só quando, **todos** os itens abaixo são verdad
    `.github/workflows/ci.yml`** (se o run tiver menos trabalhos que o arquivo, o que falta não foi exercido e a onda
    não fecha).
 6. **Registro:** toda decisão desta noite está em `DECISOES_AUTONOMAS.md`, com fontes.
-7. Só então `CI-VERDE-W7B` → ✅, merge em `main` por PR e marca **sem perguntar** (L-11, terceira emenda), com o número
+7. Só então `CI-VERDE-W7B` → ✅, merge em `main` por PR e marca **sem perguntar** (GL-11, terceira emenda), com o número
    da D-13.
 
 Qualquer vermelho no item 5 bloqueia a onda inteira, e o conserto é fatia da **própria** W7-B.
@@ -435,7 +435,7 @@ Qualquer vermelho no item 5 bloqueia a onda inteira, e o conserto é fatia da **
   (Qt 6), construção cruzada que só funciona com o cabo certo (o LLVM resolveu com a construção aninhada automática). (b)
   é o caminho mais fácil e deixa o empacotador sem nada quando esquece a variável. (c) é o modelo que a comunidade do
   Qt mais reclama.
-- **Custo declarado:** cinco sub-fatias (H-1 a H-5) contra uma do desenho original. A L-32 refinada manda pagar.
+- **Custo declarado:** cinco sub-fatias (H-1 a H-5) contra uma do desenho original. A GL-32 refinada manda pagar.
 - **Porta de mão única?** Meia: o nome da variável `GLINTFX_GL_CODEGEN_EXECUTABLE` vira interface de empacotador.
   Pré-1.0, trocável; depois disso, não.
 - **Fonte:** https://cmake.org/cmake/help/latest/command/add_custom_command.html; https://llvm.org/docs/CMake.html;
@@ -452,13 +452,13 @@ Qualquer vermelho no item 5 bloqueia a onda inteira, e o conserto é fatia da **
 - **Porta de mão única?** Não. **Se reverter:** barato.
 - **Fonte:** fatos locais (`rpm -qf`, `ls /usr/share/mingw/`, `tools/msvc-container/win-wine-toolchain.cmake:5-14`).
 
-### D-13 · Número da marca ao fim da W7-B, pela tabela da L-26
+### D-13 · Número da marca ao fim da W7-B, pela tabela da GL-26
 - **Pergunta:** que número a marca recebe?
 - **Regra, fixada antes:** se a C-2 (conserto de produto) entrar, sobe o terceiro: **`v0.5.1.0`**. Se, por qualquer
   razão, nenhuma mudança de `src/` ou `include/` entrar na onda, sobe o quarto: **`v0.5.0.1`**. A variável de
   ferramenta de hospedeiro é interface de construção, não recurso da biblioteca: não sobe o segundo.
-- **Porta de mão única?** Sim, a marca é pública e na prática permanente (L-11). Por isso a regra está escrita antes.
-- **Fonte:** `GODS_LAWS.md` L-26 (tabela) e L-11 (terceira emenda).
+- **Porta de mão única?** Sim, a marca é pública e na prática permanente (GL-11). Por isso a regra está escrita antes.
+- **Fonte:** `GODS_LAWS.md` GL-26 (tabela) e GL-11 (terceira emenda).
 
 ### D-14 · O pré-requisito `PKG-WIN-INTEROP` está satisfeito
 - **Pergunta:** a V-5 espera algo de `PKG-WIN-INTEROP`?
@@ -474,13 +474,13 @@ Qualquer vermelho no item 5 bloqueia a onda inteira, e o conserto é fatia da **
 |---|---|---|
 | Primeira consolidação real no disco de 17 GiB (V-6b) | L-01 (irreversível) | o caminho fica escrito e provado em disco de brinquedo (V-6a); a execução real mora em `WIN-LAB-INSTALAR`. **Informação que ele deve ter ao decidir:** como `/var/tmp` é btrfs, uma cópia `cp --reflink=always` do disco base antes da consolidação é instantânea e torna o passo reversível enquanto a cópia existir. Isso reduz o risco; a decisão continua dele |
 | Qualquer instalação dentro do convidado, e religar o enlace para ela (V-7) | L-51 | movida para `WIN-LAB-INSTALAR`; o controle positivo da E4 com enlace ligado vai junto |
-| Decisão de veto de `PKG-WIN-INTEROP` | L-10 | fora da onda (D-14) |
-| Ratificar ou reverter D-1 a D-14 | L-34 | registro ao vivo em `DECISOES_AUTONOMAS.md` |
-| O desvio da L-11 já consumado (23 commits da onda em `main` antes do ramo) | L-11 | fato para ele ver; não se desfaz sem ação destrutiva, e nada nesta onda depende disso |
+| Decisão de veto de `PKG-WIN-INTEROP` | GL-10 | fora da onda (D-14) |
+| Ratificar ou reverter D-1 a D-14 | GL-34 | registro ao vivo em `DECISOES_AUTONOMAS.md` |
+| O desvio da GL-11 já consumado (23 commits da onda em `main` antes do ramo) | GL-11 | fato para ele ver; não se desfaz sem ação destrutiva, e nada nesta onda depende disso |
 
 Nenhuma instalação de pacote é necessária no hospedeiro: `x86_64-w64-mingw32-g++`, `qemu-img`, `flock`, `lslocks`,
 `virsh` e `curl.exe` (no convidado) estão presentes, medidos acima. **Se alguma sub-fatia descobrir que precisa de
-pacote novo, ela para e volta** (L-14).
+pacote novo, ela para e volta** (GL-14).
 
 ---
 
@@ -501,7 +501,7 @@ real (D-10), uma interface de empacotador nova (D-11). Pesadas uma de cada vez.
 
 ---
 
-## 7. Ordem sugerida de despacho (dentro da regra da L-32)
+## 7. Ordem sugerida de despacho (dentro da regra da GL-32)
 
 1. Revisões dos 🔍 que já existem podem rodar enquanto a próxima fatia é implementada: L-1 (revisão de camada).
 2. L-2 (implementação) → aceite de `LAYERS-GATE-GFSS-GFUI`.

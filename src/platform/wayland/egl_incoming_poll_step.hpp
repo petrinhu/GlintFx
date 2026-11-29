@@ -19,7 +19,7 @@ struct wl_display;
 // unit) um jeito de chamar a função REAL, não uma cópia.
 //
 // INTERNO POR DESENHO (src/, nunca include/glintfx/ - GODS_LAWS.md
-// L-19): nenhum consumidor da biblioteca inclui isto. A implementação
+// GL-19): nenhum consumidor da biblioteca inclui isto. A implementação
 // continua em egl_context_adapter.cpp; este cabeçalho só existe para
 // permitir a UMA segunda translation unit (o teste) enxergar o símbolo.
 //

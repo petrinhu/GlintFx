@@ -47,11 +47,11 @@
 # already present in any checkout, and this one needs a staged tree that
 # is not). The real mode runs at the END of prepare_arch_ports_fixture.sh
 # itself, which .github/workflows/ci.yml's own `wayland-container` job
-# already invokes before `docker build` - GODS_LAWS.md L-40's own
+# already invokes before `docker build` - GODS_LAWS.md GL-40's own
 # fail-fast principle, applied here so a staging gap reproves before the
 # far more expensive docker build ever starts.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -128,7 +128,7 @@ def split_subcommands(run_block_text):
 # (`$(pkg-config ... glintfx)`) has no `-I` of its own: the install puts the public headers of include/glintfx/
 # where the .pc says, and they are EXACTLY the staged include/ (install(DIRECTORY include/glintfx)). So the TUs
 # of such an invocation resolve their `<glintfx/...>` includes against the staged include/, and are COUNTED
-# (GODS_LAWS.md L-40: the set of fixtures linked against the real install is printed, never silent).
+# (GODS_LAWS.md GL-40: the set of fixtures linked against the real install is printed, never silent).
 _PKG_CONFIG_GLINTFX_RE = re.compile(r"pkg-config[^)]*\bglintfx\b")
 
 
@@ -301,7 +301,7 @@ def real_dir_of_includer(includer_path, staged_dir, repo_root):
 # the fixture, checked against the three fixed top-level roots this
 # project's own real tree is built from, plus the includer's own real
 # (repository) directory - never a full recursive search, the same
-# "closed, cheap, named" shape GODS_LAWS.md L-40 already asks of every
+# "closed, cheap, named" shape GODS_LAWS.md GL-40 already asks of every
 # other gate's own vocabulary in this project.
 def search_repo_fallback(name, includer_path, staged_dir, repo_root):
     candidates = [
@@ -387,7 +387,7 @@ def walk_tu(tu_path, mapped_roots, generated_basenames, staged_dir, repo_root,
 
 
 # Returns (summary_dict, errors) - summary is printed UNCONDITIONALLY,
-# errors decide pass/fail (GODS_LAWS.md L-40: the count appears even
+# errors decide pass/fail (GODS_LAWS.md GL-40: the count appears even
 # when the gate passes, so "passou" and "nunca varreu" are never the
 # same output).
 def run_comparison(containerfile_text, context_dir, staged_dir, repo_root):
@@ -433,7 +433,7 @@ def run_comparison(containerfile_text, context_dir, staged_dir, repo_root):
     if summary["tu_total"] == 0:
         errors.append(
             "varredura vazia: nenhuma TU (/build/*.cpp numa invocacao g++/gcc) encontrada em "
-            "tests/container/Containerfile - GODS_LAWS.md L-40, isto e sinal de coleta quebrada"
+            "tests/container/Containerfile - GODS_LAWS.md GL-40, isto e sinal de coleta quebrada"
         )
     elif summary["tu_present"] != summary["tu_total"]:
         errors.append(
@@ -443,7 +443,7 @@ def run_comparison(containerfile_text, context_dir, staged_dir, repo_root):
     if summary["resolved"] == 0 and summary["tu_present"] > 0:
         errors.append(
             "varredura vazia: nenhum header do projeto foi resolvido na fixture a partir de nenhuma TU "
-            "presente - GODS_LAWS.md L-40, isto e sinal de coleta quebrada"
+            "presente - GODS_LAWS.md GL-40, isto e sinal de coleta quebrada"
         )
     for miss in missing:
         errors.append(
@@ -597,7 +597,7 @@ def selftest_missing_tu_reproves(scratch):
 
 
 # VERMELHO#3: Containerfile sem nenhuma invocacao g++/gcc (piso de
-# varredura vazia, GODS_LAWS.md L-40).
+# varredura vazia, GODS_LAWS.md GL-40).
 def selftest_empty_containerfile_reproves():
     containerfile = "FROM fedora:44\nRUN dnf -y install gcc-c++\n"
     summary, errors = run_comparison(containerfile, "/nonexistent/context", "/nonexistent/staged", "/nonexistent/repo")

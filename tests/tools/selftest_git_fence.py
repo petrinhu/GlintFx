@@ -2,7 +2,7 @@
 #
 # selftest_git_fence.py - the fenced scratch folder shared by the five gates whose --selftest carries a "not a
 # repository" control (check_spdx.py, check_vendor_purity.py, check_dash_pubdoc.py, check_version_matches_tag.py,
-# check_format.py; SUITE-TMPDIR-PATHS). Standard library only (L-07). Not a tool: no command line and no --selftest of
+# check_format.py; SUITE-TMPDIR-PATHS). Standard library only (GL-07). Not a tool: no command line and no --selftest of
 # its own, the same shape as selftest_controls.py. What it does is proved by EFFECT, through those five selftests: each
 # one fails its own not-a-repository control when TMPDIR sits inside a git work tree or GIT_DIR is exported, unless
 # this fence is on.

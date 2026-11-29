@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # smoke.sh - proves the compositor inside this container actually
-# speaks Wayland (GODS_LAWS.md L-09, TEST-WLCONT). Runs INSIDE the
+# speaks Wayland (GODS_LAWS.md GL-09, TEST-WLCONT). Runs INSIDE the
 # container, after check_isolation.sh has already proven the boundary
-# (L-09 rule 5: prove isolation before interacting) - this script is
+# (GL-09 rule 5: prove isolation before interacting) - this script is
 # the interaction.
 #
 # Usage: smoke.sh <socket-name>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 

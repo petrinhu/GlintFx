@@ -8,7 +8,7 @@
 #include "declaration_ast.hpp"
 
 // shorthand_expand_result.hpp - GFSS-SHORTHAND (TODO.md wave W6, GODS_
-// LAWS.md L-17/L-34): the ONE result shape every family expander
+// LAWS.md GL-17/L-34): the ONE result shape every family expander
 // (shorthand_four_sides.hpp, shorthand_four_corners.hpp, shorthand_
 // axis_pair.hpp, shorthand_border_parts.hpp, shorthand_flex_flow.hpp)
 // and the dispatcher (shorthand_expand.hpp) return - a header of its

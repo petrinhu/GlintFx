@@ -3,7 +3,7 @@
 # check_output_name.sh (FIX-CONSUMO-3, achado QA-2-2), registered as
 # output_name_win_test (tests/CMakeLists.txt, if(WIN32)) and paired
 # with output_name_test in tests/parity_aliases.txt (PARITY-GATE,
-# GODS_LAWS.md L-04).
+# GODS_LAWS.md GL-04).
 #
 # WHAT THE LINUX SCRIPT PROVES, read for its INTENT: the compiled
 # artifact's OWN basename honors cmake/GlintfxLibrary.cmake's
@@ -15,7 +15,7 @@
 # resolve the library through the glintfx::glintfx imported CMake
 # target.
 #
-# THE MECHANISM GENUINELY DIFFERS HERE (GODS_LAWS.md L-04: "mecanismo
+# THE MECHANISM GENUINELY DIFFERS HERE (GODS_LAWS.md GL-04: "mecanismo
 # pode diferir; comportamento observavel e cobertura, nao"): MSVC has
 # no `-l`/`-L`/`-Wl,-rpath` - the installed artifact is glintfx.dll +
 # glintfx.lib (import library) in shared mode, or a lone glintfx.lib
@@ -38,7 +38,7 @@
 #
 # Usage: check-output-name-win.ps1 -BuildDir <path> -ConsumerSrcFile <path>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(Mandatory = $true)][string]$BuildDir,

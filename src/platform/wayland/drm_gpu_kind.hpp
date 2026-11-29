@@ -10,7 +10,7 @@
 // sec. 1.1/3, D-W6b-38): the PURE Linux classifier - "given what the
 // kernel already answered about the render node's driver, and nothing
 // else, what gltfx_gpu_kind is this" - the kernel is the ONE source of
-// truth (GODS_LAWS.md L-19's own "quem identifica as placas de video e
+// truth (GODS_LAWS.md GL-19's own "quem identifica as placas de video e
 // o OS", the 06/09/2026 order this whole fatia executes): no fabricant
 // table, no text pattern-matching, no bytes-of-memory heuristic (the
 // mistake revisao.md sec. 1.4 M8 names).

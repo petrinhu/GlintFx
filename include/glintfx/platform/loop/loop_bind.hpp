@@ -8,17 +8,15 @@
 #include <glintfx/platform/loop/loop_context_mark.hpp>
 
 // platform/loop/loop_bind.hpp - LOOP-CALLBACK-BIND (S1c, docs/plano-loop-callbacks.md sec. 3.3/S1c,
-// GODS_LAWS.md L-17/L-19/L-20/ L-22/L-28/L-32): layer 3 of the four-layer contract loop.hpp's own
-// gltfx_loop_callbacks builds (docs/api-conventions.md R10) - the ONLY
-// layer that is header-only, template-based, and buys the consumer
-// NOTHING at the ABI boundary (it never touches loop_impl, never adds
-// a symbol to the .so/.dll): it exists purely so a consumer who wants
-// to bind an object-and-method pair to gltfx_loop_callbacks::on_frame/
-// on_render never has to hand-write the two thunks (a free function
-// that casts `void *context` back and calls through a stored pointer-
-// to-member) themselves, and never has to hand-write the delete thunk
-// that layer 2's own `destroy_context` needs when they choose to hand
-// over ownership (gltfx_adopt_loop_callbacks below).
+// GODS_LAWS.md GL-17/GL-19/GL-20/ GL-22/GL-28/L-32): layer 3 of the four-layer contract loop.hpp's
+// own gltfx_loop_callbacks builds (docs/api-conventions.md R10) - the ONLY layer that is
+// header-only, template-based, and buys the consumer NOTHING at the ABI boundary (it never touches
+// loop_impl, never adds a symbol to the .so/.dll): it exists purely so a consumer who wants to bind
+// an object-and-method pair to gltfx_loop_callbacks::on_frame/ on_render never has to hand-write
+// the two thunks (a free function that casts `void *context` back and calls through a stored
+// pointer- to-member) themselves, and never has to hand-write the delete thunk that layer 2's own
+// `destroy_context` needs when they choose to hand over ownership (gltfx_adopt_loop_callbacks
+// below).
 //
 // ============================================================
 // THE EFFECT, IN ONE SENTENCE: a consumer who already has an object
@@ -36,7 +34,7 @@ namespace detail {
 // gltfx_loop_bindable - THE compile-time gate both public functions
 // below share (used exactly three times: here, once per `requires`
 // clause below - CONTRACT.md's own "rule of three" for extracting a
-// helper, GODS_LAWS.md L-17 DRY, L-32 against inventing an abstraction
+// helper, GODS_LAWS.md GL-17 DRY, L-32 against inventing an abstraction
 // nobody needs twice yet). Object::*OnFrame must be callable on
 // `Object &` with a `const gltfx_frame_tick &`, returning something
 // convertible to `bool`, WITHOUT throwing; Object::*OnRender the same,
@@ -99,7 +97,7 @@ concept gltfx_loop_bindable =
 //
 // THE THUNK NAME LIVES INSIDE THE assert()'S OWN STRING LITERAL, NOT
 // IN A NAME THE PLATFORM PRINTS AROUND IT (CONSERTO, 13/09/2026, run
-// 34777846858, job "Windows - compartilhado", GODS_LAWS.md L-04/L-36):
+// 34777846858, job "Windows - compartilhado", GODS_LAWS.md GL-04/L-36):
 // the first version of this guard put ONLY "gltfx_loop: ..." in the
 // literal and relied on the surrounding assert() diagnostic to name
 // the failing FUNCTION - true on the four POSIX targets, where glibc's
@@ -282,7 +280,7 @@ gltfx_loop_callbacks gltfx_bind_loop_callbacks(Object &&) = delete;
 // type they adopt). Takes a raw pointer, never `std::unique_ptr` or
 // anything else from the standard library, on purpose - the same
 // boundary-extended-to-the-header-by-coherence rule the plan's own
-// sec. 3.3 states for this exact signature (GODS_LAWS.md L-07/L-22).
+// sec. 3.3 states for this exact signature (GODS_LAWS.md GL-07/GL-22).
 template <auto OnFrame, auto OnRender, class Object>
     requires detail::gltfx_loop_bindable<OnFrame, OnRender, Object>
 [[nodiscard]] constexpr gltfx_loop_callbacks

@@ -8,7 +8,7 @@
 // whether a string is valid UTF-8, before window_desc_validation.hpp
 // hands a title or application_id to either backend. Lives in its own
 // file rather than inside window_desc_validation.{hpp,cpp}
-// (GODS_LAWS.md L-17: one atom, one subject) because the plan already
+// (GODS_LAWS.md GL-17: one atom, one subject) because the plan already
 // names where it moves next: "quando a trilha de keymap trouxer o
 // validador dela, e o mesmo atomo movido para core/, nao um segundo".
 //
@@ -18,7 +18,7 @@
 // the bytes into a wl_array and lets the compositor render whatever it
 // can. Validating BEFORE either backend ever sees the string is what
 // keeps the SAME malformed title from behaving differently on the two
-// platforms (GODS_LAWS.md L-04).
+// platforms (GODS_LAWS.md GL-04).
 //
 // Pure: no allocation, no locale, no backend header. Rejects exactly
 // what a naive byte-length check misses: truncated sequences (a lead

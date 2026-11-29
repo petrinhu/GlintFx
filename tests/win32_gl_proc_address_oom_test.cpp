@@ -21,7 +21,7 @@
 
 // win32_gl_proc_address_oom_test.cpp - the Windows twin of tests/
 // gl_proc_address_oom_test.cpp (NOEXCEPT-ALLOC-B8 fatia F1, GODS_LAWS.md
-// L-04/L-09/L-20/L-22), closing the PARITY-GATE gap the server found:
+// GL-04/GL-09/GL-20/GL-22), closing the PARITY-GATE gap the server found:
 // gl_proc_address_oom_test existed on Linux with no counterpart here.
 //
 // PLAN B, DECLARED (not the original plan A this fatia's briefing
@@ -87,7 +87,7 @@
 // resolves through wglGetProcAddress itself (D-SRGB2-5), so they stay
 // meaningful even though this file never links either .cpp.
 //
-// WHAT STAYS UNPROVEN, DECLARED NOT ASSUMED (GODS_LAWS.md L-20/L-44):
+// WHAT STAYS UNPROVEN, DECLARED NOT ASSUMED (GODS_LAWS.md GL-20/L-44):
 // the RED (reverting the site to `const std::string owned(name)` and
 // watching case 1 call std::terminate()) is not executable on this
 // machine - this project has no Windows toolchain here, the same

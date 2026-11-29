@@ -4,7 +4,7 @@
 #include "platform/win32/power_source_adapter.hpp"
 
 // selected_power_source_adapter.hpp - GFX-PRESET, fatia P2
-// (docs/plano-w6b-fatias-5.md sec. 5.1, GODS_LAWS.md L-19), the exact Win32
+// (docs/plano-w6b-fatias-5.md sec. 5.1, GODS_LAWS.md GL-19), the exact Win32
 // sibling of src/platform/wayland/ selected_power_source_adapter.hpp one
 // directory over: gl_context_impl.hpp (P3) expects to find EXACTLY this file,
 // under EXACTLY this name, on a Windows build. src/platform/CMakeLists.txt only

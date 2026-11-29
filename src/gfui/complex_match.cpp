@@ -12,7 +12,7 @@
 #include "gfui/node_query.hpp"
 
 // complex_match.cpp - GFSS-MATCH-COMBINE (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-40; docs/plano-w6-folha-de-estilo.md, fatia S-2): the
+// GL-17/GL-20/GL-40; docs/plano-w6-folha-de-estilo.md, fatia S-2): the
 // algorithm behind complex_match.hpp's own match_complex() - see that
 // file's own header comment for direction, shape and the two-level
 // compound rule.
@@ -33,7 +33,7 @@
 // recursive descent. LEI ZERO's own consumer base is open and
 // unknown - a style sheet that size is exactly the shape of input a
 // hostile or merely careless one can hand this library, and the
-// research this wave read before writing any code (GODS_LAWS.md L-43)
+// research this wave read before writing any code (GODS_LAWS.md GL-43)
 // found real CSS engines patched for precisely this: unbounded
 // selector-matching recursion turning a long, syntactically valid
 // selector into a native call-stack overflow (undefined behavior, the
@@ -103,7 +103,7 @@ compound_verdict_at(const style::detail::gfss_compound_selector &compound,
 // Combines the LOCAL compound's own verdict with the UPSTREAM verdict
 // the rest of the chain produced - both already known non-rejected by
 // every caller below: `deferred` is infectious (either half still open
-// makes the WHOLE chain still open, GODS_LAWS.md L-40's own "never a
+// makes the WHOLE chain still open, GODS_LAWS.md GL-40's own "never a
 // guessed matched"); otherwise both halves are `matched`, so the
 // combination is too.
 [[nodiscard]] match_verdict combine(match_verdict local, match_verdict upstream) noexcept {

@@ -2,7 +2,7 @@
 #pragma once
 
 // win_crt_dialog_suppress.hpp - VERMELHO 3 (04/09/2026, run 33910349281,
-// job "Windows - Debug", GODS_LAWS.md L-04/L-22/L-40): rslt_precondition_
+// job "Windows - Debug", GODS_LAWS.md GL-04/L-22/GL-40): rslt_precondition_
 // test hung 60s on debug/primary and was killed by check_rslt_
 // precondition.py's own FIXTURE_TIMEOUT_SECONDS - exactly the risk that
 // file's own header comment ("THE WINDOWS INTERACTIVE-DIALOG RISK, NOT
@@ -64,7 +64,7 @@
 // elsewhere in this project's own harness (tests/harness/test_
 // registry.hpp).
 //
-// PROVES IT RAN, NEVER ASSUMED (GODS_LAWS.md L-40, same discipline
+// PROVES IT RAN, NEVER ASSUMED (GODS_LAWS.md GL-40, same discipline
 // win_dll_alloc_hook.hpp's own report_patch_result() already applies):
 // suppress_crt_dialogs() prints ONE unconditional marker line to stderr
 // every time it runs - check_rslt_precondition.py's own assertions
@@ -81,7 +81,7 @@
 // four POSIX targets never reach it at all (compile_fixture()'s /FI is
 // on the MSVC branch only).
 //
-// DECLARED SCOPE OF WHAT WAS ACTUALLY PROVEN (GODS_LAWS.md L-04/L-44):
+// DECLARED SCOPE OF WHAT WAS ACTUALLY PROVEN (GODS_LAWS.md GL-04/L-44):
 // this project has no Windows machine. Both mechanisms above are FACT,
 // sourced from Microsoft's own current documentation (URLs in this
 // comment) - NOT independently verified against this exact toolset by
@@ -189,7 +189,7 @@ inline void report_current_exception() noexcept {
     }
 }
 
-// Installed via std::set_terminate() below. GODS_LAWS.md L-40: prints
+// Installed via std::set_terminate() below. GODS_LAWS.md GL-40: prints
 // UNCONDITIONALLY, before calling std::abort() - the next real Windows
 // run either shows this marker (proving a noexcept boundary was
 // crossed, and naming the exception) or does not (proving the death is
@@ -224,7 +224,7 @@ inline void suppress_crt_dialogs() noexcept {
     // some later setup - is covered.
     std::set_terminate(&report_and_abort_on_terminate);
 
-    // GODS_LAWS.md L-40: prints, unconditionally, on every run that
+    // GODS_LAWS.md GL-40: prints, unconditionally, on every run that
     // links this header in - the fact this mechanism ran at all, never
     // assumed silently by the Python side that checks for it.
     std::fprintf(stderr, "%s\n", k_crt_dialog_suppression_marker);

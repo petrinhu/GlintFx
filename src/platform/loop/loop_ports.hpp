@@ -9,10 +9,10 @@
 #include <glintfx/platform/gl/context.hpp>
 
 // platform/loop/loop_ports.hpp - LOOP-RUN (cobertura), S2 (docs/plano-loop-callbacks.md sec. S2.2,
-// GODS_LAWS.md L-19: "portas em compile-time, fronteira opaca"): the four concepts loop_engine.hpp
+// GODS_LAWS.md GL-19: "portas em compile-time, fronteira opaca"): the four concepts loop_engine.hpp
 // (the motor) is written against, and the aggregate of references that
 // lets the motor take all four as ONE four-byte-pointer parameter
-// (GODS_LAWS.md L-17: at most 4 parameters).
+// (GODS_LAWS.md GL-17: at most 4 parameters).
 //
 // WHY PORTS OF THE MOTOR'S OWN, NOT THE ONES ALREADY IN src/platform/
 // port/ (D-LF-15): (a) the motor consumes exactly five operations and
@@ -28,7 +28,7 @@
 // backend_port (tests/display_backend_port_concept_test.cpp) and MUST
 // NOT be given the missing member just to make it fit here; (c) a port
 // names exactly what ITS OWN consumer needs, nothing more (GODS_LAWS.md
-// L-19). The concepts in src/platform/port/ remain the fronteira with
+// GL-19). The concepts in src/platform/port/ remain the fronteira with
 // the operating system and are untouched by this file; these four are
 // an internal seam of the platform/loop/ layer, and live beside the
 // motor that is their only consumer.

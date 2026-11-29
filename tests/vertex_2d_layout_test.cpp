@@ -8,7 +8,7 @@
 #include "harness/test_registry.hpp"
 
 // vertex_2d_layout_test.cpp - R2D-SHAPES, S1 (docs/auditoria-api-shapes.md section 2;
-// GODS_LAWS.md L-19, L-20, L-26). Proves the frozen layout of the PUBLIC vertex of
+// GODS_LAWS.md GL-19, GL-20, GL-26). Proves the frozen layout of the PUBLIC vertex of
 // fill_triangles(): gltfx_vertex_2d_world = position (gltfx_vec2_world, two doubles, world
 // space) followed by color (gltfx_rgba, four floats, linear light, straight alpha).
 //

@@ -9,7 +9,7 @@
 #include "declaration_ast.hpp"
 
 // declaration_parse.hpp - GFSS-DECL-PARSE, DP-7 (TODO.md wave W5,
-// GODS_LAWS.md L-17/L-19/L-20/L-22/L-27/L-28/L-40, plan
+// GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS2 D-DP-8): reads ONE
 // declaration candidate (a span declaration_split.hpp's own function
 // already found, `;`-delimited) into either an ACCEPTED gfss_

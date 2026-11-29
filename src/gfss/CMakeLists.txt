@@ -2,7 +2,7 @@
 #
 # src/gfss/CMakeLists.txt
 #
-# gfss layer (GODS_LAWS.md L-19/L-28): the gfss style-sheet
+# gfss layer (GODS_LAWS.md GL-19/GL-28): the gfss style-sheet
 # tokenizer/parser track ("A trilha GFSS", TODO.md). Pure core, like
 # core/ - no file here includes an OS header (tests/tools/
 # check_layers.py's OS_HEADER_NEEDLES would reprove one that did;

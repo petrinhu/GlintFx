@@ -28,7 +28,7 @@
 #
 # Usage: diagnose-win-pkgconfig.ps1
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 $ErrorActionPreference = "Continue"
 

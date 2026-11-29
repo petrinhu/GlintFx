@@ -8,8 +8,8 @@
 
 #include <glintfx/export.hpp>
 
-// gfui/node_view.hpp - GFSS-NODE-VIEW (TODO.md, GODS_LAWS.md L-17/
-// L-19/L-20/L-22/L-26/L-28/L-40, ESCOPO.md SS2 decision 6, ratified by
+// gfui/node_view.hpp - GFSS-NODE-VIEW (TODO.md, GODS_LAWS.md GL-17/
+// GL-19/GL-20/GL-22/GL-26/GL-28/GL-40, ESCOPO.md SS2 decision 6, ratified by
 // the project leader verbatim "aceito tudo" after asking to see the
 // list first): the contract by which the motor asks a consumer's
 // alien tree exactly eight facts about one node - no more, no less,
@@ -27,7 +27,7 @@
 // piece of the format; it is the contract by which the motor SEES a
 // consumer's tree - motor, not data - so it lives in its own gfui/
 // module, never bolted onto gfss/ "because it fits" (GODS_LAWS.md
-// L-17).
+// GL-17).
 //
 // WHY A TABLE OF FUNCTION POINTERS, NOT A TEMPLATE OR A VIRTUAL BASE
 // (plano SS2.3/SS3.5 item 2): ESCOPO.md SS4 decision 1 (21/08/2026)
@@ -36,12 +36,12 @@
 // tree type is unknown at the moment this .so is compiled, and is
 // picked at RUNTIME by code this library has never seen, so the
 // indirection has to be a runtime one. A virtual base is out too
-// (GODS_LAWS.md L-19 item 3: no vtable on a public type crosses the
+// (GODS_LAWS.md GL-19 item 3: no vtable on a public type crosses the
 // ABI boundary here). The industry-standard non-owning, non-
 // allocating, no-RTTI, no-exception type-erasure shape for exactly
 // this problem is `void*` plus a table of function pointers (learned
 // from Servo's own `selectors::Element` trait and from P0792/"Type
-// erasure: void*" - GODS_LAWS.md L-29: technique learned, nothing
+// erasure: void*" - GODS_LAWS.md GL-29: technique learned, nothing
 // copied, the outputs below differ from every source read) - THAT is
 // gltfx_node_facts below.
 
@@ -82,25 +82,27 @@ enum class gltfx_node_state : std::uint8_t {
 // instead of a silent ABI break.
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::hover) == 1U,
-    "GODS_LAWS.md L-26: gltfx_node_state::hover's bit value is frozen ABI, never renumbered");
+    "GODS_LAWS.md GL-26: gltfx_node_state::hover's bit value is frozen ABI, never renumbered");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::active) == 2U,
-    "GODS_LAWS.md L-26: gltfx_node_state::active's bit value is frozen ABI, never renumbered");
+    "GODS_LAWS.md GL-26: gltfx_node_state::active's bit value is frozen ABI, never renumbered");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::focus) == 4U,
-    "GODS_LAWS.md L-26: gltfx_node_state::focus's bit value is frozen ABI, never renumbered");
-static_assert(static_cast<std::uint8_t>(gltfx_node_state::focus_visible) == 8U,
-              "GODS_LAWS.md L-26: gltfx_node_state::focus_visible's bit value is frozen ABI, never "
-              "renumbered");
+    "GODS_LAWS.md GL-26: gltfx_node_state::focus's bit value is frozen ABI, never renumbered");
+static_assert(
+    static_cast<std::uint8_t>(gltfx_node_state::focus_visible) == 8U,
+    "GODS_LAWS.md GL-26: gltfx_node_state::focus_visible's bit value is frozen ABI, never "
+    "renumbered");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::checked) == 16U,
-    "GODS_LAWS.md L-26: gltfx_node_state::checked's bit value is frozen ABI, never renumbered");
-static_assert(sizeof(gltfx_node_state) == 1U,
-              "GODS_LAWS.md L-26: gltfx_node_state has to stay a single byte on the wire, on every "
-              "platform this library ships for");
+    "GODS_LAWS.md GL-26: gltfx_node_state::checked's bit value is frozen ABI, never renumbered");
+static_assert(
+    sizeof(gltfx_node_state) == 1U,
+    "GODS_LAWS.md GL-26: gltfx_node_state has to stay a single byte on the wire, on every "
+    "platform this library ships for");
 
 // Mechanically counted from GLINTFX_NODE_STATE_LIST above - never a
-// hand-copied literal (same GODS_LAWS.md L-40 discipline gfss/
+// hand-copied literal (same GODS_LAWS.md GL-40 discipline gfss/
 // value.hpp's own gltfx_gfss_value_kind_count already established): a
 // sixth bit added to the list without a matching row in node_state.
 // cpp's own table fails the build there, not silently.
@@ -119,7 +121,7 @@ inline constexpr std::size_t gltfx_node_state_count = [] {
 // Defined in node_state.cpp, alongside a hand-authored, static_assert-
 // guarded table - the SAME "add a bit without registering it, watch
 // it fail to compile" proof gfss/value_kind.cpp's own tables already
-// give this project (GODS_LAWS.md L-40). noexcept, never undefined
+// give this project (GODS_LAWS.md GL-40). noexcept, never undefined
 // behavior: `none`, a combination of more than one bit, or any value
 // outside the five named ones returns "unknown" - the SAME fallback
 // gltfx_gfss_token_kind_name()/gltfx_err_code_name() already use.
@@ -181,7 +183,7 @@ using gltfx_node_class_visitor_fn = bool (*)(void *visitor_context,
     X(first_child)
 
 // Mechanically counted from GLINTFX_NODE_FACTS_LIST above - never a
-// hand-copied literal (GODS_LAWS.md L-40, same discipline as gltfx_
+// hand-copied literal (GODS_LAWS.md GL-40, same discipline as gltfx_
 // node_state_count above).
 inline constexpr std::size_t gltfx_node_facts_entry_count = [] {
     std::size_t count = 0;
@@ -205,7 +207,7 @@ inline constexpr std::uint8_t k_node_facts_entry_fact_number[10] = {
 };
 
 // Distinct fact count, computed FROM k_node_facts_entry_fact_number
-// above, never a hand-typed literal 8 (GODS_LAWS.md L-40): an entry
+// above, never a hand-typed literal 8 (GODS_LAWS.md GL-40): an entry
 // added with the wrong fact number, or a ninth fact opened by mistake,
 // changes this number instead of silently disagreeing with ESCOPO.md's
 // own eight-fact text.
@@ -226,7 +228,7 @@ inline constexpr std::size_t gltfx_node_facts_fact_count = [] {
 // The table: the ten entries above, ONE PER TYPE OF CONSUMER TREE, all
 // noexcept (plano SS3.2: since C++17 noexcept is part of a function's
 // TYPE, so a consumer callback that can throw fails to compile here -
-// GODS_LAWS.md L-22 enforced by the compiler, not by discipline, on
+// GODS_LAWS.md GL-22 enforced by the compiler, not by discipline, on
 // both sides of the fence). `const void *tree, const void *node` never
 // dereferenced by this library - only handed back to the SAME
 // callback that produced them (plano SS3.2: "o motor so le").
@@ -255,7 +257,7 @@ struct gltfx_node_facts {
 };
 
 // Ten offsetof static_asserts, one per field, in declaration order -
-// the mechanical guard against a silent reorder (GODS_LAWS.md L-26,
+// the mechanical guard against a silent reorder (GODS_LAWS.md GL-26,
 // same danger class the bit-value static_asserts above already guard
 // for gltfx_node_state). Multiplied by sizeof(gltfx_node_facts::tag_
 // name) rather than sizeof(void*): the standard does not guarantee
@@ -279,14 +281,14 @@ static_assert(offsetof(gltfx_node_facts, first_child) == 9 * sizeof(gltfx_node_f
 
 static_assert(
     sizeof(gltfx_node_facts) == gltfx_node_facts_entry_count * sizeof(gltfx_node_facts::tag_name),
-    "GODS_LAWS.md L-19 item 3: gltfx_node_facts is exactly ten function pointers, no padding, "
+    "GODS_LAWS.md GL-19 item 3: gltfx_node_facts is exactly ten function pointers, no padding, "
     "no hidden field");
 static_assert(
     std::is_trivially_copyable_v<gltfx_node_facts>,
-    "GODS_LAWS.md L-19 item 3: gltfx_node_facts is a value type, safe to copy across the ABI "
+    "GODS_LAWS.md GL-19 item 3: gltfx_node_facts is a value type, safe to copy across the ABI "
     "boundary");
 static_assert(std::is_standard_layout_v<gltfx_node_facts>,
-              "GODS_LAWS.md L-19 item 3: gltfx_node_facts's layout is the contract itself");
+              "GODS_LAWS.md GL-19 item 3: gltfx_node_facts's layout is the contract itself");
 
 // The view of ONE node: what the motor receives and passes onward.
 // Three pointers, by value - `node == nullptr` means "no node" (what
@@ -304,26 +306,26 @@ struct gltfx_node_view {
 };
 
 static_assert(sizeof(gltfx_node_view) == 3 * sizeof(void *),
-              "GODS_LAWS.md L-19 item 3: gltfx_node_view is exactly three pointers, no padding");
+              "GODS_LAWS.md GL-19 item 3: gltfx_node_view is exactly three pointers, no padding");
 static_assert(
     std::is_trivially_copyable_v<gltfx_node_view>,
-    "GODS_LAWS.md L-19 item 3: gltfx_node_view is a value type, safe to copy across the ABI "
+    "GODS_LAWS.md GL-19 item 3: gltfx_node_view is a value type, safe to copy across the ABI "
     "boundary");
 static_assert(std::is_standard_layout_v<gltfx_node_view>,
-              "GODS_LAWS.md L-19 item 3: gltfx_node_view's layout is the contract itself");
+              "GODS_LAWS.md GL-19 item 3: gltfx_node_view's layout is the contract itself");
 static_assert(
     std::is_trivially_copyable_v<gltfx_node_attribute>,
-    "GODS_LAWS.md L-19 item 3: gltfx_node_attribute is a value type, safe to copy across the "
+    "GODS_LAWS.md GL-19 item 3: gltfx_node_attribute is a value type, safe to copy across the "
     "ABI boundary");
 static_assert(std::is_standard_layout_v<gltfx_node_attribute>,
-              "GODS_LAWS.md L-19 item 3: gltfx_node_attribute's layout is the contract itself");
+              "GODS_LAWS.md GL-19 item 3: gltfx_node_attribute's layout is the contract itself");
 
 // Diagnostic of an incomplete table: returns the NAME of the first
 // null entry ("previous_sibling"), or empty if the table is complete -
 // a token, never a sentence (docs/api-conventions.md R7). Inline:
 // nothing crosses the .so/.dll boundary for this. The ten checks below
 // are generated from GLINTFX_NODE_FACTS_LIST above, one `if` per
-// entry, in declaration order (GODS_LAWS.md L-17: the whole function
+// entry, in declaration order (GODS_LAWS.md GL-17: the whole function
 // body is exactly ten one-line ifs, none of them exceeding the 40-line
 // budget by a wide margin).
 #define GLINTFX_NODE_FACTS_FIRST_MISSING_CHECK(name)                                               \

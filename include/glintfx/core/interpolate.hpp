@@ -4,7 +4,7 @@
 #include <glintfx/export.hpp>
 
 // core/interpolate.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
-// L-19/L-20/L-26): the core layer's linear interpolation between two
+// GL-19/GL-20/GL-26): the core layer's linear interpolation between two
 // numbers.
 //
 // ============================================================
@@ -15,7 +15,7 @@
 // NOT exact at the far end: with t exactly 1 it can return something
 // that is not b - and not merely off by a rounding step.
 //
-// MEASURED LIVE in a container on 05/09/2026 (GODS_LAWS.md L-09),
+// MEASURED LIVE in a container on 05/09/2026 (GODS_LAWS.md GL-09),
 // double precision, this exact expression (proved by
 // `interpolation_returns_the_exact_endpoint_at_one_where_the_naive_form_does_not`
 // in tests/math2d_test.cpp, which computes the naive form next to the
@@ -41,7 +41,7 @@
 // project refuses.
 //
 // THE FORM USED HERE and its source, checked and not remembered
-// (GODS_LAWS.md L-43): std::lerp from <cmath>, standardized by
+// (GODS_LAWS.md GL-43): std::lerp from <cmath>, standardized by
 // P0811 "Well-behaved interpolation for numbers and pointers"
 // (https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p0811r3.html),
 // which guarantees exactness at both ends - lerp(a, b, 0) == a and
@@ -49,13 +49,13 @@
 // the two properties the naive expression loses. Reference summary:
 // https://en.cppreference.com/cpp/numeric/lerp
 //
-// It is standard library, so GODS_LAWS.md L-07 (zero dependency beyond
+// It is standard library, so GODS_LAWS.md GL-07 (zero dependency beyond
 // the C++23 standard library and the operating system's own API) is
 // satisfied by construction - nothing is vendored and nothing is
 // pulled in.
 //
 // WHY THIS IS WRAPPED AT ALL INSTEAD OF TELLING CONSUMERS TO CALL
-// std::lerp THEMSELVES (implementer inference, GODS_LAWS.md L-27):
+// std::lerp THEMSELVES (implementer inference, GODS_LAWS.md GL-27):
 // TODO.md's CORE-MATH2D line names interpolation as one of the six
 // pieces this slice freezes, so it belongs on the public surface; and
 // the wrapper is where the measurement above is written down, which is
@@ -72,7 +72,7 @@
 // WHAT IS NOT HERE, AND WHY: there is no interpolation of a vector,
 // of a rectangle, of an angle or of a transform. Only the number.
 // TODO.md names "interpolacao" once, and every one of those would be
-// public surface frozen forever (GODS_LAWS.md L-26) for something a
+// public surface frozen forever (GODS_LAWS.md GL-26) for something a
 // consumer composes from two or three calls to the function below.
 // Interpolating an ANGLE in particular is NOT a plain component-wise
 // job - the right answer for a rotation usually takes the short way
@@ -133,12 +133,12 @@ namespace glintfx {
 // between two standard libraries was measured HERE - stated plainly
 // rather than implied - but a behavior that is under active argument
 // upstream is a behavior that can change under this library on any
-// platform, in a compiler update, silently. GODS_LAWS.md L-04 requires
+// platform, in a compiler update, silently. GODS_LAWS.md GL-04 requires
 // this library to behave IDENTICALLY on all five targets; the way to
 // guarantee that is to decide it here, not to inherit it.
 //
 // WHY NOT-A-NUMBER RATHER THAN D8'S "GOES TO ZERO" CLAUSE (implementer
-// inference, GODS_LAWS.md L-27 - flagged to the orchestrator): D8's
+// inference, GODS_LAWS.md GL-27 - flagged to the orchestrator): D8's
 // clause exists because a system call was returning the SAME sentinel
 // for every invalid input, indistinguishable from success. Zero here
 // would be that same defect wearing a different number - a perfectly

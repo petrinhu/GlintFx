@@ -10,7 +10,7 @@
 #include "platform/wayland/incoming_poll_syscall.hpp"
 
 // display_adapter.hpp - ARCH-PORTS (open/close/is_open) EXTENDED by
-// WL-DISPLAY fatia B (TODO.md, GODS_LAWS.md L-05): the same class now
+// WL-DISPLAY fatia B (TODO.md, GODS_LAWS.md GL-05): the same class now
 // also owns the wl_registry created right after connecting, and the
 // global_catalog (global_catalog.hpp) that registry's listener
 // populates. This is the extension ARCH-PORTS's own header comment
@@ -70,7 +70,7 @@ class wayland_display_adapter {
     // `global` events every compositor emits right after get_registry
     // (w4-plano.md sec. 1.2/3.1.B) - by the time open() returns
     // successfully, globals() already holds every global that was
-    // announced before this connection opened. GODS_LAWS.md L-22: any
+    // announced before this connection opened. GODS_LAWS.md GL-22: any
     // refusal along this path (connect refused, get_registry refused,
     // the roundtrip itself failing) comes back as
     // gltfx_err_code::platform_failure through the ordinary
@@ -101,7 +101,7 @@ class wayland_display_adapter {
     // inside gltfx_window itself) - eglGetPlatformDisplay(EGL_
     // PLATFORM_WAYLAND_KHR, wl_display*, ...) is the one call this
     // exists for today. Same "internal-only accessor, not a GODS_
-    // LAWS.md L-19 porta gorda concern" reasoning as registry_global/
+    // LAWS.md GL-19 porta gorda concern" reasoning as registry_global/
     // registry_global_remove above (this whole class lives under
     // src/platform/, never under include/glintfx/) and the same shape
     // window_adapter.hpp's own surface() and win32's own native_
@@ -182,7 +182,7 @@ class wayland_display_adapter {
     // subsequent call to this method short-circuits straight to
     // returning the SAME class of error, without a second real
     // roundtrip attempt on a connection already known to be dead.
-    // GODS_LAWS.md L-22/CORE-ERROR decision 1: NEVER aborts - the
+    // GODS_LAWS.md GL-22/CORE-ERROR decision 1: NEVER aborts - the
     // refusal always comes back through gltfx_rslt<void>.
     [[nodiscard]] gltfx_rslt<void> roundtrip() noexcept;
 
@@ -253,7 +253,7 @@ class wayland_display_adapter {
     // adapter::registry_global`) can take their address from outside
     // the class - nothing else is meant to call these directly, and
     // this whole class is itself internal (src/platform/, never under
-    // include/glintfx/), so this is not a GODS_LAWS.md L-19 "porta
+    // include/glintfx/), so this is not a GODS_LAWS.md GL-19 "porta
     // gorda" concern the way it would be on the actual public API
     // surface.
     static void registry_global(void *data, wl_registry *registry, std::uint32_t name,
@@ -265,7 +265,7 @@ class wayland_display_adapter {
     // pump_events()'s own four documented steps (display_adapter.cpp's
     // header comment on pump_events() names each by the deadlock trap
     // it avoids), split into one private method per step - GODS_LAWS.md
-    // L-17: pump_events() itself measured 47 real lines against this
+    // GL-17: pump_events() itself measured 47 real lines against this
     // project's 40-line ceiling, and the comment above it already
     // numbered the four steps by name, so the split follows exactly
     // that boundary rather than an arbitrary cut. Each method keeps the
@@ -322,7 +322,7 @@ class wayland_display_adapter {
     // e precisa montar um m_display de teste via wl_display_connect_
     // to_fd() (open() só conecta via wl_display_connect(nullptr) real).
     // Nada disto sai de src/ nem toca include/glintfx/ - GODS_LAWS.md
-    // L-19 continua intacto.
+    // GL-19 continua intacto.
     friend struct incoming_poll_wiring_test_access;
 
     wl_display *m_display = nullptr;

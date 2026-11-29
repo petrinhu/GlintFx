@@ -14,7 +14,7 @@
 #include "harness/test_registry.hpp"
 
 // gfss_specificity_test.cpp - GFSS-SPECIFICITY (docs/plano-w6-folha-de-
-// estilo.md fatia S-1, TODO.md, GODS_LAWS.md L-20/L-27/L-40): the TDD
+// estilo.md fatia S-1, TODO.md, GODS_LAWS.md GL-20/GL-27/GL-40): the TDD
 // red/green witness for specificity.hpp's own three functions - see
 // that file's own header comment for the design rationale each check
 // below proves.
@@ -50,7 +50,7 @@ namespace {
 
 // FIRST ASSERTION (this fatia's own row in docs/plano-w6-folha-de-
 // estilo.md SS4, captured BEFORE specificity.cpp existed - GODS_LAWS.md
-// L-20 "veja o teste falhar"): "#a.b c" is one id, one class, one type -
+// GL-20 "veja o teste falhar"): "#a.b c" is one id, one class, one type -
 // #a.b is a compound (id + class), c is a second compound (one type)
 // joined by a descendant combinator, which contributes to no column of
 // its own (specificity.hpp's own header comment).
@@ -61,7 +61,7 @@ GLINTFX_TEST(gltfx_gfss_specificity_of_id_class_and_descendant_type_is_one_one_o
     GLINTFX_CHECK_EQ(total.types, static_cast<std::uint32_t>(1));
 }
 
-// ENUMERATION, not a directed sample (GODS_LAWS.md L-40/L-27: "enumere
+// ENUMERATION, not a directed sample (GODS_LAWS.md GL-40/GL-27: "enumere
 // o espaco pequeno quando ele for fechado") - the 8 simple-selector
 // SHAPES selector_ast.hpp's own gfss_simple_selector_kind enumerates
 // (that file's own header comment: NOT X-macro'd, fixed by the
@@ -113,7 +113,7 @@ constexpr std::array<simple_selector_kind_case, 8> k_simple_selector_kind_cases{
 }};
 
 static_assert(k_simple_selector_kind_cases.size() == 8,
-              "GODS_LAWS.md L-40: selector_ast.hpp's gfss_simple_selector_kind changed - update "
+              "GODS_LAWS.md GL-40: selector_ast.hpp's gfss_simple_selector_kind changed - update "
               "this table (and specificity.cpp's own switch) to match");
 
 } // namespace
@@ -128,7 +128,7 @@ GLINTFX_TEST(gltfx_gfss_specificity_of_simple_touches_exactly_one_column_per_kin
         GLINTFX_CHECK(actual == kind_case.expected);
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, k_simple_selector_kind_cases.size());
     std::println(
@@ -145,7 +145,7 @@ GLINTFX_TEST(gltfx_gfss_specificity_of_simple_touches_exactly_one_column_per_kin
 // one it was, which is exactly the defect this sweep exists to catch.
 GLINTFX_TEST(gltfx_gfss_specificity_every_combinator_contributes_nothing_of_its_own) {
     static_assert(gfss_combinator_count == 4,
-                  "GODS_LAWS.md L-40: selector_ast.hpp's combinator table changed - update this "
+                  "GODS_LAWS.md GL-40: selector_ast.hpp's combinator table changed - update this "
                   "sweep to match");
 
     std::size_t swept = 0;

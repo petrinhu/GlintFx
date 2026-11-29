@@ -10,7 +10,7 @@
 #include "property_value_contract.hpp"
 
 // declaration_value_check.hpp - GFSS-DECL-PARSE, DP-6 (TODO.md wave
-// W5, GODS_LAWS.md L-17/L-20/L-27/L-40, plan
+// W5, GODS_LAWS.md GL-17/GL-20/GL-27/GL-40, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS3): answers exactly one
 // question - "does this span of value tokens satisfy `contract`, and if
 // so, what decoded values does it hold?" - never resolves color
@@ -19,7 +19,7 @@
 // own job routes those away before this file is ever called).
 //
 // A DECLARED SIMPLIFICATION FOR COMMA-SEPARATED LISTS (GODS_LAWS.md
-// L-27, marked INFERENCE - property_value_contract.hpp's own header
+// GL-27, marked INFERENCE - property_value_contract.hpp's own header
 // comment names the same gap for `<time>#`): this file splits on
 // TOP-LEVEL commas when `contract.comma_separated` is set, and decodes
 // each comma-separated group as ONE value component - it does not

@@ -1,7 +1,7 @@
 # Container com o cl.exe REAL da Microsoft
 
 **Ferramenta de desenvolvimento local. Não é dependência do produto**
-(GODS_LAWS.md L-07: o GlintFx continua com dependência zero além da stdlib
+(GODS_LAWS.md GL-07: o GlintFx continua com dependência zero além da stdlib
 e da API do SO). Isto nunca é linkado nem distribuído com a biblioteca, e
 não substitui o CI real: o job `windows` do `.github/workflows/ci.yml`
 continua sendo a única prova de execução de verdade, em `windows-latest`.
@@ -41,7 +41,7 @@ compilador real recusa ou avisa (ver a seção "A prova" abaixo).
   container) lê a tabela de importação certa. **A execução do `.exe`
   sob `wine64` também funciona** (mesma data), mas só como
   **diagnóstico**, nunca como prova do runner real: ver a "Matriz de
-  roteamento" abaixo, que é lei do projeto (GODS_LAWS.md L-09/L-68,
+  roteamento" abaixo, que é lei do projeto (GODS_LAWS.md GL-09/L-68,
   ordem do líder de 07/09/2026).
 - **Não tem placa de vídeo real nem driver de verdade.** WGL sob Wine,
   quando roda, cai em Mesa/llvmpipe por software, igual ao `windows-latest`
@@ -298,7 +298,7 @@ deste portão existir.
 
 ## Matriz de roteamento: onde medir o quê
 
-Texto normativo, colado sem reescrever (GODS_LAWS.md L-09/L-68, ordem
+Texto normativo, colado sem reescrever (GODS_LAWS.md GL-09/L-68, ordem
 do líder de 07/09/2026, verbatim: *"só use a imagem para testar o que
 for melhor na imagem. Se for idêntico a avaliar no wine do container,
 use o wine"*):
@@ -436,7 +436,7 @@ arquivos de modelo").
    baixa e falha um passo depois, na hospedagem gerenciada).
 5. **Limite declarado e respeitado**: o próximo passo óbvio seria forçar
    o diálogo gráfico de instalação do Mono via um servidor gráfico
-   virtual do sistema antigo - e isto é **proibido** pela L-05 do canon
+   virtual do sistema antigo - e isto é **proibido** pela GL-05 do canon
    deste projeto (Wayland puro, nenhuma ferramenta do ecossistema antigo
    neste repositório, nem em produção nem em teste), por isso não foi
    tentado.

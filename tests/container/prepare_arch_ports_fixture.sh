@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # prepare_arch_ports_fixture.sh - ARCH-PORTS, TDD case R4 (GODS_LAWS.md
-# L-09/L-20): stages the REAL production sources connect_smoke.cpp
+# GL-09/GL-20): stages the REAL production sources connect_smoke.cpp
 # needs into tests/container/_arch_ports_src/, so the Containerfile
 # (whose own build CONTEXT is tests/container/, not the repository
 # root - .github/workflows/ci.yml's "Constroi a imagem" step) can COPY
@@ -18,7 +18,7 @@
 # own unit/failure tests already exercise.
 #
 # WHOLE-TREE SCAN, NOT A HAND-MAINTAINED LIST OF DIRECTORIES
-# (GODS_LAWS.md L-17/L-40, 06/09/2026 - segundo conserto do CTO): this
+# (GODS_LAWS.md L-17/GL-40, 06/09/2026 - segundo conserto do CTO): this
 # function used to `cp` each file by its own full hand-typed path (one
 # line per file), and after that broke a THIRD time in two days it was
 # rewritten to scan EIGHT hand-named directories instead - progress,
@@ -71,7 +71,7 @@
 #
 # Usage: prepare_arch_ports_fixture.sh <repo-root>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -112,7 +112,7 @@ reset_stage() {
 # reconstructs the identical relative layout underneath it, with no
 # string surgery on the paths in between.
 #
-# GODS_LAWS.md L-40 non-empty-scan floor, on BOTH ends of the copy: a
+# GODS_LAWS.md GL-40 non-empty-scan floor, on BOTH ends of the copy: a
 # root that comes back with ZERO files to stage is refused before any
 # copy happens (a typo'd rel_root, or a root genuinely emptied by a
 # future refactor, must never look like "nothing to copy" the same way
@@ -135,7 +135,7 @@ copy_source_tree() {
 
     found=$(find "$src_dir" -type f \( -name '*.hpp' -o -name '*.cpp' -o -name '*.h' \) | wc -l | tr -d ' ')
     [ "$found" -gt 0 ] ||
-        fail "varredura vazia em $rel_root (GODS_LAWS.md L-40) - a raiz existe mas nao tem nenhum .hpp/.cpp/.h para estagiar"
+        fail "varredura vazia em $rel_root (GODS_LAWS.md GL-40) - a raiz existe mas nao tem nenhum .hpp/.cpp/.h para estagiar"
 
     find "$src_dir" -type f \( -name '*.hpp' -o -name '*.cpp' -o -name '*.h' \) -printf '%P\0' |
         tar --null -C "$src_dir" -T - -cf - |
@@ -143,7 +143,7 @@ copy_source_tree() {
 
     copied=$(find "$dst_dir" -type f | wc -l | tr -d ' ')
     [ "$copied" -eq "$found" ] ||
-        fail "$rel_root: $found encontrado(s) mas $copied copiado(s) (GODS_LAWS.md L-36/L-40) - a copia em lote nao terminou igual ao que foi varrido"
+        fail "$rel_root: $found encontrado(s) mas $copied copiado(s) (GODS_LAWS.md L-36/GL-40) - a copia em lote nao terminou igual ao que foi varrido"
 
     echo "prepare_arch_ports_fixture.sh: $rel_root - $found encontrado(s) / $copied copiado(s)"
 }
@@ -187,7 +187,7 @@ copy_real_sources() {
 # exactly the roots the CMake configure reads - the root CMakeLists.txt, cmake/, src/, include/, the codegen
 # tools/gl_registry_codegen/ and third_party/. A file the configure needs that is NOT here makes the configure
 # in the image FAIL LOUD; it is never a silent option turned off (errata sec. 25, care 2). Counts both ends
-# (GODS_LAWS.md L-36/L-40), like copy_source_tree().
+# (GODS_LAWS.md L-36/GL-40), like copy_source_tree().
 stage_lib_tree() {
     repo_root="$1"
     lib_target="$repo_root/tests/container/_arch_ports_lib"
@@ -200,12 +200,12 @@ stage_lib_tree() {
         [ -d "$repo_root/$rel_root" ] || fail "raiz do CMake nao encontrada: $rel_root"
         mkdir -p "$lib_target/$rel_root"
         n=$(find "$repo_root/$rel_root" -type f | wc -l | tr -d ' ')
-        [ "$n" -gt 0 ] || fail "varredura vazia em $rel_root (GODS_LAWS.md L-40)"
+        [ "$n" -gt 0 ] || fail "varredura vazia em $rel_root (GODS_LAWS.md GL-40)"
         find "$repo_root/$rel_root" -type f -printf '%P\0' |
             tar --null -C "$repo_root/$rel_root" -T - -cf - |
             tar -xf - -C "$lib_target/$rel_root"
         c=$(find "$lib_target/$rel_root" -type f | wc -l | tr -d ' ')
-        [ "$c" -eq "$n" ] || fail "$rel_root: $n encontrado(s) mas $c copiado(s) (GODS_LAWS.md L-36/L-40)"
+        [ "$c" -eq "$n" ] || fail "$rel_root: $n encontrado(s) mas $c copiado(s) (GODS_LAWS.md L-36/GL-40)"
         lib_found=$((lib_found + n))
     done
     echo "prepare_arch_ports_fixture.sh: _arch_ports_lib (arvore do CMake) - $lib_found arquivo(s) estagiado(s)"
@@ -221,12 +221,12 @@ stage_examples_tree() {
     rm -rf "$examples_target"
     mkdir -p "$examples_target"
     n=$(find "$repo_root/examples" -type f | wc -l | tr -d ' ')
-    [ "$n" -gt 0 ] || fail "varredura vazia em examples (GODS_LAWS.md L-40)"
+    [ "$n" -gt 0 ] || fail "varredura vazia em examples (GODS_LAWS.md GL-40)"
     find "$repo_root/examples" -type f -printf '%P\0' |
         tar --null -C "$repo_root/examples" -T - -cf - |
         tar -xf - -C "$examples_target"
     c=$(find "$examples_target" -type f | wc -l | tr -d ' ')
-    [ "$c" -eq "$n" ] || fail "examples: $n encontrado(s) mas $c copiado(s) (GODS_LAWS.md L-36/L-40)"
+    [ "$c" -eq "$n" ] || fail "examples: $n encontrado(s) mas $c copiado(s) (GODS_LAWS.md L-36/GL-40)"
     echo "prepare_arch_ports_fixture.sh: _arch_ports_examples (exemplos) - $n encontrado(s) / $c copiado(s)"
 }
 
@@ -276,7 +276,7 @@ verify_fixture_includes() {
 # "lista de fontes mantida a mao", this being the fourth). Runs the
 # Containerfile's own g++/gcc invocations for real, against the tree
 # THIS run of main() just staged, BEFORE `docker build` ever starts
-# (GODS_LAWS.md L-40: a link gap reproves here, not eleven minutes into
+# (GODS_LAWS.md GL-40: a link gap reproves here, not eleven minutes into
 # the far more expensive image build).
 verify_fixture_link() {
     repo_root="$1"

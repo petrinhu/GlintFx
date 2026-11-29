@@ -4,7 +4,7 @@
 # and the build log gave it and returns violations and problems: an object judged by its closure, the probe as one more
 # root, every header of draw2d placed in the union of the closures, and the generator that must write the log.
 #
-# Standard library only (L-07). Identifiers and comments in English (L-21); messages to the user in
+# Standard library only (GL-07). Identifiers and comments in English (GL-21); messages to the user in
 # pt-br, without accents.
 
 from draw2d_include_paths import display, is_forbidden, normalize_path

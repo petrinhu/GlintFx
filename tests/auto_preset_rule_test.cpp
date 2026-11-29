@@ -14,7 +14,7 @@
 // auto_preset_rule_test.cpp - GFX-PRESET, fatia P1 (docs/plano-w6b-fatias-5.md
 // sec. 5.1/5.2, D-W6b-34): the closed 12-cell enumeration of the automatic
 // rule, {unknown, software, shared, dedicated} x {unknown, mains, battery},
-// every cell, no sample (GODS_LAWS.md L-40, project L-20).
+// every cell, no sample (GODS_LAWS.md GL-40, project GL-20).
 //
 // THE RULE, exactly: `battery` -> power_saving / on_battery, whatever the GPU;
 // otherwise `dedicated` -> performance / dedicated_gpu; `software` -> balanced

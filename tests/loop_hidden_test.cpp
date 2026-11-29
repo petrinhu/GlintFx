@@ -67,7 +67,7 @@
 // it needs BOTH the public factories, recompiled standalone (not
 // imported from the DLL), AND window_internal_access::get() -
 // declared in the public header, DEFINED only in window_facade.cpp,
-// never placed in glintfx.dll's own export table (GODS_LAWS.md L-19).
+// never placed in glintfx.dll's own export table (GODS_LAWS.md GL-19).
 // The same reasoning, and the same GLINTFX_LIBRARY_STATIC_DEFINE, that
 // win32_facade_pin_test.cpp already carries (win32_facade_pin_test
 // does NOT link the DLL; this fixture does, on top of the recompiled
@@ -159,7 +159,7 @@
 // verdade (POSIX), e continua sendo o instrumento correto daquele lado.
 //
 // CELULA DE CALIBRACAO DO INSTRUMENTO, nas DUAS metades (GODS_LAWS.md
-// L-36 aplicada ao INSTRUMENTO, nao so ao portao; L-17 do projeto, "o
+// L-36 aplicada ao INSTRUMENTO, nao so ao portao; GL-17 do projeto, "o
 // gemeo exato"): a janela girando tem de medir razao ALTA (>= 800 por
 // mil); a mesma janela dormindo tem de medir razao BAIXA (<= 250 por
 // mil). A JANELA (k_calibration_window_ms, abaixo) NAO e' mais a mesma
@@ -174,7 +174,7 @@
 // fora da arvore, nunca in-place): /var/tmp/builds/claude-1000/glintfx-
 // calib-proof/ (calib_check.cpp/calib_check_sabotaged.cpp), compilados
 // e executados em container (glintfx-devbuild:latest, GODS_LAWS.md
-// L-09), 15/09/2026 - a MESMA logica de medicao, com a UNICA linha que
+// GL-09), 15/09/2026 - a MESMA logica de medicao, com a UNICA linha que
 // le CPU trocada por relogio de parede. Real: instrumento_giro_
 // permille=997 (>=800 OK), instrumento_sono_permille=0 (<=250 OK),
 // exit=0. Sabotado: instrumento_giro_permille=1000 (>=800 OK, porque
@@ -182,7 +182,7 @@
 // distingue os dois instrumentos), instrumento_sono_permille=1000
 // (<=250 FALHOU - exatamente a assinatura ~1000 da execucao real),
 // exit=1. A celula de sono e' a que morde; a de giro fica como o
-// segundo controle (positivo) que a L-40 exige. (Esta prova rodou com
+// segundo controle (positivo) que a GL-40 exige. (Esta prova rodou com
 // janela de 60 ms, em Linux - o instrumento provado aqui e' a LOGICA da
 // celula, nao o numero da janela de nenhuma metade especifica.)
 // ===================================================================
@@ -228,7 +228,7 @@
 // mesmo dia (bloco de prova acima) - std::clock() no POSIX tem grao
 // muito mais fino que o relogio do Windows, e alargar sem uma reprovacao
 // real so pagaria custo sem comprar seguranca. As duas metades ficarem
-// com janelas diferentes e' a divergencia documentada que a L-17 do
+// com janelas diferentes e' a divergencia documentada que a GL-17 do
 // projeto exige nomear, nao um descuido.
 // ===================================================================
 //

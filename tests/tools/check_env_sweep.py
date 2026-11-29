@@ -18,7 +18,7 @@
 # encarnacao e declarou honestamente que a busca dele foi DIRIGIDA, nao
 # enumeracao fechada - recusou afirmar que a superficie estava fechada.
 #
-# O QUE ESTE PORTAO NAO E (limitacao declarada, GODS_LAWS.md L-40 "nao
+# O QUE ESTE PORTAO NAO E (limitacao declarada, GODS_LAWS.md GL-40 "nao
 # esconde o que nao faz"): isto NAO e um analisador semantico que prova
 # ausencia de qualquer comparacao-contra-ambiente futura possivel - o
 # proprio orquestrador desta fatia avisou que uma heuristica "esperta"
@@ -55,7 +55,7 @@
 # busca textual por um marcador que ja e convencao viva deste
 # repositorio (ver _DECLARATION_MARKERS abaixo, todos observados ao vivo
 # nos proprios consertos que geraram este item) numa janela de linhas
-# ao redor do sinal - nunca a INEXISTENCIA do sinal (GODS_LAWS.md L-40:
+# ao redor do sinal - nunca a INEXISTENCIA do sinal (GODS_LAWS.md GL-40:
 # recusar alto e melhor que aprovar em silencio).
 #
 # NOTA HONESTA (a MESMA do proprio item do TODO.md, preservada aqui): o
@@ -80,7 +80,7 @@
 # carrega declaracao - a MESMA prova que o revisor de 27/08 pediu e nao
 # pode dar sozinho.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -89,7 +89,7 @@ import tempfile
 
 SCRIPT_NAME = "check_env_sweep.py"
 
-# --- the closed signal vocabulary (GODS_LAWS.md L-40: enumeravel, nao
+# --- the closed signal vocabulary (GODS_LAWS.md GL-40: enumeravel, nao
 # heuristica) -----------------------------------------------------------
 #
 # Each entry: category name -> (regex, one-line origin note). The
@@ -125,7 +125,7 @@ _ENV_FACT_SIGNALS = {
     "CORE_COUNT": (
         re.compile(r"\bmasked_paths_cpu_thermal_count\b|\bhost_thermal_throttle_dir_count\b"),
         "contagem por nucleo (TODO.md GATE-ENV-SWEEP, incidente 2; check_isolation.sh's own "
-        "cpuN/thermal_throttle vs nproc, GODS_LAWS.md L-40/ISO-BASELINE)",
+        "cpuN/thermal_throttle vs nproc, GODS_LAWS.md GL-40/ISO-BASELINE)",
     ),
     "LIST_ORDER": (
         re.compile(r"\bsort_json_arrays\b"),
@@ -208,7 +208,7 @@ _ENV_FACT_SIGNALS = {
 # .github/workflows/ci.yml (linhas 108 e 840, MEDIDO 05/09/2026) vivem
 # em comentario YAML puro, nunca alcancam um `run:` executado - por
 # isso esta categoria so varre `.py`, nao os seis tipos de arquivo que
-# as outras oito cobrem (GODS_LAWS.md L-40: nao esconde o que nao
+# as outras oito cobrem (GODS_LAWS.md GL-40: nao esconde o que nao
 # faz). Varredura da arvore real nesta mesma auditoria: 1 de 20
 # scripts Python do repo (check_test_parity.py) tinha o risco - ja
 # corrigido, e o unico hoje; a categoria nao existe pra pegar esse,
@@ -221,8 +221,8 @@ _OUTPUT_ENCODING_REMEDY = re.compile(r"\.reconfigure\s*\(")
 # is vocabulary this repository's own commits ALREADY use for exactly
 # this reasoning (never a new tag invented by this gate).
 _DECLARATION_MARKERS = (
-    "gods_laws.md l-04",
-    "gods_laws.md l-40",
+    "gods_laws.md gl-04",
+    "gods_laws.md gl-40",
     "env-drift",
     "order-drift",
     "measured (",
@@ -299,7 +299,7 @@ def sweep_file(path):
     """Returns a list of dicts, one per env-fact signal match in this
     file: {file, line, category, declared}. Every match is reported
     regardless of declared/undeclared - the caller decides what counts
-    as a failure (GODS_LAWS.md L-40: the count is never hidden, even
+    as a failure (GODS_LAWS.md GL-40: the count is never hidden, even
     the ones that pass).
     """
     lines = read_lines(path)
@@ -364,7 +364,7 @@ def sweep_all(project_root):
     return files, all_hits
 
 
-# --- L-40 floor ------------------------------------------------------
+# --- GL-40 floor ------------------------------------------------------
 
 
 def require_nonempty_scan(value, what):
@@ -448,7 +448,7 @@ _KNOWN_INCIDENTS = (
         "what": "contagem por nucleo",
         "file": "tests/container/check_isolation.sh",
         "category": "CORE_COUNT",
-        "marker": "gods_laws.md l-40",
+        "marker": "gods_laws.md gl-40",
     },
     {
         "n": 3,
@@ -462,7 +462,7 @@ _KNOWN_INCIDENTS = (
         "what": "forma da lista vazia (null vs [])",
         "file": "tests/container/check_isolation.sh",
         "category": "EMPTY_REPRESENTATION",
-        "marker": "gods_laws.md l-40",
+        "marker": "gods_laws.md gl-40",
     },
     {
         "n": 5,
@@ -476,14 +476,14 @@ _KNOWN_INCIDENTS = (
         "what": "fim de linha no portao de dependencia zero (04/09, commit 605fbd6)",
         "file": "tests/tools/check_dep_zero.py",
         "category": "LINE_ENDING",
-        "marker": "gods_laws.md l-04",
+        "marker": "gods_laws.md gl-04",
     },
     {
         "n": 7,
         "what": "falso positivo de compilador disponivel (04/09, commit d316ed5)",
         "file": "tests/tools/check_dep_zero.py",
         "category": "COMPILER_AVAILABILITY",
-        "marker": "gods_laws.md l-04",
+        "marker": "gods_laws.md gl-04",
     },
 )
 
@@ -565,7 +565,7 @@ def selftest_positive_control(scratch):
     root = _make_fixture_root(scratch, "positive")
     _write(
         os.path.join(root, "tests", "tools", "check_widget.py"),
-        "# ENV-DRIFT (27/08/2026, GODS_LAWS.md L-40): widget count depends on\n"
+        "# ENV-DRIFT (27/08/2026, GODS_LAWS.md GL-40): widget count depends on\n"
         "# an optional tool - declared and handled, same shape\n"
         "# check_readme_test_count.py's own count_optional_tooling_tests()\n"
         "# uses.\n"

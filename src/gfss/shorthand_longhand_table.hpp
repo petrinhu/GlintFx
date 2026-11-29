@@ -11,7 +11,7 @@
 #include "shorthand_name_vocabulary.hpp"
 
 // shorthand_longhand_table.hpp - GFSS-SHORTHAND, D-W6-3/D-W6-10 (TODO.md
-// wave W6, GODS_LAWS.md L-17/L-40, docs/plano-w6-folha-de-estilo.md S-3):
+// wave W6, GODS_LAWS.md GL-17/GL-40, docs/plano-w6-folha-de-estilo.md S-3):
 // the CLOSED table mapping each of the eleven accepted shorthand names
 // (shorthand_name_vocabulary.hpp) to its FAMILY (which expansion rule
 // applies) and the exact, ORDERED list of longhand properties it expands
@@ -161,7 +161,7 @@ inline constexpr std::array<shorthand_longhand_entry, k_shorthand_name_count>
 
 static_assert(
     every_vocabulary_shorthand_has_a_table_row(),
-    "GODS_LAWS.md L-40: every shorthand_name_vocabulary.hpp entry needs a matching row here (by "
+    "GODS_LAWS.md GL-40: every shorthand_name_vocabulary.hpp entry needs a matching row here (by "
     "NAME, not by array size) - a twelfth shorthand added there without a matching row here must "
     "not compile silently");
 
@@ -176,7 +176,7 @@ static_assert(
 // closed table, never about an arbitrary `std::string_view` a future
 // caller might pass - shorthand_expand.cpp's own expand_shorthand()
 // still checks this return for nullptr and returns a diagnosed refusal
-// instead of dereferencing it (GODS_LAWS.md LEI ZERO/L-22: no UB crosses
+// instead of dereferencing it (GODS_LAWS.md LEI ZERO/GL-22: no UB crosses
 // a function this library exposes past its own translation unit,
 // whatever a caller this static_assert cannot see about does).
 [[nodiscard]] inline const shorthand_longhand_entry *

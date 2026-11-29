@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // platform/wayland/incoming_poll_outcome.hpp - CONT-WARMUP C-2 (docs/
-// plano-fecho-w7b.md D-10, GODS_LAWS.md L-20): the ONE pure atom
+// plano-fecho-w7b.md D-10, GODS_LAWS.md GL-20): the ONE pure atom
 // display_adapter.cpp::wait_for_incoming_data() calls to decide what a
 // completed poll() on the READ side means - the same "policy pulled
 // out of the syscall-touching function into its own testable atom"
@@ -14,7 +14,7 @@
 // `int fd`, no real `poll()` call reachable from this header or its
 // .cpp - only the two plain values a caller already has in hand right
 // after its own `::poll()` returns: the raw return code and the
-// `revents` bitmask. GODS_LAWS.md L-20's own declared TDD exception
+// `revents` bitmask. GODS_LAWS.md GL-20's own declared TDD exception
 // ("adaptador que so encaminha chamada ao sistema operacional... o
 // teste honesto e' de integracao e nao unitario") does NOT apply to
 // THIS atom - it touches no OS surface at all, so it gets an ordinary
@@ -48,7 +48,7 @@ enum class incoming_poll_outcome : std::uint8_t {
                       // attempted, never absorbed as "nothing to read".
     poll_call_failed, // poll_result < 0: ::poll() itself failed. CONT-
                       // WARMUP C-5 (revisao adversarial C-4, GODS_LAWS.md
-                      // L-17 "gemeo"): a THIRD read-side call site (src/
+                      // GL-17 "gemeo"): a THIRD read-side call site (src/
                       // platform/wayland/egl_context_adapter.cpp) used to
                       // fold this straight into "budget exhausted" via
                       // `poll_result <= 0`, and even THIS atom's own

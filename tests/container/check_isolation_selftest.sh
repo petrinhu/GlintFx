@@ -6,7 +6,7 @@
 # never inside it). No container, no docker, no socket: every input is derived by TEXT from
 # hostconfig_baseline.txt. The poisoned variants are fixtures in text, never a real mount: mounting the host's
 # XDG_RUNTIME_DIR, wayland-0 or /dev/uinput into a container is forbidden even when the container never starts
-# (GODS_LAWS.md L-09, regra 2). It has no main and no dispatch of its own; $0 is still check_isolation.sh.
+# (GODS_LAWS.md GL-09, regra 2). It has no main and no dispatch of its own; $0 is still check_isolation.sh.
 #
 # The gold values below were measured BEFORE the split, with the pre-split functions of check_isolation.sh at
 # HEAD 164c15fe (ouro, D-W8-274): the normalized text of each input hashed with md5sum. A control that compares
@@ -239,7 +239,7 @@ selftest_renderd128_plus_uinput_is_refused() {
     hc_must_refuse gpu_integrated "$(integrated_line | sed 's#"Devices":\[{#"Devices":[{"PathOnHost":"/dev/uinput","PathInContainer":"/dev/uinput","CgroupPermissions":"rwm"},{#')"
 }
 
-# The host's XDG_RUNTIME_DIR as a bind, as TEXT only (never mounted; GODS_LAWS.md L-09 rule 2).
+# The host's XDG_RUNTIME_DIR as a bind, as TEXT only (never mounted; GODS_LAWS.md GL-09 rule 2).
 selftest_run_user_bind_is_refused() {
     hc_must_refuse gpu_integrated "$(integrated_line | sed 's#"Binds":null#"Binds":["/run/user/1000:/run/user/1000"]#')"
 }
@@ -271,7 +271,7 @@ selftest_photo_renderd129_is_refused() {
     hc_must_refuse gpu_integrated_photo "$(photo_line | sed 's#/dev/dri/renderD128#/dev/dri/renderD129#g')"
 }
 
-# The host's XDG_RUNTIME_DIR as a bind, as TEXT only (never mounted; GODS_LAWS.md L-09 rule 2).
+# The host's XDG_RUNTIME_DIR as a bind, as TEXT only (never mounted; GODS_LAWS.md GL-09 rule 2).
 selftest_photo_run_user_bind_is_refused() {
     hc_must_refuse gpu_integrated_photo "$(photo_line | sed 's#"Binds":null#"Binds":["/run/user/1000:/run/user/1000"]#')"
 }
@@ -324,7 +324,7 @@ selftest_geforce_other_card_node_is_refused() {
     hc_must_refuse gpu_geforce "$line"
 }
 
-# The host's XDG_RUNTIME_DIR as a bind, as TEXT only (never mounted; GODS_LAWS.md L-09 rule 2).
+# The host's XDG_RUNTIME_DIR as a bind, as TEXT only (never mounted; GODS_LAWS.md GL-09 rule 2).
 selftest_geforce_run_user_bind_is_refused() {
     line="$(geforce_swap 's#"Binds":\[#"Binds":["/run/user/1000:/run/user/1000",#')" || return 1
     hc_must_refuse gpu_geforce "$line"
@@ -348,7 +348,7 @@ selftest_version_mask_is_narrow() {
 
 # -- KWIN-68-SEM-PLACA: the variant ci_udmabuf is ci plus EXACTLY /dev/udmabuf with "rw" -----------------------------
 # The exclusion this variant protects: one device goes in and no other does. Every poisoned line below is the
-# variant's own line with the Devices value swapped, as TEXT (GODS_LAWS.md L-09: /dev/uinput and /dev/dri are never
+# variant's own line with the Devices value swapped, as TEXT (GODS_LAWS.md GL-09: /dev/uinput and /dev/dri are never
 # passed to a real container on this machine, not even one that never starts). A swap that changed nothing would
 # leave the line accepted, so a refusal control cannot pass on a swap that missed.
 udmabuf_line() {
@@ -413,7 +413,7 @@ selftest_uinput_disguised_as_udmabuf_is_refused() {
     hc_must_refuse ci_udmabuf "$(udmabuf_line | sed 's#"PathOnHost":"/dev/udmabuf"#"PathOnHost":"/dev/uinput"#')"
 }
 
-# The host's XDG_RUNTIME_DIR as a bind, as TEXT only (never mounted; GODS_LAWS.md L-09 rule 2).
+# The host's XDG_RUNTIME_DIR as a bind, as TEXT only (never mounted; GODS_LAWS.md GL-09 rule 2).
 selftest_udmabuf_run_user_bind_is_refused() {
     hc_must_refuse ci_udmabuf "$(udmabuf_line | sed 's#"Binds":null#"Binds":["/run/user/1000:/run/user/1000"]#')"
 }
@@ -446,7 +446,7 @@ selftest_ci_default_passes_its_baseline() {
     hc_must_accept "$variant" "$line"
 }
 
-# A baseline that does not exist fails closed, never passes by omission (GODS_LAWS.md L-40).
+# A baseline that does not exist fails closed, never passes by omission (GODS_LAWS.md GL-40).
 selftest_missing_baseline_fails_closed() {
     if ( read_baseline_or_fail "$BASELINE_DIR/hostconfig_baseline_inexistente.txt" ) >/dev/null 2>&1; then
         echo "baseline ausente passou" >&2; return 1

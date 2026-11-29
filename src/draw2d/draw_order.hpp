@@ -7,7 +7,7 @@
 // draw2d/draw_order.hpp - R2D-BATCH, fatia B2b (docs/plano-w7d.md sec. 4.3, D-W7D-10): the PURE
 // atom that puts a frame's pieces in painting order. It knows nothing of GL, of the operating
 // system or of what a piece is: it orders KEYS, and includes nothing but the standard library
-// (GODS_LAWS.md L-19: src/draw2d/ never reaches src/platform/).
+// (GODS_LAWS.md GL-19: src/draw2d/ never reaches src/platform/).
 //
 // THE ORDER (frozen in the public header of the layer, B4): pieces are painted by (layer, order of
 // submission). A lower layer is painted first, so a higher layer lands on top; two pieces on the
@@ -19,7 +19,7 @@
 // piece of a frame, so no two keys are equal. An ordinary sort over UNIQUE keys is a TOTAL order:
 // stable in effect, and reproducible - the same result however the input was arranged -
 // WITHOUT std::stable_sort, which may allocate a temporary buffer and so could throw std::bad_alloc
-// out of a `noexcept` function (GODS_LAWS.md L-22, docs/api-conventions.md R3). std::sort works in
+// out of a `noexcept` function (GODS_LAWS.md GL-22, docs/api-conventions.md R3). std::sort works in
 // place and allocates nothing.
 //
 // PRECONDITION: the submission indices of the keys handed to one sort are pairwise different (the

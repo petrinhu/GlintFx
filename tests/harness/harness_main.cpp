@@ -9,7 +9,7 @@
 #include "win_crt_dialog_suppress.hpp"
 
 // WIN-HANG-2 (07/09/2026, run 34172428046, job "Windows - Debug", GODS_
-// LAWS.md L-17/L-40/L-49): gfx_open_only_fixation_test hung the full 120s
+// LAWS.md L-17/GL-40/L-49): gfx_open_only_fixation_test hung the full 120s
 // DART_TESTING_TIMEOUT with ZERO output - not even its own FIRST case's
 // "[PASS]"/"[FAIL]" line ever printed (proved from the runner's own log,
 // L-49: the fonte de dentro do processo, not a dashboard summary). That
@@ -44,7 +44,7 @@
 // left untouched here, named rather than silently out of scope.
 //
 // NOT PROVEN HERE, NAMED SO NOBODY ASSUMES IT SILENTLY: this project has
-// no Windows machine (GODS_LAWS.md L-04/L-44) - whether an assert() (and
+// no Windows machine (GODS_LAWS.md GL-04/L-44) - whether an assert() (and
 // which one) actually fires inside gfx_open_only_fixation_test's own
 // process was NOT identified by reading its call path (resolve_gfx_
 // open_only_fixation() and every function it calls were read end to end;

@@ -53,7 +53,7 @@ GLINTFX_TEST(wgl_srgb_a_list_without_the_extension_announces_nothing) {
 }
 
 GLINTFX_TEST(wgl_srgb_sweep_floor_counts_what_it_checked) {
-    // L-40: a sweep that checked nothing is a broken sweep, not a clean one.
+    // GL-40: a sweep that checked nothing is a broken sweep, not a clean one.
     const char *const lists[] = {
         "WGL_ARB_framebuffer_sRGB",
         "WGL_EXT_framebuffer_sRGB",

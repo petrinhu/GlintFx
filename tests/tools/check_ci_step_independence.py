@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_ci_step_independence.py - CI-SPLIT-PER-OS A2 (docs/plano-ci-
-# split-per-os.md secao 4.2, GODS_LAWS.md L-04 item 3, L-40): "um passo
+# split-per-os.md secao 4.2, GODS_LAWS.md GL-04 item 3, GL-40): "um passo
 # vermelho nao esconde os passos seguintes do mesmo sistema" - medido
 # ao vivo no run 36036115151 (job `wayland-container`, perna `plain`):
 # um vermelho no passo 28 (`egl_protocol_error_smoke`) pulou os passos
@@ -14,7 +14,7 @@
 # tudo atras da primeira fixture que reprovasse.
 #
 # O QUE ESTE PORTAO EXIGE, por LEITURA DE TEXTO do ci.yml (nunca
-# executa nada - GODS_LAWS.md L-09, script puro de leitura):
+# executa nada - GODS_LAWS.md GL-09, script puro de leitura):
 #
 #   - todo PASSO DE TESTE (identificado por chamar `exec_fixture.sh`
 #     dentro do proprio `run:`) tem de ter `if:` citando `!cancelled()`
@@ -31,7 +31,7 @@
 #   check_ci_step_independence.py --check <ci.yml> [--job <nome>]
 #   check_ci_step_independence.py --selftest
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 import importlib.util
 import os
@@ -64,7 +64,7 @@ def fail(message):
 # Mesma logica que check_container_fixture_inventory.py's own
 # extract_job_block()/check_container_kill_order.py's own
 # extract_job_block() (a mesma funcao, ja duplicada uma vez antes desta
-# fatia - GODS_LAWS.md L-17 "regra de 3": esta e' a TERCEIRA copia; a
+# fatia - GODS_LAWS.md GL-17 "regra de 3": esta e' a TERCEIRA copia; a
 # extracao para um modulo compartilhado fica registrada como debito
 # conhecido, fora do escopo desta fatia (L-32 - nao mexer em dois
 # arquivos ja publicados so' por semelhanca de forma).
@@ -88,7 +88,7 @@ def extract_job_block(ci_yml_text, job_name):
     return None
 
 
-# F2 (achado do main, GODS_LAWS.md L-40): lista TODOS os nomes de job
+# F2 (achado do main, GODS_LAWS.md GL-40): lista TODOS os nomes de job
 # do arquivo, na ordem em que aparecem - usado pelo modo padrao (sem
 # `--job`) pra varrer o arquivo inteiro. `_JOB_HEADER_RE` sozinha NAO
 # basta aqui: `on:` tambem tem sub-chaves de 2 espacos (`  push:`,
@@ -708,14 +708,59 @@ def rerun_guard_errors(job_name, steps, job_block_text=""):
         for var in ("GH_TOKEN", "RERUN_CHECK_RUN_ID")
         if var not in codigo
     ]
-    tem_needs = bool(_JOB_NEEDS_RE.search(job_block_text))
+    needs = _needs_do_job(job_block_text)
+    if needs is None:
+        return [f"job {job_name!r}: forma de needs nao lida (escalar, lista em linha ou lista em bloco) - I1, G6"]
+    # I1 (CTO, D5 de 26/11/2026): `mudancas` e' a pre-etapa do envio, nunca a perna
+    # de que a falha de teste depende. Um job cujo unico `needs` e' `mudancas` NAO
+    # e' derivado: se o `mudancas` falha, ele sai pulado, e pulado segue na tentativa 2.
+    derivado = any(n != NEEDS_SEM_DERIVACAO for n in needs)
     tem_env = bool(_RERUN_DERIVADO_RE.search(codigo))
-    if tem_needs != tem_env:
+    if derivado != tem_env:
         errors.append(
             f"job {job_name!r}, passo {nome!r}: RERUN_DERIVADO: \"1\" no env se e so' se o job tem "
-            f"`needs:` (tem needs={tem_needs}, tem env={tem_env}) - I1, G6"
+            f"`needs:` alem de {NEEDS_SEM_DERIVACAO!r} (needs={needs}, derivado={derivado}, tem env={tem_env}) - I1, G6"
         )
     return errors
+
+
+NEEDS_SEM_DERIVACAO = "mudancas"
+_NEEDS_ESCALAR_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _needs_do_job(job_block_text):
+    """Lista de nomes do `needs:` no nivel do job (4 espacos), nas tres formas que o
+    GitHub aceita. Devolve None quando a forma nao e' lida, nunca uma lista vazia por
+    engano: forma nao lida reprova no portao."""
+    linhas = job_block_text.split("\n")
+    idx = [i for i, l in enumerate(linhas) if re.match(r"^    needs:", l)]
+    if not idx:
+        return []
+    if len(idx) != 1:
+        return None
+    resto = linhas[idx[0]][len("    needs:"):].split("#", 1)[0].strip()
+    if resto.startswith("["):
+        if not resto.endswith("]"):
+            return None
+        nomes = [n.strip() for n in resto[1:-1].split(",") if n.strip()]
+    elif resto == "":
+        nomes = []
+        for l in linhas[idx[0] + 1:]:
+            if not l.strip() or l.lstrip().startswith("#"):
+                continue
+            if not l.startswith("      "):
+                break
+            m = re.match(r"^      - (.+?)\s*(#.*)?$", l)
+            if not m:
+                return None
+            nomes.append(m.group(1).strip())
+        if not nomes:
+            return None
+    else:
+        nomes = [resto]
+    if not nomes or not all(_NEEDS_ESCALAR_RE.match(n) for n in nomes):
+        return None
+    return nomes
 
 
 _TOP_ON_RE = re.compile(r"^on:\s*$", re.MULTILINE)
@@ -795,7 +840,7 @@ def g3_errors(job_name, steps):
 # de uma lista de nomes: job com `id: build` e sem `container:` nem
 # `runs-on: windows-*` (ex.: o `wayland-container`, que constroi uma
 # imagem Docker no proprio runner) fica FORA do universo, e a fronteira
-# e' impressa (L-40). Nenhum job Windows pode ter a instalacao do CMake
+# e' impressa (GL-40). Nenhum job Windows pode ter a instalacao do CMake
 # escrita no proprio ci.yml (era copiada 4 vezes, regra de 3 estourada;
 # a sonda e' o download da Kitware, nunca o nome do passo). Os scripts
 # sao lidos pelo CONTEUDO: um piso que nao checa o que promete nao conta.
@@ -956,7 +1001,7 @@ def g5_errors(job_name, job_block_text, steps, scripts=None):
 
 def run_check(job_name, job_block_text, steps, scripts=None):
     """Retorna (contagens, erros) - contagens e' {'testes': N,
-    'publicacoes': N} (GODS_LAWS.md L-40: piso de varredura impresso
+    'publicacoes': N} (GODS_LAWS.md GL-40: piso de varredura impresso
     SEMPRE, mesmo passando)."""
     test_steps = [(n, t) for n, t in steps if is_test_step(t)]
     publish_steps = [(n, t) for n, t in steps if is_publish_step(t)]
@@ -996,7 +1041,7 @@ def _read_file(path):
         fail(f"arquivo nao encontrado: {path} ({exc})")
 
 
-# F2 (achado do main, GODS_LAWS.md L-40/L-04): `job_name` agora e'
+# F2 (achado do main, GODS_LAWS.md GL-40/GL-04): `job_name` agora e'
 # `None` por padrao - "todos os jobs" (docs/plano-ci-split-per-os.md:
 # 297, coluna gemeo: "o portao le o arquivo inteiro"), nunca so'
 # DEFAULT_JOB calado. `--job <nome>` continua existindo pra focar UM
@@ -1022,19 +1067,19 @@ def _parse_real_main_args(args):
 def _resolve_job_names(ci_yml_text, ci_yml_path, job_name):
     """`job_name=None`: TODOS os jobs do arquivo, na ordem em que
     aparecem - varredura vazia (nenhum job) reprova (GODS_LAWS.md
-    L-40). `job_name` explicito: so' ele (comportamento de --job
+    GL-40). `job_name` explicito: so' ele (comportamento de --job
     preservado)."""
     if job_name is not None:
         return [job_name]
     job_names = _all_job_names(ci_yml_text)
     if not job_names:
-        fail(f"varredura vazia: nenhum job encontrado em {ci_yml_path} - GODS_LAWS.md L-40")
+        fail(f"varredura vazia: nenhum job encontrado em {ci_yml_path} - GODS_LAWS.md GL-40")
     return job_names
 
 
 def _check_one_job(ci_yml_path, ci_yml_text, job_name, scripts):
     """(contagens, erros-com-prefixo-do-job) de UM job - extraida de
-    real_main() pra caber em 40 linhas (GODS_LAWS.md L-17)."""
+    real_main() pra caber em 40 linhas (GODS_LAWS.md GL-17)."""
     job_block = extract_job_block(ci_yml_text, job_name)
     if job_block is None:
         fail(f"job {job_name!r} nao encontrado em {ci_yml_path}")
@@ -1042,7 +1087,7 @@ def _check_one_job(ci_yml_path, ci_yml_text, job_name, scripts):
     if not steps:
         fail(
             f"varredura vazia: nenhum passo ('- name: ...') encontrado no job {job_name!r} de "
-            f"{ci_yml_path} - GODS_LAWS.md L-40, isto e sinal de coleta quebrada"
+            f"{ci_yml_path} - GODS_LAWS.md GL-40, isto e sinal de coleta quebrada"
         )
     counts, errors = run_check(job_name, job_block, steps, scripts)
     print(
@@ -1069,7 +1114,7 @@ def _load_scripts(ci_yml_path):
 
 
 def _print_piso_universe(universo):
-    """Piso de varredura do G5 (L-40): encontrados/exigidos por familia
+    """Piso de varredura do G5 (GL-40): encontrados/exigidos por familia
     e a fronteira (jobs com id: build fora do universo, NOMEADOS)."""
     por_familia = {f: sorted(j for j, x in universo.items() if x == f) for f in ("linux", "windows", "fora")}
     print(
@@ -1129,13 +1174,13 @@ def real_main(args):
     if job_name is None and not universo:
         fail(
             f"varredura vazia: 0 job(s) com id: build em {len(job_names)} job(s) - G5, "
-            "GODS_LAWS.md L-40, isto e sinal de coleta quebrada"
+            "GODS_LAWS.md GL-40, isto e sinal de coleta quebrada"
         )
 
     if total_testes == 0:
         fail(
             f"varredura vazia: 0 passo(s) de teste (exec_fixture.sh) em {len(job_names)} job(s) - "
-            "GODS_LAWS.md L-40, isto e sinal de coleta quebrada, nunca de arquivo sem fixture nenhuma"
+            "GODS_LAWS.md GL-40, isto e sinal de coleta quebrada, nunca de arquivo sem fixture nenhuma"
         )
     if all_errors:
         fail(f"{len(all_errors)} problema(s) de independencia de passo:\n  " + "\n  ".join(all_errors))
@@ -1298,7 +1343,7 @@ def selftest_missing_named_prerequisite_reproves():
 
 
 # F1 (achado do main, medido contra /var/tmp/glintfx-a2-verif/ci.yml,
-# GODS_LAWS.md L-40): pre-requisito com a direcao INVERTIDA - um passo
+# GODS_LAWS.md GL-40): pre-requisito com a direcao INVERTIDA - um passo
 # que so' roda quando o pre-requisito FALHOU (`!= 'success'`), o
 # oposto exato da regra - tinha de reprovar e passava calado, porque
 # _PREREQ_RE so' exigia QUALQUER comparacao contra `steps.X.outcome`.
@@ -1385,7 +1430,7 @@ def selftest_empty_job_reproves():
     if exit_code != 1:
         print(f"selftest: job sem passo nenhum nao reprovou (codigo {exit_code!r}): {output}", file=sys.stderr)
         return False
-    print("selftest: PISO-JOB-VAZIO OK (job sem passo nenhum reprova, GODS_LAWS.md L-40)")
+    print("selftest: PISO-JOB-VAZIO OK (job sem passo nenhum reprova, GODS_LAWS.md GL-40)")
     return True
 
 
@@ -1403,7 +1448,7 @@ def selftest_no_test_steps_reproves():
     if exit_code != 1:
         print(f"selftest: job sem passo de teste nenhum nao reprovou (codigo {exit_code!r}): {output}", file=sys.stderr)
         return False
-    print("selftest: PISO-SEM-TESTES OK (0 passo de teste reprova, GODS_LAWS.md L-40)")
+    print("selftest: PISO-SEM-TESTES OK (0 passo de teste reprova, GODS_LAWS.md GL-40)")
     return True
 
 
@@ -1427,7 +1472,7 @@ def selftest_scoped_to_named_job():
     return True
 
 
-# F2 (achado do main, GODS_LAWS.md L-40/L-04): o modo real so' varria
+# F2 (achado do main, GODS_LAWS.md GL-40/GL-04): o modo real so' varria
 # DEFAULT_JOB ('wayland-container') - um job DIFERENTE (ex.: `lint`,
 # ci.yml:2677/2681, "Inventario de paridade (lint)"/"Publicar
 # inventario de paridade (lint)") publicando `parity-inv-*` com
@@ -2596,6 +2641,40 @@ def selftest_derived_job_with_env_passes():
 
 
 
+def _i1_derivada(extra_needs, env):
+    def mutar(t):
+        t = t.replace("    container: fedora:latest\n", "    container: fedora:latest\n" + extra_needs, 1)
+        if env:
+            t = t.replace("          GH_TOKEN: ${{ github.token }}\n", "          GH_TOKEN: ${{ github.token }}\n          RERUN_DERIVADO: \"1\"\n", 1)
+        return t
+    return mutar
+
+
+def selftest_needs_only_mudancas_with_env_reproves():  # I1 (D5)
+    resultado = _g5_run(_FIXTURE_FIXED_JOB, "lint", _i1_derivada("    needs: mudancas\n", True))
+    return _g5_expect("I1-SO-MUDANCAS-COM-ENV", resultado, "lint", "RERUN_DERIVADO")
+
+
+def selftest_needs_only_mudancas_without_env_passes():  # I1 (D5)
+    exit_code, output = _run_real_main_capturing(_i1_derivada("    needs: mudancas\n", False)(_FIXTURE_FIXED_JOB), job_name="lint")
+    if exit_code not in (None, 0):
+        print(f"selftest: I1-SO-MUDANCAS-SEM-ENV FALHOU: {output!r}", file=sys.stderr)
+        return False
+    print("selftest: I1-SO-MUDANCAS-SEM-ENV OK")
+    return True
+
+
+def selftest_needs_list_with_other_without_env_reproves():  # I1 (D5)
+    resultado = _g5_run(_FIXTURE_FIXED_JOB, "lint", _i1_derivada("    needs: [mudancas, outro]\n", False))
+    return _g5_expect("I1-LISTA-MUDANCAS-OUTRO-SEM-ENV", resultado, "lint", "RERUN_DERIVADO")
+
+
+def selftest_needs_block_list_with_other_without_env_reproves():  # I1 (D5): forma em bloco
+    resultado = _g5_run(_FIXTURE_FIXED_JOB, "lint", _i1_derivada("    needs:\n      - mudancas\n      - outro\n", False))
+    return _g5_expect("I1-BLOCO-MUDANCAS-OUTRO-SEM-ENV", resultado, "lint", "RERUN_DERIVADO")
+
+
+
 # I3 (CTO 29/09): o P2 do plano exige a duracao de CADA teste; o log so' traz
 # as 25 maiores. O job que mede (agregado) publica o JUnit inteiro como
 # artefato `ctest-junit-<slug>-<modo>`, `!cancelled()`, retention 7.
@@ -2742,6 +2821,10 @@ def selftest_main():
         selftest_derived_job_without_env_reproves(),
         selftest_env_without_needs_reproves(),
         selftest_derived_job_with_env_passes(),
+        selftest_needs_only_mudancas_with_env_reproves(),
+        selftest_needs_only_mudancas_without_env_passes(),
+        selftest_needs_list_with_other_without_env_reproves(),
+        selftest_needs_block_list_with_other_without_env_reproves(),
         selftest_pin_off_minimum_reproves(),
         selftest_minimum_drift_reproves(),
         selftest_floor_sh_threshold_drift_reproves(),

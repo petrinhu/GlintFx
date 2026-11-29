@@ -6,7 +6,7 @@
 #
 # Usage: check_exports.sh <path-to-.so>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -76,11 +76,11 @@ collect_intruder_symbols() {
     done
 }
 
-# CORE-ERROR CE-6 finding (25/08/2026, GODS_LAWS.md L-40 applied
+# CORE-ERROR CE-6 finding (25/08/2026, GODS_LAWS.md GL-40 applied
 # literally to this gate, as asked): a library that somehow exported
 # ZERO dynamic symbols would fall through collect_intruder_symbols()
 # with an empty intruder list and print "ok" - the exact "varredura
-# vazia sai verde" shape L-40 names by name. A library with nothing
+# vazia sai verde" shape GL-40 names by name. A library with nothing
 # exported is not a passing state for a SHARED library meant to be
 # consumed; it means nm read the wrong file or the build produced a
 # stripped/empty artifact.
@@ -117,7 +117,7 @@ real_main() {
         exit 1
     fi
 
-    # L-40, literal: the count decides nothing by itself here (every
+    # GL-40, literal: the count decides nothing by itself here (every
     # one of the $total_count symbols already passed symbol_is_allowed
     # above, or main() would have exited already) - it is printed so a
     # reviewer sees the SIZE of what was actually scanned, on the
@@ -125,7 +125,7 @@ real_main() {
     echo "ok: no symbol outside the contract ($total_count dynamic symbol(s) scanned, all allowed)."
 }
 
-# --- --selftest (PARITY-GATE, TODO.md, GODS_LAWS.md L-04/L-36): this
+# --- --selftest (PARITY-GATE, TODO.md, GODS_LAWS.md GL-04/L-36): this
 # script never had a --selftest of its own, while its Windows twin
 # (tools/ci/check-exports-win.ps1) already does - the exact asymmetry
 # the parity gate (tests/tools/check_test_parity.py) found and could
@@ -193,7 +193,7 @@ selftest_empty_scan_control() {
         echo "selftest: controle de VARREDURA VAZIA FALHOU (require_nonempty_scan 0 deveria ter reprovado e passou)" >&2
         return 1
     fi
-    echo "selftest: controle de VARREDURA VAZIA OK (0 exports extraidos - a chamada real trataria isto como reprovacao, GODS_LAWS.md L-40)"
+    echo "selftest: controle de VARREDURA VAZIA OK (0 exports extraidos - a chamada real trataria isto como reprovacao, GODS_LAWS.md GL-40)"
     return 0
 }
 

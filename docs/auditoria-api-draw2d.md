@@ -2,15 +2,15 @@
 
 # Parecer B0: revisão de API dedicada do desenho 2D (`R2D-BATCH`)
 
-**Quem:** revisor de API dedicado da W7-D (agente `api-review`), distinto do CTO que planejou (`cto-review`) e do implementador (`impl-da14`), pela L-12. **Data real:** 29/09/26 - 23:05 (`date`). **Árvore:** fixture montado do blob `e39fcb021bf08d3d12fd8e6e991cf2a55e4464ad` (`git archive`). **Nada no repositório foi editado.**
+**Quem:** revisor de API dedicado da W7-D (agente `api-review`), distinto do CTO que planejou (`cto-review`) e do implementador (`impl-da14`), pela GL-12. **Data real:** 29/09/26 - 23:05 (`date`). **Árvore:** fixture montado do blob `e39fcb021bf08d3d12fd8e6e991cf2a55e4464ad` (`git archive`). **Nada no repositório foi editado.**
 
 **Plano lido:** `/var/tmp/cto-w7d/PLANO.md` na versão **`e923192a5aaaf72a5f6792a486df5e86`** (o briefing esperava `892f16ce...`; a divergência foi avisada ao team-lead às 22:46). Às 23:03 o arquivo estava em **`bd73502a64fa2b4c41d338ce4c09de1e`**, com diferença só de redação em três linhas sobre a B3a do adendo, nada em §3 (D-W7D-18) nem §4.B.
 
-**Fontes internas:** `docs/plano-w7d.md` §2.1, §4 inteira e §9 (D-W7D-08 a 16); `docs/plano-w7d-adendo-revalidacao.md` §3.B e §6 (D-W7D-R2, R8); a memória `project_decisoes_api_desenho_2d.md` (as três decisões do líder de 19/09, que NÃO reabro); `docs/api-conventions.md` R1 a R10; `GODS_LAWS.md` L-12, L-17, L-19, L-21, L-22, L-26, L-27, L-28, L-29, L-32, L-34; `include/glintfx/core/{mat3,transform,vec2,rect,color,angle}.hpp`; `include/glintfx/platform/gl/context.hpp`; `include/glintfx/platform/loop/loop.hpp` (P10); `TODO.md` linhas de `R2D-BATCH`, `R2D-TEXTURE`, `R2D-YSORT`, `R2D-TRANSFORM`, `R2D-BLEND-ADDITIVE`.
+**Fontes internas:** `docs/plano-w7d.md` §2.1, §4 inteira e §9 (D-W7D-08 a 16); `docs/plano-w7d-adendo-revalidacao.md` §3.B e §6 (D-W7D-R2, R8); a memória `project_decisoes_api_desenho_2d.md` (as três decisões do líder de 19/09, que NÃO reabro); `docs/api-conventions.md` R1 a R10; `GODS_LAWS.md` GL-12, GL-17, GL-19, GL-21, GL-22, GL-26, GL-27, GL-28, GL-29, GL-32, GL-34; `include/glintfx/core/{mat3,transform,vec2,rect,color,angle}.hpp`; `include/glintfx/platform/gl/context.hpp`; `include/glintfx/platform/loop/loop.hpp` (P10); `TODO.md` linhas de `R2D-BATCH`, `R2D-TEXTURE`, `R2D-YSORT`, `R2D-TRANSFORM`, `R2D-BLEND-ADDITIVE`.
 
-**Leis aplicadas e como:** as mesmas do parecer P0 (L-12, L-21, L-22/R3, L-27, L-29, L-34 com a emenda de 29/09, L-11 global, L-09), mais: L-19 (um handle por assunto, PIMPL; tipo de valor do núcleo tem layout visível e mora no núcleo); L-17 (um assunto por arquivo; as cinco perguntas não se aplicam a cabeçalho sem corpo, mas a pergunta do nome, sim, a cada tipo); L-28 (a pergunta "quem nunca viu entende lendo uma vez?" feita a cada nome); L-32 com a extensão de 27/08 (nada de R2D-SHAPES congela antes da demo).
+**Leis aplicadas e como:** as mesmas do parecer P0 (GL-12, GL-21, GL-22/R3, GL-27, GL-29, GL-34 com a emenda de 29/09, L-11 global, GL-09), mais: GL-19 (um handle por assunto, PIMPL; tipo de valor do núcleo tem layout visível e mora no núcleo); GL-17 (um assunto por arquivo; as cinco perguntas não se aplicam a cabeçalho sem corpo, mas a pergunta do nome, sim, a cada tipo); GL-28 (a pergunta "quem nunca viu entende lendo uma vez?" feita a cada nome); GL-32 com a extensão de 27/08 (nada de R2D-SHAPES congela antes da demo).
 
-**Bibliotecas lidas para aprender (L-29, licença conferida, nada copiado):** SDL3 (zlib), documentação de `SDL_FlushRenderer`, `SDL_RenderGeometry`, `SDL_DestroyRenderer`; raylib (zlib, declarada na primeira linha do `raylib.h`), só as declarações públicas de `Camera2D`, `BeginMode2D`, `DrawRectangleRec`, `DrawRectanglePro`, `DrawLineEx`, `GetWorldToScreen2D`; bgfx (BSD-2), documentação de `bgfx::Stats`/`getStats`; Cairo, só a página de manual de `cairo_matrix_t` (documentação, não código); MonoGame, só a página de documentação de `SpriteBatch.Begin`; a referência EGL de `eglSwapBuffers` (Khronos). **Tentadas e NÃO lidas:** a página `love.graphics.getStats` do LÖVE devolveu 403; o `sokol_gfx.h` veio truncado antes de `sg_frame_stats`. Nada do que eu digo abaixo se apoia nessas duas.
+**Bibliotecas lidas para aprender (GL-29, licença conferida, nada copiado):** SDL3 (zlib), documentação de `SDL_FlushRenderer`, `SDL_RenderGeometry`, `SDL_DestroyRenderer`; raylib (zlib, declarada na primeira linha do `raylib.h`), só as declarações públicas de `Camera2D`, `BeginMode2D`, `DrawRectangleRec`, `DrawRectanglePro`, `DrawLineEx`, `GetWorldToScreen2D`; bgfx (BSD-2), documentação de `bgfx::Stats`/`getStats`; Cairo, só a página de manual de `cairo_matrix_t` (documentação, não código); MonoGame, só a página de documentação de `SpriteBatch.Begin`; a referência EGL de `eglSwapBuffers` (Khronos). **Tentadas e NÃO lidas:** a página `love.graphics.getStats` do LÖVE devolveu 403; o `sokol_gfx.h` veio truncado antes de `sg_frame_stats`. Nada do que eu digo abaixo se apoia nessas duas.
 
 ---
 
@@ -48,7 +48,7 @@ md5 `f233cfc646685998cd1922af5853c67d`, 35 linhas.
 // becomes once it is turned, slanted or tapered, and it lives here, in
 // the core layer next to gltfx_rect_world, because it is pure geometry:
 // it knows nothing about drawing, GL or the operating system (GODS_
-// LAWS.md L-19, "value type of the core").
+// LAWS.md GL-19, "value type of the core").
 //
 // THE CORNERS ARE NAMED BY ROLE, NOT BY POSITION ON SCREEN. `top_left`
 // is the corner where the top-left of an image lands when an image is
@@ -57,8 +57,8 @@ md5 `f233cfc646685998cd1922af5853c67d`, 35 linhas.
 // Walking top_left -> top_right -> bottom_right -> bottom_left goes
 // once around the quad. Either direction of travel is accepted.
 //
-// Trivial aggregate; the layout IS the contract (GODS_LAWS.md L-19,
-// L-26). Nothing here is validated: a quad whose corners are not finite
+// Trivial aggregate; the layout IS the contract (GODS_LAWS.md GL-19,
+// GL-26). Nothing here is validated: a quad whose corners are not finite
 // numbers is a value like any other, and whoever consumes it decides
 // what to do with it.
 
@@ -126,8 +126,8 @@ md5 `d9a59e2caa865b918c3e64cfdf050353`, 28 linhas.
 // draw2d/renderer_2d_desc.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md,
 // B0): what gltfx_renderer_2d::open() needs besides the context.
 //
-// LAYOUT IS THE CONTRACT (GODS_LAWS.md L-19): adding a field is an ABI
-// change. Before 1.0 (SOVERSION 0, GODS_LAWS.md L-26) that is allowed
+// LAYOUT IS THE CONTRACT (GODS_LAWS.md GL-19): adding a field is an ABI
+// change. Before 1.0 (SOVERSION 0, GODS_LAWS.md GL-26) that is allowed
 // and is announced by the version; from 1.0 on, a new knob arrives as a
 // new descriptor type with its own open() overload, never as a field
 // appended here.
@@ -392,7 +392,7 @@ struct renderer_2d_internal_access {
     [[nodiscard]] static renderer_2d_impl *get(class gltfx_renderer_2d &renderer) noexcept;
 };
 
-// One handle per subject (GODS_LAWS.md L-19): this one draws 2D
+// One handle per subject (GODS_LAWS.md GL-19): this one draws 2D
 // pieces. Opaque (PIMPL): the layout lives only inside the library.
 class gltfx_renderer_2d {
   public:
@@ -572,7 +572,7 @@ class gltfx_renderer_2d {
 | 5 | O nome do diretório público (D-W7D-14, `:397`) | `include/glintfx/draw2d/` fica. O tipo de geometria pura sai dele e vai para `core/` (B0-I3). |
 | 6 | `fill_quad` na v1? (D-W7D-16, `:401`) | Sim, com os cantos nomeados por papel e a regra de triangulação escrita (B0-I4). |
 | 7 | R6 de `flush` e `layer` (`:222`) | Medido: limpos (seção 6). |
-| 8 | Legibilidade L-28 (`:222`) | Respondida nome a nome na seção 5 (cada decisão diz por que o nome escolhido se lê de primeira). |
+| 8 | Legibilidade GL-28 (`:222`) | Respondida nome a nome na seção 5 (cada decisão diz por que o nome escolhido se lê de primeira). |
 | 9 | O ponto único de relato (`:222`) | Igual à pergunta 2, mais `last_frame_report()`, que é LEITURA do mesmo relatório, não um segundo ponto de relato. |
 
 ---
@@ -596,9 +596,9 @@ class gltfx_renderer_2d {
 
 **B0-I1. `reserve_quads` nomeia o mecanismo antigo.** FATO: D-W7D-18 troca o agrupador para triângulo indexado, e R2D-SHAPES traz peças que não são quadrilátero. Resolução: `reserve_pieces`, na mesma unidade do relatório ("peça" = uma chamada de desenho), e o cabeçalho diz que é dica, nunca limite. D-API-09.
 
-**B0-I2. O rascunho diz que os descritores "crescem só por acréscimo" como se isso fosse compatível.** FATO: L-19 diz que layout de tipo de valor é contrato, e mudá-lo é mudança de ABI assumida. Acrescentar campo a uma `struct` passada por referência ou devolvida por valor é quebra de ABI. Resolução congelada: os três cabeçalhos de valor dizem a regra verdadeira (antes da 1.0 pode, anunciado pela versão, L-26; da 1.0 em diante, descritor novo com sobrecarga nova). D-API-09.
+**B0-I2. O rascunho diz que os descritores "crescem só por acréscimo" como se isso fosse compatível.** FATO: GL-19 diz que layout de tipo de valor é contrato, e mudá-lo é mudança de ABI assumida. Acrescentar campo a uma `struct` passada por referência ou devolvida por valor é quebra de ABI. Resolução congelada: os três cabeçalhos de valor dizem a regra verdadeira (antes da 1.0 pode, anunciado pela versão, GL-26; da 1.0 em diante, descritor novo com sobrecarga nova). D-API-09.
 
-**B0-I3. `gltfx_quad_world` é geometria pura e estava planejado dentro de `draw2d/`.** FATO: o plano o põe em `include/glintfx/draw2d/quad_world.hpp` (PLANO §4.B, B4); `gltfx_rect_world`, o irmão dele, mora em `core/rect.hpp`; L-19 põe "tipos" no núcleo puro. Resolução congelada: `include/glintfx/core/quad.hpp`. Porta de mão única: o caminho de `#include` congela (R6). D-API-05.
+**B0-I3. `gltfx_quad_world` é geometria pura e estava planejado dentro de `draw2d/`.** FATO: o plano o põe em `include/glintfx/draw2d/quad_world.hpp` (PLANO §4.B, B4); `gltfx_rect_world`, o irmão dele, mora em `core/rect.hpp`; GL-19 põe "tipos" no núcleo puro. Resolução congelada: `include/glintfx/core/quad.hpp`. Porta de mão única: o caminho de `#include` congela (R6). D-API-05.
 
 **B0-I4. `gltfx_quad_world` não fixava a ordem dos cantos, a diagonal, nem o que é "degenerado".** Resolução congelada: cantos nomeados por PAPEL (onde cai o canto de uma imagem, o que R2D-TEXTURE vai precisar), triangulação `(top_left, top_right, bottom_right)` e `(top_left, bottom_right, bottom_left)`, nenhuma recusa pela forma (só por número não finito), área zero é desenhada e não cobre pixel. D-API-05.
 
@@ -616,7 +616,7 @@ class gltfx_renderer_2d {
 
 ### COSMÉTICO
 
-**B0-K1. `m_impl` da família contra a L-21.** FATO: a L-21 diz "sem prefixo `m_`"; a árvore tem 128 usos de `m_impl` (`grep -rhoE '\bm_[a-z_]+' include src`). O texto congelado segue a LEI (`impl`, parâmetro `interior` para não sombrear, `-Wshadow` limpo). A divergência da família é do líder decidir (L-67: canon que contradiz a árvore sobe a ele); nome de membro privado não é contrato, então nada aqui congela.
+**B0-K1. `m_impl` da família contra a GL-21.** FATO: a GL-21 diz "sem prefixo `m_`"; a árvore tem 128 usos de `m_impl` (`grep -rhoE '\bm_[a-z_]+' include src`). O texto congelado segue a LEI (`impl`, parâmetro `interior` para não sombrear, `-Wshadow` limpo). A divergência da família é do líder decidir (L-67: canon que contradiz a árvore sobe a ele); nome de membro privado não é contrato, então nada aqui congela.
 
 **B0-K2. `clear` evitado de propósito.** FATO: `/usr/include/curses.h:1307` define `clear` (o portão o dá como neutralizado, define e `#undef` no mesmo arquivo). O campo se chama `clear_color` e usa `std::optional`, que diz "limpar ou não" e "com que cor" num nome só.
 
@@ -681,7 +681,7 @@ As linhas [B4] que citam testes de B2 (`draw_order_test`, `quad_vertices_test`, 
 
 ---
 
-## 8. Decisões no formato da L-34 (confirmar retroativamente; no modo autônomo quem decide divergência é o CTO)
+## 8. Decisões no formato da GL-34 (confirmar retroativamente; no modo autônomo quem decide divergência é o CTO)
 
 Cada uma segue a ordem da emenda de 29/09: o que a comunidade mais quer, como as bibliotecas semelhantes fazem, e só então a escolha pelo mais completo, com as leis do projeto vencendo.
 
@@ -692,7 +692,7 @@ Cada uma segue a ordem da emenda de 29/09: o que a comunidade mais quer, como as
 - Escolha: **(b)**.
   - (a) quebra a decisão de precisão (B0-C1): proibida pela lei, qualquer que seja a comunidade.
   - (d) é a mais pedida, mas é "câmera" com nome e semântica próprios, perto demais do que o líder recusou ("nenhuma câmera com estado"), e a forma do raylib ainda é float. O cabeçalho entrega a RECEITA de câmera em uma linha, para o consumidor não errar.
-  - (c) é a mais completa, mas é tipo novo de núcleo: escopo novo antes da demo (L-32, extensão de 27/08), e `transform.hpp` já diz que a composição mora "in whichever later slice needs it, in a type that can actually hold the result". Quando esse tipo existir (R2D-TRANSFORM, W10), `begin_batch(<matriz double>)` entra como SOBRECARGA, acréscimo compatível.
+  - (c) é a mais completa, mas é tipo novo de núcleo: escopo novo antes da demo (GL-32, extensão de 27/08), e `transform.hpp` já diz que a composição mora "in whichever later slice needs it, in a type that can actually hold the result". Quando esse tipo existir (R2D-TRANSFORM, W10), `begin_batch(<matriz double>)` entra como SOBRECARGA, acréscimo compatível.
   - (b) é o único que honra a lei hoje, sem tipo novo, e deixa (c) aberto sem reabrir nada.
 - Perda declarada: rotação combinada com escala NÃO uniforme em que a escala vem DEPOIS da rotação não se escreve em (b) (a ordem congelada é escala, rotação, translação); o espelhamento de y (mundo com y para cima) se escreve, com rotação de sinal trocado.
 - Porta de mão única: **sim**. Custo de reverter: alto depois de B4; (c) depois é barato.
@@ -707,21 +707,21 @@ Cada uma segue a ordem da emenda de 29/09: o que a comunidade mais quer, como as
 **D-API-03. O relatório tem campos com nome, não contadores por chave.**
 - Pergunta: "Como o relatório cresce quando `R2D-TEXTURE` e `R2D-SHAPES` trouxerem contagens novas?"
 - Opções: (a) `struct` com campos nomeados; (b) contadores num vetor de capacidade fixa, indexados por uma enumeração que só cresce, como a tabela de opções; (c) campos nomeados com espaço reservado.
-- Fontes: bgfx `Stats` (campos nomeados: `numDraw`, `numCompute`, ...); L-28 (legibilidade é requisito: `report.draw_calls` se lê de primeira); L-19 (tipo de valor tem layout como contrato, e mudança é de ABI, anunciada pela versão); L-26 (antes da 1.0, `SOVERSION 0`, nada de estabilidade prometida).
+- Fontes: bgfx `Stats` (campos nomeados: `numDraw`, `numCompute`, ...); GL-28 (legibilidade é requisito: `report.draw_calls` se lê de primeira); GL-19 (tipo de valor tem layout como contrato, e mudança é de ABI, anunciada pela versão); GL-26 (antes da 1.0, `SOVERSION 0`, nada de estabilidade prometida).
 - Escolha: **(a)**. (b) é o mais durável para ABI, mas troca legibilidade por um mecanismo que a própria lei de tipo de valor já cobre; (c) é o estilo de 1995 do Win32 e congela um tamanho arbitrário. O cabeçalho diz a regra de crescimento verdadeira (B0-I2); a revisão da 1.0 decide se (b) entra.
 - Porta de mão única: **sim**. Custo de reverter: médio antes da 1.0 (quebra de ABI permitida), alto depois.
 
 **D-API-04. Camada: tipo forte com argumento padrão.**
 - Pergunta: "A chave de ordem entra como sobrecarga e como inteiro nu?"
 - Opções: (a) sobrecarga com `std::int32_t` (o rascunho); (b) sobrecarga com tipo forte; (c) argumento padrão com `std::int32_t`; (d) argumento padrão com tipo forte.
-- Fontes: a decisão do líder de 27/08 (chave opcional; sem chave, a submissão manda); L-28 (`gltfx_draw_layer{2}` diz o que é o 2); L-17 (superfície que dobra a cada forma nova é o monolito da fachada, "é só mais um método").
+- Fontes: a decisão do líder de 27/08 (chave opcional; sem chave, a submissão manda); GL-28 (`gltfx_draw_layer{2}` diz o que é o 2); GL-17 (superfície que dobra a cada forma nova é o monolito da fachada, "é só mais um método").
 - Escolha: **(d)**. Sem chave = camada 0 é exatamente "a submissão manda", então o padrão não muda semântica; uma função exportada por forma.
 - Porta de mão única: **sim** (o valor padrão é compilado no consumidor e nunca muda). Custo de reverter: alto depois de B4.
 
 **D-API-05. O quadrilátero mora em `core/`, com cantos nomeados por papel.**
 - Pergunta: "Onde mora `gltfx_quad_world`, e o que são os cantos?"
 - Opções: (a) `draw2d/quad_world.hpp`, cantos numerados; (b) `core/quad.hpp`, vetor de quatro; (c) `core/quad.hpp`, cantos nomeados por papel.
-- Fontes: L-19 (tipo de valor do núcleo); `core/rect.hpp` (o irmão); SDL3 `SDL_RenderTextureAffine(renderer, texture, srcrect, origin, right, down)`, em que `origin` é "a point indicating where the top-left corner of srcrect should be mapped to" (três pontos nomeados pelo canto da IMAGEM, lido em 29/09) e raylib `DrawRectanglePro` (origem e rotação), que mostram que a comunidade dá PAPEL aos cantos; `R2D-TEXTURE` (W8) precisa saber onde cai o canto da imagem.
+- Fontes: GL-19 (tipo de valor do núcleo); `core/rect.hpp` (o irmão); SDL3 `SDL_RenderTextureAffine(renderer, texture, srcrect, origin, right, down)`, em que `origin` é "a point indicating where the top-left corner of srcrect should be mapped to" (três pontos nomeados pelo canto da IMAGEM, lido em 29/09) e raylib `DrawRectanglePro` (origem e rotação), que mostram que a comunidade dá PAPEL aos cantos; `R2D-TEXTURE` (W8) precisa saber onde cai o canto da imagem.
 - Escolha: **(c)**. Nome por papel sobrevive à rotação e serve à textura sem reabrir o tipo. Nenhuma recusa pela forma: quem cruza os lados recebe os dois triângulos como são.
 - Porta de mão única: **sim** (caminho de `#include` e layout). Custo de reverter: alto depois de B4.
 
@@ -785,7 +785,7 @@ Gerado a partir das cercas da seção 2, com as emendas aplicadas (E3, E4 (open)
 // becomes once it is turned, slanted or tapered, and it lives here, in
 // the core layer next to gltfx_rect_world, because it is pure geometry:
 // it knows nothing about drawing, GL or the operating system (GODS_
-// LAWS.md L-19, "value type of the core").
+// LAWS.md GL-19, "value type of the core").
 //
 // THE CORNERS ARE NAMED BY ROLE, NOT BY POSITION ON SCREEN. `top_left`
 // is the corner where the top-left of an image lands when an image is
@@ -794,8 +794,8 @@ Gerado a partir das cercas da seção 2, com as emendas aplicadas (E3, E4 (open)
 // Walking top_left -> top_right -> bottom_right -> bottom_left goes
 // once around the quad. Either direction of travel is accepted.
 //
-// Trivial aggregate; the layout IS the contract (GODS_LAWS.md L-19,
-// L-26). Nothing here is validated: a quad whose corners are not finite
+// Trivial aggregate; the layout IS the contract (GODS_LAWS.md GL-19,
+// GL-26). Nothing here is validated: a quad whose corners are not finite
 // numbers is a value like any other, and whoever consumes it decides
 // what to do with it.
 
@@ -859,8 +859,8 @@ struct gltfx_draw_layer {
 // draw2d/renderer_2d_desc.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md,
 // B0): what gltfx_renderer_2d::open() needs besides the context.
 //
-// LAYOUT IS THE CONTRACT (GODS_LAWS.md L-19): adding a field is an ABI
-// change. Before 1.0 (SOVERSION 0, GODS_LAWS.md L-26) that is allowed
+// LAYOUT IS THE CONTRACT (GODS_LAWS.md GL-19): adding a field is an ABI
+// change. Before 1.0 (SOVERSION 0, GODS_LAWS.md GL-26) that is allowed
 // and is announced by the version; from 1.0 on, a new knob arrives as a
 // new descriptor type with its own open() overload, never as a field
 // appended here.
@@ -1128,7 +1128,7 @@ struct renderer_2d_internal_access {
     [[nodiscard]] static renderer_2d_impl *get(class gltfx_renderer_2d &renderer) noexcept;
 };
 
-// One handle per subject (GODS_LAWS.md L-19): this one draws 2D
+// One handle per subject (GODS_LAWS.md GL-19): this one draws 2D
 // pieces. Opaque (PIMPL): the layout lives only inside the library.
 class gltfx_renderer_2d {
   public:

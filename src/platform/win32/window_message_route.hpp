@@ -20,7 +20,7 @@
 // caller that reads GWLP_USERDATA back out with GetWindowLongPtrW and
 // actually routes a message against it") needs of window_adapter.cpp,
 // WITHOUT display_adapter.cpp ever including window_adapter.hpp itself
-// (GODS_LAWS.md L-19: WIN-DISPLAY, the lower fatia, does not gain a
+// (GODS_LAWS.md GL-19: WIN-DISPLAY, the lower fatia, does not gain a
 // compile-time dependency on WIN-WINDOW, the higher one - a type-
 // erased `void *self` free function is the entire coupling surface).
 //

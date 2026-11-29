@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_spdx.py - CI gate for repo-wide "SPDX-License-Identifier"
-# header coverage (GODS_LAWS.md L-08: publico no GitHub, AGPL-3.0).
+# header coverage (GODS_LAWS.md GL-08: publico no GitHub, AGPL-3.0).
 #
 # PORT of the former tests/tools/check_spdx.sh (POSIX sh + a hand-
 # written awk engine), retired in the same fatia that wrote this file
-# (ORDEM DE SERVICO, GODS_LAWS.md L-04, decisao do lider de 02/09/2026:
+# (ORDEM DE SERVICO, GODS_LAWS.md GL-04, decisao do lider de 02/09/2026:
 # "O comportamento deve ser igual em qualquer OS" - the sh version was
 # registered ONLY in the ubuntu-only "leis" job of .github/workflows/
 # ci.yml, never on the four other platforms, and Windows has no POSIX
@@ -44,7 +44,7 @@
 # filename cases the sh version's own history had to fix twice.
 #
 # EXEMPTIONS - identical to the sh version, six branches plus the
-# named third_party/khronos/ enumeration (GODS_LAWS.md L-40 item 5:
+# named third_party/khronos/ enumeration (GODS_LAWS.md GL-40 item 5:
 # a small, enumerable exception space is enumerated whole, never
 # matched by a directory-wide pattern):
 #
@@ -67,7 +67,7 @@
 #                              .claude/ would hit this same technical
 #                              reason, not because it is Claude Code's.
 #   third_party/khronos/<named file> - third-party vendored file under
-#                              GODS_LAWS.md L-07 EXCECAO No 1. See
+#                              GODS_LAWS.md GL-07 EXCECAO No 1. See
 #                              KNOWN_KHRONOS_VENDOR_FILES below for why
 #                              this list is DUPLICATED, not imported,
 #                              used to live in tests/tools/khronos_vendor_files.sh, deleted on 04/09/2026 when check_vendor_purity was ported to Python; this constant is the single source now.
@@ -87,12 +87,12 @@
 # the same shape the sh version's own --selftest used - the enumeration
 # under test really is `git ls-files`/`git ls-files --others`, so the
 # fixture has to be a real repo. Runs the three controls GODS_LAWS.md
-# L-40 requires of every gate (positive, negative, empty-scan floor)
+# GL-40 requires of every gate (positive, negative, empty-scan floor)
 # plus this gate's own additional controls: not-a-repo, the
 # third_party/khronos/ isolation, accented and hostile filenames, and
 # the untracked-file fix (GATE-SPDX-UNTRACKED).
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import shutil
@@ -106,15 +106,15 @@ REQUIRED_HEADER = b"SPDX-License-Identifier: AGPL-3.0-or-later"
 
 # SINGLE SOURCE since 04/09/2026. It used to be duplicated from khronos_vendor_files.sh's own
 # known_khronos_vendor_files(), on purpose, declared here rather than
-# silently forked (GODS_LAWS.md L-27: fact separated from inference).
+# silently forked (GODS_LAWS.md GL-27: fact separated from inference).
 # That shell file is still the single source of truth for its OTHER
 # consumer, check_vendor_purity.py (ported to Python on 04/09/2026, which
 # fatia, still if(UNIX)-guarded in tests/CMakeLists.txt) - but THIS
-# gate now has to run on Windows too (GODS_LAWS.md L-04), and shelling
+# gate now has to run on Windows too (GODS_LAWS.md GL-04), and shelling
 # out to `sh` to source a POSIX library is exactly the kind of
 # platform-conditional mechanism this whole port exists to remove.
 # A three-entry, closed, rarely-changing enumeration (GODS_LAWS.md
-# L-07 EXCECAO No 1, changeable only by the leader's own decision) is
+# GL-07 EXCECAO No 1, changeable only by the leader's own decision) is
 # cheap to keep in sync by hand, and cheaper than reintroducing a
 # shell dependency for one list. If this list ever changes, update
 # this constant, now that khronos_vendor_files.sh's
@@ -132,7 +132,7 @@ def fail(message):
     sys.exit(1)
 
 
-# --- classification, closed by construction (GODS_LAWS.md L-40 item 5) ---
+# --- classification, closed by construction (GODS_LAWS.md GL-40 item 5) ---
 
 
 def is_exempt(path):
@@ -209,7 +209,7 @@ def file_has_header(root, path):
     3 lines), or None (open/read failed - fail-closed: a file the
     engine could not open is never silently "missing header", it is
     its own, separately reported reason to reprove, exactly the
-    GODS_LAWS.md L-40 shape the sh version's engine already used).
+    GODS_LAWS.md GL-40 shape the sh version's engine already used).
     """
     file_path = os.path.join(root, *path.split("/"))
     try:
@@ -270,14 +270,14 @@ def check_spdx(root):
         print(
             f"{SCRIPT_NAME}: varredura incompleta - {len(failed)} "
             f"arquivo(s) recusaram abrir, {analyzed_count}/{required_count} "
-            "analisados (GODS_LAWS.md L-40 fail-closed):",
+            "analisados (GODS_LAWS.md GL-40 fail-closed):",
             file=sys.stderr,
         )
         for path in failed:
             print(f"{SCRIPT_NAME}: {root}/{path}: open refused", file=sys.stderr)
         if missing:
             print(
-                f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-08, publico sob "
+                f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-08, publico sob "
                 f"AGPL-3.0): ainda faltando '{REQUIRED_HEADER.decode()}' "
                 "nas 3 primeiras linhas em:",
                 file=sys.stderr,
@@ -288,7 +288,7 @@ def check_spdx(root):
 
     if missing:
         print(
-            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-08, publico sob "
+            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-08, publico sob "
             f"AGPL-3.0): {len(missing)} arquivo(s) sem "
             f"'{REQUIRED_HEADER.decode()}' nas 3 primeiras linhas:",
             file=sys.stderr,
@@ -356,7 +356,7 @@ def remove_tree_tolerant(path, ignore_errors=False):
     read-only files instead of merely reporting whether it could.
     DUPLICATED from check_dep_zero.py's own function of the same
     name - see that file's header for the full MEASURED account
-    (GODS_LAWS.md L-40, 04/09/2026, CI server run 33878869418,
+    (GODS_LAWS.md GL-40, 04/09/2026, CI server run 33878869418,
     commit 9288916): this gate's own selftest_main() below builds a
     fixture repo per control via init_fixture_repo() (`git init` +
     `git add`), and shutil.rmtree(scratch, ignore_errors=True) does
@@ -547,7 +547,7 @@ HOSTILE_FILENAME_CASE_DESCRIPTIONS = {
 # Windows - NTFS forbids a control character in a filename outright.
 # spdx_test itself (the real gate) had already passed on Windows; only
 # this selftest's own FIXTURE PLANTING failed, before the gate under
-# test was ever exercised. GODS_LAWS.md L-04 (paridade) and L-40 (piso
+# test was ever exercised. GODS_LAWS.md GL-04 (paridade) and GL-40 (piso
 # de varredura nao-vazia) forbid silently dropping the case: instead it
 # is DECLARED not-applicable, at the moment it would have been planted,
 # with the reason named - and the expected count is DERIVED from what
@@ -580,7 +580,7 @@ def running_as_windows_filesystem(force_windows_hostile_skip=False):
     or the GLINTFX_SPDX_SELFTEST_FORCE_WINDOWS_HOSTILE_SKIP=1 escape
     hatch this fatia adds so the EXACT same declare-and-derive code
     path Windows CI exercises can be proven, and shown, green on Linux
-    too (GODS_LAWS.md L-40: a mechanism that only ever ran on the one
+    too (GODS_LAWS.md GL-40: a mechanism that only ever ran on the one
     platform that never triggers it is not a proven mechanism).
     """
     if force_windows_hostile_skip:
@@ -720,7 +720,7 @@ def selftest_readonly_cleanup_control(parent=None, removal=remove_tree_tolerant)
     (`git init`/`git add`), and shutil.rmtree(scratch,
     ignore_errors=True) at teardown does not clear the read-only bit
     those git operations leave on `.git/objects/**` on Windows - it
-    SWALLOWS the PermissionError silently (GODS_LAWS.md L-40).
+    SWALLOWS the PermissionError silently (GODS_LAWS.md GL-40).
 
     Chmods a SUBDIRECTORY read-only (0o555), not just a file: on
     POSIX, deletion permission comes from the directory's own write

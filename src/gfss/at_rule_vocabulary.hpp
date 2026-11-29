@@ -10,16 +10,16 @@
 #include "ascii_case.hpp"
 
 // at_rule_vocabulary.hpp - GFSS-SHEET-PARSE (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-28/L-40): the CLOSED list of at-rule names sheet_parse.cpp
+// GL-17/GL-20/GL-28/GL-40): the CLOSED list of at-rule names sheet_parse.cpp
 // recognizes by name, and what each one means - the SAME "closed
 // membership, one question answered" shape selector_pseudo_vocabulary.hpp
 // already establishes for pseudo-class/pseudo-element names, and the
 // SAME X-macro technique diagnostic_vocabulary.hpp/token.hpp already use
-// (GODS_LAWS.md L-40 achado 1, "a enumeracao fechada nao e fechada" - a
+// (GODS_LAWS.md GL-40 achado 1, "a enumeracao fechada nao e fechada" - a
 // hand-copied second list drifts, an X-macro-derived count cannot).
 //
 // TWO NAMES, TWO DIFFERENT FATES (TODO.md's own GFSS-SHEET-PARSE row,
-// REESCRITA 26/08/2026, GODS_LAWS.md L-28 decisions 23-24):
+// REESCRITA 26/08/2026, GODS_LAWS.md GL-28 decisions 23-24):
 // - "media" -> `ignored_with_diagnostic`: recognized, its whole block
 //   skipped, ONE diagnostic per occurrence naming it as out-of-v1 -
 //   never treated as an error (ESCOPO.md's own decision 4 of 21/08/2026,
@@ -28,7 +28,7 @@
 //   BYTE and handed to sheet_ast.hpp's own gfss_raw_block, for
 //   ANIM-KEYFRAMES (TODO.md, wave W10) to parse later - the animation
 //   scope revoked the old "fora da v1, com diagnostico" fate for this
-//   ONE name (L-28 decisions 23-24, ESCOPO.md's own "As 8 decisoes de
+//   ONE name (GL-28 decisions 23-24, ESCOPO.md's own "As 8 decisoes de
 //   26/08/2026 sobre movimento e luz"); no diagnostic is ever attached
 //   to a recognized "keyframes" occurrence, unlike "media" above - it is
 //   accepted V1 vocabulary, not a deferred one.

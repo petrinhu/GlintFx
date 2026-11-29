@@ -10,7 +10,7 @@
 #include "harness/test_registry.hpp"
 
 // gl_surface_size_policy_test.cpp - GL-CONTEXT (docs/plano-w6b-placa-
-// e-laco.md fatia 2b, D-W6b-5, GODS_LAWS.md L-20): the TDD red/green
+// e-laco.md fatia 2b, D-W6b-5, GODS_LAWS.md GL-20): the TDD red/green
 // witness for glintfx::platform::resolve_gl_surface_size() (src/
 // platform/gl/gl_surface_size_policy.hpp) - the four cases the plan's
 // own fatia 2b row names, exercised with SYNTHETIC scale-2 values

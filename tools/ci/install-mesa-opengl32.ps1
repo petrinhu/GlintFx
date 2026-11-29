@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # install-mesa-opengl32.ps1 - X-GL-0 test apparatus (docs/plano-w6a-janela.md
-# sec. 3, decision-tree branch (ii); GODS_LAWS.md L-04/L-07/L-36/L-40/L-51).
+# sec. 3, decision-tree branch (ii); GODS_LAWS.md GL-04/GL-07/L-36/GL-40/L-51).
 #
 # WHY THIS EXISTS: the X-GL-0 sonda (tests/win32_runner_probe_test.cpp)
 # measured, on the real windows-latest GitHub Actions runner (run
@@ -15,7 +15,7 @@
 # system, never linked by the library, never on the leader's own machine.
 #
 # THIS IS TEST INFRASTRUCTURE, NEVER A PRODUCT DEPENDENCY (GODS_LAWS.md
-# L-07 stays intact): this script is only ever invoked with -DestDir
+# GL-07 stays intact): this script is only ever invoked with -DestDir
 # pointing at the test build output directory
 # (${builddir}/tests - every add_executable() in tests/CMakeLists.txt
 # lands there by construction, since none of them override
@@ -189,7 +189,7 @@ $dlls = Expand-MesaArchive -sevenZip $sevenZip -archivePath $archivePath -extrac
 Copy-IntoDestDir -files $dlls -destDir $DestDir
 
 # PRESENT-EMPTY-FRAME (D-W8-54): o fato "este Mesa recusa apresentar um quadro vazio" e' do AMBIENTE, entao mora
-# aqui, no preparo do sistema (GODS_LAWS.md L-04), e nunca no teste. O Mesa 26.2.0 deste pino recusa a segunda
+# aqui, no preparo do sistema (GODS_LAWS.md GL-04), e nunca no teste. O Mesa 26.2.0 deste pino recusa a segunda
 # apresentacao de uma janela quando nada foi desenhado entre as duas (decisao-swap2 F3 e sonda v2 do plano da
 # fatia), e present_empty_frame_parity_test le a expectativa em GLINTFX_EMPTY_FRAME_EXPECT. A gravacao NAO tem
 # condicao de versao e esta presa ao pino $MesaVersion acima: QUEM TROCAR A VERSAO TROCA ESTA LINHA. So' grava

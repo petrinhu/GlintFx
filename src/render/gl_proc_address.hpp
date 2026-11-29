@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// gl_proc_address.hpp - GL-LOADER (TODO.md, GODS_LAWS.md L-17, L-19,
-// L-31).
+// gl_proc_address.hpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-17, GL-19,
+// GL-31).
 //
 // Single subject: the one mechanism the GENERATED GL 3.3 core loader
-// (src/render's build-tree gl_functions.cpp, GODS_LAWS.md L-07 EXCECAO
+// (src/render's build-tree gl_functions.cpp, GODS_LAWS.md GL-07 EXCECAO
 // No 1) calls, once per function, to resolve one pointer. Hand-
 // written, TDD'd (tests/gl_proc_address_assign_test.cpp), unlike the
 // generated caller.
@@ -13,13 +13,13 @@
 // gl_proc_address_fn is a PLAIN function pointer, not a concept-
 // constrained template: this is a single bootstrap call made ~344
 // times TOTAL, once at context-creation time, never in a per-frame hot
-// path - GODS_LAWS.md L-19's "porta e concept resolvida em compile-
+// path - GODS_LAWS.md GL-19's "porta e concept resolvida em compile-
 // time" targets a PORT with several operations, tested by swapping a
 // fake adapter (window, input); a one-argument resolver function with
 // zero state has no adapter to swap and no vtable to avoid (a raw
 // function pointer already has neither). The concrete platform
 // function this parameter is bound to - eglGetProcAddress on Linux,
-// wglGetProcAddress on Windows (GODS_LAWS.md L-31) - is chosen by the
+// wglGetProcAddress on Windows (GODS_LAWS.md GL-31) - is chosen by the
 // CALLER (a later fatia, GL-CONTEXT), never by this file.
 namespace glintfx::render {
 

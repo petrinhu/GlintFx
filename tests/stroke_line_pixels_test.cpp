@@ -83,7 +83,7 @@ constexpr gltfx_rgba k_half_red{1.0F, 0.0F, 0.0F, 0.5F};
     return std::make_unique<stroke_line_pixels>();
 }
 
-// The checks of the cases below stay at the top level of each case, within three levels (L-17):
+// The checks of the cases below stay at the top level of each case, within three levels (GL-17):
 // the comparisons that loop live here, each answering one bool.
 
 // Every vertex at the (x, y) pairs of `want`, in order; false on any other count.
@@ -227,7 +227,7 @@ GLINTFX_TEST(stroke_line_pixels_the_rounded_cap_reads_the_largest_error_of_the_s
 // whose far edge crosses the 800 x 600 surface. Before, its 256 equal steps per half left a chord
 // 50000 (1 - cos(pi / 512)) = 0.94 pixel from the true circle; now every chord of the end cap that
 // touches the surface is within the 0.25 pixel (the distance from the centre to the chord's line is
-// at least r - 0.25), and at least two touch it (the floor, L-40: none would prove nothing). The
+// at least r - 0.25), and at least two touch it (the floor, GL-40: none would prove nothing). The
 // start cap, off the surface, is cut on its own (D-W8-831): its two quarters miss the surface, so
 // each is its chord, and three points lie on its circle (its two corners and t = pi / 2).
 GLINTFX_TEST(stroke_line_pixels_a_cap_of_radius_50000_stays_within_the_error_on_the_surface) {
@@ -480,7 +480,7 @@ GLINTFX_TEST(stroke_line_pixels_the_uniform_cap_is_counted_by_the_formula_of_bef
 // allows (renderer_2d.hpp): 2^-24 of the distance from the origin of the farthest point the ends
 // may reach, the surface grown by 1 + 1024 pixels, or by 1 + 652 times the error when that is more
 // (a cap is the edge itself: no thickness to add). And every end of those chords lies within that
-// reach (the mechanism behind the bound). The floor (GODS_LAWS.md L-40): every case has at least
+// reach (the mechanism behind the bound). The floor (GODS_LAWS.md GL-40): every case has at least
 // one chord on the surface, or it measured nothing.
 namespace {
 

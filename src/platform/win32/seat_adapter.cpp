@@ -17,7 +17,7 @@
 // this file carries out. Written from Microsoft's own current
 // documentation (that header's own comment cites the exact pages), not
 // from having watched this file run on a Windows machine (GODS_LAWS.md
-// L-27, same declared limitation as display_adapter.cpp's own header
+// GL-27, same declared limitation as display_adapter.cpp's own header
 // comment for the fatia this one extends).
 
 namespace glintfx::platform {
@@ -177,7 +177,7 @@ void win32_seat_adapter::recompute_capabilities() noexcept {
         // this function's own noexcept - degrading to "no devices this
         // round" on failure, same reasoning this project's other
         // resize()-guarding call sites already document (GODS_LAWS.md
-        // L-22: no exception crosses the public boundary).
+        // GL-22: no exception crosses the public boundary).
         bool resized = true;
         try {
             devices.resize(device_count);
@@ -209,7 +209,7 @@ void win32_seat_adapter::recompute_capabilities() noexcept {
     // (query_keyboard_key_count() above, an extra syscall this project
     // never pays for a mouse entry). Guarded the same way as the
     // resize() calls above - an allocation failure here degrades to
-    // "no devices this round", not a crash (GODS_LAWS.md L-22).
+    // "no devices this round", not a crash (GODS_LAWS.md GL-22).
     std::vector<win32_raw_device_facts> facts;
     try {
         facts.reserve(devices.size());

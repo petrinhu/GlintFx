@@ -17,7 +17,7 @@
 #include <glintfx/core/err.hpp>
 
 // display_adapter.hpp - WIN-DISPLAY fatia 1 (TODO.md, GODS_LAWS.md
-// L-04 reabertura de ARCH-PORTS/WL-PROTO por paridade), EXTENDED by
+// GL-04 reabertura de ARCH-PORTS/WL-PROTO por paridade), EXTENDED by
 // X-1' (docs/plano-w6a-janela.md fatia 7, D-W6a-16, 05/09/2026): the
 // Windows counterpart of src/platform/wayland/display_adapter.hpp,
 // satisfying the EXACT SAME platform::display_connection_port concept
@@ -46,7 +46,7 @@
 // at commit 270bef3 by the CTO planning this onda, not by a test
 // here - fechar/plano-w6a-janela.md sec. 0, fact F2). The Wayland side
 // has no such limit (a second wl_display_connect() just works), so
-// this was a paridade defect by construction (GODS_LAWS.md L-04),
+// this was a paridade defect by construction (GODS_LAWS.md GL-04),
 // latent rather than caught, exactly the shape that law exists to
 // close.
 //
@@ -58,7 +58,7 @@
 // because it needs process-wide mutable state living OUTSIDE any one
 // adapter instance - exactly what tests/tools/check_port_privacy.sh's
 // closed list of adapter classes (KNOWN_ADAPTER_CLASSES) and this
-// project's "no hidden global" shape (GODS_LAWS.md L-19) exist to
+// project's "no hidden global" shape (GODS_LAWS.md GL-19) exist to
 // keep out of this layer; (b) costs one swprintf and nothing else.
 //
 // WHY windows.h HERE, unlike wl_display/wl_registry being FORWARD-
@@ -75,7 +75,7 @@
 // MECHANISM: this project has no usable Windows toolchain on this
 // machine (clang-cl exists here without a standard library or the
 // Windows SDK, measured before writing this file) - so nothing below
-// has been compiled or run locally (GODS_LAWS.md L-27, fact vs
+// has been compiled or run locally (GODS_LAWS.md GL-27, fact vs
 // inference, declared here exactly as tests/win32_runner_probe_test.cpp's
 // own header comment already declares for itself). The original
 // open()/close()/is_open() mechanism reused, verbatim, what
@@ -128,7 +128,7 @@ class win32_display_adapter {
     // RegisterClassExW's own class (now under a name unique to THIS
     // instance - see this header's own "F2/D-W6a-16" paragraph above),
     // then CreateWindowExW(..., parent = HWND_MESSAGE, ...) - see this
-    // header's own "MECHANISM" paragraph. GODS_LAWS.md L-22: any
+    // header's own "MECHANISM" paragraph. GODS_LAWS.md GL-22: any
     // refusal along this path (the class fails to register, or
     // CreateWindowExW returns NULL) comes back as
     // gltfx_err_code::platform_failure through the ordinary
@@ -160,7 +160,7 @@ class win32_display_adapter {
     // own message-only window - PeekMessageW's own documented
     // behavior for a null window handle. This is a DECLARED mechanism
     // difference from the Wayland side, not a paridade gap
-    // (GODS_LAWS.md L-04: "mecanismo pode diferir; comportamento
+    // (GODS_LAWS.md GL-04: "mecanismo pode diferir; comportamento
     // observavel e cobertura, nao"): Win32's message queue is per-
     // THREAD, wl_display's event queue is per-CONNECTION, so "pump
     // everything this display connection owns in one call" - the
@@ -240,7 +240,7 @@ class win32_display_adapter {
     // terminating NUL - display_adapter.cpp's own static_assert next
     // to class_name_for()'s definition checks this arithmetic once,
     // at compile time, rather than trusting it by inspection
-    // (GODS_LAWS.md L-17).
+    // (GODS_LAWS.md GL-17).
     static constexpr std::size_t k_class_name_chars = 32;
 
     // D-W6a-16 (this header's own "F2" paragraph above): the class

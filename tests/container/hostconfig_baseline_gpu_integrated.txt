@@ -2,7 +2,7 @@
 #
 # Measured baseline for check_isolation.sh's variant "gpu_integrated" (QA-COMPOSED-PATH G1b, D-W8-266).
 # It is the HostConfig of a container that gets the INTEGRATED GPU node and nothing else. Same discipline as
-# hostconfig_baseline.txt (the "ci" variant, GODS_LAWS.md L-40, ISO-BASELINE): a live capture, not hand-written.
+# hostconfig_baseline.txt (the "ci" variant, GODS_LAWS.md GL-40, ISO-BASELINE): a live capture, not hand-written.
 #
 # Capture (11/10/2026, Docker Server 29.7.2, image glintfx-wltest:egl, the only glintfx-wltest image on the host):
 #
@@ -12,7 +12,7 @@
 #   docker rm glintfx-g1b-gpu-integrated
 #
 # The container was NEVER started: `docker create` only builds the HostConfig, so no GPU was opened by the
-# capture (GODS_LAWS.md L-09; the GeForce is /dev/dri/renderD129 and is not in this file).
+# capture (GODS_LAWS.md GL-09; the GeForce is /dev/dri/renderD129 and is not in this file).
 #
 # Which node is which, measured on the host by /sys/class/drm (not assumed):
 #   renderD128 -> driver i915, vendor 0x8086 (Intel, INTEGRATED)   <- this variant

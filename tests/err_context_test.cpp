@@ -13,7 +13,7 @@
 #include "harness/win_dll_alloc_hook.hpp"
 
 // err_context_test.cpp - CE-3 of CORE-ERROR (TODO.md, GODS_LAWS.md
-// L-20): proves the six diagnostic accessors round-trip through their
+// GL-20): proves the six diagnostic accessors round-trip through their
 // matching with_*() attach method, that an absent field reads back
 // empty/zero rather than undefined behavior, that a COPY of a gltfx_err
 // owns an INDEPENDENT context (mutating the original never leaks into
@@ -54,7 +54,7 @@
 // actually invoked BEFORE trusting what the library did in response.
 //
 // THE WINDOWS/SHARED GAP ITSELF, closed by harness/win_dll_alloc_hook.
-// hpp (CORE-ERROR, GODS_LAWS.md L-07/L-27/L-40 - read that header's own
+// hpp (CORE-ERROR, GODS_LAWS.md GL-07/GL-27/GL-40 - read that header's own
 // comment before touching allocator_reach_probe below): this TU's own
 // operator-new override cannot reach glintfx.dll's internal calls, so
 // on Windows/SHARED a SECOND, DLL-side mechanism patches glintfx.dll's
@@ -90,7 +90,7 @@ std::size_t g_override_new_call_count = 0;
 constexpr std::string_view k_long_value =
     "a value long enough to defeat small-string-optimization and force a real heap allocation";
 
-// ASAN-OOM-FORCE-GAP, ORDEM DE SERVICO (GODS_LAWS.md L-04/L-40),
+// ASAN-OOM-FORCE-GAP, ORDEM DE SERVICO (GODS_LAWS.md GL-04/GL-40),
 // 03/09/2026: the two OOM-degradation cases below rely on forcing an
 // allocation to fail (see "THE WINDOWS/SHARED GAP ITSELF" above for
 // the mechanism). CI found live (Windows - Sanitizer (ASan), run
@@ -138,10 +138,10 @@ constexpr std::string_view k_long_value =
 // plainly "nenhum dos dois testa o modo estatico sob sanitizer" - so
 // Windows/STATIC under ASan has never been exercised here, and nothing
 // observed narrows this declaration to the shared leg specifically
-// (GODS_LAWS.md L-27: a scope this project cannot test is not silently
+// (GODS_LAWS.md GL-27: a scope this project cannot test is not silently
 // assumed safe).
 
-// GODS_LAWS.md L-40: a guard that can only ever evaluate true on a
+// GODS_LAWS.md GL-40: a guard that can only ever evaluate true on a
 // platform this project has no machine for (MSVC ASan - this codebase
 // builds and runs only on Linux) is not a PROVEN mechanism until its
 // own consequence - the "declare and return before the real checks
@@ -175,7 +175,7 @@ constexpr std::string_view k_long_value =
 #endif
 }
 
-// Prints the one declaration line GODS_LAWS.md L-40 requires (ausencia
+// Prints the one declaration line GODS_LAWS.md GL-40 requires (ausencia
 // declarada, nunca pulo silencioso) - used by BOTH OOM-degradation
 // cases below, the same "second real use crosses the extraction bar"
 // precedent allocator_reach_probe below already sets in this file.
@@ -274,7 +274,7 @@ class allocator_reach_probe {
     }
 
 #if defined(_WIN32) && !defined(GLINTFX_STATIC_DEFINE)
-    // GODS_LAWS.md L-40: zero patched is a FACT this test surfaces
+    // GODS_LAWS.md GL-40: zero patched is a FACT this test surfaces
     // (this toolset's operator new does not route through anything on
     // win_dll_alloc_hook.hpp's candidate list), never a silently
     // accepted no-op.
@@ -364,7 +364,7 @@ GLINTFX_TEST(attach_degrades_to_code_only_when_context_allocation_fails) {
     // not that the library mishandled a real one.
     GLINTFX_CHECK(probe.reached());
 #if defined(_WIN32) && !defined(GLINTFX_STATIC_DEFINE)
-    // GODS_LAWS.md L-40: distinguishes "the DLL hook found nothing to
+    // GODS_LAWS.md GL-40: distinguishes "the DLL hook found nothing to
     // patch" (this check) from "it patched something but the forced
     // value made no difference" (the check above) - two different
     // facts, two different assertions.

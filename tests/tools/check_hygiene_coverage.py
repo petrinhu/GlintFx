@@ -9,7 +9,7 @@
 # wired into that hygiene test's include list.
 #
 # PORT of the former tests/tools/check_hygiene_coverage.sh (POSIX sh),
-# retired in the same fatia that wrote this file (GODS_LAWS.md L-04,
+# retired in the same fatia that wrote this file (GODS_LAWS.md GL-04,
 # decisao do lider de 02/09/2026: "O comportamento deve ser igual em
 # qualquer OS"). The sh version was registered inside an if(UNIX)
 # guard in tests/CMakeLists.txt, so it never ran on the windows-latest
@@ -53,7 +53,7 @@
 # <tu_file> - see selftest_main() below. Same five the sh version's
 # own --selftest ran.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re

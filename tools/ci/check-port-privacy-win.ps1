@@ -6,7 +6,7 @@
 # below MUST stay identical to that file's, by hand, in the same commit
 # that ever changes either.
 #
-# GAP THIS CLOSES (PORT-PRIVACY-WIN, GODS_LAWS.md L-04 reabertura por
+# GAP THIS CLOSES (PORT-PRIVACY-WIN, GODS_LAWS.md GL-04 reabertura por
 # paridade, 03/09/2026): check_port_privacy.sh's sub-check (d) runs `nm
 # -D --defined-only` + `c++filt` on the Linux .so and never touches
 # glintfx.dll. Sub-checks (a)/(b)/(c) of that same script already read
@@ -55,7 +55,7 @@
 #   check-port-privacy-win.ps1 -Modo <compartilhado|estatico> -BuildDir <path>
 #   check-port-privacy-win.ps1 -SelfTest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(ParameterSetName = "Real", Mandatory = $true)][string]$Modo,
@@ -71,7 +71,7 @@ $ErrorActionPreference = "Stop"
 # adapter means editing BOTH in the same commit.
 #
 # wayland_window_adapter added 05/09/2026 by paridade com tests/tools/
-# check_port_privacy.sh (WL-WINDOW fatia W-E, GODS_LAWS.md L-40): aquele
+# check_port_privacy.sh (WL-WINDOW fatia W-E, GODS_LAWS.md GL-40): aquele
 # arquivo já citava esta lista como pendente de atualização aqui, no
 # próprio comentário do KNOWN_ADAPTER_CLASSES dele - conserto aplicado
 # nesta mesma revisão, não numa fatia futura.
@@ -79,7 +79,7 @@ $ErrorActionPreference = "Stop"
 # wayland_seat_adapter (WL-SEAT fatia S-B, docs/plano-w6a-janela.md
 # fatia 12) e win32_seat_adapter (WIN-SEAT fatia Y-1, docs/plano-w6a-
 # janela.md fatia 13) adicionados juntos, 05/09/2026, GODS_LAWS.md
-# L-40: os dois lados do MESMO par de paridade (S-B alimenta seat_
+# GL-40: os dois lados do MESMO par de paridade (S-B alimenta seat_
 # capabilities por evento wl_seat.capabilities, Y-1 pelo mesmo tipo
 # via RegisterRawInputDevices/GetRawInputDeviceList/GetSystemMetrics) -
 # nenhum dos dois nomes entra sozinho, a mesma disciplina "avisar nao
@@ -101,7 +101,7 @@ $ErrorActionPreference = "Stop"
 # own KNOWN_ADAPTER_CLASSES (aquele arquivo ja citava este nome como
 # pendente, no proprio comentario de wayland_egl_context_adapter).
 #
-# GATE-SIBLING-LIST (TODO.md, GODS_LAWS.md L-36/L-40, 09/09/2026): a
+# GATE-SIBLING-LIST (TODO.md, GODS_LAWS.md L-36/GL-40, 09/09/2026): a
 # disciplina "MUST match ... by hand" dos comentarios acima agora tem
 # forma legivel por maquina - tests/tools/check_sibling_lists.py prova,
 # a cada execucao, que este par e tests/tools/check_port_privacy.sh's
@@ -156,13 +156,13 @@ function Invoke-CheckPortPrivacyWin([string]$libraryPath) {
 
     $exported = Get-DumpbinExportedNames $output
     if ($exported.Count -eq 0) {
-        # GODS_LAWS.md L-40 (piso de varredura nao-vazia): glintfx.dll
+        # GODS_LAWS.md GL-40 (piso de varredura nao-vazia): glintfx.dll
         # exports its public API by design (GlintfxLibrary.cmake's
         # generate_export_header()) - zero parsed here means the parser
         # broke or the build genuinely exports nothing, and neither is a
         # legitimate pass (check_port_privacy.sh's own sub-check (d)
         # applies the identical reasoning to nm -D).
-        Write-Error "check-port-privacy-win.ps1: varredura vazia (0 exported symbols parsed from $libraryPath) - GODS_LAWS.md L-40."
+        Write-Error "check-port-privacy-win.ps1: varredura vazia (0 exported symbols parsed from $libraryPath) - GODS_LAWS.md GL-40."
         exit 1
     }
 
@@ -184,7 +184,7 @@ function Invoke-RealMode([string]$modo, [string]$buildDir) {
         # Same declared skip shape as check_port_privacy.sh's own sub-
         # check (d) under BUILD_SHARED_LIBS=OFF: a static .lib has no
         # export table to inspect - never silent, always printed
-        # (GODS_LAWS.md L-40).
+        # (GODS_LAWS.md GL-40).
         Write-Host "check-port-privacy-win.ps1: skipped - modo 'estatico' produces a static .lib, which has no dumpbin /exports table to inspect"
         return
     }
@@ -283,7 +283,7 @@ function Invoke-SelfTestEmptyScanControl() {
         Write-Error "selftest: controle de VARREDURA VAZIA FALHOU (parser deveria ter extraido 0 nomes de um texto sem tabela de exportacao)"
         return $false
     }
-    Write-Host "selftest: controle de VARREDURA VAZIA OK (0 exports extraidos de texto sem tabela - a chamada real trataria isto como reprovacao, GODS_LAWS.md L-40)"
+    Write-Host "selftest: controle de VARREDURA VAZIA OK (0 exports extraidos de texto sem tabela - a chamada real trataria isto como reprovacao, GODS_LAWS.md GL-40)"
     return $true
 }
 

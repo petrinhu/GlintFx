@@ -15,7 +15,7 @@
 #include "gfss/named_colors.hpp"
 
 // COLOR-INTPART-COV (TODO.md, achado da re-revisao adversarial de
-// 05/09/2026, GODS_LAWS.md L-17/L-27/L-40): reaches glintfx::style::
+// 05/09/2026, GODS_LAWS.md GL-17/GL-27/GL-40): reaches glintfx::style::
 // detail::most_significant_digit_place() DIRECTLY (this file's own
 // gltfx_gfss_most_significant_digit_place_covers_the_integer_branch
 // test below) to close a coverage hole the boundary-matrix tests
@@ -35,7 +35,7 @@
 #include "harness/test_registry.hpp"
 
 // gfss_color_parse_test.cpp - GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md
-// L-20/L-40): the TDD red/green witness for
+// GL-20/GL-40): the TDD red/green witness for
 // glintfx::style::detail::parse_color() (color_parse.hpp), the 149-row
 // named color table (named_colors.hpp), and this fatia's OWN closed
 // diagnostic vocabulary (color_diagnostic_vocabulary.hpp) - see each of
@@ -119,7 +119,7 @@ void check_oklch_linear(const color_parse_result &result, float expected_red, fl
     GLINTFX_CHECK(std::abs(result.value.blue - expected_blue) < k_oklch_tolerance);
 }
 
-// --- helpers for the SECOND critical finding (GODS_LAWS.md L-27/L-40):
+// --- helpers for the SECOND critical finding (GODS_LAWS.md GL-27/GL-40):
 // color_parse.cpp's own saturate_out_of_range_number() decided
 // overflow-vs-underflow by summing TWO separately-clamped magnitudes
 // (a mantissa's own most-significant-digit place, and an explicit "e"
@@ -200,7 +200,7 @@ std::string make_overflow_leaning_lexeme_without_decimal_point(std::size_t trail
 
 } // namespace
 
-// --- the FIRST assertion (GODS_LAWS.md L-20's own "vermelho antes de
+// --- the FIRST assertion (GODS_LAWS.md GL-20's own "vermelho antes de
 // verde"): a plain named color round-trips through the whole pipeline.
 
 GLINTFX_TEST(gltfx_gfss_parse_color_resolves_the_named_keyword_red) {
@@ -210,7 +210,7 @@ GLINTFX_TEST(gltfx_gfss_parse_color_resolves_the_named_keyword_red) {
 }
 
 // --- named colors: ENUMERATED CLOSED, not a directed sample
-// (GODS_LAWS.md L-40/L-27, "enumere o espaco pequeno quando ele for
+// (GODS_LAWS.md GL-40/GL-27, "enumere o espaco pequeno quando ele for
 // fechado" - named_colors.hpp's own header comment names the two
 // independently cross-checked sources for this 149-row table). Every
 // entry is round-tripped through parse_color() ITSELF, not merely
@@ -218,7 +218,7 @@ GLINTFX_TEST(gltfx_gfss_parse_color_resolves_the_named_keyword_red) {
 // not only the table, reaches every one of the 149 keywords.
 //
 // THIS IS NOT THE ORACLE (GFSS-COLOR-ORACLE, TODO.md, GODS_LAWS.md
-// L-27): the `entry.value` compared against below comes from
+// GL-27): the `entry.value` compared against below comes from
 // named_color_at(i), the SAME k_table this loop's own parse_color()
 // call is ultimately backed by - a wrong channel baked into that table
 // would make parse_color() and named_color_at() agree perfectly, and
@@ -236,7 +236,7 @@ GLINTFX_TEST(gltfx_gfss_parse_color_resolves_every_named_color_keyword) {
     using glintfx::style::detail::named_color_count;
 
     const std::size_t total = named_color_count();
-    GLINTFX_CHECK(total > 0); // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass
+    GLINTFX_CHECK(total > 0); // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass
     GLINTFX_CHECK_EQ(total, static_cast<std::size_t>(149));
 
     std::size_t checked = 0;
@@ -247,7 +247,7 @@ GLINTFX_TEST(gltfx_gfss_parse_color_resolves_every_named_color_keyword) {
         ++checked;
     }
     GLINTFX_CHECK_EQ(checked, total);
-    // L-40: the count swept is printed even when everything passes.
+    // GL-40: the count swept is printed even when everything passes.
     std::println("gltfx_gfss_parse_color_resolves_every_named_color_keyword: {} keyword(s) checked",
                  checked);
 }
@@ -421,7 +421,7 @@ GLINTFX_TEST(
 // within 1.2e-8, dominated by floating-point roundoff) before being
 // trusted for chroma values no publicly available table lists.
 
-// --- ENUMERATED CLOSED MATRIX (GODS_LAWS.md L-40: "the space is small,
+// --- ENUMERATED CLOSED MATRIX (GODS_LAWS.md GL-40: "the space is small,
 // enumerate it whole", the SAME technique
 // gltfx_gfss_parse_color_hex_covers_every_one_of_the_four_forms and
 // gltfx_gfss_parse_color_functions_cover_every_one_of_the_four_names
@@ -476,7 +476,7 @@ GLINTFX_TEST(gltfx_gfss_parse_color_oklch_matrix_covers_black_white_primaries_an
         check_oklch_linear(parse_color(c.text), c.expected_red, c.expected_green, c.expected_blue);
         ++checked;
     }
-    GLINTFX_CHECK(checked > 0); // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass
+    GLINTFX_CHECK(checked > 0); // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass
     GLINTFX_CHECK_EQ(checked, static_cast<std::size_t>(11));
     std::println("gltfx_gfss_parse_color_oklch_matrix_covers_black_white_primaries_and_out_of_"
                  "gamut: {} case(s) checked",
@@ -751,14 +751,14 @@ GLINTFX_TEST(gltfx_gfss_parse_color_diagnostic_carries_a_real_line_and_column) {
     GLINTFX_CHECK(later.diagnostic.column > static_cast<std::uint32_t>(1));
 }
 
-// --- CRITICAL finding, GFSS-COLOR-PARSE review (GODS_LAWS.md L-27/
-// L-40): decode_number_lexeme()'s own PRIOR version asserted
+// --- CRITICAL finding, GFSS-COLOR-PARSE review (GODS_LAWS.md GL-27/
+// GL-40): decode_number_lexeme()'s own PRIOR version asserted
 // std::from_chars() always succeeds for a lexeme this project's own
 // tokenizer produces - true for the SYNTAX, false for the VALUE, since
 // lexical_rules.cpp's own consume_optional_exponent() does not cap the
 // exponent digit run ("1e400" is syntactically valid gfss that
 // overflows double). The boundary matrix below is enumerated
-// component by component, not sampled - GODS_LAWS.md L-40's own
+// component by component, not sampled - GODS_LAWS.md GL-40's own
 // "enumerate the small space" - covering the SAME decode path
 // rgb()/rgba()/hsl()/hsla() all four share (color_parse.cpp's own
 // parse_function_arguments()), never just one function name.
@@ -946,7 +946,7 @@ GLINTFX_TEST(gltfx_gfss_parse_color_hsl_hue_overflow_never_reaches_nan_and_stays
 }
 
 // --- SECOND CRITICAL finding, GFSS-COLOR-PARSE adversarial re-review
-// (GODS_LAWS.md L-27/L-40): the FIRST fix above (decode_number_lexeme's
+// (GODS_LAWS.md GL-27/GL-40): the FIRST fix above (decode_number_lexeme's
 // own comment, and the boundary matrix just above this one) closed the
 // "does an out-of-range component saturate to the right extreme"
 // question. This second review found that saturate_out_of_range_number()
@@ -956,7 +956,7 @@ GLINTFX_TEST(gltfx_gfss_parse_color_hsl_hue_overflow_never_reaches_nan_and_stays
 // EXACTLY ZERO - discarding which one was actually larger. The three
 // rows below are the reviewer's OWN three reproductions (red channel,
 // alpha channel, hsl lightness), each with the ATTACK STRING that
-// triggered it and the CORRECT (post-fix) answer - GODS_LAWS.md L-20's
+// triggered it and the CORRECT (post-fix) answer - GODS_LAWS.md GL-20's
 // own "vermelho antes de verde": every one of these three FAILED
 // (wrong color) against the pre-fix source, verified live before this
 // file's own fix (color_parse.cpp's own SECOND CORRECTION comment) was
@@ -1010,7 +1010,7 @@ GLINTFX_TEST(
 }
 
 // --- the fronteira around the empate itself, enumerated rather than
-// sampled at one point (GODS_LAWS.md L-40's own "não teste um ponto
+// sampled at one point (GODS_LAWS.md GL-40's own "não teste um ponto
 // só"): the mantissa's OWN digit run walked through the three
 // positions relative to this project's HISTORICAL shared bound
 // (1,000,000) - "logo abaixo", "exatamente no teto", "logo acima" -
@@ -1030,7 +1030,7 @@ GLINTFX_TEST(
 // std::from_chars() succeeds directly and this file's own
 // saturate_out_of_range_number() is never even reached for it -
 // verified against this project's own libstdc++ before being trusted
-// here (GODS_LAWS.md L-27), never assumed.
+// here (GODS_LAWS.md GL-27), never assumed.
 
 GLINTFX_TEST(gltfx_gfss_parse_color_underflow_overflow_direction_survives_the_boundary_matrix) {
     struct boundary_case {
@@ -1129,7 +1129,7 @@ GLINTFX_TEST(
 // "expoente menor/igual/maior" shape, sign of every combination
 // verified by hand against most_significant_digit_place()'s own
 // formula (place = trailing_zero_count for this shape) before being
-// trusted here (GODS_LAWS.md L-27).
+// trusted here (GODS_LAWS.md GL-27).
 
 GLINTFX_TEST(gltfx_gfss_parse_color_integer_mantissa_collision_survives_the_boundary_matrix) {
     struct boundary_case {
@@ -1173,7 +1173,7 @@ GLINTFX_TEST(gltfx_gfss_parse_color_integer_mantissa_collision_survives_the_boun
 // whole_digit_count == mantissa.size() and every index is
 // `i < whole_digit_count`) - the mirror-image gap the matrix above
 // leaves open. THE MATRIX ABOVE CANNOT CLOSE THIS GAP AT ANY MARGIN -
-// measured, not assumed (GODS_LAWS.md L-27), against this project's
+// measured, not assumed (GODS_LAWS.md GL-27), against this project's
 // own libstdc++: saturate_out_of_range_number()'s own
 // "mantissa_place + explicit_exponent >= 0" check is only ever REACHED
 // once std::from_chars() has ALREADY decided the FULL literal's true,
@@ -1257,7 +1257,7 @@ GLINTFX_TEST(gltfx_gfss_most_significant_digit_place_covers_the_integer_branch) 
 }
 
 // --- color_diagnostic_vocabulary.hpp's own closed enumeration
-// (GODS_LAWS.md L-40): every identifier this fatia can ever attach to
+// (GODS_LAWS.md GL-40): every identifier this fatia can ever attach to
 // gltfx_gfss_diagnostic::expected, swept whole, R7-checked
 // (snake_case, no space, never a sentence), and PRODUCED for real -
 // mirrors gfss_tokenizer_test.cpp's own
@@ -1270,14 +1270,14 @@ GLINTFX_TEST(color_diagnostic_vocabulary_is_enumerated_closed_and_every_identifi
     using glintfx::style::detail::k_color_expected_vocabulary;
     using glintfx::style::detail::k_color_expected_vocabulary_count;
 
-    // GODS_LAWS.md L-40: this table IS the closed enumeration - a 16th
+    // GODS_LAWS.md GL-40: this table IS the closed enumeration - a 16th
     // identifier added to color_diagnostic_vocabulary.hpp's own list
     // without both a matching row here AND a directed-production case
     // above fails to compile instead of passing silently. Bumped 14 ->
     // 15 by GFSS-OKLCH's own slash_or_closing_parenthesis (TODO.md,
     // color_diagnostic_vocabulary.hpp's own header comment).
     static_assert(k_color_expected_vocabulary_count == 15,
-                  "GODS_LAWS.md L-40: color_diagnostic_vocabulary.hpp's list changed - update "
+                  "GODS_LAWS.md GL-40: color_diagnostic_vocabulary.hpp's list changed - update "
                   "the directed-production coverage in this file to match");
 
     std::size_t swept = 0;
@@ -1296,7 +1296,7 @@ GLINTFX_TEST(color_diagnostic_vocabulary_is_enumerated_closed_and_every_identifi
         GLINTFX_CHECK(identifier.find(' ') == std::string_view::npos);
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, k_color_expected_vocabulary_count);
     std::println("color_diagnostic_vocabulary_is_enumerated_closed_and_every_identifier_is_"

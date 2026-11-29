@@ -18,7 +18,7 @@
 // ("cresce como concept IRMAO ao lado deste, nunca colado nele").
 //
 // DELIBERATELY NARROW, AND DELIBERATELY EXCLUDES open() - GODS_LAWS.md
-// L-19 armadilha 2 ("porta gorda"), the SAME lesson display_connection_
+// GL-19 armadilha 2 ("porta gorda"), the SAME lesson display_connection_
 // port.hpp already names, enforced here on purpose because forcing
 // open() into this concept is exactly what an earlier reviewer had to
 // remove twice: wayland_window_adapter::open() takes (wayland_display_
@@ -33,7 +33,7 @@
 // whichever platform-specific open() succeeded.
 //
 // window_state RETURNED BY CONST REFERENCE, NEVER COPIED (GODS_LAWS.md
-// L-19): both adapters already expose the exact same `const window_
+// GL-19): both adapters already expose the exact same `const window_
 // state &state() const noexcept` - the ONE shared, #if-free value type
 // this project's own window_configure_sequence.cpp/win32/window_
 // adapter.cpp both write into (docs/plano-w6a-janela.md sec. 5 risk 4,
@@ -48,7 +48,7 @@
 // (selected_window_adapter_check.cpp, one per platform) fails to
 // compile the moment either adapter falls behind, the same "the build
 // breaks instead of linking something incomplete" contract GODS_LAWS.md
-// L-19/L-40 already gives display_connection_port.hpp.
+// GL-19/GL-40 already gives display_connection_port.hpp.
 //
 // noexcept throughout - same reasoning display_connection_port.hpp's
 // own header comment gives: every adapter this project ships reports

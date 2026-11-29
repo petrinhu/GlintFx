@@ -12,7 +12,7 @@
 #include "platform/loop/frame_tick_state.hpp"
 
 // frame_tick_state_test.cpp - LOOP-RUN fatia 6a (docs/plano-w6b-
-// fatias-6-8.md D-W6b-42/44/45, GODS_LAWS.md L-19/L-20/L-40), plus
+// fatias-6-8.md D-W6b-42/44/45, GODS_LAWS.md GL-19/GL-20/GL-40), plus
 // LOOP-FIRST-TICK-ELAPSED (13/09/2026): twelve cases proving
 // platform::compute_frame_tick() - see that atom's own header comment
 // for the P4 formula this file exercises directly, and docs/plano-
@@ -175,7 +175,7 @@ GLINTFX_TEST(skipped_hidden_with_the_probe_now_saying_visible_recovers_should_re
 namespace {
 
 // The closed 2x2 matrix P4 defines: {presented, skipped_hidden} x
-// {probe visible, probe hidden}. GODS_LAWS.md L-40: the count is
+// {probe visible, probe hidden}. GODS_LAWS.md GL-40: the count is
 // printed even when every cell passes.
 struct cell_t {
     gltfx_present_outcome last_present;

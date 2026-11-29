@@ -18,7 +18,7 @@ double gltfx_lerp(double a, double b, double t) noexcept {
     // for its own std::llround call. Measured on this toolchain,
     // std::lerp answers a non-finite input with a plausible FINITE
     // number (see the header): deciding it here is what keeps the
-    // answer identical on all five targets (GODS_LAWS.md L-04).
+    // answer identical on all five targets (GODS_LAWS.md GL-04).
     if (!std::isfinite(a) || !std::isfinite(b) || !std::isfinite(t)) {
         return std::numeric_limits<double>::quiet_NaN();
     }
@@ -27,7 +27,7 @@ double gltfx_lerp(double a, double b, double t) noexcept {
     // requires exactness at both ends and monotonicity near the far
     // end, which is precisely what the naive expression loses. It is
     // standard library, so nothing here costs a dependency
-    // (GODS_LAWS.md L-07).
+    // (GODS_LAWS.md GL-07).
     return std::lerp(a, b, t);
 }
 

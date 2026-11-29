@@ -10,14 +10,14 @@
 #include "harness/test_registry.hpp"
 
 // gfui_node_state_test.cpp - GFSS-NODE-VIEW, fatia A (TODO.md,
-// GODS_LAWS.md L-20/L-40): TDD red/green witness for
+// GODS_LAWS.md GL-20/GL-40): TDD red/green witness for
 // glintfx::gfui::gltfx_node_state, gltfx_node_state_count,
 // gltfx_node_state_has() and gltfx_node_state_name() - see node_view.
 // hpp's own header comment for the design rationale, and node_state.
 // cpp's own header comment for the RED stub this test proves against
 // before the real table lands.
 
-// GODS_LAWS.md L-40 (piso de varredura nao-vazia, contagem impressa
+// GODS_LAWS.md GL-40 (piso de varredura nao-vazia, contagem impressa
 // mesmo quando passa): fixed at 5 by ESCOPO.md SS2 decision 6's own
 // fact 5 ("os cinco estados"), but read from the MECHANICALLY derived
 // gltfx_node_state_count below, never a hand-typed 5 - the same

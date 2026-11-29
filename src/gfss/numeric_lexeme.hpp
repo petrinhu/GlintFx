@@ -4,7 +4,7 @@
 #include <string_view>
 
 // numeric_lexeme.hpp - shared plumbing for GFSS-COLOR-PARSE and
-// GFSS-VALUE (TODO.md, GODS_LAWS.md L-17/L-27/L-40): answers exactly
+// GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-27/GL-40): answers exactly
 // one question - "what double does a <number-token>/<percentage-token>
 // lexeme this project's OWN tokenizer produced actually mean?" -
 // distinct from every file that DECIDES what a value's NATURE is
@@ -13,8 +13,8 @@
 // double, saturating on overflow, never rejecting it and never picking
 // a nature for it.
 //
-// MOVED HERE FROM color_parse.cpp ON GFSS-VALUE (GODS_LAWS.md L-17,
-// L-27 marked as this fatia's own INFERENCE, not a fact the service
+// MOVED HERE FROM color_parse.cpp ON GFSS-VALUE (GODS_LAWS.md GL-17,
+// GL-27 marked as this fatia's own INFERENCE, not a fact the service
 // order named by file): decode_number_lexeme()/decode_percentage_
 // lexeme() were born inside GFSS-COLOR-PARSE's own anonymous namespace
 // (color_parse.cpp), private to that one translation unit - correct
@@ -28,7 +28,7 @@
 // CORRECTION"/"CORRECTED HERE" comments) were needed to make the
 // overflow-saturation path correct at all. Re-deriving that a second
 // time in a new file would re-open the same review cost for no new
-// behavior - GODS_LAWS.md L-17's "assunto novo vira modulo proprio"
+// behavior - GODS_LAWS.md GL-17's "assunto novo vira modulo proprio"
 // applied to a subject that was ALREADY its own subject, just not yet
 // given its own file. THIS IS A PURE MOVE: every byte of logic below is
 // unchanged from color_parse.cpp's own commit history; the ONLY
@@ -40,7 +40,7 @@
 // green, unchanged, because the two functions' OWN behavior never
 // changed, only where they live.
 //
-// STILL PRIVATE, STILL NOT GLINTFX_API (GODS_LAWS.md L-19: "o header
+// STILL PRIVATE, STILL NOT GLINTFX_API (GODS_LAWS.md GL-19: "o header
 // nasce interno"): this header lives in src/gfss/, not include/glintfx/
 // - the SAME reason color_parse.hpp/named_colors.hpp/selector_parse.hpp
 // are not promoted yet. A test that needs to call these functions
@@ -56,7 +56,7 @@ namespace glintfx::style::detail {
 // cpp's own header comment on this function for the full contract and
 // worked examples ("120.045" -> 2, "0.0045" -> -3). WIDENED FROM
 // ANONYMOUS-NAMESPACE LINKAGE HERE (COLOR-INTPART-COV, TODO.md, achado
-// da re-revisao adversarial de 05/09/2026, GODS_LAWS.md L-17/L-27):
+// da re-revisao adversarial de 05/09/2026, GODS_LAWS.md GL-17/GL-27):
 // gfss_color_parse_test.cpp now calls this function DIRECTLY, because
 // its own boundary-matrix tests cannot, at any margin, catch a one-off
 // error inside this one function - saturate_out_of_range_number()'s

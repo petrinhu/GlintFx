@@ -2,16 +2,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_container_smokes_in_compile_db.py - LINT-CONTAINER-SMOKES
-# (TODO.md, GODS_LAWS.md L-09/L-40): tests/container/*.cpp are the
+# (TODO.md, GODS_LAWS.md GL-09/GL-40): tests/container/*.cpp are the
 # Wayland/EGL fixtures the wayland-container CI job compiles with raw
 # g++ invocations INSIDE tests/container/Containerfile and runs INSIDE
-# a container (GODS_LAWS.md L-09 - never in the host session). Because
+# a container (GODS_LAWS.md GL-09 - never in the host session). Because
 # they never entered this project's OWN CMake build on the host, they
 # never entered compile_commands.json either, and run-clang-tidy (see
 # tools/preci.sh's own stage_tidy) only ever analyzes what is IN that
 # bank - it silently skips a file that is not there, success and all
 # (the exact "varredura em lote que pode pular no meio ESCONDE
-# cobertura perdida" shape GODS_LAWS.md L-36/L-40 name). Measured
+# cobertura perdida" shape GODS_LAWS.md L-36/GL-40 name). Measured
 # 19/09/2026, before tests/container/CMakeLists.txt existed: 20 .cpp
 # tracked under tests/container/, only 1 (alloc_counter_classify.cpp,
 # compiled into the REAL, RUNNING alloc_counter_classify_test - see
@@ -35,7 +35,7 @@
 # selftest_leaf_name_collision_control() below.
 #
 # It does NOT itself run clang-tidy or add the fixtures to the build -
-# tests/container/CMakeLists.txt (an OBJECT library, GODS_LAWS.md L-09:
+# tests/container/CMakeLists.txt (an OBJECT library, GODS_LAWS.md GL-09:
 # COMPILED, never linked, never executed on the host) does that. This
 # script only PROVES the fixtures landed in the bank once that library
 # exists, and stays red for as long as any one of them has not.
@@ -49,7 +49,7 @@
 # repositories under a real temp directory - never against the real
 # tree. See selftest_main() below.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import json
 import os
@@ -199,7 +199,7 @@ def real_main(args):
 
     ok, encontrados, no_banco, missing = check_container_smokes_in_compile_db(root, compile_db_path)
     faltando = encontrados - no_banco
-    # GODS_LAWS.md L-36/L-40: esta linha imprime SEMPRE, passando ou
+    # GODS_LAWS.md L-36/GL-40: esta linha imprime SEMPRE, passando ou
     # reprovando - piso de varredura nao-vazia e cobertura real, nunca
     # so' o veredito.
     print(f"{SCRIPT_NAME}: encontrados={encontrados} no_banco={no_banco} faltando={faltando}")
@@ -309,7 +309,7 @@ def selftest_negative_control(scratch):
 
 
 # Empty-scan floor: zero .cpp tracked under tests/container/. Expected:
-# fail with "varredura vazia" in the message (GODS_LAWS.md L-40).
+# fail with "varredura vazia" in the message (GODS_LAWS.md GL-40).
 def selftest_empty_scan_control(scratch):
     root = os.path.join(scratch, "empty")
     write_file(os.path.join(root, "README.md"), "# nada em tests/container/\n")

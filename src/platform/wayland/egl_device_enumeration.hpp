@@ -26,7 +26,7 @@
 // a context on any GPU besides the one already current) - unlike
 // Windows, where DXCore's own DriverDescription names every adapter
 // WITHOUT needing one (D-W6b-37's own gpu_enumeration_facade.cpp
-// wiring). THIS IS A DIVERGENCE (GODS_LAWS.md L-04: declared AND
+// wiring). THIS IS A DIVERGENCE (GODS_LAWS.md GL-04: declared AND
 // counted) between the two platforms' own gltfx_gpu_enumeration::at()
 // answers, on top of the six the plan's own §8 already tracks -
 // flagged here for the plan's own ledger to pick up, not silently

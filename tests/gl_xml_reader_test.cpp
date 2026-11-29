@@ -4,7 +4,7 @@
 
 #include "gl_registry_codegen/xml_reader.hpp"
 
-// gl_xml_reader_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md L-20).
+// gl_xml_reader_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-20).
 //
 // Proves the minimal XML pull reader tools/gl_registry_codegen/
 // xml_reader.hpp/.cpp against the exact shapes gl.xml's own <commands>

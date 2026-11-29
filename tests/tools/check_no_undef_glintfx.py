@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_no_undef_glintfx.py - CI gate for LIB-NO-UNDEF (TODO.md,
-# GODS_LAWS.md L-36/L-40/L-04/L-45).
+# GODS_LAWS.md L-36/GL-40/GL-04/L-45).
 #
 # THE REAL DEFECT THIS CLOSES (measured 05/09/2026, commit 8eb7d73):
 # compound_match.cpp (part of the glintfx_library target) started
@@ -64,7 +64,7 @@
 # a truly missing definition there, in a way this project cannot
 # rehearse without a consumer binary). --static therefore never fails
 # on symbol content; it exists so the case is declared and its count
-# printed on every run (GODS_LAWS.md L-40: an absence of a check is
+# printed on every run (GODS_LAWS.md GL-40: an absence of a check is
 # ANNOUNCED, never a silent skip in tests/CMakeLists.txt), not
 # invented as a check with no real object to reprove.
 #
@@ -75,7 +75,7 @@
 # prints instead.
 #
 # WHAT THIS GATE DOES NOT CATCH (read before trusting its green,
-# GODS_LAWS.md L-41 applied to the next reader instead of only to the
+# GODS_LAWS.md GL-41 applied to the next reader instead of only to the
 # leader - a portao sold as stronger than it is becomes false comfort,
 # and this project already paid once for that shape: 88 green tests
 # next to a broken shipped artifact):
@@ -107,7 +107,7 @@
 #   check_no_undef_glintfx.py --static <path-to-.a>
 #   check_no_undef_glintfx.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import shutil
 import subprocess
@@ -192,7 +192,7 @@ def demangle_best_effort(mangled_names):
     return dict(zip(mangled_names, demangled))
 
 
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): an empty nm listing
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): an empty nm listing
 # means nm read the wrong file, or the artifact is stripped/empty -
 # never "nothing to report". A HEALTHY glintfx.so/.a always has
 # dozens of legitimate runtime undefined symbols (measured above), so
@@ -202,7 +202,7 @@ def require_nonempty_scan(total_count, artifact_kind):
         fail(
             f"varredura vazia (0 simbolos indefinidos em {artifact_kind}) - "
             "nm leu o arquivo errado, ou o artefato esta vazio/stripped "
-            "(GODS_LAWS.md L-40)"
+            "(GODS_LAWS.md GL-40)"
         )
 
 
@@ -248,7 +248,7 @@ def check_shared_library(path):
 # --static NUNCA reprova por conteudo de simbolo (ver cabecalho: um .a
 # nao tem etapa de link propria, entao toda referencia "indefinida"
 # apontando para outro objeto do MESMO arquivo e esperada). Ainda
-# assim roda de verdade e imprime a contagem real - GODS_LAWS.md L-40
+# assim roda de verdade e imprime a contagem real - GODS_LAWS.md GL-40
 # proibe ausencia de verificacao silenciosa; a ausencia aqui e
 # DECLARADA e CONTADA a cada execucao, nunca um caso de ctest que
 # simplesmente nao existe.
@@ -262,7 +262,7 @@ def check_static_library(path):
 
     print(
         f"{SCRIPT_NAME}: {path}: modo estatico - NAO APLICAVEL por "
-        "natureza (declarado, GODS_LAWS.md L-04/L-40): um .a nao tem "
+        "natureza (declarado, GODS_LAWS.md GL-04/GL-40): um .a nao tem "
         "etapa de link propria, entao cada objeto legitimamente mostra "
         "'indefinido' para um simbolo definido em OUTRO objeto do mesmo "
         f"arquivo. Escaneados {total_count} simbolo(s) indefinido(s) no "
@@ -285,7 +285,7 @@ def real_main(argv):
         sys.exit(1)
 
 
-# --- --selftest (GODS_LAWS.md L-36: estreia vermelha obrigatoria; L-40:
+# --- --selftest (GODS_LAWS.md L-36: estreia vermelha obrigatoria; GL-40:
 # os tres controles da casa). Feeds synthetic nm-shaped text straight
 # into parse_undefined_symbol_names()/symbol_is_glintfx_namespaced() -
 # no real binary, no real `nm` invocation - because what needs proving
@@ -372,7 +372,7 @@ def selftest_empty_scan_control():
     except SystemExit:
         print(
             "selftest: controle de VARREDURA VAZIA OK (require_nonempty_"
-            "scan(0) reprova, GODS_LAWS.md L-40)"
+            "scan(0) reprova, GODS_LAWS.md GL-40)"
         )
         return True
     print(

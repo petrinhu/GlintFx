@@ -9,7 +9,7 @@
 // ram e vram sao separadas ou compartilhadas"): PLAIN DATA read off
 // the CURRENT GL context by GL_NVX_gpu_memory_info (glGetIntegerv,
 // tokens cited by number in gl_memory_facts.cpp per third_party/
-// khronos/gl.xml, GODS_LAWS.md L-07: no vendored header included).
+// khronos/gl.xml, GODS_LAWS.md GL-07: no vendored header included).
 //
 // `nvx_present=false` means the extension is not in this context's own
 // implementation - `dedicated_kb`/`total_available_kb` are then

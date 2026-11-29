@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_readme_volatile_numbers.py - GODS_LAWS.md L-40 gate, decision of
+# check_readme_volatile_numbers.py - GODS_LAWS.md GL-40 gate, decision of
 # the CTO (fatia that follows WIN-WINDOW's own link fix). README.md's
 # own "On Linux,"/"On Windows," paragraphs went stale TWICE in two days:
 # once caught by the sibling gate this file used to share the README
@@ -42,7 +42,7 @@
 #      tree can drift out from under.
 #
 # Every digit that survives both removals is a FAILURE - the exact
-# shape of digit GODS_LAWS.md L-40 exists to catch: a piece of prose
+# shape of digit GODS_LAWS.md GL-40 exists to catch: a piece of prose
 # that "looks read" (states a number) without anything behind it that
 # would notice the number going stale.
 #
@@ -52,11 +52,11 @@
 #
 # Wired into tests/CMakeLists.txt as readme_volatile_numbers_test (real
 # mode) and readme_volatile_numbers_selftest (the four controls below),
-# UNGUARDED (GODS_LAWS.md L-04, same shape check_readme_test_count.py
+# UNGUARDED (GODS_LAWS.md GL-04, same shape check_readme_test_count.py
 # and check_spdx.py already use): this gate reads text, it does not
 # build anything, so there is no reason for it to run on only one OS.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import re
 import sys
@@ -87,8 +87,8 @@ _PARAGRAPH_PATTERN = re.compile(
 # Exemption 1: backtick-quoted spans (code, file names, commands).
 _BACKTICK_SPAN_PATTERN = re.compile(r"`[^`]*`")
 
-# Exemption 2: GODS_LAWS.md citations (L-04, L-40, ...).
-_LAW_CITATION_PATTERN = re.compile(r"\bL-\d+\b")
+# Exemption 2: GODS_LAWS.md citations (GL-04, GL-40, ...).
+_LAW_CITATION_PATTERN = re.compile(r"\b(?:GL|GW|GM|L)-\d+\b")
 
 _DIGIT_PATTERN = re.compile(r"\d")
 
@@ -107,7 +107,7 @@ def fail(message):
 # Strips the two exemptions, in order, from ONE paragraph's text.
 # Returns (cleaned_text, spans_removed) so the caller can report both
 # the survivors and how much was legitimately exempted - GODS_LAWS.md
-# L-40's own "the count appears in the output even when it passes"
+# GL-40's own "the count appears in the output even when it passes"
 # requirement, applied to the exemptions too.
 def strip_exemptions(paragraph_text):
     spans_removed = 0
@@ -138,7 +138,7 @@ def check_readme_volatile_numbers(readme_text):
         print(
             f"{SCRIPT_NAME}: varredura recusada ({len(paragraphs)} paragrafo(s) "
             '"**On Linux**,"/"**On Windows**," encontrado(s), esperado pelo menos 2) '
-            "- GODS_LAWS.md L-40, nunca presumido vazio nem aprovado por engano",
+            "- GODS_LAWS.md GL-40, nunca presumido vazio nem aprovado por engano",
             file=sys.stderr,
         )
         return False
@@ -165,7 +165,7 @@ def check_readme_volatile_numbers(readme_text):
                 file=sys.stderr,
             )
 
-    # Printed unconditionally (GODS_LAWS.md L-40: the count appears in
+    # Printed unconditionally (GODS_LAWS.md GL-40: the count appears in
     # the output even when the gate passes, so "passou" and "nao olhou"
     # are never indistinguishable).
     print(
@@ -181,9 +181,9 @@ def check_readme_volatile_numbers(readme_text):
 
 _SELFTEST_README_CLEAN = (
     "**On Linux**, the test suite registers more cases in shared mode than in static mode. "
-    "Everything is checked by the `parity` job (GODS_LAWS.md L-04), never restated here as a number.\n"
+    "Everything is checked by the `parity` job (GODS_LAWS.md GL-04), never restated here as a number.\n"
     "**On Windows**, the test suite registers the same cases in shared and in static mode. "
-    "See `tests/parity_aliases.txt` and `tests/parity_exceptions.txt` (L-40).\n"
+    "See `tests/parity_aliases.txt` and `tests/parity_exceptions.txt` (GL-40).\n"
 )
 
 _SELFTEST_README_LOOSE_DIGIT = (
@@ -227,6 +227,23 @@ def selftest_positive_control():
 
 # Negative control: a loose "90" outside every exemption. Expected:
 # reproves, citing the offending token.
+_SELFTEST_README_GL_EXEMPT = (
+    "**On Linux**, the test suite registers more cases in shared mode than in static mode. "
+    "Everything is checked by the `parity` job (GODS_LAWS.md GL-04), never restated here as a number.\n"
+    "**On Windows**, the test suite registers the same cases in shared and in static mode.\n"
+)
+
+
+# Positive control for the GL-NN form: a law citation with the new prefix is exempt.
+def selftest_gl_exempt_control():
+    if check_readme_volatile_numbers(_SELFTEST_README_GL_EXEMPT):
+        print("selftest: controle GL-EXEMPT OK (GL-NN e isento, como L-NN)")
+        return True
+    print("selftest: controle GL-EXEMPT FALHOU (GL-04 deveria ser citacao isenta)", file=sys.stderr)
+    return False
+
+
+
 def selftest_negative_control():
     import contextlib
     import io
@@ -322,6 +339,7 @@ def selftest_bait_paragraph_control():
 def selftest_main():
     controls = [
         selftest_positive_control(),
+        selftest_gl_exempt_control(),
         selftest_negative_control(),
         selftest_empty_scan_control(),
         selftest_regression_control(),

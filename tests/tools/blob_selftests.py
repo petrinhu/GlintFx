@@ -15,7 +15,7 @@
 # por substring no texto do script (B-2, CTO 29/09: excluia scripts leves por citarem cmake
 # num comentario).
 #
-# Imprime SEMPRE "N registrados, R rodados, F fora (declarado), falharam K" (L-40) e o tempo.
+# Imprime SEMPRE "N registrados, R rodados, F fora (declarado), falharam K" (GL-40) e o tempo.
 # Reprova se algum falhar, se 0 rodarem, ou se a conta rodados + fora == registrados nao
 # fechar (registrados = contagem INDEPENDENTE por `LABELS selftest`, nao o resultado da
 # propria varredura - B-3, a trava que nao pode falhar).
@@ -208,7 +208,7 @@ def preci_blob_errors(preci_text):
     insercao caiu em run_lint_only e ficou 'entregue' sem rodar nunca."""
     m = re.search(r"^run_full_pipeline\(\) \{\n(.*?)^\}\n", preci_text, re.MULTILINE | re.DOTALL)
     if not m:
-        return ["run_full_pipeline nao encontrado em tools/preci.sh - varredura vazia (L-40)"]
+        return ["run_full_pipeline nao encontrado em tools/preci.sh - varredura vazia (GL-40)"]
     if not _STAGE_BLOB_CALL_RE.search(m.group(1)):
         return ["run_full_pipeline (o --fast e o modo vazio) nao chama stage_blob - o estagio --blob nao roda no espelho local"]
     return []
@@ -228,7 +228,7 @@ def _run_one(root, entrada):
     caminho = os.path.join(root, entrada["script"])
     cmd = [sys.executable, caminho, "--selftest"] if entrada["forma"] == "py" else ["bash", caminho, "--selftest"]
     t0 = time.monotonic()
-    # D-A27 (L-09/L-50, C-1/C-b): o selftest cujo add_test usa run_com_armadilha.sh roda DENTRO do
+    # D-A27 (GL-09/L-50, C-1/C-b): o selftest cujo add_test usa run_com_armadilha.sh roda DENTRO do
     # bwrap dele, vindo do BLOB; run_all EXIGE o envoltorio de todo selftest que toca a VM.
     if entrada.get("envolvido"):
         envoltorio = os.path.join(root, "tests", "tools", "armadilha", "run_com_armadilha.sh")
@@ -257,11 +257,11 @@ def run_all(root, ctest_json=None):
     contagem independente por LABELS selftest); 0 rodados reprova."""
     cmake_path = os.path.join(root, "tests", "CMakeLists.txt")
     if not os.path.isfile(cmake_path):
-        return 1, [f"{cmake_path} ausente - varredura vazia (L-40)"]
+        return 1, [f"{cmake_path} ausente - varredura vazia (GL-40)"]
     with open(cmake_path, "r", encoding="utf-8") as handle:
         entradas, por_label = registered_selftests(handle.read())
     if not entradas:
-        return 1, ["varredura vazia: nenhum selftest registrado com LABELS selftest (L-40)"]
+        return 1, ["varredura vazia: nenhum selftest registrado com LABELS selftest (GL-40)"]
     ensure_git(root)
     linhas, falharam, erros = [], [], []
     if ctest_json is not None:
@@ -311,7 +311,7 @@ def run_all(root, ctest_json=None):
     total_s = time.monotonic() - inicio
     registrados = len(por_label)
     if rodados == 0:
-        erros.append("0 rodado(s): nenhum selftest rodou (tudo declarado fora ou coleta quebrada) - nao e' verde (L-40)")
+        erros.append("0 rodado(s): nenhum selftest rodou (tudo declarado fora ou coleta quebrada) - nao e' verde (GL-40)")
     if rodados + fora + len(erros) != registrados and not erros:
         erros.append(f"conta quebrada: {rodados} rodado(s) + {fora} fora != {registrados} registrado(s)")
     linhas.extend(f"ERRO {e}" for e in erros)

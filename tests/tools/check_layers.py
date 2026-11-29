@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_layers.py - CI gate for GODS_LAWS.md L-19 ("a CI gate reproves
+# check_layers.py - CI gate for GODS_LAWS.md GL-19 ("a CI gate reproves
 # the violation" instead of trusting the discipline of whoever writes
 # the code). Verifies that the six pure layers (src/core, include/
 # glintfx/core, src/gfss, src/gfui, include/glintfx/gfss, include/
@@ -10,14 +10,14 @@
 # header from a layer above (glintfx/platform/) or from the operating
 # system, and never hide a violation behind a form this scanner cannot
 # see through. None of these six directories knows anything about the
-# OS - only platform/ does (GODS_LAWS.md L-19), and render/ is a
-# documented, deliberate exception of its own (L-31, L-07 EXCECAO No
+# OS - only platform/ does (GODS_LAWS.md GL-19), and render/ is a
+# documented, deliberate exception of its own (GL-31, GL-07 EXCECAO No
 # 1: the GL loader), so this gate does not scan either.
 #
-# LAYERS-GATE-GFSS-GFUI sub-fatia L-4 (TODO.md, GODS_LAWS.md L-19/
-# L-40/L-67, plano em docs/plano-layers-l4.md): a auditoria de L-3
+# LAYERS-GATE-GFSS-GFUI sub-fatia L-4 (TODO.md, GODS_LAWS.md GL-19/
+# GL-40/L-67, plano em docs/plano-layers-l4.md): a auditoria de L-3
 # achou que a POLITICA de nomes era uma lista de PROIBIDOS por
-# subcadeia - busca dirigida, que a propria L-40 item 5 probe ("quando
+# subcadeia - busca dirigida, que a propria GL-40 item 5 probe ("quando
 # o espaco de verificacao e pequeno e enumeravel, enumere-o inteiro").
 # Onze formas media contra os dois compiladores passavam limpas por
 # essa lista (aspas, "./", "..", caminho absoluto, caminho versionado,
@@ -58,7 +58,7 @@
 # das proprias tabelas de _CASE_TABLES (abaixo) mais o veredito REAL de
 # check_layers() pra cada uma, num manifest.json. Quem consome isso e'
 # tests/tools/check_layers_oracle.py, um script SEPARADO que roda so'
-# no CI do servidor (nunca nesta maquina - GODS_LAWS.md L-45): ele
+# no CI do servidor (nunca nesta maquina - GODS_LAWS.md GL-45): ele
 # pergunta ao compilador de verdade que cabecalho cada arquivo de
 # camada pura puxa de fato, e reprova se o compilador viu cabecalho
 # proibido num caso que este portao deixou passar. `_CASE_TABLES` e' a
@@ -74,7 +74,7 @@
 # oraculo (portao reprovou, compilador so' puxou permitido) cruzada
 # ENTRE sistemas (ORACULO-CAMADAS-DIRECAO-2-ENTRE-SISTEMAS, TODO.md).
 #
-# ADENDO (docs/plano-layers-l4-adendo.md, GODS_LAWS.md L-40/L-42/L-67):
+# ADENDO (docs/plano-layers-l4-adendo.md, GODS_LAWS.md GL-40/GL-42/L-67):
 # a revisao independente achou que `import`/`export import` de unidade
 # de cabecalho partido em varias linhas fisicas bypassava o portao
 # inteiro (CRITICO-1) e quatro buracos de prova (IMPORTANTE-1..3,
@@ -117,7 +117,7 @@
 #   check_layers.py <source-root-directory>
 #   check_layers.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import collections
 import json
@@ -137,7 +137,7 @@ SCRIPT_NAME = "check_layers.py"
 # vazia, a recusa de ligacao simbolica e o percurso de arquivo agora
 # tratam as seis pastas de forma identica, uma por uma, nunca em
 # agregado (uma pasta que perdeu todo arquivo nao se esconde atras da
-# contagem de outra - GODS_LAWS.md L-40).
+# contagem de outra - GODS_LAWS.md GL-40).
 _PURE_LAYER_DIR_SPECS = (
     ("src/core", ("src", "core")),
     ("include/glintfx/core", ("include", "glintfx", "core")),
@@ -185,7 +185,7 @@ _N4950_C_COMPAT_HEADERS = (
 assert len(_N4950_CXX_LIBRARY_HEADERS) == 86, "Table 24 tem 86 cabecalhos - contagem mudou?"
 assert len(_N4950_C_COMPAT_HEADERS) == 21, "Table 25 tem 21 cabecalhos - contagem mudou?"
 
-# ASSET-LOAD (28/08/2026, GODS_LAWS.md L-19/L-40): proibicao PRE-
+# ASSET-LOAD (28/08/2026, GODS_LAWS.md GL-19/GL-40): proibicao PRE-
 # EXISTENTE a esta fatia, preservada literalmente - nenhuma proibicao
 # nova e' inventada aqui (GODS_LAWS.md projeto L-5 do plano).
 _STDLIB_BANNED_NAMES = frozenset({"fstream", "filesystem"})
@@ -414,7 +414,7 @@ class _PhaseLexer:
     """Fases 2 (emenda de linha) e 3 (troca de comentario por espaco,
     reconhecimento de string/char/cadeia-bruta/numero-de-pre-
     processamento/nome-de-cabecalho) da traducao, num unico laco sobre
-    o texto ORIGINAL. Um metodo por estado (GODS_LAWS.md L-17: a
+    o texto ORIGINAL. Um metodo por estado (GODS_LAWS.md GL-17: a
     funcao herdada de L-1..L-3 tinha 160 linhas e nao podia crescer -
     docs/plano-layers-l4-adendo.md D-A4 acrescenta tres regras a ela,
     entao ela foi dividida no mesmo commit). O conteudo de uma cadeia
@@ -654,7 +654,7 @@ class _PhaseLexer:
 
 
 # CONT-4C (docs/plano-layers-l4.md/plano-layers-l4-adendo.md, GODS_LAWS.md
-# L-04/L-40 item 5): fase 1 da traducao ([lex.phases]/1: "any sequence
+# GL-04/GL-40 item 5): fase 1 da traducao ([lex.phases]/1: "any sequence
 # intended to be a new-line is replaced by a new-line character")
 # faltava por inteiro - _PhaseLexer so' reconhecia '\n' cru. Medido em
 # 2026-09-23 contra g++ 16.2.1 e clang++ 22.1.8, agrupando TODAS as
@@ -739,7 +739,7 @@ def _forbidden_token_violations(clean_text, clean_lines, excluded_ranges):
             continue
         violations.append((
             f"identificador '{word}' proibido em camada pura: a importacao de modulo e "
-            "de unidade de cabecalho nao e verificavel por texto (GODS_LAWS.md L-40)",
+            "de unidade de cabecalho nao e verificavel por texto (GODS_LAWS.md GL-40)",
             clean_lines[match.start()],
         ))
     return violations
@@ -829,7 +829,7 @@ def _paste_chain_violations(segment, lineno):
     violations = []
     for chain in _paste_chains(body_text):
         if not _paste_chain_is_safe(chain, params):
-            violations.append(("colagem que pode formar identificador proibido (GODS_LAWS.md L-40)", lineno))
+            violations.append(("colagem que pode formar identificador proibido (GODS_LAWS.md GL-40)", lineno))
     return violations
 
 
@@ -926,7 +926,7 @@ def _evaluate_include_argument(argument_text, macros, root, including_dir):
     apos `include`/`include_next`) de uma diretiva de inclusao ja
     reconhecida - COMPUTED-INCLUDE (L-3) + a semantica de uniao de L-4
     (§2.1), dividida em tres funcoes auxiliares acima (GODS_LAWS.md
-    L-17: a original tinha 39 linhas, 4 parametros e aninhamento 5 -
+    GL-17: a original tinha 39 linhas, 4 parametros e aninhamento 5 -
     achado do revisor de L-4, docs/plano-layers-l4-adendo.md §6).
     """
     literal_match = _LITERAL_ARGUMENT_PATTERN.match(argument_text)
@@ -1116,7 +1116,7 @@ def _bucket_one_entry(result, stack, entry):
     """Classifica UMA entrada do scandir e a poe no balde certo (ou
     empilha, se for pasta a descer). Um passo do laco de
     walk_layer_directory() abaixo, fatorado pra manter as duas funcoes
-    sob o teto de linhas (L-17)."""
+    sob o teto de linhas (GL-17)."""
     path = entry.path
     kind = _classify_entry(path)
     if kind == "dir":
@@ -1252,7 +1252,7 @@ def _read_source_text(path):
 # Agrupa os tres dados que TODA resolucao de cabecalho precisa (a
 # tabela de macros do arquivo, a raiz do projeto, a pasta de quem
 # inclui), pra nenhuma funcao de julgamento de linha passar de 4
-# parametros (L-17) so' porque carrega esse contexto adiante.
+# parametros (GL-17) so' porque carrega esse contexto adiante.
 _ScanContext = collections.namedtuple("_ScanContext", "macros root including_dir")
 
 
@@ -1347,14 +1347,14 @@ def _report_structural_state(scan):
     for label, (state, payload) in scan.items():
         if state == "missing":
             print(
-                f"{SCRIPT_NAME}: varredura vazia ({label} nao existe) - GODS_LAWS.md L-40",
+                f"{SCRIPT_NAME}: varredura vazia ({label} nao existe) - GODS_LAWS.md GL-40",
                 file=sys.stderr,
             )
             ok = False
         elif state in ("root_is_link", "root_not_a_dir"):
             print(
                 f"{SCRIPT_NAME}: ligacao simbolica dentro de camada pura "
-                f"(nao seguida): {payload} - GODS_LAWS.md L-02",
+                f"(nao seguida): {payload} - GODS_LAWS.md GL-02",
                 file=sys.stderr,
             )
             ok = False
@@ -1363,12 +1363,12 @@ def _report_structural_state(scan):
 
 def _report_nonempty_floor(scan):
     """Fase 2: toda camada presente tem pelo menos um arquivo-fonte
-    (piso L-40, POR CAMADA, as seis, nunca agregado)."""
+    (piso GL-40, POR CAMADA, as seis, nunca agregado)."""
     ok = True
     for label, (_state, payload) in scan.items():
         if len(payload["source_files"]) == 0:
             print(
-                f"{SCRIPT_NAME}: varredura vazia (0 arquivos em {label}) - GODS_LAWS.md L-40",
+                f"{SCRIPT_NAME}: varredura vazia (0 arquivos em {label}) - GODS_LAWS.md GL-40",
                 file=sys.stderr,
             )
             ok = False
@@ -1399,11 +1399,11 @@ def _collect_scan_violations(scan, root):
 
 
 def _print_violations(violations):
-    print(f"{SCRIPT_NAME}: layer violations (GODS_LAWS.md L-19):", file=sys.stderr)
+    print(f"{SCRIPT_NAME}: layer violations (GODS_LAWS.md GL-19):", file=sys.stderr)
     for kind, path, lineno, detail in violations:
         if kind == "computed":
             print(
-                f"{path}:{lineno}: inclusao computada nao verificavel (GODS_LAWS.md L-02)",
+                f"{path}:{lineno}: inclusao computada nao verificavel (GODS_LAWS.md GL-02)",
                 file=sys.stderr,
             )
         elif kind == "directive":
@@ -1420,7 +1420,7 @@ def check_layers(root):
     """Logica real do portao, fatorada pra --selftest exercitar a
     MESMA funcao (nunca uma reimplementacao que pudesse divergir).
     Tres fases, cada uma podendo terminar cedo - ver as tres funcoes
-    _report_*/_collect_scan_violations acima, uma por fase (L-17)."""
+    _report_*/_collect_scan_violations acima, uma por fase (GL-17)."""
     scan = scan_pure_layer_dirs(root)
 
     if not _report_structural_state(scan):
@@ -1447,7 +1447,7 @@ def real_main(args):
     if not os.path.isdir(root):
         fail(f"directory not found: {root}")
     if not check_layers(root):
-        fail("layer violation found (GODS_LAWS.md L-19; see message above)")
+        fail("layer violation found (GODS_LAWS.md GL-19; see message above)")
 
 
 # --- fixtures e executor de tabela para --selftest ---------------------
@@ -1508,7 +1508,7 @@ class Case:
         "plant_dir", "plant_name", "extra_files", "also_expect",
     )
 
-    # Campos opcionais recebidos por **opts (L-17: alem de 4 parametros
+    # Campos opcionais recebidos por **opts (GL-17: alem de 4 parametros
     # a assinatura reprova) - so' os tres primeiros (name/content/
     # verdict) sao obrigatorios; o resto tem default aqui, um lugar so'.
     # `also_expect` (adendo, familia L/C): tupla de `linha` ou
@@ -2056,7 +2056,7 @@ def selftest_family_d10_fifo(scratch, capture):
 def _mklink_junction(link_path, external_dir):
     """Unica chamada de processo permitida nesta fatia (docs/plano-
     layers-l4.md §5), com teto de tempo - compartilhada por D11/D17
-    (L-17: extrair evita duplicar as mesmas 6 linhas duas vezes).
+    (GL-17: extrair evita duplicar as mesmas 6 linhas duas vezes).
     Devolve None no sucesso, ou a mensagem de erro."""
     import subprocess
 
@@ -2878,7 +2878,7 @@ _FAMILY_L_CASES = (
 #
 # Espaco FECHADO enumerado e medido contra g++ 16.2.1 e clang++ 22.1.8
 # em 2026-09-23, numa unica invocacao por compilador (GODS_LAWS.md
-# L-04/L-11/L-40 item 5) - ver _normalize_newlines() acima e o
+# GL-04/L-11/GL-40 item 5) - ver _normalize_newlines() acima e o
 # relatorio em /var/tmp/glintfx-plan/impl-layers-L4c.md. Quatro
 # controles POSITIVOS (a quebra e' real - o `#include <fstream>` do
 # outro lado dela tem de ser visto e reprovado) e oito de FALSO
@@ -2910,7 +2910,7 @@ _FAMILY_M_CASES = (
     ),
     # M5/M6 testam VT/FF NO MEIO de uma linha ja' aberta (posicao (a) -
     # nao sao quebra ali, e o portao nao pode inventar diretiva). Achado
-    # da revisao independente rodada 5, GODS_LAWS.md L-40 item 5 -
+    # da revisao independente rodada 5, GODS_LAWS.md GL-40 item 5 -
     # medido em invocacao agrupada (g++/clang++ -M): quando VT ou FF
     # abrem uma linha FISICA de verdade (a quebra real vem de outro
     # separador antes deles) e caem logo ANTES de `#include`, os dois
@@ -2932,7 +2932,7 @@ _FAMILY_M_CASES = (
     Case("M11_ls_is_not_a_break", "auto a = 1;\u2028#include <fstream>\u2028", "passes"),
     Case("M12_ps_is_not_a_break", "auto a = 1;\u2029#include <fstream>\u2029", "passes"),
     # M13-M16 (achado da revisao independente, rodada 5, GODS_LAWS.md
-    # L-20/L-40): M1-M4 tem no MAXIMO duas quebras fisicas (uma no
+    # GL-20/GL-40): M1-M4 tem no MAXIMO duas quebras fisicas (uma no
     # meio, uma no fim do arquivo) - um mutante que normaliza so' a
     # PRIMEIRA quebra do arquivo inteiro (`.sub(..., count=1)`) passa
     # despercebido por elas, porque o fallback final de
@@ -2975,7 +2975,7 @@ _FAMILY_M_CASES = (
 )
 
 
-# Achado das revisoes rodada 6/7 (GODS_LAWS.md L-40 item 5): M13-M16
+# Achado das revisoes rodada 6/7 (GODS_LAWS.md GL-40 item 5): M13-M16
 # sao EXEMPLOS (tres quebras fisicas) - um mutante `count=k` fixo so'
 # morre se alguma fixture tiver MAIS de k quebras, entao qualquer
 # exemplo novo so' empurra a fronteira de novo (k+1 sobrevive ao
@@ -3019,7 +3019,7 @@ def _build_mixed_real_break_text(match_count):
     puro convive sem inflar nem esconder a contagem de casamentos.
     Devolve (texto, casamentos_esperados, quebras_esperadas_apos_
     normalizar) - cada casamento vira EXATAMENTE um '\n' na saida
-    (mesmo o CRLF, duas bytes, uma quebra - GODS_LAWS.md L-04, tabela
+    (mesmo o CRLF, duas bytes, uma quebra - GODS_LAWS.md GL-04, tabela
     medida em impl-layers-L4c.md secao 2), e cada '\n' puro ja
     inserido continua contando, sozinho, um a um."""
     chunks = []
@@ -3188,7 +3188,7 @@ _CASE_TABLES = (
 
 
 def _iter_module_case_tables():
-    """Enumeracao FECHADA do modulo (GODS_LAWS.md L-40 item 5): toda
+    """Enumeracao FECHADA do modulo (GODS_LAWS.md GL-40 item 5): toda
     tupla NAO VAZIA no escopo do modulo cujos elementos sao todos
     `Case`. So' o nivel do modulo - uma tabela PRIVADA, vivendo dentro
     de uma funcao (como a de X3 abaixo, de proposito), nunca aparece
@@ -3275,7 +3275,7 @@ def _case_export_targets(root, target, case):
 
 
 # Achado da revisao independente (23/09/2026): _export_one_case() tinha
-# 5 parametros soltos (teto de L-17 e' 4) - (label, case, mode) sao os
+# 5 parametros soltos (teto de GL-17 e' 4) - (label, case, mode) sao os
 # TRES que ja vem juntos de cada linha do registro _CASE_TABLES, entao
 # agrupa-los numa tupla nomeada e' o mesmo remedio que RealMainInputs
 # ja usa em check_test_parity.py, sem introduzir estado nenhum.
@@ -3412,7 +3412,7 @@ def selftest_case_table_registry_x3(scratch, capture):
 
 # Cada entrada e' (funcao, *args-extra-alem-de-scratch/capture) - a
 # lista declarativa que selftest_main() abaixo so' percorre, no lugar
-# de uma chamada por linha (L-17: a antiga tinha 50 linhas so' de
+# de uma chamada por linha (GL-17: a antiga tinha 50 linhas so' de
 # chamadas repetitivas).
 _SELFTEST_GROUPS = (
     (selftest_positive_control,),

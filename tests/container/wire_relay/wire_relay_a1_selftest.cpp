@@ -4,11 +4,11 @@
 // fatia A1 (transporte + decodificador do rele, modo transparente,
 // sem regra) - docs/plano-w7c.md SS3.A, docs/plano-w7c-adendo-
 // revalidacao.md SS3.A. A2 tem o proprio arquivo, wire_relay_a2_
-// selftest.cpp (GODS_LAWS.md L-17/L-34: um arquivo de casos por
+// selftest.cpp (GODS_LAWS.md GL-17/L-34: um arquivo de casos por
 // atomo/sub-fatia, o mesmo padrao que se aplica a codigo de producao
 // tambem se aplica ao teste).
 //
-// GODS_LAWS.md L-09 (inegociavel, texto do lider verbatim: "nenhum
+// GODS_LAWS.md GL-09 (inegociavel, texto do lider verbatim: "nenhum
 // teste dinamico toca minha sessao, sempre fazer em docker"; a
 // EXCECAO documentada e' esta - PAR DE SOQUETES local e montante
 // falso nunca tocam janela, teclado, mouse, tela, wayland-0,
@@ -210,7 +210,7 @@ GLINTFX_TEST(wire_relay_a1_take_message_on_short_buffer_is_clean) {
 
 GLINTFX_TEST(wire_relay_a1_zero_messages_decoded_is_flagged) {
     // A peer that writes less than one header's worth of bytes and
-    // vanishes never yields a message - GODS_LAWS.md L-40: the
+    // vanishes never yields a message - GODS_LAWS.md GL-40: the
     // counting mechanism a real gate relies on (docs/plano-w7c.md
     // SS3.A A5: "N mensagens ...  N = 0 reprova") has to be able to
     // SEE that zero, not paper over it.

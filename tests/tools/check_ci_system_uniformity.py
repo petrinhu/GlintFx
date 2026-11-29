@@ -6,10 +6,10 @@
 # chaves permitidas, nenhum passo fora do preparo bifurca comportamento
 # por sistema, cada script de preparo tem entrada de matriz (e vice-
 # versa), e todo alvo de tools/ci/systems.txt tem entrada com "piso de
-# ferramentas". GODS_LAWS.md L-04: paridade entre sistemas e' promessa
+# ferramentas". GODS_LAWS.md GL-04: paridade entre sistemas e' promessa
 # publica, provada aqui, nao assumida.
 #
-# LEITURA DE TEXTO puro do ci.yml (GODS_LAWS.md L-09, nunca executa
+# LEITURA DE TEXTO puro do ci.yml (GODS_LAWS.md GL-09, nunca executa
 # nada) - mesmo padrao dos portoes irmaos (check_ci_systems_source.py,
 # check_ci_step_independence.py, check_container_fixture_inventory.py).
 # extract_job_block importado de ci_systems.py (A3a-fix: morava em
@@ -18,7 +18,7 @@
 # (ImportError). Movida para ci_systems.py, a biblioteca comum que os
 # dois portoes ja importavam sem ciclo; a QUARTA copia da mesma funcao
 # virava a QUINTA, reaproveitar reduz a divida em vez de aumenta-la,
-# GODS_LAWS.md L-17 regra de 3).
+# GODS_LAWS.md GL-17 regra de 3).
 #
 # Usage:
 #   check_ci_system_uniformity.py --check <ci.yml> <systems.txt> <env_dir>
@@ -172,14 +172,14 @@ def _step_bifurca_por_sistema_errors(job_name, ci_yml_text):
             if _SISTEMA_REF_RE.search(condicao):
                 errors.append(
                     f"job {job_name!r}, passo {nome_atual!r}: if: cita sistema fora do preparo "
-                    f"({condicao!r}) - GODS_LAWS.md L-04, paridade exige comportamento igual em "
+                    f"({condicao!r}) - GODS_LAWS.md GL-04, paridade exige comportamento igual em "
                     f"todo sistema"
                 )
             continue
         if _RUN_SYSTEM_COMPARISON_RE.search(line):
             errors.append(
                 f"job {job_name!r}, passo {nome_atual!r}: run: compara sistema fora do preparo "
-                f"({line.strip()!r}) - GODS_LAWS.md L-04, o conserto por sistema mora so' no "
+                f"({line.strip()!r}) - GODS_LAWS.md GL-04, o conserto por sistema mora so' no "
                 f"preparo; citar ${{{{ matrix.slug }}}} para compor nome/caminho continua "
                 f"permitido, so' a COMPARACAO reprova"
             )
@@ -221,7 +221,7 @@ def _env_script_correspondence_errors(env_dir, systems):
 # justificativa (defeito real, corrigido no script). Reaproveita a
 # extracao de check_pkg_dep_coverage.py (install_text_from_script/
 # install_tokens), nunca reimplementada aqui - mesmo padrao de reduzir
-# divida em vez de aumentar (GODS_LAWS.md L-17).
+# divida em vez de aumentar (GODS_LAWS.md GL-17).
 #
 # --- (6) A3c (D-A13), G4: todo script de familia linux instala git ----
 # tambem - mesma forma que (5), generalizada para nao triplicar a
@@ -615,7 +615,7 @@ def selftest_missing_piso_step_reproves():
 
 def selftest_job_not_found_reproves():
     """`run_check()` chama `fail()` via `_target_has_entry_and_floor_errors`
-    quando o job 'linux' nao existe - GODS_LAWS.md L-40, coleta quebrada
+    quando o job 'linux' nao existe - GODS_LAWS.md GL-40, coleta quebrada
     nunca deve virar 'zero problema' calado."""
     ci_sem_linux = "jobs:\n  windows:\n    strategy:\n      matrix:\n        include:\n          - slug: windows\n    steps: []\n"
     env_dir = _fake_env_dir("sem-job", ["fedora", "ubuntu"])

@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cctype>
 
-// GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO No 1, L-17): each
+// GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1, GL-17): each
 // function below is one atom of this file's single subject (domain
 // model -> generated text). See loader_codegen.hpp's own header
 // comment for why the header and .cpp renderers each carry their own
@@ -59,7 +59,7 @@ std::string three_line_attribution(std::string_view purpose) {
     text += "// GENERATED FILE - do not edit by hand, generated at build time by\n";
     text += "// tools/gl_registry_codegen from the vendored third_party/khronos/gl.xml\n";
     text += "// (Copyright The Khronos Group Inc., SPDX-License-Identifier: Apache-2.0,\n";
-    text += "// GODS_LAWS.md L-07 EXCECAO No 1 - see third_party/khronos/README.md).\n";
+    text += "// GODS_LAWS.md GL-07 EXCECAO No 1 - see third_party/khronos/README.md).\n";
     text += "// This ";
     text += purpose;
     text += " is glintfx's own code (a mechanical restatement of a public,\n";

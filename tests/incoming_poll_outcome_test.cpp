@@ -6,7 +6,7 @@
 #include "platform/wayland/incoming_poll_outcome.hpp"
 
 // incoming_poll_outcome_test.cpp - CONT-WARMUP C-2 (docs/plano-fecho-w7b.md
-// D-10, GODS_LAWS.md L-20/L-36): the TDD red/green witness for
+// D-10, GODS_LAWS.md GL-20/L-36): the TDD red/green witness for
 // glintfx::platform::classify_incoming_poll() (src/platform/wayland/
 // incoming_poll_outcome.hpp) - the pure atom that decides what a
 // completed read-side poll() means, pulled out of display_adapter.cpp::

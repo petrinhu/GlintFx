@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_lib_source_parity.py - TODO.md item GATE-LIB-SOURCE-PARITY
-# (GODS_LAWS.md L-36/L-40), par declarado de LIB-NO-UNDEF.
+# (GODS_LAWS.md L-36/GL-40), par declarado de LIB-NO-UNDEF.
 #
 # THE REAL DEFECT THIS CLOSES (measured 05/09/2026, run 33997698610):
 # the Microsoft linker REFUSED to produce glintfx.dll/glintfx.lib
@@ -49,10 +49,10 @@
 # edit ever makes the source list depend on the configuration, that
 # edit introduces a `$<...>` generator expression or a `${...}`
 # variable into the argument list, and require_no_unresolvable_
-# tokens() below refuses to silently half-parse it (GODS_LAWS.md L-40:
+# tokens() below refuses to silently half-parse it (GODS_LAWS.md GL-40:
 # a form that escapes extraction reproves, it does not pass quietly).
 #
-# WHAT THIS GATE DOES NOT CATCH (declared, GODS_LAWS.md L-40 applied to
+# WHAT THIS GATE DOES NOT CATCH (declared, GODS_LAWS.md GL-40 applied to
 # the next reader):
 #   * A source that is legitimately test-only and never belongs in the
 #     shipped library - it needs a form to say so (tests/
@@ -74,7 +74,7 @@
 #   check_lib_source_parity.py --check <repo-root-directory> <exceptions.txt>
 #   check_lib_source_parity.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import glob
 import os
@@ -119,7 +119,7 @@ def _find_matching_close_paren(text, open_paren_index):
 # Returns (cpp_filenames: set[str], malformed_reason: str | None). A
 # non-None reason means the block contains a token this parser cannot
 # statically resolve ('$<...>' generator expression, or a '${...}'
-# CMake variable) - GODS_LAWS.md L-40: this is reproved by the CALLER,
+# CMake variable) - GODS_LAWS.md GL-40: this is reproved by the CALLER,
 # never silently treated as "zero extra sources, all good".
 def parse_target_sources_cpp_files(cmake_text):
     filenames = set()
@@ -138,7 +138,7 @@ def parse_target_sources_cpp_files(cmake_text):
             return (
                 filenames,
                 "target_sources(glintfx_library ...) contem generator expression ($<...>) ou "
-                "variavel (${...}) - forma nao resolvivel estaticamente, GODS_LAWS.md L-40",
+                "variavel (${...}) - forma nao resolvivel estaticamente, GODS_LAWS.md GL-40",
             )
 
         for token in body.split():
@@ -194,7 +194,7 @@ def evaluate(directories, exceptions):
     if not directories:
         errors.append(
             "varredura vazia: nenhum diretorio de plataforma encontrado (nenhum "
-            "src/platform/*/CMakeLists.txt) - GODS_LAWS.md L-40, sinal de coleta quebrada"
+            "src/platform/*/CMakeLists.txt) - GODS_LAWS.md GL-40, sinal de coleta quebrada"
         )
         return errors
 
@@ -202,7 +202,7 @@ def evaluate(directories, exceptions):
     if total_disk == 0:
         errors.append(
             "varredura vazia: 0 arquivo(s) .cpp encontrado(s) em qualquer diretorio de "
-            "plataforma - GODS_LAWS.md L-40"
+            "plataforma - GODS_LAWS.md GL-40"
         )
         return errors
 
@@ -219,7 +219,7 @@ def evaluate(directories, exceptions):
             errors.append(
                 f"{dir_name}: fonte(s) no disco FORA de target_sources(glintfx_library ...): "
                 f"{', '.join(missing)} - sem chamador na biblioteca, so o ligador de outra "
-                "plataforma acha isso (GODS_LAWS.md L-36/L-40)"
+                "plataforma acha isso (GODS_LAWS.md L-36/GL-40)"
             )
 
         stale_missing_from_disk = sorted(excepted - disk_files)
@@ -417,7 +417,7 @@ def selftest_stale_exception_now_delivered_reproves():
     return True
 
 
-# VERMELHO #3 (piso de varredura vazia, GODS_LAWS.md L-40): nenhum
+# VERMELHO #3 (piso de varredura vazia, GODS_LAWS.md GL-40): nenhum
 # diretorio de plataforma encontrado.
 def selftest_top_level_empty_scan_reproves():
     errors = evaluate({}, {})

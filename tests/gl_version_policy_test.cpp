@@ -12,7 +12,7 @@
 #include "harness/test_registry.hpp"
 
 // gl_version_policy_test.cpp - GL-CONTEXT (docs/plano-w6b-placa-e-
-// laco.md fatia 2b, D-W6b-4, GODS_LAWS.md L-20/L-40): the TDD red/
+// laco.md fatia 2b, D-W6b-4, GODS_LAWS.md GL-20/GL-40): the TDD red/
 // green witness for glintfx::platform::validate_gl_context_version()
 // (src/platform/gl/gl_version_policy.hpp) - the seven named cases plus
 // the CLOSED 12-cell enumeration {major<3, ==3&minor<3, ==3&minor>=3,
@@ -82,7 +82,7 @@ struct version_cell {
 // >3} x {core, compat, none}. Only (>=3.3, core) accepts - the same
 // two buckets the seven named cases above already exercise
 // individually, here checked as ONE closed table with a printed count
-// (GODS_LAWS.md L-40: a non-empty scan, never zero).
+// (GODS_LAWS.md GL-40: a non-empty scan, never zero).
 GLINTFX_TEST(validate_gl_context_version_closed_twelve_cell_enumeration) {
     const std::array<version_cell, 12> cells{{
         // major < 3

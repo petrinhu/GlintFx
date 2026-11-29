@@ -29,7 +29,7 @@
 #     reachable `v*` tag (numeric compare per component, never
 #     string). Equal is the normal state between two tags; greater is
 #     the legitimate "ahead, not yet tagged" state.
-#   - Zero reachable `v[0-9]*` tags: REPROVES (GODS_LAWS.md L-40,
+#   - Zero reachable `v[0-9]*` tags: REPROVES (GODS_LAWS.md GL-40,
 #     non-empty-scan floor - this repository has carried tags since
 #     v0.2.0.0; seeing none means the checkout/scan is broken, not
 #     that the rule does not apply) - UNLESS the checkout is a
@@ -47,7 +47,7 @@
 #     may sit outside the fetched depth) is a DIFFERENT fact than
 #     "zero because there is nothing to find" (full history, still
 #     zero): the first is a broken instrument and reproves nothing;
-#     the second is the L-40 floor doing its job and must keep
+#     the second is the GL-40 floor doing its job and must keep
 #     reproving. This is why the fix is BOTH sides at once (lider's
 #     decision, same date): the 14 checkouts now also fetch full
 #     history + tags (`fetch-depth: 0`, `fetch-tags: true`, matching
@@ -60,7 +60,7 @@
 #   - A tag matching `v` + a digit that is NOT exactly four dot-
 #     separated integers (`v0.4.0`, three components) counts as
 #     malformed; if it sits on HEAD, REPROVES on form (GODS_LAWS.md
-#     L-26 project law: the tag IS `vA.B.C.D`, never three).
+#     GL-26 project law: the tag IS `vA.B.C.D`, never three).
 #   - More than one well-formed `v*` tag on the same HEAD commit:
 #     REPROVES (ambiguous - never happened, but a portao that would
 #     silently pick one is worse than one that refuses to pick).
@@ -71,7 +71,7 @@
 # damage this gate exists to catch (the library is announcing a
 # number that was never published, not an old one) and deciding "how
 # far ahead is too far" is release process (GODS_LAWS.md do projeto
-# L-11: tag needs the leader's aval), not something a portao judges.
+# GL-11: tag needs the leader's aval), not something a portao judges.
 #
 # PLUMBING ONLY, NEVER THE PORCELAIN VERB - this machine has a guard
 # that blocks the literal `git tag` invocation (measured live,
@@ -91,7 +91,7 @@
 #
 # Same shape as check_spdx.py/check_dash_pubdoc.py: real_main() vs
 # selftest_main(), disposable git fixtures under tempfile.mkdtemp(),
-# a capture() helper for stdout+stderr, GODS_LAWS.md L-17 (one
+# a capture() helper for stdout+stderr, GODS_LAWS.md GL-17 (one
 # function, one job).
 
 import os
@@ -278,7 +278,7 @@ def check_version(root):
         )
         print(
             f"{SCRIPT_NAME}: REPROVADO - etiqueta em HEAD nao tem a forma "
-            "vA.B.C.D (GODS_LAWS.md L-26 do projeto: quatro componentes, "
+            "vA.B.C.D (GODS_LAWS.md GL-26 do projeto: quatro componentes, "
             f"sempre): {names}",
             file=sys.stderr,
         )
@@ -323,14 +323,14 @@ def check_version(root):
                 "'--merged HEAD' nao pode ser confiada aqui, uma "
                 "etiqueta pode existir fora do historico buscado - "
                 "isto e 'nao pude olhar', nunca 'nao ha nada', entao "
-                "o piso da GODS_LAWS.md L-40 nao se aplica (excecao "
+                "o piso da GODS_LAWS.md GL-40 nao se aplica (excecao "
                 "estreita, ver o cabecalho deste arquivo)",
             )
             return True
         print(
             f"{SCRIPT_NAME}: REPROVADO - zero etiquetas vA.B.C.D "
             "alcancaveis a partir de HEAD, e o clone NAO e raso "
-            "(piso de varredura nao-vazia, GODS_LAWS.md L-40 - "
+            "(piso de varredura nao-vazia, GODS_LAWS.md GL-40 - "
             "repositorio sem nenhuma etiqueta publicada)",
             file=sys.stderr,
         )
@@ -468,7 +468,7 @@ def create_annotated_tag(root, name, commit_oid, message="selftest tag"):
     before the child ever reads it - corrupting the object, so `git
     hash-object` refuses it with `fsck: unterminatedHeader`, exit 128
     (measured live on the Windows job of run 35670443221, GODS_LAWS.md
-    L-04). Linux's `os.linesep` is `\\n`, a no-op, which is why this
+    GL-04). Linux's `os.linesep` is `\\n`, a no-op, which is why this
     was invisible here. Binary mode (`input=<bytes>`, no `text=`) skips
     `TextIOWrapper` entirely and passes the bytes through unchanged on
     every platform - see `selftest_annotated_tag_survives_stdin_
@@ -607,7 +607,7 @@ def selftest_zero_reachable_tags_floor(scratch, capture):
     if output.result:
         print("selftest: controle ZERO-RECHABLE-TAGS-FLOOR FALHOU (zero etiquetas deveria reprovar pelo piso)", file=sys.stderr)
         return False
-    if "piso" not in output.text and "L-40" not in output.text:
+    if "piso" not in output.text and "GL-40" not in output.text:
         print("selftest: controle ZERO-RECHABLE-TAGS-FLOOR FALHOU (reprovou, mas nao citou o piso)", file=sys.stderr)
         return False
     print("selftest: controle ZERO-RECHABLE-TAGS-FLOOR OK (piso de varredura nao-vazia)")
@@ -617,7 +617,7 @@ def selftest_zero_reachable_tags_floor(scratch, capture):
 def selftest_shallow_clone_skip(scratch, capture):
     """A metade que ZERO-RECHABLE-TAGS-FLOOR acima NAO cobre: ali o
     repositorio tem historico completo e zero etiquetas e' o piso da
-    L-40 fazendo o trabalho dele (REPROVA); aqui o zero vem de um
+    GL-40 fazendo o trabalho dele (REPROVA); aqui o zero vem de um
     clone GENUINAMENTE raso (`git clone --depth 1`, via `file://` para
     que o transporte nao caia no atalho local que a documentacao do
     git descreve, e que ignoraria `--depth`), onde o fetch nunca
@@ -625,7 +625,7 @@ def selftest_shallow_clone_skip(scratch, capture):
     responder direito - "nao pude olhar", nunca "nao ha nada" (ver o
     cabecalho do arquivo). Exige a escotilha PULO DECLARADO: nem passa
     silenciosamente (sucesso sem a palavra do pulo seria indistinguivel
-    de um zero real, o defeito exato que a L-40 existe para matar),
+    de um zero real, o defeito exato que a GL-40 existe para matar),
     nem reprova (reprovar aqui puniria o checkout raso, nao a arvore).
     """
     source = os.path.join(scratch, "shallow-source")
@@ -660,7 +660,7 @@ def selftest_shallow_clone_skip(scratch, capture):
         print(
             "selftest: controle SHALLOW-CLONE-SKIP FALHOU (passou, mas "
             "nao declarou o pulo - sucesso silencioso e indistinguivel "
-            "de um zero real, exatamente o que a L-40 proibe)",
+            "de um zero real, exatamente o que a GL-40 proibe)",
             file=sys.stderr,
         )
         return False
@@ -777,7 +777,7 @@ def _simulate_windows_stdin_newline_translation(real_run):
 
 
 def selftest_annotated_tag_survives_stdin_newline_translation(scratch, capture):
-    """GODS_LAWS.md L-04 (paridade de comportamento entre sistemas):
+    """GODS_LAWS.md GL-04 (paridade de comportamento entre sistemas):
     the defect measured on the Windows job of run 35670443221 was
     `create_annotated_tag` feeding `git hash-object -t tag --stdin` a
     `str` under `text=True` - on Windows this silently corrupts the

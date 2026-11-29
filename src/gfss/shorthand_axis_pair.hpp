@@ -9,7 +9,7 @@
 #include "shorthand_longhand_table.hpp"
 
 // shorthand_axis_pair.hpp - GFSS-SHORTHAND (TODO.md wave W6, GODS_LAWS.
-// md L-17/L-20/L-40, docs/plano-w6-folha-de-estilo.md D-W6-3): gap
+// md GL-17/GL-20/GL-40, docs/plano-w6-folha-de-estilo.md D-W6-3): gap
 // (row-gap, column-gap) and overflow (overflow-x, overflow-y) - the
 // SAME "one value for both axes, or one value per axis" shape, shared
 // by these two and no other of the eleven shorthands. `entry.longhands`

@@ -24,7 +24,7 @@
 // 9 x 2^-53). Double-double brings each certified cross product to about 1.13 x 2^-53.
 //
 // THE COMPUTATION, u = 2^-53, every step one operation rounded to nearest, NO contraction into a
-// fused multiply-add and no long double (GODS_LAWS.md L-04; -ffp-contract=off, D-W8-441):
+// fused multiply-add and no long double (GODS_LAWS.md GL-04; -ffp-contract=off, D-W8-441):
 //   1. The four differences b.x - a.x, d.y - c.y, b.y - a.y, d.x - c.x, each as hi + lo EXACTLY
 //      (Knuth's TwoSum: exact with subnormals, and no step overflows when the first does not:
 //      S. Boldo, S. Graillat and J.-M. Muller, "On the robustness of the 2Sum and Fast2Sum

@@ -19,7 +19,7 @@
 // e.g. a probe connection.
 namespace glintfx::test::wire_relay {
 
-// GODS_LAWS.md L-40: a count of zero frames FAILS, and so does any
+// GODS_LAWS.md GL-40: a count of zero frames FAILS, and so does any
 // file that could not be written - never a green "nothing to see".
 [[nodiscard]] bool capture_passes(const capture_report &report);
 

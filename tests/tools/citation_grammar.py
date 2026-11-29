@@ -17,7 +17,7 @@
 #     comando real que reproduz a consulta, nao so' o numero).
 #   - Commit: um SHA hexadecimal (7 a 40 caracteres) entre crases.
 #
-# O QUE NAO E' CITACAO (GODS_LAWS.md L-40, declarado): a palavra "run"
+# O QUE NAO E' CITACAO (GODS_LAWS.md GL-40, declarado): a palavra "run"
 # sozinha, sem numero (nao aponta pra evento nenhum); um SHA-formato
 # fora de crase (indistinguivel de prosa comum sem o envelope que
 # marca "isto e' um identificador tecnico", a mesma razao que faz
@@ -81,8 +81,8 @@
 # parte de uma palavra (Trac, ticket 322: "AlaBamA" linkava "AlaBam").
 # O "." e o "-" sao fronteira: "math2d_test.cpp" cita math2d_test, a
 # forma que a arvore escreve; pela mesma regra "wire_relay-x" citaria
-# wire_relay (perda declarada, L-40: hifen nao e' forma de nome de
-# teste deste projeto, que e' snake_case pela L-21).
+# wire_relay (perda declarada, GL-40: hifen nao e' forma de nome de
+# teste deste projeto, que e' snake_case pela GL-21).
 #
 # has_cited_test_reference() recebe DUAS juncoes do mesmo bloco -
 # separadas por espaco (o caso comum: uma frase que o reflow do
@@ -95,7 +95,7 @@
 # bloco) nao sabe, so olhando o texto, qual dos dois casos aconteceu
 # em cada quebra de linha. As tres regras valem nas duas juncoes.
 #
-# O QUE ISTO NAO VE (GODS_LAWS.md L-40, declarado): um nome de teste
+# O QUE ISTO NAO VE (GODS_LAWS.md GL-40, declarado): um nome de teste
 # sem NENHUMA frase-gatilho antes dele na mesma frase ("Exercised by
 # `x`", "`x` proves this") nao conta - escreva a citacao numa das
 # formas acima; o fim de frase e' uma regra de texto, nao gramatica:
@@ -121,7 +121,7 @@
 # "?" eles valem porque os tres terminadores dividem uma classe so do
 # regex, e um mutante que separe os terminadores passa em todos os
 # controles (revisao N1 da CITATION-COMMON-WORD-fix2, I-1 e I-2;
-# limite declarado pela camada N3 da L-12 do projeto; a tabela
+# limite declarado pela camada N3 da GL-12 do projeto; a tabela
 # inteira do fim de frase e' o item CITATION-SENTENCE-TABLE do
 # TODO.md); um paragrafo sem
 # ponto final emenda no seguinte, porque o extrator une as linhas sem
@@ -181,7 +181,7 @@ def has_dated_measurement_citation(text):
 # que um teste pode ter aqui, preguicoso e guloso dao o mesmo
 # resultado: so um nome feito so de letras caberia entre dois "by"
 # (o "_", o digito e a crase interrompem a palavra), o nome so de
-# minusculas precisa de crase, e a L-21 do projeto da' nome snake_case
+# minusculas precisa de crase, e a GL-21 do projeto da' nome snake_case
 # a todo teste. Um nome de letras com maiuscula mudaria isso, e o
 # guloso passaria a pular o nome que esta entre dois "by" (revisao N1
 # da CITATION-COMMON-WORD, cosmetico C-5).

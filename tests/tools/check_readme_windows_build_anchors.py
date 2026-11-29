@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_readme_windows_build_anchors.py - README-WIN-DRIFT-GAP
-# (GODS_LAWS.md L-36/L-40, TODO.md INBOX, achado correlato do inventario
+# (GODS_LAWS.md L-36/GL-40, TODO.md INBOX, achado correlato do inventario
 # de exercicio da onda W3-B, 19/09/2026).
 #
 # O QUE ESTE GATE NAO E' (decisao de desenho, nao omissao): um
@@ -35,7 +35,7 @@
 #       `windows` pode citar outro gerador (ex.: "Visual Studio").
 #
 # Os tres sao IDENTIFICADORES FIXOS (nome de passo, marcador de
-# comentario, nome de gerador), no MESMO espirito do L-40: um portao que
+# comentario, nome de gerador), no MESMO espirito do GL-40: um portao que
 # le a prosa e sempre concorda com ela nao prova nada; este verifica que
 # os tres fatos que a prosa se apoia continuam existindo na arvore real.
 # O que ele NAO cobre, por desenho: se o passo mudar de COMPORTAMENTO
@@ -78,7 +78,7 @@ def extract_job_block(ci_yml_text, job_name):
     """Returns the body of job JOB_NAME (from '\\n  <job_name>:\\n' up to
     the next top-level 2-space-indented 'key:' line, or EOF), or None if
     the job key itself is not found - absence is reported, never
-    presumed empty (GODS_LAWS.md L-40)."""
+    presumed empty (GODS_LAWS.md GL-40)."""
     m = re.search(rf"\n  {re.escape(job_name)}:\n", ci_yml_text)
     if m is None:
         return None
@@ -131,7 +131,7 @@ def check_readme_windows_build_anchors(readme_path, ci_yml_path):
         print(f"{SCRIPT_NAME}: nao foi possivel ler {ci_yml_path} ({exc})", file=sys.stderr)
         return False
 
-    # README's own presence is checked too (GODS_LAWS.md L-40: a
+    # README's own presence is checked too (GODS_LAWS.md GL-40: a
     # README que parou de citar as tres ancoras silenciosamente e' tao
     # suspeito quanto um ci.yml que parou de tras-las - relatado, nunca
     # ignorado).
@@ -148,7 +148,7 @@ def check_readme_windows_build_anchors(readme_path, ci_yml_path):
     if job_block is None:
         print(
             f"{SCRIPT_NAME}: job '{JOB_NAME}:' nao encontrado em {ci_yml_path} "
-            "(GODS_LAWS.md L-40: ausencia e' falha, nunca sucesso silencioso)",
+            "(GODS_LAWS.md GL-40: ausencia e' falha, nunca sucesso silencioso)",
             file=sys.stderr,
         )
         return False
@@ -193,12 +193,12 @@ def check_readme_windows_build_anchors(readme_path, ci_yml_path):
         )
 
     if not generator_flags:
-        # Piso de varredura nao-vazia (GODS_LAWS.md L-40): o job
+        # Piso de varredura nao-vazia (GODS_LAWS.md GL-40): o job
         # `windows` real SEMPRE tem pelo menos uma chamada com -G - zero
         # e' sinal de extracao quebrada, nunca de job limpo.
         ok = False
         print(
-            f"{SCRIPT_NAME}: 0 flag '-G' encontrada no job '{JOB_NAME}' - varredura provavelmente quebrada, GODS_LAWS.md L-40",
+            f"{SCRIPT_NAME}: 0 flag '-G' encontrada no job '{JOB_NAME}' - varredura provavelmente quebrada, GODS_LAWS.md GL-40",
             file=sys.stderr,
         )
 

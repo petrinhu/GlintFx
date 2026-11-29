@@ -4,7 +4,7 @@
 # FIX-CONSUMO-3 secao 5), registered as install_packager_layout_win_
 # test (tests/CMakeLists.txt, if(WIN32)) and paired with install_
 # packager_layout_test in tests/parity_aliases.txt (PARITY-GATE,
-# GODS_LAWS.md L-04).
+# GODS_LAWS.md GL-04).
 #
 # DECLARED NOT APPLICABLE, not a real check - same shape check_public_
 # name_collision.py already uses for MSVC ("1 caso, 0 exercido(s), 1
@@ -42,7 +42,7 @@
 #
 # Usage: check-install-packager-layout-win.ps1
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 $ErrorActionPreference = "Stop"
 
@@ -61,4 +61,4 @@ function Write-NotApplicableReport() {
 }
 
 Write-NotApplicableReport
-Write-Host "ok: ausencia declarada e contada (GODS_LAWS.md L-40) - nao e uma reprovacao, nao e um teste que sumiu."
+Write-Host "ok: ausencia declarada e contada (GODS_LAWS.md GL-40) - nao e uma reprovacao, nao e um teste que sumiu."

@@ -19,7 +19,7 @@
 # never started, was inspected on Docker 29.9.3, and its HostConfig normalizes equal to the line below.
 #
 # The container was NEVER started: docker create only builds the HostConfig, so no GPU was opened (GODS_LAWS.md
-# L-09). renderD128 is the Intel integrated node (vendor 0x8086); the GeForce (renderD129) is not in this file.
+# GL-09). renderD128 is the Intel integrated node (vendor 0x8086); the GeForce (renderD129) is not in this file.
 #
 # Two top fields differ from hostconfig_baseline_gpu_integrated.txt, both checked field by field by the capture:
 # "PidsLimit" (null there, 256 here) and "Ulimits" ([] there, null here). Only the first changes the comparison:

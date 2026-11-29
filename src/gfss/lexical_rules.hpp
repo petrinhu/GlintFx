@@ -8,7 +8,7 @@
 #include "code_point.hpp"
 #include "cursor_ops.hpp"
 
-// lexical_rules.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md L-17):
+// lexical_rules.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md GL-17):
 // the CSS Syntax Module Level 3 "check" and "consume" algorithms
 // shared by more than one top-level token production
 // (tokenizer.cpp's own consume_*_token functions) - distinct subject

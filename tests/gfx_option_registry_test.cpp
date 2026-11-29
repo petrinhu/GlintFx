@@ -12,11 +12,11 @@
 #include "harness/test_registry.hpp"
 
 // gfx_option_registry_test.cpp - C-OPT (docs/plano-w6b-placa-e-laco.md
-// fatia 2a, D-W6b-16/17, GODS_LAWS.md L-17/L-20/L-26/L-40): the TDD
+// fatia 2a, D-W6b-16/17, GODS_LAWS.md GL-17/GL-20/GL-26/GL-40): the TDD
 // red/green witness for glintfx::gltfx_gfx_option and its four public
 // discovery functions (include/glintfx/platform/gl/gfx_option.hpp).
 //
-// RED, SEEN (GODS_LAWS.md L-20): before gfx_option.hpp and gfx_option_
+// RED, SEEN (GODS_LAWS.md GL-20): before gfx_option.hpp and gfx_option_
 // registry.{hpp,cpp} existed, this file's own #include line above
 // failed to compile - every symbol this file names was undeclared.
 // That failure IS this fatia's own red, the same "compile failure
@@ -81,7 +81,7 @@ GLINTFX_TEST(gltfx_gfx_option_registry_count_equals_the_rows_of_the_expected_tab
 }
 
 // The enumeration this whole file enumerates CLOSED (GODS_LAWS.md
-// L-40): every row of k_expected_table is checked against gltfx_gfx_
+// GL-40): every row of k_expected_table is checked against gltfx_gfx_
 // option_at()/gltfx_gfx_option_describe() - the same value, reached
 // two different ways, has to agree both times.
 GLINTFX_TEST(gltfx_gfx_option_id_is_append_only_and_matches_at_and_describe_for_every_option) {
@@ -111,7 +111,7 @@ GLINTFX_TEST(gltfx_gfx_option_id_is_append_only_and_matches_at_and_describe_for_
 
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, gltfx_gfx_option_count());
     std::println("gltfx_gfx_option_id_is_append_only_and_matches_at_and_describe_for_every_"

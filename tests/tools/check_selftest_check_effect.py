@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_selftest_check_effect.py - gate of SELFTEST-CHECK-CANARY, step CANARY-3 (D-W8-360 to D-W8-362;
-# GODS_LAWS.md L-17, L-36, L-40).
+# GODS_LAWS.md L-17, L-36, GL-40).
 #
 # THE RULE IS THE EFFECT, NOT THE FORM OF THE TEXT. Every .py of the repository whose text has the word `check` is
 # a candidate. Each candidate is imported in this process (importlib, output captured). If it then exposes a
@@ -17,7 +17,7 @@
 #
 # Enumeration: `git ls-files` (tracked) plus `git ls-files --others --exclude-standard` (untracked, not ignored),
 # over the repository root given as argument, never over the current directory. Zero candidates is a failure
-# (L-40). A candidate that does not import is a named failure, never skipped.
+# (GL-40). A candidate that does not import is a named failure, never skipped.
 #
 # Usage:
 #   check_selftest_check_effect.py --check <repository-root>
@@ -153,9 +153,9 @@ def analyse_repository(root):
     candidates = find_candidates(root, rels, problems)
     importados, com_check, mudos = analyse_candidates(root, candidates, problems)
     if not candidates:
-        problems.append(f"varredura vazia: 0 candidatos com a palavra check em {root} (L-40)")
+        problems.append(f"varredura vazia: 0 candidatos com a palavra check em {root} (GL-40)")
     elif com_check == 0:
-        problems.append("nenhum candidato expoe check() chamavel: o portao nao provaria nada (L-40)")
+        problems.append("nenhum candidato expoe check() chamavel: o portao nao provaria nada (GL-40)")
     if importados != len(candidates):
         problems.append(f"{len(candidates) - importados} candidato(s) nao importaram (importados != candidatos)")
     return Report(len(candidates), importados, com_check, mudos, problems)

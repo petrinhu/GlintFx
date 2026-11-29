@@ -25,7 +25,7 @@
 //     half, t_k = pi * (h * k) / n with h = 2 for the whole curve and 1 for the half. Nothing is
 //     culled.
 //   - CUT, above that (D-W8-377; the technique of Skia's PreChopPathCurves, learned and not copied,
-//     GODS_LAWS.md L-29): the arc is cut in quarters, t = 0, pi/2, pi, ..., and each piece in two
+//     GODS_LAWS.md GL-29): the arc is cut in quarters, t = 0, pi/2, pi, ..., and each piece in two
 //     halves again, depth first and in the order of t. A piece stops being cut when its HULL misses
 //     the surface, or when it is as fine as e needs. The hull of the piece from ta to tb is the
 //     triangle of p(ta), p(tb) and the apex where their tangents meet,

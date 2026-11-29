@@ -58,7 +58,7 @@ target_sources(glintfx_library PRIVATE
 )
 
 # GL-GPU-KIND (docs/plano-w6b-fatias-5b-revisao.md sec. 1.5/3/4.2,
-# D-W6b-38, GODS_LAWS.md L-04/L-07): the lider's own two vias for when
+# D-W6b-38, GODS_LAWS.md GL-04/GL-07): the lider's own two vias for when
 # neither the Linux kernel nor Windows' own DXCore answers a GPU's
 # class - gpu_kind_exclusion.cpp (via 1, "some OTHER GPU is `shared`")
 # and gl_memory_facts.cpp/memory_separation_kind.cpp (via 2, GL_NVX_
@@ -80,12 +80,12 @@ target_sources(glintfx_library PRIVATE
 # duplicada, sem teste nenhum, inline dentro de classify_current_gpu()
 # nos dois arquivos acima - extraída para cá exatamente pela mesma
 # razão do parágrafo anterior (OS-agnóstico, os dois lados chamam a
-# MESMA função, GODS_LAWS.md L-04). gpu_kind_seam.hpp/.cpp's own header
+# MESMA função, GODS_LAWS.md GL-04). gpu_kind_seam.hpp/.cpp's own header
 # comment has the full account, including the RED literal this
 # conserto saw before the fix.
 #
 # gpu_kind_report.cpp - CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md
-# L-04/L-17): WRAPS gpu_kind_seam.hpp's own two functions above with
+# GL-04/GL-17): WRAPS gpu_kind_seam.hpp's own two functions above with
 # the "which via answered" bookkeeping, and emits the first REAL log
 # event this project's structured-log recebedor carries. OS-agnostic
 # same reason as its siblings; called by BOTH egl_context_adapter.cpp

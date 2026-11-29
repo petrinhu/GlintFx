@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # run_compositor.sh - starts an isolated kwin_wayland compositor. Runs
-# ONLY inside the container (GODS_LAWS.md L-09, TEST-WLCONT): it
+# ONLY inside the container (GODS_LAWS.md GL-09, TEST-WLCONT): it
 # creates its OWN XDG_RUNTIME_DIR from scratch and never reads, nor
 # expects, anything mounted in from the host. The container that ran
 # this script is the whole isolation boundary; there is no host
@@ -10,7 +10,7 @@
 #
 # Usage: run_compositor.sh <socket-name>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -40,7 +40,7 @@ readonly GLINTFX_READY_MARKER_RUNTIME_DIR_DEFAULT="/run/glintfx-test"
 readonly GLINTFX_READY_MARKER_FILENAME="ready"
 # GLINTFX-SIBLING-LIST:ready-marker-path:END
 
-# WL-ACK-SMOKE-BLUNT A3e, passo 2b (achado do main, GODS_LAWS.md L-12):
+# WL-ACK-SMOKE-BLUNT A3e, passo 2b (achado do main, GODS_LAWS.md GL-12):
 # deixou de ser `readonly` para o --selftest poder provar a ORDEM real
 # de bring_up() (abaixo) - um caso de selftest aponta RUNTIME_DIR para
 # um diretorio temporario proprio ANTES de chamar bring_up(), o mesmo
@@ -60,7 +60,7 @@ require_socket_name_arg() {
 }
 
 # chmod 700 on a directory created fresh by this same process, inside
-# this same container, is the private-runtime-dir half of the L-09
+# this same container, is the private-runtime-dir half of the GL-09
 # isolation proof: nothing from a host XDG_RUNTIME_DIR is ever read
 # here, so there is nothing to leak.
 create_private_runtime_dir() {
@@ -88,7 +88,7 @@ publish_ready_marker() {
 
 export_runtime_env() {
     export XDG_RUNTIME_DIR="$RUNTIME_DIR"
-    # GODS_LAWS.md L-05: Linux is Wayland-only in this project. This
+    # GODS_LAWS.md GL-05: Linux is Wayland-only in this project. This
     # session type is what this container's own compositor speaks, not
     # a request to fall back to X11.
     export XDG_SESSION_TYPE="wayland"
@@ -196,12 +196,12 @@ wait_for_relay_log_count() {
 : "${GLINTFX_COMPOSITOR_WAIT_SLEEP:=1}"
 
 # CONT-WARMUP C-1 (TODO.md, docs/plano-fecho-w7b.md D-10, GODS_LAWS.md
-# L-40/L-51): only --selftest below overrides this (to a value small
+# GL-40/L-51): only --selftest below overrides this (to a value small
 # enough that its own fake-hang case returns in well under a second
 # instead of really sleeping) - production callers never set it.
 : "${GLINTFX_COMPOSITOR_PROBE_TIMEOUT:=5}"
 
-# CONT-WARMUP (TODO.md, GODS_LAWS.md L-40/L-51): a REAL Wayland
+# CONT-WARMUP (TODO.md, GODS_LAWS.md GL-40/L-51): a REAL Wayland
 # roundtrip against the socket - wayland-info is already installed in
 # this image (dnf install list above) and tests/container/smoke.sh
 # already calls it the exact same way against the exact same socket,
@@ -236,7 +236,7 @@ compositor_probe() {
 # (o passo de fumaca roda primeiro e absorve a janela de arranque) -
 # garantia nao declarada, nao deste laco. Agora o laco so retorna
 # quando compositor_probe() PROVA uma conexao real; enquanto isso, o
-# script continua falhando LOUDLY (GODS_LAWS.md L-40) se o orcamento
+# script continua falhando LOUDLY (GODS_LAWS.md GL-40) se o orcamento
 # de tentativas esgotar, o mesmo dever que o `pgrep`-loop antigo tinha
 # - so que agora medindo a coisa certa.
 #
@@ -264,7 +264,7 @@ wait_for_compositor_ready() {
 # probe through the relay is still just wayland-info against a
 # socket), then adds the part specific to going through a relay: the
 # relay's OWN stdout has to show it actually decoded something from
-# that probe - GODS_LAWS.md L-40, "zero reprova" (docs/plano-w7c.md
+# that probe - GODS_LAWS.md GL-40, "zero reprova" (docs/plano-w7c.md
 # SS3.A, A3b's own red control - a relay that accepts the connection
 # but never really parses the wire is indistinguishable from no relay
 # at all, unless something checks past the socket accept).
@@ -338,7 +338,7 @@ selftest_case_ready_after_delay() (
 # exercitaria esse `timeout`, so' o caminho de producao real exercita.
 # MEDIDO antes deste conserto (relatorio desta fatia): contra o codigo
 # de `de72850` (sem o `timeout`), este EXATO cenario nunca retornou
-# sozinho - um `timeout` EXTERNO de 8s (GODS_LAWS.md L-40/L-50: nunca
+# sozinho - um `timeout` EXTERNO de 8s (GODS_LAWS.md GL-40/L-50: nunca
 # se deixa um comando pendurar de verdade, nem em teste) teve que matar
 # o processo (rc=124). Com o conserto, a funcao real volta sozinha,
 # dentro do orcamento, sem precisar de nenhum `timeout` externo.
@@ -466,7 +466,7 @@ selftest_case_relay_good_line_not_last() (
 )
 
 # WL-ACK-SMOKE-BLUNT A3e, passo 1b (achado do main em revisao
-# adversarial, 24/09/2026 - GODS_LAWS.md L-12, sabotagem de FAMILIA
+# adversarial, 24/09/2026 - GODS_LAWS.md GL-12, sabotagem de FAMILIA
 # DIFERENTE da do implementador): mutante M1 (`awk '$1 > 0'` vira
 # `awk '$1 >= 0'`, aceitando zero) SOBREVIVE ao caso acima e ao
 # controle negativo, porque nenhum dos dois tem uma linha N=0 ANTES de
@@ -548,7 +548,7 @@ run_selftest_marker_cases() {
 }
 
 # WL-ACK-SMOKE-BLUNT A3e, passo 2b (achado do main em revisao
-# adversarial, 24/09/2026, GODS_LAWS.md L-12 - sabotagem de familia
+# adversarial, 24/09/2026, GODS_LAWS.md GL-12 - sabotagem de familia
 # DIFERENTE da do passo 1b): selftest_case_publish_ready_marker() acima
 # so' prova que publish_ready_marker() cria um arquivo - passaria com
 # QUALQUER ordem de chamadas dentro de bring_up(). Os dois casos abaixo
@@ -639,7 +639,7 @@ run_selftest_bring_up_cases() {
     return "$ok"
 }
 
-# GODS_LAWS.md L-17: run_selftest() e' o proprio exemplo do arquivo de
+# GODS_LAWS.md GL-17: run_selftest() e' o proprio exemplo do arquivo de
 # onde monolito nasce por conveniencia (cada caso novo "e' so' mais um
 # bloco" - a quinta pergunta do revisor). Dividida por LADO (compositor
 # puro x rele, N5/D-A3): cada uma tem razao propria de crescer, e
@@ -758,7 +758,7 @@ stay_up_forever() {
 }
 
 # WL-ACK-SMOKE-BLUNT A3e, passo 2b (achado do main em revisao
-# adversarial, 24/09/2026 - GODS_LAWS.md L-12): extraida de main() para
+# adversarial, 24/09/2026 - GODS_LAWS.md GL-12): extraida de main() para
 # que um selftest possa provar a ORDEM real das chamadas - o marcador
 # so' e' publicado DEPOIS que o rele confirma pronto de verdade, nunca
 # antes. Ate aqui isso so' estava garantido por LEITURA do codigo

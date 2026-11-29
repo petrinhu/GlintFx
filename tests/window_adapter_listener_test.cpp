@@ -32,7 +32,7 @@
 // The open()/wait_first_configure() path THIS test does not exercise -
 // the one that actually calls into a live compositor, including the
 // ack_configure() call this fatia's own mutation targets - is proven
-// for real by window_smoke, inside the container (GODS_LAWS.md L-09,
+// for real by window_smoke, inside the container (GODS_LAWS.md GL-09,
 // tests/container/window_smoke.cpp).
 
 namespace {
@@ -198,7 +198,7 @@ GLINTFX_TEST(freshly_constructed_adapter_reports_closed) {
 // set_title_on_unopened_adapter_is_refused - WL-WINDOW-HANDLE (achado
 // do CTO por leitura: wayland_window_adapter only ever applied a title
 // at open() time, with no way to change it afterward, while win32_
-// window_adapter already could - GODS_LAWS.md L-04 forbids a public
+// window_adapter already could - GODS_LAWS.md GL-04 forbids a public
 // capability that only works on one system). This is the guard-path
 // half a pure unit test CAN prove without a live compositor (the same
 // "proxy nulo" limit this whole file's own header comment states): a

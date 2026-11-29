@@ -14,12 +14,12 @@
 #include "platform/port/gl_context_adapter_port.hpp"
 
 // gl_context_adapter_port_concept_test.cpp - GL-CONTEXT (docs/plano-
-// w6b-placa-e-laco.md fatia 2b, D-W6b-1, GODS_LAWS.md L-19/L-20/L-40):
+// w6b-placa-e-laco.md fatia 2b, D-W6b-1, GODS_LAWS.md GL-19/GL-20/GL-40):
 // proves platform::gl_context_adapter_port at the TYPE level, the same
 // "positive control plus a negative control" shape display_backend_
 // port_concept_test.cpp already establishes for its own sibling
 // concept. Every check here is a static_assert - the "vermelho"
-// GODS_LAWS.md L-20 requires is a COMPILE FAILURE: this file's own
+// GODS_LAWS.md GL-20 requires is a COMPILE FAILURE: this file's own
 // positive static_assert failed to compile before gl_context_adapter_
 // port.hpp/fake_gl_context_adapter.hpp existed, and removing any ONE
 // member from the negative control below (proved by hand while writing
@@ -126,7 +126,7 @@ static_assert(glintfx::platform::gl_context_adapter_port<glintfx::test::fake_gl_
               "fake_gl_context_adapter must satisfy gl_context_adapter_port");
 
 // Negative control: missing exactly gpu() must NOT satisfy the port -
-// a concept that accepts it anyway is the L-40 "aceita qualquer coisa"
+// a concept that accepts it anyway is the GL-40 "aceita qualquer coisa"
 // defect.
 static_assert(!glintfx::platform::gl_context_adapter_port<local_gl_adapter_missing_gpu>,
               "local_gl_adapter_missing_gpu has no gpu() and must NOT satisfy "

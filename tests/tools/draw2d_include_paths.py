@@ -5,7 +5,7 @@
 # folder (installed or generated) and the internal src/gfss/. The other modules of the gate judge through these
 # two functions only.
 #
-# Standard library only (L-07). Identifiers and comments in English (L-21).
+# Standard library only (GL-07). Identifiers and comments in English (GL-21).
 
 import posixpath
 import re

@@ -17,13 +17,13 @@
 #include "harness/test_registry.hpp"
 
 // gfui_complex_match_test.cpp - GFSS-MATCH-COMBINE (TODO.md, GODS_
-// LAWS.md L-20/L-40; docs/plano-w6-folha-de-estilo.md, fatia S-2):
+// LAWS.md GL-20/GL-40; docs/plano-w6-folha-de-estilo.md, fatia S-2):
 // TDD red/green witness for glintfx::gfui::detail::match_complex() -
 // see complex_match.hpp's own header comment for the algorithm this
 // file proves, and the plan's own acceptance table (S-2 row) for the
 // exact shape of the five cases below.
 //
-// FIVE CASES, EACH ITS OWN GLINTFX_TEST (GODS_LAWS.md L-17's "um
+// FIVE CASES, EACH ITS OWN GLINTFX_TEST (GODS_LAWS.md GL-17's "um
 // assunto por caso"):
 //
 // 1. combinator_matrix: the closed 4x3 matrix (four combinators, each
@@ -713,7 +713,7 @@ GLINTFX_TEST(match_complex_scope_anchors_to_the_explicit_root_or_the_tree_root) 
 // Used to run two INDEPENDENTLY unowned kinds through this same case -
 // ":placeholder-shown" (an unowned simple pseudo-CLASS) alongside
 // "::before" (a pseudo-ELEMENT) - until GFSS-SEL-REJECT-ORPHAN
-// (TODO.md, GODS_LAWS.md L-20/L-40, ESCOPO.md's own "Recusar na
+// (TODO.md, GODS_LAWS.md GL-20/GL-40, ESCOPO.md's own "Recusar na
 // leitura da folha") made selector_parse.cpp reject ":placeholder-
 // shown" at PARSE time, before match_complex() (or parse_one_complex()
 // below, which calls parse_selector_list() the same way) ever sees it -
@@ -764,7 +764,7 @@ GLINTFX_TEST(match_complex_still_defers_pseudo_elements) {
     // casos acima só exercitam o atalho `top.index == 0` de
     // match_complex.cpp - um composto SOZINHO, sem combinador, nunca
     // chama combine(). Os dois casos abaixo cruzam um combinador de
-    // verdade, provando que "adiamento e infeccioso" (GODS_LAWS.md L-40)
+    // verdade, provando que "adiamento e infeccioso" (GODS_LAWS.md GL-40)
     // sobrevive à combinação, nas DUAS ordens de argumento de combine()
     // (local deferido + upstream decidido, e o inverso).
     arena crossing_tree;
@@ -800,7 +800,7 @@ GLINTFX_TEST(match_complex_still_defers_pseudo_elements) {
         // mutação da revisão (combine() sempre devolvendo `matched`)
         // faria este bloco enxergar `matched` em vez de `deferred`. Era
         // `div input:placeholder-shown` até GFSS-SEL-REJECT-ORPHAN
-        // (TODO.md, GODS_LAWS.md L-20/L-40) - mesma prova, veiculo
+        // (TODO.md, GODS_LAWS.md GL-20/GL-40) - mesma prova, veiculo
         // trocado pelo unico que ainda defere neste nivel.
         const gfss_complex_selector selector = parse_one_complex("div input::before");
         GLINTFX_CHECK(match_complex(selector, crossing_child, k_no_scope) ==

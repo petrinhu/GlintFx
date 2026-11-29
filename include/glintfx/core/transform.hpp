@@ -5,7 +5,7 @@
 #include <glintfx/core/vec2.hpp>
 
 // core/transform.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
-// L-19/L-20/L-26): the core layer's description of where something
+// GL-19/GL-20/GL-26): the core layer's description of where something
 // sits, how it is turned and how big it is - authored in WORLD space,
 // and therefore in double precision.
 //
@@ -30,7 +30,7 @@
 // gets scaled and rotated afterwards", which is not what the word says.
 //
 // WHAT IS DELIBERATELY ABSENT: A WAY TO COMBINE TWO TRANSFORMS.
-// Implementer decision (GODS_LAWS.md L-27), and it is a correctness
+// Implementer decision (GODS_LAWS.md GL-27), and it is a correctness
 // argument, not a scope argument: this shape (translation, rotation,
 // scale) IS NOT CLOSED UNDER COMPOSITION. Composing a rotation with a
 // NON-UNIFORM scale produces a shear, and a shear cannot be written
@@ -48,7 +48,7 @@ namespace glintfx {
 // Where something sits in the world, how it is turned, and how big it
 // is. Authored and stored in world (double) precision.
 //
-// Trivial aggregate; the layout IS the contract (GODS_LAWS.md L-26).
+// Trivial aggregate; the layout IS the contract (GODS_LAWS.md GL-26).
 // A default-looking transform is `{.translation = {0, 0},
 // .rotation = {.radians = 0}, .scale = {1, 1}}` - note that a
 // value-initialized gltfx_transform has a scale of ZERO, not one,

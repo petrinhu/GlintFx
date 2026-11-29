@@ -4,7 +4,7 @@
 
 // selected_window_adapter_check.cpp - WL-WINDOW-HANDLE, the exact
 // sibling of selected_display_adapter_check.cpp one file over (GODS_
-// LAWS.md L-19/L-40): the internal TU that proves the SELECTION, not
+// LAWS.md GL-19/GL-40): the internal TU that proves the SELECTION, not
 // just the adapter type, is correct. If a future edit to selected_
 // window_adapter.hpp ever aliases a type that no longer satisfies
 // window_adapter_port (a typo, a signature that drifted while the
@@ -23,7 +23,7 @@ namespace glintfx::platform {
 
 static_assert(window_adapter_port<selected_window_adapter>,
               "selected_window_adapter must satisfy window_adapter_port - "
-              "GODS_LAWS.md L-19/WL-WINDOW-HANDLE: the compile-time selection wired in a "
+              "GODS_LAWS.md GL-19/WL-WINDOW-HANDLE: the compile-time selection wired in a "
               "type that does not satisfy the port contract");
 
 } // namespace glintfx::platform

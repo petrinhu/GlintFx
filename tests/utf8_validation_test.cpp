@@ -17,7 +17,7 @@
 // The empty-string case lives one layer up, in window_desc_validation_
 // test.cpp's own "vazio aceito" case - it is a fact about WHICH FIELDS
 // require text, not about UTF-8 decoding, so it is not repeated here
-// (GODS_LAWS.md L-17: one atom, one subject).
+// (GODS_LAWS.md GL-17: one atom, one subject).
 
 GLINTFX_TEST(ascii_text_is_valid) {
     GLINTFX_CHECK(glintfx::platform::is_valid_utf8("hello, glintfx"));

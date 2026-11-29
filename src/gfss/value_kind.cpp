@@ -3,7 +3,7 @@
 
 #include <array>
 
-// value_kind.cpp - GFSS-VALUE (TODO.md, GODS_LAWS.md L-17/L-40): name
+// value_kind.cpp - GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-40): name
 // and value live in ONE table per enum, the SAME technique token_kind.
 // cpp already established for gltfx_gfss_token_kind_name() (itself
 // following core/err_code.cpp's own gltfx_err_code_name()). This file
@@ -12,7 +12,7 @@
 // else.
 //
 // THE TWO static_asserts BELOW ARE THIS FATIA'S OWN "ADD WITHOUT
-// REGISTERING IT, WATCH IT FAIL TO COMPILE" PROOF (GODS_LAWS.md L-40,
+// REGISTERING IT, WATCH IT FAIL TO COMPILE" PROOF (GODS_LAWS.md GL-40,
 // order of service item 3 - "acrescente uma natureza ou uma unidade
 // sem registrar na enumeracao e veja se algo quebra... prefira a forma
 // que quebra a compilacao"): each table's own <..., N> size below is a
@@ -54,7 +54,7 @@ constexpr std::array<value_kind_entry, 7> k_value_kind_table{{
 }};
 
 static_assert(k_value_kind_table.size() == gltfx_gfss_value_kind_count,
-              "GODS_LAWS.md L-40: k_value_kind_table's row count must track value.hpp's own "
+              "GODS_LAWS.md GL-40: k_value_kind_table's row count must track value.hpp's own "
               "gltfx_gfss_value_kind_count - a nature added to the enum without a name row here "
               "must not compile silently");
 
@@ -87,7 +87,7 @@ constexpr std::array<length_unit_entry, 16> k_length_unit_table{{
 }};
 
 static_assert(k_length_unit_table.size() == gltfx_gfss_length_unit_count,
-              "GODS_LAWS.md L-40: k_length_unit_table's row count must track value.hpp's own "
+              "GODS_LAWS.md GL-40: k_length_unit_table's row count must track value.hpp's own "
               "gltfx_gfss_length_unit_count - a unit added to the enum without a name row here "
               "must not compile silently");
 
@@ -107,7 +107,7 @@ constexpr std::array<angle_unit_entry, 4> k_angle_unit_table{{
 }};
 
 static_assert(k_angle_unit_table.size() == gltfx_gfss_angle_unit_count,
-              "GODS_LAWS.md L-40: k_angle_unit_table's row count must track value.hpp's own "
+              "GODS_LAWS.md GL-40: k_angle_unit_table's row count must track value.hpp's own "
               "gltfx_gfss_angle_unit_count - a unit added to the enum without a name row here "
               "must not compile silently");
 
@@ -129,7 +129,7 @@ constexpr std::array<time_unit_entry, 6> k_time_unit_table{{
 }};
 
 static_assert(k_time_unit_table.size() == gltfx_gfss_time_unit_count,
-              "GODS_LAWS.md L-40: k_time_unit_table's row count must track value.hpp's own "
+              "GODS_LAWS.md GL-40: k_time_unit_table's row count must track value.hpp's own "
               "gltfx_gfss_time_unit_count - a unit added to the enum without a name row here "
               "must not compile silently");
 

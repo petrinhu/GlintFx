@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-// registry_parser.hpp - GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO
+// registry_parser.hpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO
 // No 1). Single subject: turns gl.xml's own vocabulary (<commands>,
 // <feature>, <require>, <remove>) into a plain domain model - the
 // ordered list of GL commands a given core profile feature set
@@ -58,7 +58,7 @@ struct gl_command {
 // or "core") subtracts, applied in the SAME feature-number order - the
 // exact algorithm Khronos's own reference generator uses, so a command
 // removed by an earlier feature and never re-required by the same or a
-// later one in scope stays removed (GODS_LAWS.md L-27: this is the
+// later one in scope stays removed (GODS_LAWS.md GL-27: this is the
 // checked fact, not the "674 required minus 350 removed" shortcut,
 // which double-subtracts a name re-required later and was rejected
 // after producing a different, wrong total in this project's own

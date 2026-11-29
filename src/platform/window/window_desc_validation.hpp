@@ -14,7 +14,7 @@
 // lets the SAME malformed input be silently accepted on Wayland
 // (xdg_toplevel_set_title just copies bytes into a wl_array) and
 // refused on Win32 (MultiByteToWideChar(MB_ERR_INVALID_CHARS)) - a
-// behavior divergence GODS_LAWS.md L-04 forbids by construction, not
+// behavior divergence GODS_LAWS.md GL-04 forbids by construction, not
 // by discipline.
 //
 // Two independent reasons reject a field, both reported as
@@ -24,7 +24,7 @@
 // always safely representable as text a caller could print: an
 // embedded NUL byte (silently truncates one platform's C-string API
 // and not the other's length-carrying one) and invalid UTF-8 (utf8_
-// validation.hpp, its own atom - GODS_LAWS.md L-17). An EMPTY field is
+// validation.hpp, its own atom - GODS_LAWS.md GL-17). An EMPTY field is
 // always accepted: v1 never requires a title or an application_id.
 
 namespace glintfx::platform {
@@ -40,7 +40,7 @@ namespace glintfx::platform {
 // common to both backends" discipline validate_window_text_field()
 // above already gives title/application_id. This is what makes the
 // refusal identical on every platform BY CONSTRUCTION rather than by
-// each backend separately choosing to reject it (GODS_LAWS.md L-04):
+// each backend separately choosing to reject it (GODS_LAWS.md GL-04):
 // neither wayland_window_adapter nor win32_window_adapter is ever
 // reached with a zero dimension through this call path again. See
 // include/glintfx/platform/window/window.hpp's own "WHAT THIS FATIA

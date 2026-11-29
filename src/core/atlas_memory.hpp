@@ -8,13 +8,13 @@
 
 // core/atlas_memory.hpp - R2D-TEXTURE, the atlas allocator (core/atlas_allocator.hpp). The memory
 // the allocator grows into, WITHOUT std::vector AND WITHOUT A FAILURE THAT THROWS (GODS_LAWS.md
-// L-22, docs/api-conventions.md R3): growth goes through a realloc-shaped pair of functions (null
+// GL-22, docs/api-conventions.md R3): growth goes through a realloc-shaped pair of functions (null
 // on failure, the old block untouched), so nothing here can throw, and a failed growth leaves the
 // array exactly as it was. A test hands in its own pair, armed to fail at a chosen request. NOT
 // under include/glintfx/: internal, not frozen ABI.
 //
 // The same technique as draw2d/pod_buffer.hpp, which the core layer cannot include (the layers
-// point down only, GODS_LAWS.md L-19). Two copies of one shape; a third would move it into the
+// point down only, GODS_LAWS.md GL-19). Two copies of one shape; a third would move it into the
 // core for both (CONTRACT.md section 6, the rule of three).
 namespace glintfx {
 

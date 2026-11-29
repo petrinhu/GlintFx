@@ -2,7 +2,7 @@
 
 STATUS: decidido, 06/09/2026 22:22:41 (hora real de `date`, America/Recife). Autor: Caetano (CTO, modelo `fable`). Medido contra a árvore em `abbec43` (HEAD no instante da escrita). **Só este arquivo foi escrito**: código, CMake, testes, workflows e `TODO.md` não foram tocados, nada foi commitado, nenhum build, container ou espelho local rodou.
 
-**Método, que é ordem do líder e não escolha minha** (verbatim, 06/09/2026): *"Nas proximas decisoes, nao apra para me perguntar, busque na web a resposta, ou nas dores da comunidade, leve a um clevel e ele vai responder. Depois traga tudo para mim quando eu pedir. NUNCA escolha pelo mais fácil, priorize a comunidade, depois documentacao tecnica na web, busque nos repos rmlui e sdl3 apenas como exemplo (se nao buscou quebrou lei do projeto e reporte bug), depois mais eficaz."* Cada seção abaixo segue essa ordem de fontes: dor da comunidade, documentação técnica, os dois projetos de referência lidos como exemplo (L-29: aprender, nunca copiar), e só então a eficácia. Toda fonte externa vem com endereço e data; o que foi medido em casa vem separado, marcado **[FATO]** quando é arquivo:linha ou saída de comando, e **[INFERÊNCIA]** quando é conclusão minha (L-18/L-27).
+**Método, que é ordem do líder e não escolha minha** (verbatim, 06/09/2026): *"Nas proximas decisoes, nao apra para me perguntar, busque na web a resposta, ou nas dores da comunidade, leve a um clevel e ele vai responder. Depois traga tudo para mim quando eu pedir. NUNCA escolha pelo mais fácil, priorize a comunidade, depois documentacao tecnica na web, busque nos repos rmlui e sdl3 apenas como exemplo (se nao buscou quebrou lei do projeto e reporte bug), depois mais eficaz."* Cada seção abaixo segue essa ordem de fontes: dor da comunidade, documentação técnica, os dois projetos de referência lidos como exemplo (GL-29: aprender, nunca copiar), e só então a eficácia. Toda fonte externa vem com endereço e data; o que foi medido em casa vem separado, marcado **[FATO]** quando é arquivo:linha ou saída de comando, e **[INFERÊNCIA]** quando é conclusão minha (L-18/GL-27).
 
 **Declaração sobre o SDL3, para não parecer omissão:** o SDL3 não tem motor de folha de estilo, seletor nem identificador com escape. Para as duas primeiras dúvidas ele foi lido atrás do **princípio análogo** (como ele trata pedido que o sistema não sustenta; onde ele decodifica texto com escape), não de código equivalente, e cada seção diz o que se aprendeu e o que não existe lá. Para a terceira dúvida ele é exemplo direto (o CI dele roda portões versionados no próprio repositório).
 
@@ -37,9 +37,9 @@ A pergunta que a comunidade responde é: **o que dói mais, regra que não funci
 - **Selectors Level 4, §12.1.3 (rascunho do editor, lido em 06/09/2026):** *"The :placeholder-shown pseudo-class matches an input element that is showing such placeholder text, whether that text is given by an attribute or a real element, or is otherwise implied by the UA."* A pseudo-classe está na seção **"Input Control States"**, ao lado de `:checked` e `:indeterminate`, e o exemplo remete à linguagem hospedeira (HTML) para dizer **quem** mostra placeholder. (https://drafts.csswg.org/selectors-4/#placeholder-shown-pseudo)
 - **MDN:** disponível em todo navegador desde janeiro de 2020, sem prefixo de fabricante. (https://developer.mozilla.org/en-US/docs/Web/CSS/:placeholder-shown)
 
-**O que a especificação garante de fato (L-43, item 4):** "placeholder visível" é um **estado do controle**, informado por quem hospeda o controle, não uma propriedade dedutível da folha nem um atributo. É a mesma natureza de `:checked`, que já modelamos como bit de estado. A saída "casar por atributo" não tem sustentação na especificação: presença de atributo `placeholder` não diz se o campo está vazio, e "vazio" não é atributo.
+**O que a especificação garante de fato (GL-43, item 4):** "placeholder visível" é um **estado do controle**, informado por quem hospeda o controle, não uma propriedade dedutível da folha nem um atributo. É a mesma natureza de `:checked`, que já modelamos como bit de estado. A saída "casar por atributo" não tem sustentação na especificação: presença de atributo `placeholder` não diz se o campo está vazio, e "vazio" não é atributo.
 
-### 1.5 Os dois projetos de referência, lidos como exemplo (L-29)
+### 1.5 Os dois projetos de referência, lidos como exemplo (GL-29)
 
 **RmlUi** (lido pela web, sem clonar):
 
@@ -70,7 +70,7 @@ Por quê esta e não as outras duas:
 
 **Forma que a fatia toma** (para o planejador, não é implementação): o valor devolvido por `state` ganha um sexto bit, `placeholder_shown`; a tabela que traduz nome de pseudo-classe em bit (`src/gfui/state_pseudo_class_table.hpp`) ganha a linha; `compound_match.cpp` deixa de marcar `placeholder-shown` como adiada; `docs/node-view-and-matching.md` deixa de dizer "cinco" e apaga o item 1 da seção de lacunas. **Nenhum fato novo, nenhuma chamada nova**: continuam oito fatos e uma chamada de estado.
 
-**Portão que nasce junto (L-36/L-40), para o defeito não voltar com outro nome:** um teste que enumera **a lista inteira** das pseudo-classes simples aceitas pelo leitor e exige que cada nome tenha dono declarado: bit de estado, casador estrutural, ou a lista explícita e curta do que é adiado por desenho (hoje só `scope`, que pertence à consulta e não ao nó, `docs/node-view-and-matching.md:22`). Um 15º nome aceito sem dono **reprova**, em vez de virar "adiado para sempre" mais uma vez. É a lição literal do CSSWG: a lista do que é tolerado tem de ser curta e explícita.
+**Portão que nasce junto (L-36/GL-40), para o defeito não voltar com outro nome:** um teste que enumera **a lista inteira** das pseudo-classes simples aceitas pelo leitor e exige que cada nome tenha dono declarado: bit de estado, casador estrutural, ou a lista explícita e curta do que é adiado por desenho (hoje só `scope`, que pertence à consulta e não ao nó, `docs/node-view-and-matching.md:22`). Um 15º nome aceito sem dono **reprova**, em vez de virar "adiado para sempre" mais uma vez. É a lição literal do CSSWG: a lista do que é tolerado tem de ser curta e explícita.
 
 **O que se perde:** o valor de `state` reabre de layout (cinco bits viram seis). Aceitável pelo mesmo critério que reabriu `version` no `VER-4C`: pré-1.0, `SOVERSION` 0, nenhum consumidor externo conhecido. Precisa fechar **antes** de `GFSS-API` (W10) congelar a superfície, como a linha da INBOX já exige.
 
@@ -86,7 +86,7 @@ Quem escreve `.a\:b` na folha para casar a classe `a:b` (nome com dois-pontos, c
 
 ### 2.2 O que a árvore diz hoje **[FATO]**
 
-- `include/glintfx/gfss/token.hpp:69-81`: o cabeçalho declara, **marcado como inferência da própria fatia (L-27)**, que `lexeme` é o trecho cru do texto-fonte, sem escape resolvido, e justifica: resolver escape seria "responder duas perguntas" na mesma unidade.
+- `include/glintfx/gfss/token.hpp:69-81`: o cabeçalho declara, **marcado como inferência da própria fatia (GL-27)**, que `lexeme` é o trecho cru do texto-fonte, sem escape resolvido, e justifica: resolver escape seria "responder duas perguntas" na mesma unidade.
 - `src/gfss/lexical_rules.cpp:64-71` e `:93-95`: o léxico já **reconhece e atravessa** escape válido (`is_valid_escape`, `consume_escaped_code_point`), só não **produz** o valor decodificado.
 - `src/gfss/selector_parse.cpp:328`: o nome da classe entra no seletor como `tokens[name_index].lexeme`, cru.
 - `src/gfui/compound_match.cpp`: comparação exata, byte a byte (INBOX, achado de 01/09/2026).
@@ -103,9 +103,9 @@ Quem escreve `.a\:b` na folha para casar a classe `a:b` (nome com dois-pontos, c
 - **CSS Syntax §4.3.7 "Consume an escaped code point":** 1 a 6 dígitos hexadecimais mais um espaço opcional viram o ponto de código; EOF vira U+FFFD; qualquer outro caractere é devolvido literalmente. Isto é o **escopo completo** do decodificador; menos que isso não é escape CSS.
 - **CSSOM, "serialize an identifier":** a serialização parte do **valor** do identificador, caractere a caractere, re-escapando o que precisa. Confirma o bug 543428: o texto original não é o que se preserva. (https://drafts.csswg.org/cssom/#serialize-an-identifier)
 
-**O que a especificação garante e o que só parece garantir (L-43, item 4):** ela garante que o **valor** do token é decodificado. Ela **não** exige que o texto cru se perca: a posição no texto-fonte continua disponível, e é assim que os motores reais recuperam o original quando precisam (§2.5).
+**O que a especificação garante e o que só parece garantir (GL-43, item 4):** ela garante que o **valor** do token é decodificado. Ela **não** exige que o texto cru se perca: a posição no texto-fonte continua disponível, e é assim que os motores reais recuperam o original quando precisam (§2.5).
 
-### 2.5 Os dois projetos de referência, lidos como exemplo (L-29)
+### 2.5 Os dois projetos de referência, lidos como exemplo (GL-29)
 
 **Servo `rust-cssparser`, `src/tokenizer.rs` (o tokenizer do Firefox):** `consume_name()` tem **dois caminhos**. Sem escape, devolve **uma fatia do texto-fonte, sem cópia** (`return tokenizer.slice_from(start_pos).into()`). Ao encontrar `\` ou byte nulo, muda para o caminho lento: copia o que já leu, decodifica escape por escape (`consume_escape_and_write`) e devolve texto **próprio**. O tipo do valor é `CowRcStr`: emprestado quando não há escape, dono quando há. O texto cru continua recuperável por posição (`position()`/`slice_from()`). (https://github.com/servo/rust-cssparser/blob/master/src/tokenizer.rs)
 
@@ -129,11 +129,11 @@ Por quê esta e não a outra:
 
 1. **É o que a especificação prescreve** (§2.4) e **o que os quatro leitores lidos fazem** (§2.5). Decodificar em quem monta a regra é a saída do RmlUi, e o resultado medido lá é um decodificador incompleto; e foi o "cada consumidor precisa lembrar" que **já produziu o nosso defeito** (INBOX, 01/09/2026). Repetir o desenho que causou o defeito seria escolher o caminho mais curto, não o mais eficaz.
 2. **A objeção "o tokenizer deixa de devolver o texto original" cai**: o token continua com `lexeme` cru (nada do que hoje o consome muda), e ganha o valor ao lado. É exatamente a forma Servo/Blink: cru por posição, decodificado por valor.
-3. **A objeção do cabeçalho de `token.hpp` ("responder duas perguntas")** foi registrada como **inferência** da própria fatia, não como fato nem ordem do líder (L-27, texto do arquivo). Ela pesou quando o tokenizer era a primeira de 23 fatias e nada consumia valor; hoje o casador consome, e a especificação que o tokenizer diz seguir define o token **pelo valor**. A pergunta que o token responde continua uma: "que símbolo é este". O valor é o símbolo; o escape é grafia.
+3. **A objeção do cabeçalho de `token.hpp` ("responder duas perguntas")** foi registrada como **inferência** da própria fatia, não como fato nem ordem do líder (GL-27, texto do arquivo). Ela pesou quando o tokenizer era a primeira de 23 fatias e nada consumia valor; hoje o casador consome, e a especificação que o tokenizer diz seguir define o token **pelo valor**. A pergunta que o token responde continua uma: "que símbolo é este". O valor é o símbolo; o escape é grafia.
 
 **Forma que a fatia toma** (para o planejador): o decodificador é o **completo** do §4.3.7 (1 a 6 dígitos hexadecimais mais espaço opcional; U+FFFD para EOF, zero e substitutos; literal para o resto), nunca o "tira a barra" do RmlUi. Caminho rápido: sem escape no trecho, o valor **é** o `lexeme` (mesma vista, sem cópia). Caminho lento: só quando há `\`, o valor ganha armazenamento próprio. **[INFERÊNCIA]** a linha `GFSS-ESCAPE-EOF-DIAG` já proposta para a W7 (escape cortado no fim do arquivo) é vizinha desta e deve ser planejada na mesma fatia ou logo depois, para o decodificador nascer com o caso de EOF testado, não remendado.
 
-**Portão que nasce junto (L-36/L-40):** teste que **casa** `.a\:b` com a classe `a:b`, **casa** `.a\3A b` com a mesma classe, e prova por sabotagem (vermelho visto) que o casador lê o valor e não o `lexeme`. Um ident sem escape tem de provar que valor e `lexeme` apontam para os mesmos bytes (nenhuma cópia paga quando não há escape).
+**Portão que nasce junto (L-36/GL-40):** teste que **casa** `.a\:b` com a classe `a:b`, **casa** `.a\3A b` com a mesma classe, e prova por sabotagem (vermelho visto) que o casador lê o valor e não o `lexeme`. Um ident sem escape tem de provar que valor e `lexeme` apontam para os mesmos bytes (nenhuma cópia paga quando não há escape).
 
 **O que se perde:** o token deixa de ser dois ponteiros (uma vista) quando há escape: passa a poder ter armazenamento próprio. Isso muda o layout do token, que `GFSS-API` (W10) pretende congelar; por isso a linha da INBOX manda decidir **antes**. Decidido agora, o layout congela já certo.
 
@@ -151,7 +151,7 @@ O leitor externo que abrir a documentação pública desta biblioteca vai encont
 
 - Contagem de travessões (U+2014), arquivo a arquivo, medida em 06/09/2026 22:15 contando as ocorrências do ponto de código U+2014 em cada arquivo (`grep -o` do caractere, seguido de `wc -l`):
 
-| arquivo | travessões | leitor declarado no próprio arquivo (L-21 do projeto) | primeiro commit |
+| arquivo | travessões | leitor declarado no próprio arquivo (GL-21 do projeto) | primeiro commit |
 |---|---|---|---|
 | `docs/api-conventions.md` | **70** | consumidor externo (o `README.md` o cita quatro vezes como "the full contract") | 25/08/2026 |
 | `docs/gl-loop-portability-matrix.md` | **15** | consumidor externo (*"Audience: a consumer of this library"*, linha 3; citado no `README.md:128`) | 06/09/2026 |
@@ -178,7 +178,7 @@ O leitor externo que abrir a documentação pública desta biblioteca vai encont
 - **L-40 global:** todo portão nasce com piso de varredura não-vazia, conta o que varreu, e **enumera o espaço fechado por construção** em vez de procurar dentro dele por suspeita.
 - **L-32 e L-62 globais:** não modificar canon externo ao repositório sem copiar antes; atualizar X não autoriza mexer em Y vizinho. O portão global é canon de **outra** jurisdição (todos os projetos da máquina) e serve a outros repositórios; alargá-lo para este projeto muda comportamento onde este projeto não manda.
 
-### 3.5 Os dois projetos de referência, lidos como exemplo (L-29)
+### 3.5 Os dois projetos de referência, lidos como exemplo (GL-29)
 
 **SDL3, `.github/workflows/generic.yml`, job "Check Sources":** roda `build-scripts/test-versioning.sh`, `python build-scripts/check_android_jni.py`, `python build-scripts/check_stdlib_usage.py`. Os portões de higiene do SDL **moram no repositório** (`build-scripts/`) e **rodam no servidor** a cada execução. Nenhum depende de configuração da máquina de quem escreveu. (https://github.com/libsdl-org/SDL/blob/main/.github/workflows/generic.yml)
 
@@ -193,10 +193,10 @@ O leitor externo que abrir a documentação pública desta biblioteca vai encont
 Por quê esta e não alargar o global:
 
 1. **Alargar o global não produz portão**, pela lei do projeto: nunca roda no servidor, não existe em nenhum clone, e é contornável por `--no-verify`. Seria a saída **mais fácil** (uma linha numa lista em Python fora do repositório), o que a ordem do líder proíbe; e é a que a comunidade descarta há uma década (§3.3).
-2. **O "um lugar só" que o global parece oferecer é falso para este projeto:** hoje já são **dois** lugares (o hook de ferramenta e o hook de commit), com definição de "público" que serve a todos os repositórios da máquina e por isso nunca vai conhecer a régua de leitor deste projeto (L-21 do projeto, tabela "quem lê"). E alargar o global muda comportamento em repositórios que não pedem isso (L-62).
+2. **O "um lugar só" que o global parece oferecer é falso para este projeto:** hoje já são **dois** lugares (o hook de ferramenta e o hook de commit), com definição de "público" que serve a todos os repositórios da máquina e por isso nunca vai conhecer a régua de leitor deste projeto (GL-21 do projeto, tabela "quem lê"). E alargar o global muda comportamento em repositórios que não pedem isso (L-62).
 3. **O repositório já tem a forma pronta e provada** (§3.2): um portão de texto que enumera a árvore inteira, conta, tem os três controles do autoteste, roda em `ctest` e no hook versionado. O custo marginal é um arquivo na mesma forma dos vizinhos.
 
-**A régua de "público" do portão, decidida aqui para não ficar em aberto (L-40, item 5, enumeração fechada; L-02 global, fail-closed):** o portão varre **todo** `.md` e `.txt` da árvore (rastreado e não rastreado, como `check_spdx.py`) e reprova travessão em qualquer um, **exceto** os documentos cujo leitor a L-21 do projeto declara ser "nós", listados **explicitamente por caminho ou padrão fechado** dentro do portão: `GODS_LAWS.md`, `CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`, `AGILE.md`, `TODO.md`, `DECISOES_AUTONOMAS.md`, `CLAUDE.md`, `ORG.md`, `pipeline_release_1.0.md`, `lideranca_pipeline_release.md`, `TOOLING.md`, `DEPLOY_CHECKLIST.md`, `ESCOPO.md`, e em `docs/`: `plano-*.md`, `decisoes-*.md`, `auditoria-*.md`, e este arquivo. **Padrão negativo por padrão, exceção explícita**, nunca lista de "públicos": um documento público nascido amanhã com nome novo entra no portão sem ninguém lembrar de listá-lo, que é o modo exato pelo qual o global falhou. **[INFERÊNCIA]** `docs/gfss-property-registry-v1.md` cai hoje na exceção pelo próprio cabeçalho (pt-br, especificação de origem de fatia); quando `DOCS-PUB` traduzi-lo para o consumidor, o tradutor perde a exceção, e o portão morde. Se o líder preferir régua mais dura (nenhum `.md` do repositório público carrega travessão, porque o repositório inteiro é público), a exceção encolhe a zero e o desenho não muda; registro a alternativa, não a escolho, porque a L-21 do projeto traça a linha pelo leitor e a L-32 global fala de "texto user-facing".
+**A régua de "público" do portão, decidida aqui para não ficar em aberto (GL-40, item 5, enumeração fechada; L-02 global, fail-closed):** o portão varre **todo** `.md` e `.txt` da árvore (rastreado e não rastreado, como `check_spdx.py`) e reprova travessão em qualquer um, **exceto** os documentos cujo leitor a GL-21 do projeto declara ser "nós", listados **explicitamente por caminho ou padrão fechado** dentro do portão: `GODS_LAWS.md`, `CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`, `AGILE.md`, `TODO.md`, `DECISOES_AUTONOMAS.md`, `CLAUDE.md`, `ORG.md`, `pipeline_release_1.0.md`, `lideranca_pipeline_release.md`, `TOOLING.md`, `DEPLOY_CHECKLIST.md`, `ESCOPO.md`, e em `docs/`: `plano-*.md`, `decisoes-*.md`, `auditoria-*.md`, e este arquivo. **Padrão negativo por padrão, exceção explícita**, nunca lista de "públicos": um documento público nascido amanhã com nome novo entra no portão sem ninguém lembrar de listá-lo, que é o modo exato pelo qual o global falhou. **[INFERÊNCIA]** `docs/gfss-property-registry-v1.md` cai hoje na exceção pelo próprio cabeçalho (pt-br, especificação de origem de fatia); quando `DOCS-PUB` traduzi-lo para o consumidor, o tradutor perde a exceção, e o portão morde. Se o líder preferir régua mais dura (nenhum `.md` do repositório público carrega travessão, porque o repositório inteiro é público), a exceção encolhe a zero e o desenho não muda; registro a alternativa, não a escolho, porque a GL-21 do projeto traça a linha pelo leitor e a L-32 global fala de "texto user-facing".
 
 **Portão nasce vermelho (L-36):** o autoteste prova os três controles (positivo, negativo, varredura vazia), e a **primeira rodada real contra a árvore reprova**, pelos 85 travessões dos dois documentos públicos (e pelos 46 do plano da W6b, se a régua dura for a escolhida). A fatia que cria o portão limpa esses documentos no mesmo commit ou no seguinte, com o vermelho visto e registrado antes: é a única prova de que o portão morde.
 
@@ -208,14 +208,14 @@ Por quê esta e não alargar o global:
 
 ## 4. Nada ficou para o líder por falta de evidência
 
-As três dúvidas fecharam com evidência de mercado que aponta uma saída só em cada caso. Nenhuma cai na exceção do item 6 do briefing. O que **é** dele, por natureza (L-10), e fica registrado como decisão autônoma para confirmação retroativa: a reabertura de layout do valor de `state` (decisão 1) e do token (decisão 2), ambas pré-1.0; e a régua de exceção do portão de travessão (decisão 3), que eu fixei pela L-21 do projeto e pode ser endurecida por ele com uma palavra.
+As três dúvidas fecharam com evidência de mercado que aponta uma saída só em cada caso. Nenhuma cai na exceção do item 6 do briefing. O que **é** dele, por natureza (GL-10), e fica registrado como decisão autônoma para confirmação retroativa: a reabertura de layout do valor de `state` (decisão 1) e do token (decisão 2), ambas pré-1.0; e a régua de exceção do portão de travessão (decisão 3), que eu fixei pela GL-21 do projeto e pode ser endurecida por ele com uma palavra.
 
 ## 5. Conformidade com as leis citadas no briefing
 
-- **L-22 / L-43:** busca feita antes de decidir, com fonte e data; o que não achei está declarado (§1.3, "onde procurei e não achei"; §2.5 e §3.5, o que o SDL3 e o RmlUi não têm).
-- **L-29:** RmlUi e SDL3 lidos pela web, sem clonar; citei arquivo e função e o que aprendi; nenhuma linha copiada, e o que decidimos **difere** do RmlUi nos três casos (vocabulário fechado, decodificador completo, portão no CI).
-- **L-18 / L-27:** fato e inferência marcados; nenhum corte de escopo proposto.
-- **L-39 / L-28:** nenhuma proposta encurta sintaxe; a decisão 2 aumenta o que o formato aceita corretamente.
-- **L-41:** cada dúvida abre pelo efeito no consumidor; nomes de arquivo aparecem só nas seções de evidência e de forma da fatia, dirigidas ao planejador.
-- **L-36 / L-40:** as três decisões nascem com portão que enumera o espaço fechado e prova vermelho antes de valer.
-- **L-21 do projeto:** este documento é lido por nós, logo pt-br; e não carrega travessão, conferido por `grep` após a escrita.
+- **L-22 / GL-43:** busca feita antes de decidir, com fonte e data; o que não achei está declarado (§1.3, "onde procurei e não achei"; §2.5 e §3.5, o que o SDL3 e o RmlUi não têm).
+- **GL-29:** RmlUi e SDL3 lidos pela web, sem clonar; citei arquivo e função e o que aprendi; nenhuma linha copiada, e o que decidimos **difere** do RmlUi nos três casos (vocabulário fechado, decodificador completo, portão no CI).
+- **L-18 / GL-27:** fato e inferência marcados; nenhum corte de escopo proposto.
+- **L-39 / GL-28:** nenhuma proposta encurta sintaxe; a decisão 2 aumenta o que o formato aceita corretamente.
+- **GL-41:** cada dúvida abre pelo efeito no consumidor; nomes de arquivo aparecem só nas seções de evidência e de forma da fatia, dirigidas ao planejador.
+- **L-36 / GL-40:** as três decisões nascem com portão que enumera o espaço fechado e prova vermelho antes de valer.
+- **GL-21 do projeto:** este documento é lido por nós, logo pt-br; e não carrega travessão, conferido por `grep` após a escrita.

@@ -24,7 +24,7 @@
 //
 // THE CLOSED SET OF EIGHT CELLS: how the layer of A relates to the layer of B - {no layer at all,
 // equal, lower, higher} - times how they were submitted - {A then B, B then A}. Every cell, no
-// sample, the count printed, zero fails (GODS_LAWS.md L-40, project L-20).
+// sample, the count printed, zero fails (GODS_LAWS.md GL-40, project GL-20).
 //
 // RED, SEEN: before draw_order.{hpp,cpp} existed, this file's own #include line failed to compile;
 // then, against a body that left the keys where they were, the cells that need a real order failed.

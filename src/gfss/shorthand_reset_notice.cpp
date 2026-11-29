@@ -4,7 +4,7 @@
 #include "diagnostic_vocabulary.hpp"
 #include "property_table.hpp"
 
-// shorthand_reset_notice.cpp - GFSS-SHORTHAND, S-3b (GODS_LAWS.md L-17:
+// shorthand_reset_notice.cpp - GFSS-SHORTHAND, S-3b (GODS_LAWS.md GL-17:
 // this file answers exactly one question, shorthand_reset_notice.hpp's
 // own header comment scope - never HOW the expansion itself happened,
 // shorthand_expand.cpp's own job, nor WHERE the result lands in the

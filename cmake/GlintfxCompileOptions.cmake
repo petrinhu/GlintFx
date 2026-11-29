@@ -29,7 +29,7 @@ function(glintfx_apply_warning_flags target)
     endif()
 endfunction()
 
-# GODS_LAWS.md L-04 (the same behaviour on every system, proved on each):
+# GODS_LAWS.md GL-04 (the same behaviour on every system, proved on each):
 # a CONTRACTION fuses a * b + c into one fused multiply-add, which rounds
 # once instead of twice, so the result changes in the last bit (measured on
 # screen_radius by the S5-A-fix2 review: 12082 of 196000 answers moved one
@@ -65,7 +65,7 @@ function(glintfx_apply_floating_point_flags target)
     )
 endfunction()
 
-# GODS_LAWS.md L-23 portao 2: ASan/UBSan is applied to EVERY glintfx
+# GODS_LAWS.md GL-23 portao 2: ASan/UBSan is applied to EVERY glintfx
 # target through this same function, not just the library - a sanitized
 # shared library requires its own runtime present in the process, so the
 # test harness and test executables linking against it must be built
@@ -73,7 +73,7 @@ endfunction()
 # No-op (GLINTFX_SANITIZE empty) is the default: this function costs
 # nothing in the normal Release/local build.
 #
-# GATE-ASAN-HALT (GODS_LAWS.md L-40, piso de varredura nao-vazia,
+# GATE-ASAN-HALT (GODS_LAWS.md GL-40, piso de varredura nao-vazia,
 # aplicado aqui ao caso "o portao roda e nao reprova nada"): most UBSan
 # checks are RECOVERABLE by default - the process prints the diagnostic
 # to stderr and keeps running, exiting 0 if nothing else crashes it.
@@ -93,7 +93,7 @@ endfunction()
 # runs it next.
 #
 # LIMIT this fix does NOT cover, and does not claim to (GODS_LAWS.md
-# L-40 "portao que promete o que nao entrega e como o que estamos
+# GL-40 "portao que promete o que nao entrega e como o que estamos
 # consertando"): undefined behavior that happens INSIDE the system's
 # math library (libm) is NOT instrumented by ASan/UBSan compiled into
 # glintfx's own translation units - the sanitizer only sees code it

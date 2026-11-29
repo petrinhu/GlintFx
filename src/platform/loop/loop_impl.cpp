@@ -6,7 +6,7 @@
 #include <glintfx/core/err_code.hpp>
 
 // loop_impl.cpp - LOOP-RUN fatia 6b (docs/plano-w6b-fatias-6-8.md sec.
-// 8.3, F17, GODS_LAWS.md L-20/L-22/L-27): allocate_loop_impl()'s only
+// 8.3, F17, GODS_LAWS.md GL-20/GL-22/GL-27): allocate_loop_impl()'s only
 // definition - see loop_impl.hpp's own header comment on that function
 // for why it is its own atom instead of being inlined directly inside
 // gltfx_loop::open() (loop_facade.cpp).
@@ -36,7 +36,7 @@ gltfx_rslt<loop_impl *> allocate_loop_impl() noexcept {
     // to loop_impl that DOES allocate never silently reopens the exact
     // defect that commit closed: a noexcept function letting
     // std::bad_alloc escape calls std::terminate() and takes the
-    // consumer's whole process down with it (GODS_LAWS.md L-22/docs/
+    // consumer's whole process down with it (GODS_LAWS.md GL-22/docs/
     // api-conventions.md R3).
     try {
         loop_impl *impl = new (std::nothrow) loop_impl{};

@@ -7,7 +7,7 @@
 #include <glintfx/export.hpp>
 
 // core/err_code.hpp - the numeric identity of every error glintfx can
-// report (CE-1 of CORE-ERROR, TODO.md, GODS_LAWS.md L-22/L-26).
+// report (CE-1 of CORE-ERROR, TODO.md, GODS_LAWS.md GL-22/GL-26).
 //
 // NAME, CORRECTED (CORE-ERROR, adversarial review, 25/08/2026): the
 // first cut of this file spelled the type `glintfx::error_code`. Built
@@ -31,7 +31,7 @@
 // and are never reused for a different meaning, even if the original
 // use is later judged a mistake. Adding a value is compatible (bumps
 // B). Renumbering or removing one breaks a consumer's already-compiled
-// switch/if-chain (bumps A, GODS_LAWS.md L-26/CONTRACT.md 13.2). If a
+// switch/if-chain (bumps A, GODS_LAWS.md GL-26/CONTRACT.md 13.2). If a
 // value is ever retired, its row stays in the table (err_code.cpp),
 // documented as retired; the number is never given to a new meaning.
 //
@@ -50,12 +50,12 @@
 //              need codes appends the next free block here, never
 //              reuses a gap
 //
-// TABLE OF DATA, ONCE (GODS_LAWS.md L-17): name and value are looked up
+// TABLE OF DATA, ONCE (GODS_LAWS.md GL-17): name and value are looked up
 // through ONE table in err_code.cpp, not a switch that grows a case per
 // feature. This header only declares the enumerators (the values
 // themselves) and the single exported lookup function.
 //
-// COLLISION CHECKLIST (GODS_LAWS.md L-19/CORE-ERROR, mandatory before
+// COLLISION CHECKLIST (GODS_LAWS.md GL-19/CORE-ERROR, mandatory before
 // closing this slice - the same class of bug already bit
 // glintfx/core/version.hpp's major/minor fields, see that header, and
 // this file's own type name above): every identifier below was checked

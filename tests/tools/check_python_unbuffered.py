@@ -31,7 +31,7 @@
 # `ctest --show-only=json-v1` (GODS_LAWS.md L-45 - o que o CTEST
 # REALMENTE REGISTROU, nunca uma releitura estatica do CMakeLists.txt)
 # do diretorio de build dado, e reprova se ALGUM teste registrado nao
-# carrega PYTHONUNBUFFERED=1 no ENVIRONMENT dele. GODS_LAWS.md L-40:
+# carrega PYTHONUNBUFFERED=1 no ENVIRONMENT dele. GODS_LAWS.md GL-40:
 # zero teste lido e' varredura vazia, reprova tambem.
 #
 # O QUE ELE NAO VE: a variavel chegar ATE o processo Python de fato (um
@@ -112,7 +112,7 @@ def real_main(args):
     total, missing = missing_pythonunbuffered(data)
     print(f"{SCRIPT_NAME}: {total} teste(s) lido(s) de 'ctest --show-only=json-v1 --test-dir {build_dir}'")
     if total == 0:
-        fail("0 teste(s) lido(s) - varredura vazia (GODS_LAWS.md L-40)")
+        fail("0 teste(s) lido(s) - varredura vazia (GODS_LAWS.md GL-40)")
     if missing:
         fail(
             f"{len(missing)} de {total} teste(s) sem {REQUIRED_ENV_VALUE!r} no ENVIRONMENT: "
@@ -204,7 +204,7 @@ def selftest_missing_environment_property_counted():
 
 
 def selftest_empty_tests_list_reproves():
-    """Piso de varredura vazia (GODS_LAWS.md L-40): zero teste no JSON
+    """Piso de varredura vazia (GODS_LAWS.md GL-40): zero teste no JSON
     tem de reprovar - nunca "nada a conferir, passa"."""
     data = _fake_show_only_json([])
     total, _missing = missing_pythonunbuffered(data)
@@ -293,7 +293,7 @@ def selftest_real_main_reproves_missing_build_dir():
 
 def _run_real_main_expecting_exit_1(scratch, label):
     """Roda real_main() ponta a ponta contra `scratch` e confere que
-    sai com codigo 1 - fatorado (teto de linhas L-17) entre o controle
+    sai com codigo 1 - fatorado (teto de linhas GL-17) entre o controle
     de teste sem a variavel e o de lista vazia, que fazem a MESMA
     dança de SystemExit."""
     try:

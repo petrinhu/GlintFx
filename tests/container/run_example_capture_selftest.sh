@@ -151,7 +151,7 @@ count_probe_lines() {
 }
 
 # Every probe file the table names exists in tests/fixtures and holds exactly the count the table fixes: the table and
-# the files cannot drift apart (L-40). Prints the scan, always.
+# the files cannot drift apart (GL-40). Prints the scan, always.
 selftest_table_probe_files_hold_their_counts() {
     found=0
     matched=0
@@ -249,7 +249,7 @@ selftest_judge_rejects_a_failed_probe() {
     ! judge_on 2x2
 }
 
-# A judge given no probe set judges nothing: it fails, with a good frame of the right size (L-40).
+# A judge given no probe set judges nothing: it fails, with a good frame of the right size (GL-40).
 selftest_judge_rejects_no_probe_set() {
     judge_setup
     judge_example 2x2 "$JUDGE_ROOT" >/dev/null 2>&1

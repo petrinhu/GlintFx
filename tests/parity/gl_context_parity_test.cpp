@@ -18,7 +18,7 @@
 #include <glintfx/platform/window/window.hpp>
 
 // gl_context_parity_test.cpp - P-GL (docs/plano-w6b-fatias-5.md sec.
-// 3, D-W6b-29, GODS_LAWS.md L-04): ONE file, ONLY the public API
+// 3, D-W6b-29, GODS_LAWS.md GL-04): ONE file, ONLY the public API
 // (glintfx::gltfx_display/gltfx_window/gltfx_gl_context), NO #if of
 // any kind - the SAME "no harness, no ctest-framework dependency"
 // shape window_parity_test.cpp (one directory over) already uses, and
@@ -55,7 +55,7 @@
 //     `gpu().kind == software` on both sides enters in the commit
 //     AFTER the first real run has printed these values, never before
 //     - only `gpu_enumeration_count >= 1` is asserted today (GODS_
-//     LAWS.md L-40's own non-empty floor, safe regardless of what
+//     LAWS.md GL-40's own non-empty floor, safe regardless of what
 //     `kind` resolves to).
 //   - PLAIN DIAGNOSTIC TEXT: everything else this file prints as it
 //     goes, read by a human in the CI log, never by any script.
@@ -67,7 +67,7 @@
 // context, exactly the surface a real consumer links against.
 //
 // GL FUNCTIONS DECLARED BY HAND, <GL/gl.h> NOT LINKED (GODS_LAWS.md
-// L-07, the SAME technique egl_context_adapter.cpp/egl_probe_smoke.cpp/
+// GL-07, the SAME technique egl_context_adapter.cpp/egl_probe_smoke.cpp/
 // win32_runner_probe_test.cpp already use, sourced against the SAME
 // vendored registry src/render/gl_abi.hpp is measured against, third_
 // party/khronos/gl.xml lines 127/176/970/1047/1073/1980-1981/6124):
@@ -101,7 +101,7 @@ using gl_gen_vertex_arrays_fn = void (*)(gl_sizei, gl_uint *);
 // interpretado por texto") into ONE MEASURED number a human can diff
 // across two CI runs without reading a raw driver string full of
 // slashes and spaces. Not a security hash, not vendored from anywhere
-// (GODS_LAWS.md L-07) - the algorithm's own public-domain constants
+// (GODS_LAWS.md GL-07) - the algorithm's own public-domain constants
 // are the entire "dependency".
 [[nodiscard]] std::uint64_t fnv1a64(std::string_view text) noexcept {
     std::uint64_t hash = 0xcbf29ce484222325ULL; // offset basis
@@ -152,7 +152,7 @@ constexpr long long k_vsync_off_budget_compositor_ms = 6000;
             std::fprintf(stderr,
                          "gl_context_parity_test: FALHOU aparato de CI sem classe de apresentacao "
                          "declarada (GLINTFX_PRESENT_PACING ausente com GITHUB_ACTIONS definida; "
-                         "GODS_LAWS.md L-40)\n");
+                         "GODS_LAWS.md GL-40)\n");
             return false;
         }
         pacing = pacing_class::free;
@@ -709,7 +709,7 @@ int main() {
                      enumeration_count);
         if (enumeration_count == 0) {
             std::fprintf(stderr,
-                         "gl_context_parity_test: gpu_enumeration_count=0 (GODS_LAWS.md L-40, "
+                         "gl_context_parity_test: gpu_enumeration_count=0 (GODS_LAWS.md GL-40, "
                          "piso de varredura nao-vazia)\n");
             return EXIT_FAILURE;
         }
@@ -973,7 +973,7 @@ int main() {
         std::fprintf(stdout, "gl_context_parity_test: sequencia off/on/off/on de vsync ok\n");
 
         // option_support() sweep over EVERY registry row (piso de
-        // varredura nao-vazia, GODS_LAWS.md L-40) - three rows carry a
+        // varredura nao-vazia, GODS_LAWS.md GL-40) - three rows carry a
         // cross-platform-asserted answer, two carry a MEASURED one.
         const std::size_t option_count = glintfx::gltfx_gfx_option_count();
         std::fprintf(stdout, "gl_context_parity_test: option_support varreu %zu linha(s)\n",
@@ -981,7 +981,7 @@ int main() {
         if (option_count == 0) {
             std::fprintf(stderr,
                          "gl_context_parity_test: option_support varredura vazia (GODS_LAWS.md "
-                         "L-40)\n");
+                         "GL-40)\n");
             return EXIT_FAILURE;
         }
         bool saw_msaa = false;
@@ -1099,7 +1099,7 @@ int main() {
                          "srgb_framebuffer) ok\n");
 
     // No explicit close() call on `window`/`display` - GODS_LAWS.md
-    // L-22's own RAII shape, the SAME reverse-of-creation teardown
+    // GL-22's own RAII shape, the SAME reverse-of-creation teardown
     // order window_parity_test.cpp's own final comment already proves.
     return EXIT_SUCCESS;
 }

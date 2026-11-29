@@ -3,7 +3,7 @@
 
 #include <array>
 
-// token_kind.cpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md L-17): name and
+// token_kind.cpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-17): name and
 // value live in ONE table, the same technique core/err_code.cpp
 // already established for gltfx_err_code_name(). This file answers
 // exactly one question - "what identifier names this token class?" -
@@ -22,7 +22,7 @@ struct token_kind_entry {
 // (see token.hpp's own header comment for the source). Order matches
 // the enum declaration.
 //
-// CORRECTION of 26/08/2026 (GODS_LAWS.md L-40 achado 1): this comment
+// CORRECTION of 26/08/2026 (GODS_LAWS.md GL-40 achado 1): this comment
 // used to claim a file, tests/gfss_token_kind_enumeration_test.cpp,
 // that never existed - the row count below was compared against
 // nothing, and a 26th enum value added by hand compiled clean with
@@ -59,12 +59,12 @@ constexpr std::array<token_kind_entry, 25> k_table{{
     {gltfx_gfss_token_kind::eof, "eof"},
 }};
 
-// GODS_LAWS.md L-40 achado 1: the enumeration this table claims to
+// GODS_LAWS.md GL-40 achado 1: the enumeration this table claims to
 // close is now closed BY CONSTRUCTION, not by eye - a class added to
 // GLINTFX_GFSS_TOKEN_KIND_LIST (token.hpp) without a matching row here
 // fails to compile this file.
 static_assert(k_table.size() == gltfx_gfss_token_kind_count,
-              "GODS_LAWS.md L-40: k_table's row count must track token.hpp's own "
+              "GODS_LAWS.md GL-40: k_table's row count must track token.hpp's own "
               "gltfx_gfss_token_kind_count - a class added to the enum without a name row here "
               "must not compile silently");
 

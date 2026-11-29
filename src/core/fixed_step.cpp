@@ -9,7 +9,7 @@
 // the "spiral of death" rule this guards against, and the TOTAL
 // contract this function honors). Pure arithmetic on the value types
 // declared there; no OS call, no <chrono>, nothing but integers and
-// one division (GODS_LAWS.md L-19).
+// one division (GODS_LAWS.md GL-19).
 
 namespace glintfx {
 

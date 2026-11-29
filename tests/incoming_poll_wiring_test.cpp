@@ -20,7 +20,7 @@
 
 // incoming_poll_wiring_test.cpp - CONT-WARMUP C-6, EMENDA (ordem do
 // team-lead sobre o residual declarado da primeira rodada de C-6:
-// GODS_LAWS.md L-12/L-17/L-20/L-27, "a ordem do lider e' o caminho mais
+// GODS_LAWS.md GL-12/GL-17/GL-20/GL-27, "a ordem do lider e' o caminho mais
 // completo, nao o mais simples"). tests/incoming_poll_reaction_test.cpp
 // já prova o ÁTOMO (is_incoming_poll_connection_fatal()) direto - este
 // arquivo prova as DUAS FUNÇÕES REAIS que o consomem
@@ -475,7 +475,7 @@ GLINTFX_TEST(poll_and_dispatch_with_budget_eintr_with_budget_exhausted_is_not_fa
 
 GLINTFX_TEST(poll_and_dispatch_with_budget_honors_injected_reaction_atom) {
     // CONT-WARMUP C-8 (revisao-cont-warmup-c7.md S2.4/S2.5, GODS_LAWS.md
-    // L-17 "gemeo"): o mutante que reinsere o atalho historico
+    // GL-17 "gemeo"): o mutante que reinsere o atalho historico
     // `if (errno_is_eintr) { return true; }` logo apos o cancel_read
     // SOBREVIVE ao teste vizinho (..._eintr_with_budget_exhausted_is_
     // not_fatal, acima), porque o atomo de producao concorda com o

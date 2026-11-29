@@ -8,7 +8,7 @@
 #include <vector>
 
 // selector_ast.hpp - GFSS-SEL-PARSE-CORE (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-28): the closed vocabulary of selector GRAMMAR
+// GL-17/GL-19/GL-20/GL-28): the closed vocabulary of selector GRAMMAR
 // shapes selector_parse.cpp's parser can produce - the tag/.class/
 // #id/*, compound selector, comma-separated list, the four
 // combinators, and every pseudo-class this fatia's own service order
@@ -18,8 +18,8 @@
 // UNANALYZED (see gfss_simple_selector_kind::pseudo_function below).
 //
 // GFSS-SEL-PARSE-PSEUDO-ELEMENT (TODO.md, 05/09/2026) ADDS A 7TH SHAPE
-// (fact vs. inference, GODS_LAWS.md L-27): the project leader's own
-// decision of 26/08/2026 (GODS_LAWS.md L-28 decision 11) names
+// (fact vs. inference, GODS_LAWS.md GL-27): the project leader's own
+// decision of 26/08/2026 (GODS_LAWS.md GL-28 decision 11) names
 // "::before"/"::after" for the v1 - CSS Selectors Level 4's OWN
 // double-colon pseudo-element sigil, distinct from the single-colon
 // pseudo-CLASS forms this file already enumerates above. See
@@ -33,7 +33,7 @@
 // GFSS-SEL-PARSE-ATTR (TODO.md, 05/09/2026) ADDS AN 8TH SHAPE: the
 // attribute selector, "[foo]" (bare presence) or "[foo<op>value]" (one
 // of six comparison operators). READ THE ROW BEFORE TRUSTING ITS OWN
-// COUNT (GODS_LAWS.md L-27/L-18, fact vs. inference, reported to the
+// COUNT (GODS_LAWS.md GL-27/L-18, fact vs. inference, reported to the
 // orchestrator rather than resolved here): TODO.md's own service order
 // for this fatia says "os 7 operadores" and then names exactly SIX
 // (equals, includes ~=, dash_match |=, prefix_match ^=, suffix_match
@@ -49,13 +49,13 @@
 // quoting rules for this value at all.
 //
 // SEPARATE FILE FROM selector_parse.hpp/.cpp - deliberate (GODS_LAWS.md
-// L-17: "arquivo e atomo de assunto"): this file answers "what SHAPE
+// GL-17: "arquivo e atomo de assunto"): this file answers "what SHAPE
 // can a gfss selector take", never "how do I read gfss TEXT into that
 // shape" - the SAME split token.hpp/tokenizer.hpp already establish
 // for this track (token.hpp: the vocabulary; tokenizer.hpp: the
 // algorithm that produces it).
 //
-// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md L-19, the SAME
+// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md GL-19, the SAME
 // reasoning color_parse.hpp's own header comment already gives for
 // this track): lives under src/gfss/, not include/glintfx/ - GFSS-API
 // (TODO.md, wave W10) is the dedicated review that decides the PUBLIC
@@ -94,7 +94,7 @@ namespace glintfx::style::detail {
 struct gfss_complex_selector;
 
 // The four combinators the CSS Selectors Level 4 grammar defines
-// (read under GODS_LAWS.md L-29) - descendant is the WHITESPACE
+// (read under GODS_LAWS.md GL-29) - descendant is the WHITESPACE
 // combinator, the only one with no delimiter character of its own;
 // the other three each spell their own single-character delim token
 // ('>' / '+' / '~').
@@ -102,7 +102,7 @@ struct gfss_complex_selector;
 // GLINTFX_GFSS_COMBINATOR_LIST(X) - the SINGLE authoritative list: the
 // enum, its own mechanically-derived count AND the (combinator,
 // delimiter) lookup table below are all generated from this one list,
-// so they cannot drift apart (GODS_LAWS.md L-40 achado 1 of
+// so they cannot drift apart (GODS_LAWS.md GL-40 achado 1 of
 // 26/08/2026, "a enumeracao fechada nao e fechada" - the SAME
 // technique token.hpp's own GLINTFX_GFSS_TOKEN_KIND_LIST already uses,
 // applied here even though four is small and stable, because the
@@ -127,7 +127,7 @@ enum class gfss_combinator : std::uint8_t {
 };
 
 // The list's own cardinality, counted mechanically - never a
-// hand-copied literal (GODS_LAWS.md L-40 achado 1).
+// hand-copied literal (GODS_LAWS.md GL-40 achado 1).
 inline constexpr std::size_t gfss_combinator_count = [] {
     std::size_t count = 0;
 #define GLINTFX_GFSS_COMBINATOR_COUNT_ONE(name, delim_char) ++count;
@@ -141,7 +141,7 @@ struct gfss_combinator_entry {
     char delimiter = ' ';
 };
 
-// Mechanically-built lookup table (GODS_LAWS.md L-40's "the space is
+// Mechanically-built lookup table (GODS_LAWS.md GL-40's "the space is
 // small, enumerate it whole") - gfss_selector_parse_test.cpp sweeps
 // this to prove all four combinators, and selector_parse.cpp's own
 // explicit_combinator_from() consults it instead of a hand-written
@@ -156,7 +156,7 @@ inline constexpr std::array<gfss_combinator_entry, gfss_combinator_count> gfss_c
 #undef GLINTFX_GFSS_COMBINATOR_LIST
 
 // Attribute selector match operator - CSS Selectors' own family of six
-// operators for "[name<op>value]" (read under GODS_LAWS.md L-29: MDN's
+// operators for "[name<op>value]" (read under GODS_LAWS.md GL-29: MDN's
 // own "Attribute selectors" page and the CSS2.1 grammar it still
 // documents for these ATTRIB_MATCHOP forms). CSS Syntax Module Level
 // 3's generic tokenizer, unlike CSS2.1's own dedicated grammar, has no
@@ -167,7 +167,7 @@ inline constexpr std::array<gfss_combinator_entry, gfss_combinator_count> gfss_c
 // tokens_are_adjacent() already applies to "." + ident and ":" + ":").
 //
 // GLINTFX_GFSS_ATTR_OPERATOR_LIST(X) - the SAME closed-enumeration
-// technique gfss_combinator above already uses (GODS_LAWS.md L-40
+// technique gfss_combinator above already uses (GODS_LAWS.md GL-40
 // achado 1, "a enumeracao fechada nao e fechada"): the enum, its own
 // mechanically-derived count and the lookup table below are all
 // generated from this ONE list, so a operator added to the grammar
@@ -198,7 +198,7 @@ enum class gfss_attribute_operator : std::uint8_t {
 };
 
 // The list's own cardinality, counted mechanically - never a
-// hand-copied literal (GODS_LAWS.md L-40 achado 1).
+// hand-copied literal (GODS_LAWS.md GL-40 achado 1).
 inline constexpr std::size_t gfss_attribute_operator_count = [] {
     std::size_t count = 0;
 #define GLINTFX_GFSS_ATTR_OPERATOR_COUNT_ONE(name, prefix_char) ++count;
@@ -216,7 +216,7 @@ struct gfss_attribute_operator_entry {
     char prefix = '\0';
 };
 
-// Mechanically-built lookup table (GODS_LAWS.md L-40's "the space is
+// Mechanically-built lookup table (GODS_LAWS.md GL-40's "the space is
 // small, enumerate it whole") - gfss_selector_parse_test.cpp sweeps
 // this to prove all six operators, and selector_parse.cpp's own
 // match_attribute_operator() consults it instead of a hand-written
@@ -332,7 +332,7 @@ struct gfss_simple_selector { // NOLINT(misc-no-recursion) reason: GFSS-SEL-PARS
 
 // A compound selector: simple selectors glued with NO combinator
 // between them (CSS Selectors Level 4's own definition, read under
-// GODS_LAWS.md L-29 - e.g. "button.primary#ok" is ONE compound
+// GODS_LAWS.md GL-29 - e.g. "button.primary#ok" is ONE compound
 // selector, three simple selectors). Never empty in a value this
 // fatia's parser returns successfully - an EMPTY compound is exactly
 // the "simple_selector" diagnostic diagnostic_vocabulary.hpp names
@@ -364,7 +364,7 @@ struct gfss_combined_selector { // NOLINT(misc-no-recursion) reason: GFSS-SEL-PA
 // between two compounds). `head` is ALWAYS the first compound - no
 // combinator precedes it, so this shape has no "ignored field" the
 // way a single flat vector of (combinator, compound) pairs would carry
-// for its own first element (GODS_LAWS.md L-17's "a frase sem e" test:
+// for its own first element (GODS_LAWS.md GL-17's "a frase sem e" test:
 // a field that means something only sometimes is two fields wearing
 // one name).
 struct gfss_complex_selector { // NOLINT(misc-no-recursion) reason: GFSS-SEL-PARSE-NOT's own

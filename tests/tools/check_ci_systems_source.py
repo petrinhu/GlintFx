@@ -35,12 +35,12 @@
 # job inteiro pegaria falso positivo em campos legitimos do GHA (ex.:
 # `needs: [linux, windows, ...]`).
 #
-# LEITURA DE TEXTO puro do ci.yml (GODS_LAWS.md L-09, nunca executa
+# LEITURA DE TEXTO puro do ci.yml (GODS_LAWS.md GL-09, nunca executa
 # nada) - mesmo padrao de check_ci_step_independence.py/check_
 # container_fixture_inventory.py (extract_job_block ja e' a TERCEIRA
 # copia da mesma funcao nesses dois; aqui e' a QUARTA - extracao para
 # modulo compartilhado registrada como debito conhecido, GODS_LAWS.md
-# L-17 regra de 3, fora do escopo desta fatia, L-32). extract_matrix_
+# GL-17 regra de 3, fora do escopo desta fatia, L-32). extract_matrix_
 # entries importado de check_ci_system_uniformity.py (mesma logica de
 # indentacao relativa, nao reimplementada uma terceira vez).
 #
@@ -536,7 +536,7 @@ def selftest_needs_field_outside_run_does_not_reprove():
 
 def selftest_job_not_found_reproves():
     """`run_check()` chama `fail()` (sys.exit) quando o job 'linux' ou
-    'windows' nao existe no ci.yml - GODS_LAWS.md L-40, coleta quebrada
+    'windows' nao existe no ci.yml - GODS_LAWS.md GL-40, coleta quebrada
     nunca deve virar 'zero slug encontrado' calado."""
     ci_sem_linux = "jobs:\n  windows:\n    strategy:\n      matrix:\n        include:\n          - slug: windows\n            modo: compartilhado\n  parity:\n    steps: []\n"
     try:

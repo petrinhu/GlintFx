@@ -11,7 +11,7 @@
 # default) the guard costs nothing and the behavior is UNCHANGED from
 # before this fix.
 #
-# RSLT-PARITY-WIN (TODO.md, GODS_LAWS.md L-04, ordem do lider
+# RSLT-PARITY-WIN (TODO.md, GODS_LAWS.md GL-04, ordem do lider
 # 03/09/2026): this file REPLACES check_rslt_precondition.sh, which
 # was POSIX sh and registered only under if(UNIX) - see check_
 # nodiscard_rslt.py's own header for the same "Windows has no sh by
@@ -53,7 +53,7 @@
 # either compiler's rendering of the expression.
 #
 # THE WINDOWS INTERACTIVE-DIALOG RISK, NOT MEASURED HERE (GODS_LAWS.md
-# L-04: no Windows toolchain on this machine) - read before touching
+# GL-04: no Windows toolchain on this machine) - read before touching
 # this file's Windows branch: Microsoft's own documentation for
 # assert() states plainly that "a dialog box is always displayed
 # following an assert call in debug mode" (same URL as above) - the
@@ -126,7 +126,7 @@
 # literal this script or CMake would otherwise have to guess again.
 #
 # CRT-LINK-WIN (Windows static-mode estreia, coordinator report
-# 04/09/2026, GODS_LAWS.md L-04): the shared-mode Windows job passed but
+# 04/09/2026, GODS_LAWS.md GL-04): the shared-mode Windows job passed but
 # the STATIC one failed at LINK, not at compile - LNK2038 "mismatch
 # detected for 'RuntimeLibrary': value 'MD_DynamicRelease' doesn't match
 # value 'MT_StaticRelease'". glintfx_library was built with the C runtime
@@ -178,7 +178,7 @@
 # PATH (Windows) / -Wl,-rpath (POSIX) for the RUN step, linker-dir
 # feeds /LIBPATH: (Windows) / -L (POSIX) for the COMPILE step.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import ctypes
 import os
@@ -468,7 +468,7 @@ def run_capture(binary, case_arg, runtimedir, compiler_id):
 def assert_crt_dialog_suppression_applied(output, case_label, compiler_id):
     """SECOND, independent fact from 'the process stopped in time with
     the expected message' - see tests/harness/win_crt_dialog_suppress.
-    hpp's own header comment (GODS_LAWS.md L-40, the same 'prove it ran,
+    hpp's own header comment (GODS_LAWS.md GL-40, the same 'prove it ran,
     never assume it ran' discipline win_dll_alloc_hook.hpp's own
     report_patch_result() already applies). MSVC-only: the header is
     force-included on the MSVC branch of compile_fixture() only, so a

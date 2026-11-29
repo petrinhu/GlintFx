@@ -9,7 +9,7 @@
 # 2026, ver o comentario da linha ~1526 de tests/CMakeLists.txt) um
 # alvo win32_* ficou sem um .cpp que ele precisa em tempo de LINK -
 # nunca de compilacao (nenhum #include quebrou, entao um portao de
-# fechamento de #include - GODS_LAWS.md L-17 - nunca veria nada de
+# fechamento de #include - GODS_LAWS.md GL-17 - nunca veria nada de
 # errado). So o `link.exe` real prova isso.
 #
 # WHAT THIS SCRIPT DOES, MESMA FILOSOFIA DE check_container_fixture_
@@ -33,7 +33,7 @@
 # gasta exatamente 1 (a DLL) + N (os N alvos) invocacoes de `docker
 # run`, nunca mais.
 #
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): zero alvos win32_*
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): zero alvos win32_*
 # encontrados reprova, zero fontes de glintfx_library encontradas
 # reprova, e o resumo final imprime as quatro contagens SEMPRE, com
 # ligados+falharam+ambiente == encontrados verificado a cada execucao.
@@ -49,7 +49,7 @@
 #                             [--timeout-seconds <n>]
 #   check_win32_test_link.py --selftest
 #
-# CADA FUNCAO ABAIXO FAZ UMA COISA (GODS_LAWS.md L-17):
+# CADA FUNCAO ABAIXO FAZ UMA COISA (GODS_LAWS.md GL-17):
 #   extract_win32_test_targets()   - le tests/CMakeLists.txt, devolve os
 #                                     alvos APLICAVEIS ao Windows (WIN-
 #                                     CROSS-STAGE S6: incondicional +
@@ -212,9 +212,9 @@ def _resolve_project_source_dir_token(token):
     numa mensagem de erro enganosa - o custo de reprovar cedo, aqui,
     com o nome do token, e' visivel e barato; o custo de deixar passar
     e' o mesmo buraco de novo, so' que descoberto de novo pelo rc do
-    link.exe, nunca por este script (GODS_LAWS.md L-40).
+    link.exe, nunca por este script (GODS_LAWS.md GL-40).
 
-    WIN-CROSS-STAGE (achado real, 11/09/2026, GODS_LAWS.md L-04/L-17):
+    WIN-CROSS-STAGE (achado real, 11/09/2026, GODS_LAWS.md GL-04/L-17):
     o valor devolvido aqui NUNCA e' um caminho de FILESYSTEM do host -
     e' um token relativo ao repositorio, no MESMO estilo POSIX que
     tests/CMakeLists.txt ja usa (barra normal), que este script depois
@@ -238,7 +238,7 @@ def _resolve_project_source_dir_token(token):
             f"'{token}' - so ${{PROJECT_SOURCE_DIR}}/... e ${{CMAKE_CURRENT_SOURCE_DIR}}/... sao "
             "traduzidos aqui; um token de variavel nao traduzido passaria em silencio e o link "
             "real reprovaria depois com uma mensagem enganosa (ver o achado de loop_bind_test, "
-            "GODS_LAWS.md L-17/L-40)"
+            "GODS_LAWS.md L-17/GL-40)"
         )
     return token
 
@@ -292,7 +292,7 @@ def _extract_call_args(text, func_name, target_name):
 # a casar, porque nenhuma `line` isolada carrega a quebra que a regex
 # precisaria atravessar. O alvo sumia em silencio, e a reconciliacao
 # antiga (_raw_add_test_grep_count(), por subtracao) rotulava o sumico
-# como "ruido de comentario/prosa" sem checar nada (GODS_LAWS.md L-40).
+# como "ruido de comentario/prosa" sem checar nada (GODS_LAWS.md GL-40).
 _ADD_TEST_ANY_RE = re.compile(r"glintfx_add_test\(\s*(\w+)\s*\)")
 # Reaproveitado por collect_win32_library_layout() mais abaixo tambem
 # (_add_subdirectory_calls_for_win32) - UM so' padrao de "endif()" para
@@ -302,7 +302,7 @@ _ENDIF_RE = re.compile(r"^\s*endif\s*\(\s*\)\s*$")
 
 def _excludes_windows(condition_text):
     """True so' para as duas formas literais que EXCLUEM Windows
-    (GODS_LAWS.md L-40: reconhecer de MENOS e' o lado seguro aqui - um
+    (GODS_LAWS.md GL-40: reconhecer de MENOS e' o lado seguro aqui - um
     alvo que deveria ser excluido e nao foi e' descoberto na hora de
     ligar (rc de link real), um alvo que sumiu por engano nunca seria
     descoberto por ninguem)."""
@@ -386,7 +386,7 @@ def extract_win32_test_targets(cmake_text):
     glintfx_add_test() dele, nunca um nome diferente). exclusion_counts
     e' um dict {condicao_textual: quantidade} dos alvos EXCLUIDOS por
     if(UNIX)/if(NOT WIN32) - sempre presente, mesmo vazio (piso de
-    FORMATO, GODS_LAWS.md L-40: o chamador confere sources+excluidos ==
+    FORMATO, GODS_LAWS.md GL-40: o chamador confere sources+excluidos ==
     total bruto). Zero alvos aplicaveis e' piso vazio, verificado pelo
     chamador (run_link_check), nao aqui - esta funcao so reporta o que
     encontrou.
@@ -420,7 +420,7 @@ def extract_win32_test_targets(cmake_text):
 # servidor. Um executavel dentro de `if(WIN32)` que NAO liga glintfx::glintfx nem o harness e'
 # uma FERRAMENTA (fontes proprias, sem harness, sem glintfx.lib); o que liga um dos dois
 # (os *_parity_test, win32_facade_pin_test) continua fora deste portao e e' CONTADO como fora do
-# escopo, nunca silenciado (GODS_LAWS.md L-40).
+# escopo, nunca silenciado (GODS_LAWS.md GL-40).
 
 
 _ADD_EXECUTABLE_RE = re.compile(r"add_executable\(\s*(\w+)\s+(.*?)\)", re.DOTALL)
@@ -573,7 +573,7 @@ def collect_win32_library_layout(repo_root):
 
     Devolve (sources, libs, needs_generated_gl_loader, visited_files).
 
-    GEMEO do WIN-CROSS-STAGE (L-17/L-04, 11/09/2026): `rel_dir` e cada
+    GEMEO do WIN-CROSS-STAGE (L-17/GL-04, 11/09/2026): `rel_dir` e cada
     entrada de `sources` sao tokens relativos ao repositorio no MESMO
     estilo POSIX que os proprios `target_sources()` deste projeto usam
     - nunca um caminho de FILESYSTEM. Eles acabam embutidos literalmente
@@ -980,7 +980,7 @@ def tool_link_command(tool):
 
 
 class DockerContext(NamedTuple):
-    """Tudo que uma chamada `docker run` do gate precisa e que nao muda de alvo para alvo (L-17:
+    """Tudo que uma chamada `docker run` do gate precisa e que nao muda de alvo para alvo (GL-17:
     quatro parametros no maximo, entao os quatro viram um)."""
 
     image: str
@@ -1129,7 +1129,7 @@ def classify_link_result(result):
 # MEDE, NUNCA REPROVA (por isso roda SEM /WX): promover qualquer um
 # destes quatro codigos a erro e decisao do lider (obrigaria mudar
 # codigo de produto) - este script so imprime a contagem, sempre,
-# mesmo zero (GODS_LAWS.md L-40, "sempre imprime" e o piso aqui, nao
+# mesmo zero (GODS_LAWS.md GL-40, "sempre imprime" e o piso aqui, nao
 # "zero reprova": ausencia de contagem impressa e que seria o defeito).
 #
 # Escopo: as fontes de glintfx_library (as mesmas 77 que build_library_
@@ -1275,7 +1275,7 @@ def _count_add_test_comment_mentions_in_text(cmake_text):
     """Linhas cujo 'glintfx_add_test(' cru NAO e' o inicio de nenhuma
     chamada real (fora do conjunto acima) - contadas UMA A UMA, nunca
     deduzidas por subtracao (achado do orquestrador, INBOX 'win-cross:
-    checagem de reconciliacao morta', 23/09/2026, GODS_LAWS.md L-40)."""
+    checagem de reconciliacao morta', 23/09/2026, GODS_LAWS.md GL-40)."""
     real_call_lines = _add_test_call_line_index_set(cmake_text)
     return sum(
         1
@@ -1298,7 +1298,7 @@ def test_targets_found(summary):
 def _reconcile_add_test_counts(bruto, encontrados, excluidos, comentario):
     """bruto == encontrados + excluidos + comentario, sempre - a soma
     tem de FECHAR, nunca so' 'explicar' a diferenca por definicao
-    (GODS_LAWS.md L-40). A subtracao antiga (ruido_comentario = bruto -
+    (GODS_LAWS.md GL-40). A subtracao antiga (ruido_comentario = bruto -
     encontrados - excluidos) era uma tautologia: qualquer alvo perdido
     pelo parser vazava para dentro do proprio "comentario" calculado, e
     a soma sempre batia de volta - "portao que nunca mordeu"
@@ -1309,7 +1309,7 @@ def _reconcile_add_test_counts(bruto, encontrados, excluidos, comentario):
     esperado = encontrados + excluidos + comentario
     if bruto != esperado:
         fail(
-            "reconciliacao do bloco 'NAO MEDIDO AQUI' nao fecha (GODS_LAWS.md L-40): "
+            "reconciliacao do bloco 'NAO MEDIDO AQUI' nao fecha (GODS_LAWS.md GL-40): "
             f"bruto({bruto}) != encontrados({encontrados}) + excluidos({excluidos}) + "
             f"comentario({comentario}) = {esperado} - sobraram {bruto - esperado} ocorrencia(s) "
             "bruta(s) sem explicacao (chamada multilinha nao reconhecida, ou forma nova de mencao "
@@ -1330,7 +1330,7 @@ _NOT_MEASURED_ITEMS = (
 
 
 def _not_measured_block_ok(text):
-    """Piso de FORMATO do resumo (GODS_LAWS.md L-40, aplicado ao texto
+    """Piso de FORMATO do resumo (GODS_LAWS.md GL-40, aplicado ao texto
     impresso, nao a uma varredura de arquivos): exige a linha de versao
     do compilador e pelo menos 6 linhas 'NAO MEDIDO AQUI:' (os 5 itens
     fixos + a contagem de alvos multiplataforma)."""
@@ -1340,11 +1340,11 @@ def _not_measured_block_ok(text):
 
 
 # WIN-CROSS-TESTS-LINK X-4 (achado do lider em revisao, 23/09/2026,
-# GODS_LAWS.md L-17): image/repo_root/timeout_seconds sao um UNICO
+# GODS_LAWS.md GL-17): image/repo_root/timeout_seconds sao um UNICO
 # conceito - "onde e como falar com o container MSVC" -, nunca tres
 # ideias separadas por acaso; andam juntos em quase toda funcao deste
 # arquivo que fala com o container. Agrupados aqui para tirar build_
-# not_measured_block() de 5 parametros (>4, violacao L-17) sem mudar
+# not_measured_block() de 5 parametros (>4, violacao GL-17) sem mudar
 # NENHUM comportamento - so' reempacota o que ja se passava solto.
 class _WinLinkExecContext(NamedTuple):
     image: str
@@ -1394,7 +1394,7 @@ def print_not_measured_block(image, repo_root, timeout_seconds, alvos_encontrado
     text = build_not_measured_block(context, alvos_encontrados, alvos_excluidos)
     if not _not_measured_block_ok(text):
         fail(
-            "bloco 'NAO MEDIDO AQUI' malformado (GODS_LAWS.md L-40 aplicado ao formato do resumo) - "
+            "bloco 'NAO MEDIDO AQUI' malformado (GODS_LAWS.md GL-40 aplicado ao formato do resumo) - "
             f"nao imprimindo um resumo que finge ter a forma certa:\n{text}"
         )
     print(text)
@@ -1630,16 +1630,16 @@ def reconcile_summary(summary, detalhes_lnk):
 
 
 def empty_scan_errors(targets, tools):
-    """Piso de varredura (L-40): zero ferramentas ou zero testes e' coleta quebrada, nunca 'nada a ligar'."""
+    """Piso de varredura (GL-40): zero ferramentas ou zero testes e' coleta quebrada, nunca 'nada a ligar'."""
     if len(tools) == 0:
         return [
             "varredura vazia: nenhum add_executable() de ferramenta dentro de if(WIN32) em tests/CMakeLists.txt "
-            "(a ferramenta de captura existe) - GODS_LAWS.md L-40, sinal de coleta quebrada"
+            "(a ferramenta de captura existe) - GODS_LAWS.md GL-40, sinal de coleta quebrada"
         ]
     if len(targets) == 0:
         return [
             "varredura vazia: nenhum glintfx_add_test() aplicavel ao Windows (incondicional ou "
-            "if(WIN32)) em tests/CMakeLists.txt - GODS_LAWS.md L-40, isto e sinal de coleta quebrada, nunca "
+            "if(WIN32)) em tests/CMakeLists.txt - GODS_LAWS.md GL-40, isto e sinal de coleta quebrada, nunca "
             "de 'nenhum teste win32 existe'"
         ]
     return []
@@ -1665,7 +1665,7 @@ def run_link_check(repo_root, image, timeout_seconds):
     if len(sources) == 0:
         errors.append(
             "varredura vazia: nenhuma fonte de glintfx_library encontrada para a configuracao "
-            f"WIN32 (arquivos CMake visitados: {visited_files}) - GODS_LAWS.md L-40"
+            f"WIN32 (arquivos CMake visitados: {visited_files}) - GODS_LAWS.md GL-40"
         )
         return summary, errors
 
@@ -1696,7 +1696,7 @@ def run_link_check(repo_root, image, timeout_seconds):
             # chega a ser tentado, e cada um e contado como "ambiente"
             # (nao "falhou": o link.exe de cada teste individual nunca
             # rodou) para que ligados+falharam+ambiente==encontrados
-            # continue batendo (GODS_LAWS.md L-36/L-40).
+            # continue batendo (GODS_LAWS.md L-36/GL-40).
             summary["ambiente"] = len(targets) + len(tools)
             reason = "timeout" if dll_result["timed_out"] else f"rc={dll_result['returncode']}"
             errors.append(
@@ -1775,7 +1775,7 @@ def real_main(repo_root, image, timeout_seconds, strict=False):
         print(
             f"{SCRIPT_NAME}: declarado NAO APLICAVEL: imagem '{image}' fora do cache local, "
             "0 de 1 exercido - construa-a com tools/msvc-container/README.md antes (este portao "
-            "nunca baixa/constroi a imagem sozinho, GODS_LAWS.md L-14)"
+            "nunca baixa/constroi a imagem sozinho, GODS_LAWS.md GL-14)"
         )
         sys.exit(GATE_SKIP_RETURN_CODE)
 
@@ -2194,7 +2194,7 @@ def _build_link_fixture(scratch):
 
 
 # Nomes das TRES sub-verificacoes reais desta funcao - GODS_LAWS.md
-# L-36/L-40 (piso de varredura nao-vazia, portao que nunca mordeu):
+# L-36/GL-40 (piso de varredura nao-vazia, portao que nunca mordeu):
 # o contador de --selftest passa a tallyar cada uma delas por nome,
 # nunca um unico "real-toolchain" agregado. Achado real (10/09/2026,
 # revisao adversarial): um bool agregado deixa a verificacao do MEIO
@@ -2309,7 +2309,7 @@ def _selftest_real_toolchain(scratch, image, timeout_seconds):
 # CLAIM-CITATIONS E1c, regra do escoteiro (D-A10): selftest_main()
 # estava entre as 16 funcoes de WIN-CROSS-GATE-L17 (TODO.md) - E1c
 # tocou o corpo dela (as duas linhas novas em parsing_results), entao
-# ela sai dentro dos tetos da L-17 no mesmo commit. Fatorada em tres:
+# ela sai dentro dos tetos da GL-17 no mesmo commit. Fatorada em tres:
 # a tabela pura de resultados sem dependencia externa, a parte que
 # depende de docker/scratch, e o relatorio final - nenhuma delas
 # reusada em outro lugar, e' so' quebra de tamanho.
@@ -2349,7 +2349,7 @@ def _selftest_tool_targets():
 
 
 def _selftest_tool_targets_real_tree():
-    # L-40: piso sobre a arvore REAL. A ferramenta de captura existe e esta sob if(WIN32); zero
+    # GL-40: piso sobre a arvore REAL. A ferramenta de captura existe e esta sob if(WIN32); zero
     # ferramentas aqui seria a coleta quebrada (o defeito original: nenhuma era enumerada).
     here = os.path.dirname(os.path.abspath(__file__))
     tools, _ = extract_win32_tool_targets(read_file(os.path.join(here, "..", "CMakeLists.txt")))
@@ -2513,7 +2513,7 @@ def _selftest_parsing_result_table():
 
 def _selftest_toolchain_dependent_results(image, timeout_seconds):
     """(layout_ok, toolchain_results_or_none) - o segundo elemento e'
-    None quando docker/imagem estao ausentes (GODS_LAWS.md L-40:
+    None quando docker/imagem estao ausentes (GODS_LAWS.md GL-40:
     declarado e contado pelo chamador, nunca escondido)."""
     scratch = tempfile.mkdtemp(prefix="glintfx-win32-link-selftest-", dir=os.environ.get("TMPDIR"))
     try:
@@ -2525,13 +2525,13 @@ def _selftest_toolchain_dependent_results(image, timeout_seconds):
         if not docker_available:
             print(
                 f"{SCRIPT_NAME} --selftest: docker/imagem '{image}' ausentes - as tres "
-                "sub-verificacoes real-toolchain PULADAS, contadas e declaradas (GODS_LAWS.md L-40), "
+                "sub-verificacoes real-toolchain PULADAS, contadas e declaradas (GODS_LAWS.md GL-40), "
                 "nunca escondidas",
                 file=sys.stderr,
             )
             return layout_ok, None
         # Cada sub-verificacao real vira o proprio slot no contador
-        # (GODS_LAWS.md L-36/L-40) - nao um unico "real-toolchain"
+        # (GODS_LAWS.md L-36/GL-40) - nao um unico "real-toolchain"
         # agregado que esconderia uma delas parando de rodar.
         return layout_ok, _selftest_real_toolchain(scratch, image, timeout_seconds)
     finally:

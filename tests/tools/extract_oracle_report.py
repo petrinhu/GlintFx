@@ -10,7 +10,7 @@
 # :3247, Clang :3401) extraiam o relatorio do oraculo de camadas
 # (check_layers_oracle.py) filtrando o LastTest.log INTEIRO por
 # `grep '^check_layers_oracle.py:'`, e reprovavam so' quando essa busca
-# devolvia zero linha (GODS_LAWS.md L-40). O problema: `layers_oracle_
+# devolvia zero linha (GODS_LAWS.md GL-40). O problema: `layers_oracle_
 # selftest` - o AUTOTESTE do proprio oraculo, que roda em todo sistema,
 # opcao GLINTFX_LAYERS_ORACLE ligada ou nao - TAMBEM imprime linhas com
 # o MESMO prefixo `check_layers_oracle.py:` (varias funcoes internas do
@@ -117,14 +117,14 @@ def real_main(args):
         fail(
             f"bloco do teste {test_name!r} nao encontrado em {log_path} (testes vistos no log: "
             f"{sorted(blocks)!r}) - o oraculo nao rodou, a opcao esta desligada, ou o nome do "
-            f"teste mudou (GODS_LAWS.md L-40)"
+            f"teste mudou (GODS_LAWS.md GL-40)"
         )
 
     lines = extract_report_lines(blocks[test_name])
     if not lines:
         fail(
             f"bloco de {test_name!r} encontrado, mas nenhuma linha {REPORT_LINE_PREFIX!r} dentro "
-            f"dele - varredura vazia (GODS_LAWS.md L-40)"
+            f"dele - varredura vazia (GODS_LAWS.md GL-40)"
         )
 
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -266,7 +266,7 @@ _FAKE_EMPTY_ORACLE_LOG = (
 def selftest_empty_block_reproves():
     """Bloco 'layers_oracle_test' presente, mas SEM nenhuma linha
     check_layers_oracle.py: dentro dele - piso de varredura vazia
-    (GODS_LAWS.md L-40), tem de reprovar mesmo tendo achado o bloco
+    (GODS_LAWS.md GL-40), tem de reprovar mesmo tendo achado o bloco
     certo."""
     blocks = split_into_test_blocks(_FAKE_EMPTY_ORACLE_LOG)
     if DEFAULT_TEST_NAME not in blocks:

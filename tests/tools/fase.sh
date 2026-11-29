@@ -96,7 +96,7 @@ _fase_selftest() {
   local aqui fx tmp ok=1 saida rc cs
   aqui="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
   tmp="$(mktemp -d "${TMPDIR:-/var/tmp}/glintfx-fase-selftest.XXXXXX")" || return 1
-  # a fixture leva cabecalho SPDX (linhas iniciadas por #, L-08); so' o resto entra na comparacao
+  # a fixture leva cabecalho SPDX (linhas iniciadas por #, GL-08); so' o resto entra na comparacao
   fx="$tmp/fixture"
   mkdir -p "$fx"
   grep -v '^#' "$aqui/fixtures/fase/esperado.txt" >"$fx/esperado.txt"

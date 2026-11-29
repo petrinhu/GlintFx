@@ -5,7 +5,7 @@
 // file's own header comment for what this data proves and how it was
 // produced/cross-checked against docs/gfss-property-registry-v1.md's
 // own SS6 table). Kept as a separate #include rather than inline in
-// the .cpp (GODS_LAWS.md L-17): "104 rows of ratified data" and "the
+// the .cpp (GODS_LAWS.md GL-17): "104 rows of ratified data" and "the
 // test logic that reads them" are two different reasons to change -
 // this file changes only when SS6 itself grows or a transcription
 // error is found in it; gfss_property_registry_test.cpp changes when

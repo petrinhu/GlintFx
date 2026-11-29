@@ -3,7 +3,7 @@
 #
 # tools/ci/env/fedora.sh - CI-SPLIT-PER-OS A3b (docs/plano-ci-split-
 # per-os.md secao 4.4): preparo do alvo Fedora (primario, GODS_LAWS.md
-# L-04). TRES responsabilidades e nada mais (secao 4.4): instalar,
+# GL-04). TRES responsabilidades e nada mais (secao 4.4): instalar,
 # exportar CC/CXX para o passo seguinte ($GITHUB_ENV) e imprimir as
 # versoes. A3c (D-A13): exporta tambem GLINTFX_PREP_SHA (sha256 do
 # PROPRIO script) - o passo "Checkout e' repositorio git" do ci.yml
@@ -15,7 +15,7 @@
 # (primario) - compartilhado/estatico") - mesmos pacotes, mesma ordem,
 # so' o LOCAL mudou.
 #
-# python3 explicito (DEPZERO-TRACE, GODS_LAWS.md L-07/L-40): tests/
+# python3 explicito (DEPZERO-TRACE, GODS_LAWS.md GL-07/GL-40): tests/
 # CMakeLists.txt exige find_program(...NAMES python3 python REQUIRED)
 # - sem o interprete, o CONFIGURE inteiro cai. MEDIDO ao vivo,
 # 29/08/2026: Fedora tem pacote "python3" (dnf), expondo /usr/sbin/
@@ -36,8 +36,16 @@ set -eu
 CC_BIN="cc"
 CXX_BIN="c++"
 
+# CI-PIN-PKG-B (D-W8-2090, ordem do CTO): aplica o lock Fedora da onda ANTES do dnf: copia o lock para
+# /etc/dnf/versionlock.toml e grava o updates-archive oficial com enabled=1. A lista de pacotes abaixo continua a
+# mesma; o lock e' que trava a versao de cada um, e o portao de manifesto (check_wave_manifest.py) confere o resultado.
+sh "$(dirname "$0")/lock/aplicar_fedora_lock.sh" "$(dirname "$0")/lock"
+
 dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git \
     wayland-devel wayland-protocols-devel libglvnd-devel python3
+
+# Portao de manifesto (CI-PIN-PKG-B): divergencia do instalado para o lock reprova o preparo.
+python3 "$(dirname "$0")/../../../tests/tools/check_wave_manifest.py" --slug fedora
 
 {
     echo "CC=${CC_BIN}"

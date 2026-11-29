@@ -23,7 +23,7 @@ enum class decode_outcome {
     need_more_bytes,
     message_ready,
     // The header committed to a size beyond wire_message_size_cap -
-    // GODS_LAWS.md L-40: never silently dropped, the caller must
+    // GODS_LAWS.md GL-40: never silently dropped, the caller must
     // treat this as fatal for the connection.
     message_too_large,
 };

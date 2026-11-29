@@ -10,7 +10,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// color_test.cpp - CORE-COLOR (TODO.md, GODS_LAWS.md L-19/L-20/L-26):
+// color_test.cpp - CORE-COLOR (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-26):
 // proves the frozen layout of glintfx::gltfx_rgba, the round-trip
 // conversion with the display's 8-bit format (glintfx::gltfx_rgba8),
 // and the premultiply helper.
@@ -29,31 +29,31 @@
 // resistant technique, applied here to gltfx_rgba's four floats.
 
 static_assert(sizeof(glintfx::gltfx_rgba) == 16,
-              "glintfx::gltfx_rgba total size must stay 16 bytes, GODS_LAWS.md L-26");
+              "glintfx::gltfx_rgba total size must stay 16 bytes, GODS_LAWS.md GL-26");
 
 static_assert(offsetof(glintfx::gltfx_rgba, red) == 0,
-              "red must stay the first field, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "red must stay the first field, GODS_LAWS.md GL-26 (CORE-COLOR)");
 static_assert(sizeof(glintfx::gltfx_rgba::red) == sizeof(float),
-              "red must stay a 32-bit float, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "red must stay a 32-bit float, GODS_LAWS.md GL-26 (CORE-COLOR)");
 
 static_assert(offsetof(glintfx::gltfx_rgba, green) == 4,
-              "green must stay the second field, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "green must stay the second field, GODS_LAWS.md GL-26 (CORE-COLOR)");
 static_assert(sizeof(glintfx::gltfx_rgba::green) == sizeof(float),
-              "green must stay a 32-bit float, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "green must stay a 32-bit float, GODS_LAWS.md GL-26 (CORE-COLOR)");
 
 static_assert(offsetof(glintfx::gltfx_rgba, blue) == 8,
-              "blue must stay the third field, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "blue must stay the third field, GODS_LAWS.md GL-26 (CORE-COLOR)");
 static_assert(sizeof(glintfx::gltfx_rgba::blue) == sizeof(float),
-              "blue must stay a 32-bit float, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "blue must stay a 32-bit float, GODS_LAWS.md GL-26 (CORE-COLOR)");
 
 // alpha is last: no field after it can reveal a gap via offsetof() the
 // way the three checks above do for each other - only its own
 // sizeof() catches a narrowed type here, exactly the tail-padding
 // blind spot version_test.cpp's own comment names for tweak_version.
 static_assert(offsetof(glintfx::gltfx_rgba, alpha) == 12,
-              "alpha must stay the fourth field, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "alpha must stay the fourth field, GODS_LAWS.md GL-26 (CORE-COLOR)");
 static_assert(sizeof(glintfx::gltfx_rgba::alpha) == sizeof(float),
-              "alpha must stay a 32-bit float, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "alpha must stay a 32-bit float, GODS_LAWS.md GL-26 (CORE-COLOR)");
 
 static_assert(std::is_trivially_copyable_v<glintfx::gltfx_rgba>,
               "gltfx_rgba must stay trivially copyable, CORE-COLOR (no owned resource)");
@@ -72,16 +72,16 @@ GLINTFX_TEST(gltfx_rgba_aggregate_init_reads_back_the_same_four_fields) {
 // first half (glintfx::gltfx_rgba_from_srgb8()/gltfx_rgba_to_srgb8()).
 
 static_assert(sizeof(glintfx::gltfx_rgba8) == 4,
-              "glintfx::gltfx_rgba8 total size must stay 4 bytes, GODS_LAWS.md L-26");
+              "glintfx::gltfx_rgba8 total size must stay 4 bytes, GODS_LAWS.md GL-26");
 
 static_assert(offsetof(glintfx::gltfx_rgba8, red) == 0,
-              "red must stay the first byte, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "red must stay the first byte, GODS_LAWS.md GL-26 (CORE-COLOR)");
 static_assert(offsetof(glintfx::gltfx_rgba8, green) == 1,
-              "green must stay the second byte, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "green must stay the second byte, GODS_LAWS.md GL-26 (CORE-COLOR)");
 static_assert(offsetof(glintfx::gltfx_rgba8, blue) == 2,
-              "blue must stay the third byte, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "blue must stay the third byte, GODS_LAWS.md GL-26 (CORE-COLOR)");
 static_assert(offsetof(glintfx::gltfx_rgba8, alpha) == 3,
-              "alpha must stay the fourth byte, GODS_LAWS.md L-26 (CORE-COLOR)");
+              "alpha must stay the fourth byte, GODS_LAWS.md GL-26 (CORE-COLOR)");
 
 static_assert(std::is_trivially_copyable_v<glintfx::gltfx_rgba8>,
               "gltfx_rgba8 must stay trivially copyable, CORE-COLOR (no owned resource)");
@@ -89,7 +89,7 @@ static_assert(std::is_trivially_copyable_v<glintfx::gltfx_rgba8>,
 namespace {
 
 // Distinct formulas per channel, not the same byte repeated four
-// times (GODS_LAWS.md L-40: a round trip that feeds every channel the
+// times (GODS_LAWS.md GL-40: a round trip that feeds every channel the
 // SAME value cannot tell a channel-swap mutant - red<->green reordered
 // - from a correct implementation; both would round-trip clean).
 // red/green move in opposite directions as the input climbs, and
@@ -107,7 +107,7 @@ glintfx::gltfx_rgba8 pattern_for(int byte_value) {
 } // namespace
 
 GLINTFX_TEST(gltfx_rgba_srgb8_round_trip_covers_every_byte_value) {
-    // ENUMERATION, not a directed sample (GODS_LAWS.md L-40/L-27,
+    // ENUMERATION, not a directed sample (GODS_LAWS.md GL-40/GL-27,
     // "enumere o espaco pequeno quando ele for fechado"): 256 is every
     // possible std::uint8_t, not a hand-picked subset.
     int checked = 0;
@@ -121,7 +121,7 @@ GLINTFX_TEST(gltfx_rgba_srgb8_round_trip_covers_every_byte_value) {
         GLINTFX_CHECK_EQ(back.alpha, original.alpha);
         ++checked;
     }
-    // L-40: the count checked is printed even when everything passes.
+    // GL-40: the count checked is printed even when everything passes.
     std::println("gltfx_rgba_srgb8_round_trip_covers_every_byte_value: {} byte value(s) checked",
                  checked);
 }
@@ -130,7 +130,7 @@ GLINTFX_TEST(gltfx_rgba_srgb8_round_trip_covers_every_byte_value) {
 // header comment, decision 3): #808080 must NOT become the linear
 // number 0.5. This is the test that would catch the "quebra sem
 // quebrar compilacao" swap from linear to display-encoded, or vice
-// versa - GODS_LAWS.md L-19/L-26's table names exactly this class of
+// versa - GODS_LAWS.md GL-19/GL-26's table names exactly this class of
 // mistake as the one a signature change cannot catch. Reference value
 // computed independently in Python at float32 precision (see the
 // service order's own worked numbers), not derived from this same

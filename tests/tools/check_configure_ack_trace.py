@@ -11,7 +11,7 @@
 #     configure asked for (weston ends the connection for this; SDL issue 4563). A configure of 0x0 asks no size.
 #   serial_invalido: an ack of a serial never sent to this surface, or not newer than the last ack (xdg-shell.xml,
 #     invalid_serial; a serial can only be consumed once).
-#   Scan floor (GODS_LAWS.md L-40): fewer configures, buffer commits or resizing configures (a configure that asks for
+#   Scan floor (GODS_LAWS.md GL-40): fewer configures, buffer commits or resizing configures (a configure that asks for
 #     another size than the last committed buffer has) than the caller demands fail too, so a trace that exercised
 #     nothing is never a pass. How many configures a compositor sends varies from run to run: KWin may merge two.
 #

@@ -13,7 +13,7 @@
 
 // shell_adapter.cpp - see shell_adapter.hpp's own header comment for
 // scope. xdg_wm_base_ping() below is called back by libwayland-
-// client's own C event-dispatch machinery - GODS_LAWS.md L-22: no
+// client's own C event-dispatch machinery - GODS_LAWS.md GL-22: no
 // exception may unwind across that C stack frame. xdg_wm_base_pong()
 // itself is an ordinary wl_proxy_marshal_flags() request, the same
 // noexcept C-API shape every other request in this project's Wayland

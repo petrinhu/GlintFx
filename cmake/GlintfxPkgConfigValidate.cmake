@@ -2,7 +2,7 @@
 #
 # GlintfxPkgConfigValidate.cmake - PKG-VALIDATE.
 #
-# Single subject (GODS_LAWS.md L-17): registers the install(CODE) step
+# Single subject (GODS_LAWS.md GL-17): registers the install(CODE) step
 # that validates the INSTALLED glintfx.pc on the machine that actually
 # runs `cmake --install` - the packager's own machine, never ours.
 #
@@ -34,7 +34,7 @@
 # needs is guaranteed present exactly as long as the install command
 # itself would work at all.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 # Registers the install(CODE) step, or skips registering it entirely
 # when the CONFIGURE-time half of the escape hatch

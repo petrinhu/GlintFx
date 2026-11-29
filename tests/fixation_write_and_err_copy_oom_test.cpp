@@ -18,20 +18,20 @@
 #include "platform/gl/gfx_open_only_fixation.hpp"
 
 // fixation_write_and_err_copy_oom_test.cpp - FIX-OOM-B9 (conserto
-// 19/09/2026, GODS_LAWS.md L-17/L-20/L-22/L-27 do projeto): prova, sob
+// 19/09/2026, GODS_LAWS.md GL-17/GL-20/GL-22/GL-27 do projeto): prova, sob
 // alocador armado, os DOIS mecanismos que os dois sitios reais de
 // FAMILIA B consertados nesta fatia dependem - gl_context_facade.cpp
 // (`gltfx_gl_context::open()`, o `fix_now` branch) e gpu_enumeration_
 // facade.cpp (`gltfx_gpu_enumeration::query()`, ramo Windows).
 //
-// ESCOPO DECLARADO, HONESTO (L-17/api-conventions.md R3 - resultado
+// ESCOPO DECLARADO, HONESTO (GL-17/api-conventions.md R3 - resultado
 // negativo honesto vale mais que teste inventado): este arquivo NAO
 // chama `gltfx_gl_context::open()` nem `gltfx_gpu_enumeration::query()`
 // diretamente.
 //   - `open()` so' alcanca o ramo `fix_now` DEPOIS de um `adapter.
 //     open()` genuinamente bem-sucedido - exige uma janela Wayland/EGL
 //     real, aberta, o que por sua vez exige o compositor aninhado
-//     isolado que GODS_LAWS.md L-09 manda pra QUALQUER teste que toque
+//     isolado que GODS_LAWS.md GL-09 manda pra QUALQUER teste que toque
 //     tela (ver tests/container/). Essa infraestrutura de OOM-forcing
 //     dentro de um fixture de container NAO EXISTE hoje (tests/
 //     container/alloc_counter_hook.cpp so' CONTA alocacao, nunca FORCA
@@ -98,7 +98,7 @@
 
 // ARMADILHA MEDIDA, NAO PRESUMIDA (achado do time-lead, servidor run que
 // reprovou o pedido de juncao numero 10, tres legs Windows: compartilhado,
-// Debug e Sanitizer - GODS_LAWS.md L-44/L-27): substituir `operator new`
+// Debug e Sanitizer - GODS_LAWS.md GL-44/GL-27): substituir `operator new`
 // NESTA TRADUCTION UNIT so alcanca alocacao que acontece DENTRO DELA. No
 // Linux, interposicao de simbolo ELF faz esse override valer tambem para
 // o que a biblioteca (glintfx.so) aloca - MAS NO WINDOWS/SHARED NAO: PE/
@@ -186,7 +186,7 @@ void declare_err_copy_oom_forcing_not_applicable() {
                  "run - the assertion this case exists to prove would measure nothing)");
 }
 
-// CASO 1 UNICAMENTE (conserto 18/09/2026, GODS_LAWS.md L-17/L-27/L-44,
+// CASO 1 UNICAMENTE (conserto 18/09/2026, GODS_LAWS.md GL-17/GL-27/L-44,
 // pedido nro 10, VERMELHO 2): "the move allocates zero times" is TRUE,
 // but the FORCED-FAILURE half of the mechanism that proves it kills the
 // process under MSVC Debug iterator checking. MEASURED, not inferred,
@@ -395,7 +395,7 @@ GLINTFX_TEST(fixation_fixed_copy_into_window_style_optional_does_allocate) {
 // gpu_enumeration_facade.cpp (o sitio que este caso documenta)
 // continua correto e inofensivo - so' deixou de ter algo para
 // capturar NESTE ponto especifico; auditar se ele deve ser removido e'
-// trabalho do "isolado ou padrao?" (GODS_LAWS.md L-17 do projeto,
+// trabalho do "isolado ou padrao?" (GODS_LAWS.md GL-17 do projeto,
 // TODO.md ERR-COPY-TWINS, F5 da onda W-ERRCOPY), nao desta fatia.
 //
 // O QUE ESTE CASO PROVA AGORA, COM O TIPO REAL, SOB O MESMO ALOCADOR
@@ -417,7 +417,7 @@ GLINTFX_TEST(fixation_fixed_copy_into_window_style_optional_does_allocate) {
 // err_context_test.cpp's own allocator_reach_probe ja usa.
 //
 // UM ZERO QUE SIGNIFICA DUAS COISAS (achado da revisao, GODS_LAWS.md
-// L-40/L-43, mesma familia ja registrada na memoria deste projeto): uma
+// GL-40/L-43, mesma familia ja registrada na memoria deste projeto): uma
 // versao anterior desta amenda tinha SO' `calls_after == calls_before`
 // e removera as DUAS asserções de alcance que a forma antiga do caso
 // tinha (`dll_hook.patched_count() > 0` e `dll_calls_after >
@@ -492,7 +492,7 @@ GLINTFX_TEST(err_copy_with_attached_context_never_allocates_after_err_copy_fix) 
     GLINTFX_CHECK_EQ(dll_calls_after, dll_calls_before);
 #endif
 
-    // L-40: printed even when (now) zero - the point of this amended
+    // GL-40: printed even when (now) zero - the point of this amended
     // case is exactly that it IS zero, under the same forced allocator
     // that used to make it >=1.
     std::println("fixation_write_and_err_copy_oom_test: {} operator new call(s) copying a "

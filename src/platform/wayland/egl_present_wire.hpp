@@ -19,7 +19,7 @@ struct wl_surface;
 // tests/egl_present_wiring_test.cpp passes scripted calls to prove the binding itself: a port
 // that ignores what its call answered, or calls nothing, fails an assertion. The same seam as
 // incoming_poll_syscall.hpp (CONT-WARMUP C-6): a parameter of the call's own type, real by
-// default. Internal by design (src/, never include/glintfx/, GODS_LAWS.md L-19). No EGL type is
+// default. Internal by design (src/, never include/glintfx/, GODS_LAWS.md GL-19). No EGL type is
 // reachable from here, the same rule as egl_context_adapter.hpp: an EGLDisplay and an EGLSurface
 // are `void *`, and an EGLBoolean is `unsigned int` (egl_context_adapter.cpp asserts both).
 namespace glintfx::platform {

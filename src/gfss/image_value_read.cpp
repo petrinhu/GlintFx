@@ -10,7 +10,7 @@
 #include "gfss/diagnostic_vocabulary.hpp"
 
 // image_value_read.cpp - R2D-IMAGE-RESOLVER, fatia R1 (see the header for the
-// contract). Pure: no allocation, no I/O, no OS header (GODS_LAWS.md L-19).
+// contract). Pure: no allocation, no I/O, no OS header (GODS_LAWS.md GL-19).
 //
 // THE SHAPE, IN ORDER (each step can only return an error or go on):
 //   1. A token the tokenizer already flagged (bad_url, bad_string, or any token

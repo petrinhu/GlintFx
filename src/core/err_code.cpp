@@ -3,10 +3,10 @@
 
 #include <array>
 
-// err_code.cpp - CE-1 of CORE-ERROR (TODO.md, GODS_LAWS.md L-17): name
+// err_code.cpp - CE-1 of CORE-ERROR (TODO.md, GODS_LAWS.md GL-17): name
 // and value live in ONE table, not a switch that grows a case per
 // feature. tests/err_code_test.cpp is the TDD red/green witness for
-// this file (GODS_LAWS.md L-20).
+// this file (GODS_LAWS.md GL-20).
 
 namespace glintfx {
 

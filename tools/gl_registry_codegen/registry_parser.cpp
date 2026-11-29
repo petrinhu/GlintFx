@@ -10,7 +10,7 @@
 
 #include "gl_registry_codegen/xml_reader.hpp"
 
-// GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO No 1, L-17): each
+// GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1, GL-17): each
 // function below is one atom of this file's single subject (gl.xml
 // vocabulary -> plain domain model). See registry_parser.hpp's own
 // header comment for the algorithm this mirrors (Khronos's own
@@ -325,7 +325,7 @@ std::vector<gl_command> build_gl_registry(std::string_view xml_document, double 
             std::find_if(all_signatures.begin(), all_signatures.end(),
                          [&name](const gl_command &command) { return command.name == name; });
         // A name a <feature> resolves to but that has no entry in
-        // <commands> is a MALFORMED registry (GODS_LAWS.md L-27: this
+        // <commands> is a MALFORMED registry (GODS_LAWS.md GL-27: this
         // is the checked fact - the real vendored gl.xml never hits
         // this, proven by main.cpp's own count-vs-resolved-names
         // check at build time). Asserting here, rather than silently

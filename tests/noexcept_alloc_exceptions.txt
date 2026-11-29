@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# NOEXCEPT-ALLOC-B8 exceptions file (GODS_LAWS.md L-22 do projeto:
+# NOEXCEPT-ALLOC-B8 exceptions file (GODS_LAWS.md GL-22 do projeto:
 # "nenhuma excecao cruza a API publica"; docs/api-conventions.md R3;
 # ESCOPO.md Decisao 8: "Devolve erro; o aplicativo decide", verbatim do
 # lider, 16/09/2026). Consumido por tests/tools/check_noexcept_alloc.py.
@@ -30,7 +30,7 @@
 #     * DECISAO-LIDER:DD/MM/AAAA - afirmacao sobre o PRODUTO: aqui a
 #       biblioteca aceita alocar dentro de `noexcept`, por decisao
 #       explicita do lider naquela data. Excecao a uma ordem dele - SO
-#       ele abre uma linha deste tipo (GODS_LAWS.md L-01/L-10).
+#       ele abre uma linha deste tipo (GODS_LAWS.md L-01/GL-10).
 # - razao: texto livre explicando o motivo, nunca vazio.
 # - item: o ID do item em TODO.md que rastreia a morte desta linha, ou
 #   o sentinela SEM-PENDENCIA quando a razao e permanente. Item

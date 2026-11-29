@@ -2,7 +2,7 @@
 
 Data: 07/09/2026. Autor: agente `win-testes-locais` (subagente do main), a
 pedido do `team-lead`. Tarefa: PREPARAR (nao criar, nao ligar) a terceira
-fronteira de isolamento da L-09 (GODS_LAWS.md do GlintFx). Nada foi
+fronteira de isolamento da GL-09 (GODS_LAWS.md do GlintFx). Nada foi
 instalado (L-51), nenhuma maquina foi ligada, nenhum trabalho pesado foi
 disparado (L-11): tudo abaixo e leitura, escrita de arquivo e
 `virt-install --dry-run --print-xml`, que so imprime XML e nunca cria
@@ -120,7 +120,7 @@ nesta maquina -- fica na lista de "o que ficou por provar" (secao 6).
 |---|---|
 | `criar-vm.sh` | Gera a senha da conta local, monta o CD2 (answer disc: `autounattend.xml` + drivers `vioscsi`/`NetKVM` extraidos do `virtio-win-stable.iso`), cria o disco `qcow2` de 64 GiB vazio, e roda `virt-install`. **Por padrao so mostra o XML** (`--dry-run --print-xml`); exige `--arrancar-de-verdade` explicito para definir e ligar a VM. |
 | `autounattend.xml` | Arquivo de respostas comentado linha a linha (cada comentario diz o que aquela resposta evita perguntar, e cita a medicao que a embasa quando existe uma). |
-| `provar-isolamento.sh` | Le a definicao libvirt (por `--dominio <nome>` ou `--file <xml>`) e reprova (saida 1) se achar qualquer uma das cinco coisas proibidas: dispositivo de entrada/USB real do hospedeiro, servidor de imagem fora de `127.0.0.1` (ou tipo que abre janela local), pasta do usuario montada, montagem de escrita para fora da arvore do projeto, canal de area de transferencia. Imprime a contagem de cada categoria **mesmo quando da zero** (L-40). Tem modo `--selftest`. |
+| `provar-isolamento.sh` | Le a definicao libvirt (por `--dominio <nome>` ou `--file <xml>`) e reprova (saida 1) se achar qualquer uma das cinco coisas proibidas: dispositivo de entrada/USB real do hospedeiro, servidor de imagem fora de `127.0.0.1` (ou tipo que abre janela local), pasta do usuario montada, montagem de escrita para fora da arvore do projeto, canal de area de transferencia. Imprime a contagem de cada categoria **mesmo quando da zero** (GL-40). Tem modo `--selftest`. |
 | `fixtures/dominio-limpo.xml`, `fixtures/dominio-sabotado.xml` | As duas definicoes usadas pelo `--selftest`. |
 | `definicao-candidata.xml` | A definicao REAL que `criar-vm.sh` produziria hoje (capturada de uma rodada real do script, nao escrita a mao), ja verificada pelo `provar-isolamento.sh` (secao 5). |
 | `.senha-conta-lab-NAO-VERSIONAR.txt` | Senha gerada por `openssl rand`, modo `600`, gravada uma unica vez. Nao reproduzida aqui nem em nenhum chat. |
@@ -137,7 +137,7 @@ definicao sabotada de proposito (`fixtures/dominio-sabotado.xml`, com
 `<filesystem>` da pasta `~` inteira, `<filesystem>` de
 `/var/tmp` sem `<readonly/>`, canal `spicevmc` e `<clipboard
 copypaste="yes">`), o portao respondeu **"APROVADO"**, contagem zero em
-todas as cinco categorias -- exatamente o defeito que a L-40 do projeto
+todas as cinco categorias -- exatamente o defeito que a GL-40 do projeto
 existe para proibir ("o portao nao olha, e imprime verde").
 
 Causa raiz, achada e corrigida na hora: os comandos `xmlstarlet sel ...
@@ -236,7 +236,7 @@ janela de autenticacao, e a decisao de corrigir (colocar `petrus` no grupo
 - **Nao habilitei Area de Trabalho Remota (RDP).** Cheguei a escrever essa
   linha no `autounattend.xml` num primeiro rascunho e removi: nao foi
   pedido, e e decisao de canal de acesso remoto que cabe ao lider (L-01,
-  L-32). Fica registrado como opcao futura, nao como decisao tomada.
+  GL-32). Fica registrado como opcao futura, nao como decisao tomada.
 
 ## 9. O que ficou por provar (nao inventar que ja foi testado)
 
@@ -288,7 +288,7 @@ grupo `libvirt` (nao e o nosso caso), e essa autorizacao **oscila** --
 negado pela politica", e voltou a responder, sem nada mudar do nosso lado.
 Quando essa janela de autorizacao expira, o mecanismo do polkit **pode
 abrir um dialogo grafico de senha na sessao do lider** -- exatamente a
-superficie que a L-09 (secao maquina virtual) proibe tocar, vinda de onde
+superficie que a GL-09 (secao maquina virtual) proibe tocar, vinda de onde
 ninguem esperava: a propria ferramenta de gerencia, nao o convidado.
 
 `qemu:///session` nao pede autorizacao nenhuma (`virsh -c qemu:///session

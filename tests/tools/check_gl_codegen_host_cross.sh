@@ -21,7 +21,7 @@
 # exercitadas por NENHUMA execucao automatica. Este script e o que
 # fecha essa lacuna: um passo de CI dedicado (job
 # `gl-codegen-host-cross`, so no alvo primario Fedora - GODS_LAWS.md
-# L-04, mesmo raciocinio que ja isola `lint`/`sanitizer`/`gitleaks` la:
+# GL-04, mesmo raciocinio que ja isola `lint`/`sanitizer`/`gitleaks` la:
 # a mecanica cruzada nao muda por distro Linux) faz um configure
 # cruzado MinGW de verdade a cada execucao de CI, nunca so uma vez a
 # mao.
@@ -39,7 +39,7 @@
 # POSIX que registra a chamada recebida (prova que CMAKE_CROSSCOMPILING
 # _EMULATOR foi de fato prependado pelo CMake) e delega ao binario HOST
 # ja construido pela referencia dourada - mais barato, sem GUI, sem
-# risco de tocar superficie nenhuma (GODS_LAWS.md L-09/L-50 deste
+# risco de tocar superficie nenhuma (GODS_LAWS.md GL-09/L-50 deste
 # projeto), e suficiente para o que esta via precisa provar: que o
 # nome NU do alvo (nao $<TARGET_FILE:...>) de fato aciona o emulador
 # configurado. Rodar o .exe cruzado de verdade sob Wine fica fora de
@@ -48,7 +48,7 @@
 # Usage:
 #   check_gl_codegen_host_cross.sh <glintfx-source-dir> <host-cxx-compiler> <mingw-toolchain-file> <generator>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 #
 # --- CROSS_* configuration globals --------------------------------------
 #
@@ -58,7 +58,7 @@
 # gerador) e os dois caminhos do golden nativo eram copiados POSICIONALMENTE
 # para dentro de CADA funcao assert_*/build_* que precisava deles, mesmo
 # nunca mudando entre uma chamada e outra - a familia "copia em vez de
-# fonte". Isso inflava assinaturas ate 8 parametros (GODS_LAWS.md L-17,
+# fonte". Isso inflava assinaturas ate 8 parametros (GODS_LAWS.md GL-17,
 # bloqueante) so re-passando o que ja tinha dono. As seis globais abaixo sao
 # a fonte unica, com prefixo proprio (nunca confundir com uma variavel local
 # de funcao) e documentadas aqui - resolve o acoplamento escondido que uma
@@ -176,7 +176,7 @@ assert_path_variable_matches_golden() {
 # comentou aquela chamada, rodou o script INTEIRO, e ele passou verde -
 # nada aqui testava a via negativa. Esta funcao fecha essa lacuna: um
 # dublê POSIX (nunca um binario compilado, nunca Wine/.exe -
-# GODS_LAWS.md L-09/L-50) que responde --codegen-abi com um valor
+# GODS_LAWS.md GL-09/L-50) que responde --codegen-abi com um valor
 # ERRADO, usado como GLINTFX_GL_CODEGEN_EXECUTABLE - o configure TEM
 # que reprovar, no mesmo padrao de assert_path4_hard_failure() abaixo.
 make_mismatched_abi_double() {
@@ -226,7 +226,7 @@ assert_path_variable_rejects_abi_mismatch() {
 # binario que falha a propria sondagem (nao roda neste hospedeiro, ou nao e o
 # gl_registry_codegen esperado) nunca foi provado rejeitado por este roteiro.
 # Dublê POSIX (nunca binario compilado, nunca Wine/.exe - GODS_LAWS.md
-# L-09/L-50) que sai com erro e SEM nada em stdout para --codegen-abi -
+# GL-09/L-50) que sai com erro e SEM nada em stdout para --codegen-abi -
 # simula exatamente essa falha de sondagem.
 make_unresponsive_abi_double() {
     double_path="$1"
@@ -289,7 +289,7 @@ make_emulator_double() {
 # nomeando o alvo nu em vez de \$<TARGET_FILE:...>) e delega ao binario
 # HOST nativo ja construido pela referencia dourada, em vez de executar
 # o .exe cruzado de verdade sob Wine (fora de escopo, GODS_LAWS.md
-# L-09/L-50 deste projeto).
+# GL-09/L-50 deste projeto).
 cross_exe="\$1"
 shift
 printf 'CHAMADO: %s %s\n' "\$cross_exe" "\$*" >> "$log_path"
@@ -401,7 +401,7 @@ assert_path4_hard_failure() {
 # --- main --------------------------------------------------------------
 
 # H-6b (revisao adversarial de 23/09/2026 contra este script, Fase 3):
-# real_main() sozinha tinha 52-55 linhas, acima do teto de L-17 - nao por
+# real_main() sozinha tinha 52-55 linhas, acima do teto de GL-17 - nao por
 # excesso de parametros (ainda usa "$@", igual require_args), mas por reunir
 # cinco fases num corpo so. Quebrada em cinco funcoes nomeadas por fase,
 # cada uma ≤40 linhas e sem parametro nenhum (le os globais que a fase

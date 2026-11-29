@@ -8,7 +8,7 @@
 #include "shorthand_component_split.hpp"
 #include "shorthand_longhand_apply.hpp"
 
-// shorthand_border_parts.cpp - GFSS-SHORTHAND (GODS_LAWS.md L-17: each
+// shorthand_border_parts.cpp - GFSS-SHORTHAND (GODS_LAWS.md GL-17: each
 // function below answers exactly one question of shorthand_border_
 // parts.hpp's own header comment scope).
 

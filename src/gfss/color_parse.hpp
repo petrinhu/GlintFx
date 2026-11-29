@@ -7,13 +7,13 @@
 #include <glintfx/gfss/token.hpp>
 
 // color_parse.hpp - GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-22/L-27/L-28/L-40): analyzes gfss color TEXT (hex
+// GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40): analyzes gfss color TEXT (hex
 // literals, the legacy comma-separated rgb()/rgba()/hsl()/hsla()
 // functions, and the CSS named color keywords - named_colors.hpp's own
 // table) into the canonical linear-light glintfx::gltfx_rgba
 // (core/color.hpp) every gfss color value resolves to.
 //
-// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md L-19: "the header
+// INTERNAL IN THIS SLICE, ON PURPOSE (GODS_LAWS.md GL-19: "the header
 // nasce interno, em src/gfss/"): this header lives here, not under
 // include/glintfx/, and parse_color() below is not GLINTFX_API. Nothing
 // in this fatia's service order promotes it - GFSS-API (TODO.md, wave
@@ -24,12 +24,12 @@
 // document). Nothing here freezes that.
 //
 // WHY THIS RETURNS color_parse_result, NOT gltfx_rslt<gltfx_rgba>
-// (design tension, GODS_LAWS.md L-27, explicitly marked - read before
+// (design tension, GODS_LAWS.md GL-27, explicitly marked - read before
 // "fixing" this to match core/color.hpp's own forward-looking comment):
 // core/color.hpp's decision-6 paragraph, written BEFORE this fatia
 // existed, predicts the eventual public signature returns "a FALLIBLE
 // gltfx_rslt<gltfx_rgba>". This fatia's own service order, resolved
-// with the project leader in the L-34 brainstorm step that opened it,
+// with the project leader in the GL-34 brainstorm step that opened it,
 // instead directs the SAME shape token.hpp/tokenizer.hpp's own
 // gltfx_gfss_diagnostic already establishes for THIS track - line,
 // column, and a stable "what was expected" vocabulary token
@@ -48,7 +48,7 @@
 // designs are recorded here, side by side, so that review has the real
 // trade-off in front of it instead of a silently-picked answer.
 //
-// SCOPE CUTS MADE HERE (GODS_LAWS.md L-27, all marked INFERENCE - the
+// SCOPE CUTS MADE HERE (GODS_LAWS.md GL-27, all marked INFERENCE - the
 // service order that opened this fatia names the FOUR function names
 // and the closed hex/percentage/keyword shape; it does not itself
 // pick a grammar for each one, and CSS itself has offered more than
@@ -56,7 +56,7 @@
 //
 //   1. LEGACY, COMMA-SEPARATED SYNTAX ONLY (CSS Color Module Level 3's
 //      own grammar - https://www.w3.org/TR/css-color-3/#rgb-color,
-//      read under GODS_LAWS.md L-29) - not CSS Color 4's later
+//      read under GODS_LAWS.md GL-29) - not CSS Color 4's later
 //      space-separated, slash-alpha unification where rgb()/rgba()
 //      (and hsl()/hsla()) become spelling ALIASES of one another,
 //      each accepting 3 OR 4 arguments. The service order names FOUR

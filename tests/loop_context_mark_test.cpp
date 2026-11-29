@@ -11,11 +11,11 @@
 #include "harness/test_registry.hpp"
 
 // loop_context_mark_test.cpp - LOOP-CONTEXT-MARK (S1d, docs/plano-loop-callbacks.md sec. 3.4/S1d,
-// GODS_LAWS.md L-17/L-19/L-20/ L-22/L-40): proves camada 4's own sec. 3.4 items 1-3 - BOTH halves
-// of the Debug/Release split run in the SAME translation unit, under
+// GODS_LAWS.md GL-17/GL-19/GL-20/ GL-22/GL-40): proves camada 4's own sec. 3.4 items 1-3 - BOTH
+// halves of the Debug/Release split run in the SAME translation unit, under
 // `#ifdef NDEBUG`, with the count of what each half checked printed
 // in both (never a test conditioned on a mode it never proves it ran
-// under, GODS_LAWS.md L-40). Item 4 (the debug-only guard actually
+// under, GODS_LAWS.md GL-40). Item 4 (the debug-only guard actually
 // FIRING, in a real subprocess) is proved separately, by
 // tests/tools/check_loop_mark_precondition.py - this file proves the
 // three properties observable INSIDE one process without ever
@@ -158,7 +158,7 @@ GLINTFX_TEST(loop_context_mark_table_is_enumerated_in_full) {
 #endif
 
     // GENUINE comparison, not documentation (S1d review, GODS_LAWS.md
-    // L-36/L-40): the two constants above used to be printed and NEVER
+    // L-36/GL-40): the two constants above used to be printed and NEVER
     // compared against anything - renumbering them to any value still
     // compiled and still passed, the exact "afirma que mede e não mede"
     // shape. glintfx::test::all_cases() (harness/test_registry.hpp,

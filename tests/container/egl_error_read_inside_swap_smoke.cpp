@@ -21,7 +21,7 @@
 
 // egl_error_read_inside_swap_smoke.cpp - EGL-DEAD-DISPLAY-GUARD S0
 // (/var/tmp/glintfx-plan/plano-segv-swap-protocol-error.md sec. 3,
-// D-S8, GODS_LAWS.md L-20/L-40): reproduces the DEFECT this whole
+// D-S8, GODS_LAWS.md GL-20/GL-40): reproduces the DEFECT this whole
 // item exists to close, INSIDE the tree, without wire_relay and
 // without the window_adapter.cpp:294 mutation the earlier report used
 // (D-S8's own "sem rele e sem variante"). egl_protocol_error_smoke.cpp
@@ -33,7 +33,7 @@
 // itself fails. THIS fixture exercises the vsync=off path instead
 // (plano sec. 2, row "eglSwapBuffers no vsync=off"): under the
 // llvmpipe/swrast Mesa backend this container runs (no /dev/dri,
-// GODS_LAWS.md L-09 rule 4), dri2_wl_swrast_swap_buffers_with_damage()
+// GODS_LAWS.md GL-09 rule 4), dri2_wl_swrast_swap_buffers_with_damage()
 // returns EGL_TRUE UNCONDITIONALLY (plano sec. 1.1) even once the
 // compositor has already killed the connection - so
 // swap_buffers()'s own vsync=off branch, which today only reads
@@ -85,7 +85,7 @@ struct refusal_shape {
 // da primeira recusa e exige `first_refusal` identica em cada uma.
 // Devolve false na primeira chamada que suceder ou que recusar
 // diferente, imprimindo em qual repeticao e com que forma - nunca
-// silencio (GODS_LAWS.md L-40).
+// silencio (GODS_LAWS.md GL-40).
 bool verify_refusal_stays_identical(glintfx::platform::wayland_egl_context_adapter &context,
                                     const refusal_shape &first_refusal) {
     for (int repeat = 1; repeat <= kAdditionalSwapsAfterFirstRefusal; ++repeat) {
@@ -290,7 +290,7 @@ int main() {
             stderr,
             "egl_error_read_inside_swap_smoke: %d trocas depois da provocacao, "
             "swap_buffers() nunca reportou erro nem violou a invariante - a fixture nao "
-            "pode provar nada (GODS_LAWS.md L-42/L-40), reprovando em vez de passar em "
+            "pode provar nada (GODS_LAWS.md L-42/GL-40), reprovando em vez de passar em "
             "silencio\n",
             kMaxSwapsAfterProvocation);
         context.close();

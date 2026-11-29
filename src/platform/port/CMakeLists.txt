@@ -2,7 +2,7 @@
 #
 # src/platform/port/CMakeLists.txt
 #
-# Single subject (ARCH-PORTS, GODS_LAWS.md L-19): the display
+# Single subject (ARCH-PORTS, GODS_LAWS.md GL-19): the display
 # connection port itself - display_connection_port.hpp (the concept)
 # and display_connection.hpp (the RAII wrapper every caller programs
 # against). Both are header-only: neither has behavior of its own to
@@ -11,7 +11,7 @@
 # source here.
 #
 # Added unconditionally (called from src/platform/CMakeLists.txt
-# BEFORE its own UNIX/WIN32/unsupported branch, GODS_LAWS.md L-19 item
+# BEFORE its own UNIX/WIN32/unsupported branch, GODS_LAWS.md GL-19 item
 # 2): the port touches no operating-system header at all (see display_
 # connection_port.hpp's own "DELIBERATELY NARROW" comment), so there is
 # nothing platform-specific to gate on this file's side. A backend

@@ -15,7 +15,7 @@
 // the closed, 27-cell enumeration for classify_drm_gpu() - every
 // driver name this fatia knows a kernel question for, every answer
 // that question can give, and every name it does not (GODS_LAWS.md
-// L-40: a non-empty scan, printed, never a sample).
+// GL-40: a non-empty scan, printed, never a sample).
 //
 // RED, SEEN: before drm_gpu_kind.{hpp,cpp} existed, this file's own
 // #include line failed to compile.

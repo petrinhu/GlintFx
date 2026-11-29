@@ -67,7 +67,7 @@ int g_pares = 0;
 int g_iguais = 0;
 int g_diferentes = 0;
 
-// Piso de varredura nao-vazia (GODS_LAWS.md L-36/L-40): esta funcao e
+// Piso de varredura nao-vazia (GODS_LAWS.md L-36/GL-40): esta funcao e
 // chamada exatamente cinco vezes por main() abaixo, nunca zero - main()
 // imprime pares/iguais/diferentes ao final, sempre, mesmo que um par
 // intermediario aborte o programa antes (o `printf` de cada par sai

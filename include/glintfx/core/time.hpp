@@ -5,9 +5,9 @@
 
 #include <glintfx/export.hpp>
 
-// core/time.hpp - CORE-TIME (TODO.md W3, GODS_LAWS.md L-19/L-20/L-26):
+// core/time.hpp - CORE-TIME (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-26):
 // the core layer's public representation of elapsed time and duration.
-// Value types of the core layer (GODS_LAWS.md L-19's opacity clause is
+// Value types of the core layer (GODS_LAWS.md GL-19's opacity clause is
 // scoped to "handle e subsistema com estado" - these are neither; the
 // layout stable IS the contract, the same exception glintfx::version
 // and glintfx::gltfx_rgba already use).
@@ -30,7 +30,7 @@
 // THE UNIT is nanoseconds - the same "unidade minuscula" the prior-art
 // research this slice's own service order already cites settled on
 // (SDL3's SDL_GetTicksNS(), a 64-bit nanosecond count; GODS_LAWS.md
-// L-29: the TECHNIQUE was read to learn from, nothing here is copied -
+// GL-29: the TECHNIQUE was read to learn from, nothing here is copied -
 // no shared name, no shared signature, no shared code). A signed
 // 64-bit nanosecond count covers roughly 292 years before it
 // overflows, far past any plausible single process runtime.
@@ -39,8 +39,8 @@
 // gltfx_now() below (D-W6b-52, docs/plano-w6b-fatias-6-8.md sec. 8.1):
 // gltfx_now() reads std::chrono::steady_clock::now(), part of the C++
 // STANDARD LIBRARY, never the operating system's own clock API
-// directly - GODS_LAWS.md L-07 admits the standard library (only a
-// third-party dependency or vendored code is forbidden); L-19 forbids
+// directly - GODS_LAWS.md GL-07 admits the standard library (only a
+// third-party dependency or vendored code is forbidden); GL-19 forbids
 // the OPERATING SYSTEM in the core layer, and tests/tools/check_layers.py
 // does not treat <chrono> as an operating-system header (it has never
 // needed to - no other core header includes it either). The platform
@@ -63,7 +63,7 @@
 // belongs in THIS header, not one layer up.
 //
 // NAMES AND SHAPE BELOW - implementer inference, NOT a leader decision
-// (GODS_LAWS.md L-27, the same discipline color.hpp's own header
+// (GODS_LAWS.md GL-27, the same discipline color.hpp's own header
 // comment already applies to gltfx_rgba8 and to its field names):
 //
 //   - `gltfx_duration`/`gltfx_time_point`, not the unprefixed
@@ -84,7 +84,7 @@
 //     collision-check gate (tests/tools/check_public_name_collision.sh
 //     then, tests/tools/check_public_name_collision.py since
 //     04/09/2026) declared an operator. A named function is the
-//     smaller, better understood surface - GODS_LAWS.md L-17's
+//     smaller, better understood surface - GODS_LAWS.md GL-17's
 //     "monolito nasce por conveniencia local" cuts the other way just
 //     as well against "just this once, an operator is nicer to read".
 //   - field names `nanoseconds` (gltfx_duration) and `ticks`
@@ -101,7 +101,7 @@
 // EXACTLY FOUR public free functions ship in this header - the closed
 // set time_test.cpp's own enumeration test
 // (every_public_time_operation_is_exercised) checks its printed count
-// against (GODS_LAWS.md L-40): gltfx_duration_between(),
+// against (GODS_LAWS.md GL-40): gltfx_duration_between(),
 // gltfx_duration_to_seconds(), gltfx_duration_from_seconds(), and
 // gltfx_now() (D-W6b-52, added in lockstep with this sentence and that
 // test's own k_all_operations array - the count was THREE until this
@@ -121,13 +121,13 @@
 //   NEVER undefined behavior, NEVER fallible. Diagnosing invalid input
 //   is the INGESTION BOUNDARY's job (a file reader, a loader) - that is
 //   the layer that returns through the error channel (GODS_LAWS.md
-//   L-22), never a pure conversion sitting behind it.
+//   GL-22), never a pure conversion sitting behind it.
 //
 // WHY THIS PROJECT CANNOT LEAN ON THE SANITIZER HERE, stated once so
 // every future conversion inherits the lesson instead of relearning it:
 // part of what this rule guards against happens INSIDE the system's own
 // math library (std::llround, called from gltfx_duration_from_seconds()
-// below) - GODS_LAWS.md L-23's ASan/UBSan gate does not instrument
+// below) - GODS_LAWS.md GL-23's ASan/UBSan gate does not instrument
 // glibc's own compiled code, and (separately, an already-open finding)
 // this project's sanitizer CI job does not currently fail the build
 // even when it DOES trap. There is no net under either of these two

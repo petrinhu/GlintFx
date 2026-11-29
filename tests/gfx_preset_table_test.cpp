@@ -21,7 +21,7 @@
 // manual}) is the public function's own policy and is proved in P3, where the
 // public names exist.
 //
-// THE CELLS, ALL OF THEM, NO SAMPLE (GODS_LAWS.md L-40, project L-20): 3
+// THE CELLS, ALL OF THEM, NO SAMPLE (GODS_LAWS.md GL-40, project GL-20): 3
 // concrete presets x 2 rows (6), the five numbers with no rows (5), the size of
 // one preset (1) = 12, plus the accessors the public
 // gltfx_gfx_preset_row_count()/gltfx_gfx_preset_row_at() build on (P3): the

@@ -8,7 +8,7 @@
 #include "anb.hpp"
 
 // anb_parse.hpp - GFSS-SEL-PARSE-NTH (TODO.md, GODS_LAWS.md
-// L-17/L-19/L-20/L-22/L-27/L-40; source read under L-29/L-43: CSS
+// GL-17/GL-19/GL-20/GL-22/GL-27/GL-40; source read under GL-29/GL-43: CSS
 // Syntax Module Level 3 SS6 "The An+B microsyntax",
 // https://www.w3.org/TR/css-syntax-3/#anb-microsyntax, and its own
 // SS6.1 "Informal Syntax Description" for the whitespace/sign-omission
@@ -24,7 +24,7 @@
 //
 // NOT WIRED INTO THE SELECTOR AST'S OWN STORAGE, BUT CALLED AT PARSE
 // TIME SINCE 05/09/2026 (GFSS-SEL-PARSE-NTH reopened, GODS_LAWS.md
-// L-20/L-40 - a defect found by measurement: `:nth-child(banana)` used
+// GL-20/GL-40 - a defect found by measurement: `:nth-child(banana)` used
 // to parse as a VALID selector whose argument nobody ever read,
 // producing a rule that silently never matched): selector_parse.cpp's
 // own attach_anb_validation() now calls parse_anb() on every nth-*
@@ -66,7 +66,7 @@
 // entry points supplies them changed.
 //
 // DIAGNOSTIC-SHAPED RESULT, SAME UNRESOLVED TENSION selector_parse.hpp
-// AND color_parse.hpp ALREADY NAME (GODS_LAWS.md L-27, marked
+// AND color_parse.hpp ALREADY NAME (GODS_LAWS.md GL-27, marked
 // INFERENCE): anb_parse_result below follows the SAME line/column/
 // "what was expected" shape as selector_parse_result - a malformed
 // An+B argument is a DIAGNOSABLE SYNTAX defect, not the OS/runtime

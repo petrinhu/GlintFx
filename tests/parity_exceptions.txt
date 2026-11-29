@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # PARITY-GATE exceptions file (TODO.md item PARITY-GATE, GODS_LAWS.md
-# L-04: "o comportamento deve ser igual em qualquer OS ... e cada
+# GL-04: "o comportamento deve ser igual em qualquer OS ... e cada
 # fatia entregue prova isso em cada sistema"). Consumido por
 # tests/tools/check_test_parity.py.
 #
@@ -142,7 +142,7 @@ surface_size_policy_adapter_test|windows|nenhum|SEM-PENDENCIA
 # wl_proto_link_test (tests/CMakeLists.txt:427) prova que o binding
 # do protocolo Wayland xdg-shell, gerado via wayland-scanner contra o
 # XML do SISTEMA, linka e resolve o simbolo esperado - GODS_LAWS.md
-# L-05 fecha a porta Wayland/X11 no Windows por desenho: nao existe,
+# GL-05 fecha a porta Wayland/X11 no Windows por desenho: nao existe,
 # e nunca vai existir, um "protocolo Wayland" do lado Windows para
 # este teste ter par.
 wl_proto_link_test|windows|nenhum|SEM-PENDENCIA
@@ -152,7 +152,7 @@ wl_proto_link_test|windows|nenhum|SEM-PENDENCIA
 # wayland_display_adapter::bind() - liga-se a um global ANUNCIADO PELO
 # REGISTRY, o mecanismo de descoberta de servico do proprio protocolo
 # Wayland. O Windows nao tem "registry"/anuncio de globais: mesma porta
-# que L-05 fecha por desenho, mesma razao de wl_proto_link_test acima -
+# que GL-05 fecha por desenho, mesma razao de wl_proto_link_test acima -
 # nao ha, e nunca vai haver, um par de NOME para este teste no lado
 # Windows. O COMPORTAMENTO que bind() serve (ligar compositor, shell,
 # seat) tem par por OUTRO mecanismo: window_parity_test (fatia 11)
@@ -225,7 +225,7 @@ pkgconfig_test|windows|nenhum|SEM-PENDENCIA
 # mitigar - a ausencia e por desenho da propria API do sistema
 # operacional, mesma categoria das sondas de fronteira Wayland/X11 ja
 # registradas acima neste arquivo (wl_proto_link_test, display_bind_
-# refusal_test - GODS_LAWS.md L-05 fecha essa porta por desenho). A
+# refusal_test - GODS_LAWS.md GL-05 fecha essa porta por desenho). A
 # PROVA que cobre a biblioteca no lugar do atomo que nao precisa
 # existir e' o proprio corpo (nao um teste separado, por instrucao
 # explicita de nao escrever teste novo nesta fatia) de win32_display_
@@ -239,7 +239,7 @@ bounded_output_wait_test|windows|nenhum|SEM-PENDENCIA
 # platform/wayland/flush_retry_policy.hpp) - o atomo puro que decide,
 # a partir de um bounded_wait_outcome, se um write-wait que NAO
 # resolveu `ready` derruba a conexao (LOOP-RUN fatia 7, conserto pos-
-# revisao D-W6b-57, GODS_LAWS.md L-17/L-20). O parametro de entrada
+# revisao D-W6b-57, GODS_LAWS.md GL-17/GL-20). O parametro de entrada
 # deste atomo, bounded_wait_outcome (src/platform/wayland/bounded_
 # output_wait.hpp), e' o MESMO tipo que a excecao logo acima
 # (bounded_output_wait_test|windows|nenhum|SEM-PENDENCIA) ja registra
@@ -263,7 +263,7 @@ flush_retry_policy_test|windows|nenhum|SEM-PENDENCIA
 # platform/wayland/incoming_poll_outcome.hpp) - o atomo puro que decide,
 # a partir do retorno bruto de um `::poll()` POSIX (int poll_result,
 # short revents), o que fazer no lado LEITURA da conexao (CONT-WARMUP
-# C-2, docs/plano-fecho-w7b.md D-10, GODS_LAWS.md L-17/L-20) - o gemeo
+# C-2, docs/plano-fecho-w7b.md D-10, GODS_LAWS.md GL-17/GL-20) - o gemeo
 # de leitura do atomo de escrita ja registrado nas duas entradas acima.
 # MESMA ausencia, MESMO motivo, um nivel abaixo do lado leitura em vez
 # do lado escrita: pump_events() do Windows (src/platform/win32/
@@ -285,7 +285,7 @@ incoming_poll_outcome_test|windows|nenhum|SEM-PENDENCIA
 # puro que decide, a partir de um incoming_poll_outcome mais um
 # `errno_is_eintr` booleano, se a conexao esta realmente morta
 # (CONT-WARMUP C-6, revisao adversarial C-5, /var/tmp/glintfx-plan/
-# revisao-cont-warmup-c5.md, achado CRITICO-2, GODS_LAWS.md L-17/L-20) -
+# revisao-cont-warmup-c5.md, achado CRITICO-2, GODS_LAWS.md GL-17/GL-20) -
 # um nivel ACIMA do atomo ja excetuado na entrada logo acima
 # (incoming_poll_outcome_test|windows|nenhum|SEM-PENDENCIA), consumindo
 # o MESMO tipo (incoming_poll_outcome) que so existe do lado da leitura
@@ -309,7 +309,7 @@ incoming_poll_reaction_test|windows|nenhum|SEM-PENDENCIA
 # um nivel ACIMA das duas entradas logo acima (incoming_poll_outcome_
 # test e incoming_poll_reaction_test), exercitando os dois atomos la'
 # excetuados ATRAVES do ponto de uso real, no lugar de testa-los
-# isolados (CONT-WARMUP C-6, EMENDA, GODS_LAWS.md L-12/L-17/L-20/L-27).
+# isolados (CONT-WARMUP C-6, EMENDA, GODS_LAWS.md GL-12/GL-17/GL-20/GL-27).
 # MESMA ausencia, MESMO motivo, um nivel acima: pump_events() do Windows
 # (src/platform/win32/display_adapter.cpp) drena a fila de mensagens via
 # PeekMessageW(..., PM_REMOVE) - nao ha `::poll()` nenhum naquele
@@ -355,7 +355,7 @@ connection_failure_test|windows|nenhum|SEM-PENDENCIA
 # (compositor real dentro do container: bind/registry, pump
 # nao-bloqueante, erro fatal do compositor, conecta/desconecta via o
 # adaptador ARCH-PORTS) - o Windows nao tem "compositor Wayland" para
-# nenhum deles ter par por natureza (GODS_LAWS.md L-05 fecha essa
+# nenhum deles ter par por natureza (GODS_LAWS.md GL-05 fecha essa
 # porta por desenho, mesma razao de wl_proto_link_test acima). O
 # comportamento que cada um exercita ja tem cobertura Windows por
 # OUTRO mecanismo (o adaptador de conexao de display, win32_display_
@@ -513,7 +513,7 @@ gpu_kind_report_smoke|windows|wgl_context_adapter.cpp tem a mesma chamada, mesmo
 # vira lixo sintatico quando `warning` ja e macro-objeto - warning
 # C4081 em seis pontos diferentes, depois error C2220 sob /WX). A
 # razao completa da guarda, e por que o criterio e `_MSC_VER` e nao
-# `_WIN32`, mora no proprio header do shim - GODS_LAWS.md L-04 exige
+# `_WIN32`, mora no proprio header do shim - GODS_LAWS.md GL-04 exige
 # que a reducao fique registrada, nao silenciosa dentro de um #ifdef;
 # este paragrafo e essa a marca.
 
@@ -525,7 +525,7 @@ gpu_kind_report_smoke|windows|wgl_context_adapter.cpp tem a mesma chamada, mesmo
 # prova, contra fixtures XML hermeticas versionadas (tools/win-vm-lab/
 # fixtures/dominio-{sabotado,limpo}.xml, nunca libvirt/QEMU real), o
 # ISOLAMENTO da maquina virtual Windows-convidada que tools/win-vm-lab/
-# hospeda contra a sessao de trabalho do lider (GODS_LAWS.md L-09/
+# hospeda contra a sessao de trabalho do lider (GODS_LAWS.md GL-09/
 # L-50) - e uma sonda do proprio LABORATORIO de teste, nao um
 # comportamento da biblioteca, mesma categoria de win32_runner_probe_
 # test/egl_probe_smoke ja registrados acima neste arquivo.
@@ -534,7 +534,7 @@ gpu_kind_report_smoke|windows|wgl_context_adapter.cpp tem a mesma chamada, mesmo
 # Windows-convidada isolada; nao ha, e nunca vai haver, um "laboratorio
 # Windows hospedando VM Windows" do lado Windows, pela mesma razao ja
 # registrada no comentario de tests/CMakeLists.txt (conserto de
-# 10/09/2026, commit 32b7044, GODS_LAWS.md L-04/L-17): quando o proprio
+# 10/09/2026, commit 32b7044, GODS_LAWS.md GL-04/L-17): quando o proprio
 # runner JA E' Windows, nao ha maquina virtual Windows a isolar - nao e'
 # lacuna de protecao, e' a fronteira correta. Reforca a mesma ausencia:
 # o script e' POSIX sh (`#!/usr/bin/env bash`), sem interprete que os
@@ -652,7 +652,7 @@ win_vm_lab_consolidar_selftest|windows|nenhum|SEM-PENDENCIA
 # usa o mesmo atomo, mas nao e' um passo de fixture do job):
 # sucesso limpo, morte por sinal (rc=139/signal=SEGV), reprovacao
 # comum (rc=1/signal=none) e o piso de varredura vazia (bytes=0)
-# de GODS_LAWS.md L-40.
+# de GODS_LAWS.md GL-40.
 #
 # O job `wayland-container` que este atomo serve so' existe do lado
 # Linux (`runs-on: ubuntu-latest`) - o lado Windows nao tem, e nunca
@@ -680,14 +680,14 @@ run_capture_known_color_selftest|windows|nenhum|SEM-PENDENCIA
 # run_example_capture_selftest (tests/container/run_example_capture.sh --selftest, controles em run_example_capture_selftest.sh): o driver da captura do exemplo e POSIX sh e usa mktemp e timeout, que nao existem no Windows CI; o driver so executa de verdade no job wayland-container (Linux). O lado Windows do exemplo e tests/tools/run_example_capture_win32.py (D5b).
 run_example_capture_selftest|windows|nenhum|SEM-PENDENCIA
 
-# check_isolation_selftest (tests/container/check_isolation.sh --selftest, controles em check_isolation_selftest.sh, D-W8-274): o portao de isolamento do contêiner Wayland (check_isolation.sh) prova um contêiner com compositor Wayland, e o Windows nao tem esse mecanismo (L-05: Wayland puro, sem X11). Os controles sao POSIX sh e usam md5sum, sed e awk, ferramentas que o runner Windows desta matriz nao tem nativamente; a normalizacao que eles cobrem roda so no job wayland-container (Linux).
+# check_isolation_selftest (tests/container/check_isolation.sh --selftest, controles em check_isolation_selftest.sh, D-W8-274): o portao de isolamento do contêiner Wayland (check_isolation.sh) prova um contêiner com compositor Wayland, e o Windows nao tem esse mecanismo (GL-05: Wayland puro, sem X11). Os controles sao POSIX sh e usam md5sum, sed e awk, ferramentas que o runner Windows desta matriz nao tem nativamente; a normalizacao que eles cobrem roda so no job wayland-container (Linux).
 check_isolation_selftest|windows|nenhum|SEM-PENDENCIA
 
-# check_image_freshness_selftest (tests/container/check_image_freshness.sh --selftest, controles em check_image_freshness_selftest.sh, KWIN-68-SEM-PLACA): o portao que prova que a imagem do contêiner Wayland e do dia (carimbo da camada de pacotes, versao do Fedora contra a do registro) julga uma imagem com compositor Wayland, e o Windows nao tem esse mecanismo (L-05: Wayland puro, sem X11). Os controles sao POSIX sh e usam sed, grep e sort, ferramentas que o runner Windows desta matriz nao tem nativamente; o portao roda so no job wayland-container (Linux).
+# check_image_freshness_selftest (tests/container/check_image_freshness.sh --selftest, controles em check_image_freshness_selftest.sh, KWIN-68-SEM-PLACA): o portao que prova que a imagem do contêiner Wayland e da onda (carimbo da camada de pacotes = sha256 do lock, versao do Fedora contra a do digest fixado) julga uma imagem com compositor Wayland, e o Windows nao tem esse mecanismo (GL-05: Wayland puro, sem X11). Os controles sao POSIX sh e usam sed, grep e sort, ferramentas que o runner Windows desta matriz nao tem nativamente; o portao roda so no job wayland-container (Linux).
 check_image_freshness_selftest|windows|nenhum|SEM-PENDENCIA
 
 # composed_photo_selftest (tests/container/composed_photo.sh --selftest, controles em composed_photo_selftest.sh,
-# G4a-fix1): a foto composta roda num conteiner com compositor Wayland, e o Windows nao tem esse mecanismo (L-05:
+# G4a-fix1): a foto composta roda num conteiner com compositor Wayland, e o Windows nao tem esse mecanismo (GL-05:
 # Wayland puro, sem X11). Os controles sao POSIX sh e usam mktemp e ln -s, que o runner Windows desta matriz nao
 # tem nativamente; os guardas que eles cobrem rodam so na maquina Linux da foto.
 composed_photo_selftest|windows|nenhum|SEM-PENDENCIA
@@ -753,7 +753,7 @@ container_wait_for_ready_marker_selftest|windows|nenhum|SEM-PENDENCIA
 # a API inteira de descoberta de adaptador e' outra, por construcao do
 # proprio DXCore (mesma distincao que wl_proto_link_test/display_bind_
 # refusal_test, acima neste arquivo, ja registram para o mecanismo de
-# globais do protocolo Wayland: "porta que L-05 fecha por desenho").
+# globais do protocolo Wayland: "porta que GL-05 fecha por desenho").
 # read_driver_description() (dxcore_adapter_enumeration.cpp:108), o
 # unico ponto daquele arquivo que copia string dentro de funcao
 # noexcept, ja e' guardado por try/catch (comentario no proprio
@@ -777,14 +777,14 @@ drm_device_facts_oom_test|windows|nenhum|SEM-PENDENCIA
 # proprio `add_subdirectory(container)` logo acima deles no mesmo
 # arquivo) provam que a OBJECT library de tests/container/*.cpp -
 # compilada apenas para o banco de compilacao (compile_commands.json),
-# nunca ligada nem executada no host, GODS_LAWS.md L-09 - realmente
+# nunca ligada nem executada no host, GODS_LAWS.md GL-09 - realmente
 # entra nesse banco, para que run-clang-tidy nao pule nenhum fixture em
 # silencio.
 #
 # O Windows nao tem, e nunca vai ter, par: tests/container/ inteiro
 # (o subdiretorio que tests/CMakeLists.txt so' adiciona dentro de
 # if(UNIX)) existe para compilar fixtures Wayland/EGL contra o
-# adaptador ARCH-PORTS - GODS_LAWS.md L-05 fecha essa porta por desenho
+# adaptador ARCH-PORTS - GODS_LAWS.md GL-05 fecha essa porta por desenho
 # do lado Windows, mesma razao ja registrada acima para wl_proto_link_
 # test e display_bind_refusal_test. Sem OBJECT library nenhuma do lado
 # Windows, nao ha banco de compilacao dela para este gate comparar -
@@ -803,10 +803,10 @@ container_smokes_in_compile_db_selftest|windows|nenhum|SEM-PENDENCIA
 # ele prova o rele estrito do protocolo Wayland (transporte, decoder,
 # tabela de objetos, motor de regras R1/R2, injetor de erro) - o wire
 # format que WL-ACK-SMOKE-BLUNT existe para exercer so' faz sentido do
-# lado Wayland (GODS_LAWS.md L-05 fecha X11 e Windows por desenho, mesma
+# lado Wayland (GODS_LAWS.md GL-05 fecha X11 e Windows por desenho, mesma
 # razao ja registrada acima para wl_proto_link_test e os fixtures de
 # tests/container/). O autoteste em si NUNCA sobe compositor nem
-# container (GODS_LAWS.md L-09: par de soquetes e montante falso).
+# container (GODS_LAWS.md GL-09: par de soquetes e montante falso).
 #
 # MORTE DESTA LINHA: nunca - assimetria permanente por desenho, mesmo
 # padrao SEM-PENDENCIA das demais linhas Wayland-only desta secao.
@@ -821,7 +821,7 @@ wire_relay_selftest|windows|nenhum|SEM-PENDENCIA
 # run_compositor.sh sobe como daemon de longa duracao entre o cliente
 # e o KWin real. Mesmo padrao dos quatro fixtures P-0 logo acima
 # (arch_ports_connect_smoke e irmaos): nome proprio do container, sem
-# par possivel do lado Windows (GODS_LAWS.md L-05 fecha essa porta por
+# par possivel do lado Windows (GODS_LAWS.md GL-05 fecha essa porta por
 # desenho), agora alimentando parity_inventory.txt porque tests/
 # container/check_isolation.sh (job wayland-container, passo
 # "Isolamento provado") prova ali mesmo que o binario esta vivo e
@@ -839,7 +839,7 @@ wire_relay|windows|nenhum|SEM-PENDENCIA
 # esse comando, nunca leia um numero fixo aqui), presentes em fedora
 # (via o leg container) e em windows, mas ausentes de arch/cachyos/ubuntu -
 # essas tres distros nao rodam o job wayland-container hoje. Gap REAL, nao
-# defeito de portao: pela L-04, cobertura que falta nas outras distros; a
+# defeito de portao: pela GL-04, cobertura que falta nas outras distros; a
 # fatia A8 (container por sistema) resolve, e quando ela fechar estas linhas
 # morrem pela regra de morte (item CI-SPLIT-PER-OS concluido).
 alloc_cycle_growth_smoke|arch|CI-SPLIT-PER-OS A1, categoria (b) da classificacao dos 215 problemas do run 36085750444 (job parity, d74d0b0): fixture do job wayland-container, hoje so' roda no Fedora (FATO do CTO, docs/plano-ci-split-per-os.md secao 2, "O container e' so' Fedora"); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS

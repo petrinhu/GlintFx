@@ -9,15 +9,15 @@
 #include <glintfx/export.hpp>
 #include <glintfx/gfss/token.hpp>
 
-// gfss/tokenizer.hpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md L-19/L-20/
-// L-22/L-28): scans a gfss style sheet's raw text into the closed
+// gfss/tokenizer.hpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/
+// GL-22/GL-28): scans a gfss style sheet's raw text into the closed
 // vocabulary token.hpp declares - the CSS Syntax Module Level 3
 // tokenization grammar (see token.hpp's own header comment for the
 // source and the per-production algorithms this module implements,
 // cited section by section in tokenizer.cpp).
 //
 // WHY THIS NEVER RETURNS gltfx_rslt<T> (design decision made HERE,
-// GODS_LAWS.md L-27, marked INFERENCE - R1 of docs/api-conventions.md
+// GODS_LAWS.md GL-27, marked INFERENCE - R1 of docs/api-conventions.md
 // still governs every OTHER fallible signature in this library
 // unchanged): the CSS grammar this module implements is, BY THE
 // SPEC'S OWN DESIGN (token.hpp's header comment, section 2.2),
@@ -43,11 +43,11 @@
 // ends, never crossing the boundary; this is also why it is NOT
 // noexcept (the same as gltfx_err_fields() is not: std::vector::
 // push_back can throw std::bad_alloc, and that exception never leaves
-// the consumer's own compiled code, so GODS_LAWS.md L-22's "no
+// the consumer's own compiled code, so GODS_LAWS.md GL-22's "no
 // exception crosses the PUBLIC BOUNDARY" is not engaged at all here).
 //
 // INTERNAL DEFECT SIGNAL, READ THIS BEFORE BLAMING YOUR OWN gfss FILE
-// (GODS_LAWS.md L-40, fix for the CRITICO that reproved commit
+// (GODS_LAWS.md GL-40, fix for the CRITICO that reproved commit
 // 95c0f20 - src/gfss/token_progress_recovery.hpp has the full
 // rationale): if gltfx_gfss_next_token() ever returns an <EOF-token>
 // carrying diagnostic.expected == "internal_tokenizer_defect" BEFORE

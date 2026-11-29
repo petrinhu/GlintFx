@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # exec_fixture.sh - CONTAINER-LOG-SIGNAL-FIRST (TODO.md, GODS_LAWS.md
-# L-45/L-49/L-40, /var/tmp/glintfx-plan/cauda-w6b.md secao 4.1).
+# L-45/L-49/GL-40, /var/tmp/glintfx-plan/cauda-w6b.md secao 4.1).
 #
 # O DEFEITO QUE ISTO FECHA: os passos `docker exec ... | tee -a
 # container_measured_raw.log` do job `wayland-container` (.github/
@@ -14,7 +14,7 @@
 # 06/09/2026 (feedback_caminho_menos_dificil.md); um agente refutou
 # so' depois de medir.
 #
-# O QUE ESTE ATOMO FAZ, UMA UNICA COISA (GODS_LAWS.md L-17): executa
+# O QUE ESTE ATOMO FAZ, UMA UNICA COISA (GODS_LAWS.md GL-17): executa
 # UMA fixture (via `docker exec`, ou via um runner alternativo so'
 # para --selftest) e imprime o VEREDITO - fixture, codigo de saida,
 # nome do sinal quando o codigo for >=128, tamanho da saida - ANTES
@@ -178,7 +178,7 @@ run_and_report() {
     capture_file="$(mktemp "${TMPDIR:-/tmp}/glintfx-exec-fixture-XXXXXX")"
     rc_file="${capture_file}.rc"
 
-    # GODS_LAWS.md L-53 (global, deletar sem lixeira) / L-09 (projeto,
+    # GODS_LAWS.md L-53 (global, deletar sem lixeira) / GL-09 (projeto,
     # isolamento de teste): limpeza sempre, em qualquer saida. O trap
     # de TERM/INT despeja a captura PARCIAL
     # antes de morrer - um `docker exec` cancelado a meio do job nao
@@ -249,7 +249,7 @@ run_and_report() {
 
     exit_code="$rc"
     if [ "$bytes" -eq 0 ]; then
-        echo "ERRO: fixture=$report_fixture_name nao produziu nenhuma saida (bytes=0) - GODS_LAWS.md L-40: sinal de fixture quebrada, nunca sucesso silencioso" >&2
+        echo "ERRO: fixture=$report_fixture_name nao produziu nenhuma saida (bytes=0) - GODS_LAWS.md GL-40: sinal de fixture quebrada, nunca sucesso silencioso" >&2
         if [ "$rc" -eq 0 ]; then
             exit_code=1
         fi
@@ -264,7 +264,7 @@ run_and_report() {
 #
 # Os quatro cobrem exatamente as quatro celulas que a funcao acima
 # decide: sucesso limpo (P), morte por sinal (N1), reprovacao comum
-# sem sinal (N2), e o piso de varredura vazia (V) - GODS_LAWS.md L-40.
+# sem sinal (N2), e o piso de varredura vazia (V) - GODS_LAWS.md GL-40.
 #
 # DESVIO DELIBERADO do comando literal do plano para o controle P
 # (/var/tmp/glintfx-plan/cauda-w6b.md sec. 4.1 cita `true`): `true`
@@ -272,7 +272,7 @@ run_and_report() {
 # V INDISTINGUIVEIS - um contradiz o outro se P usasse `true` ao pe'
 # da letra (P exige "sai 0", V exige "REPROVA com bytes=0", os dois
 # com rc=0 e saida vazia). O piso e' intencional e universal (item 5
-# do contrato, GODS_LAWS.md L-40: nenhuma fixture real desta casa
+# do contrato, GODS_LAWS.md GL-40: nenhuma fixture real desta casa
 # sai muda mesmo quando bem-sucedida). A troca de comando resolve a
 # contradicao sem enfraquecer nenhum dos dois controles - decisao de
 # implementacao, documentada aqui e no relatorio ao orquestrador, nao
@@ -299,7 +299,7 @@ selftest_positive_control() {
 # (`kill -l "$signal_num"`) por um texto fixo "SEGV" passa sem ser
 # pega - acerta por acidente. Testar um SEGUNDO sinal, de numero
 # diferente, reprova qualquer mapeamento que nao seja a conversao de
-# verdade (GODS_LAWS.md L-40: cobertura estreita e' a mesma familia
+# verdade (GODS_LAWS.md GL-40: cobertura estreita e' a mesma familia
 # de portao que nao olha).
 #
 # TEST-CRASH-QUIET (13/10/2026): o processo que morre pelo sinal e o

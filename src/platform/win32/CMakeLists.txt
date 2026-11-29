@@ -3,7 +3,7 @@
 # src/platform/win32/CMakeLists.txt
 #
 # Single subject: the Win32 backend (WIN-DISPLAY, TODO.md,
-# GODS_LAWS.md L-04 reabertura de ARCH-PORTS por paridade) - the exact
+# GODS_LAWS.md GL-04 reabertura de ARCH-PORTS por paridade) - the exact
 # win32/ sibling src/platform/CMakeLists.txt's own WIN32 branch comment
 # promised: win32_display_adapter (display_adapter.hpp/.cpp), the
 # compile-time alias that selects it (selected_display_adapter.hpp),
@@ -21,7 +21,7 @@
 # capabilities (platform/input/seat_capabilities.hpp) S-B (Wayland)
 # feeds from its own, completely different, mechanism.
 #
-# All PRIVATE (GODS_LAWS.md L-19: the public surface does not move for
+# All PRIVATE (GODS_LAWS.md GL-19: the public surface does not move for
 # an internal platform detail) - the exact same shape src/platform/
 # wayland/CMakeLists.txt already uses.
 #
@@ -31,7 +31,7 @@
 # identical calls (tests/CMakeLists.txt: "user32 carries
 # CreateWindowExW/RegisterClassExW/DestroyWindow/PeekMessageW - Win32
 # counts as system API for the dependency-zero rule, GODS_LAWS.md
-# L-07, same category as libwayland-client on Linux") - seat_
+# GL-07, same category as libwayland-client on Linux") - seat_
 # adapter.cpp's own RegisterRawInputDevices/GetRawInputDeviceList/
 # GetSystemMetrics/SetWindowLongPtrW/CallWindowProcW are all user32
 # exports too, nothing new to link.
@@ -63,12 +63,12 @@
 # own lifecycle code (open/close/set_title) - see that file's own
 # target_sources comment above for the app_user_model_id.cpp precedent,
 # and window_message_route.cpp's own header comment for the full
-# reasoning (GODS_LAWS.md L-17).
+# reasoning (GODS_LAWS.md GL-17).
 #
 # wgl_extension_loader.cpp / wgl_proc_address.cpp / wgl_context_
 # adapter.cpp / selected_gl_context_adapter_check.cpp - X-WGL (docs/
 # plano-w6b-placa-e-laco.md fatia 4, D-W6b-1/4/6/7/17/18, GODS_LAWS.md
-# L-04/L-19): the Win32 counterpart of W-EGL's own egl_context_adapter.
+# GL-04/GL-19): the Win32 counterpart of W-EGL's own egl_context_adapter.
 # cpp/frame_callback_sequence.cpp (src/platform/wayland/, fatia 3) -
 # each its own atom, same "one .cpp per reviewable reason to change"
 # reasoning app_user_model_id.cpp/window_message_route.cpp already
@@ -80,7 +80,7 @@
 # adapter.cpp is win32_gl_context_adapter itself.
 #
 # opengl32/gdi32 - the two system libraries this fatia's own atoms link
-# against directly (GODS_LAWS.md L-07, "Win32 counts as system API for
+# against directly (GODS_LAWS.md GL-07, "Win32 counts as system API for
 # the dependency-zero rule", the SAME category user32 already sits in
 # above): opengl32.lib carries wglCreateContext/wglMakeCurrent/wglDelete
 # Context/wglGetProcAddress plus the GL 1.0/1.1 functions this fatia
@@ -119,7 +119,7 @@ target_sources(glintfx_library PRIVATE
 # field (a static pkg-config consumer needs them spelled out there too,
 # or linking fails with undefined references) - edit both together.
 # GL-GPU-KIND (docs/plano-w6b-fatias-5b-revisao.md sec. 3/4.1, D-W6b-
-# 37/40, GODS_LAWS.md L-04/L-07/L-19): "quem identifica as placas de
+# 37/40, GODS_LAWS.md GL-04/GL-07/GL-19): "quem identifica as placas de
 # video e o OS" on Windows is DXCore, per adapter, WITHOUT counting how
 # many adapters exist - DXGI plays no part (sec. 3's own "DXGI sai do
 # desenho inteiro"). dxcore_adapter_match.cpp/dxcore_gpu_kind.cpp are

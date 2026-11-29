@@ -9,7 +9,7 @@
 #include "platform/port/adapter_pin.hpp"
 
 // display_connection_port.hpp - ARCH-PORTS (TODO.md, GODS_LAWS.md
-// L-19 item 2): the compile-time contract every display-server adapter
+// GL-19 item 2): the compile-time contract every display-server adapter
 // (wayland_display_adapter today, a Win32 adapter later - WIN-WINDOW)
 // has to satisfy so display_connection.hpp's own display_connection<A>
 // can wrap ANY of them with zero runtime dispatch - no `virtual`, no
@@ -28,7 +28,7 @@
 // again. display_connection.hpp's own connect()-by-value factory is
 // GONE for exactly this reason - see that header's own comment.
 //
-// INTERNAL, NEVER PUBLIC (GODS_LAWS.md L-19 opacity clause does not
+// INTERNAL, NEVER PUBLIC (GODS_LAWS.md GL-19 opacity clause does not
 // even reach this file - it never crosses the library boundary at
 // all): lives under src/platform/, not include/glintfx/. Nothing here
 // is installed, nothing is exported as a dynamic symbol (both proven
@@ -38,7 +38,7 @@
 // parada" - reviewed by the adversarial reviewer, not machine-checked,
 // same as any other absence-of-a-thing property).
 //
-// DELIBERATELY NARROW (GODS_LAWS.md L-19 armadilha 2, "porta gorda"):
+// DELIBERATELY NARROW (GODS_LAWS.md GL-19 armadilha 2, "porta gorda"):
 // open, close, is_open - nothing about a file descriptor, poll() or
 // any other POSIX/Wayland-specific detail belongs on this SHARED
 // contract, because a future Win32 adapter (WIN-WINDOW) has to satisfy
@@ -46,7 +46,7 @@
 // caller needs beyond "is a connection open" (registry, roundtrip, the
 // event pump) is WL-DISPLAY's own concern, and grows as a SIBLING
 // concept next to this one when that fatia needs it - never bolted
-// onto this one "because it fits" (GODS_LAWS.md L-17).
+// onto this one "because it fits" (GODS_LAWS.md GL-17).
 //
 // noexcept on open() itself, not only on close()/is_open(): every
 // adapter this project ships wraps a plain C API (wl_display_connect,
@@ -56,7 +56,7 @@
 // display_connection<A>::connect() (display_connection.hpp) can stay
 // noexcept too, without a try/catch anywhere in this port - the same
 // "noexcept at the boundary, exceptions permitted only strictly
-// inside" shape gltfx_rslt<T> itself documents (GODS_LAWS.md L-22),
+// inside" shape gltfx_rslt<T> itself documents (GODS_LAWS.md GL-22),
 // applied one layer earlier because this specific class of adapter
 // code never needs the exception half at all.
 namespace glintfx::platform {

@@ -11,13 +11,13 @@
 #include "declaration_ast.hpp"
 #include "selector_ast.hpp"
 
-// sheet_ast.hpp - GFSS-SHEET-PARSE (TODO.md, GODS_LAWS.md L-17/L-19/
-// L-20/L-27/L-40): the shape a WHOLE parsed sheet takes - answers
+// sheet_ast.hpp - GFSS-SHEET-PARSE (TODO.md, GODS_LAWS.md GL-17/GL-19/
+// GL-20/GL-27/GL-40): the shape a WHOLE parsed sheet takes - answers
 // exactly one question, "what does reading a whole gfss style sheet
 // produce", never HOW it got there (sheet_parse.hpp/.cpp) nor what an
 // individual at-rule NAME means (at_rule_vocabulary.hpp).
 //
-// INTERNAL, ON PURPOSE (GODS_LAWS.md L-19: "o header nasce interno, em
+// INTERNAL, ON PURPOSE (GODS_LAWS.md GL-19: "o header nasce interno, em
 // src/gfss/"): the SAME public-type-elsewhere/internal-parser-here split
 // declaration_ast.hpp/selector_ast.hpp already establish for this track.
 // GFSS-API (TODO.md, wave W10) decides the public shape - nothing here
@@ -26,7 +26,7 @@
 // THREE LISTS, NEVER FOLDED INTO ONE (the SAME "a consumer never has to
 // guess which field is meaningful" principle declaration_ast.hpp's own
 // header comment already states for gfss_declaration_value_form, GODS_
-// LAWS.md L-27): a style rule, a raw block (today, only `@keyframes` -
+// LAWS.md GL-27): a style rule, a raw block (today, only `@keyframes` -
 // at_rule_vocabulary.hpp's own `raw` verdict), and a rejection diagnostic
 // are three DIFFERENT things a top-level construct of a sheet can turn
 // into - cramming a rejected rule into `rules` with a sentinel, or a
@@ -36,7 +36,7 @@
 // them apart avoids. `ignored_at_rules` is its OWN fourth list, distinct
 // from `rejected`: an ignored at-rule (`@media`, or one this v1 does not
 // recognize at all) is NOT a parse failure - the SHEET is well-formed,
-// the construct is simply out of this v1's scope, and GODS_LAWS.md L-40
+// the construct is simply out of this v1's scope, and GODS_LAWS.md GL-40
 // still wants it counted and named, never silently dropped.
 //
 // SCOPE OF THIS FATIA'S OWN CUT (narrower than the full S-5 the CTO's
@@ -96,7 +96,7 @@ struct gfss_raw_block {
     std::uint32_t column = 0;
 };
 
-// The whole sheet's own read. `swept_count` (GODS_LAWS.md L-40: "a
+// The whole sheet's own read. `swept_count` (GODS_LAWS.md GL-40: "a
 // contagem aparece na saida, mesmo quando passa") is the total number of
 // top-level constructs this pass actually visited - every accepted rule,
 // every raw block, every rejected construct, and every ignored at-rule,

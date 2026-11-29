@@ -82,7 +82,7 @@ Nenhuma flag do projeto aparece como depreciada nas notas lidas (FATO por leitur
 - CDI (`--device nvidia.com/gpu=...`): forma declarativa de expor a GPU a um container (o host já lista os dispositivos). Tocar a placa de vídeo do líder continua regido pela L-09 (alerta 5 vezes e autorização).
 - Docker rootless e `--userns=remap`: reduziriam o dano de uma fuga, mas trocariam store, imagens `glintfx-*` e donos de bind mount; é decisão de arquitetura do líder. O grupo `docker` equivale a root no host (INFERÊNCIA sobre o modelo de ameaça).
 - `docker run --umask` (29.8.0) e `default-stop-timeout` (29.7.0): sem pedido concreto nos arquivos atuais.
-- `--use-api-socket` (28.1.0, experimental): dá ao container acesso ao socket do daemon. **Contrário** à política de isolamento do projeto (L-09); registrado como anti-padrão.
+- `--use-api-socket` (28.1.0, experimental): dá ao container acesso ao socket do daemon. **Contrário** à política de isolamento do projeto (GL-09); registrado como anti-padrão.
 - `sbx` (microVM) e `docker agent`: ausentes; ver seção 3.
 
 ### 2.5 Lacunas
@@ -232,4 +232,4 @@ Para não parecer completo, a lista do que ficou de fora:
 - `kwin_wayland --help` não foi rodado; `--width`, `--height`, `--scale` e `--no-lockscreen` não foram verificados; o significado das variáveis `KWIN_*` além do nome.
 - Versões reais dos pacotes dentro das imagens `:latest` do CI (só o log de uma execução real as mostra) e versão do gitleaks no runner Ubuntu.
 - Uso, no `tools/preci.sh`, de shellcheck, valgrind e lld; conteúdo de `tests/tools/check_python_unbuffered.py`; CMake do binding Wayland em `cmake/`.
-- Atualizações pendentes (Docker Engine 29.8.2 com 10 CVEs, buildx 0.37.2, compose 5.6.0, CMake 4.4.4, ccache 4.14.1, gh ~2.102) são fato de versão publicada; aplicá-las é decisão do líder (L-14) e está registrado como `TOOLCHAIN-UPDATES-PENDENTES` na INBOX.
+- Atualizações pendentes (Docker Engine 29.8.2 com 10 CVEs, buildx 0.37.2, compose 5.6.0, CMake 4.4.4, ccache 4.14.1, gh ~2.102) são fato de versão publicada; aplicá-las é decisão do líder (GL-14) e está registrado como `TOOLCHAIN-UPDATES-PENDENTES` na INBOX.

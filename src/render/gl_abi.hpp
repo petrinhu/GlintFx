@@ -4,11 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 
-// gl_abi.hpp - GL-LOADER (TODO.md, GODS_LAWS.md L-07, L-19, L-31).
+// gl_abi.hpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-07, GL-19, GL-31).
 //
 // Hand-written, NOT generated: the raw C ABI shapes the GL 3.3 core
 // function pointer table (generated at build time from the vendored
-// third_party/khronos/gl.xml, GODS_LAWS.md L-07 EXCECAO No 1) depends
+// third_party/khronos/gl.xml, GODS_LAWS.md GL-07 EXCECAO No 1) depends
 // on. Single subject: exactly the base GL types and the calling
 // convention the resolved GL 3.3 core commands use - measured, not
 // guessed (see registry_parser.hpp's own commit for how the 344-
@@ -17,7 +17,7 @@
 // scanning it, not assumed from a system header).
 //
 // WHY THIS FILE EXISTS INSTEAD OF #include <GL/gl.h> OR <GL/glcorearb.h>:
-// GODS_LAWS.md L-07 forbids depending on ANY system GL header for the
+// GODS_LAWS.md GL-07 forbids depending on ANY system GL header for the
 // SHIPPED library, even though such a header happens to exist on this
 // machine (see TODO.md's GL-LOADER row) - a consumer on a machine
 // without GL development headers installed (common: the OpenGL ABI is
@@ -60,7 +60,7 @@ using GLuint64 = std::uint64_t;
 
 // Opaque handle (GLsync is `struct __GLsync *` in every real GL
 // header - a pointer to a type whose layout the driver owns and this
-// project never needs to see, matching GODS_LAWS.md L-19's opacity
+// project never needs to see, matching GODS_LAWS.md GL-19's opacity
 // principle for exactly this reason).
 struct gl_sync_opaque;
 using GLsync = gl_sync_opaque *;
@@ -71,7 +71,7 @@ static_assert(sizeof(GLint) == 4, "GLint must match the real GL ABI's 32-bit int
 static_assert(sizeof(GLsync) == sizeof(void *),
               "GLsync must stay a bare pointer, never a fat handle");
 
-// APIENTRY (GODS_LAWS.md L-31: WGL on Windows, EGL on Linux) - every
+// APIENTRY (GODS_LAWS.md GL-31: WGL on Windows, EGL on Linux) - every
 // real GL implementation uses __stdcall on 32-bit Windows and the
 // platform default calling convention everywhere else (64-bit
 // Windows has only one calling convention, so __stdcall there is a

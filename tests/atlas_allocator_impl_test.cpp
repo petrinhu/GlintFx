@@ -12,8 +12,8 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// atlas_allocator_impl_test.cpp - R2D-TEXTURE (core/atlas_allocator_impl.hpp; GODS_LAWS.md L-20,
-// L-22, docs/api-conventions.md R3). The interior of the atlas allocator with a memory armed to
+// atlas_allocator_impl_test.cpp - R2D-TEXTURE (core/atlas_allocator_impl.hpp; GODS_LAWS.md GL-20,
+// GL-22, docs/api-conventions.md R3). The interior of the atlas allocator with a memory armed to
 // refuse ONE chosen request: each request for memory that open() and allocate() make is refused
 // in turn, and the call answers out_of_memory, with the allocator exactly as it was (the next call
 // gives the rect it would have given) and every block given back at the end. With the same memory:

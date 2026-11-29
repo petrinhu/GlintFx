@@ -46,7 +46,7 @@
 // (gpu_kind_seam.cpp's own resolve_kernel_and_exclusion()) could index
 // it by `enumeration_index` - an allocation inside a `noexcept`
 // function that could kill the consumer's whole process on failure
-// (GODS_LAWS.md L-22; ESCOPO.md, Decisao 8). Every output cell depends
+// (GODS_LAWS.md GL-22; ESCOPO.md, Decisao 8). Every output cell depends
 // only on its OWN input cell plus the single `any_kernel_shared` flag
 // over the whole enumeration, so the list was never needed: this
 // function answers the SAME question for exactly the one index the

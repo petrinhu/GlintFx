@@ -4,7 +4,7 @@
 # run_example_capture_win32.py - DEMO-1 D5b (D-W8-75, and D-W8-125 to D-W8-128 of
 # /var/tmp/cto-w8/plano-d5b.md), opened to every example by R2D-SHAPES S6 (D-W8-1081): the DRIVER of the
 # Windows capture of one example, named on the command line and looked up in the closed table EXAMPLES
-# below. Test tooling, not product code. Standard library only (L-07). Python, not sh: the Windows CI has
+# below. Test tooling, not product code. Standard library only (GL-07). Python, not sh: the Windows CI has
 # no sh.
 #
 # It runs tests/tools/win32_window_capture.cpp's tool, which launches the example, waits for the

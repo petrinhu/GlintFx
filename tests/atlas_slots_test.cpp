@@ -10,7 +10,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// atlas_slots_test.cpp - R2D-TEXTURE (core/atlas_slots.hpp; GODS_LAWS.md L-17, L-20, L-22). The
+// atlas_slots_test.cpp - R2D-TEXTURE (core/atlas_slots.hpp; GODS_LAWS.md GL-17, GL-20, GL-22). The
 // numbers of the cells, alone: a new number at generation 1, the last released handed out first
 // with the next generation, the number retired at the last generation, the current-slot check
 // (each field of the rect, the number and the generation, one at a time) and the memory refused.

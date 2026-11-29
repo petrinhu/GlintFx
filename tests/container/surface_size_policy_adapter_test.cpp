@@ -28,7 +28,7 @@
 #include "platform/window/window_state.hpp"
 
 // surface_size_policy_adapter_test.cpp - SURFACE-SIZE-POLICY-ADAPTER-
-// GAP (TODO.md, W6b, GODS_LAWS.md L-09/L-17/L-20): closes the gap the
+// GAP (TODO.md, W6b, GODS_LAWS.md GL-09/GL-17/GL-20): closes the gap the
 // item itself names verbatim - `gl_surface_size_policy_test` (tests/,
 // plain ctest) compiles and exercises ONLY the pure atom (src/platform/
 // gl/gl_surface_size_policy.{hpp,cpp}), against SYNTHETIC values,

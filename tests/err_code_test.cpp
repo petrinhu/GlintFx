@@ -10,20 +10,20 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// err_code_test.cpp - CE-1 of CORE-ERROR (TODO.md, GODS_LAWS.md L-20,
-// L-40): proves the whole gltfx_err_code table is internally
+// err_code_test.cpp - CE-1 of CORE-ERROR (TODO.md, GODS_LAWS.md GL-20,
+// GL-40): proves the whole gltfx_err_code table is internally
 // consistent - every enumerator has a name, no two enumerators share a
 // name, no two enumerators share a numeric value - and that a value
 // outside the table degrades to "unknown" instead of undefined
 // behavior.
 //
-// ENUMERATION, not directed search (GODS_LAWS.md L-17/L-27 lineage,
+// ENUMERATION, not directed search (GODS_LAWS.md GL-17/GL-27 lineage,
 // "enumere o espaco pequeno"): k_all_codes below is the closed,
 // hand-written list of every enumerator err_code.hpp declares. There
 // is no enum reflection in C++23 to walk it automatically; this list
 // IS the enumeration, meant to be edited in lockstep with the header -
 // a code added there and forgotten here would silently escape this
-// test, which is exactly why the count is PRINTED (L-40), not just
+// test, which is exactly why the count is PRINTED (GL-40), not just
 // asserted: a stale k_all_codes still passes silently unless a human
 // reads the printed count against the header's own enumerator count.
 
@@ -82,7 +82,7 @@ GLINTFX_TEST(every_code_has_a_distinct_name_and_value) {
     GLINTFX_CHECK(!any_name_repeated(names));
     GLINTFX_CHECK(!any_value_repeated(values));
 
-    // L-40: the count of what was actually enumerated is printed even
+    // GL-40: the count of what was actually enumerated is printed even
     // when everything passes - a portal that scans nothing and prints
     // green is the defect this project's gates exist to never ship.
     std::println("err_code_test: {} enumerator(s) checked, all names and values distinct",

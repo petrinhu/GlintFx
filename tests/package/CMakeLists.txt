@@ -14,7 +14,7 @@ project(glintfx_consumer LANGUAGES CXX)
 
 # VERSAO PEDIDA: acompanha o segundo numero do projeto, e NAO e um detalhe.
 # A politica instalada e SameMinorVersion enquanto o primeiro numero for
-# zero (cmake/GlintfxInstall.cmake, GODS_LAWS.md L-26: "B e onde a quebra
+# zero (cmake/GlintfxInstall.cmake, GODS_LAWS.md GL-26: "B e onde a quebra
 # mora"), entao pedir 0.1 contra uma biblioteca 0.2 e CORRETAMENTE recusado
 # -- foi assim que a subida para 0.2.0.0 em 05/09/2026 reprovou este portao,
 # provando que a politica de versao esta de fato implementada e mordendo, e

@@ -3,7 +3,7 @@
 #
 # raw_to_png.py - QA-SCREEN-CAPTURE P2 (D-W8-20, D-W8-32, D-W8-33): the
 # READER of the wire relay's frame captures. Test tooling, not product
-# code. Standard library only (L-07): the PNG is written by hand with
+# code. Standard library only (GL-07): the PNG is written by hand with
 # zlib + struct.
 #
 # INPUT contract (writer: tests/container/wire_relay/wire_frame_writer.hpp):
@@ -15,7 +15,7 @@
 #
 # VERDICT (CAPTURE-ZERO-FRAME-VERDICT, plan v3 D-W8-32 / closure 5(i)):
 # the relay does not fail on "nenhum quadro"; THIS reader does. Zero
-# images converted is a rejection (L-40), and so is any file it could
+# images converted is a rejection (GL-40), and so is any file it could
 # not account for (orphan .raw/.meta, unknown name, bad geometry).
 #
 # ALPHA (read this before writing a probe): wl_shm ARGB8888 carries
@@ -496,7 +496,7 @@ def real_main(args):
         print(f"{SCRIPT_NAME}: FAIL {failure}", file=sys.stderr)
     print(f"{SCRIPT_NAME}: images={len(images)} no_frame={no_frame} failed={len(failures)}")
     if not images:
-        print(f"{SCRIPT_NAME}: zero images converted: REJECTED (L-40)", file=sys.stderr)
+        print(f"{SCRIPT_NAME}: zero images converted: REJECTED (GL-40)", file=sys.stderr)
         return 1
     return 1 if failures else 0
 

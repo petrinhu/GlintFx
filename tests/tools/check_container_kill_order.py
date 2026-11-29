@@ -43,7 +43,7 @@
 # GitHub Actions roda os passos de um `steps:` na ordem em que
 # aparecem no YAML, sem excecao.
 #
-# PISO DE VARREDURA (GODS_LAWS.md L-40): zero linhas de append
+# PISO DE VARREDURA (GODS_LAWS.md GL-40): zero linhas de append
 # encontradas no job e' coleta quebrada - o proprio verificador parou
 # de enxergar o arquivo (job renomeado, indentacao mudou, o mecanismo
 # de append foi substituido por outro) - nunca "nenhuma fixture no
@@ -60,7 +60,7 @@
 #   check_container_kill_order.py --compare <ci.yml>
 #   check_container_kill_order.py --selftest
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 import re
 import sys
@@ -134,7 +134,7 @@ def parse_fixture_order(job_block_text):
 
 
 # Veredicto inteiro como lista de erros - vazia significa que o portao
-# passa. Piso de varredura (GODS_LAWS.md L-40) primeiro: zero fixtures
+# passa. Piso de varredura (GODS_LAWS.md GL-40) primeiro: zero fixtures
 # e' coleta quebrada, nunca "job sem fixture nenhuma".
 def run_check(fixture_order):
     errors = []
@@ -143,7 +143,7 @@ def run_check(fixture_order):
         errors.append(
             f"varredura vazia: nenhuma linha 'echo \"<nome>\" >> parity_inventory.txt' "
             f"encontrada no job {WAYLAND_CONTAINER_JOB!r} de .github/workflows/ci.yml - "
-            "GODS_LAWS.md L-40, isto e sinal de coleta quebrada, nunca de ausencia real "
+            "GODS_LAWS.md GL-40, isto e sinal de coleta quebrada, nunca de ausencia real "
             "de fixtures"
         )
         return errors
@@ -288,7 +288,7 @@ def selftest_good_order_passes():
 
 
 def selftest_no_fixtures_reproves():
-    """VERMELHO#2 - piso de varredura (GODS_LAWS.md L-40): zero passos
+    """VERMELHO#2 - piso de varredura (GODS_LAWS.md GL-40): zero passos
     de fixture no job tem que reprovar, nunca passar calado."""
     order = parse_fixture_order(extract_job_block(_FAKE_CI_YML_NO_FIXTURES, WAYLAND_CONTAINER_JOB))
     errors = run_check(order)

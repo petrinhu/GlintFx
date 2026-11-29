@@ -9,7 +9,7 @@
 #include "fake_arena_tree.hpp"
 
 // fake_counting_tree.hpp - GFSS-MATCH-SIMPLE fatia E fixture (TODO.md,
-// GODS_LAWS.md L-20/L-29; /var/tmp/glintfx-plan/gfss-match-simple-
+// GODS_LAWS.md GL-20/GL-29; /var/tmp/glintfx-plan/gfss-match-simple-
 // plano.md SS6, fatia E): a gltfx_node_facts table whose ten callbacks
 // each increment ONE counter per entry and then forward to fake_
 // arena's own free functions (tests/fake/fake_arena_tree.hpp) - a
@@ -27,7 +27,7 @@
 namespace glintfx::test::fake_counting {
 
 // One counter per gltfx_node_facts entry (node_view.hpp's own ten,
-// same order), zero-initialized - GODS_LAWS.md L-40's own "the count
+// same order), zero-initialized - GODS_LAWS.md GL-40's own "the count
 // is printed even when it is zero" discipline starts here: a case that
 // expects zero calls to `state` reads counters::state back as a real,
 // initialized 0, never an uninitialized field.

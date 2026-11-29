@@ -7,7 +7,7 @@
 // Wayland antes de fechar a primeira, travava atras do rele antigo,
 // de-um-cliente-por-vez, e passava limpo direto no KWin).
 //
-// GODS_LAWS.md L-09: diferente de A1/A2 (socketpair puro), este caso
+// GODS_LAWS.md GL-09: diferente de A1/A2 (socketpair puro), este caso
 // precisa de accept() de verdade - e o proprio comportamento que muda
 // nesta fatia. Usa dois soquetes AF_UNIX reais escutando em caminhos
 // temporarios proprios (nunca wayland-0, nunca a sessao do lider,

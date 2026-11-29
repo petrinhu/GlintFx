@@ -7,8 +7,8 @@
 
 #include "gl_registry_codegen/loader_codegen.hpp"
 
-// gl_loader_codegen_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md L-20,
-// L-40). Proves the TEXT ASSEMBLY loader_codegen.hpp/.cpp produces from
+// gl_loader_codegen_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-20,
+// GL-40). Proves the TEXT ASSEMBLY loader_codegen.hpp/.cpp produces from
 // a tiny, fully controlled fixture (two commands: one with no
 // parameters, one with a pointer return type and one parameter) -
 // substring assertions on the exact lines a human or the compiler has

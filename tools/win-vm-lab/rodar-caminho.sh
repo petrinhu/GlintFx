@@ -92,7 +92,7 @@ PRAZO_PADRAO=60
 # depois de ver o padrao se repetir.
 PISO_FALHAS_CONSULTA=3
 
-# GATE-SELFTEST-ORFAO / GODS_LAWS.md L-40: sem jq, os `jq -r` abaixo
+# GATE-SELFTEST-ORFAO / GODS_LAWS.md GL-40: sem jq, os `jq -r` abaixo
 # falham em silencio (comando ausente -> substituicao vazia) e as
 # leituras saem vazias exatamente como se o convidado tivesse devolvido
 # campo ausente - a mesma classe de defeito que o guard de xmlstarlet em

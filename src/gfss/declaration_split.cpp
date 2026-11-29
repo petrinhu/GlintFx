@@ -3,7 +3,7 @@
 
 #include "nesting_depth.hpp"
 
-// declaration_split.cpp - GFSS-DECL-PARSE, DP-2 (GODS_LAWS.md L-17:
+// declaration_split.cpp - GFSS-DECL-PARSE, DP-2 (GODS_LAWS.md GL-17:
 // each function below answers exactly one question of this file's own
 // header comment scope). nesting_depth_delta() itself now lives in
 // nesting_depth.hpp - see that file's own header comment for why
@@ -31,7 +31,7 @@ namespace {
 // whether a candidate boundary becomes a real declaration_span, so the
 // caller never has to repeat the check.
 // NOEXCEPT-ALLOC-B8 fatia F5 (/var/tmp/glintfx-plan/plano-conserto-
-// noexcept.md sec. "F5", GODS_LAWS.md L-20/L-22, ESCOPO.md Decisao 8,
+// noexcept.md sec. "F5", GODS_LAWS.md GL-20/GL-22, ESCOPO.md Decisao 8,
 // 16/09/2026: "Devolve erro; o aplicativo decide"): NOT noexcept
 // anymore - spans.push_back() below can throw std::bad_alloc, and this
 // helper's only caller, split_declarations_at_top_level_semicolons(),

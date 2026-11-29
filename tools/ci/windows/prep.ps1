@@ -28,7 +28,7 @@
 # toca o workspace. A sonda do cl.exe (fonte, .obj e .exe, com /Fo E /Fe
 # explicitos) mora em $env:RUNNER_TEMP. Sem /Fo o cl.exe grava o .obj no
 # diretorio CORRENTE (a raiz do checkout) e o vendor_purity_test
-# reprova por "[artefato binario] main.obj" (L-07: a excecao nao e'
+# reprova por "[artefato binario] main.obj" (GL-07: a excecao nao e'
 # transitiva). O -Autoteste abaixo prova as duas metades da garantia.
 #
 # -VerifyCmake: so' confere que `cmake --version` e' exatamente o CMake
@@ -38,7 +38,7 @@
 # instalar nada e sem tocar a maquina; chamado pelo estagio de sintaxe
 # PowerShell (tools/preci.sh, stage_ps_syntax), no container pwsh.
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 param([switch]$Autoteste, [switch]$VerifyCmake)
 

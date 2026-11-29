@@ -73,19 +73,19 @@ namespace glintfx {
 namespace {
 
 static_assert(platform::window_adapter_port<platform::selected_window_adapter>,
-              "selected_window_adapter must satisfy window_adapter_port - GODS_LAWS.md L-19/"
-              "L-40: gltfx_window's own facade wraps it directly, and a selection missing "
+              "selected_window_adapter must satisfy window_adapter_port - GODS_LAWS.md GL-19/"
+              "GL-40: gltfx_window's own facade wraps it directly, and a selection missing "
               "set_title()/state()/is_open()/close() has to fail to COMPILE here, never link a "
               "window handle whose set_title() silently does nothing on one platform");
 
 // gltfx_window_state_bit -> platform::window_state_bit, the same
 // "public mirror, kept in step by hand" pairing window.hpp's own
 // header comment already documents for the two enums existing
-// independently (GODS_LAWS.md L-19: internal code never programs
+// independently (GODS_LAWS.md GL-19: internal code never programs
 // against a public GLINTFX_API type, and vice versa). A `default:`
 // case is deliberately absent: adding a fifth gltfx_window_state_bit
 // enumerator without updating this switch is a missing-case compiler
-// WARNING (-Wswitch, -Werror project-wide, GODS_LAWS.md L-23) on this
+// WARNING (-Wswitch, -Werror project-wide, GODS_LAWS.md GL-23) on this
 // exact line, not a silent fallthrough to some arbitrary native bit.
 [[nodiscard]] platform::window_state_bit to_native_bit(gltfx_window_state_bit bit) noexcept {
     switch (bit) {
@@ -99,7 +99,7 @@ static_assert(platform::window_adapter_port<platform::selected_window_adapter>,
         return platform::window_state_bit::suspended;
     }
     // Unreachable given the switch above covers every enumerator
-    // (GODS_LAWS.md L-22: no exception crosses ANY boundary in this
+    // (GODS_LAWS.md GL-22: no exception crosses ANY boundary in this
     // file, public or internal) - the same "closed enum, closed
     // switch" shape this project's own window_configure_sequence.cpp
     // already uses for a *_STATE_* code space, applied here to an

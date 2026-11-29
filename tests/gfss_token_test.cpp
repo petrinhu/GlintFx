@@ -8,7 +8,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// gfss_token_test.cpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md L-20): the
+// gfss_token_test.cpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-20): the
 // TDD red/green witness for glintfx::style::gltfx_gfss_token_kind,
 // gltfx_gfss_diagnostic and gltfx_gfss_token - see token.hpp's own
 // header comment for the design rationale each check below proves.
@@ -62,7 +62,7 @@ struct kind_name_sample {
 
 } // namespace
 
-// ENUMERATION, not a directed sample (GODS_LAWS.md L-40/L-27: "enumere
+// ENUMERATION, not a directed sample (GODS_LAWS.md GL-40/GL-27: "enumere
 // o espaco pequeno quando ele for fechado" - token.hpp's own header
 // comment names the CSS Syntax Module Level 3 source for this closed
 // set of 25 classes). Every kind must round-trip through
@@ -101,7 +101,7 @@ GLINTFX_TEST(gltfx_gfss_token_kind_name_covers_every_class_with_its_exact_identi
         {gltfx_gfss_token_kind::close_curly, "close_curly"},
         {gltfx_gfss_token_kind::eof, "eof"},
     };
-    // GODS_LAWS.md L-40 achado 1 of 26/08/2026: this used to compare
+    // GODS_LAWS.md GL-40 achado 1 of 26/08/2026: this used to compare
     // against a hand-copied literal (25) that had no link to
     // token.hpp's own enum - a 26th value added there compiled clean
     // and this static_assert kept passing. gltfx_gfss_token_kind_count
@@ -111,7 +111,7 @@ GLINTFX_TEST(gltfx_gfss_token_kind_name_covers_every_class_with_its_exact_identi
     // compile instead of passing silently.
     static_assert(sizeof(k_samples) / sizeof(k_samples[0]) ==
                       glintfx::style::gltfx_gfss_token_kind_count,
-                  "GODS_LAWS.md L-40: this table IS the closed enumeration - keep it in "
+                  "GODS_LAWS.md GL-40: this table IS the closed enumeration - keep it in "
                   "sync with token.hpp's own enum, never sample a subset");
 
     int checked = 0;
@@ -121,7 +121,7 @@ GLINTFX_TEST(gltfx_gfss_token_kind_name_covers_every_class_with_its_exact_identi
         GLINTFX_CHECK(name.find(' ') == std::string_view::npos);
         ++checked;
     }
-    // L-40: the count swept is printed even when everything passes.
+    // GL-40: the count swept is printed even when everything passes.
     std::println("gltfx_gfss_token_kind_name_covers_every_class_with_its_exact_identifier: {} "
                  "token class(es) checked",
                  checked);

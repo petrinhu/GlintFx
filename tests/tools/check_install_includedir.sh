@@ -19,7 +19,7 @@
 #
 # Usage: check_install_includedir.sh <glintfx-source-dir> <cxx-compiler>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 

@@ -2,10 +2,10 @@
 
 # Plano da W7-D, versão de 29/09/2026: código do framework primeiro
 
-**Autor:** CTO (C-level `opus`, modo autônomo, L-34 do projeto com a emenda de 29/09). **Data real:** 29/09/26 - 22:39 (`date`). **Árvore:** `main` local em `612db94`, com a C1b STAGED por outro agente (não tocada por mim).
+**Autor:** CTO (C-level `opus`, modo autônomo, GL-34 do projeto com a emenda de 29/09). **Data real:** 29/09/26 - 22:39 (`date`). **Árvore:** `main` local em `612db94`, com a C1b STAGED por outro agente (não tocada por mim).
 **Não reescreve** `docs/plano-w7d.md` (23/09) nem `docs/plano-w7d-adendo-revalidacao.md` (24/09). **Substitui**, onde diverge, a ORDEM, o RECORTE e as tabelas de fatia dos dois. O desenho de produto deles (R-B1 a R-B8, D-W7D-01 a 17, D-W7D-R2, R4, R6, R8, R9) continua valendo, salvo onde este arquivo diz outra coisa.
 
-Convenção (L-27): **FATO** vem com comando ou `arquivo:linha`; **INF** é inferência, marcada; **DECISÃO** é do CTO no lugar do líder, no formato da L-34 (pergunta, opções, fontes, escolha e porquê, porta de mão única, custo de reverter), confirmada retroativamente.
+Convenção (GL-27): **FATO** vem com comando ou `arquivo:linha`; **INF** é inferência, marcada; **DECISÃO** é do CTO no lugar do líder, no formato da GL-34 (pergunta, opções, fontes, escolha e porquê, porta de mão única, custo de reverter), confirmada retroativamente.
 
 ---
 
@@ -16,7 +16,7 @@ Convenção (L-27): **FATO** vem com comando ou `arquivo:linha`; **INF** é infe
 - O resto da W7-C (C1c-C4, F2-F13, A6-A9, B0-B3, CI-CMP-5) vai para DEPOIS da W8.
 
 **Régua deste plano, escrita antes (L-43 global):**
-1. Toda fatia de execução cria ou muda código em `src/` ou `include/`, com o teste dela escrito vermelho antes (L-20).
+1. Toda fatia de execução cria ou muda código em `src/` ou `include/`, com o teste dela escrito vermelho antes (GL-20).
 2. Fatias sem produto são só as que a lei exige: as duas revisões de API dedicada (porta de mão única), as duas revisões adversariais e a prova viva de paridade.
 3. **Ferramental novo não entra.** Os portões novos que os planos de 23 e 24/09 punham na W7-D (Q1, W0, a B3a DO ADENDO de 24/09, que era o portão de direção de camada, e a sonda B1 isolada; a B3a DESTE plano é outra coisa: é produto, o carregador GL) vão para a onda `INFRA-CI` (logo depois da W8), junto com o resto da W7-C.
 
@@ -39,28 +39,28 @@ Convenção (L-27): **FATO** vem com comando ou `arquivo:linha`; **INF** é infe
 | G9 | `origin/main` = `393ec30` (marca `v0.5.1.0`). O ramo de trabalho (`main` local, empurrado como `onda-w7c`) está **243** commits à frente de `origin/main`, **8** deles em `src/`/`include/` (a guarda de display morto do EGL, S1-S5c, e o E2 de citações) | `git rev-list --count origin/main..HEAD`, idem `-- src include` |
 | G10 | `origin/onda-w7c` = `b168454`, CI `36653147581` verde (26 trabalhos: 25 success e 1 skipped por desenho). Local e não empurrados: `4f31c7a`, `8b21056`, **`d8641c9` (REPROVADO, D-A38)**, `90ff958`, `3dead3a`, `612db94`, mais a C1b STAGED no índice | `git log --oneline origin/onda-w7c..HEAD`; `git status --short` |
 | G11 | Versão do projeto: `0.5.1.0` | `CMakeLists.txt:43` |
-| G12 | A L-32 do projeto, extensão de 27/08: *"Enquanto a demo não estiver rodando, escopo NOVO não entra na fila de execução"*: é registrado e desenhado, não vira fatia disponível | `GODS_LAWS.md`, L-32 |
+| G12 | A GL-32 do projeto, extensão de 27/08: *"Enquanto a demo não estiver rodando, escopo NOVO não entra na fila de execução"*: é registrado e desenhado, não vira fatia disponível | `GODS_LAWS.md`, GL-32 |
 | G13 | `DEMO-1` (W8) depende só de `LOOP-RUN` ✅ e `R2D-BATCH` | `TODO.md:640` |
 | G14 | `origin/main` (`393ec30`, o merge do PR #11) **NÃO é ancestral** do ramo de trabalho: `HEAD..origin/main` = 1 commit, o próprio merge. Os dois pais dele (`98035e8` e `032884f`) SÃO ancestrais, e a árvore dele é idêntica à de `032884f`. O merge da W7-C em `main` **não tem conflito** (`git merge-tree --write-tree origin/main HEAD` sai 0, sem tocar a árvore), mas **não é avanço rápido**: nasce um commit de merge, e a marca vai nele | `git merge-base --is-ancestor`, `git diff --stat 393ec30 032884f` (vazio), `git merge-tree` |
-| G15 | A L-32 do projeto, emenda de 09/09: *"Não pule nenhuma fatia, faça na sequencia da tabela"*. Dentro da onda, a ordem é a das linhas do `TODO.md`: `GFX-PRESET` (linha 599) antes de `R2D-BATCH` (linha 628) | `GODS_LAWS.md`, L-32, "Emenda de 09/09/2026" |
+| G15 | A GL-32 do projeto, emenda de 09/09: *"Não pule nenhuma fatia, faça na sequencia da tabela"*. Dentro da onda, a ordem é a das linhas do `TODO.md`: `GFX-PRESET` (linha 599) antes de `R2D-BATCH` (linha 628) | `GODS_LAWS.md`, GL-32, "Emenda de 09/09/2026" |
 
 ---
 
-## 2. Pesquisa (L-43 do projeto e L-34 com a emenda de 29/09)
+## 2. Pesquisa (GL-43 do projeto e GL-34 com a emenda de 29/09)
 
-A pesquisa de 23/09 (`docs/plano-w7d.md` §2: raylib, LÖVE, SDL, sokol_gp, bgfx, MonoGame, GLFW e Godot, com as dores R-B1 a R-B8 e R-I1, R-I2) e a de 24/09 (adendo §2) continuam valendo. **Acrescento o que a emenda de 29/09 manda procurar: o mais completo e o mais desejado pela comunidade, e como as bibliotecas semelhantes fazem.** Li só documentação e páginas públicas; nenhum código de terceiro (L-29).
+A pesquisa de 23/09 (`docs/plano-w7d.md` §2: raylib, LÖVE, SDL, sokol_gp, bgfx, MonoGame, GLFW e Godot, com as dores R-B1 a R-B8 e R-I1, R-I2) e a de 24/09 (adendo §2) continuam valendo. **Acrescento o que a emenda de 29/09 manda procurar: o mais completo e o mais desejado pela comunidade, e como as bibliotecas semelhantes fazem.** Li só documentação e páginas públicas; nenhum código de terceiro (GL-29).
 
 1. **SDL3, o conjunto de desenho 2D:** pontos, linhas, retângulo vazio e cheio, `SDL_RenderGeometry` (lista de triângulos com cor por vértice, textura opcional e índices opcionais), textura inteira, girada, afim, ladrilhada e em 9 partes. https://wiki.libsdl.org/SDL3/CategoryRender
 2. **`SDL_RenderGeometry` foi pedido da comunidade:** entrou no SDL 2.0.18 e foi portado logo por quem usa o SDL (Rust-SDL2 #1180, pygame #3006). O imgui_sdl declarou que ele tornou desnecessário o rasterizador próprio. https://github.com/Rust-SDL2/rust-sdl2/issues/1180 ; https://github.com/pygame/pygame/pull/3006 ; https://github.com/Tyyppi77/imgui_sdl ; https://wiki.libsdl.org/SDL3/SDL_RenderGeometry
 3. **RmlUi 6.0, a interface de desenho:** `CompileGeometry(Span<const Vertex>, Span<const int>)`, depois `RenderGeometry(handle, translation, texture)`. A textura saiu do compile, o desenho imediato foi removido e a cor por vértice passou a vir em **alfa pré-multiplicado**. https://github.com/mikke89/RmlUi/releases/tag/6.0 ; https://mikke89.github.io/RmlUiDoc/pages/cpp_manual/interfaces/render.html
-   - **Consequência para nós:** o `gfui` (L-28, o motor de interface da casa) vai desenhar por geometria indexada. O desenho 2D que nascer só com quadrilátero obrigaria a reabrir o formato de vértice e o agrupador quando o `gfui` chegar.
+   - **Consequência para nós:** o `gfui` (GL-28, o motor de interface da casa) vai desenhar por geometria indexada. O desenho 2D que nascer só com quadrilátero obrigaria a reabrir o formato de vértice e o agrupador quando o `gfui` chegar.
 4. **raylib, o módulo de formas:** retângulo (cheio, contorno, arredondado, degradê), linha e linha grossa, círculo, elipse, anel, triângulo, leque, faixa, polígono. https://deepwiki.com/raysan5/raylib/4.2-shapes-and-textures ; https://github.com/raysan5/raylib/blob/master/examples/shapes/shapes_basic_shapes.c
 
 **Lição:** o mais completo e o mais pedido é um agrupador de **TRIÂNGULOS INDEXADOS** com cor por vértice pré-multiplicada. Retângulo, quadrilátero, linha grossa, contorno, círculo e polígono viram geometria por cima dele. Isso vale para os três lados medidos: SDL3 (geometria como primitiva universal), RmlUi (geometria indexada, pré-multiplicada) e raylib (todas as formas desenham triângulos). **RmlUi e SDL3 não têm nada a ensinar ao `GFX-PRESET`** (nenhum dos dois tem predefinição gráfica), e isso fica declarado, não silenciado.
 
 ---
 
-## 3. Decisões novas (L-34, formato da lei)
+## 3. Decisões novas (GL-34, formato da lei)
 
 ### D-W7D-18. O agrupador do desenho 2D é por triângulo indexado, e as primitivas além de retângulo e quadrilátero entram como item próprio depois da demo
 
@@ -69,11 +69,11 @@ A pesquisa de 23/09 (`docs/plano-w7d.md` §2: raylib, LÖVE, SDL, sokol_gp, bgfx
   - (a) agrupador de quadrilátero e API pública só com `fill_rect`/`fill_quad` (o plano de 23/09);
   - (b) agrupador de triângulo indexado por dentro, API pública v1 com `fill_rect`/`fill_quad`, e as formas mais pedidas desenhadas agora e executadas como item novo `R2D-SHAPES` logo depois da `DEMO-1`;
   - (c) todas as formas já na W7-D.
-- **Fontes:** §2 itens 1 a 4 (SDL3, `SDL_RenderGeometry` com a demanda medida, RmlUi 6, raylib); G12 (a L-32).
+- **Fontes:** §2 itens 1 a 4 (SDL3, `SDL_RenderGeometry` com a demanda medida, RmlUi 6, raylib); G12 (a GL-32).
 - **Escolha: (b).**
   - É o mais completo que a lei deixa executar antes da demo.
   - O MECANISMO (triângulo indexado, vértice com posição, coordenada de textura e cor pré-multiplicada, índice de 32 bits) não é escopo novo: é como `R2D-BATCH` agrupa, e é o que evita reabrir o formato quando `R2D-SHAPES`, `R2D-TEXTURE` e o `gfui` chegarem.
-  - (c) contraria a extensão de 27/08 da L-32 (G12): o escopo novo é registrado e desenhado, não executado antes de a janela desenhar. As leis do projeto vencem o desejo da comunidade (salvaguarda da emenda de 29/09).
+  - (c) contraria a extensão de 27/08 da GL-32 (G12): o escopo novo é registrado e desenhado, não executado antes de a janela desenhar. As leis do projeto vencem o desejo da comunidade (salvaguarda da emenda de 29/09).
   - (a) é o mais simples, e a emenda proíbe decidir por isso.
 - **O que `R2D-SHAPES` desenha agora (sem executar):**
   - `fill_triangles` (geometria livre, com vértices de mundo e cor por vértice, índices opcionais: o par do `SDL_RenderGeometry`);
@@ -93,7 +93,7 @@ A pesquisa de 23/09 (`docs/plano-w7d.md` §2: raylib, LÖVE, SDL, sokol_gp, bgfx
   - B1 se dissolve em B5: as chaves `MEASURED` do estado de GL entram no próprio teste de paridade do desenho, que já roda nos dois sistemas.
   - A arrumação da cadeia de entrada (W0b) vira edição do `TODO.md` feita pelo main, sem portão.
 - **Perdas declaradas:**
-  1. até o `LAYER-DIRECTION-GATE` existir, "plataforma nunca inclui `draw2d`" e "`draw2d` nunca inclui cabeçalho do sistema" são conferidos pela revisão (B7, com as cinco perguntas da L-17 e um `grep` das diretivas no relatório), não por portão. Quando o portão chegar, ele varre a árvore inteira e pega qualquer violação que tenha passado;
+  1. até o `LAYER-DIRECTION-GATE` existir, "plataforma nunca inclui `draw2d`" e "`draw2d` nunca inclui cabeçalho do sistema" são conferidos pela revisão (B7, com as cinco perguntas da GL-17 e um `grep` das diretivas no relatório), não por portão. Quando o portão chegar, ele varre a árvore inteira e pega qualquer violação que tenha passado;
   2. a arrumação da tabela fica sem trava contra a volta até o `TODO-DEP-ORDER`;
   3. a conferência por máquina de todas as linhas de plano fica para depois.
 - **Porta de mão única:** não. **Custo de reverter:** barato (as linhas estão registradas).
@@ -106,16 +106,16 @@ A pesquisa de 23/09 (`docs/plano-w7d.md` §2: raylib, LÖVE, SDL, sokol_gp, bgfx
   - (b) em cima do ramo da W7-C, sem mesclá-la: o PR da W7-D arrastaria 243 commits de outra onda, o `main` continuaria em `v0.5.1.0` por mais uma onda, e a W7-C nunca fecharia;
   - (c) **fechar a W7-C agora, com o recorte que o líder fez**, mesclar no `main` e abrir a W7-D do `origin/main` novo.
 - **INF, marcada:** "a W7-C fecha agora" é leitura minha da ordem do líder, não palavra dele. O verbatim de 22:33 manda o resto para depois da W8 e não diz "feche e mescle". A autoridade para o merge e a marca vem de dois textos dele: *"ligue modo autonomo. Autorizo push/tag/merge"* (`d04ffbd`) e o recorte de 22:33.
-- **FATO novo (commit `e948847`, ordem do líder):** as 6 linhas PENDENTES da W7-C passaram a ter Onda = `INFRA-CI`, logo depois da W8: `CI-SPLIT-PER-OS`, `PLATFORMS-ASTRO-PARITY`, `WL-ACK-SMOKE-BLUNT`, `PLAN-SCOPE-COLUMNS`, `DISPLAY-PASSKEY-CONTROL` e **`CI-VERDE-W7C`**. As 9 concluídas continuam W7-C. **Consequência:** a W7-C fica com só itens ✅, e a linha de CI dela mudou de onda. Então o portão do merge NÃO é a célula `CI-VERDE-W7C`: é o servidor verde no commit de fechamento, lido direto (L-11 do projeto: merge com tudo verde; CI vermelho bloqueia).
+- **FATO novo (commit `e948847`, ordem do líder):** as 6 linhas PENDENTES da W7-C passaram a ter Onda = `INFRA-CI`, logo depois da W8: `CI-SPLIT-PER-OS`, `PLATFORMS-ASTRO-PARITY`, `WL-ACK-SMOKE-BLUNT`, `PLAN-SCOPE-COLUMNS`, `DISPLAY-PASSKEY-CONTROL` e **`CI-VERDE-W7C`**. As 9 concluídas continuam W7-C. **Consequência:** a W7-C fica com só itens ✅, e a linha de CI dela mudou de onda. Então o portão do merge NÃO é a célula `CI-VERDE-W7C`: é o servidor verde no commit de fechamento, lido direto (GL-11 do projeto: merge com tudo verde; CI vermelho bloqueia).
 - **Registro obrigatório:** a definição de fechamento escrita da W7-C (o plano dela e o adendo, inclusive o critério 10) NÃO está cumprida como foi escrita. Por isso o main grava no `DECISOES_AUTONOMAS.md` a **definição de fechamento nova** da W7-C: "as 9 linhas ✅ da W7-C; os 6 itens pendentes movidos para `INFRA-CI` por ordem do líder (`e948847`, ordem de 22:33 em `612db94`); servidor verde no commit de fechamento, lido de `gh run view --json conclusion,jobs`, com a lista de trabalhos conferida contra o `ci.yml`". Sem esse registro, o passo 5 não roda.
   - Nota para o main, sem decisão minha: a linha `CI-VERDE-W7C` agora vive em `INFRA-CI` com o nome da onda antiga. Se ela passa a ser a linha de fechamento da própria `INFRA-CI` (renomeada) ou se a `INFRA-CI` ganha uma linha própria, é arrumação de tabela do main.
-- **Fontes:** G9, G10, G14; a ordem do líder de 22:33 (o recorte da W7-C é dele); a L-11 do projeto (merge e marca ao fim de onda com tudo verde, número pela L-26, ramo apagado ao mesclar); a L-24 global (concluir a onda antes da seguinte, pelo critério escrito); o adendo de 24/09, D-W7D-R10 (a W7-D abre do `origin/main` depois do merge da W7-C, pela marca, N15).
+- **Fontes:** G9, G10, G14; a ordem do líder de 22:33 (o recorte da W7-C é dele); a GL-11 do projeto (merge e marca ao fim de onda com tudo verde, número pela GL-26, ramo apagado ao mesclar); a L-24 global (concluir a onda antes da seguinte, pelo critério escrito); o adendo de 24/09, D-W7D-R10 (a W7-D abre do `origin/main` depois do merge da W7-C, pela marca, N15).
 - **Escolha: (c)**, com esta sequência. O main executa; os passos 1 e 2 são do implementador.
   1. A C1b termina (a prova D0-D12 e os mutantes, depois o commit, pela revisão do CTO).
   2. **O conserto do `d8641c9` (D-W7D-21)**, em commit próprio.
   3. `tools/preci.sh --fast` contido; push de `onda-w7c`; CI verde lido de `gh run view --json conclusion,jobs`, com a lista de trabalhos conferida contra o `ci.yml` (L-36).
   4. **Feito pelo main em `e948847`:** os itens abertos da W7-C foram para a onda `INFRA-CI`. Falta só gravar a definição de fechamento nova (acima). O portão do merge é o CI do passo 3.
-  5. PR `onda-w7c` → `main` e merge. **Não é avanço rápido (G14):** o merge cria um commit de merge sobre `393ec30`, sem conflito medido. A marca **`v0.5.2.0`** vai NESSE commit de merge, no `origin/main`, pela L-26 (a W7-C entrega correção de produto, a guarda do EGL, sem recurso novo nem quebra: sobe o C). O `project(... VERSION 0.5.2.0)` e o `VERSION-TAG-SYNC` ficam coerentes ANTES da marca, num commit do ramo, antes do PR.
+  5. PR `onda-w7c` → `main` e merge. **Não é avanço rápido (G14):** o merge cria um commit de merge sobre `393ec30`, sem conflito medido. A marca **`v0.5.2.0`** vai NESSE commit de merge, no `origin/main`, pela GL-26 (a W7-C entrega correção de produto, a guarda do EGL, sem recurso novo nem quebra: sobe o C). O `project(... VERSION 0.5.2.0)` e o `VERSION-TAG-SYNC` ficam coerentes ANTES da marca, num commit do ramo, antes do PR.
      - **A marca exige a válvula do hook de publicação:** o modo autônomo tem a flag, e a ordem do líder "Autorizo push/tag/merge" está registrada em `d04ffbd`. O hook casa QUALQUER comando com a palavra de marca, até uma listagem (medido às 22:3x). Então o main prefixa a válvula também nas leituras, ou lê por `git ls-remote origin`.
      - Se o `git merge-tree` passar a mostrar conflito no dia (outro commit em `main`), a resolução é do main, conferida pelo CTO no blob do commit de merge, antes da marca.
   6. O ramo `onda-w7d` nasce do `origin/main` novo. Antes do primeiro commit, o main confere `git merge-base --is-ancestor v0.5.2.0 onda-w7d` (tem de sair 0).
@@ -174,7 +174,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 | P2 | **PRODUTO:** leitura da fonte de energia nos dois sistemas | ambos | `src/platform/port/power_source_port.hpp`, `src/platform/wayland/power_supply_rule.{hpp,cpp}`, `src/platform/wayland/power_source_adapter.{hpp,cpp}`, `src/platform/wayland/selected_power_source_adapter.hpp`, `src/platform/wayland/selected_power_source_adapter_check.cpp`, `src/platform/win32/power_status_rule.{hpp,cpp}`, `src/platform/win32/power_source_adapter.{hpp,cpp}`, `src/platform/win32/selected_power_source_adapter.hpp`, `src/platform/win32/selected_power_source_adapter_check.cpp`, os três `CMakeLists.txt` de `src/platform/{port,wayland,win32}`, `tests/tools/check_port_privacy.sh`, `tools/ci/check-port-privacy-win.ps1`, `tests/power_supply_rule_test.cpp`, `tests/power_status_rule_test.cpp`, `tests/CMakeLists.txt`, `tests/parity_absences.txt` (apaga as restantes de `GFX-PRESET`) | 14 células no Linux (`scope`, `present`) e 5 no Windows (com a célula própria `255`), vermelhas antes; os dois portões de privacidade de porta reprovam a classe nova antes de a lista a conhecer | `power_supply_rule_test`, `power_status_rule_test`, `port_privacy_test` | `power_supply_rule_test`, `power_status_rule_test`, `port_privacy_win_test` | `port_privacy_selftest` |
 | P3 | **PRODUTO:** fachada, registro e `suggested_preset` | comum | `include/glintfx/platform/gl/gfx_option.hpp`, `src/platform/gl/gfx_option_registry.{hpp,cpp}`, `src/platform/gl/gl_context_facade.cpp`, `src/platform/gl/gl_context_impl.hpp`, `src/platform/wayland/egl_context_adapter.{hpp,cpp}`, `src/platform/win32/wgl_context_adapter.{hpp,cpp}`, `tests/tools/check_gfx_option_ids.py`, `tests/gfx_option_registry_test.cpp` (o caso com "8" no nome, renomeado), `tests/container/Containerfile` (as fontes novas nas fixturas que ligam a fachada) | `static_assert` reprova o id 8 sem linha; o portão de ids reprova a linha sem registro; a fixtura do container sem as fontes novas não liga (visto) | `gfx_option_registry_test`, `gfx_option_ids_test`, `claim_citations_test` | idem | `container_fixture_inventory_test` |
 | P4 | Prova viva e texto público verdadeiro | ambos | `tests/parity/gl_context_parity_test.cpp` (perguntar não grava; o rótulo é do consumidor; `automatic` grava o concreto; `power_saving` com o teto OBEDECIDO pelo laço; `MEASURED` de `power_source`, `auto_choice_reason` e `suggested_preset`), `tests/measured_exceptions.txt` (só pela regra D-W7D-R4), `docs/gl-loop-portability-matrix.md`, `docs/wiki/API-Graphics-Context.md`, `include/glintfx/platform/gl/context.hpp` | Na árvore de P3 sem a regra 7, reprova com `perguntar mudou preset`; com o teto não aplicado, reprova pela cadência. Os sete sítios de texto (adendo, D-W7D-R9) reescritos pelo efeito real | `gl_context_parity_test`, `loop_parity_test` | idem | `measured_parity_textual_test`, `claim_citations_test` |
-| P5 | Revisão adversarial que executa (agente distinto) | comum | `docs/auditoria-revisao-gfx-preset.md` (as mutações do plano de 06/09 ainda aplicáveis, em cópia fora da árvore, com a saída vermelha; as cinco perguntas da L-17 por unidade criada) | Cada mutação vista vermelha; `tools/preci.sh --sanitizer-only` verde, com o código lido de variável | os de P1, P2 e `gl_context_parity_test` | `power_status_rule_test`, `gl_context_parity_test` | `noexcept_alloc_test` |
+| P5 | Revisão adversarial que executa (agente distinto) | comum | `docs/auditoria-revisao-gfx-preset.md` (as mutações do plano de 06/09 ainda aplicáveis, em cópia fora da árvore, com a saída vermelha; as cinco perguntas da GL-17 por unidade criada) | Cada mutação vista vermelha; `tools/preci.sh --sanitizer-only` verde, com o código lido de variável | os de P1, P2 e `gl_context_parity_test` | `power_status_rule_test`, `gl_context_parity_test` | `noexcept_alloc_test` |
 
 **Fecha quando:** o adendo §3.A, itens 1 a 6, com o item 5 corrigido para "de 10 linhas para 0" (G8). O item 7 (`--compare`) sai, porque o instrumento foi para depois da W8 (D-W7D-19).
 
@@ -189,23 +189,23 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 | B2d | **PRODUTO:** relato do quadro | comum | `src/draw2d/frame_report_tally.{hpp,cpp}`, `tests/frame_report_tally_test.cpp`, `tests/CMakeLists.txt` | Uma peça com NaN é contada como recusada com o token da PRIMEIRA razão; um quadro vazio relata zero; falta de memória vira contagem e um erro `out_of_memory` só no fim | `frame_report_tally_test` | idem | `noexcept_alloc_test` |
 | B3a | **PRODUTO:** carregador GL com contexto (D-W7D-15) | comum | `tools/gl_registry_codegen/loader_codegen.cpp`, `tests/gl_loader_codegen_test.cpp`, `src/render/gl_proc_address.hpp` | O teste do gerador reprova a forma sem `void *user` antes de o gerador mudar | `gl_loader_codegen_test` | idem | `gl_codegen_host_leak_test` |
 | B3b | **PRODUTO:** programa de sombreamento embutido | comum | `src/draw2d/embedded_program.{hpp,cpp}` (GLSL 330 core; uma falha dá `platform_failure` com `rejected_value` = `vertex_shader`/`fragment_shader`/`program_link` e o registro do driver como campo, R7), `src/platform/gl/gl_context_impl.hpp` (acessor interno do resolvedor e do tamanho da superfície), `tests/parity/draw2d_parity_test.cpp` (primeira célula: o programa compila e liga no contexto real), `tests/CMakeLists.txt`, `tests/container/Containerfile` | Um texto de sombreamento sabotado (cópia fora da árvore) faz a célula reprovar com o token certo | `draw2d_parity_test` | idem | `container_fixture_inventory_test` |
-| B3c | **PRODUTO:** fluxo de vértices e contrato de estado GL | comum | `src/draw2d/vertex_stream.{hpp,cpp}`, `src/draw2d/gl_state_contract.{hpp,cpp}`, `tests/parity/draw2d_parity_test.cpp` (célula de estado hostil plantado: profundidade, mistura trocada, recorte de 1 pixel, descarte de face, máscara de cor; e as chaves `MEASURED` da antiga B1: estado após `make_current`, VAO no perfil core, `GL_FRAMEBUFFER_SRGB`, custo das duas técnicas de envio para 10 mil peças) | Sem `glDisable(GL_DEPTH_TEST)`/recorte na descarga, o pixel lido fica errado; zero chaves `MEASURED` reprova (L-40) | `draw2d_parity_test` | idem | `measured_parity_textual_test` |
+| B3c | **PRODUTO:** fluxo de vértices e contrato de estado GL | comum | `src/draw2d/vertex_stream.{hpp,cpp}`, `src/draw2d/gl_state_contract.{hpp,cpp}`, `tests/parity/draw2d_parity_test.cpp` (célula de estado hostil plantado: profundidade, mistura trocada, recorte de 1 pixel, descarte de face, máscara de cor; e as chaves `MEASURED` da antiga B1: estado após `make_current`, VAO no perfil core, `GL_FRAMEBUFFER_SRGB`, custo das duas técnicas de envio para 10 mil peças) | Sem `glDisable(GL_DEPTH_TEST)`/recorte na descarga, o pixel lido fica errado; zero chaves `MEASURED` reprova (GL-40) | `draw2d_parity_test` | idem | `measured_parity_textual_test` |
 | B4 | **PRODUTO:** fachada pública conforme B0 | comum | `include/glintfx/draw2d/renderer_2d.hpp`, `include/glintfx/draw2d/renderer_2d_desc.hpp`, `include/glintfx/draw2d/frame_2d_report.hpp`, `include/glintfx/draw2d/quad_world.hpp`, `src/draw2d/renderer_2d_facade.cpp`, `src/draw2d/renderer_2d_impl.hpp`, `tests/header_hygiene_test.cpp` | As células de B5 escritas contra o cabeçalho antes de a fachada existir; os cabeçalhos entram com o texto de B0 MENOS as alegações que citam B5 (D-W7D-R2); a contagem de cabeçalhos varridos pelos portões sobe e o número é conferido | `header_hygiene_test`, `public_name_collision_test`, `claim_citations_test`, `visibility_test` | `header_hygiene_test`, `public_name_collision_test`, `claim_citations_test`, `exports_win_test` | `facade_export_boundary_test` |
 | B5 | Prova viva por leitura de pixel | ambos | `tests/parity/draw2d_parity_test.cpp` (as 8 células de ordem lidas no pixel; borda pré-multiplicada; `srgb_framebuffer` ligado e desligado; quadro vazio; dois retângulos sem fresta nem sobreposição; uma chamada de desenho para N peças de estado igual), os cabeçalhos de `include/glintfx/draw2d/` (só as alegações que B0 congelou citando este teste, byte a byte) | Cada célula vista vermelha contra uma cópia sabotada (as mutações de `docs/plano-w7d.md` §4.5) | `draw2d_parity_test` | idem | `claim_citations_test`, `measured_parity_textual_test` |
 | B6 | Texto público do desenho 2D | comum | `docs/draw2d-portability-matrix.md`, `docs/wiki/API-Draw-2D.md`, `docs/api-conventions.md` (só se B0 criar a regra do relato único) | Os portões de documento reprovam o rascunho com contagem por número ou travessão | `docs_count_vocab_test`, `dash_pubdoc_test` | idem | `docs_count_vocab_selftest` |
-| B7 | Revisão adversarial que executa (agente distinto) | comum | `docs/auditoria-revisao-r2d-batch.md` (as nove mutações de `docs/plano-w7d.md` §4.5 mais duas de D-W7D-18: o quadrilátero com índice trocado e a cor sem pré-multiplicar; as cinco perguntas da L-17 por unidade; o `grep` de diretivas que substitui o portão de direção de camada, D-W7D-19 perda 1) | Cada mutação vista vermelha; `tools/preci.sh --sanitizer-only` verde | os de B2a-B2d, `draw2d_parity_test` | `draw2d_parity_test` | `noexcept_alloc_test` |
+| B7 | Revisão adversarial que executa (agente distinto) | comum | `docs/auditoria-revisao-r2d-batch.md` (as nove mutações de `docs/plano-w7d.md` §4.5 mais duas de D-W7D-18: o quadrilátero com índice trocado e a cor sem pré-multiplicar; as cinco perguntas da GL-17 por unidade; o `grep` de diretivas que substitui o portão de direção de camada, D-W7D-19 perda 1) | Cada mutação vista vermelha; `tools/preci.sh --sanitizer-only` verde | os de B2a-B2d, `draw2d_parity_test` | `draw2d_parity_test` | `noexcept_alloc_test` |
 
 **Fecha quando:** o adendo §3.B, itens 1 a 5, com duas mudanças: o item 6 sai (é o `--compare`, D-W7D-19), e entra um item novo:
 - o `grep` de diretivas de B7 mostra zero `#include` de `draw2d` em `src/platform/`, **sem distinção de caixa** (o Windows abre `Draw2D/x.hpp`, a fuga que a B3a do adendo listava);
 - e mostra zero cabeçalho do sistema (`<windows.h>`, `<wayland-client.h>`, `<EGL/...>`) em `src/draw2d/`;
 - controles numa cópia: uma inclusão plantada em minúsculas, uma com caixa trocada e um cabeçalho do sistema plantado. Os três têm de ser achados; se algum não for, o `grep` está cego.
 
-**Espelho por fatia (L-23, emenda de 24/09):**
+**Espelho por fatia (GL-23, emenda de 24/09):**
 - P1, B2a-B2d e B6: `tools/preci.sh --fast`;
 - P2: `--fast` mais o estágio Windows do espelho;
 - P3, B3b, B3c, B4 e B5: `tools/preci.sh` completo, porque mudam a ligação no container ou código de produto sob sanitizer e Windows;
 - P5 e B7: `--sanitizer-only`.
-- Sempre contido, e com o `watchcode` armado nos pesados (L-25 do projeto).
+- Sempre contido, e com o `watchcode` armado nos pesados (GL-25 do projeto).
 
 ---
 
@@ -216,10 +216,10 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 | 0 | Fecho da W7-C: C1b, o conserto do `d8641c9`, push, CI verde, rotulagem, PR, merge, `v0.5.2.0` (D-W7D-20, D-W7D-21) | fechamento | a ordem do líder: fecha-se só a C1b |
 | 1 | `onda-w7d` do `origin/main` novo; arrumação da tabela pelo main (D-W7D-22) | tabela | nada se despacha para linha que não existe |
 | 2 | **P0 e B0 JÁ, em paralelo com o passo 0**, fora da árvore, por um C-level distinto (só leitura e parecer; os rascunhos são `docs/plano-w7d.md` §3.1 e §4.2 mais os nomes de D-W7D-18). O parecer entra por commit quando o ramo `onda-w7d` existir, com md5 conferido nas duas pontas (L-13 global) | revisão | não dependem de onde o ramo nasce, e são o único trabalho de framework que pode andar legitimamente durante o fecho da W7-C; há uma vaga no teto de 4 agentes (main, impl-da14 e eu) |
-| 3 | P1 → P2 → P3 → P4 → P5 | 3 produto, 2 prova e revisão | ordem das linhas da tabela, L-32 emenda de 09/09 (G15). **Custo declarado:** o primeiro arquivo de `src/draw2d/` só nasce depois das cinco fatias de `GFX-PRESET`. Não atrasa a `DEMO-1`: a W8 só abre depois de a W7-D fechar (L-24 global), qualquer que seja a ordem dentro dela. E P1 a P3 são produto, então a cobrança do líder (código, não teste) é atendida desde a primeira fatia |
+| 3 | P1 → P2 → P3 → P4 → P5 | 3 produto, 2 prova e revisão | ordem das linhas da tabela, GL-32 emenda de 09/09 (G15). **Custo declarado:** o primeiro arquivo de `src/draw2d/` só nasce depois das cinco fatias de `GFX-PRESET`. Não atrasa a `DEMO-1`: a W8 só abre depois de a W7-D fechar (L-24 global), qualquer que seja a ordem dentro dela. E P1 a P3 são produto, então a cobrança do líder (código, não teste) é atendida desde a primeira fatia |
 | 4 | B2a → B2b → B2c → B2d (podem começar em paralelo a P2-P3 SE houver um só implementador na árvore; senão, em fila) | 4 produto | átomos puros, sem GL |
 | 5 | B3a → B3b → B3c → B4 → B5 → B6 → B7 (nada de B3b em diante antes de P3 commitado: colisão em `gl_context_impl.hpp`) | 4 produto, 3 prova, texto e revisão | encanamento, fachada, prova |
-| 6 | `CI-VERDE-W7D`: servidor verde lido direto, lista de trabalhos contra o `ci.yml`, merge, marca **`v0.6.0.0`** (L-26: recurso novo compatível, sobe o B) | fechamento | sempre a última |
+| 6 | `CI-VERDE-W7D`: servidor verde lido direto, lista de trabalhos contra o `ci.yml`, merge, marca **`v0.6.0.0`** (GL-26: recurso novo compatível, sobe o B) | fechamento | sempre a última |
 
 **Contagem:**
 - 11 fatias de PRODUTO: P1, P2, P3, B2a, B2b, B2c, B2d, B3a, B3b, B3c, B4;
@@ -228,9 +228,9 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 - Ferramental novo: zero.
 
 **Avisos no fechamento (continuam do plano de 23/09, §6 item 7):**
-- ao Gus Dragon quando `R2D-BATCH` fechar (L-37), em linguagem para 11 anos e sem prometer data;
+- ao Gus Dragon quando `R2D-BATCH` fechar (GL-37), em linguagem para 11 anos e sem prometer data;
 - ao `gusworld` pelo barramento, sobre onde os três requisitos de entrada foram parar;
-- ao `mapeditor`, sobre `MAP-STEP-RESOLVE` (L-33).
+- ao `mapeditor`, sobre `MAP-STEP-RESOLVE` (GL-33).
 
 ---
 
@@ -248,13 +248,13 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 2. **"Cortar os portões novos deixa a camada `draw2d` sem trava."** Contenção: a perda está declarada (D-W7D-19 perda 1), o B7 confere por `grep` com controle plantado, e o portão, quando chegar, varre a árvore inteira.
 3. **"Triângulo indexado é escopo novo escondido."** Contenção: nenhuma função pública nova além de `fill_rect`/`fill_quad` entra antes da demo; o que muda é o mecanismo interno. O custo medido é 2 índices a mais por quadrilátero (6 contra 4 vértices implícitos), e o que se ganha é não reabrir formato nem agrupador quando `R2D-SHAPES`, `R2D-TEXTURE` e o `gfui` chegarem.
 4. **"A arrumação da tabela sem portão pode ficar pela metade."** Contenção: o `awk` de processo único do main, com a saída no relatório; e o `TODO-DEP-ORDER` registrado na `INFRA-CI`.
-5. **Planejador e orquestrador são da mesma família** (L-34, emenda de 22/09): a re-verificação do main em P5 e B7 usa sabotagem de família diferente da do implementador e da minha.
+5. **Planejador e orquestrador são da mesma família** (GL-34, emenda de 22/09): a re-verificação do main em P5 e B7 usa sabotagem de família diferente da do implementador e da minha.
 
 <!-- Origem da errata abaixo: PLANO-errata.md, md5 9942bf8974e9f75585aebb1917a18266 -->
 
 # Errata ao PLANO.md da W7-D (congelado em bd73502a64fa2b4c41d338ce4c09de1e)
 
-**Autor:** CTO (quem planejou; C-level `opus`, modo autônomo, L-34 com a emenda de 29/09). **Data real:** 29/09/26, 23:2x. **Fonte:** o julgamento dos dois pareceres do `api-review`, que foram lidos inteiros:
+**Autor:** CTO (quem planejou; C-level `opus`, modo autônomo, GL-34 com a emenda de 29/09). **Data real:** 29/09/26, 23:2x. **Fonte:** o julgamento dos dois pareceres do `api-review`, que foram lidos inteiros:
 - `/var/tmp/cto-w7d/auditoria-api-gfx-preset.md` (P0, md5 `0f60cbf6a1495a9781aefd2d2f243cd7`);
 - `/var/tmp/cto-w7d/auditoria-api-draw2d.md` (B0, md5 `1006552f7bf0c982df6ee4a383320d72`).
 
@@ -275,7 +275,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 | P0-I1, gêmeo: `vsync` e `gpu_preference` sem nome público | **`vsync` PROMOVIDO a P3 (E2)**, contra a recomendação do revisor; **`gpu_preference` fica na INBOX**, como o revisor recomendou | Ver E2 |
 | P0-I5, o portão de citação aceita um bloco com UMA citação válida | **ACEITO, linha nova na INFRA-CI** (a mesma de B0-I7) | É ferramental; D-W7D-19 |
 | P0-K1, "v1 ships exactly the eight ids" fica falso | **ACEITO, em P3**, sem número no texto | Regra `DOC-ESTADO` |
-| P0-K2, sem função que devolva o token de dado (`"balanced"`) | **ACEITO, INBOX pós-demo** | É conveniência; o contrato é o número (L-32) |
+| P0-K2, sem função que devolva o token de dado (`"balanced"`) | **ACEITO, INBOX pós-demo** | É conveniência; o contrato é o número (GL-32) |
 
 ### E1. Emenda do CTO à D-API-P0-2: `row_at` fora da faixa degrada para `{suggested_preset, k_gltfx_preset_manual}`
 
@@ -306,7 +306,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
   - `frame_rate_cap` é `integer` (Hz), e não precisa de nome.
 - **Opções:** (a) INBOX pós-demo para os dois (o parecer); (b) P3 para os dois; (c) P3 para `vsync` (que sai de `row_at` hoje) e INBOX para `gpu_preference` (que não sai).
 - **Escolha: (c).** As constantes `k_gltfx_vsync_off/on/adaptive` (nomes finais do implementador, com os valores do registro interno) NÃO são escopo novo: é o que torna legível a saída de uma função que ESTA fatia publica. Sem elas, `row_at` entrega metade do contrato, e a L-17 global manda consertar o gêmeo da mesma frase.
-  - `gpu_preference` não sai de `row_at` hoje: nomeá-lo agora seria escopo novo antes da demo (L-32), e ele entra junto com `GL-GPU-PREFERENCE`, quando a linha de predefinição passar a tocá-lo. INBOX.
+  - `gpu_preference` não sai de `row_at` hoje: nomeá-lo agora seria escopo novo antes da demo (GL-32), e ele entra junto com `GL-GPU-PREFERENCE`, quando a linha de predefinição passar a tocá-lo. INBOX.
 - **Quem fixa os nomes exatos:** o implementador de P3, com os valores do registro. O `api-review` confere na revisão do commit de P3 (portão de colisão e sonda de nome). Não é uma segunda revisão dedicada: é a mesma família de constantes, com a mesma regra.
 - **Porta de mão única:** sim (nomes públicos). **Custo de reverter:** alto depois de P3.
 
@@ -333,9 +333,9 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 |---|---|---|
 | D-API-01 `begin_batch(gltfx_transform)` | ACEITA | B0-C1 |
 | D-API-02 `last_frame_report()` | ACEITA | B0-C2; a opção (c) é a única com o envelope único e sem perder as contagens |
-| D-API-03 relatório com campos nomeados | ACEITA | A L-28 (legibilidade) vence o vetor indexado; a regra de ABI verdadeira fica escrita (B0-I2); a revisão da 1.0 reavalia |
+| D-API-03 relatório com campos nomeados | ACEITA | A GL-28 (legibilidade) vence o vetor indexado; a regra de ABI verdadeira fica escrita (B0-I2); a revisão da 1.0 reavalia |
 | D-API-04 `gltfx_draw_layer layer = {}` (tipo forte e argumento padrão) | ACEITA | Metade da superfície exportada; o padrão 0 É "a submissão manda", a decisão do líder de 27/08 |
-| D-API-05 `core/quad.hpp`, cantos por papel | ACEITA | Tipo de valor puro mora no núcleo (L-19), ao lado de `gltfx_rect_world`; o papel do canto serve à `R2D-TEXTURE` sem reabrir o tipo |
+| D-API-05 `core/quad.hpp`, cantos por papel | ACEITA | Tipo de valor puro mora no núcleo (GL-19), ao lado de `gltfx_rect_world`; o papel do canto serve à `R2D-TEXTURE` sem reabrir o tipo |
 | D-API-06 o contexto vive mais que o desenhador (pré-condição) | ACEITA | É a regra da família toda (janela, contexto, laço). Mover o handle do contexto é inofensivo porque o desenhador guarda o interior (FATO: o texto congelado diz isso). A troca para comportamento definido pode vir depois sem quebrar ninguém |
 | D-API-07 o desenhador torna corrente o próprio contexto | ACEITA | Com duas janelas, a pré-condição desenharia na errada em silêncio |
 | D-API-08 quadro limpo por padrão, `std::nullopt` para não limpar | ACEITA | O `eglSwapBuffers` deixa o buffer indefinido sem `EGL_BUFFER_PRESERVED`; o padrão seguro, e a exceção de propósito |
@@ -347,9 +347,9 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 - **B0-I5 (a promessa do estado de GL na SAÍDA sem teste): ACEITO, entra em B5** (a célula que lê cada item da lista depois de `flush()`).
 - **B0-I10 (tipo de valor por valor, descritor por `const &`): ACEITO.**
 - **B0-I7: ACEITO, é a mesma linha da INFRA-CI de P0-I5.**
-- **B0-K1 (`m_impl` contra a L-21, com 128 usos na árvore):**
+- **B0-K1 (`m_impl` contra a GL-21, com 128 usos na árvore):**
   - o texto novo segue a lei (`impl`), e isso está aceito;
-  - a árvore contradiz a L-21, o que é conflito de canon contra árvore (L-67 global). **Não é desta onda:** vai à INBOX como renomeação mecânica, e o main leva o conflito ao líder quando ele pedir o registro. Nenhum agente declara a regra velha, nem os 128 usos, como aceitáveis.
+  - a árvore contradiz a GL-21, o que é conflito de canon contra árvore (L-67 global). **Não é desta onda:** vai à INBOX como renomeação mecânica, e o main leva o conflito ao líder quando ele pedir o registro. Nenhum agente declara a regra velha, nem os 128 usos, como aceitáveis.
 - **B0-K2, K3 e K4: ACEITOS, como registro.**
 - **A seção 9 (`R2D-SHAPES`):** registrada; as quatro perguntas abertas (espessura em mundo ou em pixel, contorno dentro/fora/centrado, elipse ou círculo, e o tipo público de vértice) vão para a revisão dedicada de `R2D-SHAPES`, depois da `DEMO-1`.
 
@@ -382,12 +382,12 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 | `gpu_preference` sem nome público | **INBOX**, junto com `GL-GPU-PREFERENCE` (E2) |
 | O portão de citação aceita um bloco com UMA citação (P0-I5 = B0-I7) | **INFRA-CI**, linha nova: "cada citação do bloco tem de existir" |
 | O token de dado de um valor (P0-K2) | **INBOX pós-demo** |
-| `m_impl` contra a L-21 (B0-K1) | **INBOX**, renomeação mecânica; o conflito de canon contra árvore fica registrado para o líder (L-67) |
+| `m_impl` contra a GL-21 (B0-K1) | **INBOX**, renomeação mecânica; o conflito de canon contra árvore fica registrado para o líder (L-67) |
 | As quatro perguntas de `R2D-SHAPES` | Na linha `R2D-SHAPES` (W8, depois da `DEMO-1`), para a revisão dedicada dela |
 
 ---
 
-## 5. Decisões da P1 (29/09, 23:5x), a pedido do implementador (L-34)
+## 5. Decisões da P1 (29/09, 23:5x), a pedido do implementador (GL-34)
 
 ### D-P1-1. Onde nasce o tipo interno da fonte de energia
 
@@ -397,7 +397,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
   - (b) o enum em `auto_preset_rule.hpp`, e P2 o move;
   - (c) `int64` com constantes locais;
   - (d) **um cabeçalho PRÓPRIO do tipo de valor**, `src/platform/port/power_source.hpp` (só o enum, com valores numéricos EXPLÍCITOS 0/1/2 iguais aos do contrato de dado), criado em P1; o `power_source_port.hpp` de P2 o INCLUI e acrescenta o concept.
-- **Fontes:** L-17 do projeto (um assunto por arquivo; o nome é o árbitro); L-19 (dependência numa direção só: a regra pura não deveria depender do cabeçalho de uma PORTA de sistema só para ter um tipo de valor); a memória "cópia em vez de fonte" (mover depois cria duas fontes durante uma fatia).
+- **Fontes:** GL-17 do projeto (um assunto por arquivo; o nome é o árbitro); GL-19 (dependência numa direção só: a regra pura não deveria depender do cabeçalho de uma PORTA de sistema só para ter um tipo de valor); a memória "cópia em vez de fonte" (mover depois cria duas fontes durante uma fatia).
 - **Escolha: (d).**
   - (a) mistura dois assuntos no mesmo arquivo (o valor e o contrato do adaptador), e a regra pura passaria a incluir o cabeçalho da porta.
   - (b) exige um MOVE em P2, com o risco das duas fontes no meio.
@@ -413,7 +413,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
   - (a) constantes internas em P1, trocadas em P3 com `static_assert` (a recomendação dele);
   - (b) a célula vai para P3;
   - (c) **(b) com a divisão de responsabilidade certa:** o átomo interno `gfx_preset_table` NÃO escolhe o que entregar ao consumidor fora da faixa, e responde a AUSÊNCIA honestamente (`std::optional<gltfx_gfx_option_entry>`, `noexcept`, sem alocação); a política pública E1 ("degrada para `{suggested_preset, k_gltfx_preset_manual}`") mora na função PÚBLICA `gltfx_gfx_preset_row_at` (P3), onde os nomes públicos existem.
-- **Fontes:** a memória "cópia em vez de fonte" (a opção (a) cria a segunda cópia de um valor que tem dono, mesmo que por uma fatia); R4 (a degradação é contrato da função PÚBLICA, não do átomo); L-19 (a política pública na fachada, o fato no núcleo).
+- **Fontes:** a memória "cópia em vez de fonte" (a opção (a) cria a segunda cópia de um valor que tem dono, mesmo que por uma fatia); R4 (a degradação é contrato da função PÚBLICA, não do átomo); GL-19 (a política pública na fachada, o fato no núcleo).
 - **Escolha: (c).**
   - (a) cria exatamente a cópia temporária que já causou quatro defeitos neste projeto (09/09).
   - Com (c), P1 prova a ausência: `gfx_preset_table_test` confere que um índice fora da faixa e um preset fora do vocabulário dão `std::nullopt`.
@@ -463,7 +463,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
   - (ii) antecipar o bloco público de constantes para a P1;
   - (iii) literais soltos na tabela e na regra;
   - (iv) **UMA fonte interna única durante a P1/P2, APAGADA na P3.**
-- **Fontes:** a memória "cópia em vez de fonte" (duas fontes do mesmo valor ao mesmo tempo é o defeito; uma fonte que muda de lugar num commit, não); a memória "teste que copia o valor da implementação" (o teste tem de afirmar o valor DECIDIDO, não o que o código diz); D-W6b-44 e `gfx_option_registry.hpp:79-98` (onde os números estão decididos hoje); L-17 (um assunto por arquivo).
+- **Fontes:** a memória "cópia em vez de fonte" (duas fontes do mesmo valor ao mesmo tempo é o defeito; uma fonte que muda de lugar num commit, não); a memória "teste que copia o valor da implementação" (o teste tem de afirmar o valor DECIDIDO, não o que o código diz); D-W6b-44 e `gfx_option_registry.hpp:79-98` (onde os números estão decididos hoje); GL-17 (um assunto por arquivo).
 - **Escolha: (iv).**
   1. Os números vão para UM cabeçalho interno só, `src/platform/gl/gfx_option_values.hpp` (os valores de `preset`, `vsync` e `auto_choice_reason`), incluído pela tabela e pela regra. Nada de constante espalhada nos dois átomos.
   2. **Os testes da P1 afirmam os números LITERAIS decididos** (`manual=0` ... `automatic=4`, `off=0/on=1/adaptive=2`, `none=0` ... `unknown_gpu=5`, da D-W6b-44 e do registro), nunca pelas mesmas constantes que o código usa. É isso que protege a troca na P3.
@@ -478,7 +478,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 
 ---
 
-## 8. D-P2-1 e D-P2-2 (30/09, 00:2x): a leitura de energia do Linux e a quebra da L-20
+## 8. D-P2-1 e D-P2-2 (30/09, 00:2x): a leitura de energia do Linux e a quebra da GL-20
 
 ### D-P2-1. Os 6 sítios novos de família A: redesenho sem alocação, e NÃO a catraca crescendo
 
@@ -510,7 +510,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
   - um `std::string` de volta num campo: o gate reprova.
 - **Porta de mão única:** não (interno). **Custo de reverter:** barato.
 
-### D-P2-2. A quebra da L-20 no teste do leitor: NÃO aceita como declarada; o redesenho da D-P2-1 refaz o vermelho de verdade
+### D-P2-2. A quebra da GL-20 no teste do leitor: NÃO aceita como declarada; o redesenho da D-P2-1 refaz o vermelho de verdade
 
 - **FATO:** o `tests/power_source_adapter_test.cpp` foi escrito DEPOIS do adaptador (quebra declarada pelo implementador), compensada com 5 mutantes. O de corte de espaços sobrevivia até o teste ser reforçado.
 - **Pergunta:** "Aceita-se declarada, ou refaz-se o vermelho?"
@@ -561,7 +561,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 
 ## 10. B3a (30/09, 02:0x): o teste fora da lista e a forma sem `user` removida
 
-- **D-B3a-1. `tests/gl_proc_address_assign_test.cpp` entra na linha B3a.** É arquivo EXISTENTE (o teste do helper) que ganha 3 casos do helper com `user`; sem ele o helper novo ficaria sem teste (L-20). A linha B3a da §4.B do PLANO passa a listar, em "Nasce / muda", `tests/gl_proc_address_assign_test.cpp`, e a coluna de prova passa a citar `gl_proc_address_assign_test` ao lado de `gl_loader_codegen_test`. Pela L-67, o plano muda antes de o código entrar; o `--compare` do `plan_scope_diff` é da INFRA-CI (D-W7D-19), e esta errata é o registro.
+- **D-B3a-1. `tests/gl_proc_address_assign_test.cpp` entra na linha B3a.** É arquivo EXISTENTE (o teste do helper) que ganha 3 casos do helper com `user`; sem ele o helper novo ficaria sem teste (GL-20). A linha B3a da §4.B do PLANO passa a listar, em "Nasce / muda", `tests/gl_proc_address_assign_test.cpp`, e a coluna de prova passa a citar `gl_proc_address_assign_test` ao lado de `gl_loader_codegen_test`. Pela L-67, o plano muda antes de o código entrar; o `--compare` do `plan_scope_diff` é da INFRA-CI (D-W7D-19), e esta errata é o registro.
 - **D-B3a-2. A remoção da forma SEM `user` do `load_gl_functions` gerado: ACEITA.** A D-W7D-15 (plano de 23/09) já permitia "a forma antiga continua para os testes que já a usam, ou é migrada no mesmo commit". FATO: o único consumidor da forma antiga era o `gl_loader_codegen_test`, que o mesmo patch migra (`git grep` sobre HEAD, sem outro chamador em `src/`, `include/`, `tools/`, `tests/` nem `.github/`), e emitir as duas formas duplicaria 344 funções geradas.
 - **O que NÃO decido (L-67):** depois do patch, a sobrecarga ANTIGA do helper `try_assign_gl_function_pointer(out, gl_proc_address_fn, name)` e o tipo `gl_proc_address_fn` ficam sem consumidor de produção (só o próprio teste antigo). O implementador os manteve, e está certo em manter: declarar código morto é do líder (L-67 global). Vai à INBOX como pergunta, sem remoção.
 
@@ -579,7 +579,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
   - (3) **um teste PURO, `tests/embedded_program_test.cpp`, que injeta uma `gl_function_table` de MENTIRA** (ponteiros para funções do teste que simulam compilação e ligação com sucesso e com falha), rodando nos cinco alvos sem contexto GL; e a célula VIVA (compila e liga no driver real) entra com a B4, pela `open()` pública, no `draw2d_parity_test`.
 - **Escolha: (3).**
   - O desenho do implementador (o `embedded_program` recebe a tabela já carregada e nunca inclui `gl_context_impl.hpp`) é o que torna isso possível: a tabela É a costura.
-  - (2) quebra a pureza do teste de paridade (ele deixaria de ser a visão do consumidor), e a L-19 põe o precedente híbrido como exceção documentada, não como molde.
+  - (2) quebra a pureza do teste de paridade (ele deixaria de ser a visão do consumidor), e a GL-19 põe o precedente híbrido como exceção documentada, não como molde.
   - (1) deixaria a B3b sem prova de comportamento por duas fatias.
 - **O que o teste puro prova, célula por célula:**
   - o sucesso devolve o programa e apaga os objetos de sombreamento intermediários;
@@ -597,7 +597,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
   - Wayland: o `egl_surface_pixel_size()` que já existe;
   - Win32: `GetClientRect` da janela do contexto;
   - e a linha B3c ganha, em "Nasce / muda", o port e os dois adaptadores.
-- **Porquê:** a fatia que toca o port é a que precisa dele, e o Win32 decide a fonte do tamanho junto com o teste que a consome (L-20).
+- **Porquê:** a fatia que toca o port é a que precisa dele, e o Win32 decide a fonte do tamanho junto com o teste que a consome (GL-20).
 - **Porta de mão única:** não (interno). **Custo de reverter:** barato.
 
 ### D-B3b-3. As escolhas que o implementador declarou, julgadas
@@ -654,7 +654,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 ### Aceitos sem mudança
 
 - O tamanho da superfície no port, com os dois adaptadores (o Win32 por `GetClientRect`, compilado só no mingw, a prova no trabalho Windows do servidor).
-- O CONSERTO da trava negativa `local_gl_adapter_missing_gpu`, que reprovava pelos movimentos defaulted e não pela falta do `gpu()`: é achado L-40 legítimo, e agora cada controle negativo falta exatamente um membro.
+- O CONSERTO da trava negativa `local_gl_adapter_missing_gpu`, que reprovava pelos movimentos defaulted e não pela falta do `gpu()`: é achado GL-40 legítimo, e agora cada controle negativo falta exatamente um membro.
 
 ## 13. D-P2-CI (30/09, 04:0x): `power_supply_rule.cpp` no banco de compilação Windows
 
@@ -666,7 +666,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
   - (c) sexto nome na lista fechada do portão, no mesmo desenho dos cinco.
 - **Fontes:**
   - o precedente interno, "Wayland-DOMAIN, not Wayland-ONLY": tests/CMakeLists.txt:1231-1276 (window_configure_sequence, frame_callback_sequence, drm_gpu_kind, egl_device_dedup, global_catalog, decididos em 03/09 e 06/09) e o texto do portão em ci.yml:3258-3275 (18/09, pedido nro 10);
-  - o SDL3 guarda a leitura do power_supply em `src/power/linux/`, compilada só no Linux e sem teste de unidade multiplataforma. É a opção (b), mais fraca que a nossa L-04 ("provado em cada um").
+  - o SDL3 guarda a leitura do power_supply em `src/power/linux/`, compilada só no Linux e sem teste de unidade multiplataforma. É a opção (b), mais fraca que a nossa GL-04 ("provado em cada um").
 - **Escolha: (c).**
   - O conhecimento ("Battery", "Not charging", scope "Device") é do domínio Linux, e mover para um diretório neutro mentiria sobre isso (a).
   - Tirar do Windows perde uma prova que o projeto já decidiu manter para os cinco irmãos (b).
@@ -689,9 +689,9 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 - **Conserto:** APAGAR as constantes sem uso, arquivo por arquivo. Nunca `[[maybe_unused]]`, que guarda código morto.
 - **Item novo na INBOX (onda INFRA-CI):** o preci não tem estágio de compilação com Clang, e o CI tem.
 
-### §13, adendo (30/09, 04:2x): a pesquisa da L-34, feita depois, que CONFIRMA a escolha (c)
+### §13, adendo (30/09, 04:2x): a pesquisa da GL-34, feita depois, que CONFIRMA a escolha (c)
 
-O team-lead cobrou a emenda do líder à L-34 ("pesquisar na web o que for mais completo e de desejo da comunidade. Depois nas bibliotecas semelhantes como elas fazem"). A pesquisa veio DEPOIS da primeira escolha. Registro isso aqui como falha minha de ordem.
+O team-lead cobrou a emenda do líder à GL-34 ("pesquisar na web o que for mais completo e de desejo da comunidade. Depois nas bibliotecas semelhantes como elas fazem"). A pesquisa veio DEPOIS da primeira escolha. Registro isso aqui como falha minha de ordem.
 
 - **Comunidade:** o padrão "functional core, imperative shell" (Google Testing Blog, 2025, https://testing.googleblog.com/2025/10/simplify-your-code-functional-core.html) põe a lógica em funções puras, testadas por unidade sem supor nada do ambiente, e deixa a casca de E/S para teste de integração. É o que a P2 já fez: power_supply_rule (núcleo) e power_source_adapter (casca).
 - **SDL3** (https://github.com/libsdl-org/SDL/blob/main/src/power/linux/SDL_syspower.c):
@@ -738,7 +738,7 @@ O team-lead cobrou a emenda do líder à L-34 ("pesquisar na web o que for mais 
   - O Windows Lint roda `cmake --build build-lint --target glintfx_generated_sources` entre o configure e o tidy, com a trava `$LASTEXITCODE` no próprio passo (G5).
   - Um gerador novo entra no agregador no mesmo commit em que nasce: comentário no próprio alvo.
   - (b) seria completo, mas custa um build MSVC inteiro num job cujo papel é analisar. (a) dá ao tidy exatamente o que o build daria para ele.
-- **Piso (L-40):** depois do build de geração, o passo confere que `build-lint/generated/render/gl_functions.hpp` existe; se não existir, `exit 1`, com uma mensagem que nomeia o arquivo.
+- **Piso (GL-40):** depois do build de geração, o passo confere que `build-lint/generated/render/gl_functions.hpp` existe; se não existir, `exit 1`, com uma mensagem que nomeia o arquivo.
 - **Prova:**
   - o vermelho do run 36696277806 É a estreia do defeito;
   - o próximo run tem de dar o Windows Lint verde, com embedded_program.cpp no_banco e analisado.
@@ -768,7 +768,7 @@ O team-lead cobrou a emenda do líder à L-34 ("pesquisar na web o que for mais 
     - um grupo desconhecido dá rc 2 com mensagem.
   - Os prazos e as graças NÃO mudam.
 - **Porta de mão única:** não. **Custo de reverter:** médio (o CMake e os inventários).
-- **Nota:** o grupo é do domínio da INFRA-CI, mas o vermelho bloqueia o merge da W7-D (L-11 do projeto), por isso o conserto entra agora.
+- **Nota:** o grupo é do domínio da INFRA-CI, mas o vermelho bloqueia o merge da W7-D (GL-11 do projeto), por isso o conserto entra agora.
 
 ### §16, adendo (30/09, entre 08:02:39 e 08:16:58, medido pelo mtime do roteiro da B3c e da revisão do f6e2f4b; o "08:3x" anterior era estimado): o critério de grupo refeito pelos números do implementador
 
@@ -797,7 +797,7 @@ O team-lead cobrou a emenda do líder à L-34 ("pesquisar na web o que for mais 
 - **Prova:** o api-review confere a E4 junto com a E3 no diff da B4. Cada token do cabeçalho é emitido por algum caminho testado, e cada token emitido está no cabeçalho, nos dois sentidos.
 - **Porta de mão única:** é texto de contrato, mas acrescenta sem remover (exceto o "draw", se não existir). Custo de reverter: baixo antes do merge.
 
-## 18. Decisões da B4 (30/09, 10:12:48 pelo `date`), a pedido do impl-da14 (L-34)
+## 18. Decisões da B4 (30/09, 10:12:48 pelo `date`), a pedido do impl-da14 (GL-34)
 
 **(a) Tokens de erro da fachada.**
 - FATO (impl): o draw_batch não lê erros GL hoje, e o load_gl_functions devolve not_found com o nome da função.
@@ -866,13 +866,13 @@ Base: a cópia da árvore em /var/tmp/cto-b4/o, com os md5 congelados em /var/tm
    - (b) A B5 ganha a célula viva "contexto movido → invalid_argument 'context'", porque um gltfx_gl_context fechado só existe depois de um aberto, e isso exige o compositor.
 4. not_found → unsupported com o nome: ACEITO. É o texto congelado de open(), e a prova é o (a) do ponto 3.
 5. O draw2d_parity_test entra na B4, e não fica todo para a B5.
-   - A L-20 e o plano (§4.4 B4: "Os testes de B5 escritos e compilados contra o cabeçalho antes da fachada existir") valem.
+   - A GL-20 e o plano (§4.4 B4: "Os testes de B5 escritos e compilados contra o cabeçalho antes da fachada existir") valem.
    - Escrever o teste só com a API pública, compilar e VER o vermelho de ligação sem o renderer_2d_facade.cpp, com o log guardado. Depois ele entra no MESMO commit da fachada, registrado, com os portões de paridade atualizados.
    - A B5 passa a ser a PROVA: o verde lido no container e no job Windows (gh run view), a verificação visual do qa-engineer e as contagens.
 
 **Mutantes MEUS sobre a árvore** (13 tentados; 11 válidos; os dois inválidos foram refeitos):
 - Mortos: sem o sort (:319); lista sempre de uma camada (:319); clear sem encode (:459); uniform de encode invertido (:488); sem contar o flush (:334).
-- SOBREVIVEM, e são lacunas de teste (L-20). Cada uma precisa de célula:
+- SOBREVIVEM, e são lacunas de teste (GL-20). Cada uma precisa de célula:
   - (1) a PRIMEIRA falha do quadro é a devolvida: guardar a última passa;
   - (2) begin_batch() sem transformação volta ao pixel direto no meio do quadro: não zerar passa;
   - (3) o estado GL deixado depois do flush e do fim do quadro (a lista fechada do B0-I5): sem o leave passa;
@@ -885,7 +885,7 @@ Base: a cópia da árvore em /var/tmp/cto-b4/o, com os md5 congelados em /var/tm
 ### §19, adendo D-B4-1 (30/09, 11:11:48 pelo `date`): o nome, a posição e o texto, pelo api-review
 
 - As três recomendações do api-review (/var/tmp/cto-w7d/conferencia-b4.md §8, md5 194558c3) estão ACEITAS e SUBSTITUEM o nome e a posição da §19.
-- **Nome:** `pieces_dropped_graphics_failure`, e não `pieces_not_drawn`. Ao lado de pieces_drawn, "not_drawn" faria ler "submitted = drawn + not_drawn", o que é falso, porque recusadas e descartadas também não foram desenhadas. O nome segue a família `pieces_dropped_<causa>` que a struct já tem (L-28).
+- **Nome:** `pieces_dropped_graphics_failure`, e não `pieces_not_drawn`. Ao lado de pieces_drawn, "not_drawn" faria ler "submitted = drawn + not_drawn", o que é falso, porque recusadas e descartadas também não foram desenhadas. O nome segue a família `pieces_dropped_<causa>` que a struct já tem (GL-28).
 - **Posição:** logo depois de pieces_dropped_out_of_memory, junto dos outros destinos. A struct nasce nesta B4, e a regra "appended at the end" protege layout já publicado.
 - **Texto:**
   - o OOM da PLACA (0x0505 no envio ou no desenho) cai no campo novo, e o erro do fim do quadro é out_of_memory com o código GL;
@@ -907,7 +907,7 @@ Base: a cópia da árvore em /var/tmp/cto-b4/o, com os md5 congelados em /var/tm
 - **Escolha: (b).**
   - Um receptor cujo nome é DECLARADO, na árvore varrida, SÓ com tipos do projeto (classe ou struct definida em src/ ou include/) cujo método de mesmo nome é declarado `noexcept` sai da família B.
   - Receptor declarado também com um tipo da STL, ou sem declaração achada, CONTINUA acusado. É o lado conservador, como o "B-ambiguo".
-- **Prova (L-36/L-40), com fixtures novas no --selftest do portão:**
+- **Prova (L-36/GL-40), com fixtures novas no --selftest do portão:**
   1. `std::vector<int> v; v.reserve(n)` dentro de noexcept continua ACUSADO;
   2. um tipo do projeto com `bool reserve(std::size_t) noexcept` NÃO é acusado;
   3. um nome declarado com os DOIS tipos continua acusado;
@@ -923,7 +923,7 @@ Base: /var/tmp/cto-w7d/b5-desenho.md (md5 47a9d5e1).
 **1. O fixture Linux: F1 agora, e a F2 como pergunta de onda.**
 - FATO: o Containerfile registra CINCO ocorrências da "lista de fontes mantida à mão" (tests/container/Containerfile:145-200). Desde a quinta, o `check_container_fixture_link.py --exec` roda as linhas g++ reais antes do docker build, e o preci tem um estágio dele.
 - A F2 (lib construída pelo CMake dentro da imagem e fixture ligado na libglintfx.so) é o desenho mais completo. Mas, adotada só para ESTE fixture, deixaria dois padrões convivendo no mesmo arquivo, e o problema da lista continuaria nos outros 22.
-- Fontes (L-34):
+- Fontes (GL-34):
   - o guia oficial do Docker para C++ (https://docs.docker.com/guides/cpp/multistage/) e o blog da equipe de C++ da Microsoft (https://devblogs.microsoft.com/cppblog/using-multi-stage-containers-for-c-development/) constroem no estágio construtor COM o sistema de build do projeto (CMake), e não com linhas de compilador à mão;
   - a F2 é o desejo da comunidade, e é por isso que ela vai para a INBOX como o destino, e não descartada.
 - Porta de mão única: não (é fixture de teste). Custo de reverter F1 para F2 depois: médio (a migração dos 23).
@@ -1056,8 +1056,8 @@ Base: /var/tmp/cto-w7d/b5-desenho.md (md5 47a9d5e1).
   - (3) faltou o cabeçalho GERADO glintfx/version_macros.hpp, que só o configure do CMake produz a partir do `project(VERSION)`.
   O Containerfile já registrava 5 ocorrências antes (Containerfile:145-200). Com estas, são 8.
 - **FATO** (impl-da14): a 8ª tentativa exclui src/core/version.cpp, com motivo e trava contra apodrecer. Funciona, mas é a 4ª tentativa sobre a mesma família, e a "duas tentativas falhas proíbem a terceira por palpite" já tinha sido cruzada.
-- **FATO que decide:** o draw2d_parity_test usa SÓ a API pública (a L-20 e a §19 ponto 5 exigiram isso). No Windows ele LIGA NA BIBLIOTECA: tests/CMakeLists.txt:2574, `target_link_libraries(draw2d_parity_test PRIVATE glintfx::glintfx)`. No Linux, a F1 RECOMPILA as fontes internas à mão. Os dois lados não provam o mesmo artefato, e isso fere a L-04 ("comportamento igual, provado em cada um") no próprio teste de paridade.
-- **Fontes (L-22 e L-34):**
+- **FATO que decide:** o draw2d_parity_test usa SÓ a API pública (a GL-20 e a §19 ponto 5 exigiram isso). No Windows ele LIGA NA BIBLIOTECA: tests/CMakeLists.txt:2574, `target_link_libraries(draw2d_parity_test PRIVATE glintfx::glintfx)`. No Linux, a F1 RECOMPILA as fontes internas à mão. Os dois lados não provam o mesmo artefato, e isso fere a GL-04 ("comportamento igual, provado em cada um") no próprio teste de paridade.
+- **Fontes (L-22 e GL-34):**
   - o guia do Docker para C++ (https://docs.docker.com/guides/cpp/multistage/) e o blog da equipe de C++ da Microsoft (https://devblogs.microsoft.com/cppblog/using-multi-stage-containers-for-c-development/) constroem no estágio construtor com o sistema de build do projeto;
   - o pkg-config é a interface de consumo que este projeto já publica e valida (cmake/glintfx.pc.in, GlintfxPkgConfigValidate.cmake).
 - **Opções:**
@@ -1069,11 +1069,11 @@ Base: /var/tmp/cto-w7d/b5-desenho.md (md5 47a9d5e1).
   - fixture de INTERIOR continua pela lista, gerada.
   - Ganhos: some a família da lista para este teste (o cabeçalho gerado, a camada core e os caminhos vêm do build real), o Linux passa a provar o MESMO artefato do Windows, e o .pc instalado é exercido por um consumidor de verdade.
 - **Condições:**
-  - o `dnf install` do estágio ganha cmake e ninja-build (é pacote da IMAGEM de teste, não do host nem da lib; não fere a L-07 nem a L-14); a imagem continua sem montagem do host;
+  - o `dnf install` do estágio ganha cmake e ninja-build (é pacote da IMAGEM de teste, não do host nem da lib; não fere a GL-07 nem a GL-14); a imagem continua sem montagem do host;
   - o configure usa as MESMAS opções de compilação do build real (GLINTFX_WERROR=ON, Release), com testes desligados;
   - o prefixo de instalação fica dentro da imagem;
   - o fixture é ligado SÓ pelo .pc instalado (se o .pc não bastar, isso é defeito do .pc, que se conserta nele);
-  - o `check_container_fixture_link.py` e o `_includes.py` aceitam essa forma: o fixture não tem lista de fontes, e o portão tem de tratá-lo como ligado na lib, com contagem impressa (L-40: não pode sumir da contagem);
+  - o `check_container_fixture_link.py` e o `_includes.py` aceitam essa forma: o fixture não tem lista de fontes, e o portão tem de tratá-lo como ligado na lib, com contagem impressa (GL-40: não pode sumir da contagem);
   - a exclusão do version.cpp e o draw2d_fixture_sources.list SAEM.
 - **Migrar o gl_context_parity_test** (também API pública, hoje pela lista, Containerfile:559) para a mesma forma: vai para a INBOX da INFRA-CI, junto da F2 geral da §21, e não para a B5.
 - **Porta de mão única:** não. **Custo de reverter:** médio.
@@ -1103,13 +1103,13 @@ Base: /var/tmp/cto-w7d/b5-desenho.md (md5 47a9d5e1).
 - **Opções:**
   - (a) aceitar uma cópia estagiada SÓ se for byte a byte igual ao original da lista fechada, e SÓ dentro de uma raiz de estágio DECLARADA, numa lista fechada (hoje tests/container/_arch_ports_lib). A exceção é o CONTEÚDO, e não o caminho;
   - (b) mover o estágio para fora do repositório (o contexto do docker build em /var/tmp): muda o pipeline da B5, na área do impl-da14, no meio da fatia;
-  - (c) podar as pastas ignoradas pelo git: esconde todo intruso que alguém ponha numa pasta ignorada, e enfraquece a L-07;
+  - (c) podar as pastas ignoradas pelo git: esconde todo intruso que alguém ponha numa pasta ignorada, e enfraquece a GL-07;
   - (d) podar pelo nome `_arch_ports_*`: esconde qualquer coisa ali. Mesmo defeito da (c), em menor escala.
 - **Escolha: (a).** Ela não enfraquece nada:
   - um arquivo modificado (um byte que seja) é acusado;
   - um arquivo a mais dentro do third_party estagiado é acusado;
   - uma cópia idêntica fora das raízes declaradas é acusada;
-  - só a cópia idêntica, no lugar declarado, passa, e a mensagem de sucesso CONTA as cópias aceitas (L-40).
+  - só a cópia idêntica, no lugar declarado, passa, e a mensagem de sucesso CONTA as cópias aceitas (GL-40).
 - **Prova (L-36), com 4 fixtures no --selftest**, cada uma vista no estado certo contra o 50e27eb e depois do conserto:
   1. uma cópia idêntica numa raiz declarada: aceita;
   2. a mesma cópia com 1 byte trocado: acusada;
@@ -1127,12 +1127,12 @@ Base: /var/tmp/cto-w7d/b5-desenho.md (md5 47a9d5e1).
   - `eglChooseConfig COM EGL_GL_COLORSPACE_KHR: ok=0 n=0 err=0x3004`, que é EGL_BAD_ATTRIBUTE.
 - **FATO no código:** src/platform/wayland/egl_context_adapter.cpp:558-560 põe `EGL_GL_COLORSPACE_KHR, EGL_GL_COLORSPACE_SRGB_KHR` na lista de atributos do `eglChooseConfig`. Pela especificação (https://registry.khronos.org/EGL/extensions/KHR/EGL_KHR_gl_colorspace.txt, "New Tokens"), esse atributo é aceito SÓ por eglCreateWindowSurface, eglCreatePbufferSurface e eglCreatePixmapSurface, e nunca pelo eglChooseConfig. O Mesa recusa com EGL_BAD_ATTRIBUTE, o try_choose devolve false, e o adaptador conclui "srgb não suportado" (:595-610) em QUALQUER driver Mesa.
 - **Consequência:** no Linux, `srgb_framebuffer=1` NUNCA funcionou. A "ausência medida" em tests/measured_exceptions.txt, a `gl_context_parity_test.srgb_support` (:132) e a nova `draw2d_parity_test.srgb_on_cells_absent` (:203), mediam o NOSSO defeito, e não o driver. O caminho sRGB ligado do Linux nunca foi exercido.
-- **Conserto** (a forma que a especificação manda; L-34: a fonte é a própria especificação da Khronos):
+- **Conserto** (a forma que a especificação manda; GL-34: a fonte é a própria especificação da Khronos):
   - (1) o eglChooseConfig volta a escolher só por RGBA8, stencil8 e samples;
   - (2) com a opção ligada: exigir `EGL_KHR_gl_colorspace` na lista de extensões do display. Sem ela, é `unsupported`/`srgb_framebuffer`, como hoje;
   - (3) criar a superfície com `{EGL_GL_COLORSPACE_KHR, EGL_GL_COLORSPACE_SRGB_KHR, EGL_NONE}` na lista de atributos do eglCreateWindowSurface. Falha COM o atributo e sucesso sem ele é `unsupported`, e nunca uma superfície linear silenciosa com o rótulo sRGB;
   - (4) depois de criada, conferir com `eglQuerySurface(..., EGL_GL_COLORSPACE_KHR, ...)` que o valor é SRGB, e só então marcar m_srgb_supported = true.
-- **Prova (L-20/L-36):**
+- **Prova (GL-20/L-36):**
   - uma célula de seam, com EGL de mentira ou o teste existente do adaptador: com a opção ligada, o eglChooseConfig NÃO recebe EGL_GL_COLORSPACE_KHR, e o eglCreateWindowSurface RECEBE. Vista vermelha contra o código de hoje;
   - no container: o draw2d_parity_test passa a RODAR as células do sRGB ligado no llvmpipe (srgb_on_cells_absent=0), e o gl_context_parity_test.srgb_support passa a 1;
   - as duas linhas de measured_exceptions.txt (:132 e :203) são REVISTAS pelo número novo: saem ou se estreitam, e nunca ficam por inércia;
@@ -1141,14 +1141,14 @@ Base: /var/tmp/cto-w7d/b5-desenho.md (md5 47a9d5e1).
 - **Os commits da B5 continuam aceitos:** o teste está CERTO, porque relatou com honestidade o que a lib dizia. O defeito está uma camada abaixo.
 - **Porta de mão única:** não. **Custo de reverter:** baixo.
 
-## 29. D-B7-1: os 4 achados IMPORTANTE da L-17 na B7 são consertados DENTRO da W7-D, antes dos mutantes (30/09, 15:40:02 pelo `date`)
+## 29. D-B7-1: os 4 achados IMPORTANTE da GL-17 na B7 são consertados DENTRO da W7-D, antes dos mutantes (30/09, 15:40:02 pelo `date`)
 
 - **FATO** (api-review, /var/tmp/cto-w7d/b7/auditoria-revisao-r2d-batch.md:77-107):
   - B7-I1: `renderer_2d_impl::send_pending` (renderer_2d_impl.cpp:179) com 60 linhas;
   - B7-I2: `create_embedded_program` (embedded_program.cpp:149) com 50 linhas (42 de código);
   - B7-I3: `send_to_buffer` (vertex_stream.cpp:68) com 7 parâmetros, e `renderer_2d_impl::create` (:49) com 5;
   - a frase de `frame_report_tally` precisa de "E": "conta os destinos do quadro E classifica o valor inválido da peça".
-- **A lei:** a L-17 do projeto chama os limites do CONTRACT.md §6.2 de INEGOCIÁVEIS ("no máximo 40 linhas por função, no máximo 4 parâmetros (agrupe em struct)"), e a pergunta 2 do revisor (a frase sem "e") é reprovação. Não é estilo nem gosto, e não há escolha entre consertar e adiar para depois da onda. A ordem do líder de 29/09 ("Onde fica o CÓDIGO do framework?") também puxa para dentro.
+- **A lei:** a GL-17 do projeto chama os limites do CONTRACT.md §6.2 de INEGOCIÁVEIS ("no máximo 40 linhas por função, no máximo 4 parâmetros (agrupe em struct)"), e a pergunta 2 do revisor (a frase sem "e") é reprovação. Não é estilo nem gosto, e não há escolha entre consertar e adiar para depois da onda. A ordem do líder de 29/09 ("Onde fica o CÓDIGO do framework?") também puxa para dentro.
 - **Fonte das técnicas:** o catálogo de refatoração de Fowler, "Extract Function" (https://refactoring.com/catalog/extractFunction.html) e "Introduce Parameter Object" (https://refactoring.com/catalog/introduceParameterObject.html). A refatoração preserva o comportamento, e a rede de segurança são os testes que já existem.
 - **Os átomos:**
   - **I1, send_pending:** as fases com nome próprio, cada uma com no máximo 40 linhas:
@@ -1174,7 +1174,7 @@ Base: /var/tmp/cto-w7d/b5-desenho.md (md5 47a9d5e1).
 
 ## 30. D-B5-2: o fixture de consumidor (F2) ganha o substituto de alocação como os outros 24 (30/09, 15:48:21 pelo `date`)
 
-- **FATO** (CI 36759613878, /var/tmp/ci-c98-fail.log): "AVISO: draw2d_parity_test nao define o substituto de operator new (_Znwm)" e "substitutos_presentes: 24 de 25". O portão de relatório de alocação (tests/container/check_alloc_report.sh, CONTAINER-LEAK-COUNTER) reprova com razão, pela L-40.
+- **FATO** (CI 36759613878, /var/tmp/ci-c98-fail.log): "AVISO: draw2d_parity_test nao define o substituto de operator new (_Znwm)" e "substitutos_presentes: 24 de 25". O portão de relatório de alocação (tests/container/check_alloc_report.sh, CONTAINER-LEAK-COUNTER) reprova com razão, pela GL-40.
 - **FATO** (tests/container/Containerfile:316-319 contra :320-335): as linhas dos outros fixtures levam `/build/alloc_counter_classify.cpp /build/alloc_counter_hook.cpp`, a INSTRUMENTAÇÃO DE TESTE copiada para /build (:292-295). A linha do draw2d_parity_test ficou sem ela.
 - **A distinção que decide:** a §25 matou a lista À MÃO das fontes DA BIBLIOTECA. O gancho de alocação NÃO é fonte da biblioteca, é o instrumento do lado do teste que TODO fixture carrega, assim como um consumidor liga o próprio código e a sua instrumentação contra a lib instalada. Acrescentá-lo não reabre a família da lista.
 - **Opções:**
@@ -1206,7 +1206,7 @@ Base: /var/tmp/cto-w7d/b5-desenho.md (md5 47a9d5e1).
 - **O que o próximo CI decide:**
   - Windows com encoding LINEAR: a lib agora RECUSA com honestidade, as células do sRGB ligado viram ausência DECLARADA no Windows (a linha de measured_exceptions estreitada para windows, com o motivo medido), e o caminho do sRGB ligado fica provado no Linux (a §28);
   - Windows com encoding SRGB e o pixel ainda em 128: é defeito do DRIVER do runner. O registro é por chave, com a evidência, e a VM Windows do laboratório (com a liberação do team-lead) mede com outro driver antes de qualquer conclusão sobre "o Windows".
-- **Prova (L-20):** uma célula de seam na fachada com o GL de mentira: a opção pedida, com o GL de mentira respondendo LINEAR, tem de dar unsupported; respondendo SRGB, ok. Vista vermelha contra a fachada de hoje.
+- **Prova (GL-20):** uma célula de seam na fachada com o GL de mentira: a opção pedida, com o GL de mentira respondendo LINEAR, tem de dar unsupported; respondendo SRGB, ok. Vista vermelha contra a fachada de hoje.
 - **Porta de mão única:** não. O que muda para o consumidor é que um sistema passa a RECUSAR uma opção que antes aceitava sem cumprir. O texto público da opção já diz "unsupported quando o sistema não oferece".
 
 ## 32. D-INF-1: o selftest do ccache nunca rodou no script real; o setup_ccache recebe a raiz por parâmetro (30/09, 16:17:48 pelo `date`)

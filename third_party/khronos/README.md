@@ -2,7 +2,7 @@
 
 This directory is `glintfx`'s **only** vendored third-party file. Everything
 else in this repository is AGPL-3.0-or-later, written from scratch
-(`GODS_LAWS.md` L-01/L-07). This directory exists because of a single,
+(`GODS_LAWS.md` GL-01/GL-07). This directory exists because of a single,
 narrow, explicitly recorded exception.
 
 ## `gl.xml` - provenance
@@ -37,7 +37,7 @@ resolve the OpenGL 3.3 core function list on all five platforms with one
 mechanism. Redistributing is exactly what creates the licensing obligation
 the Wayland file never triggers.
 
-This is `GODS_LAWS.md` L-07's **EXCEPTION Number 1**, opened by the project
+This is `GODS_LAWS.md` GL-07's **EXCEPTION Number 1**, opened by the project
 leader on 2026-08-26, after choosing this path (vendor + generate) over the
 other two considered: hand-transcribing 344 function signatures (rejected,
 human transcription error that only surfaces as a runtime crash), or reading
@@ -95,5 +95,5 @@ license text and the CLO's technical orientation, not a legal opinion. It
 does not, and cannot, affirm that the generated output carries zero legal
 risk in every jurisdiction; that would require a lawyer, for a question
 (API-shape derivation) that has no settled answer in general. See
-`GODS_LAWS.md` L-07's "EXCECAO No 1" (its own EXCEPTION Number 1) for the
+`GODS_LAWS.md` GL-07's "EXCECAO No 1" (its own EXCEPTION Number 1) for the
 CLO's full note on this limit.

@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-// err.cpp - CE-2/CE-3 of CORE-ERROR (TODO.md, GODS_LAWS.md L-19):
+// err.cpp - CE-2/CE-3 of CORE-ERROR (TODO.md, GODS_LAWS.md GL-19):
 // defines err_context and every gltfx_err member that needs its
 // complete layout.
 //
@@ -34,7 +34,7 @@
 // o ponteiro; nenhuma alocacao acontece ate' alguem ESCREVER na copia.
 namespace glintfx {
 
-// Real fields, added in CE-3 (GODS_LAWS.md L-26: additive, does not
+// Real fields, added in CE-3 (GODS_LAWS.md GL-26: additive, does not
 // change gltfx_err's frozen footprint or its CE-2 lifecycle code -
 // only what m_context points AT grows). `refs` e' o contador de
 // referencia INTRUSIVO (ESCOPO.md Decisao 17) que faz o contexto ser
@@ -45,7 +45,7 @@ namespace glintfx {
 // pode reordenar a leitura de `refs` em torno de outras operacoes -
 // exatamente a mesma armadilha ja documentada em
 // tests/err_no_alloc_test.cpp para os contadores DE TESTE (GODS_LAWS.md
-// L-40/L-43), aqui do lado de PRODUCAO, onde o preco de errar e'
+// GL-40/L-43), aqui do lado de PRODUCAO, onde o preco de errar e'
 // corrupcao de memoria sob concorrencia real, nao so' um teste
 // mentindo.
 struct err_context {
@@ -159,7 +159,7 @@ bool gltfx_err::ensure_context() noexcept {
 // ensure_context()) reads back empty/zero for every field - the same
 // convention err_context's own default member initializers already
 // establish for a context that DOES exist but has that one field
-// unset (GODS_LAWS.md L-22: never undefined behavior for an expected,
+// unset (GODS_LAWS.md GL-22: never undefined behavior for an expected,
 // absent value).
 
 std::string_view gltfx_err::path() const noexcept {

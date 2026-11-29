@@ -23,18 +23,18 @@
 #include "platform/win32/display_adapter.hpp"
 
 // win32_wait_events_test.cpp - LOOP-RUN fatia 7 (docs/plano-w6b-fatias-
-// 6-8.md sec. 8.2/§6.1, D-W6b-50, GODS_LAWS.md L-04): the Win32 mirror
+// 6-8.md sec. 8.2/§6.1, D-W6b-50, GODS_LAWS.md GL-04): the Win32 mirror
 // of tests/container/wait_events_smoke.cpp one directory over - proves
 // win32_display_adapter::wait_events() genuinely sleeps for up to its
 // budget instead of spinning, and genuinely wakes up early when a real
 // message arrives, against the REAL windows-latest GitHub Actions
 // runner. Same declared limitation every other win32/*_test.cpp
-// fixture in this suite carries (GODS_LAWS.md L-27): this project has
+// fixture in this suite carries (GODS_LAWS.md GL-27): this project has
 // no Windows toolchain on the machine that wrote this file - the
 // windows CI job is the first place any of this ever actually runs.
 //
 // win32_display_adapter has no GLINTFX_API (deliberately - GODS_LAWS.md
-// L-19), so this fixture compiles it a SECOND time, directly into its
+// GL-19), so this fixture compiles it a SECOND time, directly into its
 // own object set - the SAME technique win32_iconic_present_test.cpp's
 // own header comment already documents for its own three adapters.
 

@@ -2,7 +2,7 @@
 #
 # composed_photo_inside.sh - QA-COMPOSED-PATH G2: runs INSIDE the photo container, fed by
 # `docker exec -i -e GLINTFX_PHOTO_EXAMPLE=<name> <container> sh -s < composed_photo_inside.sh`
-# (tests/container/composed_photo.sh). Never on the host (GODS_LAWS.md L-09). It reads KWin's
+# (tests/container/composed_photo.sh). Never on the host (GODS_LAWS.md GL-09). It reads KWin's
 # supportInformation, starts the example with --frames 1800 through the container's own socket,
 # waits for "<name>: first frame presented", and asks ScreenShot2 for ONE capture of the active
 # window (the file descriptor through a fifo). Every step writes its rc to /tmp/photo/rc.txt, and

@@ -7,7 +7,7 @@
 #include <glintfx/core/log/field.hpp>
 #include <glintfx/core/log/severity.hpp>
 
-// core/log/event_data.hpp - CL-3 of CORE-LOG (GODS_LAWS.md L-19: "o
+// core/log/event_data.hpp - CL-3 of CORE-LOG (GODS_LAWS.md GL-19: "o
 // header nasce interno"). The REAL layout gltfx_log_event
 // (include/glintfx/core/log/event.hpp) hides behind a pointer -
 // PRIVATE, not installed, not exported. Only this library's own

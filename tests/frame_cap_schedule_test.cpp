@@ -9,7 +9,7 @@
 #include "platform/loop/frame_cap_schedule.hpp"
 
 // frame_cap_schedule_test.cpp - LOOP-RUN fatia 6a (docs/plano-w6b-
-// fatias-6-8.md D-W6b-49, GODS_LAWS.md L-19/L-20/L-40): six cases
+// fatias-6-8.md D-W6b-49, GODS_LAWS.md GL-19/GL-20/GL-40): six cases
 // proving platform::frame_cap_schedule::plan() - see that class's own
 // header comment for the "guards the deadline, never the instant"
 // contract and the two safety valves this file's own cases 3 and 5

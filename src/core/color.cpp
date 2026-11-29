@@ -6,7 +6,7 @@
 
 #include "core/srgb_transfer.hpp"
 
-// color.cpp - CORE-COLOR (TODO.md, GODS_LAWS.md L-17: one table/one
+// color.cpp - CORE-COLOR (TODO.md, GODS_LAWS.md GL-17: one table/one
 // function per concern, no switch growing a case per feature): the
 // byte conversions gltfx_rgba_from_srgb8()/gltfx_rgba_to_srgb8(),
 // which apply the sRGB transfer curve of core/srgb_transfer.hpp
@@ -15,7 +15,7 @@
 // color.hpp's own header comment for why.
 //
 // color_test.cpp is the TDD red/green witness for every function in
-// this file (GODS_LAWS.md L-20): the round trip over all 256 byte
+// this file (GODS_LAWS.md GL-20): the round trip over all 256 byte
 // values, the linear-vs-encoded semantic check that is decision 3's
 // whole reason to exist, and the headroom-clamp check for decision 1.
 

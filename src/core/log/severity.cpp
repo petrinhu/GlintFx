@@ -2,7 +2,7 @@
 #include <glintfx/core/log/severity.hpp>
 
 // core/log/severity.cpp - CL-1 of CORE-LOG. ONE table (GODS_LAWS.md
-// L-17: "table of data once", the same discipline err_code.cpp's own
+// GL-17: "table of data once", the same discipline err_code.cpp's own
 // name lookup already follows), not a switch that grows a case per
 // caller.
 

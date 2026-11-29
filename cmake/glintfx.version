@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # glintfx.version - GNU ld / gold / lld linker version script (ABI-
-# STDLIB-LEAK, GODS_LAWS.md L-19/L-26/L-40).
+# STDLIB-LEAK, GODS_LAWS.md GL-19/GL-26/GL-40).
 #
 # WHY THIS FILE EXISTS, NOT JUST -fvisibility=hidden: GlintfxLibrary.
 # cmake already sets CXX_VISIBILITY_PRESET hidden and
@@ -65,7 +65,7 @@
 # visibility_test says the same about the Windows side).
 # Anonymous version node (no `GLINTFX_1 { ... };` tag): this project
 # wants VISIBILITY control only, not symbol VERSIONING (no consumer
-# needs to link against "glintfx::foo@@GLINTFX_1"; L-26's ABI story is
+# needs to link against "glintfx::foo@@GLINTFX_1"; GL-26's ABI story is
 # SOVERSION, not per-symbol version nodes). Confirmed live, 28/08/2026:
 # a NAMED node (`GLINTFX_1 { ... };`) makes GNU ld additionally emit
 # its own anchor symbol - `OBJECT GLOBAL DEFAULT ABS GLINTFX_1`, size
@@ -96,7 +96,7 @@
         # second pattern exists as well as the first).
         _ZNK7glintfx*;
         # Minimal runtime allowlist check_exports.sh also carries
-        # (L-40 finding CE-6: these are not glintfx:: symbols, but a
+        # (GL-40 finding CE-6: these are not glintfx:: symbols, but a
         # shared object may legitimately carry them from the linker's
         # own default script; keeping them global here means the gate
         # and the version script agree on the full allowed set, not

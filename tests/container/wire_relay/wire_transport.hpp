@@ -10,7 +10,7 @@
 // dimensionado para o teto do nucleo e MSG_CTRUNC reprovando alto)").
 //
 // The only atom in this relay that touches a real file descriptor.
-// GODS_LAWS.md L-09: every user of this class in sub-fatias A1/A2
+// GODS_LAWS.md GL-09: every user of this class in sub-fatias A1/A2
 // wraps one end of a socketpair() - never a real Wayland socket,
 // never wayland-0, no compositor, no container.
 namespace glintfx::test::wire_relay {
@@ -29,7 +29,7 @@ class wire_transport {
         std::vector<int> fds;
         // The kernel could not fit every descriptor this read's
         // sender attached into our ancillary buffer - GODS_LAWS.md
-        // L-40: fatal for the connection, never a silent fd drop.
+        // GL-40: fatal for the connection, never a silent fd drop.
         bool control_truncated = false;
         bool end_of_file = false;
     };

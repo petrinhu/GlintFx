@@ -11,7 +11,7 @@
 #include "harness/test_registry.hpp"
 
 // gpu_kind_state_test.cpp - GL-CONTEXT (docs/plano-w6b-placa-e-laco.md
-// fatia 2b, sec. 10.3, D-W6b-13, GODS_LAWS.md L-20/L-40): the TDD red/
+// fatia 2b, sec. 10.3, D-W6b-13, GODS_LAWS.md GL-20/GL-40): the TDD red/
 // green witness for glintfx::platform::gpu_kind_state (src/platform/
 // gl/gpu_kind_state.hpp) - the four cases the plan's own fatia 2b row
 // names.

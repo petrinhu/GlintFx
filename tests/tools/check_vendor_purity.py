@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_vendor_purity.py - CI gate for GODS_LAWS.md L-07 (dependencia
-# zero) and L-40 (piso de varredura nao-vazia).
+# check_vendor_purity.py - CI gate for GODS_LAWS.md GL-07 (dependencia
+# zero) and GL-40 (piso de varredura nao-vazia).
 #
 # WIDENED in fatia VENDOR-SWEEP-GATE (TODO.md, onda W7-B), plan at
 # /var/tmp/glintfx-plan/vendor-sweep-gate.md. The gate used to look at
 # ONE hardcoded path (third_party/khronos/) and declare that in its
 # own name/messages - a vendorized folder anywhere else in the tree
-# had no owner at all (rc=0, silently, exactly the GODS_LAWS.md L-40
+# had no owner at all (rc=0, silently, exactly the GODS_LAWS.md GL-40
 # defect shape: "it does not look, and prints green"). This version
 # alarges the SAME single question the gate always asked - "is
 # anything foreign living outside the one exception the leader
 # opened?" - to the whole tree, instead of adding a second gate next
-# to it (GODS_LAWS.md L-17: one question, one atom; a second gate
+# to it (GODS_LAWS.md GL-17: one question, one atom; a second gate
 # would have quadruplicated the closed Khronos-path list that already
 # lives in this file, check_spdx.py and AUDITORIAS.md chapter 1).
 #
-# THREE ENUMERATIONS, ONE VERDICT (GODS_LAWS.md L-17: each function
+# THREE ENUMERATIONS, ONE VERDICT (GODS_LAWS.md GL-17: each function
 # does one thing; the shape check_dep_zero.py's own a/b/c sub-checks
 # already proved in this house):
 #
-#   E1 - the UNIVERSE, and the GODS_LAWS.md L-40 scan floor. Union of
+#   E1 - the UNIVERSE, and the GODS_LAWS.md GL-40 scan floor. Union of
 #        `git ls-files` (tracked) and `git ls-files --others
 #        --exclude-standard` (untracked, not gitignored) - the exact
 #        shape check_spdx.py's own scanned_files() already uses.
@@ -48,7 +48,7 @@
 # WHY E3 IS A REAL FILESYSTEM WALK, NOT "E1 filtered by extension" AS
 # THE PLAN DOCUMENT (SS3.3) LITERALLY DESCRIBES - the one deliberate,
 # measured deviation from that document's wording in this fatia,
-# recorded here per GODS_LAWS.md L-27 (fact separated from inference)
+# recorded here per GODS_LAWS.md GL-27 (fact separated from inference)
 # and reported to the orchestrator at delivery time:
 #
 #   Measured against this repository's own .gitignore, section
@@ -60,7 +60,7 @@
 #   design that builds E3 by filtering E1 would therefore be
 #   STRUCTURALLY BLIND to a third-party .a/.o/.so/.dll/.lib planted
 #   anywhere outside a vendor-form directory: the very GODS_LAWS.md
-#   L-40 defect shape ("it does not look") this whole fatia exists to
+#   GL-40 defect shape ("it does not look") this whole fatia exists to
 #   close, reintroduced one layer up. Measured, not assumed: this
 #   file's own --selftest (selftest_negative_binary_artifact_control)
 #   plants src/core/libfoo.a and requires rc=1 - the sabotage this
@@ -73,7 +73,7 @@
 #   that, not an exception to it).
 #
 # THE ONE HARD, EXPLICIT PRUNE THAT KEEPS THIS SAFE FOR PERFORMANCE
-# AND FALSE POSITIVES (GODS_LAWS.md L-40 item 3: a prune is reported,
+# AND FALSE POSITIVES (GODS_LAWS.md GL-40 item 3: a prune is reported,
 # never a silent hole): a directory is skipped, never descended, ONLY
 # when it actually CONTAINS a CMake build marker at its own root
 # (CMakeCache.txt, build.ninja or CMakeFiles/ - is_build_output_dir()
@@ -132,7 +132,7 @@
 # describes pruning "todo diretorio que git check-ignore reportar como
 # ignorado". Hiding a vendored folder or a vendored binary behind a
 # new .gitignore entry must not be a way past this gate - that would
-# make the gate WORSE than absent (GODS_LAWS.md L-40's own framing:
+# make the gate WORSE than absent (GODS_LAWS.md GL-40's own framing:
 # false-green confidence is worse than a known-missing gate). This is
 # flagged to the orchestrator as a finding, not silently decided.
 #
@@ -157,7 +157,7 @@
 #   check_vendor_purity.py <repo-root-directory>
 #   check_vendor_purity.py --selftest
 #
-# --selftest runs the ten controls GODS_LAWS.md L-40, this fatia's
+# --selftest runs the ten controls GODS_LAWS.md GL-40, this fatia's
 # plan (SS5.3) and the team-lead's own review (two rounds, 22/09/2026,
 # against commits 016fbad and b7a7712) require: positive,
 # negative(E2: vendor-form directory), negative(FAKE BUILD DIRECTORY:
@@ -173,7 +173,7 @@
 # line), and non-git (scan refusal, never presumed empty - the same
 # discipline check_spdx.py's own --selftest already carries).
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import shutil
@@ -207,7 +207,7 @@ KNOWN_BINARY_ARTIFACTS = frozenset()
 ALLOW_GIT_SUBMODULES = False
 
 # E2's closed vocabulary. Matched against a WHOLE path segment,
-# case-folded (GODS_LAWS.md project L-04: same behaviour on every
+# case-folded (GODS_LAWS.md project GL-04: same behaviour on every
 # platform, including case-insensitive Windows filesystems), never a
 # substring - "libs" does not match "lib", and "third_party_growth"
 # (the container memory counter this repo already has, unrelated
@@ -251,7 +251,7 @@ def fail(message):
     sys.exit(1)
 
 
-# --- E1: the universe, and the GODS_LAWS.md L-40 scan floor ---------
+# --- E1: the universe, and the GODS_LAWS.md GL-40 scan floor ---------
 
 
 def git_ls_files_z(root, extra_args):
@@ -297,7 +297,7 @@ def scanned_repo_files(root):
 # --- E2 + E3: the real filesystem walk -------------------------------
 
 
-# GODS_LAWS.md L-40 finding (team-lead sabotage against commit
+# GODS_LAWS.md GL-40 finding (team-lead sabotage against commit
 # 016fbad, 22/09/2026, reproduced and confirmed red by the
 # implementer before this fix): the previous version of this prune
 # matched by NAME PREFIX (`name.casefold().startswith("build")`) -
@@ -413,6 +413,26 @@ def _is_under_any(rel_path, ancestors):
     return False
 
 
+# E2c (VENDOR-PURITY-TRABALHO, GODS_LAWS.md GL-09 do projeto, emenda de 22/10/2026): a area de
+# trabalho do projeto, `.trabalho/`, e a UNICA poda por nome deste gate, e so' quando e a filha
+# DIRETA da raiz e o git a confirma como ignorada (`git check-ignore -q -- .trabalho/` sai 0). Nao e
+# regra de prefixo, nem de profundidade, nem de "qualquer ignorado": um .trabalho em outro lugar,
+# ou um que o git nao ignora, e varrido inteiro. Qualquer outra saida do git (1, sem git, erro) e
+# NAO podar: falha na direcao de varrer, como o cabecalho manda.
+TRABALHO_DIR = ".trabalho"
+
+
+def trabalho_ignorada(root):
+    try:
+        done = subprocess.run(
+            ["git", "-C", root, "check-ignore", "-q", "--", TRABALHO_DIR + "/"],
+            capture_output=True,
+        )
+    except OSError:
+        return False
+    return done.returncode == 0
+
+
 def scan_tree(root):
     """Single os.walk pass from root, feeding BOTH E2 (vendor_files)
     and E3 (artifacts) at once - see this file's header for why E3 is
@@ -444,12 +464,13 @@ def scan_tree(root):
     subtree prunes nothing.
 
     Returns (vendor_files, artifacts, pruned_build_dirs,
-    pruned_worktrees), all POSIX-
+    pruned_worktrees, pruned_trabalho), all POSIX-
     relative to root, all de-duplicated and sorted.
     """
     vendor_dirs = []
     pruned_build_dirs = []
     pruned_worktrees = []
+    pruned_trabalho = []
     vendor_files = []
     artifacts = []
 
@@ -501,6 +522,9 @@ def scan_tree(root):
             if under_vendor_dir:
                 keep.append(name)
                 continue
+            if rel_dirpath == "" and name == TRABALHO_DIR and trabalho_ignorada(root):
+                pruned_trabalho.append(name)
+                continue
             if is_linked_worktree_of(root, os.path.join(dirpath, name)):
                 pruned_worktrees.append(_join_posix(rel_dirpath, name))
                 continue
@@ -523,6 +547,7 @@ def scan_tree(root):
         sorted(set(artifacts)),
         sorted(set(pruned_build_dirs)),
         sorted(set(pruned_worktrees)),
+        sorted(set(pruned_trabalho)),
     )
 
 
@@ -579,7 +604,7 @@ def check_vendor_purity(root):
         )
         return False
 
-    vendor_files, artifacts, pruned_build_dirs, pruned_worktrees = scan_tree(root)
+    vendor_files, artifacts, pruned_build_dirs, pruned_worktrees, pruned_trabalho = scan_tree(root)
 
     # GODS_LAWS.md DECISAO AUTONOMA 2 (plan SS3.4): zero files under
     # ANY vendor-form directory is its own, DISTINCT reprove from the
@@ -589,7 +614,7 @@ def check_vendor_purity(root):
         print(
             f"{SCRIPT_NAME}: varredura vazia sob diretorio de forma "
             "vendorizada (0 arquivo(s) encontrado(s); a excecao "
-            "GODS_LAWS.md L-07 No 1 tem tres arquivos hoje - se ela foi "
+            "GODS_LAWS.md GL-07 No 1 tem tres arquivos hoje - se ela foi "
             "legitimamente fechada pelo lider, o caminho e editar "
             "KNOWN_VENDOR_FILES, nunca deixar a varredura silenciar)",
             file=sys.stderr,
@@ -615,7 +640,7 @@ def check_vendor_purity(root):
     if violations:
         violations = sorted(set(violations))
         print(
-            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-07: 'a excecao nao "
+            f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-07: 'a excecao nao "
             f"e transitiva'): {len(violations)} caminho(s) de terceiro "
             "fora da lista fechada de excecoes:",
             file=sys.stderr,
@@ -630,8 +655,12 @@ def check_vendor_purity(root):
         f"{len(KNOWN_VENDOR_FILES)} na lista fechada - nenhum intruso "
         f"({len(pruned_build_dirs)} diretorio(s) build*/ podado(s), "
         f"{len(pruned_worktrees)} copia(s) de trabalho ligada(s) podada(s), "
-        f"{staged_accepted} copia(s) estagiada(s) aceita(s))"
+        f"{staged_accepted} copia(s) estagiada(s) aceita(s), "
+        f"{len(pruned_trabalho)} area(s) de trabalho .trabalho/ podada(s) "
+        "(GL-09 do projeto, ignorada pelo git))"
     )
+    for podada in pruned_trabalho:
+        print(f"{SCRIPT_NAME}: poda: {podada}/ (area de trabalho da GL-09 do projeto, ignorada pelo git)")
     return True
 
 
@@ -689,7 +718,7 @@ def _clear_readonly_and_retry(func, path, _exc_info_or_exc):
 
 def remove_tree_tolerant(path, ignore_errors=False):
     """DUPLICATED from check_spdx.py's own function of the same name -
-    see there for the full measured account (GODS_LAWS.md L-40,
+    see there for the full measured account (GODS_LAWS.md GL-40,
     04/09/2026)."""
     if not os.path.exists(path):
         return
@@ -756,7 +785,7 @@ def _make_capture():
 
 
 # Positive control: exactly the three named files. Expected: passes,
-# and prints all three GODS_LAWS.md L-40 counts.
+# and prints all three GODS_LAWS.md GL-40 counts.
 def selftest_positive_control(scratch, capture):
     root = os.path.join(scratch, "positive")
     init_fixture_repo(root)
@@ -834,7 +863,7 @@ def selftest_negative_vendor_dir_control(scratch, capture):
     return ok
 
 
-# Negative control, FAKE BUILD DIRECTORY (GODS_LAWS.md L-40 finding,
+# Negative control, FAKE BUILD DIRECTORY (GODS_LAWS.md GL-40 finding,
 # team-lead sabotage against commit 016fbad, 22/09/2026): the three
 # legitimate files PLUS a vendor-form directory nested under a
 # directory whose NAME starts with "build" but that holds no CMake
@@ -892,7 +921,7 @@ def selftest_negative_fake_build_dir_control(scratch, capture):
 
 
 # Negative control, FORGED MARKER UNDER A VENDOR-FORM ANCESTOR
-# (GODS_LAWS.md L-40 finding #2, team-lead sabotage against commit
+# (GODS_LAWS.md GL-40 finding #2, team-lead sabotage against commit
 # b7a7712, 22/09/2026): the three legitimate files PLUS an intruder
 # nested TWO levels under a vendor-form directory
 # (builder/third_party/stb/) sharing its own immediate directory with
@@ -1037,7 +1066,7 @@ def selftest_negative_submodule_control(scratch, capture):
 # Empty-scan floor, universe (E1): a real git repository with
 # literally zero files, not even the Khronos exception. Expected:
 # reproves with "varredura vazia" AND the universe-specific wording -
-# GODS_LAWS.md L-40's own reason to exist, never "nothing there, pass".
+# GODS_LAWS.md GL-40's own reason to exist, never "nothing there, pass".
 def selftest_empty_universe_control(scratch, capture):
     root = os.path.join(scratch, "empty-universe")
     init_fixture_repo(root)
@@ -1112,7 +1141,7 @@ def selftest_empty_vendor_scan_control(scratch, capture):
     return True
 
 
-# ESCAPE control (GODS_LAWS.md L-40 item 4 / this fatia's plan SS4.2):
+# ESCAPE control (GODS_LAWS.md GL-40 item 4 / this fatia's plan SS4.2):
 # widening KNOWN_VENDOR_FILES is only possible by editing THIS FILE's
 # own source - same shape check_dep_zero.py's own
 # selftest_escape_via_allowlist_edit() already proved for
@@ -1420,6 +1449,110 @@ def selftest_non_git_control(scratch, capture):
     return True
 
 
+# --- E2c (VENDOR-PURITY-TRABALHO, GL-09 do projeto, emenda de 22/10): a poda de .trabalho/ ---
+# Casos 1 a 6 da ordem E2c, §3(a). A unica poda por nome e a area de trabalho da raiz, ignorada
+# pelo git. Qualquer outra forma (profundidade, prefixo, nao ignorada, dentro de forma vendorizada)
+# varre inteira.
+def _write_fixture_file(root, rel, text="fixture, nao um arquivo real\n"):
+    path = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def _trabalho_fixture(scratch, name, gitignore, files):
+    root = os.path.join(scratch, name)
+    init_fixture_repo(root)
+    make_clean_fixture(root)
+    if gitignore is not None:
+        _write_fixture_file(root, ".gitignore", gitignore)
+    for rel in files:
+        _write_fixture_file(root, rel)
+    return root
+
+
+def selftest_trabalho_podada_positive_control(scratch, capture):
+    root = _trabalho_fixture(scratch, "trabalho-ignorado", "/.trabalho/\n",
+                             [".trabalho/third_party/x/LICENSE", ".trabalho/libx.a"])
+    outcome = capture(lambda: check_vendor_purity(root))
+    if not outcome.result or "1 area(s) de trabalho .trabalho/ podada(s)" not in outcome.text:
+        print("selftest: controle TRABALHO-PODADA FALHOU (a area de trabalho ignorada deveria "
+              "ser podada e declarada)", file=sys.stderr)
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: controle TRABALHO-PODADA OK (.trabalho/ da raiz, ignorado pelo git, podado e declarado)")
+    return True
+
+
+def selftest_trabalho_nao_ignorada_control(scratch, capture):
+    root = _trabalho_fixture(scratch, "trabalho-nao-ignorado", None, [".trabalho/libx.a"])
+    outcome = capture(lambda: check_vendor_purity(root))
+    if outcome.result or "libx.a" not in outcome.text:
+        print("selftest: controle TRABALHO-NAO-IGNORADA FALHOU (sem a linha no .gitignore, a "
+              ".trabalho/ deveria ser varrida e reprovar citando libx.a)", file=sys.stderr)
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: controle TRABALHO-NAO-IGNORADA OK (.trabalho/ nao ignorada e varrida: reprova citando o arquivo)")
+    return True
+
+
+def selftest_trabalho_fora_da_raiz_control(scratch, capture):
+    root = _trabalho_fixture(scratch, "trabalho-fora-raiz", "/.trabalho/\n", ["src/.trabalho/libx.a"])
+    outcome = capture(lambda: check_vendor_purity(root))
+    if outcome.result or "src/.trabalho/libx.a" not in outcome.text:
+        print("selftest: controle TRABALHO-FORA-DA-RAIZ FALHOU (.trabalho/ em outra profundidade nao "
+              "e podada: deveria reprovar citando src/.trabalho/libx.a)", file=sys.stderr)
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: controle TRABALHO-FORA-DA-RAIZ OK (.trabalho/ em outra profundidade e varrida)")
+    return True
+
+
+def selftest_trabalho_prefixo_control(scratch, capture):
+    root = _trabalho_fixture(scratch, "trabalho-prefixo", "/.trabalho-x/\n",
+                             [".trabalho-x/third_party/foo/LICENSE"])
+    outcome = capture(lambda: check_vendor_purity(root))
+    if outcome.result or ".trabalho-x/third_party/foo/LICENSE" not in outcome.text:
+        print("selftest: controle TRABALHO-PREFIXO FALHOU (a poda nao e por prefixo: .trabalho-x/ "
+              "deveria ser varrida e reprovar)", file=sys.stderr)
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: controle TRABALHO-PREFIXO OK (.trabalho-x/ nao e podada: nome por prefixo nao vale)")
+    return True
+
+
+def selftest_trabalho_contencao_control(scratch, capture):
+    root = _trabalho_fixture(scratch, "trabalho-contencao", ".trabalho/\n",
+                             ["third_party/foo/.trabalho/x.h"])
+    outcome = capture(lambda: check_vendor_purity(root))
+    if outcome.result or "third_party/foo/.trabalho/x.h" not in outcome.text:
+        print("selftest: controle TRABALHO-CONTENCAO FALHOU (sob forma vendorizada nada se poda: "
+              "deveria reprovar citando third_party/foo/.trabalho/x.h)", file=sys.stderr)
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: controle TRABALHO-CONTENCAO OK (.trabalho/ dentro de forma vendorizada e varrida)")
+    return True
+
+
+def selftest_trabalho_sem_checkignore_control(scratch, capture):
+    """Sem o check-ignore (ele falha), a poda nao acontece: o arquivo e varrido. Monkeypatch so'
+    no auxiliar que pergunta ao git, dentro deste controle."""
+    root = _trabalho_fixture(scratch, "trabalho-sem-checkignore", "/.trabalho/\n", [".trabalho/libx.a"])
+    original = trabalho_ignorada
+    try:
+        globals()["trabalho_ignorada"] = lambda _root: False
+        pruned, artifacts = [], []
+        _vf, artifacts, _b, _w, pruned = scan_tree(root)
+    finally:
+        globals()["trabalho_ignorada"] = original
+    if pruned or ".trabalho/libx.a" not in [path for path, _form in artifacts]:
+        print("selftest: controle TRABALHO-SEM-CHECKIGNORE FALHOU (sem a confirmacao do git, a "
+              "poda devia ser recusada e o arquivo varrido)", file=sys.stderr)
+        return False
+    print("selftest: controle TRABALHO-SEM-CHECKIGNORE OK (sem check-ignore confirmado, nada e podado)")
+    return True
+
+
 def selftest_main():
     # Nothing that can fail runs between creating the scratch folder
     # and the try whose finally removes it.
@@ -1444,6 +1577,12 @@ def selftest_main():
             selftest_staged_copy_changed_byte_control(scratch, capture),
             selftest_staged_copy_extra_file_control(scratch, capture),
             selftest_staged_copy_undeclared_root_control(scratch, capture),
+            selftest_trabalho_podada_positive_control(scratch, capture),
+            selftest_trabalho_nao_ignorada_control(scratch, capture),
+            selftest_trabalho_fora_da_raiz_control(scratch, capture),
+            selftest_trabalho_prefixo_control(scratch, capture),
+            selftest_trabalho_contencao_control(scratch, capture),
+            selftest_trabalho_sem_checkignore_control(scratch, capture),
         ]
         if not all(controls):
             print("check_vendor_purity.py --selftest: FALHOU (ver acima)", file=sys.stderr)

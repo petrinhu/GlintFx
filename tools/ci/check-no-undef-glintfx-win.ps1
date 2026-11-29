@@ -9,7 +9,7 @@
 # with check-exports-win.ps1 (that one catches too much leaving the
 # DLL; this one is about the Linux side's "too little went IN").
 #
-# VERDICT, RESEARCHED BEFORE WRITING (GODS_LAWS.md L-22/L-43, so the
+# VERDICT, RESEARCHED BEFORE WRITING (GODS_LAWS.md L-22/GL-43, so the
 # next reader does not redo it): learn.microsoft.com/cpp/error-
 # messages/tool-errors/linker-tools-error-lnk2019 and .../linker-
 # tools-error-lnk1120 (fetched 05/09/2026). The LNK2019 page's own
@@ -49,7 +49,7 @@
 # Linux build already showed live: <builddir>/src/CMakeFiles/glintfx_
 # library.dir/gfui/<file>.cpp.o(bj). Finding both .obj files there,
 # with a nonzero size, is the positive, counted evidence (GODS_LAWS.md
-# L-40) that this specific historical hole cannot have reopened;
+# GL-40) that this specific historical hole cannot have reopened;
 # their ABSENCE would mean the same defect came back - and this
 # script would have failed to notice only if link.exe had ALSO failed
 # to notice, which its own documentation says it cannot.
@@ -69,7 +69,7 @@
 # missing alone reproduces the same class of hole).
 #
 # WHAT THIS SCRIPT DOES NOT CATCH (read before trusting its green -
-# GODS_LAWS.md L-41 applied to the next reader, not only to the
+# GODS_LAWS.md GL-41 applied to the next reader, not only to the
 # leader; a check sold as stronger than it is becomes false comfort,
 # and this project already paid for that shape once: 88 green tests
 # next to a broken shipped artifact):
@@ -98,7 +98,7 @@
 #   check-no-undef-glintfx-win.ps1 -Modo <compartilhado|estatico> -BuildDir <path>
 #   check-no-undef-glintfx-win.ps1 -SelfTest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(ParameterSetName = "Real", Mandatory = $true)][string]$Modo,
@@ -140,9 +140,9 @@ function Find-CompiledStems([string]$gfuiObjectDir) {
 function Invoke-CheckNoUndefGlintfxWin([string]$gfuiObjectDir) {
     $found = Find-CompiledStems $gfuiObjectDir
 
-    # GODS_LAWS.md L-40 (piso de varredura nao-vazia): checking for
+    # GODS_LAWS.md GL-40 (piso de varredura nao-vazia): checking for
     # zero of two expected stems and calling that "nothing to report"
-    # would be exactly the shape L-40 exists to reprove - the scan
+    # would be exactly the shape GL-40 exists to reprove - the scan
     # target (REQUIRED_OBJECT_STEMS) is fixed and non-empty by
     # construction, so print how many of it were actually found,
     # always, pass or fail.
@@ -164,14 +164,14 @@ function Invoke-RealMode([string]$modo, [string]$buildDir) {
         # ar, um saco de .obj sem etapa de link propria - a mesma
         # razao pela qual tests/tools/check_no_undef_glintfx.py
         # --static nunca reprova por conteudo de simbolo. Ainda assim
-        # roda de verdade e imprime a contagem (GODS_LAWS.md L-40),
+        # roda de verdade e imprime a contagem (GODS_LAWS.md GL-40),
         # verificando o MESMO par de .obj que o modo compartilhado
         # verifica - o link estatico do consumidor e quem decide se
         # eles bastam, mas eles precisam ter sido compilados aqui de
         # qualquer forma.
         $gfuiObjectDir = Get-GfuiObjectDir $buildDir
         $found = Find-CompiledStems $gfuiObjectDir
-        Write-Host "check-no-undef-glintfx-win.ps1: modo 'estatico' - NAO APLICAVEL por natureza (declarado, GODS_LAWS.md L-04/L-40): um .lib estatico nao tem etapa de link propria, a resolucao real acontece so no link final do consumidor. $($found.Count) de $($REQUIRED_OBJECT_STEMS.Count) objeto(s) confirmados compilados em $gfuiObjectDir de qualquer forma: $($found -join ', ')"
+        Write-Host "check-no-undef-glintfx-win.ps1: modo 'estatico' - NAO APLICAVEL por natureza (declarado, GODS_LAWS.md GL-04/GL-40): um .lib estatico nao tem etapa de link propria, a resolucao real acontece so no link final do consumidor. $($found.Count) de $($REQUIRED_OBJECT_STEMS.Count) objeto(s) confirmados compilados em $gfuiObjectDir de qualquer forma: $($found -join ', ')"
         return
     }
     Invoke-CheckNoUndefGlintfxWin (Get-GfuiObjectDir $buildDir)
@@ -234,7 +234,7 @@ function Invoke-SelfTestEmptyScanControl() {
     # Diretorio gfui existente mas vazio (nenhum .obj): equivalente do
     # controle de varredura vazia do lado Linux - os dois stems
     # esperados ficam ausentes, e isso reprova, nunca passa em
-    # silencio (GODS_LAWS.md L-40).
+    # silencio (GODS_LAWS.md GL-40).
     $synthetic = New-SyntheticGfuiObjectDir @()
     $found = Find-CompiledStems $synthetic.GfuiDir
     Remove-Item -Recurse -Force $synthetic.Root

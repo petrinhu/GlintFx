@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# run_capture_known_color.sh - QA-SCREEN-CAPTURE P3 (D-W8-20, D-W8-32, D-W8-33, GODS_LAWS.md L-09/L-36/L-40).
+# run_capture_known_color.sh - QA-SCREEN-CAPTURE P3 (D-W8-20, D-W8-32, D-W8-33, GODS_LAWS.md GL-09/L-36/GL-40).
 #
 # THE DRIVER of the protocol-capture proof: for each srgb_framebuffer mode (off, on) it starts a SECOND wire
 # relay inside the already-running test container, in front of the SAME KWin the container's own relay talks
@@ -8,14 +8,14 @@
 # test of); runs tests/parity/capture_known_color_smoke.cpp's binary through that relay; copies the capture
 # and the client's own readback OUT of the container with `docker cp`; and judges, on the host:
 #   1. the fixture's own exit code (it must have presented a frame);
-#   2. tests/tools/raw_to_png.py: at least one image converted, nothing unaccounted for (zero reproves, L-40);
+#   2. tests/tools/raw_to_png.py: at least one image converted, nothing unaccounted for (zero reproves, GL-40);
 #   3. tests/tools/capture_vs_readback.py: the capture equals the readback pixel by pixel, alpha included (D-W8-33);
 #   4. tests/tools/image_probe.py: the pixels are the known colors (tests/fixtures/capture_known_color_probes_<mode>.txt).
 # One mode is one process is one connection is one captured surface, so the mode of every capture is known by
 # construction (no pairing by guessing). A SECOND relay, not the container's own, so no other fixture pays for
 # frame copies and run_compositor.sh does not change. The relay is a client of the compositor on the internal
 # socket name run_compositor.sh already publishes; the capture directory lives INSIDE the container and leaves
-# only through `docker cp` (nothing of the host is mounted, L-09).
+# only through `docker cp` (nothing of the host is mounted, GL-09).
 #
 # USAGE: run_capture_known_color.sh [--env NAME=VALUE ...] [--sabotage NAME] <container> <out-directory>
 #        run_capture_known_color.sh --selftest   (no container: the controls in run_capture_known_color_selftest.sh)

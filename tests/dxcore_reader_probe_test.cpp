@@ -33,7 +33,7 @@
 // software adapter, F4 of the plan).
 //
 // ONLY `dxcore_adapter_count >= 1` IS ASSERTED, and only WHEN `dxcore_
-// loaded == 1` (GODS_LAWS.md L-40's own non-empty floor) - every other
+// loaded == 1` (GODS_LAWS.md GL-40's own non-empty floor) - every other
 // value here is printed, never compared, exactly like gl_context_
 // parity_test.cpp's own gpu_kind_raw (sec. 4.6's own correction: the
 // assertion enters after the first real run, never before).

@@ -4,11 +4,11 @@
 #include "gfss/property_table.hpp"
 
 // property.cpp - GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.md
-// L-17/L-19): the three PUBLIC accessors property.hpp declares
+// GL-17/GL-19): the three PUBLIC accessors property.hpp declares
 // (name/is_inherited/initial), reading property_table.hpp's own
 // shared k_property_table - see that header's own top comment for the
 // table's full provenance and design rationale (not repeated here,
-// GODS_LAWS.md L-17: one subject per file, and the table's own reason
+// GODS_LAWS.md GL-17: one subject per file, and the table's own reason
 // to change is different from this file's - this file only changes
 // when the PUBLIC accessor SHAPE changes, the table changes whenever
 // SS6 grows).

@@ -24,7 +24,7 @@
 // A SEPARATE ATOM FROM owned_loop_context (this file's own sibling,
 // owned_loop_context.hpp): that one owns a (context, destroy) pair;
 // this one owns nothing but a bool it did not allocate - one assunto,
-// one file (GODS_LAWS.md L-17).
+// one file (GODS_LAWS.md GL-17).
 namespace glintfx::platform {
 
 class running_guard {

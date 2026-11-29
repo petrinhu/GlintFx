@@ -69,7 +69,7 @@ def _capturar(codigo, ambiente):
 
 
 def _ler_fixture(caminho):
-    """Bytes da fixture SEM o cabecalho SPDX (linhas iniciadas por `#`, L-08)."""
+    """Bytes da fixture SEM o cabecalho SPDX (linhas iniciadas por `#`, GL-08)."""
     with open(caminho, "rb") as handle:
         return b"".join(l for l in handle.read().splitlines(keepends=True) if not l.startswith(b"#"))
 

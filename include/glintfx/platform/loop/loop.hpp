@@ -10,7 +10,7 @@
 #include <glintfx/platform/gl/context.hpp>
 
 // platform/loop/loop.hpp - LOOP-RUN (docs/plano-w6b-fatias-6-8.md,
-// GODS_LAWS.md L-17/L-19/L-20/L-22/L-35): the main loop every consumer
+// GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-35): the main loop every consumer
 // of this library organizes its own frame around. gltfx_loop is the
 // FOURTH handle this library freezes (after gltfx_display, gltfx_window
 // and gltfx_gl_context) - the one that turns "pump the system, measure
@@ -127,7 +127,7 @@ struct gltfx_frame_tick {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_frame_tick>,
-              "GODS_LAWS.md L-19 item 3: gltfx_frame_tick's layout is the contract itself");
+              "GODS_LAWS.md GL-19 item 3: gltfx_frame_tick's layout is the contract itself");
 static_assert(std::is_trivially_copyable_v<gltfx_frame_tick>,
               "gltfx_frame_tick is a value type, safe to copy across the ABI boundary");
 
@@ -136,12 +136,12 @@ static_assert(std::is_trivially_copyable_v<gltfx_frame_tick>,
 // gltfx_loop_callbacks::on_event below for the one thing this slice
 // DOES decide about it: the field exists in the frozen struct layout
 // today, but run() below refuses a caller that has already filled it
-// in (GODS_LAWS.md L-35: a delivery guarantee this library has not
+// in (GODS_LAWS.md GL-35: a delivery guarantee this library has not
 // built yet is never promised by accepting the callback silently).
 struct gltfx_input_event;
 
 // LOOP-CALLBACK-THROW (TODO.md; docs/plano-loop-callbacks.md sec.
-// 3.1, GODS_LAWS.md L-17/L-20/L-22): the four function-pointer TYPES
+// 3.1, GODS_LAWS.md GL-17/GL-20/GL-22): the four function-pointer TYPES
 // gltfx_loop_callbacks below is built from - PLAIN pointer plus opaque
 // context, EACH carrying `noexcept` in its own type, never
 // `std::function`. This is docs/api-conventions.md's own R8 rule
@@ -229,7 +229,7 @@ struct gltfx_loop_callbacks {
     // RESERVED for INPUT-EVENTS (W7) - MUST be null in this version.
     // run() refuses `invalid_argument` (rejected_value() == "on_event")
     // when this is filled in, rather than accepting it and silently
-    // never calling it (GODS_LAWS.md L-35's own delivery guarantee has
+    // never calling it (GODS_LAWS.md GL-35's own delivery guarantee has
     // not been built yet, so this library never pretends to honor one).
     gltfx_on_event_fn on_event = nullptr;
 
@@ -272,12 +272,12 @@ struct gltfx_loop_callbacks {
     //   not from the instant it succeeds - a call this library refuses
     //   still destroys the context it was just handed (the same rule
     //   GLib's own GDestroyNotify documents for g_object_set_data_full,
-    //   read to learn the TECHNIQUE, GODS_LAWS.md L-29/L-37, never
+    //   read to learn the TECHNIQUE, GODS_LAWS.md GL-29/L-37, never
     //   copied: "the destroy callback is not called if data is NULL").
     gltfx_loop_context_destroy_fn destroy_context = nullptr;
 };
 
-// The layout IS the contract (GODS_LAWS.md L-19 item 3, same discipline
+// The layout IS the contract (GODS_LAWS.md GL-19 item 3, same discipline
 // gltfx_frame_tick's own static_assert above already states): five
 // plain pointers, nothing else, standard layout, trivially copyable -
 // safe to copy across the ABI boundary, no hidden invariant a caller
@@ -421,7 +421,7 @@ struct loop_internal_access {
 //   - Input event delivery (reserved for INPUT-EVENTS, W7).
 //   - An automatic fixed step - core/fixed_step.hpp's own
 //     gltfx_fixed_step is opt-in, never called by this loop on a
-//     consumer's behalf (P6 above, and GODS_LAWS.md L-02).
+//     consumer's behalf (P6 above, and GODS_LAWS.md GL-02).
 //   - Occlusion by ANOTHER window, on a compositor that does not
 //     throttle frame callbacks for it (docs/plano-w6b-fatias-6-8.md
 //     sec. 5's own matrix - minimizing is promised identical on both
@@ -516,7 +516,7 @@ class gltfx_loop {
     // this does NOT give you: there is no way to release the context
     // EARLIER than that (the same lifetime rule GLib's own
     // GDestroyNotify documents for g_object_set_data_full - read to
-    // learn the technique, GODS_LAWS.md L-29/L-37, never copied) - a
+    // learn the technique, GODS_LAWS.md GL-29/L-37, never copied) - a
     // consumer who wants to release earlier has only one answer:
     // borrow instead of handing over. Substituting a stored, owned
     // context destroys the PREVIOUS one, even if the consumer still

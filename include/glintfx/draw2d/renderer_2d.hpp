@@ -121,7 +121,7 @@ struct renderer_2d_internal_access {
     [[nodiscard]] static renderer_2d_impl *get(class gltfx_renderer_2d &renderer) noexcept;
 };
 
-// One handle per subject (GODS_LAWS.md L-19): this one draws 2D
+// One handle per subject (GODS_LAWS.md GL-19): this one draws 2D
 // pieces. Opaque (PIMPL): the layout lives only inside the library.
 class gltfx_renderer_2d {
   public:

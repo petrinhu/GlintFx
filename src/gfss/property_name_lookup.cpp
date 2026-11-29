@@ -7,7 +7,7 @@
 #include "refused_property_names.hpp"
 #include "shorthand_name_vocabulary.hpp"
 
-// property_name_lookup.cpp - GFSS-DECL-PARSE, DP-4 (GODS_LAWS.md L-17:
+// property_name_lookup.cpp - GFSS-DECL-PARSE, DP-4 (GODS_LAWS.md GL-17:
 // each function below answers exactly one question of property_name_
 // lookup.hpp's own header comment scope - one lookup table tried in
 // turn, never more than one per function).

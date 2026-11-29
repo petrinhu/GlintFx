@@ -21,7 +21,7 @@
 
 // loop_parity_test.cpp - LOOP-RUN fatia 8, sub-fatia S4 (docs/plano-
 // loop-callbacks.md / docs/plano-loop-callbacks.md sec. S4.4-
-// S4.6, GODS_LAWS.md L-04): ONE file, ONLY the public API
+// S4.6, GODS_LAWS.md GL-04): ONE file, ONLY the public API
 // (glintfx::gltfx_display/gltfx_window/gltfx_gl_context/gltfx_loop),
 // NO #if of any kind, no harness - the SAME shape window_parity_test.
 // cpp and gl_context_parity_test.cpp (this same directory) already
@@ -102,7 +102,7 @@ namespace {
 
 // ---------------------------------------------------------------
 // GL entry points declared by hand, <GL/gl.h> never linked (GODS_
-// LAWS.md L-07) - resolved through gltfx_gl_context::proc_address()
+// LAWS.md GL-07) - resolved through gltfx_gl_context::proc_address()
 // itself, the SAME technique gl_context_parity_test.cpp (this same
 // directory) already documents at length.
 // ---------------------------------------------------------------
@@ -126,7 +126,7 @@ void draw_clear_frame() {
 }
 
 // ---------------------------------------------------------------
-// The verdict ledger (sec. S4.4's own last row, GODS_LAWS.md L-40's
+// The verdict ledger (sec. S4.4's own last row, GODS_LAWS.md GL-40's
 // own non-empty-sweep floor). k_planned_assertions is a CONSTANT, not
 // a running total: a run that aborts early prints a number SMALLER
 // than it, and that mismatch is itself a reproval - "18 de 18
@@ -974,7 +974,7 @@ int main() {
     if (g_assertions_evaluated != k_planned_assertions) {
         std::fprintf(stderr,
                      "loop_parity_test: FAIL - %d assercoes avaliadas, %d planejadas (GODS_LAWS.md "
-                     "L-40: piso de varredura nao-vazia)\n",
+                     "GL-40: piso de varredura nao-vazia)\n",
                      g_assertions_evaluated, k_planned_assertions);
         return EXIT_FAILURE;
     }
@@ -986,7 +986,7 @@ int main() {
 
     // No explicit close() anywhere: loop, context, window and display
     // are destroyed in reverse order of creation by ordinary scope
-    // exit (GODS_LAWS.md L-22's own RAII shape, the same teardown
+    // exit (GODS_LAWS.md GL-22's own RAII shape, the same teardown
     // window_parity_test.cpp's own final comment already proves).
     return EXIT_SUCCESS;
 }

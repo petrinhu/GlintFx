@@ -27,7 +27,7 @@
 // pointer the operating system was told to call back into still point
 // at the object that is actually alive), through GWLP_USERDATA/
 // GetWindowLongPtrW instead of wl_proxy_get_user_data() (GODS_LAWS.md
-// L-04: mechanism differs, coverage does not). Paired with T0 by name
+// GL-04: mechanism differs, coverage does not). Paired with T0 by name
 // in tests/parity_aliases.txt ("facade_pin_smoke|win32_facade_pin_
 // test").
 //
@@ -38,7 +38,7 @@
 // dll) AND the two internal passkeys display_internal_access::get()/
 // window_internal_access::get() (declared in the public header, but
 // DEFINED only in display_facade.cpp/window_facade.cpp - GODS_LAWS.md
-// L-19, "no GLINTFX_API on this line... never placed in its dynamic
+// GL-19, "no GLINTFX_API on this line... never placed in its dynamic
 // symbol table"). Linking against the packaged DLL would leave those
 // two symbols permanently unresolved (a consumer's own TU can never
 // call them, by design - display.hpp's own header comment). This file

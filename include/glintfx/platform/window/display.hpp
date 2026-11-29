@@ -14,7 +14,7 @@
 //
 // OPAQUE, PIMPL (CONTRACT.md's own "Fronteira publica opaca": "handle
 // e subsistema com estado ... expostos como handle opaco ou PIMPL,
-// nunca como classe publica com layout visivel" - GODS_LAWS.md L-19).
+// nunca como classe publica com layout visivel" - GODS_LAWS.md GL-19).
 // display_impl's full layout lives ENTIRELY inside display_facade.cpp,
 // on the library's own side of the .so/.dll boundary - the exact same
 // "allocation and deallocation of the same data live on the SAME side
@@ -27,7 +27,7 @@
 // janela.md's own future wayland_display_backend), changes NOTHING
 // about this header, because nothing here names the concrete type.
 //
-// RAII, NAMED-CONSTRUCTOR IDIOM (GODS_LAWS.md L-22, the exact same
+// RAII, NAMED-CONSTRUCTOR IDIOM (GODS_LAWS.md GL-22, the exact same
 // shape platform::display_connection<A>::connect() already documents
 // one layer down, src/platform/port/display_connection.hpp): open()
 // is a FALLIBLE static factory returning gltfx_rslt<gltfx_display>,
@@ -51,7 +51,7 @@
 
 namespace glintfx {
 
-// Opaque (GODS_LAWS.md L-19): the full layout - today, a platform::
+// Opaque (GODS_LAWS.md GL-19): the full layout - today, a platform::
 // display_connection<platform::selected_display_adapter> - is a
 // private implementation detail, defined ONLY in display_facade.cpp.
 // A consumer never sees this type; gltfx_display below carries only a

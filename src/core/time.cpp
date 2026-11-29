@@ -11,7 +11,7 @@
 // gltfx_now() (D-W6b-52, added by docs/plano-w6b-fatias-6-8.md sec.
 // 8.1). <chrono> is the C++ STANDARD LIBRARY, never an operating-
 // system header (time.hpp's own updated top comment spells out why
-// GODS_LAWS.md L-19 does not reach it) - there is still no OS call
+// GODS_LAWS.md GL-19 does not reach it) - there is still no OS call
 // anywhere in this file.
 
 namespace glintfx {
@@ -21,7 +21,7 @@ namespace {
 // One billion: the nanosecond<->second scale factor, named once so
 // the two conversion functions below cannot drift apart by using two
 // different literals for what is the same constant (GODS_LAWS.md
-// L-17: a magic number repeated in two places is the same class of
+// GL-17: a magic number repeated in two places is the same class of
 // duplication a repeated function body would be).
 constexpr double k_nanoseconds_per_second = 1'000'000'000.0;
 

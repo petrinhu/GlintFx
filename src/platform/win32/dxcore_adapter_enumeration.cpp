@@ -12,7 +12,7 @@
 // (the only one that names DXCORE_ADAPTER_ATTRIBUTE_D3D12_GRAPHICS by
 // value below): the standard Windows SDK mechanism for a DEFINE_GUID
 // constant to be DEFINED here instead of just declared extern, so this
-// file never needs to link an import library for it (GODS_LAWS.md L-07,
+// file never needs to link an import library for it (GODS_LAWS.md GL-07,
 // dependency zero - dxcore.lib/dxguid.lib stay off the six-DLL import
 // allowlist tools/ci/check-dep-zero-win.ps1 already measures).
 // Documented behavior (learn.microsoft.com/windows/win32/directshow/
@@ -53,7 +53,7 @@
 // (present in this project's own build toolchain, /opt/msvc/Windows
 // Kits/10/Include/.../um/ inside glintfx-msvc:latest - CONFIRMED
 // 06/09/2026), the SAME "API do sistema" category <windows.h> already
-// is for GODS_LAWS.md L-07's dependency-zero rule - NOT a vendored
+// is for GODS_LAWS.md GL-07's dependency-zero rule - NOT a vendored
 // third-party header. Only the ONE free function this file actually
 // calls dynamically (DXCoreCreateAdapterFactory) is resolved through
 // LoadLibraryW/GetProcAddress, matching its EXACT declared signature
@@ -119,7 +119,7 @@ using dxcore_create_adapter_factory_fn = HRESULT(WINAPI *)(REFIID riid, void **p
     // the SAME "no exception crosses a noexcept boundary" guard
     // wgl_proc_address.cpp's own resolve_wgl_proc_address() and
     // seat_adapter.cpp's own recompute_capabilities() already apply
-    // (GODS_LAWS.md L-22; clang-tidy bugprone-exception-escape,
+    // (GODS_LAWS.md GL-22; clang-tidy bugprone-exception-escape,
     // CI run 34168049144, "Windows - Lint", 07/09/2026). Degrading to
     // an empty description on allocation failure matches this
     // function's OWN other early-return paths above - never a guess
@@ -244,7 +244,7 @@ glintfx::gltfx_rslt<std::vector<dxcore_adapter_facts>> enumerate_dxcore_adapters
     // reserve()/push_back() below can both throw std::bad_alloc - the
     // SAME "no exception crosses a noexcept boundary" guard this
     // file's own read_driver_description() already applies above
-    // (GODS_LAWS.md L-22; clang-tidy bugprone-exception-escape, CI run
+    // (GODS_LAWS.md GL-22; clang-tidy bugprone-exception-escape, CI run
     // 34168049144, "Windows - Lint", 07/09/2026). Unlike that atom,
     // THIS function already returns a gltfx_rslt<T> - so an allocation
     // failure here is the library-wide "out_of_memory becomes

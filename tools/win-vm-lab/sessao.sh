@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Motorista de sessao da VM Windows do laboratorio (item WIN-RUNNER-PROPRIO,
-# sub-fatias V-2 e V-5b, GODS_LAWS.md deste projeto L-09/L-11, e
+# sub-fatias V-2 e V-5b, GODS_LAWS.md deste projeto GL-09/GL-11, e
 # L-35/L-36/L-40/L-45 do arquivo global). NAO liga a maquina de verdade
 # nesta sub-fatia (isso e' V-5, sessao pesada a parte, com aval do lider)
 # nem altera a definicao persistente do dominio (isso e' V-4, com aval do

@@ -5,7 +5,7 @@
 #include <string_view>
 
 // ascii_case.hpp - GFSS-MATCH-SIMPLE fatia A (TODO.md, GODS_LAWS.md
-// L-17/L-27/L-33/L-40; /var/tmp/glintfx-plan/gfss-match-simple-plano.md
+// GL-17/GL-27/L-33/GL-40; /var/tmp/glintfx-plan/gfss-match-simple-plano.md
 // SS3.7, decision D-MS-3): ASCII case-insensitive comparison, moved
 // VERBATIM out of named_colors.hpp - same namespace, same functions,
 // same behavior, only the file that owns them changes.
@@ -20,13 +20,13 @@
 // colors.hpp from src/gfui/ just to reach this one pair of functions
 // would drag the whole 149-row named-color TABLE declaration into the
 // motor layer (ESCOPO.md SS4: gfui is the motor, not the leaf format)
-// - GODS_LAWS.md L-17's own "what comes in through the include"
+// - GODS_LAWS.md GL-17's own "what comes in through the include"
 // question, failing. The fix is a lar (home) move, not a behavior
 // change: same two functions, same namespace, no call site anywhere in
 // the tree changes what it computes - only where it #includes them
 // from.
 //
-// REFACTOR UNDER A GREEN SUITE (GODS_LAWS.md L-20 step 3): no new red
+// REFACTOR UNDER A GREEN SUITE (GODS_LAWS.md GL-20 step 3): no new red
 // case exists for this fatia. gfss_color_parse_test and gfss_selector_
 // parse_test (the suite's own two consumers at write time) stay green
 // before and after, same case count both times.

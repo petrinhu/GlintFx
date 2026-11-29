@@ -19,7 +19,7 @@
 // (draw2d/texture_release.hpp), against a FAKE context and the two FAKE GL functions it may call.
 // The record is built here by hand: the release does not depend on how the texture was made.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): no window, no driver; the release on a real context is
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): no window, no driver; the release on a real context is
 // the destruction of the handle in draw2d_parity_test.
 
 using glintfx::gltfx_err_code;

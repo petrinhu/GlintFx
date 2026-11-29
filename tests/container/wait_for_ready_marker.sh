@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # wait_for_ready_marker.sh - WL-ACK-SMOKE-BLUNT A3e, passo 2 (achado
-# do team-lead, 24/09/2026, GODS_LAWS.md L-09 rule 5/L-17). Ate aqui,
+# do team-lead, 24/09/2026, GODS_LAWS.md GL-09 rule 5/L-17). Ate aqui,
 # quem sobe o container (.github/workflows/ci.yml, "Sobe o compositor
 # limpo") esperava por uma sonda EXTERNA independente (loop de `docker
 # exec ... wayland-info`), SEM nenhuma sincronia com a verificacao
@@ -24,7 +24,7 @@
 # Usage: wait_for_ready_marker.sh <container-name>
 #        wait_for_ready_marker.sh --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -75,7 +75,7 @@ wait_for_ready_marker() {
         tries=$((tries + 1))
         sleep "$GLINTFX_READY_MARKER_WAIT_SLEEP"
     done
-    fail "marcador de prontidao ($MARKER_PATH) nao apareceu dentro do container '$container' em ${GLINTFX_READY_MARKER_WAIT_TRIES}x${GLINTFX_READY_MARKER_WAIT_SLEEP}s - GODS_LAWS.md L-40: sinal de que o proprio entrypoint (run_compositor.sh) ainda nao terminou wait_for_relay_ready(), ou nunca vai terminar"
+    fail "marcador de prontidao ($MARKER_PATH) nao apareceu dentro do container '$container' em ${GLINTFX_READY_MARKER_WAIT_TRIES}x${GLINTFX_READY_MARKER_WAIT_SLEEP}s - GODS_LAWS.md GL-40: sinal de que o proprio entrypoint (run_compositor.sh) ainda nao terminou wait_for_relay_ready(), ou nunca vai terminar"
 }
 
 # --- --selftest: prova o laco acima SEM Docker nenhum (GODS_LAWS.md

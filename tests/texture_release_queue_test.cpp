@@ -17,7 +17,7 @@
 // a texture was made. Holding releases nothing; releasing releases every one, in the order they
 // came, each after its context was made current, and empties the queue.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): no window, no driver; the release at the end of a real
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): no window, no driver; the release at the end of a real
 // frame is the cell TD of draw2d_parity_test.
 
 using glintfx::gltfx_rslt;

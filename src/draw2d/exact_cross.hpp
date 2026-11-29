@@ -23,7 +23,7 @@
 // difference are computed in integers wide enough for any of them (4480 bits; a product of two
 // differences of doubles stays below 2^4200). The width used is only the spread of the
 // coordinates' magnitudes: a few 32-bit limbs for an ordinary quadrilateral. The same integer
-// operations on every system (GODS_LAWS.md L-04): no long double, no fused multiply-add.
+// operations on every system (GODS_LAWS.md GL-04): no long double, no fused multiply-add.
 namespace glintfx::draw2d {
 
 // The value m * 2^e of a cross product: sign zero when it is exactly zero (then m is 0); m carries

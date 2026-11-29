@@ -12,7 +12,7 @@ function(glintfx_set_target_properties target)
     set_target_properties(${target} PROPERTIES
         VERSION ${PROJECT_VERSION}
         # SOVERSION follows PROJECT_VERSION_MAJOR, not a fixed literal
-        # (GODS_LAWS.md L-26: "SOVERSION acompanha o A. É o único número
+        # (GODS_LAWS.md GL-26: "SOVERSION acompanha o A. É o único número
         # que o consumidor precisa ler para saber que o binário dele
         # quebrou"). Today PROJECT_VERSION_MAJOR is 0, so this still
         # renders libglintfx.so.0 - identical on-disk name to before
@@ -54,7 +54,7 @@ function(glintfx_set_target_properties target)
         #     glintfx::glintfx, not glintfx::glintfx_library. Without
         #     it, install(EXPORT ... NAMESPACE glintfx::) would export
         #     this target under the wrong name, breaking the public
-        #     contract (GODS_LAWS.md L-19/L-26).
+        #     contract (GODS_LAWS.md GL-19/GL-26).
         OUTPUT_NAME glintfx
         EXPORT_NAME glintfx
         # CRT-LINK-WIN (tests/tools/check_rslt_precondition.py's own

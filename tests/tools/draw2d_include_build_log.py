@@ -3,9 +3,9 @@
 # draw2d_include_build_log.py - the build side of the draw2d direction gate (CONTRACT.md 5.3). It reads what the
 # compiler already wrote during the build: compile_commands.json gives each source its objects, and `ninja -t deps`
 # gives, for each object, the closure the compiler computed. ONE process runs (never one per file, GODS_LAWS.md global
-# L-11, item 6; project L-45), and the text is parsed fail-closed: a line outside the format is a named problem.
+# L-11, item 6; project GL-45), and the text is parsed fail-closed: a line outside the format is a named problem.
 #
-# Standard library only (L-07). Identifiers and comments in English (L-21); messages to the user in
+# Standard library only (GL-07). Identifiers and comments in English (GL-21); messages to the user in
 # pt-br, without accents.
 
 import json

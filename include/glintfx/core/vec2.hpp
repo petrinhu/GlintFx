@@ -4,11 +4,11 @@
 #include <glintfx/export.hpp>
 
 // core/vec2.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
-// L-19/L-20/L-26): the two-component position/measure value types of
+// GL-19/GL-20/GL-26): the two-component position/measure value types of
 // the core layer, and the ONLY two functions that cross between the
 // project's two precision families.
 //
-// Core-layer value types (GODS_LAWS.md L-19's opacity clause is scoped
+// Core-layer value types (GODS_LAWS.md GL-19's opacity clause is scoped
 // to "handle e subsistema com estado" - these are neither; the STABLE
 // LAYOUT IS the contract, the same exception glintfx::version,
 // glintfx::gltfx_rgba and glintfx::gltfx_duration already use).
@@ -29,7 +29,7 @@
 //
 // THE FACT THAT FORCED IT, and it is not a preference: the project's
 // graphics target is OpenGL 3.3 core (ESCOPO.md SS6, GODS_LAWS.md
-// L-31), which DOES NOT ACCEPT double precision - neither as a vertex
+// GL-31), which DOES NOT ACCEPT double precision - neither as a vertex
 // attribute nor as a matrix uniform. Double-precision attributes and
 // uniforms only exist from OpenGL 4.0/4.1 onward, and 4.x was refused
 // by the project leader for cutting off older consumer hardware. So
@@ -43,7 +43,7 @@
 // the decision itself into a defect.
 //
 // HOW THIS FILE MAKES THE BOUNDARY OBVIOUS - four mechanisms, not one
-// (implementer inference on the MECHANISM, GODS_LAWS.md L-27; the
+// (implementer inference on the MECHANISM, GODS_LAWS.md GL-27; the
 // REQUIREMENT that the boundary be obvious is the leader's):
 //
 //   1. THE NAME CARRIES A WHOLE WORD, never a single letter.
@@ -68,7 +68,7 @@
 //      sides in its own name. There is no quiet narrowing anywhere.
 //
 // WHAT CROSSING COSTS, measured live in a container on 05/09/2026
-// (GODS_LAWS.md L-09), never estimated: single precision holds every
+// (GODS_LAWS.md GL-09), never estimated: single precision holds every
 // whole number up to 16'777'216 exactly and stops there - 16'777'217
 // converts to 16'777'216, silently. Double precision holds
 // 16'777'217 exactly. That is the ONE number this whole two-family
@@ -77,7 +77,7 @@
 // `crossing_to_screen_precision_is_deterministic_and_can_lose_exactness`
 // in tests/math2d_test.cpp.
 //
-// FIELD NAMES `x`/`y`: short on purpose, and safe. GODS_LAWS.md L-21
+// FIELD NAMES `x`/`y`: short on purpose, and safe. GODS_LAWS.md GL-21
 // (docs/api-conventions.md R6) asks every public name to be checked
 // against system macros and standard-library names; `x` and `y` are
 // DATA MEMBERS, scoped by their own struct, which is the category R6's
@@ -93,7 +93,7 @@ namespace glintfx {
 // Trivial aggregate, same shape as glintfx::version /
 // glintfx::gltfx_rgba / glintfx::gltfx_duration - no user-declared
 // special member to default (Rule of Zero, CONTRACT.md SS2.2), and the
-// layout below IS the public contract (GODS_LAWS.md L-26: changing it
+// layout below IS the public contract (GODS_LAWS.md GL-26: changing it
 // raises A).
 struct gltfx_vec2_world {
     double x;

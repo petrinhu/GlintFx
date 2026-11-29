@@ -11,7 +11,7 @@ namespace glintfx::platform {
 namespace {
 
 // What one poll() wake says, by its revents (W8 deep verification C2-1, D-W8-2022: out of
-// wait_for_writable_until() into its own atom, L-17). No value: a spurious wake. Why the order:
+// wait_for_writable_until() into its own atom, GL-17). No value: a spurious wake. Why the order:
 // Checked BEFORE POLLOUT below, on purpose: measured (this
 // file's own tests/bounded_output_wait_test.cpp), a stream
 // socket whose peer just closed reports BOTH bits set at

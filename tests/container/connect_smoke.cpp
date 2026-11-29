@@ -9,7 +9,7 @@
 #include "checked_stdio.hpp"
 #include "platform/wayland/display_adapter.hpp"
 
-// connect_smoke.cpp - ARCH-PORTS, TDD case R4 (GODS_LAWS.md L-09/L-20:
+// connect_smoke.cpp - ARCH-PORTS, TDD case R4 (GODS_LAWS.md GL-09/GL-20:
 // "adaptador que so encaminha chamada ao sistema operacional... o
 // teste honesto e de integracao, e nao ha rebaixamento aqui - o
 // container roda um kwin_wayland REAL"). Runs INSIDE
@@ -56,7 +56,7 @@ int main() {
     // is the fix, applied identically to all nine plus egl_probe_
     // smoke.cpp itself, so a crash anywhere in this family reports
     // whatever it measured before dying instead of nothing at all
-    // (GODS_LAWS.md L-40: a measurement that never reaches the pipe is
+    // (GODS_LAWS.md GL-40: a measurement that never reaches the pipe is
     // indistinguishable from one that was never taken). CORRECTED same
     // day: `_IOLBF` with `size` 0 is what this line originally passed,
     // and the Windows CI job died with 0xC0000409 - MSVC's setvbuf

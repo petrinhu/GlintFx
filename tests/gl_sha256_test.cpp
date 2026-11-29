@@ -4,7 +4,7 @@
 
 #include "gl_registry_codegen/sha256.hpp"
 
-// gl_sha256_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md L-20). Proves
+// gl_sha256_test.cpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-20). Proves
 // the hand-written SHA-256 (tools/gl_registry_codegen/sha256.hpp/.cpp)
 // against the standard published test vectors (NIST FIPS 180-4 /
 // widely reproduced) - never against a value this project invented

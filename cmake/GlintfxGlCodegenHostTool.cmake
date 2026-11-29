@@ -2,7 +2,7 @@
 #
 # GlintfxGlCodegenHostTool.cmake
 #
-# Single subject (GODS_LAWS.md L-17): GL-CODEGEN-HOST-TOOL (TODO.md,
+# Single subject (GODS_LAWS.md GL-17): GL-CODEGEN-HOST-TOOL (TODO.md,
 # D-11 of docs/plano-fecho-w7b.md) - resolves, at CONFIGURE time, which
 # of four ways src/render/CMakeLists.txt's `gl_registry_codegen` HOST
 # tool gets to run when the build itself is CROSS-compiling glintfx.
@@ -41,7 +41,7 @@
 #      tools/gl_registry_codegen/ subtree (src/render/CMakeLists.txt's
 #      own glintfx_setup_nested_gl_codegen_host_build(), an
 #      add_custom_target() with no OUTPUT, unconditionally rebuilt),
-#      NOT CMake's ExternalProject module (GODS_LAWS.md L-07 forbids
+#      NOT CMake's ExternalProject module (GODS_LAWS.md GL-07 forbids
 #      it categorically - dep_zero_test caught the first draft's
 #      ExternalProject_Add() live, 23/09/2026, and that module's own
 #      mechanics are the plain `cmake -S/-B`/`--build` pair this file
@@ -108,7 +108,7 @@ function(glintfx_fail_no_gl_codegen_host_tool)
         "GlintfxGlCodegenHostTool: nao foi possivel resolver a ferramenta HOST "
         "gl_registry_codegen para esta construcao cruzada (${reason}). Aponte "
         "-DGLINTFX_GL_CODEGEN_EXECUTABLE=<caminho para um binario HOST ja "
-        "construido deste MESMO checkout> (GODS_LAWS.md L-40: nunca o \"Exec "
+        "construido deste MESMO checkout> (GODS_LAWS.md GL-40: nunca o \"Exec "
         "format error\" no meio da construcao - D-11 de docs/plano-fecho-w7b.md).")
 endfunction()
 

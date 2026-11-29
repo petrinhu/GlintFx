@@ -29,7 +29,7 @@
 # stale with the next addition. The closed list enumerated below,
 # numbered exactly as real_main()'s own record() calls number them,
 # is every run_*_scenario() function real_main() calls - counted
-# against SCENARIO_COUNT, not assumed (GODS_LAWS.md L-40; see
+# against SCENARIO_COUNT, not assumed (GODS_LAWS.md GL-40; see
 # real_main()'s own scenario-floor summary, printed even when every
 # scenario passes outright).
 #
@@ -50,7 +50,7 @@
 #   6. run_missing_pc_file_scenario - missing glintfx.pc itself (RED),
 #      the OTHER half of "partially-removed install".
 #   7. run_empty_flags_floor_scenario - empty Cflags/Libs floor
-#      (GODS_LAWS.md L-40, RED): correct variable=includedir/libdir,
+#      (GODS_LAWS.md GL-40, RED): correct variable=includedir/libdir,
 #      blank Cflags:/Libs: lines.
 #   8. run_pkgconfig_absent_scenario - pkg-config absent from PATH
 #      (WARNING, not FATAL - declared downgrade), sandboxed via
@@ -107,7 +107,7 @@
 #      `#if defined(_WIN32)` and therefore cannot diverge - or be
 #      exercised - differently on this Linux machine no matter what a
 #      script sets `-DWIN32=1` to), so this exact classification is
-#      proven, RED then GREEN, on Linux too (GODS_LAWS.md project L-04).
+#      proven, RED then GREEN, on Linux too (GODS_LAWS.md project GL-04).
 #  19. run_windows_forced_broken_conversation_scenario - PKG-WIN-
 #      VALIDATE-FATAL (decisao do lider, 09/09/2026): a pkg-config
 #      binary that IS found AND genuinely LAUNCHED (a real, numeric exit
@@ -148,7 +148,7 @@
 #      "${name}" naming a variable no earlier line declares is
 #      REJECTED by glintfx's own check (RED, CMAKE45-PC-FIX1).
 #
-# What this script does NOT test, declared (GODS_LAWS.md L-27):
+# What this script does NOT test, declared (GODS_LAWS.md GL-27):
 # component-scoped installs (`cmake --install --component X`) and
 # cross-compiled TARGET binaries - see
 # GlintfxPkgConfigValidateInstalled.cmake.in's own file header for why
@@ -215,7 +215,7 @@
 #   check_pkgconfig_validate.py <glintfx-source-dir> <cxx-compiler>
 #   check_pkgconfig_validate.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import fnmatch
 import os
@@ -229,7 +229,7 @@ from pathlib import Path
 SCRIPT_NAME = "check_pkgconfig_validate.py"
 
 # PKG-WIN-VALIDATE-FATAL: the closed count of run_*_scenario() functions
-# real_main() calls - GODS_LAWS.md L-40's own floor for THIS file (see
+# real_main() calls - GODS_LAWS.md GL-40's own floor for THIS file (see
 # real_main()'s own scenario-floor summary at the end): a mismatch
 # between this constant and how many actually ran is a broken floor,
 # never a detail to shrug off.
@@ -293,7 +293,7 @@ def to_posix_path(path):
     already drew for a different comparison: a check gated on the
     CALLING platform's own os.sep can only ever be exercised on that
     platform, so a Linux-only CI run could never prove this fix RED
-    then GREEN (GODS_LAWS.md project L-04, "provado em cada sistema").
+    then GREEN (GODS_LAWS.md project GL-04, "provado em cada sistema").
     An unconditional replace is safe everywhere this script runs it:
     every path it builds itself uses '/' already on POSIX (os.path.join
     never introduces '\\\\' there), so the replace is a genuine no-op on
@@ -552,7 +552,7 @@ def remove_library_artifacts(prefix):
     """Deletes every real library artifact found (see
     find_library_artifacts) and returns the list removed - CALLERS must
     check this is non-empty before trusting the precondition it sets up
-    (GODS_LAWS.md L-40: a scan that finds nothing and proceeds anyway is
+    (GODS_LAWS.md GL-40: a scan that finds nothing and proceeds anyway is
     the exact defect class this house exists to rule out; the retired
     .sh did not check this itself and relied on the scenario's own RED
     assertion to catch it by accident).
@@ -649,7 +649,7 @@ def pkgconfig_binary_on_path():
 # ERROR_BAD_EXE_FORMAT, in the PARENT, with nothing to write the empty
 # ERROR_VARIABLE this warning used to report) - not a mis-split by a
 # genuinely running .bat wrapper; see that fatia's own find_program()
-# fix for the corrected mechanism) - a GODS_LAWS.md L-27 DECLARED DOWNGRADE
+# fix for the corrected mechanism) - a GODS_LAWS.md GL-27 DECLARED DOWNGRADE
 # (WARNING, exit 0), never a FATAL_ERROR, because this file's own content
 # check (CMake's native pkg-config parser) already confirmed glintfx.pc,
 # the headers and the library artifact are genuinely on disk BEFORE this
@@ -670,9 +670,9 @@ def pkgconfig_binary_on_path():
 # chance to run for real against a machine where the third outcome
 # fires. All six now share this one function instead of each repeating
 # (and each separately forgetting) the same three-way check
-# (GODS_LAWS.md L-17, DRY "regra de tres": six call sites, not one).
+# (GODS_LAWS.md GL-17, DRY "regra de tres": six call sites, not one).
 def assert_windows_degraded_conversation_is_honest(output, on_fail_prefix):
-    """The third outcome is a DECLARED DOWNGRADE (GODS_LAWS.md L-27),
+    """The third outcome is a DECLARED DOWNGRADE (GODS_LAWS.md GL-27),
     never a silent "ok": it is honest only when it ALSO names its own
     content check as the thing that actually confirmed the install -
     exactly what run_windows_forced_healthy_conversation_scenario
@@ -684,7 +684,7 @@ def assert_windows_degraded_conversation_is_honest(output, on_fail_prefix):
     run_default_layout_scenario alone used to do, before this fix -
     would let this gate pass against an install whose content was never
     actually confirmed, for ANY reason the '--exists' conversation
-    happens to fail (GODS_LAWS.md L-40: a check that passes on the mere
+    happens to fail (GODS_LAWS.md GL-40: a check that passes on the mere
     absence of the wrong words is not a check).
     """
     must_contain_in_order(
@@ -708,12 +708,12 @@ def assert_windows_degraded_conversation_is_honest(output, on_fail_prefix):
 def assert_real_install_validated(output, on_fail_prefix, pc_file=None):
     """The THREE outcomes a REAL, unforced install's own pkg-config
     validation can honestly report, counted, not assumed (GODS_LAWS.md
-    L-40 - see this section's own header for the real CI run that found
+    GL-40 - see this section's own header for the real CI run that found
     two of the six call sites below only handling the first two):
 
       1. "absent"   - pkg-config/pkgconf missing from PATH.
       2. "passed"   - present, and 'pkg-config --exists glintfx' succeeds.
-      3. "degraded" - present, but WIN32 only (GODS_LAWS.md L-27 declared
+      3. "degraded" - present, but WIN32 only (GODS_LAWS.md GL-27 declared
          downgrade) the conversation itself fails while content was
          already confirmed.
 
@@ -789,7 +789,7 @@ def run_default_layout_scenario(build_dir, prefix):
         ["cmake", "--install", build_dir, "--prefix", prefix],
         "default-layout install unexpectedly FAILED:",
     )
-    # Counts which of the THREE outcomes was taken (GODS_LAWS.md L-40:
+    # Counts which of the THREE outcomes was taken (GODS_LAWS.md GL-40:
     # never accept more than one message in silence, as that would turn
     # this into a check that cannot fail) - see
     # assert_real_install_validated()'s own header for the real CI run
@@ -988,7 +988,7 @@ def run_empty_flags_floor_scenario(build_dir, scratch, real_libdir):
         "includedir=${prefix}/include\n"
         "\n"
         "Name: glintfx\n"
-        "Description: check_pkgconfig_validate.py L-40 floor fixture - correct variables, blank flag lines\n"
+        "Description: check_pkgconfig_validate.py GL-40 floor fixture - correct variables, blank flag lines\n"
         "Version: 0.1.0.0\n"
         "Libs:\n"
         "Cflags:\n"
@@ -999,21 +999,21 @@ def run_empty_flags_floor_scenario(build_dir, scratch, real_libdir):
     output = run_expect_failure(
         ["cmake", f"-DCMAKE_INSTALL_PREFIX={fixture_prefix}", "-P", validator_script],
         "re-running the validator against a fixture with CORRECT variables but BLANK "
-        "Cflags:/Libs: lines unexpectedly SUCCEEDED - the L-40 floor did not fire.",
+        "Cflags:/Libs: lines unexpectedly SUCCEEDED - the GL-40 floor did not fire.",
     )
 
     must_contain_in_order(
         output,
         "ZERO -I flags",
-        "GODS_LAWS.md L-40",
+        "GODS_LAWS.md GL-40",
         on_fail=(
-            "the empty-flags RED did not name the L-40 floor by its own promise "
-            "('ZERO -I flags ... GODS_LAWS.md L-40')."
+            "the empty-flags RED did not name the GL-40 floor by its own promise "
+            "('ZERO -I flags ... GODS_LAWS.md GL-40')."
         ),
     )
     print(
         "ok: empty-Cflags/Libs floor RED - a fixture with correct includedir/libdir but "
-        "blank flag lines is REPROVED, not silently accepted (GODS_LAWS.md L-40)."
+        "blank flag lines is REPROVED, not silently accepted (GODS_LAWS.md GL-40)."
     )
 
 
@@ -1185,7 +1185,7 @@ def run_windows_forced_healthy_conversation_scenario(build_dir, intact_prefix):
     three-way measure alone: that helper accepts "degraded" as
     legitimate everywhere, which would leave this scenario unable to
     ever fail again if find_program()'s own fix regressed on a real
-    Windows runner (GODS_LAWS.md L-40).
+    Windows runner (GODS_LAWS.md GL-40).
     """
     validator_script = find_generated_validator_script(build_dir)
     pc_file = find_pc_file_under(intact_prefix)
@@ -1445,7 +1445,7 @@ def run_relative_libdir_cwd_attack_scenario(glintfx_src, cxx, build_dir, prefix,
 # per-argument quoting keeps protecting a prefix path that contains a
 # space - resolve_real_pkgconfig_tool() and dispatch_argv_for_tool()
 # below are that fix, kept as two small, independently-testable
-# functions (GODS_LAWS.md L-17).
+# functions (GODS_LAWS.md GL-17).
 def resolve_real_pkgconfig_tool(candidates=("pkgconf", "pkg-config"), which_path=None):
     """Finds a real pkg-config-compatible tool on PATH, returning
     (display_name, resolved_full_path) for the first candidate
@@ -1472,7 +1472,7 @@ def running_as_windows_for_pkgconfig_dispatch(force_windows_batch_dispatch=False
     GLINTFX_PKGVALIDATE_FORCE_WINDOWS_BATCH_DISPATCH=1 escape hatch this
     fatia adds so the exact same declare-and-derive code path Windows CI
     exercises can be proven, and shown, GREEN on Linux too (GODS_LAWS.md
-    L-40: a mechanism that only ever ran on the one platform that never
+    GL-40: a mechanism that only ever ran on the one platform that never
     triggers it is not a proven mechanism) - the same convention
     check_spdx.py's own GLINTFX_SPDX_SELFTEST_FORCE_WINDOWS_HOSTILE_SKIP,
     check_public_name_collision.py's own
@@ -1566,7 +1566,7 @@ def run_real_pkgconfig_syntax_variants_scenario(build_dir, scratch, real_libdir)
             # finding a tool does not guarantee it is actually
             # invocable through this dispatch on this machine - an
             # OSError here (FileNotFoundError included) is a
-            # legitimate, DECLARED absence (GODS_LAWS.md L-27), never
+            # legitimate, DECLARED absence (GODS_LAWS.md GL-27), never
             # an unhandled crash that would hide every later scenario
             # behind it the way it did in run 33947167061.
             print(
@@ -1574,7 +1574,7 @@ def run_real_pkgconfig_syntax_variants_scenario(build_dir, scratch, real_libdir)
                 f"'=', trailing comment) - accepted by this validator; a real {real_tool_name} "
                 f"was found on PATH by shutil.which() at {real_tool_path}, but is not "
                 f"actually invocable here ({exc}) - declared, not exercised, GODS_LAWS.md "
-                "L-27 (this validator's own outcome above is unaffected; only the "
+                "GL-27 (this validator's own outcome above is unaffected; only the "
                 "independent cross-check is skipped)."
             )
         else:
@@ -1593,7 +1593,7 @@ def run_real_pkgconfig_syntax_variants_scenario(build_dir, scratch, real_libdir)
             f"ok: real pkg-config syntax variants (outcome={outcome}; whitespace around "
             "'=', trailing comment) - accepted by this validator; no real "
             "pkg-config/pkgconf on PATH to additionally cross-check against (declared, "
-            "GODS_LAWS.md L-27)."
+            "GODS_LAWS.md GL-27)."
         )
 
 
@@ -2031,7 +2031,7 @@ def run_destdir_relative_ordinary_dispatch_scenario(build_dir, dispatch_dir, rea
 # with pure string logic that runs identically regardless of which
 # platform the calling cmake binary was built for, so it is proven,
 # RED then GREEN, on THIS (Linux) machine, not only on a real Windows
-# one (GODS_LAWS.md project L-04: "provado em cada [sistema]"). RED/
+# one (GODS_LAWS.md project GL-04: "provado em cada [sistema]"). RED/
 # GREEN for this exact fixture was proven by hand, mutating the
 # function's own regex to require a drive letter unconditionally
 # (reproducing the OLD, stricter classification) and confirming the
@@ -2059,7 +2059,7 @@ def run_looks_rooted_selftest_scenario(build_dir, intact_prefix):
             "the looks_rooted selftest ran without a CMake-level FATAL_ERROR but never "
             "printed its own success message - glintfx_pkgconfig_selftest_looks_rooted() "
             "may have silently skipped cases instead of checking all of them "
-            "(GODS_LAWS.md L-40)."
+            "(GODS_LAWS.md GL-40)."
         ),
     )
     must_contain(
@@ -2067,7 +2067,7 @@ def run_looks_rooted_selftest_scenario(build_dir, intact_prefix):
         "9/9 inputs classified correctly",
         on_fail=(
             "the looks_rooted selftest's own success message did not report checking all "
-            "9 of its declared cases - GODS_LAWS.md L-40: a selftest that silently checks "
+            "9 of its declared cases - GODS_LAWS.md GL-40: a selftest that silently checks "
             "fewer cases than it declares is not a selftest."
         ),
     )
@@ -2239,7 +2239,7 @@ def run_windows_forced_broken_conversation_scenario(build_dir, intact_prefix, sc
 # NAMES list (cmake/GlintfxPkgConfigValidateInstalled.cmake.in:744-747,
 # "NAMES pkg-config.bat pkgconf.bat pkg-config pkgconf") can ever
 # resolve to on a real Windows host - enumerated in FULL (GODS_LAWS.md
-# L-40, item 5: a small, closed space is enumerated whole, never
+# GL-40, item 5: a small, closed space is enumerated whole, never
 # pattern-matched or guessed at) instead of searched for. The two names
 # that already carry an extension ("pkg-config.bat", "pkgconf.bat") are
 # tried LITERALLY, with no further suffix; the two that do not
@@ -2299,7 +2299,7 @@ def prune_real_pkgconfig_from_path(env):
     Returns (pruned_env, dropped_directories) - the second value is
     printed by the caller, never discarded, so a run where nothing was
     found to prune is a DECLARED fact ("0 directories pruned"), never a
-    silent no-op (GODS_LAWS.md L-40).
+    silent no-op (GODS_LAWS.md GL-40).
     """
     original_path = env.get("PATH", "")
     cmake_path = shutil.which("cmake", path=original_path)
@@ -2412,7 +2412,7 @@ def run_windows_unlaunchable_conversation_scenario(build_dir, intact_prefix, scr
     Returns "passed" (a REAL Windows host proved the declared-skip
     branch for real) or a "skipped: <reason>" string (any other host -
     counted, never silent, in real_main()'s own scenario-floor summary,
-    GODS_LAWS.md L-40).
+    GODS_LAWS.md GL-40).
     """
     if os.name != "nt":
         return (
@@ -2422,7 +2422,7 @@ def run_windows_unlaunchable_conversation_scenario(build_dir, intact_prefix, scr
             "file' shape (a garbage, non-PE, executable-bit file) still returns a "
             "NUMERIC result (126, a shell-style 'found but not executable' code), never "
             "the non-numeric string PKG-WIN-INTEROP's own ERROR_BAD_EXE_FORMAT class "
-            "produces on real Windows - declared, not forced (GODS_LAWS.md L-27)."
+            "produces on real Windows - declared, not forced (GODS_LAWS.md GL-27)."
         )
 
     validator_script = find_generated_validator_script(build_dir)
@@ -2494,6 +2494,23 @@ def run_windows_unlaunchable_conversation_scenario(build_dir, intact_prefix, scr
 # --- real mode -----------------------------------------------------------
 
 
+def resolve_glintfx_source(glintfx_src, scratch):
+    """E2c (TMPDIR-NA-ARVORE): se o rascunho cai DENTRO da fonte, a fonte vai para uma copia
+    dentro do rascunho, e a configuracao segue por ela. Fora disso, a fonte fica como esta."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import source_snapshot
+
+    try:
+        path, copied = source_snapshot.resolve_source(glintfx_src, scratch)
+    except source_snapshot.SnapshotError as error:
+        fail(f"fonte para o rascunho nao resolvida: {error}")
+    if copied:
+        print(f"fonte: copiada para {path} ({copied} arquivos; o rascunho esta dentro da arvore-fonte)", file=sys.stderr)
+    else:
+        print(f"fonte: original {path}", file=sys.stderr)
+    return path
+
+
 def real_main(args):
     if len(args) != 2:
         fail("usage: check_pkgconfig_validate.py <glintfx-source-dir> <cxx-compiler>")
@@ -2503,7 +2520,7 @@ def real_main(args):
     if not cxx:
         fail("cxx-compiler argument is empty")
 
-    # GODS_LAWS.md L-40 floor: every scenario call is TALLIED, not just
+    # GODS_LAWS.md GL-40 floor: every scenario call is TALLIED, not just
     # trusted to have run because it appears in the source - "passed"
     # for an ordinary call (an exception inside it is fail()'s own
     # sys.exit(1), which aborts this whole function before the tally
@@ -2517,6 +2534,7 @@ def real_main(args):
 
     scratch = make_scratch_workdir()
     try:
+        glintfx_src = resolve_glintfx_source(glintfx_src, scratch)
         # PERF-PKGVALIDATE (see the retired .sh's own header for the
         # measured before/after): ONE configure and ONE build for the
         # whole file, reused (reconfigured in place, cheap) by every
@@ -2599,7 +2617,7 @@ def real_main(args):
     if ran != SCENARIO_COUNT:
         fail(
             f"real_main() ran {ran} scenario(s), but SCENARIO_COUNT declares "
-            f"{SCENARIO_COUNT} - GODS_LAWS.md L-40: a mismatched count is a broken "
+            f"{SCENARIO_COUNT} - GODS_LAWS.md GL-40: a mismatched count is a broken "
             "floor, never a detail to shrug off."
         )
     print(
@@ -2618,7 +2636,7 @@ def real_main(args):
         "CMAKE_INSTALL_LIBDIR, and an ordinary relative --prefix), honors both halves of "
         "its escape hatch, fails closed with a self-sufficient diagnostic on a real "
         "broken library artifact, a real missing glintfx.pc, a real missing header tree, "
-        "a hand-assembled empty-Cflags/Libs (L-40) fixture, and a relative libdir "
+        "a hand-assembled empty-Cflags/Libs (GL-40) fixture, and a relative libdir "
         "resolved from an attacker-controlled working directory - on the real Unix path "
         "AND with the Windows branch forced alike - while degrading to a WARNING (not a "
         "FATAL_ERROR) only when pkg-config itself is absent, or when a binary find_program() "
@@ -2723,7 +2741,7 @@ def selftest_windows_path_separator_control():
     (Linux) machine - never a real Windows box, never a real cmake run
     - that a hand-built Windows-style path (literal '\\\\', never an
     os.path.join() call, so this bites identically on every platform
-    this script runs on, GODS_LAWS.md project L-04) fails to match
+    this script runs on, GODS_LAWS.md project GL-04) fails to match
     CMake's own forward-slash message before to_posix_path(), and
     matches after it.
     """
@@ -2779,7 +2797,7 @@ def selftest_windows_path_separator_control():
 
 
 def selftest_library_artifact_patterns_control():
-    """L-40's closed-enumeration floor for LIBRARY_ARTIFACT_PATTERNS:
+    """GL-40's closed-enumeration floor for LIBRARY_ARTIFACT_PATTERNS:
     exactly the three names cmake/GlintfxPkgConfigValidateInstalled.cmake.in's
     own glintfx_pkgconfig_library_glob_patterns() globs, no more, no
     fewer, no duplicate.
@@ -2890,7 +2908,7 @@ def _probe_tool_fixture(scratch):
     """
     if os.name == "nt":
         name = "glintfx-selftest-probe-tool.bat"
-        # GODS_LAWS.md L-04 / fato do ambiente DECLARADO (GATE-ENV-SWEEP,
+        # GODS_LAWS.md GL-04 / fato do ambiente DECLARADO (GATE-ENV-SWEEP,
         # categoria LINE_ENDING): o CRLF aqui e deliberado e nao e uma
         # comparacao contra o fim de linha da maquina - e o formato que o
         # interpretador de lote do Windows EXIGE no arquivo que ele mesmo
@@ -3034,7 +3052,7 @@ def selftest_windows_batch_dispatch_control():
         print(
             "selftest: controle de DESPACHO .bat NATIVO nao aplicavel nesta maquina "
             "(os.name == 'nt' de verdade, o ramo nativo JA E o ramo Windows) - declarado, "
-            "GODS_LAWS.md L-27"
+            "GODS_LAWS.md GL-27"
         )
     elif native_batch != [batch_path, *args]:
         print(

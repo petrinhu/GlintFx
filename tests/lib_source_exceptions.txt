@@ -3,7 +3,7 @@
 # tests/lib_source_exceptions.txt
 #
 # Excecoes do portao GATE-LIB-SOURCE-PARITY (tests/tools/check_lib_
-# source_parity.py, TODO.md, GODS_LAWS.md L-36/L-40): fontes .cpp que
+# source_parity.py, TODO.md, GODS_LAWS.md L-36/GL-40): fontes .cpp que
 # existem de proposito em src/platform/<dir>/ mas NUNCA devem entrar em
 # target_sources(glintfx_library ...) daquele diretorio - legitimamente
 # so-de-teste, nunca um esquecimento.

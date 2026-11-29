@@ -22,8 +22,8 @@
 // platform/win32/wgl_pixel_format_cascade.hpp - D-SRGB-2 (D-SRGB2-2/3, S5): the cascade that picks
 // the pixel format of the window, one atom per step, the Win32 mirror of the choose/decision half
 // of egl_context_adapter.cpp. It was born inside wgl_context_adapter.cpp and moved here without any
-// change of behavior (L-17: one subject per file; the adapter keeps the GPU and the context).
-// The order of the refusals is gfx_format_decision.hpp's, the SAME the EGL adapter calls (L-04).
+// change of behavior (GL-17: one subject per file; the adapter keeps the GPU and the context).
+// The order of the refusals is gfx_format_decision.hpp's, the SAME the EGL adapter calls (GL-04).
 //
 // wglChoosePixelFormatARB has no fixed address: the caller resolves it through
 // wgl_extension_loader.hpp and hands the pointer in as this type.

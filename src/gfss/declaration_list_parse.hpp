@@ -6,7 +6,7 @@
 #include "declaration_ast.hpp"
 
 // declaration_list_parse.hpp - GFSS-DECL-PARSE, DP-8 (TODO.md wave W5,
-// GODS_LAWS.md L-17/L-19/L-20/L-27/L-28/L-40, plan
+// GODS_LAWS.md GL-17/GL-19/GL-20/GL-27/GL-28/GL-40, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS3/D-DP-1): THE ENTRY POINT
 // of this whole fatia - reads a WHOLE block's own miolo (or a style
 // attribute's own text - CSS Style Attributes SS3, the SAME function

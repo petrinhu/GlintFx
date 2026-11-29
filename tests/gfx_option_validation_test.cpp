@@ -12,7 +12,7 @@
 #include "harness/test_registry.hpp"
 
 // gfx_option_validation_test.cpp - C-OPT (docs/plano-w6b-placa-e-
-// laco.md fatia 2a, D-W6b-16, GODS_LAWS.md L-20/L-22): the TDD red/
+// laco.md fatia 2a, D-W6b-16, GODS_LAWS.md GL-20/GL-22): the TDD red/
 // green witness for glintfx::platform::validate_gfx_option_entry()
 // (src/platform/gl/gfx_option_validation.hpp), the atom every opening
 // list and every set_option() call (fatia 2b) funnels through before

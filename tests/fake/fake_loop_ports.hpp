@@ -19,11 +19,11 @@
 // plus the ONE shared registry (loop_call_log) every one of them - and the on_frame/on_render
 // callbacks tests/loop_engine_test.cpp itself declares - writes into, IN THE ORDER things happened.
 //
-// ONE FILE, DELIBERATELY (GODS_LAWS.md L-17): the ORDER between ports
+// ONE FILE, DELIBERATELY (GODS_LAWS.md GL-17): the ORDER between ports
 // and callbacks is what tests/loop_engine_test.cpp's own T2/T5/T8/T11
 // prove, and order only exists in a SINGLE registry - splitting the
 // three doubles across three files with a log shared between them
-// would be exactly the fragmentation L-17 forbids.
+// would be exactly the fragmentation GL-17 forbids.
 //
 // NAMED WITHOUT "_adapter" ON PURPOSE: tests/tools/check_port_privacy.
 // sh's own (b) rule only scans `*_adapter.hpp` files against its
@@ -43,7 +43,7 @@
 //     on the adapter, platform/loop/loop_context_view.hpp's own header
 //     comment) - reusing it would either lie about what the real
 //     adapter offers, or mix two unrelated files' own single subject
-//     (L-17).
+//     (GL-17).
 //
 // WHAT IS *NOT* HERE, ON PURPOSE: platform::window_state itself is the
 // window port - there is no fake_loop_window in this file. Its

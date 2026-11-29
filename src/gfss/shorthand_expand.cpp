@@ -13,7 +13,7 @@
 #include "shorthand_four_sides.hpp"
 #include "shorthand_longhand_table.hpp"
 
-// shorthand_expand.cpp - GFSS-SHORTHAND (GODS_LAWS.md L-17: each
+// shorthand_expand.cpp - GFSS-SHORTHAND (GODS_LAWS.md GL-17: each
 // function below answers exactly one question of shorthand_expand.hpp's
 // own header comment scope). The universal-keyword scan below is a
 // DELIBERATE, small duplicate of declaration_parse.cpp's own
@@ -115,7 +115,7 @@ shorthand_expand_result expand_shorthand(const gfss_declaration &shorthand) {
         // k_shorthand_names (declaration_parse.cpp's own
         // build_shorthand()), and shorthand_longhand_table.hpp's own
         // every_vocabulary_shorthand_has_a_table_row() static_assert
-        // (GODS_LAWS.md L-36/L-40, finding #1 of the 16/09/2026
+        // (GODS_LAWS.md L-36/GL-40, finding #1 of the 16/09/2026
         // adversarial review - the OLD assert there only ever proved a
         // number equal to itself, never that every name actually had a
         // row) now really does prove every vocabulary name has a
@@ -124,7 +124,7 @@ shorthand_expand_result expand_shorthand(const gfss_declaration &shorthand) {
         // GODS_LAWS.md LEI ZERO's own "base de consumidores aberta e
         // desconhecida" means this function refuses to trust an
         // invariant it cannot itself verify. A declared, diagnosed
-        // refusal, never a dereference of `entry` (GODS_LAWS.md L-22: no
+        // refusal, never a dereference of `entry` (GODS_LAWS.md GL-22: no
         // UB crosses a function this library exposes, the same
         // discipline "no exception crosses the public API" already
         // applies to).

@@ -8,7 +8,7 @@
 #include <glintfx/platform/loop/loop.hpp>
 
 // platform/loop/frame_tick_state.hpp - LOOP-RUN fatia 6a (docs/plano-
-// w6b-fatias-6-8.md D-W6b-42/44/45, GODS_LAWS.md L-17/L-19/L-20): the
+// w6b-fatias-6-8.md D-W6b-42/44/45, GODS_LAWS.md GL-17/GL-19/GL-20): the
 // ONE pure atom that turns "the previous tick's own bookkeeping, plus
 // what just happened" into the next gltfx_frame_tick a consumer reads
 // - no display, no window, no wl_display, no HWND reachable from this

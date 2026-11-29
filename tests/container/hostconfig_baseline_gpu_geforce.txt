@@ -24,7 +24,7 @@
 # field of this file is hand-written any more.
 #
 # The container was NEVER started: docker create only builds the HostConfig, and a create with a device path that
-# does not exist returned 0, so create does not resolve devices; no GPU was opened (GODS_LAWS.md L-09).
+# does not exist returned 0, so create does not resolve devices; no GPU was opened (GODS_LAWS.md GL-09).
 # renderD129 is the node whose PCI vendor is 0x10de and whose driver is nvidia, read from /sys; the Intel node is
 # not in this file. The node NUMBER is frozen here on purpose: composed_photo.sh refuses, before any docker call,
 # a GeForce node other than the one this file names, and this file is measured again.

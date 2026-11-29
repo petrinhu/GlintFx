@@ -25,7 +25,7 @@
 # Same house shape as check_blank_install_dir_rejected.py (its own
 # header explains the ASSERT-WRAP class this file inherits the fix
 # for): an ordinary ctest case, unguarded by platform (GODS_LAWS.md
-# L-04, GATE-TREE-PARITY), resolved via
+# GL-04, GATE-TREE-PARITY), resolved via
 # find_program(...NAMES python3 python REQUIRED)
 # (GLINTFX_PYTHON3_EXECUTABLE).
 #
@@ -33,7 +33,7 @@
 #   check_libdir_includedir_mix_rejected.py <glintfx-source-dir> <cxx-compiler>
 #   check_libdir_includedir_mix_rejected.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -187,6 +187,23 @@ def assert_configure_for_scenario(glintfx_src, build_dir, cxx_compiler, scenario
 # --- real mode -----------------------------------------------------------
 
 
+def resolve_glintfx_source(glintfx_src, scratch):
+    """E2c (TMPDIR-NA-ARVORE): se o rascunho cai DENTRO da fonte, a fonte vai para uma copia
+    dentro do rascunho, e a configuracao segue por ela. Fora disso, a fonte fica como esta."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import source_snapshot
+
+    try:
+        path, copied = source_snapshot.resolve_source(glintfx_src, scratch)
+    except source_snapshot.SnapshotError as error:
+        fail(f"fonte para o rascunho nao resolvida: {error}")
+    if copied:
+        print(f"fonte: copiada para {path} ({copied} arquivos; o rascunho esta dentro da arvore-fonte)", file=sys.stderr)
+    else:
+        print(f"fonte: original {path}", file=sys.stderr)
+    return path
+
+
 def real_main(args):
     if len(args) != 2:
         fail("usage: check_libdir_includedir_mix_rejected.py <glintfx-source-dir> <cxx-compiler>")
@@ -199,6 +216,7 @@ def real_main(args):
     scratch = make_scratch_workdir()
     analyzed = 0
     try:
+        glintfx_src = resolve_glintfx_source(glintfx_src, scratch)
         for index, (scenario_name, expect_reject, libdir_kind, includedir_kind) in enumerate(SCENARIOS):
             scenario_scratch = os.path.join(scratch, f"scenario-{index}")
             os.makedirs(scenario_scratch, exist_ok=True)
@@ -212,7 +230,7 @@ def real_main(args):
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
-    # Piso de varredura nao-vazia (GODS_LAWS.md L-40 item 5): conta o
+    # Piso de varredura nao-vazia (GODS_LAWS.md GL-40 item 5): conta o
     # que foi encontrado (SCENARIOS) contra o que foi de fato analisado
     # - as duas devem bater, e nenhuma pode ser zero.
     found = len(SCENARIOS)
@@ -327,7 +345,7 @@ def selftest_classify_same_kind_unexpected_failure_control():
 # style requires caught it, and this comment is the correction: drop
 # the control instead of keeping a vacuous one).
 def selftest_scenario_list_control():
-    """L-40's closed-enumeration floor for THIS gate's own fixed
+    """GL-40's closed-enumeration floor for THIS gate's own fixed
     scenario list (GODS_LAWS.md L-17: espaco pequeno e fechado ->
     enumerar inteiro): exactly os quatro cruzamentos de
     CMAKE_INSTALL_LIBDIR x CMAKE_INSTALL_INCLUDEDIR (abs/rel cada),

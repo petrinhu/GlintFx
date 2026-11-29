@@ -3,22 +3,22 @@ name: CI
 
 # Imagens e actions fixadas por digest e SHA; pacotes instalados no job ainda
 # NAO congelados: isso fica para a troca de onda (D-W8-1200).
-# Cinco alvos distintos, por ordem do lider (GODS_LAWS.md, L-04):
+# Cinco alvos distintos, por ordem do lider (GODS_LAWS.md, GL-04):
 # Fedora, Ubuntu, CachyOS, Arch e Windows.
 # Fedora e o ALVO PRIMARIO: e o sistema que o lider usa. Desde
 # 27/08/2026 a matriz usa a tag :latest (ordem dele, ESCOPO.md S1), e
 # cada imagem agora traz o digest da tag, para o que roda ser o que foi
 # medido. A imagem fica fixa durante a onda e so troca na virada de
-# onda (L-04, 20/11/2026). Os demais alvos sao de portabilidade.
+# onda (GL-04, 20/11/2026). Os demais alvos sao de portabilidade.
 # CachyOS NAO e coberto pelo job de Arch: imagem propria, repositorios
 # proprios, toolchain propria. Verde no Arch nao autoriza declarar
 # CachyOS suportado.
 #
-# GODS_LAWS.md L-23, os quatro portoes, FUND-4: portao 1 (-Werror) esta
+# GODS_LAWS.md GL-23, os quatro portoes, FUND-4: portao 1 (-Werror) esta
 # em TODO build abaixo (linux e windows, via -DGLINTFX_WERROR=ON / /WX);
 # portao 2 (ASan/UBSan) e o job `sanitizer`; portao 3 (analise estatica)
 # e o job `lint`; portao 4 (scan de segredo) e o job `gitleaks`. Os tres
-# jobs novos rodam so no Fedora, alvo primario (L-04), :latest desde
+# jobs novos rodam so no Fedora, alvo primario (GL-04), :latest desde
 # 27/08/2026 - nao
 # nos quatro alvos Linux da matriz - porque nenhum deles prova algo
 # especifico de distro: clang-tidy/cppcheck/gitleaks analisam a mesma
@@ -28,13 +28,13 @@ name: CI
 # mesma logica de estagio que um desenvolvedor roda localmente (TESTES.md
 # T15.2) - nao ha segunda copia da logica de estagio vivendo so aqui.
 #
-# GATE-DEBUG (TODO.md, DECISOES_AUTONOMAS.md D4, GODS_LAWS.md L-40): job
+# GATE-DEBUG (TODO.md, DECISOES_AUTONOMAS.md D4, GODS_LAWS.md GL-40): job
 # `debug`, mesmo padrao do job `sanitizer` acima (so Fedora, alvo
 # primario). Todo OUTRO job desta matriz configura com
 # -DCMAKE_BUILD_TYPE=Release, que define NDEBUG - todo assert() do
 # produto compilava para nada, em toda parte, ate este job existir. `debug`
 # chama tools/preci.sh --debug-only, que conta os assert() de produto na
-# arvore rastreada (reprova em zero, L-40) e so entao configura
+# arvore rastreada (reprova em zero, GL-40) e so entao configura
 # -DCMAKE_BUILD_TYPE=Debug (NDEBUG indefinido) e roda a suite inteira -
 # nao um mecanismo alternativo que reencena as precondicoes por outro
 # caminho (decisao D4, explicitamente recusou essa saida).
@@ -44,9 +44,11 @@ name: CI
 # `windows`, por simetria - antes eram dois PASSOS sequenciais dentro da
 # mesma entrada de matriz, e uma falha no compartilhado abortava o job
 # inteiro, pulando o estatico sem rodar (aconteceu duas vezes na mesma
-# tarde: CI-CONSUME e CI-CONSUME-2). `fail-fast: false`, ja presente no
-# `linux`, so garante independencia ENTRE entradas de matriz - nunca
-# ajudou aqui, porque compartilhado/estatico eram passos, nao entradas.
+# tarde: CI-CONSUME e CI-CONSUME-2). A regra de `fail-fast` (EFIC-FAIL-FAST, GL-04 do
+# projeto, emenda de 26/11): no meio do ramo a primeira entrada vermelha cancela as
+# irmas; no fechamento (push ao main, dispatch, PR com o rotulo `ci-completo`) todas
+# vao ate o fim. Antes do compartilhado/estatico virarem entradas, isso nunca ajudou
+# aqui, porque eles eram passos, nao entradas.
 #
 # CONTAGEM DE CELULAS, pedida explicitamente pelo lider - "cinco alvos x
 # dois modos continua sendo dez": ANTES, `linux` tinha 4 entradas de
@@ -63,7 +65,7 @@ name: CI
 on:
   push:
     branches: [main]
-    # VERSION-TAG-SYNC (GODS_LAWS.md do projeto L-26/L-23; TODO.md 5.33):
+    # VERSION-TAG-SYNC (GODS_LAWS.md do projeto GL-26/GL-23; TODO.md 5.33):
     # etiqueta vA.B.C.D publicada dispara SO o job `version-tag` abaixo,
     # que audita a etiqueta contra a versao declarada em CMakeLists.txt.
     # Nenhum outro job desta matriz roda num push de etiqueta - cada um
@@ -73,7 +75,11 @@ on:
     # coisa que nunca acontecia antes (o gatilho de push so tinha
     # `branches`) e nao tem por que comecar a acontecer agora.
     tags: ['v[0-9]*']
+  # EFIC-FAIL-FAST (GL-04 do projeto, emenda de 26/11): `labeled` entra para que pôr o
+  # rotulo `ci-completo` num PR dispare a rodada completa. Rotulo de outro nome dispara
+  # uma rodada normal, no modo do meio; nunca se pula a rodada inteira por rotulo.
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
       ctest_paralelo:
@@ -111,7 +117,7 @@ jobs:
   # min na mesma semana, mesmo conteudo). Piso de 10 min porque abaixo
   # disso o teto passaria a medir checkout/pull de imagem, nao o nosso
   # trabalho. Regime atual = a partir da execucao 35445164240
-  # (19/09/2026), dia em que a L-23 paralelizou a checagem estatica do
+  # (19/09/2026), dia em que a GL-23 paralelizou a checagem estatica do
   # Windows; execucoes anteriores sao um regime que a lei aboliu e nao
   # calibram nada. Detalhe completo, com a medicao das 15 chaves:
   # /var/tmp/glintfx-plan/ci-timeouts.md.
@@ -125,6 +131,11 @@ jobs:
   #   compilacao        = 40 min  (configura, compila, testa, ou sobe container)
   #   estatica_windows  = 65 min  (checagem estatica paralela do Windows)
   #   dependente        = 45 min  (trabalho com `needs:` - hoje so `parity`.
+  #                                Desde a E3 (EFIC-CI-SELETIVO) os demais
+  #                                trabalhos tambem tem `needs: mudancas`,
+  #                                e ficam na classe da sua funcao (teto
+  #                                de 40 ou 65 min). A espera por
+  #                                `mudancas` e curta (classe curta).
   #                                A espera pela dependencia pode ou nao
   #                                contar contra o relogio do teto; isto
   #                                NAO foi provado ao vivo nesta fatia -
@@ -139,14 +150,131 @@ jobs:
   # sem classe reprova, entrada desta tabela sem trabalho correspondente
   # reprova, teto fora do valor da classe reprova.
   # ============================================================
+  # EFIC-CI-SELETIVO (E3, D-W8-1270, decisoes D1-D4 do CTO em 26/11/2026): decide, uma vez,
+  # o modo deste envio. `completo` roda tudo (push ao main, workflow_dispatch, PR com o rotulo
+  # `ci-completo`, evento nao previsto); `subconjunto` roda so o que a mudanca toca, pelo
+  # seletor (tools/ci/seletor.py); `texto-sem-leitor` pula os trabalhos de teste e de lint.
+  # Base do PR: a execucao mais nova DESTE workflow, no ramo da cabeca, com status=success,
+  # cuja cabeca e' ancestral da cabeca atual e diferente dela (regras D4 a e b). Se a API do
+  # GitHub falhar, o modo e' `completo` com o motivo impresso (critério d: o desconhecido roda
+  # tudo). Todo valor do evento entra por `env:`, nunca por `${{ }}` dentro de `run:`.
+  mudancas:
+    name: Mudancas (decide o modo do CI)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    outputs:
+      modo: ${{ steps.decidir.outputs.modo }}
+      base: ${{ steps.decidir.outputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # A4 (D-A4): rerun_guard antes do marco prep (G6), como nos demais trabalhos. O trabalho
+      # nao tem `needs:`, entao RERUN_DERIVADO nao entra no env (I1).
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep` - so' echo, G3 confere um por job.
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
+      - name: Decidir o modo do envio (E3)
+        id: decidir
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          saida="$RUNNER_TEMP/mudancas.json"
+          rotulo_completo() {
+            python3 -c 'import json,sys; json.dump({"modo": "completo", "base": "", "head": "", "motivo": sys.argv[1]}, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False)' "$1" "$saida"
+            echo "modo: completo - $1"
+            echo "modo=completo" >> "$GITHUB_OUTPUT"
+            echo "base=" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Modo do CI (E3)"
+              echo "- modo: **completo** - $1"
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            rotulo_completo "evento $EVENT_NAME: envio ao main, dispatch ou evento sem seletor"
+            exit 0
+          fi
+          if python3 -c 'import json,os,sys; sys.exit(0 if "ci-completo" in json.loads(os.environ["LABELS_JSON"]) else 1)'; then
+            rotulo_completo "PR com o rotulo ci-completo"
+            exit 0
+          fi
+          # Base: a execucao mais nova deste workflow no ramo da cabeca, com sucesso (regra D4 b:
+          # se a API falhar, o modo e' completo; nunca se adivinha a base).
+          runs="$RUNNER_TEMP/runs.json"
+          if gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" -f branch="$HEAD_REF" -f status=success -f per_page=50 > "$runs" 2> "$RUNNER_TEMP/gh.err"; then
+            api_rc=0
+          else
+            api_rc=$?
+          fi
+          if [ "$api_rc" -ne 0 ]; then
+            rotulo_completo "base nao medida: API do GitHub falhou (rc=$api_rc)"
+            exit 0
+          fi
+          candidatas="$(python3 -c 'import json,os,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); seen=[]; [seen.append(r["head_sha"]) for r in d.get("workflow_runs", []) if r.get("head_sha") and r["head_sha"] != os.environ["HEAD_SHA"] and r["head_sha"] not in seen]; print("\n".join(seen))' "$runs")" || {
+            rotulo_completo "base nao medida: resposta da API ilegivel"
+            exit 0
+          }
+          base=""
+          {
+            echo "### Base do PR (E3, regras D4 a e b)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for sha in $candidatas; do
+            if ! git cat-file -e "$sha^{commit}" 2>/dev/null; then
+              echo "excluida $sha: commit fora do clone" | tee -a "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if git merge-base --is-ancestor "$sha" "$HEAD_SHA"; then
+              base="$sha"
+              echo "escolhida $sha: execucao verde mais nova, ancestral da cabeca" | tee -a "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+            echo "excluida $sha: nao e' ancestral da cabeca" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          if [ -z "$base" ]; then
+            base="$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")"
+            echo "sem execucao verde ancestral: base = merge-base com origin/$BASE_REF ($base)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          python3 tools/ci/seletor.py classificar --raiz "$GITHUB_WORKSPACE" --base "$base" --head "$HEAD_SHA" --saida "$saida" > "$RUNNER_TEMP/classificar.log"
+          tail -n 1 "$RUNNER_TEMP/classificar.log"
+          modo="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["modo"])' "$saida")"
+          echo "modo: $modo (base $base)"
+          echo "modo=$modo" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "- modo: **$modo**, base \`$base\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar a decisao de modo (mudancas)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mudancas
+          path: ${{ runner.temp }}/mudancas.json
+          retention-days: 7
+
   linux:
     name: ${{ matrix.nome }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
     container: ${{ matrix.imagem }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:
         include:
           # MATRIZ ENXUTA (CI-SPLIT-PER-OS A3b, docs/plano-ci-split-per-
@@ -170,8 +298,9 @@ jobs:
           # compartilhado e estatico sao entradas DISTINTAS da matriz, nao
           # dois passos dentro da mesma entrada, para que uma falha no
           # compartilhado de um alvo nunca esconda o resultado do
-          # estatico irmao (nem o de nenhum outro alvo - fail-fast: false
-          # ja cobria isso entre alvos; agora cobre entre modos tambem).
+          # estatico irmao (nem o de nenhum outro alvo). EFIC-FAIL-FAST (GL-04
+          # do projeto, emenda de 26/11): o `fail-fast` da matriz so cancela as
+          # irmas no meio do ramo; no fechamento todas as entradas vao ate o fim.
           #
           # c_compiler, campo novo (PKG-NATIVE, 27/08/2026): antes desta
           # fatia nenhuma entrada passava -DCMAKE_C_COMPILER explicito - o
@@ -198,7 +327,7 @@ jobs:
           # "/usr/sbin/cc" direto - MEDIDO nos tres, nao suposto.
           #
           # python3 no instalar de Fedora/Ubuntu/Arch (DEPZERO-TRACE,
-          # GODS_LAWS.md L-07/L-40, achado do bloqueador de 29/08/2026):
+          # GODS_LAWS.md GL-07/GL-40, achado do bloqueador de 29/08/2026):
           # tests/CMakeLists.txt registra dep_zero_trace/dep_zero_trace_
           # selftest com find_program(...NAMES python3 python REQUIRED) -
           # REQUIRED derruba o CONFIGURE inteiro se o interprete faltar,
@@ -232,7 +361,7 @@ jobs:
           # mitigacao de design, nao uma confirmacao de que funciona.
           # Se a primeira execucao real no Windows reprovar aqui,
           # é a estreia que mede o nome certo, nao suposicao.
-          # Imagens fixas por digest durante a onda, troca so na virada de onda (L-04, 20/11/2026).
+          # Imagens fixas por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
           - nome: Fedora (primario) - compartilhado
             slug: fedora
             imagem: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -255,7 +384,7 @@ jobs:
           # 26.04 ("Resolute Raccoon"), e `apt-get install cmake` da
           # 4.2.3 - acima do piso de CMake 4.1 que
           # cmake_pkg_config(IMPORT/POPULATE) exige (CMakeLists.txt,
-          # L-01 daquele arquivo). O leitor caseiro do tarball do
+          # GL-01 daquele arquivo). O leitor caseiro do tarball do
           # Kitware, que existia so por causa do 3.28.3 do 24.04, foi
           # removido: "cmake" volta a entrar na lista de pacotes do
           # apt, e nada mais baixa nada da internet neste passo. Fedora
@@ -311,7 +440,7 @@ jobs:
             shared_flag: "-DBUILD_SHARED_LIBS=OFF"
             oracle_flag: ""
     steps:
-      # VERSION-TAG-SYNC (GODS_LAWS.md L-40, GHA run 35455822838,
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
       # 19/09/2026): esta matriz roda a suite ctest INTEIRA sem filtro
       # de rotulo (ver "ctest --test-dir" abaixo), e version_matches_
       # tag_test (LABELS consume) esta nela - sem historico completo +
@@ -346,7 +475,7 @@ jobs:
         with:
           path: _bootstrap
 
-      # ROTACAO-ESPELHO-CACHYOS (GODS_LAWS.md L-42, pesquisado antes de
+      # ROTACAO-ESPELHO-CACHYOS (GODS_LAWS.md GL-42, pesquisado antes de
       # consertar - segunda falha do mesmo motivo, runs 35937778448 e
       # 35939021453: github.com/CachyOS/distribution#443 e o topico do
       # forum CachyOS "Problems with pacman and CachyOS keyring"
@@ -363,13 +492,17 @@ jobs:
       # nunca do checkout real (que ainda nao aconteceu).
       - name: Instalar toolchain
         shell: bash
+        env:
+          # CI-PIN-PKG-C (D-WP1-0014): o token do run, igual em todas as pernas, sem if:. So' a
+          # perna CachyOS o usa (baixa o artifact cachyos-repo-onda pela API); as outras o ignoram.
+          GH_TOKEN: ${{ github.token }}
         run: bash _bootstrap/tools/ci/env/${{ matrix.slug }}.sh
 
       - name: Remove o checkout de bootstrap
         run: rm -rf _bootstrap
 
       # Checkout REAL, definitivo - agora com git ja instalado pelo
-      # preparo acima. VERSION-TAG-SYNC (GODS_LAWS.md L-40, GHA run
+      # preparo acima. VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run
       # 35455822838, 19/09/2026): esta matriz roda a suite ctest INTEIRA
       # sem filtro de rotulo, e version_matches_tag_test (LABELS
       # consume) esta nela - sem historico completo + etiquetas o script
@@ -385,7 +518,7 @@ jobs:
       # verdade, nunca o fallback REST API que o de bootstrap usa por
       # desenho - a REGRESSAO real da A3b (run 36110716884) era
       # exatamente isto passando em silencio. Tres provas, cada uma
-      # imprime o proprio valor (nunca so' "ok" - GODS_LAWS.md L-40):
+      # imprime o proprio valor (nunca so' "ok" - GODS_LAWS.md GL-40):
       #   1. `git rev-parse --is-inside-work-tree` == "true";
       #   2. `git rev-parse HEAD` == $GITHUB_SHA;
       #   3. sha256sum do PROPRIO script de preparo que rodou
@@ -421,7 +554,7 @@ jobs:
       # failed... (not a git repository, or git unavailable) - scan
       # refused, never assumed empty". O COMPORTAMENTO do portao esta
       # certo (recusar variar em vez de assumir arvore vazia e a lei,
-      # GODS_LAWS.md L-40); a causa e do AMBIENTE. Confirmado no log
+      # GODS_LAWS.md GL-40); a causa e do AMBIENTE. Confirmado no log
       # real, nao presumido: `actions/checkout@v4` ja roda `git config
       # --global --add safe.directory /__w/GlintFx/GlintFx` sozinho
       # (set-safe-directory: true, o default dele) - mas ISSO acontece
@@ -438,7 +571,7 @@ jobs:
       # que de fato roda `dep_zero_test`/`ctest` completo, tinha ficado
       # de fora). Conserto no FLUXO DO SERVIDOR, nao no portao: o
       # comportamento do portao (recusar, nao assumir) e exatamente o
-      # que GODS_LAWS.md L-40 exige, e mexer nele para "tolerar" a
+      # que GODS_LAWS.md GL-40 exige, e mexer nele para "tolerar" a
       # ausencia de git seria abrir a porta que a lei fecha.
       - name: Configurar diretorio seguro do git
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -450,7 +583,7 @@ jobs:
       # roda logo apos o preparo e falha alto e cedo, com a causa
       # explicita, se qualquer um dos quatro pisos nao for atendido:
       # GCC >= 14 (__GNUC__), CMake >= 4.1, python3/python presente
-      # (DEPZERO-TRACE), e xdg-shell.xml presente (L-05, Wayland puro).
+      # (DEPZERO-TRACE), e xdg-shell.xml presente (GL-05, Wayland puro).
       # D-A14 (item 2): o corpo do passo MOROU aqui ate a A3c e migrou
       # para tools/ci/floor.sh (fonte UNICA, chamada tambem pelos 5 jobs
       # Linux fixos, que nao tinham piso nenhum); o conserto B2 (versao
@@ -475,6 +608,14 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          echo "- modo desta perna: completo, declarado (D6: alimenta MEASURED e o parity)" >> "$GITHUB_STEP_SUMMARY"
+
       # PKG-NATIVE: falha o job cedo e com mensagem clara se o passo
       # "Instalar toolchain" acima nao alcancou o piso que
       # cmake_minimum_required(VERSION 4.1) exige (CMakeLists.txt) - sem
@@ -497,7 +638,7 @@ jobs:
           pkg-config --modversion wayland-protocols
           wayland-scanner --version
 
-      # L-05: Linux e Wayland puro. Sem xdg-shell.xml nao se abre janela,
+      # GL-05: Linux e Wayland puro. Sem xdg-shell.xml nao se abre janela,
       # entao a ausencia dele e falha de ambiente, nao detalhe.
       - name: Protocolos Wayland presentes
         run: |
@@ -506,7 +647,7 @@ jobs:
           test -f "$xml" || { echo "FALTA xdg-shell.xml em $xml"; exit 1; }
           echo "ok: $xml"
 
-      # L-03: C++23. Compila um fragmento minimo para provar o padrao,
+      # GL-03: C++23. Compila um fragmento minimo para provar o padrao,
       # nao apenas a versao impressa pelo compilador.
       - name: Padrao C++23 aceito
         run: |
@@ -536,7 +677,7 @@ jobs:
       # que este build/ tenha sido configurado, o que e exatamente o
       # eixo shared/static que matrix.modo agora exercita como entradas
       # separadas, nao mais como dois passos da mesma entrada (CI-CONSUME).
-      # -DGLINTFX_WERROR=ON: GODS_LAWS.md L-23 portao 1 ("zero aviso de
+      # -DGLINTFX_WERROR=ON: GODS_LAWS.md GL-23 portao 1 ("zero aviso de
       # compilacao em todo commit"), em todo build deste job a partir do
       # FUND-4 - ausente ate aqui (cmake/GlintfxOptions.cmake:11 tinha o
       # default OFF e nenhum passo deste arquivo o ligava).
@@ -559,7 +700,7 @@ jobs:
       # globalmente pelo script de preparo, cobre esse canal sem precisar
       # de um `env:` dedicado neste passo nem de um terceiro argumento
       # posicional.
-      # PNC-FASES-SNAPSHOT (05/09/2026, GODS_LAWS.md L-40/L-17): o
+      # PNC-FASES-SNAPSHOT (05/09/2026, GODS_LAWS.md GL-40/L-17): o
       # `ctest -N` do passo "Inventario de paridade" logo abaixo
       # REESCREVE <builddir>/Testing/Temporary/LastTest.log - MEDIDO ao
       # vivo neste dia (build local, mesmo comando): a suite inteira
@@ -586,7 +727,7 @@ jobs:
       # antes do de colisao de nome rodar.
       # A3c (D-A13): dividido em "Build" (`id: build`, so' configura e
       # compila) e "Testes" (depende de `steps.build.outcome ==
-      # 'success'`, GODS_LAWS.md L-04 item 3 - a mesma regra de
+      # 'success'`, GODS_LAWS.md GL-04 item 3 - a mesma regra de
       # independencia de passo que check_ci_step_independence.py ja
       # exige para os passos de teste do container). O PNC-FASES-
       # SNAPSHOT continua atomico dentro do passo "Testes" (o unico que
@@ -619,7 +760,7 @@ jobs:
           cp "${{ matrix.builddir }}/Testing/Temporary/LastTest.log" "${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
           exit $ctest_ec
 
-      # PARITY-GATE (TODO.md, GODS_LAWS.md L-04/L-40): "cada trabalho do
+      # PARITY-GATE (TODO.md, GODS_LAWS.md GL-04/GL-40): "cada trabalho do
       # servidor grava o inventario de testes REALMENTE executados" -
       # `ctest -N` (GODS_LAWS.md L-45: nunca `ctest | tail` nem
       # confiar no que o codigo-fonte PRETENDE registrar), nao a suite
@@ -639,7 +780,7 @@ jobs:
       # CI-SPLIT-PER-OS A2 (docs/plano-ci-split-per-os.md secao 4.2:
       # "Lá, A2 so' troca always() por !cancelled() ... e acrescenta o
       # agregado"): declarados/executados/passaram/falharam, SEMPRE
-      # impresso (GODS_LAWS.md L-40/L-43), reprovando se D=0 (MEDIDO,
+      # impresso (GODS_LAWS.md GL-40/L-43), reprovando se D=0 (MEDIDO,
       # sonda isolada /var/tmp, 25/09/2026: um builddir sem teste
       # nenhum faz `ctest -N` sair com codigo 0 e ainda assim escrever
       # "Total Tests: 0" - sem este passo, zero teste registrado passa
@@ -660,7 +801,7 @@ jobs:
       # $declarados` (tautologia: um teste pulado passava calado). Agora
       # tests/tools/ctest_aggregate.py MEDE por STATUS, lendo o JUnit que o
       # passo "Testes" grava (`--output-junit`), igual nos dois sistemas
-      # (L-04): pulado e desligado NAO contam como passou (o LastTest.log
+      # (GL-04): pulado e desligado NAO contam como passou (o LastTest.log
       # grava "Test Passed." tambem para eles - medido com ctest real).
       # J1 (CTO 29/09): `ctest --show-only=json-v1` traz RESOURCE_LOCK e PROCESSORS de
       # CADA teste; o agregado o cruza com as duracoes do JUnit e reprova todo teste
@@ -694,7 +835,7 @@ jobs:
             ctest-show.json
           retention-days: 7
 
-      # PNC-FASES (INSTRUMENT-PNC, 05/09/2026, GODS_LAWS.md L-40 item 3):
+      # PNC-FASES (INSTRUMENT-PNC, 05/09/2026, GODS_LAWS.md GL-40 item 3):
       # o passo "Build e testes" acima roda com --output-on-failure, que
       # so mostra a saida de teste que REPROVA - a saida de um portao
       # que PASSA nunca chegou a log nenhum, e e' por isso que ninguem
@@ -710,12 +851,12 @@ jobs:
       # LastTest.log.pnc-fases-snapshot), nunca o LastTest.log ao vivo -
       # nunca re-roda o teste, que dobraria exatamente o custo que esta
       # fatia existe para medir. Zero linha casada REPROVA o passo
-      # (L-40, piso de varredura nao-vazia): significa que o portao nao
+      # (GL-40, piso de varredura nao-vazia): significa que o portao nao
       # rodou, ou que a instrumentacao dele sumiu - nunca "esta tudo
       # bem". `grep -c` que conta zero sai com status 1 e quebraria o
       # `set -e` em silencio, por isso o `|| true` e o teste do VALOR
       # logo abaixo (GODS_LAWS.md L-45). Roda tambem no Linux, e nao so
-      # no Windows, por GODS_LAWS.md L-04: as duas pernas medem a mesma
+      # no Windows, por GODS_LAWS.md GL-04: as duas pernas medem a mesma
       # coisa da mesma forma, e e' a comparacao entre elas que diz se o
       # custo do Windows e' da leitura de disco ou de outra fase.
       - name: Fases do portao de colisao de nome (${{ matrix.modo }})
@@ -729,7 +870,7 @@ jobs:
           linhas=$(grep -c "check_public_name_collision.py: FASE " "$log" || true)
           echo "linhas de fase encontradas: $linhas"
           if [ "$linhas" -eq 0 ]; then
-            echo "nenhuma linha de fase no snapshot preservado - o portao de colisao de nome nao rodou, ou a instrumentacao dele sumiu (GODS_LAWS.md L-40)"
+            echo "nenhuma linha de fase no snapshot preservado - o portao de colisao de nome nao rodou, ou a instrumentacao dele sumiu (GODS_LAWS.md GL-40)"
             exit 1
           fi
           grep "check_public_name_collision.py: FASE " "$log"
@@ -740,7 +881,7 @@ jobs:
       # subsequente reescreve-lo) - nenhum snapshot NOVO, so' uma
       # SEGUNDA leitura do mesmo arquivo por um extrator diferente
       # (collect_measured.py's proprio header comment explica o token
-      # MEASURED e por que zero linha reprova, GODS_LAWS.md L-40).
+      # MEASURED e por que zero linha reprova, GODS_LAWS.md GL-40).
       - name: Coleta MEASURED (${{ matrix.modo }})
         if: ${{ !cancelled() }}
         run: |
@@ -807,9 +948,10 @@ jobs:
     name: Windows - ${{ matrix.modo }}
     runs-on: windows-2025-vs2026
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:
         include:
           # Duas entradas, nao mais dois passos dentro de uma - mesma
@@ -827,7 +969,7 @@ jobs:
             shared_flag: "-DBUILD_SHARED_LIBS=OFF"
             slug: windows
     steps:
-      # VERSION-TAG-SYNC (GODS_LAWS.md L-40, GHA run 35455822838,
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
       # 19/09/2026): mesmo motivo do job `linux` acima - esta matriz
       # roda a suite ctest INTEIRA sem filtro de rotulo, e
       # version_matches_tag_test (LABELS consume) esta nela.
@@ -839,7 +981,7 @@ jobs:
       # PRECI-WIN-SELFTEST: tools/preci.ps1 -Selftest era um passo cru
       # aqui, rodando PRIMEIRO (antes do preparo pesado de MSVC/CMake,
       # falha rapida sem pagar o build). PARITY-GATE (GODS_LAWS.md
-      # L-04, decisao do lider apos o achado desta mesma fatia):
+      # GL-04, decisao do lider apos o achado desta mesma fatia):
       # registrado como ctest de verdade em tests/CMakeLists.txt
       # (if(WIN32), preci_win_selftest, apelido de preci_selftest em
       # tests/parity_aliases.txt), removido daqui como passo separado
@@ -854,7 +996,7 @@ jobs:
       # em 27/08/2026) migrou para tools/ci/windows/prep.ps1, fonte UNICA
       # dos 4 jobs Windows (era copiada 4 vezes). Ele roda DEPOIS do passo
       # do MSVC x64 abaixo, junto do piso de ferramentas do Windows.
-      # CI-WIN-ENV (27/08/2026, GODS_LAWS.md L-42): prepara o ambiente do
+      # CI-WIN-ENV (27/08/2026, GODS_LAWS.md GL-42): prepara o ambiente do
       # compilador ANTES de qualquer "cmake -S/-B" deste job. O gerador
       # que este job passa a usar abaixo (Ninja, ver CI-WIN-GEN mais
       # abaixo) e de linha de comando e NAO localiza o cl.exe sozinho -
@@ -925,6 +1067,7 @@ jobs:
         shell: pwsh
         run: Write-Host "preparo concluido"
 
+
       # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
       # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
       # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
@@ -935,6 +1078,13 @@ jobs:
       - name: CMake pinado (Windows)
         shell: pwsh
         run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: alimenta MEASURED e o parity; gemeo do linux)"
 
       # PKG-WIN-SCOPE: passo PERMANENTE, independente de matrix.builddir
       # (roda identico nas duas entradas, como "Padrao C++23 aceito"
@@ -1012,7 +1162,7 @@ jobs:
       # achados A2/A3: o caminho dllimport so existe fora da arvore; e
       # achado A7/FIX-CONSUMO-2 achado QA-2 para o embedding - CI-CONSUME
       # fechou a lacuna em que embed_test so tinha equivalente Linux).
-      # -DGLINTFX_WERROR=ON: GODS_LAWS.md L-23 portao 1. No MSVC,
+      # -DGLINTFX_WERROR=ON: GODS_LAWS.md GL-23 portao 1. No MSVC,
       # cmake/GlintfxCompileOptions.cmake ja mapeia esta mesma flag para
       # /WX (avisos como erro) - nao ha um segundo flag /WX a passar aqui.
       # -G Ninja: mesmo motivo do CI-WIN-GEN no passo "Padrao C++23
@@ -1045,19 +1195,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # X-GL-0 apparatus (docs/plano-w6a-janela.md sec. 3, branch (ii);
-      # GODS_LAWS.md L-04/L-07/L-36/L-40/L-51): the sonda
+      # GODS_LAWS.md GL-04/GL-07/L-36/GL-40/L-51): the sonda
       # (win32_runner_probe_test) measured this runner handing out only
       # "GDI Generic" 1.1 with no wglCreateContextAttribsARB (run
       # 33991233135) - without a software GL implementation in front of
       # the loader, the graphics slice has no proof on the server and,
-      # per GODS_LAWS.md L-04, does not close. tools/ci/install-mesa-
+      # per GODS_LAWS.md GL-04, does not close. tools/ci/install-mesa-
       # opengl32.ps1's own header comment carries the full account: what
       # is pinned (version + SHA-256, measured live against the real
       # GitHub release before this step existed), why two files are
       # needed, how the OS loader search order is what makes the sonda
       # see this instead of the system DLL, and why this is test
       # infrastructure that never touches the library's own output
-      # directory, an install prefix, or git (GODS_LAWS.md L-07 stays
+      # directory, an install prefix, or git (GODS_LAWS.md GL-07 stays
       # intact). Runs AFTER build (the destination directory - every
       # test executable's own output directory, ${{ matrix.builddir }}/
       # tests - has to exist first) and BEFORE ctest, for both matrix
@@ -1078,7 +1228,7 @@ jobs:
 
       # WIN-HANG: colhe evidencia real do runner (localizacao do .dll x
       # .exe, execucao direta com limite de tempo proprio) ANTES do
-      # ctest tentar rodar version_test.exe - GODS_LAWS.md L-27, fato
+      # ctest tentar rodar version_test.exe - GODS_LAWS.md GL-27, fato
       # antes de conserto. Nunca falha o job por si so; o passo de teste
       # seguinte e que decide passa/falha, agora limitado por
       # DART_TESTING_TIMEOUT (cmake/GlintfxTest.cmake) em vez do default
@@ -1089,7 +1239,7 @@ jobs:
         shell: pwsh
         run: tools/ci/diagnose-win-runtime.ps1 -BuildDir ${{ matrix.builddir }}
 
-      # PNC-FASES-SNAPSHOT (05/09/2026, GODS_LAWS.md L-04/L-40/L-17):
+      # PNC-FASES-SNAPSHOT (05/09/2026, GODS_LAWS.md GL-04/GL-40/L-17):
       # gemeo exato do mesmo item do job `linux` (ver o comentario la,
       # acima de "Build e testes", para a medicao completa que confirmou
       # a causa) - o `ctest -N` do passo "Inventario de paridade" logo
@@ -1123,7 +1273,7 @@ jobs:
           if ($ctest_ec -ne 0) { exit $ctest_ec }
 
       # PARITY-GATE: gemeo exato do passo de mesmo nome do job `linux`
-      # (GODS_LAWS.md L-04, a mesma medicao feita da mesma forma nos
+      # (GODS_LAWS.md GL-04, a mesma medicao feita da mesma forma nos
       # dois sistemas) - ver o comentario la para o porque do
       # `if: always()` e do `ctest -N` em vez da suite inteira. ESTE
       # `ctest -N` E' o que reescreve LastTest.log (PNC-FASES-SNAPSHOT
@@ -1135,14 +1285,14 @@ jobs:
         run: ctest --test-dir ${{ matrix.builddir }} -N > parity_inventory.txt
 
       # CI-SPLIT-PER-OS A2: gemeo exato do passo de mesmo nome do job
-      # `linux` (GODS_LAWS.md L-04, mesma medicao feita da mesma forma
+      # `linux` (GODS_LAWS.md GL-04, mesma medicao feita da mesma forma
       # nos dois sistemas - ver o comentario la para o "porque" de cada
       # linha, incluindo a sonda que mediu o comportamento real de
       # LastTestsFailed.log).
       # CTO 29/09 (achado 4): gemeo do passo do job `linux` - a MESMA
       # medicao (tests/tools/ctest_aggregate.py), nunca `$executados =
       # $declarados`.
-      # J1 (CTO 29/09): gemeo do passo do job `linux` (L-04).
+      # J1 (CTO 29/09): gemeo do passo do job `linux` (GL-04).
       - name: Propriedades dos testes (json-v1, ${{ matrix.modo }})
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -1177,9 +1327,9 @@ jobs:
             ctest-show.json
           retention-days: 7
 
-      # PNC-FASES (INSTRUMENT-PNC, 05/09/2026, GODS_LAWS.md L-40 item 3):
+      # PNC-FASES (INSTRUMENT-PNC, 05/09/2026, GODS_LAWS.md GL-40 item 3):
       # o gemeo exato do passo de mesmo nome do job `linux` (GODS_LAWS.md
-      # L-04: a mesma medicao, feita da mesma forma nos dois sistemas), e
+      # GL-04: a mesma medicao, feita da mesma forma nos dois sistemas), e
       # a perna que de fato importa - e' aqui que
       # check_public_name_collision.py leva de 46 a 98s contra um teto de
       # 120, e e' daqui que ninguem nunca viu numero nenhum, porque o
@@ -1192,7 +1342,7 @@ jobs:
       # o reescreve. Por isso este passo le o SNAPSHOT tirado por
       # "Testes" (LastTest.log.pnc-fases-snapshot), nunca o
       # LastTest.log ao vivo. Nunca re-roda o teste: re-rodar dobraria o
-      # custo que se quer medir. Zero linha casada REPROVA (L-40).
+      # custo que se quer medir. Zero linha casada REPROVA (GL-40).
       - name: Fases do portao de colisao de nome (${{ matrix.modo }})
         shell: pwsh
         run: |
@@ -1204,7 +1354,7 @@ jobs:
           $linhas = @(Select-String -Path $log -SimpleMatch 'check_public_name_collision.py: FASE ')
           Write-Host "linhas de fase encontradas: $($linhas.Count)"
           if ($linhas.Count -eq 0) {
-            Write-Error "nenhuma linha de fase no snapshot preservado - o portao de colisao de nome nao rodou, ou a instrumentacao dele sumiu (GODS_LAWS.md L-40)"
+            Write-Error "nenhuma linha de fase no snapshot preservado - o portao de colisao de nome nao rodou, ou a instrumentacao dele sumiu (GODS_LAWS.md GL-40)"
             exit 1
           }
           $linhas | ForEach-Object { Write-Host $_.Line }
@@ -1233,7 +1383,7 @@ jobs:
       # ja preserva - nenhum snapshot novo, so' uma segunda leitura por
       # um extrator diferente (collect_measured.py's proprio header
       # comment explica o token MEASURED e por que zero linha reprova,
-      # GODS_LAWS.md L-40).
+      # GODS_LAWS.md GL-40).
       - name: Coleta MEASURED (${{ matrix.modo }})
         shell: pwsh
         run: |
@@ -1253,7 +1403,7 @@ jobs:
       # R2D-BATCH B5 (pedido do CTO): o draw2d_parity_test passa pelo ctest com --output-on-failure, que so mostra a
       # saida de um teste que REPROVA; o verde dele nao diz quais pixels foram lidos nem quais MEASURED saíram.
       # Este passo imprime a saida que o ctest JA preservou no mesmo snapshot (nenhum teste roda duas vezes),
-      # para a leitura ser LIDA no log e nao inferida do verde. Piso (GODS_LAWS.md L-40): zero linhas reprova.
+      # para a leitura ser LIDA no log e nao inferida do verde. Piso (GODS_LAWS.md GL-40): zero linhas reprova.
       - name: Saida lida do draw2d_parity_test (${{ matrix.modo }})
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
@@ -1261,7 +1411,7 @@ jobs:
           $log = Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log.pnc-fases-snapshot"
           if (-not (Test-Path $log)) { Write-Error "snapshot de log preservado nao encontrado: $log"; exit 1 }
           $linhas = Select-String -Path $log -Pattern 'draw2d_parity_test'
-          if (-not $linhas) { Write-Error "nenhuma linha de draw2d_parity_test no snapshot - o teste nao rodou, ou a saida sumiu (GODS_LAWS.md L-40)"; exit 1 }
+          if (-not $linhas) { Write-Error "nenhuma linha de draw2d_parity_test no snapshot - o teste nao rodou, ou a saida sumiu (GODS_LAWS.md GL-40)"; exit 1 }
           $linhas | ForEach-Object { Write-Host $_.Line }
 
       - name: Publicar MEASURED (${{ matrix.modo }})
@@ -1329,7 +1479,7 @@ jobs:
       # tools/ci/check-dep-zero-win.ps1, check-port-privacy-win.ps1 e
       # check-exports-win.ps1 (dumpbin.exe contra glintfx.dll) eram
       # seis passos crus aqui (autoteste + checagem real de cada um).
-      # PARITY-GATE (GODS_LAWS.md L-04, decisao do lider apos o achado
+      # PARITY-GATE (GODS_LAWS.md GL-04, decisao do lider apos o achado
       # desta mesma fatia): dois dos tres viraram ctest de verdade em
       # tests/CMakeLists.txt (if(WIN32)) com apelido Linux registrado
       # em tests/parity_aliases.txt - port_privacy_win_test/port_
@@ -1346,7 +1496,7 @@ jobs:
       # GATE-TREE-PARITY do lado Linux ("redundante uma vez que o caso
       # de ctest cobre").
 
-      # ⚠️ DUPLICACAO DECLARADA (PARITY-GATE, GODS_LAWS.md L-04): este
+      # ⚠️ DUPLICACAO DECLARADA (PARITY-GATE, GODS_LAWS.md GL-04): este
       # passo continua aqui, cru, SO porque "Com pkg-config no prefixo
       # Windows" (abaixo) depende do `outputs.prefix` que ele produz -
       # check-consume.ps1 agora roda DUAS VEZES por leg Windows (aqui,
@@ -1379,14 +1529,14 @@ jobs:
       # Windows equivalent of tests/tools/check_embed.sh (embed_test,
       # UNIX-only in tests/CMakeLists.txt) - proves add_subdirectory
       # consumption, not just the installed package above. Era um
-      # passo cru aqui; PARITY-GATE (GODS_LAWS.md L-04) o registrou
+      # passo cru aqui; PARITY-GATE (GODS_LAWS.md GL-04) o registrou
       # como ctest de verdade (embed_win_test, tests/CMakeLists.txt,
       # if(WIN32)), apelido de embed_test em tests/parity_aliases.txt
       # - removido daqui pelo mesmo motivo que ja fechou GATE-TREE-
       # PARITY do lado Linux ("redundante uma vez que o caso de ctest
       # cobre").
 
-  # PARITY-GATE (TODO.md, GODS_LAWS.md L-04/L-36/L-40): "o trabalho de
+  # PARITY-GATE (TODO.md, GODS_LAWS.md GL-04/L-36/GL-40): "o trabalho de
   # comparacao confronta as pernas" - o desenho do CTO que da nome a
   # este item, ordem do lider apos o retrabalho de 02/09/2026 (tres
   # ondas fechadas com entrega existindo em um sistema so).
@@ -1447,9 +1597,13 @@ jobs:
   #    slug. Os dois portoes leem o MESMO download (passo "Baixar
   #    inventarios (todos os sistemas)"), nenhum re-baixa nada.
   parity:
-    name: Paridade Linux x Windows (PARITY-GATE, GODS_LAWS.md L-04)
-    needs: [linux, windows, wayland-container, lint]
-    if: ${{ !cancelled() && github.ref_type != 'tag' }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    name: Paridade Linux x Windows (PARITY-GATE, GODS_LAWS.md GL-04)
+    needs: [mudancas, linux, windows, wayland-container, lint]
+    # EFIC-FAIL-FAST (GL-04 do projeto, emenda de 26/11): no meio do ramo (PR sem o rotulo
+    # `ci-completo`) o parity so roda com as pernas todas verdes (`success()`); no
+    # fechamento (push ao main, dispatch, PR com o rotulo, ou evento sem PR) roda com
+    # `!cancelled()`, para reportar mesmo com perna vermelha. M = o predicado do meio.
+    if: ${{ github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && ((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && success()) || (!(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo')) && !cancelled())) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     runs-on: ubuntu-24.04
     timeout-minutes: 45  # classe `dependente` - ver o bloco de classes logo abaixo de `jobs:`
     steps:
@@ -1514,9 +1668,9 @@ jobs:
       # `linux`/`windows`/`wayland-container`/`lint`), entao so' precisa
       # ser extraida e impressa - GODS_LAWS.md L-45 (`grep -m1` fechado
       # com `|| true`, testado pelo VALOR, nunca pelo status de saida do
-      # `grep`) e L-40 (zero legs ou zero linhas `Total Tests`
+      # `grep`) e GL-40 (zero legs ou zero linhas `Total Tests`
       # encontradas reprova o passo, nunca passa em silencio).
-      # F1 (revisao do CTO, GODS_LAWS.md L-45 do projeto: "nenhum outro
+      # F1 (revisao do CTO, GODS_LAWS.md GL-45 do projeto: "nenhum outro
       # desenho que gaste um processo por item, em lugar nenhum"): o
       # laco `for leg_dir in ...` chamava `python3 ... slug-of-
       # artifact`/`family-of` UMA VEZ POR LEG - um processo Python por
@@ -1566,8 +1720,8 @@ jobs:
           echo "Windows (uniao legado): $(wc -l < /tmp/parity_windows_union.txt) linha(s) brutas"
           echo "sistemas separados em /tmp/persystem: $sistemas_separados"
 
-          [ "$legs_found" -gt 0 ] || { echo "Separar e unir inventarios por sistema: varredura vazia - nenhum leg encontrado (GODS_LAWS.md L-40)" >&2; exit 1; }
-          [ "$totals_found" -gt 0 ] || { echo "Separar e unir inventarios por sistema: varredura vazia - nenhuma linha 'Total Tests:' encontrada em $legs_found leg(s) (GODS_LAWS.md L-40)" >&2; exit 1; }
+          [ "$legs_found" -gt 0 ] || { echo "Separar e unir inventarios por sistema: varredura vazia - nenhum leg encontrado (GODS_LAWS.md GL-40)" >&2; exit 1; }
+          [ "$totals_found" -gt 0 ] || { echo "Separar e unir inventarios por sistema: varredura vazia - nenhuma linha 'Total Tests:' encontrada em $legs_found leg(s) (GODS_LAWS.md GL-40)" >&2; exit 1; }
 
       - name: check_test_parity.py --compare
         run: |
@@ -1625,7 +1779,7 @@ jobs:
       # inventarios por sistema" acima - UMA chamada a `ci_systems.py
       # --tool split-artifacts`, nunca uma por leg nem uma por arquivo
       # dentro do leg (o laco interno `for arquivo in "$leg_dir"*.txt`
-      # chamava family-of a cada iteracao - GODS_LAWS.md L-45 do
+      # chamava family-of a cada iteracao - GODS_LAWS.md GL-45 do
       # projeto).
       - name: Separar MEASURED por sistema
         run: |
@@ -1647,7 +1801,7 @@ jobs:
       # check_measured_parity.py's proprio header comment explica as
       # tres secoes e por que este passo NUNCA reprova por divergencia
       # ou por chave so' de um lado - so' por varredura vazia dos DOIS
-      # lados ao mesmo tempo (GODS_LAWS.md L-40). A tabela vai para o
+      # lados ao mesmo tempo (GODS_LAWS.md GL-40). A tabela vai para o
       # resumo do trabalho (item 5 da fatia, "espelho local" tem a
       # mesma extracao, so' que localmente).
       - name: check_measured_parity.py --compare
@@ -1685,15 +1839,15 @@ jobs:
             cat /tmp/measured_parity_per_system.md
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # GODS_LAWS.md L-09 / TEST-WLCONT: prova, em CI, que o container de
+  # GODS_LAWS.md GL-09 / TEST-WLCONT: prova, em CI, que o container de
   # teste com compositor Wayland dentro (tests/container/) e a mesma
   # imagem que roda localmente e que ela isola de verdade a superficie
   # do lider - nunca monta o XDG_RUNTIME_DIR nem o wayland-0 do host,
-  # nunca monta /dev/uinput, nunca fala X11 (L-05). Bloqueante como os
-  # demais jobs (L-18): job que nao consegue ficar verde nao entra no
+  # nunca monta /dev/uinput, nunca fala X11 (GL-05). Bloqueante como os
+  # demais jobs (GL-18): job que nao consegue ficar verde nao entra no
   # push.
   # KWIN-68-SEM-PLACA (decisao do lider, 07/11/2026): a imagem segue o
-  # a imagem fica fixa por digest durante a onda (L-04, 20/11/2026), e o
+  # a imagem fica fixa por digest durante a onda (GL-04, 20/11/2026), e o
   # KWin e o do repositorio na virada de onda. Desde o 6.8 o KWin so
   # compoe com um dispositivo de renderizacao, e o conteiner recebe
   # EXATAMENTE um, /dev/udmabuf (o alocador do nucleo que faz de memoria
@@ -1706,15 +1860,17 @@ jobs:
   # com $GLINTFX_FIXTURE_SANITIZE), nao um segundo job - um job separado
   # duplicaria os 17 passos `docker exec` a mao, a mesma doenca que
   # tests/tools/check_container_fixture_link.py nasceu para conter.
-  # `fail-fast: false`: uma perna vermelha nao cancela a outra - as duas
-  # legendas (`plain`, `asan`) carregam informacao distinta.
+  # EFIC-FAIL-FAST (GL-04 do projeto, emenda de 26/11): no meio do ramo (PR sem o rotulo
+  # `ci-completo`) a primeira perna vermelha cancela a outra; no fechamento as duas vao
+  # ate o fim. As duas legendas (`plain`, `asan`) carregam informacao distinta.
   wayland-container:
-    name: Container Wayland isolado (TEST-WLCONT, L-09) - ${{ matrix.perna }}
+    name: Container Wayland isolado (TEST-WLCONT, GL-09) - ${{ matrix.perna }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:
         perna: [plain, asan]
     env:
@@ -1744,7 +1900,7 @@ jobs:
       # kernel do runner, ou o seccomp default do Docker bloqueando uma
       # syscall que LSan precisa mesmo com a capability concedida - nao
       # investigado mais fundo, fora do porte desta fatia). Alargar
-      # `hostconfig_baseline.txt` e' decisao do lider (L-09), nao
+      # `hostconfig_baseline.txt` e' decisao do lider (GL-09), nao
       # tomada aqui - vai a ele por AskUserQuestion (plano sec. 7,
       # pergunta B), junto com o fato de que a capacidade sozinha nao
       # bastou. detect_stack_use_after_return (o detector do UAF real)
@@ -1812,6 +1968,14 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          echo "- modo desta perna: completo, declarado (D6: alimenta MEASURED e o parity-inv do contentor; a suite do contentor nao passa pelo seletor)" >> "$GITHUB_STEP_SUMMARY"
+
       # P-0's own declared blind spot, fechado nesta mesma fatia
       # (tests/tools/check_container_fixture_inventory.py's proprio
       # cabecalho): um fixture pode ganhar uma linha `COPY --from=...`
@@ -1835,8 +1999,15 @@ jobs:
       # image build below can COPY them without widening the docker
       # build context past tests/container/ - see prepare_arch_ports_
       # fixture.sh's own header comment for why.
-      - name: Prepara a fixture ARCH-PORTS e confere includes (R4, L-40)
+      - name: Prepara a fixture ARCH-PORTS e confere includes (R4, GL-40)
         run: tests/container/prepare_arch_ports_fixture.sh "$(pwd)"
+
+      # CI-PIN-PKG-B (D-W8-2090): o carimbo da imagem e' o sha256 do lock Fedora da onda. O conteudo do lock e'
+      # fixo durante a onda, entao a camada do dnf so' e' refeita quando o lock muda, e a prova de frescor compara
+      # esse mesmo hash com o que ficou gravado dentro da imagem.
+      - name: Carimbo do lock Fedora da onda (CI-PIN-PKG-B)
+        id: lock
+        run: echo "sha=$(sha256sum tools/ci/env/lock/fedora.versionlock.toml | cut -c1-64)" >> "$GITHUB_OUTPUT"
 
       - name: Marca o inicio do build da imagem
         id: build_image
@@ -1856,35 +2027,46 @@ jobs:
         with:
           context: tests/container
           file: tests/container/Containerfile
+          # CI-PIN-PKG-B: o contexto `lock` leva o lock e o updates-archive ao Containerfile (COPY --from=lock).
+          build-contexts: |
+            lock=tools/ci/env/lock
           tags: glintfx-wltest:ci-${{ matrix.perna }}
           # A perna `plain` passa a mesma string vazia que este build-arg
           # ja tinha por default no Containerfile (byte-a-byte o que a
           # imagem sempre foi); a perna `asan` passa as flags do bloco
           # `env:` acima do job - uma receita so, duas construcoes
           # (D-CAUDA-3).
-          # GLINTFX_IMAGE_STAMP (KWIN-68-SEM-PLACA): o cache `type=gha`
-          # abaixo guardaria a camada do dnf, e com ela o KWin, do dia em
-          # que o cache foi enchido. O carimbo e novo a cada execucao e a
-          # cada tentativa, e por isso essa camada e refeita sempre; o
-          # estagio que compila as fixtures continua no cache. `pull:
-          # true` deixa escrito que a base vem do registro.
+          # GLINTFX_IMAGE_STAMP (CI-PIN-PKG-B): o carimbo e' o sha256 do lock da onda. O cache `type=gha`
+          # guarda a camada do dnf; com o lock inalterado ela e' reaproveitada, e com lock novo ela e' refeita
+          # (o conteudo do carimbo muda). O estagio que compila as fixtures continua no cache. `pull:
+          # true` deixa escrito que a base vem do registro, pelo digest fixado.
           build-args: |
             GLINTFX_FIXTURE_SANITIZE=${{ matrix.perna == 'asan' && env.GLINTFX_FIXTURE_SANITIZE_FLAGS || '' }}
-            GLINTFX_IMAGE_STAMP=${{ github.run_id }}-${{ github.run_attempt }}
+            GLINTFX_IMAGE_STAMP=${{ steps.lock.outputs.sha }}
           pull: true
           load: true
           push: false
           cache-from: type=gha,scope=wayland-container-${{ matrix.perna }}
           cache-to: type=gha,mode=max,scope=wayland-container-${{ matrix.perna }}
 
-      # KWIN-68-SEM-PLACA: a prova de que a imagem e do dia, sem pinar
-      # versao nenhuma. O carimbo lido de dentro da imagem tem de ser o
-      # desta execucao (a camada do dnf foi refeita agora), e a versao do
-      # Fedora da imagem tem de ser a que o registro chama de `latest`
-      # agora. O pacote do KWin e impresso para quem le o log.
-      - name: Imagem do dia - carimbo e base (KWIN-68-SEM-PLACA)
+      # CI-PIN-PKG-B: a prova de que a imagem e' a da onda. O carimbo lido de dentro da imagem tem de ser o sha256
+      # do lock desta execucao, e a base tem de ser a do digest fixado no Containerfile. O pacote do KWin e impresso
+      # para quem le o log. O portao de manifesto do KWin, logo abaixo, confere a versao contra o manifesto.
+      - name: Imagem da onda - carimbo e base (CI-PIN-PKG-B)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: tests/container/check_image_freshness.sh glintfx-wltest:ci-${{ matrix.perna }} "${{ github.run_id }}-${{ github.run_attempt }}"
+        run: tests/container/check_image_freshness.sh glintfx-wltest:ci-${{ matrix.perna }} "${{ steps.lock.outputs.sha }}"
+
+      # CI-PIN-PKG-B: portao de manifesto do KWin e da biblioteca Wayland DENTRO da imagem (tests/tools/
+      # check_wave_manifest.py, manifesto tools/ci/wave-manifest/fedora-container.txt). A coleta roda com `rpm` da
+      # propria imagem, sem montar nada do host (GODS_LAWS.md GL-09). Pacote ausente vira linha malformada e reprova.
+      - name: Portao de manifesto do KWin no contenedor (CI-PIN-PKG-B)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -eu
+          docker run --rm --pull never --network none --cap-drop=ALL --entrypoint rpm \
+            glintfx-wltest:ci-${{ matrix.perna }} -q --qf '%{NAME} %{VERSION}-%{RELEASE}\n' kwin libwayland-client \
+            > "$RUNNER_TEMP/instalado-container.txt" || true
+          python3 tests/tools/check_wave_manifest.py --slug fedora-container --instalado-fixture "$RUNNER_TEMP/instalado-container.txt"
 
       - name: Tempo de build da imagem
         run: |
@@ -1913,9 +2095,13 @@ jobs:
           context: tests/container
           file: tests/container/Containerfile
           target: arch-ports-builder
+          # CI-PIN-PKG-B: mesmo contexto `lock` do build principal; o estagio builder aplica o lock antes do dnf.
+          build-contexts: |
+            lock=tools/ci/env/lock
           tags: glintfx-wltest:builder-${{ matrix.perna }}
           build-args: |
             GLINTFX_FIXTURE_SANITIZE=${{ matrix.perna == 'asan' && env.GLINTFX_FIXTURE_SANITIZE_FLAGS || '' }}
+            GLINTFX_IMAGE_STAMP=${{ steps.lock.outputs.sha }}
           pull: true
           load: true
           push: false
@@ -1951,7 +2137,7 @@ jobs:
       # disso, UM dispositivo e so ele: /dev/udmabuf, com leitura e
       # escrita e sem mknod (KWIN-68-SEM-PLACA; o KWin 6.8 faz dele o
       # dispositivo de renderizacao por software). Continua sem
-      # --privileged, sem --pid=host, sem /dev/dri (GODS_LAWS.md L-09
+      # --privileged, sem --pid=host, sem /dev/dri (GODS_LAWS.md GL-09
       # regra 4 - render por software, reproduzivel em qualquer runner)
       # e sem /dev/uinput; check_isolation.sh, na variante ci_udmabuf,
       # confere esse HostConfig exato por lista branca.
@@ -1971,7 +2157,7 @@ jobs:
       # nao herda do ENTRYPOINT sozinho) - agora prova conexao real
       # aqui tambem, nunca so' a existencia do processo.
       # WL-ACK-SMOKE-BLUNT A3e, passo 2 (achado do team-lead, 24/09/2026,
-      # GODS_LAWS.md L-09 rule 5): a sonda externa acima (loop de
+      # GODS_LAWS.md GL-09 rule 5): a sonda externa acima (loop de
       # `docker exec ... wayland-info`) rodava sem NENHUMA sincronia
       # com a verificacao INTERNA do proprio entrypoint (run_compositor.
       # sh's own wait_for_relay_ready()) - achado real, medido ao vivo:
@@ -1997,7 +2183,7 @@ jobs:
           docker exec -e XDG_RUNTIME_DIR=/run/glintfx-test -e WAYLAND_DISPLAY=glintfx-test \
             glintfx-wltest-clean-${{ matrix.perna }} timeout 5 wayland-info >/dev/null
 
-      # GODS_LAWS.md L-09 regra 5: provar o isolamento ANTES de
+      # GODS_LAWS.md GL-09 regra 5: provar o isolamento ANTES de
       # interagir. Este passo roda antes do smoke test de proposito.
       - name: Isolamento provado (controle positivo)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
@@ -2059,7 +2245,7 @@ jobs:
       # CONTAINER-LEAK-COUNTER sub-fatia S3, prova 1 (/var/tmp/glintfx-
       # plan/leak-counter.md sec. 3): confere, ANTES de qualquer
       # fixture rodar, que CADA fixture do Containerfile define o
-      # substituto de operator new (simbolo _Znwm, GODS_LAWS.md L-40)
+      # substituto de operator new (simbolo _Znwm, GODS_LAWS.md GL-40)
       # dentro do proprio binario - uma linha g++ que perder alloc_
       # counter_hook.cpp (mutacao M3 do plano de S2) reprova aqui, sem
       # gastar o tempo das dezoito execucoes primeiro. A lista de nomes
@@ -2097,11 +2283,11 @@ jobs:
           done
           echo "substitutos_presentes: ${presentes} de ${total}"
           if [ "$total" -eq 0 ]; then
-            echo "ERRO: varredura vazia - nenhuma fixture encontrada no Containerfile (GODS_LAWS.md L-40)" >&2
+            echo "ERRO: varredura vazia - nenhuma fixture encontrada no Containerfile (GODS_LAWS.md GL-40)" >&2
             exit 1
           fi
           if [ "$presentes" -ne "$total" ]; then
-            echo "ERRO: nem toda fixture do Containerfile define o substituto de alocacao (GODS_LAWS.md L-40)" >&2
+            echo "ERRO: nem toda fixture do Containerfile define o substituto de alocacao (GODS_LAWS.md GL-40)" >&2
             exit 1
           fi
           if [ "$alinhado_indevido" -ne 0 ]; then
@@ -2109,7 +2295,7 @@ jobs:
           fi
 
       # P-0 (docs/plano-w6a-janela.md fatia 1, D-W6a-19, GODS_LAWS.md
-      # L-04/L-40): o portao de paridade (job `parity` abaixo) compara
+      # GL-04/GL-40): o portao de paridade (job `parity` abaixo) compara
       # nomes de `ctest -N` - um fixture do container "existe" para
       # quem le este arquivo e nao existe para aquele portao, porque
       # nenhum fixture daqui e registrado como ctest. Este arquivo
@@ -2127,7 +2313,7 @@ jobs:
           touch parity_inventory.txt results.tsv
 
       # WL-ACK-SMOKE-BLUNT A3b (conserto de ordem, achado proprio antes
-      # do push - GODS_LAWS.md L-40): a primeira versao deste append
+      # do push - GODS_LAWS.md GL-40): a primeira versao deste append
       # vivia dentro do passo "Isolamento provado" ACIMA do reset acima
       # ("Comeca vazio a cada run") - o `rm -f && touch` seguinte
       # APAGAVA o append antes de qualquer outro passo ler o arquivo,
@@ -2159,7 +2345,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
         run: rm -f container_measured_raw.log && touch container_measured_raw.log
 
-      # ARCH-PORTS, TDD case R4 (GODS_LAWS.md L-09/L-20 - integracao
+      # ARCH-PORTS, TDD case R4 (GODS_LAWS.md GL-09/GL-20 - integracao
       # DECLARADA, sem rebaixamento: este e o unico dos cinco vermelhos
       # da fatia que roda contra um compositor REAL). Passa
       # XDG_RUNTIME_DIR/WAYLAND_DISPLAY explicitamente ao `docker exec`
@@ -2176,7 +2362,7 @@ jobs:
           printf 'arch_ports_connect_smoke\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
-      # WL-DISPLAY fatia B, TDD case B (GODS_LAWS.md L-09/L-20 -
+      # WL-DISPLAY fatia B, TDD case B (GODS_LAWS.md GL-09/GL-20 -
       # integracao DECLARADA contra compositor REAL, mesmo padrao do
       # passo R4 acima): registry_smoke.cpp e compilado na imagem
       # (Containerfile) contra as fontes reais de producao, e ate este
@@ -2335,7 +2521,7 @@ jobs:
           exit "$codigo"
 
       # EGL-DEAD-DISPLAY-GUARD S0 (/var/tmp/glintfx-plan/plano-segv-
-      # swap-protocol-error.md sec. 3, D-S8, GODS_LAWS.md L-20): reproduz
+      # swap-protocol-error.md sec. 3, D-S8, GODS_LAWS.md GL-20): reproduz
       # o defeito que esta linha inteira do item existe para fechar - o
       # ramo vsync=off de swap_buffers() respondendo `presented` sobre
       # uma conexao ja morta, porque o llvmpipe/swrast do Mesa devolve
@@ -2368,9 +2554,9 @@ jobs:
       # manda um xdg_toplevel.configure tardio, medido e reportado ao
       # CTO com arquivo:linha) - este passo fica VERMELHO ate esse
       # conserto (fora do escopo desta fatia, em outras fachadas) landar.
-      # PRESENT-EMPTY-FRAME (D-W8-70): a CLASSE de apresentacao do aparato mora aqui, no preparo do sistema (GODS_LAWS.md L-04),
+      # PRESENT-EMPTY-FRAME (D-W8-70): a CLASSE de apresentacao do aparato mora aqui, no preparo do sistema (GODS_LAWS.md GL-04),
       # nunca no teste: o container recebe `free` (a regua estrita, vsync=off <= 700 ms contra 25 a 89 ms medidos), e
-      # GITHUB_ACTIONS=true entra para a guarda do teste reprovar um aparato sem classe (L-40). O irmao Windows recebe
+      # GITHUB_ACTIONS=true entra para a guarda do teste reprovar um aparato sem classe (GL-40). O irmao Windows recebe
       # `compositor` de tools/ci/install-mesa-opengl32.ps1.
       - name: GL-CONTEXT fatia 5 - paridade do contexto GL dentro do container
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
@@ -2440,9 +2626,9 @@ jobs:
       # PRESENT-EMPTY-FRAME (D-W8-53, D-W8-54): o quadro apresentado sem nada desenhado, pelo contexto, pelo laco e pelo
       # desenho 2D, contra este MESMO compositor e este MESMO EGL. O irmao Windows de mesmo nome e um alvo ctest comum
       # (tests/CMakeLists.txt, if(WIN32)). A EXPECTATIVA do aparato mora aqui, no preparo do sistema (GODS_LAWS.md
-      # L-04), nunca no teste: o llvmpipe apresenta o quadro vazio (0 de 125 trocas vazias falharam no Fedora, run
+      # GL-04), nunca no teste: o llvmpipe apresenta o quadro vazio (0 de 125 trocas vazias falharam no Fedora, run
       # 37535326010), entao `presented`. GITHUB_ACTIONS=true entra no container para a guarda do teste reprovar um aparato
-      # sem expectativa (L-40); sem ele o container nao enxerga a variavel do runner. ORDEM: depois de draw2d_parity_test
+      # sem expectativa (GL-40); sem ele o container nao enxerga a variavel do runner. ORDEM: depois de draw2d_parity_test
       # (mesmo EGL, mesmo compositor).
       - name: PRESENT-EMPTY-FRAME - quadro vazio apresentado ou recusado, dentro do container
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
@@ -2717,7 +2903,7 @@ jobs:
           printf 'window_active_after_map_smoke\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
-      # CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md L-04/L-09/L-20): a
+      # CORE-LOG CL-7 (TODO.md W5, GODS_LAWS.md GL-04/GL-09/GL-20): a
       # mutacao obrigatoria desta fatia - remover a chamada de report_
       # gpu_kind_resolved() de egl_context_adapter.cpp faz este fixture
       # deixar de receber o evento gpu_kind_resolved e sair != 0 -
@@ -2737,7 +2923,7 @@ jobs:
           exit "$codigo"
 
       # SURFACE-SIZE-POLICY-ADAPTER-GAP (TODO.md, W6b, GODS_LAWS.md
-      # L-04/L-09/L-17/L-20): a mutacao obrigatoria desta fatia -
+      # GL-04/GL-09/GL-17/GL-20): a mutacao obrigatoria desta fatia -
       # esvaziar resize_surface_if_due() (egl_context_adapter.cpp) faz
       # este fixture reprovar na comparacao final (EGL surface fica no
       # tamanho antigo apos o resize real por fullscreen) - medido fora
@@ -2803,7 +2989,7 @@ jobs:
 
       # WL-DISPLAY fatia C, TDD case C: fatal_error_smoke.cpp mata o
       # kwin_wayland DESTE MESMO container (pkill -x kwin_wayland de
-      # DENTRO dele, nunca do host - GODS_LAWS.md L-09) e prova que o
+      # DENTRO dele, nunca do host - GODS_LAWS.md GL-09) e prova que o
       # adaptador sobrevive com platform_failure em vez de crash. Roda
       # por ULTIMO entre os smokes deste container de proposito: os
       # nove passos acima (smoke.sh, ARCH-PORTS, registry_smoke,
@@ -2850,7 +3036,7 @@ jobs:
       # codigo lido de variavel - GODS_LAWS.md L-45) - uma diferenca
       # significa fixture que nunca chegou a rodar por outro motivo
       # (cancelamento no meio, por exemplo). Contagem sempre impressa,
-      # com ou sem falha (GODS_LAWS.md L-40/L-45).
+      # com ou sem falha (GODS_LAWS.md GL-40/L-45).
       #
       # CI-SPLIT-PER-OS A2/gemeo esquecido (decisao do CTO, GODS_LAWS.md
       # L-17, run 36096110117): a linha STATUS vai pra `parity_status.
@@ -2874,13 +3060,13 @@ jobs:
           if [ "${{ steps.build.outcome }}" != "success" ]; then
             echo "STATUS: incompleto (pre-requisito=build)" >> parity_status.txt
             echo "declarados: $declarados, executados: 0, passaram: 0, falharam: 0"
-            echo "ERRO: pre-requisito 'build' (Build da imagem) nao teve sucesso (outcome=${{ steps.build.outcome }}) - inventario incompleto por desenho, nunca 'N testes faltando' (GODS_LAWS.md L-40)" >&2
+            echo "ERRO: pre-requisito 'build' (Build da imagem) nao teve sucesso (outcome=${{ steps.build.outcome }}) - inventario incompleto por desenho, nunca 'N testes faltando' (GODS_LAWS.md GL-40)" >&2
             exit 1
           fi
           if [ "${{ steps.compositor.outcome }}" != "success" ]; then
             echo "STATUS: incompleto (pre-requisito=compositor)" >> parity_status.txt
             echo "declarados: $declarados, executados: 0, passaram: 0, falharam: 0"
-            echo "ERRO: pre-requisito 'compositor' (Sobe o compositor limpo) nao teve sucesso (outcome=${{ steps.compositor.outcome }}) - inventario incompleto por desenho, nunca 'N testes faltando' (GODS_LAWS.md L-40)" >&2
+            echo "ERRO: pre-requisito 'compositor' (Sobe o compositor limpo) nao teve sucesso (outcome=${{ steps.compositor.outcome }}) - inventario incompleto por desenho, nunca 'N testes faltando' (GODS_LAWS.md GL-40)" >&2
             exit 1
           fi
           echo "STATUS: completo" >> parity_status.txt
@@ -2898,7 +3084,7 @@ jobs:
             erro=1
           fi
           if [ "$declarados" -eq 0 ]; then
-            echo "ERRO: inventario do container vazio - GODS_LAWS.md L-40, isto e sinal de coleta quebrada, nunca de ausencia de casos" >&2
+            echo "ERRO: inventario do container vazio - GODS_LAWS.md GL-40, isto e sinal de coleta quebrada, nunca de ausencia de casos" >&2
             erro=1
           fi
           [ "$erro" -eq 0 ] || exit 1
@@ -2930,7 +3116,7 @@ jobs:
           echo "MEASURED container_${{ matrix.perna }}.alloc_counter=on" >> container_measured_raw.log
           rc="$(cat alloc_report.rc)"
           if [ "$rc" -ne 0 ]; then
-            echo "ERRO: check_alloc_report.sh reprovou (ver saida acima) - GODS_LAWS.md L-40/L-43" >&2
+            echo "ERRO: check_alloc_report.sh reprovou (ver saida acima) - GODS_LAWS.md GL-40/L-43" >&2
             exit 1
           fi
 
@@ -2941,7 +3127,7 @@ jobs:
       # pega isso). Conta, por fixture do inventario REAL desta perna
       # (nunca um numero fixo), quantas ligam contra libasan dentro da
       # imagem, e exige IGUALDADE com o total de fixtures - zero
-      # instrumentadas reprova (GODS_LAWS.md L-40), e qualquer numero
+      # instrumentadas reprova (GODS_LAWS.md GL-40), e qualquer numero
       # menor que o total tambem. So' roda na perna `asan`: a perna
       # `plain` nunca carrega libasan de proposito (0 de N e o
       # comportamento correto la', nao um defeito a medir aqui).
@@ -2963,7 +3149,7 @@ jobs:
           done < parity_inventory.txt
           echo "instrumentados: ${instrumentados} de ${total}"
           if [ "$instrumentados" -ne "$total" ]; then
-            echo "ERRO: nem toda fixture do inventario esta ligada contra libasan (GODS_LAWS.md L-40/L-36)" >&2
+            echo "ERRO: nem toda fixture do inventario esta ligada contra libasan (GODS_LAWS.md GL-40/L-36)" >&2
             exit 1
           fi
 
@@ -3012,7 +3198,7 @@ jobs:
       # pelos `tee -a` de cada fixture acima) e extrai as linhas
       # `MEASURED <owner>.<key>=<valor>` - collect_measured.py's proprio
       # header comment explica por que o token e' o UNICO criterio, e
-      # por que zero linha reprova este passo (GODS_LAWS.md L-40: hoje
+      # por que zero linha reprova este passo (GODS_LAWS.md GL-40: hoje
       # ja existem pelo menos duas dezenas de linhas conhecidas
       # vindas so' deste container, entao zero so' pode significar
       # instrumentacao quebrada).
@@ -3101,7 +3287,7 @@ jobs:
       # padrao de barra final). Cada um TEM que ser acusado por
       # check_isolation.sh - se algum passar verde aqui, o proprio
       # gate esta quebrado (mesmo piso que tools/preci.sh --selftest
-      # aplica aos seus proprios controles, GODS_LAWS.md L-23).
+      # aplica aos seus proprios controles, GODS_LAWS.md GL-23).
       # `docker create`, nunca `docker run`, de proposito: o
       # ENTRYPOINT jamais executa, entao mesmo o cenario mais perigoso
       # (--pid=host) nao chega a rodar processo nenhum - os tres
@@ -3238,16 +3424,32 @@ jobs:
     name: Lint (Fedora - clang-format, clang-tidy, cppcheck)
     runs-on: ubuntu-24.04
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
-    # Imagem fixa por digest durante a onda, troca so na virada de onda (L-04, 20/11/2026).
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     steps:
+      # CI-PIN-PKG-B (D-W8-2090): o lock Fedora da onda e' lido do checkout de bootstrap, que roda antes
+      # do git do preparo (mesmo padrao da matriz linux; o checkout real vem depois do preparo).
+      - name: Checkout de bootstrap (so' o lock e o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+
       - name: Instalar toolchain e ferramentas de lint
         run: >-
           dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
           wayland-devel wayland-protocols-devel libglvnd-devel clang-tools-extra cppcheck clang
 
+      - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
+        run: rm -rf _bootstrap
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       # D-A14 (item 1, G2 estendida, L-17 gemeo do job `linux`): a prova
       # de que o checkout acima e' um clone git real, nunca o fallback
@@ -3284,7 +3486,7 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
-      # PRECI-SELFTEST (03/09/2026, GODS_LAWS.md L-36/L-40): tools/
+      # PRECI-SELFTEST (03/09/2026, GODS_LAWS.md L-36/GL-40): tools/
       # preci.sh --selftest nunca rodava em lugar nenhum. O teste
       # registrado, `preci_selftest` (tests/CMakeLists.txt), so nasce
       # quando clang-format/clang-tidy/cppcheck estao TODOS presentes -
@@ -3306,20 +3508,30 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           tools/preci.sh --selftest
 
-      # GODS_LAWS.md L-23 portao 3 (analise estatica). Mesma logica de
+      # GODS_LAWS.md GL-23 portao 3 (analise estatica). Mesma logica de
       # estagio que tools/preci.sh roda localmente (TESTES.md T15.2) -
       # format, configure -Werror, build, clang-tidy, cppcheck, NOLINT.
       - name: preci.sh --lint-only
         id: build
+        env:
+          MODO: ${{ needs.mudancas.outputs.modo }}
+          BASE: ${{ needs.mudancas.outputs.base }}
         run: |
           set -eux
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           # PRECI-LINT-JOBS: o executor declara o proprio grau; sem isto o preci usaria
           # nproc - 3, a regra da maquina do lider (L-11 global): 1 num executor de 4 nucleos.
           export CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
-          tools/preci.sh --lint-only
+          # EFIC-CI-SELETIVO (E3, D6): em subconjunto o lint roda so' nos arquivos que a mudanca
+          # toca, desde a base escolhida pelo trabalho mudancas. Fora dele, o lint inteiro, como antes.
+          if [ "$MODO" = "subconjunto" ]; then
+            if [ -z "$BASE" ]; then echo "FALHOU: subconjunto sem base de --since" >&2; exit 1; fi
+            tools/preci.sh --lint-only --since "$BASE"
+          else
+            tools/preci.sh --lint-only
+          fi
 
-      # PARITY-LINT-INV (TODO.md, GODS_LAWS.md L-04/L-40, 09/09/2026):
+      # PARITY-LINT-INV (TODO.md, GODS_LAWS.md GL-04/GL-40, 09/09/2026):
       # `preci_selftest` (tests/CMakeLists.txt, if(UNIX)) so se registra
       # quando clang-format/clang-tidy/cppcheck estao TODOS presentes -
       # e o job `linux` (Fedora/Ubuntu/Arch/CachyOS, os quatro legs que
@@ -3340,12 +3552,23 @@ jobs:
       # QUATRO jobs a mais, so para um teste que ja tem casa
       # propria aqui. CI-SPLIT-PER-OS A2 (F2, achado do main): mesmo
       # padrao do job `linux` (ctest -N sobrevive a --lint-only
-      # reprovar, GODS_LAWS.md L-40: o job `parity` decide o que fazer
+      # reprovar, GODS_LAWS.md GL-40: o job `parity` decide o que fazer
       # com Total Tests: 0, este passo so grava) - `always()` trocado
       # por `!cancelled()` nos dois passos, o mesmo par que o job
       # `linux` ja trocou; conferido pelo portao check_ci_step_
       # independence.py, que agora varre o arquivo inteiro, nao so o
       # job `wayland-container`.
+      # CIFIX4 (decisao do CTO, rodada 46191139511, D-WP1-0018): em subconjunto sem alvo compilado o
+      # preci pula o build (estagio 3, "precisa de build: nao"), e o `ctest -N` abaixo escreve "Could not
+      # find executable" na saida padrao para cada executavel ausente; a paridade reprova essa linha. Este
+      # passo compila a arvore antes do inventario. Incondicional: em completo e em subconjunto com C++ o
+      # build ja foi feito pelo preci, e o cmake so' confere. O clang-tidy continua so' nos arquivos tocados.
+      - name: Build para o inventario de paridade (lint)
+        if: ${{ !cancelled() }}
+        run: |
+          export CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
+          cmake --build build-preci
+
       - name: Inventario de paridade (lint)
         if: ${{ !cancelled() }}
         run: ctest --test-dir build-preci -N > parity_inventory.txt
@@ -3359,7 +3582,7 @@ jobs:
           retention-days: 7
 
   # GATE-PS-SYNTAX-SERVER-GAP (TODO.md INBOX, achado do inventario de
-  # exercicio da onda W2, 19/09/2026, GODS_LAWS.md L-36/L-40): o portao
+  # exercicio da onda W2, 19/09/2026, GODS_LAWS.md L-36/GL-40): o portao
   # de sintaxe PowerShell (stage_ps_syntax, tools/preci.sh) so era
   # alcancado por run_full_pipeline, e o CI nunca chamava esse caminho
   # completo - chamava --selftest/--lint-only/--sanitizer-only/
@@ -3401,7 +3624,8 @@ jobs:
     name: Sintaxe PowerShell (GATE-PS-SYNTAX, container pwsh)
     runs-on: ubuntu-24.04
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -3432,7 +3656,7 @@ jobs:
           set -eux
           tools/preci.sh --ps-syntax-only
 
-  # LACUNA 2 (GODS_LAWS.md L-04, medido pelo lider antes desta fatia):
+  # LACUNA 2 (GODS_LAWS.md GL-04, medido pelo lider antes desta fatia):
   # o job `lint` acima roda em Fedora/Linux - src/platform/CMakeLists.txt
   # so entra em src/platform/win32/ quando WIN32 e verdadeiro
   # (if(UNIX)/elseif(WIN32), ver o proprio comentario daquele arquivo),
@@ -3473,7 +3697,8 @@ jobs:
     name: Windows - Lint (clang-tidy sobre src/)
     runs-on: windows-2025-vs2026
     timeout-minutes: 65  # classe `estatica_windows` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -3596,6 +3821,14 @@ jobs:
           Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $destino 'bin')
           Write-Host "instalado: $binario"
 
+      # EFIC-CI-SELETIVO (E3, D5): a decisao de modo vem do trabalho `mudancas`, baixada antes
+      # do guarda (zona de preparo). Sem contentor: o caminho e' o do executor.
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: ${{ runner.temp }}/ci-mudancas
+
       # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
       # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
       # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
@@ -3626,7 +3859,7 @@ jobs:
         shell: pwsh
         run: tools/ci/windows/prep.ps1 -VerifyCmake
 
-      # CLANG-WIN-STL, a PROVA (GODS_LAWS.md L-40): o clang-tidy que o
+      # CLANG-WIN-STL, a PROVA (GODS_LAWS.md GL-40): o clang-tidy que o
       # passo `clang-tidy - src/` chama pelo nome, no PATH, e' o
       # instalado acima, e e' o 23.1.6. Passo proprio, depois do marco
       # prep e do CMake pinado: o $env:GITHUB_PATH do passo de instalacao
@@ -3658,6 +3891,13 @@ jobs:
           }
           Write-Host "ok: clang-tidy 23.1.6 do LLVM oficial, em $achado"
 
+      # EFIC-CI-SELETIVO (E3, D2): a consulta da File API existe ANTES do configure, para o resolver
+      # ler o codemodel depois de gerar as fontes. So' o resolver a usa, em subconjunto.
+      - name: Consulta da File API (E3)
+        run: |
+          New-Item -ItemType Directory -Force -Path build-lint/.cmake/api/v1/query | Out-Null
+          New-Item -ItemType File -Force -Path build-lint/.cmake/api/v1/query/codemodel-v2 | Out-Null
+
       # -DCMAKE_EXPORT_COMPILE_COMMANDS=ON: o unico proposito deste
       # configure e gerar compile_commands.json com o ramo WIN32 real
       # dentro - o clang-tidy analisa a partir da base de compilacao, nao
@@ -3682,7 +3922,7 @@ jobs:
         run: |
           cmake --build build-lint --target glintfx_generated_sources
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # Piso de existencia (GODS_LAWS.md L-40): o alvo pode "passar" sem gerar nada.
+          # Piso de existencia (GODS_LAWS.md GL-40): o alvo pode "passar" sem gerar nada.
           $gerado = "build-lint/generated/render/gl_functions.hpp"
           if (-not (Test-Path $gerado)) {
             Write-Error "$gerado nao existe depois de construir glintfx_generated_sources - o clang-tidy nao acharia o cabecalho gerado (D-CI2-LINT)."
@@ -3690,8 +3930,35 @@ jobs:
           }
           Write-Host "gerado: $gerado"
 
+      # EFIC-CI-SELETIVO (E3, D2, D6): so' em subconjunto. O resolver le o codemodel desta
+      # configuracao e grava a lista de lint. A lista de testes nao e' usada aqui: entra um
+      # inventario vazio, e os testes ficam para o clang. Em completo este passo nao roda.
+      - name: Selecao de lint (E3)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $raiz = $env:GITHUB_WORKSPACE
+          $mud = Join-Path $env:RUNNER_TEMP 'ci-mudancas\mudancas.json'
+          if (-not (Test-Path -LiteralPath $mud)) { Write-Error "FALHOU: mudancas.json ausente em $mud"; exit 1 }
+          $sel = Join-Path $env:RUNNER_TEMP 'ci-selecao'
+          New-Item -ItemType Directory -Force -Path $sel | Out-Null
+          $invVazio = Join-Path $sel 'inventario-vazio.json'
+          [System.IO.File]::WriteAllText($invVazio, '{"tests": []}')
+          & python tools/ci/seletor.py resolver --mudancas $mud --build build-lint --saida-testes (Join-Path $sel 'lista.txt') --saida-lint (Join-Path $sel 'lint.txt') --ctest-json $invVazio --raiz $raiz
+          $rc = $LASTEXITCODE
+          if ($rc -eq 1) {
+            New-Item -ItemType File -Force -Path (Join-Path $sel 'lint.txt') | Out-Null
+            Write-Host 'resolver: sem alvo de lint (rc 1, SemAlvo): lista vazia'
+          } elseif ($rc -ne 0) {
+            Write-Error "FALHOU: resolver rc=$rc"; exit 1
+          }
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- selecao de lint (E3): $((Get-Content -LiteralPath (Join-Path $sel 'lint.txt') | Measure-Object -Line).Lines) arquivo(s) na lista"
+          # E3-CIFIX4: o rc 1 (SemAlvo) e' resultado aceito, e o $LASTEXITCODE = 1 dele ficaria no
+          # wrapper do passo pwsh, que sai com ele (a mesma armadilha de G5). Saida explicita com 0.
+          exit 0
+
       # PROVA que o clang-tidy ENXERGA o codigo de Windows (piso de
-      # varredura nao-vazia, GODS_LAWS.md L-40) - nao basta o passo
+      # varredura nao-vazia, GODS_LAWS.md GL-40) - nao basta o passo
       # seguinte rodar sem erro; se o compile_commands.json nunca
       # tivesse entrado no ramo WIN32, o proximo passo passaria "verde"
       # analisando zero arquivo de plataforma, exatamente a lacuna que
@@ -3699,7 +3966,7 @@ jobs:
       # rastreado do backend Win32 nao aparecer na base de compilacao.
       #
       # DEFEITO CONSERTADO NESTA FATIA (06/09/2026, GODS_LAWS.md L-17/L-36/
-      # L-40): a lista de arquivos era escrita a mao (`@("display_adapter.cpp",
+      # GL-40): a lista de arquivos era escrita a mao (`@("display_adapter.cpp",
       # "selected_display_adapter_check.cpp")`) - o mesmo defeito que ja
       # tinha sido cometido no passo `clang-tidy - src/platform/win32`
       # abaixo, so que aqui ninguem tinha olhado ainda. `git ls-files` enumera os .cpp
@@ -3711,7 +3978,7 @@ jobs:
         run: |
           $arquivos = @(git ls-files -- 'src/platform/win32/*.cpp')
           if ($arquivos.Count -eq 0) {
-            Write-Error "Nenhum .cpp rastreado em src/platform/win32/ - varredura RECUSADA (GODS_LAWS.md L-40, piso de varredura nao-vazia). Isto nao e sucesso silencioso: ou o diretorio sumiu, ou o padrao de busca errou."
+            Write-Error "Nenhum .cpp rastreado em src/platform/win32/ - varredura RECUSADA (GODS_LAWS.md GL-40, piso de varredura nao-vazia). Isto nao e sucesso silencioso: ou o diretorio sumiu, ou o padrao de busca errou."
             exit 1
           }
           Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/platform/win32/: $($arquivos -join ', ')"
@@ -3749,7 +4016,7 @@ jobs:
       # como silencio. O nome do job muda (de "sobre src/platform/
       # win32" para "sobre src/") porque um nome que nao bate mais com
       # o escopo real e a mesma familia de defeito que GODS_LAWS.md
-      # L-17/L-36/L-40 ja pegou aqui duas vezes.
+      # L-17/L-36/GL-40 ja pegou aqui duas vezes.
       #
       # SABOTAGEM DE ESTREIA (secao 4.4 do plano): antes de confiar
       # neste alargamento, uma isca foi colocada num ramo descartavel -
@@ -3762,15 +4029,17 @@ jobs:
       - name: clang-tidy - src/
         id: build
         shell: pwsh
+        env:
+          MODO_LINT: ${{ needs.mudancas.outputs.modo }}
         run: |
           $arquivos = @(git ls-files -- 'src/*.cpp')
           if ($arquivos.Count -eq 0) {
-            Write-Error "Nenhum .cpp rastreado em src/ - varredura RECUSADA (GODS_LAWS.md L-40, piso de varredura nao-vazia)."
+            Write-Error "Nenhum .cpp rastreado em src/ - varredura RECUSADA (GODS_LAWS.md GL-40, piso de varredura nao-vazia)."
             exit 1
           }
           Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/."
 
-          # CONSERTO (GODS_LAWS.md L-17/L-36/L-40, 18/09/2026, PR#10): a
+          # CONSERTO (GODS_LAWS.md L-17/L-36/GL-40, 18/09/2026, PR#10): a
           # regua antiga comparava so o NOME-FOLHA contra o texto CRU do
           # JSON (`$db -match [regex]::Escape((Split-Path $_ -Leaf))`) -
           # este projeto tem seis pares de nome repetido entre
@@ -3792,8 +4061,8 @@ jobs:
           $dbEntradas = Get-Content build-lint/compile_commands.json -Raw | ConvertFrom-Json
           $dbCaminhos = @($dbEntradas | ForEach-Object { ($_.file -replace '\\', '/').ToLowerInvariant() })
 
-          # WAYLAND-DOMINIO-NAO-WAYLAND-SO (GODS_LAWS.md L-04/L-17/L-36/
-          # L-40, 18/09/2026, pedido nro 10): a hipotese do coordenador
+          # WAYLAND-DOMINIO-NAO-WAYLAND-SO (GODS_LAWS.md GL-04/L-17/L-36/
+          # GL-40, 18/09/2026, pedido nro 10): a hipotese do coordenador
           # para o vermelho 1 ("a regua de casamento ainda confunde
           # sufixo/substring") foi MEDIDA e REFUTADA - os cinco nomes
           # citados (drm_gpu_kind.cpp, egl_device_dedup.cpp, frame_
@@ -3816,7 +4085,7 @@ jobs:
           # desenho. E a regra PURA que le a lista de fontes de energia ja
           # lida (nenhum arquivo, nenhum tipo Wayland ou de SO); o
           # conhecimento e do sysfs do Linux, por isso mora ao lado do
-          # leitor, mas a L-04 manda prova em cada sistema, entao o alvo
+          # leitor, mas a GL-04 manda prova em cada sistema, entao o alvo
           # power_supply_rule_test o recompila em todos, sem guarda if(UNIX)
           # (tests/CMakeLists.txt). Nao se move o arquivo e nao se tira o
           # teste do Windows. A lista abaixo e a fonte: nenhum numero de
@@ -3863,11 +4132,11 @@ jobs:
             foreach ($linha in $foraDoBanco) { Write-Host "  - $linha" }
           }
           if ($noBanco.Count -eq 0) {
-            Write-Error "0 arquivo(s) no banco de compilacao - varredura RECUSADA (GODS_LAWS.md L-40, piso de varredura nao-vazia)."
+            Write-Error "0 arquivo(s) no banco de compilacao - varredura RECUSADA (GODS_LAWS.md GL-40, piso de varredura nao-vazia)."
             exit 1
           }
 
-          # PISO NOVO, CORRIGIDO (GODS_LAWS.md L-36/L-40/L-44, 18/09/2026,
+          # PISO NOVO, CORRIGIDO (GODS_LAWS.md L-36/GL-40/L-44, 18/09/2026,
           # pedido nro 10): a versao anterior deste piso tratava QUALQUER
           # arquivo de src/platform/wayland/ no banco Windows como
           # impossivel por desenho - falso para os arquivos
@@ -3881,11 +4150,11 @@ jobs:
           # regua de casamento confundindo caminho.
           $waylandNoBanco = @($noBanco | Where-Object { $_ -match '^src/platform/wayland/' -and $waylandDominioNaoSo -notcontains $_ })
           if ($waylandNoBanco.Count -gt 0) {
-            Write-Error "Arquivo(s) de src/platform/wayland/ caiu(ram) no banco de compilacao Windows - impossivel por desenho (GODS_LAWS.md L-36/L-40, a regua de casamento voltou a confundir caminho): $($waylandNoBanco -join ', ')"
+            Write-Error "Arquivo(s) de src/platform/wayland/ caiu(ram) no banco de compilacao Windows - impossivel por desenho (GODS_LAWS.md L-36/GL-40, a regua de casamento voltou a confundir caminho): $($waylandNoBanco -join ', ')"
             exit 1
           }
 
-          # PARALELIZACAO (GODS_LAWS.md L-04/L-17/L-36/L-40, 19/09/2026,
+          # PARALELIZACAO (GODS_LAWS.md GL-04/L-17/L-36/GL-40, 19/09/2026,
           # ordem do lider apos pesquisa trazida por ele): este passo
           # media ~45min contra os ~poucos minutos dos outros 23 jobs do
           # servidor - o gargalo inteiro da execucao. Causa medida (nao
@@ -3939,7 +4208,26 @@ jobs:
           # forma thread-safe por construcao).
           $buildLintPath = (Resolve-Path "build-lint").Path
 
-          $resultados = @($noBanco | ForEach-Object -Parallel {
+          # EFIC-CI-SELETIVO (E3, D6): em subconjunto, o clang-tidy roda so' na interseccao do universo
+          # src/ com a lista de lint do resolver. O piso de varredura acima continua sobre o universo inteiro.
+          $aRodar = @($noBanco)
+          if ($env:MODO_LINT -eq 'subconjunto') {
+            $listaArq = Join-Path $env:RUNNER_TEMP 'ci-selecao\lint.txt'
+            if (-not (Test-Path -LiteralPath $listaArq)) { Write-Error "FALHOU: lista de lint ausente: $listaArq (o passo do resolver nao concluiu)"; exit 1 }
+            $lista = @(Get-Content -LiteralPath $listaArq | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+            foreach ($l in $lista) {
+              if ([System.IO.Path]::IsPathRooted($l) -or $l.Contains('\')) { Write-Error "FALHOU: lista de lint com caminho fora da forma relativa com barra: '$l' (nao se normaliza por palpite, D6)"; exit 1 }
+            }
+            $aRodar = @($noBanco | Where-Object { $lista -contains $_ })
+            $foraDeSrc = @($lista | Where-Object { $arquivos -notcontains $_ })
+            Write-Host "lint: lista $($lista.Count); universo src $($arquivos.Count); a rodar $($aRodar.Count); fora de src $($foraDeSrc.Count)"
+            if ($aRodar.Count -eq 0) {
+              Write-Host "clang-tidy PULADO neste passo: 0 de $($lista.Count) da lista de lint em src/"
+              exit 0
+            }
+          }
+
+          $resultados = @($aRodar | ForEach-Object -Parallel {
             $arquivo = $_
             $buildDir = $using:buildLintPath
             $saida = & clang-tidy -p $buildDir --quiet $arquivo 2>&1
@@ -3958,9 +4246,9 @@ jobs:
           $analisados = $resultados.Count
           $comFalha = @($resultados | Where-Object { $_.Rc -ne 0 } | ForEach-Object { $_.Arquivo })
 
-          Write-Host "Analisados $analisados de $($noBanco.Count) arquivo(s) no banco."
-          if ($analisados -ne $noBanco.Count) {
-            Write-Error "Cobertura perdida: no_banco $($noBanco.Count), analisados $analisados - o lote morreu no meio (GODS_LAWS.md L-36, armadilha do lote)."
+          Write-Host "Analisados $analisados de $($aRodar.Count) arquivo(s) no banco."
+          if ($analisados -ne $aRodar.Count) {
+            Write-Error "Cobertura perdida: no_banco $($aRodar.Count), analisados $analisados - o lote morreu no meio (GODS_LAWS.md L-36, armadilha do lote)."
             exit 1
           }
           if ($comFalha.Count -gt 0) {
@@ -3973,8 +4261,9 @@ jobs:
     name: Sanitizer (Fedora - ASan/UBSan)
     runs-on: ubuntu-24.04
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
-    # Imagem fixa por digest durante a onda, troca so na virada de onda (L-04, 20/11/2026).
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     steps:
       # libasan/libubsan: pacotes de RUNTIME, separados de gcc-c++ no
@@ -3984,13 +4273,26 @@ jobs:
       # (/usr/lib64/libasan.so.8.0.0, /usr/lib64/libubsan.so.1.0.0) vem
       # dos pacotes libasan/libubsan, que nunca foram instalados aqui -
       # confirmado ao vivo (`dnf provides '*/libasan.so*'`) reproduzindo
-      # este job num container fedora:44 isolado, GODS_LAWS.md L-14.
+      # este job num container fedora:44 isolado, GODS_LAWS.md GL-14.
       # Isto e toolchain do ambiente de build, nao dependencia da
-      # biblioteca (L-07): nao muda o que glintfx linka em producao.
+      # biblioteca (GL-07): nao muda o que glintfx linka em producao.
+      # CI-PIN-PKG-B (D-W8-2090): o lock Fedora da onda e' lido do checkout de bootstrap, que roda antes
+      # do git do preparo (mesmo padrao da matriz linux; o checkout real vem depois do preparo).
+      - name: Checkout de bootstrap (so' o lock e o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+
       - name: Instalar toolchain
         run: >-
           dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
           wayland-devel wayland-protocols-devel libglvnd-devel libasan libubsan
+
+      - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
+        run: rm -rf _bootstrap
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -4028,7 +4330,15 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
-      # GODS_LAWS.md L-23 portao 2 ("ASan e UBSan a cada fatia fechada").
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          echo "- modo desta perna: completo, declarado (D6: o ctest roda dentro do preci.sh, sem lista; a E2 da a lista ao --sanitizer-only)" >> "$GITHUB_STEP_SUMMARY"
+
+      # GODS_LAWS.md GL-23 portao 2 ("ASan e UBSan a cada fatia fechada").
       # `ctest -L unit` apenas (dentro de tools/preci.sh): os gates de
       # consumo (LABELS consume, tests/CMakeLists.txt) linkam um
       # consumidor comum contra a lib sanitizada de proposito, o que
@@ -4052,7 +4362,7 @@ jobs:
   # existe para entregar (cmake/GlintfxGlCodegenHostTool.cmake, D-11 de
   # docs/plano-fecho-w7b.md) nunca eram exercitadas por NENHUMA
   # execucao automatica, so por comando manual documentado num
-  # relatorio. So Fedora, alvo primario (GODS_LAWS.md L-04) - mesmo
+  # relatorio. So Fedora, alvo primario (GODS_LAWS.md GL-04) - mesmo
   # raciocinio que ja isola `lint`/`sanitizer`/`gitleaks` acima/abaixo:
   # a mecanica de resolucao cruzada nao muda por distro Linux, e nenhum
   # dos quatro alvos Linux prova algo especifico de distro aqui.
@@ -4061,7 +4371,7 @@ jobs:
   # instala /usr/share/mingw/toolchain-mingw64.cmake), mingw64-gcc,
   # mingw64-crt, mingw64-headers, mingw64-binutils e
   # mingw64-winpthreads como dependencias - nenhuma delas muda o que
-  # glintfx linka em producao (GODS_LAWS.md L-07): e toolchain do
+  # glintfx linka em producao (GODS_LAWS.md GL-07): e toolchain do
   # AMBIENTE DE BUILD, a mesma categoria que o pacote libasan/libubsan
   # do job `sanitizer` acima ja e.
   #
@@ -4079,14 +4389,28 @@ jobs:
     name: GL-CODEGEN-HOST-TOOL (Fedora - construcao cruzada MinGW, 4 vias)
     runs-on: ubuntu-24.04
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
-    # Imagem fixa por digest durante a onda, troca so na virada de onda (L-04, 20/11/2026).
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     steps:
+      # CI-PIN-PKG-B (D-W8-2090): o lock Fedora da onda e' lido do checkout de bootstrap, que roda antes
+      # do git do preparo (mesmo padrao da matriz linux; o checkout real vem depois do preparo).
+      - name: Checkout de bootstrap (so' o lock e o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+
       - name: Instalar toolchain (nativo + cruzado MinGW)
         run: >-
           dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
           wayland-devel wayland-protocols-devel libglvnd-devel mingw64-gcc-c++
+
+      - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
+        run: rm -rf _bootstrap
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -4132,7 +4456,7 @@ jobs:
           tests/tools/check_gl_codegen_host_cross.sh \
             "$GITHUB_WORKSPACE" /usr/bin/c++ /usr/share/mingw/toolchain-mingw64.cmake Ninja
 
-  # LACUNA 1 (GODS_LAWS.md L-04, medido pelo lider antes desta fatia):
+  # LACUNA 1 (GODS_LAWS.md GL-04, medido pelo lider antes desta fatia):
   # o job `sanitizer` acima so roda no Fedora/GNU-Clang - MSVC nunca
   # tinha sido exercitado sob nenhum sanitizer. GlintfxCompileOptions.cmake
   # ja recusava GLINTFX_SANITIZE!="" sob MSVC com FATAL_ERROR
@@ -4169,7 +4493,8 @@ jobs:
     name: Windows - Sanitizer (ASan)
     runs-on: windows-2025-vs2026
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -4228,6 +4553,7 @@ jobs:
         shell: pwsh
         run: Write-Host "preparo concluido"
 
+
       # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
       # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
       # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
@@ -4238,6 +4564,13 @@ jobs:
       - name: CMake pinado (Windows)
         shell: pwsh
         run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do sanitizer)"
 
       # -DGLINTFX_SANITIZE=address: o par Windows de
       # -DGLINTFX_SANITIZE=address,undefined do job `sanitizer` (Fedora)
@@ -4254,7 +4587,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
-      # L-04/L-07/L-17/L-36/L-40/L-51 - ver o comentario completo la e o
+      # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
       # cabecalho do proprio script): sem ele, este runner windows-latest
       # so entrega "GDI Generic" 1.1, sem wglCreateContextAttribsARB, e o
       # rotulo 'unit' abaixo inclui win32_wgl_extension_loader_test e
@@ -4272,7 +4605,7 @@ jobs:
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-shared/examples/bin"
 
-      # Piso de varredura nao-vazia (GODS_LAWS.md L-40) antes de rodar:
+      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40) antes de rodar:
       # ctest -N conta quantos casos o rotulo `unit` casa ANTES de
       # confiar no passo seguinte - mesmo padrao que "Saida verbosa da
       # sonda de runner" (job `windows` acima) ja usa para o mesmo
@@ -4353,8 +4686,9 @@ jobs:
     name: Debug (Fedora - assert() de produto ligado, GATE-DEBUG)
     runs-on: ubuntu-24.04
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
-    # Imagem fixa por digest durante a onda, troca so na virada de onda (L-04, 20/11/2026).
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     steps:
       # Mesmo toolchain do job `lint` acima (nenhum runtime de
@@ -4370,20 +4704,32 @@ jobs:
       # NAO tem (LABELS consume/selftest) - por isso so este job dentre
       # os quatro "Fedora extra" precisou da linha nova. Mesma medicao
       # de pacote do bloco Fedora do job `linux` acima (dnf, "python3").
+      # CI-PIN-PKG-B (D-W8-2090): o lock Fedora da onda e' lido do checkout de bootstrap, que roda antes
+      # do git do preparo (mesmo padrao da matriz linux; o checkout real vem depois do preparo).
+      - name: Checkout de bootstrap (so' o lock e o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+
       - name: Instalar toolchain
         run: >-
           dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
           wayland-devel wayland-protocols-devel libglvnd-devel python3
 
-      # VERSION-TAG-SYNC (GODS_LAWS.md L-40, GHA run 35455822838,
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
       # 19/09/2026): este job roda `preci.sh --debug-only`, que executa
       # a suite ctest INTEIRA sem filtro `-L unit` (ver comentario logo
       # abaixo), e version_matches_tag_test (LABELS consume) esta nela.
+
+      - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
+        run: rm -rf _bootstrap
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
-
       # D-A14 (item 1, G2 estendida, L-17 gemeo do job `linux`): a prova
       # de que o checkout acima e' um clone git real, nunca o fallback
       # REST API (tarball sem `.git`) - o git deste job vem da lista de
@@ -4418,13 +4764,25 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
-      # GODS_LAWS.md L-40 / TODO.md GATE-DEBUG / DECISOES_AUTONOMAS.md
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+
+      # CI-PIN-PKG-B: portao de manifesto Fedora (versoes instaladas = lock da onda), depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          echo "- modo desta perna: completo, declarado (D6: o ctest roda dentro do preci.sh, sem lista; a E2 da a lista ao --debug-only)" >> "$GITHUB_STEP_SUMMARY"
+
+      # GODS_LAWS.md GL-40 / TODO.md GATE-DEBUG / DECISOES_AUTONOMAS.md
       # D4: -DCMAKE_BUILD_TYPE=Release (todo OUTRO job desta matriz)
       # define NDEBUG, o que apaga todo assert() de produto - nenhum
       # portao desta casa jamais compilou uma arvore onde NDEBUG esta
       # indefinido, entao nenhuma precondicao de produto jamais foi
       # exercitada como codigo compilado. `preci.sh --debug-only` conta
-      # os assert() de produto na arvore (reprova em zero, L-40),
+      # os assert() de produto na arvore (reprova em zero, GL-40),
       # configura -DCMAKE_BUILD_TYPE=Debug (que NAO define NDEBUG - a
       # propria convencao padrao do CMake, nao invencao deste projeto)
       # e roda a suite ctest inteira contra esse build - a suite
@@ -4443,7 +4801,7 @@ jobs:
           export CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
           tools/preci.sh --debug-only
 
-  # Item DEBUG-PARITY-WIN (TODO.md, GODS_LAWS.md L-04/L-40): o par
+  # Item DEBUG-PARITY-WIN (TODO.md, GODS_LAWS.md GL-04/GL-40): o par
   # Windows do job `debug` acima. Ate esta fatia, nenhum assert() de
   # produto deste projeto jamais rodou compilado pelo MSVC - o job
   # `windows-sanitizer` compila Release sob ASan (NDEBUG definido) e a
@@ -4469,15 +4827,16 @@ jobs:
   # src/gfss/named_colors.cpp, src/gfss/numeric_lexeme.cpp,
   # src/gfss/tokenizer.cpp, tools/gl_registry_codegen/registry_parser.cpp).
   # O passo abaixo NAO imprime esse numero fixo - ele conta de novo, ao
-  # vivo, contra o que o job realmente fez checkout (GODS_LAWS.md L-40:
+  # vivo, contra o que o job realmente fez checkout (GODS_LAWS.md GL-40:
   # numero escrito aqui apodrece, o comando que mede nao).
   windows-debug:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG)
     runs-on: windows-2025-vs2026
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
     steps:
-      # VERSION-TAG-SYNC (GODS_LAWS.md L-40, GHA run 35455822838,
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
       # 19/09/2026): este job roda a suite ctest INTEIRA sem filtro de
       # rotulo (ver "ctest --test-dir build-debug --output-on-failure"
       # abaixo), e version_matches_tag_test (LABELS consume) esta nela.
@@ -4541,6 +4900,7 @@ jobs:
         shell: pwsh
         run: Write-Host "preparo concluido"
 
+
       # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
       # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
       # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
@@ -4552,7 +4912,14 @@ jobs:
         shell: pwsh
         run: tools/ci/windows/prep.ps1 -VerifyCmake
 
-      # Piso de varredura nao-vazia (GODS_LAWS.md L-40), mesma regra de
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do debug)"
+
+      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40), mesma regra de
       # count_real_asserts_in_file/count_product_asserts de tools/
       # preci.sh (ver o cabecalho deste job): '(^|[^\w])assert\(' casa
       # uma chamada assert( no inicio da linha ou depois de um
@@ -4566,7 +4933,7 @@ jobs:
         run: |
           $files = @(git ls-files -- '*.cpp' '*.hpp' ':!:tests/*' ':!:third_party/*')
           if ($LASTEXITCODE -ne 0) {
-            Write-Error "git ls-files falhou - varredura recusada, nunca presumida vazia (GODS_LAWS.md L-40)"
+            Write-Error "git ls-files falhou - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)"
             exit 1
           }
           $total = 0
@@ -4585,7 +4952,7 @@ jobs:
             $total += $n
           }
           if ($total -eq 0) {
-            Write-Error "estagio debug recusado (varredura vazia de assert() de produto - GODS_LAWS.md L-40, GATE-DEBUG)"
+            Write-Error "estagio debug recusado (varredura vazia de assert() de produto - GODS_LAWS.md GL-40, GATE-DEBUG)"
             exit 1
           }
           Write-Host "ok: $total assert() de produto encontrado(s) na arvore."
@@ -4607,7 +4974,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
-      # L-04/L-07/L-17/L-36/L-40/L-51 - ver o comentario completo la e o
+      # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
       # cabecalho do proprio script): este job roda a suite INTEIRA (sem
       # -L), o que inclui win32_wgl_extension_loader_test, win32_iconic_
       # present_test e gl_context_parity_test - os tres dependem do
@@ -4627,7 +4994,7 @@ jobs:
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-debug/examples/bin"
 
-      # Piso de varredura nao-vazia (GODS_LAWS.md L-40) antes de rodar -
+      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40) antes de rodar -
       # mesmo padrao que o job `windows-sanitizer` acima ja usa.
       - name: Prova - suite nao esta vazia
         shell: pwsh
@@ -4738,7 +5105,7 @@ jobs:
           retention-days: 7
 
   # Item CLANG-JOB da onda W2 (25/08/2026): honra a promessa de robustez
-  # entre compiladores diferentes da GODS_LAWS.md L-22 (o motivo dela e
+  # entre compiladores diferentes da GODS_LAWS.md GL-22 (o motivo dela e
   # ABI: excecao atravessando .so exige RTTI compativel entre
   # compiladores) - ate aqui o CI so compilava com GCC (`linux`) e MSVC
   # (`windows`), nunca Clang. Fedora apenas (mesmo raciocinio dos
@@ -4755,11 +5122,12 @@ jobs:
     name: Clang (Fedora - segundo compilador, ${{ matrix.modo }})
     runs-on: ubuntu-24.04
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
-    # Imagem fixa por digest durante a onda, troca so na virada de onda (L-04, 20/11/2026).
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:
         include:
           - modo: compartilhado
@@ -4771,10 +5139,23 @@ jobs:
             shared_flag: "-DBUILD_SHARED_LIBS=OFF"
             oracle_flag: ""
     steps:
+      # CI-PIN-PKG-B (D-W8-2090): o lock Fedora da onda e' lido do checkout de bootstrap, que roda antes
+      # do git do preparo (mesmo padrao da matriz linux; o checkout real vem depois do preparo).
+      - name: Checkout de bootstrap (so' o lock e o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+
       - name: Instalar toolchain
         run: >-
           dnf -y install clang cmake ninja-build pkgconf-pkg-config git
           wayland-devel wayland-protocols-devel libglvnd-devel
+
+      - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
+        run: rm -rf _bootstrap
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -4799,6 +5180,15 @@ jobs:
       # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
       # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
       # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
+      # EFIC-CI-SELETIVO (E3, D5): a decisao de modo vem do trabalho `mudancas`. O download
+      # fica ANTES do guarda, na zona de preparo (falha de download e de infraestrutura).
+      # Caminho relativo ao workspace: dentro do contentor, ${{ runner.temp }} nao existe.
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: .ci-mudancas
+
       # marco `id: prep` (G6): o script mora no repo, entao vem depois do checkout.
       - name: Guarda de reexecucao (rerun_guard)
         env:
@@ -4815,6 +5205,13 @@ jobs:
       - name: Versao do Clang
         run: clang++ --version
 
+      # EFIC-CI-SELETIVO (E3, D2): a consulta da File API existe ANTES do configure, para o
+      # resolver ler o codemodel depois do build. Barata; so' o resolver a usa em subconjunto.
+      - name: Consulta da File API (E3, ${{ matrix.modo }})
+        run: |
+          mkdir -p "${{ matrix.builddir }}/.cmake/api/v1/query"
+          touch "${{ matrix.builddir }}/.cmake/api/v1/query/codemodel-v2"
+
       - name: Build (${{ matrix.modo }})
         id: build
         run: |
@@ -4822,6 +5219,36 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           cmake -S . -B ${{ matrix.builddir }} -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ ${{ matrix.shared_flag }} -DGLINTFX_WERROR=ON ${{ matrix.oracle_flag }}
           cmake --build ${{ matrix.builddir }}
+
+      # EFIC-CI-SELETIVO (E3, D2, D5, D6): so' em subconjunto. A lista vem do resolver
+      # (tools/ci/seletor.py) e e' conferida pelo conferir_lista.py antes do ctest. Em
+      # completo este passo nao roda e o ctest roda a suite inteira, como antes.
+      - name: Selecao de testes (E3, ${{ matrix.modo }})
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.mudancas.outputs.modo == 'subconjunto' }}
+        env:
+          ORACULO: ${{ matrix.oracle_flag }}
+        run: |
+          set -eu
+          raiz="$GITHUB_WORKSPACE"
+          mud="$raiz/.ci-mudancas/mudancas.json"
+          sel="$RUNNER_TEMP/ci-selecao"
+          mkdir -p "$sel"
+          test -f "$mud" || { echo "FALHOU: mudancas.json ausente em $mud" >&2; exit 1; }
+          ctest --version | head -n 1
+          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 > "$sel/inventario.json"
+          rc=0
+          python3 tools/ci/seletor.py resolver --mudancas "$mud" --build "$raiz/${{ matrix.builddir }}" --saida-testes "$sel/lista.txt" --saida-lint "$sel/lint.txt" --ctest-json "$sel/inventario.json" --raiz "$raiz" || rc=$?
+          case "$rc" in
+            0) ;;
+            1) : > "$sel/lista.txt"; : > "$sel/lint.txt"; echo "resolver: sem alvo de teste nem de lint (rc 1, SemAlvo): lista vazia" ;;
+            *) echo "FALHOU: resolver rc=$rc" >&2; exit 1 ;;
+          esac
+          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file "$sel/lista.txt" > "$sel/selecao.json"
+          python3 tools/ci/conferir_lista.py --lista "$sel/lista.txt" --inventario "$sel/inventario.json" --universo "$sel/inventario.json" --selecao "$sel/selecao.json" --saida-veredito "$sel/veredito.txt"
+          echo "- selecao de testes (E3, ${{ matrix.modo }}): veredito $(cat "$sel/veredito.txt")" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$ORACULO" ]; then
+            echo "- relatorio do oraculo de camadas: so' em completo neste envio (declarado, D6)" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # REBAIXAMENTO REMOVIDO em 22/09/2026 (TODO.md CLANG-INSTALL-
       # LAYOUT-ARCH, CLANG-PKGCONFIG-PROBE, CLANG-PUBLIC-NAME-
@@ -4887,10 +5314,21 @@ jobs:
       # perdida por `set -e` abortando a linha.
       - name: ctest (${{ matrix.modo }})
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          MODO: ${{ needs.mudancas.outputs.modo }}
         run: |
           set -eux
           set +e
-          ctest --test-dir ${{ matrix.builddir }} --output-on-failure
+          if [ "$MODO" = "subconjunto" ]; then
+            veredito="$(cat "$RUNNER_TEMP/ci-selecao/veredito.txt" 2>/dev/null || echo ausente)"
+            case "$veredito" in
+              rodar) ctest --test-dir ${{ matrix.builddir }} --output-on-failure --tests-from-file "$RUNNER_TEMP/ci-selecao/lista.txt" --no-tests=error ;;
+              pular) echo "ctest PULADO neste passo (veredito pular: a linha de conferencia esta acima)"; exit 0 ;;
+              *) echo "FALHOU: veredito '$veredito' (o passo de selecao nao concluiu)" >&2; exit 1 ;;
+            esac
+          else
+            ctest --test-dir ${{ matrix.builddir }} --output-on-failure
+          fi
           ctest_ec=$?
           set -e
           cp "${{ matrix.builddir }}/Testing/Temporary/LastTest.log" "${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
@@ -4900,7 +5338,7 @@ jobs:
       # snapshot tirado pelo passo acima, nunca re-roda o oraculo. So'
       # roda na perna compartilhada (`oracle_flag` ligado).
       - name: Relatorio do oraculo de camadas (${{ matrix.modo }})
-        if: always() && matrix.oracle_flag != ''
+        if: always() && matrix.oracle_flag != '' && needs.mudancas.outputs.modo != 'subconjunto'
         run: |
           set -eu
           log="${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
@@ -4922,7 +5360,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar relatorio do oraculo de camadas (${{ matrix.modo }})
-        if: always() && matrix.oracle_flag != ''
+        if: always() && matrix.oracle_flag != '' && needs.mudancas.outputs.modo != 'subconjunto'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: layers-oracle-report-clang-${{ strategy.job-index }}
@@ -4944,8 +5382,23 @@ jobs:
         with:
           fetch-depth: 0
 
+      # CI-PIN-PKG-A (D-W8-2091): release oficial com versao e sha256 fixos
+      # (tools/ci/wave-stamp.env), no lugar do `apt-get install gitleaks`.
+      # O apt do executor entregava a 8.16.0 (medido na run 46013948697);
+      # o pinado e' a 8.30.1, a mesma do binario local, para o scan ser da
+      # mesma ferramenta. `sha256sum -c` confere ANTES de instalar.
       - name: Instalar gitleaks
-        run: sudo apt-get update && sudo apt-get install -y gitleaks
+        run: |
+          set -eu
+          . tools/ci/wave-stamp.env
+          tmp="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$tmp"
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL "$url" -o "$tmp/gitleaks.tar.gz"
+          echo "${GITLEAKS_SHA256}  $tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/gitleaks.tar.gz" -C "$tmp" gitleaks
+          sudo install -m 0755 "$tmp/gitleaks" /usr/local/bin/gitleaks
+          gitleaks version
 
       # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
       # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
@@ -4962,7 +5415,7 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
-      # GODS_LAWS.md L-23 portao 4. .gitleaksignore na raiz supre os dois
+      # GODS_LAWS.md GL-23 portao 4. .gitleaksignore na raiz supre os dois
       # falsos positivos conhecidos (a chave de exemplo de CONTRACT.md
       # 7.1, documentacao do que NAO fazer) por fingerprint de commit -
       # nenhum termo generico e ignorado.
@@ -4994,9 +5447,9 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
-      # GODS_LAWS.md L-05 (Wayland puro) e L-06 (parser de keymap
+      # GODS_LAWS.md GL-05 (Wayland puro) e GL-06 (parser de keymap
       # proprio) NAO estao mais aqui. Item GATE-TREE-PARITY (GODS_LAWS.md
-      # L-04, decisao do lider: "O comportamento deve ser igual em
+      # GL-04, decisao do lider: "O comportamento deve ser igual em
       # qualquer OS" - a versao anterior, um passo sh direto neste job
       # ubuntu-only, nunca tocava Windows/CachyOS/Arch separadamente,
       # mesmo sendo uma varredura de texto puro sem mecanismo especifico
@@ -5006,9 +5459,9 @@ jobs:
       # ...` nos jobs `linux` e `windows` acima, nas cinco plataformas.
       # O antigo tests/tools/check_no_x11.sh foi apagado no mesmo passo.
 
-      # GODS_LAWS.md L-08 (publico no GitHub, AGPL-3.0) e L-40 (piso de
+      # GODS_LAWS.md GL-08 (publico no GitHub, AGPL-3.0) e GL-40 (piso de
       # varredura nao-vazia) NAO estao mais aqui. Item SPDX-GATE-PY
-      # (GODS_LAWS.md L-04, decisao do lider de 02/09/2026: "O
+      # (GODS_LAWS.md GL-04, decisao do lider de 02/09/2026: "O
       # comportamento deve ser igual em qualquer OS"): a logica virou
       # tests/tools/check_spdx.py, registrada como ctest (spdx_test/
       # spdx_selftest, tests/CMakeLists.txt) SEM guarda de sistema -
@@ -5018,10 +5471,10 @@ jobs:
       # separadamente. O antigo tests/tools/check_spdx.sh foi apagado
       # no mesmo passo.
 
-      # GODS_LAWS.md L-07 EXCECAO No 1 (third_party/khronos/ e a UNICA
-      # excecao de glintfx a lei de dependencia zero) e L-40 (piso de
+      # GODS_LAWS.md GL-07 EXCECAO No 1 (third_party/khronos/ e a UNICA
+      # excecao de glintfx a lei de dependencia zero) e GL-40 (piso de
       # varredura nao-vazia) NAO estao mais aqui. Item GATE-TREE-PARITY
-      # (GODS_LAWS.md L-04, decisao do lider: "O comportamento deve ser
+      # (GODS_LAWS.md GL-04, decisao do lider: "O comportamento deve ser
       # igual em qualquer OS"): a logica virou tests/tools/
       # check_vendor_purity.py, registrada como ctest (vendor_purity_test/
       # vendor_purity_selftest, tests/CMakeLists.txt) SEM guarda de
@@ -5037,7 +5490,7 @@ jobs:
 
       # GODS_LAWS.md / ESCOPO.md separacao LEI/ESCOPO (26/08/2026) e
       # docs/api-conventions.md R6 NAO estao mais aqui. Item
-      # GATE-TREE-PARITY (GODS_LAWS.md L-04): a logica de check_dup_laws.sh
+      # GATE-TREE-PARITY (GODS_LAWS.md GL-04): a logica de check_dup_laws.sh
       # virou tests/tools/check_dup_laws.py (ctest dup_laws_test/
       # dup_laws_selftest, SEM guarda de sistema, cinco plataformas); a
       # de check_public_name_collision.sh virou tests/tools/
@@ -5067,11 +5520,11 @@ jobs:
   # etiqueta ja faz o checkout na propria etiqueta (HEAD cai nela
   # detached), mas sem historico completo e SEM as OUTRAS etiquetas
   # trazidas o script veria "zero etiquetas alcancaveis" e reprovaria
-  # pelo piso (GODS_LAWS.md L-40) - falso vermelho, nao o defeito real.
+  # pelo piso (GODS_LAWS.md GL-40) - falso vermelho, nao o defeito real.
   #
   # ESTREIA: nao foi possivel provar este job vermelho AO VIVO no
   # servidor sem publicar uma etiqueta real (GODS_LAWS.md do projeto
-  # L-11: etiqueta exige aval explicito do lider no contexto, e este
+  # GL-11: etiqueta exige aval explicito do lider no contexto, e este
   # agente nao tem esse aval) - fica DECLARADO como vermelho so no
   # autoteste (`version_matches_tag_selftest`, controle HEAD-TAGGED-
   # BEHIND, que reproduz por mutacao em copia o dano real de
@@ -5106,3 +5559,101 @@ jobs:
 
       - name: check_version_matches_tag.py
         run: python3 tests/tools/check_version_matches_tag.py .
+
+  # CI-PIN-PKG-B (D-W8-2090, ordem do CTO, item 3): gera o lock dos pacotes Fedora da onda. Roda SO no disparo
+  # manual (`workflow_dispatch`): instala numa imagem viva a UNIAO dos pontos de instalacao Fedora (lida de
+  # tools/ci/env/lock/uniao_fedora.py, nunca copiada a mao), trava cada pacote na versao instalada com o dnf5
+  # (`versionlock add`) e sobe o lock como artifact. NAO escreve no repositorio: quem baixa o artifact commita o
+  # lock. Fora do disparo o job sai `skipped`, e tools/ci/ci_verde_completo.py o aceita como excecao declarada
+  # (como o trabalho de etiqueta). Imagem: a MESMA fixada pelo digest nos outros jobs Fedora.
+  fedora-lock:
+    name: Gera o lock Fedora da onda (CI-PIN-PKG-B)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A4 (D-A4): rerun_guard antes do marco prep (G6), como nos demais trabalhos. Sem `needs:`.
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      # Marco `id: prep` (G3): so' echo; o job nao tem preparo a separar, mas o portao exige o marco.
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
+      - name: Uniao dos pacotes Fedora (dos pontos de instalacao)
+        run: |
+          set -eu
+          python3 tools/ci/env/lock/uniao_fedora.py > "$RUNNER_TEMP/uniao.txt"
+          echo "uniao: $(wc -l < "$RUNNER_TEMP/uniao.txt") pacote(s)"
+
+      - name: Instala a uniao numa imagem viva e trava as versoes
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/saida"
+          docker run --rm --pull=missing --network=default \
+            -v "$PWD/tools/ci/env/lock:/lock:ro,z" \
+            -v "$RUNNER_TEMP/uniao.txt:/entrada/uniao.txt:ro,z" \
+            -v "$RUNNER_TEMP/saida:/saida:z" \
+            fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c \
+            sh /lock/gerar_fedora_lock.sh /entrada/uniao.txt /saida
+
+      - name: Sobe o lock e o inventario como artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fedora-versionlock
+          path: ${{ runner.temp }}/saida/
+          if-no-files-found: error
+          retention-days: 30
+
+  # CI-PIN-PKG-C (D-W8-2094, opcao (d), ordem do CTO em .trabalho/cto-w8/decisao-ci-pin-pacotes.md, item 4): gera o
+  # repositorio local dos pacotes CachyOS da onda. Roda SO no disparo manual (`workflow_dispatch`): baixa, numa imagem
+  # CachyOS viva e com digest fixado, o fecho da lista de hoje para um cache limpo, monta o banco com repo-add e sobe
+  # um unico .tar como artifact com retention-days 90. NAO escreve no repositorio: quem baixa o artifact e commita o
+  # run-id em tools/ci/wave-stamp.env. Fora do disparo o job sai `skipped`, aceito como excecao declarada em
+  # tools/ci/ci_verde_completo.py (como os trabalhos de etiqueta e o fedora-lock).
+  cachyos-repo-gerar:
+    name: Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A4 (D-A4): rerun_guard antes do marco prep (G6), como nos demais trabalhos. Sem `needs:`.
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      # Marco `id: prep` (G3): so' echo; o job nao tem preparo a separar, mas o portao exige o marco.
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
+      - name: Gera o repositorio CachyOS numa imagem viva
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/saida"
+          docker run --rm --pull=missing --network=default \
+            -v "$PWD/tools/ci/env:/env:ro,z" \
+            -v "$PWD/tools/ci/env/lock:/lock:ro,z" \
+            -v "$PWD/tests/tools:/testes:ro,z" \
+            -v "$RUNNER_TEMP/saida:/saida:z" \
+            cachyos/cachyos:latest@sha256:8d6a83bd74bb39298cbb4fc9de3151bc2870408f37e5ecd86569e2018b47a180 \
+            sh /lock/gerar_cachyos_repo.sh /env /saida /testes
+
+      - name: Sobe o repositorio CachyOS da onda como artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cachyos-repo-onda
+          # So a pasta publicar/ sobe: o cache do fecho (trabalho/) tem os 35 do Arch e nunca vai ao artifact.
+          path: ${{ runner.temp }}/saida/publicar/
+          if-no-files-found: error
+          retention-days: 90

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # .gitleaksignore - known false positives for the gitleaks gate
-# (GODS_LAWS.md L-23 portao 4; FUND-4). Format: one gitleaks fingerprint
+# (GODS_LAWS.md GL-23 portao 4; FUND-4). Format: one gitleaks fingerprint
 # per line (gitleaks detect --report-format json to regenerate one if a
 # listed file/commit ever changes).
 #
@@ -9,7 +9,7 @@
 # machine's gitleaks 8.30.0, not just the working tree - verified live
 # against a throwaway repo before wiring this gate in (a secret added in
 # one commit and removed in the next was still found). That is MORE
-# protective than GODS_LAWS.md L-23's own text describes ("por padrao,
+# protective than GODS_LAWS.md GL-23's own text describes ("por padrao,
 # olha a arvore e nao o historico") - a discrepancy worth flagging to
 # the lider, not silently working around; reported alongside this file.
 #

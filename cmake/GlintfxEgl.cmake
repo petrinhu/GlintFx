@@ -3,7 +3,7 @@
 # GlintfxEgl.cmake
 #
 # Single subject: resolves the SYSTEM EGL and libwayland-egl libraries
-# (GODS_LAWS.md L-07/D-W6b-3: both count as OS API, the exact same
+# (GODS_LAWS.md GL-07/D-W6b-3: both count as OS API, the exact same
 # category libwayland-client already sits in - EGL is the interface
 # Wayland's own documentation names as the way to get GL onto a
 # wl_surface, and libwayland-egl ships from the SAME wayland-devel
@@ -17,7 +17,7 @@
 #
 # Included only under if(UNIX) (root CMakeLists.txt) - a platform with
 # no EGL/wayland-egl pkg-config module is not one this fatia targets
-# (GODS_LAWS.md L-05: Wayland/EGL is a Linux-only surface).
+# (GODS_LAWS.md GL-05: Wayland/EGL is a Linux-only surface).
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GlintfxEgl REQUIRED egl wayland-egl)

@@ -17,7 +17,7 @@
 #include "harness/test_registry.hpp"
 
 // gfui_match_struct_test.cpp - GFSS-MATCH-STRUCT (TODO.md, GODS_LAWS.md
-// L-20/L-40): TDD red/green witness for glintfx::gfui::detail's own
+// GL-20/GL-40): TDD red/green witness for glintfx::gfui::detail's own
 // eleven structural evaluators (structural_match.hpp/.cpp) in
 // isolation, and for their wiring into compound_match.cpp's own match_
 // compound(), which no longer defers a structural pseudo-class once
@@ -301,7 +301,7 @@ GLINTFX_TEST(structural_functional_holds_an_plus_b_over_the_same_chain) {
 }
 
 // REMOVED 05/09/2026, NOT SILENTLY DROPPED (GFSS-SEL-PARSE-NTH
-// reopened, GODS_LAWS.md L-20/L-40): this fatia used to check that a
+// reopened, GODS_LAWS.md GL-20/GL-40): this fatia used to check that a
 // malformed argument like "not-an-anb" quietly never matches anything.
 // That is no longer a scenario the real parser can produce - selector_
 // parse.cpp's own attach_anb_validation() now refuses a malformed nth-*
@@ -313,7 +313,7 @@ GLINTFX_TEST(structural_functional_holds_an_plus_b_over_the_same_chain) {
 // content case this test suite exercises through match_compound()'s own
 // public path.
 
-// NEGATIVE COEFFICIENT (GODS_LAWS.md L-20 - closes an evidence gap this
+// NEGATIVE COEFFICIENT (GODS_LAWS.md GL-20 - closes an evidence gap this
 // fatia was found to have: every positive-`a` case above was proved by
 // EXECUTION, but a negative `a` (":nth-child(-n+6)"-shaped rules,
 // legitimate An+B syntax, anb_parse.hpp's own header comment) had only
@@ -346,7 +346,7 @@ GLINTFX_TEST(structural_functional_holds_negative_coefficient_an_plus_b) {
 
     // Positions and expected results DERIVED from expected_an_plus_b_
     // matches() above, never written by hand per position (GODS_LAWS.md
-    // L-40's own "the count is derived, never asserted against a
+    // GL-40's own "the count is derived, never asserted against a
     // hand-typed literal", the same discipline selector_ast.hpp's own
     // GLINTFX_GFSS_COMBINATOR_LIST already applies to a closed
     // enumeration).
@@ -370,7 +370,7 @@ GLINTFX_TEST(structural_functional_holds_negative_coefficient_an_plus_b) {
             ++checked;
         }
     }
-    // GODS_LAWS.md L-40: zero checked is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero checked is a floor violation, never a pass.
     GLINTFX_CHECK(checked > 0);
     GLINTFX_CHECK_EQ(checked, cases.size() * chain.size());
     std::printf("gfui_match_struct_test: %zu negative-coefficient An+B position(s) checked "
@@ -419,7 +419,7 @@ GLINTFX_TEST(match_compound_evaluates_structural_selectors_through_real_text) {
     // unresolved until GFSS-MATCH-COMBINE) - the same "rejeicao vence
     // adiamento" rule compound_match.hpp's own header comment already
     // documents. Was ":placeholder-shown" until GFSS-SEL-REJECT-ORPHAN
-    // (TODO.md, GODS_LAWS.md L-20/L-40) made selector_parse.cpp reject
+    // (TODO.md, GODS_LAWS.md GL-20/GL-40) made selector_parse.cpp reject
     // that name at parse time, before match_compound() ever sees it -
     // ":scope" is still unowned by this matcher today, so it still
     // proves the exact same deferral this case exists for.

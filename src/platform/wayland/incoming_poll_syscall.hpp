@@ -21,8 +21,8 @@
 // metade (o átomo, não a fiação).
 //
 // A costura é a ASSINATURA da própria chamada: um parâmetro do MESMO
-// tipo de `::poll()`, com `&::poll` como padrão - GODS_LAWS.md L-19
-// ("nada na API pública") e L-22 (nenhuma exceção): nada aqui entra em
+// tipo de `::poll()`, com `&::poll` como padrão - GODS_LAWS.md GL-19
+// ("nada na API pública") e GL-22 (nenhuma exceção): nada aqui entra em
 // `include/glintfx/`, e a indireção em si não lança. Custo no caminho
 // normal: uma chamada por ponteiro de função em vez de uma chamada
 // direta, no MESMO lugar que já fazia uma chamada de sistema - não é

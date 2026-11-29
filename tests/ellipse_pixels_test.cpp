@@ -423,7 +423,7 @@ GLINTFX_TEST(ellipse_pixels_the_cut_keeps_the_band_on_the_surface) {
 // vertices) to their chord is within the error, plus a thousandth of it, plus the rounding the
 // public text of fill_ellipse() allows (2^-24 of the distance from the origin of the farthest point
 // the ends may reach: the surface grown by 1 + 1024 pixels, or 1 + 652 times the error when that is
-// more); and both vertices lie within that reach. The floor (GODS_LAWS.md L-40): every ellipse has
+// more); and both vertices lie within that reach. The floor (GODS_LAWS.md GL-40): every ellipse has
 // at least one chord on the surface.
 namespace {
 

@@ -10,7 +10,7 @@
 #include <glintfx/gfss/value.hpp>
 
 // property_value_contract.hpp - GFSS-DECL-PARSE, DP-5/D-DP-4 (TODO.md
-// wave W5, GODS_LAWS.md L-17/L-19/L-20/L-40, plan
+// wave W5, GODS_LAWS.md GL-17/GL-19/GL-20/GL-40, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS2 D-DP-4, docs/gfss-
 // property-registry-v1.md SS6): the "coluna tipo" the registry's own
 // SS4 says exists on the internal table (property_table.hpp) but does
@@ -25,7 +25,7 @@
 // table never carried).
 //
 // SEVEN CATEGORIES, MECHANICALLY COUNTED FROM THIS TABLE, NOT FROM THE
-// PLAN THAT OPENED THIS FATIA (GODS_LAWS.md L-27: the plan's own SS4.2
+// PLAN THAT OPENED THIS FATIA (GODS_LAWS.md GL-27: the plan's own SS4.2
 // names "color=9"; a line-by-line re-count of docs/gfss-property-
 // registry-v1.md SS6 against THIS project's own 56-word keyword.hpp
 // finds eight color-typed properties, not nine - `color`, the four
@@ -43,7 +43,7 @@
 // integer, time).
 //
 // A DECLARED SIMPLIFICATION FOR THE FOUR `<time>#` PROPERTIES (D-DP-4's
-// own "tempo sem unidade = ms"; GODS_LAWS.md L-27, marked INFERENCE):
+// own "tempo sem unidade = ms"; GODS_LAWS.md GL-27, marked INFERENCE):
 // SS6 spells `transition-duration`/`transition-delay`/`animation-
 // duration`/`animation-delay` as `<time>#` - a COMMA-SEPARATED LIST of
 // times (one duration per transitioned/animated property). This fatia's
@@ -401,7 +401,7 @@ inline constexpr std::array<property_value_contract, 104> k_property_value_contr
 }};
 
 static_assert(k_property_value_contracts.size() == gltfx_gfss_property_count,
-              "GODS_LAWS.md L-40: k_property_value_contracts must carry exactly one row per "
+              "GODS_LAWS.md GL-40: k_property_value_contracts must carry exactly one row per "
               "property.hpp's own registry - a property added there without a matching contract "
               "row here must not compile silently");
 

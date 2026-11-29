@@ -14,7 +14,7 @@
 // acos(1 - e / r)), the fewest n for which the sagitta r (1 - cos(pi / n)) is at most e, limited to
 // [4, 512]. A radius not larger than the error (or one that is not a number) gives 4; a radius so
 // large that n would pass 512 (or an infinite one) gives 512. The pair 4 and 512 is the one of Dear
-// ImGui's automatic circle segments, learned, not copied (GODS_LAWS.md L-29).
+// ImGui's automatic circle segments, learned, not copied (GODS_LAWS.md GL-29).
 //
 // THE RADIUS ON THE SCREEN of a radius in the world is the world radius times the largest stretch
 // of the linear part of the batch transform (its largest singular value): under a non-uniform scale

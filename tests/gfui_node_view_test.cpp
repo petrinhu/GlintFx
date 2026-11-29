@@ -13,7 +13,7 @@
 #include "harness/test_registry.hpp"
 
 // gfui_node_view_test.cpp - GFSS-NODE-VIEW (TODO.md, GODS_LAWS.md
-// L-20/L-40): TDD red/green witness for glintfx::gfui::gltfx_node_
+// GL-20/GL-40): TDD red/green witness for glintfx::gfui::gltfx_node_
 // facts/gltfx_node_view/gltfx_node_attribute and gltfx_node_facts_
 // first_missing() - see node_view.hpp's own header comment for the
 // design rationale.
@@ -80,7 +80,7 @@ glintfx::gfui::gltfx_node_facts make_full_facts() noexcept {
 
 } // namespace
 
-// GODS_LAWS.md L-40 (contagem impressa mesmo quando passa): both
+// GODS_LAWS.md GL-40 (contagem impressa mesmo quando passa): both
 // counts are MECHANICALLY derived (node_view.hpp's own gltfx_node_
 // facts_entry_count/gltfx_node_facts_fact_count), never hand-typed
 // here - this case only fixes what ESCOPO.md SS2 decision 6 promises:
@@ -188,7 +188,7 @@ GLINTFX_TEST(gltfx_node_attribute_default_reads_back_as_absent) {
 }
 
 // --- fatia C: navigation over two alien trees, through node_query.hpp
-// (TODO.md, GODS_LAWS.md L-20/L-27/L-29/L-40) ---
+// (TODO.md, GODS_LAWS.md GL-20/GL-27/GL-29/GL-40) ---
 //
 // The SAME scenario shape is built twice below (once per fixture) and
 // checked by this ONE shared function - not duplicated per-fixture,

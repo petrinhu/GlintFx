@@ -2,7 +2,7 @@
 #
 # src/gfui/CMakeLists.txt
 #
-# gfui layer (GFSS-NODE-VIEW, GODS_LAWS.md L-17/L-19/L-28): the motor's
+# gfui layer (GFSS-NODE-VIEW, GODS_LAWS.md GL-17/GL-19/GL-28): the motor's
 # own module, distinct from gfss/ (the leaf FORMAT) and gfml (the
 # markup) - ESCOPO.md SS4 fixes the trio and node_view.hpp's own header
 # comment (D-NV-1) explains why the node contract belongs here, not in

@@ -17,7 +17,7 @@
 
 // drm_device_facts_oom_test.cpp - NOEXCEPT-ALLOC-B8 fatia F2
 // (/var/tmp/glintfx-plan/plano-conserto-noexcept.md sec. "F2",
-// GODS_LAWS.md L-04/L-09/L-20/L-22): proves the REAL SITE (drm_device_
+// GODS_LAWS.md GL-04/GL-09/GL-20/GL-22): proves the REAL SITE (drm_device_
 // facts.cpp:180, `const std::string node(node_path)` inside a
 // `noexcept` function reachable, on Linux, from the PUBLIC
 // gltfx_gpu_enumeration::query and gltfx_gl_context::open) - not just

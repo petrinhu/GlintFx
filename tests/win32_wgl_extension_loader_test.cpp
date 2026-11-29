@@ -19,7 +19,7 @@
 #include "platform/win32/wgl_srgb_pixel_format.hpp"
 
 // win32_wgl_extension_loader_test.cpp - X-WGL (docs/plano-w6b-placa-e-
-// laco.md fatia 4, GODS_LAWS.md L-04/L-09/L-40): proves, against the
+// laco.md fatia 4, GODS_LAWS.md GL-04/GL-09/GL-40): proves, against the
 // REAL windows-latest GitHub Actions runner and the Mesa/D3D12 aparato
 // tools/ci/install-mesa-opengl32.ps1 already installs there (F3, docs/
 // plano-w6b-placa-e-laco.md sec. 0), that load_wgl_extension_pointers()
@@ -29,7 +29,7 @@
 // leaked, never left registered for a caller to trip over later.
 //
 // This project has no Windows toolchain on the machine that wrote this
-// file (GODS_LAWS.md L-27, the same declared limitation tests/win32_
+// file (GODS_LAWS.md GL-27, the same declared limitation tests/win32_
 // runner_probe_test.cpp's own header comment already carries) - the
 // windows CI job is the first place any of this ever actually runs.
 
@@ -161,7 +161,7 @@ GLINTFX_TEST(wgl_extension_loader_facts_equal_the_whole_token_search_of_the_driv
     std::println("win32_wgl_extension_loader_test: independent list read={} size={}", listed,
                  list.size());
     GLINTFX_CHECK(listed);
-    GLINTFX_CHECK(!list.empty()); // L-40: an empty list proves nothing about the facts
+    GLINTFX_CHECK(!list.empty()); // GL-40: an empty list proves nothing about the facts
 
     const glintfx::gltfx_rslt<glintfx::platform::wgl_extension_pointers> loaded =
         glintfx::platform::load_wgl_extension_pointers();

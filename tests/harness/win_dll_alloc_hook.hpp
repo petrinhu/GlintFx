@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// win_dll_alloc_hook.hpp - CORE-ERROR (TODO.md, GODS_LAWS.md L-07/
-// L-19/L-20/L-27/L-40): a WINDOWS-ONLY, TEST-ONLY mechanism that lets
+// win_dll_alloc_hook.hpp - CORE-ERROR (TODO.md, GODS_LAWS.md GL-07/
+// GL-19/GL-20/GL-27/GL-40): a WINDOWS-ONLY, TEST-ONLY mechanism that lets
 // a test executable force a specific ALREADY-LOADED DLL's own calls
 // into the CRT allocation primitives to fail, from OUTSIDE that DLL,
 // without changing a single line of the library's own source.
@@ -23,7 +23,7 @@
 // existed.
 //
 // THE MECHANISM, and what is FACT versus INFERENCE in it (GODS_LAWS.md
-// L-27 - this project has no Windows machine, so nothing below is
+// GL-27 - this project has no Windows machine, so nothing below is
 // "confirmed by running it here"):
 //
 //   FACT, from Microsoft's own current documentation (learn.microsoft.
@@ -55,16 +55,16 @@
 //   intercepts operator new's calls there too, without needing to
 //   touch operator new itself.
 //
-// WHY A CANDIDATE LIST, NOT ONE GUESSED NAME (GODS_LAWS.md L-27/L-40):
-// the inference above is exactly the kind of premise L-27 says must
+// WHY A CANDIDATE LIST, NOT ONE GUESSED NAME (GODS_LAWS.md GL-27/GL-40):
+// the inference above is exactly the kind of premise GL-27 says must
 // not travel as fact, and this project cannot run `dumpbin /imports
 // glintfx.dll` against the real toolset to settle it before writing
 // code. Guessing a single name wrong would silently patch nothing -
 // precisely the "portao que nao olha e ainda assim imprime verde"
-// defect L-40 exists to forbid. Instead of betting on one name, this
+// defect GL-40 exists to forbid. Instead of betting on one name, this
 // hooks EVERY name in a small, closed, documented candidate list that
 // IS actually present in the target module's own import table
-// (enumeration of a closed space, not a directed guess - L-40 item 5).
+// (enumeration of a closed space, not a directed guess - GL-40 item 5).
 // patched_count() reports exactly how many were found: zero is a FACT
 // this mechanism surfaces to the test ("this toolset does not route
 // through anything on the list"), never a silent no-op mistaken for
@@ -101,7 +101,7 @@
 // compiled by (MSVC, guarded by _WIN32) - the same accommodation
 // PE-import-table tooling in general relies on.
 //
-// TWO INBOX FINDINGS FIXED 26/08/2026 (GODS_LAWS.md L-40), both about
+// TWO INBOX FINDINGS FIXED 26/08/2026 (GODS_LAWS.md GL-40), both about
 // this file's own silence, not about the PE-walking logic itself:
 //
 //   achado 1 - "o portao passa, mas nao diz o que verificou": before
@@ -142,7 +142,7 @@
 //   cleanup step instead of to an allocation.
 //
 // A THIRD INBOX FINDING FIXED THE SAME DAY, 26/08/2026 (GODS_LAWS.md
-// L-40), on a different call site than achado 2 above:
+// GL-40), on a different call site than achado 2 above:
 //
 //   achado 3 - "a PRIMEIRA protecao de memoria absorve a falha em
 //   silencio": patch_slot() calls VirtualProtect TWICE. Achado 2 above
@@ -167,7 +167,7 @@
 //   ambiguity achado 3 is about.
 //
 // DECLARED SCOPE OF WHAT WAS ACTUALLY PROVEN FOR ALL THREE FIXES
-// (GODS_LAWS.md L-09/L-20): this project has no Windows machine. The
+// (GODS_LAWS.md GL-09/GL-20): this project has no Windows machine. The
 // three pure functions behind the three findings -
 // format_patch_diagnostic(), detail::format_protect_restore_failure()
 // and detail::format_write_access_failure() - do no Windows API call
@@ -193,7 +193,7 @@ namespace glintfx_test {
 
 namespace detail {
 
-// The candidate set (GODS_LAWS.md L-40 item 5: enumerate the closed
+// The candidate set (GODS_LAWS.md GL-40 item 5: enumerate the closed
 // space instead of guessing one name). See this file's own header
 // comment for what is FACT and what is INFERENCE behind each name.
 // Declared OUTSIDE the Windows-only guard below: the list itself, and
@@ -207,7 +207,7 @@ inline constexpr std::array<std::string_view, 2> k_candidate_names = {
 
 } // namespace detail
 
-// GODS_LAWS.md L-40, achado 1 of 26/08/2026 ("o portao passa, mas nao
+// GODS_LAWS.md GL-40, achado 1 of 26/08/2026 ("o portao passa, mas nao
 // diz o que verificou"): renders the one human-readable line a
 // dll_alloc_hook construction prints, on EVERY run, patched or not.
 // `matched_names` is the subset of detail::k_candidate_names this run
@@ -242,7 +242,7 @@ format_patch_diagnostic(std::span<const std::string_view> matched_names) {
 
 namespace detail {
 
-// GODS_LAWS.md L-40, achado 2 of 26/08/2026 ("restauracao de protecao
+// GODS_LAWS.md GL-40, achado 2 of 26/08/2026 ("restauracao de protecao
 // de memoria sem conferir retorno"): pure formatting for the one
 // diagnostic line a failed VirtualProtect-restore now prints. `phase`
 // names WHICH of the two call sites failed ("patch" or "restore" - see
@@ -263,7 +263,7 @@ namespace detail {
     return message;
 }
 
-// GODS_LAWS.md L-40, INBOX achado of 26/08/2026 (third finding on this
+// GODS_LAWS.md GL-40, INBOX achado of 26/08/2026 (third finding on this
 // file the same day, distinct from the two format_protect_restore_
 // failure() above already closes): patch_slot()'s FIRST VirtualProtect
 // call - the one asking for write access to an IAT slot BEFORE the
@@ -357,7 +357,7 @@ class dll_alloc_hook {
     dll_alloc_hook(const dll_alloc_hook &) = delete;
     dll_alloc_hook &operator=(const dll_alloc_hook &) = delete;
 
-    // GODS_LAWS.md L-40: how many of the closed candidate names were
+    // GODS_LAWS.md GL-40: how many of the closed candidate names were
     // actually found and patched in `module_name`'s own import table.
     // Zero is a FACT to report (this toolset's operator new does not
     // route through anything on the candidate list above), never
@@ -438,7 +438,7 @@ class dll_alloc_hook {
         auto **entry = reinterpret_cast<void **>(&iat_thunk->u1.Function);
         DWORD old_protect = 0;
         if (::VirtualProtect(entry, sizeof(void *), PAGE_READWRITE, &old_protect) == 0) {
-            // GODS_LAWS.md L-40, INBOX achado of 26/08/2026 (entry-gate
+            // GODS_LAWS.md GL-40, INBOX achado of 26/08/2026 (entry-gate
             // finding, distinct from the two "restore" call sites
             // fixed earlier the same day): POLICY CHOSEN - report via
             // stderr and continue scanning, never abort the process.
@@ -488,7 +488,7 @@ class dll_alloc_hook {
         *entry = reinterpret_cast<void *>(&detail::hooked_malloc);
         DWORD restored_protect = 0;
         if (::VirtualProtect(entry, sizeof(void *), old_protect, &restored_protect) == 0) {
-            // GODS_LAWS.md L-40, achado 2 of 26/08/2026: the hook is
+            // GODS_LAWS.md GL-40, achado 2 of 26/08/2026: the hook is
             // already installed (the write above already succeeded) -
             // only the page's protection flags failed to go back to
             // what they were. Reported, never fatal: see this file's
@@ -511,7 +511,7 @@ class dll_alloc_hook {
             DWORD restored_protect = 0;
             if (::VirtualProtect(slot.iat_entry, sizeof(void *), old_protect, &restored_protect) ==
                 0) {
-                // GODS_LAWS.md L-40, achado 2 of 26/08/2026: the
+                // GODS_LAWS.md GL-40, achado 2 of 26/08/2026: the
                 // pointer this hook owns (slot.original_value) is
                 // ALREADY restored by the assignment above - the only
                 // thing that failed is putting the page's protection
@@ -531,7 +531,7 @@ class dll_alloc_hook {
         }
     }
 
-    // GODS_LAWS.md L-40, achado 1 of 26/08/2026: prints, unconditionally
+    // GODS_LAWS.md GL-40, achado 1 of 26/08/2026: prints, unconditionally
     // and on every construction, the one line format_patch_diagnostic()
     // renders - which candidates matched on success, or the declared
     // failure naming the whole searched list on zero matches. Never

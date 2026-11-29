@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "gl_registry_codegen/xml_reader.hpp"
 
-// GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO No 1, L-17): each
+// GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1, GL-17): each
 // function below is one atom of the single subject this file owns
 // (turning bytes into events) - see xml_reader.hpp's own header
 // comment for the supported subset and the self-closing-element

@@ -11,12 +11,12 @@
 #              proved through this option.
 # Must run from a terminal OUTSIDE any scope with a numeric pids.max (else contido would inherit and the
 # `proprio` mode would never be exercised): it refuses to run there, exit 2.
-# Prints one line per proof and exits non-zero if any proof fails or none ran (L-40).
+# Prints one line per proof and exits non-zero if any proof fails or none ran (GL-40).
 # It never calls systemd-run itself: the scopes are created by contido.sh, the only place allowed.
 # Any control of a refused fork uses a process that does NOT retry the fork (bash retries on EAGAIN and
 # would wait instead of failing).
 #
-# Identifiers are English (project L-21); the printed messages are Portuguese.
+# Identifiers are English (project GL-21); the printed messages are Portuguese.
 
 aqui="$(cd -- "${BASH_SOURCE[0]%/*}" && pwd)"
 contido="$aqui/../../../tools/contido.sh"

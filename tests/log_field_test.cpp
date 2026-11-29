@@ -18,7 +18,7 @@
 #include "harness/test_registry.hpp"
 
 // log_field_test.cpp - CL-2 of CORE-LOG (TODO.md, GODS_LAWS.md
-// L-19/L-20/L-26/L-40): gltfx_log_value/gltfx_log_field, plano/
+// GL-19/GL-20/GL-26/GL-40): gltfx_log_value/gltfx_log_field, plano/
 // core-log.md Q3's tagged, non-allocating, five-kind field type.
 //
 // NO std::variant, NO std::string (Q3): a std::variant's layout is
@@ -174,7 +174,7 @@ GLINTFX_TEST(log_value_default_construction_defines_every_union_byte) {
 }
 
 // Guardian, not proof (never seen failing on its own - the Vermelho 1
-// compile error above is the real proof, GODS_LAWS.md L-40): if a
+// compile error above is the real proof, GODS_LAWS.md GL-40): if a
 // future change ever adds a union member LARGER than `text_view`
 // without moving the default member initializer to it, this fails to
 // compile-time-flag that the initializer no longer covers the whole

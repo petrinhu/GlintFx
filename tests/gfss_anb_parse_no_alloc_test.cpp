@@ -16,7 +16,7 @@
 
 // gfss_anb_parse_no_alloc_test.cpp - NOEXCEPT-ALLOC-B8 fatia F4
 // (/var/tmp/glintfx-plan/plano-conserto-noexcept.md sec. "F4",
-// ESCOPO.md Decisao 11, 17/09/2026, GODS_LAWS.md L-20/L-40/L-43):
+// ESCOPO.md Decisao 11, 17/09/2026, GODS_LAWS.md GL-20/GL-40/L-43):
 // TDD red/green witness for the fix - glintfx::style::detail::
 // parse_anb() (anb_parse.cpp) used to call tokenizer.hpp's own
 // gltfx_gfss_tokenize(), which grows a std::vector<gltfx_gfss_token>
@@ -35,7 +35,7 @@
 // new/delete for the whole process it links into - safe here because
 // glintfx_add_test() gives every test case its own executable, so
 // there is no ODR collision with another TU's own override.
-// anb_parse.cpp carries no GLINTFX_API (GODS_LAWS.md L-19: an
+// anb_parse.cpp carries no GLINTFX_API (GODS_LAWS.md GL-19: an
 // internal microparser, not yet public surface), so
 // tests/CMakeLists.txt compiles it a SECOND time directly into this
 // executable's own object set - every allocation its production code
@@ -107,7 +107,7 @@ GLINTFX_TEST(gltfx_gfss_parse_anb_never_allocates) {
         ++swept;
     }
 
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, std::size(k_samples));
 

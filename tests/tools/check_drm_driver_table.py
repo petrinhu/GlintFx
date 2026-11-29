@@ -13,14 +13,14 @@
 # is).
 #
 # WRITTEN IN PYTHON FROM THE START, NOT SH (GATE-TREE-PARITY, GODS_
-# LAWS.md L-04, decisao do lider: "O comportamento deve ser igual em
+# LAWS.md GL-04, decisao do lider: "O comportamento deve ser igual em
 # qualquer OS"): this repository's OWN history already paid for the sh-
 # then-port lesson once (check_no_x11.py's own header names it) - both
 # input files this gate reads are plain, cross-platform text, so there
 # is no reason to write a POSIX-sh-only gate here and repeat that
 # fixed mistake a second time.
 #
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia): a comparison that
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia): a comparison that
 # finds 0 names on both sides "matches" by accident, never by proof -
 # this gate refuses that silently-vacuous pass explicitly.
 #
@@ -35,7 +35,7 @@
 # red on a KNOWN-BAD input, not by hoping the real tree happens to be
 # wrong today).
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import re
 import sys
@@ -83,9 +83,9 @@ def compare_driver_names(label: str, header_text: str, classifier_text: str) -> 
     )
 
     if len(header_names) == 0:
-        fail(f"{label}: GLINTFX-DRM-DRIVER-TABLE line missing or empty - non-empty scan required (L-40)")
+        fail(f"{label}: GLINTFX-DRM-DRIVER-TABLE line missing or empty - non-empty scan required (GL-40)")
     if len(classifier_names) == 0:
-        fail(f'{label}: no facts.driver == "..." comparisons found - non-empty scan required (L-40)')
+        fail(f'{label}: no facts.driver == "..." comparisons found - non-empty scan required (GL-40)')
 
     only_in_header = sorted(header_names - classifier_names)
     only_in_classifier = sorted(classifier_names - header_names)

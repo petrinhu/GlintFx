@@ -13,7 +13,7 @@
 // wgl_pixel_format_cascade.cpp - D-SRGB-2 (D-SRGB2-2/3, S5): the pixel format cascade of the WGL
 // adapter (see wgl_pixel_format_cascade.hpp). Moved out of wgl_context_adapter.cpp without any
 // change of behavior; the token values are copied from the published Khronos registry tables
-// (GODS_LAWS.md L-29), the SAME ones that file cites:
+// (GODS_LAWS.md GL-29), the SAME ones that file cites:
 //   https://registry.khronos.org/OpenGL/extensions/ARB/WGL_ARB_pixel_format.txt
 //   https://registry.khronos.org/OpenGL/extensions/ARB/WGL_ARB_multisample.txt
 //   https://registry.khronos.org/OpenGL/extensions/ARB/WGL_ARB_framebuffer_sRGB.txt
@@ -70,7 +70,7 @@ using wgl_get_pixel_format_attribiv_arb_fn = BOOL(WINAPI *)(HDC, int, int, UINT,
     const std::array<int, 24> attribs = build_choose_attribs(request);
     int format = 0;
     UINT num_formats = 0;
-    // GEMEO (GODS_LAWS.md L-17/L-22, achado no integrador run 34171429194 - ver o header comment
+    // GEMEO (GODS_LAWS.md L-17/GL-22, achado no integrador run 34171429194 - ver o header comment
     // de swap_buffers() para o incidente completo): ::SetLastError(0) IMEDIATAMENTE antes de toda
     // chamada Win32/WGL cujo fracasso este arquivo atribui via ::GetLastError(); sem isso, uma
     // chamada que falha SEM chamar SetLastError() devolve o valor RESIDUAL de uma chamada anterior
@@ -188,14 +188,14 @@ read_wgl_format_request(std::span<const gltfx_gfx_option_entry> options) noexcep
 // standard way to obtain a valid PIXELFORMATDESCRIPTOR for an ARB-chosen format.
 [[nodiscard]] gltfx_rslt<void> bind_wgl_pixel_format(HDC dc, int format) noexcept {
     PIXELFORMATDESCRIPTOR pfd{};
-    // GEMEO (GODS_LAWS.md L-17/L-22) - ver o comentario de try_choose_format() acima.
+    // GEMEO (GODS_LAWS.md L-17/GL-22) - ver o comentario de try_choose_format() acima.
     ::SetLastError(0);
     if (::DescribePixelFormat(dc, format, sizeof(PIXELFORMATDESCRIPTOR), &pfd) == 0) {
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::platform_failure)
                                          .with_rejected_value("wgl_pixel_format")
                                          .with_os_error_code(::GetLastError()));
     }
-    // GEMEO (GODS_LAWS.md L-17/L-22) - mesmo motivo do comentario acima.
+    // GEMEO (GODS_LAWS.md L-17/GL-22) - mesmo motivo do comentario acima.
     ::SetLastError(0);
     if (::SetPixelFormat(dc, format, &pfd) == 0) {
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::platform_failure)

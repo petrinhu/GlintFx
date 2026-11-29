@@ -5,7 +5,7 @@
 # Single subject: orchestrates the modules in cmake/, the library target
 # in src/, the installable package and the test suite in tests/. No
 # detail of option, warning, target property or install belongs here;
-# each one has its own module in cmake/ (GODS_LAWS.md L-17: a file is
+# each one has its own module in cmake/ (GODS_LAWS.md GL-17: a file is
 # an atom of subject).
 
 # 4.1, not 3.28 (PKG-NATIVE, 27/08/2026, ESCOPO.md paragraph 7 - "A
@@ -17,7 +17,7 @@
 # which subcommand this project actually uses and why the full 4.1
 # floor is still the honest one to declare). MEASURED, not assumed,
 # against every one of the five supported platforms (GODS_LAWS.md
-# L-04) before this line changed: Fedora 44 ships 4.3.0, Arch and
+# GL-04) before this line changed: Fedora 44 ships 4.3.0, Arch and
 # CachyOS ship 4.4.2 (all three comfortably above the floor, nothing
 # to install in CI); Ubuntu 24.04's own apt repository ships 3.28.3 -
 # the EXACT value this line used to require, which is why raising it
@@ -32,7 +32,7 @@
 # version requirement" section.
 cmake_minimum_required(VERSION 4.1)
 
-# Four components, not three (GODS_LAWS.md L-26, VER-4C): TWEAK is the
+# Four components, not three (GODS_LAWS.md GL-26, VER-4C): TWEAK is the
 # fourth, packaging-only field. write_basic_package_version_file's
 # SameMinorVersion compatibility (cmake/GlintfxInstall.cmake) only
 # compares MAJOR.MINOR, so a bare `find_package(glintfx 0.3)` still
@@ -42,7 +42,7 @@ cmake_minimum_required(VERSION 4.1)
 # for why a stale copy of this number is not a hypothetical risk).
 project(glintfx VERSION 0.7.0.0 LANGUAGES CXX)
 
-# C, under UNIX only (WL-PROTO, GODS_LAWS.md L-05): the private-code
+# C, under UNIX only (WL-PROTO, GODS_LAWS.md GL-05): the private-code
 # half of a wayland-scanner binding (cmake/GlintfxWaylandProtocols.cmake)
 # is generated C, never C++ - enable_language() has to run before ANY
 # target compiles a .c source, so it belongs here, at the top of the
@@ -84,7 +84,7 @@ include(GlintfxInstall)
 include(GlintfxExamples)
 include(GlintfxPkgConfigValidate)
 
-# UNIX only (GODS_LAWS.md L-05): pkg_check_modules(... REQUIRED ...)
+# UNIX only (GODS_LAWS.md GL-05): pkg_check_modules(... REQUIRED ...)
 # inside this module would hard-fail configure on a platform with no
 # libwayland-client, which is correct on Linux/Wayland and wrong
 # everywhere else - Windows never reaches this include.
@@ -108,7 +108,7 @@ include(GlintfxGlCodegenHostTool)
 glintfx_resolve_gl_codegen_host_mode()
 
 # Built unconditionally, not gated by GLINTFX_BUILD_TESTS (GL-LOADER,
-# GODS_LAWS.md L-07 EXCECAO No 1): src/render/CMakeLists.txt needs the
+# GODS_LAWS.md GL-07 EXCECAO No 1): src/render/CMakeLists.txt needs the
 # gl_registry_codegen executable target to exist to generate the GL 3.3
 # core function table at build time, whether or not the test suite is
 # also being built. UNLESS GL-CODEGEN-HOST-TOOL resolved a mode that
@@ -172,7 +172,7 @@ if(GLINTFX_BUILD_TESTS)
     # timeout it sets has to exist before include(CTest) generates
     # DartConfiguration.tcl, or CTest falls back to its own built-in
     # 1500s default, which is exactly what let a hung Windows test run
-    # for 25 minutes before failing (GODS_LAWS.md L-04, five-platform CI).
+    # for 25 minutes before failing (GODS_LAWS.md GL-04, five-platform CI).
     include(GlintfxTest)
     glintfx_set_default_test_timeout()
     include(CTest)

@@ -27,7 +27,7 @@
 // enumerate_gpus_egl() (egl_device_enumeration.cpp) already does the
 // equivalent kernel-only classification and hands back a ready gltfx_
 // gpu_info list, `name` empty for every entry (that file's own header
-// comment names why - a declared, counted L-04 divergence).
+// comment names why - a declared, counted GL-04 divergence).
 
 namespace glintfx {
 
@@ -53,7 +53,7 @@ gltfx_rslt<gltfx_gpu_enumeration> gltfx_gpu_enumeration::query() noexcept {
     const gltfx_rslt<std::vector<dxcore_adapter_facts>> adapters = enumerate_dxcore_adapters();
     if (adapters.has_error()) {
         // FIX-OOM-B9 (lint real do Windows, 19/09/2026, GODS_LAWS.md
-        // L-17/L-22 do projeto): o clang-tidy rotulou a forma antiga
+        // GL-17/GL-22 do projeto): o clang-tidy rotulou a forma antiga
         // (`const gltfx_err error = adapters.err();`) como cosmetica
         // (performance-unnecessary-copy-initialization), mas o rotulo
         // subestima a gravidade - `gltfx_err`'s own copy constructor
@@ -100,7 +100,7 @@ gltfx_rslt<gltfx_gpu_enumeration> gltfx_gpu_enumeration::query() noexcept {
     // built (gpu_enumeration_impl.hpp's own header comment) - no
     // push_back below ever reallocates impl->names.
     //
-    // GODS_LAWS.md L-22/L-17 (varredura de 07/09/2026, mesma familia
+    // GODS_LAWS.md GL-22/L-17 (varredura de 07/09/2026, mesma familia
     // de bugs de gfx_open_only_fixation.cpp): assign()/reserve()/
     // push_back() below, and the std::string COPY-assignment `impl->
     // names[i] = list[i].description`, can all throw std::bad_alloc

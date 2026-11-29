@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_windows_static_parallel.py - GODS_LAWS.md L-23 item 3: "A
+# check_windows_static_parallel.py - GODS_LAWS.md GL-23 item 3: "A
 # analise estatica no Windows roda SEMPRE em paralelo" (ordem do
 # lider, 19/09/2026, verbatim: "Nos proximos runs com Windows,
 # paralelize a checagem estatica"). Ja cumprida para o unico passo que
@@ -12,7 +12,7 @@
 # NENHUM job Windows futuro, volte a chamar um verificador estatico
 # por arquivo dentro de um laco serial - a ordem vale "para toda
 # checagem estatica nova que nascer num job Windows, nao so para a
-# que existe hoje" (GODS_LAWS.md L-23).
+# que existe hoje" (GODS_LAWS.md GL-23).
 #
 # O QUE ESTE PORTAO PROVA: dentro de todo job de .github/workflows/
 # ci.yml cujo `runs-on` case com windows-* (hoje: `windows`,
@@ -39,13 +39,13 @@
 # excluida ANTES de contar chave ou casar invocacao - sem isso, a
 # prosa sozinha inflaria a contagem de lacos e de invocacoes.
 #
-# PISO DE VARREDURA (GODS_LAWS.md L-40): zero job Windows encontrado,
+# PISO DE VARREDURA (GODS_LAWS.md GL-40): zero job Windows encontrado,
 # ou zero invocacao de verificador estatico encontrada em jobs
 # Windows, e' sinal de portao QUEBRADO (job renomeado, ci.yml movido,
 # convencao de nome de passo mudou) - nunca "nada para proteger aqui".
 # As duas condicoes reprovam com exit 1, cada uma citada por nome.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04): registrado sem guarda de
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04): registrado sem guarda de
 # sistema - texto puro, nenhum Docker, nenhuma ferramenta de sistema
 # envolvida - roda identico nas cinco plataformas, mesma classe que
 # check_container_kill_order.py e check_no_x11.py (ver os cabecalhos
@@ -55,15 +55,15 @@
 #   check_windows_static_parallel.py --check <ci.yml>
 #   check_windows_static_parallel.py --selftest
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 import re
 import sys
 
 SCRIPT_NAME = "check_windows_static_parallel.py"
 
-# Verificadores estaticos que a L-23 governa. Fechado por construcao
-# (GODS_LAWS.md L-40 item 5) - a propria lei nomeia clang-tidy e
+# Verificadores estaticos que a GL-23 governa. Fechado por construcao
+# (GODS_LAWS.md GL-40 item 5) - a propria lei nomeia clang-tidy e
 # cppcheck; clang-format e clang-query entram porque sao a mesma
 # familia de ferramenta "roda por arquivo" que a ordem do lider mira
 # ("toda checagem estatica nova que nascer num job Windows").
@@ -298,7 +298,7 @@ def real_main(args):
     jobs_found, invocations_found, violations, parse_error = run_check(ci_yml_text)
 
     if parse_error is not None:
-        fail(f"{parse_error} em {ci_yml_path} - GODS_LAWS.md L-40, varredura RECUSADA")
+        fail(f"{parse_error} em {ci_yml_path} - GODS_LAWS.md GL-40, varredura RECUSADA")
 
     print(
         f"{SCRIPT_NAME}: jobs_windows_encontrados={jobs_found} "
@@ -308,14 +308,14 @@ def real_main(args):
     if jobs_found == 0:
         fail(
             "varredura vazia: nenhum job com runs-on Windows encontrado em "
-            f"{ci_yml_path} - GODS_LAWS.md L-40, isto e' sinal de portao quebrado "
+            f"{ci_yml_path} - GODS_LAWS.md GL-40, isto e' sinal de portao quebrado "
             "(nome de job/runner mudou), nunca de ausencia real de job Windows"
         )
     if invocations_found == 0:
         fail(
             "varredura vazia: nenhuma invocacao de clang-tidy/cppcheck/clang-format/"
             f"clang-query encontrada em job Windows de {ci_yml_path} - GODS_LAWS.md "
-            "L-40, isto e' sinal de portao quebrado (convencao de chamada mudou), "
+            "GL-40, isto e' sinal de portao quebrado (convencao de chamada mudou), "
             "nunca de ausencia real de checagem estatica"
         )
 
@@ -325,7 +325,7 @@ def real_main(args):
             print(
                 f"  - job {v['job']!r}, passo {v['step']!r}, linha {v['line_no']}: "
                 f"'{v['tool']}' invocado dentro de laco SERIAL ({v['loop_kind']}) - "
-                "GODS_LAWS.md L-23 exige ForEach-Object -Parallel em job Windows",
+                "GODS_LAWS.md GL-23 exige ForEach-Object -Parallel em job Windows",
                 file=sys.stderr,
             )
         sys.exit(1)

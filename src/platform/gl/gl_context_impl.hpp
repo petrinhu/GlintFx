@@ -16,7 +16,7 @@
 #endif
 
 // gl_context_impl.hpp - GL-CONTEXT (docs/plano-w6b-placa-e-laco.md
-// fatia 2b, D-W6b-1, GODS_LAWS.md L-17/L-19): the concrete type
+// fatia 2b, D-W6b-1, GODS_LAWS.md GL-17/GL-19): the concrete type
 // glintfx::gl_context_impl (forward-declared, opaque, in the public
 // include/glintfx/platform/gl/context.hpp) actually IS - the same
 // shape display_impl.hpp/window_impl.hpp already give their own

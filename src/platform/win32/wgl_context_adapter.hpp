@@ -25,8 +25,8 @@
 #include "platform/win32/first_present_map.hpp"
 
 // platform/win32/wgl_context_adapter.hpp - X-WGL (docs/plano-w6b-
-// placa-e-laco.md fatia 4, D-W6b-1/4/6/7/17/18, GODS_LAWS.md L-04/L-07/
-// L-17/L-19/L-31): the Windows mirror of W-EGL's own wayland_egl_
+// placa-e-laco.md fatia 4, D-W6b-1/4/6/7/17/18, GODS_LAWS.md GL-04/GL-07/
+// GL-17/GL-19/GL-31): the Windows mirror of W-EGL's own wayland_egl_
 // context_adapter (src/platform/wayland/egl_context_adapter.hpp,
 // fatia 3), correspondence by correspondence (team-lead briefing,
 // 06/09/2026): create_egl_display <-> a legacy context plus the three
@@ -95,7 +95,7 @@ class win32_gl_context_adapter {
     // uniform rule every other port-selected adapter in this fatia
     // follows (D-UAF-2: "regra uniforme, sem julgamento caso a caso -
     // julgamento e onde se erra", the reasoning the leader gave for
-    // L-04 on 02/09/2026): gl_context_adapter_port now requires
+    // GL-04 on 02/09/2026): gl_context_adapter_port now requires
     // pinned_adapter<A> for every adapter it selects, not only the ones
     // measured unsafe today.
     win32_gl_context_adapter(const win32_gl_context_adapter &) = delete;

@@ -8,8 +8,8 @@
 #include <glintfx/platform/gl/gpu.hpp>
 
 // platform/gl/gpu_kind_seam.hpp - GL-GPU-KIND, A COSTURA (CONSERTO
-// 07/09/2026, revisão adversarial da fatia 5b, GODS_LAWS.md L-17/L-19/
-// L-20/L-27): antes deste arquivo, a ordem kernel/DXCore -> via 1
+// 07/09/2026, revisão adversarial da fatia 5b, GODS_LAWS.md GL-17/GL-19/
+// GL-20/GL-27): antes deste arquivo, a ordem kernel/DXCore -> via 1
 // (exclusão) -> via 2 (separação de memória) -> `unknown` vivia
 // inline, duplicada, dentro de classify_current_gpu() em egl_context_
 // adapter.cpp e wgl_context_adapter.cpp - os TRÊS mecanismos que ela
@@ -39,7 +39,7 @@
 // mesma pasta): os DOIS lados (egl_context_adapter.cpp no Linux,
 // wgl_context_adapter.cpp no Windows) chamam as MESMAS duas funções -
 // paridade estrutural garantida pelo compilador, nunca por dois
-// arquivos lidos lado a lado (GODS_LAWS.md do projeto, L-04).
+// arquivos lidos lado a lado (GODS_LAWS.md do projeto, GL-04).
 //
 // POR QUE DUAS FUNÇÕES, NÃO UMA: `resolve_kernel_and_exclusion()` NÃO
 // tem efeito colateral nenhum e pode sempre ser chamada; ela é quem

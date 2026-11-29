@@ -18,7 +18,7 @@
 
 // light_tint_test.cpp - R2D-SPRITE-SHADE, H4 (docs/auditoria-api-sprite-shade.md, section 2.1;
 // decisions D-W8-325, D-W8-355, D-W8-380, D-W8-397, and the fix1 decisions D-W8-421 to D-W8-426;
-// GODS_LAWS.md L-17, L-20, L-21, L-40).
+// GODS_LAWS.md GL-17, GL-20, GL-21, GL-40).
 //
 // The expected values are FIXED here, written before the implementation existed. They come from
 // the parecer's table (section 2.1) and from /var/tmp/cto-w8/ordens-anexos/h4/contas/contas_h4.py,
@@ -33,7 +33,7 @@
 // The refusal table changes ONE field per cell: the public contract does not promise which field
 // is named when several are out of range, so no cell depends on that order. Each refused cell also
 // proves that nothing was written. The table prints its count, and a count different from the one
-// written here fails (L-40).
+// written here fails (GL-40).
 
 namespace {
 

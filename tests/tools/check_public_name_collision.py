@@ -9,7 +9,7 @@
 #
 # PORT of the former tests/tools/check_public_name_collision.sh (POSIX
 # sh + tests/tools/enumerate_names.awk), done in the same fatia that
-# finished GATE-TREE-PARITY (GODS_LAWS.md L-04, decisao do lider: "O
+# finished GATE-TREE-PARITY (GODS_LAWS.md GL-04, decisao do lider: "O
 # comportamento deve ser igual em qualquer OS"). enumerate_names.awk is
 # DELETED in this same fatia: its five extraction rules are
 # reimplemented natively in Python below (enumerate_names_in_text()),
@@ -21,7 +21,7 @@
 # ("value", a p11-kit PKCS11 macro) a hand-typed list never had a
 # chance to name. "o valor do item nao e aquele nome, e o metodo: lista
 # curada envelhece e depende de alguem lembrar, enquanto varredura real
-# do sistema enumera" (GODS_LAWS.md L-40).
+# do sistema enumera" (GODS_LAWS.md GL-40).
 #
 # WHAT "OUR NAMES" MEANS HERE, DECLARED (policy decision 1 of 3): every
 # *.hpp/*.h/*.hh/*.hxx under <include_dir> is enumerated - not the .cpp
@@ -47,7 +47,7 @@
 # ...` in the legacy X-Window system's own "Xos dot h" header (spelled
 # out in prose here, not as a literal path string, on purpose -
 # tests/tools/check_no_x11.py greps this whole repository for that
-# system's header paths, GODS_LAWS.md L-05, and a literal mention here
+# system's header paths, GODS_LAWS.md GL-05, and a literal mention here
 # would trip a false positive). That name is not ours to rename: this
 # project does not choose std::variant's method names. The FIRST-
 # match-only rule closes this cleanly.
@@ -66,7 +66,7 @@
 # - proved the same way, by asking the compiler. None of the three
 # shapes is silently dropped - classify_matches() below tags EACH
 # neutralized line with WHICH of the three reasons applied (GODS_
-# LAWS.md L-40's "a contagem aparece na saida, mesmo quando passa").
+# LAWS.md GL-40's "a contagem aparece na saida, mesmo quando passa").
 #
 # WHERE THIS SCANS, DECLARED (policy decision 3): the compiler's OWN
 # documented system header search path - never a hardcoded /usr/include
@@ -80,7 +80,7 @@
 # - this is a HARD FAILURE (require_nonempty_scan below), never a
 # silent skip.
 #
-# GATE-TREE-PARITY (GODS_LAWS.md L-04, revisao de 04/09/2026 - o
+# GATE-TREE-PARITY (GODS_LAWS.md GL-04, revisao de 04/09/2026 - o
 # registro anterior desta fatia escondia o MSVC atras de
 # `if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")` no CMake, com um
 # `message(STATUS ...)` que so aparece no log de configuracao - nenhum
@@ -94,7 +94,7 @@
 # documentado no MSVC, mas isso nao significava que o PORTAO em si era
 # inviavel no MSVC - so que a TECNICA usada do lado GNU/Clang era.
 #
-# NAMES-PARITY-WIN (GODS_LAWS.md L-04, tarefa do lider, 04/09/2026):
+# NAMES-PARITY-WIN (GODS_LAWS.md GL-04, tarefa do lider, 04/09/2026):
 # "O portao de colisao de nome publico nunca varre os cabecalhos do
 # sistema do Windows... Par: varrer o SDK na perna Windows." Pesquisado
 # (WebSearch, mesma data) antes de tentar, por forca da L-22:
@@ -169,7 +169,7 @@
 # codigo de ausencia declarada continua correto, nunca porque alguma
 # plataforma real precise dele.
 #
-# BATCH-PARITY-WIN (GODS_LAWS.md L-04/L-11/L-36, achado real de
+# BATCH-PARITY-WIN (GODS_LAWS.md GL-04/L-11/L-36, achado real de
 # 05/09/2026): NAMES-PARITY-WIN acima tornou este portao EXERCIDO de
 # verdade no MSVC - e a primeira rodada real dele no servidor (run
 # 33949568634) estourou o teto de 120s do teste em UMA das tres pernas
@@ -228,7 +228,7 @@
 # cobertura tambem, mas esconderia que o lote e' fragil justamente
 # quando ele o for).
 #
-# INSTRUMENT-PNC (GODS_LAWS.md L-40/L-44, fatia de 05/09/2026): a
+# INSTRUMENT-PNC (GODS_LAWS.md GL-40/L-44, fatia de 05/09/2026): a
 # otimizacao que BATCH-PARITY-WIN acima descreve foi medida depois de
 # pronta e NAO moveu o custo (64.6s de media antes, 61.8s depois, com
 # as distribuicoes se sobrepondo inteiras) - a fase atacada nao era a
@@ -240,7 +240,7 @@
 # para que a proxima saiba QUAL fase e' cara em vez de inferir.
 #
 #   1. print_phase_report() abaixo imprime um bloco de fases SEMPRE,
-#      inclusive quando o portao PASSA (GODS_LAWS.md L-40, item 3: "a
+#      inclusive quando o portao PASSA (GODS_LAWS.md GL-40, item 3: "a
 #      contagem aparece na saida, mesmo quando passa" - sem isso, o
 #      numero existe e ninguem nunca o ve, que e' exatamente o que
 #      aconteceu aqui: o passo de teste do servidor roda com
@@ -249,7 +249,7 @@
 #      prefixo "check_public_name_collision.py: FASE ", para que
 #      .github/workflows/ci.yml consiga extrai-las do log do ctest.
 #
-#   2. CONSERTO REAL, o unico desta fatia (GODS_LAWS.md L-40): a
+#   2. CONSERTO REAL, o unico desta fatia (GODS_LAWS.md GL-40): a
 #      varredura de texto tinha um `except OSError: continue` SEM
 #      contagem - um arquivo que recusasse abrir era engolido em
 #      silencio, e o portao dizia quantos varreu sem saber quantos
@@ -264,7 +264,7 @@
 #   check_public_name_collision.py <include_dir> <cxx-compiler> <cxx-compiler-id>
 #   check_public_name_collision.py --selftest [cxx-compiler] [cxx-compiler-id]
 #
-# --selftest roda os doze controles (GODS_LAWS.md L-40: positivo,
+# --selftest roda os doze controles (GODS_LAWS.md GL-40: positivo,
 # negativo, vazio - mais nove especificos deste portao, entre eles o
 # controle de ATRIBUICAO-VS-DECLARACAO, achado real de 04/09/2026, o
 # de RECONCILIACAO DE LOTE, achado real de 05/09/2026, BATCH-PARITY-
@@ -279,7 +279,7 @@
 # nenhum dos dez e' exercitavel - o autoteste declara isso, conta 1/1
 # como nao aplicavel, e passa.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -301,7 +301,7 @@ _UNAVAILABLE_REASON = (
     "macro estivesse disponivel - nenhuma id de compilador real cai mais aqui por conta "
     "propria: GNU/Clang (via '-E'/'-dM'/'-Wp,-v'/'-xc++') e MSVC (via a variavel de "
     "ambiente INCLUDE mais uma sonda '#ifdef' preprocessada com '/E'/'/TP') sao ambos "
-    "suportados agora (GODS_LAWS.md L-04, NAMES-PARITY-WIN, ver o cabecalho deste arquivo)"
+    "suportados agora (GODS_LAWS.md GL-04, NAMES-PARITY-WIN, ver o cabecalho deste arquivo)"
 )
 
 _UNAVAILABLE_COVERAGE = (
@@ -325,7 +325,7 @@ class scan_stats:
     por ela. Os que falham eram engolidos em silencio ate 05/09/2026
     (um `except OSError: continue` sem contagem): o portao dizia quantos
     varreu e nao sabia quantos perdeu - a forma exata de defeito que a
-    GODS_LAWS.md L-40 nomeia.
+    GODS_LAWS.md GL-40 nomeia.
     """
 
     __slots__ = ("found", "analyzed", "failed", "failed_paths", "bytes_read")
@@ -378,7 +378,7 @@ def record_usage(usage, text):
 # As chaves do bloco de fases, na ordem em que saem. O autoteste
 # (selftest_phase_report_control) repete esta lista A MAO, de proposito:
 # se ela fosse importada daqui, renomear uma chave passaria pelo
-# controle sem ninguem notar (GODS_LAWS.md L-40, corolario sobre
+# controle sem ninguem notar (GODS_LAWS.md GL-40, corolario sobre
 # alegacao - o controle tem que ser independente do codigo que ele
 # verifica).
 _PHASE_KEYS = (
@@ -413,7 +413,7 @@ def new_phase_report():
 
 def print_phase_report(report):
     """Imprime o bloco de fases SEMPRE - passando ou reprovando
-    (GODS_LAWS.md L-40, item 3). Prefixo unico por linha para que o
+    (GODS_LAWS.md GL-40, item 3). Prefixo unico por linha para que o
     passo de CI que extrai isto do log do ctest tenha o que casar.
     """
     for key in _PHASE_KEYS:
@@ -425,7 +425,7 @@ def cxx_frontend(cxx_id):
     compiler identified by `cxx_id` (CMAKE_CXX_COMPILER_ID). "gcc"
     covers GNU and Clang, AND any unrecognized future id (fail toward
     EXERCISING the check, never toward silently skipping it, GODS_
-    LAWS.md L-40); "msvc" is MSVC (cl.exe); "unavailable" is reachable
+    LAWS.md GL-40); "msvc" is MSVC (cl.exe); "unavailable" is reachable
     ONLY through the env-var escape hatch above - no compiler id
     answers it on its own anymore, now that both ids .github/workflows/
     ci.yml's own matrix produces are supported (NAMES-PARITY-WIN, see
@@ -658,7 +658,7 @@ def scan_defines_in_files(files, names):
     INSTRUMENT-PNC (05/09/2026, ver o cabecalho deste arquivo): o
     `except OSError` abaixo CONTA e NOMEIA o arquivo perdido em vez de
     seguir em silencio. Quem chama decide o que fazer com isso -
-    check_public_name_collision() abaixo REPROVA (GODS_LAWS.md L-40:
+    check_public_name_collision() abaixo REPROVA (GODS_LAWS.md GL-40:
     cobertura perdida nao vira aprovacao).
 
     Os bytes saem de um fstat no descritor ja aberto (nunca um stat
@@ -693,7 +693,7 @@ _SCAN_FAILURE_PATHS_SHOWN = 20
 
 
 def scan_coverage_is_complete(stats):
-    """A reconciliacao da fase de leitura (GODS_LAWS.md L-36/L-40, o
+    """A reconciliacao da fase de leitura (GODS_LAWS.md L-36/GL-40, o
     mesmo raciocinio que BATCH-PARITY-WIN ja aplicava ao lote de
     cl.exe): um arquivo que este portao deveria ter lido e nao leu e'
     COBERTURA PERDIDA, nunca uma aprovacao. Duas condicoes, ambas
@@ -706,7 +706,7 @@ def scan_coverage_is_complete(stats):
 def print_scan_coverage_failure(stats):
     print(
         f"{SCRIPT_NAME}: LEITURA PERDEU COBERTURA - {stats.found} arquivo(s) encontrado(s), "
-        f"{stats.analyzed} analisado(s), {stats.failed} que recusaram abrir (GODS_LAWS.md L-40: "
+        f"{stats.analyzed} analisado(s), {stats.failed} que recusaram abrir (GODS_LAWS.md GL-40: "
         "arquivo que o portao deveria ter lido e nao leu e cobertura perdida, reprovado em vez de "
         "engolido em silencio):",
         file=sys.stderr,
@@ -890,7 +890,7 @@ def _write_msvc_batch_probe(probe_path, file_path, entries):
     distinguishes that case by asking the compiler DIRECTLY which probe
     file it names in a C1021 diagnostic (attributable, unlike the old
     per-candidate mechanism's fail-closed "active" default for this
-    same defect - GODS_LAWS.md L-40 still applies when NEITHER a marker
+    same defect - GODS_LAWS.md GL-40 still applies when NEITHER a marker
     NOR an attributable C1021 shows up for an entry: that entry is left
     unresolved, never silently guessed).
     """
@@ -1058,7 +1058,7 @@ def classify_matches_msvc_batched(matches, cxx, probe_scratch, usage=None):
 def classify_matches(matches, cxx, frontend, usage=None):
     """GCC-frontend classification of raw (file, lineno, name) matches
     into REAL and NEUTRALIZED, returning a list of dicts. NEUTRALIZED
-    entries carry the reason (GODS_LAWS.md L-40 "contagem nunca
+    entries carry the reason (GODS_LAWS.md GL-40 "contagem nunca
     escondida" applies to WHY, not just to the count). Each candidate
     gets its OWN, isolated compiler call here - cheap on this frontend
     (measured: ~0.01s/call), so there is no batching and no "missing"
@@ -1136,7 +1136,7 @@ def neutralized_collisions(classified):
     return [c for c in classified if c["status"] == "NEUTRALIZED"]
 
 
-# --- L-40 floor --------------------------------------------------------
+# --- GL-40 floor --------------------------------------------------------
 
 
 def require_nonempty_scan(value, what):
@@ -1151,7 +1151,7 @@ def require_nonempty_scan(value, what):
 
 def check_public_name_collision(include_dir, cxx, cxx_id, system_dirs=None, system_files=None):
     """O portao inteiro, com o bloco de fases impresso SEMPRE ao final
-    (INSTRUMENT-PNC, GODS_LAWS.md L-40 item 3) - passando, reprovando,
+    (INSTRUMENT-PNC, GODS_LAWS.md GL-40 item 3) - passando, reprovando,
     ou reprovando cedo, caso em que as fases que nunca rodaram dizem
     "nao medido" em vez de um zero enganoso.
 
@@ -1219,7 +1219,7 @@ def check_public_name_collision(include_dir, cxx, cxx_id, system_dirs=None, syst
         report["candidatos casados"] = len(matches)
         report["arquivos unicos com candidato"] = len({m[0] for m in matches})
 
-        # INSTRUMENT-PNC (GODS_LAWS.md L-40): conferido ANTES de olhar
+        # INSTRUMENT-PNC (GODS_LAWS.md GL-40): conferido ANTES de olhar
         # REAL/NEUTRALIZADO, pelo mesmo motivo que a reconciliacao do
         # lote MSVC logo abaixo - cobertura perdida na leitura nao pode
         # ser confundida com "0 colisao real".
@@ -1256,7 +1256,7 @@ def check_public_name_collision(include_dir, cxx, cxx_id, system_dirs=None, syst
 
         real = real_collisions(classified)
         neutralized = neutralized_collisions(classified)
-        # TODO.md CLANG-PUBLIC-NAME-COLLISION, GODS_LAWS.md L-40 item 3:
+        # TODO.md CLANG-PUBLIC-NAME-COLLISION, GODS_LAWS.md GL-40 item 3:
         # this ONE reason is counted and printed on its own, SEMPRE -
         # mesmo zero - porque e' o caminho novo que decide sem poder
         # compilar a sonda; um numero sempre presente distingue "nenhum
@@ -1270,7 +1270,7 @@ def check_public_name_collision(include_dir, cxx, cxx_id, system_dirs=None, syst
                 f"{SCRIPT_NAME}: {len(neutralized)} colisao(oes) NEUTRALIZADA(S) (define+undef no mesmo "
                 "arquivo, ou define ativo so sob guarda de simbolo que a inclusao normal nao define, ou o "
                 "proprio arquivo nao e C/C++ valido segundo o compilador, ou guarda textual reconhecida "
-                "quando a sonda de vivacidade nao compila - motivo por linha abaixo, GODS_LAWS.md L-40 nao "
+                "quando a sonda de vivacidade nao compila - motivo por linha abaixo, GODS_LAWS.md GL-40 nao "
                 "esconde a contagem nem o motivo):"
             )
             for c in neutralized:
@@ -1677,7 +1677,7 @@ def selftest_not_a_header_control(scratch, cxx, frontend):
 # ("int contents;") e uma declaracao com inicializador
 # ("const int read_errno = errno;"), as duas dentro do corpo de uma
 # funcao inline, continuam sendo extraidas normalmente (GODS_LAWS.md
-# L-40's own "recusar alto e melhor que aprovar em silencio" corre nos
+# GL-40's own "recusar alto e melhor que aprovar em silencio" corre nos
 # dois sentidos: nao pode aprovar em silencio "errno", e nao pode
 # deixar de reprovar "contents"/"read_errno" se algum dia voltarem a
 # colidir).
@@ -1842,7 +1842,7 @@ def selftest_batch_reconciliation_control(scratch, cxx, frontend):
 
 
 # PHASE REPORT control (INSTRUMENT-PNC, ver o cabecalho deste arquivo,
-# GODS_LAWS.md L-40 item 3): uma execucao que PASSA tem que imprimir o
+# GODS_LAWS.md GL-40 item 3): uma execucao que PASSA tem que imprimir o
 # bloco de fases inteiro, com as contagens certas - e' o unico jeito de
 # a proxima fatia saber qual fase e' cara. As chaves esperadas estao
 # escritas A MAO aqui, nunca importadas de _PHASE_KEYS: renomear uma
@@ -1914,7 +1914,7 @@ def selftest_phase_report_control(scratch, cxx, cxx_id):
         return False
 
     # Um contador que sempre imprime zero nao mede nada (GODS_LAWS.md
-    # L-40, piso de varredura nao-vazia aplicado ao proprio numero):
+    # GL-40, piso de varredura nao-vazia aplicado ao proprio numero):
     # nomes e bytes lidos tem que ser maiores que zero nesta fixture.
     for key in ("nomes publicos", "bytes lidos"):
         found = re.search(rf"FASE {re.escape(key)}: (\d+)", outcome.text)
@@ -1933,7 +1933,7 @@ def selftest_phase_report_control(scratch, cxx, cxx_id):
     return True
 
 
-# UNREADABLE FILE control (INSTRUMENT-PNC, GODS_LAWS.md L-40): um
+# UNREADABLE FILE control (INSTRUMENT-PNC, GODS_LAWS.md GL-40): um
 # arquivo que a varredura encontra e nao consegue ler e' COBERTURA
 # PERDIDA - ate 05/09/2026 ele era engolido por um `except OSError:
 # continue` sem contagem. Agora tem que ser contado em "falharam",

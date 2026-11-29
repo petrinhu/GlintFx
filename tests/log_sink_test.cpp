@@ -9,7 +9,7 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/core/log/sink.hpp>
 
-// PRIVATE header (GODS_LAWS.md L-19): log_emit() is how THIS library's
+// PRIVATE header (GODS_LAWS.md GL-19): log_emit() is how THIS library's
 // own sources trigger an emission - a consumer never calls it (no
 // public header declares it). Exported (GLINTFX_API) purely so this
 // test can call the SAME registry gltfx_log_set_sink/get_sink (also
@@ -25,7 +25,7 @@
 #include "harness/test_registry.hpp"
 
 // log_sink_test.cpp - CL-4 of CORE-LOG (TODO.md, GODS_LAWS.md
-// L-19/L-20/L-26/L-40): gltfx_log_set_sink/gltfx_log_get_sink and
+// GL-19/GL-20/GL-26/GL-40): gltfx_log_set_sink/gltfx_log_get_sink and
 // delivery through log_emit(), plano/core-log.md Q1/Q5/D-LOG-1/D-LOG-5.
 
 using glintfx::gltfx_log_event;
@@ -38,7 +38,7 @@ using glintfx::log_emit;
 namespace {
 
 // Every case resets the process-wide registry first (GODS_LAWS.md
-// L-40: state left over from a previous case is not a clean slate) -
+// GL-40: state left over from a previous case is not a clean slate) -
 // `function == nullptr` IS the documented removal (D-LOG spec, Q5).
 void reset_sink() { gltfx_log_set_sink(gltfx_log_sink{}); }
 

@@ -15,7 +15,7 @@
 
 // err_copy_terminates_window_validation_test.cpp - T3 da onda
 // W-ERRCOPY (TODO.md ERR-COPY-RED, ESCOPO.md Decisao 17, GODS_LAWS.md
-// L-09/L-20/L-35): prova, com uma funcao noexcept REAL da arvore
+// GL-09/GL-20/L-35): prova, com uma funcao noexcept REAL da arvore
 // (validate_window_text_field, src/platform/window/window_desc_
 // validation.cpp:10-24 - um dos 129 sitios classificados no oraculo
 // congelado do planejador, /var/tmp/glintfx-errcopia/sitios_
@@ -35,7 +35,7 @@
 // noexcept sem try cobrindo - [except.terminate] chama
 // std::terminate() antes que qualquer GLINTFX_CHECK abaixo rode.
 //
-// CANDIDATO SEM JANELA (GODS_LAWS.md L-09 do projeto): window_desc_
+// CANDIDATO SEM JANELA (GODS_LAWS.md GL-09 do projeto): window_desc_
 // validation.cpp e' validacao pura (nenhum tipo Wayland/EGL/Win32
 // alcancavel dali), um dos quatro candidatos que o plano da onda nomeia
 // para T3 (window_desc_validation.cpp, gfx_option_validation.cpp,
@@ -53,12 +53,12 @@
 // de copia (`new err_context(*other.m_context)`, FORMA QUE LANCA) - a
 // falhar. Sem essa contagem precisa, armar "falha na proxima
 // alocacao" faria ensure_context() degradar silenciosamente (ela usa
-// `new(std::nothrow)`, best-effort, GODS_LAWS.md L-22) e o teste
+// `new(std::nothrow)`, best-effort, GODS_LAWS.md GL-22) e o teste
 // mediria o mecanismo errado.
 //
 // TECNICA DE OVERRIDE (mesmo idioma ja em tests/fixation_write_and_
 // err_copy_oom_test.cpp, reusado aqui, nao reinventado): contadores
-// std::atomic, nao std::size_t/bool planos - GODS_LAWS.md L-40/L-43,
+// std::atomic, nao std::size_t/bool planos - GODS_LAWS.md GL-40/L-43,
 // mesma razao ja documentada naquele arquivo (contador plano na MESMA
 // TU que o override, sob -O2, pode reordenar em torno da chamada real
 // a operator new e ler zero mesmo com a chamada tendo acontecido).
@@ -68,7 +68,7 @@
 // tests/fixation_write_and_err_copy_oom_test.cpp ja' declaram e usam;
 // o gap Windows/SHARED que aqueles dois arquivos fecham com
 // harness/win_dll_alloc_hook.hpp NAO se aplica a esta fatia - GODS_
-// LAWS.md L-09 do projeto restringe este teste a Linux, sem janela, e
+// LAWS.md GL-09 do projeto restringe este teste a Linux, sem janela, e
 // a ordem de servico desta fatia nomeia window_desc_validation.cpp
 // exatamente por ser alcancavel assim.
 //

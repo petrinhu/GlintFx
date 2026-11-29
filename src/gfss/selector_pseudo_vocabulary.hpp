@@ -8,7 +8,7 @@
 #include "named_colors.hpp"
 
 // selector_pseudo_vocabulary.hpp - GFSS-SEL-PARSE-CORE, private helper
-// (GODS_LAWS.md L-17/L-27/L-40, ESCOPO.md SS4 decision 3 "seletor
+// (GODS_LAWS.md GL-17/GL-27/GL-40, ESCOPO.md SS4 decision 3 "seletor
 // completo na v1"): the closed lists of pseudo-class NAMES this
 // fatia's own service order enumerates - the 14 argument-less ones
 // (GLINTFX_GFSS_SIMPLE_PSEUDO_LIST) and the 5 this fatia recognizes BY
@@ -19,7 +19,7 @@
 // and selector_parse.cpp (WHEN this lookup applies to a token stream).
 //
 // A THIRD LIST, GLINTFX_GFSS_PSEUDO_ELEMENT_LIST, ADDED BY GFSS-SEL-
-// PARSE-PSEUDO-ELEMENT (TODO.md, 05/09/2026, GODS_LAWS.md L-28 decision
+// PARSE-PSEUDO-ELEMENT (TODO.md, 05/09/2026, GODS_LAWS.md GL-28 decision
 // 11 of 26/08/2026: "::before e ::after entram na v1"): the two
 // pseudo-ELEMENT names, matched the SAME closed-membership way as the
 // two pseudo-CLASS lists above, but never merged into either of
@@ -32,7 +32,7 @@
 //
 // SAME X-MACRO TECHNIQUE token.hpp/diagnostic_vocabulary.hpp/
 // color_diagnostic_vocabulary.hpp ALREADY USE, for the SAME reason
-// (GODS_LAWS.md L-40 achado 1 of 26/08/2026): the count gfss_selector_
+// (GODS_LAWS.md GL-40 achado 1 of 26/08/2026): the count gfss_selector_
 // parse_test.cpp claims to sweep is DERIVED from these two lists, not
 // a hand-copied literal - a 15th simple pseudo-class or 6th functional
 // one added here with no matching test row makes that test's own
@@ -53,7 +53,7 @@
 // one here, not a shortcut.
 //
 // THE LIST IS A FACT, READ FROM THE SERVICE ORDER THAT OPENED THIS
-// FATIA (GODS_LAWS.md L-27): TODO.md's own GFSS-SEL-PARSE-CORE row
+// FATIA (GODS_LAWS.md GL-27): TODO.md's own GFSS-SEL-PARSE-CORE row
 // names all 14 simple pseudo-classes and the 5 functional ones by name
 // (cross-referenced by GFSS-SEL-PARSE-NTH/GFSS-SEL-PARSE-NOT's own
 // rows, which consume the raw argument this fatia only guards) - this
@@ -187,7 +187,7 @@ inline constexpr std::array<std::string_view, k_pseudo_element_count> k_pseudo_e
 }
 
 // A FOURTH LIST, GLINTFX_GFSS_ORPHAN_SIMPLE_PSEUDO_LIST, ADDED BY
-// GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md L-20/L-40, decision of
+// GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md GL-20/GL-40, decision of
 // the leader in ESCOPO.md's own "As seis decisoes da manha de 02/09"
 // SS1, verbatim "Recusar na leitura da folha"): the CLOSED subset of
 // GLINTFX_GFSS_SIMPLE_PSEUDO_LIST above whose name is syntactically

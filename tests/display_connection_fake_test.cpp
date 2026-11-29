@@ -15,7 +15,7 @@
 // display_adapter> is the exact same template every real caller of
 // display_connection<wayland_display_adapter> will use - this file is
 // the proof that "o resto não percebe" which adapter is underneath
-// (GODS_LAWS.md L-19). Every GLINTFX_TEST case here calls fake_display_
+// (GODS_LAWS.md GL-19). Every GLINTFX_TEST case here calls fake_display_
 // adapter::reset() first (harness_main.cpp runs every case in one
 // process, sequentially - see that file's own comment; the static
 // counters this fixture uses are documented in fake_display_adapter.
@@ -90,7 +90,7 @@ GLINTFX_TEST(injected_refusal_reaches_the_caller_of_open_unchanged) {
     glintfx::platform::display_connection<glintfx::test::fake_display_adapter> connection;
     const glintfx::gltfx_rslt<void> opened = connection.open();
 
-    // GODS_LAWS.md L-22: the error the FAKE injected arrives at THIS
+    // GODS_LAWS.md GL-22: the error the FAKE injected arrives at THIS
     // caller INTACT - open() never re-codes, wraps or swallows it.
     // Reaching this line at all is also part of the proof: a noexcept
     // function that let an exception escape would have called

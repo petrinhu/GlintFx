@@ -22,13 +22,13 @@
 // one executable, no glintfx.so involved.
 //
 // std::system("pkill -x kwin_wayland") is standard C library
-// (<cstdlib>), not a third-party dependency - GODS_LAWS.md L-07 does
+// (<cstdlib>), not a third-party dependency - GODS_LAWS.md GL-07 does
 // not reach it, same reasoning tests/container/check_isolation.sh's
 // own header already applies to its own host-side tooling calls.
 // procps-ng (providing pkill) is already in this image, installed for
 // check_isolation.sh's own `docker exec ... pgrep` calls.
 //
-// GODS_LAWS.md L-09: this binary never touches the leader's own
+// GODS_LAWS.md GL-09: this binary never touches the leader's own
 // session - it kills a compositor process running INSIDE this same
 // isolated container, the one run_compositor.sh (this directory)
 // started for THIS test alone.
@@ -39,7 +39,7 @@
 // proved "half a second passed", never that the process actually died
 // - on a loaded CI runner a slow-to-die process could still be alive
 // when the sleep ended, so this now POLLS `pgrep` until the process is
-// genuinely gone (bounded, GODS_LAWS.md L-40: loudly fails rather than
+// genuinely gone (bounded, GODS_LAWS.md GL-40: loudly fails rather than
 // looping forever if it refuses to die), the same "prove it, do not
 // assume a delay was enough" fix `wait_for_compositor_ready()`
 // (run_compositor.sh, CONT-WARMUP C-1) already applies to the mirror
@@ -152,7 +152,7 @@ int main() {
     // argv input ever reaches this command (see this file's own header
     // comment above for why std::system() itself is in bounds), and this
     // binary only ever runs inside the throwaway wayland-container image
-    // (GODS_LAWS.md L-09) - pkill by exact process name is the direct way
+    // (GODS_LAWS.md GL-09) - pkill by exact process name is the direct way
     // to kill the compositor run_compositor.sh started, to prove
     // has_fatal_error() latches when the connection dies underneath each
     // adapter.
@@ -177,7 +177,7 @@ int main() {
     // refuted by measurement; and never the untamed "up to ten" this
     // file had before), so a racy "probably dead by now" wait would
     // undermine the exact determinism being proven. Bounded (GODS_LAWS.md
-    // L-40): fails loudly instead of looping forever if the process
+    // GL-40): fails loudly instead of looping forever if the process
     // refuses to die.
     constexpr int kProcessExitPollAttempts = 50;
     bool compositor_process_gone = false;
@@ -198,7 +198,7 @@ int main() {
         return EXIT_FAILURE;
     }
 
-    // FATAL-SMOKE-PUMP (TODO.md, GODS_LAWS.md L-35/L-36/L-40): before
+    // FATAL-SMOKE-PUMP (TODO.md, GODS_LAWS.md GL-35/L-36/GL-40): before
     // this block, NOTHING in this fixture family ever called
     // pump_events() on a connection whose peer just died - `grep -c
     // pump tests/container/fatal_error_smoke.cpp` returned zero

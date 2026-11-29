@@ -11,14 +11,14 @@
 // satisfies display_connection_port (a typo, a signature that drifted
 // while the concept did not, or vice versa), THIS FILE fails to
 // compile on every build that reaches src/platform/win32/ -
-// GODS_LAWS.md L-19/L-40: a build that silently links an empty or
+// GODS_LAWS.md GL-19/GL-40: a build that silently links an empty or
 // mismatched platform layer is exactly the failure mode this
 // project's laws forbid, and a compile error here is how "the build
 // breaks instead of compiling vazio" is enforced for the SELECTION
 // mechanism specifically, as distinct from the adapter type itself.
 //
 // This static_assert is also this fatia's own "vermelho antes do
-// verde" (GODS_LAWS.md L-20): written and wired into
+// verde" (GODS_LAWS.md GL-20): written and wired into
 // src/platform/win32/CMakeLists.txt BEFORE win32_display_adapter's own
 // three members existed, this file failed to compile - the concept
 // requires open()/close()/is_open() with exact signatures, and an
@@ -59,12 +59,12 @@ namespace glintfx::platform {
 
 static_assert(display_connection_port<selected_display_adapter>,
               "selected_display_adapter must satisfy display_connection_port - "
-              "GODS_LAWS.md L-19/WIN-DISPLAY: the compile-time selection wired in a "
+              "GODS_LAWS.md GL-19/WIN-DISPLAY: the compile-time selection wired in a "
               "type that does not satisfy the port contract");
 
 static_assert(display_backend_port<selected_display_adapter>,
               "selected_display_adapter must satisfy display_backend_port - "
-              "GODS_LAWS.md L-19/WIN-WINDOW fatia 7 (X-1'): pump_events() must exist "
+              "GODS_LAWS.md GL-19/WIN-WINDOW fatia 7 (X-1'): pump_events() must exist "
               "and return gltfx_rslt<void> noexcept, the exact capability display_backend_"
               "port.hpp's own header comment names this fatia as owing it");
 

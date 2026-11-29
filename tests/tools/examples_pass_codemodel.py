@@ -15,7 +15,7 @@
 # them; the untreated artifact must NOT sit under examples/bin/. A failed
 # calibration is reported as problems, and the driver refuses the run.
 #
-# Standard library only (GODS_LAWS.md L-07). No selftest of its own: the
+# Standard library only (GODS_LAWS.md GL-07). No selftest of its own: the
 # driver is the only caller, and the reference and untreated targets are its
 # calibration fixtures (they exist in every planta configure).
 #

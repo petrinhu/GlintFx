@@ -4,16 +4,16 @@
 # hostconfig_json.sh - the text-level normalization of a captured `.HostConfig` (sort_json_arrays,
 # collapse_null_outside_strings, normalize_host_config), moved out of check_isolation.sh by D-W8-274 (G1a) with no
 # change of behaviour. It defines functions only and has no main: check_isolation.sh loads it with `.`, and so does
-# check_isolation_selftest.sh. Its reasons to change (how Docker spells a JSON value, GODS_LAWS.md L-40/ISO-BASELINE)
-# are not the reasons check_isolation.sh changes (what the isolation policy forbids, GODS_LAWS.md L-09), so the
-# two live apart (GODS_LAWS.md L-17: one subject per file). Every function below does one thing.
+# check_isolation_selftest.sh. Its reasons to change (how Docker spells a JSON value, GODS_LAWS.md GL-40/ISO-BASELINE)
+# are not the reasons check_isolation.sh changes (what the isolation policy forbids, GODS_LAWS.md GL-09), so the
+# two live apart (GODS_LAWS.md GL-17: one subject per file). Every function below does one thing.
 
 # ORDER-DRIFT (27/08/2026): canonicalizes the element order of every
 # flat JSON array in `text` - a `[...]` span whose contents hold no
 # nested `[`, `]`, `{` or `}` - by sorting its comma-separated elements
 # under `LC_ALL=C`. Text-level on purpose, same reason as
 # normalize_host_config() below (no JSON parser in this project,
-# GODS_LAWS.md L-07): the restriction to bracket spans with no `{`/`}`
+# GODS_LAWS.md GL-07): the restriction to bracket spans with no `{`/`}`
 # inside is exactly what keeps this safe on an object-valued array
 # (Devices, Ulimits, Blkio*) without needing to parse one - the regex
 # below simply never matches into it, so its content (and therefore
@@ -22,7 +22,7 @@
 # `awk` is already this project's established host-tooling pattern for
 # text logic sed cannot express (tests/tools/check_public_name_collision.sh's
 # enumerate_names.awk) - it is host-side test tooling, not something
-# the shipped library links against, so GODS_LAWS.md L-07 does not
+# the shipped library links against, so GODS_LAWS.md GL-07 does not
 # reach it. Plain POSIX awk only (`match`, `split`, string `>`): this
 # script is proven with `shellcheck -s sh` across five platforms, and
 # the CI job that runs it is Ubuntu, whose default `awk` is mawk, not
@@ -61,7 +61,7 @@ sort_json_arrays() {
     '
 }
 
-# NULL-DRIFT (27/08/2026, GODS_LAWS.md L-40/ISO-BASELINE): the
+# NULL-DRIFT (27/08/2026, GODS_LAWS.md GL-40/ISO-BASELINE): the
 # `wayland-container` CI job reproved the positive control a SECOND
 # time, on a runner that had never shown the ORDER-DRIFT shape - this
 # time `"Dns":null` on one side against `"Dns":[]` on the other, same
@@ -70,7 +70,7 @@ sort_json_arrays() {
 # marshals as `null`, a non-nil empty slice marshals as `[]`; which one
 # a given Docker build/runner produces for an UNSET `[]string` field is
 # not a promise `docker inspect` makes, same root cause as ORDER-DRIFT's
-# array-order non-promise, one layer earlier). Per L-40's own
+# array-order non-promise, one layer earlier). Per GL-40's own
 # instruction to enumerate the whole space instead of patching one
 # field: this is NOT "Dns does this", it is "any field whose zero value
 # is a slice can be spelled either way", so the fix is the generic sed
@@ -92,10 +92,10 @@ sort_json_arrays() {
 # requirement from the old regex survives unchanged; only the "must not
 # be inside a string" guard is new. Plain POSIX awk, same reasoning as
 # sort_json_arrays() above (no gawk-only extension, host-side test
-# tooling so GODS_LAWS.md L-07 does not reach it, proven on mawk via
+# tooling so GODS_LAWS.md GL-07 does not reach it, proven on mawk via
 # the Ubuntu CI job that runs this script).
 # collapse_null_outside_strings(): the scan itself is split in four awk functions, each with its own shell
-# function that prints it (GODS_LAWS.md L-17: one unit, one name). The shell side only assembles them.
+# function that prints it (GODS_LAWS.md GL-17: one unit, one name). The shell side only assembles them.
 collapse_null_outside_strings() {
     text="$1"
     printf '%s' "$text" | LC_ALL=C awk "$(null_collapse_awk_program)"
@@ -186,11 +186,11 @@ AWK
 # baseline - see hostconfig_baseline.txt's own header for the fuller
 # reasoning on the first three. The first three substitutions stay
 # text-level sed on purpose (no JSON parser in this project, GODS_LAWS.md
-# L-07): each targets a fixed, specific key name or path string
+# GL-07): each targets a fixed, specific key name or path string
 # (`"ConsoleSize":`, the literal `/sys/devices/system/cpu/cpuN/
 # thermal_throttle` paths, `"OomKillDisable":`) that would require a
 # deliberately adversarial field VALUE to spoof, and none has been
-# observed to do so (GODS_LAWS.md L-20/L-27: normalize only what was
+# observed to do so (GODS_LAWS.md GL-20/GL-27: normalize only what was
 # measured, not every theoretical shape) - unlike the fourth, whose
 # match text is the four bytes "null", plain enough to occur by
 # coincidence inside perfectly ordinary string content, and which
@@ -245,7 +245,7 @@ AWK
 # actually IS the JSON value at that position; it can never collapse
 # "nothing" with "something", nor can it any longer touch "something"
 # that merely happens to spell the word "null" as part of its own text -
-# which is the one property GODS_LAWS.md L-40's own closing warning
+# which is the one property GODS_LAWS.md GL-40's own closing warning
 # ("null e [] sao o mesmo nada; mas [] e [\"/dev/uinput\"] nunca podem
 # virar a mesma coisa") requires of it.
 #
@@ -263,7 +263,7 @@ normalize_host_config() {
     sort_json_arrays "$(collapse_null_outside_strings "$sed_normalized")"
 }
 
-# ENUMERATION (27/08/2026, GODS_LAWS.md L-40's own instruction: an
+# ENUMERATION (27/08/2026, GODS_LAWS.md GL-40's own instruction: an
 # enumerable space gets enumerated whole, not searched inside). Six
 # forms in which two Docker/runner builds can spell the identical
 # HostConfig meaning differently were named at the same time this
@@ -283,7 +283,7 @@ normalize_host_config() {
 #      `null` for a pointer or interface type. NAO PODE OCORRER neste
 #      bloco, and NAO COBERTA on purpose: equating `""` with `null`
 #      would be speculative code with no red test to prove it is
-#      needed (GODS_LAWS.md L-20), and unlike the array case there is
+#      needed (GODS_LAWS.md GL-20), and unlike the array case there is
 #      no Go-typing argument that makes it provably safe in general -
 #      only "not observed here yet" for this specific field set.
 #   3. numero contra cadeia numerica (`0` vs `"0"`) - every numeric
@@ -319,11 +319,11 @@ normalize_host_config() {
 #
 # Cases 1 and 5 are covered because they were OBSERVED (this fatia and
 # the pre-existing key-count check respectively). Cases 2, 3, 4 and 6
-# are deliberately left uncovered, not overlooked: GODS_LAWS.md L-20
-# and L-27 both forbid writing normalization code to a form nobody has
+# are deliberately left uncovered, not overlooked: GODS_LAWS.md GL-20
+# and GL-27 both forbid writing normalization code to a form nobody has
 # seen this Docker version actually produce - the failure mode of doing
 # that is a normalizer with a hole nobody tested, which is the exact
-# genus L-40 exists to close, not to reopen with an "obviously safe"
+# genus GL-40 exists to close, not to reopen with an "obviously safe"
 # guess. The floor stays fail-closed for all four: an unnormalized
 # genuine equivalence produces a spurious HostConfig mismatch (loud,
 # investigated, safe) never a silent pass (quiet, exploitable, unsafe).

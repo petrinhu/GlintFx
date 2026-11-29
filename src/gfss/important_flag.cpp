@@ -6,7 +6,7 @@
 #include "ascii_case.hpp"
 #include "diagnostic_vocabulary.hpp"
 
-// important_flag.cpp - GFSS-DECL-PARSE, DP-3 (GODS_LAWS.md L-17: each
+// important_flag.cpp - GFSS-DECL-PARSE, DP-3 (GODS_LAWS.md GL-17: each
 // function below answers exactly one question of important_flag.hpp's
 // own header comment scope).
 

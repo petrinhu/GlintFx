@@ -8,7 +8,7 @@ namespace glintfx::platform {
 namespace {
 
 // Round-to-nearest, wide multiply so buffer_scale*dpi never overflows
-// before the divide (GODS_LAWS.md L-17: one named helper, not the
+// before the divide (GODS_LAWS.md GL-17: one named helper, not the
 // formula spelled out twice for width and height).
 [[nodiscard]] std::uint32_t scale_dimension(std::uint32_t value, std::uint32_t numerator,
                                             std::uint32_t denominator) noexcept {

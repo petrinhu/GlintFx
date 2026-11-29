@@ -22,7 +22,7 @@
 // additions are new (the GWLP_USERDATA routing, the PeekMessageW
 // pump) - not from having watched THIS file run, since this project
 // has no usable Windows toolchain on the machine that wrote it
-// (declared, GODS_LAWS.md L-27/L-44, same as that probe file's own
+// (declared, GODS_LAWS.md GL-27/L-44, same as that probe file's own
 // header comment).
 
 namespace glintfx::platform {
@@ -30,7 +30,7 @@ namespace glintfx::platform {
 namespace {
 
 // class_name_for()'s own arithmetic, checked once here instead of
-// trusted by inspection (GODS_LAWS.md L-17): "GlintfxWnd" is 10
+// trusted by inspection (GODS_LAWS.md GL-17): "GlintfxWnd" is 10
 // characters, a zero-padded 16-hex-digit std::uintptr_t (enough for
 // every address on a 64-bit build, %016zx never widens past that) is
 // 16 more, plus the terminating NUL is 27 - safely under
@@ -87,7 +87,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) 
     // hwnd that reaches one of these four message types is, by
     // construction, that adapter's own `this` - routed through a
     // type-erased free function so THIS file never gains a compile-time
-    // dependency on window_adapter.hpp (GODS_LAWS.md L-19: WIN-DISPLAY,
+    // dependency on window_adapter.hpp (GODS_LAWS.md GL-19: WIN-DISPLAY,
     // the lower fatia, does not depend on WIN-WINDOW, the higher one).
     // WHY THIS ROUTING PATH EXISTS AT ALL, MEASURED, NOT ASSUMED
     // (corrected 06/09/2026, achado do time-lead na fatia de
@@ -166,7 +166,7 @@ win32_display_adapter::class_name_for(const void *instance) noexcept {
     // initializer above (never garbage/UB), so open() still gets a
     // well-formed, merely-empty class name, and RegisterClassExW's
     // ordinary refusal of it carries through the normal gltfx_rslt
-    // error path (GODS_LAWS.md L-22) - no crash, no special case needed.
+    // error path (GODS_LAWS.md GL-22) - no crash, no special case needed.
     const int written = ::swprintf(buffer.data(), buffer.size(), L"GlintfxWnd%016zx",
                                    static_cast<std::size_t>(address));
     (void)written;

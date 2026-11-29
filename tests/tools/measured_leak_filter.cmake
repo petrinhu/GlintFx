@@ -23,7 +23,7 @@ endif()
 set(MEASURED_LEAK_FILTER_OWNERS run_example_capture_win32_selftest run_capture_known_color_win32_selftest)
 
 # The size of the byte sweep below (D-W8-242): the bytes 1 to 255 after each of the two words. The judge requires
-# it, so a sweep that shrinks (a narrower range, a word dropped) fails the run and the selftest (L-40).
+# it, so a sweep that shrinks (a narrower range, a word dropped) fails the run and the selftest (GL-40).
 set(MEASURED_LEAK_FILTER_SWEPT 510)
 # This file, for the selftest's end-to-end cases (D-W8-315): they run it again as a script, in run mode.
 set(MEASURED_LEAK_FILTER_SELF "${CMAKE_SCRIPT_MODE_FILE}")
@@ -164,7 +164,7 @@ endfunction()
 
 # The judge (D-W8-315): the whole verdict of the guard as a function of its inputs, the filter, the registry text
 # and the byte range swept. `out_reason` is empty when everything passes, else the FIRST failure, in this order:
-# varredura (the sweep did not judge MEASURED_LEAK_FILTER_SWEPT bytes; L-40, the count before the verdict),
+# varredura (the sweep did not judge MEASURED_LEAK_FILTER_SWEPT bytes; GL-40, the count before the verdict),
 # amostra (a decided sample missed, a clean line caught, or a byte judged wrong) and registro (an owner without
 # its anchor, a use outside the owners, or a filter written by hand). The selftest calls it with each bad input.
 function(measured_leak_filter_judge filter registry_text first_byte last_byte out_reason out_summary)

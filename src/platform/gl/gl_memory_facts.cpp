@@ -3,7 +3,7 @@
 
 namespace {
 
-// gl.xml (third_party/khronos/gl.xml:5842-5843, GODS_LAWS.md L-07: no
+// gl.xml (third_party/khronos/gl.xml:5842-5843, GODS_LAWS.md GL-07: no
 // vendored header included, only the two numbers cited here).
 constexpr unsigned int k_gl_gpu_memory_info_dedicated_vidmem_nvx = 0x9047;
 constexpr unsigned int k_gl_gpu_memory_info_total_available_memory_nvx = 0x9048;

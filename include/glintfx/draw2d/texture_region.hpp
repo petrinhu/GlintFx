@@ -11,7 +11,7 @@
 // the vertex that carries texel coordinates to the textured triangles.
 //
 // TEXEL COORDINATES are their own type, not world and not screen
-// (GODS_LAWS.md L-19): a world rectangle passed where a texel rectangle
+// (GODS_LAWS.md GL-19): a world rectangle passed where a texel rectangle
 // is expected must not compile. Double precision, as the world is, so a
 // source rectangle can start between two texels.
 //

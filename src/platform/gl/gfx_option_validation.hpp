@@ -5,7 +5,7 @@
 #include <glintfx/platform/gl/gfx_option.hpp>
 
 // platform/gl/gfx_option_validation.hpp - C-OPT (docs/plano-w6b-placa-
-// e-laco.md fatia 2a, D-W6b-16, GODS_LAWS.md L-19/L-22): the ONE pure
+// e-laco.md fatia 2a, D-W6b-16, GODS_LAWS.md GL-19/GL-22): the ONE pure
 // atom every entry point that accepts a gltfx_gfx_option_entry funnels
 // through BEFORE any adapter (fatias 3/4) ever sees it - the opening
 // list (gltfx_gl_context_desc::options, fatia 2b) and the live update

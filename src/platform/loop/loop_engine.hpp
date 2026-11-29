@@ -16,12 +16,12 @@
 
 // platform/loop/loop_engine.hpp - LOOP-RUN (cobertura, S2) +
 // LOOP-CLOSE-LATCH-SPIN (fixed here, S3) (docs/plano-loop-callbacks.md sec. S2.2/S3, GODS_LAWS.md
-// L-17/L-19/L-20): the loop's own body, extracted out of the facade (loop_facade.cpp) into a
+// GL-17/GL-19/GL-20): the loop's own body, extracted out of the facade (loop_facade.cpp) into a
 // function-TEMPLATE over the four ports (loop_ports.hpp) - chamável sem
 // sistema operacional, sem display, sem janela, sem contexto GL,
 // exercitada diretamente por tests/loop_engine_test.cpp.
 //
-// FRASE SEM "E" (L-17): o corpo do laço sai da fachada e vira função-
+// FRASE SEM "E" (GL-17): o corpo do laço sai da fachada e vira função-
 // modelo sobre portas de compilação.
 //
 // LOOP-CLOSE-LATCH-SPIN, FIXED (S3, this commit): loop_step() used to
@@ -44,7 +44,7 @@
 // tick to skip a wait in in the non-veto path. tests/loop_engine_test.
 // cpp's own T10 (close_latched_consumer_keeps_stepping_waits_still_
 // happen) is the machine proof: it is UNCHANGED by this commit and
-// goes green because the code under it changed (L-20's own red-before-
+// goes green because the code under it changed (GL-20's own red-before-
 // green shape).
 //
 // LOOP-CONTEXT-OWNERSHIP (S1b, this commit, docs/plano-loop-callbacks.md sec. 3.2/S1b): loop_run()
@@ -161,7 +161,7 @@ template <loop_display_port D, loop_clock_port K>
         wait_ms = schedule.plan(clock.now(), cap_hz);
     }
     // Last sliver (<= 1 ms): a tight spin on the exact clock, never a
-    // sleep (GODS_LAWS.md L-04/D-W6b-49/tests/wait_points.txt, `teto-
+    // sleep (GODS_LAWS.md GL-04/D-W6b-49/tests/wait_points.txt, `teto-
     // nosso`: a real, finite budget - `wait_ms` cannot exceed one
     // period entering this loop, frame_cap_schedule_test.cpp's own
     // "sem deriva" case already proves plan()'s own deadline only ever

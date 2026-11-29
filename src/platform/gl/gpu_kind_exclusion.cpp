@@ -7,7 +7,7 @@
 // seam.cpp's own resolve_kernel_and_exclusion()) indexar UM valor por
 // `enumeration_index` - alocar dentro desta funcao `noexcept` podia
 // lancar std::bad_alloc e terminar o processo do consumidor
-// (GODS_LAWS.md L-22; ESCOPO.md, Decisao 8). Cada celula de saida
+// (GODS_LAWS.md GL-22; ESCOPO.md, Decisao 8). Cada celula de saida
 // depende so da propria celula de entrada mais a bandeira unica
 // `any_kernel_shared` sobre a enumeracao inteira - a lista nunca foi
 // necessaria. gpu_kind_after_exclusion() abaixo devolve o MESMO valor

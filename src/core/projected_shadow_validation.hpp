@@ -10,7 +10,7 @@
 // core/projected_shadow_validation.hpp - R2D-SPRITE-SHADE, H1 (docs/auditoria-api-sprite-shade.md,
 // section 2; decision D-W8-324). Which input of a shadow projection is refused, and by which name.
 // One subject, taken out of projected_shadow.cpp, which only computes the corners (GODS_LAWS.md
-// L-17: a sentence with no "and"). NOT under include/glintfx/: internal, not frozen ABI. Pure: no
+// GL-17: a sentence with no "and"). NOT under include/glintfx/: internal, not frozen ABI. Pure: no
 // state, no allocation, no operating system.
 //
 // Every refusal is a gltfx_err with code invalid_argument and the refused field's name in

@@ -21,7 +21,7 @@
 #include "platform/win32/window_adapter.hpp"
 
 // win32_iconic_present_test.cpp - X-WGL (docs/plano-w6b-placa-e-laco.
-// md fatia 4, D-W6b-6/18, GODS_LAWS.md L-04/L-09/L-40): proves, against
+// md fatia 4, D-W6b-6/18, GODS_LAWS.md GL-04/GL-09/GL-40): proves, against
 // the REAL windows-latest GitHub Actions runner and the Mesa/D3D12
 // aparato this project's own CI installs (F3, docs/plano-w6b-placa-e-
 // laco.md sec. 0), the ONE mechanism D-W6b-6 promises on this platform
@@ -30,14 +30,14 @@
 // "mecanismo diferente, efeito igual").
 //
 // win32_gl_context_adapter/win32_window_adapter/win32_display_adapter
-// have no GLINTFX_API (deliberately - GODS_LAWS.md L-19, "nada e
+// have no GLINTFX_API (deliberately - GODS_LAWS.md GL-19, "nada e
 // exportado"), so this fixture compiles all three a SECOND time,
 // directly into its own object set - the SAME technique every other
 // win32/*_test.cpp fixture in this suite already uses (tests/
 // CMakeLists.txt's own win32_display_connect_test comment).
 //
 // This project has no Windows toolchain on the machine that wrote this
-// file (GODS_LAWS.md L-27, the same declared limitation every other
+// file (GODS_LAWS.md GL-27, the same declared limitation every other
 // win32/ test in this suite already carries) - the windows CI job is
 // the first place any of this ever actually runs.
 
@@ -173,7 +173,7 @@ GLINTFX_TEST(win32_gl_context_swap_buffers_skips_iconic_window) {
 
     ::ShowWindow(window.native_handle(), SW_RESTORE);
     // SECOND CI REPROVAL BY THIS SAME NAME (team-lead briefing,
-    // 06/09/2026, GODS_LAWS.md L-42's own "segunda reprovacao obriga
+    // 06/09/2026, GODS_LAWS.md GL-42's own "segunda reprovacao obriga
     // busca antes da terceira"): the pump added below (the fix the
     // FIRST reproval's own comment, preserved above unedited, argued
     // for) did NOT close the gap - the real windows-latest runner
@@ -202,7 +202,7 @@ GLINTFX_TEST(win32_gl_context_swap_buffers_skips_iconic_window) {
     // swap_buffers() was the one platform_failure site in this file
     // that never attached it, GODS_LAWS.md L-17's own gemeo). This
     // project has no Windows toolchain to reproduce either hypothesis
-    // locally (GODS_LAWS.md L-27) - the windows-latest job is still the
+    // locally (GODS_LAWS.md GL-27) - the windows-latest job is still the
     // only place that can settle which one this is, but it will now do
     // so with a code and a GetLastError() printed, not a bare
     // pass/fail.

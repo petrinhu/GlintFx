@@ -9,7 +9,7 @@
 #include "ascii_case.hpp"
 
 // named_colors.hpp - GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md
-// L-17/L-27/L-29/L-40): the closed table of CSS named color keywords,
+// GL-17/GL-27/GL-29/GL-40): the closed table of CSS named color keywords,
 // and NOTHING else - answers exactly one question, "what gltfx_rgba8
 // does this keyword name?" - distinct from color_parse.hpp/.cpp (which
 // decides WHEN a keyword lookup applies inside a gfss color value).
@@ -18,7 +18,7 @@
 // whole GFSS-COLOR-PARSE surface is internal in this slice.
 //
 // SOURCE, AND WHY THE COUNT IS 149, NOT THE "~148" TODO.md's OWN ROW
-// ESTIMATES (GODS_LAWS.md L-27, fact vs. inference; L-29, reading a
+// ESTIMATES (GODS_LAWS.md GL-27, fact vs. inference; GL-29, reading a
 // public standard to learn its shape is legitimate - nothing here is
 // copied CODE from any implementation, only DATA a public spec
 // publishes for anyone to implement): 148 opaque keywords - the 147
@@ -32,7 +32,7 @@
 // as part of the SAME value type, mapped here to rgba(0,0,0,0), CSS
 // Color 4 SS6.3's own definition of that keyword ("The 'transparent'
 // keyword ... specifies a transparent black" - verified against the
-// spec source itself, TODO.md GFSS-COLOR-ORACLE, GODS_LAWS.md L-27:
+// spec source itself, TODO.md GFSS-COLOR-ORACLE, GODS_LAWS.md GL-27:
 // this comment used to cite SS4.2.4, wrong section numbering,
 // corrected here; tests/gfss_named_colors_doc_oracle_test.cpp checks
 // this literal against that same section, independently of this
@@ -42,7 +42,7 @@
 // token.hpp's own gltfx_gfss_token_kind_count already uses).
 //
 // CROSS-CHECKED, NOT A SINGLE SOURCE TRUSTED ON FAITH (GODS_LAWS.md
-// L-40's "enumerate the small space" extended to DATA, not just code):
+// GL-40's "enumerate the small space" extended to DATA, not just code):
 // every one of the 148 opaque entries was diffed, channel by channel,
 // against a SECOND, independently-fetched source
 // (https://www.ditig.com/css-named-colors) for the 139 names present
@@ -57,7 +57,7 @@
 // its "gray" twin), so the diff still closes the loop for all 148.
 //
 // gltfx_rgba8, NOT gltfx_rgba (design choice made HERE, GODS_LAWS.md
-// L-27, marked INFERENCE): CSS named colors are DEFINED as sRGB
+// GL-27, marked INFERENCE): CSS named colors are DEFINED as sRGB
 // display-encoded triples (core/color.hpp's own header comment names
 // this the boundary type - "what #rrggbb/rgb() text spells out digit
 // by digit"), the SAME representation #rrggbb hex literals use.
@@ -113,10 +113,10 @@ struct named_color_entry {
 // compiled out (the SAME precondition category gltfx_rslt<T>::value()
 // already documents, docs/api-conventions.md R1's "reading the wrong
 // value" paragraph - not a new idiom invented here). Exists so a test
-// can enumerate the WHOLE table (GODS_LAWS.md L-40) by walking every
+// can enumerate the WHOLE table (GODS_LAWS.md GL-40) by walking every
 // index and round-tripping each name through lookup_named_color()
 // below, instead of hand-copying all 149 rows a second time into the
-// test file, which would risk exactly the drift L-40 exists to catch.
+// test file, which would risk exactly the drift GL-40 exists to catch.
 [[nodiscard]] const named_color_entry &named_color_at(std::size_t index) noexcept;
 
 // The one real question this file answers: does `name` name a CSS

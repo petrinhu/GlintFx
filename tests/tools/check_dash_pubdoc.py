@@ -35,11 +35,11 @@
 # is out of scope by construction, not "exempt" (a distinct category:
 # exempt is a document THAT IS in scope but declared internal).
 #
-# EXEMPTIONS - a CLOSED, NAMED enumeration (GODS_LAWS.md L-40 item 5:
+# EXEMPTIONS - a CLOSED, NAMED enumeration (GODS_LAWS.md GL-40 item 5:
 # a small, enumerable exception space is enumerated whole, never
 # matched by a directory-wide pattern), decided in docs/decisoes-
 # inbox-tres.md §3.6 by the reader each document names under this
-# project's own L-21 ("documento se decide pelo LEITOR"): the
+# project's own GL-21 ("documento se decide pelo LEITOR"): the
 # top-level canon files this project's own CLAUDE.md table already
 # lists as leader/agent-facing, plus three closed docs/ prefixes for
 # working documents this project writes to itself (plans, decisions,
@@ -50,7 +50,7 @@
 # which is the exact way the GLOBAL hook's name/folder classifier
 # failed here.
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import shutil
@@ -75,7 +75,7 @@ SCRIPT_NAME = "check_dash_pubdoc.py"
 FORBIDDEN_CHAR = "—"  # em dash
 
 # Exact top-level filenames this project's own CLAUDE.md ("Autoridade
-# documental" table) and GODS_LAWS.md L-21 ("documento se decide pelo
+# documental" table) and GODS_LAWS.md GL-21 ("documento se decide pelo
 # LEITOR") already name as written for the leader or for agents
 # working on this project, never for the external consumer.
 EXEMPT_EXACT = frozenset(
@@ -131,7 +131,7 @@ def fail(message):
     sys.exit(1)
 
 
-# --- classification, closed by construction (GODS_LAWS.md L-40 item 5) ---
+# --- classification, closed by construction (GODS_LAWS.md GL-40 item 5) ---
 
 
 def in_scope(path):
@@ -273,7 +273,7 @@ def check_dash_pubdoc(root):
         print(
             f"{SCRIPT_NAME}: varredura incompleta - {len(failed)} "
             f"arquivo(s) recusaram abrir, {analyzed_count}/{in_scope_count - exempt_count} "
-            "analisados (GODS_LAWS.md L-40 fail-closed):",
+            "analisados (GODS_LAWS.md GL-40 fail-closed):",
             file=sys.stderr,
         )
         for path in failed:

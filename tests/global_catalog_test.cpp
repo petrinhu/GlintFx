@@ -6,7 +6,7 @@
 #include "platform/wayland/global_catalog.hpp"
 
 // global_catalog_test.cpp - WL-DISPLAY fatia A (TODO.md, GODS_LAWS.md
-// L-20): proves global_catalog.hpp/.cpp's insert/find/remove/clamp
+// GL-20): proves global_catalog.hpp/.cpp's insert/find/remove/clamp
 // contract against the plan's own closed case list (w4-plano.md
 // sec. 3.1.A: "inserir/procurar/remover/clamp/remover-inexistente").
 // No Wayland type anywhere in this file - that is exactly the point
@@ -90,7 +90,7 @@ GLINTFX_TEST(insert_reports_success_through_its_noexcept_bool_return) {
     // return as a bool both failed to compile.
     static_assert(
         noexcept(std::declval<glintfx::platform::global_catalog &>().insert(0u, std::string{}, 0u)),
-        "insert() must never let an exception escape (GODS_LAWS.md L-22): "
+        "insert() must never let an exception escape (GODS_LAWS.md GL-22): "
         "registry_global() is a C callback with no exception-handling contract");
 
     glintfx::platform::global_catalog catalog;

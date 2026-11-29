@@ -4,7 +4,7 @@
 # controls in four groups; each one fixes its verdict before the run, and each refusal control checks the exit code
 # AND the phrase, never the exit code alone. The fixtures live in draw2d_include_fixtures.py.
 #
-# Standard library only (L-07). Identifiers and comments in English (L-21).
+# Standard library only (GL-07). Identifiers and comments in English (GL-21).
 
 from selftest_controls import CHECKS, check
 from draw2d_include_build_log import parse_ninja_deps

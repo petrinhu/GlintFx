@@ -10,7 +10,7 @@ option(BUILD_SHARED_LIBS "Build glintfx as a shared library" ON)
 
 option(GLINTFX_WERROR "Treat glintfx compiler warnings as errors" OFF)
 
-# GODS_LAWS.md L-23 portao 2 ("ASan e UBSan a cada fatia fechada"). Empty
+# GODS_LAWS.md GL-23 portao 2 ("ASan e UBSan a cada fatia fechada"). Empty
 # string means "no sanitizer" (the normal Release/local build); a
 # comma-separated sanitizer list (e.g. "address,undefined") turns on
 # -fsanitize=<value> on every glintfx target - the library AND every test
@@ -33,14 +33,14 @@ set(GLINTFX_SANITIZE "" CACHE STRING
 # makes Ninja inject GCC-only flags (-fdeps-format=p1689r5,
 # -fmodule-mapper=..., -fmodules-ts) into every compile command in
 # compile_commands.json, on EVERY build, even though this project has zero
-# C++20 module code (L-03 is C++23, not modules). clang-tidy's own argument
+# C++20 module code (GL-03 is C++23, not modules). clang-tidy's own argument
 # parser rejects those three flags outright ("unknown argument"), which
 # broke the FUND-4 lint stage against every single translation unit before
 # this line existed - measured live building this slice, not theoretical:
 # `run-clang-tidy` errored on 3 of 5 project .cpp files with that exact
 # message until this option went in. Turning the scanner off costs nothing
 # (nothing here uses `import`/`export module`) and unblocks GODS_LAWS.md
-# L-23 portao 3 (clang-tidy) for real.
+# GL-23 portao 3 (clang-tidy) for real.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 option(GLINTFX_BUILD_TESTS
@@ -97,7 +97,7 @@ if(PROJECT_IS_TOP_LEVEL)
         "Export compile_commands.json" FORCE)
 endif()
 
-# EMBED-DLL (found live, CI-CONSUME - GODS_LAWS.md L-27, fact before
+# EMBED-DLL (found live, CI-CONSUME - GODS_LAWS.md GL-27, fact before
 # fix): an embedded (add_subdirectory), shared, Windows build configures,
 # builds and links cleanly, then the produced executable fails to even
 # start - confirmed by the real CI run's raw log (no Windows/pwsh
@@ -123,7 +123,7 @@ endif()
 # so none of them need the mechanism (GODS_LAWS.md LEI ZERO: the fix
 # is scoped to the actual gap, not applied everywhere out of caution).
 #
-# A named function, not inlined (GODS_LAWS.md L-17: "se você consegue
+# A named function, not inlined (GODS_LAWS.md GL-17: "se você consegue
 # extrair uma sub-funcao com nome proprio e honesto, ela nao era um
 # atomo") - the ONLY reason this is a function and not a plain if/else
 # is so tests/embed_dll_colocation/CMakeLists.txt can call it directly,
@@ -207,11 +207,11 @@ set(GLINTFX_HOST_CXX_COMPILER "" CACHE FILEPATH
 )
 
 # LAYERS-GATE-GFSS-GFUI sub-fatia L-5 (docs/plano-layers-l5.md, GODS_LAWS.md
-# projeto L-45, decisao do lider 23/09/2026, reformado por DECISOES_
+# projeto GL-45, decisao do lider 23/09/2026, reformado por DECISOES_
 # AUTONOMAS.md 23/09/2026): liga o oraculo diferencial de tests/tools/
 # check_layers_oracle.py, que pergunta ao COMPILADOR DE VERDADE
 # (-H/showIncludes) o que cada fixture de check_layers.py de fato puxa. A
-# L-45 e' inequivoca - "o oraculo NAO roda nesta maquina, nem no
+# GL-45 e' inequivoca - "o oraculo NAO roda nesta maquina, nem no
 # tools/preci.sh, nem em agente, nem 'so' pra testar'" - por isso o default
 # e' OFF. tests/CMakeLists.txt passa este valor (ON/OFF, literal) como
 # QUINTO argumento de `layers_oracle_test`, e o proprio script PULA
@@ -225,6 +225,6 @@ set(GLINTFX_HOST_CXX_COMPILER "" CACHE FILEPATH
 # layers_oracle_selftest (autoteste, saidas enlatadas, ZERO compilador)
 # continua ligado em TODO lugar, opcao ou nao.
 option(GLINTFX_LAYERS_ORACLE
-    "Liga o oraculo diferencial do portao de camadas (GODS_LAWS.md L-45) - SO' roda de verdade no CI do servidor, mesmo com esta opcao ON"
+    "Liga o oraculo diferencial do portao de camadas (GODS_LAWS.md GL-45) - SO' roda de verdade no CI do servidor, mesmo com esta opcao ON"
     OFF
 )

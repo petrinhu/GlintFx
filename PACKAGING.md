@@ -55,7 +55,7 @@ building glintfx from source: Windows.** Fedora, Ubuntu, Arch and
 CachyOS are all now tested through their `:latest` container image
 (previously Fedora and Ubuntu were pinned to a fixed version; the
 maintainer lifted that pin - see "Supported platforms" in `README.md`
-and `GODS_LAWS.md`/`ESCOPO.md` L-04), and as of that same date all four
+and `GODS_LAWS.md`/`ESCOPO.md` GL-04), and as of that same date all four
 ship a CMake above the 4.1 floor on their own:
 
 - **Windows**: GitHub Actions' `windows-latest` runner image ships
@@ -70,7 +70,7 @@ ship a CMake above the 4.1 floor on their own:
   `.github/workflows/ci.yml` calls in its "Piso de ferramentas (Windows)"
   step.
 
-**Fedora (this project's primary target, GODS_LAWS.md L-04), Ubuntu,
+**Fedora (this project's primary target, GODS_LAWS.md GL-04), Ubuntu,
 Arch and CachyOS all ship a CMake above the 4.1 floor already**,
 measured against real `:latest` container images of each on
 27/08/2026: Fedora 4.3.0, Ubuntu 4.2.3, Arch and CachyOS 4.4.2 - no

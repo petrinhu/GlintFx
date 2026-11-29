@@ -1,10 +1,10 @@
 # Registro de propriedades da folha `gfss`, versão 1 — especificação de origem da fatia `GFSS-PROP-REGISTRY`
 
-**Autor:** Caetano (CTO, modelo `fable`), em **modo autônomo** (L-34 do projeto: *"o `fable` decide no lugar do líder; o main registra em `DECISOES_AUTONOMAS.md` ao vivo"*). Ordem do líder de 05/09/2026, verbatim: *"eu já mandei modo autonomo! vc fica parando o tempo todo! deixe o clevel responder!"*.
+**Autor:** Caetano (CTO, modelo `fable`), em **modo autônomo** (GL-34 do projeto: *"o `fable` decide no lugar do líder; o main registra em `DECISOES_AUTONOMAS.md` ao vivo"*). Ordem do líder de 05/09/2026, verbatim: *"eu já mandei modo autonomo! vc fica parando o tempo todo! deixe o clevel responder!"*.
 
 **Data:** 05/09/2026, 15:06 (America/Recife). HEAD conferido: `70cfb61` (`git rev-parse --short HEAD`, no ramo `main`).
 
-**Como ler a marca de cada decisão (L-27, fato separado de inferência):**
+**Como ler a marca de cada decisão (GL-27, fato separado de inferência):**
 
 | Marca | Significa |
 |---|---|
@@ -29,9 +29,9 @@
 
 1. **Cada linha carrega a fatia que a lê** (coluna "fatia que consome" da §6). Isso vive na **tabela interna** do registro, não na superfície pública — nada a congelar.
 2. **Cada linha carrega um estado interno `reserved` ou `applied`.** Nasce `reserved`. A fatia que a consome vira `applied` no mesmo commit em que passa a lê-la, e o teste dessa fatia afirma isso. **Enquanto uma propriedade estiver `reserved`, a leitura da folha (`GFSS-DECL-PARSE`) aceita a declaração — a folha é válida — mas emite um diagnóstico com linha, coluna e o identificador `property_reserved`**, dizendo ao autor que esta versão da biblioteca ainda não aplica aquela propriedade. Nunca silêncio: é exatamente o defeito que o líder mandou eliminar, tornado visível em vez de escondido.
-3. **Portão pré-1.0:** o teste do registro enumera FECHADO a tabela e imprime `applied N / reserved M / total T` sempre (L-40, a contagem aparece mesmo quando passa). Antes da 1.0, `M > 0` é aceito e impresso; **na fatia de release 1.0, `M > 0` reprova**. Uma propriedade que ninguém lê não chega ao consumidor externo como promessa vazia.
+3. **Portão pré-1.0:** o teste do registro enumera FECHADO a tabela e imprime `applied N / reserved M / total T` sempre (GL-40, a contagem aparece mesmo quando passa). Antes da 1.0, `M > 0` é aceito e impresso; **na fatia de release 1.0, `M > 0` reprova**. Uma propriedade que ninguém lê não chega ao consumidor externo como promessa vazia.
 
-**Por que não "quase vazio":** nome novo entra sempre no fim; se cada fatia trouxesse as suas, `margin-top` ficaria a vinte posições de `padding-top`, e o identificador público (contrato, L-26) refletiria ordem de chegada de fatias para sempre. Legibilidade da lista é requisito do formato (L-28, *"verboso vence curto"*), e o identificador é lido por quem depura folha.
+**Por que não "quase vazio":** nome novo entra sempre no fim; se cada fatia trouxesse as suas, `margin-top` ficaria a vinte posições de `padding-top`, e o identificador público (contrato, GL-26) refletiria ordem de chegada de fatias para sempre. Legibilidade da lista é requisito do formato (GL-28, *"verboso vence curto"*), e o identificador é lido por quem depura folha.
 
 **Custo de reverter:** baixo enquanto pré-1.0 (SOVERSION 0); depois da 1.0, renumerar sobe `A`.
 
@@ -41,7 +41,7 @@
 
 **Por que sufixo só onde colide, e não em todos:** oitenta e tantos identificadores mais longos e feios para proteger de um erro que o compilador já acusa sozinho é custo sem ganho. **Por que uma REGRA e não "os dois que colidem":** a próxima palavra reservada (`inline`, `default`, `not`, `register`) chega sem precisar de decisão nova. A regra é verificável: o teste do registro enumera os identificadores e afirma que nenhum deles é palavra reservada (lista fechada de C++23), e que todo `_keyword` corresponde a uma.
 
-**Conferido contra macro minúscula (L-40, enumeração fechada):** nenhum nome da §6 é igual a `min`, `max`, `near`, `far`, `small`, `hyper`, `interface`, `pascal`, `cdecl` (Windows) nem `linux`, `unix`, `major`, `minor`, `index` (GCC/Unix). `min_width` e `max_height` **contêm** `min`/`max` mas não são a macro (macro de função `min(a,b)` não casa com `min_width`). [MEDIR] o portão de colisão dos 6.217 cabeçalhos do Windows roda sobre a lista final na implementação, não sobre esta leitura.
+**Conferido contra macro minúscula (GL-40, enumeração fechada):** nenhum nome da §6 é igual a `min`, `max`, `near`, `far`, `small`, `hyper`, `interface`, `pascal`, `cdecl` (Windows) nem `linux`, `unix`, `major`, `minor`, `index` (GCC/Unix). `min_width` e `max_height` **contêm** `min`/`max` mas não são a macro (macro de função `min(a,b)` não casa com `min_width`). [MEDIR] o portão de colisão dos 6.217 cabeçalhos do Windows roda sobre a lista final na implementação, não sobre esta leitura.
 
 ### E3 — Das sete abreviações de fora, DUAS entram (`outline`, `flex-flow`) e CINCO ficam fora  [CTO]
 
@@ -88,7 +88,7 @@ A folha usa **a forma do padrão, `url("…")`, e o texto entre aspas é guardad
 *Tipo no registro:* `<image>` = `none | url(<string>) | linear-gradient(…)` (o gradiente é a outra forma de `<image>` do padrão, e é de `R2D-GRADIENT`).
 
 **D8 — Como a folha nomeia uma fonte.** [CTO]
-`font-family` aceita a **gramática do padrão** (lista de nomes separados por vírgula, com ou sem aspas), e **cada nome é um apelido que o consumidor registrou** na biblioteca ao carregar o arquivo de fonte (bytes via `ASSET-LOAD`, estrutura via `FONT-TABLES`). O primeiro nome da lista que estiver registrado vence. Não existe enumeração de fontes do sistema: dependência zero (L-07) exclui `fontconfig`/DirectWrite, e o líder decidiu que a biblioteca não embarca fonte nenhuma (não há arquivo de fonte com licença compatível dentro do repositório).
+`font-family` aceita a **gramática do padrão** (lista de nomes separados por vírgula, com ou sem aspas), e **cada nome é um apelido que o consumidor registrou** na biblioteca ao carregar o arquivo de fonte (bytes via `ASSET-LOAD`, estrutura via `FONT-TABLES`). O primeiro nome da lista que estiver registrado vence. Não existe enumeração de fontes do sistema: dependência zero (GL-07) exclui `fontconfig`/DirectWrite, e o líder decidiu que a biblioteca não embarca fonte nenhuma (não há arquivo de fonte com licença compatível dentro do repositório).
 *Valor inicial:* **`sans-serif`** — palavra do padrão, sem invenção. Resolve como qualquer outro nome: se o consumidor registrou algo sob `sans-serif`, usa; se não, usa **a primeira fonte registrada** (o registro de fontes tem uma fonte padrão, que é a primeira); se o registro estiver vazio, **texto não é desenhado e o diagnóstico de aplicação nomeia a família que faltou**. As famílias genéricas do padrão (`serif`, `monospace`, …) são nomes comuns aqui, sem mapeamento para fonte do sistema — divergência declarada na doc.
 *Peso e itálico (`font-weight`, `font-style`):* **FORA da v1**. A trilha de fonte carrega um arquivo por apelido e não fabrica negrito; um consumidor que quer negrito registra a face em negrito sob outro apelido. Entram depois, como acréscimo compatível, quando o registro de fontes tiver faces por peso. `@font-face` (a forma do padrão de fazer esse registro na própria folha) fica **desenhada como acréscimo posterior**: hoje at-rule desconhecida já gera diagnóstico em `GFSS-SHEET-PARSE`, então nada é aceito em silêncio.
 
@@ -120,7 +120,7 @@ A palavra do padrão, **`opacity`, fica com o significado do padrão: a de GRUPO
 ## §4 — Forma pública do registro (o que a revisão de API dedicada confere)
 
 - **Espaço de nome e tipo:** `glintfx::style::gltfx_gfss_property`, `enum class` com base `std::uint16_t`, gerado por X-macro `GLINTFX_GFSS_PROPERTY_LIST(X)` — a mesma disciplina de `value.hpp` (contagem mecânica `gltfx_gfss_property_count`, tabela interna com `static_assert` que reprova nome sem linha). **O valor numérico do enumerador é o id público**, na ordem da §6, e **é append-only**: a guarda de estabilidade do teste tem uma tabela própria `(identificador, id esperado)` e reprova inserção no meio.
-- **Nome na folha:** `gltfx_gfss_property_name(p)` devolve a grafia da folha (`"margin-top"`, `"gltfx-Text_Outline_Color"`), nunca frase (R7). O identificador em código é a grafia em `snake_case` minúsculo: `margin_top`, `gltfx_text_outline_color` (a marca `gltfx-Iniciais_Maiusculas` é da folha; em C++ a convenção da L-21 vence).
+- **Nome na folha:** `gltfx_gfss_property_name(p)` devolve a grafia da folha (`"margin-top"`, `"gltfx-Text_Outline_Color"`), nunca frase (R7). O identificador em código é a grafia em `snake_case` minúsculo: `margin_top`, `gltfx_text_outline_color` (a marca `gltfx-Iniciais_Maiusculas` é da folha; em C++ a convenção da GL-21 vence).
 - **Palavras-chave:** `enum class gltfx_gfss_keyword`, base `std::uint16_t`, uma enumeração fechada para **todas** as palavras de valor da §6 (E2 para as reservadas), com `gltfx_gfss_keyword_name()`. Palavra que não pertence à propriedade é recusada em `GFSS-DECL-PARSE` com diagnóstico — a tabela interna diz quais palavras cada propriedade aceita.
 - **Metadados por propriedade, na tabela interna (não na superfície pública):** tipo aceito, valor inicial (um `gltfx_gfss_value` ou uma palavra-chave), `inherited`, `reader` (fatia), `status` (`reserved`/`applied`). Só `inherited` e o `initial` são consultáveis publicamente, porque `GFSS-INHERIT` e o consumidor precisam deles: `gltfx_gfss_property_is_inherited(p)` e `gltfx_gfss_property_initial(p)`.
 - **O que NÃO congela:** a gramática de cada tipo composto (`<shadow>`, `<transform-list>`, `<easing>`, `<filter-function-list>`, `<image>`, `<position>`) é assunto da fatia que a lê, e a representação computada dela vive fora deste registro — aqui só se congela **que a propriedade existe, qual id tem, o que ela aceita em nome, o inicial e se herda**.
@@ -315,13 +315,13 @@ Colunas: **id** · **nome na folha** · **identificador no código** · **tipo a
 6. **`GFSS-SHORTHAND`**: onze abreviações, não nove (E3).
 7. **`GFSS-DECL-PARSE`**: emite `property_reserved` (E1), recusa abreviação de fora nomeando as longhands (E3), aceita `currentColor` como palavra-chave de cor (D18).
 8. **`GFSS-INHERIT`**: resolve `currentColor` (D18).
-9. **`GFSS-PROP-REGISTRY`**: a prova (L-40) imprime `applied/reserved/total`; portão de release 1.0 reprova `reserved > 0` (E1); teste de palavra reservada de C++ (E2); guarda de estabilidade por tabela `(identificador, id)`.
+9. **`GFSS-PROP-REGISTRY`**: a prova (GL-40) imprime `applied/reserved/total`; portão de release 1.0 reprova `reserved > 0` (E1); teste de palavra reservada de C++ (E2); guarda de estabilidade por tabela `(identificador, id)`.
 10. **`ANIM-GLOW`**: fixa o tipo de `gltfx-Light_Shine` e a acrescenta no fim (D16).
 11. **`ANIM-VELOCITY`**: faixa `[0, 3]`, herdada (D14) — a página anterior dizia −3..3 por inferência minha.
 
 ---
 
-## §9 — Fontes verificadas nesta sessão (L-27/L-43: fato de terceiro com fonte, separado do que foi medido em casa)
+## §9 — Fontes verificadas nesta sessão (GL-27/GL-43: fato de terceiro com fonte, separado do que foi medido em casa)
 
 - `https://www.w3.org/TR/css-sizing-3/` — `min-width`/`min-height` inicial `auto`; nota *"in CSS2 the initial value was zero"* (A1).
 - `https://www.w3.org/TR/css-ui-4/` — `outline-color: auto` (→ `currentColor` salvo `outline-style: auto`), `outline-style: none`, `outline-width: medium`, `outline-offset: 0` (A3, D6).

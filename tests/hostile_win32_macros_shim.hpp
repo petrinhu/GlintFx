@@ -7,7 +7,7 @@
 // and never delivered (confirmed by grep before this fatia started:
 // this file did not exist anywhere in the tree).
 //
-// WHY A SHIM INSTEAD OF ONLY THE REAL <windows.h> (GODS_LAWS.md L-04,
+// WHY A SHIM INSTEAD OF ONLY THE REAL <windows.h> (GODS_LAWS.md GL-04,
 // "comportamento igual em todo sistema"): tests/header_hygiene_test.cpp
 // already includes the REAL <windows.h> under `#ifdef _WIN32` and the
 // REAL <sys/sysmacros.h> under `#ifdef __linux__` - but <windows.h>
@@ -32,7 +32,7 @@
 // shim only fills the gap on the other four targets.
 //
 // DELIBERATELY NARROW: only the two macros this fatia's own red-proof
-// names (`near`, `far`) - GODS_LAWS.md L-17 "regra de 3", the same
+// names (`near`, `far`) - GODS_LAWS.md GL-17 "regra de 3", the same
 // enumerate-the-closed-space discipline this session's own README
 // volatile-numbers gate already applied: a field or parameter named
 // literally `near` or `far` anywhere in glintfx's own public headers

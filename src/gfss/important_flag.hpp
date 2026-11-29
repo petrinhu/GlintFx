@@ -7,7 +7,7 @@
 #include <glintfx/gfss/token.hpp>
 
 // important_flag.hpp - GFSS-DECL-PARSE, DP-3 (TODO.md wave W5, GODS_
-// LAWS.md L-17/L-20/L-27/L-40, plan
+// LAWS.md GL-17/GL-20/GL-27/GL-40, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS1.1 item MDN/Cascade 5):
 // answers exactly one question - "does this span of value tokens end
 // with a well-formed `!important` flag, and if so, where does the
@@ -26,7 +26,7 @@
 // other legal use for a bare `!` delim in a declaration's value.
 //
 // EMPTY REMAINDER IS TREATED AS MALFORMED TOO - AN INFERENCE, MARKED
-// (GODS_LAWS.md L-27): neither the Cascade 5 spec nor MDN's own page
+// (GODS_LAWS.md GL-27): neither the Cascade 5 spec nor MDN's own page
 // says what a bare "!important" (nothing before it) means for a
 // declaration's OWN value; this project's own plan lists it among the
 // SEVEN rejected forms of its own twelve-form enumeration (SS4.2) all

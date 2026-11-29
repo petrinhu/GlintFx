@@ -23,27 +23,27 @@
 # racing each other in the same job.
 #
 # WHY THIS SCRIPT EXISTS INSTEAD OF JUST TRUSTING THAT
-# glintfx_install_pkgconfig() RUNS: GODS_LAWS.md L-40 (piso de varredura
+# glintfx_install_pkgconfig() RUNS: GODS_LAWS.md GL-40 (piso de varredura
 # nao-vazia) - a call nobody ever proves against a real Windows install
 # is not proof, it is a comment with an opinion. The reverted-back
 # CMakeLists.txt call is the SOURCE of the current behavior; this
 # script, run on real Windows CI right after a real `cmake --install`,
 # is what CONFIRMS the artifact it should produce is actually there.
 #
-# THE L-20 NOTE: unlike its predecessor, this gate has a genuine,
+# THE GL-20 NOTE: unlike its predecessor, this gate has a genuine,
 # executable red-before-green available in THIS repository's own
 # history - the if(UNIX) guard this fatia removes was, itself, a real,
 # previously-shipped state in which glintfx.pc was absent on Windows by
 # design. Invoke-SelfTest below still runs its own three controls
 # in-process before judging the real prefix (positivo, negativo,
-# varredura vazia) - the same GODS_LAWS.md L-40 item 4 discipline its
+# varredura vazia) - the same GODS_LAWS.md GL-40 item 4 discipline its
 # predecessor used - because a fixture proves the ASSERTION logic
 # itself is sound on THIS run, independent of whatever the real
 # install happens to produce.
 #
 # Usage: check-pkgconfig-installed.ps1 -InstalledPrefix <path>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(Mandatory = $true)][string]$InstalledPrefix
@@ -52,7 +52,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 # Enumerates every file under $root, recursively - the whole prefix,
-# not just lib/pkgconfig/ (GODS_LAWS.md L-40 item 5: the space is small
+# not just lib/pkgconfig/ (GODS_LAWS.md GL-40 item 5: the space is small
 # and enumerable, so it is enumerated whole, never searched into with a
 # path assumption that could itself be wrong - CMAKE_INSTALL_LIBDIR is
 # configurable, and glintfx.pc could legitimately land somewhere other
@@ -69,7 +69,7 @@ function Get-AllFilesRecursively([string]$root) {
 
 # The gate itself. Two ways to fail, both raised by throwing (never by
 # returning a boolean a caller could forget to check):
-#   1. Zero files scanned under $root (GODS_LAWS.md L-40: contou zero,
+#   1. Zero files scanned under $root (GODS_LAWS.md GL-40: contou zero,
 #      reprova - an empty or nonexistent prefix is never a silent pass,
 #      and a scan that found nothing at all could not possibly have
 #      found glintfx.pc either).
@@ -77,14 +77,14 @@ function Get-AllFilesRecursively([string]$root) {
 #      lider reverted back to: "O .pc volta a ser instalado no
 #      Windows."
 # Prints the scanned count and the *.pc count in every case, pass or
-# fail (L-40 item 3): those numbers are what distinguishes "looked,
+# fail (GL-40 item 3): those numbers are what distinguishes "looked,
 # found the file" from "never looked at all" or "looked, found nothing."
 function Assert-PkgConfigUnderPrefix([string]$root, [string]$label) {
     $allFiles = Get-AllFilesRecursively $root
     Write-Host "check-pkgconfig-installed.ps1: [$label] varreu $($allFiles.Count) arquivo(s) sob '$root'"
 
     if ($allFiles.Count -eq 0) {
-        throw "check-pkgconfig-installed.ps1: [$label] varredura vazia sob '$root' - prefixo inexistente ou vazio nunca e verde (GODS_LAWS.md L-40)."
+        throw "check-pkgconfig-installed.ps1: [$label] varredura vazia sob '$root' - prefixo inexistente ou vazio nunca e verde (GODS_LAWS.md GL-40)."
     }
 
     $pcFiles = @($allFiles | Where-Object { $_.Extension -eq ".pc" })
@@ -157,10 +157,10 @@ function Get-GlintfxHeaderVersionString([string]$headerPath) {
 # independently callable against a hand-built fixture in the
 # self-test below, without depending on call order), then fails on
 # any of three distinct defects - each printed before it throws
-# (GODS_LAWS.md L-40 item 3):
+# (GODS_LAWS.md GL-40 item 3):
 #   1. glintfx.pc missing a Version: line at all.
 #   2. Version: present but not four dot-separated components
-#      (GODS_LAWS.md L-26 - the same shape check
+#      (GODS_LAWS.md GL-26 - the same shape check
 #      assert_version_has_four_components enforces on Unix via
 #      `pkg-config --modversion`, done here by reading the field
 #      directly).
@@ -180,7 +180,7 @@ function Assert-VersionMatchesLibrary([string]$root, [string]$label) {
     $pcVersion = Get-GlintfxPcVersion $pcFile[0].FullName
     Write-Host "check-pkgconfig-installed.ps1: [$label] glintfx.pc Version: '$pcVersion'"
     if ($pcVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') {
-        throw "check-pkgconfig-installed.ps1: [$label] glintfx.pc Version '$pcVersion' nao tem quatro componentes separados por ponto (GODS_LAWS.md L-26)."
+        throw "check-pkgconfig-installed.ps1: [$label] glintfx.pc Version '$pcVersion' nao tem quatro componentes separados por ponto (GODS_LAWS.md GL-26)."
     }
 
     $headerVersion = Get-GlintfxHeaderVersionString $headerFile[0].FullName
@@ -192,7 +192,7 @@ function Assert-VersionMatchesLibrary([string]$root, [string]$label) {
     Write-Host "check-pkgconfig-installed.ps1: [$label] ok - Version de glintfx.pc tem quatro componentes e bate com a biblioteca instalada."
 }
 
-# The three controls GODS_LAWS.md L-40 item 4 requires, run in THIS
+# The three controls GODS_LAWS.md GL-40 item 4 requires, run in THIS
 # process before the real verdict (positivo, negativo, varredura
 # vazia): a fixture WITHOUT any .pc has to FAIL; an EMPTY prefix has to
 # fail by empty scan; a GOOD fixture (glintfx.pc genuinely present,
@@ -210,7 +210,7 @@ function Invoke-SelfTest() {
         $withoutPcRoot = Join-Path $selfTestRoot "without-pc"
         $withoutPcInclude = Join-Path $withoutPcRoot "include\glintfx"
         New-Item -ItemType Directory -Force -Path $withoutPcInclude | Out-Null
-        Set-Content -Path (Join-Path $withoutPcInclude "core.hpp") -Value "// fixture header, GODS_LAWS.md L-40 autoteste"
+        Set-Content -Path (Join-Path $withoutPcInclude "core.hpp") -Value "// fixture header, GODS_LAWS.md GL-40 autoteste"
         $threw = $false
         try { Assert-PkgConfigUnderPrefix $withoutPcRoot "autoteste: sem .pc" }
         catch { $threw = $true }
@@ -226,7 +226,7 @@ function Invoke-SelfTest() {
         try { Assert-PkgConfigUnderPrefix $emptyRoot "autoteste: prefixo vazio" }
         catch { $threw = $true }
         if (-not $threw) {
-            throw "check-pkgconfig-installed.ps1: AUTOTESTE FALHOU - prefixo vazio deveria reprovar por varredura vazia (GODS_LAWS.md L-40) e passou."
+            throw "check-pkgconfig-installed.ps1: AUTOTESTE FALHOU - prefixo vazio deveria reprovar por varredura vazia (GODS_LAWS.md GL-40) e passou."
         }
 
         # Controle 3 (positivo): prefixo real, com glintfx.pc entre
@@ -236,7 +236,7 @@ function Invoke-SelfTest() {
         Set-Content -Path (Join-Path $goodPkgconfig "glintfx.pc") -Value "prefix=C:/fake`nName: glintfx`nVersion: 0.1.0.0`n"
         $goodInclude = Join-Path $selfTestRoot "good\include\glintfx"
         New-Item -ItemType Directory -Force -Path $goodInclude | Out-Null
-        Set-Content -Path (Join-Path $goodInclude "core.hpp") -Value "// fixture header, GODS_LAWS.md L-40 autoteste"
+        Set-Content -Path (Join-Path $goodInclude "core.hpp") -Value "// fixture header, GODS_LAWS.md GL-40 autoteste"
         try {
             Assert-PkgConfigUnderPrefix (Join-Path $selfTestRoot "good") "autoteste: prefixo bom"
         }
@@ -251,11 +251,11 @@ function Invoke-SelfTest() {
     }
 }
 
-# Same L-40 item 4 discipline, for Assert-VersionMatchesLibrary: a
+# Same GL-40 item 4 discipline, for Assert-VersionMatchesLibrary: a
 # MISMATCHED pair (glintfx.pc says one version, version_macros.hpp
 # says another) has to FAIL; a MALFORMED Version: (three components,
 # not four) has to FAIL; a genuinely MATCHING, well-formed pair has to
-# PASS. Separate from Invoke-SelfTest above (GODS_LAWS.md L-17, one
+# PASS. Separate from Invoke-SelfTest above (GODS_LAWS.md GL-17, one
 # subject per function) because it exercises a different assertion
 # with its own fixture shape (both files present, content-level
 # defects - not presence/absence of glintfx.pc itself).
@@ -293,7 +293,7 @@ function Invoke-VersionSelfTest() {
         try { Assert-VersionMatchesLibrary $malformedRoot "autoteste: versao com tres componentes" }
         catch { $threw = $true }
         if (-not $threw) {
-            throw "check-pkgconfig-installed.ps1: AUTOTESTE FALHOU - Version com tres componentes deveria reprovar (GODS_LAWS.md L-26) e passou."
+            throw "check-pkgconfig-installed.ps1: AUTOTESTE FALHOU - Version com tres componentes deveria reprovar (GODS_LAWS.md GL-26) e passou."
         }
 
         # Controle 3 (positivo): quatro componentes, os dois arquivos

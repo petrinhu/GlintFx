@@ -22,11 +22,11 @@
 # of inherited from whatever CMAKE_BUILD_TYPE the build dir happened to
 # use).
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
-# fail() moved above ROOT_DIR (GODS_LAWS.md L-40 achado de revisao
+# fail() moved above ROOT_DIR (GODS_LAWS.md GL-40 achado de revisao
 # adversarial, 25/08/2026 - mesma classe do conserto PRECI-ROOTDIR-
 # SC2155 em tools/preci.sh): "readonly ROOT_DIR=$(cmd)" combined masks
 # cmd's exit code behind the `readonly` builtin's own exit code, which

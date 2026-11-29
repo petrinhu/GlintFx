@@ -17,7 +17,7 @@
 # clonada nao tem ignorado nenhum e o portao passa de forma vazia (o proprio
 # teste que le a fixture falha, por outra razao).
 #
-# Piso de varredura (L-40): imprime SEMPRE quantos arquivos ignorados o git ve sob
+# Piso de varredura (GL-40): imprime SEMPRE quantos arquivos ignorados o git ve sob
 # tests/, quantos caem em pasta de fixture (tem de ser 0) e quantos arquivos de
 # fixture estao RASTREADOS (piso > 0).
 #
@@ -70,7 +70,7 @@ def run(root):
         for p in ruins
     ]
     if not rastreadas:
-        problemas.append("varredura vazia: nenhum arquivo de fixture rastreado sob tests/ - L-40, coleta quebrada")
+        problemas.append("varredura vazia: nenhum arquivo de fixture rastreado sob tests/ - GL-40, coleta quebrada")
     for problema in problemas:
         print(f"{SCRIPT_NAME}: {problema}", file=sys.stderr)
     return 1 if problemas else 0

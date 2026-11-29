@@ -7,14 +7,14 @@
 
 #include "gl_registry_codegen/registry_parser.hpp"
 
-// loader_codegen.hpp - GL-LOADER (TODO.md, GODS_LAWS.md L-07 EXCECAO
-// No 1, L-17, L-19, L-31). Single subject: turns the resolved GL 3.3
+// loader_codegen.hpp - GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO
+// No 1, GL-17, GL-19, GL-31). Single subject: turns the resolved GL 3.3
 // core command list (registry_parser.hpp's own domain model) into the
 // TEXT of the two generated files - never writes to disk itself, that
 // is main.cpp's job, so this stays trivially testable with plain
 // string assertions against small fixtures.
 //
-// The three-line attribution GODS_LAWS.md L-07 EXCECAO No 1 requires
+// The three-line attribution GODS_LAWS.md GL-07 EXCECAO No 1 requires
 // on every generated file (generated at build time, Khronos
 // attribution, generator itself AGPL-3.0-or-later) is rendered by
 // BOTH functions below, not shared through a helper: the header and
@@ -24,7 +24,7 @@
 
 namespace glintfx::gl_codegen {
 
-// GL-CODEGEN-HOST-TOOL (TODO.md, GODS_LAWS.md L-17/L-40, D-11 of
+// GL-CODEGEN-HOST-TOOL (TODO.md, GODS_LAWS.md GL-17/GL-40, D-11 of
 // docs/plano-fecho-w7b.md): the "aperto de mao de versao" a cross
 // build's configure step reads via `gl_registry_codegen --codegen-abi`
 // (main.cpp) BEFORE trusting a host-provided binary pointed at by
@@ -37,7 +37,7 @@ namespace glintfx::gl_codegen {
 //
 // A LITERAL, not derived from anything else, on purpose - the SAME
 // double-key pattern src/render/CMakeLists.txt already uses for
-// third_party/khronos/gl.xml's own sha256 (GODS_LAWS.md L-07 EXCECAO
+// third_party/khronos/gl.xml's own sha256 (GODS_LAWS.md GL-07 EXCECAO
 // No 1, obligation 3): cmake/GlintfxGlCodegenHostTool.cmake carries
 // its OWN copy of this exact number, hardcoded there too. If this
 // generator's output FORMAT ever changes in a way an older/newer tool
@@ -48,7 +48,7 @@ namespace glintfx::gl_codegen {
 inline constexpr int codegen_abi_version = 1;
 
 // Renders the generated PRIVATE header (never installed, never under
-// include/glintfx/ - GODS_LAWS.md L-19: the public surface does not
+// include/glintfx/ - GODS_LAWS.md GL-19: the public surface does not
 // move for an internal loading detail): the PFNGL*PROC typedef and
 // gl_function_table struct field for every command, plus the
 // load_gl_functions() declaration.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // wl_proto_link_test.cpp - proves the wayland-scanner build step
-// (WL-PROTO, GODS_LAWS.md L-05/L-07) actually produces a binding this
+// (WL-PROTO, GODS_LAWS.md GL-05/GL-07) actually produces a binding this
 // library can link against, from the SYSTEM xdg-shell.xml, never
 // vendored.
 //
@@ -11,7 +11,7 @@
 // nothing more:
 //   1. the generated client header is reachable from a plain C++ TU,
 //      wrapped in extern "C" (the private-code half compiled into
-//      glintfx_library is C, GODS_LAWS.md L-03/L-20: 100% generated,
+//      glintfx_library is C, GODS_LAWS.md GL-03/GL-20: 100% generated,
 //      no hand-written line, so TDD's red/green does not apply to the
 //      generated .c itself - only to this hand-written probe of it);
 //   2. the symbol xdg_wm_base_interface, defined by the generated

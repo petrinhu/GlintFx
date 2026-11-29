@@ -14,11 +14,11 @@
 #include "harness/test_registry.hpp"
 
 // atlas_extrude_test.cpp - R2D-TEXTURE, fatia T6-B1 (draw2d/atlas_extrude.hpp; GODS_LAWS.md L-17,
-// L-20). The texels of one cell of the texture atlas, alone: atlas_extrude.cpp is compiled a second
-// time into this test (tests/CMakeLists.txt). The space is small and closed (GODS_LAWS.md L-17
-// global), so it is enumerated WHOLE: every image side from 1 to 3, every margin of 1, 2 and 4, and
-// every rounding of the cell side to 1, 2 and 4. The oracle is the formula of texture_atlas.hpp,
-// written here, never the program's output: cell texel (x, y) is image texel
+// GL-20). The texels of one cell of the texture atlas, alone: atlas_extrude.cpp is compiled a
+// second time into this test (tests/CMakeLists.txt). The space is small and closed (GODS_LAWS.md
+// L-17 global), so it is enumerated WHOLE: every image side from 1 to 3, every margin of 1, 2 and
+// 4, and every rounding of the cell side to 1, 2 and 4. The oracle is the formula of
+// texture_atlas.hpp, written here, never the program's output: cell texel (x, y) is image texel
 // (clamp(x - margin, 0, w - 1), clamp(y - margin, 0, h - 1)). Every image texel carries its own
 // coordinates in its bytes, and every row is padded with bytes 0xEE that must never reach the cell.
 

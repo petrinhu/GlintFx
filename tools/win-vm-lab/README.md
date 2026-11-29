@@ -5,7 +5,7 @@ de teste do GlintFx no Windows: uma máquina virtual headless (`libvirt`/
 `QEMU`, `qemu:///session`), instalada de forma desassistida, isolada da
 sessão do líder por desenho, usada para **executar** binário do Windows
 (o container constrói; esta máquina executa -- ver `GODS_LAWS.md` do
-projeto, lei L-09, "REGRA DE ROTEAMENTO ENTRE AS DUAS FRONTEIRAS").
+projeto, lei GL-09, "REGRA DE ROTEAMENTO ENTRE AS DUAS FRONTEIRAS").
 
 ## Por que isto está versionado, e não só em `/var/tmp`
 
@@ -301,7 +301,7 @@ rpm -q virt-manager virt-viewer   # tem de dizer "nao esta instalado" para os do
 virsh -c qemu:///session version  # tem de responder sem pedir senha
 ```
 
-Nunca instale `virt-manager`/`virt-viewer`: a lei L-09 (gerência só por
+Nunca instale `virt-manager`/`virt-viewer`: a lei GL-09 (gerência só por
 linha de comando) proíbe a peça gráfica de propósito, e `criar-vm.sh`
 recusa rodar se algum dos dois aparecer instalado.
 

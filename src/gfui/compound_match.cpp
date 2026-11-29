@@ -14,7 +14,7 @@
 #include "gfui/structural_match.hpp"
 
 // compound_match.cpp - GFSS-MATCH-SIMPLE (TODO.md, GODS_LAWS.md
-// L-17/L-20/L-22/L-27/L-40; /var/tmp/glintfx-plan/gfss-match-simple-
+// GL-17/GL-20/GL-22/GL-27/GL-40; /var/tmp/glintfx-plan/gfss-match-simple-
 // plano.md SS3): the algorithm behind compound_match.hpp's own match_
 // compound() - see that file's own header comment for scope and the
 // three-value verdict, and the plan's own SS3.1/SS4 for the full cost
@@ -159,7 +159,7 @@ void note_class_selector(compound_requirements &out, std::string_view name) noex
 // matching.md's own "two gaps" for the first, the combinator
 // dependency GFSS-MATCH-COMBINE still owns for the second).
 //
-// GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md L-20/L-40, 22/09/2026):
+// GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md GL-20/GL-40, 22/09/2026):
 // selector_parse.cpp now REJECTS ":placeholder-shown" at parse time
 // (docs/node-view-and-matching.md's own "gap 1" is now resolved that
 // way, not by giving it a matching-layer owner) - no gfss_compound_

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # WAIT-POINTS manifest (INBOX, drenagem 06/09/2026; GODS_LAWS.md L-17/
-# L-36/L-40). Consumido por tests/tools/check_wait_points.py.
+# L-36/GL-40). Consumido por tests/tools/check_wait_points.py.
 #
 # A promessa publica de que o desenho e o bombeamento de eventos nunca
 # prendem o aplicativo do consumidor (include/glintfx/platform/gl/
@@ -109,7 +109,7 @@ src/platform/wayland/egl_context_adapter.cpp|egl_wire_wait_ports::poll_for()|pol
 # real_egl_swap_buffers() (WL-FRAME-ORDER-ARM-TEST, D-W8-226, e a fix1,
 # D-W8-F11). A
 # classe (egl_context_adapter.hpp's own swap_interval_honored(),
-# GODS_LAWS.md L-04/CLAUDE.md "paridade acha o que leitura nao acha"):
+# GODS_LAWS.md GL-04/CLAUDE.md "paridade acha o que leitura nao acha"):
 # so' teto-nosso de verdade quando m_swap_interval_honored e' true -
 # medido e declarado, nunca assumido.
 src/platform/wayland/egl_context_adapter.cpp|real_egl_swap_buffers(), a porta swap() de egl_present_wire.hpp|eglSwapBuffers(egl_display, egl_surface)|sem-teto-declarado

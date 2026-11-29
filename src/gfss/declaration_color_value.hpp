@@ -9,7 +9,7 @@
 #include <glintfx/gfss/token.hpp>
 
 // declaration_color_value.hpp - GFSS-DECL-PARSE, DP-6/D-DP-6 (TODO.md
-// wave W5, GODS_LAWS.md L-17/L-20/L-27/L-28/L-40, docs/gfss-property-
+// wave W5, GODS_LAWS.md GL-17/GL-20/GL-27/GL-28/GL-40, docs/gfss-property-
 // registry-v1.md D18, plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS2 D-DP-6): answers exactly
 // one question - "what does a COLOR-typed property's own value read

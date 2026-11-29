@@ -19,7 +19,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// rslt_test.cpp - CE-4 of CORE-ERROR (TODO.md, GODS_LAWS.md L-20):
+// rslt_test.cpp - CE-4 of CORE-ERROR (TODO.md, GODS_LAWS.md GL-20):
 // proves gltfx_rslt<T> round-trips through ok()/err() for both the
 // primary template and the T = void specialization, and that an
 // EXAMPLE fallible function (illustrative only, not part of glintfx's

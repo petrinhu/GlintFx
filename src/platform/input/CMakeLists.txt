@@ -3,7 +3,7 @@
 # src/platform/input/CMakeLists.txt
 #
 # Single subject: seat_capabilities (S-A', docs/plano-w6a-janela.md
-# fatia 4, GODS_LAWS.md L-19) - the one shared, OS-agnostic value type
+# fatia 4, GODS_LAWS.md GL-19) - the one shared, OS-agnostic value type
 # both seat mechanisms (wayland/seat_adapter.cpp's S-B, win32/
 # seat_adapter.cpp's Y-1) write into through set_capability() and
 # every caller reads through has_capability(). Only includes

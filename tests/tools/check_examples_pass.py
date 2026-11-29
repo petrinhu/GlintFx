@@ -26,7 +26,7 @@
 # differ from the untreated one, D-W8-101) is checked on every model read: a
 # ruler that does not tell them apart refuses the whole run.
 #
-# Piso (L-40): the plantas are enumerated FROM DISK. The script always prints
+# Piso (GL-40): the plantas are enumerated FROM DISK. The script always prints
 #   modelo: executaveis=<n> tratados=<k> calibracao=<ok|falhou>
 #   plantas=<n> conferidas=<c> falharam=<k>
 # and refuses (exit 1) when n is 0 or different from PLANT_COUNT, when the

@@ -2,7 +2,7 @@
 <!--
 SPDX-License-Identifier: AGPL-3.0-or-later
 
-Deliberately empty fixture (GL-LOADER, GODS_LAWS.md L-40's own "varredura
+Deliberately empty fixture (GL-LOADER, GODS_LAWS.md GL-40's own "varredura
 vazia" control): a well-formed gl.xml SHAPE with a <commands> section that
 declares no commands at all - proves gl_registry_codegen FAILS loud
 instead of silently succeeding when the input resolves to zero GL

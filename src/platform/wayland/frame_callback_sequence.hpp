@@ -6,7 +6,7 @@
 #include <glintfx/platform/gl/context.hpp>
 
 // platform/wayland/frame_callback_sequence.hpp - W-EGL (docs/plano-
-// w6b-placa-e-laco.md fatia 3, D-W6b-6, GODS_LAWS.md L-17/L-19/L-20):
+// w6b-placa-e-laco.md fatia 3, D-W6b-6, GODS_LAWS.md GL-17/GL-19/GL-20):
 // the ONE pure atom wayland_egl_context_adapter::swap_buffers() (egl_
 // context_adapter.hpp, this fatia) drives to decide "does this frame
 // present now, or does it degrade to gltfx_present_outcome::skipped_
@@ -17,7 +17,7 @@
 // budgeted.
 //
 // NO EGL, NO WAYLAND TYPE REACHABLE FROM THIS HEADER (GODS_LAWS.md
-// L-17, "sem SO" - the same reasoning gl_surface_size_policy.hpp/gl_
+// GL-17, "sem SO" - the same reasoning gl_surface_size_policy.hpp/gl_
 // version_policy.hpp already establish one directory over): this atom
 // does not know what a wl_callback or an EGLDisplay is. It knows
 // exactly one bit of state - "is a callback from the PREVIOUS frame
@@ -88,7 +88,7 @@ class frame_callback_sequence {
     // the instant the caller armed it, in the SAME clock's nanosecond
     // ticks pending_older_than() below is later asked to compare
     // against. This atom still knows nothing about WHICH clock (GODS_
-    // LAWS.md L-17, "sem SO" - this header's own top comment): the
+    // LAWS.md GL-17, "sem SO" - this header's own top comment): the
     // caller (egl_context_adapter.cpp, a platform-layer file that is
     // already allowed to read std::chrono::steady_clock) is the one
     // that reads it and hands the raw tick count in.

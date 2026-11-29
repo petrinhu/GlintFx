@@ -3,9 +3,9 @@
 **Autor:** C-level planejador (opus, esforço alto), 23/09/2026 (início 13:10 -03). **Código planejado:** HEAD `f189cf7` (portão em `tests/tools/check_layers.py` como deixado por `7018132`).
 **Status deste arquivo:** PRONTO (23/09/2026). Três decisões condicionais para o orquestrador (seção 13); o resto é executável.
 
-Legenda (L-27): **[FATO-CASA]** medido aqui, com o comando; **[FATO-FONTE]** de terceiro, com URL; **[INFERÊNCIA]** raciocínio meu, disputável; **[DECISÃO]** escolha deste plano, com a razão.
+Legenda (GL-27): **[FATO-CASA]** medido aqui, com o comando; **[FATO-FONTE]** de terceiro, com URL; **[INFERÊNCIA]** raciocínio meu, disputável; **[DECISÃO]** escolha deste plano, com a razão.
 
-**O que rodou nesta máquina (L-45, L-09):** leitura de arquivos; um `import` do portão como módulo Python numa cópia no scratchpad para contar tabelas (nenhum compilador, nenhum autoteste, nenhum `check_layers()` chamado); **uma** medição de `g++ -H` num arquivo de três linhas (autorizada no briefing); `gh run view` (leitura de duração de trabalhos). Nada mais. Nenhum oráculo, nenhum compilador por fixture.
+**O que rodou nesta máquina (GL-45, GL-09):** leitura de arquivos; um `import` do portão como módulo Python numa cópia no scratchpad para contar tabelas (nenhum compilador, nenhum autoteste, nenhum `check_layers()` chamado); **uma** medição de `g++ -H` num arquivo de três linhas (autorizada no briefing); `gh run view` (leitura de duração de trabalhos). Nada mais. Nenhum oráculo, nenhum compilador por fixture.
 
 ---
 
@@ -27,7 +27,7 @@ Legenda (L-27): **[FATO-CASA]** medido aqui, com o comando; **[FATO-FONTE]** de 
 
 ---
 
-## 1. Pesquisa (L-42/L-43), com fontes e licenças
+## 1. Pesquisa (GL-42/GL-43), com fontes e licenças
 
 ### 1.1 O que cada compilador garante sobre "que cabeçalhos você puxou?"
 
@@ -39,7 +39,7 @@ Legenda (L-27): **[FATO-CASA]** medido aqui, com o comando; **[FATO-FONTE]** de 
   - formato `<pontos><espaço><caminho>`, um ponto por nível: `. /usr/include/c++/16/cstdint`, `.. /usr/include/c++/16/x86_64-redhat-linux/bits/c++config.h`, …, `. x.hpp`, `.. /usr/include/c++/16/cstddef`;
   - o caminho sai **como foi aberto**: absoluto para o de sistema, **relativo ao diretório de trabalho** para o de aspas (`x.hpp`);
   - o segundo `#include "x.hpp"` **não aparece** (guarda `#pragma once`): cada cabeçalho aparece na primeira abertura;
-  - no fim vem a lista de guardas **traduzida pela localidade**: `Múltiplos include guards podem ser úteis para:` seguida de caminhos **sem pontos**. **Consequência:** o analisador aceita só linhas `^\.+ `, para na primeira que não casa, e o oráculo exporta `LC_ALL=C` para o compilador (determinismo, L-04);
+  - no fim vem a lista de guardas **traduzida pela localidade**: `Múltiplos include guards podem ser úteis para:` seguida de caminhos **sem pontos**. **Consequência:** o analisador aceita só linhas `^\.+ `, para na primeira que não casa, e o oráculo exporta `LC_ALL=C` para o compilador (determinismo, GL-04);
   - na profundidade 5 aparece `/usr/include/sys/cdefs.h`, puxado pelo próprio `<cstdint>`. Confirma o achado de L-4 §1.2: **só os filhos diretos de arquivo de camada pura interessam**; o que os cabeçalhos padrão puxam por dentro não é da conta do portão.
 - **[FATO-FONTE]** MSVC, `/showIncludes`: *"When the compiler comes to an include file during compilation, a message is output ... `Note: including file: d:\MyDir\include\stdio.h`"*; *"Nested include files are indicated by an indentation, one space for each level of nesting"*. <https://learn.microsoft.com/cpp/build/reference/showincludes-list-include-files>. A página atual **não** diz o fluxo.
 - **[FATO-FONTE]** Ninja, sobre o mesmo formato: *"the tool outputs specially-formatted lines to its stdout"*; e o prefixo **é traduzido**: *"`msvc_deps_prefix` ... defines the string which should be stripped from msvc's /showIncludes output. Only needed when `deps = msvc` and no English Visual Studio version is used."* <https://ninja-build.org/manual.html>. **[DECISÃO]** O prefixo não é escrito no código: é **aprendido na calibração** (seção 7), procurando a linha que termina no caminho de um arquivo conhecido.
@@ -56,9 +56,9 @@ Legenda (L-27): **[FATO-CASA]** medido aqui, com o comando; **[FATO-FONTE]** de 
 
 - **[FATO-FONTE]** O Ninja já trata o prefixo traduzido do `/showIncludes` como problema conhecido (acima): quem confiou no texto inglês quebrou em Visual Studio de outra língua.
 - **[FATO-FONTE, herdado de L-4 §1.1]** O include-what-you-use documenta que ferramenta baseada no pré-processador do compilador só enxerga **uma configuração** (issue 1020). É exatamente por isso que o oráculo **não substitui** o portão e a direção 2 não pode ser promessa (seção 5): o portão vê todos os ramos, o compilador vê um.
-- **Procurei e não achei:** ferramenta pública que faça "teste diferencial de um verificador de inclusão contra `-H`/`/showIncludes`". A técnica geral (teste diferencial contra implementação de referência) é conhecida; a forma específica, sem prior art achada. Declarado, não calado (L-43).
+- **Procurei e não achei:** ferramenta pública que faça "teste diferencial de um verificador de inclusão contra `-H`/`/showIncludes`". A técnica geral (teste diferencial contra implementação de referência) é conhecida; a forma específica, sem prior art achada. Declarado, não calado (GL-43).
 
-### 1.4 Licenças (L-29)
+### 1.4 Licenças (GL-29)
 
 | Fonte lida | Licença | O que li |
 |---|---|---|
@@ -89,7 +89,7 @@ ctest (CI, opção ligada)                         ctest (máquina do líder)
 
 **Arquivos tocados (escopo fechado, seção 11):** `tests/tools/check_layers.py` (registro, modo de exportação, três controles), **novo** `tests/tools/check_layers_oracle.py`, `tests/CMakeLists.txt` (dois testes), `cmake/GlintfxOptions.cmake` (uma opção), `.github/workflows/ci.yml` (a opção em seis linhas de configuração), `TODO.md`.
 
-**[DECISÃO] Arquivo separado, não modo dentro de `check_layers.py`.** O portão já tem 3215 linhas e L-17 (pergunta 5: o mesmo arquivo em todo diff). O oráculo faz outra coisa (roda compilador, lê saída de compilador), e a proibição de L-4 §5 contra "módulo irmão importado" continua respeitada: **o oráculo não importa o portão**, fala com ele pela linha de comando e por um manifesto JSON, como qualquer consumidor externo. Isso também impede que o oráculo reuse, por acidente, a lógica que ele existe para vigiar.
+**[DECISÃO] Arquivo separado, não modo dentro de `check_layers.py`.** O portão já tem 3215 linhas e GL-17 (pergunta 5: o mesmo arquivo em todo diff). O oráculo faz outra coisa (roda compilador, lê saída de compilador), e a proibição de L-4 §5 contra "módulo irmão importado" continua respeitada: **o oráculo não importa o portão**, fala com ele pela linha de comando e por um manifesto JSON, como qualquer consumidor externo. Isso também impede que o oráculo reuse, por acidente, a lógica que ele existe para vigiar.
 
 ---
 
@@ -97,19 +97,19 @@ ctest (CI, opção ligada)                         ctest (máquina do líder)
 
 ### 3.1 Linha de comando por dialeto
 
-O dialeto vem de `CMAKE_CXX_COMPILER_FRONTEND_VARIANT` (**[FATO-FONTE]** *"Identification string of the compiler frontend variant"*, desde 3.14, <https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER_FRONTEND_VARIANT.html>), passado pelo CMake ao registrar o teste. Valor fora de `GNU`/`MSVC` reprova o oráculo, nomeado (enumeração fechada, L-40 item 5).
+O dialeto vem de `CMAKE_CXX_COMPILER_FRONTEND_VARIANT` (**[FATO-FONTE]** *"Identification string of the compiler frontend variant"*, desde 3.14, <https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER_FRONTEND_VARIANT.html>), passado pelo CMake ao registrar o teste. Valor fora de `GNU`/`MSVC` reprova o oráculo, nomeado (enumeração fechada, GL-40 item 5).
 
 | Dialeto | Comando por arquivo | Fluxo lido | Ambiente |
 |---|---|---|---|
 | `GNU` (g++, clang++) | `<cxx> <flags §3.3> -x c++ -E -H -o <nulo> -I<raiz>/include -I<stubs> <arquivo>` (`-x c` para `.c`) | stderr | `LC_ALL=C` |
 | `MSVC` (cl) | `<cl> /nologo <flags §3.3> /TP /P /Fi<scratch>\out.i /showIncludes /I<raiz>\include /I<stubs> <arquivo>` (`/TC` para `.c`) | stdout (e stderr juntado, por segurança) | herdado |
 
-- `<nulo>` = `os.devnull` (nunca `/dev/null` escrito à mão: L-04).
+- `<nulo>` = `os.devnull` (nunca `/dev/null` escrito à mão: GL-04).
 - `-x c++`/`/TP`: força a língua para cabeçalho e para extensão que o compilador não conhece (`.hpp`, `.ipp`, `.tcc`, `.ixx`...). `.c` vai como C porque é assim que o build o compilaria; nenhum arquivo `.c` existe nas camadas puras (**[FATO-CASA]** pela contagem de L-4), e a fixture `D13f` é a única.
-- Diretório de trabalho = pasta do arquivo compilado; todo caminho relativo impresso é resolvido contra ela e normalizado por `os.path.realpath`, e no dialeto MSVC também por `os.path.normcase` (NTFS não distingue caixa). A normalização é chamada com o dialeto como **argumento**, nunca por `sys.platform`, para o autoteste exercitar os dois ramos em qualquer sistema (L-04).
+- Diretório de trabalho = pasta do arquivo compilado; todo caminho relativo impresso é resolvido contra ela e normalizado por `os.path.realpath`, e no dialeto MSVC também por `os.path.normcase` (NTFS não distingue caixa). A normalização é chamada com o dialeto como **argumento**, nunca por `sys.platform`, para o autoteste exercitar os dois ramos em qualquer sistema (GL-04).
 - `<stubs>` = pasta do scratch com os dois cabeçalhos gerados (`glintfx/export.hpp`, `glintfx/version_macros.hpp`), **vazios**, com os nomes lidos do manifesto (o portão exporta a própria `_GENERATED_HEADERS`: uma fonte só).
 - Teto por invocação: 60 s. Estourou: **falha de instrumento**, reprova, nomeando a fixture. Nunca "pula".
-- Execução **estritamente sequencial**: um compilador vivo por vez. Nada de pool de processos. A L-45 abre exceção para "um processo por item" no servidor, não para rajada paralela.
+- Execução **estritamente sequencial**: um compilador vivo por vez. Nada de pool de processos. A GL-45 abre exceção para "um processo por item" no servidor, não para rajada paralela.
 
 ### 3.2 Leitura da saída: árvore, não lista
 
@@ -179,7 +179,7 @@ Isto é lista de permitidos por **caminho**, fechada, no mesmo espírito da D-1 
 | só permitidos, código 0 | reprovou | **super-aproximação** | relatado, nunca reprova |
 | só permitidos, código ≠ 0 | qualquer | **recusado pelo compilador** | relatado com nome, nunca reprova |
 
-**[DECISÃO] A promessa é a direção 1, e só ela** ("compilador puxou proibido ⇒ portão reprovou"). É o que a L-45 diz em letra: *"exige que o portão reprove sempre que o compilador puxar cabeçalho proibido"*. A direção 2 **não pode** ser promessa, por três razões de desenho, todas já declaradas em L-4 e no adendo:
+**[DECISÃO] A promessa é a direção 1, e só ela** ("compilador puxou proibido ⇒ portão reprovou"). É o que a GL-45 diz em letra: *"exige que o portão reprove sempre que o compilador puxar cabeçalho proibido"*. A direção 2 **não pode** ser promessa, por três razões de desenho, todas já declaradas em L-4 e no adendo:
 
 - o portão vê **todos** os ramos (semântica de união); o compilador vê **um**. `#ifdef _WIN32` / `#include <windows.h>` é proibido no portão em todo sistema e só puxa no Windows (L-4 §1.2, c13);
 - o portão recusa **formas** que não verifica (inclusão computada, `import`, `module`, `_Pragma`, pragma fora da lista, literal não terminado, codificação estranha) sem precisar que o compilador puxe nada;
@@ -212,13 +212,13 @@ Todo caso no balde super-aproximação ou recusado é impresso com nome e com a 
 | `clang` compartilhado | clang++ | segundo compilador da casa |
 | **`windows-debug`** | cl | **não** o `windows` compartilhado: este já está em 13,0 min, e 3 x 13,0 = 39 encosta no teto de 40; o `windows-debug` tem 9,6 min de pior caso, e a classe comporta até 13,3 |
 
-**Consequência para a L-04:** os cinco sistemas perguntam ao próprio compilador, com o mesmo algoritmo; o que difere é o mecanismo (`-H` vs `/showIncludes`), não a pergunta.
+**Consequência para a GL-04:** os cinco sistemas perguntam ao próprio compilador, com o mesmo algoritmo; o que difere é o mecanismo (`-H` vs `/showIncludes`), não a pergunta.
 
 ### 6.2 Como fica desligado nesta máquina (três camadas, cada uma visível)
 
-1. **Configuração:** `option(GLINTFX_LAYERS_ORACLE ... OFF)` em `cmake/GlintfxOptions.cmake`. O teste `layers_oracle_test` é registrado **sempre** (em todo sistema, sem guarda: paridade de inventário, L-04), e recebe `DISABLED TRUE` quando a opção está desligada. O `ctest` local mostra **"Not Run (Disabled)"** e lista o nome em "The following tests did not run" (doc em 1.2). Nenhum processo do oráculo nasce.
+1. **Configuração:** `option(GLINTFX_LAYERS_ORACLE ... OFF)` em `cmake/GlintfxOptions.cmake`. O teste `layers_oracle_test` é registrado **sempre** (em todo sistema, sem guarda: paridade de inventário, GL-04), e recebe `DISABLED TRUE` quando a opção está desligada. O `ctest` local mostra **"Not Run (Disabled)"** e lista o nome em "The following tests did not run" (doc em 1.2). Nenhum processo do oráculo nasce.
 2. **Execução:** mesmo que alguém ligue a opção à mão, o oráculo **recusa** antes de qualquer processo quando `GITHUB_ACTIONS` não é `"true"` (doc em 1.2), com código ≠ 0 e a mensagem: *"oráculo de camadas só roda no CI do servidor (GODS_LAWS.md L-45); nesta máquina ele é desligado por lei"*. Recusar é **falha**, não pulo: ligar o oráculo aqui é violação, e violação é vermelha.
-3. **Espelho local:** o `--selftest` do oráculo (que roda aqui, sem compilador) confere que `tools/preci.sh` **não contém** o nome `GLINTFX_LAYERS_ORACLE`. A L-45 diz "nem no `tools/preci.sh`"; aviso em comentário não é portão (memória "aviso no briefing não é portão"). Controle `O-13`.
+3. **Espelho local:** o `--selftest` do oráculo (que roda aqui, sem compilador) confere que `tools/preci.sh` **não contém** o nome `GLINTFX_LAYERS_ORACLE`. A GL-45 diz "nem no `tools/preci.sh`"; aviso em comentário não é portão (memória "aviso no briefing não é portão"). Controle `O-13`.
 
 O `layers_oracle_selftest` (autoteste do oráculo, seção 10) fica **ligado em todo lugar**: não chama compilador por construção, e sem ele o analisador de saída nunca seria exercido fora do servidor.
 
@@ -228,7 +228,7 @@ O `layers_oracle_selftest` (autoteste do oráculo, seção 10) fica **ligado em 
 
 ---
 
-## 7. Pergunta 5: piso de varredura (L-40) e calibração do instrumento
+## 7. Pergunta 5: piso de varredura (GL-40) e calibração do instrumento
 
 ### 7.1 Calibração (um processo por trabalho, antes de qualquer fixture)
 
@@ -275,7 +275,7 @@ Reprova se:
 7. **Estreia vermelha (8.2) executada e registrada**, com o vermelho esperado em cada trabalho GNU.
 8. **Tempo (seção 9):** oráculo ≤ 1 min de relógio em cada trabalho GNU e ≤ 3 min no MSVC; e a duração total do `windows-debug` nesse run, vezes 3, ≤ 40. Estourou qualquer um: **não fecha**; vai ao orquestrador como decisão de CI (seção 13, D-L5-2).
 9. **Meta-portões da casa verdes sobre o commit final**, rodados pelo espelho local: `check_selftest_orphan` (o oráculo tem `--selftest` registrado), `check_env_sweep` (o oráculo lê `GITHUB_ACTIONS` e pode citar `\r\n`: cada uso com a declaração exigida por esse portão), `check_spdx`, `check_ci_timeouts` (nenhum trabalho novo; só linhas de configuração mudam), `check_test_parity --selftest`, e o `tools/preci.sh` conforme a memória "espelho local antes do commit".
-10. **L-17** no código novo: nenhuma função com mais de 40 linhas, 4 parâmetros ou 3 níveis de aninhamento; as cinco perguntas do revisor respondidas por unidade criada ou crescida.
+10. **GL-17** no código novo: nenhuma função com mais de 40 linhas, 4 parâmetros ou 3 níveis de aninhamento; as cinco perguntas do revisor respondidas por unidade criada ou crescida.
 11. **L-67**: o comentário do topo de `check_layers.py` troca "um oraculo diferencial ... (proposta L-5, D-2 do lider)" em "O QUE FICA FORA" pela descrição do que existe agora (o modo de exportação e para quem ele serve), sem prosa de história.
 12. **`TODO.md`**: linha do item com L-5 registrada e `Status` 🔍, no mesmo commit (L-63). Itens de INBOX da seção 11 registrados.
 
@@ -335,7 +335,7 @@ O oráculo recebe o "executor de compilador" como **parâmetro** (injeção). O 
 | O-9 | MSVC com prefixo traduzido (sintético, ex.: francês) → lido pelo prefixo aprendido | M-O9: prefixo inglês fixo |
 | O-10 | MSVC aninhado, um espaço por nível → profundidade certa | M-O10: conta espaço errado |
 | O-11 | MSVC, caixa diferente entre calibração e fixture → mesmo caminho | M-O11: sem `normcase` no dialeto MSVC |
-| O-12 | modo real sem `GITHUB_ACTIONS=true` → código ≠ 0, mensagem cita L-45, executor **nunca** chamado | M-O12: guarda removida |
+| O-12 | modo real sem `GITHUB_ACTIONS=true` → código ≠ 0, mensagem cita GL-45, executor **nunca** chamado | M-O12: guarda removida |
 | O-13 | `preci.sh` sintético contendo `GLINTFX_LAYERS_ORACLE` → reprova; o `tools/preci.sh` real → passa, com o caminho impresso | M-O13: trava removida |
 | O-14 | portão reprovou, compilador só permitido → balde super-aproximação, **verde** | M-O14: direção 2 vira falha |
 | O-15 | caso não-fonte e casos de calibração aparecem na contagem, com nome; soma bate com exportados | M-O15: caso some calado |
@@ -350,14 +350,14 @@ Mais os três controles do portão da seção 4 (`X1`, `X2`, `X3`) no `--selftes
 
 ## 11. Escopo fechado: o que o implementador NÃO pode fazer
 
-- **Não rodar o oráculo nesta máquina**, nem "só desta vez", nem em cópia, nem em contêiner local (L-45: *"O oráculo não roda aqui: nem no `tools/preci.sh`, nem em agente"*). Configurar e listar (`cmake`, `ctest -N`) numa pasta descartável é permitido; **executar** `layers_oracle_test` não é, nem com a opção ligada (a guarda 6.2-2 recusaria, e a recusa é a prova, não um convite).
+- **Não rodar o oráculo nesta máquina**, nem "só desta vez", nem em cópia, nem em contêiner local (GL-45: *"O oráculo não roda aqui: nem no `tools/preci.sh`, nem em agente"*). Configurar e listar (`cmake`, `ctest -N`) numa pasta descartável é permitido; **executar** `layers_oracle_test` não é, nem com a opção ligada (a guarda 6.2-2 recusaria, e a recusa é a prova, não um convite).
 - **Não chamar compilador em lugar nenhum desta máquina**, nem no autoteste (10.1). Saída enlatada é o único jeito.
 - **Não paralelizar** as invocações no servidor.
 - **Não ligar a opção** em nenhum trabalho além dos seis da 6.1, **nem** no `tools/preci.sh`, **nem** nos trabalhos que rodam o `preci.sh` no servidor (`lint`, `sanitizer`, `debug`).
 - **Não mudar a lógica de leitura do portão** (fases 2/3, macros, política). L-5 só acrescenta registro, exportação e três controles. Violação que o oráculo achar vai ao INBOX (8.1-6).
 - **Não copiar fixture para o oráculo** nem escrever lista de cabeçalhos nele.
 - **Não usar `-M`/`-MM`/`/E`** (1.1).
-- **Não usar pacote de terceiro** (L-07): `json`, `subprocess`, `os`, `re`, `tempfile` da biblioteca padrão bastam.
+- **Não usar pacote de terceiro** (GL-07): `json`, `subprocess`, `os`, `re`, `tempfile` da biblioteca padrão bastam.
 - **Não tocar** arquivo fora da lista da seção 2.
 - **Não declarar "confirmado"** o que é [INFERÊNCIA] neste plano (formato do Clang, `/P` com `/showIncludes`, custo do MSVC, CR no MSVC) antes de ver no log do servidor.
 
@@ -394,7 +394,7 @@ Mais os três controles do portão da seção 4 (`X1`, `X2`, `X3`) no `--selftes
 
 | # | Decisão | Recomendação | Por quê | Se recusada |
 |---|---|---|---|---|
-| **D-L5-1** | Autorizar o **ramo descartável em remoto** para a estreia vermelha (8.2), apagado em seguida | **Sim** | L-36 exige ver o portão reprovar; o único lugar onde o oráculo pode rodar é o servidor (L-45); pôr o mutante no `main` é inaceitável | A estreia fica só local (controles `O-*` com saída enlatada), e o critério 8.1-7 cai para "não provado no servidor", declarado |
+| **D-L5-1** | Autorizar o **ramo descartável em remoto** para a estreia vermelha (8.2), apagado em seguida | **Sim** | L-36 exige ver o portão reprovar; o único lugar onde o oráculo pode rodar é o servidor (GL-45); pôr o mutante no `main` é inaceitável | A estreia fica só local (controles `O-*` com saída enlatada), e o critério 8.1-7 cai para "não provado no servidor", declarado |
 | **D-L5-2** | Se o critério de tempo (8.1-8) estourar: plano B (`cl` em lote) **ou** reclassificar o teto do `windows-debug` (CI-TIMEOUTS) | Plano B primeiro | Não mexe em teto calibrado por medição | Oráculo MSVC desligado até decidir; os cinco GNU continuam |
 | **D-L5-3** | Se o R-1 se confirmar: MSVC no `windows` compartilhado (e aí o teto aperta) **ou** declarar o par no mecanismo de paridade | Declarar no mecanismo de paridade | O `windows` compartilhado está a 1 min do teto | Idem D-L5-2 |
 
@@ -402,13 +402,13 @@ Mais os três controles do portão da seção 4 (`X1`, `X2`, `X3`) no `--selftes
 
 ## 14. Leis aplicadas neste plano
 
-- **L-45 (projeto), inteira:** nada do oráculo rodou aqui; o desenho o desliga em três camadas visíveis (6.2) e ainda prova o desligamento no `ctest` local; a exceção à L-11 global é usada só no servidor e sem paralelismo (3.1).
-- **L-40:** contagens sempre impressas; zero comparadas reprova; soma que fecha; pisos literais; controle de varredura vazia no autoteste; enumeração fechada de dialeto, de família de flag e de tabelas do módulo.
-- **L-42/L-43:** pesquisa antes do plano, cada fato com URL, separada do que foi medido aqui; o que não achei está declarado (Clang sem formato documentado, variável interna do CMake, CR no MSVC, prior art).
-- **L-29:** nenhum código de terceiro lido; só documentação.
-- **L-04:** mesma pergunta nos cinco sistemas, mecanismo por compilador; normalização por argumento, não por `sys.platform`; teste registrado sem guarda de sistema.
-- **L-07:** só biblioteca padrão do Python; compilador que já está no CI.
-- **L-17:** arquivo separado em vez de inchar o portão; limites de função no critério.
+- **GL-45 (projeto), inteira:** nada do oráculo rodou aqui; o desenho o desliga em três camadas visíveis (6.2) e ainda prova o desligamento no `ctest` local; a exceção à L-11 global é usada só no servidor e sem paralelismo (3.1).
+- **GL-40:** contagens sempre impressas; zero comparadas reprova; soma que fecha; pisos literais; controle de varredura vazia no autoteste; enumeração fechada de dialeto, de família de flag e de tabelas do módulo.
+- **GL-42/GL-43:** pesquisa antes do plano, cada fato com URL, separada do que foi medido aqui; o que não achei está declarado (Clang sem formato documentado, variável interna do CMake, CR no MSVC, prior art).
+- **GL-29:** nenhum código de terceiro lido; só documentação.
+- **GL-04:** mesma pergunta nos cinco sistemas, mecanismo por compilador; normalização por argumento, não por `sys.platform`; teste registrado sem guarda de sistema.
+- **GL-07:** só biblioteca padrão do Python; compilador que já está no CI.
+- **GL-17:** arquivo separado em vez de inchar o portão; limites de função no critério.
 - **L-27:** fato, fonte, inferência e decisão rotulados; mutação em cópia fora da árvore.
 - **L-36:** estreia vermelha no servidor, com previsão escrita antes.
 - **L-43 global:** critério e pisos escritos antes de qualquer dado.

@@ -17,13 +17,13 @@
 #include "harness/test_registry.hpp"
 
 // gfss_selector_parse_test.cpp - GFSS-SEL-PARSE-CORE (TODO.md,
-// GODS_LAWS.md L-20/L-27/L-28/L-40): the TDD red/green witness for
+// GODS_LAWS.md GL-20/GL-27/GL-28/GL-40): the TDD red/green witness for
 // glintfx::style::detail::parse_selector_list() (selector_parse.hpp) -
 // see that file's own header comment for the design rationale each
 // check below proves.
 //
 // TWO SIBLING FATIAS ALSO LIVE IN THIS EXECUTABLE, 05/09/2026
-// (GODS_LAWS.md L-17, marked INFERENCE - the orchestrator's own
+// (GODS_LAWS.md GL-17, marked INFERENCE - the orchestrator's own
 // instruction for this pull, not a fact read from TODO.md itself):
 // GFSS-SEL-PARSE-PSEUDO-ELEMENT extends parse_selector_list() itself
 // (selector_parse.cpp's own parse_pseudo_element()) with the "::"
@@ -35,11 +35,11 @@
 // both fatias' own file list for this pull (that file's "NAO TOQUE"
 // boundary) and "prefira acrescentar casos a um binario que ja existe"
 // was the orchestrator's own explicit instruction. Each test FUNCTION
-// below stays its own atomic unit either way (GODS_LAWS.md L-17's own
+// below stays its own atomic unit either way (GODS_LAWS.md GL-17's own
 // "uma unidade, um assunto" - a shared FILE is not a shared function).
 //
 // ONE SHARED DIAGNOSTIC VOCABULARY, NOT A THIRD ONE (project leader's
-// decision, 27/08/2026, GODS_LAWS.md L-27 - reached this fatia through
+// decision, 27/08/2026, GODS_LAWS.md GL-27 - reached this fatia through
 // the orchestrator mid-implementation, correcting an earlier draft of
 // this same file that DID open a separate selector_diagnostic_
 // vocabulary.hpp): every diagnostic this parser produces
@@ -90,7 +90,7 @@ using glintfx::style::detail::parse_anb;
 using glintfx::style::detail::parse_selector_list;
 
 // FIRST ASSERTION (this fatia's own service order, captured BEFORE
-// selector_parse.cpp existed - GODS_LAWS.md L-20 "veja o teste
+// selector_parse.cpp existed - GODS_LAWS.md GL-20 "veja o teste
 // falhar"): "button.primary #ok" is a compound selector
 // (button.primary) followed by a DESCENDANT combinator and a second
 // compound selector (#ok).
@@ -121,7 +121,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_reads_compound_then_descendant_combi
                   std::string_view{"ok"});
 }
 
-// ENUMERATION, not a directed sample (GODS_LAWS.md L-40/L-27: "enumere
+// ENUMERATION, not a directed sample (GODS_LAWS.md GL-40/GL-27: "enumere
 // o espaco pequeno quando ele for fechado"): every one of the 14
 // argument-less pseudo-classes this fatia's own service order names,
 // swept from selector_pseudo_vocabulary.hpp's own k_simple_pseudo_names
@@ -138,7 +138,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_reads_compound_then_descendant_combi
 GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_simple_pseudo_class) {
     static_assert(
         k_simple_pseudo_count == 14,
-        "GODS_LAWS.md L-40: selector_pseudo_vocabulary.hpp's simple-pseudo list changed - "
+        "GODS_LAWS.md GL-40: selector_pseudo_vocabulary.hpp's simple-pseudo list changed - "
         "this fatia's own service order names exactly 14, update it or this count");
 
     std::size_t swept = 0;
@@ -165,7 +165,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_simple_pseudo_class
         }
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, k_simple_pseudo_count);
     std::println(
@@ -174,7 +174,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_simple_pseudo_class
         swept);
 }
 
-// GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md L-20/L-40, decision of
+// GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md GL-20/GL-40, decision of
 // the leader in ESCOPO.md's own "As seis decisoes da manha de 02/09" SS1,
 // verbatim "Recusar na leitura da folha"): ":placeholder-shown" is
 // syntactically a known simple pseudo-class (selector_pseudo_
@@ -185,7 +185,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_simple_pseudo_class
 // selector() comment) can ever answer it, and no future matching slice
 // owns it either. Before this fatia, a leaf writing this condition was
 // silently ACCEPTED and would simply never match - failure nobody sees.
-// This is the RED half of that fatia's own TDD cycle (GODS_LAWS.md L-20:
+// This is the RED half of that fatia's own TDD cycle (GODS_LAWS.md GL-20:
 // "execute e veja falhar"): today's parser still accepts this selector,
 // so `result.ok` is still true here until selector_parse.cpp's own
 // orphan check exists.
@@ -220,7 +220,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_rejects_placeholder_shown_as_unanswe
 // (the static_assert below), never passes silently with a stale count.
 GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_combinator) {
     static_assert(gfss_combinator_count == 4,
-                  "GODS_LAWS.md L-40: selector_ast.hpp's combinator table changed - update this "
+                  "GODS_LAWS.md GL-40: selector_ast.hpp's combinator table changed - update this "
                   "sweep to match");
 
     std::size_t swept = 0;
@@ -238,7 +238,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_combinator) {
         }
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, gfss_combinator_count);
     std::println("gltfx_gfss_parse_selector_list_recognizes_every_combinator: {} combinator(s) "
@@ -311,7 +311,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_functional_pseudo_w
         {"nth-last-of-type", "1"}, {"not", ".foo"},
     };
     static_assert(std::size(k_samples) == k_functional_pseudo_count,
-                  "GODS_LAWS.md L-40: selector_pseudo_vocabulary.hpp's functional-pseudo list "
+                  "GODS_LAWS.md GL-40: selector_pseudo_vocabulary.hpp's functional-pseudo list "
                   "changed - update this sweep to match");
 
     std::size_t swept = 0;
@@ -336,7 +336,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_functional_pseudo_w
         }
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, k_functional_pseudo_count);
     std::println("gltfx_gfss_parse_selector_list_recognizes_every_functional_pseudo_with_raw_"
@@ -345,15 +345,15 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_functional_pseudo_w
 }
 
 // GFSS-SEL-PARSE-PSEUDO-ELEMENT (TODO.md, 05/09/2026, GODS_LAWS.md
-// L-28 decision 11 of 26/08/2026: "::before e ::after entram na v1").
-// ENUMERATION, not a directed sample (the SAME L-40/L-27 technique the
+// GL-28 decision 11 of 26/08/2026: "::before e ::after entram na v1").
+// ENUMERATION, not a directed sample (the SAME GL-40/GL-27 technique the
 // simple/functional pseudo-class tests above already use): every one
 // of the two pseudo-element names, swept from selector_pseudo_
 // vocabulary.hpp's own k_pseudo_element_names - never a hand-copied
 // second list that could drift from it.
 GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_pseudo_element) {
     static_assert(k_pseudo_element_count == 2,
-                  "GODS_LAWS.md L-40: selector_pseudo_vocabulary.hpp's pseudo-element list "
+                  "GODS_LAWS.md GL-40: selector_pseudo_vocabulary.hpp's pseudo-element list "
                   "changed - this fatia's own service order names exactly 2, update it or this "
                   "count");
 
@@ -374,7 +374,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_pseudo_element) {
         }
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, k_pseudo_element_count);
     std::println("gltfx_gfss_parse_selector_list_recognizes_every_pseudo_element: {} pseudo-"
@@ -460,7 +460,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_single_colon_forms_do_not_regress) {
 // comment for the grammar this block proves.
 // ======================================================================
 
-// FIRST ASSERTION for this fatia (GODS_LAWS.md L-20 "veja o teste
+// FIRST ASSERTION for this fatia (GODS_LAWS.md GL-20 "veja o teste
 // falhar"): the bare presence form carries no operator and no value -
 // `has_attribute_value` stays false, and `attribute_operator`/
 // `attribute_value` are never read (selector_ast.hpp's own header
@@ -481,7 +481,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_reads_attribute_presence) {
     }
 }
 
-// ENUMERATION, not a directed sample (GODS_LAWS.md L-40/L-27: "enumere
+// ENUMERATION, not a directed sample (GODS_LAWS.md GL-40/GL-27: "enumere
 // o espaco pequeno quando ele for fechado") - every one of the six
 // operators selector_ast.hpp's own gfss_attribute_operator_table
 // lists, swept directly: a 7th operator added to that table with no
@@ -493,7 +493,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_reads_attribute_presence) {
 // OPERATOR, not the value grammar.
 GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_attribute_operator) {
     static_assert(gfss_attribute_operator_count == 6,
-                  "GODS_LAWS.md L-40: selector_ast.hpp's attribute-operator table changed - "
+                  "GODS_LAWS.md GL-40: selector_ast.hpp's attribute-operator table changed - "
                   "update this sweep to match");
 
     std::size_t swept = 0;
@@ -516,7 +516,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_recognizes_every_attribute_operator)
         }
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, gfss_attribute_operator_count);
     std::println("gltfx_gfss_parse_selector_list_recognizes_every_attribute_operator: {} "
@@ -590,7 +590,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_allows_whitespace_inside_attribute_b
 
 // CONTROL NEGATIVO (this fatia's own service order): an unknown
 // pseudo-class, of EITHER shape (bare ident or function), reproves
-// with a diagnostic - never accepted in silence (GODS_LAWS.md L-28's
+// with a diagnostic - never accepted in silence (GODS_LAWS.md GL-28's
 // own "linha aceita em silencio e o defeito que o lider mandou
 // eliminar").
 GLINTFX_TEST(gltfx_gfss_parse_selector_list_rejects_unknown_pseudo_class) {
@@ -603,7 +603,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_rejects_unknown_pseudo_class) {
     GLINTFX_CHECK(unknown_function.diagnostic.expected == k_expected_known_pseudo_function);
 }
 
-// HOSTILE INPUT, ENUMERATED (GODS_LAWS.md L-40: "enumere o espaco
+// HOSTILE INPUT, ENUMERATED (GODS_LAWS.md GL-40: "enumere o espaco
 // pequeno, nao busque dentro dele") - every case this fatia's own
 // service order names by name, each checked against the EXACT
 // diagnostic identifier it is expected to produce (never merely
@@ -638,8 +638,8 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_rejects_hostile_input_with_the_right
         {"[foo %= bar]", k_expected_attribute_operator_or_close, "invented operator ('%=')"},
         {"[foo=]", k_expected_attribute_value, "missing value ('[foo=]')"},
         {"[foo='bar", k_expected_closing_quote, "unterminated quotes in the value"},
-        // GFSS-SEL-PARSE-NTH, REOPENED 05/09/2026 (GODS_LAWS.md L-20/
-        // L-40 - a defect found by MEASUREMENT, not theory: before this
+        // GFSS-SEL-PARSE-NTH, REOPENED 05/09/2026 (GODS_LAWS.md GL-20/
+        // GL-40 - a defect found by MEASUREMENT, not theory: before this
         // fatia, ":nth-child(banana)" parsed as a VALID selector, its
         // argument left raw and unread, so a leaf author who misspelled
         // it got a rule that silently never matches - the exact
@@ -668,7 +668,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_rejects_hostile_input_with_the_right
         GLINTFX_CHECK(result.diagnostic.expected == sample.expected_diagnostic);
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, static_cast<std::size_t>(24));
     std::println("gltfx_gfss_parse_selector_list_rejects_hostile_input_with_the_right_diagnostic: "
@@ -699,8 +699,8 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_rejects_hostile_input_with_the_right
 // below for THAT proof) rather than exercising the CAPTURE mechanism in
 // isolation.
 //
-// REVISED 05/09/2026 (GFSS-SEL-PARSE-NTH reopened, GODS_LAWS.md L-20/
-// L-40): "nth-child" no longer "only captures its raw argument, unread"
+// REVISED 05/09/2026 (GFSS-SEL-PARSE-NTH reopened, GODS_LAWS.md GL-20/
+// GL-40): "nth-child" no longer "only captures its raw argument, unread"
 // - attach_anb_validation() (selector_parse.cpp) now reads it. A raw
 // argument of nothing but parentheses is not valid An+B syntax either,
 // so the BALANCED case below can no longer assert `result.ok` - what it
@@ -757,7 +757,7 @@ GLINTFX_TEST(
 // and the anti-DoS depth limit that keeps that recursion finite.
 // ======================================================================
 
-// FIRST ASSERTION for this fatia (GODS_LAWS.md L-20 "veja o teste
+// FIRST ASSERTION for this fatia (GODS_LAWS.md GL-20 "veja o teste
 // falhar"): `:not(.foo, #bar)` recursively parses into TWO complex
 // selectors, each ONE compound of ONE simple selector - proving the
 // comma inside the argument is read as a LIST separator (the SAME
@@ -881,7 +881,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_not_diagnostic_points_inside_the_arg
     GLINTFX_CHECK_EQ(control.diagnostic.column, static_cast<std::uint32_t>(1));
 }
 
-// HOSTILE INPUT, ENUMERATED (GODS_LAWS.md L-40: "enumere o espaco
+// HOSTILE INPUT, ENUMERATED (GODS_LAWS.md GL-40: "enumere o espaco
 // pequeno, nao busque dentro dele") - `:not()`'s own argument grammar is
 // the exact same complex-selector-list grammar the outer parser already
 // has, so every hostile case below is a NEW combination of failure modes
@@ -913,7 +913,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_rejects_hostile_not_argument_input) 
         GLINTFX_CHECK(result.diagnostic.expected == sample.expected_diagnostic);
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, static_cast<std::size_t>(4));
     std::println("gltfx_gfss_parse_selector_list_rejects_hostile_not_argument_input: {} hostile "
@@ -958,7 +958,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_enforces_not_nesting_depth_limit) {
 }
 
 // THIRTEEN OF THE COUNT, PRODUCED FOR REAL BY THIS LAYER (GODS_LAWS.md
-// L-40 - gfss_tokenizer_test.cpp's own T2 proves format for the WHOLE
+// GL-40 - gfss_tokenizer_test.cpp's own T2 proves format for the WHOLE
 // shared list and production for the tokenizer's own original four;
 // closing_parenthesis and closing_quote are REUSED here, not re-proven,
 // since each identifier's own production is already that file's job;
@@ -969,7 +969,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_enforces_not_nesting_depth_limit) {
 // below, under a DIFFERENT producer tag, so they are not part of this
 // table either).
 //
-// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md L-40): this used to be
+// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md GL-40): this used to be
 // static_assert(k_expected_vocabulary_count == 12, ...) - a human
 // tripwire tied to the WHOLE list's size, not to THIS layer's own
 // share. An identifier added under gfss_diagnostic_producer::
@@ -1030,7 +1030,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_diagnostics_are_produced_from_the_sh
     };
     static_assert(std::size(k_selector_diagnostic_samples) ==
                       count_owned_by(gfss_diagnostic_producer::selector_parse),
-                  "GODS_LAWS.md L-40 (GFSS-VOCAB-BIND): diagnostic_vocabulary.hpp's "
+                  "GODS_LAWS.md GL-40 (GFSS-VOCAB-BIND): diagnostic_vocabulary.hpp's "
                   "selector_parse-owned identifiers changed - add a directed production row to "
                   "k_selector_diagnostic_samples above, this does not compile otherwise");
 
@@ -1055,7 +1055,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_diagnostics_are_produced_from_the_sh
 }
 
 // NO DUPLICATE WORD IN THE CONSOLIDATED LIST (project leader's
-// decision of 27/08/2026, GODS_LAWS.md L-27 - the measured reason a
+// decision of 27/08/2026, GODS_LAWS.md GL-27 - the measured reason a
 // third, gfss-selector-only vocabulary was rejected in favor of this
 // single one): a real defect motivated this - the adversarial review
 // of the sibling GFSS-COLOR-PARSE fatia found that its OWN separate
@@ -1065,10 +1065,10 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_diagnostics_are_produced_from_the_sh
 // but itself. This sweep closes exactly that gap for THIS list: O(n^2)
 // pairwise comparison over ten short strings is not a performance
 // concern, and enumerating the whole small space beats a targeted
-// search for a suspected pair (GODS_LAWS.md L-40's own "enumere o
+// search for a suspected pair (GODS_LAWS.md GL-40's own "enumere o
 // espaco pequeno, nao busque dentro dele").
 //
-// SCOPE, STATED HONESTLY (GODS_LAWS.md L-27, marked INFERENCE - a
+// SCOPE, STATED HONESTLY (GODS_LAWS.md GL-27, marked INFERENCE - a
 // decision made HERE, not itself ordered): this sweep proves the
 // shared list (diagnostic_vocabulary.hpp) has no duplicate WITHIN
 // itself. It does NOT sweep color_diagnostic_vocabulary.hpp - GFSS-
@@ -1080,7 +1080,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_diagnostics_are_produced_from_the_sh
 // pre-existing, already-reported fact this test does not reopen. A
 // test that swept color's file too would fail red for a defect this
 // fatia has no authority to fix, and a red gate for someone else's
-// open finding is not a gate, it is noise (GODS_LAWS.md L-12's own
+// open finding is not a gate, it is noise (GODS_LAWS.md GL-12's own
 // "relatorio de agente nao e prova" cuts the other way here too: a
 // gate is not proof if it can never turn green by fixing the code it
 // claims to own).
@@ -1094,7 +1094,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_diagnostics_are_produced_from_the_sh
 // each sample below names by number.
 // ======================================================================
 
-// ENUMERATION, not a directed sample (GODS_LAWS.md L-40/L-27: "enumere
+// ENUMERATION, not a directed sample (GODS_LAWS.md GL-40/GL-27: "enumere
 // o espaco pequeno quando ele for fechado") - one sample per
 // PRODUCTION of the closed 16-alternative <an+b> grammar (anb_parse.cpp's
 // own top comment numbers them 1-16), chosen so distinct samples
@@ -1142,7 +1142,7 @@ GLINTFX_TEST(gltfx_gfss_parse_anb_recognizes_every_production) {
         }
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, static_cast<std::size_t>(16));
     std::println("gltfx_gfss_parse_anb_recognizes_every_production: {} production(s) checked",
@@ -1178,7 +1178,7 @@ GLINTFX_TEST(gltfx_gfss_parse_anb_recognizes_optional_plus_and_whitespace_varian
         }
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, std::size(k_samples));
     std::println(
@@ -1220,14 +1220,14 @@ GLINTFX_TEST(gltfx_gfss_parse_anb_is_case_insensitive) {
         }
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, static_cast<std::size_t>(10));
     std::println(
         "gltfx_gfss_parse_anb_is_case_insensitive: {} uppercase/mixed-case form(s) checked", swept);
 }
 
-// HOSTILE INPUT, ENUMERATED (GODS_LAWS.md L-40: "enumere o espaco
+// HOSTILE INPUT, ENUMERATED (GODS_LAWS.md GL-40: "enumere o espaco
 // pequeno, nao busque dentro dele") - every case checked against the
 // EXACT diagnostic identifier it is expected to produce, never merely
 // "result.ok is false".
@@ -1272,7 +1272,7 @@ GLINTFX_TEST(gltfx_gfss_parse_anb_rejects_hostile_input_with_the_right_diagnosti
         GLINTFX_CHECK(result.diagnostic.expected == sample.expected_diagnostic);
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, static_cast<std::size_t>(19));
     std::println("gltfx_gfss_parse_anb_rejects_hostile_input_with_the_right_diagnostic: {} hostile "
@@ -1301,7 +1301,7 @@ GLINTFX_TEST(gltfx_gfss_parse_anb_saturates_on_overflow) {
     }
 }
 
-// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md L-40): anb_parse's own FOUR
+// GFSS-VOCAB-BIND (TODO.md, GODS_LAWS.md GL-40): anb_parse's own FOUR
 // diagnostics (anb_expression/anb_offset/end_of_anb_expression/
 // anb_expression_too_long, the last one added by NOEXCEPT-ALLOC-B8
 // fatia F4, /var/tmp/glintfx-plan/plano-conserto-noexcept.md) - the
@@ -1330,7 +1330,7 @@ GLINTFX_TEST(gltfx_gfss_parse_anb_diagnostics_are_produced_from_the_shared_vocab
     };
     static_assert(std::size(k_anb_diagnostic_samples) ==
                       count_owned_by(gfss_diagnostic_producer::anb_parse),
-                  "GODS_LAWS.md L-40 (GFSS-VOCAB-BIND): diagnostic_vocabulary.hpp's anb_parse-"
+                  "GODS_LAWS.md GL-40 (GFSS-VOCAB-BIND): diagnostic_vocabulary.hpp's anb_parse-"
                   "owned identifiers changed - add a directed production row to "
                   "k_anb_diagnostic_samples above, this does not compile otherwise");
 
@@ -1350,7 +1350,7 @@ GLINTFX_TEST(diagnostic_vocabulary_has_no_duplicate_word) {
             ++compared;
         }
     }
-    // GODS_LAWS.md L-40: zero compared is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero compared is a floor violation, never a pass.
     GLINTFX_CHECK(compared > 0);
     GLINTFX_CHECK_EQ(compared, k_expected_vocabulary_count * (k_expected_vocabulary_count - 1) / 2);
     std::println(

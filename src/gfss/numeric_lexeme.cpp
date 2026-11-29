@@ -8,7 +8,7 @@
 
 // numeric_lexeme.cpp - see numeric_lexeme.hpp's own header comment for
 // why this file exists and why every line below is a PURE MOVE from
-// color_parse.cpp (GODS_LAWS.md L-17/L-27), not a rewrite. The
+// color_parse.cpp (GODS_LAWS.md GL-17/GL-27), not a rewrite. The
 // anonymous namespace below is the SAME supporting machinery that used
 // to live inside color_parse.cpp's own anonymous namespace - still
 // private to this one translation unit, since nothing outside this
@@ -20,7 +20,7 @@
 // widened because value_parse.cpp needs to call them too, and
 // most_significant_digit_place() widened separately (COLOR-INTPART-COV,
 // TODO.md, achado da re-revisao adversarial de 05/09/2026, GODS_LAWS.md
-// L-17/L-27) because gfss_color_parse_test.cpp now calls it DIRECTLY -
+// GL-17/GL-27) because gfss_color_parse_test.cpp now calls it DIRECTLY -
 // the boundary-matrix tests further down that file cannot, at any
 // margin, catch a one-off error inside this one function (measured, not
 // assumed: that test's own header comment has the probe), so the only
@@ -31,11 +31,11 @@ namespace glintfx::style::detail {
 
 namespace {
 
-// SECOND CORRECTION HERE (GODS_LAWS.md L-27/L-40 - an ADVERSARIAL
+// SECOND CORRECTION HERE (GODS_LAWS.md GL-27/GL-40 - an ADVERSARIAL
 // review against the FIRST fix below, in decode_number_lexeme()'s own
 // comment, found this one): that fix's own comment claimed the shared
 // bound below "never changes which SIDE the sum lands on" - MEASURED
-// FALSE (this project's own probe, GODS_LAWS.md L-27). A mantissa
+// FALSE (this project's own probe, GODS_LAWS.md GL-27). A mantissa
 // digit run long enough to clamp most_significant_digit_place()'s
 // return value to EXACTLY the bound's negative extreme, summed with an
 // exponent digit run clamped by parse_saturating_exponent() to EXACTLY
@@ -47,7 +47,7 @@ namespace {
 // side. Three real reproductions of exactly this collision are this
 // fatia's own gfss_color_parse_test.cpp.
 //
-// THE FIX IS TWO BOUNDS, NOT A BIGGER SINGLE ONE - GODS_LAWS.md L-40's
+// THE FIX IS TWO BOUNDS, NOT A BIGGER SINGLE ONE - GODS_LAWS.md GL-40's
 // own review instruction ("compare as magnitudes verdadeiras, ou some
 // numa aritmetica que nao perca a informacao") ruled out the naive
 // fix: a bigger SHARED bound is attackable by a proportionally bigger
@@ -146,7 +146,7 @@ long long parse_saturating_exponent(std::string_view digits, bool is_negative) n
 // (lexical_rules.cpp's own consume_optional_exponent()) can produce:
 // "1e400" (too big) and "1e-400" (too small, rounds to zero) - VERIFIED
 // against this project's own libstdc++ to return the SAME ec for both
-// (GODS_LAWS.md L-27: measured, not assumed). Distinguished the SAME
+// (GODS_LAWS.md GL-27: measured, not assumed). Distinguished the SAME
 // way scientific notation itself is - by the SIGN of the combined
 // decimal exponent (the mantissa's own most-significant-digit place,
 // PLUS any explicit "e..." suffix) - never by inspecting `value`,
@@ -209,7 +209,7 @@ double saturate_out_of_range_number(std::string_view unsigned_lexeme, bool is_ne
 //
 // NAMED LINKAGE, NOT ANONYMOUS-NAMESPACE (numeric_lexeme.hpp's own
 // declaration, this file's header comment, COLOR-INTPART-COV, TODO.md,
-// GODS_LAWS.md L-17/L-27): gfss_color_parse_test.cpp calls this
+// GODS_LAWS.md GL-17/GL-27): gfss_color_parse_test.cpp calls this
 // function DIRECTLY - the boundary-matrix tests further down that file
 // cannot, at any margin, catch a one-off error inside this one function
 // (that test's own header comment has the measured probe). Still not
@@ -243,7 +243,7 @@ long long most_significant_digit_place(std::string_view mantissa) noexcept {
 // deliberately NOT implemented in the tokenizer layer, every consumer
 // above it does its own decoding).
 //
-// CORRECTED HERE (GODS_LAWS.md L-27/L-40 - a CRITICAL review finding
+// CORRECTED HERE (GODS_LAWS.md GL-27/GL-40 - a CRITICAL review finding
 // against an EARLIER version of this function): that version claimed
 // from_chars SUCCEEDING was an invariant of this project's own
 // tokenizer - true for the SYNTAX (every lexeme this file's own

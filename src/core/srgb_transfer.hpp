@@ -4,12 +4,13 @@
 #include <cmath>
 
 // core/srgb_transfer.hpp - R2D-TEXTURE T1-fix1: the sRGB transfer curve of IEC 61966-2-1, one
-// channel in each direction (public, standard math, read under GODS_LAWS.md L-29). INTERNAL header:
-// it lives under src/core/, never under include/glintfx/, so it is not API and its signatures are
-// free to change. The curve is written HERE and nowhere else; every caller in the library uses it:
-// core/color.cpp (the public byte conversions), draw2d/srgb_encoding.cpp (the clear color) and
-// draw2d/pixel_premultiply.cpp (the decode of a FRACTIONAL encoded value). draw2d including core is
-// the allowed direction (GODS_LAWS.md L-19), the one draw2d already uses for core/log/emit.hpp.
+// channel in each direction (public, standard math, read under GODS_LAWS.md GL-29). INTERNAL
+// header: it lives under src/core/, never under include/glintfx/, so it is not API and its
+// signatures are free to change. The curve is written HERE and nowhere else; every caller in the
+// library uses it: core/color.cpp (the public byte conversions), draw2d/srgb_encoding.cpp (the
+// clear color) and draw2d/pixel_premultiply.cpp (the decode of a FRACTIONAL encoded value). draw2d
+// including core is the allowed direction (GODS_LAWS.md GL-19), the one draw2d already uses for
+// core/log/emit.hpp.
 //
 // THE RANGE POLICY STAYS WITH THE CALLER, not here: core/color.cpp clamps a linear value to [0, 1]
 // before encoding (the 8-bit format cannot hold more), while draw2d/srgb_encoding.cpp sends zero,

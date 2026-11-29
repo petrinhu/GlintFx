@@ -6,7 +6,7 @@
 #include <string_view>
 
 // shorthand_name_vocabulary.hpp - GFSS-DECL-PARSE, DP-4/D-DP-5
-// (TODO.md wave W5, GODS_LAWS.md L-17/L-40, docs/gfss-property-
+// (TODO.md wave W5, GODS_LAWS.md GL-17/GL-40, docs/gfss-property-
 // registry-v1.md SS6 "As onze abreviacoes", plan
 // /var/tmp/glintfx-plan/gfss-decl-parse.md SS2 D-DP-5): the CLOSED,
 // eleven-name list of shorthand properties this fatia RECOGNIZES and
@@ -17,7 +17,7 @@
 // instead (refused_property_names.hpp's own job).
 //
 // SAME X-MACRO/MECHANICAL-COUNT DISCIPLINE AS keyword.hpp (GODS_LAWS.md
-// L-40 achado 1): the array and its count both derive from ONE list, so
+// GL-40 achado 1): the array and its count both derive from ONE list, so
 // a twelfth name added here without updating the plan's own D-DP-5
 // count fails the test's own static_assert instead of silently
 // changing "onze" to "doze".

@@ -40,13 +40,13 @@
 # `<value>` is whatever text the producer wants to report - never
 # parsed further by this script, only compared byte-for-byte later by
 # check_measured_parity.py (the reader that lives in the `parity` job,
-# GODS_LAWS.md L-04). This is deliberately the SAME "closed vocabulary,
+# GODS_LAWS.md GL-04). This is deliberately the SAME "closed vocabulary,
 # one line, mechanically greppable" shape this project's own NOLINT-
 # justification convention and parity_aliases.txt/parity_exceptions.txt
 # already use - a line without the token is not a measurement, it is a
 # log message, and this script does not guess otherwise.
 #
-# GODS_LAWS.md L-40 (piso de varredura nao-vazia), THE WHOLE REASON
+# GODS_LAWS.md GL-40 (piso de varredura nao-vazia), THE WHOLE REASON
 # THIS SCRIPT EXISTS: zero MEASURED lines found across every log this
 # script was given is NEVER "nothing to report" - by the time this
 # script runs, at least win32_window_close_request_test.cpp and
@@ -73,7 +73,7 @@ SCRIPT_NAME = "collect_measured.py"
 # time-lead, item 3 "dois ajustes de forma no coletor"): MEASURED is a
 # fact about a real SYSTEM'S own behavior, comparable Linux-vs-Windows
 # in check_measured_parity.py's own table; SCANCOUNT is an exhaustive-
-# enumeration count (GODS_LAWS.md L-40's own "a contagem e' impressa
+# enumeration count (GODS_LAWS.md GL-40's own "a contagem e' impressa
 # mesmo passando"), identical on every platform BY CONSTRUCTION (pure
 # C++23 logic, no OS call anywhere near it) - comparing it would only
 # ever restate "yes, deterministic code is deterministic", never a real
@@ -130,7 +130,7 @@ def real_main(args):
 #nunca de "nada para medir" - ver o header comment deste arquivo.
     if len(all_lines) == 0:
         fail(
-            "0 linha(s) MEASURED encontrada(s) - varredura vazia (GODS_LAWS.md L-40): "
+            "0 linha(s) MEASURED encontrada(s) - varredura vazia (GODS_LAWS.md GL-40): "
             "a instrumentacao sumiu, o snapshot de log esta errado/vazio, ou o token MEASURED "
             "mudou de forma sem este script acompanhar"
         )

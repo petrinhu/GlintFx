@@ -5,7 +5,7 @@
 #include <string>
 
 // egl_probe_smoke.cpp - G-1 (docs/plano-w6b-placa-e-laco.md, fatia 1;
-// GODS_LAWS.md L-09/L-40/L-20): a DIAGNOSTIC probe, the Linux twin of
+// GODS_LAWS.md GL-09/GL-40/GL-20): a DIAGNOSTIC probe, the Linux twin of
 // tests/win32_runner_probe_test.cpp's own "windows_runner_reports_gl_
 // context_creation_capability" case (X-GL-0) - is there a real,
 // modern (3.3 core) OpenGL context behind the `kwin_wayland --virtual`
@@ -48,13 +48,13 @@
 // pixel e a leitura de volta (glReadPixels) do proprio back buffer" -
 // this probe does not even get that far (no glClear, no glReadPixels,
 // no eglSwapBuffers): P-GL (fatia 5 of that same plan) is where the
-// REAL contract (gltfx_gl_context, GODS_LAWS.md L-22 no-exception
+// REAL contract (gltfx_gl_context, GODS_LAWS.md GL-22 no-exception
 // boundary) gets built and pixel-tested. This file only answers "can
 // the container even hand out the context P-GL's own adapter will
 // need", one layer below any public API.
 //
 // eglGetPlatformDisplay()/EGL_PLATFORM_WAYLAND_KHR/wl_egl_window_
-// create() (this file's own L-43 search, docs/plano-w6b-placa-e-
+// create() (this file's own GL-43 search, docs/plano-w6b-placa-e-
 // laco.md sec. 0): eglGetPlatformDisplay(EGL_PLATFORM_WAYLAND_KHR,
 // wl_display*, ...) is EGL 1.5 core (registry.khronos.org/EGL/
 // extensions/KHR/EGL_KHR_platform_wayland.txt: promoted to core in
@@ -80,7 +80,7 @@
 // declared BY HAND, the exact same self-contained-translation-unit
 // convention tests/win32_runner_probe_test.cpp already uses for the
 // identical reason (that file's own header comment, quoting src/
-// render/gl_abi.hpp): GODS_LAWS.md L-07 keeps <GL/gl.h> out of this
+// render/gl_abi.hpp): GODS_LAWS.md GL-07 keeps <GL/gl.h> out of this
 // project even for TEST code, because the GL ABI is a driver-provided
 // contract, not a header this project depends on. Values sourced from
 // the SAME vendored registry gl_abi.hpp is measured against (third_
@@ -517,7 +517,7 @@ int main() {
     // a run that in fact measured everything. Forcing no buffering
     // makes every fprintf(..., "\n") reach the pipe as soon as it is
     // printed, immune to whatever happens to this process afterward -
-    // GODS_LAWS.md L-40's own "medida sem leitor" rule extended one
+    // GODS_LAWS.md GL-40's own "medida sem leitor" rule extended one
     // step earlier: a measurement that never reaches the pipe is
     // indistinguishable from one that was never taken. CORRECTED same
     // day (06/09/2026): this line originally asked for `_IOLBF` with

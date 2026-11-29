@@ -13,7 +13,7 @@
 // fatia 11, absorbed into one fatia by the CTO's own decision): ONE
 // file, ONLY the public API (glintfx::gltfx_display/gltfx_window), NO
 // #if of any kind - the proof that the same behavior holds on both
-// systems through EACH system's own mechanism (GODS_LAWS.md L-04).
+// systems through EACH system's own mechanism (GODS_LAWS.md GL-04).
 // Plain int main(), the same "no harness, no ctest-framework
 // dependency" shape every other container fixture in this project
 // already uses (registry_smoke.cpp among them) - the Windows side
@@ -226,7 +226,7 @@ int main() {
     std::fprintf(stdout, "window_parity_test: 0x600 request refused (rejected_value=logical_size, "
                          "as expected)\n");
 
-    // No explicit close() call on either object - GODS_LAWS.md L-22's
+    // No explicit close() call on either object - GODS_LAWS.md GL-22's
     // own RAII shape: `window` (declared after `display`) is destroyed
     // FIRST when this scope ends, `display` second, the exact "reverse
     // of creation" teardown order this project's own adapters already

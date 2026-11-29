@@ -10,7 +10,7 @@
 # clang) - tests/tools/check_ci_step_independence.py (G2) le o CONTEUDO
 # deste arquivo, nao so' a chamada dele no ci.yml.
 #
-# Duas provas, cada uma imprime o proprio valor (GODS_LAWS.md L-40):
+# Duas provas, cada uma imprime o proprio valor (GODS_LAWS.md GL-40):
 #   1. `git rev-parse --is-inside-work-tree` == "true";
 #   2. `git rev-parse HEAD` == $GITHUB_SHA.
 # safe.directory vem PRIMEIRO: dentro do container o processo e' root e

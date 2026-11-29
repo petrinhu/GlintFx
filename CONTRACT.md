@@ -26,7 +26,7 @@
 12. [Universal Engineering Principles](#12-universal-engineering-principles)
 13. [API Design  -  Contratos de API, ABI e Dado](#13-api-design-----contratos-de-api-abi-e-dado)
 
-> **Podado em 22/08/2026:** as seções "UI/UX Guidelines" (WCAG, formulário), "Framework-Specific Rules" (nunca teve corpo, âncora morta pré-existente), "API Design - REST", "Logging & Observability" (JSON logging, endpoint `/health`) e "LGPD Compliance Baseline" descreviam outro projeto (aplicação web/desktop com formulário, servidor e dado pessoal) e foram removidas sem equivalente: GlintFx não tem UI de formulário, servidor, endpoint de health nem processa dado pessoal. "Architecture Layers" e "API Design - REST" viraram §5 e §13, reescritas para a arquitetura real deste projeto (`GODS_LAWS.md` L-19, L-22, L-26).
+> **Podado em 22/08/2026:** as seções "UI/UX Guidelines" (WCAG, formulário), "Framework-Specific Rules" (nunca teve corpo, âncora morta pré-existente), "API Design - REST", "Logging & Observability" (JSON logging, endpoint `/health`) e "LGPD Compliance Baseline" descreviam outro projeto (aplicação web/desktop com formulário, servidor e dado pessoal) e foram removidas sem equivalente: GlintFx não tem UI de formulário, servidor, endpoint de health nem processa dado pessoal. "Architecture Layers" e "API Design - REST" viraram §5 e §13, reescritas para a arquitetura real deste projeto (`GODS_LAWS.md` GL-19, GL-22, GL-26).
 
 ---
 
@@ -48,7 +48,7 @@ New task received
 Read existing code before modifying ──► Understand context fully
       │
       ▼
-Identify layer (núcleo puro / camada de SO  -  ver GODS_LAWS.md L-19)
+Identify layer (núcleo puro / camada de SO  -  ver GODS_LAWS.md GL-19)
       │
       ▼
 Apply SOLID + Design Pattern rules
@@ -314,7 +314,7 @@ public:
 
 ## 5. Arquitetura de Camadas
 
-> A arquitetura de camadas deste projeto está fixada em [`GODS_LAWS.md` L-19](GODS_LAWS.md#l-19), que vence esta seção em qualquer conflito. O modelo genérico de Frontend/Middleware/Backend/Infra do template original **não se aplica**: GlintFx não é aplicação com UI, casos de uso e banco de dados, é biblioteca com núcleo puro e uma única camada de sistema operacional. Resumo operacional abaixo; a lei é a fonte de verdade.
+> A arquitetura de camadas deste projeto está fixada em [`GODS_LAWS.md` GL-19](GODS_LAWS.md#gl-19), que vence esta seção em qualquer conflito. O modelo genérico de Frontend/Middleware/Backend/Infra do template original **não se aplica**: GlintFx não é aplicação com UI, casos de uso e banco de dados, é biblioteca com núcleo puro e uma única camada de sistema operacional. Resumo operacional abaixo; a lei é a fonte de verdade.
 
 ### 5.1 As duas camadas
 
@@ -333,7 +333,7 @@ public:
 
 **Direção de dependência:** só de cima para baixo. A camada de SO pode depender do núcleo puro; o núcleo puro nunca importa nada da camada de SO.
 
-**Porta é `concept` de C++23, resolvida em compile-time** (L-19): a fronteira de plataforma é modelada como porta com adaptador por sistema, sem despacho virtual no caminho quente. Teste substitui o adaptador por um falso.
+**Porta é `concept` de C++23, resolvida em compile-time** (GL-19): a fronteira de plataforma é modelada como porta com adaptador por sistema, sem despacho virtual no caminho quente. Teste substitui o adaptador por um falso.
 
 **Fronteira pública opaca:** handle e subsistema com estado (janela, contexto de render, dispositivo de áudio) são expostos como handle opaco ou PIMPL, nunca como classe pública com layout visível ou método virtual, porque isso vira contrato de ABI (ver §13). *Value type* do núcleo (`version`, `vec2`, `rect`) é exceção deliberada: o layout estável é o próprio contrato.
 
@@ -489,7 +489,7 @@ bool validarEstoque(int estoq)   { return estoq > 0 && estoq <= 9999; }
 
 ## 7. Security
 
-> Full procedures in [TESTES.md](TESTES.md)  -  section T8. O checklist OWASP Top 10 do template genérico (controle de acesso HTTP, TLS, injeção de SQL, SSRF, bibliotecas de autenticação) não se aplica: GlintFx não tem servidor, banco, autenticação nem rede própria (T5, T10 e T12 do `TESTES.md` foram removidos pelo mesmo motivo, ver `GODS_LAWS.md` L-24 e L-07). Esta seção cobre o que resta de fato aplicável a uma biblioteca nativa. **Achado desta poda:** não existe, em lugar nenhum, um checklist de segurança de entrada não confiável para os parsers escritos em casa (imagem, fonte, áudio, gamepad, XKB, RCSS, mapa  -  L-06, L-07, L-28, L-30). É decisão do líder, não inventada aqui.
+> Full procedures in [TESTES.md](TESTES.md)  -  section T8. O checklist OWASP Top 10 do template genérico (controle de acesso HTTP, TLS, injeção de SQL, SSRF, bibliotecas de autenticação) não se aplica: GlintFx não tem servidor, banco, autenticação nem rede própria (T5, T10 e T12 do `TESTES.md` foram removidos pelo mesmo motivo, ver `GODS_LAWS.md` GL-24 e GL-07). Esta seção cobre o que resta de fato aplicável a uma biblioteca nativa. **Achado desta poda:** não existe, em lugar nenhum, um checklist de segurança de entrada não confiável para os parsers escritos em casa (imagem, fonte, áudio, gamepad, XKB, RCSS, mapa  -  GL-06, GL-07, GL-28, GL-30). É decisão do líder, não inventada aqui.
 
 ### 7.1 Hardcoded Secrets  -  Zero Tolerance
 
@@ -505,7 +505,7 @@ const std::string apiKey = gerenciadorChaves.recuperar("limitless_api_key");
 ### 7.2 Input Validation
 
 - MUST validate all data arriving from: argumento de API pública, leitura de arquivo (asset, RCSS, mapa, keymap XKB), variável de ambiente.
-- MUST NOT trust data from any external source, especialmente arquivo gravado por outro consumidor (formato é contrato de DADO, `GODS_LAWS.md` L-26).
+- MUST NOT trust data from any external source, especialmente arquivo gravado por outro consumidor (formato é contrato de DADO, `GODS_LAWS.md` GL-26).
 - MUST constrain string lengths, numeric ranges, and allowed characters at entry points.
 
 ---
@@ -643,7 +643,7 @@ test/modulo-testado
 | UI changed | A3 (UX/accessibility) |
 | Architecture changed | A2 (layer audit), A7 (coupling), A9 (SOLID) |
 
-> Nota: "New dependency added" foi removida desta tabela  -  a lei de dependência zero (`GODS_LAWS.md` L-07) torna o evento inaplicável.
+> Nota: "New dependency added" foi removida desta tabela  -  a lei de dependência zero (`GODS_LAWS.md` GL-07) torna o evento inaplicável.
 
 ### Minimum Quality Gates (MUST pass before release)
 
@@ -696,7 +696,7 @@ Após uma release ser efetivamente lançada (tag publicada + artefatos anexados 
 
 ### 11.1 C++23, sem Qt e sem dependência de terceiro *(Mandatory)*
 
-**Version:** C++23. Nenhum framework de terceiro (nem Qt, nem qualquer outro)  -  `GODS_LAWS.md` L-03 e L-07.
+**Version:** C++23. Nenhum framework de terceiro (nem Qt, nem qualquer outro)  -  `GODS_LAWS.md` GL-03 e GL-07.
 
 **Memory:**
 ```cpp
@@ -715,16 +715,16 @@ delete raw;                         // manual delete = leak risk
 ```
 
 **Regras próprias do GlintFx** (substituem as "Qt Specifics" do template genérico, que não se aplicam  -  não há Qt neste projeto):
-- MUST NOT chamar API de plataforma (Wayland, GL, áudio, gamepad, arquivo) fora da camada de SO (§5, `GODS_LAWS.md` L-19).
-- MUST rotear toda chamada de plataforma por uma porta `concept` resolvida em compile-time, sem despacho virtual no caminho quente (§5, L-19).
-- MUST NOT deixar exceção cruzar a API pública; erro na fronteira é `std::expected` ou código de erro (§13, L-22).
+- MUST NOT chamar API de plataforma (Wayland, GL, áudio, gamepad, arquivo) fora da camada de SO (§5, `GODS_LAWS.md` GL-19).
+- MUST rotear toda chamada de plataforma por uma porta `concept` resolvida em compile-time, sem despacho virtual no caminho quente (§5, GL-19).
+- MUST NOT deixar exceção cruzar a API pública; erro na fronteira é `std::expected` ou código de erro (§13, GL-22).
 - MUST verificar explicitamente toda chamada de sistema que pode falhar (criação de janela, contexto GL, abertura de arquivo, dispositivo de áudio)  -  nunca ignorar em silêncio (§6.4, princípio Fail Fast §12.3).
 - Comunicação entre módulos: callback (`std::function`) ou signal/slot leve implementado em casa (§4.4)  -  nunca dependência de terceiro para isso.
 
 **Modern C++23 MUST-use features:**
 ```cpp
 std::optional<Item>            // instead of nullptr checks
-std::expected<Item, Error>     // erro esperado na fronteira pública (GODS_LAWS.md L-22)
+std::expected<Item, Error>     // erro esperado na fronteira pública (GODS_LAWS.md GL-22)
 [[nodiscard]]                  // on functions whose return value must be checked
 const auto&                    // prefer const references
 if (auto val = buscar(); val.has_value())  // init-statement in if
@@ -871,11 +871,11 @@ A function, method, or API MUST behave exactly as its name and signature lead th
 
 ## 13. API Design  -  Contratos de API, ABI e Dado
 
-> GlintFx não expõe REST nem HTTP  -  o template genérico não se aplica. Esta seção é o resumo operacional de [`GODS_LAWS.md` L-22](GODS_LAWS.md#l-22) e [L-26](GODS_LAWS.md#l-26), que são a fonte de verdade em qualquer conflito.
+> GlintFx não expõe REST nem HTTP  -  o template genérico não se aplica. Esta seção é o resumo operacional de [`GODS_LAWS.md` GL-22](GODS_LAWS.md#gl-22) e [GL-26](GODS_LAWS.md#gl-26), que são a fonte de verdade em qualquer conflito.
 
 ### 13.1 Nenhuma exceção cruza a fronteira pública
 
-- MUST NOT deixar exceção atravessar a API pública. O motivo é ABI, não estilo: a lib é compartilhada por padrão (§5, L-19), e exceção que atravessa `.so`/`.dll` exige RTTI compatível entre lib e consumidor.
+- MUST NOT deixar exceção atravessar a API pública. O motivo é ABI, não estilo: a lib é compartilhada por padrão (§5, GL-19), e exceção que atravessa `.so`/`.dll` exige RTTI compatível entre lib e consumidor.
 - MUST usar `std::expected` (ou código de erro) na fronteira pública para erro esperado.
 - Internamente exceção é permitida.
 - Continua valendo do §6.4: erro nunca é engolido em silêncio, sempre propagado ao chamador; exceção não é fluxo de controle.
@@ -890,13 +890,13 @@ Toda mudança na superfície pública quebra um destes três contratos, e cada u
 | **ABI** | binário compilado contra a versão anterior deixa de funcionar | o consumidor que só troca a `.so`/`.dll` |
 | **DADO** | arquivo gravado pela lib deixa de ser lido corretamente | o usuário final de um consumidor  -  e "recompilar" não conserta |
 
-- Mudança de API ou de ABI sobe o componente `A` da versão (`vA.B.C.D`, L-26).
+- Mudança de API ou de ABI sobe o componente `A` da versão (`vA.B.C.D`, GL-26).
 - Mudança de formato de arquivo que quebra leitura antiga também sobe `A`; o leitor novo continua lendo os formatos antigos.
 - Ao revisar mudança em qualquer um dos três, a pergunta certa não é "quem recompila", é **"quem perde o arquivo"**.
 
 ### 13.3 Nomenclatura da API pública
 
-Ver §6.1 para o resto de clean code; a nomenclatura de código deste projeto segue [`GODS_LAWS.md` L-21](GODS_LAWS.md#l-21), que **substitui** §6.1 para nomes de código: inglês, `snake_case`, sem prefixo `m_`. Exemplo: `runtime_version`, `frame_buffer`, `is_valid`. Mensagem de commit continua em pt-br (§9.2).
+Ver §6.1 para o resto de clean code; a nomenclatura de código deste projeto segue [`GODS_LAWS.md` GL-21](GODS_LAWS.md#gl-21), que **substitui** §6.1 para nomes de código: inglês, `snake_case`, sem prefixo `m_`. Exemplo: `runtime_version`, `frame_buffer`, `is_valid`. Mensagem de commit continua em pt-br (§9.2).
 
 ---
 *This contract is the authoritative reference for all code written in this project.*

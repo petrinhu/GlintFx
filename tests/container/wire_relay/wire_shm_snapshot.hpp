@@ -34,7 +34,7 @@ namespace glintfx::test::wire_relay {
 // Largest frame this atom copies: 64 MiB is a 4096x4096 ARGB8888
 // surface. A pool declaring more than the file really holds would
 // otherwise make a hostile (or buggy) client allocate without bound
-// (GODS_LAWS.md L-40: refused and counted, never silently grown).
+// (GODS_LAWS.md GL-40: refused and counted, never silently grown).
 inline constexpr std::size_t shm_frame_size_cap = 64u * 1024u * 1024u;
 
 // What a wl_shm buffer says about itself; stride is bytes per row and
@@ -69,7 +69,7 @@ class shm_snapshot {
 
     // Commits whose buffer could not be copied (unknown buffer, out of
     // the pool's bounds, short read, over the size cap). Counted so a
-    // capture that silently lost frames is visible (L-40).
+    // capture that silently lost frames is visible (GL-40).
     [[nodiscard]] std::size_t copy_failures() const { return m_copy_failures; }
 
   private:

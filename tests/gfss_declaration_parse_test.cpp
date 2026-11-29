@@ -32,7 +32,7 @@
 #include "harness/test_registry.hpp"
 
 // gfss_declaration_parse_test.cpp - GFSS-DECL-PARSE (TODO.md wave W5,
-// GODS_LAWS.md L-20/L-40): the TDD red/green witness for the whole
+// GODS_LAWS.md GL-20/GL-40): the TDD red/green witness for the whole
 // declaration-block track (declaration_split.hpp, important_flag.hpp,
 // property_name_lookup.hpp, property_value_contract.hpp,
 // declaration_value_check.hpp, declaration_color_value.hpp,
@@ -66,7 +66,7 @@ GLINTFX_TEST(diagnostic_detail_is_empty_by_default_and_never_a_sentence) {
 
 GLINTFX_TEST(declaration_parse_producer_owns_exactly_twelve_vocabulary_entries) {
     static_assert(count_owned_by(gfss_diagnostic_producer::declaration_parse) == 12,
-                  "GODS_LAWS.md L-40: this constant IS the closed count - a 13th identifier added "
+                  "GODS_LAWS.md GL-40: this constant IS the closed count - a 13th identifier added "
                   "under this producer without a matching row in this file's own tables fails to "
                   "compile, never passes silently");
     std::println("declaration_parse_producer_owns_exactly_twelve_vocabulary_entries: 12 checked");
@@ -175,10 +175,10 @@ GLINTFX_TEST(every_registry_name_resolves_case_insensitively_and_unknown_does_no
 GLINTFX_TEST(eleven_accepted_shorthands_and_ten_refused_names_are_closed_lists) {
     static_assert(
         k_shorthand_name_count == 11,
-        "GODS_LAWS.md L-40: eleven accepted shorthands, docs/gfss-property-registry-v1.md "
+        "GODS_LAWS.md GL-40: eleven accepted shorthands, docs/gfss-property-registry-v1.md "
         "SS6");
     static_assert(k_refused_property_names.size() == 10,
-                  "GODS_LAWS.md L-40: ten refused names (nine shorthands + white-space), E3/A5");
+                  "GODS_LAWS.md GL-40: ten refused names (nine shorthands + white-space), E3/A5");
 
     int shorthand_checked = 0;
     for (const std::string_view name : k_shorthand_names) {
@@ -258,7 +258,7 @@ GLINTFX_TEST(no_is_shorthand_declaration_survives_parse_declaration_list) {
 
 GLINTFX_TEST(every_property_has_exactly_one_value_contract_and_categories_are_counted) {
     static_assert(k_property_value_contracts.size() == gltfx_gfss_property_count,
-                  "GODS_LAWS.md L-40: one contract row per registry property");
+                  "GODS_LAWS.md GL-40: one contract row per registry property");
 
     std::size_t keyword_only = 0;
     std::size_t length_like = 0;
@@ -513,7 +513,7 @@ GLINTFX_TEST(every_accepted_declaration_of_a_reserved_property_carries_the_reser
 }
 
 // achado IMPORTANTE-2 da revisao adversarial de 9266b31 (GODS_LAWS.md
-// L-40): declaration_ast.hpp's own top comment says raw_composite_
+// GL-40): declaration_ast.hpp's own top comment says raw_composite_
 // count "exists for the test to print without recounting from the
 // outside" (D-DP-4's own declared debt), but before this test nothing
 // ever read it - proved by sabotage: removing the `++result.raw_
@@ -568,7 +568,7 @@ GLINTFX_TEST(important_flag_position_inside_property_name_is_a_colon_error) {
 }
 
 // achado IMPORTANTE-1 da revisao adversarial de 9266b31 (GODS_LAWS.md
-// L-20/L-40): semicolon_or_end_of_declaration is one of the twelve
+// GL-20/GL-40): semicolon_or_end_of_declaration is one of the twelve
 // identifiers declaration_parse_producer_owns_exactly_twelve_
 // vocabulary_entries's own static_assert requires to exist, and before
 // this test NOTHING in the suite ever produced it - proved by

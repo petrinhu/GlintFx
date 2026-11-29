@@ -4,7 +4,7 @@
 # image_probe.py - QA-SCREEN-CAPTURE P2 (D-W8-20, D-W8-33): pixel probes
 # over a PNG, the second half of the capture reader (the first is
 # tests/tools/raw_to_png.py). Test tooling, not product code. Standard
-# library only (L-07): the PNG is decoded by hand with zlib + struct.
+# library only (GL-07): the PNG is decoded by hand with zlib + struct.
 #
 # PROBE FILE, one probe per line, '#' starts a comment:
 #   <x> <y> <RRGGBBAA> [<tolerance>]
@@ -17,7 +17,7 @@
 # alpha taken as 255) or 6 (RGBA), filters 0..4, any number of IDAT
 # chunks. Anything else is rejected, never guessed.
 #
-# VERDICT (L-40): zero probes is a rejection, an out-of-range probe is a
+# VERDICT (GL-40): zero probes is a rejection, an out-of-range probe is a
 # failed probe, and the summary line is always printed.
 #
 # USAGE: image_probe.py <image.png> <probes.txt>   |   image_probe.py --selftest
@@ -331,7 +331,7 @@ def real_main(args):
         print(f"{SCRIPT_NAME}: FAIL {failure}", file=sys.stderr)
     print(f"{SCRIPT_NAME}: probes={len(probes)} failed={len(failures)}")
     if not probes:
-        print(f"{SCRIPT_NAME}: zero probes: REJECTED (L-40)", file=sys.stderr)
+        print(f"{SCRIPT_NAME}: zero probes: REJECTED (GL-40)", file=sys.stderr)
         return 1
     return 1 if failures else 0
 

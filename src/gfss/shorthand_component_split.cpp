@@ -3,7 +3,7 @@
 
 #include "nesting_depth.hpp"
 
-// shorthand_component_split.cpp - GFSS-SHORTHAND (GODS_LAWS.md L-17:
+// shorthand_component_split.cpp - GFSS-SHORTHAND (GODS_LAWS.md GL-17:
 // this file's own function answers exactly one question of shorthand_
 // component_split.hpp's own header comment scope).
 

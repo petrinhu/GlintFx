@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_wait_points.py - CI gate for GODS_LAWS.md L-17/L-36/L-40
+# check_wait_points.py - CI gate for GODS_LAWS.md L-17/L-36/GL-40
 # (INBOX, drenagem 06/09/2026): "a promessa publica de que o desenho e
 # o bombeamento de eventos nunca prendem o aplicativo" foi furada duas
 # vezes por um poll() sem teto (72754af consertou o primeiro sitio;
@@ -24,11 +24,11 @@
 #      uma espera sem orcamento (fora do caminho de quadro, ou dentro
 #      dele mas medida e nomeada);
 #   4. imprime a contagem por classe SEMPRE, mesmo zero (GODS_LAWS.md
-#      L-40 - "zero" e' sinal de varredura quebrada, nunca de "nada a
+#      GL-40 - "zero" e' sinal de varredura quebrada, nunca de "nada a
 #      relatar" quando a varredura em si e' a promessa deste portao).
 #
 # CONSERTO 23/09/2026 (CONT-WARMUP C-7, revisao-cont-warmup-c6.md,
-# achado m-needle-removed - GODS_LAWS.md L-40): "manifesto podre" (item
+# achado m-needle-removed - GODS_LAWS.md GL-40): "manifesto podre" (item
 # 2 acima) costumava conferir o trecho de CADA linha contra o arquivo
 # INTEIRO (toda linha de codigo, nao so' as que bateram alguma agulha)
 # - remover uma agulha de SIMPLE_NEEDLES (ex.: "poll_impl(") faz o
@@ -106,7 +106,7 @@ _DISPATCH_PENDING_SUFFIX = "_pending"
 
 SIMPLE_NEEDLES = (
     "poll(",
-    # CONT-WARMUP C-6, EMENDA (GODS_LAWS.md L-04/L-40): display_adapter.
+    # CONT-WARMUP C-6, EMENDA (GODS_LAWS.md GL-04/GL-40): display_adapter.
     # cpp::wait_for_incoming_data() e egl_context_adapter.cpp::poll_and_
     # dispatch_with_budget() passaram a chamar `poll_impl(...)` (uma
     # costura injetavel, `src/platform/wayland/incoming_poll_syscall.
@@ -319,7 +319,7 @@ def check_wait_points(root, target_files=None, manifest_path=None, needles=None)
     if total_found == 0:
         print(
             f"{SCRIPT_NAME}: varredura vazia (0 sitios em {len(target_files)} arquivos-alvo) - "
-            "GODS_LAWS.md L-40",
+            "GODS_LAWS.md GL-40",
             file=sys.stderr,
         )
         ok = False
@@ -542,7 +542,7 @@ def selftest_empty_scan_control(scratch, capture):
 
 # Comment control: a agulha so' aparece dentro de um comentario "//" -
 # nao e' sitio nenhum. Expected: passa como varredura vazia (reprova
-# pelo piso do L-40, nao pelo mecanismo de comentario em si - o que
+# pelo piso do GL-40, nao pelo mecanismo de comentario em si - o que
 # este controle prova e' que o COMENTARIO nao contou como sitio;
 # reprovar por "varredura vazia" e' o resultado honesto de um arquivo
 # que so' MENCIONA poll() em prosa).
@@ -567,7 +567,7 @@ def selftest_comment_is_not_a_site_control(scratch, capture):
 
 
 # Negative control 3 (CONT-WARMUP C-7, revisao-cont-warmup-c6.md,
-# achado m-needle-removed - GODS_LAWS.md L-40): reproduz ao vivo o
+# achado m-needle-removed - GODS_LAWS.md GL-40): reproduz ao vivo o
 # defeito exato que a mutacao do revisor achou - uma agulha REMOVIDA de
 # SIMPLE_NEEDLES (nunca tocada aqui, o modulo real; simulada por um
 # needle set REDUZIDO passado a check_wait_points()) faz um sitio real

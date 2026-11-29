@@ -74,7 +74,7 @@ struct marked_app : glintfx::gltfx_loop_context_mark {
 // core dumps enabled floods the developer's crash pipeline with false
 // "crashed unexpectedly" reports (measured there: 15 dumps in 30
 // minutes). PR_SET_DUMPABLE=0 stops the piped core_pattern
-// (systemd-coredump on this machine, GODS_LAWS.md L-25) from ever
+// (systemd-coredump on this machine, GODS_LAWS.md GL-25) from ever
 // running, without changing signal delivery or exit status.
 void suppress_core_dump_for_intentional_crash() {
 #if defined(__linux__)

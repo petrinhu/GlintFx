@@ -18,7 +18,7 @@
 # it was passed, so this refuses it outright, not computed around.
 #
 # PORT of tests/tools/check_blank_install_dir_rejected.sh (POSIX sh),
-# done for GODS_LAWS.md L-04 ("O comportamento deve ser igual em
+# done for GODS_LAWS.md GL-04 ("O comportamento deve ser igual em
 # qualquer OS", GATE-TREE-PARITY, INSTALL-PARITY-WIN task) - the sh
 # version was registered `if(UNIX)` in tests/CMakeLists.txt, never
 # exercised on the windows CI job. Same house shape as check_dep_zero.py/
@@ -67,7 +67,7 @@
 #   check_blank_install_dir_rejected.py <glintfx-source-dir> <cxx-compiler>
 #   check_blank_install_dir_rejected.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
@@ -79,7 +79,7 @@ import textwrap
 SCRIPT_NAME = "check_blank_install_dir_rejected.py"
 
 # The four scenarios this gate proves, CLOSED by construction (GODS_
-# LAWS.md L-40 item 5, and L-17's "espaco de combinacoes pequeno e
+# LAWS.md GL-40 item 5, and L-17's "espaco de combinacoes pequeno e
 # fechado -> enumerar inteiro"): both install-dir variables this
 # project validates, crossed with both blank shapes (truly empty,
 # whitespace-only) glintfx_require_nonblank_install_subdir treats
@@ -332,7 +332,7 @@ def selftest_normalize_wrap_immunity_control():
 
 
 def selftest_scenario_list_control():
-    """L-40's closed-enumeration floor for THIS gate's own fixed
+    """GL-40's closed-enumeration floor for THIS gate's own fixed
     scenario list (GODS_LAWS.md L-17: espaco pequeno e fechado ->
     enumerar inteiro): exactly the two validated variables, crossed
     with exactly the two blank shapes glintfx_require_nonblank_

@@ -1,0 +1,28 @@
+# Estado do repositório: a história das regras do `CLAUDE.md`
+
+**Para que serve.** Guarda a origem das duas regras que a seção "Estado atual do repositório" do [`CLAUDE.md`](../CLAUDE.md) impõe, e os fatos datados que saíram de lá quando o arquivo foi reduzido a ponteiro. As regras continuam no `CLAUDE.md`; aqui fica o porquê.
+
+**Quem lê.** Agentes e mantenedores deste projeto, antes de editar aquela seção ou de confiar num job novo do CI.
+
+**Como ler.** Todo fato daqui tem data e vale para aquela data. Para saber o estado de hoje, rode o comando que a seção do `CLAUDE.md` indica; não copie número deste arquivo.
+
+## A seção não carrega contador
+
+A versão da seção escrita em 22/08/2026 gravava números, como a quantidade de commits e de casos de teste. Em 25/08/2026, uma verificação reprovou o item `DOC-ESTADO` por isso: a seção dizia cinquenta e seis commits e nove casos de teste, quando o real já era cento e dois commits e quinze casos. O próprio item criado para consertar documentação obsoleta ficou obsoleto em poucos dias. O histórico completo do item está na linha `DOC-ESTADO` do [`TODO.md`](../TODO.md).
+
+A regra que saiu disso está no `CLAUDE.md`: todo número que muda por fatia entra como o comando que o mede, nunca como o valor medido, porque comando não apodrece e número escrito sim. Fato estrutural (o que existe e por quê, não quanto) fica em prosa e datado.
+
+A regra ganhou portão em 06/09/2026 (commit `c8af25c0`). O `tests/tools/check_claude_md_state_numbers.py`, registrado no `tests/CMakeLists.txt` como `claude_md_state_numbers_test`, reprova a seção quando sobra nela um dígito fora das isenções. As isenções estão no cabeçalho do próprio script: trecho entre crases, citação de lei, data completa, número de versão, hash de commit e referência de seção de outro documento.
+
+## Portão que nunca rodou no ambiente real não é portão
+
+Os quatro jobs acrescentados pela onda W1 (`lint`, `sanitizer`, `gitleaks` e `wayland-container`) estrearam no GitHub Actions real em 25/08/2026, e um deles quebrou na estreia. O `sanitizer` morreu no link com `cannot find libasan.so`: no Fedora, `libasan` e `libubsan` são pacotes **separados** do `gcc-c++`, e o job nunca os instalava. **Passava localmente porque a máquina do líder os tem.** Foi consertado e ficou verde.
+
+A regra que ficou vale para todo job novo e está no `CLAUDE.md`, com os dois comandos que comparam a lista de jobs do `.github/workflows/ci.yml` com a da última execução empurrada. O motivo dela é este caso: o verde de um portão que ainda não rodou no servidor é o de rodada local, e a rodada local compartilha a máquina com quem escreveu o portão.
+
+O `.github/workflows/ci.yml` e o `tests/container/Containerfile` citam este caso como o bullet "Os quatro jobs acrescentados pela onda W1" do `CLAUDE.md`. Desde o corte, a narrativa mora aqui, e o bullet do `CLAUDE.md` traz a regra e um link para cá.
+
+## Fatos datados que saíram da seção
+
+- **Camadas e backends em 25/08/2026.** A seção listava duas camadas em `src/` (`core/` e `platform/`) e dizia que o único backend era o `platform/wayland/`, que só ligava ao alvo da biblioteca o binding gerado do `xdg-shell` (item `WL-PROTO`). Código de conexão e de evento ainda não existia: a seção o dava como fatia futura, `WL-DISPLAY`. Para ver o que existe hoje: `ls src/` e `ls src/platform/`.
+- **A seção "Comandos" em 25/08/2026.** Os comandos dela foram reexecutados nesse dia e funcionaram: configuração, compilação e `ctest`, nos modos shared e estático, com `exit 0` nos três.

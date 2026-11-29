@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check_test_parity.py - TODO.md item PARITY-GATE (GODS_LAWS.md L-04:
+# check_test_parity.py - TODO.md item PARITY-GATE (GODS_LAWS.md GL-04:
 # "O comportamento deve ser igual em qualquer OS ... e cada fatia
 # entregue prova isso em cada sistema", ordem do lider de 02/09/2026).
 #
@@ -53,7 +53,7 @@
 # existe em inventario nenhum (teste renomeado ou apagado, ninguem
 # limpou a linha) passava calado, e o mesmo valia para uma excecao
 # cujo par ja fechou ou cujo teste sumiu dos dois lados. GODS_LAWS.md
-# L-40 exige o piso de varredura: toda execucao real imprime "N
+# GL-40 exige o piso de varredura: toda execucao real imprime "N
 # apelidos, M mortos, K bilaterais declarados, J bilaterais sem
 # declaracao" e "N excecoes, M mortas", e reprova em M>0 (apelido
 # morto), J>0 (bilateral sem declaracao) e M>0 (excecao morta) -
@@ -61,7 +61,7 @@
 # nos dois lados da tabela).
 #
 # LIMITACAO DECLARADA (para quem for confiar neste portao ler ANTES de
-# confiar, GODS_LAWS.md L-40: um portao vendido como mais forte do que
+# confiar, GODS_LAWS.md GL-40: um portao vendido como mais forte do que
 # e' vira falso conforto): a comparacao real (.github/workflows/ci.yml,
 # job `parity`) une TODOS os legs Linux (Fedora/Ubuntu/Arch/CachyOS x
 # compartilhado/estatico) num so conjunto antes de comparar contra a
@@ -78,7 +78,7 @@
 #       <exceptions.txt> <aliases.txt> <TODO.md>
 #   check_test_parity.py --selftest
 #
-# Cada funcao faz uma coisa (GODS_LAWS.md L-17).
+# Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
 import contextlib
 import io
@@ -92,7 +92,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_systems  # noqa: E402
 
-# ENCODING-WIN (05/09/2026, GODS_LAWS.md L-40): TODO.md's own status
+# ENCODING-WIN (05/09/2026, GODS_LAWS.md GL-40): TODO.md's own status
 # column carries markers outside the Basic Latin/Latin-1 range (`✅`
 # U+2705, `⏳` U+23F3) - the two symbols validate_exceptions() above
 # embeds verbatim in a reproving message when an exception points at a
@@ -244,7 +244,7 @@ def _expect_fail_exit(callable_fn, *args, **kwargs):
 _CTEST_LINE_RE = re.compile(r"^\s*Test\s+#\d+:\s+(\S+)\s*$")
 
 # LAYERS-GATE-GFSS-GFUI sub-fatia L-5 (docs/plano-layers-l5.md, GODS_LAWS.md
-# L-40/L-45, decisao do main em DECISOES_AUTONOMAS.md 23/09/2026): CTest
+# GL-40/GL-45, decisao do main em DECISOES_AUTONOMAS.md 23/09/2026): CTest
 # marca um teste com a propriedade SKIP_RETURN_CODE que nunca chegou a
 # rodar do MESMO jeito de sempre em `ctest -N` - so que quando o teste tem
 # a propriedade DISABLED (nao usada por este projeto ate esta fatia, mas
@@ -259,7 +259,7 @@ _CTEST_LINE_RE = re.compile(r"^\s*Test\s+#\d+:\s+(\S+)\s*$")
 # comportamento nenhum, entao nao pode "salvar" a paridade por presenca
 # calada) - mas tambem nunca os descarta em silencio: quem passa um
 # `disabled_collector` (real_main - ver `_load_real_main_inputs()`) recebe
-# a lista, impressa SEMPRE, mesmo vazia (GODS_LAWS.md L-40).
+# a lista, impressa SEMPRE, mesmo vazia (GODS_LAWS.md GL-40).
 _CTEST_DISABLED_LINE_RE = re.compile(r"^\s*Test\s+#\d+:\s+(\S+)\s+\(Disabled\)\s*$")
 
 # ESTREIA-CTEST-HEADER (05/09/2026, achado do PRIMEIRO run real deste
@@ -281,7 +281,7 @@ _CTEST_TOTAL_RE = re.compile(r"^Total Tests:\s*\d+$")
 _CTEST_NO_TESTS_FOUND = "No tests were found!!!"
 
 # Um nome de fixture/teste DESTE projeto, na convencao snake_case que
-# GODS_LAWS.md L-21 exige para todo identificador de codigo/teste -
+# GODS_LAWS.md GL-21 exige para todo identificador de codigo/teste -
 # e' o UNICO formato que `echo "<nome>" >> parity_inventory.txt`
 # (Containerfile/ci.yml, P-0) ou um `ctest -N` real jamais escrevem
 # como linha solta. Usado so para reconhecer uma linha de LISTA LIMPA
@@ -295,12 +295,12 @@ _CLEAN_LIST_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 # cabecalho de completude - o passo agregador do job (nunca uma
 # fixture) escreve ESTA linha, uma vez, no fim do inventario. "STATUS"
 # maiusculo por desenho: nunca colide com _CLEAN_LIST_NAME_RE (que
-# exige minuscula) nem com um nome de fixture real (GODS_LAWS.md L-21:
+# exige minuscula) nem com um nome de fixture real (GODS_LAWS.md GL-21:
 # todo identificador de codigo/teste e' snake_case, nunca MAIUSCULO).
 _STATUS_LINE_RE = re.compile(r"^STATUS:\s*(completo|incompleto)(?:\s*\(pre-requisito=([^)]+)\))?\s*$")
 
 
-# GODS_LAWS.md L-40 corolario (achado nesta mesma auditoria, 05/09/2026,
+# GODS_LAWS.md GL-40 corolario (achado nesta mesma auditoria, 05/09/2026,
 # conserto de um SEGUNDO defeito medido no mesmo run 33995142570 - o
 # apply_aliases() acima e este parser tem a MESMA forma de bug,
 # perda silenciosa, em dois lugares diferentes): o job `parity`
@@ -327,7 +327,7 @@ _STATUS_LINE_RE = re.compile(r"^STATUS:\s*(completo|incompleto)(?:\s*\(pre-requi
 # nome", "Total Tests: N", "No tests were found!!!", ou um nome de
 # lista limpa na convencao snake_case do projeto) - uma linha que nao
 # bate com NENHUMA delas e' ENTRADA CORROMPIDA e reprova (fail(),
-# GODS_LAWS.md L-40 aplicado a leitura: a estrutura tem que reprovar o
+# GODS_LAWS.md GL-40 aplicado a leitura: a estrutura tem que reprovar o
 # que nao sabe guardar, nunca descartar em silencio nem aceitar como
 # se fosse um nome valido). LIMITACAO DECLARADA, ao trocar a lista
 # branca generica de antes por esta enumeracao fechada: um formato de
@@ -342,7 +342,7 @@ def parse_inventory_text(text, disabled_collector=None):
     em `names` (um teste desligado nao prova comportamento, entao nao
     pode contar pra paridade por presenca calada), mas tambem nunca
     desaparecem sem que quem chamou tenha PEDIDO explicitamente pra
-    guarda-los (LAYERS-GATE-GFSS-GFUI L-5, GODS_LAWS.md L-40)."""
+    guarda-los (LAYERS-GATE-GFSS-GFUI L-5, GODS_LAWS.md GL-40)."""
     content_lines = [ln.strip() for ln in text.splitlines()]
     content_lines = [ln for ln in content_lines if ln and not ln.startswith("#")]
 
@@ -378,7 +378,7 @@ def parse_inventory_text(text, disabled_collector=None):
 
 # CI-SPLIT-PER-OS A2: le a linha STATUS (ver _STATUS_LINE_RE acima) do
 # MESMO texto bruto que parse_inventory_text() ja le - funcao PROPRIA,
-# nunca misturada com aquela (GODS_LAWS.md L-17: uma funcao, uma
+# nunca misturada com aquela (GODS_LAWS.md GL-17: uma funcao, uma
 # pergunta - "quais nomes existem" e "o inventario e' confiavel" sao
 # perguntas diferentes). Retorna (status, pre_requisito) - status e'
 # "completo"/"incompleto", ou None quando a linha nao existe (forma
@@ -533,7 +533,7 @@ def parse_todo_status_text(text):
 # connect_test). {b: a for a, b in aliases} e' um dict chaveado pelo
 # nome que se repete - so guarda UM parceiro por chave, e o ULTIMO
 # apelido escrito na lista SOBRESCREVE OS ANTERIORES EM SILENCIO
-# (GODS_LAWS.md L-40: "a estrutura nao pode guardar tudo que foi
+# (GODS_LAWS.md GL-40: "a estrutura nao pode guardar tudo que foi
 # escrito" e' erro, nao detalhe de implementacao). A estrutura certa
 # e' um dict de CONJUNTOS (setdefault(...).add(...)) - nada e'
 # descartado, cada apelido escrito sobrevive, e o candidato so vira
@@ -567,7 +567,7 @@ def apply_aliases(linux_only, windows_only, linux_inventory, windows_inventory, 
     return remaining_linux_only, remaining_windows_only
 
 
-# PARITY-ALIAS-HYGIENE (a), TODO.md W7-C, GODS_LAWS.md L-17/L-40:
+# PARITY-ALIAS-HYGIENE (a), TODO.md W7-C, GODS_LAWS.md L-17/GL-40:
 # um apelido MORTO e uma linha cuja dupla de nomes nao aparece em
 # NENHUM inventario (nem Linux, nem Windows) - o teste que ele
 # apontava foi renomeado ou apagado, e ninguem limpou tests/
@@ -631,7 +631,7 @@ def apply_aliases(linux_only, windows_only, linux_inventory, windows_inventory, 
 # apelido apontando pro MESMO parceiro presente) tambem esta' vivo -
 # um apelido redundante/nao confirmado nesta chamada nao e' o mesmo
 # que um apelido comprovadamente podre.
-# PARITY-ALIAS-HYGIENE, sub-fatia P-3 (23/09/2026, GODS_LAWS.md L-17,
+# PARITY-ALIAS-HYGIENE, sub-fatia P-3 (23/09/2026, GODS_LAWS.md GL-17,
 # achado bloqueante da revisao independente de P-2,
 # /var/tmp/glintfx-plan/revisao-parity-p2.md secao 3): compute_alias_
 # hygiene() cresceu de 31 para 74 linhas fisicas em P-2, estourando o
@@ -647,8 +647,8 @@ def apply_aliases(linux_only, windows_only, linux_inventory, windows_inventory, 
 # devolvendo so' a categoria e o lado - nunca decide O QUE FAZER com
 # ela, so' fabricas menores). compute_alias_hygiene() vira so' o laco
 # que despacha a categoria pro balde certo.
-# PARITY-ALIAS-HYGIENE, sub-fatia P-3, 2a verificacao L-12 do
-# orquestrador (23/09/2026, GODS_LAWS.md L-17, achado bloqueante da
+# PARITY-ALIAS-HYGIENE, sub-fatia P-3, 2a verificacao GL-12 do
+# orquestrador (23/09/2026, GODS_LAWS.md GL-17, achado bloqueante da
 # revisao independente: `_classify_alias` nascia com 6 parametros -
 # `alias, combined_inventory, linux_inventory, windows_inventory,
 # linux_to_win, win_to_linux` - estourando o teto duro de 4. Os quatro
@@ -667,7 +667,7 @@ class AliasSiblingContext:
 
 
 def _build_alias_sibling_maps(aliases):
-    # Dict de CONJUNTOS, nunca dict simples (GODS_LAWS.md L-40/achado
+    # Dict de CONJUNTOS, nunca dict simples (GODS_LAWS.md GL-40/achado
     # do lider 05/09/2026, ver o comentario de apply_aliases() acima -
     # o mesmo motivo vale aqui: mais de um apelido pode apontar pro
     # mesmo parceiro, e nenhum pode ser sobrescrito em silencio).
@@ -737,7 +737,7 @@ def compute_alias_hygiene(aliases, linux_inventory, windows_inventory):
 
     dead, half_dead, half_dead_suppressed = [], [], []
     bilateral_declared, bilateral_undeclared, bilateral_false = [], [], []
-    # GODS_LAWS.md L-40 (achado P-2, "metade provada vira provado"):
+    # GODS_LAWS.md GL-40 (achado P-2, "metade provada vira provado"):
     # supressao por irmao vivo fica contada e visivel, nunca calada.
     buckets = {
         "dead": dead,
@@ -818,7 +818,7 @@ def compute_exception_hygiene(exceptions, linux_inventory, windows_inventory):
 # registrado, no inventario do sistema declarado em missing_on - a
 # mesma disciplina que compute_alias_hygiene/compute_exception_
 # hygiene aplicam: nunca aceitar de leitura humana o que da para
-# conferir por maquina (GODS_LAWS.md L-40). Sem essa conferencia, a
+# conferir por maquina (GODS_LAWS.md GL-40). Sem essa conferencia, a
 # forma PROVA-PARCIAL seria so um jeito novo de calar o portao com
 # prosa nunca verificada - exatamente o defeito que tests/
 # parity_exceptions.txt:317 (gpu_kind_report_smoke) tem hoje, citando
@@ -837,7 +837,7 @@ def validate_prova_parcial(exceptions, linux_inventory, windows_inventory):
             errors.append(
                 f"{exc['test_name']}: excecao marca PROVA-PARCIAL com gemeo {gemeo_nome!r}, "
                 f"mas esse nome nao existe no inventario {exc['missing_on']} (gemeo nao "
-                "conferido por maquina - GODS_LAWS.md L-40)"
+                "conferido por maquina - GODS_LAWS.md GL-40)"
             )
     return errors
 
@@ -869,13 +869,13 @@ def validate_exceptions(exceptions, todo_status):
             errors.append(
                 f"{exc['test_name']}: excecao aponta para o item {item!r}, marcado como "
                 f"CONCLUIDO ({entry['status_text']}) em TODO.md - regra 'concluido sem par' "
-                "(GODS_LAWS.md L-04/TODO.md PARITY-GATE): apague esta linha de "
+                "(GODS_LAWS.md GL-04/TODO.md PARITY-GATE): apague esta linha de "
                 "tests/parity_exceptions.txt, o par que ela promete ja deveria existir"
             )
     return errors
 
 
-# PARITY-ALIAS-HYGIENE, sub-fatia P-3 (23/09/2026, GODS_LAWS.md L-17,
+# PARITY-ALIAS-HYGIENE, sub-fatia P-3 (23/09/2026, GODS_LAWS.md GL-17,
 # achado de seguimento SS4.3 da revisao de P-2): run_comparison() ja
 # violava o teto de 40 linhas ANTES de P-2 (73 linhas em 5d0c173) e
 # P-2 agravou (+15, os dois lacos novos de half-dead/bilateral-falso).
@@ -887,12 +887,12 @@ def _empty_inventory_errors(linux_inventory, windows_inventory):
     errors = []
     if not linux_inventory:
         errors.append(
-            "varredura vazia: o inventario Linux tem 0 testes - GODS_LAWS.md L-40, "
+            "varredura vazia: o inventario Linux tem 0 testes - GODS_LAWS.md GL-40, "
             "isto e sinal de coleta quebrada, nunca de paridade"
         )
     if not windows_inventory:
         errors.append(
-            "varredura vazia: o inventario Windows tem 0 testes - GODS_LAWS.md L-40, "
+            "varredura vazia: o inventario Windows tem 0 testes - GODS_LAWS.md GL-40, "
             "isto e sinal de coleta quebrada, nunca de paridade"
         )
     return errors
@@ -926,7 +926,7 @@ def _format_alias_hygiene_errors(aliases, linux_inventory, windows_inventory):
             f"'bilateral={alias['bilateral_reason']}' em tests/parity_aliases.txt, mas o par "
             "NAO roda nos dois sistemas de verdade (nenhum dos dois nomes aparece no "
             "inventario do outro lado) - uma declaracao bilateral so e honesta quando o "
-            "fato que ela descreve e verdadeiro (PARITY-ALIAS-HYGIENE P-2, GODS_LAWS.md L-40)"
+            "fato que ela descreve e verdadeiro (PARITY-ALIAS-HYGIENE P-2, GODS_LAWS.md GL-40)"
         )
     for alias, missing_side in alias_half_dead:
         errors.append(
@@ -967,7 +967,7 @@ def _format_gap_errors(linux_only, windows_only, exception_index):
 
 # O veredicto inteiro, como uma lista de erros - lista vazia significa
 # que o portao passa. Reune os controles que --selftest exige provar
-# em vermelho: piso de varredura vazia (GODS_LAWS.md L-40), excecao
+# em vermelho: piso de varredura vazia (GODS_LAWS.md GL-40), excecao
 # invalida (validate_exceptions acima), lacuna sem excecao
 # registrada, e a higiene das duas tabelas acrescentada por PARITY-
 # ALIAS-HYGIENE (apelido morto, apelido bilateral sem declaracao,
@@ -1008,16 +1008,16 @@ def _read_file(path):
         fail(f"arquivo nao encontrado: {path} ({exc})")
 
 
-# PARITY-ALIAS-HYGIENE P-3 (23/09/2026, GODS_LAWS.md L-17, achado da
-# verificacao L-12 do orquestrador): real_main() estava em 49 linhas
+# PARITY-ALIAS-HYGIENE P-3 (23/09/2026, GODS_LAWS.md GL-17, achado da
+# verificacao GL-12 do orquestrador): real_main() estava em 49 linhas
 # fisicas em `5d0c173` e `07499e3` (fundacao/P-2 - nao violava) e
 # chegou a 57 nesta fatia - dividido por responsabilidade, o mesmo
 # criterio que a revisao original usou pra `compute_alias_hygiene()`:
 # ler os argumentos, carregar os cinco arquivos de entrada, imprimir
-# as contagens (o piso L-40), e decidir o codigo de saida. Cada parte
+# as contagens (o piso GL-40), e decidir o codigo de saida. Cada parte
 # nomeada, real_main() fica so' a ORDEM em que elas rodam.
 #
-# 2a verificacao L-12 (achado bloqueante da revisao independente):
+# 2a verificacao GL-12 (achado bloqueante da revisao independente):
 # `_print_real_main_counts` nascia com 5 parametros soltos - os
 # mesmos cinco que `_load_real_main_inputs` ja devolve juntos.
 # Agrupados numa unica estrutura nomeada, o mesmo remedio de
@@ -1059,7 +1059,7 @@ def _load_real_main_inputs(args):
     )
 
 
-# PARITY-ALIAS-HYGIENE (TODO.md W7-C, GODS_LAWS.md L-40): as tres
+# PARITY-ALIAS-HYGIENE (TODO.md W7-C, GODS_LAWS.md GL-40): as tres
 # linhas abaixo imprimem SEMPRE, ganhe ou perca o portao - o piso de
 # varredura exige a contagem, nao so o veredicto. Calculadas aqui (nao
 # dentro de run_comparison) porque valem mesmo quando um inventario
@@ -1075,7 +1075,7 @@ def _print_real_main_counts(inputs):
         f"{len(inputs.exceptions)} excecao(oes), {len(inputs.aliases)} apelido(s), "
         f"{len(inputs.todo_status)} item(ns) lido(s) de TODO.md"
     )
-    # LAYERS-GATE-GFSS-GFUI L-5 (GODS_LAWS.md L-40): piso de varredura
+    # LAYERS-GATE-GFSS-GFUI L-5 (GODS_LAWS.md GL-40): piso de varredura
     # impresso SEMPRE, ganhe ou perca o portao, mesmo com as duas
     # contagens em zero - um teste "(Disabled)" nunca conta pra
     # paridade (nao prova comportamento), mas tambem nunca some calado.
@@ -1129,7 +1129,7 @@ def real_main(args):
 
 
 # --- textual mode (PARITY-LOCAL-MIRROR, TODO.md W7-C, GODS_LAWS.md ------
-# L-04/L-17/L-40) ----------------------------------------------------------
+# GL-04/L-17/GL-40) ----------------------------------------------------------
 #
 # --compare (real_main acima) so roda contra o servidor: precisa do
 # inventario `ctest -N` REAL dos dois sistemas, que so existe dentro de
@@ -1143,9 +1143,9 @@ def real_main(args):
 # FORMA de cada linha de tests/parity_exceptions.txt e tests/
 # parity_aliases.txt (parse_exceptions_text/parse_aliases_text ja
 # reprovam malformado via fail(), reusadas aqui sem copiar - GODS_LAWS.md
-# L-17), e o item de cada excecao contra o Status de TODO.md
+# GL-17), e o item de cada excecao contra o Status de TODO.md
 # (validate_exceptions(), a MESMA funcao que --compare chama, nunca uma
-# copia). O que fica de fora, declarado (GODS_LAWS.md L-40: um portao
+# copia). O que fica de fora, declarado (GODS_LAWS.md GL-40: um portao
 # vendido como mais forte do que e' vira falso conforto): lacuna de
 # INVENTARIO (teste que existe de um lado e falta do outro sem excecao)
 # so' o servidor prova, porque o inventario do sistema que falta nesta
@@ -1175,7 +1175,7 @@ def _load_textual_main_inputs(args):
     )
 
 
-# GODS_LAWS.md L-40: piso impresso SEMPRE, mesmo com tudo zerado - as
+# GODS_LAWS.md GL-40: piso impresso SEMPRE, mesmo com tudo zerado - as
 # contagens de excecoes e apelidos podem legitimamente ser zero (um
 # projeto sem nenhuma lacuna aceita hoje), entao nao entram no piso de
 # reprovacao abaixo; so a contagem de itens de TODO.md entra (ver
@@ -1190,13 +1190,13 @@ def _print_textual_main_counts(inputs):
 # TODO.md tem, hoje e em toda execucao real deste portao, centenas de
 # linhas de item - ler zero e sinal de coleta quebrada (caminho errado,
 # arquivo truncado, formato de tabela mudou sob o pe), nunca "tabela
-# genuinamente vazia" (GODS_LAWS.md L-40, o mesmo piso que
+# genuinamente vazia" (GODS_LAWS.md GL-40, o mesmo piso que
 # _empty_inventory_errors aplica ao inventario do lado --compare).
 def _textual_empty_scan_errors(inputs):
     if not inputs.todo_status:
         return [
             "varredura vazia: TODO.md nao tem item de tabela nenhum reconhecido - "
-            "GODS_LAWS.md L-40, isto e sinal de leitura quebrada, nunca de tabela vazia"
+            "GODS_LAWS.md GL-40, isto e sinal de leitura quebrada, nunca de tabela vazia"
         ]
     return []
 
@@ -1231,7 +1231,7 @@ def textual_main(args):
 # - uma lacuna exclusiva do CachyOS reprova citando "cachyos", nao
 # "Linux" generico.
 #
-# LIMITACAO DECLARADA DESTA FATIA (GODS_LAWS.md L-40: portao vendido
+# LIMITACAO DECLARADA DESTA FATIA (GODS_LAWS.md GL-40: portao vendido
 # como mais forte do que e' vira falso conforto): --per-system NAO
 # aplica tests/parity_aliases.txt (apelido cross-sistema) nem a higiene
 # de apelido/excecao "morta" que --compare ja aplica - as duas foram
@@ -1310,8 +1310,8 @@ def _print_per_system_counts(inputs):
     )
 
 
-# GODS_LAWS.md L-04 item 2 ("fatia nao fecha com paridade parcial") +
-# L-40 (piso de varredura nao-vazia): um sistema da lista de alvos SEM
+# GODS_LAWS.md GL-04 item 2 ("fatia nao fecha com paridade parcial") +
+# GL-40 (piso de varredura nao-vazia): um sistema da lista de alvos SEM
 # inventario nenhum (nunca recebeu --per-system slug=caminho) e' o
 # mutante nomeado no proprio plano - "piso de sistemas desligado -> um
 # sistema sem inventario passa calado" - e tem de reprovar citando o
@@ -1325,7 +1325,7 @@ def _per_system_piso_errors(system_inventories):
     faltando = sorted(esperados - recebidos)
     if faltando:
         errors.append(
-            "piso de sistemas (GODS_LAWS.md L-40): sistema(s) da lista de alvos sem "
+            "piso de sistemas (GODS_LAWS.md GL-40): sistema(s) da lista de alvos sem "
             f"inventario nenhum recebido, nunca pulado(s) em silencio: {faltando}"
         )
     inesperados = sorted(recebidos - esperados)
@@ -1338,7 +1338,7 @@ def _per_system_piso_errors(system_inventories):
         if not system_inventories[slug]:
             errors.append(
                 f"varredura vazia: o inventario do sistema {slug!r} tem 0 testes - "
-                "GODS_LAWS.md L-40, isto e sinal de coleta quebrada, nunca de paridade"
+                "GODS_LAWS.md GL-40, isto e sinal de coleta quebrada, nunca de paridade"
             )
     return errors
 
@@ -1357,7 +1357,7 @@ def _per_system_incomplete_errors(system_status):
         if status == "incompleto":
             errors.append(
                 f"sistema {slug!r} incompleto: pre-requisito {pre_requisito!r} nao teve "
-                "sucesso - inventario nao e confiavel (GODS_LAWS.md L-04/A2), nunca tratado "
+                "sucesso - inventario nao e confiavel (GODS_LAWS.md GL-04/A2), nunca tratado "
                 "como lacuna de teste"
             )
     return errors
@@ -1389,7 +1389,7 @@ def _exception_covers_slug(nome, slug, exception_index):
 # lado - ele explica por que o lado Windows nao tem o nome Linux (e
 # vice-versa), nunca por que UMA distro Linux especifica nao tem o que
 # OUTRA distro Linux tem (isso e' lacuna real dentro da familia,
-# GODS_LAWS.md L-04 item 1: cobertura que some numa distro so').
+# GODS_LAWS.md GL-04 item 1: cobertura que some numa distro so').
 #
 # CI-SPLIT-PER-OS A3a (D-A12, vermelho de comportamento do plano): a
 # forma antiga (`"windows" if slug == "windows" else "linux"`) devolvia
@@ -1517,7 +1517,7 @@ def _format_per_system_exception_death_errors(exceptions, system_inventories):
 
 # D-A11: "linha de escopo sempre impressa: apelidos: N linhas; perdoes
 # aplicados: fedora a, ubuntu b, ...; excecoes expandidas por familia:
-# c; lacunas por sistema: ..." (GODS_LAWS.md L-40) - reusa os mesmos
+# c; lacunas por sistema: ..." (GODS_LAWS.md GL-40) - reusa os mesmos
 # predicados de compute_per_system_union_and_gaps() (nunca reimplementa
 # a regra), so' para CONTAR em vez de filtrar.
 def _print_per_system_scope_line(system_inventories, exceptions, aliases, lacunas):
@@ -1543,10 +1543,10 @@ def _print_per_system_scope_line(system_inventories, exceptions, aliases, lacuna
     )
 
 
-# CI-SPLIT-PER-OS A2, achado proprio (GODS_LAWS.md L-04): a linha
+# CI-SPLIT-PER-OS A2, achado proprio (GODS_LAWS.md GL-04): a linha
 # STATUS: incompleto (parse_inventory_status()) precisa de um QUINTO
 # dado (system_status) que os quatro parametros antigos desta funcao
-# ja tinham esgotado (GODS_LAWS.md L-17: no maximo 4). Recebe o
+# ja tinham esgotado (GODS_LAWS.md GL-17: no maximo 4). Recebe o
 # PerSystemInputs inteiro em vez de agrupar mais um solto - o mesmo
 # remedio que o resto do arquivo ja usa (AliasSiblingContext,
 # RealMainInputs) quando um conjunto de dados cresce junto.
@@ -1630,7 +1630,7 @@ def selftest_unregistered_gap_reproves():
     return True
 
 
-# GODS_LAWS.md L-17 P-3, 3a verificacao L-12 (achado bloqueante N7 da
+# GODS_LAWS.md GL-17 P-3, 3a verificacao GL-12 (achado bloqueante N7 da
 # revisao independente, DIVIDA DA FUNDACAO desde `5d0c173` - a mesma
 # doenca que motivou a fatia inteira, achada agora numa familia que
 # P-2/P-3 nunca tocaram): VERMELHO#1 acima so' confere que o NOME do
@@ -1706,7 +1706,7 @@ def selftest_exception_pointing_to_pending_item_passes():
     return True
 
 
-# VERMELHO #3 (piso de varredura nao-vazia, GODS_LAWS.md L-40):
+# VERMELHO #3 (piso de varredura nao-vazia, GODS_LAWS.md GL-40):
 # inventario vazio de um lado. Esperado: reprova, mensagem cita
 # "varredura vazia".
 def selftest_empty_inventory_reproves():
@@ -1725,7 +1725,7 @@ def selftest_empty_inventory_reproves():
 # 23/09/2026: sabotagem numa copia de 7beb354 desligando SO o `if not
 # windows_inventory:` deixava o --selftest inteiro verde, porque
 # VERMELHO#3 acima so exercita o lado Linux vazio - o piso de
-# varredura L-40 vale para os DOIS lados, e faltava o controle
+# varredura GL-40 vale para os DOIS lados, e faltava o controle
 # simetrico que prova isso do lado Windows). Esperado: reprova,
 # mensagem cita "varredura vazia", com o inventario Linux desta vez
 # NAO vazio (para isolar exatamente o ramo Windows do `if`).
@@ -1976,7 +1976,7 @@ def selftest_ctest_project_header_not_swallowed():
 # apagar em silencio, fazendo o inventario parecer nao-vazio quando
 # na verdade nao existe teste nenhum. Esperado: conjunto REALMENTE
 # vazio, para o piso de varredura (VERMELHO#3 acima, GODS_LAWS.md
-# L-40) continuar pegando este caso como coleta quebrada em vez de
+# GL-40) continuar pegando este caso como coleta quebrada em vez de
 # aceita-lo como paridade.
 def selftest_ctest_header_only_yields_empty_inventory():
     ctest_text = "Test project /__w/GlintFx/GlintFx/build-shared\n\nTotal Tests: 0\n"
@@ -1989,7 +1989,7 @@ def selftest_ctest_header_only_yields_empty_inventory():
         return False
     print(
         "selftest: CABECALHO-SOZINHO OK (cabecalho sem teste nenhum continua vazio, "
-        "piso de L-40 intacto)"
+        "piso de GL-40 intacto)"
     )
     return True
 
@@ -2047,13 +2047,13 @@ def selftest_mixed_ctest_and_clean_list_control():
     return True
 
 
-# Controle ENTRADA-CORROMPIDA (o outro lado do mesmo achado, L-40
+# Controle ENTRADA-CORROMPIDA (o outro lado do mesmo achado, GL-40
 # aplicado a LEITURA em vez de a tabela de apelidos): uma linha que
 # nao e cabecalho, nao e "Test #N: nome", nao e o rodape "Total Tests:
 # N", nao e a mensagem "No tests were found!!!" e nao tem a forma de
-# um nome de fixture deste projeto (snake_case, GODS_LAWS.md L-21) nao
+# um nome de fixture deste projeto (snake_case, GODS_LAWS.md GL-21) nao
 # bate com NENHUMA das formas reconhecidas - e tem que doer (fail(),
-# GODS_LAWS.md L-40), nunca virar um nome de teste fantasma nem
+# GODS_LAWS.md GL-40), nunca virar um nome de teste fantasma nem
 # desaparecer em silencio.
 def selftest_corrupted_inventory_line_reproves():
     garbled_text = (
@@ -2065,7 +2065,7 @@ def selftest_corrupted_inventory_line_reproves():
     if _expect_fail_exit(parse_inventory_text, garbled_text):
         print(
             "selftest: controle ENTRADA-CORROMPIDA OK (linha sem forma reconhecida "
-            "reprova, GODS_LAWS.md L-40, em vez de virar nome fantasma ou sumir)"
+            "reprova, GODS_LAWS.md GL-40, em vez de virar nome fantasma ou sumir)"
         )
         return True
     print(
@@ -2076,7 +2076,7 @@ def selftest_corrupted_inventory_line_reproves():
     return False
 
 
-# LAYERS-GATE-GFSS-GFUI L-5 (GODS_LAWS.md L-40/L-45, DECISOES_AUTONOMAS.md
+# LAYERS-GATE-GFSS-GFUI L-5 (GODS_LAWS.md GL-40/GL-45, DECISOES_AUTONOMAS.md
 # 23/09/2026): CTest marca um teste registrado com SKIP_RETURN_CODE mas
 # tambem com a propriedade DISABLED (generica do CTest) com o sufixo " (Disabled)"
 # em `ctest -N`. MEDIDO ao vivo pelo implementador de L-5, ANTES deste
@@ -2121,7 +2121,7 @@ def _check_disabled_line_would_crash_without_fix():
     NENHUMA outra forma reconhecida, ou seja, cairia em `fail()` no
     parser real, exatamente como foi medido ao vivo (achado da revisao
     independente, 23/09/2026: extraida da funcao principal pra manter
-    as duas sob o teto de 40 linhas de L-17)."""
+    as duas sob o teto de 40 linhas de GL-17)."""
     problem_line = "  Test #2: layers_oracle_test (Disabled)"
     old_form_matches = bool(_CTEST_LINE_RE.match(problem_line))
     also_clean_list = bool(_CLEAN_LIST_NAME_RE.match(problem_line.strip()))
@@ -2149,10 +2149,10 @@ def selftest_disabled_line_recognized_not_swallowed():
 # CI-SPLIT-PER-OS A2 (docs/plano-ci-split-per-os.md secao 4.2): parsing
 # puro de parse_inventory_status(), separado de qualquer coisa que
 # envolva run_per_system_comparison() (essa parte fica em
-# _per_system_mode_controls() mais abaixo - GODS_LAWS.md L-17, "quais
+# _per_system_mode_controls() mais abaixo - GODS_LAWS.md GL-17, "quais
 # nomes existem" e "o inventario e' confiavel" sao perguntas
 # diferentes, e o CONTROLE de cada uma tambem). Tres formas na mesma
-# funcao (regra de 3 do L-17 nao se aplica aqui - sao 3 ramos do MESMO
+# funcao (regra de 3 do GL-17 nao se aplica aqui - sao 3 ramos do MESMO
 # regex, nao 3 abstracoes candidatas a extrair):
 def selftest_parse_inventory_status_control():
     completo_status, completo_pre = parse_inventory_status("foo_test\nSTATUS: completo\n")
@@ -2258,7 +2258,7 @@ def selftest_alias_dead_reproves():
 # compute_alias_hygiene() devolve (chamado direto, sem passar pela
 # formatacao de string de run_comparison()), por igualdade exata -
 # nunca por substring de mensagem.
-# Helper comum aos seis controles C1b* abaixo (P-3, verificacao L-12
+# Helper comum aos seis controles C1b* abaixo (P-3, verificacao GL-12
 # rodada 2 do orquestrador): confere as DUAS coisas que a rodada 2
 # achou que o "side" estruturado sozinho nao prova - (1) a mensagem
 # CITA o apelido certo, (2) o TEXTO dela nomeia o lado certo na frase
@@ -2321,7 +2321,7 @@ def selftest_alias_half_dead_reproves():
 
 
 # PARITY-ALIAS-HYGIENE C1b-linux (VERMELHO, achado do orquestrador,
-# verificacao L-12 sobre c1de2ad, familia "metade provada vira
+# verificacao GL-12 sobre c1de2ad, familia "metade provada vira
 # provado" - feedback_metade_provada_vira_provado.md): C1b acima so'
 # exercita o ramo `windows_absent` de compute_alias_hygiene (lado
 # Windows apagado, lado Linux vivo). O ramo IRMAO, `linux_absent`
@@ -2360,7 +2360,7 @@ def selftest_alias_half_dead_linux_side_reproves():
 
 
 # PARITY-ALIAS-HYGIENE C1b-siblings-linux (VERMELHO, mesma
-# verificacao L-12): a supressao por irmao vivo tem que checar
+# verificacao GL-12): a supressao por irmao vivo tem que checar
 # PERTENCIMENTO REAL no inventario, nunca so' "o grupo nao esta
 # vazio". Aqui DOIS apelidos Linux, nenhum dos dois existe em lugar
 # nenhum, apontam para o MESMO parceiro Windows vivo - um mutante que
@@ -2439,7 +2439,7 @@ def selftest_alias_half_dead_windows_dead_siblings_not_counted_reproves():
 
 
 # PARITY-ALIAS-HYGIENE C1b-lado-errado-linux (VERMELHO, achado do
-# orquestrador, segunda rodada de verificacao L-12 sobre c77b215): os
+# orquestrador, segunda rodada de verificacao GL-12 sobre c77b215): os
 # dois mutantes "True for name in ..." morrem agora (C1b-linux/
 # C1b-siblings-*), mas um mutante de OUTRA familia sobrevivia contra
 # os 29 controles anteriores - trocar `name in linux_inventory` (linha
@@ -2539,7 +2539,7 @@ def selftest_alias_half_dead_windows_sibling_must_be_windows_side_reproves():
     return True
 
 
-# Controle do PISO (GODS_LAWS.md L-40): a supressao por irmao vivo tem
+# Controle do PISO (GODS_LAWS.md GL-40): a supressao por irmao vivo tem
 # que deixar rastro contavel, nunca ser silenciosa. Reusa o cenario
 # exato de selftest_alias_shared_windows_partner_control (tres
 # apelidos Linux para o MESMO parceiro Windows, shell_smoke ausente do
@@ -2665,7 +2665,7 @@ def selftest_alias_bilateral_false_declaration_reproves():
     return True
 
 
-# GODS_LAWS.md L-17 P-3, 3a verificacao L-12 (achado bloqueante N4 da
+# GODS_LAWS.md GL-17 P-3, 3a verificacao GL-12 (achado bloqueante N4 da
 # revisao independente): a mensagem "excecao morta" nunca tinha o
 # TEXTO conferido alem do nome do teste - um espaco duplo inserido no
 # MEIO da frase (`"nao aparece em  inventario"`) sobrevivia. Mesmo
@@ -2751,7 +2751,7 @@ def selftest_exception_dead_orphaned_reproves():
 
 
 # PARITY-LOCAL-WIN-INVENTORY (achado do lider/main, run 36089901011,
-# HEAD d47f358, GODS_LAWS.md L-04): compute_exception_hygiene() so
+# HEAD d47f358, GODS_LAWS.md GL-04): compute_exception_hygiene() so
 # conhece DUAS familias - `missing_on == "windows"` cai no lado
 # Windows, e QUALQUER outra coisa (inclusive um slug de distro como
 # "arch"/"cachyos"/"ubuntu") cai no `else linux_inventory`, que e a
@@ -2821,7 +2821,7 @@ def selftest_exception_dead_linux_family_still_reproves_negative_twin():
 
 # PARITY-LOCAL-WIN-INVENTORY (item 2 do pedido): a contagem das
 # excecoes puladas por serem slug de distro tem de aparecer numa linha
-# de escopo SEMPRE, mesmo quando zero (GODS_LAWS.md L-40) - nunca um
+# de escopo SEMPRE, mesmo quando zero (GODS_LAWS.md GL-40) - nunca um
 # pulo silencioso que ninguem consegue auditar.
 def selftest_exceptions_out_of_compare_scope_count_always_printed():
     exceptions = [
@@ -2935,7 +2935,7 @@ def selftest_alias_bilateral_reason_empty_reproves():
     if _expect_fail_exit(parse_aliases_text, "a_linux|a_windows|bilateral=\n"):
         print(
             "selftest: BILATERAL-MOTIVO-VAZIO OK (terceiro campo 'bilateral=' sem motivo "
-            "reprova, GODS_LAWS.md L-40, em vez de aceitar motivo vazio calado)"
+            "reprova, GODS_LAWS.md GL-40, em vez de aceitar motivo vazio calado)"
         )
         return True
     print(
@@ -3000,7 +3000,7 @@ def selftest_prova_parcial_gemeo_empty_reproves():
     if _expect_fail_exit(parse_exceptions_text, linha):
         print(
             "selftest: PROVA-PARCIAL-GEMEO-VAZIO OK (quinto campo 'PROVA-PARCIAL=' sem nome "
-            "reprova, GODS_LAWS.md L-40, em vez de aceitar gemeo vazio calado)"
+            "reprova, GODS_LAWS.md GL-40, em vez de aceitar gemeo vazio calado)"
         )
         return True
     print(
@@ -3017,7 +3017,7 @@ def selftest_exception_invalid_missing_on_reproves():
     if _expect_fail_exit(parse_exceptions_text, linha):
         print(
             "selftest: MISSING-ON-INVALIDO OK (sistema_onde_falta fora de "
-            "('linux', 'windows') reprova, GODS_LAWS.md L-40)"
+            "('linux', 'windows') reprova, GODS_LAWS.md GL-40)"
         )
         return True
     print(
@@ -3029,7 +3029,7 @@ def selftest_exception_invalid_missing_on_reproves():
 
 
 # PARITY-ALIAS-HYGIENE P-3, achado do orquestrador ao aceitar a
-# revisao final (23/09/2026, GODS_LAWS.md L-20/L-40): o comentario
+# revisao final (23/09/2026, GODS_LAWS.md GL-20/GL-40): o comentario
 # acima de _expect_fail_exit() explica por que o codigo de saida tem
 # de vir de uma VARIAVEL (`exc.code == 1`) e nunca do simples fato de
 # SystemExit ter sido levantada - sys.exit(0) tambem levanta
@@ -3071,14 +3071,14 @@ def selftest_expect_fail_exit_meta_control():
 #
 # real_main() (--compare, o MODO REAL) nunca tinha cobertura nenhuma
 # de ctest/--selftest - MUT-7 da revisao de P-2 (trocar as contagens
-# impressas alias_dead <-> alias_half_dead no piso L-40) sobrevivia
+# impressas alias_dead <-> alias_half_dead no piso GL-40) sobrevivia
 # porque nenhum dos 31 controles antigos jamais invocava real_main().
 # As duas funcoes abaixo fecham isso ponta a ponta, sobre arquivos
 # sinteticos em diretorio temporario descartavel (nunca a arvore
 # real), capturando stdout e o codigo de saida DA VARIAVEL da excecao
 # SystemExit (GODS_LAWS.md L-45 - nunca inferido da tela).
 #
-# 2a verificacao L-12 (achado bloqueante da revisao independente):
+# 2a verificacao GL-12 (achado bloqueante da revisao independente):
 # `_run_real_main_capturing` nascia com 5 parametros de texto soltos -
 # agrupados no mesmo espirito de RealMainInputs acima, so' que com o
 # TEXTO CRU (antes do parse) que os controles escrevem em arquivo.
@@ -3118,7 +3118,7 @@ def _run_real_main_capturing(fixture_texts):
 
 
 # Cenario com os dois inventarios identicos e nenhuma tabela auxiliar:
-# tudo em zero (0 apelidos, 0 excecoes) - prova que o piso L-40 imprime
+# tudo em zero (0 apelidos, 0 excecoes) - prova que o piso GL-40 imprime
 # as duas linhas de contagem MESMO quando nada existe pra contar,
 # nunca so quando ha problema.
 def selftest_real_main_zero_counts_prints_piso():
@@ -3134,7 +3134,7 @@ def selftest_real_main_zero_counts_prints_piso():
         return False
     if "0 apelido(s), 0 morto(s)" not in output or "0 excecao(oes), 0 morta(s)" not in output:
         print(
-            f"selftest: REAL-MAIN-ZERO FALHOU (piso L-40 nao imprimiu as contagens zeradas): "
+            f"selftest: REAL-MAIN-ZERO FALHOU (piso GL-40 nao imprimiu as contagens zeradas): "
             f"{output!r}",
             file=sys.stderr,
         )
@@ -3180,7 +3180,7 @@ def selftest_real_main_counts_distinguish_dead_from_half_dead():
     return True
 
 
-# PARITY-ALIAS-HYGIENE P-3, verificacao L-12 RODADA 2 do orquestrador
+# PARITY-ALIAS-HYGIENE P-3, verificacao GL-12 RODADA 2 do orquestrador
 # (achado bloqueante novo, mesma tautologia com outra roupa): os dois
 # cenarios de real_main() acima nunca tinham meio-morto E suprimido
 # JUNTOS na mesma chamada - selftest_real_main_zero_counts_prints_piso
@@ -3239,7 +3239,7 @@ def selftest_real_main_half_dead_and_suppressed_counts_distinct():
 
 
 # PARITY-LOCAL-MIRROR I1 (24/09/2026, TODO.md W7-C, GODS_LAWS.md
-# L-04/L-20/L-40) - os controles do modo --textual, ponta a ponta
+# GL-04/GL-20/GL-40) - os controles do modo --textual, ponta a ponta
 # (arquivo em disco -> textual_main() -> stdout+stderr capturados),
 # no mesmo molde de _run_real_main_capturing acima. Diferente
 # daquele helper, redireciona TAMBEM stderr para o mesmo buffer: a
@@ -3274,7 +3274,7 @@ def _run_textual_main_capturing(fixture_texts):
 
 
 # Controle POSITIVO: excecao apontando para item PENDENTE, apelido
-# bem formado - passa, e o piso L-40 imprime as tres contagens.
+# bem formado - passa, e o piso GL-40 imprime as tres contagens.
 def selftest_textual_positive_control():
     exit_code, output = _run_textual_main_capturing(
         TextualMainFixtureTexts(
@@ -3292,7 +3292,7 @@ def selftest_textual_positive_control():
         return False
     if "1 excecao(oes), 1 apelido(s), 1 item(ns) lido(s) de TODO.md" not in output:
         print(
-            f"selftest: TEXTUAL-POSITIVO FALHOU (piso L-40 nao imprimiu as tres contagens): "
+            f"selftest: TEXTUAL-POSITIVO FALHOU (piso GL-40 nao imprimiu as tres contagens): "
             f"{output!r}",
             file=sys.stderr,
         )
@@ -3342,7 +3342,7 @@ def selftest_textual_concluded_item_reproves():
 # Linha malformada de tests/parity_exceptions.txt (nem 4 nem 5 campos)
 # tem de reprovar DENTRO do modo --textual, nao so quando chamado por
 # --compare: parse_exceptions_text() e reusada, nunca copiada
-# (GODS_LAWS.md L-17), e fail() ali chama sys.exit(1) direto.
+# (GODS_LAWS.md GL-17), e fail() ali chama sys.exit(1) direto.
 def selftest_textual_malformed_exception_reproves():
     exit_code, _output = _run_textual_main_capturing(
         TextualMainFixtureTexts(
@@ -3389,7 +3389,7 @@ def selftest_textual_malformed_alias_reproves():
     return True
 
 
-# Piso L-40 do proprio modo --textual: TODO.md sem NENHUMA linha de
+# Piso GL-40 do proprio modo --textual: TODO.md sem NENHUMA linha de
 # tabela reconhecida (formato mudou sob o pe, caminho errado, arquivo
 # truncado) tem de reprovar como varredura vazia, nunca passar calado
 # so porque nao havia excecao nenhuma para citar.
@@ -3407,7 +3407,7 @@ def selftest_textual_empty_todo_reproves():
     if "varredura vazia" not in output:
         print(
             f"selftest: TEXTUAL-TODO-VAZIO FALHOU (reprovou, mas nao com a mensagem de "
-            f"varredura vazia - GODS_LAWS.md L-40): {output!r}",
+            f"varredura vazia - GODS_LAWS.md GL-40): {output!r}",
             file=sys.stderr,
         )
         return False
@@ -3432,7 +3432,7 @@ def _per_system_full_inventory(faltando_em=None, nome_faltante="b_test"):
     """Cinco sistemas identicos ({a_test, b_test}), exceto o slug
     `faltando_em` (se dado), que perde `nome_faltante` - a fixtura
     compartilhada por quase todo controle abaixo, para nao repetir os
-    cinco dicionarios em cada funcao (GODS_LAWS.md L-17, regra de 3)."""
+    cinco dicionarios em cada funcao (GODS_LAWS.md GL-17, regra de 3)."""
     inventario = {slug: frozenset({"a_test", "b_test"}) for slug in _sistemas_per_system_esperados()}
     if faltando_em is not None:
         inventario[faltando_em] = frozenset(inventario[faltando_em] - {nome_faltante})
@@ -3440,7 +3440,7 @@ def _per_system_full_inventory(faltando_em=None, nome_faltante="b_test"):
 
 
 # Constroi o PerSystemInputs que run_per_system_comparison() agora
-# exige (GODS_LAWS.md L-17: a funcao passou a receber o pacote inteiro
+# exige (GODS_LAWS.md GL-17: a funcao passou a receber o pacote inteiro
 # em vez de 5 parametros soltos) - `system_status` vazio por padrao
 # (nenhum sistema incompleto), so' os poucos controles de A2 passam algo.
 def _per_system_inputs(inventario, exceptions=(), aliases=(), todo_status=None, system_status=None):
@@ -3923,7 +3923,7 @@ def _per_system_mode_controls():
     ]
 
 
-# PARITY-ALIAS-HYGIENE P-3 (23/09/2026, GODS_LAWS.md L-17): selftest_
+# PARITY-ALIAS-HYGIENE P-3 (23/09/2026, GODS_LAWS.md GL-17): selftest_
 # main() cresceu de 31 para 36 chamadas nesta fatia - mais uma linha
 # nova a cada controle acrescentado, PARA SEMPRE, e' exatamente o
 # padrao "quem paga a proxima feature" que a lei pede pra vigiar.

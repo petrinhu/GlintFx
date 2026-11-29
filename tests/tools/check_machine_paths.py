@@ -3,7 +3,7 @@
 #
 # check_machine_paths.py - W8 deep verification C7-1 (D-W8-2025; AUDITORIAS.md chapter 7; the leader's
 # answer of 20/11/2026: "Corrigir daqui para frente"). No tracked text file names the home directory of
-# a person's machine. Test tooling, not product code. Standard library only (L-07 of the project).
+# a person's machine. Test tooling, not product code. Standard library only (GL-07 of the project).
 #
 # TWO RULES, and neither freezes a fact of one machine (memory "portao que congela um fato do ambiente"):
 #   A. the home directory of WHOEVER RUNS the gate, read at run time (os.path.expanduser("~")), compared
@@ -16,7 +16,7 @@
 #      repository are the runner's (RUNNER~1) and the test VM's own account (glintfx), by design.
 #
 # The universe is `git ls-files` of the root (one process); a file with a NUL byte in its first 8 KiB is
-# binary and skipped, and the count says so. FAIL-CLOSED (L-40): zero files analysed fails.
+# binary and skipped, and the count says so. FAIL-CLOSED (GL-40): zero files analysed fails.
 #
 # USAGE: check_machine_paths.py <repository_root>
 #        check_machine_paths.py --selftest
@@ -89,7 +89,7 @@ def run(root):
         print(f"{name}:{number}: {reason}")
     print(f"check_machine_paths: rastreados={len(names)} analisados={analysed} binarios={binary} achados={len(findings)}")
     if analysed == 0:
-        print("check_machine_paths: varredura vazia reprova (L-40)", file=sys.stderr)
+        print("check_machine_paths: varredura vazia reprova (GL-40)", file=sys.stderr)
         return 1
     return 1 if findings else 0
 

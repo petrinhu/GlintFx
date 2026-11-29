@@ -15,7 +15,7 @@
 #include "named_colors.hpp"
 #include "numeric_lexeme.hpp"
 
-// color_parse.cpp - GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md L-17: each
+// color_parse.cpp - GFSS-COLOR-PARSE (TODO.md, GODS_LAWS.md GL-17: each
 // function below answers exactly one question of the grammar
 // color_parse.hpp's own header comment scopes - hex literal, named
 // keyword, or one of the four legacy functions, never more than one
@@ -75,7 +75,7 @@ bool next_significant_token(gltfx_gfss_cursor &cursor, gltfx_gfss_token &out_tok
 // --- number decoding --------------------------------------------------
 //
 // decode_number_lexeme()/decode_percentage_lexeme() MOVED to
-// numeric_lexeme.hpp/.cpp on GFSS-VALUE (GODS_LAWS.md L-17/L-27): see
+// numeric_lexeme.hpp/.cpp on GFSS-VALUE (GODS_LAWS.md GL-17/GL-27): see
 // that file's own header comment for why - GFSS-VALUE needs the SAME
 // <number-token> lexeme-to-double conversion for its own <number>/
 // <integer>/<length> natures, and this project already paid two rounds
@@ -201,7 +201,7 @@ struct rgb_unit {
 
 // CSS Color 4's own reference "hsl to rgb" conversion (public, standard
 // color math - https://www.w3.org/TR/css-color-4/#hsl-to-rgb, read
-// under GODS_LAWS.md L-29, re-derived and checked by hand against
+// under GODS_LAWS.md GL-29, re-derived and checked by hand against
 // hsl(0, 100%, 50%) == red before being trusted here, never copied
 // CODE from any implementation of it). `hue_deg` is unrestricted (this
 // function itself normalizes into [0,360)); `sat_unit`/`light_unit`
@@ -231,7 +231,7 @@ rgb_unit hsl_to_rgb_unit(double hue_deg, double sat_unit, double light_unit) noe
 // color_parse.hpp's own scope-cut 6 names as the reason this notation
 // waited for its own fatia instead of joining hex/named/rgb/hsl above.
 //
-// SOURCES, READ UNDER GODS_LAWS.md L-29/L-43 (learn the technique,
+// SOURCES, READ UNDER GODS_LAWS.md GL-29/GL-43 (learn the technique,
 // never copy code - every number below is a PUBLISHED CONSTANT,
 // re-derived from the cited source, never pasted from any
 // implementation of it):
@@ -246,7 +246,7 @@ rgb_unit hsl_to_rgb_unit(double hue_deg, double sat_unit, double light_unit) noe
 //      points straight at. The nine constants each direction below are
 //      that page's own LMS<->linear-sRGB and LMS'(cube-root)<->Lab 3x3
 //      matrices, transcribed digit for digit - a number is not
-//      copyrightable expression (GODS_LAWS.md L-28's own "Termos de
+//      copyrightable expression (GODS_LAWS.md GL-28's own "Termos de
 //      licenca" section already settles this for published
 //      color-format constants).
 //   2. THE GAMUT MAPPING ALGORITHM: CSS Color Module Level 4, section
@@ -264,11 +264,11 @@ rgb_unit hsl_to_rgb_unit(double hue_deg, double sat_unit, double light_unit) noe
 //      (https://github.com/color-js/color.js/blob/main/src/toGamut.js)
 //      - the reference implementation the CSS Working Group itself
 //      cites for this algorithm - then re-derived by hand in this
-//      project's own types (GODS_LAWS.md L-29: the STRUCTURE is the
+//      project's own types (GODS_LAWS.md GL-29: the STRUCTURE is the
 //      technique learned; every line below is this project's own).
 //
 // WHY THE "IN GAMUT" CHECK NEEDS NO GAMMA ENCODING (design choice made
-// HERE, GODS_LAWS.md L-27, marked INFERENCE): the cited algorithm's
+// HERE, GODS_LAWS.md GL-27, marked INFERENCE): the cited algorithm's
 // own "clip" step converts to the destination RGB space and clamps
 // each channel to [0,1] there. core/color.hpp's own gltfx_rgba is
 // ALREADY linear light (that header's own decision 3), and the sRGB
@@ -515,7 +515,7 @@ enum class component_kind_requirement : std::uint8_t {
 
 // The three OUT parameters read_color_component() below fills on
 // every call, success or failure, grouped into one struct -
-// CONTRACT.md SS6.2's own 4-parameter ceiling (GODS_LAWS.md L-17): the
+// CONTRACT.md SS6.2's own 4-parameter ceiling (GODS_LAWS.md GL-17): the
 // bare function used to take `cursor` and `requirement` PLUS three
 // more out-parameters, five in total. `component` and `token` are
 // BOTH needed on a SUCCESSFUL call (the caller's own
@@ -705,7 +705,7 @@ color_parse_result parse_function_arguments(gltfx_gfss_cursor &cursor,
 // scope-cut 1 had to for rgb()/hsl().)
 //
 // THREE V1 CUTS, MARKED HERE AS THIS FATIA'S OWN INFERENCE (GODS_LAWS.md
-// L-27 - the service order that opened GFSS-OKLCH names the conversion
+// GL-27 - the service order that opened GFSS-OKLCH names the conversion
 // and the gamut mapping, never this grammar's own edge shape):
 //   1. NO `none` KEYWORD - no other notation in this file accepts it
 //      either (color_parse.hpp's own six scope-cuts never mention it),
@@ -734,7 +734,7 @@ color_parse_result parse_function_arguments(gltfx_gfss_cursor &cursor,
 // parse_oklch_arguments() below so that function reads as ONE
 // straight-line sequence of "read component, read component, read
 // component, read the tail" (CONTRACT.md SS6.2's own function-length
-// ceiling, GODS_LAWS.md L-17).
+// ceiling, GODS_LAWS.md GL-17).
 bool read_oklch_alpha_and_closing_paren(gltfx_gfss_cursor &cursor,
                                         const gltfx_gfss_token &separator, double &out_alpha_unit,
                                         gltfx_gfss_diagnostic &out_failure) noexcept {

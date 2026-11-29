@@ -3,7 +3,7 @@
 #
 # check_isolation.sh - proves, BEFORE any interaction with the
 # compositor, that a running glintfx test container cannot reach the
-# leader's real session (GODS_LAWS.md L-09 rule 5, TEST-WLCONT). Runs
+# leader's real session (GODS_LAWS.md GL-09 rule 5, TEST-WLCONT). Runs
 # on the HOST: it drives `docker inspect`/`docker exec`, which do not
 # exist inside the container image itself (Containerfile never copies
 # this script in).
@@ -31,11 +31,11 @@
 #     trailing slash), which does not match a mount whose path is
 #     exactly "/run/user" (no trailing component).
 #
-# ISO-BASELINE (25-26/08/2026, GODS_LAWS.md L-40): the fix above
+# ISO-BASELINE (25-26/08/2026, GODS_LAWS.md GL-40): the fix above
 # replaced a substring blacklist with an allow-list of NINE NAMED
 # fields (.Mounts, .HostConfig.Devices, Privileged, PidMode, IpcMode,
 # NetworkMode, UsernsMode, CapAdd, CapDrop). That allow-list itself
-# turned out to be the sixth of the six portoes L-40 was written
+# turned out to be the sixth of the six portoes GL-40 was written
 # about: it only ever asked about the fields someone remembered to
 # name. Live proof of the gap, found while building this fatia:
 # `docker create --cap-drop=ALL --cap-add=SYS_NICE --security-opt
@@ -59,7 +59,7 @@
 # hostconfig_baseline.txt's own header, since that is the file that
 # has to be re-measured, not this script, when Docker's version moves.
 #
-# ORDER-DRIFT (27/08/2026, GODS_LAWS.md L-40/ISO-BASELINE): the real
+# ORDER-DRIFT (27/08/2026, GODS_LAWS.md GL-40/ISO-BASELINE): the real
 # `wayland-container` CI job (runs-on ubuntu-latest) reproved the
 # positive control the very first time it ran on a host other than the
 # leader's Fedora 44 machine - not because any field's CONTENT
@@ -87,7 +87,7 @@
 # never whether an element is present, absent, or new. See
 # normalize_host_config() and sort_json_arrays() in hostconfig_json.sh.
 #
-# NULL-DRIFT (27/08/2026, GODS_LAWS.md L-40/ISO-BASELINE): the ORDER-
+# NULL-DRIFT (27/08/2026, GODS_LAWS.md GL-40/ISO-BASELINE): the ORDER-
 # DRIFT fix above was step one of a step, not the end of the story -
 # the same `wayland-container` job reproved the positive control a
 # second time, on a different runner, with `"Dns":null` in the live
@@ -97,7 +97,7 @@
 # promise about this spelling" cause as ORDER-DRIFT, one layer earlier
 # (it does not promise element ORDER for a populated array, and it does
 # not promise `null` over `[]` - or vice versa - for an empty one). This
-# time the enumeration was done BEFORE writing the fix, per L-40's own
+# time the enumeration was done BEFORE writing the fix, per GL-40's own
 # instruction to enumerate a small space whole rather than search
 # inside it: null-vs-empty-array is one of six ways two Docker/runner
 # builds can spell an identical HostConfig value differently, and each
@@ -107,11 +107,11 @@
 # normalize_host_config()'s own trailing comment block for the full
 # six-item table and the reasoning behind each verdict.
 #
-# ISO-NULL-QUOTE (28/08/2026, GODS_LAWS.md L-09/L-40): the NULL-DRIFT
+# ISO-NULL-QUOTE (28/08/2026, GODS_LAWS.md GL-09/GL-40): the NULL-DRIFT
 # fix above (":null" before "," or "}" rewritten to "[]") was written
 # and reviewed as a plain sed pass over the raw JSON TEXT, with no
 # notion of being inside or outside a quoted string - exactly the kind
-# of blind substring match GODS_LAWS.md L-40's own closing warning
+# of blind substring match GODS_LAWS.md GL-40's own closing warning
 # exists to rule out. Adversarial review found the hole live, with a
 # reproduction that needs no Docker at all:
 # `{"Binds":["a:null,b"]}` - here "null" is CONTENT of a bind-mount
@@ -122,7 +122,7 @@
 # from the baseline could be pushed toward looking identical by this
 # same blind rewrite, which is precisely the thing this whole check
 # exists to prevent ("null e [] sao o mesmo nada; mas [] e
-# [\"/dev/uinput\"] nunca podem virar a mesma coisa", L-40). The fix,
+# [\"/dev/uinput\"] nunca podem virar a mesma coisa", GL-40). The fix,
 # collapse_null_outside_strings() in hostconfig_json.sh, replaces the blind sed with a
 # character-by-character scan that tracks whether the cursor is inside
 # a JSON string (honoring backslash escapes, so a string containing an
@@ -151,7 +151,7 @@
 # Usage: check_isolation.sh <container-name> <socket-name> [variante]
 # Usage: check_isolation.sh --selftest   (D-W8-274: the controls of hostconfig_json.sh, no container, no docker)
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
@@ -171,7 +171,7 @@ fail() {
 # both together; a Docker version bump that changes the shape of
 # `.HostConfig` will move this count too, and the point of this
 # constant is exactly to say so with a dedicated message instead of
-# leaving that discovery to the raw diff alone (GODS_LAWS.md L-40:
+# leaving that discovery to the raw diff alone (GODS_LAWS.md GL-40:
 # "a contagem aparece na saida, mesmo quando passa").
 readonly BASELINE_DOCKER_VERSION="29.7.2"
 readonly EXPECTED_HOSTCONFIG_KEY_COUNT=63
@@ -267,14 +267,14 @@ hostconfig_key_count() {
 }
 
 # The count line names the Docker version of the baseline file the run is compared against (G3a, residue R-2), never
-# the CI constant for a file measured later. No docker call: it reads only the header of the baseline file (L-17),
+# the CI constant for a file measured later. No docker call: it reads only the header of the baseline file (GL-17),
 # so the selftest calls it on the committed files.
 key_count_message() {
     printf 'check_isolation.sh: HostConfig tem %s campo(s) de topo (baseline: %s, medido com Docker %s)' \
         "$1" "$EXPECTED_HOSTCONFIG_KEY_COUNT" "$(baseline_docker_version "$2")"
 }
 
-# GODS_LAWS.md L-40: the count is printed even when this passes -
+# GODS_LAWS.md GL-40: the count is printed even when this passes -
 # "distingue olhou e estava tudo bem de nao olhou" - and a mismatch
 # gets a dedicated message pointing at the baseline file, instead of
 # only ever showing up buried in the raw diff further down.
@@ -284,7 +284,7 @@ assert_hostconfig_key_count_matches_baseline() {
     echo "$(key_count_message "$count" "$2")"
     [ "$count" -gt 0 ] || fail "HostConfig nao retornou NENHUM campo de topo (varredura vazia disfarcada de OK)"
     [ "$count" -eq "$EXPECTED_HOSTCONFIG_KEY_COUNT" ] \
-        || fail "HostConfig tem $count campo(s) de topo, o baseline esperava $EXPECTED_HOSTCONFIG_KEY_COUNT - campo novo apareceu (ex.: --mount populando .HostConfig.Mounts, que fica AUSENTE quando nao usado) ou o Docker mudou de versao: reconfira tests/container/hostconfig_baseline.txt (GODS_LAWS.md L-40/ISO-BASELINE)"
+        || fail "HostConfig tem $count campo(s) de topo, o baseline esperava $EXPECTED_HOSTCONFIG_KEY_COUNT - campo novo apareceu (ex.: --mount populando .HostConfig.Mounts, que fica AUSENTE quando nao usado) ou o Docker mudou de versao: reconfira tests/container/hostconfig_baseline.txt (GODS_LAWS.md GL-40/ISO-BASELINE)"
 }
 
 # Counts the "/sys/devices/system/cpu/cpuN/thermal_throttle" entries
@@ -301,7 +301,7 @@ masked_paths_cpu_thermal_count() {
     printf '%s' "$raw" | grep -oE '/sys/devices/system/cpu/cpu[0-9]+/thermal_throttle' | sed '/^$/d' | wc -l
 }
 
-# ENV-DRIFT (27/08/2026, GODS_LAWS.md L-40/ISO-BASELINE): the first cut
+# ENV-DRIFT (27/08/2026, GODS_LAWS.md GL-40/ISO-BASELINE): the first cut
 # of this check compared `actual_count` against `nproc` - one masked
 # path expected per logical CPU the scheduler reports. That is not what
 # Docker promises: moby's own default-masked-paths setup
@@ -333,14 +333,14 @@ assert_cpu_masked_path_count_matches_host() {
     expected_count="$(host_thermal_throttle_dir_count)"
     echo "check_isolation.sh: MaskedPaths tem $actual_count entrada(s) de cpuN/thermal_throttle (thermal_throttle presente neste host: $expected_count)"
     [ "$actual_count" = "$expected_count" ] \
-        || fail "MaskedPaths tem $actual_count entrada(s) de cpuN/thermal_throttle, esperava $expected_count (contagem real de /sys/devices/system/cpu/cpuN/thermal_throttle neste host, GODS_LAWS.md L-40/ISO-BASELINE - nao 'nproc': maquina virtualizada pode ter nucleos sem essa interface, e dockerd so mascara o que existe): provavel --security-opt systempaths=unconfined (ou equivalente) esvaziando MaskedPaths/ReadonlyPaths sem tocar nenhum dos campos que este portao checava antes do ISO-BASELINE"
+        || fail "MaskedPaths tem $actual_count entrada(s) de cpuN/thermal_throttle, esperava $expected_count (contagem real de /sys/devices/system/cpu/cpuN/thermal_throttle neste host, GODS_LAWS.md GL-40/ISO-BASELINE - nao 'nproc': maquina virtualizada pode ter nucleos sem essa interface, e dockerd so mascara o que existe): provavel --security-opt systempaths=unconfined (ou equivalente) esvaziando MaskedPaths/ReadonlyPaths sem tocar nenhum dos campos que este portao checava antes do ISO-BASELINE"
 }
 
 
 read_baseline_or_fail() {
     baseline_file="$1"
     [ -f "$baseline_file" ] \
-        || fail "baseline ausente: $baseline_file (portao sem baseline nao aprova por omissao, GODS_LAWS.md L-40)"
+        || fail "baseline ausente: $baseline_file (portao sem baseline nao aprova por omissao, GODS_LAWS.md GL-40)"
     content="$(grep -v '^#' "$baseline_file")"
     [ -n "$content" ] \
         || fail "baseline vazio (so tinha comentario) em $baseline_file - varredura vazia disfarcada de OK"
@@ -348,7 +348,7 @@ read_baseline_or_fail() {
 }
 
 # ISO-BASELINE, the point of this whole fatia: compares the ENTIRE
-# HostConfig block (all top-level fields, GODS_LAWS.md L-40) against a
+# HostConfig block (all top-level fields, GODS_LAWS.md GL-40) against a
 # live-measured baseline, instead of a hand-picked list of named
 # fields. A field nobody thought to check shows up here on its own,
 # because it shows up in the raw text either way. Runs before
@@ -398,7 +398,7 @@ assert_full_hostconfig_matches_baseline() {
     printf '%s\n' "$normalized" | tr ',' '\n' > "$diff_dir/atual"
     echo "check_isolation.sh: HostConfig DIVERGE do baseline medido (um campo por linha, virgula quebrada para leitura):" >&2
     diff -u "$diff_dir/baseline" "$diff_dir/atual" >&2 || true
-    fail "HostConfig nao bate com o baseline medido em $baseline_file (GODS_LAWS.md L-40/ISO-BASELINE)"
+    fail "HostConfig nao bate com o baseline medido em $baseline_file (GODS_LAWS.md GL-40/ISO-BASELINE)"
 }
 
 compositor_pid_in_container() {
@@ -501,7 +501,7 @@ assert_only_internal_socket() {
     [ -n "$kwin_pid" ] || fail "kwin_wayland nao encontrado dentro de '$container' (varredura vazia)"
 
     relay_pid="$(relay_pid_in_container "$container")"
-    [ -n "$relay_pid" ] || fail "wire_relay nao encontrado dentro de '$container' (varredura vazia) - GODS_LAWS.md L-09/WL-ACK-SMOKE-BLUNT A3b: a cadeia inteira (cliente, rele, KWin) tem de estar dentro do container"
+    [ -n "$relay_pid" ] || fail "wire_relay nao encontrado dentro de '$container' (varredura vazia) - GODS_LAWS.md GL-09/WL-ACK-SMOKE-BLUNT A3b: a cadeia inteira (cliente, rele, KWin) tem de estar dentro do container"
 
     # `-a` is load-bearing here, verified against the real container
     # (not assumed): plain `ss -xp` only lists ESTABLISHED unix
@@ -542,7 +542,7 @@ main() {
 
     assert_only_internal_socket "$container" "$socket_name"
 
-    echo "check_isolation.sh: isolamento provado para '$container' (GODS_LAWS.md L-09)"
+    echo "check_isolation.sh: isolamento provado para '$container' (GODS_LAWS.md GL-09)"
 }
 
 # --selftest (D-W8-274): the only argument this script takes besides the two of the real check. The controls live

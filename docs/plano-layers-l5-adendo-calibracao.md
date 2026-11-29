@@ -1,13 +1,13 @@
 # Adendo ao plano L-5 de `LAYERS-GATE-GFSS-GFUI`: calibração, sombra de inclusão e raiz das fixtures
 
-**Autor:** Caetano (CTO, C-level `opus`, esforço alto), 23/09/2026, 19:23 -03, em modo autônomo (L-34: decide no lugar do líder depois de pesquisar; o main registra).
+**Autor:** Caetano (CTO, C-level `opus`, esforço alto), 23/09/2026, 19:23 -03, em modo autônomo (GL-34: decide no lugar do líder depois de pesquisar; o main registra).
 **Emenda:** `docs/plano-layers-l5.md` (não editado). Onde este adendo e o plano divergem, vale este adendo; onde ele silencia, vale o plano.
 **Código lido:** HEAD `25579ed`, `tests/tools/check_layers_oracle.py` e `tests/tools/check_layers.py`.
 **Insumos:** a pesquisa `/var/tmp/glintfx-plan/pesquisa-calibracao-l5.md`; o diagnóstico `/var/tmp/glintfx-plan/fix-layers-L5-calibracao-windows.md`; os logs `/var/tmp/job-fedora-l5c.log` (run 35915733879, commit `25579ed`) e `/var/tmp/job-windbg-l5b.log` (run 35912952114, commit `07317a4`).
 
-Legenda (L-27): **[FATO-CASA]** lido ou medido aqui, com arquivo:linha ou comando; **[FATO-LOG]** do log do servidor, com linha; **[FATO-FONTE]** de terceiro, com URL; **[INFERÊNCIA]** raciocínio, disputável; **[DECISÃO]** escolha deste adendo, com a razão.
+Legenda (GL-27): **[FATO-CASA]** lido ou medido aqui, com arquivo:linha ou comando; **[FATO-LOG]** do log do servidor, com linha; **[FATO-FONTE]** de terceiro, com URL; **[INFERÊNCIA]** raciocínio, disputável; **[DECISÃO]** escolha deste adendo, com a razão.
 
-**O que rodou nesta máquina (L-45):** leitura de arquivos e logs; `python3 tests/tools/check_layers_oracle.py --selftest` (rc 0, 24 controles, nenhum compilador); dois `ast.parse` estáticos de `check_layers.py` num script de leitura (não importa o módulo, não chama o portão, não chama compilador). Nenhum oráculo, nenhum compilador, nenhum `--export-fixtures`.
+**O que rodou nesta máquina (GL-45):** leitura de arquivos e logs; `python3 tests/tools/check_layers_oracle.py --selftest` (rc 0, 24 controles, nenhum compilador); dois `ast.parse` estáticos de `check_layers.py` num script de leitura (não importa o módulo, não chama o portão, não chama compilador). Nenhum oráculo, nenhum compilador, nenhum `--export-fixtures`.
 
 ---
 
@@ -38,7 +38,7 @@ Legenda (L-27): **[FATO-CASA]** lido ou medido aqui, com arquivo:linha ou comand
 
 - **[FATO-CASA]** Cada caso já é **uma unidade de tradução por arquivo-alvo**: `_judge_one_case` (`check_layers_oracle.py:639-657`) faz uma invocação por alvo do tipo fonte, e o alvo é o próprio arquivo de camada pura (`_plant_case_fixture`, `check_layers.py:1557-1566`). Isso não fecha a sombra: ela acontece **dentro** de um arquivo, entre duas diretivas.
 - **[FATO-CASA]** Varredura estática das tabelas de `check_layers.py` (`ast.parse`, sem executar): 186 chamadas literais de `Case`, mais as três famílias geradas por compreensão (`B7`, `C12`, `F18`) e as seis de codificação (`E1`..`E7`, uma diretiva cada). **Nenhuma** fixture tem um cabeçalho permitido seguido de um proibido no mesmo arquivo; as que citam duas vezes `include` são `H3` (`#pragma include_alias` + um `#include`) e as `L6`..`L8b` (`__has_include` + um `#include <fstream>`). A estreia `M-CR` (`M3`, `M15`) tem um `#include` só.
-- **Consequência:** nenhum veredito do oráculo até aqui, nem a estreia prevista, depende do buraco. Mas a tabela cresce a cada fatia, e um oráculo que passa calado quando a forma aparecer viola a L-40. A garantia tem de ser de construção, não de sorte da tabela.
+- **Consequência:** nenhum veredito do oráculo até aqui, nem a estreia prevista, depende do buraco. Mas a tabela cresce a cada fatia, e um oráculo que passa calado quando a forma aparecer viola a GL-40. A garantia tem de ser de construção, não de sorte da tabela.
 
 ### 1.3 O desenho escolhido: cabeçalhos padrão substituídos por arquivos vazios, só no julgamento dos casos
 
@@ -48,11 +48,11 @@ Por que fecha por construção:
 
 - **[FATO-FONTE]** GCC: `-I` é procurado *"after the current directory (for the quote form of the directive) and ahead of the standard system directories"* (<https://gcc.gnu.org/onlinedocs/cpp/Search-Path.html>). MSVC: a forma com ângulo procura *"1) Along the path that's specified by each /I compiler option. 2) ... the INCLUDE environment variable"*; a forma com aspas procura antes a pasta do arquivo que inclui (<https://learn.microsoft.com/en-us/cpp/preprocessor/hash-include-directive-c-cpp>). Logo, `#include <cstdint>` resolve para o arquivo vazio nos três compiladores, e um nome **não** permitido continua resolvendo para o arquivo real do sistema.
 - Arquivo vazio não abre nada. Então, numa unidade de caso, só três tipos de nó podem ter filhos: arquivo de camada pura (é descido, e o que ele abre aparece), arquivo proibido (o caso já "puxou proibido") e nada mais. **Não sobra caminho para um proibido ser aberto antes, sem ser visto, por um permitido.** O que fica de fora está em 1.5.
-- A classificação "padrão" passa a ser **o conjunto de caminhos dos arquivos vazios**, conhecido por construção a partir do manifesto (L-40 item 5: enumeração fechada), e não mais o conjunto aprendido na calibração.
+- A classificação "padrão" passa a ser **o conjunto de caminhos dos arquivos vazios**, conhecido por construção a partir do manifesto (GL-40 item 5: enumeração fechada), e não mais o conjunto aprendido na calibração.
 - **Não cria violação falsa.** **[FATO-CASA]** O portão tem semântica de união: toda diretiva de todo ramo conta (`check_layers.py:33-35`, `:847` em diante). O conteúdo dos cabeçalhos padrão só muda o que o compilador faz através de macro e de `__has_include`, isto é, de qual ramo fica ativo; qualquer diretiva que o compilador execute num ramo é uma diretiva que o portão também julga. Diretiva que o compilador executa e o portão deixa passar só acontece por **divergência de leitura**, que é exatamente o defeito que o oráculo procura.
 - **Custo:** zero invocação extra por caso; uma escrita de uns cem arquivos vazios por trabalho.
 
-**Prior art (L-43, L-44), técnica aprendida, nada copiado (L-29, só documentação lida):**
+**Prior art (GL-43, GL-44), técnica aprendida, nada copiado (GL-29, só documentação lida):**
 
 - **[FATO-FONTE]** pycparser distribui cabeçalhos falsos da libc (`utils/fake_libc_include`) justamente para pré-processar código sem depender do conteúdo dos cabeçalhos reais do sistema (<https://github.com/eliben/pycparser/blob/main/README.rst>; <https://eli.thegreenplace.net/2015/on-parsing-c-type-declarations-and-fake-headers>).
 - **[FATO-FONTE]** Os testes do clang-tidy usam *"a set of simulated system header files"* em `checkers/Inputs/Headers` (<https://clang.llvm.org/extra/clang-tidy/Contributing.html>).
@@ -62,10 +62,10 @@ Por que fecha por construção:
 
 | Alternativa | Motivo do descarte |
 |---|---|
-| Deixar como está e só declarar o risco | Passa calado quando a forma aparecer na tabela. Viola a L-40. |
+| Deixar como está e só declarar o risco | Passa calado quando a forma aparecer na tabela. Viola a GL-40. |
 | "Uma unidade por arquivo de caso" | **Já é assim** ([FATO-CASA] acima). Não fecha a sombra entre duas diretivas do mesmo arquivo. |
 | Uma unidade por diretiva de inclusão | Exige separar o arquivo em diretivas, que é exatamente a leitura de texto que está sob teste. Circular. |
-| `-fshow-skipped-includes` | Existe e faz o que precisa **só no Clang** ([FATO-FONTE] 1.1). Não há equivalente no GCC nem no MSVC. Quebraria a regra de mesma pergunta nos cinco sistemas (L-04). |
+| `-fshow-skipped-includes` | Existe e faz o que precisa **só no Clang** ([FATO-FONTE] 1.1). Não há equivalente no GCC nem no MSVC. Quebraria a regra de mesma pergunta nos cinco sistemas (GL-04). |
 | `-dI` (GCC e Clang) | Existe nos dois: GCC *"Output '#include' directives in addition to the result of preprocessing"* (<https://gcc.gnu.org/onlinedocs/gcc/Preprocessor-Options.html>); Clang *"Print include directives in -E mode in addition to normal output"* (URL do Clang acima). Descartado porque: não existe no MSVC; e a saída sai misturada ao texto pré-processado no stdout, onde **[INFERÊNCIA]** uma macro de objeto que expande para `# include <x>` forja uma linha igual à do compilador. |
 | Arquivo de dependência (`-MD`/`-MF`) e `/sourceDependencies` | Lista plana, sem pai ([FATO-FONTE] <https://learn.microsoft.com/en-us/cpp/build/reference/sourcedependencies>): mostra que `F` foi aberto, não **quem** o incluiu. Não atribui a diretiva ao arquivo de camada pura. |
 | Cabeçalhos-casca por arquivo sombreado (uma casca sem guarda com o nome de `F`, que inclui o `F` real por caminho absoluto) | Frágil: o mesmo nome relativo existe em mais de uma pasta do sistema, e `#include_next` dentro do real muda de comportamento quando ele é aberto por caminho absoluto. Mexe no conteúdo que se quer medir. |
@@ -82,7 +82,7 @@ Por que fecha por construção:
 - **Sentinela de sombra** (**[DECISÃO]**): da árvore **real** da calibração, o oráculo escolhe `X` = o primeiro filho do `<cstdint>` real cujo nome-base **não** está em `stdlib_permitidos` (previsto: `bits/c++config.h` no libstdc++, **[FATO-CASA]** `/usr/include/c++/16/cstdint:40`; `yvals.h` ou `yvals_core.h` no STL da Microsoft, **[INFERÊNCIA]**). Monta o arquivo `#include <cstdint>` + `#include "<caminho absoluto de X>"` e o roda duas vezes:
   - **configuração real** (sem `std_stubs/`): resultado **impresso sempre**, nunca reprova: "sombra presente neste compilador: sim" se `X` não aparecer como filho direto, "não" se aparecer. É a régua que mostra, rodada a rodada, que o instrumento antigo era cego aqui;
   - **configuração de caso** (com `std_stubs/`): `X` **tem de** aparecer como filho direto e sair "proibido". Senão, falha de instrumento.
-  - Sem candidato `X` (o `<cstdint>` real não abriu nenhum arquivo de nome não permitido): falha de instrumento (L-40: medição vazia reprova).
+  - Sem candidato `X` (o `<cstdint>` real não abriu nenhum arquivo de nome não permitido): falha de instrumento (GL-40: medição vazia reprova).
 
 ---
 
@@ -122,7 +122,7 @@ Com a seção 1, o conjunto real **não classifica mais nada** nos casos. Ele co
 
 - Censo = nomes-base de `stdlib_permitidos` presentes **em qualquer profundidade** da árvore real, cujo diretório é o de pelo menos um filho direto da sonda com nome permitido (barra homônimos em `tr1/`, `experimental/`, `ext/`).
 - **Piso de 60, inalterado.** **[DECISÃO]** O número não muda; muda o **universo** em que é contado, porque o antigo (só profundidade 1) era inatingível por mecanismo documentado ([FATO-FONTE] 1.1), não por limiar mal escolhido. Isto é consertar o instrumento, não afrouxar o critério depois de ver o dado (L-43).
-- Os nomes permitidos **ausentes** do censo são impressos por nome em toda rodada (L-40).
+- Os nomes permitidos **ausentes** do censo são impressos por nome em toda rodada (GL-40).
 
 ### C-3: sentinela primeiro, com folha própria (adotado e endurecido)
 
@@ -134,7 +134,7 @@ Com a seção 1, o conjunto real **não classifica mais nada** nos casos. Ele co
 
 ## 4. Sub-fatias
 
-Ordem: **L-5d, L-5e, L-5f, L-5g**, commit local por sub-fatia, **um push só** depois das quatro (cada push custa um CI inteiro, e a rodada do servidor é a estreia comum das quatro). Laboratório fora da árvore, como na L-5b (memória "dois agentes na mesma árvore"). Todas seguem L-17 (40 linhas, 4 parâmetros, 3 níveis por função) e L-20 (o controle é escrito e **visto vermelho** antes do código).
+Ordem: **L-5d, L-5e, L-5f, L-5g**, commit local por sub-fatia, **um push só** depois das quatro (cada push custa um CI inteiro, e a rodada do servidor é a estreia comum das quatro). Laboratório fora da árvore, como na L-5b (memória "dois agentes na mesma árvore"). Todas seguem GL-17 (40 linhas, 4 parâmetros, 3 níveis por função) e GL-20 (o controle é escrito e **visto vermelho** antes do código).
 
 Regra comum de mutação (L-27): mutante aplicado em **cópia extraída fora da árvore**, sobre um SHA já commitado; o autoteste tem de reprovar **e nomear o controle esperado**; registro em `/var/tmp/glintfx-plan/mutacoes-layers-L5d-g.md` (mutante, SHA-base, comando, saída). Mutante que sobrevive reprova a sub-fatia.
 
@@ -211,7 +211,7 @@ O item fecha (✅, L-63: só depois da verificação, nunca direto da implementa
 1. As sub-fatias L-1 a L-4 fechadas como já registrado na linha do item em `TODO.md` (o main confere a linha, este adendo não afirma o estado delas).
 2. **L-5 fechada**: os doze itens do plano §8.1, com três emendas: o item 2 passa a exigir também `O-20` a `O-26`; o item 3 passa a exigir também os mutantes `M-O20a` a `M-O26d`; o item 5 passa a exigir, no log de cada trabalho, as linhas novas listadas em 5.1-2.
 3. A estreia de 5.2 executada e registrada, com o resultado comparado à previsão, item por item.
-4. **Revisão independente adversarial** de L-5d a L-5g (L-12; e, pela emenda de 22/09 da L-34, com sabotagem de família de modelo **diferente** da do planejador e do implementador), que **executa** o autoteste e aplica mutantes próprios, não só os deste adendo.
+4. **Revisão independente adversarial** de L-5d a L-5g (GL-12; e, pela emenda de 22/09 da GL-34, com sabotagem de família de modelo **diferente** da do planejador e do implementador), que **executa** o autoteste e aplica mutantes próprios, não só os deste adendo.
 5. Os itens de INBOX desta cadeia registrados em `TODO.md`: os três do plano §11, mais `ORACULO-CAMADAS-PREINCLUDE` (1.5).
 6. Nenhuma VIOLAÇÃO pendente sem decisão: toda violação real que o oráculo achar tem item próprio e decisão registrada.
 
@@ -222,7 +222,7 @@ O item fecha (✅, L-63: só depois da verificação, nunca direto da implementa
 Formato do arquivo: título com data e hora reais, "Quem decidiu", pergunta, opções, escolha e porquê, porta de mão única, custo de reverter, fontes. Um bloco por decisão; nenhuma muda o que a biblioteca aceita ou entrega (todas são do instrumento de teste).
 
 **D-L5d-1: o falso negativo por sombra fecha por construção, com cabeçalhos padrão vazios só no julgamento dos casos.**
-Quem decidiu: Caetano (CTO, `opus`). Pergunta que teria ido ao líder: "o oráculo pode deixar passar uma inclusão proibida escrita depois de uma permitida que já a abriu por dentro; aceitamos o risco, fechamos só no Clang, ou fechamos nos três compiladores?" Opções: declarar e aceitar; `-fshow-skipped-includes` só no Clang; `-dI` no GCC e Clang; cascas por arquivo; **cabeçalhos padrão vazios na configuração de caso (escolhida)**. Porquê: única que fecha nos três com o mesmo mecanismo (L-04) e custo zero por caso; a semântica de união do portão impede violação falsa. Não é porta de mão única; reverter é barato (um diretório de inclusão). Fontes: cpplib Guard-Macros, Clang Command Line Reference, Microsoft `once`, pycparser, clang-tidy Contributing (URLs na seção 1).
+Quem decidiu: Caetano (CTO, `opus`). Pergunta que teria ido ao líder: "o oráculo pode deixar passar uma inclusão proibida escrita depois de uma permitida que já a abriu por dentro; aceitamos o risco, fechamos só no Clang, ou fechamos nos três compiladores?" Opções: declarar e aceitar; `-fshow-skipped-includes` só no Clang; `-dI` no GCC e Clang; cascas por arquivo; **cabeçalhos padrão vazios na configuração de caso (escolhida)**. Porquê: única que fecha nos três com o mesmo mecanismo (GL-04) e custo zero por caso; a semântica de união do portão impede violação falsa. Não é porta de mão única; reverter é barato (um diretório de inclusão). Fontes: cpplib Guard-Macros, Clang Command Line Reference, Microsoft `once`, pycparser, clang-tidy Contributing (URLs na seção 1).
 
 **D-L5d-2: resíduo declarado, `stdc-predef.h`.**
 Quem decidiu: Caetano. Pergunta: "a pré-inclusão implícita do GCC e do Clang no Linux esconde um nome; fechamos agora ou declaramos?" Opções: `-ffreestanding` (muda o compilador sob teste); **declarar e registrar `ORACULO-CAMADAS-PREINCLUDE` (escolhida)**. Porquê: um nome só, já reprovado pela lista de permitidos do portão; mudar o modo do compilador falsearia o resto. Reverter: barato.
@@ -260,12 +260,12 @@ Quem decidiu: Caetano. Opções: um push por sub-fatia; **um push para as quatro
 
 ## 9. Leis aplicadas
 
-- **L-45 (projeto):** nada do oráculo rodou aqui; todo controle novo usa saída enlatada; o único comando executado foi o `--selftest`.
-- **L-40:** a sombra deixa de ser silêncio (trava de folha vazia, sentinela de sombra); linhas fora da árvore, censo e ausentes impressos sempre; enumerações fechadas (famílias de inclusão, arquivos vazios por nome do manifesto).
-- **L-43 (global) e L-34 (emenda de 09/09):** manual oficial primeiro (GCC, Clang, Microsoft), depois dor e prática da comunidade (Ninja, pycparser, clang-tidy); cada critério escrito antes do dado da rodada que o mede; o piso de 60 mantido.
+- **GL-45 (projeto):** nada do oráculo rodou aqui; todo controle novo usa saída enlatada; o único comando executado foi o `--selftest`.
+- **GL-40:** a sombra deixa de ser silêncio (trava de folha vazia, sentinela de sombra); linhas fora da árvore, censo e ausentes impressos sempre; enumerações fechadas (famílias de inclusão, arquivos vazios por nome do manifesto).
+- **L-43 (global) e GL-34 (emenda de 09/09):** manual oficial primeiro (GCC, Clang, Microsoft), depois dor e prática da comunidade (Ninja, pycparser, clang-tidy); cada critério escrito antes do dado da rodada que o mede; o piso de 60 mantido.
 - **L-36 (global):** estreia vermelha por sub-fatia (mutante local e vermelho do servidor já registrado ou medido a cada rodada) e estreia do oráculo inteiro depois da rodada verde.
-- **L-04:** mesmo mecanismo nos três compiladores; `-fshow-skipped-includes` e `-dI` descartados por serem de um lado só.
-- **L-17, L-20, L-27:** funções pequenas e com nome, controle visto vermelho antes do código, mutação em cópia fora da árvore; fato separado de inferência em todo o texto.
-- **L-29:** só documentação lida; nenhum código de terceiro aberto.
+- **GL-04:** mesmo mecanismo nos três compiladores; `-fshow-skipped-includes` e `-dI` descartados por serem de um lado só.
+- **GL-17, GL-20, L-27:** funções pequenas e com nome, controle visto vermelho antes do código, mutação em cópia fora da árvore; fato separado de inferência em todo o texto.
+- **GL-29:** só documentação lida; nenhum código de terceiro aberto.
 
 **Porte (L-08, sem prazo):** quatro sub-fatias, um arquivo tocado (`tests/tools/check_layers_oracle.py`), sete controles novos (`O-20` a `O-26`), dois atualizados (`O-8`, `O-19`), dezesseis mutantes, uma rodada do CI verde, uma estreia no servidor, sete decisões para registrar.

@@ -9,7 +9,7 @@
 // ever aliases a type that no longer satisfies display_connection_port
 // (a typo, a signature that drifted while the concept did not, or vice
 // versa), THIS FILE fails to compile on every build that reaches
-// src/platform/wayland/ - GODS_LAWS.md L-19/L-40: a build that silently
+// src/platform/wayland/ - GODS_LAWS.md GL-19/GL-40: a build that silently
 // links an empty or mismatched platform layer is exactly the failure
 // mode this project's laws forbid, and a compile error here is how
 // "the build breaks instead of compiling vazio" is enforced for the
@@ -24,7 +24,7 @@
 // Wayland side only asserted the narrower display_connection_port -
 // what actually held the Linux build to the wider contract was
 // display_facade.cpp's own static_assert, one layer up, never this
-// file. GODS_LAWS.md L-04/L-17 (paridade: a boa pratica de um irmao so'
+// file. GODS_LAWS.md GL-04/L-17 (paridade: a boa pratica de um irmao so'
 // se propaga quando alguem procura o gemeo): now that wait_events()
 // (display_adapter.hpp/.cpp, this same fatia) exists, this check
 // mirrors its Win32 sibling exactly, so a future edit that breaks
@@ -40,12 +40,12 @@ namespace glintfx::platform {
 
 static_assert(display_connection_port<selected_display_adapter>,
               "selected_display_adapter must satisfy display_connection_port - "
-              "GODS_LAWS.md L-19/ARCH-PORTS: the compile-time selection wired in a "
+              "GODS_LAWS.md GL-19/ARCH-PORTS: the compile-time selection wired in a "
               "type that does not satisfy the port contract");
 
 static_assert(display_backend_port<selected_display_adapter>,
               "selected_display_adapter must satisfy display_backend_port - "
-              "GODS_LAWS.md L-04/L-19: pump_events() and wait_events() must both exist, "
+              "GODS_LAWS.md GL-04/GL-19: pump_events() and wait_events() must both exist, "
               "the exact capability display_backend_port.hpp's own header comment names "
               "LOOP-RUN fatia 7 as owing it on this side too");
 

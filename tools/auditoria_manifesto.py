@@ -3,7 +3,7 @@
 #
 # auditoria_manifesto.py - W8 closure, F1 (D-W8-1990, ordem-f1-w8.md): the appendix "frozen public
 # text" of each dedicated API review of the W8 (docs/auditoria-api-{shapes,texture,image-resolver,
-# sprite-shade}.md). Test tooling, not product code. Standard library only (L-07).
+# sprite-shade}.md). Test tooling, not product code. Standard library only (GL-07).
 #
 # WHY NOT tools/auditoria_texto_congelado.py: that tool rebuilds the final text as "review fences
 # plus a hand-written list of amendments". The W8 reviews use 3-backtick fences (that tool reads
@@ -22,7 +22,7 @@
 #   check-headers the headers in <root> are exactly the ones the appendix froze. Run only at the
 #                 closing commit, before the tag; never registered in CTest (it would freeze them).
 #
-# FAIL-CLOSED (L-36/L-40 of the project): a section 2 that names no header, a missing appendix, a
+# FAIL-CLOSED (L-36/GL-40 of the project): a section 2 that names no header, a missing appendix, a
 # missing header, a changed body or a hand-edited table all fail with code 1, by name.
 #
 # USAGE: auditoria_manifesto.py generate|verify|check-headers <root> <review.md>...

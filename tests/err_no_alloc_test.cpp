@@ -14,7 +14,7 @@
 #include "harness/test_registry.hpp"
 
 // err_no_alloc_test.cpp - CE-2 of CORE-ERROR (TODO.md, GODS_LAWS.md
-// L-20): proves, by COUNTING, that constructing, copying, moving,
+// GL-20): proves, by COUNTING, that constructing, copying, moving,
 // assigning and destroying a CONTEXT-LESS gltfx_err never touches the
 // heap. "Never allocates" in err.hpp's own comment is a claim this
 // file exists to check, not to trust.
@@ -75,7 +75,7 @@
 // CONSERTO, mesmo padrao que TODO OUTRO arquivo deste diretorio que
 // toca ensure_context() ja usa (err_context_test.cpp, err_copy_on_
 // write_test.cpp, err_copy_terminates_window_validation_test.cpp,
-// entre outros - "isolado ou padrao?", GODS_LAWS.md L-17 do projeto:
+// entre outros - "isolado ou padrao?", GODS_LAWS.md GL-17 do projeto:
 // este arquivo era o UNICO desse grupo sem as duas formas nothrow):
 // adicionar `operator new(size_t, const std::nothrow_t&)` e `operator
 // delete(void*, const std::nothrow_t&)`, alimentando OS MESMOS
@@ -87,7 +87,7 @@
 namespace {
 
 // ATOMIC, NAO std::size_t PLANO (achado ERR-COPY-RED, GODS_LAWS.md
-// L-40/L-43, mesmo mecanismo ja documentado em fixation_write_and_err_
+// GL-40/L-43, mesmo mecanismo ja documentado em fixation_write_and_err_
 // copy_oom_test.cpp): com contadores planos e -O2, o GCC reordena a
 // leitura "antes"/"depois" em torno da chamada real a operator new
 // (reconhece a ASSINATURA como a `new` builtin e aplica suas proprias
@@ -197,7 +197,7 @@ GLINTFX_TEST(context_less_error_lifecycle_never_allocates) {
     const std::size_t final_alloc_count = g_alloc_count;
     const std::size_t final_dealloc_count = g_dealloc_count;
 
-    // L-40: the counts that decide PASS/FAIL are printed even when
+    // GL-40: the counts that decide PASS/FAIL are printed even when
     // they pass - a portal that scans nothing and prints green is the
     // defect this project's gates exist to never ship.
     std::println("err_no_alloc_test: {} allocation(s), {} deallocation(s) across construct, "
@@ -210,7 +210,7 @@ GLINTFX_TEST(context_less_error_lifecycle_never_allocates) {
 
 // context_bearing_error_copy_allocates_zero_times - T2 da onda
 // W-ERRCOPY (TODO.md ERR-COPY-RED, ESCOPO.md Decisao 17,
-// GODS_LAWS.md L-20/L-35): o caso ACIMA so' prova que um gltfx_err
+// GODS_LAWS.md GL-20/L-35): o caso ACIMA so' prova que um gltfx_err
 // SEM contexto nunca aloca - o proprio nome dele diz "of a
 // context-less gltfx_err". Nenhum caso deste arquivo, ate' esta
 // fatia, contou uma copia de um erro QUE CARREGA contexto. A Decisao
@@ -243,7 +243,7 @@ GLINTFX_TEST(context_bearing_error_copy_allocates_zero_times) {
     const std::size_t final_alloc_count = g_alloc_count;
     const std::size_t final_dealloc_count = g_dealloc_count;
 
-    // L-40: contagem impressa mesmo quando (ainda) nao e' zero - o
+    // GL-40: contagem impressa mesmo quando (ainda) nao e' zero - o
     // ponto desta fatia e' justamente que ela NAO e' zero hoje.
     std::println("err_no_alloc_test: {} allocation(s), {} deallocation(s) copying a gltfx_err "
                  "WITH an attached context (ESCOPO.md Decisao 17: deveria ser zero e zero)",

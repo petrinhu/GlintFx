@@ -22,8 +22,8 @@
 #include "harness/test_registry.hpp"
 
 // gfss_declaration_registry_doc_oracle_test.cpp - GFSS-DECL-PARSE
-// review remediation (TODO.md wave W5, GODS_LAWS.md L-17/L-20/L-27/
-// L-36/L-40, achado CRITICO da revisao adversarial de 9266b31): the
+// review remediation (TODO.md wave W5, GODS_LAWS.md GL-17/GL-20/GL-27/
+// L-36/GL-40, achado CRITICO da revisao adversarial de 9266b31): the
 // THIRD role's own witness that k_property_value_contracts (104
 // rows), k_shorthand_names (11) and k_refused_property_names's own
 // `detail` field (10) each say what docs/gfss-property-registry-v1.md
@@ -47,7 +47,7 @@
 //
 // WHY THE DOC IS READ AT TEST TIME, NEVER RETYPED INTO A SECOND C++
 // TABLE HERE (project leader's own order relayed through the team
-// lead, GODS_LAWS.md L-27): gfss_property_registry_test.cpp's own
+// lead, GODS_LAWS.md GL-27): gfss_property_registry_test.cpp's own
 // k_expected_table precedent (retype 104 rows independently, compare
 // against k_property_table) does not apply here - THAT table's five
 // columns are short, uncorrelated literals; THIS registry's own §6
@@ -66,7 +66,7 @@
 // from a distance.
 //
 // WHAT THIS ORACLE DOES NOT ATTEMPT, DECLARED RATHER THAN HIDDEN
-// (GODS_LAWS.md L-27): it parses §6's own "tipo" cell into the SAME
+// (GODS_LAWS.md GL-27): it parses §6's own "tipo" cell into the SAME
 // seven-way shape property_value_contract.hpp itself carries (raw /
 // color / time-list / natures bitmask / keyword set) - not the min/max
 // arity a `(1 a 4)` cell names, not the number range a `[0, 1]` cell
@@ -76,7 +76,7 @@
 // `detail` is what this file catches mechanically.
 //
 // SIX OF THE TEN REFUSED-NAME `detail` VALUES ARE NOT DERIVABLE FROM
-// OUR OWN DOC AT ALL (marked INFERENCE, GODS_LAWS.md L-27): `place-
+// OUR OWN DOC AT ALL (marked INFERENCE, GODS_LAWS.md GL-27): `place-
 // content`/`place-items`/`place-self`/`flex`/`inset`/`white-space`
 // each expand to real CSS longhands whose names do not share a sheet-
 // name PREFIX with the shorthand itself (unlike `transition-*`/
@@ -106,7 +106,7 @@ namespace {
     return buffer.str();
 }
 
-// --- tiny, hand-rolled markdown-table reading (GODS_LAWS.md L-07: no
+// --- tiny, hand-rolled markdown-table reading (GODS_LAWS.md GL-07: no
 // <regex>, matching this project's own hand-written parser house
 // style already set by tokenizer.cpp/selector_parse.cpp) ------------
 
@@ -434,7 +434,7 @@ struct registry_doc_row {
 } // namespace
 
 GLINTFX_TEST(registry_doc_extraction_finds_the_whole_closed_vocabulary_first) {
-    // GODS_LAWS.md L-36/L-40: the piso de varredura nao-vazia, checked
+    // GODS_LAWS.md L-36/GL-40: the piso de varredura nao-vazia, checked
     // BEFORE any row-by-row comparison below trusts the extraction at
     // all - a broken parser that silently returns zero rows must fail
     // loud here, never read as "104 clean rows, nothing to report".

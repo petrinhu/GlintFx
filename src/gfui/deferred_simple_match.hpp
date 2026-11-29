@@ -7,7 +7,7 @@
 #include "gfui/match_verdict.hpp"
 
 // deferred_simple_match.hpp - GFSS-MATCH-COMBINE (TODO.md, GODS_
-// LAWS.md L-17/L-19/L-20/L-22/L-28/L-40; docs/plano-w6-folha-de-
+// LAWS.md GL-17/GL-19/GL-20/GL-22/GL-28/GL-40; docs/plano-w6-folha-de-
 // estilo.md, fatia S-2): judges, at ONE node, with a scope, the simple
 // selectors of a compound that compound_match.hpp's own match_
 // compound() marks deferred AND that THIS fatia now owns -
@@ -18,7 +18,7 @@
 // the SAME compound, "rejeicao vence adiamento" already spent).
 //
 // WHY A SEPARATE FILE FROM compound_match.cpp, NOT A NEW BRANCH THERE
-// (GODS_LAWS.md L-17 "arquivo e atomo de assunto"): compound_match.cpp
+// (GODS_LAWS.md GL-17 "arquivo e atomo de assunto"): compound_match.cpp
 // judges a compound against `node` ALONE, no other node ever consulted
 // (its own header comment's own scope line) - `:not()` needs to run
 // the FULL two-level match (compound AND combinator) on its own
@@ -26,7 +26,7 @@
 // root) neither match_compound()'s own signature nor its own algorithm
 // ever receives. Folding either in would give compound_match.cpp a
 // second reason to change (a combinator-level concern bleeding into a
-// single-node evaluator), exactly what L-17 forbids.
+// single-node evaluator), exactly what GL-17 forbids.
 //
 // WHAT STILL DEFERS THROUGH THIS FUNCTION TOO, ON PURPOSE:
 // `:placeholder-shown` (docs/node-view-and-matching.md's own gap 1,
@@ -34,7 +34,7 @@
 // (`::before`/`::after`, LAYOUT-PSEUDO-BOXES's own future scope) -
 // neither is owned HERE either, so a compound carrying one of those
 // alongside a satisfied `:not()`/`:scope` still comes back `deferred`
-// overall, never a false `matched` (GODS_LAWS.md L-40's own "green
+// overall, never a false `matched` (GODS_LAWS.md GL-40's own "green
 // without looking").
 //
 // `:where()` IS NOT THIS FATIA'S CONCERN (D-W6-12/D-W6-7, plano S-4,

@@ -5,7 +5,7 @@
 // own header comment for what this data proves and how it was cross-
 // checked against docs/plano-w6b-placa-e-laco.md sec. 11.2's own
 // table). Kept as a separate #include rather than inline in the .cpp
-// (GODS_LAWS.md L-17), the same precedent tests/gfss_property_
+// (GODS_LAWS.md GL-17), the same precedent tests/gfss_property_
 // registry_test_table.inc already set for this project's other
 // append-only registry: "eight rows of ratified data" and "the test
 // logic that reads them" are two different reasons to change. Not a

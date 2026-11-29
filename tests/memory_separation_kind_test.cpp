@@ -14,7 +14,7 @@
 // enumeration for classify_by_memory_separation() - the two values
 // this machine actually measured (the NVIDIA's 4 GiB pool, the
 // llvmpipe's own "total == system RAM"), plus the boundaries (GODS_
-// LAWS.md L-40/L-43: a value one step past the freshly-widened
+// LAWS.md GL-40/L-43: a value one step past the freshly-widened
 // fronteira, never just the exact edge).
 
 using glintfx::gltfx_gpu_kind;

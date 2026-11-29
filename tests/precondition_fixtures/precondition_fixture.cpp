@@ -60,7 +60,7 @@
 // dumps in 30 minutes of this gate running, drkonqi-coredump-launcher
 // dropping connections - "Too many incoming connections (16)").
 // RLIMIT_CORE=0 would NOT be enough: this machine's core_pattern is a
-// pipe to systemd-coredump (GODS_LAWS.md L-25), and a piped
+// pipe to systemd-coredump (GODS_LAWS.md GL-25), and a piped
 // core_pattern is invoked by the kernel regardless of RLIMIT_CORE -
 // the limit only affects the traditional on-disk dump path. Setting
 // PR_SET_DUMPABLE to 0 instead makes the kernel's own do_coredump()

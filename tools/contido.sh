@@ -28,7 +28,7 @@
 # environment variable can forge "already contained". The readers take them as arguments only so
 # the selftest can build a fake tree.
 #
-# Identifiers are English (project L-21); the printed messages are Portuguese and fixed.
+# Identifiers are English (project GL-21); the printed messages are Portuguese and fixed.
 
 # contido_decide P U C_user C_fatia N CI PROBE
 #   P, U, C_user, C_fatia: an integer, `max` (P only) or `ilegivel`

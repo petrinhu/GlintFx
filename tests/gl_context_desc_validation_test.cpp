@@ -13,7 +13,7 @@
 #include "harness/test_registry.hpp"
 
 // gl_context_desc_validation_test.cpp - GL-CONTEXT (docs/plano-w6b-
-// placa-e-laco.md fatia 2b, D-W6b-14/16/17, GODS_LAWS.md L-20): the
+// placa-e-laco.md fatia 2b, D-W6b-14/16/17, GODS_LAWS.md GL-20): the
 // TDD red/green witness for glintfx::platform::validate_gl_context_
 // desc() (src/platform/gl/gl_context_desc_validation.hpp) - the five
 // cases the plan's own fatia 2b row names for this atom.

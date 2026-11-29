@@ -9,13 +9,13 @@
 #include "shorthand_longhand_table.hpp"
 
 // shorthand_four_sides.hpp - GFSS-SHORTHAND (TODO.md wave W6, GODS_LAWS.
-// md L-17/L-20/L-40, docs/plano-w6-folha-de-estilo.md D-W6-3, dossie
+// md GL-17/GL-20/GL-40, docs/plano-w6-folha-de-estilo.md D-W6-3, dossie
 // SS3.2): margin, padding, border-width, border-style, border-color -
 // the CSS "1 to 4 values, clockwise from the top" shorthand shape. NEVER
 // shared with shorthand_four_corners.cpp (border-radius's own distinct
 // corner order, TL/TR/BR/BL) - two different distribution rules over
 // the SAME "1 to 4 components" arity earn two files, not one with a
-// mode flag (GODS_LAWS.md L-17).
+// mode flag (GODS_LAWS.md GL-17).
 //
 // THE DISTRIBUTION, FROM THE SPEC (CSS Backgrounds and Borders Level 3's
 // own shorthand grammar, the SAME rule every four-sides shorthand this

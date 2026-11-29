@@ -5,18 +5,18 @@
 # Single subject: puts every tests/container/*.cpp Wayland/EGL fixture
 # INTO this build's compile_commands.json, and nothing else.
 #
-# LINT-CONTAINER-SMOKES (TODO.md, GODS_LAWS.md L-09/L-17/L-40): these
+# LINT-CONTAINER-SMOKES (TODO.md, GODS_LAWS.md GL-09/GL-17/GL-40): these
 # fixtures are the ones tests/container/Containerfile compiles with raw
 # g++ invocations and the `wayland-container` CI job then RUNS inside a
 # container against a real, isolated Wayland compositor (GODS_LAWS.md
-# L-09 - never on the host, never in this developer's live session).
+# GL-09 - never on the host, never in this developer's live session).
 # Because they never entered THIS project's own CMake build, they never
 # entered compile_commands.json, and run-clang-tidy (tools/preci.sh's
 # own stage_tidy) only ever analyzes what is in that bank - a fixture
 # outside it is silently never analyzed, success and all. Measured
 # 19/09/2026: 20 .cpp tracked, 1 in the bank.
 #
-# GODS_LAWS.md L-09, the constraint that shapes every line below: an
+# GODS_LAWS.md GL-09, the constraint that shapes every line below: an
 # OBJECT library is COMPILED ONLY - CMake never links it into anything,
 # never produces an executable from it, and `cmake --build` never
 # invokes it as a subprocess (configuring/compiling is explicitly
@@ -31,7 +31,7 @@ if(UNIX)
     # below - it already compiles, links AND RUNS on the host today, as
     # part of alloc_counter_classify_test (see tests/CMakeLists.txt's
     # own comment above that glintfx_add_test() call): it is a pure
-    # classifier that touches no OS surface, so GODS_LAWS.md L-09 never
+    # classifier that touches no OS surface, so GODS_LAWS.md GL-09 never
     # applied to it and it was wired into the real suite instead of
     # left as a container-only fixture. It already sits in
     # compile_commands.json through that target. Adding it a second
@@ -49,7 +49,7 @@ if(UNIX)
     # SS3.A, decisao D-A2): wire_relay_main.cpp is the ONE file under
     # tests/container/wire_relay/ this project's real build (tests/
     # CMakeLists.txt) never compiles - it binds/listens/accepts/
-    # connects real Unix sockets (GODS_LAWS.md L-09: only ever run
+    # connects real Unix sockets (GODS_LAWS.md GL-09: only ever run
     # INSIDE the isolated container run_compositor.sh builds, never on
     # this host), so unlike the five atoms (wire_decoder.cpp etc.,
     # already covered by tests/CMakeLists.txt's real, RUNNING
@@ -68,7 +68,7 @@ if(UNIX)
     # the same logical source).
     # A3c (docs/plano-w7c.md SS3.A): wire_relay_connection_set.cpp
     # carries the multi-client poll() engine wire_relay_main.cpp calls
-    # - same L-09 reasoning as wire_relay_main.cpp above (binds/
+    # - same GL-09 reasoning as wire_relay_main.cpp above (binds/
     # accepts/connects real Unix sockets), same "not the five atoms"
     # exception (this file is glued to wire_relay_main.cpp's own
     # process setup, not one of the socketpair-tested atoms).
@@ -96,7 +96,7 @@ if(UNIX)
     # PROJECT_BINARY_DIR/generated/include/glintfx/ right after `cmake
     # -S -B`, before any `cmake --build`), so no add_dependencies() on
     # glintfx_library is needed here - that would pull this OBJECT
-    # library's whole purpose (compile-only, GODS_LAWS.md L-09) into
+    # library's whole purpose (compile-only, GODS_LAWS.md GL-09) into
     # forcing the real library to build too, for no reason this file has.
     target_include_directories(glintfx_container_smokes PRIVATE
         "${PROJECT_SOURCE_DIR}/include"

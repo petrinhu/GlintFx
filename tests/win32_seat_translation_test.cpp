@@ -28,7 +28,7 @@
 // side's own translation logic
 // (docs/plano-w6a-janela.md fatia 4's own row). This is the Win32
 // counterpart of fatia 12's seat_adapter_listener_test (proxy nulo) -
-// GODS_LAWS.md L-04's "mecanismo pode diferir" pair, tests/parity_
+// GODS_LAWS.md GL-04's "mecanismo pode diferir" pair, tests/parity_
 // aliases.txt entry to follow once fatia 12 lands (this file's own
 // commit message names that as still pending - see this project's own
 // aliases-file rule: "confirme que o par realmente roda nos dois
@@ -176,7 +176,7 @@ GLINTFX_TEST(
     GLINTFX_CHECK(!capabilities.has_capability(seat_capability::keyboard));
 }
 
-// "nao invente ausencia" (GODS_LAWS.md L-04): a driver that never
+// "nao invente ausencia" (GODS_LAWS.md GL-04): a driver that never
 // answers GetRawInputDeviceInfoW (keyboard_key_count == 0, query_
 // keyboard_key_count()'s own degrade-to-0 path, seat_adapter.cpp) must
 // count as PRESENT, never as excluded for lack of proof. The mutation

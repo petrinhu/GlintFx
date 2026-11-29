@@ -11,7 +11,7 @@
 #include <glintfx/gfui/node_view.hpp>
 
 // fake_arena_tree.hpp - GFSS-NODE-VIEW fatia C fixture (TODO.md,
-// GODS_LAWS.md L-20/L-29): one of the two alien trees this fatia
+// GODS_LAWS.md GL-20/GL-29): one of the two alien trees this fatia
 // proves ESCOPO.md SS2 decision 6's eight facts are both
 // IMPLEMENTABLE and SUFFICIENT against (plano SS5, fatia C). This one
 // represents a consumer whose tree lives in a flat arena, indexed -

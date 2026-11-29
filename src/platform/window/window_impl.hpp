@@ -14,7 +14,7 @@
 
 // window_impl.hpp - WL-WINDOW-HANDLE + GL-CONTEXT (docs/plano-w6a-
 // janela.md, docs/plano-w6b-placa-e-laco.md D-W6b-25, GODS_LAWS.md
-// L-17): the concrete type glintfx::window_impl (forward-declared,
+// GL-17): the concrete type glintfx::window_impl (forward-declared,
 // opaque, in the public include/glintfx/platform/window/window.hpp)
 // actually IS - moved OUT of window_facade.cpp into this shared,
 // INTERNAL header (never installed, never under include/glintfx/,
@@ -22,7 +22,7 @@
 // one directory over) so gl_context_facade.cpp (src/platform/gl/,
 // GL-CONTEXT fatia 2b) can reach the SAME definition through gltfx_
 // window::internal_impl() (window.hpp's own window_internal_access
-// passkey, added by this same fatia) - GODS_LAWS.md L-17: two
+// passkey, added by this same fatia) - GODS_LAWS.md GL-17: two
 // translation units that both need to know what window_impl IS share
 // ONE definition, never a second copy that could drift, the exact
 // precedent display_impl.hpp already set for display_facade.cpp/
@@ -39,7 +39,7 @@
 // write into for entirely different facts (size, active/maximized/
 // fullscreen, close_requested) - folding an unrelated GL-CONTEXT
 // concern into it would be exactly the "monolith de tabela" GODS_
-// LAWS.md L-17 already forbids gfx_option.hpp's own registry from
+// LAWS.md GL-17 already forbids gfx_option.hpp's own registry from
 // becoming. This field lives on window_impl itself instead, right
 // next to the adapter it has nothing to do with, because window_impl
 // - unlike window_state - is not a value type shared across backends;

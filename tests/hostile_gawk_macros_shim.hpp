@@ -3,7 +3,7 @@
 
 // hostile_gawk_macros_shim.hpp - CORE-LOG-CI DEFEITO 3 (sibling of
 // hostile_win32_macros_shim.hpp, same directory, same reason: GODS_
-// LAWS.md L-04, "comportamento igual em todo sistema").
+// LAWS.md GL-04, "comportamento igual em todo sistema").
 //
 // WHY A SHIM INSTEAD OF ONLY THE REAL gawkapi.h: the collision that
 // broke this project's own CI (run 34329543846, jobs "Arch -
@@ -32,7 +32,7 @@
 // reproduces exactly that shape, unconditionally guarded (`#ifndef
 // GAWK`, gawkapi.h's own guard) the same way the real header is.
 //
-// DELIBERATELY NARROW (GODS_LAWS.md L-17 "regra de 3", same discipline
+// DELIBERATELY NARROW (GODS_LAWS.md GL-17 "regra de 3", same discipline
 // hostile_win32_macros_shim.hpp's own header comment already states):
 // only `warning`, the ONE name this project's own severity vocabulary
 // ever collided with for real. gawkapi.h carries ~55 more lowercase
@@ -74,7 +74,7 @@
 // headers do not use #pragma warning(push) the way MSVC's do), so
 // guarding by _WIN32 would be broader than the measured problem.
 //
-// GODS_LAWS.md L-04 CONSEQUENCE, STATED HERE RATHER THAN LEFT SILENT:
+// GODS_LAWS.md GL-04 CONSEQUENCE, STATED HERE RATHER THAN LEFT SILENT:
 // this shim, and the `warning` collision class it exercises, now runs
 // on four of the five CI targets (Fedora, Ubuntu, Arch, CachyOS), not
 // five - MSVC's own headers make the fifth impossible to cover THIS

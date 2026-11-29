@@ -17,7 +17,7 @@
 // container required (that is R4/TEST-WLCONT's own job, the OPPOSITE
 // half: connecting to a compositor that genuinely IS there).
 //
-// THE ARMADILHA THIS FILE EXISTS TO AVOID (GODS_LAWS.md L-09,
+// THE ARMADILHA THIS FILE EXISTS TO AVOID (GODS_LAWS.md GL-09,
 // CLAUDE.md's own "Isolamento obrigatório de teste", named again in
 // the ARCH-PORTS service order): UNSETTING WAYLAND_DISPLAY does NOT
 // make wl_display_connect(nullptr) fail on a machine that happens to
@@ -34,7 +34,7 @@
 // this adapter genuinely gets no socket to connect to - even when run
 // on a desktop that has a real one elsewhere.
 //
-// GODS_LAWS.md L-09: this test touches NO real device, socket or
+// GODS_LAWS.md GL-09: this test touches NO real device, socket or
 // process belonging to the leader's own session - it only creates and
 // points at an empty scratch directory, then makes ONE library call
 // that is designed, by wl_display_connect()'s own documented contract,
@@ -46,7 +46,7 @@
 // test.cpp already use for a symbol with no GLINTFX_API: glintfx.so is
 // built with -fvisibility=hidden (cmake/GlintfxLibrary.cmake) and
 // nothing marks wayland_display_adapter's methods for export
-// (deliberately - GODS_LAWS.md L-19/ARCH-PORTS, "nada e exportado"),
+// (deliberately - GODS_LAWS.md GL-19/ARCH-PORTS, "nada e exportado"),
 // so a SEPARATE executable linking only against glintfx::glintfx could
 // never resolve them across that .so boundary.
 

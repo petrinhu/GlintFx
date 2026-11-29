@@ -44,8 +44,8 @@
 // and the refused texels never reach the card through a later update (the reviewer's scenario);
 // and the converted texels are freed on every path, counted here by a counting allocator.
 //
-// A DECLARED DOWNGRADE (GODS_LAWS.md L-09): no window, no driver; the call on a real context is the
-// cell TU of draw2d_parity_test.
+// A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): no window, no driver; the call on a real context is
+// the cell TU of draw2d_parity_test.
 
 using glintfx::gltfx_err_code;
 using glintfx::gltfx_image_view;

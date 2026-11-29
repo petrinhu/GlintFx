@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# .clang-tidy - static analysis policy (GODS_LAWS.md L-23 portao 3;
+# .clang-tidy - static analysis policy (GODS_LAWS.md GL-23 portao 3;
 # FUND-4). Curated start, not the full check catalog turned on: a first
 # pass with every group enabled drowns real findings in noise, and this
 # is a young codebase where the signal-to-noise ratio of the ruleset
@@ -39,7 +39,7 @@ Checks: >
 # cert-err58-cpp and bugprone-throwing-static-initialization excluded
 # together: both fire on the SAME static-init self-registration object
 # that tests/harness/test_registry.hpp's GLINTFX_TEST macro expands to
-# in every single test file (GODS_LAWS.md L-07 "no Catch2/GoogleTest"
+# in every single test file (GODS_LAWS.md GL-07 "no Catch2/GoogleTest"
 # is exactly why that idiom exists here). Measured live building this
 # slice: run-clang-tidy against the two-case tests/version_test.cpp
 # alone produced one finding per check per case (2+2) before this
@@ -55,7 +55,7 @@ Checks: >
 # fixing a lint finding.
 #
 # misc-non-private-member-variables-in-classes excluded: GODS_LAWS.md
-# L-19 explicitly makes core value types (glintfx::version, and future
+# GL-19 explicitly makes core value types (glintfx::version, and future
 # vec2/rect) PUBLIC-layout on purpose ("value type do nucleo e visivel,
 # e muda-lo e mudanca de ABI assumida") - the check's premise (public
 # data members are an encapsulation smell) is the opposite of this

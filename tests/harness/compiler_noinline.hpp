@@ -5,7 +5,7 @@
 // - compartilhado", "Windows - estatico", "Windows - Debug"): the one
 // place the GCC-vs-MSVC "do not inline this function" branch is
 // written, so no test file re-derives it per compiler (GODS_LAWS.md
-// L-04: same behavior on every platform, each one proven).
+// GL-04: same behavior on every platform, each one proven).
 //
 // [[gnu::noinline]] is a GCC/Clang extension MSVC does not recognize.
 // Under /WX that is not silently ignored: MSVC emits warning C5030

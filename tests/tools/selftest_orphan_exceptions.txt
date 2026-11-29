@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # GATE-SELFTEST-ORFAO declared exceptions (tests/tools/check_selftest_
-# orphan.py, TODO.md, GODS_LAWS.md L-40/L-67). Mesma forma e a MESMA
+# orphan.py, TODO.md, GODS_LAWS.md GL-40/L-67). Mesma forma e a MESMA
 # regra de morte dos irmaos desta casa (tests/lib_source_exceptions.txt,
 # tests/parity_absences.txt): uma linha aqui so sobrevive enquanto for
 # VERDADEIRA nos dois sentidos - a ferramenta continua declarando

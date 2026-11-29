@@ -45,7 +45,7 @@
 // chance to run. Accepted on purpose: a case that only ever fails
 // harmlessly-independent checks pays a strictly cheaper cost (rerun,
 // see the next one) than a case that ever crashes the process pays
-// (Section "L-40" of GODS_LAWS.md: a portal/gate that dies instead of
+// (Section "GL-40" of GODS_LAWS.md: a portal/gate that dies instead of
 // reporting is worse than one that is merely less convenient).
 
 namespace glintfx::test {

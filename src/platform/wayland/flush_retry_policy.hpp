@@ -6,7 +6,7 @@
 // platform/wayland/flush_retry_policy.hpp - LOOP-RUN fatia 7, conserto
 // pos-revisao (docs/plano-w6b-fatias-6-8.md, D-W6b-57), REABERTO por
 // WL-WRITE-TIMEOUT-NAO-FATAL (TODO.md; ordem do lider, 08/09/2026, via
-// AskUserQuestion; GODS_LAWS.md L-17/L-20): the ONE pure atom display_
+// AskUserQuestion; GODS_LAWS.md GL-17/GL-20): the ONE pure atom display_
 // adapter.cpp::flush_with_retry() calls to decide what a write-side
 // wait that did NOT resolve `ready` means for the connection - the
 // same "policy pulled out of the syscall-touching function into its

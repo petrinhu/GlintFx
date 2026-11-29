@@ -15,7 +15,7 @@
 // draw2d/triangle_pixel_vertices.hpp - R2D-SHAPES, S2b-fix1 (N1 review of 00cdbb4e, finding I-8):
 // the pixel vertices of ONE triangle call, turned from world position by the batch transform, in
 // a buffer reused call after call. It came out of renderer_2d_impl, where the triangle path had
-// entered as a second subject (GODS_LAWS.md L-17; L-19, armadilha 1). It knows nothing of GL, of
+// entered as a second subject (GODS_LAWS.md GL-17; GL-19, armadilha 1). It knows nothing of GL, of
 // the frame or of the report: the frame machine asks, and counts what it is told. Pure apart from
 // the allocator it is given, so a test arms its own to fail (no window, no GL).
 namespace glintfx::draw2d {

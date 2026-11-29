@@ -11,7 +11,7 @@
 // is the token this atom reads through it.
 //
 // TOKENS DECLARED BY HAND, NO VENDORED HEADER INCLUDED (GODS_LAWS.md
-// L-07, the SAME technique gl_memory_facts.cpp/wgl_context_adapter.cpp
+// GL-07, the SAME technique gl_memory_facts.cpp/wgl_context_adapter.cpp
 // already use for their own GL constants) - cited against third_party/
 // khronos/gl.xml:549 (GL_LUID_SIZE_EXT=8) and :6912 (GL_DEVICE_LUID_
 // EXT=0x9599).

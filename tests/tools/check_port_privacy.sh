@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # check_port_privacy.sh - CI gate for the ARCH-PORTS gatilho de parada
-# (GODS_LAWS.md L-19/L-40): proves, mechanically, two of the three
+# (GODS_LAWS.md GL-19/GL-40): proves, mechanically, two of the three
 # conditions the CTO plan named as the stop-and-report trigger for this
 # fatia - nothing is INSTALLED (checked structurally: nothing here is
 # ever considered, because this scan never touches an install prefix,
@@ -13,17 +13,17 @@
 # gates (e.g. check_layers.py's own header comment makes the same
 # distinction for layer discipline).
 #
-# THREE SUB-CHECKS, each with its own GODS_LAWS.md L-40 non-empty-scan
+# THREE SUB-CHECKS, each with its own GODS_LAWS.md GL-40 non-empty-scan
 # floor:
 #   (a) at least one adapter header exists under src/platform/ - the
 #       gate itself has something to check. A tree with ZERO adapters
-#       found is the "varredura vazia sai verde" shape L-40 forbids,
+#       found is the "varredura vazia sai verde" shape GL-40 forbids,
 #       not "nothing to report".
 #   (b) EVERY *_adapter.hpp found anywhere in the repository (src/ and
 #       tests/) names a CLASS already on the CLOSED list this script
 #       hard-codes - an adapter added anywhere without updating that
 #       list reproves, rather than passing unnoticed (the "enumeracao
-#       fechada" leg of L-40 item 5).
+#       fechada" leg of GL-40 item 5).
 #   (c) no header under include/glintfx/ (the PUBLIC surface) reaches
 #       into src/platform/port/ or any src/platform/<backend>/ by
 #       #include path - the port never becomes part of the installed,
@@ -36,7 +36,7 @@
 #       this sub-check is SKIPPED WITH A PRINTED REASON (a static
 #       archive has no dynamic symbol table at all) - never silently.
 #
-# PORT-PRIVACY-WIN (GODS_LAWS.md L-04 reabertura por paridade,
+# PORT-PRIVACY-WIN (GODS_LAWS.md GL-04 reabertura por paridade,
 # 03/09/2026): sub-check (d) above (nm -D + c++filt) only ever reads the
 # Linux .so's dynamic symbol table - it has NEVER inspected glintfx.dll's
 # own export table, even though sub-checks (a)/(b)/(c) already scan
@@ -51,11 +51,11 @@
 #   check_port_privacy.sh <source-root-directory> <path-to-.so-or-NONE>
 #   check_port_privacy.sh --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 
-# The CLOSED list (L-40 item 5, "enumeracao fechada por construcao"):
+# The CLOSED list (GL-40 item 5, "enumeracao fechada por construcao"):
 # every class this project's OWN code (production or test) is allowed
 # to name as a display-connection adapter today. Adding a new adapter
 # means adding its name HERE, in the same commit - the exact discipline
@@ -63,7 +63,7 @@ set -eu
 # names as "a lista de adaptadores... vive num único lugar".
 #
 # win32_display_adapter added by WIN-DISPLAY (TODO.md, GODS_LAWS.md
-# L-04 reabertura de ARCH-PORTS por paridade): this script scans
+# GL-04 reabertura de ARCH-PORTS por paridade): this script scans
 # src/platform/ and tests/ UNCONDITIONALLY, on every platform this
 # gate runs on (this gate itself is if(UNIX)-only in tests/CMakeLists.txt,
 # but the tree it reads is the same tree on every leg) - so the
@@ -71,14 +71,14 @@ set -eu
 # script never runs a Windows build itself.
 #
 # wayland_shell_adapter added by WL-WINDOW fatia W-B (docs/plano-w6a-
-# janela.md fatia 5, GODS_LAWS.md L-40): the adapter that binds
+# janela.md fatia 5, GODS_LAWS.md GL-40): the adapter that binds
 # wl_compositor/xdg_wm_base (src/platform/wayland/shell_adapter.hpp) -
 # tools/ci/check-port-privacy-win.ps1's own KNOWN_ADAPTER_CLASSES was
 # updated in this SAME commit, per this file's own PORT-PRIVACY-WIN
 # comment below.
 #
 # wayland_window_adapter added by WL-WINDOW fatia W-E (docs/plano-w6a-
-# janela.md fatia 8, GODS_LAWS.md L-40): the adapter that turns a
+# janela.md fatia 8, GODS_LAWS.md GL-40): the adapter that turns a
 # wayland_shell_adapter into a real wl_surface/xdg_surface/xdg_toplevel
 # (src/platform/wayland/window_adapter.hpp). ⚠️ tools/ci/check-port-
 # privacy-win.ps1's own KNOWN_ADAPTER_CLASSES is OUT OF THIS FATIA'S
@@ -88,12 +88,12 @@ set -eu
 # orchestrator rather than edited here.
 #
 # wayland_seat_adapter added by WL-SEAT fatia S-B (docs/plano-w6a-
-# janela.md fatia 12, GODS_LAWS.md L-40): the adapter that binds wl_
+# janela.md fatia 12, GODS_LAWS.md GL-40): the adapter that binds wl_
 # seat and feeds the shared seat_capabilities value type (src/platform/
 # wayland/seat_adapter.hpp).
 #
 # win32_seat_adapter added by WIN-SEAT fatia Y-1 (docs/plano-w6a-
-# janela.md fatia 13, GODS_LAWS.md L-04/L-40): the Windows counterpart
+# janela.md fatia 13, GODS_LAWS.md GL-04/GL-40): the Windows counterpart
 # of wayland_seat_adapter right above - binds a message-only window
 # under win32_display_adapter's own class and feeds the SAME shared
 # seat_capabilities value type via RegisterRawInputDevices/
@@ -104,35 +104,35 @@ set -eu
 # wayland_seat_adapter - the flag both this comment's own predecessor
 # and that fatia's own briefing left open (S-B landed in this tree
 # without touching the Windows-side list; that gap and this one close
-# together here, GODS_LAWS.md L-40's own "avisar nao basta, as duas
+# together here, GODS_LAWS.md GL-40's own "avisar nao basta, as duas
 # pontas fecham na mesma revisao").
 #
 # win32_window_adapter added by WIN-WINDOW fatia X-2 (docs/plano-w6a-
-# janela.md fatia 9, GODS_LAWS.md L-04/L-40, 05/09/2026): the Windows
+# janela.md fatia 9, GODS_LAWS.md GL-04/GL-40, 05/09/2026): the Windows
 # counterpart of wayland_window_adapter above - a REAL, top-level
 # window sharing win32_display_adapter's own registered class
 # (src/platform/win32/window_adapter.hpp). tools/ci/check-port-privacy-
 # win.ps1's own KNOWN_ADAPTER_CLASSES carries the SAME name, added in
-# THIS same commit (this file's own L-40 rule: "avisar nao basta, as
+# THIS same commit (this file's own GL-40 rule: "avisar nao basta, as
 # duas pontas fecham na mesma revisao").
 #
 # wayland_egl_context_adapter added by W-EGL (docs/plano-w6b-placa-e-
-# laco.md fatia 3, GODS_LAWS.md L-04/L-40, 06/09/2026): the adapter
+# laco.md fatia 3, GODS_LAWS.md GL-04/GL-40, 06/09/2026): the adapter
 # that turns an already-open wayland_window_adapter's own wl_surface
 # into a real OpenGL 3.3 core context via EGL/libwayland-egl
 # (src/platform/wayland/egl_context_adapter.hpp).
 #
 # win32_gl_context_adapter added by X-WGL (docs/plano-w6b-placa-e-
-# laco.md fatia 4, GODS_LAWS.md L-04/L-40, 06/09/2026): the Win32
+# laco.md fatia 4, GODS_LAWS.md GL-04/GL-40, 06/09/2026): the Win32
 # counterpart of wayland_egl_context_adapter right above - a real
 # OpenGL 3.3 core context over an already-open win32_window_adapter's
 # own HWND, via WGL (src/platform/win32/wgl_context_adapter.hpp).
 # tools/ci/check-port-privacy-win.ps1's own KNOWN_ADAPTER_CLASSES
 # carries the SAME name, added in THIS same commit (this file's own
-# L-40 rule: "avisar nao basta, as duas pontas fecham na mesma
+# GL-40 rule: "avisar nao basta, as duas pontas fecham na mesma
 # revisao").
 #
-# GATE-SIBLING-LIST (TODO.md, GODS_LAWS.md L-36/L-40, 09/09/2026): this
+# GATE-SIBLING-LIST (TODO.md, GODS_LAWS.md L-36/GL-40, 09/09/2026): this
 # block's own history above is six separate "the other side still owes
 # this update" comments - prose that warned every time and nothing
 # mechanical ever collected on it. tests/tools/check_sibling_lists.py
@@ -155,7 +155,7 @@ require_nonempty_scan() {
     what="$1"
     count="$2"
     if [ "$count" -eq 0 ]; then
-        echo "check_port_privacy.sh: varredura vazia ($what) - GODS_LAWS.md L-40" >&2
+        echo "check_port_privacy.sh: varredura vazia ($what) - GODS_LAWS.md GL-40" >&2
         return 1
     fi
 }
@@ -188,7 +188,7 @@ all_adapter_headers() {
 # class ("class wayland_display_adapter { ... }") OR only ALIASES an
 # already-known one (selected_display_adapter.hpp's own "using
 # selected_display_adapter = wayland_display_adapter;" - GODS_LAWS.md
-# L-19 item 2, the compile-time selection mechanism itself). Both
+# GL-19 item 2, the compile-time selection mechanism itself). Both
 # shapes name a class this function extracts and the caller validates
 # against KNOWN_ADAPTER_CLASSES; a file matching neither shape is
 # genuinely unrecognized, not silently accepted.
@@ -198,10 +198,10 @@ all_adapter_headers() {
 # to extract "win32_display_adapter" - a false NEGATIVE that made this
 # gate reprove a legitimately-named, closed-list adapter as "no class
 # declaration found" (measured: port_privacy_test failing on a clean
-# win32_display_adapter addition, GODS_LAWS.md L-40 - a gate that
+# win32_display_adapter addition, GODS_LAWS.md GL-40 - a gate that
 # cannot even recognize a correctly-named class is not proving the
 # closed list, it is proving its own regex). snake_case identifiers in
-# this project's own convention (GODS_LAWS.md L-21) are lowercase
+# this project's own convention (GODS_LAWS.md GL-21) are lowercase
 # letters, digits and underscores - the character class now matches
 # that convention exactly, not a subset of it.
 adapter_class_name_in_file() {
@@ -245,7 +245,7 @@ check_adapter_list_is_closed() {
     rm -f "${TMPDIR:-/tmp}/check_port_privacy_unknown.$$"
 
     if [ -n "$unknown" ]; then
-        echo "check_port_privacy.sh: adapter(s) outside the closed list (GODS_LAWS.md L-40):" >&2
+        echo "check_port_privacy.sh: adapter(s) outside the closed list (GODS_LAWS.md GL-40):" >&2
         echo "$unknown" >&2
         return 1
     fi
@@ -273,7 +273,7 @@ check_public_headers_do_not_leak_platform() {
     leaks=""
     leaks="$(printf '%s\n' "$files" | while IFS= read -r f; do file_leaks_platform_include "$f" | sed "s#^#$f:#"; done)"
     if [ -n "$leaks" ]; then
-        echo "check_port_privacy.sh: public header reaches into src/platform/ (GODS_LAWS.md L-19):" >&2
+        echo "check_port_privacy.sh: public header reaches into src/platform/ (GODS_LAWS.md GL-19):" >&2
         echo "$leaks" >&2
         return 1
     fi

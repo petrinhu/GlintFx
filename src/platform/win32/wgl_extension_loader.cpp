@@ -46,7 +46,7 @@ std::atomic<std::uint64_t> g_loader_sequence{0};
 // Wide enough for "GlintfxWglExt" (13 chars) plus a zero-padded
 // 16-hex-digit sequence number plus the terminating NUL (30) - the
 // same "checked once here instead of trusted by inspection"
-// (GODS_LAWS.md L-17) discipline win32_display_adapter.cpp's own
+// (GODS_LAWS.md GL-17) discipline win32_display_adapter.cpp's own
 // static_assert next to class_name_for() already applies to the
 // identical kind of arithmetic, one directory over.
 constexpr std::size_t k_class_name_chars = 40;

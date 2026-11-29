@@ -15,7 +15,7 @@
 #
 # Usage: check_output_name.sh <glintfx-build-dir> <raw-consumer-source-file> <cxx-compiler>
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 set -eu
 

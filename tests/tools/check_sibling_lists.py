@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_sibling_lists.py - TODO.md item GATE-SIBLING-LIST (GODS_LAWS.md
-# L-36/L-40).
+# L-36/GL-40).
 #
 # Generalizes the anchor-pair mechanism check_dup_laws.py already
 # proved in this house (GODS_LAWS.md/ESCOPO.md, "<!-- DUP-BLOCK:ID:
@@ -41,7 +41,7 @@
 # SECOND CONSUMER (the windows-debug job) of itself, not two lists
 # drifting apart. That shape is NOT what this gate closes; marking it
 # here would be a false MUST-MATCH pair with nothing on the other end
-# (GODS_LAWS.md L-40: this gate reproves an orphan marker precisely so
+# (GODS_LAWS.md GL-40: this gate reproves an orphan marker precisely so
 # a well-meaning-but-wrong marking like that gets caught, not
 # invented as silent coverage of a defect this design cannot see).
 #
@@ -67,7 +67,7 @@
 # growing exceptions list nobody reviews - the same trap check_test_
 # parity.py's own header already rejected for test-name parity.
 #
-# WHAT THIS GATE DOES NOT CATCH (declared, GODS_LAWS.md L-40 applied to
+# WHAT THIS GATE DOES NOT CATCH (declared, GODS_LAWS.md GL-40 applied to
 # the next reader instead of only to the leader - a portao sold as
 # stronger than it is is worse than no portao, GODS_LAWS.md L-36):
 #
@@ -93,7 +93,7 @@
 #   check_sibling_lists.py --check <repo-root-directory>
 #   check_sibling_lists.py --selftest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 import re
 import subprocess
@@ -203,10 +203,10 @@ def group_blocks_by_id(all_blocks):
 # The whole verdict, as a list of error strings - empty means the gate
 # passes. Reproduces, in one place, every control --selftest exercises
 # in red: structural errors (always fatal, never optional), top-level
-# empty scan (GODS_LAWS.md L-40), a group with something other than
+# empty scan (GODS_LAWS.md GL-40), a group with something other than
 # exactly two marked files (orphan marker, or an ambiguous third), a
 # marked block with zero extractable tokens (extraction floor, also
-# L-40), and a genuine token-set mismatch between the two files of a
+# GL-40), and a genuine token-set mismatch between the two files of a
 # well-formed pair.
 def evaluate(all_blocks, structural_errors):
     errors = list(structural_errors)
@@ -214,7 +214,7 @@ def evaluate(all_blocks, structural_errors):
     if not all_blocks:
         errors.append(
             "varredura vazia: nenhum bloco GLINTFX-SIBLING-LIST encontrado em arquivo algum - "
-            "GODS_LAWS.md L-40, isto e sinal de coleta quebrada (ou de marcador renomeado/"
+            "GODS_LAWS.md GL-40, isto e sinal de coleta quebrada (ou de marcador renomeado/"
             "apagado), nunca 'nada para comparar'"
         )
         return errors
@@ -240,7 +240,7 @@ def evaluate(all_blocks, structural_errors):
         if empty_sides:
             errors.append(
                 f"grupo '{group_id}': extracao vazia em {', '.join(empty_sides)} - o bloco marcado "
-                "nao contem nenhum literal de string entre aspas (GODS_LAWS.md L-40: forma mudou e "
+                "nao contem nenhum literal de string entre aspas (GODS_LAWS.md GL-40: forma mudou e "
                 "escapou a extracao, tratado como reprovacao, nunca pulo calado)"
             )
             continue
@@ -426,7 +426,7 @@ def selftest_triple_marker_reproves():
     return True
 
 
-# VERMELHO #3 (piso de varredura vazia, GODS_LAWS.md L-40): zero
+# VERMELHO #3 (piso de varredura vazia, GODS_LAWS.md GL-40): zero
 # blocos em arquivo algum.
 def selftest_top_level_empty_scan_reproves():
     errors = evaluate([], [])
@@ -442,7 +442,7 @@ def selftest_top_level_empty_scan_reproves():
 
 # VERMELHO #4 - extracao vazia: o marcador existe dos dois lados, mas
 # um deles teve a forma trocada (nenhum literal de string sobrevive
-# dentro do bloco) - GODS_LAWS.md L-40 aplicado a leitura, nunca um
+# dentro do bloco) - GODS_LAWS.md GL-40 aplicado a leitura, nunca um
 # "sem lista, sem problema" silencioso.
 def selftest_empty_extraction_reproves():
     files = {

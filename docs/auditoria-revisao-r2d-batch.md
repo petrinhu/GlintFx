@@ -2,17 +2,17 @@
 
 # Revisão adversarial que executa: `R2D-BATCH` (B7 da W7-D)
 
-**Quem:** o agente `api-review`, distinto do implementador (`impl-da14`) e do CTO que planejou (L-12 do projeto). **Pedido:** team-lead, 30/09/26 15:33. **Escopo:** `/var/tmp/cto-w7d/PLANO.md` (md5 `bd73502a64fa2b4c41d338ce4c09de1e`), linha B7 e "Fecha quando" da §4.B, e a errata `/var/tmp/cto-w7d/PLANO-errata.md` até o §27 (md5 `9306487e54d3cc4df78f4f005c8c328b`).
+**Quem:** o agente `api-review`, distinto do implementador (`impl-da14`) e do CTO que planejou (GL-12 do projeto). **Pedido:** team-lead, 30/09/26 15:33. **Escopo:** `/var/tmp/cto-w7d/PLANO.md` (md5 `bd73502a64fa2b4c41d338ce4c09de1e`), linha B7 e "Fecha quando" da §4.B, e a errata `/var/tmp/cto-w7d/PLANO-errata.md` até o §27 (md5 `9306487e54d3cc4df78f4f005c8c328b`).
 
-**O que foi revisado (rodada final):** o commit `62b78658a5af7e7f23438951ac9385b9d2e75b8d` (`62b7865`), extraído por `git archive` para `/var/tmp/cto-w7d/b7/f/src0` (intocada). Nenhuma mutação tocou a árvore do projeto (L-27 global). As mutações rodaram numa segunda cópia (`/var/tmp/cto-w7d/b7/f/mut`), restaurada da base a cada mutante e conferida igual à base no fim (`diff -rq`). A rodada anterior, sobre `c25cc08` (antes da refatoração L-17 `2c02b56`..`d9a9f90`), fica citada só onde a comparação ajuda; os números dela foram substituídos pelos desta rodada. Plano de origem: `/var/tmp/cto-w7d/plano-fechamento-w7d.md` (md5 `de6cbfd9651725ca4125d8885c99ca29`), §2.1, fatias B7-a e B7-b. Toda execução foi contida (`systemd-run --user --scope -p TasksMax=...`).
+**O que foi revisado (rodada final):** o commit `62b78658a5af7e7f23438951ac9385b9d2e75b8d` (`62b7865`), extraído por `git archive` para `/var/tmp/cto-w7d/b7/f/src0` (intocada). Nenhuma mutação tocou a árvore do projeto (L-27 global). As mutações rodaram numa segunda cópia (`/var/tmp/cto-w7d/b7/f/mut`), restaurada da base a cada mutante e conferida igual à base no fim (`diff -rq`). A rodada anterior, sobre `c25cc08` (antes da refatoração GL-17 `2c02b56`..`d9a9f90`), fica citada só onde a comparação ajuda; os números dela foram substituídos pelos desta rodada. Plano de origem: `/var/tmp/cto-w7d/plano-fechamento-w7d.md` (md5 `de6cbfd9651725ca4125d8885c99ca29`), §2.1, fatias B7-a e B7-b. Toda execução foi contida (`systemd-run --user --scope -p TasksMax=...`).
 
 **Leis aplicadas:**
-- L-12: revisor distinto; a revisão executa.
-- L-17: cinco perguntas por unidade, e os números duros.
-- L-20 e L-40: um mutante que sobrevive é lacuna de teste; varredura vazia reprova.
+- GL-12: revisor distinto; a revisão executa.
+- GL-17: cinco perguntas por unidade, e os números duros.
+- GL-20 e GL-40: um mutante que sobrevive é lacuna de teste; varredura vazia reprova.
 - L-27 global: mutação só em cópia, e verificação pelo blob.
-- L-11 global e L-25 do projeto: um trabalho pesado por vez, com a janela pedida ao team-lead.
-- L-09: nada abriu janela nem tocou GPU ou entrada nesta máquina.
+- L-11 global e GL-25 do projeto: um trabalho pesado por vez, com a janela pedida ao team-lead.
+- GL-09: nada abriu janela nem tocou GPU ou entrada nesta máquina.
 
 ---
 
@@ -23,7 +23,7 @@
 - **B7-a:** 27 de 27 mutantes mortos (18 reancorados + 8 da B4 + `m_cap`), todos por teste unitário da camada `draw2d`, todos com a prova de que a mutação chegou ao binário. **Zero sobreviventes.** O controle (sem mutante) deu os 12 testes verdes.
 - **B7-b:** direção de camada com 0 violações nas duas regras e os três controles achados de novo; `fnmetrics.py` com 0 funções fora dos limites (zero acima de 40 linhas, zero acima de 4 parâmetros) em `src/draw2d`, confirmado por um segundo medidor independente (`lizard`).
 - **Os quatro IMPORTANTE da rodada anterior (B7-I1 a B7-I4) estão consertados** e medidos de novo (seções 6 e 7).
-- **Ressalvas** (todas COSMÉTICO ou INFORMATIVO, seção 7): `pod_buffer.hpp` sem teste próprio (B7-K1); o plano dizia "11 testes" e são 12 desde `piece_refusal_test` (B7-K2); os mutantes de estado GL e de sRGB foram mortos por teste com GL de mentira, e a contraparte com GL real (`draw2d_parity_test`) não foi executada por mim (L-09; janela/placa fora desta revisão, B7-K3); o medidor `fnmetrics.py` é por chaves, declarado aproximado (B7-K4); o sanitizer (B7-c) é do orquestrador e está em branco na seção 3, **o veredito final só vale com ele verde**.
+- **Ressalvas** (todas COSMÉTICO ou INFORMATIVO, seção 7): `pod_buffer.hpp` sem teste próprio (B7-K1); o plano dizia "11 testes" e são 12 desde `piece_refusal_test` (B7-K2); os mutantes de estado GL e de sRGB foram mortos por teste com GL de mentira, e a contraparte com GL real (`draw2d_parity_test`) não foi executada por mim (GL-09; janela/placa fora desta revisão, B7-K3); o medidor `fnmetrics.py` é por chaves, declarado aproximado (B7-K4); o sanitizer (B7-c) é do orquestrador e está em branco na seção 3, **o veredito final só vale com ele verde**.
 
 ---
 
@@ -96,7 +96,7 @@ O orquestrador rodou um único `tools/preci.sh --sanitizer-only` (D-FECH-5) sobr
 
 ## 4. Direção de camada por leitura de diretiva (o substituto declarado do portão adiado)
 
-**Instrumento:** `/var/tmp/cto-w7d/b7/directives.py`, um processo só, com contagem impressa, e reprova com varredura vazia (L-40).
+**Instrumento:** `/var/tmp/cto-w7d/b7/directives.py`, um processo só, com contagem impressa, e reprova com varredura vazia (GL-40).
 - (a) `src/platform/**` nunca inclui `draw2d`, **sem distinção de caixa**;
 - (b) `src/draw2d/**` só inclui, entre `<...>`, a biblioteca padrão de C++ (lista fechada no script) ou `<glintfx/...>`. Qualquer outro `<...>` é cabeçalho do sistema e reprova. É uma lista de PERMITIDOS, mais forte que procurar só os três nomes do plano (`<windows.h>`, `<wayland-client.h>`, `<EGL/...>`).
 
@@ -121,7 +121,7 @@ A §21 fixou a prova: um `grep` que conta os encaminhamentos da fachada contra o
 
 ---
 
-## 6. L-17: os números duros e as cinco perguntas, por unidade
+## 6. GL-17: os números duros e as cinco perguntas, por unidade
 
 ### 6.1 Os números (`CONTRACT.md:370-372`: no máximo 40 linhas, 4 parâmetros, 3 níveis)
 
@@ -160,7 +160,7 @@ funcoes medidas=93 fora_dos_limites=0
 
 ### 6.2 As cinco perguntas
 
-**As frases e as colunas desta tabela são da rodada em `c25cc08`; só as linhas marcadas foram reconferidas em `62b7865`** (diretiva, comando e função por função na 6.1). Nada nos 8 commits de refatoração acrescentou arquivo de assunto novo além de `piece_refusal.*`, que nasceu de um achado. A régua é a da L-17:
+**As frases e as colunas desta tabela são da rodada em `c25cc08`; só as linhas marcadas foram reconferidas em `62b7865`** (diretiva, comando e função por função na 6.1). Nada nos 8 commits de refatoração acrescentou arquivo de assunto novo além de `piece_refusal.*`, que nasceu de um achado. A régua é a da GL-17:
 1. quais leis obrigariam a unidade a mudar (lido nos `#include`);
 2. a frase sem "e";
 3. o teste monta o mundo? (janela, arquivo, relógio, container);
@@ -170,20 +170,20 @@ funcoes medidas=93 fora_dos_limites=0
 | Unidade | (1) Leis | (2) A frase | (3) Monta o mundo? | (4) `#include` | (5) Commits | Veredito |
 |---|---|---|---|---|---|---|
 | `quad_vertices` | a decisão de precisão do líder | "leva o canto de mundo ao pixel pela transformação do lote, em double até o fim" | não (puro) | `cmath`, `array`, `core/transform`, `core/vec2` | 1 | são |
-| `draw_order` | L-35 (ordem determinística) | "ordena as chaves (camada, submissão) no lugar" | não | `algorithm`, `span` | 1 | são |
-| `piece_list` | L-35, R3 | "guarda as peças do quadro e as entrega em ordem de pintura" | não | `draw_order`, `pod_buffer`, `quad_vertices` | 1 | são |
-| `triangle_batch` | L-31 (formato de vértice), R3 | "monta vértices e índices por corrida de estado" | não | `pod_buffer`, `quad_vertices`, `core/color` | 4 | são; é o mais tocado depois do `CMakeLists.txt` (o `reserve` e a capacidade), sem virar dono de assunto novo |
+| `draw_order` | GL-35 (ordem determinística) | "ordena as chaves (camada, submissão) no lugar" | não | `algorithm`, `span` | 1 | são |
+| `piece_list` | GL-35, R3 | "guarda as peças do quadro e as entrega em ordem de pintura" | não | `draw_order`, `pod_buffer`, `quad_vertices` | 1 | são |
+| `triangle_batch` | GL-31 (formato de vértice), R3 | "monta vértices e índices por corrida de estado" | não | `pod_buffer`, `quad_vertices`, `core/color` | 4 | são; é o mais tocado depois do `CMakeLists.txt` (o `reserve` e a capacidade), sem virar dono de assunto novo |
 | `frame_report_tally` (em `c25cc08`; em `62b7865` é só a contagem) | R4 e R7 (relato) | "conta os destinos do quadro" | não | `cstdint`, `frame_2d_report` | 3 | **era IMPORTANTE (B7-I4), consertado em `34f0374`**: a regra de valor inválido virou `piece_refusal` ("decide qual peça é recusada e por quê", puro, 1 commit) |
 | `srgb_encoding` | a decisão de cor (linear) | "codifica linear para sRGB" | não | `cmath`, `core/color` | 1 | são |
-| `gl_load_refusal` | R7, L-22 | "traduz a falha do carregador para o erro público" | não | `core/err` | 1 | são |
-| `gl_state_contract` | L-31, D-W7D-11, E3 | "define o estado GL do desenho e o deixa como a lista promete" | GL de mentira | `gl_abi`, `gl_functions` | 1 | são |
-| `vertex_stream` | L-31, R3, R7, R9 | "cria os objetos de vértice e envia o lote, mapeando o erro GL" | GL de mentira | `gl_*`, `core/log`, `core/err`, `triangle_batch` | 3 | são no assunto; o número (B7-I3) foi consertado |
-| `embedded_program` | L-31, R7, R9 | "compila e liga o programa embutido, e relata a falha do driver" | GL de mentira | `gl_*`, `core/log`, `core/err` | 3 | são no assunto; o número (B7-I2) foi consertado |
+| `gl_load_refusal` | R7, GL-22 | "traduz a falha do carregador para o erro público" | não | `core/err` | 1 | são |
+| `gl_state_contract` | GL-31, D-W7D-11, E3 | "define o estado GL do desenho e o deixa como a lista promete" | GL de mentira | `gl_abi`, `gl_functions` | 1 | são |
+| `vertex_stream` | GL-31, R3, R7, R9 | "cria os objetos de vértice e envia o lote, mapeando o erro GL" | GL de mentira | `gl_*`, `core/log`, `core/err`, `triangle_batch` | 3 | são no assunto; o número (B7-I3) foi consertado |
+| `embedded_program` | GL-31, R7, R9 | "compila e liga o programa embutido, e relata a falha do driver" | GL de mentira | `gl_*`, `core/log`, `core/err` | 3 | são no assunto; o número (B7-I2) foi consertado |
 | `pod_buffer` | R3 | "cresce um bloco de elementos triviais sem lançar" | **sem teste próprio** | `cstdlib`, `limits`, `type_traits` | 2 | são; o teste é indireto (COSMÉTICO, B7-K1) |
-| `renderer_2d_impl` | L-31, R3, R7, D-W7D-08 | "a máquina do quadro: abre, recebe, envia e relata" | GL de mentira | 12 cabeçalhos internos, e é o orquestrador | 1 | o arquivo é são como orquestrador. **`send_pending` não era** (em `c25cc08`; consertado em `2c02b56`): "drena o que o contexto não aceitou **e** ordena **e** monta **e** envia **e** define estado **e** desenha **e** conta **e** deixa o estado" (B7-I1) |
-| `renderer_2d_facade` | L-19 (fachada que só encaminha), L-22 | "encaminha cada método ao interior; `open()` monta o interior" | teste vivo (B5) | a fachada pública, o interior, o acessor do contexto | 2 | são: cada método é um encaminhamento de uma linha mais o `assert` |
+| `renderer_2d_impl` | GL-31, R3, R7, D-W7D-08 | "a máquina do quadro: abre, recebe, envia e relata" | GL de mentira | 12 cabeçalhos internos, e é o orquestrador | 1 | o arquivo é são como orquestrador. **`send_pending` não era** (em `c25cc08`; consertado em `2c02b56`): "drena o que o contexto não aceitou **e** ordena **e** monta **e** envia **e** define estado **e** desenha **e** conta **e** deixa o estado" (B7-I1) |
+| `renderer_2d_facade` | GL-19 (fachada que só encaminha), GL-22 | "encaminha cada método ao interior; `open()` monta o interior" | teste vivo (B5) | a fachada pública, o interior, o acessor do contexto | 2 | são: cada método é um encaminhamento de uma linha mais o `assert` |
 | `frame_2d_report.cpp` | R7 | "dá o token de cada recusa" | não | só o cabeçalho público | 1 | são |
-| os 6 cabeçalhos públicos | L-19, L-26 | conferidos nas conferências de P0/B0/B4 | não | | 1 cada | são |
+| os 6 cabeçalhos públicos | GL-19, GL-26 | conferidos nas conferências de P0/B0/B4 | não | | 1 cada | são |
 
 **Quinta pergunta, a mais objetiva.** Dos 43 commits do `R2D-BATCH`, nenhum arquivo de código aparece em quase todos. O `CMakeLists.txt` de `src/draw2d` (9) é o registro que cresce por natureza. Não há sinal de monolito nascendo por acúmulo.
 
@@ -196,9 +196,9 @@ funcoes medidas=93 fora_dos_limites=0
 | B7-I1 a B7-I4 | IMPORTANTE (rodada em `c25cc08`) | `send_pending` longo e com várias fases; `create_embedded_program` com 50 linhas; `send_to_buffer` com 7 e `create` com 5 parâmetros; `frame_report_tally` com dois assuntos | **FECHADOS** em `2c02b56`..`d9a9f90`, medidos em `62b7865` (6.1) |
 | B7-K1 | COSMÉTICO | `pod_buffer.hpp` (`ensure_room` etc.) não tem teste próprio: é coberto de forma indireta por `triangle_batch_test` e `piece_list_test`. Não rodei mutante do crescimento em si (fora da lista do plano) | ABERTO; sugestão: um caso direto de falha de crescimento sem lançar |
 | B7-K2 | INFORMATIVO | O plano (§2.1 B7-a) manda "os 11 testes da `draw2d`"; em `62b7865` são **12** (`piece_refusal_test` entrou na refatoração B7-I4). O M8 mudou de arquivo e de teste que mata (`frame_report_tally_test` -> `piece_refusal_test`). O texto do plano e `mutants.py` antigo ficam defasados | ABERTO (ajustar o plano/relatório ao versionar; `mutants.py` antigo não deve ser reutilizado: o `copy2` dele deixa o Ninja com mutante velho) |
-| B7-K3 | INFORMATIVO | M5, M6, M7, S3 e S7 (estado hostil, mistura, sRGB, estado deixado, `make_current`) foram mortos por teste com GL de mentira; o efeito com GL real (`draw2d_parity_test`) não foi executado por mim (L-09: janela/placa fora do escopo desta revisão). O verde do parity nos dois sistemas é pré-condição separada (D-A55) | ABERTO, de outro portão |
+| B7-K3 | INFORMATIVO | M5, M6, M7, S3 e S7 (estado hostil, mistura, sRGB, estado deixado, `make_current`) foram mortos por teste com GL de mentira; o efeito com GL real (`draw2d_parity_test`) não foi executado por mim (GL-09: janela/placa fora do escopo desta revisão). O verde do parity nos dois sistemas é pré-condição separada (D-A55) | ABERTO, de outro portão |
 | B7-K4 | INFORMATIVO | `fnmetrics.py` é leitura por chaves (declarado: não é parser de C++), 93 funções; o `lizard` vê 109 (conta lambdas e funções anônimas). Os dois dão zero fora do limite, então a conclusão não depende do medidor; o nível de aninhamento só vem do `fnmetrics.py` | ABERTO, sem ação |
-| B7-K5 | COSMÉTICO | Nenhum portão mede `readability-function-size` no projeto (`.clang-tidy`), então a regressão da L-17 volta sem aviso; a B7 é a única conferência | ABERTO, item de infra (`INFRA-CI`) |
+| B7-K5 | COSMÉTICO | Nenhum portão mede `readability-function-size` no projeto (`.clang-tidy`), então a regressão da GL-17 volta sem aviso; a B7 é a única conferência | ABERTO, item de infra (`INFRA-CI`) |
 
 **Nenhum CRÍTICO e nenhum IMPORTANTE aberto.** Nenhum mutante sobreviveu.
 

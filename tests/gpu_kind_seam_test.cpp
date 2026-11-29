@@ -12,7 +12,7 @@
 #include "harness/test_registry.hpp"
 
 // gpu_kind_seam_test.cpp - GL-GPU-KIND, A COSTURA (CONSERTO 07/09/2026,
-// revisão adversarial da fatia 5b, GODS_LAWS.md L-17/L-20/L-27): antes
+// revisão adversarial da fatia 5b, GODS_LAWS.md L-17/GL-20/GL-27): antes
 // deste arquivo, classify_current_gpu() (egl_context_adapter.cpp e
 // wgl_context_adapter.cpp) não tinha NENHUM teste, nos dois lados -
 // os três mecanismos que ela costura (leitor do kernel/DXCore, via 1,

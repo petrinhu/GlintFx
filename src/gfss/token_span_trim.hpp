@@ -7,7 +7,7 @@
 #include <glintfx/gfss/token.hpp>
 
 // token_span_trim.hpp - GFSS-DECL-PARSE (TODO.md wave W5, GODS_LAWS.md
-// L-17/L-33/L-40): the ONE "trim leading/trailing whitespace tokens off
+// GL-17/L-33/GL-40): the ONE "trim leading/trailing whitespace tokens off
 // a `[begin, end)` span" helper - CONTRACT.md SS6.7's own "regra de
 // tres" (declaration_color_value.cpp, declaration_value_check.cpp and
 // declaration_parse.cpp all needed the identical trim, independently,

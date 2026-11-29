@@ -6,7 +6,7 @@
 # EXPECTED_MANGLED_NAMESPACE/ALLOWED_RUNTIME_SYMBOLS, translated to
 # MSVC's decoration scheme, not a weaker or stricter one invented here.
 #
-# GAP THIS CLOSES (EXPORTS-PARITY-WIN, GODS_LAWS.md L-04 reabertura de
+# GAP THIS CLOSES (EXPORTS-PARITY-WIN, GODS_LAWS.md GL-04 reabertura de
 # ABI-STDLIB-LEAK por paridade, 05/09/2026): check_exports.sh runs `nm
 # -D --defined-only` on the Linux .so and asserts every dynamic symbol
 # either starts with the glintfx:: mangled prefix or is one of five
@@ -27,7 +27,7 @@
 # header for the actions/runner-images citation. No new environment
 # preparation added here.
 #
-# RESEARCH DONE BEFORE WRITING THIS (GODS_LAWS.md L-22/L-43, cited so
+# RESEARCH DONE BEFORE WRITING THIS (GODS_LAWS.md L-22/GL-43, cited so
 # the next reader does not redo it):
 #
 # 1. learn.microsoft.com/cpp/build/exporting-from-a-dll-using-declspec-
@@ -109,7 +109,7 @@
 #   check-exports-win.ps1 -Modo <compartilhado|estatico> -BuildDir <path>
 #   check-exports-win.ps1 -SelfTest
 #
-# Each function below does one thing (GODS_LAWS.md L-17).
+# Each function below does one thing (GODS_LAWS.md GL-17).
 
 param(
     [Parameter(ParameterSetName = "Real", Mandatory = $true)][string]$Modo,
@@ -169,24 +169,24 @@ function Invoke-CheckExportsWin([string]$libraryPath) {
 
     $exported = Get-DumpbinExportedNames $output
     if ($exported.Count -eq 0) {
-        # GODS_LAWS.md L-40 (piso de varredura nao-vazia): glintfx.dll
+        # GODS_LAWS.md GL-40 (piso de varredura nao-vazia): glintfx.dll
         # exports its public API by design (GlintfxLibrary.cmake's
         # generate_export_header()) - zero parsed here means the
         # parser broke or the build genuinely exports nothing, and
         # neither is a legitimate pass (check_exports.sh's own
         # require_nonempty_scan applies the identical reasoning to
         # `nm -D`).
-        Write-Error "check-exports-win.ps1: varredura vazia (0 exported symbols parsed from $libraryPath) - GODS_LAWS.md L-40."
+        Write-Error "check-exports-win.ps1: varredura vazia (0 exported symbols parsed from $libraryPath) - GODS_LAWS.md GL-40."
         exit 1
     }
 
     $intruders = @($exported | Where-Object { -not (Test-SymbolIsGlintfxNamespaced $_) })
     if ($intruders.Count -gt 0) {
-        Write-Error "check-exports-win.ps1: symbol(s) exported outside the glintfx:: namespace (GODS_LAWS.md L-26, ABI-STDLIB-LEAK contract):"
+        Write-Error "check-exports-win.ps1: symbol(s) exported outside the glintfx:: namespace (GODS_LAWS.md GL-26, ABI-STDLIB-LEAK contract):"
         foreach ($i in $intruders) { Write-Error "  $i" }
         exit 1
     }
-    # L-40, literal, same as check_exports.sh's own closing line: the
+    # GL-40, literal, same as check_exports.sh's own closing line: the
     # count decides nothing here by itself (every symbol already
     # passed Test-SymbolIsGlintfxNamespaced above, or this would have
     # exited already) - it is printed so a reviewer sees the SIZE of
@@ -200,7 +200,7 @@ function Invoke-RealMode([string]$modo, [string]$buildDir) {
         # Same declared skip shape as check-dep-zero-win.ps1/check-
         # port-privacy-win.ps1 under BUILD_SHARED_LIBS=OFF: a static
         # .lib has no export table to inspect - never a silent skip,
-        # always a printed reason (GODS_LAWS.md L-40).
+        # always a printed reason (GODS_LAWS.md GL-40).
         Write-Host "check-exports-win.ps1: skipped - modo 'estatico' produces a static .lib, which has no dumpbin /exports table to inspect"
         return
     }
@@ -312,7 +312,7 @@ function Invoke-SelfTestEmptyScanControl() {
         Write-Error "selftest: controle de VARREDURA VAZIA FALHOU (parser deveria ter extraido 0 nomes de um texto sem tabela de exportacao)"
         return $false
     }
-    Write-Host "selftest: controle de VARREDURA VAZIA OK (0 exports extraidos de texto sem tabela - a chamada real trataria isto como reprovacao, GODS_LAWS.md L-40)"
+    Write-Host "selftest: controle de VARREDURA VAZIA OK (0 exports extraidos de texto sem tabela - a chamada real trataria isto como reprovacao, GODS_LAWS.md GL-40)"
     return $true
 }
 

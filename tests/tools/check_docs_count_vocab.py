@@ -17,7 +17,7 @@
 # mais ESTRITO que o de travessao, nunca mais frouxo.
 #
 # VOCABULARIO FECHADO E NOMEADO (uma forma, uma funcao - GODS_LAWS.md
-# L-17), cada uma exigindo um SUBSTANTIVO DE CONTAGEM adjacente
+# GL-17), cada uma exigindo um SUBSTANTIVO DE CONTAGEM adjacente
 # (tests, test cases, cases, controls, checks, jobs, gates, fixtures,
 # assertions, scenarios, pairs) - um numero sem substantivo de
 # contagem por perto nao e' varrido por desenho (ele nao afirma
@@ -38,7 +38,7 @@
 #   - trecho entre crases (a frase inteira e' codigo/literal, nao
 #     alegacao de prosa);
 #   - citacao `L-NN` (GODS_LAWS.md) imediatamente colada ao numero -
-#     "L-40" nao e' contagem de teste nenhum;
+#     "GL-40" nao e' contagem de teste nenhum;
 #   - citacao de medicao datada NO MESMO PARAGRAFO (citation_grammar.
 #     py, D1: `gh run view <id>` ou SHA entre crases) - um paragrafo e'
 #     o bloco continuo de linhas nao-vazias que contem o numero (o
@@ -106,7 +106,7 @@ def fail(message):
     sys.exit(1)
 
 
-# --- deteccao, uma funcao por forma (GODS_LAWS.md L-17) -----------------
+# --- deteccao, uma funcao por forma (GODS_LAWS.md GL-17) -----------------
 
 
 def _find_digit_counts(text):
@@ -173,7 +173,7 @@ def _find_matching_close_run(text, search_from, run_len):
 
 def find_code_spans(text):
     """DOCS-COUNT-VOCAB D2d (achado do main, segunda revisao da regra
-    de crase, 24/09/2026 - GODS_LAWS.md L-22/L-42, pesquisa antes da
+    de crase, 24/09/2026 - GODS_LAWS.md L-22/GL-42, pesquisa antes da
     terceira tentativa): trecho de codigo (CODE SPAN) na definicao real
     do CommonMark (spec.commonmark.org/0.31.2/#code-spans) - "a
     backtick string is a string of one or more backtick characters
@@ -242,7 +242,7 @@ def _is_between_backticks(text, start, end):
 
 
 def _is_law_citation(text, start):
-    """'GODS_LAWS.md L-40' / 'L-40' - o numero colado a um 'L-' na
+    """'GODS_LAWS.md GL-40' / 'GL-40' - o numero colado a um 'L-' na
     frente nunca e' contagem de teste, e' identificador de lei."""
     return text[max(0, start - 2) : start] == "L-"
 
@@ -384,7 +384,7 @@ def _read_text(root, path):
 
 
 class ScanSummary(NamedTuple):
-    """Agrupa os quatro numeros de uma varredura (GODS_LAWS.md L-17:
+    """Agrupa os quatro numeros de uma varredura (GODS_LAWS.md GL-17:
     junta o que sempre anda junto num tipo so', em vez de estourar o
     teto de parametros de quem imprime o resumo)."""
 
@@ -397,7 +397,7 @@ class ScanSummary(NamedTuple):
 
 def _scan_universe(root, universe):
     """Devolve um ScanSummary - uma funcao so' pelo laco (GODS_LAWS.md
-    L-17), reusada por real_main e por quem quiser a mesma varredura
+    GL-17), reusada por real_main e por quem quiser a mesma varredura
     sem a impressao/saida."""
     live = []
     cited_count = 0
@@ -445,11 +445,11 @@ def real_main(args):
     if not ok:
         fail(f"'git ls-files' falhou em '{root}' (nao e repositorio git, ou git indisponivel)")
     if len(tracked) + len(untracked) == 0:
-        fail("varredura vazia: 0 arquivo(s) rastreado(s) ou nao-rastreado(s) - GODS_LAWS.md L-40")
+        fail("varredura vazia: 0 arquivo(s) rastreado(s) ou nao-rastreado(s) - GODS_LAWS.md GL-40")
 
     universe = [p for p in tracked + untracked if check_dash_pubdoc.in_scope(p) and not check_dash_pubdoc.is_exempt(p)]
     if not universe:
-        fail("varredura vazia: 0 arquivo(s) no universo (in_scope, nao isento) - GODS_LAWS.md L-40")
+        fail("varredura vazia: 0 arquivo(s) no universo (in_scope, nao isento) - GODS_LAWS.md GL-40")
 
     _print_summary_and_maybe_fail(_scan_universe(root, universe))
 
@@ -515,7 +515,7 @@ def _selftest_bridge_positive_real_docs():
     return True
 
 
-# VERMELHO (piso de varredura vazia, GODS_LAWS.md L-40).
+# VERMELHO (piso de varredura vazia, GODS_LAWS.md GL-40).
 def _selftest_empty_universe_would_fail():
     universe = [p for p in [] if check_dash_pubdoc.in_scope(p) and not check_dash_pubdoc.is_exempt(p)]
     if universe:
@@ -527,7 +527,7 @@ def _selftest_empty_universe_would_fail():
 
 # D2b: a regra da data.
 def _selftest_date_rule_n_of_m():
-    date_text = "GODS_LAWS.md L-40 achado 2 of 26/08/2026 (\"a guarda de progresso...\")"
+    date_text = "GODS_LAWS.md GL-40 achado 2 of 26/08/2026 (\"a guarda de progresso...\")"
     if _find_n_of_n_counts(date_text):
         print(f"selftest: REGRA-DA-DATA FALHOU ('2 of 26/08/2026' nao deveria contar): {date_text!r}", file=sys.stderr)
         return False
@@ -561,7 +561,7 @@ def _selftest_backtick_wrapping_only_the_count_not_exempt():
 # contagem - saida de ferramenta citada por inteiro, ou um comando que
 # por acaso contem a forma dentro de algo maior.
 # D2d (segunda revisao da regra de crase, 24/09/2026): as seis sondas
-# do main, uma funcao por sonda (GODS_LAWS.md L-17).
+# do main, uma funcao por sonda (GODS_LAWS.md GL-17).
 def _matched_span_exempt(text, wanted):
     for s, e in find_count_phrases(text):
         if text[s:e] == wanted:
@@ -696,15 +696,15 @@ def _selftest_dated_citation_exemption_same_paragraph():
 
 
 def _selftest_law_citation_exemption():
-    text = "GODS_LAWS.md L-40's own floor applies whenever tests run."
+    text = "GODS_LAWS.md GL-40's own floor applies whenever tests run."
     findings = scan_file_text("fixture.md", text)
     live = [f for f in findings if f[2] == "viva"]
     for line_no, trecho, categoria in findings:
         if trecho.strip().startswith("40"):
             if categoria == "viva":
-                print(f"selftest: LEI-L-NN FALHOU ('L-40' virou contagem viva): {findings}", file=sys.stderr)
+                print(f"selftest: LEI-L-NN FALHOU ('GL-40' virou contagem viva): {findings}", file=sys.stderr)
                 return False
-    print("selftest: LEI-L-NN OK ('L-40' nunca e contado como contagem de teste)")
+    print("selftest: LEI-L-NN OK ('GL-40' nunca e contado como contagem de teste)")
     return True
 
 

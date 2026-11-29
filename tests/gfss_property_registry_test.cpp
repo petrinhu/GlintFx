@@ -16,7 +16,7 @@
 #include "harness/test_registry.hpp"
 
 // gfss_property_registry_test.cpp - GFSS-PROP-REGISTRY (TODO.md wave
-// W4, GODS_LAWS.md L-17/L-19/L-20/L-26/L-40, docs/gfss-property-
+// W4, GODS_LAWS.md GL-17/GL-19/GL-20/GL-26/GL-40, docs/gfss-property-
 // registry-v1.md - 340 lines, twenty-two decisions, CTO, ratified in
 // the project leader's own autonomous-mode order of 05/09/2026): the
 // TDD red/green witness for glintfx::style::gltfx_gfss_property/
@@ -25,7 +25,7 @@
 // status()/gfss_property_status_counts() (src/gfss/property_status.
 // hpp).
 //
-// RED, SEEN (GODS_LAWS.md L-20 - "execute e veja falhar", not "the
+// RED, SEEN (GODS_LAWS.md GL-20 - "execute e veja falhar", not "the
 // header did not exist yet"): before include/glintfx/gfss/property.
 // hpp, keyword.hpp, src/gfss/property.cpp, property_status.cpp and
 // property_table.hpp existed, this file's own #include lines above
@@ -148,7 +148,7 @@ GLINTFX_TEST(gltfx_gfss_property_id_is_append_only_and_never_renumerated) {
         GLINTFX_CHECK_EQ(static_cast<std::uint16_t>(row.id), row.expected_numeric_id);
         ++swept;
     }
-    // GODS_LAWS.md L-40: zero swept is a floor violation, never a pass.
+    // GODS_LAWS.md GL-40: zero swept is a floor violation, never a pass.
     GLINTFX_CHECK(swept > 0);
     GLINTFX_CHECK_EQ(swept, gltfx_gfss_property_count);
     std::println("gltfx_gfss_property_id_is_append_only_and_never_renumerated: {} id(s) checked "
@@ -226,7 +226,7 @@ GLINTFX_TEST(gltfx_gfss_property_transform_origin_initial_is_the_declared_absenc
 }
 
 // E1 items 2/3 (docs/gfss-property-registry-v1.md SS1) - THE DEBT
-// COUNT, PRINTED EVERY RUN, PASSING OR NOT (GODS_LAWS.md L-40 item 3:
+// COUNT, PRINTED EVERY RUN, PASSING OR NOT (GODS_LAWS.md GL-40 item 3:
 // "a contagem aparece na saida, mesmo quando passa"). No consuming
 // fatia (LAYOUT-TREE, R2D-BORDER, ANIM-TIMELINE, FONT-LINE, ...)
 // exists in this tree as of this commit - every TODO.md row naming one
@@ -241,7 +241,7 @@ GLINTFX_TEST(
         glintfx::style::detail::gfss_property_status_counts();
 
     // Printed UNCONDITIONALLY, before any assertion - the exact
-    // sequence GODS_LAWS.md L-40 requires: the count is visible in the
+    // sequence GODS_LAWS.md GL-40 requires: the count is visible in the
     // output whether or not the checks below pass.
     std::println("gltfx_gfss_property_registry_reports_applied_reserved_total_debt_and_it_is_"
                  "never_silent: applied={} reserved={} total={}",
@@ -255,13 +255,13 @@ GLINTFX_TEST(
 
 // THE FULL C++23 RESERVED WORD LIST (keywords AND alternative
 // operator tokens - cppreference's own "C++ keywords" table,
-// cppreference.com/w/cpp/keyword, read under GODS_LAWS.md L-22/L-29;
+// cppreference.com/w/cpp/keyword, read under GODS_LAWS.md L-22/GL-29;
 // the ELEVEN alternative tokens - and/and_eq/bitand/bitor/compl/not/
 // not_eq/or/or_eq/xor/xor_eq - are lexically identical to their own
 // punctuation spelling per the standard's own [lex.digraph]/[lex.
 // key], so a snake_case identifier using one of THEIR spellings is
 // exactly as illegal as using the keyword itself). Enumerated CLOSED
-// (GODS_LAWS.md L-40 item 5: "o espaco e pequeno e enumeravel ...
+// (GODS_LAWS.md GL-40 item 5: "o espaco e pequeno e enumeravel ...
 // enumere-o inteiro"), never searched inside.
 constexpr std::array<std::string_view, 95> k_cpp23_reserved_words{{
     "alignas",
@@ -468,7 +468,7 @@ GLINTFX_TEST(gltfx_gfss_keyword_reserved_word_suffix_rule_is_general_not_a_hardc
         // What the identifier would read as WITHOUT the suffix, so it
         // can be compared against the sheet's own hyphenated spelling
         // (folha uses "-", C++ identifiers use "_" - GODS_LAWS.md
-        // L-21).
+        // GL-21).
         std::string_view base_identifier = pair.cpp_identifier;
         if (identifier_has_suffix) {
             base_identifier = pair.cpp_identifier.substr(

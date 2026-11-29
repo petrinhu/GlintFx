@@ -11,7 +11,7 @@
 
 // draw2d/piece_refusal.hpp - R2D-BATCH (D-B7-1, I4): which piece is refused, and why. One subject,
 // taken out of frame_report_tally.hpp, which only counts what happened to the frame (GODS_LAWS.md
-// L-17: a sentence with no "and"). Pure: no GL, no operating system, allocates nothing, throws
+// GL-17: a sentence with no "and"). Pure: no GL, no operating system, allocates nothing, throws
 // nothing.
 //
 // REFUSAL BY VALUE: a piece is refused when a value in it is not a finite number, or a rectangle

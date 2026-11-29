@@ -3486,6 +3486,12 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
+      # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+      - name: Portao de manifesto Fedora-clang (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora-clang
+
       # PRECI-SELFTEST (03/09/2026, GODS_LAWS.md L-36/GL-40): tools/
       # preci.sh --selftest nunca rodava em lugar nenhum. O teste
       # registrado, `preci_selftest` (tests/CMakeLists.txt), so nasce
@@ -4330,6 +4336,10 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
+      # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+
 
       # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
       # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
@@ -4446,6 +4456,10 @@ jobs:
       - name: Preparo concluido
         id: prep
         run: echo "preparo concluido"
+
+      # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
 
       - name: check_gl_codegen_host_cross.sh (Ninja)
         id: build
@@ -5201,6 +5215,12 @@ jobs:
       - name: Preparo concluido
         id: prep
         run: echo "preparo concluido"
+
+      # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+      - name: Portao de manifesto Fedora-clang (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora-clang
 
       - name: Versao do Clang
         run: clang++ --version

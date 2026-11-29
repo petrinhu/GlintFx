@@ -12298,3 +12298,45 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
     2. o lock fica em `tools/ci/env/lock/`;
     3. o lock leva cabeçalho SPDX, e a perna compara só as linhas de dados.
   - **A pasta apagada:** `/var/tmp/glintfx-onda-cachyos`, que tinha 5 subpastas vazias, por `rmdir`.
+- **D-WP1-0022 (líder, por AskUserQuestion, 28/11 22:14): o brainstorm da W-PNG-1, perguntas 1 a 8.** Todas na recomendada do CTO, com estas respostas verbatim:
+  - **P1, memória (D-W8-1875):** *"Quem usa entrega (Recomendado)"*. Duas chamadas, tamanho e depois decodificação no espaço de quem chama, mais um atalho que reserva do lado do consumidor.
+  - **P2, entrelaçado (D-W8-1874):** *"Recusar agora, ler na W-PNG-2 (Recomendado)"*.
+  - **P3, formatos (D-W8-1886):** *"Sai RGBA 8 bits agora (Recomendado)"*. As 15 combinações entram; o resto das saídas fica para a W-PNG-2.
+  - **P4, cor e gama (D-W8-1880):** *"Não mudar a cor, só informar (Recomendado)"*.
+  - **P5a, blocos extras (D-W8-1883/1884):** *"Ignorar o quebrado, entregar sem abrir (Recomendado)"*.
+  - **P5b, APNG (D-W8-1885):** *"Mostrar a imagem parada e avisar (Recomendado)"*.
+  - **P6a, limites (D-W8-1877/1878):** *"Esses limites, com código próprio (Recomendado)"*. São 2^24 por lado e 2^28 no total, mais o código `limit_exceeded`.
+  - **P6b, integridade (D-W8-1879):** *"Ligada, com opção de desligar (Recomendado)"*.
+  - **A base:** o plano do CTO, `.trabalho/wpng1/plano-cto-wpng1.md`, §3.
+- **D-WP1-0023 (líder, por AskUserQuestion, 28/11 22:23): o brainstorm da W-PNG-1, perguntas 9 a 11, e uma ratificação.**
+  - **P7, o fuzzer (D-W8-1888):** *"Nesta onda, antes da versão (Recomendado)"*.
+    - O `IMG-FUZZ` entra entre o `IMG-PNG-LOAD` e o `IMG-PNG-DOCS-1`, com pré-requisito `IMG-PNG`.
+    - O `IMG-PNG-PNGSUITE` passa a depender do `IMG-PNG-OUTPUTS`.
+    - O `compiler-rt` está no lock do Fedora, vindo com o clang.
+  - **P10, as duas ondas (D-W8-1872):** *"Manter as duas ondas (Recomendado)"*.
+  - **P11, a revisão do DRAW2D-IMPL-SPLIT:** *"Revisão leve (Recomendado)"*. É conferência pontual pelo critério de pronto, sem mutação, e a linha da TODO de 20/11 é atualizada.
+  - **A D-WP1-0018 (cifix4):** *"Ratifico (Recomendado)"*.
+  - **Pendente:** a P12 espera a tabela depois do fechamento da troca.
+- **D-WP1-0024 (CTO, por ordem do líder, 28/11 22:33; para ratificação): os achados da revisão do lote, em `.trabalho/rev-lote/`.**
+  - **Vão a conserto, numa fatia só, depois do fechamento da troca e antes da primeira fatia de produto:**
+    - D1 e D2, no `ci_verde_completo`: os nomes de disparo vão escritos por extenso e a tupla é fixada. Um pulo de job de disparo reprova num run `workflow_dispatch`.
+    - D3, o portão de manifesto do Fedora: passa a rodar nos 5 jobs. O python3 3.15.2 já vem do lock e não é ferramenta nova; entra o slug `fedora-clang`.
+  - **Ficam ratificados:** E2, depois do conserto do D1/D2; E3, porque o diff contra o `fedora-repos` f45 oficial saiu vazio; E4.
+  - **Vão ao líder:** E7, a lacuna da D-W8-2093 que nunca entrou no diário versionado; as bibliotecas X11 nos locks, sob a GL-05; e a leitura de que este conserto é correção, e não item novo (GL-32).
+  - **Os detalhes:** `.trabalho/rev-lote/decisao-cto.md`.
+- **D-WP1-0025 (líder, por AskUserQuestion, 28/11 22:35): três ratificações da D-WP1-0024.**
+  - **E7, a lacuna da D-W8-2093:** *"Aceitar como lacuna declarada (Recomendado)"*. Ela cobre o `ca-certificates` do Ubuntu, o `python3` dos executores e o MSVC semanal, e entra no resumo da onda.
+  - **As bibliotecas X11 nos locks do ambiente de CI (Fedora e CachyOS), sob a GL-05:** *"Ratifico, é só o ambiente do CI (Recomendado)"*.
+  - **O conserto de D1, D2 e D3 como correção, numa parte só antes da primeira fatia do PNG:** *"Sim, é correção (Recomendado)"*.
+- **D-WP1-0026 (líder, 28/11 22:49): o modo autônomo está ligado.** A ordem verbatim: *"Ligue modo autonomo"*.
+  - **Validade:** até 29/11/2026 às 22:49, com os escopos push e clean.
+  - **A pausa:** continua valendo a de 29/11 às 10:00, pedida pela `gerencia`.
+- **D-WP1-0027 (main, 28/11 22:59): errata da D-WP1-0020 e duas notas do fechamento da troca.**
+  - **A errata:** onde a D-WP1-0020 diz "29 de 29 trabalhos em cada uma", leia-se 29 trabalhos, sendo 26 verdes e 3 pulados por desenho (`version-tag`, `fedora-lock` e `cachyos-repo-gerar`). É o que o `ci_verde_completo` imprime.
+  - **Primeira nota:** o congelamento de pacotes (CI-PIN-PKG-A, B e C) e a GL-RENAME nunca tiveram linha própria na tabela da `TODO.md`. Eles ficaram registrados só no diário (D-WP1-0008 a 0019), e nenhuma linha foi rerrotulada para eles.
+  - **Segunda nota:** o script que regenera a fixture ignorada `tests/container/_arch_ports_lib` sai com rc 1 no portão de link, porque pede `/fedora-lock`, que só existe no CI. O `preci --changed` não roda esse estágio. Fica como bullet na INBOX: `ARCH-PORTS-FIXTURE-REGEN`.
+- **D-WP1-0028 (líder, por AskUserQuestion, 28/11 23:05): P12, o fim da onda em partes.** A escolha, verbatim: *"Uma linha por parte (Recomendado)"*.
+  - **Os rótulos das partes:** os itens da parte PNG passam a `W-PNG-1-PNG` e o DRAW2D-IMPL-SPLIT passa a `W-PNG-1-SPLIT`.
+  - **O fechamento:** cada parte fecha com a sua linha `CI-VERDE-<rótulo>`, e a linha da última parte a fechar é o CI final da onda (a ordem de 09/09). A `CI-VERDE-WPNG1` sai da tabela, substituída pelas linhas das partes (GL-11 de 26/11).
+  - **O portão:** não muda.
+  - **O que fecha:** as 12 perguntas do brainstorm da W-PNG-1 (GL-34, passo 1).

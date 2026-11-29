@@ -39,7 +39,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 MANIFEST_DIR = REPO / "tools" / "ci" / "wave-manifest"
 STAMP_FILE = REPO / "tools" / "ci" / "wave-stamp.env"
-SLUGS = ("ubuntu", "arch", "fedora", "fedora-container", "cachyos")  # fedora*: CI-PIN-PKG-B; cachyos: CI-PIN-PKG-C (pacman, repositorio da onda)
+SLUGS = ("ubuntu", "arch", "fedora", "fedora-container", "fedora-clang", "cachyos")  # fedora*: CI-PIN-PKG-B; cachyos: CI-PIN-PKG-C (pacman, repositorio da onda)
 STAMP_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z$")
 
 

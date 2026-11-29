@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# tools/ci/wave-manifest/fedora-clang.txt - manifesto do Clang dos pontos Fedora (CI-PIN-PKG-B, D-WP1-0024 D3).
+# Formato: "<pacote> <versao-release>", no que `rpm -q --qf '%{VERSION}-%{RELEASE}'` imprime.
+# ORIGEM: LIDO do lock tools/ci/env/lock/fedora.versionlock.toml (evr sem o epoch 0), entrada `clang`, linha 402.
+# Sai do lock, nao da ordem; o portao do Clang roda so nos jobs lint e clang (ver fedora.txt).
+clang 23.1.6-1.fc45

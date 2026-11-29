@@ -12288,3 +12288,13 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
 - **D-WP1-0019 (líder, 28/11, por ordem dele):** os pareceres selados de auditoria de API ficam como estão, com `L-NN`, como registro histórico. Palavras dele, verbatim: *"Manter os 3 como estão"*. A regra vale para todo parecer selado: o coordenador confirmou que o sprite-shade é o mesmo caso.
 - **Lista:** são os arquivos que `tools/auditoria_manifesto.py` verifica, lidos de `tests/CMakeLists.txt` (o teste `auditoria_manifesto_test`): `docs/auditoria-api-shapes.md`, `docs/auditoria-api-texture.md`, `docs/auditoria-api-image-resolver.md` e `docs/auditoria-api-sprite-shade.md`. O corpo deles volta ao blob da base na troca.
 - **Rodada:** a rodada 46197723778 saiu verde no `7427fcf0`, inclusive a paridade e o Windows lint em subconjunto. Por isso as cinco linhas EFIC da `TODO.md` passam a `✅ Concluído` neste commit.
+- **D-WP1-0020 (líder, por AskUserQuestion, 28/11 21:5x): a troca de onda é mesclada na `main` sem marca de versão.** As palavras dele, verbatim: *"Juntar agora (Recomendado)"*.
+  - **As provas:** as rodadas completas 46204387399 e 46206276740 sobre o `3d39aad1`, com `ci_verde_completo` rc 0 nas duas e 29 de 29 trabalhos em cada uma.
+  - **A mescla:** o PR #18 entrou na `main` com merge commit `dbcd1773`, e o ramo remoto `onda-wpng1` foi apagado.
+  - **O que entrou:** o lote de eficácia, o congelamento dos pacotes do CI (Ubuntu, Arch, Fedora e CachyOS), o cifix4 e a GL-RENAME.
+- **D-WP1-0021 (líder, 28/11 22:00): o líder autoriza apagar a pasta de teste e ratifica os três ajustes da fatia CI-PIN-PKG-C.** As palavras dele, verbatim: *"Autorizo apagar, ratifico os 3 ajustes"*.
+  - **Os ajustes ratificados:**
+    1. o python é conferido pela soma sha512 que o próprio pacote declara;
+    2. o lock fica em `tools/ci/env/lock/`;
+    3. o lock leva cabeçalho SPDX, e a perna compara só as linhas de dados.
+  - **A pasta apagada:** `/var/tmp/glintfx-onda-cachyos`, que tinha 5 subpastas vazias, por `rmdir`.

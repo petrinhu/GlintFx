@@ -55,6 +55,15 @@ glintfx_add_test(vertex_2d_layout_test)
 glintfx_add_test(image_resolver_layout_test)
 glintfx_add_test(ellipse_test)
 
+# IMG-MODULES (TODO.md, GODS_LAWS.md GL-20): the format constants of the two
+# internal pure layers, src/compression (RFC 1951 / RFC 1950) and src/image
+# (PNG 3). See each test file's own header comment. Both need the same
+# PRIVATE "${PROJECT_SOURCE_DIR}/src" include dir as the internal headers above.
+glintfx_add_test(compression_format_test)
+target_include_directories(compression_format_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+glintfx_add_test(image_format_test)
+target_include_directories(image_format_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
 # R2D-SPRITE-SHADE, H1 (docs/auditoria-api-sprite-shade.md, section 2): the projection of an upright
 # piece's shadow, directional and point - see projected_shadow_test.cpp's own header comment.
 glintfx_add_test(projected_shadow_test)

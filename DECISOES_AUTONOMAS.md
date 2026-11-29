@@ -12340,3 +12340,15 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **O fechamento:** cada parte fecha com a sua linha `CI-VERDE-<rótulo>`, e a linha da última parte a fechar é o CI final da onda (a ordem de 09/09). A `CI-VERDE-WPNG1` sai da tabela, substituída pelas linhas das partes (GL-11 de 26/11).
   - **O portão:** não muda.
   - **O que fecha:** as 12 perguntas do brainstorm da W-PNG-1 (GL-34, passo 1).
+- **D-WP1-0029 (líder, por AskUserQuestion, 29/11 05:47): DEC-IMGMOD-1.** A IMG-MODULES registra só `src/compression` e `src/image`. O registro de `include/glintfx/image` em `_PURE_LAYER_DIR_SPECS` e do `image` em `_PROJECT_PURE_SUBLAYERS` passa para a IMG-PNG-CHUNKS, no mesmo commit do primeiro cabeçalho público. A escolha, verbatim: *"Mover o registro para depois (Recomendado)"*.
+  - **Por quê:** uma pasta registrada vazia reprova o piso, e tudo o que fica em `include/glintfx/` é instalado (`cmake/GlintfxInstall.cmake:151`). Registrar agora criaria um cabeçalho público antes da revisão de API (D-W8-1891).
+  - **O critério:** a exigência passa à IMG-PNG-CHUNKS, que fica mais exigente.
+  - **Os detalhes:** `.trabalho/wpng1/ordem-img-modules.md`, §0.
+- **D-WP1-0030 (CTO, modo autônomo, 29/11; para ratificação): DEC-IMGMOD-2.** As duas pastas novas recebem como semente um cabeçalho de constantes da norma: `src/compression/deflate_format.hpp` e `src/image/png_format.hpp`, sem função e sem comportamento. A fatia é N3 no portão e N1 leve nos cabeçalhos. O CRC e o Adler ficam nas fatias seguintes.
+- **D-WP1-0031 a D-WP1-0036 (CTO, modo autônomo, 29/11; para ratificação): D-API-1 a D-API-6 da ordem da IMG-PNG-API,** em `.trabalho/wpng1/ordem-img-png-api.md`, linhas 83 a 88.
+  - D-API-1: os formatos da W-PNG-2 entram por acréscimo no fim do enum.
+  - D-API-2: "no allocation on success".
+  - D-API-3: no máximo 4 parâmetros.
+  - D-API-4: o inflate fica fora do público.
+  - D-API-5: a ponte de textura aceita só `rgba8`.
+  - D-API-6: como o texto comprimido chega ao consumidor (DIV-01).

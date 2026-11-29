@@ -3,13 +3,14 @@
 #
 # check_layers.py - CI gate for GODS_LAWS.md GL-19 ("a CI gate reproves
 # the violation" instead of trusting the discipline of whoever writes
-# the code). Verifies that the six pure layers (src/core, include/
+# the code). Verifies that the eight pure layers (src/core, include/
 # glintfx/core, src/gfss, src/gfui, include/glintfx/gfss, include/
-# glintfx/gfui - see _PURE_LAYER_DIR_SPECS below, the single source of
-# truth for which six directories this gate owns) never pull in a
+# glintfx/gfui, src/compression, src/image - see _PURE_LAYER_DIR_SPECS
+# below, the single source of truth for which eight directories this
+# gate owns) never pull in a
 # header from a layer above (glintfx/platform/) or from the operating
 # system, and never hide a violation behind a form this scanner cannot
-# see through. None of these six directories knows anything about the
+# see through. None of these eight directories knows anything about the
 # OS - only platform/ does (GODS_LAWS.md GL-19), and render/ is a
 # documented, deliberate exception of its own (GL-31, GL-07 EXCECAO No
 # 1: the GL loader), so this gate does not scan either.
@@ -25,9 +26,9 @@
 # a lista de proibidos por uma LISTA DE PERMITIDOS FECHADA - a
 # biblioteca padrao do C++23 (N4950, menos fstream/filesystem, banidos
 # desde ASSET-LOAD), os cabecalhos publicos do proprio projeto que
-# EXISTEM de verdade nas seis camadas puras, os dois cabecalhos
+# EXISTEM de verdade nas oito camadas puras, os dois cabecalhos
 # gerados pelo CMake, e inclusao relativa entre aspas que resolve
-# dentro das seis camadas - ver classify_header_argument() abaixo. A
+# dentro das oito camadas - ver classify_header_argument() abaixo. A
 # mesma auditoria achou que a tabela de macros guardava UM valor por
 # nome (a ultima definicao textual vencia, mesmo quando o compilador
 # real usaria outra, dependendo de qual ramo de #if estivesse ativo) -
@@ -130,12 +131,12 @@ import tempfile
 
 SCRIPT_NAME = "check_layers.py"
 
-# --- the six pure layers: single source of truth (L-4, achado 2.2) ---
+# --- the eight pure layers: single source of truth (L-4, achado 2.2) ---
 #
 # Substitui core_source_dirs() + GFSS_GFUI_DIR_SPECS (duas fontes
 # antes desta fatia) por UMA constante unica - o piso de varredura nao
 # vazia, a recusa de ligacao simbolica e o percurso de arquivo agora
-# tratam as seis pastas de forma identica, uma por uma, nunca em
+# tratam as oito pastas de forma identica, uma por uma, nunca em
 # agregado (uma pasta que perdeu todo arquivo nao se esconde atras da
 # contagem de outra - GODS_LAWS.md GL-40).
 _PURE_LAYER_DIR_SPECS = (
@@ -145,6 +146,8 @@ _PURE_LAYER_DIR_SPECS = (
     ("src/gfui", ("src", "gfui")),
     ("include/glintfx/gfss", ("include", "glintfx", "gfss")),
     ("include/glintfx/gfui", ("include", "glintfx", "gfui")),
+    ("src/compression", ("src", "compression")),
+    ("src/image", ("src", "image")),
 )
 
 _PROJECT_PURE_SUBLAYERS = ("core", "gfss", "gfui")
@@ -1023,7 +1026,7 @@ def _relative_quote_verdict(root, including_dir, components):
     pasta do arquivo que inclui, depois contra as duas raizes de
     inclusao do projeto (src/, include/ - as mesmas -I do build real,
     src/gfui/CMakeLists.txt:63 e cmake/GlintfxLibrary.cmake:153). O
-    arquivo resolvido precisa cair DENTRO de uma das seis camadas
+    arquivo resolvido precisa cair DENTRO de uma das oito camadas
     puras - senao uma inclusao relativa poderia escapar para
     platform/ e ainda passar.
     """
@@ -1169,7 +1172,7 @@ def walk_layer_directory(root_dir):
 
 
 def scan_pure_layer_dirs(root):
-    """Classifica as seis camadas puras, uma por uma (nunca em
+    """Classifica as oito camadas puras, uma por uma (nunca em
     agregado). Retorna {label: (state, payload)}: state="missing"
     (nao existe, payload=None); state="root_is_link" (a PROPRIA raiz
     da camada e' uma ligacao/juncao, payload=caminho - D7); state=
@@ -1341,7 +1344,7 @@ def fail(message):
 
 def _report_structural_state(scan):
     """Fase 1: toda camada presente e' de fato uma pasta, nunca uma
-    ligacao (D7). Imprime cada falha e devolve True so' quando as seis
+    ligacao (D7). Imprime cada falha e devolve True so' quando as oito
     estao estruturalmente sas."""
     ok = True
     for label, (state, payload) in scan.items():
@@ -1363,7 +1366,7 @@ def _report_structural_state(scan):
 
 def _report_nonempty_floor(scan):
     """Fase 2: toda camada presente tem pelo menos um arquivo-fonte
-    (piso GL-40, POR CAMADA, as seis, nunca agregado)."""
+    (piso GL-40, POR CAMADA, as oito, nunca agregado)."""
     ok = True
     for label, (_state, payload) in scan.items():
         if len(payload["source_files"]) == 0:
@@ -1864,7 +1867,7 @@ _FAMILY_C_CASES = (
     ),
     # C23/C23b (revisao independente, IMPORTANTE-1): a fronteira de
     # _relative_quote_verdict() - inclusao relativa que resolve mas cai
-    # FORA das seis camadas puras - nunca tinha caso proprio; C20 so'
+    # FORA das oito camadas puras - nunca tinha caso proprio; C20 so'
     # prova resolucao bem-sucedida DENTRO do limite.
     Case(
         "C23_relative_quote_escapes_via_src_root",
@@ -1962,7 +1965,7 @@ def _judge_symlink_reproval(tag, link_path, outcome):
 
 def selftest_family_d1_d6_symlinked_dirs(scratch, capture):
     """D1..D6: uma pasta-atalho apontando pra fora, plantada em CADA
-    uma das seis camadas puras (fixture propria por pasta - um laco
+    uma das oito camadas puras (fixture propria por pasta - um laco
     quebrado nao se esconde atras de outro que ainda funciona, o
     mutante do revisor de L-3 que apagava so' o segundo dos dois
     lacos antigos)."""
@@ -3247,7 +3250,7 @@ def _classify_target_kind(filename):
 
 def _relpath_under_pure_layer(root, abs_path):
     """Caminho de `abs_path` relativo a `root`, em POSIX, SE e somente
-    se cair dentro de uma das seis camadas puras (_PURE_LAYER_DIR_
+    se cair dentro de uma das oito camadas puras (_PURE_LAYER_DIR_
     SPECS) - None quando fica fora delas (o oraculo so' examina o que
     o proprio portao tambem examinaria)."""
     rel = os.path.relpath(abs_path, root).replace(os.sep, "/")
@@ -3260,7 +3263,7 @@ def _relpath_under_pure_layer(root, abs_path):
 
 def _case_export_targets(root, target, case):
     """Alvos de UM caso: o arquivo plantado, mais cada `extra_files`
-    que caia numa das seis camadas puras (docs/plano-layers-l5.md
+    que caia numa das oito camadas puras (docs/plano-layers-l5.md
     §4.1 item 3)."""
     targets = []
     main_rel = _relpath_under_pure_layer(root, target)

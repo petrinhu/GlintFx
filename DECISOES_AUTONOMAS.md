@@ -12282,3 +12282,9 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
 - **Arquivos:** `.trabalho/gl-rename/amostras/amostra-e-r5p-20261122.tsv` e `.gabarito.tsv`; veredito `.trabalho/cto-w8/veredito-e-r5p-20261122.txt` (md5 `8c70eab1`, hora do arquivo 22:28).
 - **Limite declarado:** não há veredito linha a linha. Sem reamostragem (regra global de não reamostrar).
 - **De onde vem:** a R9-4, item 1, da decisão `D-WP1-0015` (`.trabalho/gl-rename/decisao-cto-r9.md`). A regra de assunto da R5P foi conferida por esta amostra.
+
+## 28/11/2026 - 20:49 | GL-RENAME, commit 2: D-WP1-0019, os pareceres selados ficam como estão
+
+- **D-WP1-0019 (líder, 28/11, por ordem dele):** os pareceres selados de auditoria de API ficam como estão, com `L-NN`, como registro histórico. Palavras dele, verbatim: *"Manter os 3 como estão"*. A regra vale para todo parecer selado: o coordenador confirmou que o sprite-shade é o mesmo caso.
+- **Lista:** são os arquivos que `tools/auditoria_manifesto.py` verifica, lidos de `tests/CMakeLists.txt` (o teste `auditoria_manifesto_test`): `docs/auditoria-api-shapes.md`, `docs/auditoria-api-texture.md`, `docs/auditoria-api-image-resolver.md` e `docs/auditoria-api-sprite-shade.md`. O corpo deles volta ao blob da base na troca.
+- **Rodada:** a rodada 46197723778 saiu verde no `7427fcf0`, inclusive a paridade e o Windows lint em subconjunto. Por isso as cinco linhas EFIC da `TODO.md` passam a `✅ Concluído` neste commit.

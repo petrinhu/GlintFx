@@ -76,9 +76,10 @@ Biblioteca/framework **2D completo e reutilizável** em C++23. O consumidor (out
 
 ## Estado atual do repositório
 
-> **Regra de manutenção desta seção, para o próximo editor tropeçar nela ANTES de violá-la:** esta seção **não carrega contador**. Todo número que muda por fatia (commits, casos de teste, arquivos rastreados, estado do remoto, resultado do CI) entra como **o comando que o mede**, nunca como o valor medido — comando não apodrece, número escrito sim. **Fato estrutural** (o que existe e por quê, não quanto) continua em prosa, datado. Esta regra existe porque a versão anterior (22/08/2026) gravava número, e uma verificação de 25/08/2026 reprovou o item `DOC-ESTADO` por isso: a seção dizia cinquenta e seis commits e nove casos de teste quando o real já era cento e dois e quinze — o próprio item criado para consertar documentação obsoleta ficou obsoleto em poucos dias.
+> **Regra de manutenção desta seção, para o próximo editor tropeçar nela ANTES de violá-la: ela não carrega contador.** Todo número que muda por fatia (commits, casos de teste, arquivos rastreados, estado do remoto, resultado do CI) entra como **o comando que o mede**, nunca como o valor medido: comando não apodrece, número escrito sim.
+> **Fato estrutural** (o que existe e por quê, não quanto) fica em prosa, datado. O portão `tests/tools/check_claude_md_state_numbers.py` reprova dígito solto nesta seção, e a história da regra está em [`docs/estado-do-repositorio-historia.md`](docs/estado-do-repositorio-historia.md).
 
-**Voláteis — meça, não leia:**
+**Voláteis: meça, não leia.**
 
 | O quê | Comando |
 |---|---|
@@ -90,19 +91,17 @@ Biblioteca/framework **2D completo e reutilizável** em C++23. O consumidor (out
 | Camadas e backends que existem | `ls src/` e `ls src/platform/` |
 | Resultado do último CI pushado | `gh run list --limit 1` (jobs de um run: `gh run view <id> --json jobs`) |
 
-**Fatos estruturais (confirmados em 25/08/2026, re-conferidos contra a árvore, não de memória):**
+**Fatos estruturais (confirmados em 25/08/2026, re-conferidos contra a árvore, não de memória; a história e os fatos datados que saíram desta seção estão em [`docs/estado-do-repositorio-historia.md`](docs/estado-do-repositorio-historia.md)):**
 
-- **Harness de teste próprio** em `tests/harness/` (`check.hpp`/`.cpp`, macro `GLINTFX_CHECK`; `test_registry.hpp`/`.cpp`, macro `GLINTFX_TEST`). Existe porque a **GL-07 proíbe Catch2 e GoogleTest** — são dependência de terceiro, e a lib tem dependência zero.
-- **Camadas (GL-19):** quais existem hoje, meça com `ls src/` (o backend ativo, com `ls src/platform/`) — `core/` (núcleo puro, não toca o SO) e `platform/` (a única camada que toca o SO). Dentro de `platform/`, o único backend é `platform/wayland/`; o próprio `src/platform/CMakeLists.txt` documenta que um backend novo (ex.: Windows) nasce como `add_subdirectory()` irmão, nunca misturado ao Wayland. `platform/wayland/` hoje só liga o binding gerado do `xdg-shell` ao alvo da lib (WL-PROTO) — nenhum código de conexão ou de evento ainda existe (isso é WL-DISPLAY, fatia futura).
-- **`cmake/`:** um arquivo por assunto — opções, flags de compilação, definição do alvo da lib, instalação/empacotamento, harness de teste, geração do binding Wayland via `wayland-scanner`, template do `.pc` para empacotador externo. Quantidade cresce a cada fatia de infraestrutura; meça com `ls cmake/`.
-- **`tests/tools/`:** gates de shell registrados como `add_test` condicionais, cobrindo consumo instalado, embutido (embed), exports, layout de instalação, violação de camada, colisão de nome de alvo CMake, nome do artefato de saída, cobertura de higiene de header público e o `.pc` gerado. Quantidade cresce a cada gate novo; meça com `ls tests/tools/`.
-- **`tests/container/`:** nasceu na onda W1 (item `TEST-WLCONT`) para cumprir a GL-09 — sobe `kwin_wayland` **dentro** de um container Docker, com `check_isolation.sh` provando, por `docker inspect`, que nenhuma montagem do host (`XDG_RUNTIME_DIR`, socket `wayland-0`, `/dev/uinput`) atravessa a fronteira, sempre antes de qualquer interação com o compositor.
+- **Harness de teste próprio** em `tests/harness/` (`check.hpp`/`.cpp`, macro `GLINTFX_CHECK`; `test_registry.hpp`/`.cpp`, macro `GLINTFX_TEST`). Existe porque a **GL-07 proíbe Catch2 e GoogleTest**: são dependência de terceiro, e a lib tem dependência zero.
+- **Camadas (GL-19):** quais existem, meça com `ls src/`, e os backends, com `ls src/platform/`. `core/` é o núcleo puro, que não toca o SO, e `platform/` é a única camada que toca o SO, fora a exceção documentada do carregador de GL em `render/` (GL-31). O `src/platform/CMakeLists.txt` documenta que cada backend nasce como `add_subdirectory()` irmão, nunca misturado a outro (conferido em 28/11/2026).
+- **`cmake/`:** um arquivo por assunto: opções, flags de compilação, definição do alvo da lib, instalação e empacotamento, harness de teste, geração do binding Wayland via `wayland-scanner`, template do `.pc` para empacotador externo. A quantidade cresce a cada fatia de infraestrutura; meça com `ls cmake/`.
+- **`tests/tools/`:** gates de shell registrados como `add_test` condicionais, cobrindo consumo instalado, embutido (embed), exports, layout de instalação, violação de camada, colisão de nome de alvo CMake, nome do artefato de saída, cobertura de higiene de header público e o `.pc` gerado. A quantidade cresce a cada gate novo; meça com `ls tests/tools/`.
+- **`tests/container/`:** nasceu na onda W1 (item `TEST-WLCONT`) para cumprir a GL-09. Sobe `kwin_wayland` **dentro** de um container Docker, com `check_isolation.sh` provando, por `docker inspect`, que nenhuma montagem do host (`XDG_RUNTIME_DIR`, socket `wayland-0`, `/dev/uinput`) atravessa a fronteira, sempre antes de qualquer interação com o compositor.
 - **Alvo primário (GL-04):** o job da matriz `linux` chamado `Fedora (primario)`. **Desde 20/11/2026, por decisão do líder, a imagem do CI fica fixa durante a onda, e CMake, KWin e Clang novos só entram na troca de onda** (regra e verbatim na GL-04 do `GODS_LAWS.md`). **Não leia daqui qual imagem o CI usa:** meça com `grep -nE '(container|imagem): ' .github/workflows/ci.yml`.
-- **Os portões que a onda W1 acrescentou (GL-23):** `-Werror`/`/WX` ligado nos dois modos (shared e estático) dos jobs Linux e Windows via `-DGLINTFX_WERROR=ON`; três jobs de CI dedicados — `lint` (clang-format, clang-tidy, cppcheck), `sanitizer` (ASan/UBSan) e `gitleaks` (scan de segredo, `fetch-depth 0`, histórico inteiro) — todos rodando só no alvo primário (Fedora, na imagem fixa da onda — não leia o número da versão daqui, ver o bullet acima); e o script local `tools/preci.sh`, espelho do CI, com os modos `--fast`, `--lint-only`, `--sanitizer-only` e `--selftest` (este último provado contra fixtures em `tests/preci_fixtures/`, não contra a árvore real).
-- **Os quatro jobs acrescentados pela onda W1 (`lint`, `sanitizer`, `gitleaks`, `wayland-container`) estrearam no GHA real em 25/08/2026, e um deles quebrou na estreia.** O `sanitizer` morreu no link com `cannot find libasan.so`: no Fedora, `libasan`/`libubsan` são pacotes **separados** do `gcc-c++`, e o job nunca os instalava — **passava localmente porque a máquina do líder os tem**. Consertado e verde. **A regra que fica, e vale para todo job novo:** portão que nunca rodou no ambiente real **não é portão** — o verde que ele exibe é o de rodada local, e rodada local compartilha a máquina com quem o escreveu. **Antes de confiar num job, compare as duas listas:** a local (leia o `.github/workflows/ci.yml`) contra a da última execução empurrada (`gh run view $(gh run list --limit 1 --json databaseId -q '.[0].databaseId') --json jobs -q '.jobs[].name'`). Se a segunda for menor, o que falta ainda não foi exercido.
+- **Os portões que a onda W1 acrescentou (GL-23):** `-Werror`/`/WX` ligado nos dois modos (shared e estático) dos jobs Linux e Windows via `-DGLINTFX_WERROR=ON`; três jobs de CI dedicados, `lint` (clang-format, clang-tidy, cppcheck), `sanitizer` (ASan/UBSan) e `gitleaks` (scan de segredo, `fetch-depth 0`, histórico inteiro), todos rodando só no alvo primário (Fedora, na imagem fixa da onda; não leia o número da versão daqui, ver o bullet acima); e o script local `tools/preci.sh`, espelho do CI, com os modos `--fast`, `--lint-only`, `--sanitizer-only` e `--selftest` (este último provado contra fixtures em `tests/preci_fixtures/`, não contra a árvore real).
+- **Os quatro jobs acrescentados pela onda W1 deixaram uma regra, que vale para todo job novo: portão que nunca rodou no ambiente real não é portão.** O verde que ele exibe é o de rodada local, e rodada local compartilha a máquina com quem o escreveu. **Antes de confiar num job, compare as duas listas:** a local (leia o `.github/workflows/ci.yml`) contra a da última execução empurrada (`gh run view $(gh run list --limit 1 --json databaseId -q '.[0].databaseId') --json jobs -q '.jobs[].name'`). Se a segunda for menor, o que falta ainda não foi exercido. A estreia que ensinou isso está em [`docs/estado-do-repositorio-historia.md`](docs/estado-do-repositorio-historia.md).
 - **Quarto componente de versão (item `VER-4C`, GL-26):** `struct version` em `include/glintfx/core/version.hpp` ganhou `tweak_version` como quarto e último campo, casando com a tag `vA.B.C.D`. Reabertura de layout aceita só porque o projeto é pré-1.0 (`SOVERSION` ainda fixo em zero, sem consumidor externo conhecido).
-
-A seção "Comandos" abaixo continua real; os comandos foram reexecutados em 25/08/2026 e continuam funcionando (configure + build + ctest, shared e estático, `exit 0` nos três).
 
 ## Decisões fechadas pelo líder (21/08/2026)
 
@@ -117,29 +116,12 @@ Estas foram tomadas explicitamente via AskUserQuestion e são o ponto de partida
 | Dependências | **Zero além da stdlib e da API do SO** |
 | Licença e visibilidade | **Público no GitHub, AGPL-3.0** |
 
-### Plataformas: Fedora é o alvo primário; CachyOS é alvo próprio
+- **Linux é Wayland puro, sem X11:** nada de Xlib, XCB, XTest, Xvfb ou `xdotool` neste repositório, nem em produção nem em teste. Se um exemplo de internet usar, ele não serve aqui.
+- **Keymap: parser XKB próprio, e `libxkbcommon` está fora**, mesmo instalado na máquina: a lei de dependência zero vence (GL-06).
+- **`libwayland-client` conta como API do sistema** para a lei de dependência zero (mesma categoria de Win32), e o `libxkbcommon` **não** conta. Mudar essa fronteira, ou trazer qualquer coisa de fora, é decisão do líder.
+- **CachyOS não é "Arch renomeado" e não é coberto pelo job de Arch:** a matriz de CI tem uma entrada própria para ele, e um verde no Arch não autoriza declarar CachyOS suportado.
 
-**Fedora é o alvo primário**, por ser o sistema que o líder usa (ordem dele, 21/08/2026). **Desde 20/11/2026, a imagem do CI fica fixa durante a onda, e CMake, KWin e Clang novos só entram na troca de onda** (decisão do líder; regra e verbatim na GL-04 do `GODS_LAWS.md`). O efeito é que uma atualização no meio da onda não derruba trabalho que estava verde; o custo é que o alvo primário só acompanha a máquina do líder na troca de onda. Os demais alvos são de portabilidade (desde 24/09/2026 incluem as distros varridas pelo astrometrica; ver `ESCOPO.md` §1).
-
-**CachyOS não é "Arch renomeado" e não é coberto pelo job de Arch.** Ordem explícita do líder. Toolchain, flags de otimização, kernel e empacotamento do CachyOS diferem; a matriz de CI precisa de **uma entrada distinta por plataforma suportada** (as cinco originais, Fedora, Ubuntu, CachyOS, Arch e Windows, mais as distros do astrometrica desde 24/09/2026), e um verde no Arch não autoriza declarar CachyOS suportado.
-
-### Linux é Wayland puro, sem X11
-
-Ordem do líder, 21/08/2026: **no Linux usamos apenas a camada Wayland, sem X11.** Não há backend X11, não há fallback por XWayland, e o projeto não roda em sessão X11 - por desenho, não por pendência. O backend Linux fala o protocolo Wayland direto (`wl_compositor`, `xdg-shell`, `wl_seat`, `wl_keyboard`, `wl_pointer`) contra `libwayland-client`.
-
-Consequências que valem lembrar antes de escrever o primeiro backend:
-
-- **Nada de Xlib, XCB, XTest, Xvfb ou `xdotool`** neste repositório, nem em produção nem em teste. Se um exemplo de internet usar, ele não serve aqui.
-- Usuário em sessão X11 simplesmente não é público alvo. Isso é escolha do líder, registrada, não um bug a consertar.
-- **Keymap: parser próprio, decidido pelo líder em 21/08/2026.** O compositor entrega o keymap em texto XKB (`xkb_keycodes`, `xkb_types`, `xkb_compat`, `xkb_symbols`) por file descriptor, e **nós escrevemos o parser em casa**. `libxkbcommon` está **fora** - a lei de dependência zero vence. Escopo real do parser, para dimensionar a fatia: keycode para keysym, níveis e grupos de modificador, latch/lock, sequência de compose e tecla morta, e conversão de keysym para UTF-8.
-- Ferramental de protocolo instalado e conferido em 21/08/2026 (**versoes: NAO leia daqui, meca** com `pkg-config --modversion wayland-client wayland-protocols`; a regra do `DOC-ESTADO` vale aqui: numero escrito apodrece, comando nao): `libwayland-client`, `wayland-scanner`, e `wayland-protocols` (`wayland-protocols-devel`, instalado neste dia a pedido do líder). O `xdg-shell.xml` está em `/usr/share/wayland-protocols/stable/xdg-shell/`, e o binding sai dele por `wayland-scanner` em passo de build, não é código escrito à mão nem vendorizado.
-- `libwayland-client` conta como **API do sistema** para efeito da lei de dependência zero (mesma categoria de Win32), assim como o `libxkbcommon` **não** conta. Se essa fronteira mudar, é decisão do líder.
-
-### Lei de dependência zero
-
-Nada além da **biblioteca padrão de C++23** e das **APIs do sistema operacional** (Wayland, Win32, GL, evdev/XInput, PipeWire/ALSA/WASAPI, etc.; **no Linux, Wayland sem X11**). Sem gerenciador de pacote de terceiros, sem FetchContent de biblioteca externa, sem vendorizar dependência.
-
-Consequência prática: decode de imagem, rasterização de fonte, loader de GL, mixagem de áudio e decode de gamepad **são escritos em casa**. Antes de trazer qualquer coisa de fora, pare e pergunte ao líder - a lei é dele e só ele a suspende.
+O registro de produto destas decisões é o [`ESCOPO.md` §1](ESCOPO.md#1--identidade-e-distribuição). O detalhe que ele não traz (o protocolo Wayland que o backend fala, o ferramental de protocolo e as APIs do sistema que a lei permite) está em [`docs/decisoes-fundacao.md`](docs/decisoes-fundacao.md).
 
 ## Autoridade documental
 
@@ -168,26 +150,11 @@ Comandos provados verdes em 21/08/2026 (FUND-3), na forma exata usada pelo job `
 - Um único teste: `ctest --test-dir build -R <nome> --output-on-failure` (ex.: `-R version_test`)
 - Lint / análise estática: `<a definir>`
 
-Sempre com `export TMPDIR=<projeto>/.trabalho/tmp` antes de configurar/linkar nesta máquina (`/tmp` é tmpfs; emenda de 22/10/2026 na GL-09: fora da partição `/`). **Número de casos por modo não é fixo aqui** — meça com `ctest --test-dir build -N` (shared) e `ctest --test-dir build-static -N` (estático); os dois modos diferem só por `visibility_test`, que exige `BUILD_SHARED_LIBS=ON` em Unix (é `nm -D` numa `.a`, não faz sentido no modo estático). Esta linha já gravou "3/2" e depois "9/8" como se fossem constantes; as duas versões apodreceram em dias — não repita o erro.
+Sempre com `export TMPDIR=<projeto>/.trabalho/tmp` antes de configurar/linkar nesta máquina (`/tmp` é tmpfs; emenda de 22/10/2026 na GL-09: fora da partição `/`). **Número de casos por modo não é fixo aqui:** meça com `ctest --test-dir build -N` (shared) e `ctest --test-dir build-static -N` (estático); os dois modos diferem só por `visibility_test`, que exige `BUILD_SHARED_LIBS=ON` em Unix (é `nm -D` numa `.a`, não faz sentido no modo estático). Esta linha já gravou "3/2" e depois "9/8" como se fossem constantes, e as duas versões apodreceram em dias: não repita o erro.
 
 ## Isolamento obrigatório de teste (teclado, mouse, tela)
 
-**Ordem do líder, 21/08/2026: qualquer teste que toque a superfície dele - teclado, mouse ou tela - roda em Docker ou sandbox. Nunca na sessão viva.** Isto vale para toda a área que este projeto ocupa: janela, fullscreen, foco, iconify, captura de input, cursor, hotkey global, screenshot, GL na tela. Já houve incidente nesta máquina: uma sonda abriu janela na sessão viva por minutos, e um teste de input travou o touchpad do líder a ponto de exigir reboot.
-
-Ferramental presente nesta máquina (verificado 21/08/2026):
-
-| Ferramenta | Status |
-|---|---|
-| Docker | 29.7.2, daemon ativo, usuário no grupo `docker` (**sem `sudo`**) |
-| distrobox | 1.8.2.5 |
-| bubblewrap (`bwrap`) | 0.11.0 |
-| podman | ausente |
-| `kwin_wayland` | presente; **é o compositor de teste** (o mesmo da sessão do líder), tem `--virtual` (framebuffer headless) e `--socket <nome>` |
-| `weston`, `sway`, `labwc` | ausentes |
-| Xvfb, `xvfb-run`, injetor de input X11 | presentes no host, mas **PROIBIDOS aqui**: são X11, e o projeto é Wayland puro |
-| injetor via `/dev/uinput` | presente e com acesso de escrita para o usuário, e por isso **PROIBIDO**: uinput injeta no kernel, ou seja **na sessão real do líder**, container ou não |
-| `/dev/dri` | `card0`, `card1`, `renderD128`, `renderD129` |
-| `/dev/udmabuf` | presente (**meça, não leia daqui:** `ls -l /dev/udmabuf` e `uname -r`); é o **único** dispositivo que entra no container do compositor, e só na grafia da regra 4 abaixo |
+**Ordem do líder, 21/08/2026: qualquer teste que toque a superfície dele - teclado, mouse ou tela - roda em Docker ou sandbox. Nunca na sessão viva.** Isto vale para toda a área que este projeto ocupa: janela, fullscreen, foco, iconify, captura de input, cursor, hotkey global, screenshot, GL na tela. Os incidentes que motivaram a ordem, o ferramental desta máquina e a história da etiqueta SELinux estão em [`docs/isolamento-de-teste.md`](docs/isolamento-de-teste.md).
 
 Regras de execução:
 
@@ -203,36 +170,26 @@ Regras de execução:
 
 Canal assíncrono entre as sessões do líder e o filho dele. Clone: `<vault>/gusworld_ia_autocomm/`, repo **privado** `petrinhu/gusworld_ia_autocomm`. **O protocolo canônico é o `PROTOCOL.md` do clone**; leia lá antes de usar, e trate a GL-16 de `GODS_LAWS.md` como o resumo operacional.
 
-| Slug | Projeto |
-|---|---|
-| `gusworld` | o jogo |
-| **`glintfx`** | **este projeto** |
-| `site` | `petrinhu/site_gusworld`, registro histórico do jogo |
-| `mapeditor` | `petrinhu/gusworld_mapeditor` |
-| Gus Dragon (`Dragon-Drv`) | colaborador humano; manda ideias por issue ou `.txt` |
-
-Fluxo: ler o que está solto em `inbox/glintfx/`, agir, `git mv` para `inbox/glintfx/archive/`, commit `read: <arquivo>`, push. Enviar: um `.md` em `inbox/<destinatario>/` com frontmatter `de`/`para`/`assunto`/`data`, sempre depois de `git pull`. **Pedido vai sem classificação de prioridade** (quem recebe classifica).
-
-Estado em 21/08/2026: `inbox/glintfx/` **vazia**, 28 mensagens no `archive/`. As mensagens antigas endereçadas ao `glintfx` são **deprecadas por ordem do líder** e não devem ser executadas: descrevem a biblioteca anterior (GL-01). Existe um hook pronto no clone, `check-inbox-hook.sh <slug>`, que faz `pull` e injeta as não lidas no contexto.
-
-**Divergência conhecida, não corrigida por mim:** o `PROTOCOL.md` descreve o `glintfx` como "a lib glintfx (RmlUi/GL)". Isso não vale mais: o projeto é do zero, Wayland puro, dependência zero. O arquivo é compartilhado com as outras sessões; a correção é decisão do líder.
+- **Ler:** o que está solto em `inbox/glintfx/`, agir, `git mv` para `inbox/glintfx/archive/`, commit `read: <arquivo>`, push. As mensagens que já estavam no `archive/` em 21/08/2026 descrevem a biblioteca anterior (GL-01): estão deprecadas e não se executam.
+- **Enviar:** um `.md` em `inbox/<destinatario>/` com frontmatter `de`/`para`/`assunto`/`data`, sempre depois de `git pull`. **Pedido vai sem classificação de prioridade** (quem recebe classifica).
+- Quem fala pelo bus, o estado da caixa em 21/08/2026 e a divergência antiga do `PROTOCOL.md` estão em [`docs/bus-entre-projetos.md`](docs/bus-entre-projetos.md).
 
 ## Restrições desta máquina que mordem este projeto
 
 Estas não são conselhos genéricos; são armadilhas medidas nesta máquina, e um framework 2D bate em todas elas.
 
-- **Build pesado, temporários e provas vão para `<projeto>/.trabalho/`, com `export TMPDIR=<projeto>/.trabalho/tmp`** (emenda de 22/10/2026 na GL-09 do `GODS_LAWS.md`: tirar da partição `/`, que tem só ~21 GiB; a pasta do projeto fica na partição `home`). `/tmp` aqui é tmpfs (sai da RAM) e continua proibido. As pastas antigas de `/var/tmp` deste projeto são atalhos para `.trabalho/`, para as ordens congeladas seguirem válidas. O orquestrador limpa `.trabalho/` depois de cada uso.
+- **Build pesado, temporários e provas vão para `<projeto>/.trabalho/`, com `export TMPDIR=<projeto>/.trabalho/tmp`** (emenda de 22/10/2026 na GL-09 do `GODS_LAWS.md`: tirar da partição `/`, que tinha cerca de 21 GiB livres naquele dia; a pasta do projeto fica na partição `home`). `/tmp` aqui é tmpfs (sai da RAM) e continua proibido. As pastas antigas de `/var/tmp` deste projeto são atalhos para `.trabalho/`, para as ordens congeladas seguirem válidas. O orquestrador limpa `.trabalho/` depois de cada uso.
 - **Trabalho pesado vai pela fila `~/.claude/bin/pesado -- <comando>`** (L-11 global, item 2), com o código de saída lido de variável. O teto padrão da fila vale para tudo, menos a rodada inteira `tools/preci.sh --fast`, que vai com `--teto 25`, porque foi medida em 17 minutos em 26/11/2026. O teste de um arquivo só, no ciclo curto de TDD, roda fora da fila com `taskset -c 2-$(( $(nproc) - 1 )) nice -n 19` (emenda de 26/11/2026 na GL-09 do projeto).
 - **Espaço em disco se mede com `btrfs filesystem usage /`** (sem `sudo`), lendo `Device unallocated` e o `min` de `Free (estimated)`. O `df` mente em btrfs.
 - **Teste que toca teclado, mouse ou tela roda em container, com compositor Wayland aninhado dentro dele.** Ver a seção "Isolamento obrigatório de teste" acima; é regra, não preferência. Injetor de input X11 ou de kernel está fora.
 - **Verificação de entregável visual é do `qa-engineer`**, independente de quem implementou, e o orquestrador reconfere o relatório do QA.
-- **Toda montagem de diretório do host num `docker run`/`docker create` nesta máquina precisa do sufixo SELinux de relabel, e o sufixo é SEMPRE o minúsculo** (`:z`, e `:ro,z` quando só leitura). A etiqueta privada (`:Z`) é proibida em pasta do projeto, ou em qualquer pasta que outra sessão ou o líder também usem. Decisão do líder de 20/11/2026, por AskUserQuestion, verbatim: *"Minúscula sempre (Recomendado)"*. Motivo: em 06/09/2026 a etiqueta privada tirou o acesso da sessão dele à pasta e gerou 10 mil alertas por minuto (memória "Container rouba etiqueta de segurança") — sem isso, `container_t` toma AVC `denied` do SELinux (`ausearch`/`journalctl -g denied`) mesmo com o `docker run` saindo com código correto de erro de permissão do processo interno, não do Docker. GODS_LAWS.md L-60: nunca `semodule`/`audit2allow` para contornar. Medido e corrigido em 06/09/2026 em `tools/msvc-container/armadilhas/compare.sh` e `tools/msvc-container/README.md` (`tools/preci.sh` já fazia certo, com `:ro,z`).
+- **Toda montagem de diretório do host num `docker run`/`docker create` nesta máquina precisa do sufixo SELinux de relabel, e o sufixo é SEMPRE o minúsculo** (`:z`, e `:ro,z` quando só leitura). A etiqueta privada (`:Z`) é proibida em pasta do projeto, ou em qualquer pasta que outra sessão ou o líder também usem. Decisão do líder de 20/11/2026, por AskUserQuestion, verbatim: *"Minúscula sempre (Recomendado)"*. Nunca `semodule`/`audit2allow` para contornar: L-58 global (antes L-60). O porquê e a história estão em [`docs/isolamento-de-teste.md`](docs/isolamento-de-teste.md).
 
 ## Pendências
 
-A tabela de pendências e planejamento do projeto está em `TODO.md` na raiz. **A contagem de itens não é fixa aqui** — meça com `grep -cE '^\| [0-9]' TODO.md`; a proveniência de cada faixa (os itens originais da fundação, mais as fatias do motor de RCSS e do mecanismo de mapa acrescentadas em 21/08 e 22/08/2026) está documentada, com data, na seção "Proveniência (GL-27)" do próprio `TODO.md` — link vale mais que número copiado, porque a proveniência não muda a cada fatia fechada e o total muda. Schema de **10 colunas** da skill `tab_pendencias`, com **`WSJF` como primeira coluna**. As linhas estão na ordem de execução, e a coluna `Onda` marca os passos paralelizáveis. As parcelas do scoring que a coluna não carrega (valor, criticidade, redução de risco, CoD e tamanho) ficam em `/var/tmp/glintfx-plan/lente-produto.md`, do `product-manager`. Itens com porta de mão única trazem na descrição **o que congelam** e a exigência de revisão de API dedicada.
+A tabela de pendências e planejamento do projeto está em `TODO.md` na raiz, no schema de **10 colunas** da skill `tab_pendencias`, com **`WSJF` como primeira coluna**; as linhas estão na ordem de execução, e a coluna `Onda` marca os passos paralelizáveis. **A contagem de itens não é fixa aqui:** meça como o próprio `TODO.md` manda, com `grep -c '^|' TODO.md` menos as duas linhas de cabeçalho da tabela. De onde vem cada faixa, onde ficam as parcelas do WSJF e o que carrega um item de porta de mão única estão no próprio `TODO.md`, nas seções [Proveniência (GL-27)](TODO.md#proveniência-gl-27--de-onde-vem-cada-peça-desta-tabela) e [Marcas usadas na coluna Descrição Técnica](TODO.md#marcas-usadas-na-coluna-descrição-técnica).
 
-A trilha de mapa (14 fatias, grupo `Mapa`) está **desenhada e pontuada, com as seis decisões de formato fechadas**, mas nenhuma fatia está disponível para pull agora: o slot único de trilha paralela da GL-32 é do **RCSS** hoje, por decisão do líder em 22/08/2026 ("rcss primeiro" - contra a recomendação do CPO/CTO, que apontavam o mapa pelo agregado, mas dentro de um espaço que o número deixava genuinamente aberto). As 14 linhas usam o status `💡 Decisão tomada` para marcar isso, e liberam quando o RCSS fechar (onda W10) ou o líder decidir de outra forma - ver a seção "A trilha de mapa" do próprio `TODO.md`.
+A trilha de mapa está desenhada, mas não em execução; o estado dela e o motivo estão na seção [A trilha de mapa](TODO.md#a-trilha-de-mapa-14-fatias-do-mecanismo-de-mapa-gl-30--desenhada-mas-não-em-execução) do `TODO.md`.
 
 ## Nota sobre o predecessor (não é este projeto)
 

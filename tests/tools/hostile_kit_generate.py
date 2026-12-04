@@ -855,7 +855,7 @@ def first_start(starts, ctype):
 
 
 def dec_add(name, group, file_bytes, width, height, ct, depth, *, starts=None, samples=None,
-            palette=None, trns=None, stream=None, refusal="ok", offset=0, verify=False,
+            palette=None, trns=None, stream=None, refusal="ok", offset=0, verify=True,
             options="default", label="-"):
     if stream is not None:
         verdict, detail, _ = oracle(stream, True)
@@ -1046,6 +1046,16 @@ def group_palette_index():
                     starts=starts, samples=digest_samples, palette=palette, stream=stream,
                     refusal=refusal, offset=first_start(starts, b"IDAT") if digest_samples is None else 0,
                     label="srgb" if digest_samples is not None else "-")
+    palette = [rng.next_value(256) for _ in range(16 * 3)]
+    samples = [255, 0]
+    scan = bytes([0]) + pack_row(samples, 2, 1, 8)
+    stream = zlib_stream(scan, "stored")
+    parts = [(b"IHDR", ihdr_data(2, 1, 8, 3)), (b"PLTE", bytes(palette)),
+             (b"IDAT", stream), (b"IEND", b"")]
+    file_bytes, starts = assemble_png(parts)
+    dec_add("palette-8-bits-indice-255", "P-35", file_bytes, 2, 1, 3, 8, starts=starts,
+            palette=palette, stream=stream, refusal="parse_failure:palette_index",
+            offset=first_start(starts, b"IDAT"), label="-")
 
 
 def hostile_data_streams():
@@ -1108,7 +1118,7 @@ def group_adler():
     dec_add("adler-errado-verificado", "P-13:B-37", file_bytes, 2, 2, 0, 8, starts=starts, stream=bad,
             refusal="parse_failure:zlib_checksum", offset=first_start(starts, b"IDAT"), verify=True)
     dec_add("adler-errado-sem-pedir", "P-13", file_bytes, 2, 2, 0, 8, starts=starts,
-            samples=[9, 8, 7, 6], stream=bad, label="srgb")
+            samples=[9, 8, 7, 6], stream=bad, label="srgb", verify=False)
 
 
 def group_end_of_stream():
@@ -1176,20 +1186,20 @@ def group_walk():
     grey = [(b"IHDR", good), (b"IDAT", stream), (b"IEND", b"")]
     chunk_ihdr_start = 8
     cases = []
-    cases.append(("B-01", PNG_SIGNATURE[:5], None, "parse_failure:signature", 0, False))
+    cases.append(("B-01", PNG_SIGNATURE[:5], None, "parse_failure:signature", 0, True))
     cases.append(("B-02", None, [(b"IHDR", good, {"length": 0x80000000}), (b"IDAT", stream), (b"IEND", b"")],
-                  "parse_failure:chunk_length", 8, False))
+                  "parse_failure:chunk_length", 8, True))
     cases.append(("B-03", None, [(b"IH\x00R", good), (b"IDAT", stream), (b"IEND", b"")],
-                  "parse_failure:chunk_type", 8, False))
+                  "parse_failure:chunk_type", 8, True))
     cases.append(("B-04", None, [(b"IHDR", good, {"crc": good_crc ^ 0xFFFF}), (b"IDAT", stream), (b"IEND", b"")],
                   "parse_failure:chunk_crc", 8, True))
     cases.append(("B-05", None, [(b"IHDR", good), (b"CgBI", b"\x00" * 8), (b"IDAT", stream), (b"IEND", b"")],
-                  "unsupported:critical_chunk", 33, False))
+                  "unsupported:critical_chunk", 33, True))
     cases.append(("B-06", None, [(b"IHDR", ihdr_data(2, 2, 8, 2)), (b"IDAT", stream),
                                  (b"PLTE", bytes([1, 2, 3])), (b"IEND", b"")],
-                  "parse_failure:chunk_order", "PLTE", False))
+                  "parse_failure:chunk_order", "PLTE", True))
     cases.append(("B-07", None, [(b"IHDR", good[:12]), (b"IDAT", stream), (b"IEND", b"")],
-                  "parse_failure:ihdr", 8, False))
+                  "parse_failure:ihdr", 8, True))
     field_cases = [
         ("B-08", struct.pack(">IIBBBBB", 0, 2, 8, 0, 0, 0, 0), "parse_failure:width"),
         ("B-09", struct.pack(">IIBBBBB", 2, 0x80000000, 8, 0, 0, 0, 0), "parse_failure:height"),
@@ -1203,15 +1213,15 @@ def group_walk():
         ("B-17", struct.pack(">IIBBBBB", 65536, 65536, 8, 0, 0, 0, 0), "limit_exceeded:pixels"),
     ]
     for ficha, data_ihdr, refusal in [(n, d, r) for n, d, r in field_cases]:
-        cases.append((ficha, None, [(b"IHDR", data_ihdr), (b"IDAT", stream), (b"IEND", b"")], refusal, 8, False))
+        cases.append((ficha, None, [(b"IHDR", data_ihdr), (b"IDAT", stream), (b"IEND", b"")], refusal, 8, True))
     cases.append(("B-18", None, [(b"IHDR", ihdr_data(2, 2, 8, 3)), (b"PLTE", b""), (b"IDAT", stream),
-                                 (b"IEND", b"")], "parse_failure:plte", "PLTE", False))
+                                 (b"IEND", b"")], "parse_failure:plte", "PLTE", True))
     cases.append(("B-19", None, [(b"IHDR", good), (b"IDAT", stream), (b"IEND", b"\x00")],
-                  "parse_failure:iend", "IEND", False))
+                  "parse_failure:iend", "IEND", True))
     cases.append(("B-20", None, [(b"IHDR", good), (b"IEND", b"")],
-                  "parse_failure:image_data_missing", "IEND", False))
+                  "parse_failure:image_data_missing", "IEND", True))
     cases.append(("B-21", None, [(b"IHDR", good), (b"IDAT", stream)],
-                  "parse_failure:iend_missing", "END", False))
+                  "parse_failure:iend_missing", "END", True))
     for ficha, raw_file, parts, refusal, offset, verify in cases:
         if raw_file is not None:
             file_bytes, starts, idat = raw_file, [], None
@@ -1277,7 +1287,7 @@ def legacy_digest_rows(png):
             for fx in png]
 
 
-def render_decode_inc(rows):
+def render_decode_inc(rows, legacy):
     parts = [SPDX, "// Generated by " + GENERATED_BY + ". Do not edit by hand.",
              "// Record type: tests/harness/png_decode_fixture.hpp.", ""]
     names = []
@@ -1302,6 +1312,11 @@ def render_decode_inc(rows):
                samples_name, palette_name, trns_name, digest, row["group"], row["refusal"],
                row["offset"], "true" if row["verify"] else "false", row["options"], row["label"], row["zlib"]))
     parts.append("inline constexpr png_decode_fixture k_png_decode_fixtures[] = { %s };\n" % ", ".join(names))
+    table = ["inline constexpr png_legacy_digest k_png_legacy_digests[] = {"]
+    for name, digest in legacy:
+        table.append("    { \"%s\", 0x%sull }," % (name, digest))
+    table.append("};\n")
+    parts.append("\n".join(table))
     return "\n".join(parts)
 
 
@@ -1313,7 +1328,7 @@ def render_decode_manifest(rows, legacy, zlib_version):
         file_sha = hashlib.sha256(row["file"]).hexdigest()
         lines.append("decode\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s" % (
             index, row["name"], row["group"], file_sha, source, row["digest"], row["refusal"],
-            row["offset"], "verify" if row["verify"] else "default", row["options"], row["label"],
+            row["offset"], "verify" if row["verify"] else "no_verify", row["options"], row["label"],
             row["zlib"]))
     for name, digest in legacy:
         lines.append("digest\t%s\t%s" % (name, digest))
@@ -1427,7 +1442,7 @@ def main(argv):
     decode = build_decode_rows()
     if sum(len(row["file"]) for row in decode) == 0:
         raise GeneratorError("empty decode family")
-    write_text(os.path.join(root, DEC_DIR, DEC_INC), render_decode_inc(decode))
+    write_text(os.path.join(root, DEC_DIR, DEC_INC), render_decode_inc(decode, legacy_digest_rows(png)))
     write_text(os.path.join(root, DEC_DIR, DEC_MANIFEST),
                render_decode_manifest(decode, legacy_digest_rows(png), zlib_version))
     valid = sum(1 for fx in inflate if fx["rule"].startswith("valido"))

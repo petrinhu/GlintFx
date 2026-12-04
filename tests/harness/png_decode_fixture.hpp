@@ -19,7 +19,7 @@
 //     for a refusal by the walk or the decoder, or "internal:<rule>" for a refusal inside the
 //     inflate, which the decoder maps to a ficha in its own table.
 //   - `offset` is the declared byte_offset() of that refusal (0 when the ficha has none).
-//   - `verify_checksums` tells whether the record assumes the checksum option.
+//   - `verify_checksums` is the real option value (the API default is true).
 //   - `options` names the limits in force: "default" (2^24 per side, 2^28 pixels) or
 //     "max_2_31_1" (the widest limits).
 //   - `label` is the declared interpretation label: "srgb", "linear", or "-" when none applies.
@@ -47,6 +47,13 @@ struct png_decode_fixture {
     std::string_view options;
     std::string_view label;
     std::string_view zlib_verdict;
+};
+
+// The legacy digests: one entry per fixture of png_fixtures.inc, with the FNV-1a 64-bit digest of
+// its expected rgba8 bytes (the same value the manifest carries as a `digest` row).
+struct png_legacy_digest {
+    std::string_view name;
+    std::uint64_t rgba8_fnv1a64{};
 };
 
 } // namespace glintfx::test_support

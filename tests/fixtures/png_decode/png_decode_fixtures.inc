@@ -27,7 +27,7 @@ inline constexpr std::uint16_t dec_000_samples[] = {
     0x007e, 0x00f1, 0x0004, 0x0017,
 };
 
-inline constexpr png_decode_fixture dec_000 = { "interlaced-rgba8-5x5-adam7", dec_000_file, 5, 5, 6, 8, dec_000_samples, {}, {}, 0xf87e8d4882bc2335ull, "P-21", "unsupported:interlace_method", 8, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_000 = { "interlaced-rgba8-5x5-adam7", dec_000_file, 5, 5, 6, 8, dec_000_samples, {}, {}, 0xf87e8d4882bc2335ull, "P-21", "unsupported:interlace_method", 8, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_001_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -44,7 +44,7 @@ inline constexpr std::uint8_t dec_001_file[] = {
     0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_001 = { "walk-vence-entrelacado-width-0", dec_001_file, 0, 5, 6, 8, {}, {}, {}, 0ull, "P-20", "parse_failure:width", 8, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_001 = { "walk-vence-entrelacado-width-0", dec_001_file, 0, 5, 6, 8, {}, {}, {}, 0ull, "P-20", "parse_failure:width", 8, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_002_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -61,7 +61,7 @@ inline constexpr std::uint16_t dec_002_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_002 = { "cor-sem-bloco", dec_002_file, 3, 3, 2, 8, dec_002_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:none", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_002 = { "cor-sem-bloco", dec_002_file, 3, 3, 2, 8, dec_002_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:none", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_003_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -78,7 +78,7 @@ inline constexpr std::uint16_t dec_003_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_003 = { "cor-srgb", dec_003_file, 3, 3, 2, 8, dec_003_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:srgb_declared", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_003 = { "cor-srgb", dec_003_file, 3, 3, 2, 8, dec_003_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:srgb_declared", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_004_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -97,7 +97,7 @@ inline constexpr std::uint16_t dec_004_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_004 = { "cor-cicp-srgb", dec_004_file, 3, 3, 2, 8, dec_004_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:srgb_declared", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_004 = { "cor-cicp-srgb", dec_004_file, 3, 3, 2, 8, dec_004_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:srgb_declared", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_005_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -115,7 +115,7 @@ inline constexpr std::uint16_t dec_005_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_005 = { "cor-cicp-linear", dec_005_file, 3, 3, 2, 8, dec_005_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:linear_declared", "ok", 0, false, "default", "linear", "ok" };
+inline constexpr png_decode_fixture dec_005 = { "cor-cicp-linear", dec_005_file, 3, 3, 2, 8, dec_005_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:linear_declared", "ok", 0, true, "default", "linear", "ok" };
 
 inline constexpr std::uint8_t dec_006_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -132,7 +132,7 @@ inline constexpr std::uint16_t dec_006_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_006 = { "cor-cicp-outro", dec_006_file, 3, 3, 2, 8, dec_006_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_006 = { "cor-cicp-outro", dec_006_file, 3, 3, 2, 8, dec_006_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_007_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -153,7 +153,7 @@ inline constexpr std::uint16_t dec_007_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_007 = { "cor-iccp", dec_007_file, 3, 3, 2, 8, dec_007_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_007 = { "cor-iccp", dec_007_file, 3, 3, 2, 8, dec_007_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_008_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -173,7 +173,7 @@ inline constexpr std::uint16_t dec_008_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_008 = { "cor-chrm-gama-linear", dec_008_file, 3, 3, 2, 8, dec_008_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:linear_declared", "ok", 0, false, "default", "linear", "ok" };
+inline constexpr png_decode_fixture dec_008 = { "cor-chrm-gama-linear", dec_008_file, 3, 3, 2, 8, dec_008_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:linear_declared", "ok", 0, true, "default", "linear", "ok" };
 
 inline constexpr std::uint8_t dec_009_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -193,7 +193,7 @@ inline constexpr std::uint16_t dec_009_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_009 = { "cor-chrm-gama-outro", dec_009_file, 3, 3, 2, 8, dec_009_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_009 = { "cor-chrm-gama-outro", dec_009_file, 3, 3, 2, 8, dec_009_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_010_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -213,7 +213,7 @@ inline constexpr std::uint16_t dec_010_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_010 = { "cor-chrm-sozinho", dec_010_file, 3, 3, 2, 8, dec_010_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_010 = { "cor-chrm-sozinho", dec_010_file, 3, 3, 2, 8, dec_010_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_011_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -231,7 +231,7 @@ inline constexpr std::uint16_t dec_011_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_011 = { "cor-gama-outro-sozinho", dec_011_file, 3, 3, 2, 8, dec_011_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_011 = { "cor-gama-outro-sozinho", dec_011_file, 3, 3, 2, 8, dec_011_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:other_declared", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_012_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -252,7 +252,7 @@ inline constexpr std::uint16_t dec_012_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_012 = { "cor-srgb-vence-chrm-gama", dec_012_file, 3, 3, 2, 8, dec_012_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:srgb_declared", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_012 = { "cor-srgb-vence-chrm-gama", dec_012_file, 3, 3, 2, 8, dec_012_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:srgb_declared", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_013_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -274,7 +274,7 @@ inline constexpr std::uint16_t dec_013_samples[] = {
     0x0043, 0x00da, 0x002f, 0x0063, 0x00ce, 0x0006, 0x00fd, 0x0012, 0x0095, 0x0022, 0x00cd,
 };
 
-inline constexpr png_decode_fixture dec_013 = { "cor-cicp-linear-vence-iccp", dec_013_file, 3, 3, 2, 8, dec_013_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:linear_declared", "ok", 0, false, "default", "linear", "ok" };
+inline constexpr png_decode_fixture dec_013 = { "cor-cicp-linear-vence-iccp", dec_013_file, 3, 3, 2, 8, dec_013_samples, {}, {}, 0x9fd3ba3458d8e070ull, "P-03/P-26:linear_declared", "ok", 0, true, "default", "linear", "ok" };
 
 inline constexpr std::uint8_t dec_014_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -290,7 +290,7 @@ inline constexpr std::uint16_t dec_014_samples[] = {
     0x00b8, 0x00f8, 0x002c, 0x008d,
 };
 
-inline constexpr png_decode_fixture dec_014 = { "bkgd-sbit-ct0", dec_014_file, 2, 2, 0, 8, dec_014_samples, {}, {}, 0xbefe48ad37b0e4deull, "P-84:ct0", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_014 = { "bkgd-sbit-ct0", dec_014_file, 2, 2, 0, 8, dec_014_samples, {}, {}, 0xbefe48ad37b0e4deull, "P-84:ct0", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_015_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -307,7 +307,7 @@ inline constexpr std::uint16_t dec_015_samples[] = {
     0x00d8, 0x00ae, 0x0070, 0x00c9, 0x0094, 0x00c8, 0x00ad, 0x006f, 0x00d6, 0x00c1, 0x00af, 0x005b,
 };
 
-inline constexpr png_decode_fixture dec_015 = { "bkgd-sbit-ct2", dec_015_file, 2, 2, 2, 8, dec_015_samples, {}, {}, 0x0fc609bad6480ed7ull, "P-84:ct2", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_015 = { "bkgd-sbit-ct2", dec_015_file, 2, 2, 2, 8, dec_015_samples, {}, {}, 0x0fc609bad6480ed7ull, "P-84:ct2", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_016_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -329,7 +329,7 @@ inline constexpr std::uint8_t dec_016_palette[] = {
     0xff, 0x94, 0x7c, 0xfa, 0x57, 0x87, 0x1e, 0xa1, 0x06, 0xea, 0xd5, 0x9e,
 };
 
-inline constexpr png_decode_fixture dec_016 = { "bkgd-sbit-ct3", dec_016_file, 2, 2, 3, 8, dec_016_samples, dec_016_palette, {}, 0xc724d0ad1a4fa13eull, "P-84:ct3", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_016 = { "bkgd-sbit-ct3", dec_016_file, 2, 2, 3, 8, dec_016_samples, dec_016_palette, {}, 0xc724d0ad1a4fa13eull, "P-84:ct3", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_017_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -346,7 +346,7 @@ inline constexpr std::uint16_t dec_017_samples[] = {
     0x005e, 0x0003, 0x00f1, 0x0034, 0x003c, 0x0004, 0x0089, 0x0099,
 };
 
-inline constexpr png_decode_fixture dec_017 = { "bkgd-sbit-ct4", dec_017_file, 2, 2, 4, 8, dec_017_samples, {}, {}, 0x5837e8ec755f9dfdull, "P-84:ct4", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_017 = { "bkgd-sbit-ct4", dec_017_file, 2, 2, 4, 8, dec_017_samples, {}, {}, 0x5837e8ec755f9dfdull, "P-84:ct4", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_018_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -364,7 +364,7 @@ inline constexpr std::uint16_t dec_018_samples[] = {
     0x00d1, 0x0055, 0x0096, 0x0034, 0x00c8, 0x0031, 0x00a4, 0x00a1, 0x008f, 0x0095, 0x00fe, 0x003b, 0x0050, 0x003d, 0x00b1, 0x001f,
 };
 
-inline constexpr png_decode_fixture dec_018 = { "bkgd-sbit-ct6", dec_018_file, 2, 2, 6, 8, dec_018_samples, {}, {}, 0xe49e0137f9b7049dull, "P-84:ct6", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_018 = { "bkgd-sbit-ct6", dec_018_file, 2, 2, 6, 8, dec_018_samples, {}, {}, 0xe49e0137f9b7049dull, "P-84:ct6", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_019_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -383,7 +383,7 @@ inline constexpr std::uint16_t dec_019_trns[] = {
     0x1234,
 };
 
-inline constexpr png_decode_fixture dec_019 = { "trns16-cinza-chave-no-byte-baixo", dec_019_file, 4, 2, 0, 16, dec_019_samples, {}, dec_019_trns, 0xf393f294198e75f4ull, "P-16", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_019 = { "trns16-cinza-chave-no-byte-baixo", dec_019_file, 4, 2, 0, 16, dec_019_samples, {}, dec_019_trns, 0xf393f294198e75f4ull, "P-16", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_020_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -403,7 +403,7 @@ inline constexpr std::uint16_t dec_020_trns[] = {
     0x1234, 0x5678, 0x9abc,
 };
 
-inline constexpr png_decode_fixture dec_020 = { "trns16-rgb-chave-no-byte-baixo", dec_020_file, 2, 2, 2, 16, dec_020_samples, {}, dec_020_trns, 0x4c398aebf70d7355ull, "P-16", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_020 = { "trns16-rgb-chave-no-byte-baixo", dec_020_file, 2, 2, 2, 16, dec_020_samples, {}, dec_020_trns, 0x4c398aebf70d7355ull, "P-16", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_021_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -422,7 +422,7 @@ inline constexpr std::uint16_t dec_021_trns[] = {
     0x0101,
 };
 
-inline constexpr png_decode_fixture dec_021 = { "trns-cinza-1-bit-bits-altos", dec_021_file, 2, 1, 0, 1, dec_021_samples, {}, dec_021_trns, 0xd2e63855c2f54719ull, "P-16", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_021 = { "trns-cinza-1-bit-bits-altos", dec_021_file, 2, 1, 0, 1, dec_021_samples, {}, dec_021_trns, 0xd2e63855c2f54719ull, "P-16", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_022_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -441,7 +441,7 @@ inline constexpr std::uint16_t dec_022_trns[] = {
     0x0006,
 };
 
-inline constexpr png_decode_fixture dec_022 = { "trns-cinza-2-bits-bits-altos", dec_022_file, 4, 1, 0, 2, dec_022_samples, {}, dec_022_trns, 0x0d95b8de5a602518ull, "P-16", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_022 = { "trns-cinza-2-bits-bits-altos", dec_022_file, 4, 1, 0, 2, dec_022_samples, {}, dec_022_trns, 0x0d95b8de5a602518ull, "P-16", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_023_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -460,7 +460,7 @@ inline constexpr std::uint16_t dec_023_trns[] = {
     0x0050,
 };
 
-inline constexpr png_decode_fixture dec_023 = { "trns-cinza-4-bits-bits-altos", dec_023_file, 16, 1, 0, 4, dec_023_samples, {}, dec_023_trns, 0x361253563c82aa38ull, "P-16", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_023 = { "trns-cinza-4-bits-bits-altos", dec_023_file, 16, 1, 0, 4, dec_023_samples, {}, dec_023_trns, 0x361253563c82aa38ull, "P-16", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_024_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4644,7 +4644,7 @@ inline constexpr std::uint16_t dec_024_samples[] = {
     0xfff0, 0xfff1, 0xfff2, 0xfff3, 0xfff4, 0xfff5, 0xfff6, 0xfff7, 0xfff8, 0xfff9, 0xfffa, 0xfffb, 0xfffc, 0xfffd, 0xfffe, 0xffff,
 };
 
-inline constexpr png_decode_fixture dec_024 = { "grey16-256x256-todos-os-valores", dec_024_file, 256, 256, 0, 16, dec_024_samples, {}, {}, 0x73841272ba415325ull, "P-17", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_024 = { "grey16-256x256-todos-os-valores", dec_024_file, 256, 256, 0, 16, dec_024_samples, {}, {}, 0x73841272ba415325ull, "P-17", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_025_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4658,7 +4658,7 @@ inline constexpr std::uint16_t dec_025_samples[] = {
     0x0000, 0x0001,
 };
 
-inline constexpr png_decode_fixture dec_025 = { "grey1-todos-os-valores", dec_025_file, 2, 1, 0, 1, dec_025_samples, {}, {}, 0xd2e73155c2f6ee34ull, "P-18", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_025 = { "grey1-todos-os-valores", dec_025_file, 2, 1, 0, 1, dec_025_samples, {}, {}, 0xd2e73155c2f6ee34ull, "P-18", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_026_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4672,7 +4672,7 @@ inline constexpr std::uint16_t dec_026_samples[] = {
     0x0000, 0x0001, 0x0002, 0x0003,
 };
 
-inline constexpr png_decode_fixture dec_026 = { "grey2-todos-os-valores", dec_026_file, 4, 1, 0, 2, dec_026_samples, {}, {}, 0x9ffb70ab3748da3dull, "P-18", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_026 = { "grey2-todos-os-valores", dec_026_file, 4, 1, 0, 2, dec_026_samples, {}, {}, 0x9ffb70ab3748da3dull, "P-18", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_027_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4686,7 +4686,7 @@ inline constexpr std::uint16_t dec_027_samples[] = {
     0x0000, 0x0001, 0x0002, 0x0003, 0x0004, 0x0005, 0x0006, 0x0007, 0x0008, 0x0009, 0x000a, 0x000b, 0x000c, 0x000d, 0x000e, 0x000f,
 };
 
-inline constexpr png_decode_fixture dec_027 = { "grey4-todos-os-valores", dec_027_file, 16, 1, 0, 4, dec_027_samples, {}, {}, 0x2c929a9d4430cea5ull, "P-18", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_027 = { "grey4-todos-os-valores", dec_027_file, 16, 1, 0, 4, dec_027_samples, {}, {}, 0x2c929a9d4430cea5ull, "P-18", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_028_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4700,7 +4700,7 @@ inline constexpr std::uint16_t dec_028_samples[] = {
     0x000a, 0x0014, 0x001e,
 };
 
-inline constexpr png_decode_fixture dec_028 = { "filtro-byte-000", dec_028_file, 3, 1, 0, 8, dec_028_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_028 = { "filtro-byte-000", dec_028_file, 3, 1, 0, 8, dec_028_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_029_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4714,7 +4714,7 @@ inline constexpr std::uint16_t dec_029_samples[] = {
     0x000a, 0x0014, 0x001e,
 };
 
-inline constexpr png_decode_fixture dec_029 = { "filtro-byte-001", dec_029_file, 3, 1, 0, 8, dec_029_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_029 = { "filtro-byte-001", dec_029_file, 3, 1, 0, 8, dec_029_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_030_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4728,7 +4728,7 @@ inline constexpr std::uint16_t dec_030_samples[] = {
     0x000a, 0x0014, 0x001e,
 };
 
-inline constexpr png_decode_fixture dec_030 = { "filtro-byte-002", dec_030_file, 3, 1, 0, 8, dec_030_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_030 = { "filtro-byte-002", dec_030_file, 3, 1, 0, 8, dec_030_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_031_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4742,7 +4742,7 @@ inline constexpr std::uint16_t dec_031_samples[] = {
     0x000a, 0x0014, 0x001e,
 };
 
-inline constexpr png_decode_fixture dec_031 = { "filtro-byte-003", dec_031_file, 3, 1, 0, 8, dec_031_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_031 = { "filtro-byte-003", dec_031_file, 3, 1, 0, 8, dec_031_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_032_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4756,7 +4756,7 @@ inline constexpr std::uint16_t dec_032_samples[] = {
     0x000a, 0x0014, 0x001e,
 };
 
-inline constexpr png_decode_fixture dec_032 = { "filtro-byte-004", dec_032_file, 3, 1, 0, 8, dec_032_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_032 = { "filtro-byte-004", dec_032_file, 3, 1, 0, 8, dec_032_samples, {}, {}, 0x911fda2130cf6038ull, "P-34", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_033_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4766,7 +4766,7 @@ inline constexpr std::uint8_t dec_033_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_033 = { "filtro-byte-005", dec_033_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_033 = { "filtro-byte-005", dec_033_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_034_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4776,7 +4776,7 @@ inline constexpr std::uint8_t dec_034_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_034 = { "filtro-byte-006", dec_034_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_034 = { "filtro-byte-006", dec_034_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_035_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4786,7 +4786,7 @@ inline constexpr std::uint8_t dec_035_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_035 = { "filtro-byte-007", dec_035_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_035 = { "filtro-byte-007", dec_035_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_036_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4796,7 +4796,7 @@ inline constexpr std::uint8_t dec_036_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_036 = { "filtro-byte-008", dec_036_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_036 = { "filtro-byte-008", dec_036_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_037_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4806,7 +4806,7 @@ inline constexpr std::uint8_t dec_037_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_037 = { "filtro-byte-009", dec_037_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_037 = { "filtro-byte-009", dec_037_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_038_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4816,7 +4816,7 @@ inline constexpr std::uint8_t dec_038_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_038 = { "filtro-byte-010", dec_038_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_038 = { "filtro-byte-010", dec_038_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_039_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4826,7 +4826,7 @@ inline constexpr std::uint8_t dec_039_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_039 = { "filtro-byte-011", dec_039_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_039 = { "filtro-byte-011", dec_039_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_040_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4836,7 +4836,7 @@ inline constexpr std::uint8_t dec_040_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_040 = { "filtro-byte-012", dec_040_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_040 = { "filtro-byte-012", dec_040_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_041_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4846,7 +4846,7 @@ inline constexpr std::uint8_t dec_041_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_041 = { "filtro-byte-013", dec_041_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_041 = { "filtro-byte-013", dec_041_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_042_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4856,7 +4856,7 @@ inline constexpr std::uint8_t dec_042_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_042 = { "filtro-byte-014", dec_042_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_042 = { "filtro-byte-014", dec_042_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_043_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4866,7 +4866,7 @@ inline constexpr std::uint8_t dec_043_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_043 = { "filtro-byte-015", dec_043_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_043 = { "filtro-byte-015", dec_043_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_044_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4876,7 +4876,7 @@ inline constexpr std::uint8_t dec_044_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_044 = { "filtro-byte-016", dec_044_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_044 = { "filtro-byte-016", dec_044_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_045_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4886,7 +4886,7 @@ inline constexpr std::uint8_t dec_045_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_045 = { "filtro-byte-017", dec_045_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_045 = { "filtro-byte-017", dec_045_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_046_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4896,7 +4896,7 @@ inline constexpr std::uint8_t dec_046_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_046 = { "filtro-byte-018", dec_046_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_046 = { "filtro-byte-018", dec_046_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_047_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4906,7 +4906,7 @@ inline constexpr std::uint8_t dec_047_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_047 = { "filtro-byte-019", dec_047_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_047 = { "filtro-byte-019", dec_047_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_048_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4916,7 +4916,7 @@ inline constexpr std::uint8_t dec_048_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_048 = { "filtro-byte-020", dec_048_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_048 = { "filtro-byte-020", dec_048_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_049_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4926,7 +4926,7 @@ inline constexpr std::uint8_t dec_049_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_049 = { "filtro-byte-021", dec_049_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_049 = { "filtro-byte-021", dec_049_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_050_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4936,7 +4936,7 @@ inline constexpr std::uint8_t dec_050_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_050 = { "filtro-byte-022", dec_050_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_050 = { "filtro-byte-022", dec_050_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_051_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4946,7 +4946,7 @@ inline constexpr std::uint8_t dec_051_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_051 = { "filtro-byte-023", dec_051_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_051 = { "filtro-byte-023", dec_051_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_052_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4956,7 +4956,7 @@ inline constexpr std::uint8_t dec_052_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_052 = { "filtro-byte-024", dec_052_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_052 = { "filtro-byte-024", dec_052_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_053_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4966,7 +4966,7 @@ inline constexpr std::uint8_t dec_053_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_053 = { "filtro-byte-025", dec_053_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_053 = { "filtro-byte-025", dec_053_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_054_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4976,7 +4976,7 @@ inline constexpr std::uint8_t dec_054_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_054 = { "filtro-byte-026", dec_054_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_054 = { "filtro-byte-026", dec_054_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_055_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4986,7 +4986,7 @@ inline constexpr std::uint8_t dec_055_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_055 = { "filtro-byte-027", dec_055_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_055 = { "filtro-byte-027", dec_055_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_056_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -4996,7 +4996,7 @@ inline constexpr std::uint8_t dec_056_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_056 = { "filtro-byte-028", dec_056_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_056 = { "filtro-byte-028", dec_056_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_057_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5006,7 +5006,7 @@ inline constexpr std::uint8_t dec_057_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_057 = { "filtro-byte-029", dec_057_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_057 = { "filtro-byte-029", dec_057_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_058_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5016,7 +5016,7 @@ inline constexpr std::uint8_t dec_058_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_058 = { "filtro-byte-030", dec_058_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_058 = { "filtro-byte-030", dec_058_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_059_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5026,7 +5026,7 @@ inline constexpr std::uint8_t dec_059_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_059 = { "filtro-byte-031", dec_059_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_059 = { "filtro-byte-031", dec_059_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_060_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5036,7 +5036,7 @@ inline constexpr std::uint8_t dec_060_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_060 = { "filtro-byte-032", dec_060_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_060 = { "filtro-byte-032", dec_060_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_061_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5046,7 +5046,7 @@ inline constexpr std::uint8_t dec_061_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_061 = { "filtro-byte-033", dec_061_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_061 = { "filtro-byte-033", dec_061_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_062_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5056,7 +5056,7 @@ inline constexpr std::uint8_t dec_062_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_062 = { "filtro-byte-034", dec_062_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_062 = { "filtro-byte-034", dec_062_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_063_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5066,7 +5066,7 @@ inline constexpr std::uint8_t dec_063_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_063 = { "filtro-byte-035", dec_063_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_063 = { "filtro-byte-035", dec_063_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_064_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5076,7 +5076,7 @@ inline constexpr std::uint8_t dec_064_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_064 = { "filtro-byte-036", dec_064_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_064 = { "filtro-byte-036", dec_064_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_065_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5086,7 +5086,7 @@ inline constexpr std::uint8_t dec_065_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_065 = { "filtro-byte-037", dec_065_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_065 = { "filtro-byte-037", dec_065_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_066_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5096,7 +5096,7 @@ inline constexpr std::uint8_t dec_066_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_066 = { "filtro-byte-038", dec_066_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_066 = { "filtro-byte-038", dec_066_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_067_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5106,7 +5106,7 @@ inline constexpr std::uint8_t dec_067_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_067 = { "filtro-byte-039", dec_067_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_067 = { "filtro-byte-039", dec_067_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_068_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5116,7 +5116,7 @@ inline constexpr std::uint8_t dec_068_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_068 = { "filtro-byte-040", dec_068_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_068 = { "filtro-byte-040", dec_068_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_069_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5126,7 +5126,7 @@ inline constexpr std::uint8_t dec_069_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_069 = { "filtro-byte-041", dec_069_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_069 = { "filtro-byte-041", dec_069_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_070_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5136,7 +5136,7 @@ inline constexpr std::uint8_t dec_070_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_070 = { "filtro-byte-042", dec_070_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_070 = { "filtro-byte-042", dec_070_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_071_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5146,7 +5146,7 @@ inline constexpr std::uint8_t dec_071_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_071 = { "filtro-byte-043", dec_071_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_071 = { "filtro-byte-043", dec_071_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_072_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5156,7 +5156,7 @@ inline constexpr std::uint8_t dec_072_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_072 = { "filtro-byte-044", dec_072_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_072 = { "filtro-byte-044", dec_072_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_073_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5166,7 +5166,7 @@ inline constexpr std::uint8_t dec_073_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_073 = { "filtro-byte-045", dec_073_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_073 = { "filtro-byte-045", dec_073_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_074_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5176,7 +5176,7 @@ inline constexpr std::uint8_t dec_074_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_074 = { "filtro-byte-046", dec_074_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_074 = { "filtro-byte-046", dec_074_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_075_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5186,7 +5186,7 @@ inline constexpr std::uint8_t dec_075_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_075 = { "filtro-byte-047", dec_075_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_075 = { "filtro-byte-047", dec_075_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_076_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5196,7 +5196,7 @@ inline constexpr std::uint8_t dec_076_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_076 = { "filtro-byte-048", dec_076_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_076 = { "filtro-byte-048", dec_076_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_077_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5206,7 +5206,7 @@ inline constexpr std::uint8_t dec_077_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_077 = { "filtro-byte-049", dec_077_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_077 = { "filtro-byte-049", dec_077_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_078_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5216,7 +5216,7 @@ inline constexpr std::uint8_t dec_078_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_078 = { "filtro-byte-050", dec_078_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_078 = { "filtro-byte-050", dec_078_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_079_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5226,7 +5226,7 @@ inline constexpr std::uint8_t dec_079_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_079 = { "filtro-byte-051", dec_079_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_079 = { "filtro-byte-051", dec_079_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_080_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5236,7 +5236,7 @@ inline constexpr std::uint8_t dec_080_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_080 = { "filtro-byte-052", dec_080_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_080 = { "filtro-byte-052", dec_080_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_081_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5246,7 +5246,7 @@ inline constexpr std::uint8_t dec_081_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_081 = { "filtro-byte-053", dec_081_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_081 = { "filtro-byte-053", dec_081_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_082_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5256,7 +5256,7 @@ inline constexpr std::uint8_t dec_082_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_082 = { "filtro-byte-054", dec_082_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_082 = { "filtro-byte-054", dec_082_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_083_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5266,7 +5266,7 @@ inline constexpr std::uint8_t dec_083_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_083 = { "filtro-byte-055", dec_083_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_083 = { "filtro-byte-055", dec_083_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_084_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5276,7 +5276,7 @@ inline constexpr std::uint8_t dec_084_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_084 = { "filtro-byte-056", dec_084_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_084 = { "filtro-byte-056", dec_084_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_085_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5286,7 +5286,7 @@ inline constexpr std::uint8_t dec_085_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_085 = { "filtro-byte-057", dec_085_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_085 = { "filtro-byte-057", dec_085_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_086_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5296,7 +5296,7 @@ inline constexpr std::uint8_t dec_086_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_086 = { "filtro-byte-058", dec_086_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_086 = { "filtro-byte-058", dec_086_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_087_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5306,7 +5306,7 @@ inline constexpr std::uint8_t dec_087_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_087 = { "filtro-byte-059", dec_087_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_087 = { "filtro-byte-059", dec_087_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_088_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5316,7 +5316,7 @@ inline constexpr std::uint8_t dec_088_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_088 = { "filtro-byte-060", dec_088_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_088 = { "filtro-byte-060", dec_088_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_089_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5326,7 +5326,7 @@ inline constexpr std::uint8_t dec_089_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_089 = { "filtro-byte-061", dec_089_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_089 = { "filtro-byte-061", dec_089_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_090_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5336,7 +5336,7 @@ inline constexpr std::uint8_t dec_090_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_090 = { "filtro-byte-062", dec_090_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_090 = { "filtro-byte-062", dec_090_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_091_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5346,7 +5346,7 @@ inline constexpr std::uint8_t dec_091_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_091 = { "filtro-byte-063", dec_091_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_091 = { "filtro-byte-063", dec_091_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_092_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5356,7 +5356,7 @@ inline constexpr std::uint8_t dec_092_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_092 = { "filtro-byte-064", dec_092_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_092 = { "filtro-byte-064", dec_092_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_093_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5366,7 +5366,7 @@ inline constexpr std::uint8_t dec_093_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_093 = { "filtro-byte-065", dec_093_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_093 = { "filtro-byte-065", dec_093_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_094_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5376,7 +5376,7 @@ inline constexpr std::uint8_t dec_094_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_094 = { "filtro-byte-066", dec_094_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_094 = { "filtro-byte-066", dec_094_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_095_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5386,7 +5386,7 @@ inline constexpr std::uint8_t dec_095_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_095 = { "filtro-byte-067", dec_095_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_095 = { "filtro-byte-067", dec_095_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_096_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5396,7 +5396,7 @@ inline constexpr std::uint8_t dec_096_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_096 = { "filtro-byte-068", dec_096_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_096 = { "filtro-byte-068", dec_096_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_097_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5406,7 +5406,7 @@ inline constexpr std::uint8_t dec_097_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_097 = { "filtro-byte-069", dec_097_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_097 = { "filtro-byte-069", dec_097_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_098_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5416,7 +5416,7 @@ inline constexpr std::uint8_t dec_098_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_098 = { "filtro-byte-070", dec_098_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_098 = { "filtro-byte-070", dec_098_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_099_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5426,7 +5426,7 @@ inline constexpr std::uint8_t dec_099_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_099 = { "filtro-byte-071", dec_099_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_099 = { "filtro-byte-071", dec_099_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_100_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5436,7 +5436,7 @@ inline constexpr std::uint8_t dec_100_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_100 = { "filtro-byte-072", dec_100_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_100 = { "filtro-byte-072", dec_100_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_101_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5446,7 +5446,7 @@ inline constexpr std::uint8_t dec_101_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_101 = { "filtro-byte-073", dec_101_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_101 = { "filtro-byte-073", dec_101_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_102_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5456,7 +5456,7 @@ inline constexpr std::uint8_t dec_102_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_102 = { "filtro-byte-074", dec_102_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_102 = { "filtro-byte-074", dec_102_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_103_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5466,7 +5466,7 @@ inline constexpr std::uint8_t dec_103_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_103 = { "filtro-byte-075", dec_103_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_103 = { "filtro-byte-075", dec_103_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_104_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5476,7 +5476,7 @@ inline constexpr std::uint8_t dec_104_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_104 = { "filtro-byte-076", dec_104_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_104 = { "filtro-byte-076", dec_104_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_105_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5486,7 +5486,7 @@ inline constexpr std::uint8_t dec_105_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_105 = { "filtro-byte-077", dec_105_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_105 = { "filtro-byte-077", dec_105_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_106_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5496,7 +5496,7 @@ inline constexpr std::uint8_t dec_106_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_106 = { "filtro-byte-078", dec_106_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_106 = { "filtro-byte-078", dec_106_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_107_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5506,7 +5506,7 @@ inline constexpr std::uint8_t dec_107_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_107 = { "filtro-byte-079", dec_107_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_107 = { "filtro-byte-079", dec_107_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_108_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5516,7 +5516,7 @@ inline constexpr std::uint8_t dec_108_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_108 = { "filtro-byte-080", dec_108_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_108 = { "filtro-byte-080", dec_108_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_109_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5526,7 +5526,7 @@ inline constexpr std::uint8_t dec_109_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_109 = { "filtro-byte-081", dec_109_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_109 = { "filtro-byte-081", dec_109_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_110_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5536,7 +5536,7 @@ inline constexpr std::uint8_t dec_110_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_110 = { "filtro-byte-082", dec_110_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_110 = { "filtro-byte-082", dec_110_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_111_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5546,7 +5546,7 @@ inline constexpr std::uint8_t dec_111_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_111 = { "filtro-byte-083", dec_111_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_111 = { "filtro-byte-083", dec_111_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_112_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5556,7 +5556,7 @@ inline constexpr std::uint8_t dec_112_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_112 = { "filtro-byte-084", dec_112_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_112 = { "filtro-byte-084", dec_112_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_113_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5566,7 +5566,7 @@ inline constexpr std::uint8_t dec_113_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_113 = { "filtro-byte-085", dec_113_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_113 = { "filtro-byte-085", dec_113_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_114_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5576,7 +5576,7 @@ inline constexpr std::uint8_t dec_114_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_114 = { "filtro-byte-086", dec_114_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_114 = { "filtro-byte-086", dec_114_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_115_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5586,7 +5586,7 @@ inline constexpr std::uint8_t dec_115_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_115 = { "filtro-byte-087", dec_115_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_115 = { "filtro-byte-087", dec_115_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_116_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5596,7 +5596,7 @@ inline constexpr std::uint8_t dec_116_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_116 = { "filtro-byte-088", dec_116_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_116 = { "filtro-byte-088", dec_116_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_117_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5606,7 +5606,7 @@ inline constexpr std::uint8_t dec_117_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_117 = { "filtro-byte-089", dec_117_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_117 = { "filtro-byte-089", dec_117_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_118_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5616,7 +5616,7 @@ inline constexpr std::uint8_t dec_118_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_118 = { "filtro-byte-090", dec_118_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_118 = { "filtro-byte-090", dec_118_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_119_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5626,7 +5626,7 @@ inline constexpr std::uint8_t dec_119_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_119 = { "filtro-byte-091", dec_119_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_119 = { "filtro-byte-091", dec_119_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_120_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5636,7 +5636,7 @@ inline constexpr std::uint8_t dec_120_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_120 = { "filtro-byte-092", dec_120_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_120 = { "filtro-byte-092", dec_120_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_121_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5646,7 +5646,7 @@ inline constexpr std::uint8_t dec_121_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_121 = { "filtro-byte-093", dec_121_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_121 = { "filtro-byte-093", dec_121_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_122_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5656,7 +5656,7 @@ inline constexpr std::uint8_t dec_122_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_122 = { "filtro-byte-094", dec_122_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_122 = { "filtro-byte-094", dec_122_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_123_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5666,7 +5666,7 @@ inline constexpr std::uint8_t dec_123_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_123 = { "filtro-byte-095", dec_123_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_123 = { "filtro-byte-095", dec_123_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_124_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5676,7 +5676,7 @@ inline constexpr std::uint8_t dec_124_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_124 = { "filtro-byte-096", dec_124_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_124 = { "filtro-byte-096", dec_124_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_125_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5686,7 +5686,7 @@ inline constexpr std::uint8_t dec_125_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_125 = { "filtro-byte-097", dec_125_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_125 = { "filtro-byte-097", dec_125_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_126_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5696,7 +5696,7 @@ inline constexpr std::uint8_t dec_126_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_126 = { "filtro-byte-098", dec_126_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_126 = { "filtro-byte-098", dec_126_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_127_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5706,7 +5706,7 @@ inline constexpr std::uint8_t dec_127_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_127 = { "filtro-byte-099", dec_127_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_127 = { "filtro-byte-099", dec_127_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_128_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5716,7 +5716,7 @@ inline constexpr std::uint8_t dec_128_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_128 = { "filtro-byte-100", dec_128_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_128 = { "filtro-byte-100", dec_128_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_129_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5726,7 +5726,7 @@ inline constexpr std::uint8_t dec_129_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_129 = { "filtro-byte-101", dec_129_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_129 = { "filtro-byte-101", dec_129_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_130_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5736,7 +5736,7 @@ inline constexpr std::uint8_t dec_130_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_130 = { "filtro-byte-102", dec_130_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_130 = { "filtro-byte-102", dec_130_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_131_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5746,7 +5746,7 @@ inline constexpr std::uint8_t dec_131_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_131 = { "filtro-byte-103", dec_131_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_131 = { "filtro-byte-103", dec_131_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_132_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5756,7 +5756,7 @@ inline constexpr std::uint8_t dec_132_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_132 = { "filtro-byte-104", dec_132_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_132 = { "filtro-byte-104", dec_132_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_133_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5766,7 +5766,7 @@ inline constexpr std::uint8_t dec_133_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_133 = { "filtro-byte-105", dec_133_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_133 = { "filtro-byte-105", dec_133_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_134_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5776,7 +5776,7 @@ inline constexpr std::uint8_t dec_134_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_134 = { "filtro-byte-106", dec_134_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_134 = { "filtro-byte-106", dec_134_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_135_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5786,7 +5786,7 @@ inline constexpr std::uint8_t dec_135_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_135 = { "filtro-byte-107", dec_135_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_135 = { "filtro-byte-107", dec_135_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_136_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5796,7 +5796,7 @@ inline constexpr std::uint8_t dec_136_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_136 = { "filtro-byte-108", dec_136_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_136 = { "filtro-byte-108", dec_136_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_137_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5806,7 +5806,7 @@ inline constexpr std::uint8_t dec_137_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_137 = { "filtro-byte-109", dec_137_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_137 = { "filtro-byte-109", dec_137_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_138_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5816,7 +5816,7 @@ inline constexpr std::uint8_t dec_138_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_138 = { "filtro-byte-110", dec_138_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_138 = { "filtro-byte-110", dec_138_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_139_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5826,7 +5826,7 @@ inline constexpr std::uint8_t dec_139_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_139 = { "filtro-byte-111", dec_139_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_139 = { "filtro-byte-111", dec_139_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_140_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5836,7 +5836,7 @@ inline constexpr std::uint8_t dec_140_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_140 = { "filtro-byte-112", dec_140_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_140 = { "filtro-byte-112", dec_140_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_141_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5846,7 +5846,7 @@ inline constexpr std::uint8_t dec_141_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_141 = { "filtro-byte-113", dec_141_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_141 = { "filtro-byte-113", dec_141_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_142_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5856,7 +5856,7 @@ inline constexpr std::uint8_t dec_142_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_142 = { "filtro-byte-114", dec_142_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_142 = { "filtro-byte-114", dec_142_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_143_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5866,7 +5866,7 @@ inline constexpr std::uint8_t dec_143_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_143 = { "filtro-byte-115", dec_143_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_143 = { "filtro-byte-115", dec_143_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_144_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5876,7 +5876,7 @@ inline constexpr std::uint8_t dec_144_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_144 = { "filtro-byte-116", dec_144_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_144 = { "filtro-byte-116", dec_144_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_145_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5886,7 +5886,7 @@ inline constexpr std::uint8_t dec_145_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_145 = { "filtro-byte-117", dec_145_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_145 = { "filtro-byte-117", dec_145_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_146_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5896,7 +5896,7 @@ inline constexpr std::uint8_t dec_146_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_146 = { "filtro-byte-118", dec_146_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_146 = { "filtro-byte-118", dec_146_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_147_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5906,7 +5906,7 @@ inline constexpr std::uint8_t dec_147_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_147 = { "filtro-byte-119", dec_147_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_147 = { "filtro-byte-119", dec_147_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_148_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5916,7 +5916,7 @@ inline constexpr std::uint8_t dec_148_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_148 = { "filtro-byte-120", dec_148_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_148 = { "filtro-byte-120", dec_148_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_149_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5926,7 +5926,7 @@ inline constexpr std::uint8_t dec_149_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_149 = { "filtro-byte-121", dec_149_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_149 = { "filtro-byte-121", dec_149_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_150_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5936,7 +5936,7 @@ inline constexpr std::uint8_t dec_150_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_150 = { "filtro-byte-122", dec_150_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_150 = { "filtro-byte-122", dec_150_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_151_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5946,7 +5946,7 @@ inline constexpr std::uint8_t dec_151_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_151 = { "filtro-byte-123", dec_151_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_151 = { "filtro-byte-123", dec_151_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_152_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5956,7 +5956,7 @@ inline constexpr std::uint8_t dec_152_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_152 = { "filtro-byte-124", dec_152_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_152 = { "filtro-byte-124", dec_152_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_153_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5966,7 +5966,7 @@ inline constexpr std::uint8_t dec_153_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_153 = { "filtro-byte-125", dec_153_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_153 = { "filtro-byte-125", dec_153_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_154_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5976,7 +5976,7 @@ inline constexpr std::uint8_t dec_154_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_154 = { "filtro-byte-126", dec_154_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_154 = { "filtro-byte-126", dec_154_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_155_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5986,7 +5986,7 @@ inline constexpr std::uint8_t dec_155_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_155 = { "filtro-byte-127", dec_155_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_155 = { "filtro-byte-127", dec_155_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_156_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -5996,7 +5996,7 @@ inline constexpr std::uint8_t dec_156_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_156 = { "filtro-byte-128", dec_156_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_156 = { "filtro-byte-128", dec_156_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_157_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6006,7 +6006,7 @@ inline constexpr std::uint8_t dec_157_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_157 = { "filtro-byte-129", dec_157_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_157 = { "filtro-byte-129", dec_157_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_158_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6016,7 +6016,7 @@ inline constexpr std::uint8_t dec_158_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_158 = { "filtro-byte-130", dec_158_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_158 = { "filtro-byte-130", dec_158_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_159_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6026,7 +6026,7 @@ inline constexpr std::uint8_t dec_159_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_159 = { "filtro-byte-131", dec_159_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_159 = { "filtro-byte-131", dec_159_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_160_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6036,7 +6036,7 @@ inline constexpr std::uint8_t dec_160_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_160 = { "filtro-byte-132", dec_160_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_160 = { "filtro-byte-132", dec_160_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_161_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6046,7 +6046,7 @@ inline constexpr std::uint8_t dec_161_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_161 = { "filtro-byte-133", dec_161_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_161 = { "filtro-byte-133", dec_161_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_162_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6056,7 +6056,7 @@ inline constexpr std::uint8_t dec_162_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_162 = { "filtro-byte-134", dec_162_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_162 = { "filtro-byte-134", dec_162_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_163_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6066,7 +6066,7 @@ inline constexpr std::uint8_t dec_163_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_163 = { "filtro-byte-135", dec_163_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_163 = { "filtro-byte-135", dec_163_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_164_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6076,7 +6076,7 @@ inline constexpr std::uint8_t dec_164_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_164 = { "filtro-byte-136", dec_164_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_164 = { "filtro-byte-136", dec_164_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_165_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6086,7 +6086,7 @@ inline constexpr std::uint8_t dec_165_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_165 = { "filtro-byte-137", dec_165_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_165 = { "filtro-byte-137", dec_165_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_166_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6096,7 +6096,7 @@ inline constexpr std::uint8_t dec_166_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_166 = { "filtro-byte-138", dec_166_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_166 = { "filtro-byte-138", dec_166_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_167_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6106,7 +6106,7 @@ inline constexpr std::uint8_t dec_167_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_167 = { "filtro-byte-139", dec_167_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_167 = { "filtro-byte-139", dec_167_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_168_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6116,7 +6116,7 @@ inline constexpr std::uint8_t dec_168_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_168 = { "filtro-byte-140", dec_168_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_168 = { "filtro-byte-140", dec_168_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_169_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6126,7 +6126,7 @@ inline constexpr std::uint8_t dec_169_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_169 = { "filtro-byte-141", dec_169_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_169 = { "filtro-byte-141", dec_169_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_170_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6136,7 +6136,7 @@ inline constexpr std::uint8_t dec_170_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_170 = { "filtro-byte-142", dec_170_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_170 = { "filtro-byte-142", dec_170_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_171_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6146,7 +6146,7 @@ inline constexpr std::uint8_t dec_171_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_171 = { "filtro-byte-143", dec_171_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_171 = { "filtro-byte-143", dec_171_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_172_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6156,7 +6156,7 @@ inline constexpr std::uint8_t dec_172_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_172 = { "filtro-byte-144", dec_172_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_172 = { "filtro-byte-144", dec_172_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_173_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6166,7 +6166,7 @@ inline constexpr std::uint8_t dec_173_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_173 = { "filtro-byte-145", dec_173_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_173 = { "filtro-byte-145", dec_173_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_174_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6176,7 +6176,7 @@ inline constexpr std::uint8_t dec_174_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_174 = { "filtro-byte-146", dec_174_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_174 = { "filtro-byte-146", dec_174_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_175_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6186,7 +6186,7 @@ inline constexpr std::uint8_t dec_175_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_175 = { "filtro-byte-147", dec_175_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_175 = { "filtro-byte-147", dec_175_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_176_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6196,7 +6196,7 @@ inline constexpr std::uint8_t dec_176_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_176 = { "filtro-byte-148", dec_176_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_176 = { "filtro-byte-148", dec_176_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_177_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6206,7 +6206,7 @@ inline constexpr std::uint8_t dec_177_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_177 = { "filtro-byte-149", dec_177_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_177 = { "filtro-byte-149", dec_177_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_178_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6216,7 +6216,7 @@ inline constexpr std::uint8_t dec_178_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_178 = { "filtro-byte-150", dec_178_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_178 = { "filtro-byte-150", dec_178_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_179_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6226,7 +6226,7 @@ inline constexpr std::uint8_t dec_179_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_179 = { "filtro-byte-151", dec_179_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_179 = { "filtro-byte-151", dec_179_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_180_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6236,7 +6236,7 @@ inline constexpr std::uint8_t dec_180_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_180 = { "filtro-byte-152", dec_180_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_180 = { "filtro-byte-152", dec_180_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_181_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6246,7 +6246,7 @@ inline constexpr std::uint8_t dec_181_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_181 = { "filtro-byte-153", dec_181_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_181 = { "filtro-byte-153", dec_181_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_182_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6256,7 +6256,7 @@ inline constexpr std::uint8_t dec_182_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_182 = { "filtro-byte-154", dec_182_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_182 = { "filtro-byte-154", dec_182_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_183_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6266,7 +6266,7 @@ inline constexpr std::uint8_t dec_183_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_183 = { "filtro-byte-155", dec_183_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_183 = { "filtro-byte-155", dec_183_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_184_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6276,7 +6276,7 @@ inline constexpr std::uint8_t dec_184_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_184 = { "filtro-byte-156", dec_184_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_184 = { "filtro-byte-156", dec_184_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_185_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6286,7 +6286,7 @@ inline constexpr std::uint8_t dec_185_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_185 = { "filtro-byte-157", dec_185_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_185 = { "filtro-byte-157", dec_185_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_186_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6296,7 +6296,7 @@ inline constexpr std::uint8_t dec_186_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_186 = { "filtro-byte-158", dec_186_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_186 = { "filtro-byte-158", dec_186_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_187_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6306,7 +6306,7 @@ inline constexpr std::uint8_t dec_187_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_187 = { "filtro-byte-159", dec_187_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_187 = { "filtro-byte-159", dec_187_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_188_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6316,7 +6316,7 @@ inline constexpr std::uint8_t dec_188_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_188 = { "filtro-byte-160", dec_188_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_188 = { "filtro-byte-160", dec_188_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_189_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6326,7 +6326,7 @@ inline constexpr std::uint8_t dec_189_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_189 = { "filtro-byte-161", dec_189_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_189 = { "filtro-byte-161", dec_189_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_190_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6336,7 +6336,7 @@ inline constexpr std::uint8_t dec_190_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_190 = { "filtro-byte-162", dec_190_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_190 = { "filtro-byte-162", dec_190_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_191_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6346,7 +6346,7 @@ inline constexpr std::uint8_t dec_191_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_191 = { "filtro-byte-163", dec_191_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_191 = { "filtro-byte-163", dec_191_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_192_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6356,7 +6356,7 @@ inline constexpr std::uint8_t dec_192_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_192 = { "filtro-byte-164", dec_192_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_192 = { "filtro-byte-164", dec_192_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_193_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6366,7 +6366,7 @@ inline constexpr std::uint8_t dec_193_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_193 = { "filtro-byte-165", dec_193_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_193 = { "filtro-byte-165", dec_193_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_194_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6376,7 +6376,7 @@ inline constexpr std::uint8_t dec_194_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_194 = { "filtro-byte-166", dec_194_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_194 = { "filtro-byte-166", dec_194_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_195_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6386,7 +6386,7 @@ inline constexpr std::uint8_t dec_195_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_195 = { "filtro-byte-167", dec_195_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_195 = { "filtro-byte-167", dec_195_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_196_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6396,7 +6396,7 @@ inline constexpr std::uint8_t dec_196_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_196 = { "filtro-byte-168", dec_196_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_196 = { "filtro-byte-168", dec_196_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_197_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6406,7 +6406,7 @@ inline constexpr std::uint8_t dec_197_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_197 = { "filtro-byte-169", dec_197_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_197 = { "filtro-byte-169", dec_197_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_198_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6416,7 +6416,7 @@ inline constexpr std::uint8_t dec_198_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_198 = { "filtro-byte-170", dec_198_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_198 = { "filtro-byte-170", dec_198_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_199_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6426,7 +6426,7 @@ inline constexpr std::uint8_t dec_199_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_199 = { "filtro-byte-171", dec_199_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_199 = { "filtro-byte-171", dec_199_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_200_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6436,7 +6436,7 @@ inline constexpr std::uint8_t dec_200_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_200 = { "filtro-byte-172", dec_200_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_200 = { "filtro-byte-172", dec_200_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_201_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6446,7 +6446,7 @@ inline constexpr std::uint8_t dec_201_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_201 = { "filtro-byte-173", dec_201_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_201 = { "filtro-byte-173", dec_201_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_202_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6456,7 +6456,7 @@ inline constexpr std::uint8_t dec_202_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_202 = { "filtro-byte-174", dec_202_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_202 = { "filtro-byte-174", dec_202_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_203_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6466,7 +6466,7 @@ inline constexpr std::uint8_t dec_203_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_203 = { "filtro-byte-175", dec_203_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_203 = { "filtro-byte-175", dec_203_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_204_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6476,7 +6476,7 @@ inline constexpr std::uint8_t dec_204_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_204 = { "filtro-byte-176", dec_204_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_204 = { "filtro-byte-176", dec_204_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_205_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6486,7 +6486,7 @@ inline constexpr std::uint8_t dec_205_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_205 = { "filtro-byte-177", dec_205_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_205 = { "filtro-byte-177", dec_205_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_206_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6496,7 +6496,7 @@ inline constexpr std::uint8_t dec_206_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_206 = { "filtro-byte-178", dec_206_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_206 = { "filtro-byte-178", dec_206_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_207_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6506,7 +6506,7 @@ inline constexpr std::uint8_t dec_207_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_207 = { "filtro-byte-179", dec_207_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_207 = { "filtro-byte-179", dec_207_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_208_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6516,7 +6516,7 @@ inline constexpr std::uint8_t dec_208_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_208 = { "filtro-byte-180", dec_208_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_208 = { "filtro-byte-180", dec_208_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_209_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6526,7 +6526,7 @@ inline constexpr std::uint8_t dec_209_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_209 = { "filtro-byte-181", dec_209_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_209 = { "filtro-byte-181", dec_209_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_210_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6536,7 +6536,7 @@ inline constexpr std::uint8_t dec_210_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_210 = { "filtro-byte-182", dec_210_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_210 = { "filtro-byte-182", dec_210_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_211_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6546,7 +6546,7 @@ inline constexpr std::uint8_t dec_211_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_211 = { "filtro-byte-183", dec_211_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_211 = { "filtro-byte-183", dec_211_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_212_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6556,7 +6556,7 @@ inline constexpr std::uint8_t dec_212_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_212 = { "filtro-byte-184", dec_212_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_212 = { "filtro-byte-184", dec_212_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_213_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6566,7 +6566,7 @@ inline constexpr std::uint8_t dec_213_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_213 = { "filtro-byte-185", dec_213_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_213 = { "filtro-byte-185", dec_213_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_214_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6576,7 +6576,7 @@ inline constexpr std::uint8_t dec_214_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_214 = { "filtro-byte-186", dec_214_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_214 = { "filtro-byte-186", dec_214_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_215_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6586,7 +6586,7 @@ inline constexpr std::uint8_t dec_215_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_215 = { "filtro-byte-187", dec_215_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_215 = { "filtro-byte-187", dec_215_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_216_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6596,7 +6596,7 @@ inline constexpr std::uint8_t dec_216_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_216 = { "filtro-byte-188", dec_216_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_216 = { "filtro-byte-188", dec_216_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_217_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6606,7 +6606,7 @@ inline constexpr std::uint8_t dec_217_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_217 = { "filtro-byte-189", dec_217_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_217 = { "filtro-byte-189", dec_217_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_218_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6616,7 +6616,7 @@ inline constexpr std::uint8_t dec_218_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_218 = { "filtro-byte-190", dec_218_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_218 = { "filtro-byte-190", dec_218_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_219_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6626,7 +6626,7 @@ inline constexpr std::uint8_t dec_219_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_219 = { "filtro-byte-191", dec_219_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_219 = { "filtro-byte-191", dec_219_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_220_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6636,7 +6636,7 @@ inline constexpr std::uint8_t dec_220_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_220 = { "filtro-byte-192", dec_220_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_220 = { "filtro-byte-192", dec_220_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_221_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6646,7 +6646,7 @@ inline constexpr std::uint8_t dec_221_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_221 = { "filtro-byte-193", dec_221_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_221 = { "filtro-byte-193", dec_221_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_222_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6656,7 +6656,7 @@ inline constexpr std::uint8_t dec_222_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_222 = { "filtro-byte-194", dec_222_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_222 = { "filtro-byte-194", dec_222_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_223_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6666,7 +6666,7 @@ inline constexpr std::uint8_t dec_223_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_223 = { "filtro-byte-195", dec_223_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_223 = { "filtro-byte-195", dec_223_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_224_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6676,7 +6676,7 @@ inline constexpr std::uint8_t dec_224_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_224 = { "filtro-byte-196", dec_224_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_224 = { "filtro-byte-196", dec_224_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_225_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6686,7 +6686,7 @@ inline constexpr std::uint8_t dec_225_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_225 = { "filtro-byte-197", dec_225_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_225 = { "filtro-byte-197", dec_225_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_226_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6696,7 +6696,7 @@ inline constexpr std::uint8_t dec_226_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_226 = { "filtro-byte-198", dec_226_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_226 = { "filtro-byte-198", dec_226_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_227_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6706,7 +6706,7 @@ inline constexpr std::uint8_t dec_227_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_227 = { "filtro-byte-199", dec_227_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_227 = { "filtro-byte-199", dec_227_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_228_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6716,7 +6716,7 @@ inline constexpr std::uint8_t dec_228_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_228 = { "filtro-byte-200", dec_228_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_228 = { "filtro-byte-200", dec_228_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_229_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6726,7 +6726,7 @@ inline constexpr std::uint8_t dec_229_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_229 = { "filtro-byte-201", dec_229_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_229 = { "filtro-byte-201", dec_229_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_230_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6736,7 +6736,7 @@ inline constexpr std::uint8_t dec_230_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_230 = { "filtro-byte-202", dec_230_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_230 = { "filtro-byte-202", dec_230_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_231_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6746,7 +6746,7 @@ inline constexpr std::uint8_t dec_231_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_231 = { "filtro-byte-203", dec_231_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_231 = { "filtro-byte-203", dec_231_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_232_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6756,7 +6756,7 @@ inline constexpr std::uint8_t dec_232_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_232 = { "filtro-byte-204", dec_232_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_232 = { "filtro-byte-204", dec_232_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_233_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6766,7 +6766,7 @@ inline constexpr std::uint8_t dec_233_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_233 = { "filtro-byte-205", dec_233_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_233 = { "filtro-byte-205", dec_233_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_234_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6776,7 +6776,7 @@ inline constexpr std::uint8_t dec_234_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_234 = { "filtro-byte-206", dec_234_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_234 = { "filtro-byte-206", dec_234_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_235_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6786,7 +6786,7 @@ inline constexpr std::uint8_t dec_235_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_235 = { "filtro-byte-207", dec_235_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_235 = { "filtro-byte-207", dec_235_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_236_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6796,7 +6796,7 @@ inline constexpr std::uint8_t dec_236_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_236 = { "filtro-byte-208", dec_236_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_236 = { "filtro-byte-208", dec_236_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_237_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6806,7 +6806,7 @@ inline constexpr std::uint8_t dec_237_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_237 = { "filtro-byte-209", dec_237_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_237 = { "filtro-byte-209", dec_237_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_238_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6816,7 +6816,7 @@ inline constexpr std::uint8_t dec_238_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_238 = { "filtro-byte-210", dec_238_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_238 = { "filtro-byte-210", dec_238_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_239_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6826,7 +6826,7 @@ inline constexpr std::uint8_t dec_239_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_239 = { "filtro-byte-211", dec_239_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_239 = { "filtro-byte-211", dec_239_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_240_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6836,7 +6836,7 @@ inline constexpr std::uint8_t dec_240_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_240 = { "filtro-byte-212", dec_240_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_240 = { "filtro-byte-212", dec_240_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_241_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6846,7 +6846,7 @@ inline constexpr std::uint8_t dec_241_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_241 = { "filtro-byte-213", dec_241_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_241 = { "filtro-byte-213", dec_241_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_242_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6856,7 +6856,7 @@ inline constexpr std::uint8_t dec_242_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_242 = { "filtro-byte-214", dec_242_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_242 = { "filtro-byte-214", dec_242_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_243_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6866,7 +6866,7 @@ inline constexpr std::uint8_t dec_243_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_243 = { "filtro-byte-215", dec_243_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_243 = { "filtro-byte-215", dec_243_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_244_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6876,7 +6876,7 @@ inline constexpr std::uint8_t dec_244_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_244 = { "filtro-byte-216", dec_244_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_244 = { "filtro-byte-216", dec_244_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_245_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6886,7 +6886,7 @@ inline constexpr std::uint8_t dec_245_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_245 = { "filtro-byte-217", dec_245_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_245 = { "filtro-byte-217", dec_245_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_246_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6896,7 +6896,7 @@ inline constexpr std::uint8_t dec_246_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_246 = { "filtro-byte-218", dec_246_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_246 = { "filtro-byte-218", dec_246_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_247_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6906,7 +6906,7 @@ inline constexpr std::uint8_t dec_247_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_247 = { "filtro-byte-219", dec_247_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_247 = { "filtro-byte-219", dec_247_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_248_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6916,7 +6916,7 @@ inline constexpr std::uint8_t dec_248_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_248 = { "filtro-byte-220", dec_248_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_248 = { "filtro-byte-220", dec_248_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_249_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6926,7 +6926,7 @@ inline constexpr std::uint8_t dec_249_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_249 = { "filtro-byte-221", dec_249_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_249 = { "filtro-byte-221", dec_249_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_250_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6936,7 +6936,7 @@ inline constexpr std::uint8_t dec_250_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_250 = { "filtro-byte-222", dec_250_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_250 = { "filtro-byte-222", dec_250_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_251_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6946,7 +6946,7 @@ inline constexpr std::uint8_t dec_251_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_251 = { "filtro-byte-223", dec_251_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_251 = { "filtro-byte-223", dec_251_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_252_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6956,7 +6956,7 @@ inline constexpr std::uint8_t dec_252_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_252 = { "filtro-byte-224", dec_252_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_252 = { "filtro-byte-224", dec_252_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_253_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6966,7 +6966,7 @@ inline constexpr std::uint8_t dec_253_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_253 = { "filtro-byte-225", dec_253_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_253 = { "filtro-byte-225", dec_253_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_254_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6976,7 +6976,7 @@ inline constexpr std::uint8_t dec_254_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_254 = { "filtro-byte-226", dec_254_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_254 = { "filtro-byte-226", dec_254_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_255_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6986,7 +6986,7 @@ inline constexpr std::uint8_t dec_255_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_255 = { "filtro-byte-227", dec_255_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_255 = { "filtro-byte-227", dec_255_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_256_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -6996,7 +6996,7 @@ inline constexpr std::uint8_t dec_256_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_256 = { "filtro-byte-228", dec_256_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_256 = { "filtro-byte-228", dec_256_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_257_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7006,7 +7006,7 @@ inline constexpr std::uint8_t dec_257_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_257 = { "filtro-byte-229", dec_257_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_257 = { "filtro-byte-229", dec_257_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_258_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7016,7 +7016,7 @@ inline constexpr std::uint8_t dec_258_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_258 = { "filtro-byte-230", dec_258_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_258 = { "filtro-byte-230", dec_258_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_259_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7026,7 +7026,7 @@ inline constexpr std::uint8_t dec_259_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_259 = { "filtro-byte-231", dec_259_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_259 = { "filtro-byte-231", dec_259_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_260_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7036,7 +7036,7 @@ inline constexpr std::uint8_t dec_260_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_260 = { "filtro-byte-232", dec_260_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_260 = { "filtro-byte-232", dec_260_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_261_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7046,7 +7046,7 @@ inline constexpr std::uint8_t dec_261_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_261 = { "filtro-byte-233", dec_261_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_261 = { "filtro-byte-233", dec_261_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_262_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7056,7 +7056,7 @@ inline constexpr std::uint8_t dec_262_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_262 = { "filtro-byte-234", dec_262_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_262 = { "filtro-byte-234", dec_262_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_263_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7066,7 +7066,7 @@ inline constexpr std::uint8_t dec_263_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_263 = { "filtro-byte-235", dec_263_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_263 = { "filtro-byte-235", dec_263_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_264_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7076,7 +7076,7 @@ inline constexpr std::uint8_t dec_264_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_264 = { "filtro-byte-236", dec_264_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_264 = { "filtro-byte-236", dec_264_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_265_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7086,7 +7086,7 @@ inline constexpr std::uint8_t dec_265_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_265 = { "filtro-byte-237", dec_265_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_265 = { "filtro-byte-237", dec_265_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_266_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7096,7 +7096,7 @@ inline constexpr std::uint8_t dec_266_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_266 = { "filtro-byte-238", dec_266_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_266 = { "filtro-byte-238", dec_266_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_267_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7106,7 +7106,7 @@ inline constexpr std::uint8_t dec_267_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_267 = { "filtro-byte-239", dec_267_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_267 = { "filtro-byte-239", dec_267_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_268_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7116,7 +7116,7 @@ inline constexpr std::uint8_t dec_268_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_268 = { "filtro-byte-240", dec_268_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_268 = { "filtro-byte-240", dec_268_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_269_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7126,7 +7126,7 @@ inline constexpr std::uint8_t dec_269_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_269 = { "filtro-byte-241", dec_269_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_269 = { "filtro-byte-241", dec_269_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_270_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7136,7 +7136,7 @@ inline constexpr std::uint8_t dec_270_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_270 = { "filtro-byte-242", dec_270_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_270 = { "filtro-byte-242", dec_270_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_271_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7146,7 +7146,7 @@ inline constexpr std::uint8_t dec_271_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_271 = { "filtro-byte-243", dec_271_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_271 = { "filtro-byte-243", dec_271_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_272_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7156,7 +7156,7 @@ inline constexpr std::uint8_t dec_272_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_272 = { "filtro-byte-244", dec_272_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_272 = { "filtro-byte-244", dec_272_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_273_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7166,7 +7166,7 @@ inline constexpr std::uint8_t dec_273_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_273 = { "filtro-byte-245", dec_273_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_273 = { "filtro-byte-245", dec_273_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_274_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7176,7 +7176,7 @@ inline constexpr std::uint8_t dec_274_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_274 = { "filtro-byte-246", dec_274_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_274 = { "filtro-byte-246", dec_274_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_275_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7186,7 +7186,7 @@ inline constexpr std::uint8_t dec_275_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_275 = { "filtro-byte-247", dec_275_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_275 = { "filtro-byte-247", dec_275_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_276_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7196,7 +7196,7 @@ inline constexpr std::uint8_t dec_276_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_276 = { "filtro-byte-248", dec_276_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_276 = { "filtro-byte-248", dec_276_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_277_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7206,7 +7206,7 @@ inline constexpr std::uint8_t dec_277_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_277 = { "filtro-byte-249", dec_277_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_277 = { "filtro-byte-249", dec_277_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_278_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7216,7 +7216,7 @@ inline constexpr std::uint8_t dec_278_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_278 = { "filtro-byte-250", dec_278_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_278 = { "filtro-byte-250", dec_278_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_279_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7226,7 +7226,7 @@ inline constexpr std::uint8_t dec_279_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_279 = { "filtro-byte-251", dec_279_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_279 = { "filtro-byte-251", dec_279_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_280_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7236,7 +7236,7 @@ inline constexpr std::uint8_t dec_280_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_280 = { "filtro-byte-252", dec_280_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_280 = { "filtro-byte-252", dec_280_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_281_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7246,7 +7246,7 @@ inline constexpr std::uint8_t dec_281_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_281 = { "filtro-byte-253", dec_281_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_281 = { "filtro-byte-253", dec_281_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_282_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7256,7 +7256,7 @@ inline constexpr std::uint8_t dec_282_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_282 = { "filtro-byte-254", dec_282_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_282 = { "filtro-byte-254", dec_282_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_283_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7266,7 +7266,7 @@ inline constexpr std::uint8_t dec_283_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_283 = { "filtro-byte-255", dec_283_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_283 = { "filtro-byte-255", dec_283_file, 3, 1, 0, 8, {}, {}, {}, 0ull, "P-34", "parse_failure:filter_type", 33, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_284_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7285,7 +7285,7 @@ inline constexpr std::uint8_t dec_284_palette[] = {
     0x85, 0x26, 0xf4,
 };
 
-inline constexpr png_decode_fixture dec_284 = { "palette-1-bits-ultimo-valido", dec_284_file, 2, 1, 3, 1, dec_284_samples, dec_284_palette, {}, 0x80bd7e60f6b4c909ull, "P-35", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_284 = { "palette-1-bits-ultimo-valido", dec_284_file, 2, 1, 3, 1, dec_284_samples, dec_284_palette, {}, 0x80bd7e60f6b4c909ull, "P-35", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_285_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7300,7 +7300,7 @@ inline constexpr std::uint8_t dec_285_palette[] = {
     0x85, 0x26, 0xf4,
 };
 
-inline constexpr png_decode_fixture dec_285 = { "palette-1-bits-igual-as-entradas", dec_285_file, 2, 1, 3, 1, {}, dec_285_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 48, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_285 = { "palette-1-bits-igual-as-entradas", dec_285_file, 2, 1, 3, 1, {}, dec_285_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 48, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_286_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7319,7 +7319,7 @@ inline constexpr std::uint8_t dec_286_palette[] = {
     0x77, 0x4e, 0xb8, 0x30, 0xfb, 0x33, 0x9b, 0x4e, 0x1f,
 };
 
-inline constexpr png_decode_fixture dec_286 = { "palette-2-bits-ultimo-valido", dec_286_file, 2, 1, 3, 2, dec_286_samples, dec_286_palette, {}, 0xead10da6e7d57b1aull, "P-35", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_286 = { "palette-2-bits-ultimo-valido", dec_286_file, 2, 1, 3, 2, dec_286_samples, dec_286_palette, {}, 0xead10da6e7d57b1aull, "P-35", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_287_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7334,7 +7334,7 @@ inline constexpr std::uint8_t dec_287_palette[] = {
     0x77, 0x4e, 0xb8, 0x30, 0xfb, 0x33, 0x9b, 0x4e, 0x1f,
 };
 
-inline constexpr png_decode_fixture dec_287 = { "palette-2-bits-igual-as-entradas", dec_287_file, 2, 1, 3, 2, {}, dec_287_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 54, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_287 = { "palette-2-bits-igual-as-entradas", dec_287_file, 2, 1, 3, 2, {}, dec_287_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 54, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_288_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7355,7 +7355,7 @@ inline constexpr std::uint8_t dec_288_palette[] = {
     0x02, 0x67, 0xf0, 0x61, 0x7a, 0xaa, 0x24, 0x19, 0xb1, 0x12, 0x7e, 0x64, 0xe4, 0x2a,
 };
 
-inline constexpr png_decode_fixture dec_288 = { "palette-4-bits-ultimo-valido", dec_288_file, 2, 1, 3, 4, dec_288_samples, dec_288_palette, {}, 0x5199b6f254392ed4ull, "P-35", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_288 = { "palette-4-bits-ultimo-valido", dec_288_file, 2, 1, 3, 4, dec_288_samples, dec_288_palette, {}, 0x5199b6f254392ed4ull, "P-35", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_289_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7372,7 +7372,7 @@ inline constexpr std::uint8_t dec_289_palette[] = {
     0x02, 0x67, 0xf0, 0x61, 0x7a, 0xaa, 0x24, 0x19, 0xb1, 0x12, 0x7e, 0x64, 0xe4, 0x2a,
 };
 
-inline constexpr png_decode_fixture dec_289 = { "palette-4-bits-igual-as-entradas", dec_289_file, 2, 1, 3, 4, {}, dec_289_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 75, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_289 = { "palette-4-bits-igual-as-entradas", dec_289_file, 2, 1, 3, 4, {}, dec_289_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 75, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_290_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7485,7 +7485,7 @@ inline constexpr std::uint8_t dec_290_palette[] = {
     0x23, 0xe9, 0xe7, 0xe8, 0xdd, 0x4a, 0xaf, 0x3b, 0xe1, 0x92, 0x36, 0xb3, 0x0b,
 };
 
-inline constexpr png_decode_fixture dec_290 = { "palette-8-bits-ultimo-valido", dec_290_file, 2, 1, 3, 8, dec_290_samples, dec_290_palette, {}, 0x560100fdce6cb107ull, "P-35", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_290 = { "palette-8-bits-ultimo-valido", dec_290_file, 2, 1, 3, 8, dec_290_samples, dec_290_palette, {}, 0x560100fdce6cb107ull, "P-35", "ok", 0, true, "default", "srgb", "ok" };
 
 inline constexpr std::uint8_t dec_291_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7594,18 +7594,38 @@ inline constexpr std::uint8_t dec_291_palette[] = {
     0x23, 0xe9, 0xe7, 0xe8, 0xdd, 0x4a, 0xaf, 0x3b, 0xe1, 0x92, 0x36, 0xb3, 0x0b,
 };
 
-inline constexpr png_decode_fixture dec_291 = { "palette-8-bits-igual-as-entradas", dec_291_file, 2, 1, 3, 8, {}, dec_291_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 810, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_291 = { "palette-8-bits-igual-as-entradas", dec_291_file, 2, 1, 3, 8, {}, dec_291_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 810, true, "default", "-", "ok" };
 
 inline constexpr std::uint8_t dec_292_file[] = {
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x08, 0x03, 0x00, 0x00, 0x00, 0xc3, 0xfc, 0x8f,
+    0xb8, 0x00, 0x00, 0x00, 0x30, 0x50, 0x4c, 0x54, 0x45, 0x6d, 0xb9, 0xdb, 0xf7, 0x46, 0x34, 0x00,
+    0x00, 0x4a, 0x63, 0x2f, 0x43, 0x65, 0xc1, 0x31, 0x9c, 0x43, 0x8c, 0x95, 0xa6, 0x4f, 0xbe, 0xa5,
+    0xbf, 0xb6, 0x13, 0x6e, 0x01, 0x64, 0x09, 0xbc, 0x49, 0x05, 0xda, 0x1b, 0x32, 0x04, 0x83, 0xd6,
+    0x1a, 0x8f, 0xc0, 0xfa, 0x1b, 0x8f, 0x0c, 0x53, 0x12, 0x97, 0xae, 0x1d, 0x68, 0x00, 0x00, 0x00,
+    0x0e, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x03, 0x00, 0xfc, 0xff, 0x00, 0xff, 0x00, 0x02,
+    0x01, 0x01, 0x00, 0xda, 0x13, 0xb0, 0xb3, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
+    0x42, 0x60, 0x82,
+};
+
+inline constexpr std::uint8_t dec_292_palette[] = {
+    0x6d, 0xb9, 0xdb, 0xf7, 0x46, 0x34, 0x00, 0x00, 0x4a, 0x63, 0x2f, 0x43, 0x65, 0xc1, 0x31, 0x9c,
+    0x43, 0x8c, 0x95, 0xa6, 0x4f, 0xbe, 0xa5, 0xbf, 0xb6, 0x13, 0x6e, 0x01, 0x64, 0x09, 0xbc, 0x49,
+    0x05, 0xda, 0x1b, 0x32, 0x04, 0x83, 0xd6, 0x1a, 0x8f, 0xc0, 0xfa, 0x1b, 0x8f, 0x0c, 0x53, 0x12,
+};
+
+inline constexpr png_decode_fixture dec_292 = { "palette-8-bits-indice-255", dec_292_file, 2, 1, 3, 8, {}, dec_292_palette, {}, 0ull, "P-35", "parse_failure:palette_index", 93, true, "default", "-", "ok" };
+
+inline constexpr std::uint8_t dec_293_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x07, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x07, 0x00, 0x00, 0x00, 0x01,
     0x39, 0x52, 0x7f, 0xd6, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_292 = { "hostil-btype-11", dec_292_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:block_type_reserved", "internal:block_type_reserved", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_293 = { "hostil-btype-11", dec_293_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:block_type_reserved", "internal:block_type_reserved", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_293_file[] = {
+inline constexpr std::uint8_t dec_294_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x02, 0x00, 0x00, 0x00,
@@ -7613,9 +7633,9 @@ inline constexpr std::uint8_t dec_293_file[] = {
     0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_293 = { "hostil-len-nlen-divergem", dec_293_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:stored_length_mismatch", "internal:stored_length_mismatch", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_294 = { "hostil-len-nlen-divergem", dec_294_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:stored_length_mismatch", "internal:stored_length_mismatch", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_294_file[] = {
+inline constexpr std::uint8_t dec_295_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0xf5, 0x00, 0x00, 0x00, 0x00,
@@ -7623,9 +7643,9 @@ inline constexpr std::uint8_t dec_294_file[] = {
     0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_294 = { "hostil-hlit-acima-de-286", dec_294_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:literal_length_count", "internal:literal_length_count", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_295 = { "hostil-hlit-acima-de-286", dec_295_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:literal_length_count", "internal:literal_length_count", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_295_file[] = {
+inline constexpr std::uint8_t dec_296_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x05, 0x1f, 0x00, 0x00, 0x00,
@@ -7633,9 +7653,9 @@ inline constexpr std::uint8_t dec_295_file[] = {
     0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_295 = { "hostil-hdist-acima-de-30", dec_295_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:distance_count", "internal:distance_count", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_296 = { "hostil-hdist-acima-de-30", dec_296_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:distance_count", "internal:distance_count", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_296_file[] = {
+inline constexpr std::uint8_t dec_297_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x05, 0x00, 0x82, 0x00, 0x00,
@@ -7643,9 +7663,9 @@ inline constexpr std::uint8_t dec_296_file[] = {
     0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_296 = { "hostil-repeticao-16-sem-anterior", dec_296_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:repeat_without_previous", "internal:repeat_without_previous", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_297 = { "hostil-repeticao-16-sem-anterior", dec_297_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:repeat_without_previous", "internal:repeat_without_previous", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_297_file[] = {
+inline constexpr std::uint8_t dec_298_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x05, 0x00, 0x90, 0xe0, 0xff,
@@ -7653,9 +7673,9 @@ inline constexpr std::uint8_t dec_297_file[] = {
     0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_297 = { "hostil-repeticao-passa-de-hlit-hdist", dec_297_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:repeat_past_end", "internal:repeat_past_end", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_298 = { "hostil-repeticao-passa-de-hlit-hdist", dec_298_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:repeat_past_end", "internal:repeat_past_end", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_298_file[] = {
+inline constexpr std::uint8_t dec_299_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0f, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x05, 0xc0, 0x01, 0x04, 0x00,
@@ -7663,9 +7683,9 @@ inline constexpr std::uint8_t dec_298_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_298 = { "hostil-tabela-de-codigo-sobre-inscrita", dec_298_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:code_oversubscribed", "internal:code_oversubscribed", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_299 = { "hostil-tabela-de-codigo-sobre-inscrita", dec_299_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:code_oversubscribed", "internal:code_oversubscribed", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_299_file[] = {
+inline constexpr std::uint8_t dec_300_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x13, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x05, 0xc0, 0x81, 0x0c, 0x00,
@@ -7673,9 +7693,9 @@ inline constexpr std::uint8_t dec_299_file[] = {
     0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_299 = { "hostil-tabela-incompleta", dec_299_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:code_incomplete", "internal:code_incomplete", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_300 = { "hostil-tabela-incompleta", dec_300_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:code_incomplete", "internal:code_incomplete", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_300_file[] = {
+inline constexpr std::uint8_t dec_301_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x13, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x05, 0xc0, 0x81, 0x00, 0x00,
@@ -7683,9 +7703,9 @@ inline constexpr std::uint8_t dec_300_file[] = {
     0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_300 = { "hostil-eob-sem-codigo", dec_300_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:end_of_block_missing", "internal:end_of_block_missing", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_301 = { "hostil-eob-sem-codigo", dec_301_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:end_of_block_missing", "internal:end_of_block_missing", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_301_file[] = {
+inline constexpr std::uint8_t dec_302_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x09, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x1b, 0x03, 0x00, 0x00, 0x00,
@@ -7693,9 +7713,9 @@ inline constexpr std::uint8_t dec_301_file[] = {
     0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_301 = { "hostil-simbolo-286", dec_301_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:length_symbol_undefined", "internal:length_symbol_undefined", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_302 = { "hostil-simbolo-286", dec_302_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:length_symbol_undefined", "internal:length_symbol_undefined", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_302_file[] = {
+inline constexpr std::uint8_t dec_303_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x09, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x1b, 0x07, 0x00, 0x00, 0x00,
@@ -7703,9 +7723,9 @@ inline constexpr std::uint8_t dec_302_file[] = {
     0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_302 = { "hostil-simbolo-287", dec_302_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:length_symbol_undefined", "internal:length_symbol_undefined", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_303 = { "hostil-simbolo-287", dec_303_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:length_symbol_undefined", "internal:length_symbol_undefined", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_303_file[] = {
+inline constexpr std::uint8_t dec_304_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x79, 0x18, 0xcb, 0xc8, 0x04, 0x00, 0x01,
@@ -7713,9 +7733,9 @@ inline constexpr std::uint8_t dec_303_file[] = {
     0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_303 = { "hostil-zlib-cm-diferente-de-8", dec_303_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:zlib_compression_method", "internal:zlib_compression_method", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_304 = { "hostil-zlib-cm-diferente-de-8", dec_304_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:zlib_compression_method", "internal:zlib_compression_method", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_304_file[] = {
+inline constexpr std::uint8_t dec_305_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x88, 0x1c, 0xcb, 0xc8, 0x04, 0x00, 0x01,
@@ -7723,9 +7743,9 @@ inline constexpr std::uint8_t dec_304_file[] = {
     0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_304 = { "hostil-zlib-cinfo-acima-de-7", dec_304_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:zlib_window_size", "internal:zlib_window_size", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_305 = { "hostil-zlib-cinfo-acima-de-7", dec_305_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:zlib_window_size", "internal:zlib_window_size", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_305_file[] = {
+inline constexpr std::uint8_t dec_306_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x00, 0xcb, 0xc8, 0x04, 0x00, 0x01,
@@ -7733,9 +7753,9 @@ inline constexpr std::uint8_t dec_305_file[] = {
     0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_305 = { "hostil-zlib-fcheck-errado", dec_305_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:zlib_header_check", "internal:zlib_header_check", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_306 = { "hostil-zlib-fcheck-errado", dec_306_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:zlib_header_check", "internal:zlib_header_check", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_306_file[] = {
+inline constexpr std::uint8_t dec_307_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0e, 0x49, 0x44, 0x41, 0x54, 0x78, 0x20, 0x00, 0x00, 0x00, 0x01, 0xcb,
@@ -7743,9 +7763,9 @@ inline constexpr std::uint8_t dec_306_file[] = {
     0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_306 = { "hostil-zlib-fdict-ligado", dec_306_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:zlib_preset_dictionary", "internal:zlib_preset_dictionary", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_307 = { "hostil-zlib-fdict-ligado", dec_307_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:zlib_preset_dictionary", "internal:zlib_preset_dictionary", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_307_file[] = {
+inline constexpr std::uint8_t dec_308_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x3e, 0x00, 0x00,
@@ -7753,9 +7773,9 @@ inline constexpr std::uint8_t dec_307_file[] = {
     0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_307 = { "hostil-distancia-30", dec_307_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:distance_symbol_undefined", "internal:distance_symbol_undefined", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_308 = { "hostil-distancia-30", dec_308_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:distance_symbol_undefined", "internal:distance_symbol_undefined", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_308_file[] = {
+inline constexpr std::uint8_t dec_309_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x7e, 0x00, 0x00,
@@ -7763,9 +7783,9 @@ inline constexpr std::uint8_t dec_308_file[] = {
     0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_308 = { "hostil-distancia-31", dec_308_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:distance_symbol_undefined", "internal:distance_symbol_undefined", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_309 = { "hostil-distancia-31", dec_309_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:distance_symbol_undefined", "internal:distance_symbol_undefined", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_309_file[] = {
+inline constexpr std::uint8_t dec_310_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x42, 0x00, 0x00,
@@ -7773,9 +7793,9 @@ inline constexpr std::uint8_t dec_309_file[] = {
     0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_309 = { "hostil-distancia-antes-do-inicio", dec_309_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:distance_too_far_back", "internal:distance_too_far_back", 33, false, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_310 = { "hostil-distancia-antes-do-inicio", dec_310_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:distance_too_far_back", "internal:distance_too_far_back", 33, true, "default", "-", "error" };
 
-inline constexpr std::uint8_t dec_310_file[] = {
+inline constexpr std::uint8_t dec_311_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
     0x55, 0x00, 0x00, 0x00, 0x0b, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x18, 0xf9, 0x00, 0x00,
@@ -7783,9 +7803,9 @@ inline constexpr std::uint8_t dec_310_file[] = {
     0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_310 = { "hostil-284-com-extra-31", dec_310_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:length_symbol_undefined", "internal:length_symbol_undefined", 33, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_311 = { "hostil-284-com-extra-31", dec_311_file, 1, 1, 0, 8, {}, {}, {}, 0ull, "P-33:length_symbol_undefined", "internal:length_symbol_undefined", 33, true, "default", "-", "ok" };
 
-inline constexpr std::uint8_t dec_311_file[] = {
+inline constexpr std::uint8_t dec_312_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0xb8, 0x1f, 0x39,
     0xc6, 0x00, 0x00, 0x00, 0x0b, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x60, 0x64, 0x62, 0x66,
@@ -7793,17 +7813,7 @@ inline constexpr std::uint8_t dec_311_file[] = {
     0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_311 = { "dados-cortados-antes-da-ultima-linha", dec_311_file, 3, 2, 0, 8, {}, {}, {}, 0ull, "P-33:need_input", "internal:need_input", 33, false, "default", "-", "incomplete" };
-
-inline constexpr std::uint8_t dec_312_file[] = {
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-    0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
-    0xf8, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
-    0x00, 0x09, 0x08, 0x01, 0x07, 0xff, 0xfe, 0x9c, 0xfe, 0xe6, 0x33, 0x78, 0x72, 0xfd, 0x00, 0x00,
-    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
-};
-
-inline constexpr png_decode_fixture dec_312 = { "adler-errado-verificado", dec_312_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "P-13:B-37", "parse_failure:zlib_checksum", 33, true, "default", "-", "error" };
+inline constexpr png_decode_fixture dec_312 = { "dados-cortados-antes-da-ultima-linha", dec_312_file, 3, 2, 0, 8, {}, {}, {}, 0ull, "P-33:need_input", "internal:need_input", 33, true, "default", "-", "incomplete" };
 
 inline constexpr std::uint8_t dec_313_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7813,13 +7823,23 @@ inline constexpr std::uint8_t dec_313_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr std::uint16_t dec_313_samples[] = {
+inline constexpr png_decode_fixture dec_313 = { "adler-errado-verificado", dec_313_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "P-13:B-37", "parse_failure:zlib_checksum", 33, true, "default", "-", "error" };
+
+inline constexpr std::uint8_t dec_314_file[] = {
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
+    0xf8, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
+    0x00, 0x09, 0x08, 0x01, 0x07, 0xff, 0xfe, 0x9c, 0xfe, 0xe6, 0x33, 0x78, 0x72, 0xfd, 0x00, 0x00,
+    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+};
+
+inline constexpr std::uint16_t dec_314_samples[] = {
     0x0009, 0x0008, 0x0007, 0x0006,
 };
 
-inline constexpr png_decode_fixture dec_313 = { "adler-errado-sem-pedir", dec_313_file, 2, 2, 0, 8, dec_313_samples, {}, {}, 0xf4e3daf7a5c9ef1dull, "P-13", "ok", 0, false, "default", "srgb", "error" };
+inline constexpr png_decode_fixture dec_314 = { "adler-errado-sem-pedir", dec_314_file, 2, 2, 0, 8, dec_314_samples, {}, {}, 0xf4e3daf7a5c9ef1dull, "P-13", "ok", 0, false, "default", "srgb", "error" };
 
-inline constexpr std::uint8_t dec_314_file[] = {
+inline constexpr std::uint8_t dec_315_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
     0xf8, 0x00, 0x00, 0x00, 0x19, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x05, 0xc0, 0x81, 0x09, 0x00,
@@ -7828,13 +7848,13 @@ inline constexpr std::uint8_t dec_314_file[] = {
     0x60, 0x82,
 };
 
-inline constexpr std::uint16_t dec_314_samples[] = {
+inline constexpr std::uint16_t dec_315_samples[] = {
     0x0005, 0x0006, 0x0007, 0x0008,
 };
 
-inline constexpr png_decode_fixture dec_314 = { "fim-lixo-no-ultimo-idat", dec_314_file, 2, 2, 0, 8, dec_314_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-28", "ok", 0, false, "default", "srgb", "ok unused=3" };
+inline constexpr png_decode_fixture dec_315 = { "fim-lixo-no-ultimo-idat", dec_315_file, 2, 2, 0, 8, dec_315_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-28", "ok", 0, true, "default", "srgb", "ok unused=3" };
 
-inline constexpr std::uint8_t dec_315_file[] = {
+inline constexpr std::uint8_t dec_316_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
     0xf8, 0x00, 0x00, 0x00, 0x16, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x05, 0xc0, 0x81, 0x09, 0x00,
@@ -7843,13 +7863,13 @@ inline constexpr std::uint8_t dec_315_file[] = {
     0xdc, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr std::uint16_t dec_315_samples[] = {
+inline constexpr std::uint16_t dec_316_samples[] = {
     0x0005, 0x0006, 0x0007, 0x0008,
 };
 
-inline constexpr png_decode_fixture dec_315 = { "fim-idat-extra-depois-do-fluxo", dec_315_file, 2, 2, 0, 8, dec_315_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-29", "ok", 0, false, "default", "srgb", "ok unused=2" };
+inline constexpr png_decode_fixture dec_316 = { "fim-idat-extra-depois-do-fluxo", dec_316_file, 2, 2, 0, 8, dec_316_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-29", "ok", 0, true, "default", "srgb", "ok unused=2" };
 
-inline constexpr std::uint8_t dec_316_file[] = {
+inline constexpr std::uint8_t dec_317_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
     0xf8, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x60, 0x65, 0x63, 0x62,
@@ -7857,13 +7877,13 @@ inline constexpr std::uint8_t dec_316_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr std::uint16_t dec_316_samples[] = {
+inline constexpr std::uint16_t dec_317_samples[] = {
     0x0005, 0x0006, 0x0007, 0x0008,
 };
 
-inline constexpr png_decode_fixture dec_316 = { "fluxo-continua-depois-da-ultima-linha", dec_316_file, 2, 2, 0, 8, dec_316_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-30", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_317 = { "fluxo-continua-depois-da-ultima-linha", dec_317_file, 2, 2, 0, 8, dec_317_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-30", "ok", 0, true, "default", "srgb", "ok" };
 
-inline constexpr std::uint8_t dec_317_file[] = {
+inline constexpr std::uint8_t dec_318_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x03, 0x08, 0x00, 0x00, 0x00, 0x00, 0x73, 0x43, 0xea,
     0x63, 0x00, 0x00, 0x00, 0x00, 0x49, 0x44, 0x41, 0x54, 0x35, 0xaf, 0x06, 0x1e, 0x00, 0x00, 0x00,
@@ -10943,13 +10963,13 @@ inline constexpr std::uint8_t dec_317_file[] = {
     0x25, 0xf1, 0x8a, 0xbe, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr std::uint16_t dec_317_samples[] = {
+inline constexpr std::uint16_t dec_318_samples[] = {
     0x006c, 0x001a, 0x0018, 0x005e, 0x00f6, 0x00d0, 0x007a, 0x0076, 0x00d7,
 };
 
-inline constexpr png_decode_fixture dec_317 = { "4096-idat-vazios-antes-dos-dados", dec_317_file, 3, 3, 0, 8, dec_317_samples, {}, {}, 0x245f1cbe9c777533ull, "P-06", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_318 = { "4096-idat-vazios-antes-dos-dados", dec_318_file, 3, 3, 0, 8, dec_318_samples, {}, {}, 0x245f1cbe9c777533ull, "P-06", "ok", 0, true, "default", "srgb", "ok" };
 
-inline constexpr std::uint8_t dec_318_file[] = {
+inline constexpr std::uint8_t dec_319_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x08, 0x08, 0x00, 0x00, 0x00, 0x00, 0xe1, 0x64, 0xe1,
     0x57, 0x00, 0x00, 0x1a, 0x1f, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x48, 0x8e, 0x9c, 0x71,
@@ -11374,22 +11394,22 @@ inline constexpr std::uint8_t dec_318_file[] = {
     0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr std::uint16_t dec_318_samples[] = {
+inline constexpr std::uint16_t dec_319_samples[] = {
     0x0063, 0x0059, 0x0098, 0x00cb, 0x00df, 0x00d2, 0x00b1, 0x0050, 0x0010, 0x00c1, 0x006d, 0x00a0, 0x0082, 0x00c2, 0x0037, 0x00b8,
     0x0080, 0x0030, 0x003c, 0x0054, 0x0017, 0x0028, 0x0068, 0x00ef, 0x0013, 0x0086, 0x0067, 0x00c6, 0x00ff, 0x00e6, 0x00a4, 0x00d5,
     0x0029, 0x00a3, 0x004c, 0x00d8, 0x009b, 0x00da, 0x004b, 0x004b, 0x0022, 0x0067, 0x004d, 0x0069, 0x0049, 0x00e6, 0x00bd, 0x002f,
     0x005d, 0x00b2, 0x00c9, 0x0059, 0x006a, 0x00e8, 0x005b, 0x0062, 0x003c, 0x0064, 0x001f, 0x0087, 0x005f, 0x00c2, 0x0083, 0x00c4,
 };
 
-inline constexpr png_decode_fixture dec_318 = { "bomba-expansao-bloco-fixo-1mib", dec_318_file, 8, 8, 0, 8, dec_318_samples, {}, {}, 0x04a6f5b2e3b24784ull, "P-06", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_319 = { "bomba-expansao-bloco-fixo-1mib", dec_319_file, 8, 8, 0, 8, dec_319_samples, {}, {}, 0x04a6f5b2e3b24784ull, "P-06", "ok", 0, true, "default", "srgb", "ok" };
 
-inline constexpr std::uint8_t dec_319_file[] = {
+inline constexpr std::uint8_t dec_320_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d,
 };
 
-inline constexpr png_decode_fixture dec_319 = { "walk-b-01", dec_319_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-01", "parse_failure:signature", 0, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_320 = { "walk-b-01", dec_320_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-01", "parse_failure:signature", 0, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_320_file[] = {
+inline constexpr std::uint8_t dec_321_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x80, 0x00, 0x00, 0x00, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
     0xf8, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11397,9 +11417,9 @@ inline constexpr std::uint8_t dec_320_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_320 = { "walk-b-02", dec_320_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-02", "parse_failure:chunk_length", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_321 = { "walk-b-02", dec_321_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-02", "parse_failure:chunk_length", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_321_file[] = {
+inline constexpr std::uint8_t dec_322_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x00, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x17, 0x5a, 0x4c,
     0xe6, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11407,9 +11427,9 @@ inline constexpr std::uint8_t dec_321_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_321 = { "walk-b-03", dec_321_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-03", "parse_failure:chunk_type", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_322 = { "walk-b-03", dec_322_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-03", "parse_failure:chunk_type", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_322_file[] = {
+inline constexpr std::uint8_t dec_323_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0xad,
     0x07, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11417,9 +11437,9 @@ inline constexpr std::uint8_t dec_322_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_322 = { "walk-b-04", dec_322_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-04", "parse_failure:chunk_crc", 8, true, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_323 = { "walk-b-04", dec_323_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-04", "parse_failure:chunk_crc", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_323_file[] = {
+inline constexpr std::uint8_t dec_324_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
     0xf8, 0x00, 0x00, 0x00, 0x08, 0x43, 0x67, 0x42, 0x49, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -11428,9 +11448,9 @@ inline constexpr std::uint8_t dec_323_file[] = {
     0xa6, 0x16, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_323 = { "walk-b-05", dec_323_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-05", "unsupported:critical_chunk", 33, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_324 = { "walk-b-05", dec_324_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-05", "unsupported:critical_chunk", 33, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_324_file[] = {
+inline constexpr std::uint8_t dec_325_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x02, 0x00, 0x00, 0x00, 0xfd, 0xd4, 0x9a,
     0x73, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11439,9 +11459,9 @@ inline constexpr std::uint8_t dec_324_file[] = {
     0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_324 = { "walk-b-06", dec_324_file, 2, 2, 2, 8, {}, {}, {}, 0ull, "B-06", "parse_failure:chunk_order", 62, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_325 = { "walk-b-06", dec_325_file, 2, 2, 2, 8, {}, {}, {}, 0ull, "B-06", "parse_failure:chunk_order", 62, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_325_file[] = {
+inline constexpr std::uint8_t dec_326_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0xba, 0x8d, 0xad, 0x52,
     0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff, 0x00,
@@ -11449,9 +11469,9 @@ inline constexpr std::uint8_t dec_325_file[] = {
     0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_325 = { "walk-b-07", dec_325_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-07", "parse_failure:ihdr", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_326 = { "walk-b-07", dec_326_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-07", "parse_failure:ihdr", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_326_file[] = {
+inline constexpr std::uint8_t dec_327_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x53, 0x28, 0x82,
     0xc5, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11459,9 +11479,9 @@ inline constexpr std::uint8_t dec_326_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_326 = { "walk-b-08", dec_326_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-08", "parse_failure:width", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_327 = { "walk-b-08", dec_327_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-08", "parse_failure:width", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_327_file[] = {
+inline constexpr std::uint8_t dec_328_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x80, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x7c, 0x40, 0xf3,
     0xbc, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11469,9 +11489,9 @@ inline constexpr std::uint8_t dec_327_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_327 = { "walk-b-09", dec_327_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-09", "parse_failure:height", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_328 = { "walk-b-09", dec_328_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-09", "parse_failure:height", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_328_file[] = {
+inline constexpr std::uint8_t dec_329_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x01, 0x00, 0x00, 0x00, 0xef, 0x61, 0x35,
     0x9d, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11479,9 +11499,9 @@ inline constexpr std::uint8_t dec_328_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_328 = { "walk-b-10", dec_328_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-10", "parse_failure:color_type", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_329 = { "walk-b-10", dec_329_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-10", "parse_failure:color_type", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_329_file[] = {
+inline constexpr std::uint8_t dec_330_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x03, 0x00, 0x00, 0x00, 0x00, 0x20, 0x0d, 0x63,
     0xe9, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11489,9 +11509,9 @@ inline constexpr std::uint8_t dec_329_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_329 = { "walk-b-11", dec_329_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-11", "parse_failure:bit_depth", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_330 = { "walk-b-11", dec_330_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-11", "parse_failure:bit_depth", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_330_file[] = {
+inline constexpr std::uint8_t dec_331_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x01, 0x00, 0x00, 0x56, 0x1f, 0x38,
     0xcf, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11499,9 +11519,9 @@ inline constexpr std::uint8_t dec_330_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_330 = { "walk-b-12", dec_330_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-12", "parse_failure:compression_method", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_331 = { "walk-b-12", dec_331_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-12", "parse_failure:compression_method", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_331_file[] = {
+inline constexpr std::uint8_t dec_332_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x01, 0x00, 0x4e, 0xc6, 0x63,
     0xb9, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11509,9 +11529,9 @@ inline constexpr std::uint8_t dec_331_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_331 = { "walk-b-13", dec_331_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-13", "parse_failure:filter_method", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_332 = { "walk-b-13", dec_332_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-13", "parse_failure:filter_method", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_332_file[] = {
+inline constexpr std::uint8_t dec_333_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x02, 0xb9, 0xd3, 0x33,
     0xd4, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11519,9 +11539,9 @@ inline constexpr std::uint8_t dec_332_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_332 = { "walk-b-14", dec_332_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-14", "parse_failure:interlace_method", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_333 = { "walk-b-14", dec_333_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-14", "parse_failure:interlace_method", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_333_file[] = {
+inline constexpr std::uint8_t dec_334_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0xe7, 0xe8, 0x42,
     0xd0, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11529,9 +11549,9 @@ inline constexpr std::uint8_t dec_333_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_333 = { "walk-b-15", dec_333_file, 16777217, 1, 0, 8, {}, {}, {}, 0ull, "B-15", "limit_exceeded:width", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_334 = { "walk-b-15", dec_334_file, 16777217, 1, 0, 8, {}, {}, {}, 0ull, "B-15", "limit_exceeded:width", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_334_file[] = {
+inline constexpr std::uint8_t dec_335_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x2d, 0x05, 0x8f,
     0x16, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11539,9 +11559,9 @@ inline constexpr std::uint8_t dec_334_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_334 = { "walk-b-16", dec_334_file, 1, 16777217, 0, 8, {}, {}, {}, 0ull, "B-16", "limit_exceeded:height", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_335 = { "walk-b-16", dec_335_file, 1, 16777217, 0, 8, {}, {}, {}, 0ull, "B-16", "limit_exceeded:height", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_335_file[] = {
+inline constexpr std::uint8_t dec_336_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x49, 0xef, 0x6f,
     0x3f, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11549,9 +11569,9 @@ inline constexpr std::uint8_t dec_335_file[] = {
     0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_335 = { "walk-b-17", dec_335_file, 65536, 65536, 0, 8, {}, {}, {}, 0ull, "B-17", "limit_exceeded:pixels", 8, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_336 = { "walk-b-17", dec_336_file, 65536, 65536, 0, 8, {}, {}, {}, 0ull, "B-17", "limit_exceeded:pixels", 8, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_336_file[] = {
+inline constexpr std::uint8_t dec_337_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x03, 0x00, 0x00, 0x00, 0x45, 0x68, 0xfd,
     0x16, 0x00, 0x00, 0x00, 0x00, 0x50, 0x4c, 0x54, 0x45, 0x4b, 0xa8, 0x89, 0x55, 0x00, 0x00, 0x00,
@@ -11560,9 +11580,9 @@ inline constexpr std::uint8_t dec_336_file[] = {
     0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_336 = { "walk-b-18", dec_336_file, 2, 2, 3, 8, {}, {}, {}, 0ull, "B-18", "parse_failure:plte", 33, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_337 = { "walk-b-18", dec_337_file, 2, 2, 3, 8, {}, {}, {}, 0ull, "B-18", "parse_failure:plte", 33, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_337_file[] = {
+inline constexpr std::uint8_t dec_338_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
     0xf8, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
@@ -11570,34 +11590,24 @@ inline constexpr std::uint8_t dec_337_file[] = {
     0x00, 0x01, 0x49, 0x45, 0x4e, 0x44, 0x00, 0xd1, 0x1a, 0x4f, 0xe1,
 };
 
-inline constexpr png_decode_fixture dec_337 = { "walk-b-19", dec_337_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-19", "parse_failure:iend", 62, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_338 = { "walk-b-19", dec_338_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-19", "parse_failure:iend", 62, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_338_file[] = {
+inline constexpr std::uint8_t dec_339_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
     0xf8, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_338 = { "walk-b-20", dec_338_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-20", "parse_failure:image_data_missing", 33, false, "default", "-", "-" };
+inline constexpr png_decode_fixture dec_339 = { "walk-b-20", dec_339_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-20", "parse_failure:image_data_missing", 33, true, "default", "-", "-" };
 
-inline constexpr std::uint8_t dec_339_file[] = {
+inline constexpr std::uint8_t dec_340_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x00, 0x00, 0x00, 0x00, 0x57, 0xdd, 0x52,
     0xf8, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x06, 0x00, 0xf9, 0xff,
     0x00, 0x01, 0x02, 0x00, 0x03, 0x04, 0x00, 0x1d, 0x00, 0x0b, 0xc9, 0xa8, 0xa6, 0x16,
 };
 
-inline constexpr png_decode_fixture dec_339 = { "walk-b-21", dec_339_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-21", "parse_failure:iend_missing", 62, false, "default", "-", "-" };
-
-inline constexpr std::uint8_t dec_340_file[] = {
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-    0x7f, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff, 0x08, 0x06, 0x00, 0x00, 0x00, 0x14, 0xc9, 0x0b,
-    0x66, 0x00, 0x00, 0x00, 0x0b, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x00, 0x00, 0xff, 0xff,
-    0x00, 0x00, 0x00, 0x01, 0xbd, 0x83, 0xad, 0x06, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44,
-    0xae, 0x42, 0x60, 0x82,
-};
-
-inline constexpr png_decode_fixture dec_340 = { "ihdr-maior-limites-padrao", dec_340_file, 2147483647, 2147483647, 6, 8, {}, {}, {}, 0ull, "P-71", "limit_exceeded:width", 8, false, "default", "-", "ok" };
+inline constexpr png_decode_fixture dec_340 = { "walk-b-21", dec_340_file, 2, 2, 0, 8, {}, {}, {}, 0ull, "B-21", "parse_failure:iend_missing", 62, true, "default", "-", "-" };
 
 inline constexpr std::uint8_t dec_341_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -11607,6 +11617,161 @@ inline constexpr std::uint8_t dec_341_file[] = {
     0xae, 0x42, 0x60, 0x82,
 };
 
-inline constexpr png_decode_fixture dec_341 = { "ihdr-maior-limites-maximos", dec_341_file, 2147483647, 2147483647, 6, 8, {}, {}, {}, 0ull, "P-71", "ok", 0, false, "max_2_31_1", "-", "ok" };
+inline constexpr png_decode_fixture dec_341 = { "ihdr-maior-limites-padrao", dec_341_file, 2147483647, 2147483647, 6, 8, {}, {}, {}, 0ull, "P-71", "limit_exceeded:width", 8, true, "default", "-", "ok" };
 
-inline constexpr png_decode_fixture k_png_decode_fixtures[] = { dec_000, dec_001, dec_002, dec_003, dec_004, dec_005, dec_006, dec_007, dec_008, dec_009, dec_010, dec_011, dec_012, dec_013, dec_014, dec_015, dec_016, dec_017, dec_018, dec_019, dec_020, dec_021, dec_022, dec_023, dec_024, dec_025, dec_026, dec_027, dec_028, dec_029, dec_030, dec_031, dec_032, dec_033, dec_034, dec_035, dec_036, dec_037, dec_038, dec_039, dec_040, dec_041, dec_042, dec_043, dec_044, dec_045, dec_046, dec_047, dec_048, dec_049, dec_050, dec_051, dec_052, dec_053, dec_054, dec_055, dec_056, dec_057, dec_058, dec_059, dec_060, dec_061, dec_062, dec_063, dec_064, dec_065, dec_066, dec_067, dec_068, dec_069, dec_070, dec_071, dec_072, dec_073, dec_074, dec_075, dec_076, dec_077, dec_078, dec_079, dec_080, dec_081, dec_082, dec_083, dec_084, dec_085, dec_086, dec_087, dec_088, dec_089, dec_090, dec_091, dec_092, dec_093, dec_094, dec_095, dec_096, dec_097, dec_098, dec_099, dec_100, dec_101, dec_102, dec_103, dec_104, dec_105, dec_106, dec_107, dec_108, dec_109, dec_110, dec_111, dec_112, dec_113, dec_114, dec_115, dec_116, dec_117, dec_118, dec_119, dec_120, dec_121, dec_122, dec_123, dec_124, dec_125, dec_126, dec_127, dec_128, dec_129, dec_130, dec_131, dec_132, dec_133, dec_134, dec_135, dec_136, dec_137, dec_138, dec_139, dec_140, dec_141, dec_142, dec_143, dec_144, dec_145, dec_146, dec_147, dec_148, dec_149, dec_150, dec_151, dec_152, dec_153, dec_154, dec_155, dec_156, dec_157, dec_158, dec_159, dec_160, dec_161, dec_162, dec_163, dec_164, dec_165, dec_166, dec_167, dec_168, dec_169, dec_170, dec_171, dec_172, dec_173, dec_174, dec_175, dec_176, dec_177, dec_178, dec_179, dec_180, dec_181, dec_182, dec_183, dec_184, dec_185, dec_186, dec_187, dec_188, dec_189, dec_190, dec_191, dec_192, dec_193, dec_194, dec_195, dec_196, dec_197, dec_198, dec_199, dec_200, dec_201, dec_202, dec_203, dec_204, dec_205, dec_206, dec_207, dec_208, dec_209, dec_210, dec_211, dec_212, dec_213, dec_214, dec_215, dec_216, dec_217, dec_218, dec_219, dec_220, dec_221, dec_222, dec_223, dec_224, dec_225, dec_226, dec_227, dec_228, dec_229, dec_230, dec_231, dec_232, dec_233, dec_234, dec_235, dec_236, dec_237, dec_238, dec_239, dec_240, dec_241, dec_242, dec_243, dec_244, dec_245, dec_246, dec_247, dec_248, dec_249, dec_250, dec_251, dec_252, dec_253, dec_254, dec_255, dec_256, dec_257, dec_258, dec_259, dec_260, dec_261, dec_262, dec_263, dec_264, dec_265, dec_266, dec_267, dec_268, dec_269, dec_270, dec_271, dec_272, dec_273, dec_274, dec_275, dec_276, dec_277, dec_278, dec_279, dec_280, dec_281, dec_282, dec_283, dec_284, dec_285, dec_286, dec_287, dec_288, dec_289, dec_290, dec_291, dec_292, dec_293, dec_294, dec_295, dec_296, dec_297, dec_298, dec_299, dec_300, dec_301, dec_302, dec_303, dec_304, dec_305, dec_306, dec_307, dec_308, dec_309, dec_310, dec_311, dec_312, dec_313, dec_314, dec_315, dec_316, dec_317, dec_318, dec_319, dec_320, dec_321, dec_322, dec_323, dec_324, dec_325, dec_326, dec_327, dec_328, dec_329, dec_330, dec_331, dec_332, dec_333, dec_334, dec_335, dec_336, dec_337, dec_338, dec_339, dec_340, dec_341 };
+inline constexpr std::uint8_t dec_342_file[] = {
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x7f, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff, 0x08, 0x06, 0x00, 0x00, 0x00, 0x14, 0xc9, 0x0b,
+    0x66, 0x00, 0x00, 0x00, 0x0b, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x01, 0x00, 0x00, 0xff, 0xff,
+    0x00, 0x00, 0x00, 0x01, 0xbd, 0x83, 0xad, 0x06, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44,
+    0xae, 0x42, 0x60, 0x82,
+};
+
+inline constexpr png_decode_fixture dec_342 = { "ihdr-maior-limites-maximos", dec_342_file, 2147483647, 2147483647, 6, 8, {}, {}, {}, 0ull, "P-71", "ok", 0, true, "max_2_31_1", "-", "ok" };
+
+inline constexpr png_decode_fixture k_png_decode_fixtures[] = { dec_000, dec_001, dec_002, dec_003, dec_004, dec_005, dec_006, dec_007, dec_008, dec_009, dec_010, dec_011, dec_012, dec_013, dec_014, dec_015, dec_016, dec_017, dec_018, dec_019, dec_020, dec_021, dec_022, dec_023, dec_024, dec_025, dec_026, dec_027, dec_028, dec_029, dec_030, dec_031, dec_032, dec_033, dec_034, dec_035, dec_036, dec_037, dec_038, dec_039, dec_040, dec_041, dec_042, dec_043, dec_044, dec_045, dec_046, dec_047, dec_048, dec_049, dec_050, dec_051, dec_052, dec_053, dec_054, dec_055, dec_056, dec_057, dec_058, dec_059, dec_060, dec_061, dec_062, dec_063, dec_064, dec_065, dec_066, dec_067, dec_068, dec_069, dec_070, dec_071, dec_072, dec_073, dec_074, dec_075, dec_076, dec_077, dec_078, dec_079, dec_080, dec_081, dec_082, dec_083, dec_084, dec_085, dec_086, dec_087, dec_088, dec_089, dec_090, dec_091, dec_092, dec_093, dec_094, dec_095, dec_096, dec_097, dec_098, dec_099, dec_100, dec_101, dec_102, dec_103, dec_104, dec_105, dec_106, dec_107, dec_108, dec_109, dec_110, dec_111, dec_112, dec_113, dec_114, dec_115, dec_116, dec_117, dec_118, dec_119, dec_120, dec_121, dec_122, dec_123, dec_124, dec_125, dec_126, dec_127, dec_128, dec_129, dec_130, dec_131, dec_132, dec_133, dec_134, dec_135, dec_136, dec_137, dec_138, dec_139, dec_140, dec_141, dec_142, dec_143, dec_144, dec_145, dec_146, dec_147, dec_148, dec_149, dec_150, dec_151, dec_152, dec_153, dec_154, dec_155, dec_156, dec_157, dec_158, dec_159, dec_160, dec_161, dec_162, dec_163, dec_164, dec_165, dec_166, dec_167, dec_168, dec_169, dec_170, dec_171, dec_172, dec_173, dec_174, dec_175, dec_176, dec_177, dec_178, dec_179, dec_180, dec_181, dec_182, dec_183, dec_184, dec_185, dec_186, dec_187, dec_188, dec_189, dec_190, dec_191, dec_192, dec_193, dec_194, dec_195, dec_196, dec_197, dec_198, dec_199, dec_200, dec_201, dec_202, dec_203, dec_204, dec_205, dec_206, dec_207, dec_208, dec_209, dec_210, dec_211, dec_212, dec_213, dec_214, dec_215, dec_216, dec_217, dec_218, dec_219, dec_220, dec_221, dec_222, dec_223, dec_224, dec_225, dec_226, dec_227, dec_228, dec_229, dec_230, dec_231, dec_232, dec_233, dec_234, dec_235, dec_236, dec_237, dec_238, dec_239, dec_240, dec_241, dec_242, dec_243, dec_244, dec_245, dec_246, dec_247, dec_248, dec_249, dec_250, dec_251, dec_252, dec_253, dec_254, dec_255, dec_256, dec_257, dec_258, dec_259, dec_260, dec_261, dec_262, dec_263, dec_264, dec_265, dec_266, dec_267, dec_268, dec_269, dec_270, dec_271, dec_272, dec_273, dec_274, dec_275, dec_276, dec_277, dec_278, dec_279, dec_280, dec_281, dec_282, dec_283, dec_284, dec_285, dec_286, dec_287, dec_288, dec_289, dec_290, dec_291, dec_292, dec_293, dec_294, dec_295, dec_296, dec_297, dec_298, dec_299, dec_300, dec_301, dec_302, dec_303, dec_304, dec_305, dec_306, dec_307, dec_308, dec_309, dec_310, dec_311, dec_312, dec_313, dec_314, dec_315, dec_316, dec_317, dec_318, dec_319, dec_320, dec_321, dec_322, dec_323, dec_324, dec_325, dec_326, dec_327, dec_328, dec_329, dec_330, dec_331, dec_332, dec_333, dec_334, dec_335, dec_336, dec_337, dec_338, dec_339, dec_340, dec_341, dec_342 };
+
+inline constexpr png_legacy_digest k_png_legacy_digests[] = {
+    { "000-ct0-bd1-w3-h5-filtro-0-stored", 0x6fff9b4576f9d1b9ull },
+    { "001-ct0-bd1-w3-h5-filtro-1-fixed", 0x01b4ba4392bb92c9ull },
+    { "002-ct0-bd1-w3-h5-filtro-2-dynamic", 0x32580fc77faf8a98ull },
+    { "003-ct0-bd1-w3-h5-filtro-3-stored", 0x1e4838eb0f4add38ull },
+    { "004-ct0-bd1-w3-h5-filtro-4-fixed", 0x22ae543b8edd9851ull },
+    { "005-ct0-bd1-w3-h5-filtro-mixed-dynamic", 0xacfab577abfcf149ull },
+    { "006-ct0-bd2-w3-h5-filtro-0-stored", 0xb1c1e899eb4ee6aeull },
+    { "007-ct0-bd2-w3-h5-filtro-1-fixed", 0x75955c15eb26ea61ull },
+    { "008-ct0-bd2-w3-h5-filtro-2-dynamic", 0x8c5222d1d6a52698ull },
+    { "009-ct0-bd2-w3-h5-filtro-3-stored", 0xd09f8d78207dfc43ull },
+    { "010-ct0-bd2-w3-h5-filtro-4-fixed", 0x88c20a61873731e8ull },
+    { "011-ct0-bd2-w3-h5-filtro-mixed-dynamic", 0x14cfb219510cd2f1ull },
+    { "012-ct0-bd4-w3-h5-filtro-0-stored", 0xd486ef40f654b2d4ull },
+    { "013-ct0-bd4-w3-h5-filtro-1-fixed", 0x20c25ca0c806cbc6ull },
+    { "014-ct0-bd4-w3-h5-filtro-2-dynamic", 0x4b6f935cac65b5d2ull },
+    { "015-ct0-bd4-w3-h5-filtro-3-stored", 0xf2c80cdf40232357ull },
+    { "016-ct0-bd4-w3-h5-filtro-4-fixed", 0x74f5320eef4e73d2ull },
+    { "017-ct0-bd4-w3-h5-filtro-mixed-dynamic", 0x42a73fe2e77ccdaaull },
+    { "018-ct0-bd8-w3-h5-filtro-0-stored", 0xca79768dc9504921ull },
+    { "019-ct0-bd8-w3-h5-filtro-1-fixed", 0xcb36b4a606b5e430ull },
+    { "020-ct0-bd8-w3-h5-filtro-2-dynamic", 0x0d298fc86e74208eull },
+    { "021-ct0-bd8-w3-h5-filtro-3-stored", 0x19d7c3bb4e219384ull },
+    { "022-ct0-bd8-w3-h5-filtro-4-fixed", 0x8e19d7124fef2cdcull },
+    { "023-ct0-bd8-w3-h5-filtro-mixed-dynamic", 0x6590dbfd859d17b3ull },
+    { "024-ct0-bd16-w3-h5-filtro-0-stored", 0xaf25923e7d9f8072ull },
+    { "025-ct0-bd16-w3-h5-filtro-1-fixed", 0xbf25671ef853aa78ull },
+    { "026-ct0-bd16-w3-h5-filtro-2-dynamic", 0xe2a9f391563cf1feull },
+    { "027-ct0-bd16-w3-h5-filtro-3-stored", 0xf5a5fd87388ab4efull },
+    { "028-ct0-bd16-w3-h5-filtro-4-fixed", 0x12f86d909ebc0838ull },
+    { "029-ct0-bd16-w3-h5-filtro-mixed-dynamic", 0x95e30a7e2c94faa6ull },
+    { "030-ct2-bd8-w3-h5-filtro-0-stored", 0x237ba356822995c9ull },
+    { "031-ct2-bd8-w3-h5-filtro-1-fixed", 0x0307e473fbe1e060ull },
+    { "032-ct2-bd8-w3-h5-filtro-2-dynamic", 0x45d8fac63f5375b0ull },
+    { "033-ct2-bd8-w3-h5-filtro-3-stored", 0x711044768790b8b7ull },
+    { "034-ct2-bd8-w3-h5-filtro-4-fixed", 0x97b799c0db431706ull },
+    { "035-ct2-bd8-w3-h5-filtro-mixed-dynamic", 0x954f7293eb3c0750ull },
+    { "036-ct2-bd16-w3-h5-filtro-0-stored", 0x24e84e6e4cfcbb06ull },
+    { "037-ct2-bd16-w3-h5-filtro-1-fixed", 0xf1eb6444833f04dfull },
+    { "038-ct2-bd16-w3-h5-filtro-2-dynamic", 0x9d8b5ddf39b2ace2ull },
+    { "039-ct2-bd16-w3-h5-filtro-3-stored", 0xd280e01f82bb6adeull },
+    { "040-ct2-bd16-w3-h5-filtro-4-fixed", 0x74c871e462af7fccull },
+    { "041-ct2-bd16-w3-h5-filtro-mixed-dynamic", 0xe98275e87b2f5e84ull },
+    { "042-ct3-bd1-w3-h5-filtro-0-stored", 0x1e87f15670d7aedbull },
+    { "043-ct3-bd1-w3-h5-filtro-1-fixed", 0x3b6e35c7d7404e57ull },
+    { "044-ct3-bd1-w3-h5-filtro-2-dynamic", 0x7841bba6037a0915ull },
+    { "045-ct3-bd1-w3-h5-filtro-3-stored", 0x0b63f7f1ae1a0ba7ull },
+    { "046-ct3-bd1-w3-h5-filtro-4-fixed", 0x8bd3b329fb9053a4ull },
+    { "047-ct3-bd1-w3-h5-filtro-mixed-dynamic", 0xfb9b6a6d416448bdull },
+    { "048-ct3-bd2-w3-h5-filtro-0-stored", 0x12fb3d0d3badd6a1ull },
+    { "049-ct3-bd2-w3-h5-filtro-1-fixed", 0x45e02da138510953ull },
+    { "050-ct3-bd2-w3-h5-filtro-2-dynamic", 0x1dbc6d6fb91d94aeull },
+    { "051-ct3-bd2-w3-h5-filtro-3-stored", 0x7b9fd0a683e1d32aull },
+    { "052-ct3-bd2-w3-h5-filtro-4-fixed", 0x433f33c0b729753dull },
+    { "053-ct3-bd2-w3-h5-filtro-mixed-dynamic", 0xae8a317129deb3d9ull },
+    { "054-ct3-bd4-w3-h5-filtro-0-stored", 0xc29ca2a4f4f5cccbull },
+    { "055-ct3-bd4-w3-h5-filtro-1-fixed", 0x49164bf9d233e242ull },
+    { "056-ct3-bd4-w3-h5-filtro-2-dynamic", 0xaaa6536a27a5f060ull },
+    { "057-ct3-bd4-w3-h5-filtro-3-stored", 0x373e4839c349c57full },
+    { "058-ct3-bd4-w3-h5-filtro-4-fixed", 0xe0cc82afece30002ull },
+    { "059-ct3-bd4-w3-h5-filtro-mixed-dynamic", 0x424724d572ebc3d4ull },
+    { "060-ct3-bd8-w3-h5-filtro-0-stored", 0xdd6f43d609515017ull },
+    { "061-ct3-bd8-w3-h5-filtro-1-fixed", 0xc9fe3fe5e0790594ull },
+    { "062-ct3-bd8-w3-h5-filtro-2-dynamic", 0x21d4f41e9d9521ddull },
+    { "063-ct3-bd8-w3-h5-filtro-3-stored", 0x7a0199a86a9f535cull },
+    { "064-ct3-bd8-w3-h5-filtro-4-fixed", 0xfe4ece907d61207full },
+    { "065-ct3-bd8-w3-h5-filtro-mixed-dynamic", 0xad7bcd6158596e29ull },
+    { "066-ct4-bd8-w3-h5-filtro-0-stored", 0xb8a66223be94e78eull },
+    { "067-ct4-bd8-w3-h5-filtro-1-fixed", 0xb72a3f7a770bdea7ull },
+    { "068-ct4-bd8-w3-h5-filtro-2-dynamic", 0xc98e7deae097ebe1ull },
+    { "069-ct4-bd8-w3-h5-filtro-3-stored", 0xbc2d5bd484d01987ull },
+    { "070-ct4-bd8-w3-h5-filtro-4-fixed", 0x3bb9efc5dd8dbcc6ull },
+    { "071-ct4-bd8-w3-h5-filtro-mixed-dynamic", 0x00d7e56c9b74da45ull },
+    { "072-ct4-bd16-w3-h5-filtro-0-stored", 0xf0263d3e3bcecf7bull },
+    { "073-ct4-bd16-w3-h5-filtro-1-fixed", 0xd070502e9d082e58ull },
+    { "074-ct4-bd16-w3-h5-filtro-2-dynamic", 0xa345770def96b074ull },
+    { "075-ct4-bd16-w3-h5-filtro-3-stored", 0x17f3b51f390034ebull },
+    { "076-ct4-bd16-w3-h5-filtro-4-fixed", 0xdd7ceeb849cd076eull },
+    { "077-ct4-bd16-w3-h5-filtro-mixed-dynamic", 0x7e7ddeb689d8ffa1ull },
+    { "078-ct6-bd8-w3-h5-filtro-0-stored", 0xdb3aea0ba02acab6ull },
+    { "079-ct6-bd8-w3-h5-filtro-1-fixed", 0x17be3b691aadf114ull },
+    { "080-ct6-bd8-w3-h5-filtro-2-dynamic", 0x3528d1b56a7ac9d3ull },
+    { "081-ct6-bd8-w3-h5-filtro-3-stored", 0x0f466f454de3f982ull },
+    { "082-ct6-bd8-w3-h5-filtro-4-fixed", 0x3df0aefc4bd090d9ull },
+    { "083-ct6-bd8-w3-h5-filtro-mixed-dynamic", 0x10c544c8acaa1afcull },
+    { "084-ct6-bd16-w3-h5-filtro-0-stored", 0xc6c868399f48d381ull },
+    { "085-ct6-bd16-w3-h5-filtro-1-fixed", 0xcec476f96dbd0ccbull },
+    { "086-ct6-bd16-w3-h5-filtro-2-dynamic", 0x1e177063b8e59a09ull },
+    { "087-ct6-bd16-w3-h5-filtro-3-stored", 0xf3dae66b53aae862ull },
+    { "088-ct6-bd16-w3-h5-filtro-4-fixed", 0xafbd75bf9d8c570dull },
+    { "089-ct6-bd16-w3-h5-filtro-mixed-dynamic", 0x5823cb18dd3ccfd7ull },
+    { "090-ct0-bd1-w1-h5-filtro-mixed-stored", 0x70f5205176c5bfa9ull },
+    { "091-ct3-bd1-w1-h5-filtro-mixed-fixed", 0xdaeced5ae2ba567aull },
+    { "092-ct0-bd1-w2-h5-filtro-mixed-dynamic", 0x7c6352a289aa58e4ull },
+    { "093-ct3-bd1-w2-h5-filtro-mixed-stored", 0x54124d13cae9ab26ull },
+    { "094-ct0-bd1-w4-h5-filtro-mixed-fixed", 0x7b9a1f7b137130e4ull },
+    { "095-ct3-bd1-w4-h5-filtro-mixed-dynamic", 0x09644c7f56b30138ull },
+    { "096-ct0-bd1-w5-h5-filtro-mixed-stored", 0x553b72287c37b100ull },
+    { "097-ct3-bd1-w5-h5-filtro-mixed-fixed", 0xe194ef3d39cc8465ull },
+    { "098-ct0-bd1-w6-h5-filtro-mixed-dynamic", 0xb89bbe337968a61dull },
+    { "099-ct3-bd1-w6-h5-filtro-mixed-stored", 0x4fa54b6b2e412595ull },
+    { "100-ct0-bd1-w7-h5-filtro-mixed-fixed", 0x68c19fc869717891ull },
+    { "101-ct3-bd1-w7-h5-filtro-mixed-dynamic", 0xa15b819061b3886dull },
+    { "102-ct0-bd1-w8-h5-filtro-mixed-stored", 0xe9a1032830457bacull },
+    { "103-ct3-bd1-w8-h5-filtro-mixed-fixed", 0xcf690c430ebfc00dull },
+    { "104-ct0-bd1-w9-h5-filtro-mixed-dynamic", 0xa10309258f0e1bf8ull },
+    { "105-ct3-bd1-w9-h5-filtro-mixed-stored", 0x12ae68a501293ceaull },
+    { "106-ct0-bd2-w1-h5-filtro-mixed-fixed", 0x282bf34ccd8d09cbull },
+    { "107-ct3-bd2-w1-h5-filtro-mixed-dynamic", 0xb166c78d5aa10137ull },
+    { "108-ct0-bd2-w2-h5-filtro-mixed-stored", 0xa9a948d691248f0cull },
+    { "109-ct3-bd2-w2-h5-filtro-mixed-fixed", 0x8acfdc2f917c4c61ull },
+    { "110-ct0-bd2-w4-h5-filtro-mixed-dynamic", 0x297d1a0399954842ull },
+    { "111-ct3-bd2-w4-h5-filtro-mixed-stored", 0x0a3d3cc933fabedcull },
+    { "112-ct0-bd2-w5-h5-filtro-mixed-fixed", 0xc3cb66b02e381563ull },
+    { "113-ct3-bd2-w5-h5-filtro-mixed-dynamic", 0xd2aa09210ea115d4ull },
+    { "114-ct0-bd2-w6-h5-filtro-mixed-stored", 0xfc711106812e7f54ull },
+    { "115-ct3-bd2-w6-h5-filtro-mixed-fixed", 0x92a53956ab626744ull },
+    { "116-ct0-bd2-w7-h5-filtro-mixed-dynamic", 0x4412a41d706f708eull },
+    { "117-ct3-bd2-w7-h5-filtro-mixed-stored", 0x56405cfbd95d0113ull },
+    { "118-ct0-bd2-w8-h5-filtro-mixed-fixed", 0x385b1c363b5e0a6aull },
+    { "119-ct3-bd2-w8-h5-filtro-mixed-dynamic", 0x6b56b4054e7df876ull },
+    { "120-ct0-bd2-w9-h5-filtro-mixed-stored", 0x50f62df23c19240bull },
+    { "121-ct3-bd2-w9-h5-filtro-mixed-fixed", 0x4dc23052d23c302cull },
+    { "122-ct0-bd4-w1-h5-filtro-mixed-dynamic", 0x01c171b7bc645f90ull },
+    { "123-ct3-bd4-w1-h5-filtro-mixed-stored", 0x910b6858236dab4cull },
+    { "124-ct0-bd4-w2-h5-filtro-mixed-fixed", 0xac1040ba829d988dull },
+    { "125-ct3-bd4-w2-h5-filtro-mixed-dynamic", 0xa12e993c75b6267eull },
+    { "126-ct0-bd4-w4-h5-filtro-mixed-stored", 0xa3242e8a93bdaebeull },
+    { "127-ct3-bd4-w4-h5-filtro-mixed-fixed", 0x303242ace070573full },
+    { "128-ct0-bd4-w5-h5-filtro-mixed-dynamic", 0xd181b4cb67a79d39ull },
+    { "129-ct3-bd4-w5-h5-filtro-mixed-stored", 0x45e5cb2e881e1f22ull },
+    { "130-ct0-bd4-w6-h5-filtro-mixed-fixed", 0x159d191c39bcc771ull },
+    { "131-ct3-bd4-w6-h5-filtro-mixed-dynamic", 0x80f4dfcf2ebb0f74ull },
+    { "132-ct0-bd4-w7-h5-filtro-mixed-stored", 0xe46268fe5458c2afull },
+    { "133-ct3-bd4-w7-h5-filtro-mixed-fixed", 0xdbebe4fe2aae1a36ull },
+    { "134-ct0-bd4-w8-h5-filtro-mixed-dynamic", 0x0275f6aaebf8329full },
+    { "135-ct3-bd4-w8-h5-filtro-mixed-stored", 0x239e6fca0c134612ull },
+    { "136-ct0-bd4-w9-h5-filtro-mixed-fixed", 0x8254ddc0a95cf48eull },
+    { "137-ct3-bd4-w9-h5-filtro-mixed-dynamic", 0xf0be801457a2b463ull },
+    { "138-ct0-bd8-w3-h5-filtro-mixed-stored-trns", 0x4c760136e1063ffcull },
+    { "139-ct2-bd8-w3-h5-filtro-mixed-fixed-trns", 0xeea990a2058b7876ull },
+    { "140-ct3-bd8-w3-h5-filtro-mixed-dynamic-trns", 0x8d19f9af52c0e061ull },
+    { "141-ct6-bd8-w3-h5-filtro-mixed-stored-idat-dividido", 0x611fa4b1c3e7e176ull },
+};

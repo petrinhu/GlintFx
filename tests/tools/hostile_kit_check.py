@@ -395,12 +395,12 @@ def _verify_inflate(root, lines):
     return failures
 
 
-def verify(root):
+def verify(root, exceptions=None):
     lines = []
     failures = []
     failures += _verify_png(root, lines)
     failures += _verify_inflate(root, lines)
-    failures += _verify_decode(root, lines)
+    failures += _verify_decode(root, lines, ZLIB_EXCEPTIONS if exceptions is None else exceptions)
     failures += _verify_digests(root, lines)
     return failures, lines
 
@@ -414,6 +414,16 @@ def verify(root):
 DEC_INC_PATH = os.path.join("tests", "fixtures", "png_decode", "png_decode_fixtures.inc")
 DEC_MANIFEST_PATH = os.path.join("tests", "fixtures", "png_decode", "manifest.txt")
 DEC_REC_RE = re.compile(r"inline constexpr png_decode_fixture (\w+) = \{ (.*) \};")
+LEGACY_TABLE_RE = re.compile(r"inline constexpr png_legacy_digest k_png_legacy_digests\[\] = \{(.*?)\n\};", re.S)
+LEGACY_ENTRY_RE = re.compile(r'\{ "([^"]+)", 0x([0-9a-f]{16})ull \}')
+# D-WP1-0121: the zlib verdict agrees with the decoder by default; these two fixtures are the only
+# exceptions, each with the reason. A listed fixture that stops diverging in this way fails.
+ZLIB_EXCEPTIONS = {
+    # D-WP1-0073: zlib accepts length symbol 284 with 31 extra bits; the library refuses it
+    "hostil-284-com-extra-31": ("internal:length_symbol_undefined", "ok"),
+    # D-WP1-0121: without verify_checksums the library accepts a bad Adler-32; zlib always checks it
+    "adler-errado-sem-pedir": ("ok", "error"),
+}
 DEC_LIST_RE = re.compile(r"inline constexpr png_decode_fixture k_png_decode_fixtures\[\] = \{([^}]*)\};")
 FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
@@ -608,8 +618,27 @@ def _decode_declared_values(file_bytes, verify):
             "palette": list(plte), "trns": trns, "raw": raw}
 
 
-def _verify_decode(root, lines):
+def _zlib_concordance(rec_name, refusal, verdict, exceptions):
+    if verdict == "-":
+        return []
+    base = verdict.split(" ")[0]
+    if rec_name in exceptions:
+        want_refusal, want_base = exceptions[rec_name]
+        if (refusal, base) != (want_refusal, want_base):
+            return ["exception %s does not hold: refusal %s, zlib %s" % (rec_name, refusal, base)]
+        return []
+    if refusal.startswith("internal:") or refusal == "parse_failure:zlib_checksum":
+        if base in ("error", "incomplete"):
+            return []
+        return ["zlib verdict %s diverges: refusal %s expects error or incomplete" % (verdict, refusal)]
+    if base == "ok":
+        return []
+    return ["zlib verdict %s diverges: refusal %s expects ok" % (verdict, refusal)]
+
+
+def _verify_decode(root, lines, exceptions):
     failures = []
+    seen = set()
     text = _read(os.path.join(root, DEC_INC_PATH))
     arrays = _parse_arrays(text)
     records = {}
@@ -645,6 +674,7 @@ def _verify_decode(root, lines):
             if len(tokens) != 17:
                 raise KitError("record %s has %d fields, not 17" % (name, len(tokens)))
             rec_name = tokens[0].strip('"')
+            seen.add(rec_name)
             row = dec_rows.get(rec_name)
             if row is None:
                 raise KitError("no decode manifest row for %s" % rec_name)
@@ -658,7 +688,7 @@ def _verify_decode(root, lines):
             verify = tokens[13] == "true"
             options, label, zlib_verdict = (t.strip('"') for t in tokens[14:17])
             if row[3] != group or row[6] != digest or row[7] != refusal or int(row[8]) != offset \
-                    or row[9] != ("verify" if verify else "default") or row[10] != options \
+                    or row[9] != ("verify" if verify else "no_verify") or row[10] != options \
                     or row[11] != label or row[12] != zlib_verdict:
                 bad.append("record differs from the manifest row")
             if row[4] != _sha256(file_bytes):
@@ -707,6 +737,7 @@ def _verify_decode(root, lines):
                     bad.append("internal refusal without an oracle verdict")
             else:
                 bad.append("refusal %s is not known to the check" % refusal)
+            bad.extend(_zlib_concordance(rec_name, refusal, zlib_verdict, exceptions))
             if label not in ("srgb", "linear", "-"):
                 bad.append("label %s is not srgb, linear or -" % label)
         except KitError as exc:
@@ -714,6 +745,9 @@ def _verify_decode(root, lines):
         if bad:
             falharam += 1
             failures.append("decode %s: %s" % (name, "; ".join(bad)))
+    for name in exceptions:
+        if name not in seen:
+            failures.append("zlib exception %s names a fixture the family does not have" % name)
     lines.append("decode: encontrados=%d analisados=%d falharam=%d" % (encontrados, analisados, falharam))
     return failures
 
@@ -750,6 +784,12 @@ def _verify_digests(root, lines):
         if bad:
             falharam += 1
             failures.append("digest %s: %s" % (name, "; ".join(bad)))
+    table_match = LEGACY_TABLE_RE.search(_read(os.path.join(root, DEC_INC_PATH)))
+    table = dict(LEGACY_ENTRY_RE.findall(table_match.group(1))) if table_match else {}
+    if not table:
+        failures.append("piso GL-40: zero legacy digests in k_png_legacy_digests")
+    if table != digest_rows:
+        failures.append("legacy digest table in the .inc differs from the manifest digest rows")
     lines.append("digest: encontrados=%d analisados=%d falharam=%d" % (encontrados, analisados, falharam))
     return failures
 
@@ -835,18 +875,22 @@ def _kit_files():
         + "inline constexpr std::uint8_t dec_001_file[] = { " + _P1_FILE + " };\n"
         + "inline constexpr std::uint16_t dec_001_samples[] = { 0x1234 };\n"
         + "inline constexpr png_decode_fixture dec_000 = { \"dec0\", dec_000_file, 2, 1, 0, 8, dec_000_samples, {}, {}, "
-        + "0x" + _DEC_P0_DIGEST + "ull, \"selftest\", \"ok\", 0, false, \"default\", \"srgb\", \"ok\" };\n"
+        + "0x" + _DEC_P0_DIGEST + "ull, \"selftest\", \"ok\", 0, true, \"default\", \"srgb\", \"ok\" };\n"
         + "inline constexpr png_decode_fixture dec_001 = { \"dec1\", dec_001_file, 1, 1, 0, 16, dec_001_samples, {}, {}, "
-        + "0x" + _DEC_P1_DIGEST + "ull, \"selftest\", \"ok\", 0, false, \"default\", \"srgb\", \"ok\" };\n"
+        + "0x" + _DEC_P1_DIGEST + "ull, \"selftest\", \"ok\", 0, true, \"default\", \"srgb\", \"ok\" };\n"
         + "inline constexpr png_decode_fixture k_png_decode_fixtures[] = { dec_000, dec_001 };\n"
+        + "inline constexpr png_legacy_digest k_png_legacy_digests[] = {\n"
+        + "    { \"p0\", 0x" + _DEC_P0_DIGEST + "ull },\n"
+        + "    { \"p1\", 0x" + _DEC_P1_DIGEST + "ull },\n"
+        + "};\n"
     )
     decode_manifest = (
         "# SPDX-License-Identifier: AGPL-3.0-or-later\n"
         "zlib_runtime\t" + _ZLIB_VERSION + "\n"
         "decode\t0\tdec0\tselftest\t" + _P0_FILE_SHA + "\t" + _P0_SOURCE_SHA + "\t" + _DEC_P0_DIGEST
-        + "\tok\t0\tdefault\tdefault\tsrgb\tok\n"
+        + "\tok\t0\tverify\tdefault\tsrgb\tok\n"
         "decode\t1\tdec1\tselftest\t" + _P1_FILE_SHA + "\t" + _P1_SOURCE_SHA + "\t" + _DEC_P1_DIGEST
-        + "\tok\t0\tdefault\tdefault\tsrgb\tok\n"
+        + "\tok\t0\tverify\tdefault\tsrgb\tok\n"
         "digest\tp0\t" + _DEC_P0_DIGEST + "\n"
         "digest\tp1\t" + _DEC_P1_DIGEST + "\n"
     )
@@ -876,7 +920,7 @@ def _run_case(base, name, expect_ok, mutate=None, crlf=False, expect_count=None)
             # Windows job; see the fase entry in .gitattributes). The verdict must not change.
             files = {k: v.replace("\n", "\r\n") for k, v in files.items()}
         _write_kit(root, files)
-        failures, lines = verify(root)
+        failures, lines = verify(root, exceptions={})
         passed = not failures
         if expect_count is not None:
             counts_ok = all(expect_count in line for line in lines)
@@ -934,7 +978,14 @@ def selftest():
             return files
 
         results.append(_run_case(base, "decodificacao: manifesto que mente no resumo rgba8", False, lie_digest))
+        def zlib_divergence(files):
+            files[DEC_INC_PATH] = files[DEC_INC_PATH].replace('"srgb", "ok" };', '"srgb", "error" };', 1)
+            files[DEC_MANIFEST_PATH] = files[DEC_MANIFEST_PATH].replace("\tsrgb\tok\n", "\tsrgb\terror\n", 1)
+            return files
+
         results.append(_run_case(base, "decodificacao: resumo do legado que nao bate", False, bad_legacy_digest))
+        results.append(_run_case(base, "decodificacao: veredito do zlib divergente sem nome na lista", False,
+                                 zlib_divergence))
         results.append(_run_case(base, "decodificacao: familia vazia (piso GL-40)", False, empty_decode_family))
         results.append(_run_case(base, "manifesto que mente no resumo do pixel de origem", False, lie_source))
         results.append(_run_case(base, "amostra do .inc que nao bate com a decodificacao", False, bad_sample))

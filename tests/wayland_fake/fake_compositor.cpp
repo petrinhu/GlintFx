@@ -48,7 +48,7 @@ constexpr long k_send_timeout_ms = 1000;
 constexpr int k_poll_ceiling_ms = 20;
 constexpr int k_stall_tick_ms = 5;
 
-enum class object_kind { registry, compositor, surface, callback, other };
+enum class object_kind : std::uint8_t { registry, compositor, surface, callback, other };
 
 void put_u32(std::string &out, std::uint32_t value) {
     out.append(reinterpret_cast<const char *>(&value), sizeof value);
@@ -304,7 +304,7 @@ struct fake_compositor::impl {
         while (!stop.load()) {
             bool stalled_now = false;
             {
-                std::lock_guard lock(mutex);
+                const std::lock_guard lock(mutex);
                 stalled_now = stalled;
             }
             if (stalled_now) {
@@ -313,7 +313,7 @@ struct fake_compositor::impl {
             }
             int current_fd = -1;
             {
-                std::lock_guard lock(mutex);
+                const std::lock_guard lock(mutex);
                 current_fd = fd;
             }
             if (current_fd < 0) {
@@ -330,16 +330,16 @@ struct fake_compositor::impl {
                 if (errno == EAGAIN || errno == EINTR) {
                     continue;
                 }
-                std::lock_guard lock(mutex);
+                const std::lock_guard lock(mutex);
                 close_locked();
                 return;
             }
             if (n == 0) {
-                std::lock_guard lock(mutex);
+                const std::lock_guard lock(mutex);
                 close_locked();
                 return;
             }
-            std::lock_guard lock(mutex);
+            const std::lock_guard lock(mutex);
             rx.append(buffer, static_cast<std::size_t>(n));
             parse_locked();
         }
@@ -358,17 +358,17 @@ fake_compositor::~fake_compositor() {
     if (impl_->worker.joinable()) {
         impl_->worker.join();
     }
-    std::lock_guard lock(impl_->mutex);
+    const std::lock_guard lock(impl_->mutex);
     impl_->close_locked();
 }
 
 void fake_compositor::stall_reads(bool stalled) noexcept {
-    std::lock_guard lock(impl_->mutex);
+    const std::lock_guard lock(impl_->mutex);
     impl_->stalled = stalled;
 }
 
 void fake_compositor::release_held() noexcept {
-    std::lock_guard lock(impl_->mutex);
+    const std::lock_guard lock(impl_->mutex);
     for (const std::uint32_t callback : impl_->held) {
         impl_->send_done_locked(callback);
     }
@@ -377,7 +377,7 @@ void fake_compositor::release_held() noexcept {
 }
 
 fake_counts fake_compositor::counts() const noexcept {
-    std::lock_guard lock(impl_->mutex);
+    const std::lock_guard lock(impl_->mutex);
     return impl_->counts;
 }
 

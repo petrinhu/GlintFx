@@ -12398,3 +12398,21 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **DIV-14:** o "in this order" fica no texto, provado pelo caso novo `bridge_refusals_in_order`.
   - **Fechamento:** o texto fecha sem rodada nova (GL-12).
 - **D-WP1-0046 (líder, 29/11 17:41): pausa ao fim dos dois agentes.** As palavras dele: *"quando acabar os dois agentes, pause"*. Os dois agentes são o redator da R3b e o agente que grava o texto da API de PNG no ramo. Ao fim deles, a sessão salva o estado e pausa, sem trabalho novo.
+- **D-WP1-0047 (líder, 03/12 21:37 e 21:38): modo autônomo de novo, dúvidas ao C-level, e autorização de apagar, enviar, juntar e marcar.** As palavras dele: *"ligue modo autonomo e continue"*, *"autorizo rm/push/merge/tag"* e *"duvidas com clevel"*. O modo autônomo vale até 04/12 às 21:37. As dúvidas técnicas vão ao C-level do domínio, que decide e registra para ratificação (como a D-WP1-0010). Lore, lei, dinheiro, ação irreversível e GPU continuam com o líder.
+- **D-WP1-0048 (CTO, 03/12 21:47; para ratificação, pela D-WP1-0010 e pela D-WP1-0047): o IMG-PNG-API fecha com uma errata do CTO, sem rodada nova de revisão.**
+  - **O que fecha:** a revisão de API de `docs/auditoria-api-png.md` vai a ✅ depois da errata R4 (`.trabalho/wpng1/decisao-cto-fecho-api.md`, §2), da conferência do main por `grep` e do CI verde do commit da errata, num commit de `TODO.md` à parte (L-63).
+  - **Por que sem rodada:** a ordem da fatia dá ao CTO a errata antes do commit; errata do autor não é rodada de revisão (GL-12). Nenhum achado CRÍTICO ou IMPORTANTE fica aberto.
+  - **Ponto contra, escrito:** quem ler a errata como terceira rodada lê a GL-12 de outro jeito. Nesse caso é lei, e vai ao líder antes do commit.
+- **D-WP1-0049 (CTO, 03/12 21:47; para ratificação): o nome do caso fora da citação da ponte é erro da conferência da R3b, não do texto.**
+  - **Fato:** nenhuma citação `Proved by:` de `include/` nomeia caso registrado por `GLINTFX_TEST` (medido pelo redator no `6bb46114`, §11 do documento). A citação cita o arquivo de teste e descreve o que ele prova.
+  - **Decisão:** a citação fica sem o nome. O caso `bridge_refusals_in_order` segue nomeado na P-37 e no Apêndice B. A exigência de contagem diferente de zero "na citação" sai da lista de conferência.
+  - **Ponto contra, escrito:** isso tira uma conferência que eu mesmo escrevi. Ela era impossível de cumprir com o texto que eu ditei, e o caso continua amarrado à promessa pela P-37.
+- **D-WP1-0050 (CTO, 03/12 21:47; para ratificação): a citação da ponte deixa de dizer "every refusal present at once", e a P-37 fica mais exigente.**
+  - **Fato:** os seis defeitos não ficam ativos ao mesmo tempo. O passo se mede pela largura, e o span pela altura e pelo passo (§11 do documento, limite 2).
+  - **Correção da D-WP1-0045:** a frase "Cada recusa é provada contra todas as que vêm depois, presentes ao mesmo tempo", e o "passa a ser verdade inteira", eram falsas. O verdadeiro: todo par de recusas que uma entrada reúne fica provado. Os pares "width" com "bytes_per_row" e "height" com "pixels" não se reúnem, e a ordem entre eles não é observável.
+  - **O texto novo:** *"each refusal by name and in this order, for every two refusals that one input can carry at once"*, nas mesmas quatro linhas da citação.
+  - **A P-37:** a variante de largura 0 de `zero_side_refused_by_name_before_pixels` passa a ter altura 1, passo 4 e `pixels` vazio, o que prova "width" antes de "pixels". Os valores de partida de `bridge_refusals_in_order` ficam fixados. As duas exigências entram no critério de pronto da `IMG-PNG`. Elas tornam o critério mais exigente, nunca mais frouxo (GL-12).
+- **D-WP1-0051 (CTO, 03/12 21:47; para ratificação): a D-WP1-0044 e a D-WP1-0045 ficam mantidas pelo CTO e seguem para a ratificação do líder, sem bloquear.**
+  - **Por que é do CTO:** recusar na ponte o que `create_texture()` recusaria é escolha técnica. Não cai em lore, lei, dinheiro, ação irreversível nem GPU (a lista da D-WP1-0010).
+  - **Quando o líder precisa ver:** antes da marca da parte PNG, quando a ponte vira promessa publicada. Até lá, recusar pode virar aceitar sem quebrar consumidor nenhum, e a volta custa um trecho de texto e um teste.
+  - **O que vai ao líder com elas:** a correção da D-WP1-0050 sobre a D-WP1-0045.

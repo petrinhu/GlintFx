@@ -558,6 +558,37 @@ attach_anb_validation(gfss_simple_selector selector) noexcept {
     return attach_anb_validation(std::move(selector));
 }
 
+// The ident that follows a ':' (at `next_index`) names a simple pseudo-class.
+// It is rejected when it is outside the vocabulary, and also when the
+// eight-fact node contract can never answer it (GFSS-SEL-REJECT-ORPHAN,
+// TODO.md 22/09/2026). On success `index` moves past the name.
+[[nodiscard]] simple_selector_outcome
+parse_simple_pseudo_class(const token_vector &tokens, std::size_t next_index, std::size_t &index) {
+    const gltfx_gfss_token &next = tokens[next_index];
+    if (!is_known_simple_pseudo(next.lexeme)) {
+        return {.ok = false,
+                .selector = {},
+                .diagnostic = make_diagnostic(next, k_expected_known_pseudo_class)};
+    }
+    // Checked AFTER, never instead of, is_known_simple_pseudo() above: a genuinely
+    // unknown name still gets k_expected_known_pseudo_class, never this one. The
+    // list of orphans is selector_pseudo_vocabulary.hpp's GLINTFX_GFSS_ORPHAN_
+    // SIMPLE_PSEUDO_LIST (ESCOPO.md, "Recusar na leitura da folha").
+    if (is_orphan_simple_pseudo(next.lexeme)) {
+        return {.ok = false,
+                .selector = {},
+                .diagnostic = make_diagnostic(next, k_expected_answerable_pseudo_class)};
+    }
+    index = next_index + 1;
+    return {.ok = true,
+            .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::pseudo_class,
+                                             .name = next.lexeme,
+                                             .raw_argument = {},
+                                             .attribute_value = {},
+                                             .not_selectors = {}},
+            .diagnostic = {}};
+}
+
 // `tokens[index]` is a ':' delim; a pseudo-class requires an ident (no
 // argument) or a function-token (functional pseudo) IMMEDIATELY
 // adjacent to it. Advances `index` past the whole pseudo-class on
@@ -578,35 +609,7 @@ parse_pseudo_selector(const token_vector &tokens, std::size_t &index,
     }
     const gltfx_gfss_token &next = tokens[next_index];
     if (next.kind == gltfx_gfss_token_kind::ident) {
-        if (!is_known_simple_pseudo(next.lexeme)) {
-            return {.ok = false,
-                    .selector = {},
-                    .diagnostic = make_diagnostic(next, k_expected_known_pseudo_class)};
-        }
-        // GFSS-SEL-REJECT-ORPHAN (TODO.md, GODS_LAWS.md GL-20/GL-40,
-        // ESCOPO.md "As seis decisoes da manha de 02/09" SS1, verbatim
-        // "Recusar na leitura da folha"): `name` is known pseudo-class
-        // VOCABULARY (the check above already passed), but the eight-
-        // fact node contract can never answer some of that vocabulary -
-        // selector_pseudo_vocabulary.hpp's own GLINTFX_GFSS_ORPHAN_
-        // SIMPLE_PSEUDO_LIST names exactly which. Checked AFTER, never
-        // instead of, is_known_simple_pseudo() above - a genuinely
-        // unknown name still gets k_expected_known_pseudo_class, never
-        // this diagnostic, which only ever fires for a name that IS
-        // real vocabulary the contract happens to be unable to honor.
-        if (is_orphan_simple_pseudo(next.lexeme)) {
-            return {.ok = false,
-                    .selector = {},
-                    .diagnostic = make_diagnostic(next, k_expected_answerable_pseudo_class)};
-        }
-        index = next_index + 1;
-        return {.ok = true,
-                .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::pseudo_class,
-                                                 .name = next.lexeme,
-                                                 .raw_argument = {},
-                                                 .attribute_value = {},
-                                                 .not_selectors = {}},
-                .diagnostic = {}};
+        return parse_simple_pseudo_class(tokens, next_index, index);
     }
     if (next.kind == gltfx_gfss_token_kind::function) {
         if (!is_known_functional_pseudo(function_name(next.lexeme))) {
@@ -713,6 +716,47 @@ struct attribute_value_outcome {
             .diagnostic = make_diagnostic(tok, k_expected_attribute_value)};
 }
 
+// What follows the name of "[name ...]" when an operator is present: the operator,
+// the value and the closing ']'. In: `cursor` is the token after the name. Out, on
+// success: `cursor` is past the ']'. `open_bracket` anchors the missing-']' diagnostic.
+[[nodiscard]] simple_selector_outcome
+parse_attribute_comparison(const token_vector &tokens, std::size_t &cursor,
+                           const gltfx_gfss_token &name,
+                           const gltfx_gfss_token &open_bracket) noexcept {
+    const attribute_operator_outcome op = match_attribute_operator(tokens, cursor);
+    if (!op.matched) {
+        return {.ok = false,
+                .selector = {},
+                .diagnostic =
+                    make_diagnostic(tokens[cursor], k_expected_attribute_operator_or_close)};
+    }
+    cursor = op.next_index;
+    skip_whitespace(tokens, cursor);
+
+    const attribute_value_outcome value = parse_attribute_value(tokens, cursor);
+    if (!value.ok) {
+        return {.ok = false, .selector = {}, .diagnostic = value.diagnostic};
+    }
+    cursor = value.next_index;
+    skip_whitespace(tokens, cursor);
+
+    if (tokens[cursor].kind != gltfx_gfss_token_kind::close_square) {
+        return {.ok = false,
+                .selector = {},
+                .diagnostic = make_diagnostic(open_bracket, k_expected_closing_square_bracket)};
+    }
+    cursor += 1;
+    return {.ok = true,
+            .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::attribute,
+                                             .name = name.lexeme,
+                                             .raw_argument = {},
+                                             .attribute_operator = op.op,
+                                             .has_attribute_value = true,
+                                             .attribute_value = value.text,
+                                             .not_selectors = {}},
+            .diagnostic = {}};
+}
+
 // `tokens[index]` is the "[" that opens an attribute selector
 // (selector_ast.hpp's own gfss_simple_selector_kind::attribute) - this
 // file's own top comment names the grammar and why it needs neither a
@@ -743,38 +787,12 @@ struct attribute_value_outcome {
                 .diagnostic = {}};
     }
 
-    const attribute_operator_outcome op = match_attribute_operator(tokens, cursor);
-    if (!op.matched) {
-        return {.ok = false,
-                .selector = {},
-                .diagnostic =
-                    make_diagnostic(tokens[cursor], k_expected_attribute_operator_or_close)};
+    simple_selector_outcome outcome =
+        parse_attribute_comparison(tokens, cursor, name, open_bracket);
+    if (outcome.ok) {
+        index = cursor;
     }
-    cursor = op.next_index;
-    skip_whitespace(tokens, cursor);
-
-    const attribute_value_outcome value = parse_attribute_value(tokens, cursor);
-    if (!value.ok) {
-        return {.ok = false, .selector = {}, .diagnostic = value.diagnostic};
-    }
-    cursor = value.next_index;
-    skip_whitespace(tokens, cursor);
-
-    if (tokens[cursor].kind != gltfx_gfss_token_kind::close_square) {
-        return {.ok = false,
-                .selector = {},
-                .diagnostic = make_diagnostic(open_bracket, k_expected_closing_square_bracket)};
-    }
-    index = cursor + 1;
-    return {.ok = true,
-            .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::attribute,
-                                             .name = name.lexeme,
-                                             .raw_argument = {},
-                                             .attribute_operator = op.op,
-                                             .has_attribute_value = true,
-                                             .attribute_value = value.text,
-                                             .not_selectors = {}},
-            .diagnostic = {}};
+    return outcome;
 }
 
 struct compound_parse_outcome {
@@ -783,23 +801,10 @@ struct compound_parse_outcome {
     gltfx_gfss_diagnostic diagnostic{};
 };
 
-// One simple selector, glued directly (no whitespace, no combinator)
-// onto whatever `index` already points to - a single dispatch step of
-// parse_compound_selector()'s own loop, split out so that loop stays
-// under CONTRACT.md SS6.2's own line/nesting limits (GODS_LAWS.md
-// GL-17). Returns std::nullopt for a token kind that cannot start (or
-// continue) a compound selector - the caller reads that as "the
-// compound selector ends here", never as an error by itself.
-// NOEXCEPT-ALLOC-B8 fatia F5, EXTENSAO AUTORIZADA PELO LIDER (18/09/2026):
-// NOT noexcept anymore - the last link of this chain: this function
-// calls parse_pseudo_selector() above, and is itself called directly
-// by parse_compound_selector() (fixed earlier in this SAME fatia), so
-// removing noexcept here closes the gap between the two.
+// A simple selector that is one token on its own: a type name, an #id or the
+// universal `*`. Returns nothing when the token is none of those.
 [[nodiscard]] std::optional<simple_selector_outcome>
-// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
-parse_one_simple_selector(const token_vector &tokens, std::size_t &index,
-                          const parse_context &context) {
-    const gltfx_gfss_token &tok = tokens[index];
+parse_type_id_or_universal(const gltfx_gfss_token &tok, std::size_t &index) {
     if (tok.kind == gltfx_gfss_token_kind::ident) {
         const gfss_simple_selector selector{.kind = gfss_simple_selector_kind::type,
                                             .name = tok.lexeme,
@@ -828,6 +833,29 @@ parse_one_simple_selector(const token_vector &tokens, std::size_t &index,
                                              .attribute_value = {},
                                              .not_selectors = {}},
             .diagnostic = {}};
+    }
+    return std::nullopt;
+}
+
+// One simple selector, glued directly (no whitespace, no combinator)
+// onto whatever `index` already points to - a single dispatch step of
+// parse_compound_selector()'s own loop, split out so that loop stays
+// under CONTRACT.md SS6.2's own line/nesting limits (GODS_LAWS.md
+// GL-17). Returns std::nullopt for a token kind that cannot start (or
+// continue) a compound selector - the caller reads that as "the
+// compound selector ends here", never as an error by itself.
+// NOEXCEPT-ALLOC-B8 fatia F5, EXTENSAO AUTORIZADA PELO LIDER (18/09/2026):
+// NOT noexcept anymore - the last link of this chain: this function
+// calls parse_pseudo_selector() above, and is itself called directly
+// by parse_compound_selector() (fixed earlier in this SAME fatia), so
+// removing noexcept here closes the gap between the two.
+[[nodiscard]] std::optional<simple_selector_outcome>
+// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
+parse_one_simple_selector(const token_vector &tokens, std::size_t &index,
+                          const parse_context &context) {
+    const gltfx_gfss_token &tok = tokens[index];
+    if (auto named = parse_type_id_or_universal(tok, index)) {
+        return named;
     }
     if (tok.kind == gltfx_gfss_token_kind::delim && tok.lexeme == std::string_view{"."}) {
         return parse_class_selector(tokens, index);

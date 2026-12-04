@@ -50,15 +50,39 @@ printf 'APT::Snapshot "%s";\n' "$ONDA_STAMP" > /etc/apt/apt.conf.d/50snapshot
 
 # O snapshot so' vale se o apt o usou de fato: a saida do update precisa
 # citar snapshot.ubuntu.com, senao o congelamento falhou em silencio.
-snapshot_log="$(apt-get update 2>&1)"
-printf '%s\n' "$snapshot_log"
-case "$snapshot_log" in
-    *snapshot.ubuntu.com*) ;;
-    *)
-        echo "FALHOU: apt-get update nao citou snapshot.ubuntu.com - APT::Snapshot nao valeu" >&2
+# Espelho do snapshot oscila: em 04/12/2026 respondeu 500/502/503 para
+# resolute-updates e resolute-security, em rodadas seguidas. O apt NAO sai
+# com erro nesse caso: imprime "W: Some index files failed to download.
+# They have been ignored, or old ones used instead" e segue com lista
+# antiga misturada a nova. Medido na rodada 47327377229: o perl-base do
+# indice falho nao casava com o do indice bom, e o preparo reprovou so'
+# na instalacao. Por isso o update so' vale se o log nao trouxer falha de
+# busca: repete com espera, tempo limitado por tentativa, e reprova alto.
+# Versoes e fonte nao mudam: mesmo ONDA_STAMP, mesma lista de fontes.
+tentativa=1
+while :; do
+    rc_update=0
+    snapshot_log="$(timeout 300 apt-get update 2>&1)" || rc_update=$?
+    printf '%s\n' "$snapshot_log"
+    falha_busca=0
+    if printf '%s\n' "$snapshot_log" | grep -Eq '^(Err:|W: Failed to fetch|W: Some index files failed)'; then
+        falha_busca=1
+    fi
+    cita_snapshot=0
+    case "$snapshot_log" in
+        *snapshot.ubuntu.com*) cita_snapshot=1 ;;
+    esac
+    if [ "$rc_update" -eq 0 ] && [ "$falha_busca" -eq 0 ] && [ "$cita_snapshot" -eq 1 ]; then
+        break
+    fi
+    if [ "$tentativa" -ge 5 ]; then
+        echo "FALHOU: apt-get update do snapshot nao fechou limpo em 5 tentativas (rc=$rc_update, falha_busca=$falha_busca, cita_snapshot=$cita_snapshot)" >&2
         exit 1
-        ;;
-esac
+    fi
+    echo "AVISO: apt-get update do snapshot com falha (tentativa $tentativa de 5); nova tentativa em 60s" >&2
+    tentativa=$((tentativa + 1))
+    sleep 60
+done
 
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
     g++-14 gcc-14 cmake ninja-build pkg-config git \

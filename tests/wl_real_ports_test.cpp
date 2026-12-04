@@ -276,8 +276,7 @@ GLINTFX_TEST(c3_a_destroyed_pending_callback_never_reaches_its_old_listener) {
 // (a dead connection reports the os error EPROTO and the rejected interface).
 GLINTFX_TEST(c4_a_protocol_error_is_reported_as_a_protocol_error_naming_the_surface) {
     wire_session session(fake_config{frame_policy::answer_error_keep_open});
-    wl_callback *callback = real_surface_frame(session.surface());
-    GLINTFX_CHECK(callback != nullptr);
+    GLINTFX_CHECK(real_surface_frame(session.surface()) != nullptr);
     GLINTFX_CHECK(!real_poll_for(session.display(), 2000)); // the error is dispatched: false
 
     const auto dead = real_connection_failure_if_dead(session.display());
@@ -292,8 +291,7 @@ GLINTFX_TEST(c4_a_protocol_error_is_reported_as_a_protocol_error_naming_the_surf
 // EPIPE must not replace it, which is the technique of libwayland's error_code_after_epipe).
 GLINTFX_TEST(c5_a_protocol_error_followed_by_close_stays_a_protocol_error) {
     wire_session session(fake_config{frame_policy::error_then_close});
-    wl_callback *callback = real_surface_frame(session.surface());
-    GLINTFX_CHECK(callback != nullptr);
+    GLINTFX_CHECK(real_surface_frame(session.surface()) != nullptr);
     GLINTFX_CHECK(!real_poll_for(session.display(), 2000)); // the error arrives, the fake closes
 
     (void)real_surface_frame(session.surface()); // the client writes after the close

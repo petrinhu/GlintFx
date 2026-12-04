@@ -15,6 +15,7 @@
 
 #include "harness/check.hpp"
 #include "harness/hostile_fixture.hpp"
+#include "harness/inflate_declared_divergences.hpp"
 #include "harness/test_registry.hpp"
 
 // inflate_no_alloc_test.cpp - IMG-INFLATE, commit 3, criterion (e) (TODO.md; GODS_LAWS.md GL-20 and
@@ -101,7 +102,7 @@ GLINTFX_TEST(inflate_run_on_every_kit_fixture_makes_no_allocation) {
 GLINTFX_TEST(inflate_run_resumed_byte_by_byte_makes_no_allocation) {
     std::size_t total = 0;
     for (const auto &fixture : glintfx::test_support::k_inflate_fixtures) {
-        if (fixture.zlib_wrapped || !fixture.accepted) {
+        if (fixture.zlib_wrapped || !glintfx::test_support::ours_accepts(fixture)) {
             continue;
         }
         auto state = std::make_unique<inflate_state>();

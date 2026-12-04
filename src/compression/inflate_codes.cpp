@@ -9,6 +9,13 @@
 
 namespace glintfx::compression::detail {
 
+namespace {
+
+constexpr std::uint16_t k_code_285 = 285;
+constexpr std::uint32_t k_length_of_code_285 = 258;
+
+} // namespace
+
 void dispatch_literal_symbol(inflate_state &state, std::uint16_t symbol) noexcept {
     constexpr std::uint16_t end_of_block = 256;
     constexpr std::uint16_t last_length_symbol = 285;
@@ -26,12 +33,19 @@ void dispatch_literal_symbol(inflate_state &state, std::uint16_t symbol) noexcep
         return;
     }
     const std::size_t index = symbol - (end_of_block + 1U);
+    state.length_symbol = symbol;
     state.copy_remaining = k_deflate_length_base[index];
     start_field(state, k_deflate_length_extra[index], inflate_phase::length_extra_add);
 }
 
 void finish_length_extra(inflate_state &state) noexcept {
     state.copy_remaining += state.field_value;
+    if (state.copy_remaining == k_length_of_code_285 && state.length_symbol != k_code_285) {
+        // Only the code 285 gives length 258. Code 284 with extra bits 31 reaches it too (227 +
+        // 31), and is refused as an undefined length (leader's decision of 04/12/26, D-WP1-0069).
+        refuse(state, inflate_refusal::length_symbol_undefined);
+        return;
+    }
     state.cursor = huffman_cursor{};
     state.phase = inflate_phase::distance_symbol;
 }

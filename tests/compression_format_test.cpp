@@ -85,8 +85,9 @@ GLINTFX_TEST(adler32_modulus_is_65521) {
 // IMG-INFLATE, commit 2: the length and distance tables of RFC 1951 section 3.2.5, and the order of
 // the code length code lengths of section 3.2.7. Each base plus 2^extra must reach the next base,
 // so a transcription slip shows as a gap or an overlap. The one overlap the norm leaves open is
-// symbol 284 with extra 31, which reaches 258 (the same length as symbol 285): D-WP1-0059 accepts
-// it.
+// symbol 284 with extra 31, which reaches 258 (the same length as symbol 285). The leader decided
+// on 04/12/26 to refuse it (D-WP1-0069): the table keeps the overlap, and the inflate refuses it by
+// the symbol, not by the table.
 GLINTFX_TEST(deflate_length_table_has_29_entries_from_3_to_258) {
     GLINTFX_CHECK_EQ(glintfx::compression::detail::k_deflate_length_base.size(), std::size_t{29});
     GLINTFX_CHECK_EQ(glintfx::compression::detail::k_deflate_length_base.front(),

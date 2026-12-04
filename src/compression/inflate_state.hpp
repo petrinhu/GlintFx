@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 #include "compression/adler32.hpp"
 #include "compression/bit_reader.hpp"
@@ -99,6 +100,7 @@ struct inflate_state {
     bool fixed_block = false;
     std::uint32_t stored_remaining = 0;
     std::uint32_t copy_remaining = 0;
+    std::uint16_t length_symbol = 0; // the length code of the match in progress (D-WP1-0069)
     std::uint32_t copy_distance = 0;
     std::uint8_t pending_literal = 0;
     huffman_cursor cursor{};
@@ -123,6 +125,16 @@ struct inflate_state {
     std::uint32_t zlib_cmf = 0; // CMF of the envelope, kept for the FCHECK of FLG
     adler32_sums adler{};       // Adler-32 of every output byte
 };
+
+// Size and alignment of the state (IMG-INFLATE, section 2.1, criterion (h)). The ceiling is the one
+// the leader fixed for the PNG consumer: it is not raised by an agent (ajuste-284 §3). The two
+// constants are exported for IMG-PNG, which sizes its own state from them.
+inline constexpr std::size_t k_inflate_state_ceiling = 40960;
+static_assert(sizeof(inflate_state) <= k_inflate_state_ceiling);
+static_assert(std::is_trivially_destructible_v<inflate_state>);
+static_assert(std::is_nothrow_default_constructible_v<inflate_state>);
+inline constexpr std::size_t k_inflate_state_size = sizeof(inflate_state);
+inline constexpr std::size_t k_inflate_state_align = alignof(inflate_state);
 
 // The work of a call so far: bytes taken from the source plus the units of work_units.
 [[nodiscard]] inline std::uint64_t inflate_work(const inflate_state &state) noexcept {

@@ -2,9 +2,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <fstream>
 #include <memory>
 #include <print>
 #include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 #include "compression/inflate_begin.hpp"
@@ -14,6 +18,7 @@
 #include "harness/check.hpp"
 #include "harness/deflate_test_writer.hpp"
 #include "harness/hostile_fixture.hpp"
+#include "harness/inflate_declared_divergences.hpp"
 #include "harness/test_registry.hpp"
 
 // inflate_blocks_test.cpp - IMG-INFLATE, commit 2 (TODO.md; GODS_LAWS.md GL-20 red first). The
@@ -69,8 +74,22 @@ std::span<const std::byte> as_input(const std::vector<std::uint8_t> &bytes) {
     return std::as_bytes(std::span<const std::uint8_t>(bytes));
 }
 
+// Oracle dump (ajuste-284 §3): when GLINTFX_ORACLE_DUMP_DIR is set, each stream built by this file
+// is written to <dir>/<case>.bin, so the zlib oracle judges the very bytes that the case decodes.
+// Unset (the normal run), nothing is written.
+void dump_for_oracle(std::string_view name, const std::vector<std::uint8_t> &stream) {
+    const char *dir = std::getenv("GLINTFX_ORACLE_DUMP_DIR");
+    if (dir == nullptr) {
+        return;
+    }
+    std::ofstream file(std::string(dir) + "/" + std::string(name) + ".bin", std::ios::binary);
+    file.write(reinterpret_cast<const char *>(stream.data()),
+               static_cast<std::streamsize>(stream.size()));
+}
+
 // Decodes a raw deflate stream in one call with a large output span.
-decoded decode_raw(const std::vector<std::uint8_t> &stream) {
+decoded decode_raw(std::string_view name, const std::vector<std::uint8_t> &stream) {
+    dump_for_oracle(name, stream);
     auto state = std::make_unique<inflate_state>();
     span_source source{as_input(stream)};
     std::vector<std::byte> out(200000);
@@ -121,25 +140,34 @@ void write_match_three(deflate_test_writer &writer) {
 } // namespace
 
 // RFC 1951 3.2.4: a stored block of length 0 that is final gives done and no output.
+// oracle: sha256=f067985d352d2da6dfaef4844a66d06c5371ecbd9530a4d195ac599fef8b3427
+// zlib=1.3.1.zlib-ng verdict=ok 0; ours=done
 GLINTFX_TEST(stored_empty_final_block_is_done_with_no_output) {
     deflate_test_writer writer;
     write_stored(writer, true, {});
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result =
+        decode_raw("stored_empty_final_block_is_done_with_no_output", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::done);
     GLINTFX_CHECK(result.output.empty());
 }
 
 // RFC 1951 2: a stored block holds up to 65,535 bytes; every byte is copied.
+// oracle: sha256=9eb03c647965b2e62a24540112437b5446e7d4d102024dd98f34a9dc080d890b
+// zlib=1.3.1.zlib-ng verdict=ok 65535; ours=done
 GLINTFX_TEST(stored_block_of_65535_bytes_is_copied_in_full) {
     const std::vector<std::uint8_t> data = pattern(65535, 7);
     deflate_test_writer writer;
     write_stored(writer, true, data);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result =
+        decode_raw("stored_block_of_65535_bytes_is_copied_in_full", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::done);
     GLINTFX_CHECK(result.output == data);
 }
 
 // RFC 1951 3.2.4: NLEN must be the one's complement of LEN; a mismatch is refused.
+// oracle: sha256=c97e2dab746300ce2a6ae608f24a68f04e2faf4a92a9b100f7d70daf4ed80637
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid stored block lengths;
+// ours=refused stored_length_mismatch
 GLINTFX_TEST(stored_length_that_is_not_the_complement_of_nlen_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -147,22 +175,28 @@ GLINTFX_TEST(stored_length_that_is_not_the_complement_of_nlen_is_refused) {
     writer.align();
     writer.bits(3, 16);
     writer.bits(3, 16);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result =
+        decode_raw("stored_length_that_is_not_the_complement_of_nlen_is_refused", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::stored_length_mismatch);
 }
 
 // RFC 1951 3.2.3: BTYPE 11 is reserved and refused.
+// oracle: sha256=ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid block type;
+// ours=refused block_type_reserved
 GLINTFX_TEST(block_type_three_is_refused_as_reserved) {
     deflate_test_writer writer;
     writer.bits(1, 1);
     writer.bits(3, 2);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result = decode_raw("block_type_three_is_refused_as_reserved", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::block_type_reserved);
 }
 
 // RFC 1951 3.2.6: fixed block with three literals, then the end of block.
+// oracle: sha256=7ce573d21753aedbe7d6d1f5893e3f1265a35b9b51e42a154174a4ce9602ae39
+// zlib=1.3.1.zlib-ng verdict=ok 3; ours=done
 GLINTFX_TEST(fixed_literals_decode_to_their_bytes) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
@@ -170,12 +204,14 @@ GLINTFX_TEST(fixed_literals_decode_to_their_bytes) {
         glintfx::test_support::write_fixed_literal(writer, value);
     }
     end_fixed(writer);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result = decode_raw("fixed_literals_decode_to_their_bytes", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::done);
     GLINTFX_CHECK(result.output == (std::vector<std::uint8_t>{0x61, 0x62, 0x63}));
 }
 
 // RFC 1951 3.2.3: a match of length 258 at distance 1 copies the previous byte with overlap.
+// oracle: sha256=ca7a71186c792efe930afa46a6784304f3132dc94aedef316ab9282cca9cc4c8
+// zlib=1.3.1.zlib-ng verdict=ok 259; ours=done
 GLINTFX_TEST(fixed_match_length_258_at_distance_1_overlaps_the_output) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
@@ -183,13 +219,16 @@ GLINTFX_TEST(fixed_match_length_258_at_distance_1_overlaps_the_output) {
     glintfx::test_support::write_fixed_literal(writer, 285); // length 258, no extra bits
     glintfx::test_support::write_fixed_distance(writer, 0);  // distance 1
     end_fixed(writer);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result =
+        decode_raw("fixed_match_length_258_at_distance_1_overlaps_the_output", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::done);
     GLINTFX_CHECK_EQ(result.output.size(), std::size_t{259});
     GLINTFX_CHECK(result.output == std::vector<std::uint8_t>(259, 0x61));
 }
 
 // Length 3 at distance 3: "abc" followed by its own copy.
+// oracle: sha256=3cb9113e626857e54739239e28b93eb487b4d899a87f5506448e185258f4ee2d
+// zlib=1.3.1.zlib-ng verdict=ok 6; ours=done
 GLINTFX_TEST(fixed_match_length_3_at_distance_3_repeats_the_three_bytes) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
@@ -199,13 +238,16 @@ GLINTFX_TEST(fixed_match_length_3_at_distance_3_repeats_the_three_bytes) {
     write_match_three(writer);
     glintfx::test_support::write_fixed_distance(writer, 2); // distance 3
     end_fixed(writer);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result =
+        decode_raw("fixed_match_length_3_at_distance_3_repeats_the_three_bytes", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::done);
     GLINTFX_CHECK(result.output == (std::vector<std::uint8_t>{0x61, 0x62, 0x63, 0x61, 0x62, 0x63}));
 }
 
 // RFC 1951 3.2.5: distance 32768 is valid once 32768 bytes have been produced. Symbol 29 has base
 // 24577 and 13 extra bits; 32768 - 24577 = 8191.
+// oracle: sha256=3621d6326f211b28006139d70057372fe11f74d958ccdf26ac1c2f2676b26d23
+// zlib=1.3.1.zlib-ng verdict=ok 32771; ours=done
 GLINTFX_TEST(distance_32768_is_valid_after_32768_bytes) {
     const std::vector<std::uint8_t> data = pattern(32768, 3);
     deflate_test_writer writer;
@@ -215,7 +257,7 @@ GLINTFX_TEST(distance_32768_is_valid_after_32768_bytes) {
     glintfx::test_support::write_fixed_distance(writer, 29);
     writer.bits(8191U, 13);
     end_fixed(writer);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result = decode_raw("distance_32768_is_valid_after_32768_bytes", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::done);
     GLINTFX_CHECK_EQ(result.output.size(), std::size_t{32768 + 3});
     GLINTFX_CHECK(std::vector<std::uint8_t>(result.output.begin() + 32768, result.output.end()) ==
@@ -223,6 +265,9 @@ GLINTFX_TEST(distance_32768_is_valid_after_32768_bytes) {
 }
 
 // The same distance with one byte less produced is refused: it reaches before the start.
+// oracle: sha256=3919dff29848ba09acb571aa0c54d331ebb25851141e8996ee08f0f262d1234e
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid distance too far
+// back; ours=refused distance_too_far_back
 GLINTFX_TEST(distance_32768_with_only_32767_bytes_is_refused_too_far_back) {
     deflate_test_writer writer;
     write_stored(writer, false, pattern(32767, 3));
@@ -231,35 +276,47 @@ GLINTFX_TEST(distance_32768_with_only_32767_bytes_is_refused_too_far_back) {
     glintfx::test_support::write_fixed_distance(writer, 29);
     writer.bits(8191U, 13);
     end_fixed(writer);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result =
+        decode_raw("distance_32768_with_only_32767_bytes_is_refused_too_far_back", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::distance_too_far_back);
 }
 
 // RFC 1951 3.2.6: distance symbols 30 and 31 never occur; symbol 30 is refused.
+// oracle: sha256=4e29f8c4d0ed5c85ede06ef8c2b36d59394976aa0449cf46ba86b6f08e049318
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid distance code;
+// ours=refused distance_symbol_undefined
 GLINTFX_TEST(distance_symbol_30_is_refused) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
     glintfx::test_support::write_fixed_literal(writer, 0x61);
     write_match_three(writer);
     glintfx::test_support::write_fixed_distance(writer, 30);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result = decode_raw("distance_symbol_30_is_refused", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::distance_symbol_undefined);
 }
 
 // RFC 1951 3.2.5: length symbols 286 and 287 are not lengths; 286 is refused.
+// oracle: sha256=ba3f41a0f9a89d07b7bfb26e3ffd82f84e55de1ebf7f06b851ff7a52be3711b1
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid literal/length code;
+// ours=refused length_symbol_undefined
 GLINTFX_TEST(length_symbol_286_is_refused) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
     glintfx::test_support::write_fixed_literal(writer, 286);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result = decode_raw("length_symbol_286_is_refused", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::length_symbol_undefined);
 }
 
-// D-WP1-0059: symbol 284 with extra 31 is 227 + 31 = 258, accepted as a length of 258.
-GLINTFX_TEST(symbol_284_with_extra_31_is_accepted_as_length_258) {
+// The leader's decision of 04/12/26 ("Recusar, pelo texto estrito"; D-WP1-0069): symbol 284 with
+// extra 31 is 227 + 31 = 258, and only the symbol 285 gives length 258. The oracle (zlib) accepts
+// this stream, which is the declared divergence of the kit (inflate_declared_divergences.hpp).
+// oracle: sha256=d1c9f83eda015eb130d706622f28c7f5342e583d631ef9b5055aaf65cf1390c4
+// zlib=1.3.1.zlib-ng verdict=ok 259; ours=refused length_symbol_undefined (declared divergence, see
+// inflate_declared_divergences.hpp)
+GLINTFX_TEST(symbol_284_with_extra_31_is_refused_as_an_undefined_length) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
     glintfx::test_support::write_fixed_literal(writer, 0x61);
@@ -267,9 +324,39 @@ GLINTFX_TEST(symbol_284_with_extra_31_is_accepted_as_length_258) {
     writer.bits(31U, 5);
     glintfx::test_support::write_fixed_distance(writer, 0);
     end_fixed(writer);
-    const decoded result = decode_raw(writer.bytes());
+    const decoded result =
+        decode_raw("symbol_284_with_extra_31_is_refused_as_an_undefined_length", writer.bytes());
+    GLINTFX_CHECK(result.status == inflate_status::refused);
+    GLINTFX_CHECK(result.refusal == inflate_refusal::length_symbol_undefined);
+}
+
+// Boundary of the refusal above: symbol 284 with extra 30 is 227 + 30 = 257, still accepted. The
+// output is one literal and 257 copies of it, computed here by definition.
+// oracle: sha256=e2b6389fbaa5032de495ba55bf8f77222e758afb65b55b5bd959452ed9e5ba94
+// zlib=1.3.1.zlib-ng verdict=ok 258; ours=done
+GLINTFX_TEST(symbol_284_with_extra_30_is_accepted_as_length_257) {
+    deflate_test_writer writer;
+    begin_fixed(writer, true);
+    glintfx::test_support::write_fixed_literal(writer, 0x61);
+    glintfx::test_support::write_fixed_literal(writer, 284);
+    writer.bits(30U, 5);
+    glintfx::test_support::write_fixed_distance(writer, 0);
+    end_fixed(writer);
+    const decoded result =
+        decode_raw("symbol_284_with_extra_30_is_accepted_as_length_257", writer.bytes());
     GLINTFX_CHECK(result.status == inflate_status::done);
-    GLINTFX_CHECK(result.output == std::vector<std::uint8_t>(259, 0x61));
+    GLINTFX_CHECK(result.output == std::vector<std::uint8_t>(258, 0x61));
+}
+
+// Criterion (h): the state fits the ceiling and its size and alignment are the exported constants.
+// The values are printed for the report of the slice.
+GLINTFX_TEST(inflate_state_size_and_alignment_are_within_the_ceiling) {
+    std::println("sizeof_inflate_state={} alignof_inflate_state={}",
+                 glintfx::compression::detail::k_inflate_state_size,
+                 glintfx::compression::detail::k_inflate_state_align);
+    GLINTFX_CHECK(glintfx::compression::detail::k_inflate_state_size <=
+                  glintfx::compression::detail::k_inflate_state_ceiling);
+    GLINTFX_CHECK(glintfx::compression::detail::k_inflate_state_align == alignof(inflate_state));
 }
 
 // Dynamic blocks. Literal 0 and end of block (256) get one-bit codes, so the literal table is
@@ -294,12 +381,16 @@ std::vector<std::uint8_t> one_bit_codelength_lengths() {
     return lengths;
 }
 
-decoded decode_dynamic(const deflate_test_writer &writer) { return decode_raw(writer.bytes()); }
+decoded decode_dynamic(std::string_view name, const deflate_test_writer &writer) {
+    return decode_raw(name, writer.bytes());
+}
 
 } // namespace
 
 // RFC 1951 3.2.7: a one-bit distance code alone is the one incomplete set a stream may use. Two
 // literal-0 symbols and the end of block decode from the one-bit literal codes.
+// oracle: sha256=44a199fce0cd8db7f8ff787617baa254f4462b4b232b6d08c786ba46834dcf01
+// zlib=1.3.1.zlib-ng verdict=ok 2; ours=done
 GLINTFX_TEST(dynamic_block_with_single_one_bit_distance_code_is_accepted) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -311,12 +402,16 @@ GLINTFX_TEST(dynamic_block_with_single_one_bit_distance_code_is_accepted) {
     writer.bits(0, 1); // literal 0
     writer.bits(0, 1); // literal 0
     writer.bits(1, 1); // end of block
-    const decoded result = decode_dynamic(writer);
+    const decoded result =
+        decode_dynamic("dynamic_block_with_single_one_bit_distance_code_is_accepted", writer);
     GLINTFX_CHECK(result.status == inflate_status::done);
     GLINTFX_CHECK(result.output == (std::vector<std::uint8_t>{0, 0}));
 }
 
 // RFC 1951 3.2.7 and zlib: three 2-bit distance codes leave a quarter unused, which is refused.
+// oracle: sha256=4119b34227c2ecf41e4c34cdc67727d3230ae00cce6f996dc4f2445f78dd0958
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid distances set;
+// ours=refused code_incomplete
 GLINTFX_TEST(distance_table_incomplete_outside_the_exception_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -330,11 +425,15 @@ GLINTFX_TEST(distance_table_incomplete_outside_the_exception_is_refused) {
     items.push_back({2, 0, 0});
     items.push_back({2, 0, 0});
     glintfx::test_support::write_dynamic_header(writer, 257, 3, codelength, items);
-    const decoded result = decode_dynamic(writer);
+    const decoded result =
+        decode_dynamic("distance_table_incomplete_outside_the_exception_is_refused", writer);
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::code_incomplete);
 }
 
+// oracle: sha256=b19c955e49f35df6500d27da7799a18c77dee41752e43c7144e220feaedc3403
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid distances set;
+// ours=refused code_oversubscribed
 GLINTFX_TEST(distance_table_oversubscribed_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -345,12 +444,15 @@ GLINTFX_TEST(distance_table_oversubscribed_is_refused) {
     items.push_back({1, 0, 0});
     glintfx::test_support::write_dynamic_header(writer, 257, 3, one_bit_codelength_lengths(),
                                                 items);
-    const decoded result = decode_dynamic(writer);
+    const decoded result = decode_dynamic("distance_table_oversubscribed_is_refused", writer);
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::code_oversubscribed);
 }
 
 // A literal table without symbol 256 cannot end its block.
+// oracle: sha256=aba0395317db926bbe0f232e40c1c915c9f185568bf30dd54fc2133b4febebdc
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid code -- missing
+// end-of-block; ours=refused end_of_block_missing
 GLINTFX_TEST(literal_table_without_end_of_block_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -361,12 +463,15 @@ GLINTFX_TEST(literal_table_without_end_of_block_is_refused) {
     }
     glintfx::test_support::write_dynamic_header(writer, 257, 1, one_bit_codelength_lengths(),
                                                 items);
-    const decoded result = decode_dynamic(writer);
+    const decoded result = decode_dynamic("literal_table_without_end_of_block_is_refused", writer);
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::end_of_block_missing);
 }
 
 // Code length symbol 16 repeats the previous length; with no previous length it is refused.
+// oracle: sha256=a3fbcb914cb3e3759e5bf5b23c147864ce070d1ed90172004a13242d676077db
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid bit length repeat;
+// ours=refused repeat_without_previous
 GLINTFX_TEST(repeat_16_without_previous_length_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -378,13 +483,16 @@ GLINTFX_TEST(repeat_16_without_previous_length_is_refused) {
     codelength[18] = 2;
     const std::vector<codelength_item> items = {{16, 0, 2}};
     glintfx::test_support::write_dynamic_header(writer, 257, 1, codelength, items);
-    const decoded result = decode_dynamic(writer);
+    const decoded result = decode_dynamic("repeat_16_without_previous_length_is_refused", writer);
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::repeat_without_previous);
 }
 
 // Code length symbol 18 repeats zeros 11 to 138 times (7 extra bits). Two of 138 pass the 258
 // slots.
+// oracle: sha256=4537526716951c4279fb199572dd3784166dfcd8f2d3c11eb2732d77d1266e45
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid bit length repeat;
+// ours=refused repeat_past_end
 GLINTFX_TEST(repeat_18_past_the_end_of_the_lengths_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -396,12 +504,16 @@ GLINTFX_TEST(repeat_18_past_the_end_of_the_lengths_is_refused) {
     codelength[18] = 2;
     const std::vector<codelength_item> items = {{18, 127, 7}, {18, 127, 7}};
     glintfx::test_support::write_dynamic_header(writer, 257, 1, codelength, items);
-    const decoded result = decode_dynamic(writer);
+    const decoded result =
+        decode_dynamic("repeat_18_past_the_end_of_the_lengths_is_refused", writer);
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::repeat_past_end);
 }
 
 // The code length code itself: three codes of one bit are oversubscribed.
+// oracle: sha256=8e47d0a6cca929c6f152827bde1abff1836cfa3c668544a66051bf5cdb5ba638
+// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid code lengths set;
+// ours=refused code_oversubscribed
 GLINTFX_TEST(code_length_code_oversubscribed_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -411,13 +523,15 @@ GLINTFX_TEST(code_length_code_oversubscribed_is_refused) {
     codelength[1] = 1;
     codelength[16] = 1;
     glintfx::test_support::write_dynamic_header(writer, 257, 1, codelength, {});
-    const decoded result = decode_dynamic(writer);
+    const decoded result = decode_dynamic("code_length_code_oversubscribed_is_refused", writer);
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::code_oversubscribed);
 }
 
 // Work counter (D-WP1-0061): the narrow ceiling of a stream with no dynamic block is entrada +
 // saida + 16.
+// oracle: sha256=7c2d25956c54f7181d46ac368be8dd0bc92f59700e09341575a926f7562994a1
+// zlib=1.3.1.zlib-ng verdict=ok 100; ours=done
 GLINTFX_TEST(fixed_stream_stays_under_the_narrow_work_ceiling) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
@@ -427,6 +541,7 @@ GLINTFX_TEST(fixed_stream_stays_under_the_narrow_work_ceiling) {
     end_fixed(writer);
     auto state = std::make_unique<inflate_state>();
     const std::vector<std::uint8_t> stream = writer.bytes();
+    dump_for_oracle("fixed_stream_stays_under_the_narrow_work_ceiling", stream);
     span_source source{as_input(stream)};
     std::vector<std::byte> out(1000);
     const inflate_result result = inflate_run(*state, source, out);
@@ -480,7 +595,7 @@ std::unique_ptr<inflate_state> state_for(bool zlib_wrapped) {
 GLINTFX_TEST(kit_raw_every_proper_prefix_asks_for_input_on_the_first_call) {
     std::size_t analysed = 0;
     for (const auto &fixture : glintfx::test_support::k_inflate_fixtures) {
-        if (!fixture.accepted) {
+        if (!glintfx::test_support::ours_accepts(fixture)) {
             continue;
         }
         for (std::size_t length = 0; length < fixture.stream.size(); ++length) {
@@ -543,7 +658,7 @@ GLINTFX_TEST(kit_raw_every_bit_cut_stays_in_the_ceiling_and_counts_the_done_vari
 GLINTFX_TEST(kit_raw_split_at_every_position_resumes_to_the_expected_output) {
     std::size_t analysed = 0;
     for (const auto &fixture : glintfx::test_support::k_inflate_fixtures) {
-        if (!fixture.accepted) {
+        if (!glintfx::test_support::ours_accepts(fixture)) {
             continue;
         }
         const std::vector<std::uint8_t> expected(fixture.expected.begin(), fixture.expected.end());

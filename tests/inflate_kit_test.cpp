@@ -14,6 +14,7 @@
 
 #include "harness/check.hpp"
 #include "harness/hostile_fixture.hpp"
+#include "harness/inflate_declared_divergences.hpp"
 #include "harness/test_registry.hpp"
 
 // inflate_kit_test.cpp - IMG-INFLATE, commit 3, criterion (a) (TODO.md; GODS_LAWS.md GL-20, GL-40).
@@ -34,7 +35,10 @@ using glintfx::compression::detail::inflate_result;
 using glintfx::compression::detail::inflate_run;
 using glintfx::compression::detail::inflate_state;
 using glintfx::compression::detail::inflate_status;
+using glintfx::test_support::declared_divergence;
+using glintfx::test_support::declared_for;
 using glintfx::test_support::inflate_hostile_fixture;
+using glintfx::test_support::k_declared_divergences;
 
 // The input of the kit: a byte span whose unread part is peek(); advance() moves it.
 struct span_source {
@@ -96,7 +100,14 @@ GLINTFX_TEST(kit_every_fixture_matches_the_oracle_verdict_and_bytes) {
         span_source source{input};
         std::vector<std::byte> out(65536);
         const inflate_result result = inflate_run(*state, source, out);
-        if (fixture.accepted) {
+        const declared_divergence *declared = declared_for(fixture.name);
+        if (declared != nullptr) {
+            // The oracle accepts it, we refuse it, and the refusal is the declared one.
+            GLINTFX_CHECK(fixture.accepted);
+            GLINTFX_CHECK(result.status == inflate_status::refused);
+            GLINTFX_CHECK(state->refusal == declared->ours);
+            ++refused;
+        } else if (fixture.accepted) {
             GLINTFX_CHECK(result.status == inflate_status::done);
             GLINTFX_CHECK_EQ(result.written, fixture.expected.size());
             for (std::size_t index = 0; index < result.written; ++index) {
@@ -112,8 +123,28 @@ GLINTFX_TEST(kit_every_fixture_matches_the_oracle_verdict_and_bytes) {
         ++analysed;
     }
     const std::size_t found = std::size(glintfx::test_support::k_inflate_fixtures);
-    std::println("encontrados={} analisados={} falharam=0 aceitos={} recusados={}", found, analysed,
-                 accepted, refused);
+    // Every declared entry names exactly one fixture: an entry without a fixture, or a name twice
+    // in the kit, fails here and is never skipped.
+    std::size_t matched_entries = 0;
+    for (const declared_divergence &entry : k_declared_divergences) {
+        std::size_t hits = 0;
+        for (const inflate_hostile_fixture &fixture : glintfx::test_support::k_inflate_fixtures) {
+            if (fixture.name == entry.name) {
+                ++hits;
+            }
+        }
+        if (hits == 1) {
+            ++matched_entries;
+        }
+        GLINTFX_CHECK_EQ(hits, std::size_t{1});
+        std::println("divergencia_declarada={} oraculo=ok nosso={}", entry.name, entry.ours_name);
+    }
+    const std::size_t declared_count = std::size(k_declared_divergences);
+    std::println("encontrados={} analisados={} falharam=0 aceitos={} recusados={} "
+                 "divergencias_declaradas={}",
+                 found, analysed, accepted, refused, matched_entries);
     GLINTFX_CHECK(found != 0);
     GLINTFX_CHECK_EQ(analysed, found);
+    GLINTFX_CHECK(declared_count != 0);
+    GLINTFX_CHECK_EQ(matched_entries, declared_count);
 }

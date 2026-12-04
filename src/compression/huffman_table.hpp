@@ -28,7 +28,8 @@ enum class table_fit : std::uint8_t {
     empty,
     single_bit_code,
     incomplete,
-    oversubscribed
+    oversubscribed,
+    invalid_length, // a length above k_huffman_max_bits: refused before any table write
 };
 
 constexpr void count_code_lengths(huffman_table &table,
@@ -77,10 +78,23 @@ constexpr table_fit classify_fit(const huffman_table &table) noexcept {
 
 // Builds `table` from `lengths` (one length per symbol, 0 for an absent symbol) and returns its
 // fit. More symbols than the alphabet holds is refused as oversubscribed, never written past.
+// True when some length cannot index the 16-slot counts array (a byte can hold up to 255).
+constexpr bool has_length_above_max(std::span<const std::uint8_t> lengths) noexcept {
+    for (const std::uint8_t length : lengths) {
+        if (length > k_huffman_max_bits) {
+            return true;
+        }
+    }
+    return false;
+}
+
 constexpr table_fit build_huffman_table(huffman_table &table,
                                         std::span<const std::uint8_t> lengths) noexcept {
     if (lengths.size() > k_huffman_max_symbols) {
         return table_fit::oversubscribed;
+    }
+    if (has_length_above_max(lengths)) {
+        return table_fit::invalid_length;
     }
     table = huffman_table{};
     count_code_lengths(table, lengths);

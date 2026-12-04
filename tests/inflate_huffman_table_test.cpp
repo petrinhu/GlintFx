@@ -112,3 +112,38 @@ GLINTFX_TEST(bit_with_no_code_walks_to_undefined_after_fifteen_bits) {
     }
     GLINTFX_CHECK(feed_huffman_bit(cursor, table, 1, symbol) == decode_flow::undefined);
 }
+
+namespace {
+
+bool table_is_untouched(const huffman_table &table) {
+    for (const std::uint16_t count : table.counts) {
+        if (count != 0) {
+            return false;
+        }
+    }
+    for (const std::uint16_t symbol : table.symbols) {
+        if (symbol != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+// Hostile input: a code length is a byte, so 16..255 is possible in a span the caller did not
+// bound. The counts array has 16 slots, so a length above 15 must be refused BEFORE any counting
+// or placing writes, and the table must stay untouched.
+GLINTFX_TEST(length_sixteen_is_refused_without_touching_the_table) {
+    const std::uint8_t lengths[] = {1, 16, 1};
+    huffman_table table;
+    GLINTFX_CHECK(build_huffman_table(table, lengths) == table_fit::invalid_length);
+    GLINTFX_CHECK(table_is_untouched(table));
+}
+
+GLINTFX_TEST(length_two_hundred_fifty_five_is_refused_without_touching_the_table) {
+    const std::uint8_t lengths[] = {255};
+    huffman_table table;
+    GLINTFX_CHECK(build_huffman_table(table, lengths) == table_fit::invalid_length);
+    GLINTFX_CHECK(table_is_untouched(table));
+}

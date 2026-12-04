@@ -271,4 +271,130 @@ GLINTFX_TEST(c3_a_destroyed_pending_callback_never_reaches_its_old_listener) {
     GLINTFX_CHECK(new_state.last_time == 0x3U);
 }
 
+// C4 - a protocol error with the connection open. Oracle: wayland.xml (wl_display.error names the
+// object; the interface of that object is what the client must report) and connection_failure.hpp
+// (a dead connection reports the os error EPROTO and the rejected interface).
+GLINTFX_TEST(c4_a_protocol_error_is_reported_as_a_protocol_error_naming_the_surface) {
+    wire_session session(fake_config{frame_policy::answer_error_keep_open});
+    wl_callback *callback = real_surface_frame(session.surface());
+    GLINTFX_CHECK(callback != nullptr);
+    GLINTFX_CHECK(!real_poll_for(session.display(), 2000)); // the error is dispatched: false
+
+    const auto dead = real_connection_failure_if_dead(session.display());
+    report("c4", session.fake().counts());
+    GLINTFX_CHECK(dead.has_value());
+    GLINTFX_CHECK(dead->os_error_code() == EPROTO);
+    GLINTFX_CHECK(dead->rejected_value() == "wl_surface");
+}
+
+// C5 - the fake sends the error and closes before the client reads; the client writes one more
+// request and reads again. Oracle: the same as C4 (the error stays a protocol error; a later
+// EPIPE must not replace it, which is the technique of libwayland's error_code_after_epipe).
+GLINTFX_TEST(c5_a_protocol_error_followed_by_close_stays_a_protocol_error) {
+    wire_session session(fake_config{frame_policy::error_then_close});
+    wl_callback *callback = real_surface_frame(session.surface());
+    GLINTFX_CHECK(callback != nullptr);
+    GLINTFX_CHECK(!real_poll_for(session.display(), 2000)); // the error arrives, the fake closes
+
+    (void)real_surface_frame(session.surface()); // the client writes after the close
+    GLINTFX_CHECK(!real_poll_for(session.display(), 200));
+
+    const auto dead = real_connection_failure_if_dead(session.display());
+    report("c5", session.fake().counts());
+    GLINTFX_CHECK(session.fake().counts().connection_closed);
+    GLINTFX_CHECK(dead.has_value());
+    GLINTFX_CHECK(dead->os_error_code() == EPROTO);
+    GLINTFX_CHECK(dead->rejected_value() == "wl_surface");
+}
+
+// C6 - the fake stops reading until the client's send buffer is full; the client's transient
+// EAGAIN must not mark the connection dead, and once the fake reads again the connection still
+// carries a frame to its done. Oracle: connection_failure.hpp (dead means wl_display_get_error()
+// is set, and EAGAIN is not an error of the wire). The first poll returning false is the evidence
+// the write side really was full (4000 requests against 4 KiB buffers); without it the case would
+// pass on an empty flood.
+GLINTFX_TEST(c6_a_transient_eagain_on_a_full_socket_does_not_mark_the_connection_dead) {
+    wire_session session(fake_config{frame_policy::answer_done, 0x6U}, true);
+    constexpr int k_flood = 4000;
+    session.fake().stall_reads(true);
+    for (int i = 0; i < k_flood; ++i) {
+        wl_surface_damage(session.surface(), 0, 0, 1, 1);
+    }
+    const bool first_poll = real_poll_for(session.display(), 200);
+    GLINTFX_CHECK(!first_poll); // the write side could not drain within the budget
+    GLINTFX_CHECK(!real_connection_failure_if_dead(session.display()).has_value());
+
+    session.fake().stall_reads(false);
+    GLINTFX_CHECK(
+        pump_until(session.display(), [&] { return session.fake().counts().damage == k_flood; }));
+    frame_state state;
+    wl_callback *callback = real_surface_frame(session.surface());
+    GLINTFX_CHECK(callback != nullptr);
+    GLINTFX_CHECK(real_callback_add_listener(callback, &k_frame_listener, &state) == 0);
+    GLINTFX_CHECK(pump_until(session.display(), [&] { return state.done_count >= 1; }));
+    report("c6", session.fake().counts());
+    GLINTFX_CHECK(state.last_time == 0x6U);
+    GLINTFX_CHECK(!real_connection_failure_if_dead(session.display()).has_value());
+}
+
+// C7 - the fake closes in the middle of a wait. Oracle: the wait ends before its budget (the
+// socket is gone, nothing to wait for), and the failure is a lost connection, not a protocol
+// error (no wl_display.error was sent). The sanitizer run (preci --sanitizer-only) is what checks
+// that nothing leaks on this path.
+GLINTFX_TEST(c7_a_close_in_the_middle_of_a_wait_ends_the_wait_as_a_lost_connection) {
+    wire_session session(fake_config{frame_policy::close_connection});
+    frame_state state;
+    wl_callback *callback = real_surface_frame(session.surface());
+    GLINTFX_CHECK(callback != nullptr);
+    GLINTFX_CHECK(real_callback_add_listener(callback, &k_frame_listener, &state) == 0);
+
+    constexpr std::uint32_t k_budget_ms = 3000;
+    const std::int64_t wall_before = real_now_ns();
+    GLINTFX_CHECK(!real_poll_for(session.display(), k_budget_ms));
+    const std::int64_t elapsed_ms = (real_now_ns() - wall_before) / k_ns_per_ms;
+    const auto dead = real_connection_failure_if_dead(session.display());
+    report("c7", session.fake().counts());
+    GLINTFX_CHECK(elapsed_ms < static_cast<std::int64_t>(k_budget_ms));
+    GLINTFX_CHECK(dead.has_value());
+    GLINTFX_CHECK(dead->os_error_code() != EPROTO);
+    GLINTFX_CHECK(state.done_count == 0);
+}
+
+// Recording sink, as frame_request_present_test reads the same event back.
+struct received_event {
+    int count = 0;
+    gltfx_log_severity severity = gltfx_log_severity::trace;
+    bool name_matches = false;
+    std::size_t field_count = 99;
+};
+
+void recording_sink(void *sink_context, const gltfx_log_event &event) noexcept {
+    auto *received = static_cast<received_event *>(sink_context);
+    ++received->count;
+    received->severity = event.severity();
+    received->name_matches = event.name() == k_frame_callback_request_failed_event;
+    received->field_count = event.fields().size();
+}
+
+// C8 - the failure report of a frame request, through the real port, reaches a registered sink
+// once. Oracle: frame_request_present.hpp:41 (the event goes out, the presentation goes on).
+// Deviation, declared: this case puts nothing new on the wire; the wire evidence it reports is
+// the session's own setup traffic (messages >= 2), so the case is not vacuous.
+GLINTFX_TEST(c8_the_frame_request_failure_report_reaches_the_sink_once) {
+    wire_session session(fake_config{frame_policy::answer_done});
+    received_event received;
+    gltfx_log_set_sink(gltfx_log_sink{});
+    gltfx_log_set_sink(gltfx_log_sink{&recording_sink, &received, gltfx_log_severity::trace});
+    real_report_frame_callback_request_failed();
+    gltfx_log_set_sink(gltfx_log_sink{});
+
+    const fake_counts counts = session.fake().counts();
+    report("c8", counts);
+    GLINTFX_CHECK(counts.messages >= 2);
+    GLINTFX_CHECK(received.count == 1);
+    GLINTFX_CHECK(received.severity == gltfx_log_severity::warn);
+    GLINTFX_CHECK(received.name_matches);
+    GLINTFX_CHECK(received.field_count == 0);
+}
+
 } // namespace

@@ -2813,6 +2813,20 @@ if(UNIX)
     glintfx_add_wayland_xdg_shell_binding(egl_present_wiring_test)
     glintfx_add_egl(egl_present_wiring_test)
 
+    # WL-REAL-PORTS-UNIT-PROOF R1 (.trabalho/w9b/ordem-wl-real-ports-r1.md): the real_* wire
+    # bodies against the fake compositor of tests/wayland_fake/, over a socketpair() and
+    # wl_display_connect_to_fd(). Same hermetic source tree as incoming_poll_wiring_test, read
+    # from that target (its own test file filtered out). EGL is linked and never called: the
+    # egl_context_adapter.cpp sources drag it in; a case that calls EGL belongs to R2.
+    glintfx_add_test(wl_real_ports_test)
+    target_include_directories(wl_real_ports_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    get_target_property(_glintfx_wl_real_ports_sources incoming_poll_wiring_test SOURCES)
+    list(FILTER _glintfx_wl_real_ports_sources EXCLUDE REGEX "incoming_poll_wiring_test\\.cpp$")
+    target_sources(wl_real_ports_test PRIVATE ${_glintfx_wl_real_ports_sources}
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp")
+    glintfx_add_wayland_xdg_shell_binding(wl_real_ports_test)
+    glintfx_add_egl(wl_real_ports_test)
+
     glintfx_add_test(connection_failure_test)
     target_include_directories(connection_failure_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(connection_failure_test PRIVATE

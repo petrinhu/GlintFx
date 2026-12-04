@@ -528,16 +528,16 @@ gltfx_png_texture_view(const gltfx_png_decoded &decoded,
 //     type is upper case) and it is not IHDR, PLTE, IDAT nor IEND, so the
 //     image holds information this library cannot interpret (PNG 3, section
 //     13.1). The CgBI chunk some Apple tools write is such a chunk;
-//   - parse_failure, "chunk_order": a critical chunk out of its place
-//     (PNG 3, section 5.6): the first chunk is not IHDR; a second IHDR or a
-//     second PLTE; a PLTE after an IDAT; an IDAT after a run of IDAT chunks
-//     that another chunk ended;
+//   - parse_failure, "chunk_order": a chunk out of its place (PNG 3, section
+//     5.6): the first chunk is not IHDR, even an ancillary one with a wrong
+//     checksum; a second IHDR or PLTE; a PLTE after an IDAT; an IDAT after a
+//     run of IDAT chunks that another chunk ended;
 //   - for IHDR (PNG 3, section 11.2.1), in this order: parse_failure "ihdr"
-//     (its data is not 13 bytes), "width" or "height" (0, or above
+//     (its data is not 13 bytes), "width" then "height" (0, or above
 //     2147483647), "color_type" (not 0, 2, 3, 4 nor 6), "bit_depth" (a depth
-//     that colour type does not allow), "compression_method" or
+//     that colour type does not allow), "compression_method" then
 //     "filter_method" (not 0), "interlace_method" (neither 0 nor 1); then
-//     limit_exceeded "width", "height" or "pixels" (above max_width,
+//     limit_exceeded "width", then "height", then "pixels" (above max_width,
 //     max_height or max_pixels of gltfx_png_read_options);
 //   - parse_failure, "plte" (PNG 3, section 11.2.2): its data is empty or
 //     not a multiple of 3 bytes; it holds more than 256 entries, or, in an
@@ -548,8 +548,8 @@ gltfx_png_texture_view(const gltfx_png_decoded &decoded,
 //   - parse_failure, "image_data_missing": IEND comes before any IDAT
 //     (byte_offset() is IEND).
 //   And when `file` ends:
-//   - parse_failure, "iend_missing": `file` ends after a whole chunk and
-//     IEND was never met; byte_offset() is the size of `file`.
+//   - parse_failure, "iend_missing": `file` ends after the signature or a
+//     whole chunk and IEND was never met; byte_offset() is the size of `file`.
 // Nothing after IEND is read.
 // Proved by: png_chunk_walk_test (each refusal of the walk, by code,
 // rejected_value() and byte_offset(); the signature wrong at each byte).
@@ -558,9 +558,9 @@ gltfx_png_texture_view(const gltfx_png_decoded &decoded,
 // refused by the right name).
 //
 // ANCILLARY CHUNKS (the first letter of the type is lower case) never refuse
-// the file (PNG 3, section 13.1). Each one is kept, dropped or not read, and
-// each one that is dropped or not read counts once, in one counter of
-// gltfx_png_info:
+// the file (PNG 3, section 13.1), unless one comes before IHDR ("chunk_order",
+// above). Each one is kept, dropped or not read, and each one that is dropped
+// or not read counts once, in one counter of gltfx_png_info:
 //   - dropped because its checksum is wrong, while verify_checksums is true:
 //     ancillary_dropped_bad_crc;
 //   - not read, because this version does not read its type, known to
@@ -1466,7 +1466,7 @@ Uma linha por resposta e por decisão, com a linha do texto proposto onde ela ap
 | D-W8-1883, caso 2 (fluxo termina com a imagem) | Adler conferido; sobra no último IDAT ignorada | `png_decode.hpp:234-237`, `:279-280`; os IDAT inteiros depois do fim: D-WP1-0037, DIV-04, abaixo |
 | D-W8-1883, caso 3 (fluxo continua) | para na última linha; `zlib_checksum_checked = false`; CRC dos IDAT restantes conferido | `png_decode.hpp:221-227`, `:238-240` |
 | D-W8-1883, caso 4 (blocos depois dos dados) | percurso até o IEND; falta de IEND recusa; nada depois do IEND é lido | `png_info.hpp:17-21`, `:65-71` |
-| D-W8-1883, caso 5 (fora de ordem) | auxiliar fora de ordem, repetido ou malformado é ignorado e contado; crítico fora de ordem recusa | `png_info.hpp:49-52`, `:92-121`. O tRNS de imagem truecolour seguido de um PLTE sugerido também sai, porque a Tabela 7 da §5.6 pede o tRNS depois do PLTE |
+| D-W8-1883, caso 5 (fora de ordem) | auxiliar fora de ordem, repetido ou malformado é ignorado e contado; crítico fora de ordem recusa, e qualquer bloco antes do IHDR também (D-WP1-0173) | `png_info.hpp:49-52`, `:92-121`. O tRNS de imagem truecolour seguido de um PLTE sugerido também sai, porque a Tabela 7 da §5.6 pede o tRNS depois do PLTE |
 | D-W8-1884 | crítico desconhecido e CgBI: `unsupported`, `critical_chunk` | `png_info.hpp:45-48` |
 | D-W8-1885 | APNG: estática sempre; animação informada; acTL, fcTL e fdAT validados como auxiliares | `png_info.hpp:84-91`, `:110-123`, `:262-274`; o fdAT e todo fcTL: I-4, abaixo |
 | D-W8-1886 (e D-API-1) | `unspecified = 0` recusado; `rgba8` agora; os outros no fim, na W-PNG-2 | `png_decode.hpp:102-140`; Acréscimo da W-PNG-2 |
@@ -1957,11 +1957,11 @@ Uma linha por promessa pública, na ordem dos cabeçalhos. "Fatia" é a que cria
 | P-40 | cada recusa da caminhada, por código, ficha e `byte_offset()`, na ordem | `png_info.hpp:29-71` | `each_walk_refusal_by_code_token_and_offset`, `tests/png_chunk_walk_test.cpp` | `IMG-PNG-CHUNKS` | manifesto do gerador |
 | P-41 | assinatura errada em cada um dos oito bytes, e arquivo curto; `byte_offset()` 0, que não se distingue de "não anexado" (K-5) | `png_info.hpp:32-36` | `signature_wrong_at_each_byte_and_short_file`, `tests/png_chunk_walk_test.cpp` | `IMG-PNG-CHUNKS` | a assinatura da §5.2 |
 | P-42 | bloco crítico desconhecido e CgBI são recusados por nome | `png_info.hpp:45-48` | `unknown_critical_and_cgbi_refused_by_name`, `tests/png_chunk_walk_test.cpp` | `IMG-PNG-CHUNKS` | §13.1 |
-| P-43 | bloco crítico fora do lugar é recusado | `png_info.hpp:49-52` | `critical_chunks_out_of_place_refused`, `tests/png_chunk_walk_test.cpp` | `IMG-PNG-CHUNKS` | §5.6 |
-| P-44 | o IHDR aceita exatamente as combinações da norma, e recusa cada campo na ordem escrita | `png_info.hpp:53-59` | `every_colour_type_and_bit_depth_pair` e `ihdr_field_refusals_in_order`, `tests/png_ihdr_test.cpp` | `IMG-PNG-CHUNKS` | a tabela da §11.2.1, sobre os 65536 pares de bytes |
+| P-43 | bloco fora do lugar é recusado: crítico fora da ordem, ou qualquer bloco antes do IHDR, opcional inclusive (D-WP1-0173) | `png_info.hpp:49-52` | `critical_chunks_out_of_place_refused`, `tests/png_chunk_walk_test.cpp` | `IMG-PNG-CHUNKS` | §5.6 |
+| P-44 | o IHDR aceita exatamente as combinações da norma, e recusa cada campo na ordem escrita; com dois defeitos ao mesmo tempo, vale o campo que vem antes no arquivo: largura antes de altura, compressão antes de filtro, e nos limites largura, altura e total, nessa ordem (D-WP1-0175) | `png_info.hpp:53-59` | `every_colour_type_and_bit_depth_pair` e `ihdr_field_refusals_in_order`, `tests/png_ihdr_test.cpp` | `IMG-PNG-CHUNKS` | a tabela da §11.2.1, sobre os 65536 pares de bytes |
 | P-45 | as regras do PLTE | `png_info.hpp:60-64` | `plte_refusals_by_family`, `tests/png_chunk_walk_test.cpp` | `IMG-PNG-CHUNKS` | §11.2.2; famílias CVE-2015-8126 e CVE-2013-6954 |
-| P-46 | IEND com dados, IEND sem IDAT, arquivo sem IEND; nada depois do IEND é lido | `png_info.hpp:65-71` | `end_of_file_cases`, `tests/png_chunk_walk_test.cpp` | `IMG-PNG-CHUNKS` | manifesto; lixo depois do IEND não muda a resposta |
-| P-47 | bloco auxiliar nunca recusa; cada um descartado ou não lido conta uma vez, num contador; o descartado é lido como ausente | `png_info.hpp:78-96` | `each_ancillary_chunk_counts_once`, `tests/png_ancillary_test.cpp` | `IMG-PNG-CHUNKS` | as contagens que o gerador escolheu |
+| P-46 | IEND com dados, IEND sem IDAT, arquivo sem IEND, o arquivo só com a assinatura inclusive (D-WP1-0174); nada depois do IEND é lido | `png_info.hpp:65-71` | `end_of_file_cases`, `tests/png_chunk_walk_test.cpp` | `IMG-PNG-CHUNKS` | manifesto; lixo depois do IEND não muda a resposta |
+| P-47 | bloco auxiliar nunca recusa, salvo antes do IHDR (P-43); cada um descartado ou não lido conta uma vez, num contador; o descartado é lido como ausente | `png_info.hpp:78-96` | `each_ancillary_chunk_counts_once`, `tests/png_ancillary_test.cpp` | `IMG-PNG-CHUNKS` | as contagens que o gerador escolheu |
 | P-48 | as regras do tRNS | `png_info.hpp:97-101` | `trns_rules_by_family`, `tests/png_ancillary_test.cpp` | `IMG-PNG-CHUNKS` | §11.3.1.1; CVE-2004-0597 (tRNS maior que a paleta, 257 entradas) e Q12 (tRNS antes do PLTE) |
 | P-49 | as regras do acTL e do fcTL antes do IDAT | `png_info.hpp:110-114` | `apng_chunk_rules`, `tests/png_ancillary_test.cpp` | `IMG-PNG-CHUNKS` | §11.3.6 |
 | P-50 | as leituras: bytes quaisquer (testado em muitos arquivos, nunca em todos, K-2), trabalho linear, sem memória no sucesso, degradação na recusa, mesma resposta em toda plataforma | `png_info.hpp:128-153` | `every_cut_and_byte_swap_ends_in_success_or_refusal` (`tests/png_hostile_sweep_test.cpp`), `reads_ask_for_no_memory_on_success` (`tests/png_read_no_alloc_test.cpp`) e `walk_work_is_linear_in_file_bytes` (`tests/png_chunk_walk_test.cpp`), com as três leituras, a do texto inclusive | `IMG-PNG-CHUNKS` | sanitizadores; alocador substituído; contador de trabalho; respostas escritas no teste |
@@ -2026,7 +2026,7 @@ A lista fechada das fichas de `rejected_value()`, em pares de ficha e código, c
 | B-03 | `chunk_type` | `parse_failure` | byte do tipo que não é letra ASCII | bloco | `each_walk_refusal_by_code_token_and_offset` |
 | B-04 | `chunk_crc` | `parse_failure` | bloco crítico com soma errada, com `verify_checksums` ligado | bloco | `checksums_checked_only_when_asked` |
 | B-05 | `critical_chunk` | `unsupported` | bloco crítico desconhecido, inclusive o CgBI | bloco | `unknown_critical_and_cgbi_refused_by_name` |
-| B-06 | `chunk_order` | `parse_failure` | bloco crítico fora do lugar | bloco | `critical_chunks_out_of_place_refused` |
+| B-06 | `chunk_order` | `parse_failure` | bloco crítico fora do lugar, ou qualquer bloco, opcional inclusive, como primeiro bloco no lugar do IHDR (D-WP1-0173) | bloco | `critical_chunks_out_of_place_refused` |
 | B-07 | `ihdr` | `parse_failure` | dados do IHDR que não têm 13 bytes | IHDR (8) | `ihdr_field_refusals_in_order` |
 | B-08 | `width` | `parse_failure` | largura 0 ou acima de 2147483647 | IHDR (8) | `ihdr_field_refusals_in_order` |
 | B-09 | `height` | `parse_failure` | altura 0 ou acima de 2147483647 | IHDR (8) | `ihdr_field_refusals_in_order` |
@@ -2041,7 +2041,7 @@ A lista fechada das fichas de `rejected_value()`, em pares de ficha e código, c
 | B-18 | `plte` | `parse_failure` | PLTE vazio, sem múltiplo de 3, com mais de 256 entradas ou mais do que a profundidade indexa; PLTE em imagem cinza; imagem indexada sem PLTE antes do primeiro IDAT | bloco; no último caso, o primeiro IDAT | `plte_refusals_by_family` |
 | B-19 | `iend` | `parse_failure` | IEND com dados | bloco | `end_of_file_cases` |
 | B-20 | `image_data_missing` | `parse_failure` | IEND antes de qualquer IDAT | o IEND | `end_of_file_cases` |
-| B-21 | `iend_missing` | `parse_failure` | arquivo que acaba depois de um bloco inteiro, sem IEND | o tamanho do arquivo | `end_of_file_cases` |
+| B-21 | `iend_missing` | `parse_failure` | arquivo que acaba depois da assinatura ou de um bloco inteiro, sem IEND (D-WP1-0174) | o tamanho do arquivo | `end_of_file_cases` |
 | B-22 | `output_format` | `invalid_argument` | forma `unspecified` ou desconhecida (tamanhos, decodificação); ponte com forma que não é `rgba8`; na W-PNG-2, também forma que a imagem não pode tomar | não anexado | `unknown_output_format_values_refused_by_name`, `view_of_a_decode_passes_the_texture_check`; na ponte, também `bridge_refusals_in_order` (P-37); W-PNG-2: `forms_this_image_cannot_take_refused` |
 | B-23 | `interlace_method` | `unsupported` | imagem entrelaçada, na W-PNG-1 (sai na W-PNG-2) | IHDR (8) | `interlaced_refused_by_name` |
 | B-24 | `bytes_per_row` | `invalid_argument` | passo de linha menor que `min_bytes_per_row`; na ponte, passo menor que `width * 4`, a linha de `rgba8`, com a ficha e o sentido de `check_image_view()` (`decisao-cto-div.md`, seção R3b) | não anexado | `decode_argument_refusals_in_order`; na ponte, `bridge_refusals_in_order` (P-37) |
@@ -2063,7 +2063,7 @@ A lista fechada das fichas de `rejected_value()`, em pares de ficha e código, c
 | B-40 | `width` e `height` | `invalid_argument` | na ponte, um lado de `decoded` é zero: `width` primeiro, depois `height`, antes de todas as outras recusas da ponte, como `create_texture()` recusa (`decisao-cto-div.md`, seção R3). São fichas da ponte, separadas das homônimas do IHDR (B-08, B-09, B-15 e B-16), que usam outro código | não anexado | `zero_side_refused_by_name_before_pixels` e `bridge_refusals_in_order` (P-37) |
 | B-41 | `pixel_format` | `invalid_argument` | na ponte, o rótulo de `decoded` é `unspecified` ou um valor que esta versão não conhece, com a ficha e o sentido de `check_image_view()`, depois de `output_format` e antes de `bytes_per_row` e de `pixels` (`decisao-cto-div.md`, seção R3b). É ficha de `core/image_view.hpp`, nova nesta lista | não anexado | `bridge_refusals_in_order` (P-37) |
 
-**As mudanças contra a lista inicial da D-W8-1877** são as seis da decisão do CTO sobre o DIV-07 (`decisao-cto-div.md`, seção DIV-07, D-WP1-0038): `output` virou `pixels`; entraram `chunk_type` e `iend`; `scratch` ganhou `out_of_memory`; as recusas dos dados da imagem apontam o primeiro IDAT, **emenda da D-W8-1877**, que dizia "o início do bloco culpado"; e o 0 de `signature` fica escrito. Fora delas, a seção R3 do mesmo arquivo deu à ponte as fichas `width` e `height` com `invalid_argument` (B-40), e a seção R3b deu a ela a ficha `pixel_format` (B-41), nova na lista, e a `bytes_per_row` (B-24), que já estava nela. A ficha `image_data_trailing` não existe, porque o líder escolheu ignorar os IDAT que sobram (D-WP1-0037, DIV-04). Os blocos de texto, o bKGD, o pHYs, o sBIT, o mDCV, o cLLI, o fcTL e o fdAT nunca recusam: entram pelas regras de bloco auxiliar, que descartam e contam sem ficha nova.
+**As mudanças contra a lista inicial da D-W8-1877** são as seis da decisão do CTO sobre o DIV-07 (`decisao-cto-div.md`, seção DIV-07, D-WP1-0038): `output` virou `pixels`; entraram `chunk_type` e `iend`; `scratch` ganhou `out_of_memory`; as recusas dos dados da imagem apontam o primeiro IDAT, **emenda da D-W8-1877**, que dizia "o início do bloco culpado"; e o 0 de `signature` fica escrito. Fora delas, a seção R3 do mesmo arquivo deu à ponte as fichas `width` e `height` com `invalid_argument` (B-40), e a seção R3b deu a ela a ficha `pixel_format` (B-41), nova na lista, e a `bytes_per_row` (B-24), que já estava nela. A ficha `image_data_trailing` não existe, porque o líder escolheu ignorar os IDAT que sobram (D-WP1-0037, DIV-04). Os blocos de texto, o bKGD, o pHYs, o sBIT, o mDCV, o cLLI, o fcTL e o fdAT nunca recusam, salvo como primeiro bloco no lugar do IHDR (D-WP1-0173): entram pelas regras de bloco auxiliar, que descartam e contam sem ficha nova.
 
 **Os erros de `gltfx_load_file_bytes()`** (`not_found`, `invalid_argument`, `io_failure`, `out_of_memory`) passam pelo atalho de arquivo como vieram, com o caminho; as fichas deles são as de `file.hpp`, e nenhuma é nova.
 
@@ -2155,6 +2155,11 @@ Uma linha por achado da revisão R1 (`revisao-r1.md`), com a decisão do CTO (`d
 2. **"deflate_code_lengths" ganhou as quatro recusas que o texto não descrevia:** mais de 286 códigos de literal ou comprimento, mais de 30 de distância, repetição de comprimento sem comprimento antes dela, e repetição que passa do último código (D-WP1-0060 e D-WP1-0064). O inflate e o oráculo recusam as quatro (as fixtures 12 a 15 do kit de inflate). Nenhuma entrada a que o texto anterior dava ficha mudou de ficha: as quatro são recusadas na leitura das tabelas do bloco, antes de qualquer símbolo.
 3. **A linha DIV-14 da §7.1** deixou de afirmar que o caso começa com os seis defeitos ativos de uma vez, o que contradizia a errata R4 (D-WP1-0050). **A linha D-W8-1876 da §4** passou a dizer que a recusa ao pé da letra vale também onde o oráculo aceita.
 4. **As linhas do cabeçalho continuam as mesmas:** a ficha "deflate_code_lengths" passou de três linhas para quatro, e a "deflate_symbol", de duas para uma (`png_decode.hpp:267-271`). Nenhuma referência `arquivo:NN` mudou, fora a da marca da B-32. Para caber nas mesmas cinco linhas, três trechos já aprovados mudaram de redação: "the single case" virou "the one case", "or that has no end-of-block code" virou "or with no end-of-block code", e "a length code RFC 1951 does not define (286 and 287, and 284 with the extra bits 31)" virou "a length code 286 or 287, or 284 with extra bits 31". Os dois primeiros não mudam o sentido. O terceiro recusa os mesmos três códigos, mas a linha deixou de dizer de onde vem a regra; quem a procura acha na B-32 e na marca da §2.1.
+
+**Errata N5 do CTO** (`.trabalho/wpng1/errata-n5-api-png.md`). Três casos em que duas frases do texto aprovado apontavam respostas diferentes foram ao líder, e ele escolheu a opção recomendada em cada um. Nenhum nome, código ou assinatura mudou, e nenhuma referência `arquivo:NN` andou: as quatro trocas do cabeçalho mantêm a contagem de linhas de cada trecho.
+1. **Bloco opcional antes do cabeçalho:** recusa o arquivo com `chunk_order`, no lugar do bloco (D-WP1-0173). A frase "bloco opcional nunca recusa" ganhou essa exceção, no cabeçalho, na P-47 e abaixo do Apêndice B. A libpng, a libspng e a stb_image recusam esse arquivo; o leitor do Go o aceita.
+2. **Arquivo só com a assinatura:** `iend_missing`, com `byte_offset()` no fim do arquivo, que é 8 (D-WP1-0174). É a resposta de qualquer arquivo truncado entre dois blocos.
+3. **Dois defeitos ao mesmo tempo no IHDR:** vale o campo que vem antes no arquivo. "width" antes de "height", "compression_method" antes de "filter_method", e nos limites "width", "height" e "pixels", nessa ordem (D-WP1-0175). É a ordem da libspng, que também para no primeiro defeito.
 
 ---
 

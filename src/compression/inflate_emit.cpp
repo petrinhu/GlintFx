@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "compression/inflate_emit.hpp"
 
+#include "compression/adler32.hpp"
+
 // inflate_emit.cpp - the window is a ring of 32,768 bytes; its size is a power of two, so the wrap
 // is a mask.
 
@@ -13,6 +15,7 @@ void emit_byte(inflate_state &state, output_sink &sink, std::uint8_t value) noex
     if (state.history < k_inflate_window_size) {
         ++state.history;
     }
+    adler32_update_byte(state.adler, value);
     ++state.work_units;
     sink.put(value);
 }

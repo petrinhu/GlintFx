@@ -17,6 +17,7 @@
 #include "compression/inflate_field.hpp"
 #include "compression/inflate_state.hpp"
 #include "compression/output_sink.hpp"
+#include "compression/zlib_envelope.hpp"
 
 // inflate_machine.hpp - the driver of the inflate (IMG-INFLATE, section 2.1). Each step either
 // consumes one bit or byte of input, writes one byte of output, or changes phase. Calls return
@@ -192,6 +193,12 @@ inline void step_pure_header(inflate_state &state) noexcept {
     case inflate_phase::tables_build:
         build_dynamic_tables(state);
         break;
+    case inflate_phase::zlib_cmf_check:
+        check_zlib_cmf(state);
+        break;
+    case inflate_phase::zlib_flg_check:
+        check_zlib_flag(state);
+        break;
     default:
         break;
     }
@@ -208,6 +215,9 @@ inline step_flow step_pure_symbol(inflate_state &state) noexcept {
         break;
     case inflate_phase::block_end:
         finish_block(state);
+        break;
+    case inflate_phase::zlib_adler_check:
+        check_zlib_adler(state);
         break;
     case inflate_phase::done:
         return step_flow::done;

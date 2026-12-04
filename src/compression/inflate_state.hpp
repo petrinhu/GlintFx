@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "compression/adler32.hpp"
 #include "compression/bit_reader.hpp"
 #include "compression/deflate_format.hpp"
 #include "compression/huffman_decode.hpp"
@@ -60,6 +61,9 @@ enum class inflate_phase : std::uint8_t {
     distance_symbol,     // decodes a distance symbol
     distance_extra_add,  // adds the distance extra bits and checks the reach
     copy,                // copies one byte of the current match
+    zlib_cmf_check,      // CMF complete: CM and CINFO checked, then FLG is read
+    zlib_flg_check,      // FLG complete: FCHECK and FDICT checked, then the first block header
+    zlib_adler_check,    // the trailer is complete: compared when verification is on
     block_end,           // leaves the block: next header, or the end of the stream
     done,
     refused,
@@ -112,6 +116,12 @@ struct inflate_state {
     std::uint8_t repeat_symbol = 0;
 
     std::uint64_t work_units = 0; // output bytes and table positions written (D-WP1-0061)
+
+    bool zlib_wrapped = false;  // RFC 1950 envelope around the deflate stream
+    bool verify_adler = false;  // compare the trailer (the caller's verify_checksums)
+    bool adler_checked = false; // the trailer was compared and matched
+    std::uint32_t zlib_cmf = 0; // CMF of the envelope, kept for the FCHECK of FLG
+    adler32_sums adler{};       // Adler-32 of every output byte
 };
 
 // The work of a call so far: bytes taken from the source plus the units of work_units.

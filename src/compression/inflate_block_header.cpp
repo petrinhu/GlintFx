@@ -45,7 +45,14 @@ void check_stored_length(inflate_state &state) noexcept {
 
 void finish_block(inflate_state &state) noexcept {
     if (state.last_block) {
-        state.phase = inflate_phase::done;
+        if (state.zlib_wrapped) {
+            // The trailer starts on a byte boundary: the unread bits of the last byte are dropped.
+            state.bits.remaining = 0;
+            state.bits.current = 0;
+            start_field(state, 32, inflate_phase::zlib_adler_check);
+        } else {
+            state.phase = inflate_phase::done;
+        }
         return;
     }
     start_field(state, 3, inflate_phase::block_header);

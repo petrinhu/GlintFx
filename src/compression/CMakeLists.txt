@@ -13,4 +13,7 @@ target_sources(glintfx_library PRIVATE
     inflate_dynamic_header.cpp
     inflate_dynamic_tables.cpp
     inflate_emit.cpp
+    inflate_begin.cpp
+    zlib_envelope.cpp
+    adler32.cpp
 )

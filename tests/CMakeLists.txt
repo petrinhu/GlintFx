@@ -3769,18 +3769,43 @@ target_sources(inflate_huffman_table_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/compression/huffman_decode.cpp"
 )
 
-# IMG-INFLATE, commit 2 (TODO.md; GODS_LAWS.md GL-20 red first): the blocks, the window, the table
-# refusals and the cut of the kit. The src/compression units it links are listed beside it.
-glintfx_add_test(inflate_blocks_test)
-target_include_directories(inflate_blocks_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_sources(inflate_blocks_test PRIVATE
+# IMG-INFLATE, commits 2 and 3 (TODO.md; GODS_LAWS.md GL-20 red first): the pure inflate units, shared by
+# every test that proves them (they are not exported), the same shape as quad_vertices_test.
+set(GLINTFX_INFLATE_UNITS
     "${PROJECT_SOURCE_DIR}/src/compression/huffman_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/compression/inflate_block_header.cpp"
     "${PROJECT_SOURCE_DIR}/src/compression/inflate_codes.cpp"
     "${PROJECT_SOURCE_DIR}/src/compression/inflate_dynamic_header.cpp"
     "${PROJECT_SOURCE_DIR}/src/compression/inflate_dynamic_tables.cpp"
     "${PROJECT_SOURCE_DIR}/src/compression/inflate_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/adler32.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/zlib_envelope.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_begin.cpp"
 )
+
+glintfx_add_test(inflate_blocks_test)
+target_include_directories(inflate_blocks_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_blocks_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(inflate_zlib_test)
+target_include_directories(inflate_zlib_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_zlib_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(inflate_kit_test)
+target_include_directories(inflate_kit_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_kit_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(inflate_hostile_sweep_test)
+target_include_directories(inflate_hostile_sweep_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_hostile_sweep_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(inflate_no_alloc_test)
+target_include_directories(inflate_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_no_alloc_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(adler32_test)
+target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(adler32_test PRIVATE ${GLINTFX_INFLATE_UNITS})
 
 # Header hygiene gate (HDR-HYGIENE-FIX, reproving HDR-HYGIENE): proves
 # a public header still compiles and behaves after hostile system

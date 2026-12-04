@@ -7,6 +7,7 @@
 #include <span>
 #include <vector>
 
+#include "compression/inflate_begin.hpp"
 #include "compression/inflate_machine.hpp"
 #include "compression/inflate_state.hpp"
 
@@ -463,16 +464,27 @@ bool within_general_ceiling(const inflate_state &state, std::uint64_t entrada,
 
 } // namespace
 
+namespace {
+
+// The state of a call for a fixture: the zlib envelope when the fixture has one, Adler-32 verified.
+std::unique_ptr<inflate_state> state_for(bool zlib_wrapped) {
+    auto state = std::make_unique<inflate_state>();
+    glintfx::compression::detail::inflate_begin(*state, zlib_wrapped, true);
+    return state;
+}
+
+} // namespace
+
 // Criterion (b), strict cut in every byte: every proper prefix of an accepted raw fixture asks for
 // input on its first call, and never reports done or refused.
 GLINTFX_TEST(kit_raw_every_proper_prefix_asks_for_input_on_the_first_call) {
     std::size_t analysed = 0;
     for (const auto &fixture : glintfx::test_support::k_inflate_fixtures) {
-        if (fixture.zlib_wrapped || !fixture.accepted) {
+        if (!fixture.accepted) {
             continue;
         }
         for (std::size_t length = 0; length < fixture.stream.size(); ++length) {
-            auto state = std::make_unique<inflate_state>();
+            auto state = state_for(fixture.zlib_wrapped);
             span_source source{std::as_bytes(fixture.stream.first(length))};
             std::vector<std::byte> out(65536);
             const inflate_result result = inflate_run(*state, source, out);
@@ -492,7 +504,7 @@ GLINTFX_TEST(kit_raw_every_bit_cut_stays_in_the_ceiling_and_counts_the_done_vari
     std::size_t analysed = 0;
     std::size_t done_count = 0;
     for (const auto &fixture : glintfx::test_support::k_inflate_fixtures) {
-        if (fixture.zlib_wrapped || !fixture.accepted) {
+        if (!fixture.accepted) {
             continue;
         }
         const std::size_t total_bits = fixture.stream.size() * 8;
@@ -507,7 +519,7 @@ GLINTFX_TEST(kit_raw_every_bit_cut_stays_in_the_ceiling_and_counts_the_done_vari
                     input[bit / 8] = static_cast<std::uint8_t>(
                         forced != 0 ? (input[bit / 8] | mask) : (input[bit / 8] & ~mask));
                 }
-                auto state = std::make_unique<inflate_state>();
+                auto state = state_for(fixture.zlib_wrapped);
                 span_source source{as_input(input)};
                 std::vector<std::byte> out(65536);
                 const inflate_result result = inflate_run(*state, source, out);
@@ -530,14 +542,14 @@ GLINTFX_TEST(kit_raw_every_bit_cut_stays_in_the_ceiling_and_counts_the_done_vari
 GLINTFX_TEST(kit_raw_split_at_every_position_resumes_to_the_expected_output) {
     std::size_t analysed = 0;
     for (const auto &fixture : glintfx::test_support::k_inflate_fixtures) {
-        if (fixture.zlib_wrapped || !fixture.accepted) {
+        if (!fixture.accepted) {
             continue;
         }
         const std::vector<std::uint8_t> expected(fixture.expected.begin(), fixture.expected.end());
         const std::vector<std::uint8_t> whole(fixture.stream.begin(), fixture.stream.end());
         const auto &stream = whole;
         for (std::size_t split = 0; split <= stream.size(); ++split) {
-            auto state = std::make_unique<inflate_state>();
+            auto state = state_for(fixture.zlib_wrapped);
             chunked_source source{as_input(whole), split, 0};
             std::vector<std::uint8_t> output;
             inflate_status status = collect(*state, source, 65536, output);
@@ -550,7 +562,7 @@ GLINTFX_TEST(kit_raw_split_at_every_position_resumes_to_the_expected_output) {
             GLINTFX_CHECK(output == expected);
             ++analysed;
         }
-        auto state = std::make_unique<inflate_state>();
+        auto state = state_for(fixture.zlib_wrapped);
         chunked_source source{as_input(whole), 0, 0};
         std::vector<std::uint8_t> output;
         inflate_status status = inflate_status::need_input;

@@ -16,4 +16,5 @@ target_sources(glintfx_library PRIVATE
     inflate_begin.cpp
     zlib_envelope.cpp
     adler32.cpp
+    crc32.cpp
 )

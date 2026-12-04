@@ -36,6 +36,10 @@ add_subdirectory(core)
 # other subjects (GODS_LAWS.md GL-17: a new subject gets its own module).
 add_subdirectory(compression)
 
+# image layer (IMG-PNG-CHUNKS, GODS_LAWS.md GL-19): the pure PNG chunk walk. Its own
+# add_subdirectory() because it reads hostile bytes and is a subject of its own (GL-17).
+add_subdirectory(image)
+
 # gfss layer (GFSS-TOKEN, GODS_LAWS.md GL-19/GL-28): pure core, same
 # reason core/ above has no OS header - added as its own
 # add_subdirectory() rather than folded into core/'s (GODS_LAWS.md

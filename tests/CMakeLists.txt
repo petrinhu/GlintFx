@@ -3803,6 +3803,34 @@ glintfx_add_test(inflate_no_alloc_test)
 target_include_directories(inflate_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(inflate_no_alloc_test PRIVATE ${GLINTFX_INFLATE_UNITS})
 
+# IMG-PNG-CHUNKS, commit 1 (TODO.md; GODS_LAWS.md GL-20): the CRC-32 that the PNG chunk walk uses.
+glintfx_add_test(crc32_test)
+target_include_directories(crc32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(crc32_test PRIVATE "${PROJECT_SOURCE_DIR}/src/compression/crc32.cpp")
+
+# IMG-PNG-CHUNKS, commit 1 (decision D-WP1-0165): the test-side PNG builder, anchored to the kit's CRCs.
+glintfx_add_test(png_chunk_builder_test)
+
+# IMG-PNG-CHUNKS, commit 1 (decision D-WP1-0166): the internal units of the chunk walk. The walk tests link
+# these and NOT the .cpp that defines the public functions, so they prove the walk alone.
+set(GLINTFX_PNG_UNITS
+    "${PROJECT_SOURCE_DIR}/src/compression/crc32.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_frame.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_ihdr.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_plte.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_walk.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_walk_apply.cpp"
+)
+
+glintfx_add_test(png_chunk_walk_test)
+target_include_directories(png_chunk_walk_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_chunk_walk_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_ihdr_test)
+target_include_directories(png_ihdr_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_ihdr_test PRIVATE ${GLINTFX_PNG_UNITS})
+
 glintfx_add_test(adler32_test)
 target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(adler32_test PRIVATE ${GLINTFX_INFLATE_UNITS})

@@ -5,9 +5,7 @@
 
 #include <glintfx/core/err_code.hpp>
 
-#include "draw2d/gl_state_contract.hpp"
 #include "draw2d/piece_refusal.hpp"
-#include "draw2d/srgb_encoding.hpp"
 #include "draw2d/stroke_line_check.hpp"
 #include "draw2d/stroke_rect_check.hpp"
 #include "draw2d/surface_stencil.hpp"
@@ -18,10 +16,6 @@
 namespace glintfx {
 
 namespace {
-
-using render::GLenum;
-
-constexpr GLenum k_gl_color_buffer_bit = 0x00004000;
 
 // The room `reserve_pieces = 0` ("let the renderer choose") takes: a thousand pieces is 128 KiB of
 // vertices, enough that an ordinary frame never grows storage, small enough to cost nothing to a
@@ -51,8 +45,8 @@ constexpr std::size_t k_default_reserve_pieces = 1024;
 renderer_2d_impl::renderer_2d_impl(const renderer_2d_host &host_in,
                                    const render::gl_function_table &gl_in, bool srgb,
                                    draw2d::batch_allocator allocator) noexcept
-    : host(host_in), gl(gl_in), batch(allocator), pieces(allocator), srgb_framebuffer(srgb),
-      triangle_pixels(allocator) {}
+    : host(host_in), output(gl_in, allocator, srgb), pieces(allocator), triangle_pixels(allocator) {
+}
 
 gltfx_rslt<renderer_2d_impl *>
 renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function_table &gl,
@@ -62,26 +56,17 @@ renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function
     if (impl == nullptr) {
         return gltfx_rslt<renderer_2d_impl *>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
-    auto program = draw2d::create_embedded_program(impl->gl);
-    if (program.has_error()) {
-        delete impl;
-        return gltfx_rslt<renderer_2d_impl *>::err(program.err());
-    }
-    impl->program = program.value();
-    auto stream = draw2d::create_vertex_stream(impl->gl);
-    if (stream.has_error()) {
-        draw2d::destroy_embedded_program(impl->gl, impl->program);
-        delete impl;
-        return gltfx_rslt<renderer_2d_impl *>::err(stream.err());
-    }
-    impl->stream = stream.value();
-    impl->surface_stencil_present = draw2d::surface_has_stencil(impl->gl);
-    impl->curve_max_error_pixels = options.curve_max_error_pixels;
     const std::size_t room =
         options.reserve_pieces == 0 ? k_default_reserve_pieces : options.reserve_pieces;
-    if (!impl->batch.reserve(room) || !impl->pieces.reserve(room)) {
-        draw2d::destroy_vertex_stream(impl->gl, impl->stream);
-        draw2d::destroy_embedded_program(impl->gl, impl->program);
+    const gltfx_rslt<void> built = impl->output.build(room);
+    if (built.has_error()) {
+        delete impl;
+        return gltfx_rslt<renderer_2d_impl *>::err(built.err());
+    }
+    impl->surface_stencil_present = draw2d::surface_has_stencil(impl->output.table());
+    impl->curve_max_error_pixels = options.curve_max_error_pixels;
+    if (!impl->pieces.reserve(room)) {
+        impl->output.release();
         delete impl;
         return gltfx_rslt<renderer_2d_impl *>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
@@ -96,15 +81,18 @@ void renderer_2d_impl::destroy(renderer_2d_impl *impl) noexcept {
     // "Releases the renderer's GPU objects in ITS context": make it current first; if that fails
     // there is nothing more to do about it (never refused), the objects go with the context.
     if (impl->host.make_current(impl->host.context).has_value()) {
-        draw2d::destroy_vertex_stream(impl->gl, impl->stream);
-        draw2d::destroy_embedded_program(impl->gl, impl->program);
+        impl->output.release();
     }
     delete impl;
 }
 
 draw2d::texture_gl_access renderer_2d_impl::texture_access() noexcept {
-    return draw2d::texture_gl_access{
-        host.context, host.make_current, &gl, this, &renderer_2d_impl::hold_texture_release, this};
+    return draw2d::texture_gl_access{host.context,
+                                     host.make_current,
+                                     &output.table(),
+                                     this,
+                                     &renderer_2d_impl::hold_texture_release,
+                                     this};
 }
 
 bool renderer_2d_impl::hold_texture_release(void *renderer, texture_2d_impl *texture) noexcept {
@@ -150,7 +138,7 @@ void renderer_2d_impl::remember_error(const gltfx_err &error) noexcept {
 void renderer_2d_impl::begin_frame(const gltfx_frame_2d_desc &desc) noexcept {
     held_textures.release_held(); // D-W8-288: the textures of an abandoned frame
     // A frame already open is thrown away, undrawn (frame_tally counts it as abandoned).
-    batch.clear();
+    output.clear_batch();
     pieces.clear();
     frame_error.reset();
     tally.begin_frame();
@@ -165,18 +153,7 @@ void renderer_2d_impl::begin_frame(const gltfx_frame_2d_desc &desc) noexcept {
     surface_width = size.first;
     surface_height = size.second;
     if (desc.clear_color.has_value()) {
-        draw2d::set_gl_state_for_drawing(
-            gl, draw2d::draw_state_request{program.program, stream.vertex_array,
-                                           stream.vertex_buffer, stream.index_buffer, surface_width,
-                                           surface_height, srgb_framebuffer});
-        // With the surface encoding for us the clear color is written as it is (linear); with the
-        // option off the surface holds ENCODED values and the color is encoded here, as the program
-        // does for pieces.
-        const gltfx_rgba color =
-            srgb_framebuffer ? *desc.clear_color : draw2d::srgb_encode(*desc.clear_color);
-        gl.glClearColor(color.red, color.green, color.blue, color.alpha);
-        gl.glClear(k_gl_color_buffer_bit);
-        draw2d::leave_gl_state_after_drawing(gl, surface_width, surface_height, srgb_framebuffer);
+        output.clear_surface(surface_width, surface_height, *desc.clear_color);
     }
 }
 
@@ -338,68 +315,13 @@ void renderer_2d_impl::drop_pending_without_context() noexcept {
     for (std::size_t i = 0; i < pieces.size(); ++i) {
         tally.piece_dropped_graphics_failure();
     }
-    batch.clear();
+    output.clear_batch();
     pieces.clear();
 }
 
-bool renderer_2d_impl::add_piece_to_batch(const draw2d::pending_piece &piece) noexcept {
-    if (piece.kind == draw2d::piece_kind::triangles) {
-        // A triangle piece carries its texture (0 for none) and one read per vertex (T5): a change
-        // of texture starts another run, in paint order, as for a quad.
-        return batch.add_textured_triangles(
-            draw2d::textured_triangles{pieces.triangle_vertices(piece),
-                                       pieces.triangle_reads(piece),
-                                       pieces.triangle_indices(piece)},
-            draw2d::batch_state{program.program, piece.texture, 0});
-    }
-    // A quad carries its texture (0 for none) and where its corners read it (T4b-B1, D-W8-470):
-    // a change of texture between two pieces starts another run, in paint order, never reordered.
-    // A shadow carries its stencil role (R2D-SPRITE-SHADE H3b): it never shares a run with an
-    // ordinary piece, and draw_batch() gives its run the passes of shadow_group.hpp.
-    return batch.add_textured_quad(
-        piece.corners, piece.texture_corners, piece.color,
-        draw2d::batch_state{program.program, piece.texture, 0, piece.stencil});
-}
-
-std::size_t renderer_2d_impl::batch_pending_in_paint_order() noexcept {
-    // Paint order: (layer, submission). In place, allocates nothing, cannot fail (D-B4-2).
-    pieces.sort();
-    std::size_t added = 0;
-    for (std::size_t i = 0; i < pieces.size(); ++i) {
-        if (add_piece_to_batch(pieces.painted(i))) {
-            ++added;
-        } else {
-            tally.piece_dropped_out_of_memory();
-        }
-    }
-    return added;
-}
-
 bool renderer_2d_impl::upload_and_draw_batch() noexcept {
-    const gltfx_rslt<void> uploaded = draw2d::upload_batch(
-        gl, stream, draw2d::vertex_upload_technique::orphan_and_sub_data, batch);
-    if (uploaded.has_error()) {
-        remember_error(uploaded.err());
-        return false;
-    }
-    draw2d::set_gl_state_for_drawing(
-        gl, draw2d::draw_state_request{program.program, stream.vertex_array, stream.vertex_buffer,
-                                       stream.index_buffer, surface_width, surface_height,
-                                       srgb_framebuffer});
-    gl.glUniform2f(program.viewport_location, static_cast<float>(surface_width),
-                   static_cast<float>(surface_height));
-    gl.glUniform1i(program.encode_srgb_location, srgb_framebuffer ? 0 : 1);
-    // What draw_batch() starts from (T4b-B1, D-W8-473): the sampler reads unit 0, and no run is
-    // textured until one binds its texture; a uniform keeps its value in the program between
-    // flushes, so it is set every time.
-    gl.glUniform1i(program.texture_location, 0);
-    gl.glUniform1i(program.textured_location, 0);
-    // R2D-SPRITE-SHADE H3b: no fragment is discarded until a stencil pass asks; a flush that ended
-    // in a pass that discards left the uniform at 1 or 2 in the program.
-    gl.glUniform1i(program.stencil_discard_location, 0);
-    const gltfx_rslt<draw2d::batch_draw_counts> counts = draw2d::draw_batch(
-        gl, batch,
-        draw2d::batch_uniforms{program.textured_location, program.stencil_discard_location});
+    const gltfx_rslt<draw2d::batch_draw_counts> counts =
+        output.upload_and_draw(surface_width, surface_height);
     if (counts.has_error()) {
         remember_error(counts.err());
         return false;
@@ -428,13 +350,13 @@ void renderer_2d_impl::send_pending(bool explicit_barrier) noexcept {
         drop_pending_without_context();
         return;
     }
-    const std::size_t added = batch_pending_in_paint_order();
+    const std::size_t added = output.add_pieces_in_paint_order(pieces, tally);
     const bool drawn = added > 0 && upload_and_draw_batch();
     settle_piece_counts(added, drawn);
     // The closed list of what is left, after every flush and at the end of the frame, even an empty
     // one.
-    draw2d::leave_gl_state_after_drawing(gl, surface_width, surface_height, srgb_framebuffer);
-    batch.clear();
+    output.leave_state(surface_width, surface_height);
+    output.clear_batch();
     pieces.clear();
 }
 

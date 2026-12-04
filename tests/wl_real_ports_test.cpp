@@ -400,8 +400,8 @@ void recording_sink(void *sink_context, const gltfx_log_event &event) noexcept {
 
 // C8 - the failure report of a frame request, through the real port, reaches a registered sink
 // once. Oracle: frame_request_present.hpp:41 (the event goes out, the presentation goes on).
-// Deviation, declared: this case puts nothing new on the wire; the wire evidence it reports is
-// the session's own setup traffic (messages >= 2), so the case is not vacuous.
+// Deviation, declared: this case puts nothing new on the wire. Its own effect is checked instead:
+// the report leaves the connection usable, so a frame request made after it still gets its done.
 GLINTFX_TEST(c8_the_frame_request_failure_report_reaches_the_sink_once) {
     wire_session session(fake_config{frame_policy::answer_done});
     received_event received;
@@ -412,11 +412,19 @@ GLINTFX_TEST(c8_the_frame_request_failure_report_reaches_the_sink_once) {
 
     const fake_counts counts = session.fake().counts();
     report("c8", counts);
-    GLINTFX_CHECK(counts.messages >= 2);
     GLINTFX_CHECK(received.count == 1);
     GLINTFX_CHECK(received.severity == gltfx_log_severity::warn);
     GLINTFX_CHECK(received.name_matches);
     GLINTFX_CHECK(received.field_count == 0);
+    // The presentation goes on: the report did not kill the connection, and a new frame request
+    // still reaches its done (frame_request_present.hpp:41).
+    GLINTFX_CHECK(!real_connection_failure_if_dead(session.display()).has_value());
+    frame_state after;
+    wl_callback *callback = real_surface_frame(session.surface());
+    GLINTFX_CHECK(callback != nullptr);
+    GLINTFX_CHECK(real_callback_add_listener(callback, &k_frame_listener, &after) == 0);
+    GLINTFX_CHECK(pump_until(session.display(), [&] { return after.done_count >= 1; }));
+    real_callback_destroy(callback); // answered: the app frees the proxy after its done
 }
 
 } // namespace

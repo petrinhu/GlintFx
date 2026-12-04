@@ -31,6 +31,11 @@ add_library(glintfx::glintfx ALIAS glintfx_library)
 
 add_subdirectory(core)
 
+# compression layer (IMG-INFLATE, GODS_LAWS.md GL-19): the pure RFC 1951 inflate and the RFC 1950
+# envelope. Its own add_subdirectory() because it reads hostile bytes and shares no unit with the
+# other subjects (GODS_LAWS.md GL-17: a new subject gets its own module).
+add_subdirectory(compression)
+
 # gfss layer (GFSS-TOKEN, GODS_LAWS.md GL-19/GL-28): pure core, same
 # reason core/ above has no OS header - added as its own
 # add_subdirectory() rather than folded into core/'s (GODS_LAWS.md

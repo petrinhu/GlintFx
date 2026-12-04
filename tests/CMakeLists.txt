@@ -3757,6 +3757,18 @@ add_test(
 )
 set_tests_properties(hostile_kit_check_selftest PROPERTIES LABELS selftest)
 
+# IMG-INFLATE, commit 1 (TODO.md; GODS_LAWS.md GL-20 red first): the bit reader and the canonical
+# Huffman table of the pure inflate. Each test compiles the src/compression translation units it
+# proves (they are not exported), the same shape as quad_vertices_test.
+glintfx_add_test(inflate_bit_reader_test)
+target_include_directories(inflate_bit_reader_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+glintfx_add_test(inflate_huffman_table_test)
+target_include_directories(inflate_huffman_table_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_huffman_table_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/compression/huffman_decode.cpp"
+)
+
 # Header hygiene gate (HDR-HYGIENE-FIX, reproving HDR-HYGIENE): proves
 # a public header still compiles and behaves after hostile system
 # headers are included first (sys/sysmacros.h on Linux, windows.h

@@ -24,7 +24,8 @@
 //     "max_2_31_1" (the widest limits).
 //   - `label` is the declared interpretation label: "srgb", "linear", or "-" when none applies.
 //   - `zlib_verdict` is the oracle verdict on the exact IDAT bytes: "ok", "error",
-//     "incomplete", or "-" when the record has no stream.
+//     "incomplete", or "-" when the record has no stream. A verdict of "ok" followed by
+//     " unused=<n>" says the stream ends <n> bytes before the IDAT bytes do.
 
 namespace glintfx::test_support {
 

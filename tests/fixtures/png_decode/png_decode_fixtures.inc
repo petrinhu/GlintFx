@@ -7832,7 +7832,7 @@ inline constexpr std::uint16_t dec_314_samples[] = {
     0x0005, 0x0006, 0x0007, 0x0008,
 };
 
-inline constexpr png_decode_fixture dec_314 = { "fim-lixo-no-ultimo-idat", dec_314_file, 2, 2, 0, 8, dec_314_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-28", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_314 = { "fim-lixo-no-ultimo-idat", dec_314_file, 2, 2, 0, 8, dec_314_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-28", "ok", 0, false, "default", "srgb", "ok unused=3" };
 
 inline constexpr std::uint8_t dec_315_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -7847,7 +7847,7 @@ inline constexpr std::uint16_t dec_315_samples[] = {
     0x0005, 0x0006, 0x0007, 0x0008,
 };
 
-inline constexpr png_decode_fixture dec_315 = { "fim-idat-extra-depois-do-fluxo", dec_315_file, 2, 2, 0, 8, dec_315_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-29", "ok", 0, false, "default", "srgb", "ok" };
+inline constexpr png_decode_fixture dec_315 = { "fim-idat-extra-depois-do-fluxo", dec_315_file, 2, 2, 0, 8, dec_315_samples, {}, {}, 0x9f685859a1bbdb99ull, "P-29", "ok", 0, false, "default", "srgb", "ok unused=2" };
 
 inline constexpr std::uint8_t dec_316_file[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,

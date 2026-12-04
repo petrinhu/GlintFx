@@ -857,7 +857,12 @@ def first_start(starts, ctype):
 def dec_add(name, group, file_bytes, width, height, ct, depth, *, starts=None, samples=None,
             palette=None, trns=None, stream=None, refusal="ok", offset=0, verify=False,
             options="default", label="-"):
-    verdict = oracle(stream, True)[0] if stream is not None else "-"
+    if stream is not None:
+        verdict, detail, _ = oracle(stream, True)
+        # the record keeps the oracle's unused_data count when the stream ends before the IDAT bytes do
+        verdict = verdict + " " + detail.split(" ")[-1] if "unused=" in detail else verdict
+    else:
+        verdict = "-"
     if samples is not None:
         digest = "%016x" % fnv1a64(expand_rgba8(width, height, ct, depth, samples, palette or [], trns or []))
     else:
@@ -1118,7 +1123,7 @@ def group_end_of_stream():
     parts = [(b"IHDR", ihdr_data(2, 2, 8, 0)), (b"IDAT", stream), (b"IDAT", b"\x12\x34"), (b"IEND", b"")]
     file_bytes, starts = assemble_png(parts)
     dec_add("fim-idat-extra-depois-do-fluxo", "P-29", file_bytes, 2, 2, 0, 8, starts=starts, samples=samples,
-            stream=stream, label="srgb")
+            stream=stream + b"\x12\x34", label="srgb")
     long_scan = scan + bytes(64)
     long_stream = zlib_wrap(deflate_blocks([("fixed", long_scan)]), long_scan)
     parts = [(b"IHDR", ihdr_data(2, 2, 8, 0)), (b"IDAT", long_stream), (b"IEND", b"")]

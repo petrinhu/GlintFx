@@ -703,7 +703,7 @@ def _verify_decode(root, lines):
                 except KitError:
                     pass
             elif refusal.startswith("internal:"):
-                if zlib_verdict not in ("ok", "error", "incomplete"):
+                if zlib_verdict.split(" ")[0] not in ("ok", "error", "incomplete"):
                     bad.append("internal refusal without an oracle verdict")
             else:
                 bad.append("refusal %s is not known to the check" % refusal)

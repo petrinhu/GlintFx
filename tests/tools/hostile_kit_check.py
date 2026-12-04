@@ -909,7 +909,7 @@ def _write_kit(root, files):
             handle.write(text)
 
 
-def _run_case(base, name, expect_ok, mutate=None, crlf=False, expect_count=None):
+def _run_case(base, name, expect_ok, mutate=None, crlf=False, expect_count=None, only_reason=None):
     root = tempfile.mkdtemp(prefix="hostile_kit_selftest_", dir=base)
     try:
         files = _kit_files()
@@ -926,6 +926,9 @@ def _run_case(base, name, expect_ok, mutate=None, crlf=False, expect_count=None)
             counts_ok = all(expect_count in line for line in lines)
         else:
             counts_ok = True
+        if only_reason is not None:
+            # the case must fail for this one reason and no other, so it proves the gate it names
+            counts_ok = counts_ok and len(failures) == 1 and only_reason in failures[0]
         result = passed == expect_ok and counts_ok
         return result, name, failures, lines
     finally:
@@ -985,7 +988,7 @@ def selftest():
 
         results.append(_run_case(base, "decodificacao: resumo do legado que nao bate", False, bad_legacy_digest))
         results.append(_run_case(base, "decodificacao: veredito do zlib divergente sem nome na lista", False,
-                                 zlib_divergence))
+                                 zlib_divergence, only_reason="zlib verdict"))
         results.append(_run_case(base, "decodificacao: familia vazia (piso GL-40)", False, empty_decode_family))
         results.append(_run_case(base, "manifesto que mente no resumo do pixel de origem", False, lie_source))
         results.append(_run_case(base, "amostra do .inc que nao bate com a decodificacao", False, bad_sample))

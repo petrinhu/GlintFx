@@ -98,11 +98,12 @@
 // argument is RECURSION on THIS SAME parser (parse_not_argument() below
 // calls parse_selector_list_impl() again, on the raw bytes selector_
 // ast.hpp's own gfss_simple_selector::raw_argument already captured for
-// every functional pseudo-class) - `depth` is threaded through every
-// helper on this call path (parse_one_simple_selector/
+// every functional pseudo-class) - `context` (parse_context: the `:not()`
+// nesting count and the declared combinator bound) is threaded through
+// every helper on this call path (parse_one_simple_selector/
 // parse_pseudo_selector/parse_functional_pseudo/parse_compound_selector/
 // parse_complex_selector/parse_selector_list_impl itself) as a single
-// `int` PARAMETER, never a mutable global or a thread_local counter -
+// const reference, never a mutable global or a thread_local counter -
 // ONE owner (parse_selector_list_impl's own caller, either the public
 // parse_selector_list() at depth 0 or attach_not_argument() one level
 // deeper) means there is no second place a count could be incremented
@@ -117,6 +118,17 @@ namespace {
 
 using token_vector = std::vector<gltfx_gfss_token>;
 
+// What every call of the recursive core carries down: how many `:not()`
+// this call is already inside (the anti-DoS bound, k_max_not_nesting_depth)
+// and the declared combinator bound (CADEIA-DE-COMBINADORES-SEM-TETO). One
+// value, passed by const reference, so no helper needs a fifth parameter
+// (GL-17: at most four). Both fields are read-only inside a call; only
+// parse_not_argument() makes a nested context, with one more `:not()`.
+struct parse_context {
+    int not_depth = 0;
+    selector_parse_limits limits{};
+};
+
 // Forward-declared here, DEFINED near the bottom of this anonymous
 // namespace (right after parse_complex_selector(), which it calls) - a
 // genuine forward reference, not a stylistic choice: parse_not_argument()
@@ -125,7 +137,8 @@ using token_vector = std::vector<gltfx_gfss_token>;
 // (GFSS-SEL-PARSE-NOT's own recursion, TODO.md, 05/09/2026 - this file's
 // own top comment above explains why `depth` is a plain threaded
 // parameter, never a global).
-[[nodiscard]] selector_parse_result parse_selector_list_impl(std::string_view text, int depth);
+[[nodiscard]] selector_parse_result parse_selector_list_impl(std::string_view text,
+                                                             const parse_context &context);
 
 [[nodiscard]] gltfx_gfss_diagnostic make_diagnostic(const gltfx_gfss_token &at,
                                                     std::string_view expected) noexcept {
@@ -402,14 +415,17 @@ struct not_argument_outcome {
 // own header comment documents the exact N that proved this the hard
 // way before this comment existed).
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
-[[nodiscard]] not_argument_outcome parse_not_argument(std::string_view raw_argument, int depth) {
+[[nodiscard]] not_argument_outcome parse_not_argument(std::string_view raw_argument,
+                                                      const parse_context &context) {
     // NOT `const` (GODS_LAWS.md L-17's own "o gemeo" caught this once
     // already in this fatia, by performance-move-const-arg, before this
     // comment existed): a `const selector_parse_result` here would make
     // `std::move(nested.value.selectors)` below silently degrade into a
     // COPY of the whole nested vector-of-vectors, the exact allocation
     // this move exists to avoid.
-    selector_parse_result nested = parse_selector_list_impl(raw_argument, depth + 1);
+    const parse_context nested_context{.not_depth = context.not_depth + 1,
+                                       .limits = context.limits};
+    selector_parse_result nested = parse_selector_list_impl(raw_argument, nested_context);
     if (!nested.ok) {
         // Propagates the NESTED diagnostic UNCHANGED - the SAME
         // "propagate upward, never re-diagnose" layering this file's own
@@ -447,8 +463,8 @@ struct not_argument_outcome {
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
 [[nodiscard]] simple_selector_outcome attach_not_argument(gfss_simple_selector selector,
                                                           const gltfx_gfss_token &function_token,
-                                                          int depth) {
-    if (depth >= k_max_not_nesting_depth) {
+                                                          const parse_context &context) {
+    if (context.not_depth >= k_max_not_nesting_depth) {
         return {.ok = false,
                 .selector = {},
                 .diagnostic = make_diagnostic(function_token, k_expected_not_recursion_limit)};
@@ -456,7 +472,7 @@ struct not_argument_outcome {
     // NOT `const` - same reason as parse_not_argument()'s own `nested`
     // local just above: `std::move(argument.selectors)` below needs a
     // non-const source or it silently falls back to a copy.
-    not_argument_outcome argument = parse_not_argument(selector.raw_argument, depth);
+    not_argument_outcome argument = parse_not_argument(selector.raw_argument, context);
     if (!argument.ok) {
         return {.ok = false, .selector = {}, .diagnostic = argument.diagnostic};
     }
@@ -518,7 +534,8 @@ attach_anb_validation(gfss_simple_selector selector) noexcept {
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
 [[nodiscard]] simple_selector_outcome parse_functional_pseudo(const token_vector &tokens,
                                                               std::size_t function_index,
-                                                              std::size_t &index, int depth) {
+                                                              std::size_t &index,
+                                                              const parse_context &context) {
     const gltfx_gfss_token &function_token = tokens[function_index];
     const std::string_view name = function_name(function_token.lexeme);
     const auto argument = capture_functional_argument(tokens, function_index + 1, function_token);
@@ -532,7 +549,7 @@ attach_anb_validation(gfss_simple_selector selector) noexcept {
                                   .attribute_value = {},
                                   .not_selectors = {}};
     if (name == std::string_view{"not"}) {
-        return attach_not_argument(std::move(selector), function_token, depth);
+        return attach_not_argument(std::move(selector), function_token, context);
     }
     // Every OTHER functional pseudo-class name reaching here is one of
     // the four An+B ones (selector_pseudo_vocabulary.hpp's own closed
@@ -550,7 +567,8 @@ attach_anb_validation(gfss_simple_selector selector) noexcept {
 // argument()/parse_functional_pseudo() above, one level further out.
 [[nodiscard]] simple_selector_outcome
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
-parse_pseudo_selector(const token_vector &tokens, std::size_t &index, int depth) {
+parse_pseudo_selector(const token_vector &tokens, std::size_t &index,
+                      const parse_context &context) {
     const gltfx_gfss_token &colon = tokens[index];
     const std::size_t next_index = index + 1;
     if (next_index >= tokens.size() || !tokens_are_adjacent(colon, tokens[next_index])) {
@@ -596,7 +614,7 @@ parse_pseudo_selector(const token_vector &tokens, std::size_t &index, int depth)
                     .selector = {},
                     .diagnostic = make_diagnostic(next, k_expected_known_pseudo_function)};
         }
-        return parse_functional_pseudo(tokens, next_index, index, depth);
+        return parse_functional_pseudo(tokens, next_index, index, context);
     }
     return {.ok = false,
             .selector = {},
@@ -779,7 +797,8 @@ struct compound_parse_outcome {
 // removing noexcept here closes the gap between the two.
 [[nodiscard]] std::optional<simple_selector_outcome>
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
-parse_one_simple_selector(const token_vector &tokens, std::size_t &index, int depth) {
+parse_one_simple_selector(const token_vector &tokens, std::size_t &index,
+                          const parse_context &context) {
     const gltfx_gfss_token &tok = tokens[index];
     if (tok.kind == gltfx_gfss_token_kind::ident) {
         const gfss_simple_selector selector{.kind = gfss_simple_selector_kind::type,
@@ -817,7 +836,7 @@ parse_one_simple_selector(const token_vector &tokens, std::size_t &index, int de
         if (starts_pseudo_element(tokens, index)) {
             return parse_pseudo_element(tokens, index);
         }
-        return parse_pseudo_selector(tokens, index, depth);
+        return parse_pseudo_selector(tokens, index, context);
     }
     if (tok.kind == gltfx_gfss_token_kind::open_square) {
         return parse_attribute_selector(tokens, index);
@@ -841,10 +860,11 @@ parse_one_simple_selector(const token_vector &tokens, std::size_t &index, int de
 // list_impl() (never noexcept) without crossing a noexcept boundary.
 [[nodiscard]] compound_parse_outcome
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
-parse_compound_selector(const token_vector &tokens, std::size_t &index, int depth) {
+parse_compound_selector(const token_vector &tokens, std::size_t &index,
+                        const parse_context &context) {
     gfss_compound_selector compound;
     for (;;) {
-        auto one = parse_one_simple_selector(tokens, index, depth);
+        auto one = parse_one_simple_selector(tokens, index, context);
         if (!one.has_value()) {
             break;
         }
@@ -867,6 +887,24 @@ struct complex_parse_outcome {
     gltfx_gfss_diagnostic diagnostic{};
 };
 
+// Charges one combinator against the declared bound of ONE complex selector
+// (CADEIA-DE-COMBINADORES-SEM-TETO, D-WP1-0120). `spent` is compared BEFORE
+// it grows, so the count cannot wrap. A refusal points at the combinator
+// that passed the bound, never at the text after it - the analysis stops
+// there, the same position convention parse_not_argument() already uses.
+[[nodiscard]] std::optional<complex_parse_outcome>
+charge_combinator(const token_vector &tokens, std::size_t combinator_index, std::size_t &spent,
+                  const selector_parse_limits &limits) {
+    if (spent < limits.max_combinators_per_complex_selector) {
+        ++spent;
+        return std::nullopt;
+    }
+    return complex_parse_outcome{
+        .ok = false,
+        .complex_selector = {},
+        .diagnostic = make_diagnostic(tokens[combinator_index], k_expected_combinator_chain_limit)};
+}
+
 // One complex selector: a head compound selector, then zero or more
 // (combinator, compound) pairs (selector_ast.hpp's own gfss_complex_
 // selector). An explicit combinator delim ('>'/'+'/'~') always wins
@@ -882,14 +920,17 @@ struct complex_parse_outcome {
 // selector_list_impl() below, was never noexcept in the first place.
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
 [[nodiscard]] complex_parse_outcome parse_complex_selector(const token_vector &tokens,
-                                                           std::size_t &index, int depth) {
-    auto head = parse_compound_selector(tokens, index, depth);
+                                                           std::size_t &index,
+                                                           const parse_context &context) {
+    auto head = parse_compound_selector(tokens, index, context);
     if (!head.ok) {
         return {.ok = false, .complex_selector = {}, .diagnostic = head.diagnostic};
     }
     gfss_complex_selector complex_selector{.head = std::move(head.compound), .rest = {}};
+    std::size_t combinators_seen = 0;
 
     for (;;) {
+        const std::size_t separator_index = index;
         const bool skipped_whitespace = skip_whitespace(tokens, index);
         const std::optional<gfss_combinator> explicit_combinator =
             explicit_combinator_from(tokens[index]);
@@ -899,13 +940,17 @@ struct complex_parse_outcome {
         if (!explicit_combinator.has_value() && (!skipped_whitespace || at_list_boundary)) {
             break;
         }
+        const std::size_t at = explicit_combinator.has_value() ? index : separator_index;
+        if (auto refusal = charge_combinator(tokens, at, combinators_seen, context.limits)) {
+            return *refusal;
+        }
         const gfss_combinator combinator =
             explicit_combinator.value_or(gfss_combinator::descendant);
         if (explicit_combinator.has_value()) {
             ++index;
             skip_whitespace(tokens, index);
         }
-        auto next = parse_compound_selector(tokens, index, depth);
+        auto next = parse_compound_selector(tokens, index, context);
         if (!next.ok) {
             return {.ok = false, .complex_selector = {}, .diagnostic = next.diagnostic};
         }
@@ -923,14 +968,15 @@ struct complex_parse_outcome {
 // the top-level call the public parse_selector_list() below makes, one
 // more each time attach_not_argument() recurses).
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
-[[nodiscard]] selector_parse_result parse_selector_list_impl(std::string_view text, int depth) {
+[[nodiscard]] selector_parse_result parse_selector_list_impl(std::string_view text,
+                                                             const parse_context &context) {
     const token_vector tokens = gltfx_gfss_tokenize(text);
     std::size_t index = 0;
     skip_whitespace(tokens, index);
 
     gfss_selector_list list;
     for (;;) {
-        auto complex_result = parse_complex_selector(tokens, index, depth);
+        auto complex_result = parse_complex_selector(tokens, index, context);
         if (!complex_result.ok) {
             return {.ok = false, .value = {}, .diagnostic = complex_result.diagnostic};
         }
@@ -956,7 +1002,12 @@ struct complex_parse_outcome {
 } // namespace
 
 selector_parse_result parse_selector_list(std::string_view text) {
-    return parse_selector_list_impl(text, 0);
+    return parse_selector_list(text, selector_parse_limits{});
+}
+
+selector_parse_result parse_selector_list(std::string_view text,
+                                          const selector_parse_limits &limits) {
+    return parse_selector_list_impl(text, parse_context{.not_depth = 0, .limits = limits});
 }
 
 } // namespace glintfx::style::detail

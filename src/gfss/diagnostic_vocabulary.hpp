@@ -118,6 +118,13 @@
 // "base de consumidores aberta e desconhecida"), the same self-imposed
 // category internal_tokenizer_defect already belongs to.
 //
+// CADEIA-DE-COMBINADORES-SEM-TETO (TODO.md, D-WP1-0120) ADDS ONE ROW UNDER
+// THE SAME POLICY: combinator_chain_limit is selector_parse.cpp's own
+// diagnostic for a complex selector that passes the declared number of
+// combinators (default 256, Decisao 5 do ESCOPO.md). Like not_recursion_
+// limit, it names no grammar condition of the CSS format; it is this
+// LIBRARY's own anti-DoS bound on the backtracking chain.
+//
 // GFSS-VALUE (TODO.md) IS THE SECOND FATIA TO ADD ROWS HERE UNDER THE
 // 27/08/2026 POLICY ABOVE (component_value, known_dimension_unit) -
 // value_parse.cpp is the producer. known_dimension_unit was named
@@ -303,6 +310,7 @@ enum class gfss_diagnostic_producer : std::uint8_t {
     X(attribute_value, selector_parse)                                                             \
     X(closing_square_bracket, selector_parse)                                                      \
     X(not_recursion_limit, selector_parse)                                                         \
+    X(combinator_chain_limit, selector_parse)                                                      \
     X(answerable_pseudo_class, selector_parse)                                                     \
     X(component_value, value_parse)                                                                \
     X(known_dimension_unit, value_parse)                                                           \

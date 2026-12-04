@@ -151,6 +151,17 @@ class wire_session {
     }
 
     ~wire_session() {
+        // libwayland does not free the proxies the application created: destroy them locally
+        // (no wire message, the peer may already be gone), then disconnect.
+        if (surface_ != nullptr) {
+            wl_proxy_destroy(reinterpret_cast<wl_proxy *>(surface_));
+        }
+        if (compositor_ != nullptr) {
+            wl_proxy_destroy(reinterpret_cast<wl_proxy *>(compositor_));
+        }
+        if (registry_ != nullptr) {
+            wl_proxy_destroy(reinterpret_cast<wl_proxy *>(registry_));
+        }
         if (display_ != nullptr) {
             wl_display_disconnect(display_);
         }
@@ -276,7 +287,8 @@ GLINTFX_TEST(c3_a_destroyed_pending_callback_never_reaches_its_old_listener) {
 // (a dead connection reports the os error EPROTO and the rejected interface).
 GLINTFX_TEST(c4_a_protocol_error_is_reported_as_a_protocol_error_naming_the_surface) {
     wire_session session(fake_config{frame_policy::answer_error_keep_open});
-    GLINTFX_CHECK(real_surface_frame(session.surface()) != nullptr);
+    wl_callback *callback = real_surface_frame(session.surface());
+    GLINTFX_CHECK(callback != nullptr);
     GLINTFX_CHECK(!real_poll_for(session.display(), 2000)); // the error is dispatched: false
 
     const auto dead = real_connection_failure_if_dead(session.display());
@@ -284,6 +296,7 @@ GLINTFX_TEST(c4_a_protocol_error_is_reported_as_a_protocol_error_naming_the_surf
     GLINTFX_CHECK(dead.has_value());
     GLINTFX_CHECK(dead->os_error_code() == EPROTO);
     GLINTFX_CHECK(dead->rejected_value() == "wl_surface");
+    real_callback_destroy(callback); // never answered: the proxy is ours to free
 }
 
 // C5 - the fake sends the error and closes before the client reads; the client writes one more
@@ -291,10 +304,13 @@ GLINTFX_TEST(c4_a_protocol_error_is_reported_as_a_protocol_error_naming_the_surf
 // EPIPE must not replace it, which is the technique of libwayland's error_code_after_epipe).
 GLINTFX_TEST(c5_a_protocol_error_followed_by_close_stays_a_protocol_error) {
     wire_session session(fake_config{frame_policy::error_then_close});
-    GLINTFX_CHECK(real_surface_frame(session.surface()) != nullptr);
+    wl_callback *first = real_surface_frame(session.surface());
+    GLINTFX_CHECK(first != nullptr);
     GLINTFX_CHECK(!real_poll_for(session.display(), 2000)); // the error arrives, the fake closes
 
-    (void)real_surface_frame(session.surface()); // the client writes after the close
+    wl_callback *after_close =
+        real_surface_frame(session.surface()); // the client writes after the close
+    GLINTFX_CHECK(after_close != nullptr);
     GLINTFX_CHECK(!real_poll_for(session.display(), 200));
 
     const auto dead = real_connection_failure_if_dead(session.display());
@@ -303,6 +319,8 @@ GLINTFX_TEST(c5_a_protocol_error_followed_by_close_stays_a_protocol_error) {
     GLINTFX_CHECK(dead.has_value());
     GLINTFX_CHECK(dead->os_error_code() == EPROTO);
     GLINTFX_CHECK(dead->rejected_value() == "wl_surface");
+    real_callback_destroy(after_close);
+    real_callback_destroy(first);
 }
 
 // C6 - the fake stops reading until the client's send buffer is full; the client's transient
@@ -356,6 +374,7 @@ GLINTFX_TEST(c7_a_close_in_the_middle_of_a_wait_ends_the_wait_as_a_lost_connecti
     GLINTFX_CHECK(dead.has_value());
     GLINTFX_CHECK(dead->os_error_code() != EPROTO);
     GLINTFX_CHECK(state.done_count == 0);
+    real_callback_destroy(callback); // never answered: the proxy is ours to free
 }
 
 // Recording sink, as frame_request_present_test reads the same event back.

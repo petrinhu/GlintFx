@@ -8,4 +8,9 @@
 
 target_sources(glintfx_library PRIVATE
     huffman_decode.cpp
+    inflate_block_header.cpp
+    inflate_codes.cpp
+    inflate_dynamic_header.cpp
+    inflate_dynamic_tables.cpp
+    inflate_emit.cpp
 )

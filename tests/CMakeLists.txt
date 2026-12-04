@@ -3769,6 +3769,19 @@ target_sources(inflate_huffman_table_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/compression/huffman_decode.cpp"
 )
 
+# IMG-INFLATE, commit 2 (TODO.md; GODS_LAWS.md GL-20 red first): the blocks, the window, the table
+# refusals and the cut of the kit. The src/compression units it links are listed beside it.
+glintfx_add_test(inflate_blocks_test)
+target_include_directories(inflate_blocks_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_blocks_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/compression/huffman_decode.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_block_header.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_codes.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_dynamic_header.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_dynamic_tables.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_emit.cpp"
+)
+
 # Header hygiene gate (HDR-HYGIENE-FIX, reproving HDR-HYGIENE): proves
 # a public header still compiles and behaves after hostile system
 # headers are included first (sys/sysmacros.h on Linux, windows.h

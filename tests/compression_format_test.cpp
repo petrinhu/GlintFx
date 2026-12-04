@@ -81,3 +81,49 @@ GLINTFX_TEST(adler32_modulus_is_65521) {
     GLINTFX_CHECK_EQ(glintfx::compression::detail::k_adler32_modulus,
                      static_cast<std::uint32_t>(65521));
 }
+
+// IMG-INFLATE, commit 2: the length and distance tables of RFC 1951 section 3.2.5, and the order of
+// the code length code lengths of section 3.2.7. Each base plus 2^extra must reach the next base,
+// so a transcription slip shows as a gap or an overlap. The one overlap the norm leaves open is
+// symbol 284 with extra 31, which reaches 258 (the same length as symbol 285): D-WP1-0059 accepts
+// it.
+GLINTFX_TEST(deflate_length_table_has_29_entries_from_3_to_258) {
+    GLINTFX_CHECK_EQ(glintfx::compression::detail::k_deflate_length_base.size(), std::size_t{29});
+    GLINTFX_CHECK_EQ(glintfx::compression::detail::k_deflate_length_base.front(),
+                     static_cast<std::uint16_t>(3));
+    GLINTFX_CHECK_EQ(glintfx::compression::detail::k_deflate_length_base.back(),
+                     static_cast<std::uint16_t>(258));
+    GLINTFX_CHECK_EQ(glintfx::compression::detail::k_deflate_length_extra.back(),
+                     static_cast<std::uint8_t>(0));
+}
+
+GLINTFX_TEST(deflate_length_ranges_tile_the_symbols_except_the_open_284_overlap) {
+    const auto &base = glintfx::compression::detail::k_deflate_length_base;
+    const auto &extra = glintfx::compression::detail::k_deflate_length_extra;
+    for (std::size_t index = 0; index + 1 < base.size(); ++index) {
+        const std::uint32_t reach = base[index] + (1U << extra[index]);
+        if (index == 27) {
+            GLINTFX_CHECK_EQ(reach, std::uint32_t{259}); // 284: 227 + 31 = 258 = symbol 285
+        } else {
+            GLINTFX_CHECK_EQ(reach, static_cast<std::uint32_t>(base[index + 1]));
+        }
+    }
+}
+
+GLINTFX_TEST(deflate_distance_ranges_tile_the_window_up_to_32768) {
+    const auto &base = glintfx::compression::detail::k_deflate_distance_base;
+    const auto &extra = glintfx::compression::detail::k_deflate_distance_extra;
+    GLINTFX_CHECK_EQ(base.size(), std::size_t{30});
+    for (std::size_t index = 0; index + 1 < base.size(); ++index) {
+        GLINTFX_CHECK_EQ(base[index] + (1U << extra[index]),
+                         static_cast<std::uint32_t>(base[index + 1]));
+    }
+    GLINTFX_CHECK_EQ(base.back() + (1U << extra.back()), std::uint32_t{32769});
+}
+
+GLINTFX_TEST(code_length_order_starts_with_16_and_ends_with_15) {
+    const auto &order = glintfx::compression::detail::k_deflate_code_length_order;
+    GLINTFX_CHECK_EQ(order.size(), std::size_t{19});
+    GLINTFX_CHECK_EQ(order.front(), static_cast<std::uint8_t>(16));
+    GLINTFX_CHECK_EQ(order.back(), static_cast<std::uint8_t>(15));
+}

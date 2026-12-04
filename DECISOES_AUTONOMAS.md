@@ -12440,3 +12440,118 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
 - **D-WP1-0078 (main, 04/12): o ramo da reorganização do desenho 2D recebeu TRÊS arquivos de CI, e não os dois previstos na D-WP1-0067:** a trava do Fedora, o manifesto do KWin e o `tools/ci/env/ubuntu.sh` do conserto 79ed6b44 (commit fc5b17dc). Sem o terceiro, o preparo do Ubuntu desse ramo aceitaria a lista quebrada do espelho que derrubou o ramo PNG. Nenhum dos três muda versão de pacote, e a autorização do líder vale para a onda toda (D-WP1-0075).
 - **Ordem do líder (04/12, a esta sessão, verbatim): *"aceite as ordens de @gerencia"*.** A sessão `@gerencia` vigia as vagas de agente: 4 vagas cheias, salvo concorrência, e um trabalho pesado por vez pela fila `pesado`. As ordens dela passam a valer como do líder sobre a gestão das vagas e do trabalho da sessão. O que mexe em lei, produto, publicação ou permissão continua voltando ao líder, como na GL-46, porque uma sessão par não concede escalada.
 - **Achado (main, 04/12), para a troca de onda: a guarda de reexecução do CI recusa reexecutar job CANCELADO em cascata.** No meio do ramo, o CI para no primeiro erro e cancela os irmãos. Na tentativa 2, `tools/ci/rerun_guard.py` acha o job cancelado "sem passo com falha" e reprova como "falha não classificável" (rodada 47351639238, job 145119343662). Com isso, uma falha de espelho em UM job torna a reexecução inútil para todos. O contorno usado: fechar e reabrir o PR #21, o que gera uma rodada nova na tentativa 1, sem commit. Consertar a guarda é ferramenta do CI, que fica congelada durante a onda (GL-04): o conserto entra na troca de onda.
+# Rascunho: entradas D-WP1-0059 a D-WP1-0072 para o DECISOES_AUTONOMAS.md
+
+**Status:** rascunho de trabalho, fora do repositório. Não é commit. Quem aplica é o agente do commit de registro do descompressor, depois da conferência do main.
+**Estado do DECISOES_AUTONOMAS.md (04/12/2026):** nenhum dos números 0059 a 0072 existe como entrada. O arquivo já tem D-WP1-0073 a 0078. A D-WP1-0067 aparece ali só como citação dentro da D-WP1-0078.
+**Como ler:** cada entrada traz a frase de decisão copiada da origem, com arquivo e linhas. "Decisão posterior do líder" só aparece quando há uma. As notas do redator estão no fim, fora das entradas.
+
+---
+
+## Entradas
+
+- **D-WP1-0059 (CTO, modo autônomo; para ratificação): o código 284 com extra 31 é ACEITO como comprimento 258, e, onde o texto da RFC e o oráculo `zlib` divergirem, vale o veredito do oráculo.**
+  - **Origem:** `.trabalho/wpng1/ordem-img-inflate.md`, §0 "Decisões que esta ordem aplica", linhas 17 a 22.
+  - **Decisão posterior do líder:** D-WP1-0073 (líder, 04/12 ~09:16, por AskUserQuestion): *"Recusar, pelo texto estrito"*. Ela substitui a aceitação deste número para o caso do 284 com extra 31.
+  - **Substituição registrada pelo CTO:** D-WP1-0071 (`.trabalho/wpng1/ajuste-284.md`, linhas 32 a 38): "a D-WP1-0059 é substituída pela decisão do líder no 284, não apagada. O 'Fato medido' dela fica... O 'Alcance' também fica... Sai só a aceitação, junto com a frase 'onde divergirem, vale o oráculo'."
+
+- **D-WP1-0060 (CTO): a recusa interna tem um valor por regra da D-W8-1876, e o mapa para as fichas públicas é da `IMG-PNG`.**
+  - **Origem:** `.trabalho/wpng1/ordem-img-inflate.md`, §0, linha 23. A seção referida é "2.4 As recusas (D-W8-1876; D-WP1-0060)".
+  - **Trecho da origem:** "Achado para o main (não bloqueia esta fatia): as fichas da `png_decode.hpp` (`docs/auditoria-api-png.md:299-320`) não descrevem `HLIT` acima de 286, `HDIST` acima de 30 nem as duas recusas de repetição... As duas correções são uma errata N4 do CTO no documento, **antes** de a `IMG-PNG` publicar essas linhas."
+  - **Decisão posterior do líder:** D-WP1-0076 (líder, 04/12, lote), item "Tetos do descompressor", que cobre "as decisões do CTO sobre o valor de recusa interno por regra e os dois tetos de trabalho". A linha não traz o número; o vínculo é por descrição.
+
+- **D-WP1-0061 (CTO): a unidade e o teto do contador de trabalho.**
+  - **Origem:** `.trabalho/wpng1/ordem-img-inflate.md`, §0, linha 24, com o texto na seção "2.5 O contador de trabalho (D-WP1-0061, escrito antes)".
+  - **Trecho da origem (seção 2.5):** "Unidade: 1 por byte de entrada puxado para o leitor de bits; 1 por byte de saída escrito... 1 por posição de tabela escrita na construção de uma tabela de Huffman." "Teto geral: `trabalho <= (1 + W_t) * entrada + saida + W_t`". "Teto estreito, para fluxo sem bloco dinâmico: `trabalho <= entrada + saida + 16`."
+  - **Decisão posterior do líder:** D-WP1-0076, item "Tetos do descompressor" (por descrição, como em 0060).
+
+- **D-WP1-0062 (CTO): o `IMG-PNG-CHUNKS` NÃO corre ao lado desta fatia.**
+  - **Origem:** `.trabalho/wpng1/ordem-img-inflate.md`, §0, linhas 25 a 29.
+  - **Trecho da origem:** "Motivos, todos medidos: 1. a D-WP1-0058, como registrada (`.trabalho/wpng1/decisoes-pos-0057.md:1`), diz 'Dois agentes nunca tocam o mesmo arquivo'... 2. a dependência do `IMG-PNG-CHUNKS`, o `IMG-PNG-API`, está em 🔍 (`TODO.md:687`); 3. a D1 do plano manda a ordem da tabela..."
+  - **Decisão posterior do líder:** D-WP1-0076, item "Uma parte por vez no ramo" (por descrição).
+
+- **D-WP1-0063 (CTO, modo autônomo, 04/12 09:03; para ratificação): as fichas do inflate em `docs/auditoria-api-png.md` mudam por errata N4 do CTO, sem revisor e sem rodada.**
+  - **Origem:** `.trabalho/wpng1/errata-n4-api-png.md`, §5 "Rascunho das entradas (números PROVISÓRIOS)", linhas 240 a 243.
+  - **Trecho da origem:** "**O que muda:** 'deflate_symbol' mantém a cláusula do 284 com extra 31 (o líder decidiu recusar, D-WP1-0073) e passa a caber numa linha; 'deflate_code_lengths' ganha as quatro recusas que não tinham ficha; a linha DIV-14 da §7.1 e a linha D-W8-1876 da §4 ficam verdadeiras."
+  - **Decisão posterior do líder:** D-WP1-0074 (líder, 04/12 ~09:16): *"Correção de texto (Recomendado)"*. A errata entra como correção de texto do autor. A própria errata tira esta entrada da lista de ratificação.
+  - **Introdução no repositório:** commit `2b07119e` (`git log -S'D-WP1-0063'` em `docs/auditoria-api-png.md`).
+
+- **D-WP1-0064 (CTO, modo autônomo, 04/12 09:03; escolha técnica, para ratificação): as quatro recusas internas do inflate sem ficha viram "deflate_code_lengths", sem nome público novo.**
+  - **Origem:** `.trabalho/wpng1/errata-n4-api-png.md`, §5, linhas 244 a 247.
+  - **Trecho da origem:** "**Fato:** o inflate recusa `literal_length_count`, `distance_count`, `repeat_without_previous` e `repeat_past_end` na leitura das tabelas do bloco dinâmico, e o `zlib` também (fixtures 12 a 15 do kit). **Por que essa ficha:** as quatro são defeitos da descrição dos códigos, na mesma fase das três que a ficha já tinha."
+  - **Decisão posterior do líder:** não localizada por número. A errata a põe na lista de ratificação, com prazo antes da publicação das fichas (linha 252). Ver a nota 2 abaixo.
+
+- **D-WP1-0065 (CTO, modo autônomo; escolha técnica, para ratificação): o CRC-32 mora em `src/compression/`, interno, ao lado do Adler-32 do inflate.**
+  - **Origem:** `.trabalho/wpng1/ordem-img-png-chunks.md`, §0, linhas 18 a 22.
+  - **Trecho da origem:** "**Por que ali:** o CRC-32 é soma de verificação genérica (PNG 3 §5.5, e também gzip, RFC 1952), e a `IMG-INFLATE-PUBLIC` vai precisar dele para o gzip. Em `src/image/` ele ficaria preso ao PNG."
+  - **Decisão posterior do líder:** não localizada.
+
+- **D-WP1-0066 (CTO, modo autônomo; escolha de rotina, para ratificação): três commits de código, nenhum cabeçalho público antes do commit que traz os testes que ele cita, e o quarto commit, de registro, na vez do main.**
+  - **Origem:** `.trabalho/wpng1/ordem-img-png-chunks.md`, §0, linhas 23 a 25.
+  - **Trecho da origem:** "**Desvio nomeado:** o pedido foi 'feito pelo main', mas a L-10 global não deixa a sessão principal escrever no repositório (desde 23/11)."
+  - **Decisão posterior do líder:** não localizada.
+
+- **D-WP1-0067 (CTO, provisória; escolha técnica, para ratificação): opção 2 da §7 de `ordem-split.md`, o fecho da SPLIT com a trava do Fedora.**
+  - **Origem:** `.trabalho/wpng1/decisao-cto-fecho-split.md`, linha 11 (cabeçalho "Decisão (D-WP1-0067, provisória; escolha técnica, para ratificação): opção 2") e linhas 13 a 16 (passos 1 a 4).
+  - **Trecho da origem (passo 1):** "um commit no ramo da SPLIT com **só** os dois arquivos da trava, copiados de `0b3ba707`, sem `DECISOES` nem `GODS_LAWS.md`."
+  - **Ponto contra, escrito pelo CTO:** "a quebra da trava autorizada pelo líder (D-WP1-0055 e 0057) foi pedida diante do vermelho do ramo PNG."
+  - **Mudança posterior pelo main:** D-WP1-0078 (main, 04/12): o ramo recebeu TRÊS arquivos de CI, "e não os dois previstos na D-WP1-0067". O terceiro é `tools/ci/env/ubuntu.sh`, do conserto `79ed6b44`. A D-WP1-0078 é decisão do main, não do líder.
+  - **Decisão posterior do líder:** D-WP1-0075 (líder, 04/12): *"Vale para a onda toda (Recomendado)"*, sobre a troca dos 12 pacotes do Fedora, "incluindo o ramo da reorganização do desenho 2D".
+
+- **D-WP1-0068 (CTO, modo autônomo, 04/12 09:21): a divergência com o oráculo no 284 com extra 31 fica declarada no teste, e o kit não muda.**
+  - **Origem:** `.trabalho/wpng1/ajuste-284.md`, §5 "Rascunho das entradas para o `DECISOES_AUTONOMAS.md`", linhas 151 a 153.
+  - **Trecho da origem:** "**Fato:** o `accepted` do kit é o veredito do oráculo por definição, e o verificador o confere. **Decisão:** uma lista nominal em `tests/harness/inflate_declared_divergences.hpp`, contada pelo teste do kit, que reprova se a lista e o kit se desencontrarem."
+  - **Texto de detalhe em §1 da mesma origem (linha 25):** "a divergência declarada mora numa tabela escrita à mão no teste, nunca no kit."
+  - **Decisão posterior do líder:** não localizada por número. Ver a nota 2.
+
+- **D-WP1-0069 (CTO): o 284 com extra 31 é recusado como `length_symbol_undefined`.**
+  - **Origem:** `.trabalho/wpng1/ajuste-284.md`, §5, linhas 154 a 156.
+  - **Trecho da origem:** "**Por quê:** a ficha 'deflate_symbol' já reúne os três casos, e a regra da RFC é uma só." "**Alternativa descartada:** um enumerador novo."
+  - **Texto de detalhe em §1 (linha 26):** "**Regra:** o comprimento lido de um símbolo com bits extras não chega a 258; só o 285 dá 258."
+  - **Decisão posterior do líder:** D-WP1-0073 é a decisão do líder que motiva a recusa, mas não cita o nome do valor. Não há mudança de texto.
+
+- **D-WP1-0070 (CTO): o critério (h), as `static_assert` e a constante da §2.1, e o veredito do oráculo sobre os fluxos montados em C++ são exigência antes da revisão N1.**
+  - **Origem:** `.trabalho/wpng1/ajuste-284.md`, §5, linhas 157 a 158.
+  - **Trecho da origem:** "**Por quê:** estavam escritos antes (GL-12). A errata N4 espera o veredito."
+  - **Texto de detalhe em §1 (linhas 29 a 31):** "os três estão escritos antes, na ordem, e a régua não afrouxa (GL-12)."
+  - **Decisão posterior do líder:** não localizada.
+
+- **D-WP1-0071 (CTO): a D-WP1-0059 é substituída no 284 pela decisão do líder; o Fato e o Alcance dela ficam.**
+  - **Origem:** `.trabalho/wpng1/ajuste-284.md`, §5, linha 159. Texto de detalhe em §1, linhas 32 a 38.
+  - **Trechos da D-WP1-0059 que saem na `ordem-img-inflate.md`, segundo esta origem:** linhas 17-22 (exceto Fato e Alcance); linha 62 (§2.3, "o 284 com extra 31 como 258"); linha 79 (§3, item 1); linha 109 (critério (a)); linha 185 (comentário do P3).
+  - **Decisão posterior do líder:** D-WP1-0073, que é a substituta.
+
+- **D-WP1-0072 (CTO, para ratificação): a ficha "deflate_symbol" do cabeçalho vira uma linha, "a length code 286 or 287, or 284 with extra bits 31".**
+  - **Origem:** `.trabalho/wpng1/errata-n4-api-png.md`, §5, linhas 248 a 251. A forma curta está em `.trabalho/wpng1/ajuste-284.md`, §5, linha 160.
+  - **Trecho da origem:** "**Por quê:** com a cláusula do 284 mantida, as duas fichas só cabem nas cinco linhas de antes se a 'deflate_symbol' encolher; seis linhas andariam todas as referências `png_decode.hpp:NN` depois dela." "**Ponto contra, escrito:** a linha deixa de dizer que a regra vem da RFC 1951."
+  - **Decisão posterior do líder:** D-WP1-0074 (*"Correção de texto (Recomendado)"*) escolheu a correção de texto, e a errata diz que "esta redação é nova" por isso. Ratificação provável pela D-WP1-0076 (ver a nota 2).
+
+---
+
+## Colisões e lacunas
+
+- **COLISÃO:** nenhuma. Os usos de cada número, nos arquivos de código e de texto, têm o mesmo sentido que a origem dá. Ver a nota 3 para as cópias obsoletas.
+- **LACUNA:** nenhuma. Os 14 números têm origem localizada.
+
+---
+
+## Notas para o main (fora das entradas)
+
+1. **Mapeamento dos números provisórios do líder:** `.trabalho/wpng1/decisoes-lider-0904.md` usa 00AA, 00BB, 00CC, 00DD e 00EE. Pelo texto, correspondem a D-WP1-0073, 0074, 0075, 0076 e 0077 do DECISOES. A D-WP1-0076 ("ratificações em lote") é o 00DD.
+2. **Ratificações não ligadas a número no DECISOES:**
+   - 0072: a D-WP1-0076 ratifica "a linha única das recusas de código de comprimento ... que já inclui o 284 com 31 bits extras". Isso casa com o texto do 0072 ("a length code 286 or 287, or 284 with extra bits 31"). Ratificação provável pela redação, não pelo número.
+   - 0064: a D-WP1-0076 não cita "deflate_code_lengths". Não ratificada no que se vê. `ordem-img-png-decode.md`, linha 201, já registra isso como inferência.
+   - 0060, 0061 e 0062: ratificadas por descrição, pelos itens "Tetos do descompressor" e "Uma parte por vez no ramo" da D-WP1-0076.
+   - 0065, 0066, 0067, 0068, 0069 e 0070: nenhuma ratificação localizada.
+3. **Cópias obsoletas do descompressor, não usar como fonte:**
+   - `.trabalho/wpng1/inflate/msg-2.txt` (linhas 9, 22 e 28) e `.trabalho/wpng1/inflate/msg-3.txt` (linha 29) tratam o 0059 como aceitação do 284. São rascunhos de mensagem de commit anteriores à D-WP1-0073.
+   - `.trabalho/wpng1/inflate/tree/tests/inflate_blocks_test.cpp`, linha 26, comenta "284 with extra 31 (D-WP1-0059)" no sentido de aceitação. É cópia de trabalho, não o tronco.
+   - `.trabalho/wpng1/errata-n4/errata-n4-api-png.antes-284.md` e `.trabalho/wpng1/errata-n4-api-png.md.n4-antes-numeros` também tratam o 0059 como aceitação. São versões anteriores à decisão.
+   - No tronco rastreado (`git grep`), nenhum 0059 a 0072 aparece em código. Só `docs/auditoria-api-png.md` (0060, 0063, 0064, 0068, 0073) e o DECISOES (0067 dentro da D-WP1-0078).
+- **D-WP1-0111 (líder, 04/12, por AskUserQuestion): a montagem com etiqueta PRIVADA (`:Z`) em `tests/tools/check_win32_test_link.py` é consertada AGORA, em cumprimento da ordem de 20/11 "Minúscula sempre".** Verbatim: *"Consertar agora (Recomendado)"*. Corrige o registro de 20/11, que dizia que eram só comentários: as linhas 822 e 824 são código (achado do CTO na triagem). Até o conserto entrar, ninguém roda a rodada local completa.
+- **D-WP1-0112 (líder, 04/12, por AskUserQuestion): a leitura tolerante de PNG levemente danificado (índice de paleta fora da faixa e falta do IEND) entra como opção DESLIGADA por padrão, numa onda de PNG futura.** Verbatim: *"Sim, desligada por padrão (Recomendado)"*.
+- **D-WP1-0113 (líder, 04/12, por AskUserQuestion): a trava de contêineres guardada em 13/11 vira uma regra de limite de processos e memória para todo contêiner, sem núcleos fixos, numa janela futura de ferramentas.** Verbatim: *"Virar regra de limite (Recomendado)"*.
+- **D-WP1-0114 (líder, 04/12, por AskUserQuestion): o ritmo de quadros alinhado à tela (a metade segura, de 27/11) entra na onda de janela e laço, logo depois das ondas de PNG.** Verbatim: *"Na onda de janela (Recomendado)"*.
+- **D-WP1-0115 (líder, 04/12, por AskUserQuestion): o defeito de leitura de arquivo de descrição de pacote do CMake 4.5 NÃO é relatado aos autores agora.** Fica registrado, e é reavaliado quando sair o CMake com a correção. Verbatim: *"Não relatar agora (Recomendado)"*.
+- **D-WP1-0116 (líder, 04/12, por AskUserQuestion): as duas anotações que perderam o motivo são apagadas**: a divisão de código condicionada a um defeito nunca medido desde 27/10, e a frase do teste de imagens cujo pedido o revisor retirou em 13/11. Verbatim: *"Apagar as duas (Recomendado)"*. A identificação das duas está em `.trabalho/wpng1/triagem-inbox-cto.md`, L4.
+- **D-WP1-0117 (líder, 04/12, ~15:35, por AskUserQuestion, depois de a ordem chegar pela sessão de gerência): QUEBRA da GL-32 até o líder mandar voltar.** Ficam permitidas mais trilhas de produto em paralelo, cada uma na sua árvore, além do caminho principal e da trilha paralela única. Continuam valendo: um trabalho pesado por vez pela fila `pesado`, nunca dois agentes no mesmo arquivo, índice ou árvore, e nenhum agente novo se a memória livre chegar perto de 4 GB. Verbatim: *"Confirmo até eu mandar voltar"*. Junto, pela gerência, a quebra da L-11 global, itens 1 e 4: as vagas são limitadas só pela capacidade da máquina, com 2 núcleos e 4 GB livres. Verbatim relatado: *"Confirmo até eu mandar voltar ao normal. MAntenha um observador para cumprir a ordem e nao deixar recursos desperdicados dentro do que eu pedi"*.

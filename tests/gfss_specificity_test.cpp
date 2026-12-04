@@ -259,3 +259,78 @@ GLINTFX_TEST(gltfx_gfss_specificity_saturating_increment_clamps_at_the_boundary_
     // saturated value still stays put.
     GLINTFX_CHECK_EQ(saturating_increment(saturating_increment(k_max)), k_max);
 }
+
+// === :not() NESTING DEPTH, NEAR THE LIMIT (W9-I GUARDAS, D-WP1-0125) ====
+// The parser's own bound is ten nested :not() levels (selector_parse.cpp,
+// k_max_not_nesting_depth); gfss_selector_parse_test.cpp already proves the
+// accepted-at-ten, refused-at-eleven boundary. This block adds the
+// SPECIFICITY at those depths, which no test checked before, and the
+// explicit acceptance at nine.
+//
+// Oracle: Selectors Level 4, :not(): the specificity of its argument list is
+// the specificity of the MOST SPECIFIC argument, and nesting adds nothing per
+// level. Written by hand from that rule, never read from specificity.cpp.
+namespace {
+
+// ":not(" repeated `levels` times around `innermost`, then the closing
+// parentheses - built from the outside, as a consumer of the library would.
+[[nodiscard]] std::string not_chain(int levels, std::string_view innermost) {
+    std::string text;
+    for (int i = 0; i < levels; ++i) {
+        text += ":not(";
+    }
+    text += innermost;
+    for (int i = 0; i < levels; ++i) {
+        text += ')';
+    }
+    return text;
+}
+
+struct not_depth_case {
+    int levels = 0;
+    std::string_view innermost;
+    std::uint32_t ids = 0;
+    std::uint32_t classes = 0;
+    std::uint32_t types = 0;
+};
+
+} // namespace
+
+// Every depth in the table is accepted, except the one past the bound,
+// which is refused. Printed count, compared to the table size (GL-40).
+GLINTFX_TEST(gltfx_gfss_specificity_not_nesting_near_the_limit_keeps_the_most_specific_argument) {
+    // The innermost argument "#a.b c" is (1,1,1); ".a" is (0,1,0). Each one
+    // is counted once, at every depth, never once per level.
+    static constexpr std::array<not_depth_case, 4> k_accepted{{
+        {.levels = 9, .innermost = ".a", .ids = 0, .classes = 1, .types = 0},
+        {.levels = 10, .innermost = ".a", .ids = 0, .classes = 1, .types = 0},
+        {.levels = 9, .innermost = "#a.b c", .ids = 1, .classes = 1, .types = 1},
+        {.levels = 10, .innermost = "#a.b c", .ids = 1, .classes = 1, .types = 1},
+    }};
+
+    std::size_t accepted_checked = 0;
+    for (const not_depth_case &c : k_accepted) {
+        const std::string text = not_chain(c.levels, c.innermost);
+        const auto parsed = parse_selector_list(text);
+        GLINTFX_CHECK(parsed.ok); // the analysis must accept depth 9 and 10
+        if (!parsed.ok) {
+            continue;
+        }
+        const gfss_specificity total = specificity_of_the_one_selector_in(text);
+        GLINTFX_CHECK_EQ(total.ids, c.ids);
+        GLINTFX_CHECK_EQ(total.classes, c.classes);
+        GLINTFX_CHECK_EQ(total.types, c.types);
+        ++accepted_checked;
+    }
+
+    // One level past the bound: the analysis refuses it, so no specificity is
+    // computed from a truncated tree.
+    const auto refused = parse_selector_list(not_chain(11, ".a"));
+    GLINTFX_CHECK(!refused.ok);
+
+    std::println("gltfx_gfss_specificity_not_nesting_near_the_limit_keeps_the_most_specific_"
+                 "argument: {} profundidade(s) aceita(s) conferida(s) (9, 10), 1 recusada (11)",
+                 accepted_checked);
+    GLINTFX_CHECK_EQ(accepted_checked, k_accepted.size());
+    GLINTFX_CHECK(accepted_checked > 0);
+}

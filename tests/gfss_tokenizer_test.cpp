@@ -546,6 +546,17 @@ bool lexeme_is_window_of(std::string_view lexeme, std::string_view text) noexcep
            at_or_before(lexeme.data() + lexeme.size(), text.data() + text.size());
 }
 
+// Every token of `tokens` points inside `text` (criterion 8 of the order).
+bool every_lexeme_is_window_of(const std::vector<gltfx_gfss_token> &tokens,
+                               std::string_view text) noexcept {
+    for (const gltfx_gfss_token &token : tokens) {
+        if (!lexeme_is_window_of(token.lexeme, text)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Every LF of `lf_text` replaced by `newline`. The caller keeps the result
 // alive for as long as any token points into it.
 std::string with_line_break(std::string_view lf_text, std::string_view newline) {
@@ -615,7 +626,9 @@ GLINTFX_TEST(gltfx_gfss_tokenize_reads_cr_ff_and_crlf_as_the_same_line_break_as_
 // line 2 column 1. The trap: a CR and an LF each passed through
 // advance_code_point() one at a time would count TWO lines here.
 GLINTFX_TEST(gltfx_gfss_tokenize_counts_a_crlf_pair_as_one_line_break) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("a\r\nb");
+    const std::string_view text = "a\r\nb";
+    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text);
+    GLINTFX_CHECK(every_lexeme_is_window_of(tokens, text));
     GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(4));
     if (tokens.size() == 4) {
         GLINTFX_CHECK(tokens[1].kind == gltfx_gfss_token_kind::whitespace);
@@ -629,6 +642,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_counts_a_lone_cr_and_a_lone_ff_as_one_line_brea
     constexpr std::array<std::string_view, 2> k_texts{{"a\rb", "a\fb"}};
     for (const std::string_view text : k_texts) {
         const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text);
+        GLINTFX_CHECK(every_lexeme_is_window_of(tokens, text));
         GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(4));
         if (tokens.size() == 4) {
             GLINTFX_CHECK_EQ(tokens[2].line, static_cast<std::uint32_t>(2));
@@ -652,6 +666,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_cr_ff_or_crlf_inside_a_string_ends_it_as_bad_st
     }};
     for (const broken_string &sample : k_samples) {
         const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(sample.text);
+        GLINTFX_CHECK(every_lexeme_is_window_of(tokens, sample.text));
         if (tokens.size() >= 2) {
             GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::bad_string);
             GLINTFX_CHECK(tokens[0].lexeme == std::string_view{"'ab"});
@@ -675,6 +690,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_backslash_then_cr_ff_or_crlf_inside_a_string_co
     }};
     for (const std::string_view text : k_texts) {
         const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text);
+        GLINTFX_CHECK(every_lexeme_is_window_of(tokens, text));
         GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(2));
         if (tokens.size() == 2) {
             GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::string);
@@ -692,6 +708,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_backslash_before_cr_ff_or_crlf_is_not_an_escape
     constexpr std::array<std::string_view, 3> k_texts{{"\\\rb", "\\\fb", "\\\r\nb"}};
     for (const std::string_view text : k_texts) {
         const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text);
+        GLINTFX_CHECK(every_lexeme_is_window_of(tokens, text));
         if (!tokens.empty()) {
             GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::delim);
             GLINTFX_CHECK(tokens[0].lexeme == std::string_view{"\\"});
@@ -708,6 +725,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_backslash_before_cr_ff_or_crlf_is_not_an_escape
 GLINTFX_TEST(gltfx_gfss_tokenize_hex_escape_takes_crlf_as_one_optional_space) {
     constexpr std::string_view k_crlf_text = "\\41\r\nb";
     const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(k_crlf_text);
+    GLINTFX_CHECK(every_lexeme_is_window_of(tokens, k_crlf_text));
     GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(2));
     if (tokens.size() == 2) {
         GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::ident);

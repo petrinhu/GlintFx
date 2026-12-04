@@ -166,8 +166,7 @@ GLINTFX_TEST(stored_block_of_65535_bytes_is_copied_in_full) {
 
 // RFC 1951 3.2.4: NLEN must be the one's complement of LEN; a mismatch is refused.
 // oracle: sha256=c97e2dab746300ce2a6ae608f24a68f04e2faf4a92a9b100f7d70daf4ed80637
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid stored block lengths;
-// ours=refused stored_length_mismatch
+// zlib=1.3.1.zlib-ng verdict=error error: invalid stored block lengths; ours=refused stored_length_
 GLINTFX_TEST(stored_length_that_is_not_the_complement_of_nlen_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -183,8 +182,7 @@ GLINTFX_TEST(stored_length_that_is_not_the_complement_of_nlen_is_refused) {
 
 // RFC 1951 3.2.3: BTYPE 11 is reserved and refused.
 // oracle: sha256=ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid block type;
-// ours=refused block_type_reserved
+// zlib=1.3.1.zlib-ng verdict=error error: invalid block type; ours=refused block_type_reserved
 GLINTFX_TEST(block_type_three_is_refused_as_reserved) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -266,8 +264,7 @@ GLINTFX_TEST(distance_32768_is_valid_after_32768_bytes) {
 
 // The same distance with one byte less produced is refused: it reaches before the start.
 // oracle: sha256=3919dff29848ba09acb571aa0c54d331ebb25851141e8996ee08f0f262d1234e
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid distance too far
-// back; ours=refused distance_too_far_back
+// zlib=1.3.1.zlib-ng verdict=error error: invalid distance too far back; ours=refused distance_too_
 GLINTFX_TEST(distance_32768_with_only_32767_bytes_is_refused_too_far_back) {
     deflate_test_writer writer;
     write_stored(writer, false, pattern(32767, 3));
@@ -284,8 +281,7 @@ GLINTFX_TEST(distance_32768_with_only_32767_bytes_is_refused_too_far_back) {
 
 // RFC 1951 3.2.6: distance symbols 30 and 31 never occur; symbol 30 is refused.
 // oracle: sha256=4e29f8c4d0ed5c85ede06ef8c2b36d59394976aa0449cf46ba86b6f08e049318
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid distance code;
-// ours=refused distance_symbol_undefined
+// zlib=1.3.1.zlib-ng verdict=error error: invalid distance code; ours=refused distance_symbol_undef
 GLINTFX_TEST(distance_symbol_30_is_refused) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
@@ -299,8 +295,7 @@ GLINTFX_TEST(distance_symbol_30_is_refused) {
 
 // RFC 1951 3.2.5: length symbols 286 and 287 are not lengths; 286 is refused.
 // oracle: sha256=ba3f41a0f9a89d07b7bfb26e3ffd82f84e55de1ebf7f06b851ff7a52be3711b1
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid literal/length code;
-// ours=refused length_symbol_undefined
+// zlib=1.3.1.zlib-ng verdict=error error: invalid literal/length code; ours=refused length_symbol_u
 GLINTFX_TEST(length_symbol_286_is_refused) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
@@ -314,8 +309,7 @@ GLINTFX_TEST(length_symbol_286_is_refused) {
 // extra 31 is 227 + 31 = 258, and only the symbol 285 gives length 258. The oracle (zlib) accepts
 // this stream, which is the declared divergence of the kit (inflate_declared_divergences.hpp).
 // oracle: sha256=d1c9f83eda015eb130d706622f28c7f5342e583d631ef9b5055aaf65cf1390c4
-// zlib=1.3.1.zlib-ng verdict=ok 259; ours=refused length_symbol_undefined (declared divergence, see
-// inflate_declared_divergences.hpp)
+// zlib=1.3.1.zlib-ng verdict=ok 259; ours=refused length_symbol_undefined (declared)
 GLINTFX_TEST(symbol_284_with_extra_31_is_refused_as_an_undefined_length) {
     deflate_test_writer writer;
     begin_fixed(writer, true);
@@ -410,8 +404,7 @@ GLINTFX_TEST(dynamic_block_with_single_one_bit_distance_code_is_accepted) {
 
 // RFC 1951 3.2.7 and zlib: three 2-bit distance codes leave a quarter unused, which is refused.
 // oracle: sha256=4119b34227c2ecf41e4c34cdc67727d3230ae00cce6f996dc4f2445f78dd0958
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid distances set;
-// ours=refused code_incomplete
+// zlib=1.3.1.zlib-ng verdict=error error: invalid distances set; ours=refused code_incomplete
 GLINTFX_TEST(distance_table_incomplete_outside_the_exception_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -432,8 +425,7 @@ GLINTFX_TEST(distance_table_incomplete_outside_the_exception_is_refused) {
 }
 
 // oracle: sha256=b19c955e49f35df6500d27da7799a18c77dee41752e43c7144e220feaedc3403
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid distances set;
-// ours=refused code_oversubscribed
+// zlib=1.3.1.zlib-ng verdict=error error: invalid distances set; ours=refused code_oversubscribed
 GLINTFX_TEST(distance_table_oversubscribed_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -451,8 +443,7 @@ GLINTFX_TEST(distance_table_oversubscribed_is_refused) {
 
 // A literal table without symbol 256 cannot end its block.
 // oracle: sha256=aba0395317db926bbe0f232e40c1c915c9f185568bf30dd54fc2133b4febebdc
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid code -- missing
-// end-of-block; ours=refused end_of_block_missing
+// zlib=1.3.1.zlib-ng verdict=error error: invalid code -- missing end-of-block; ours=refused end_of
 GLINTFX_TEST(literal_table_without_end_of_block_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -470,8 +461,7 @@ GLINTFX_TEST(literal_table_without_end_of_block_is_refused) {
 
 // Code length symbol 16 repeats the previous length; with no previous length it is refused.
 // oracle: sha256=a3fbcb914cb3e3759e5bf5b23c147864ce070d1ed90172004a13242d676077db
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid bit length repeat;
-// ours=refused repeat_without_previous
+// zlib=1.3.1.zlib-ng verdict=error error: invalid bit length repeat; ours=refused repeat_without_pr
 GLINTFX_TEST(repeat_16_without_previous_length_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -491,8 +481,7 @@ GLINTFX_TEST(repeat_16_without_previous_length_is_refused) {
 // Code length symbol 18 repeats zeros 11 to 138 times (7 extra bits). Two of 138 pass the 258
 // slots.
 // oracle: sha256=4537526716951c4279fb199572dd3784166dfcd8f2d3c11eb2732d77d1266e45
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid bit length repeat;
-// ours=refused repeat_past_end
+// zlib=1.3.1.zlib-ng verdict=error error: invalid bit length repeat; ours=refused repeat_past_end
 GLINTFX_TEST(repeat_18_past_the_end_of_the_lengths_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -512,8 +501,7 @@ GLINTFX_TEST(repeat_18_past_the_end_of_the_lengths_is_refused) {
 
 // The code length code itself: three codes of one bit are oversubscribed.
 // oracle: sha256=8e47d0a6cca929c6f152827bde1abff1836cfa3c668544a66051bf5cdb5ba638
-// zlib=1.3.1.zlib-ng verdict=error Error -3 while decompressing data: invalid code lengths set;
-// ours=refused code_oversubscribed
+// zlib=1.3.1.zlib-ng verdict=error error: invalid code lengths set; ours=refused code_oversubscribe
 GLINTFX_TEST(code_length_code_oversubscribed_is_refused) {
     deflate_test_writer writer;
     writer.bits(1, 1);
@@ -526,6 +514,211 @@ GLINTFX_TEST(code_length_code_oversubscribed_is_refused) {
     const decoded result = decode_dynamic("code_length_code_oversubscribed_is_refused", writer);
     GLINTFX_CHECK(result.status == inflate_status::refused);
     GLINTFX_CHECK(result.refusal == inflate_refusal::code_oversubscribed);
+}
+
+// CVE-2005-2096: an incomplete or an oversubscribed code table is refused, never used. Three
+// sub-cases, each breaking one table in its own way: a literal table with a single 2-bit code
+// (incomplete), a distance table of three 1-bit codes (oversubscribed), and a literal table whose
+// Kraft sum overflows only at length 15 (a classifier that misses the last length would call it
+// incomplete). zlib refuses all three; the verdicts are in the oracle lines below.
+// oracle a: sha256=d35817c1cba31759b118eae236d0298473a51623fbbfe87eacf74db731c7ddff
+// zlib=1.3.1.zlib-ng verdict=error error: invalid literal/lengths set; ours=refused code_incomplete
+// oracle b: sha256=2aed5abbbf7e29f9a9c3f563df0ad37905819ef37bc58952089f973f49b12478
+// zlib=1.3.1.zlib-ng verdict=error error: invalid distances set; ours=refused code_oversubscribed
+// oracle c: sha256=90908a70d25c3c47f57770db27964c7c2031b5ac130b509211efaf0f3ca74627
+// zlib=1.3.1.zlib-ng verdict=error error: invalid literal/lengths set; ours=refused code_oversubscr
+GLINTFX_TEST(cve_2005_2096_incomplete_and_oversubscribed_tables) {
+    const std::string_view name = "cve_2005_2096_incomplete_and_oversubscribed_tables";
+    {
+        deflate_test_writer writer;
+        writer.bits(1, 1);
+        writer.bits(2, 2);
+        std::vector<std::uint8_t> codelength(19, 0);
+        codelength[0] = 1;
+        codelength[1] = 2;
+        codelength[2] = 2;
+        // Literal 0 and literal 256 (end of block) both get length 2: one code of the two is
+        // missing, so the table is incomplete and not merely without an end of block.
+        std::vector<codelength_item> items;
+        items.push_back({2, 0, 0});
+        for (int index = 1; index < 256; ++index) {
+            items.push_back({0, 0, 0});
+        }
+        items.push_back({2, 0, 0});
+        items.push_back({0, 0, 0}); // the one distance length (HDIST = 1)
+        glintfx::test_support::write_dynamic_header(writer, 257, 1, codelength, items);
+        const decoded result = decode_dynamic(std::string(name) + "_a_incomplete_literal", writer);
+        GLINTFX_CHECK(result.status == inflate_status::refused);
+        GLINTFX_CHECK(result.refusal == inflate_refusal::code_incomplete);
+    }
+    {
+        deflate_test_writer writer;
+        writer.bits(1, 1);
+        writer.bits(2, 2);
+        std::vector<std::uint8_t> codelength(19, 0);
+        codelength[0] = 1;
+        codelength[1] = 2;
+        codelength[2] = 2;
+        std::vector<codelength_item> items = literal_pair_items();
+        items.push_back({1, 0, 0});
+        items.push_back({1, 0, 0});
+        items.push_back({1, 0, 0});
+        glintfx::test_support::write_dynamic_header(writer, 257, 3, codelength, items);
+        const decoded result =
+            decode_dynamic(std::string(name) + "_b_oversubscribed_distance", writer);
+        GLINTFX_CHECK(result.status == inflate_status::refused);
+        GLINTFX_CHECK(result.refusal == inflate_refusal::code_oversubscribed);
+    }
+    {
+        deflate_test_writer writer;
+        writer.bits(1, 1);
+        writer.bits(2, 2);
+        // Code length code: sixteen symbols of 4 bits, a complete set (16 / 16).
+        std::vector<std::uint8_t> codelength(19, 0);
+        for (std::size_t symbol = 0; symbol < 16; ++symbol) {
+            codelength[symbol] = 4;
+        }
+        // Kraft sum: the end of block takes length 1, then lengths 2..13 once each, 14 twice and 15
+        // once. The unused slots are 0 after length 14 and -1 after length 15: the overflow is the
+        // one and only fault, and it shows only at the last length (a classifier that stops a bit
+        // early misses it).
+        const std::array<std::uint8_t, 15> literal_lengths = {2,  3,  4,  5,  6,  7,  8, 9,
+                                                              10, 11, 12, 13, 14, 14, 15};
+        std::vector<codelength_item> items;
+        items.reserve(258);
+        for (const std::uint8_t length : literal_lengths) {
+            items.push_back({length, 0, 0});
+        }
+        while (items.size() < 256) {
+            items.push_back({0, 0, 0});
+        }
+        items.push_back({1, 0, 0}); // literal 256: end of block, length 1
+        items.push_back({0, 0, 0}); // the one distance length (HDIST = 1)
+        glintfx::test_support::write_dynamic_header(writer, 257, 1, codelength, items);
+        const decoded result =
+            decode_dynamic(std::string(name) + "_c_oversubscribed_at_length_15", writer);
+        GLINTFX_CHECK(result.status == inflate_status::refused);
+        GLINTFX_CHECK(result.refusal == inflate_refusal::code_oversubscribed);
+    }
+}
+
+// Criterion (c), the code length alphabet: all nineteen entries are written, the two used ones give
+// a Kraft sum of 3/4, so the set is incomplete and is refused before any symbol is read (zlib:
+// "invalid code lengths set").
+// oracle: sha256=52eb533707468d671f2c7a4504d614ae76cea9cb4ea712927401527cd6946701
+// zlib=1.3.1.zlib-ng verdict=error error: invalid code lengths set; ours=refused code_incomplete
+GLINTFX_TEST(codelength_alphabet_of_nineteen_entries_incomplete_is_refused) {
+    deflate_test_writer writer;
+    writer.bits(1, 1);
+    writer.bits(2, 2);
+    std::vector<std::uint8_t> codelength(19, 0);
+    codelength[16] = 1;
+    codelength[18] = 2;
+    glintfx::test_support::write_dynamic_header(writer, 257, 1, codelength, {});
+    const decoded result =
+        decode_dynamic("codelength_alphabet_of_nineteen_entries_incomplete_is_refused", writer);
+    GLINTFX_CHECK(result.status == inflate_status::refused);
+    GLINTFX_CHECK(result.refusal == inflate_refusal::code_incomplete);
+}
+
+// M21 of the review: one distance code of 2 bits alone is incomplete. Only a single 1-bit code is
+// the exception of RFC 1951 3.2.7. zlib refuses it: "invalid distances set".
+// oracle: sha256=806c32e11f714bf179e834311aba6f4162eaf1afb3f6c020017918426d214461
+// zlib=1.3.1.zlib-ng verdict=error error: invalid distances set; ours=refused code_incomplete
+GLINTFX_TEST(distance_table_single_two_bit_code_is_refused_as_incomplete) {
+    deflate_test_writer writer;
+    writer.bits(1, 1);
+    writer.bits(2, 2);
+    std::vector<std::uint8_t> codelength(19, 0);
+    codelength[0] = 1;
+    codelength[1] = 2;
+    codelength[2] = 2;
+    std::vector<codelength_item> items = literal_pair_items();
+    items.push_back({2, 0, 0}); // the only distance symbol: a 2-bit code
+    glintfx::test_support::write_dynamic_header(writer, 257, 1, codelength, items);
+    const decoded result =
+        decode_dynamic("distance_table_single_two_bit_code_is_refused_as_incomplete", writer);
+    GLINTFX_CHECK(result.status == inflate_status::refused);
+    GLINTFX_CHECK(result.refusal == inflate_refusal::code_incomplete);
+}
+
+// Criterion (d), a short span from the caller: the call stops at the span, with output_full and
+// exactly the span written. It never writes past it (M12 of the review would, in the literal emit).
+// oracle: sha256=2252807206a9ad3ccd93c83c641c834930a702a44be33f16b6da1008914e7381
+// zlib=1.3.1.zlib-ng verdict=ok 4; ours=done
+GLINTFX_TEST(output_stops_at_a_short_span_and_never_writes_past_it) {
+    deflate_test_writer writer;
+    begin_fixed(writer, true);
+    for (int index = 0; index < 4; ++index) {
+        glintfx::test_support::write_fixed_literal(writer, 0x61);
+    }
+    end_fixed(writer);
+    const std::vector<std::uint8_t> stream = writer.bytes();
+    dump_for_oracle("output_stops_at_a_short_span_and_never_writes_past_it", stream);
+    for (std::size_t span = 0; span < 4; ++span) {
+        auto state = std::make_unique<inflate_state>();
+        span_source source{as_input(stream)};
+        std::vector<std::byte> out(span);
+        const inflate_result result = inflate_run(*state, source, out);
+        GLINTFX_CHECK(result.status == inflate_status::output_full);
+        GLINTFX_CHECK_EQ(result.written, span);
+    }
+}
+
+// Criterion (d), the stored copy with a short span: five bytes into a span of two stop at two (M20
+// of the review copies past the span, and the sanitizer sees a heap overflow in output_sink::put).
+// oracle: sha256=fcaca9d4671437bb80db3715322245720c64ffd3c975e4d364660493aa7d6b60
+// zlib=1.3.1.zlib-ng verdict=ok 5; ours=done
+GLINTFX_TEST(stored_copy_stops_at_a_short_span_and_never_writes_past_it) {
+    deflate_test_writer writer;
+    writer.bits(1, 1);
+    writer.bits(0, 2);
+    writer.align();
+    writer.bits(5, 16);
+    writer.bits(0xFFFA, 16);
+    for (const std::uint32_t value : {1U, 2U, 3U, 4U, 5U}) {
+        writer.bits(value, 8);
+    }
+    const std::vector<std::uint8_t> stream = writer.bytes();
+    dump_for_oracle("stored_copy_stops_at_a_short_span_and_never_writes_past_it", stream);
+    for (std::size_t span = 0; span < 5; ++span) {
+        auto state = std::make_unique<inflate_state>();
+        span_source source{as_input(stream)};
+        std::vector<std::byte> out(span);
+        const inflate_result result = inflate_run(*state, source, out);
+        GLINTFX_CHECK(result.status == inflate_status::output_full);
+        GLINTFX_CHECK_EQ(result.written, span);
+    }
+}
+
+// Stored blocks that carry no data, repeated without BFINAL, then a final one: nothing to write, so
+// the stream is done with no output, whatever the span (zero included).
+// oracle: sha256=d419239010401505d6c85344b827d41d6d187637ba37dc9f477a86663119d3bd
+// zlib=1.3.1.zlib-ng verdict=ok 0; ours=done
+GLINTFX_TEST(stored_empty_blocks_without_final_flag_repeat_before_the_final_one) {
+    deflate_test_writer writer;
+    for (int index = 0; index < 3; ++index) {
+        writer.bits(0, 1);
+        writer.bits(0, 2);
+        writer.align();
+        writer.bits(0, 16);
+        writer.bits(0xFFFF, 16);
+    }
+    writer.bits(1, 1);
+    writer.bits(0, 2);
+    writer.align();
+    writer.bits(0, 16);
+    writer.bits(0xFFFF, 16);
+    const std::vector<std::uint8_t> stream = writer.bytes();
+    dump_for_oracle("stored_empty_blocks_without_final_flag_repeat_before_the_final_one", stream);
+    for (const std::size_t span : {std::size_t{0}, std::size_t{1}}) {
+        auto state = std::make_unique<inflate_state>();
+        span_source source{as_input(stream)};
+        std::vector<std::byte> out(span);
+        const inflate_result result = inflate_run(*state, source, out);
+        GLINTFX_CHECK(result.status == inflate_status::done);
+        GLINTFX_CHECK_EQ(result.written, std::size_t{0});
+    }
 }
 
 // Work counter (D-WP1-0061): the narrow ceiling of a stream with no dynamic block is entrada +

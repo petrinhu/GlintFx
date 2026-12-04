@@ -81,6 +81,20 @@ template <typename Call> std::size_t allocations_during(Call &&call) {
 
 } // namespace
 
+// The counter is part of criterion (e): a zero from the decoding cases means something only if the
+// counter sees an allocation made inside its window. One planted allocation must be counted; if the
+// counter stopped counting, this case goes red.
+GLINTFX_TEST(allocation_counter_sees_a_planted_allocation) {
+    volatile std::size_t planted_size = 8;
+    const std::size_t total = allocations_during([&] {
+        std::vector<int> planted(planted_size);
+        planted[0] = 1;
+        GLINTFX_CHECK_EQ(planted[0], 1);
+    });
+    std::println("alocacoes_plantadas={}", total);
+    GLINTFX_CHECK_EQ(total, std::size_t{1});
+}
+
 // Every kit fixture, decoded in one call, makes no allocation; so do the refused ones.
 GLINTFX_TEST(inflate_run_on_every_kit_fixture_makes_no_allocation) {
     std::size_t total = 0;

@@ -6,6 +6,7 @@
 #include <span>
 #include <string_view>
 
+#include "code_point.hpp"
 #include "gfss/ascii_case.hpp"
 #include "gfss/diagnostic_vocabulary.hpp"
 
@@ -93,10 +94,11 @@ class value_walker {
     return tokens.size();
 }
 
-// CSS whitespace, the same five code points the tokenizer's own is_whitespace()
-// recognizes (U+0020, U+0009, U+000A, U+000D, U+000C).
+// CSS whitespace is the tokenizer's own canonical predicate (code_point.hpp),
+// never a copy of it: the reader and the tokenizer cannot disagree about which
+// code points end a line (D-WP1-0121, TODO.md GFSS-TOKEN-CR-NORMALIZE).
 [[nodiscard]] constexpr bool is_css_whitespace(char ch) noexcept {
-    return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f';
+    return is_whitespace(static_cast<unsigned char>(ch));
 }
 
 [[nodiscard]] std::string_view trim_css_whitespace(std::string_view text) noexcept {

@@ -2,7 +2,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <print>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -518,5 +520,210 @@ GLINTFX_TEST(gltfx_gfss_tokenize_a_short_declaration_like_slice) {
         GLINTFX_CHECK(tokens[3].lexeme == std::string_view{"red"});
         GLINTFX_CHECK(tokens[4].kind == gltfx_gfss_token_kind::semicolon);
         GLINTFX_CHECK(tokens[5].kind == gltfx_gfss_token_kind::eof);
+    }
+}
+
+// --- D-WP1-0121: CR, FF and CR LF are line breaks (CSS Syntax 3 s3.3) -
+//
+// Oracle: CSS Syntax Module Level 3 (https://www.w3.org/TR/css-syntax-3/)
+// section 3.3 replaces CR, CR LF and FF by LF before tokenization, and
+// section 4.2 defines "newline" as U+000A only. glintfx reads the three
+// in place (D-WP1-0121), so every observable result must equal the one
+// the LF version gives. The inputs are built in memory from escapes
+// ("\r", "\f"), never as fixture files: a file holding a real CR would be
+// rewritten by autocrlf on Windows (GL-04).
+
+namespace {
+
+// The lexeme of a token must be a window of the caller's text, never a
+// copy (D-WP1-0121: the sign points into the consumer's own bytes).
+bool lexeme_is_window_of(std::string_view lexeme, std::string_view text) noexcept {
+    if (lexeme.empty()) {
+        return true;
+    }
+    const std::less_equal<const char *> at_or_before;
+    return at_or_before(text.data(), lexeme.data()) &&
+           at_or_before(lexeme.data() + lexeme.size(), text.data() + text.size());
+}
+
+// Every LF of `lf_text` replaced by `newline`. The caller keeps the result
+// alive for as long as any token points into it.
+std::string with_line_break(std::string_view lf_text, std::string_view newline) {
+    std::string text;
+    for (const char ch : lf_text) {
+        if (ch == '\n') {
+            text += newline;
+        } else {
+            text += ch;
+        }
+    }
+    return text;
+}
+
+// Same kind and, for every token that is not whitespace, the same line,
+// column and lexeme text as the LF reference.
+bool agrees_with_lf_reference(const gltfx_gfss_token &got,
+                              const gltfx_gfss_token &reference) noexcept {
+    if (got.kind != reference.kind) {
+        return false;
+    }
+    if (got.kind == gltfx_gfss_token_kind::whitespace) {
+        return true;
+    }
+    return got.line == reference.line && got.column == reference.column &&
+           got.lexeme == reference.lexeme;
+}
+
+} // namespace
+
+GLINTFX_TEST(gltfx_gfss_tokenize_reads_cr_ff_and_crlf_as_the_same_line_break_as_lf) {
+    constexpr std::string_view k_lf_sheet = "a {\n  color: red;\n}\nb\n";
+    struct line_break_variant {
+        std::string_view name;
+        std::string_view newline;
+    };
+    constexpr std::array<line_break_variant, 4> k_variants{{
+        {"lf", "\n"},
+        {"cr", "\r"},
+        {"ff", "\f"},
+        {"crlf", "\r\n"},
+    }};
+    const std::vector<gltfx_gfss_token> reference = gltfx_gfss_tokenize(k_lf_sheet);
+    std::size_t variants_checked = 0;
+    std::size_t tokens_checked = 0;
+    for (const line_break_variant &variant : k_variants) {
+        const std::string text = with_line_break(k_lf_sheet, variant.newline);
+        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text);
+        GLINTFX_CHECK_EQ(tokens.size(), reference.size());
+        if (tokens.size() == reference.size()) {
+            for (std::size_t index = 0; index < tokens.size(); ++index) {
+                GLINTFX_CHECK(agrees_with_lf_reference(tokens[index], reference[index]));
+                GLINTFX_CHECK(lexeme_is_window_of(tokens[index].lexeme, text));
+                ++tokens_checked;
+            }
+        }
+        ++variants_checked;
+    }
+    // GODS_LAWS.md GL-40: a zero count is a floor violation, never a pass.
+    GLINTFX_CHECK_EQ(variants_checked, k_variants.size());
+    std::println("gltfx_gfss_tokenize_reads_cr_ff_and_crlf_as_the_same_line_break_as_lf: {} "
+                 "line-break variant(s), {} token(s) compared with the LF reference",
+                 variants_checked, tokens_checked);
+}
+
+// "a" ident, "\r\n" whitespace, "b" ident, eof: four tokens, and "b" is on
+// line 2 column 1. The trap: a CR and an LF each passed through
+// advance_code_point() one at a time would count TWO lines here.
+GLINTFX_TEST(gltfx_gfss_tokenize_counts_a_crlf_pair_as_one_line_break) {
+    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("a\r\nb");
+    GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(4));
+    if (tokens.size() == 4) {
+        GLINTFX_CHECK(tokens[1].kind == gltfx_gfss_token_kind::whitespace);
+        GLINTFX_CHECK(tokens[1].lexeme == std::string_view{"\r\n"});
+        GLINTFX_CHECK_EQ(tokens[2].line, static_cast<std::uint32_t>(2));
+        GLINTFX_CHECK_EQ(tokens[2].column, static_cast<std::uint32_t>(1));
+    }
+}
+
+GLINTFX_TEST(gltfx_gfss_tokenize_counts_a_lone_cr_and_a_lone_ff_as_one_line_break_each) {
+    constexpr std::array<std::string_view, 2> k_texts{{"a\rb", "a\fb"}};
+    for (const std::string_view text : k_texts) {
+        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text);
+        GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(4));
+        if (tokens.size() == 4) {
+            GLINTFX_CHECK_EQ(tokens[2].line, static_cast<std::uint32_t>(2));
+            GLINTFX_CHECK_EQ(tokens[2].column, static_cast<std::uint32_t>(1));
+        }
+    }
+}
+
+// A CR or FF inside "..." ends the string as bad_string with the same
+// closing_quote diagnostic as LF, without advancing past the break: the
+// whitespace token that follows holds exactly the break's own bytes.
+GLINTFX_TEST(gltfx_gfss_tokenize_cr_ff_or_crlf_inside_a_string_ends_it_as_bad_string) {
+    struct broken_string {
+        std::string_view text;
+        std::string_view line_break;
+    };
+    constexpr std::array<broken_string, 3> k_samples{{
+        {"'ab\rcd'", "\r"},
+        {"'ab\fcd'", "\f"},
+        {"'ab\r\ncd'", "\r\n"},
+    }};
+    for (const broken_string &sample : k_samples) {
+        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(sample.text);
+        if (tokens.size() >= 2) {
+            GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::bad_string);
+            GLINTFX_CHECK(tokens[0].lexeme == std::string_view{"'ab"});
+            GLINTFX_CHECK(tokens[0].diagnostic.expected == std::string_view{"closing_quote"});
+            GLINTFX_CHECK(tokens[1].kind == gltfx_gfss_token_kind::whitespace);
+            GLINTFX_CHECK(tokens[1].lexeme == sample.line_break);
+            GLINTFX_CHECK_EQ(tokens[1].line, static_cast<std::uint32_t>(1));
+            GLINTFX_CHECK_EQ(tokens[1].column, static_cast<std::uint32_t>(4));
+        }
+    }
+}
+
+// Backslash followed by CR, FF or CR LF inside a string is a line
+// continuation: ONE string token, no diagnostic, and its lexeme covers
+// every byte of the source, the CR LF pair included.
+GLINTFX_TEST(gltfx_gfss_tokenize_backslash_then_cr_ff_or_crlf_inside_a_string_continues) {
+    constexpr std::array<std::string_view, 3> k_texts{{
+        "\"a\\\rb\"",
+        "\"a\\\fb\"",
+        "\"a\\\r\nb\"",
+    }};
+    for (const std::string_view text : k_texts) {
+        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text);
+        GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(2));
+        if (tokens.size() == 2) {
+            GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::string);
+            GLINTFX_CHECK(tokens[0].lexeme == text);
+            GLINTFX_CHECK(tokens[0].diagnostic.expected.empty());
+            GLINTFX_CHECK(tokens[1].kind == gltfx_gfss_token_kind::eof);
+        }
+    }
+}
+
+// Outside a string, backslash followed by CR, FF or CR LF is NOT a valid
+// escape (section 4.3.8): the same delim-with-escape_sequence result the
+// LF version gives today.
+GLINTFX_TEST(gltfx_gfss_tokenize_backslash_before_cr_ff_or_crlf_is_not_an_escape) {
+    constexpr std::array<std::string_view, 3> k_texts{{"\\\rb", "\\\fb", "\\\r\nb"}};
+    for (const std::string_view text : k_texts) {
+        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text);
+        if (!tokens.empty()) {
+            GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::delim);
+            GLINTFX_CHECK(tokens[0].lexeme == std::string_view{"\\"});
+            GLINTFX_CHECK(tokens[0].diagnostic.expected == std::string_view{"escape_sequence"});
+        }
+    }
+}
+
+// "\41" then CR LF: the CR LF pair is the ONE optional whitespace after
+// the hex digits (section 4.3.7 read with 3.3), so "b" keeps the same
+// identifier (section 4.3.12's ident sequence). Result: one ident whose
+// lexeme covers all six bytes, then eof on line 2 column 2. The LF
+// version "\41\nb" gives the same kind sequence.
+GLINTFX_TEST(gltfx_gfss_tokenize_hex_escape_takes_crlf_as_one_optional_space) {
+    constexpr std::string_view k_crlf_text = "\\41\r\nb";
+    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(k_crlf_text);
+    GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(2));
+    if (tokens.size() == 2) {
+        GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::ident);
+        GLINTFX_CHECK(tokens[0].lexeme == k_crlf_text);
+        GLINTFX_CHECK(tokens[1].kind == gltfx_gfss_token_kind::eof);
+        GLINTFX_CHECK_EQ(tokens[1].line, static_cast<std::uint32_t>(2));
+        GLINTFX_CHECK_EQ(tokens[1].column, static_cast<std::uint32_t>(2));
+    }
+
+    const std::string lf_text = with_line_break(k_crlf_text, "\n");
+    const std::vector<gltfx_gfss_token> lf_tokens = gltfx_gfss_tokenize(lf_text);
+    GLINTFX_CHECK_EQ(lf_tokens.size(), tokens.size());
+    if (lf_tokens.size() == tokens.size() && lf_tokens.size() == 2) {
+        GLINTFX_CHECK(lf_tokens[0].kind == tokens[0].kind);
+        GLINTFX_CHECK(lf_tokens[1].kind == tokens[1].kind);
+        GLINTFX_CHECK_EQ(lf_tokens[1].line, tokens[1].line);
+        GLINTFX_CHECK_EQ(lf_tokens[1].column, tokens[1].column);
     }
 }

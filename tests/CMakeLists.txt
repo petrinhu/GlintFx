@@ -3736,6 +3736,27 @@ add_test(
 )
 set_tests_properties(facade_export_boundary_selftest PROPERTIES LABELS selftest)
 
+# IMG-HOSTILE-KIT (TODO.md; GODS_LAWS.md GL-20, GL-40): the hostile sweep harness, run over
+# the committed kit, and the kit verifier. The verifier reads text only (the .inc and the
+# manifests), decodes every PNG on its own path and never imports the generator, so it runs on
+# every target without a compiler or a window. Registered without a platform guard.
+glintfx_add_test(hostile_sweep_test)
+
+add_test(
+    NAME hostile_kit_check_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/hostile_kit_check.py"
+        "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(hostile_kit_check_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME hostile_kit_check_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/hostile_kit_check.py" --selftest
+)
+set_tests_properties(hostile_kit_check_selftest PROPERTIES LABELS selftest)
+
 # Header hygiene gate (HDR-HYGIENE-FIX, reproving HDR-HYGIENE): proves
 # a public header still compiles and behaves after hostile system
 # headers are included first (sys/sysmacros.h on Linux, windows.h

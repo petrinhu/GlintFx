@@ -19,8 +19,10 @@
 // GL-31). It owns the one GL function table of the renderer, the embedded program, the vertex
 // stream and the triangle batch. The frame machine (renderer_2d_impl) keeps the state of the frame
 // and the pieces; it asks this object to clear, to fill the batch in paint order, to upload and to
-// draw, and to leave GL as the closed list says. Nothing here knows a layer, a piece's refusal or a
-// frame's report beyond the counts it is handed.
+// draw, and to leave GL as the closed list says. Its one reading of the pieces is their paint
+// order: it sorts them by (layer, submission) and adds each to the batch. A piece the batch cannot
+// take, because of out of memory, is counted as dropped in the frame's tally; that is the only
+// report it writes, and it never reads the tally back.
 //
 // It takes the table and the allocator as values given to the constructor, never a context, so it
 // compiles and runs on all five systems against a fake table (tests/renderer_2d_impl_test.cpp).

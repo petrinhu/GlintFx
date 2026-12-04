@@ -77,7 +77,14 @@ std::span<const std::byte> as_input(const std::vector<std::uint8_t> &bytes) {
 // Oracle dump (ajuste-284 §3): when GLINTFX_ORACLE_DUMP_DIR is set, each stream built by this file
 // is written to <dir>/<case>.bin, so the zlib oracle judges the very bytes that the case decodes.
 // Unset (the normal run), nothing is written.
+// The std::getenv() call itself is compiled out on Windows: the oracle dump runs only on the
+// Linux CI server (GL-45), so a Windows build never takes this path. MSVC flags std::getenv()
+// as C4996 under /W4, which -DGLINTFX_WERROR=ON escalates to a build failure.
 void dump_for_oracle(std::string_view name, const std::vector<std::uint8_t> &stream) {
+#if defined(_WIN32)
+    static_cast<void>(name);
+    static_cast<void>(stream);
+#else
     const char *dir = std::getenv("GLINTFX_ORACLE_DUMP_DIR");
     if (dir == nullptr) {
         return;
@@ -85,6 +92,7 @@ void dump_for_oracle(std::string_view name, const std::vector<std::uint8_t> &str
     std::ofstream file(std::string(dir) + "/" + std::string(name) + ".bin", std::ios::binary);
     file.write(reinterpret_cast<const char *>(stream.data()),
                static_cast<std::streamsize>(stream.size()));
+#endif
 }
 
 // Decodes a raw deflate stream in one call with a large output span.

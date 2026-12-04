@@ -189,7 +189,7 @@ echo "ALL GREEN"
 Replicar em container (1:1 com CI GitHub Actions):
 
 ```bash
-docker run --rm -v "$PWD":/work:Z -w /work \
+docker run --rm -v "$PWD":/work:z -w /work \
   catthehacker/ubuntu:act-22.04 bash -c '
   curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null
   export PATH="$HOME/.local/bin:$PATH"
@@ -198,7 +198,7 @@ docker run --rm -v "$PWD":/work:Z -w /work \
 '
 ```
 
-> Em Fedora/SELinux precisa do flag `:Z` no mount. Em Ubuntu/Debian basta `:rw`.
+> Em Fedora/SELinux precisa do flag `:z` no mount. Em Ubuntu/Debian basta `:rw`.
 
 ### T15.2  C++ (CMake + Ninja)
 

@@ -3821,6 +3821,15 @@ set(GLINTFX_PNG_UNITS
     "${PROJECT_SOURCE_DIR}/src/image/png_plte.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_walk.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_walk_apply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_colour_decide.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_transparency.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_text_keyword.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_text_chunks.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_phys.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_colour_chunks.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_background.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_animation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_ancillary.cpp"
 )
 
 glintfx_add_test(png_chunk_walk_test)
@@ -3830,6 +3839,18 @@ target_sources(png_chunk_walk_test PRIVATE ${GLINTFX_PNG_UNITS})
 glintfx_add_test(png_ihdr_test)
 target_include_directories(png_ihdr_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(png_ihdr_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_ancillary_test)
+target_include_directories(png_ancillary_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_ancillary_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_color_test)
+target_include_directories(png_color_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_color_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_text_test)
+target_include_directories(png_text_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_text_test PRIVATE ${GLINTFX_PNG_UNITS})
 
 glintfx_add_test(adler32_test)
 target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

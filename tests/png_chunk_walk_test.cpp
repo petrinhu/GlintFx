@@ -24,7 +24,6 @@
 
 namespace {
 
-using glintfx::image::detail::png_refusal;
 using glintfx::image::detail::png_refusal_code;
 using glintfx::image::detail::png_walk_file;
 using glintfx::image::detail::png_walk_options;
@@ -51,13 +50,13 @@ std::span<const std::byte> view(const png_bytes &bytes) {
 }
 
 struct want {
-    png_refusal_code code;
+    png_refusal_code code{};
     std::string_view token;
-    std::uint64_t offset;
+    std::uint64_t offset{};
 };
 
 // Runs the walk and checks the refusal, code, ficha and byte_offset, all three (R3).
-void check_refused(const png_bytes &file, const png_walk_options &options, want expected) {
+void check_refused(const png_bytes &file, const png_walk_options &options, const want &expected) {
     png_walk_state state{};
     const auto result = png_walk_file(view(file), options, state);
     GLINTFX_CHECK(!result.has_value());
@@ -260,11 +259,11 @@ GLINTFX_TEST(plte_refusals_by_family) {
     check_refused(four_bytes, k_defaults, {png_refusal_code::parse_failure, "plte", k_after_ihdr});
 
     auto too_many = ihdr_file(2, 8);
-    png_builder_append_chunk(too_many, "PLTE", png_bytes(257 * 3));
+    png_builder_append_chunk(too_many, "PLTE", png_bytes(std::size_t{257} * 3U));
     check_refused(too_many, k_defaults, {png_refusal_code::parse_failure, "plte", k_after_ihdr});
 
     auto five_at_two_bits = ihdr_file(3, 2);
-    png_builder_append_chunk(five_at_two_bits, "PLTE", png_bytes(5 * 3));
+    png_builder_append_chunk(five_at_two_bits, "PLTE", png_bytes(std::size_t{5} * 3U));
     check_refused(five_at_two_bits, k_defaults,
                   {png_refusal_code::parse_failure, "plte", k_after_ihdr});
 
@@ -276,7 +275,7 @@ GLINTFX_TEST(plte_refusals_by_family) {
     // CVE-2015-8126: 256 entries in an indexed image of 1, 2 and 4 bits.
     for (const std::uint8_t depth : {std::uint8_t{1}, std::uint8_t{2}, std::uint8_t{4}}) {
         auto overfull = ihdr_file(3, depth);
-        png_builder_append_chunk(overfull, "PLTE", png_bytes(256 * 3));
+        png_builder_append_chunk(overfull, "PLTE", png_bytes(std::size_t{256} * 3U));
         check_refused(overfull, k_defaults,
                       {png_refusal_code::parse_failure, "plte", k_after_ihdr});
     }
@@ -290,13 +289,13 @@ GLINTFX_TEST(plte_refusals_by_family) {
     // Accepted sides: 256 entries in truecolour of 8 bits, and 4 entries in an indexed image of 2
     // bits.
     auto full_truecolour = ihdr_file(2, 8);
-    png_builder_append_chunk(full_truecolour, "PLTE", png_bytes(256 * 3));
+    png_builder_append_chunk(full_truecolour, "PLTE", png_bytes(std::size_t{256} * 3U));
     png_builder_append_chunk(full_truecolour, "IDAT", std::array<std::byte, 1>{std::byte{0}});
     png_builder_append_chunk(full_truecolour, "IEND", {});
     check_accepted(full_truecolour, k_defaults);
 
     auto four_at_two_bits = ihdr_file(3, 2);
-    png_builder_append_chunk(four_at_two_bits, "PLTE", png_bytes(4 * 3));
+    png_builder_append_chunk(four_at_two_bits, "PLTE", png_bytes(std::size_t{4} * 3U));
     png_builder_append_chunk(four_at_two_bits, "IDAT", std::array<std::byte, 1>{std::byte{0}});
     png_builder_append_chunk(four_at_two_bits, "IEND", {});
     check_accepted(four_at_two_bits, k_defaults);

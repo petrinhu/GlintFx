@@ -20,9 +20,7 @@
 
 namespace {
 
-using glintfx::image::detail::png_header;
 using glintfx::image::detail::png_parse_ihdr;
-using glintfx::image::detail::png_refusal;
 using glintfx::image::detail::png_refusal_code;
 using glintfx::test_support::png_builder_ihdr_data;
 using glintfx::test_support::png_bytes;

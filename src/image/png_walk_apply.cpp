@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "image/png_walk_apply.hpp"
 
+#include "image/png_ancillary.hpp"
 #include "image/png_ihdr.hpp"
 #include "image/png_plte.hpp"
 
@@ -25,6 +26,7 @@ std::optional<png_refusal> apply_plte(const png_frame &frame, png_walk_state &st
         return entries.error();
     }
     state.palette_entries = *entries;
+    png_drop_pending_before_palette(state);
     return std::nullopt;
 }
 
@@ -54,6 +56,10 @@ std::optional<png_refusal> apply_iend(const png_frame &frame, png_walk_state &st
 
 std::optional<png_refusal> png_apply_chunk(const png_frame &frame, const png_walk_options &options,
                                            png_walk_state &state) noexcept {
+    if (!png_type_is_critical(frame.type)) {
+        png_apply_ancillary(frame, state);
+        return std::nullopt;
+    }
     if (png_type_equals(frame.type, "IHDR")) {
         return apply_ihdr(frame, options, state);
     }

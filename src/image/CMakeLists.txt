@@ -12,4 +12,13 @@ target_sources(glintfx_library PRIVATE
     png_plte.cpp
     png_walk.cpp
     png_walk_apply.cpp
+    png_colour_decide.cpp
+    png_transparency.cpp
+    png_text_keyword.cpp
+    png_text_chunks.cpp
+    png_phys.cpp
+    png_colour_chunks.cpp
+    png_background.cpp
+    png_animation.cpp
+    png_ancillary.cpp
 )

@@ -515,9 +515,10 @@ GLINTFX_TEST(kit_raw_every_bit_cut_stays_in_the_ceiling_and_counts_the_done_vari
                                                 fixture.stream.begin() +
                                                     static_cast<std::ptrdiff_t>(bytes));
                 for (std::size_t bit = cut; bit < bytes * 8; ++bit) {
-                    const auto mask = static_cast<std::uint8_t>(1U << (bit % 8));
-                    input[bit / 8] = static_cast<std::uint8_t>(
-                        forced != 0 ? (input[bit / 8] | mask) : (input[bit / 8] & ~mask));
+                    const std::uint32_t mask = 1U << (bit % 8);
+                    std::uint32_t value = input[bit / 8];
+                    value = forced != 0 ? (value | mask) : (value & ~mask);
+                    input[bit / 8] = static_cast<std::uint8_t>(value & 0xFFU);
                 }
                 auto state = state_for(fixture.zlib_wrapped);
                 span_source source{as_input(input)};

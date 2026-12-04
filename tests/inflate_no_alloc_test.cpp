@@ -107,8 +107,7 @@ GLINTFX_TEST(inflate_run_resumed_byte_by_byte_makes_no_allocation) {
         auto state = std::make_unique<inflate_state>();
         inflate_begin(*state, false, true);
         const std::size_t size = fixture.stream.size();
-        std::vector<std::byte> bytes(size);
-        std::span<const std::byte> whole = std::as_bytes(fixture.stream);
+        const std::span<const std::byte> whole = std::as_bytes(fixture.stream);
         std::vector<std::byte> out(1);
         span_source source{whole};
         inflate_status status = inflate_status::need_input;

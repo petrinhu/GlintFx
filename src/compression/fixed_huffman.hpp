@@ -16,14 +16,12 @@ namespace glintfx::compression::detail {
 constexpr huffman_table make_fixed_literal_table() noexcept {
     std::array<std::uint8_t, 288> lengths{};
     for (std::size_t symbol = 0; symbol < lengths.size(); ++symbol) {
-        if (symbol <= 143) {
-            lengths[symbol] = 8;
-        } else if (symbol <= 255) {
+        if (symbol >= 144 && symbol <= 255) {
             lengths[symbol] = 9;
-        } else if (symbol <= 279) {
+        } else if (symbol >= 256 && symbol <= 279) {
             lengths[symbol] = 7;
         } else {
-            lengths[symbol] = 8;
+            lengths[symbol] = 8; // 0 to 143 and 280 to 287
         }
     }
     huffman_table table{};

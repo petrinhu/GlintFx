@@ -4,5 +4,5 @@
 # final da imagem tests/container/Containerfile e a biblioteca de cliente que ele usa.
 # ORIGEM: LIDO do lock tools/ci/env/lock/fedora.versionlock.toml (evr sem o epoch 0), run 46153216370.
 # A coleta roda no executor com `docker run --entrypoint rpm`, sem montar nada do host (GODS_LAWS.md GL-09).
-kwin 6.8.3-2.fc45
+kwin 6.8.4-1.fc45
 libwayland-client 1.26.0-3.fc45

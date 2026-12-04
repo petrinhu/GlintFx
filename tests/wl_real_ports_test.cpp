@@ -216,6 +216,8 @@ GLINTFX_TEST(c1_frame_request_goes_on_the_wire_once_and_its_done_carries_the_sen
     GLINTFX_CHECK(state.done_count == 1);
     GLINTFX_CHECK(state.last_time == 0x5EEDU);
     GLINTFX_CHECK(!real_connection_failure_if_dead(session.display()).has_value());
+    real_callback_destroy(
+        callback); // answered: wl_callback is a destructor event, the app frees it
 }
 
 // C2 - a compositor that holds the frame callback: real_poll_for returns when the budget ends,
@@ -246,6 +248,7 @@ GLINTFX_TEST(c2_a_held_frame_callback_ends_the_wait_at_the_budget_without_spinni
     GLINTFX_CHECK(pump_until(session.display(), [&] { return state.done_count >= 1; }));
     report("c2", session.fake().counts());
     GLINTFX_CHECK(state.last_time == 0x2U);
+    real_callback_destroy(callback); // answered: the app frees the proxy after its done
 }
 
 // C3 - a pending callback is destroyed locally and a new frame is requested; the fake then sends
@@ -280,6 +283,7 @@ GLINTFX_TEST(c3_a_destroyed_pending_callback_never_reaches_its_old_listener) {
     GLINTFX_CHECK(old_state.done_count == 0);
     GLINTFX_CHECK(new_state.done_count == 1);
     GLINTFX_CHECK(new_state.last_time == 0x3U);
+    real_callback_destroy(second); // answered: the app frees the proxy after its done
 }
 
 // C4 - a protocol error with the connection open. Oracle: wayland.xml (wl_display.error names the
@@ -351,6 +355,7 @@ GLINTFX_TEST(c6_a_transient_eagain_on_a_full_socket_does_not_mark_the_connection
     report("c6", session.fake().counts());
     GLINTFX_CHECK(state.last_time == 0x6U);
     GLINTFX_CHECK(!real_connection_failure_if_dead(session.display()).has_value());
+    real_callback_destroy(callback); // answered: the app frees the proxy after its done
 }
 
 // C7 - the fake closes in the middle of a wait. Oracle: the wait ends before its budget (the

@@ -43,16 +43,15 @@ constexpr std::size_t k_default_reserve_pieces = 1024;
 } // namespace
 
 renderer_2d_impl::renderer_2d_impl(const renderer_2d_host &host_in,
-                                   const render::gl_function_table &gl_in, bool srgb,
-                                   draw2d::batch_allocator allocator) noexcept
-    : host(host_in), output(gl_in, allocator, srgb), pieces(allocator), triangle_pixels(allocator) {
-}
+                                   const render::gl_function_table &gl_in,
+                                   const renderer_2d_options &options) noexcept
+    : host(host_in), output(gl_in, options.allocator, options.srgb_framebuffer),
+      pieces(options.allocator), shapes(options.allocator, options.curve_max_error_pixels) {}
 
 gltfx_rslt<renderer_2d_impl *>
 renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function_table &gl,
                          const renderer_2d_options &options) noexcept {
-    auto *impl =
-        new (std::nothrow) renderer_2d_impl(host, gl, options.srgb_framebuffer, options.allocator);
+    auto *impl = new (std::nothrow) renderer_2d_impl(host, gl, options);
     if (impl == nullptr) {
         return gltfx_rslt<renderer_2d_impl *>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
@@ -64,7 +63,6 @@ renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function
         return gltfx_rslt<renderer_2d_impl *>::err(built.err());
     }
     impl->surface_stencil_present = draw2d::surface_has_stencil(impl->output.table());
-    impl->curve_max_error_pixels = options.curve_max_error_pixels;
     if (!impl->pieces.reserve(room)) {
         impl->output.release();
         delete impl;
@@ -227,9 +225,11 @@ void renderer_2d_impl::stroke_line(const gltfx_segment_world &segment,
     if (!shape_call_goes_on(draw2d::refusal_of_stroke_line(segment, style, color))) {
         return; // the whole line, once
     }
-    const bool built = stroke_pixels.build(segment, style, color, ellipse_screen_now()) ==
+    const bool built = shapes.line_area().build(segment, style, color, ellipse_screen_now()) ==
                        draw2d::stroke_pixels_outcome::built;
-    keep_shape_triangles(built, stroke_pixels.vertices(), stroke_pixels.indices(), layer);
+    keep_shape_triangles(
+        built, draw2d::shape_triangles{shapes.line_area().vertices(), shapes.line_area().indices()},
+        layer);
 }
 
 void renderer_2d_impl::stroke_rect(const gltfx_rect_world &rect,
@@ -238,9 +238,12 @@ void renderer_2d_impl::stroke_rect(const gltfx_rect_world &rect,
     if (!shape_call_goes_on(draw2d::refusal_of_stroke_rect(rect, style, color))) {
         return; // the whole outline, once
     }
-    const bool built =
-        rect_pixels.build(rect, style, color, affine) == draw2d::stroke_rect_pixels_outcome::built;
-    keep_shape_triangles(built, rect_pixels.vertices(), rect_pixels.indices(), layer);
+    const bool built = shapes.outline_area().build(rect, style, color, affine) ==
+                       draw2d::stroke_rect_pixels_outcome::built;
+    keep_shape_triangles(
+        built,
+        draw2d::shape_triangles{shapes.outline_area().vertices(), shapes.outline_area().indices()},
+        layer);
 }
 
 bool renderer_2d_impl::shape_call_goes_on(gltfx_draw_2d_refusal refusal) noexcept {
@@ -255,15 +258,13 @@ bool renderer_2d_impl::shape_call_goes_on(gltfx_draw_2d_refusal refusal) noexcep
     return true;
 }
 
-void renderer_2d_impl::keep_shape_triangles(bool built,
-                                            std::span<const draw2d::colored_pixel_vertex> vertices,
-                                            std::span<const std::uint32_t> indices,
+void renderer_2d_impl::keep_shape_triangles(bool built, const draw2d::shape_triangles &shape,
                                             gltfx_draw_layer layer) noexcept {
     if (!built) {
         tally.piece_refused(gltfx_draw_2d_refusal::pixel_position_out_of_range); // the outline
         return;
     }
-    if (!pieces.add_triangles(vertices, indices, layer.value)) {
+    if (!pieces.add_triangles(shape.vertices, shape.indices, layer.value)) {
         tally.piece_dropped_out_of_memory();
     }
 }
@@ -293,7 +294,7 @@ void renderer_2d_impl::keep_triangle_call(std::span<const gltfx_vertex_2d_world>
                                           std::span<const std::uint32_t> indices,
                                           gltfx_draw_layer layer) noexcept {
     // Turned NOW, by the batch transform in force, like a quad (submit()).
-    switch (triangle_pixels.convert(vertices, affine)) {
+    switch (shapes.triangle_call_area().convert(vertices, affine)) {
     case draw2d::triangle_pixels_outcome::pixel_position_out_of_range:
         tally.piece_refused(gltfx_draw_2d_refusal::pixel_position_out_of_range); // S2b-fix1, I-7
         return;
@@ -303,7 +304,7 @@ void renderer_2d_impl::keep_triangle_call(std::span<const gltfx_vertex_2d_world>
     case draw2d::triangle_pixels_outcome::converted:
         break;
     }
-    if (!pieces.add_triangles(triangle_pixels.converted(), indices, layer.value)) {
+    if (!pieces.add_triangles(shapes.triangle_call_area().converted(), indices, layer.value)) {
         tally.piece_dropped_out_of_memory();
     }
 }

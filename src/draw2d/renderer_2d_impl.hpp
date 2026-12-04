@@ -21,18 +21,15 @@
 #include <glintfx/draw2d/texture_region.hpp>
 #include <glintfx/draw2d/vertex_2d.hpp>
 
-#include "draw2d/ellipse_pixels.hpp"
 #include "draw2d/frame_report_tally.hpp"
 #include "draw2d/gl_frame_output.hpp"
 #include "draw2d/image_resolution.hpp"
 #include "draw2d/piece_list.hpp"
 #include "draw2d/pod_buffer.hpp"
 #include "draw2d/quad_vertices.hpp"
-#include "draw2d/stroke_line_pixels.hpp"
-#include "draw2d/stroke_rect_pixels.hpp"
+#include "draw2d/shape_pixel_storage.hpp"
 #include "draw2d/texture_2d_impl.hpp"
 #include "draw2d/texture_release_queue.hpp"
-#include "draw2d/triangle_pixel_vertices.hpp"
 #include "gl_functions.hpp"
 
 // draw2d/renderer_2d_impl.hpp - R2D-BATCH, fatia B4 (docs/auditoria-api-draw2d.md B0): the interior
@@ -209,7 +206,7 @@ struct renderer_2d_impl {
 
   private:
     renderer_2d_impl(const renderer_2d_host &host_in, const render::gl_function_table &gl_in,
-                     bool srgb, draw2d::batch_allocator allocator) noexcept;
+                     const renderer_2d_options &options) noexcept;
     // Only destroy() deletes the interior: it makes the context current and deletes the GL objects
     // first. Private, as since B4 (renderer_2d_impl_test asserts it).
     ~renderer_2d_impl() = default;
@@ -230,8 +227,7 @@ struct renderer_2d_impl {
     // The tail of every shape call: a build that did not answer `built` is refused as
     // pixel_position_out_of_range; a built one is kept as one piece in its layer, or counted as
     // dropped when the piece list has no memory for it.
-    void keep_shape_triangles(bool built, std::span<const draw2d::colored_pixel_vertex> vertices,
-                              std::span<const std::uint32_t> indices,
+    void keep_shape_triangles(bool built, const draw2d::shape_triangles &shape,
                               gltfx_draw_layer layer) noexcept;
     // The screen an ellipse, or the rounded cap of a line (a half ellipse, S5-C2), is built on: the
     // batch transform in force, the surface of the frame and the curve distance given to create().
@@ -296,21 +292,9 @@ struct renderer_2d_impl {
     std::optional<gltfx_err> frame_error;
     // The textures destroyed while a frame is open, released when it ends (T3, D-W8-288).
     draw2d::texture_release_queue held_textures;
-    // The pixel vertices of the triangle call being kept: the piece list copies them, so they are
-    // reused by every call, and grow through the same allocator as the rest (S2b-fix1, I-8).
-    draw2d::triangle_pixel_vertices triangle_pixels;
-    // The pixel triangles of the line being kept (S3): fixed storage, reused by every call; the
-    // piece list copies them.
-    draw2d::stroke_line_pixels stroke_pixels;
-    // The pixel triangles of the rectangle outline being kept (S4): fixed storage, reused by every
-    // call; the piece list copies them.
-    draw2d::stroke_rect_pixels rect_pixels;
-    // The largest distance of a drawn curve from the true one on the screen (S5-C1, D-W8-566).
-    double curve_max_error_pixels = 0.25;
-    // The pixel triangles of the ellipse being kept (S5-C1): fixed storage of about 240 KB, reused
-    // by every call; it lives inside this interior, which create() puts on the heap, as
-    // ellipse_pixels.hpp asks. The piece list copies them.
-    draw2d::ellipse_pixels ellipse_triangles;
+    // The pixel areas the shapes build in (shape_pixel_storage.hpp): the triangle call, the line,
+    // the rectangle outline and the ellipse, with the curve distance given to create().
+    draw2d::shape_pixel_storage shapes;
     // The image resolver the consumer installed (R2b): kept here, asked by nobody in this version.
     draw2d::installed_image_resolver image_resolver;
 };

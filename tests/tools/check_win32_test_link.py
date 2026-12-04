@@ -811,7 +811,7 @@ def _run_docker(image, repo_root, scratch, shell_command, timeout_seconds):
     """UM `docker run` = um processo neste host por chamada (GODS_LAWS.
     md L-11) - tudo que o comando shell precisa (harness, fontes,
     include dirs) ja mora dentro de /src (repo_root, so leitura) ou
-    /build (scratch, leitura e escrita). Sufixo :ro,Z / :Z de
+    /build (scratch, leitura e escrita). Sufixo :ro,z / :z (minúsculo, GODS_LAWS.md, decisão de 20/11/2026) de
     reetiquetagem SELinux, GODS_LAWS.md L-60 e a nota do CLAUDE.md deste
     projeto - nunca semodule/audit2allow."""
     args = [
@@ -819,9 +819,9 @@ def _run_docker(image, repo_root, scratch, shell_command, timeout_seconds):
         "run",
         "--rm",
         "-v",
-        f"{repo_root}:/src:ro,Z",
+        f"{repo_root}:/src:ro,z",
         "-v",
-        f"{scratch}:/build:Z",
+        f"{scratch}:/build:z",
         image,
         "bash",
         "-c",

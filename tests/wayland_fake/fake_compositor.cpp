@@ -167,11 +167,14 @@ struct fake_compositor::impl {
     void send_done_locked(std::uint32_t callback) {
         std::string payload;
         put_u32(payload, config.done_data);
-        send_locked(make_event(callback, k_op_callback_done, payload));
-        ++counts.done_sent;
         std::string deletion;
         put_u32(deletion, callback);
-        send_locked(make_event(k_display_id, k_op_display_delete_id, deletion));
+        // done and delete_id leave in ONE send: the client reads both in the same batch, so
+        // the proxy is freed by the delete_id before the case looks at it (no leftover proxy).
+        std::string both = make_event(callback, k_op_callback_done, payload);
+        both += make_event(k_display_id, k_op_display_delete_id, deletion);
+        send_locked(both);
+        ++counts.done_sent;
         ++counts.delete_id_sent;
     }
 

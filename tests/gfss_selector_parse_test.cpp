@@ -1076,6 +1076,28 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_combinator_refusal_stops_before_the_
     GLINTFX_CHECK_EQ(result.diagnostic.column, static_cast<std::uint32_t>(2 * 257));
 }
 
+// The declared bound must reach the argument of `:not()`, which is a complex
+// selector of its own (the mutant that resets the limits there is killed here).
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_declared_limit_reaches_inside_not_argument) {
+    const selector_parse_limits none{.max_combinators_per_complex_selector = 0};
+    const auto refused = parse_selector_list(":not(a b)", none);
+    GLINTFX_CHECK(!refused.ok);
+    GLINTFX_CHECK(refused.diagnostic.expected == k_expected_combinator_chain_limit);
+    // Counted inside the argument: the space is its second byte.
+    GLINTFX_CHECK_EQ(refused.diagnostic.column, static_cast<std::uint32_t>(2));
+    GLINTFX_CHECK(parse_selector_list(":not(a)", none).ok);
+}
+
+// A space before an explicit combinator belongs to no combinator: the refusal
+// sits on the '>' itself (a=1, space=2, '>'=3), not on the space before it.
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_explicit_combinator_refused_at_its_own_token) {
+    const selector_parse_limits none{.max_combinators_per_complex_selector = 0};
+    const auto refused = parse_selector_list("a >a", none);
+    GLINTFX_CHECK(!refused.ok);
+    GLINTFX_CHECK(refused.diagnostic.expected == k_expected_combinator_chain_limit);
+    GLINTFX_CHECK_EQ(refused.diagnostic.column, static_cast<std::uint32_t>(3));
+}
+
 // THIRTEEN OF THE COUNT, PRODUCED FOR REAL BY THIS LAYER (GODS_LAWS.md
 // GL-40 - gfss_tokenizer_test.cpp's own T2 proves format for the WHOLE
 // shared list and production for the tokenizer's own original four;

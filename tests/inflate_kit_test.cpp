@@ -47,7 +47,7 @@ struct span_source {
 
 struct expected_refusal {
     std::string_view name;
-    inflate_refusal refusal;
+    inflate_refusal refusal{};
 };
 
 // The refusal each hostile fixture of the kit must give: the rule of the manifest's comment, by

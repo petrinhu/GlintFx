@@ -52,6 +52,7 @@ constexpr std::uint32_t k_op_xdg_surface_get_toplevel = 1;
 constexpr std::uint32_t k_op_xdg_surface_configure = 0;
 constexpr std::uint32_t k_op_xdg_surface_ack_configure = 4;
 constexpr std::uint32_t k_op_toplevel_configure = 0;
+constexpr std::uint32_t k_op_toplevel_set_minimized = 13; // xdg-shell xdg_toplevel request order
 constexpr std::uint32_t k_op_callback_done = 0;
 constexpr std::uint32_t k_op_shm_format = 0;
 // wl_display.error code 1 is invalid_method (wayland.xml, wl_display enum error).
@@ -343,6 +344,9 @@ struct fake_compositor::impl {
         case frame_policy::hold:
             held.push_back(callback);
             counts.held_at_last_frame = held.size();
+            if (held.size() > counts.held_max) {
+                counts.held_max = held.size();
+            }
             break;
         case frame_policy::answer_error_keep_open:
             send_error_locked(surface);
@@ -664,6 +668,10 @@ struct fake_compositor::impl {
                 ++counts.other;
                 return;
             }
+        }
+        if (kind == object_kind::toplevel && opcode == k_op_toplevel_set_minimized &&
+            config.hold_on_minimize) {
+            config.frames = frame_policy::hold; // the frame policy of a minimized window
         }
         if (kind == object_kind::toplevel && opcode != k_op_toplevel_configure) {
             ++counts.other; // title, app id, sizes and states: recorded by the request log only

@@ -55,6 +55,9 @@ struct fake_config {
     commit_policy on_commit = commit_policy::none;
     // E10: after this many commits with a buffer, send an xdg configure of 320 x 240 (0 = never).
     std::uint32_t resize_after_commits = 0;
+    // WL-SINGLE-FRAME-CALLBACK, appended: when set, xdg_toplevel.set_minimized switches the frame
+    // policy to hold (the KWin behaviour measured in logs-par/medir-1.log, F5). Default false.
+    bool hold_on_minimize = false;
 };
 
 // One commit that carried a buffer: its geometry, and the serials on each side of the commit (E10).
@@ -108,6 +111,8 @@ struct fake_counts {
     std::vector<std::string> unknown;
     // One entry per commit with a buffer, in arrival order (E10).
     std::vector<commit_record> buffer_commits;
+    // WL-SINGLE-FRAME-CALLBACK, appended: the largest number of frame callbacks held at once.
+    std::size_t held_max = 0;
 };
 
 class fake_compositor {

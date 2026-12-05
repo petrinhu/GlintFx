@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -278,7 +279,11 @@ struct gfss_simple_selector { // NOLINT(misc-no-recursion) reason: GFSS-SEL-PARS
                               // already has; selector_parse.cpp's own attach_not_argument() is what
                               // keeps the ACTUAL depth finite (TODO.md, 05/09/2026).
     gfss_simple_selector_kind kind = gfss_simple_selector_kind::universal;
-    std::string_view name;
+    // DECODED name (D-WP1-0122): escapes are resolved once, by the analyzer,
+    // before this field is filled, so the matcher compares plain text. It is
+    // owned, not a view: decoded text can differ in length from the raw source,
+    // and a view into a selector that later moves would dangle.
+    std::string name;
     std::string_view raw_argument;
 
     // GFSS-SEL-PARSE-ATTR (TODO.md, 05/09/2026): the THREE fields below
@@ -309,7 +314,11 @@ struct gfss_simple_selector { // NOLINT(misc-no-recursion) reason: GFSS-SEL-PARS
     // this whole track; resolving it would need this struct to OWN a
     // std::string, which no sibling kind does and which gfss_simple_
     // selector::raw_argument's own precedent above already rules out.
-    std::string_view attribute_value;
+    // DECODED value (D-WP1-0122): an unquoted ident or a quoted string, quotes
+    // stripped, escapes resolved and a continuation line removed, all once, here.
+    // Owned for the same reason as `name`. The raw bytes stay in the token lexeme
+    // the analyzer read, never in this struct.
+    std::string attribute_value;
 
     // GFSS-SEL-PARSE-NOT (TODO.md, 05/09/2026): populated ONLY for
     // `kind == pseudo_function` whose `name` is "not" - the recursively

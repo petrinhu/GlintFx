@@ -1507,3 +1507,93 @@ GLINTFX_TEST(diagnostic_vocabulary_has_no_duplicate_word) {
         "diagnostic_vocabulary_has_no_duplicate_word: {} pair(s) compared, {} identifier(s)",
         compared, k_expected_vocabulary_count);
 }
+
+// GFSS-IDENT-ESCAPE-DECODE (D-WP1-0122): the analyzer decodes an escape
+// ONCE, before the name is stored, and keeps the raw text out of every
+// name it hands to the matcher. Each expectation is a value the CSS
+// Syntax 3 norm fixes by hand (gfss_escape_decode_test.cpp holds the
+// full table; these are the analyzer-side witnesses).
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_decodes_escapes_in_names_and_values) {
+    const auto dot = parse_selector_list(".a\\:b");
+    GLINTFX_CHECK(dot.ok);
+    if (dot.ok) {
+        GLINTFX_CHECK(dot.value.selectors.front().head.simple_selectors[0].name == "a:b");
+    }
+    const auto hash = parse_selector_list("#a\\31");
+    GLINTFX_CHECK(hash.ok);
+    if (hash.ok) {
+        GLINTFX_CHECK(hash.value.selectors.front().head.simple_selectors[0].name == "a1");
+    }
+    const auto type = parse_selector_list("\\64 iv");
+    GLINTFX_CHECK(type.ok);
+    if (type.ok) {
+        GLINTFX_CHECK(type.value.selectors.front().head.simple_selectors[0].name == "div");
+    }
+    const auto attr = parse_selector_list("[d\\61ta-x=\"v\\61l\"]");
+    GLINTFX_CHECK(attr.ok);
+    if (attr.ok) {
+        const auto &simple = attr.value.selectors.front().head.simple_selectors[0];
+        GLINTFX_CHECK(simple.name == "data-x");
+        GLINTFX_CHECK(simple.attribute_value == "val");
+    }
+    // The space after the hex escape is consumed: "\61 b" is "ab", not U+061B.
+    const auto spaced = parse_selector_list("[k=\\61 b]");
+    GLINTFX_CHECK(spaced.ok);
+    if (spaced.ok) {
+        GLINTFX_CHECK(spaced.value.selectors.front().head.simple_selectors[0].attribute_value ==
+                      "ab");
+    }
+}
+
+// The vocabulary is searched with the DECODED name, so an escaped
+// spelling of a known pseudo is accepted, and an escaped orphan is still
+// refused by its own diagnostic, never silently accepted.
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_checks_pseudo_vocabulary_after_decoding) {
+    const auto hover = parse_selector_list(":hov\\65r");
+    GLINTFX_CHECK(hover.ok);
+    if (hover.ok) {
+        const auto &simple = hover.value.selectors.front().head.simple_selectors[0];
+        GLINTFX_CHECK(simple.kind == gfss_simple_selector_kind::pseudo_class);
+        GLINTFX_CHECK(simple.name == "hover");
+    }
+    const auto orphan = parse_selector_list(":placeholder\\-shown");
+    GLINTFX_CHECK(!orphan.ok);
+    if (!orphan.ok) {
+        GLINTFX_CHECK(orphan.diagnostic.expected == k_expected_answerable_pseudo_class);
+    }
+    const auto unknown = parse_selector_list(":bogu\\73");
+    GLINTFX_CHECK(!unknown.ok);
+    if (!unknown.ok) {
+        GLINTFX_CHECK(unknown.diagnostic.expected == k_expected_known_pseudo_class);
+    }
+    const auto element = parse_selector_list("::bef\\6fre");
+    GLINTFX_CHECK(element.ok);
+    if (element.ok) {
+        const auto &simple = element.value.selectors.front().head.simple_selectors[0];
+        GLINTFX_CHECK(simple.kind == gfss_simple_selector_kind::pseudo_element);
+        GLINTFX_CHECK(simple.name == "before");
+    }
+}
+
+// The functional name is decoded too, so `n\6ft(` IS `:not(`, and the
+// argument it parses is the raw text decoded exactly once: `.x\5c 41`
+// is the class of the four bytes x \ 4 1, never the decoded `xA`.
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_decodes_the_not_name_and_only_once) {
+    const auto not_selector = parse_selector_list(":n\\6ft(.a)");
+    GLINTFX_CHECK(not_selector.ok);
+    if (not_selector.ok) {
+        const auto &simple = not_selector.value.selectors.front().head.simple_selectors[0];
+        GLINTFX_CHECK(simple.kind == gfss_simple_selector_kind::pseudo_function);
+        GLINTFX_CHECK(simple.name == "not");
+        GLINTFX_CHECK_EQ(simple.not_selectors.size(), static_cast<std::size_t>(1));
+    }
+    const auto once = parse_selector_list(":not(.x\\5c 41)");
+    GLINTFX_CHECK(once.ok);
+    if (once.ok) {
+        const auto &inner = once.value.selectors.front().head.simple_selectors[0].not_selectors;
+        GLINTFX_CHECK_EQ(inner.size(), static_cast<std::size_t>(1));
+        if (!inner.empty()) {
+            GLINTFX_CHECK(inner.front().head.simple_selectors[0].name == "x\\41");
+        }
+    }
+}

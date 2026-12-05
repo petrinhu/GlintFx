@@ -10,6 +10,7 @@
 
 #include "anb_parse.hpp"
 #include "diagnostic_vocabulary.hpp"
+#include "escape_decode.hpp"
 #include "selector_pseudo_vocabulary.hpp"
 
 // selector_parse.cpp - GFSS-SEL-PARSE-CORE + GFSS-SEL-PARSE-PSEUDO-
@@ -162,6 +163,13 @@ struct parse_context {
     return lexeme.substr(0, lexeme.size() - 1);
 }
 
+// D-WP1-0122: every name the matcher reads is the DECODED text, owned.
+// One helper per escape_mode so each call site states which production
+// it is in; the decoder itself never sees a selector-level decision.
+[[nodiscard]] std::string identifier_text(std::string_view lexeme) {
+    return decode_css_escapes(lexeme, escape_mode::identifier);
+}
+
 // +1 for a token that OPENS a nesting level this scanner must later
 // close (a bare '(' or a nested function-token, which carries its own
 // '(' as the LAST byte of its lexeme - see this file's own header
@@ -293,7 +301,7 @@ struct simple_selector_outcome {
 // parse_pseudo_selector() already keeps for `pseudo_class`. Advances
 // `index` past the whole "::name" on success.
 [[nodiscard]] simple_selector_outcome parse_pseudo_element(const token_vector &tokens,
-                                                           std::size_t &index) noexcept {
+                                                           std::size_t &index) {
     const gltfx_gfss_token &second_colon = tokens[index + 1];
     const std::size_t name_index = index + 2;
     const bool has_adjacent_ident = name_index < tokens.size() &&
@@ -306,7 +314,8 @@ struct simple_selector_outcome {
                     make_diagnostic(second_colon, k_expected_identifier_after_double_colon)};
     }
     const gltfx_gfss_token &name = tokens[name_index];
-    if (!is_known_pseudo_element(name.lexeme)) {
+    std::string decoded = identifier_text(name.lexeme);
+    if (!is_known_pseudo_element(decoded)) {
         return {.ok = false,
                 .selector = {},
                 .diagnostic = make_diagnostic(name, k_expected_known_pseudo_element)};
@@ -314,7 +323,7 @@ struct simple_selector_outcome {
     index = name_index + 1;
     return {.ok = true,
             .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::pseudo_element,
-                                             .name = name.lexeme,
+                                             .name = std::move(decoded),
                                              .raw_argument = {},
                                              .attribute_value = {},
                                              .not_selectors = {}},
@@ -325,7 +334,7 @@ struct simple_selector_outcome {
 // token IMMEDIATELY adjacent to it (see this file's own header comment
 // above on adjacency). Advances `index` past both tokens on success.
 [[nodiscard]] simple_selector_outcome parse_class_selector(const token_vector &tokens,
-                                                           std::size_t &index) noexcept {
+                                                           std::size_t &index) {
     const gltfx_gfss_token &dot = tokens[index];
     const std::size_t name_index = index + 1;
     const bool has_adjacent_ident = name_index < tokens.size() &&
@@ -339,7 +348,7 @@ struct simple_selector_outcome {
     index = name_index + 1;
     return {.ok = true,
             .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::class_selector,
-                                             .name = tokens[name_index].lexeme,
+                                             .name = identifier_text(tokens[name_index].lexeme),
                                              .raw_argument = {},
                                              .attribute_value = {},
                                              .not_selectors = {}},
@@ -503,8 +512,7 @@ struct not_argument_outcome {
 // comment documents above - anb_parse.cpp re-tokenizes `text` with this
 // SAME track's own gltfx_gfss_tokenize(), which re-numbers line/column
 // from 1 for whatever buffer it is given).
-[[nodiscard]] simple_selector_outcome
-attach_anb_validation(gfss_simple_selector selector) noexcept {
+[[nodiscard]] simple_selector_outcome attach_anb_validation(gfss_simple_selector selector) {
     const anb_parse_result argument = parse_anb(selector.raw_argument);
     if (!argument.ok) {
         return {.ok = false, .selector = {}, .diagnostic = argument.diagnostic};
@@ -537,7 +545,7 @@ attach_anb_validation(gfss_simple_selector selector) noexcept {
                                                               std::size_t &index,
                                                               const parse_context &context) {
     const gltfx_gfss_token &function_token = tokens[function_index];
-    const std::string_view name = function_name(function_token.lexeme);
+    const std::string name = identifier_text(function_name(function_token.lexeme));
     const auto argument = capture_functional_argument(tokens, function_index + 1, function_token);
     if (!argument.ok) {
         return {.ok = false, .selector = {}, .diagnostic = argument.diagnostic};
@@ -548,7 +556,7 @@ attach_anb_validation(gfss_simple_selector selector) noexcept {
                                   .raw_argument = argument.text,
                                   .attribute_value = {},
                                   .not_selectors = {}};
-    if (name == std::string_view{"not"}) {
+    if (name == "not") {
         return attach_not_argument(std::move(selector), function_token, context);
     }
     // Every OTHER functional pseudo-class name reaching here is one of
@@ -565,7 +573,8 @@ attach_anb_validation(gfss_simple_selector selector) noexcept {
 [[nodiscard]] simple_selector_outcome
 parse_simple_pseudo_class(const token_vector &tokens, std::size_t next_index, std::size_t &index) {
     const gltfx_gfss_token &next = tokens[next_index];
-    if (!is_known_simple_pseudo(next.lexeme)) {
+    std::string decoded = identifier_text(next.lexeme);
+    if (!is_known_simple_pseudo(decoded)) {
         return {.ok = false,
                 .selector = {},
                 .diagnostic = make_diagnostic(next, k_expected_known_pseudo_class)};
@@ -574,7 +583,7 @@ parse_simple_pseudo_class(const token_vector &tokens, std::size_t next_index, st
     // unknown name still gets k_expected_known_pseudo_class, never this one. The
     // list of orphans is selector_pseudo_vocabulary.hpp's GLINTFX_GFSS_ORPHAN_
     // SIMPLE_PSEUDO_LIST (ESCOPO.md, "Recusar na leitura da folha").
-    if (is_orphan_simple_pseudo(next.lexeme)) {
+    if (is_orphan_simple_pseudo(decoded)) {
         return {.ok = false,
                 .selector = {},
                 .diagnostic = make_diagnostic(next, k_expected_answerable_pseudo_class)};
@@ -582,7 +591,7 @@ parse_simple_pseudo_class(const token_vector &tokens, std::size_t next_index, st
     index = next_index + 1;
     return {.ok = true,
             .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::pseudo_class,
-                                             .name = next.lexeme,
+                                             .name = std::move(decoded),
                                              .raw_argument = {},
                                              .attribute_value = {},
                                              .not_selectors = {}},
@@ -612,7 +621,7 @@ parse_pseudo_selector(const token_vector &tokens, std::size_t &index,
         return parse_simple_pseudo_class(tokens, next_index, index);
     }
     if (next.kind == gltfx_gfss_token_kind::function) {
-        if (!is_known_functional_pseudo(function_name(next.lexeme))) {
+        if (!is_known_functional_pseudo(identifier_text(function_name(next.lexeme)))) {
             return {.ok = false,
                     .selector = {},
                     .diagnostic = make_diagnostic(next, k_expected_known_pseudo_function)};
@@ -670,7 +679,11 @@ struct attribute_operator_outcome {
 
 struct attribute_value_outcome {
     bool ok = false;
+    // RAW text (D-WP1-0122, option 6 approved by the coordinator): the decode
+    // happens where the selector is built, in parse_attribute_comparison(),
+    // so this struct never owns a string and needs no allocation.
     std::string_view text;
+    escape_mode mode = escape_mode::identifier;
     std::size_t next_index = 0;
     gltfx_gfss_diagnostic diagnostic{};
 };
@@ -699,7 +712,11 @@ struct attribute_value_outcome {
                                                             std::size_t index) noexcept {
     const gltfx_gfss_token &tok = tokens[index];
     if (tok.kind == gltfx_gfss_token_kind::ident) {
-        return {.ok = true, .text = tok.lexeme, .next_index = index + 1, .diagnostic = {}};
+        return {.ok = true,
+                .text = tok.lexeme,
+                .mode = escape_mode::identifier,
+                .next_index = index + 1,
+                .diagnostic = {}};
     }
     if (tok.kind == gltfx_gfss_token_kind::bad_string || !tok.diagnostic.expected.empty()) {
         return {.ok = false, .text = {}, .next_index = 0, .diagnostic = tok.diagnostic};
@@ -707,6 +724,7 @@ struct attribute_value_outcome {
     if (tok.kind == gltfx_gfss_token_kind::string) {
         return {.ok = true,
                 .text = tok.lexeme.substr(1, tok.lexeme.size() - 2),
+                .mode = escape_mode::string,
                 .next_index = index + 1,
                 .diagnostic = {}};
     }
@@ -721,8 +739,7 @@ struct attribute_value_outcome {
 // success: `cursor` is past the ']'. `open_bracket` anchors the missing-']' diagnostic.
 [[nodiscard]] simple_selector_outcome
 parse_attribute_comparison(const token_vector &tokens, std::size_t &cursor,
-                           const gltfx_gfss_token &name,
-                           const gltfx_gfss_token &open_bracket) noexcept {
+                           const gltfx_gfss_token &name, const gltfx_gfss_token &open_bracket) {
     const attribute_operator_outcome op = match_attribute_operator(tokens, cursor);
     if (!op.matched) {
         return {.ok = false,
@@ -747,13 +764,14 @@ parse_attribute_comparison(const token_vector &tokens, std::size_t &cursor,
     }
     cursor += 1;
     return {.ok = true,
-            .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::attribute,
-                                             .name = name.lexeme,
-                                             .raw_argument = {},
-                                             .attribute_operator = op.op,
-                                             .has_attribute_value = true,
-                                             .attribute_value = value.text,
-                                             .not_selectors = {}},
+            .selector =
+                gfss_simple_selector{.kind = gfss_simple_selector_kind::attribute,
+                                     .name = identifier_text(name.lexeme),
+                                     .raw_argument = {},
+                                     .attribute_operator = op.op,
+                                     .has_attribute_value = true,
+                                     .attribute_value = decode_css_escapes(value.text, value.mode),
+                                     .not_selectors = {}},
             .diagnostic = {}};
 }
 
@@ -763,7 +781,7 @@ parse_attribute_comparison(const token_vector &tokens, std::size_t &cursor,
 // loop nor recursion. Advances `index` past the whole "[...]" on
 // success.
 [[nodiscard]] simple_selector_outcome parse_attribute_selector(const token_vector &tokens,
-                                                               std::size_t &index) noexcept {
+                                                               std::size_t &index) {
     const gltfx_gfss_token &open_bracket = tokens[index];
     std::size_t cursor = index + 1;
     skip_whitespace(tokens, cursor);
@@ -780,7 +798,7 @@ parse_attribute_comparison(const token_vector &tokens, std::size_t &cursor,
         index = cursor + 1;
         return {.ok = true,
                 .selector = gfss_simple_selector{.kind = gfss_simple_selector_kind::attribute,
-                                                 .name = name.lexeme,
+                                                 .name = identifier_text(name.lexeme),
                                                  .raw_argument = {},
                                                  .attribute_value = {},
                                                  .not_selectors = {}},
@@ -807,7 +825,7 @@ struct compound_parse_outcome {
 parse_type_id_or_universal(const gltfx_gfss_token &tok, std::size_t &index) {
     if (tok.kind == gltfx_gfss_token_kind::ident) {
         const gfss_simple_selector selector{.kind = gfss_simple_selector_kind::type,
-                                            .name = tok.lexeme,
+                                            .name = identifier_text(tok.lexeme),
                                             .raw_argument = {},
                                             .attribute_value = {},
                                             .not_selectors = {}};
@@ -816,7 +834,7 @@ parse_type_id_or_universal(const gltfx_gfss_token &tok, std::size_t &index) {
     }
     if (tok.kind == gltfx_gfss_token_kind::hash) {
         const gfss_simple_selector selector{.kind = gfss_simple_selector_kind::id_selector,
-                                            .name = tok.lexeme.substr(1),
+                                            .name = identifier_text(tok.lexeme.substr(1)),
                                             .raw_argument = {},
                                             .attribute_value = {},
                                             .not_selectors = {}};

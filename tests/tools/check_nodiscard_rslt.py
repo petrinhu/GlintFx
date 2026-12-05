@@ -434,22 +434,27 @@ def write_fixtures(scratch_path):
         write_fixture(scratch_path / file_name)
 
 
-# How many fixture files the gate has to find in the scratch directory
+# How many fixture files the gate has to see in the scratch directory
 # before it compiles anything. A literal on purpose, never
 # len(FIXTURES): a fixture dropped from the table, or a writer that
 # stops writing, has to show up as a count lower than this one
-# (GODS_LAWS.md GL-40). The count is taken from the disk, not from the
-# table, because a must-fail fixture that was never written still
-# "fails to compile" (No such file), and the discard fixture's check
-# reads that failure as the attribute firing, since the file name it
-# cannot find, discard.cpp, contains the word it looks for.
+# (GODS_LAWS.md GL-40). What is counted is files that exist on disk,
+# one lookup per fixture the table names, never the table itself,
+# because a must-fail fixture that was never written still "fails to
+# compile" (No such file), and the discard fixture's check reads that
+# failure as the attribute firing, since the file name it cannot open,
+# discard.cpp, contains the word it looks for. Each name is looked up
+# on its own, and the scratch directory is never listed: this gate
+# reads no directory of the repository, and of its own scratch
+# directory it only needs the files it wrote.
 EXPECTED_FIXTURE_COUNT = 4
 
 
 def assert_every_fixture_written(scratch_path):
-    written = sorted(path.name for path in scratch_path.glob("*.cpp"))
-    expected = sorted(file_name for file_name, _, _ in FIXTURES)
-    if len(written) != EXPECTED_FIXTURE_COUNT or written != expected:
+    # A set: a table entry repeated over another one names one file, not two.
+    expected = sorted({file_name for file_name, _, _ in FIXTURES})
+    written = [file_name for file_name in expected if (scratch_path / file_name).is_file()]
+    if len(written) != EXPECTED_FIXTURE_COUNT:
         fail(
             f"found {len(written)} fixture files in the scratch directory before compiling, expected "
             f"{EXPECTED_FIXTURE_COUNT} ({', '.join(expected)}); found: {', '.join(written) or 'none'}"

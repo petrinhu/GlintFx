@@ -66,6 +66,8 @@ target_sources(glintfx_library PRIVATE
     triangle_list_check.cpp
     polygon_call_check.cpp
     polygon_edges.cpp
+    polygon_pair.cpp
+    polygon_cross_point.cpp
     renderer_2d_facade_shapes.cpp
     triangle_pixel_vertices.cpp
     arc_segments.cpp

@@ -8603,6 +8603,18 @@ if(GLINTFX_FUZZ)
     add_subdirectory(fuzz)
 endif()
 
+# R2D-FILL-POLYGON, P4: a classificação exata de um par de arestas (D-WP1-0215, unidade do piso).
+glintfx_add_test(polygon_pair_test)
+target_include_directories(polygon_pair_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_pair_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_pair_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
 glintfx_add_test(polygon_edges_test)
 target_include_directories(polygon_edges_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

@@ -5505,8 +5505,14 @@ jobs:
           echo "- fuzz do inflate: rc=$rc execucoes=${execucoes:-0} seed=$GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" != 0 ]; then tail -n 80 "$log" >&2; exit 1; fi
           if [ "${execucoes:-0}" -lt "$FUZZ_RUNS" ]; then echo "FALHOU: execucoes abaixo de $FUZZ_RUNS" >&2; exit 1; fi
+      # D-WP1-0231, prova sem simbolos: o contêiner nao tem llvm-symbolizer, e o ASan sai so' com enderecos.
+      # Por isso a prova nao olha o nome do arquivo na pilha. Ela e diferencial: a entrada que o fuzzer
+      # achou no binario com o defeito (ASan heap-buffer-overflow, rc diferente de zero) tem de dar rc 0
+      # no binario limpo, que o job ja constroi. Cada lado roda duas vezes, com symbolize=0.
       - name: Defeito plantado no PNG (D-WP1-0231, a prova de que o fuzzer morde)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          ASAN_OPTIONS: symbolize=0
         run: |
           set -u
           copia="$RUNNER_TEMP/planted"
@@ -5522,9 +5528,19 @@ jobs:
           (cd "$work" && "$copia/build/tests/fuzz/png_fuzz" "$FUZZ_CORPUS/png" -runs=20000 -seed="$GITHUB_RUN_NUMBER" -max_len="$FUZZ_MAX_PNG" -rss_limit_mb=2048 -artifact_prefix="$work/") > "$log" 2>&1 || rc=$?
           echo "plantado: rc=$rc (esperado diferente de zero)"
           if [ "$rc" = 0 ]; then echo "FALHOU: o fuzzer nao achou o defeito plantado (rc 0)" >&2; exit 1; fi
-          if ! grep -q 'ERROR: AddressSanitizer' "$log"; then echo "FALHOU: sem relatorio do ASan (timeout, OOM ou trap, nao e a prova)" >&2; tail -n 40 "$log" >&2; exit 1; fi
-          if ! grep -q 'png_frame.cpp' "$log"; then echo "FALHOU: o relatorio nao aponta png_frame.cpp" >&2; tail -n 40 "$log" >&2; exit 1; fi
-          echo "- defeito plantado achado: rc=$rc (ASan, png_frame.cpp)" >> "$GITHUB_STEP_SUMMARY"
+          if ! grep -q 'ERROR: AddressSanitizer: heap-buffer-overflow' "$log"; then echo "FALHOU: sem heap-buffer-overflow do ASan (timeout, OOM ou trap, nao e a prova)" >&2; tail -n 40 "$log" >&2; exit 1; fi
+          crash="$(ls "$work"/crash-* 2>/dev/null | head -n 1)"
+          if [ -z "$crash" ]; then echo "FALHOU: o libFuzzer nao gravou a entrada do crash" >&2; exit 1; fi
+          for vez in 1 2; do
+            rc_p=0
+            "$copia/build/tests/fuzz/png_fuzz" "$crash" > "$RUNNER_TEMP/fuzz-replay-planted-$vez.log" 2>&1 || rc_p=$?
+            rc_c=0
+            "$GITHUB_WORKSPACE/build-fuzz/tests/fuzz/png_fuzz" "$crash" > "$RUNNER_TEMP/fuzz-replay-limpo-$vez.log" 2>&1 || rc_c=$?
+            echo "replay $vez: com o defeito rc=$rc_p; limpo rc=$rc_c"
+            if [ "$rc_p" = 0 ] || ! grep -q 'ERROR: AddressSanitizer: heap-buffer-overflow' "$RUNNER_TEMP/fuzz-replay-planted-$vez.log"; then echo "FALHOU: replay $vez com o defeito sem o ASan" >&2; exit 1; fi
+            if [ "$rc_c" != 0 ]; then echo "FALHOU: replay $vez no binario limpo rc=$rc_c (a entrada devia passar)" >&2; exit 1; fi
+          done
+          echo "- defeito plantado achado: rc=$rc (ASan heap-buffer-overflow); replay com o defeito rc!=0, limpo rc 0, duas vezes" >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar crashes achados (so em falha)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

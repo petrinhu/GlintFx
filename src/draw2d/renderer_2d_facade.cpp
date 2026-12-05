@@ -48,7 +48,8 @@ gltfx_rslt<gltfx_renderer_2d> gltfx_renderer_2d::open(gltfx_gl_context &context,
         return gltfx_rslt<gltfx_renderer_2d>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("context"));
     }
-    // The one field open() can refuse, before anything is made or made current (D-W8-566).
+    // The one field open() can refuse, before anything is made (D-W8-566; the promise is
+    // renderer_2d.hpp's, proved by renderer_2d_facade_refusal_test).
     if (!draw2d::is_valid_curve_max_error(desc.curve_max_error_pixels)) {
         return gltfx_rslt<gltfx_renderer_2d>::err(
             gltfx_err(gltfx_err_code::invalid_argument)

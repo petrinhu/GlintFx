@@ -29,12 +29,12 @@
 
 namespace {
 
-constexpr std::array<glintfx::gltfx_err_code, 9> k_all_codes{
+constexpr std::array<glintfx::gltfx_err_code, 10> k_all_codes{
     glintfx::gltfx_err_code::unknown,          glintfx::gltfx_err_code::out_of_memory,
     glintfx::gltfx_err_code::io_failure,       glintfx::gltfx_err_code::not_found,
     glintfx::gltfx_err_code::invalid_argument, glintfx::gltfx_err_code::parse_failure,
     glintfx::gltfx_err_code::unsupported,      glintfx::gltfx_err_code::platform_failure,
-    glintfx::gltfx_err_code::no_free_space,
+    glintfx::gltfx_err_code::no_free_space,    glintfx::gltfx_err_code::limit_exceeded,
 };
 
 bool any_value_repeated(const std::array<std::uint32_t, k_all_codes.size()> &values) {
@@ -96,6 +96,15 @@ GLINTFX_TEST(no_free_space_is_appended_as_number_eight) {
     GLINTFX_CHECK_EQ(static_cast<std::uint32_t>(glintfx::gltfx_err_code::no_free_space), 8U);
     GLINTFX_CHECK(glintfx::gltfx_err_code_name(glintfx::gltfx_err_code::no_free_space) ==
                   std::string_view{"no_free_space"});
+}
+
+// IMG-PNG-CHUNKS: limit_exceeded is appended after no_free_space, with the next number, and named
+// by the table. A consumer's compiled comparison against 9 must keep meaning "a ceiling was
+// passed".
+GLINTFX_TEST(limit_exceeded_is_9_and_named) {
+    GLINTFX_CHECK_EQ(static_cast<std::uint32_t>(glintfx::gltfx_err_code::limit_exceeded), 9U);
+    GLINTFX_CHECK(glintfx::gltfx_err_code_name(glintfx::gltfx_err_code::limit_exceeded) ==
+                  std::string_view{"limit_exceeded"});
 }
 
 GLINTFX_TEST(value_outside_the_table_degrades_to_unknown) {

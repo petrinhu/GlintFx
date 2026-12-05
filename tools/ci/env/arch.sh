@@ -42,10 +42,28 @@ arch_date="${ONDA_STAMP:0:4}/${ONDA_STAMP:4:2}/${ONDA_STAMP:6:2}"
 printf '%s\n' 'Server = https://archive.archlinux.org/repos/'"$arch_date"'/$repo/os/$arch' \
     > /etc/pacman.d/mirrorlist
 
+# Retry do banco (rodada 46249128747, 29/11/2026: o mirror do ALA caiu para
+# menos de 1 byte/s e o `pacman -Syy` abortou em "Operation too slow" ao
+# baixar extra.db). Falha de rede e' transitoria e o -Syy e' idempotente;
+# nao muda pacote, versao nem imagem. Tres tentativas, com espera de 15 e
+# 30 segundos entre elas. A linha de instalacao (-Syu) fica literal: os
+# gates de cobertura leem essa linha, e ela nao muda.
+pacman_com_retry() {
+    local tentativa=1
+    until pacman "$@"; do
+        if [ "$tentativa" -ge 3 ]; then
+            echo "arch.sh: pacman $* falhou em 3 tentativas" >&2
+            return 1
+        fi
+        sleep $((tentativa * 15))
+        tentativa=$((tentativa + 1))
+    done
+}
+
 # -Syy força o banco a vir do ALA: o cache da imagem pode ser mais novo que
 # o arquivo datado, e o pacman nao baixaria de novo. A linha seguinte
 # (-Syu com a lista) e' a instalacao de sempre, so' que sobre o banco certo.
-pacman -Syy
+pacman_com_retry -Syy
 pacman -Syu --noconfirm gcc cmake ninja pkgconf git \
     wayland wayland-protocols libglvnd python
 

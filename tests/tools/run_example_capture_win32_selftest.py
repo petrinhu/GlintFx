@@ -307,11 +307,11 @@ def selftest_process_level():
 
 def selftest_decided_scene_constants():
     check("a tabela decidida: first_window com 12 sondas estaticas (D-W8-72), shapes com 80 (D-W8-1083, S6-fix1), "
-          "textures com 77 (R2D-TEXTURE T7), sprite_shadows com 17 (R2D-SPRITE-SHADE H5), os quatro arquivos em "
+          "textures com 89 (R2D-TEXTURE T7), sprite_shadows com 17 (R2D-SPRITE-SHADE H5), os quatro arquivos em "
           "tests/fixtures/, e captura de 640x480",
           sorted(EXAMPLES) == ["first_window", "shapes", "sprite_shadows", "textures"] and CAPTURE_SIZE == (640, 480)
           and EXAMPLES["first_window"].probe_count == 12 and EXAMPLES["shapes"].probe_count == 80
-          and EXAMPLES["textures"].probe_count == 77 and EXAMPLES["sprite_shadows"].probe_count == 17
+          and EXAMPLES["textures"].probe_count == 89 and EXAMPLES["sprite_shadows"].probe_count == 17
           and EXAMPLES["first_window"].probes_file == REPO_ROOT / "tests" / "fixtures" / "first_window_probes.txt"
           and EXAMPLES["shapes"].probes_file == REPO_ROOT / "tests" / "fixtures" / "shapes_probes.txt"
           and EXAMPLES["textures"].probes_file == REPO_ROOT / "tests" / "fixtures" / "textures_probes.txt"

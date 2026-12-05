@@ -4,8 +4,10 @@
 # ci_verde_completo.py - instrumento da linha CI-VERDE-<parte> (EFIC-CI-SELETIVO, E3, D-W8-1231;
 # GODS_LAWS.md GL-18 e GL-40 do projeto, L-36 global). Diz se um run do CI foi COMPLETO de verdade: o modo
 # decidido pelo trabalho `mudancas` tem de ser `completo`, e todo trabalho tem de ter saido `success`,
-# com uma unica excecao: o trabalho de etiqueta pode sair `skipped` (ele so roda em etiqueta). Zero
-# trabalhos reprova (piso de varredura nao-vazia, GL-40 do projeto). So biblioteca padrao (GL-07 do projeto).
+# com excecoes por nome exato: o trabalho de etiqueta pode sair `skipped` (ele so roda em etiqueta), e os dois de
+# disparo manual (fedora-lock, cachyos-repo-gerar) podem sair `skipped` so' fora de `workflow_dispatch` (D-WP1-0024,
+# D1/D2). Evento ausente ou vazio e' guarda (rc 2). Zero trabalhos reprova (piso de varredura nao-vazia, GL-40 do
+# projeto). So biblioteca padrao (GL-07 do projeto).
 #
 # O trabalho de etiqueta e' identificado pelo NOME DE EXIBICAO exato (`name:` do job no ci.yml), que e' o
 # unico campo que `gh run view --json jobs` devolve: a chave do job (`version-tag`) nao vem no JSON. O
@@ -36,6 +38,10 @@ TRABALHO_SO_EM_DISPARO = "Gera o lock Fedora da onda (CI-PIN-PKG-B)"  # `name:` 
 # CI-PIN-PKG-C: o job que gera o repositorio CachyOS da onda tambem so' roda no disparo manual, pelo mesmo motivo.
 TRABALHO_SO_EM_DISPARO_CACHYOS = "Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)"  # `name:` do job `cachyos-repo-gerar`
 SO_EM_EVENTO_ESPECIAL = (TRABALHO_SO_EM_TAG, TRABALHO_SO_EM_DISPARO, TRABALHO_SO_EM_DISPARO_CACHYOS)
+# Os dois de disparo manual so' podem sair `skipped` FORA de `workflow_dispatch`. Num run de disparo, pulado reprova
+# (D-WP1-0024, D1/D2 do CTO): o job tem de rodar nele. O trabalho de etiqueta segue a regra antiga.
+TRABALHOS_DISPARO = (TRABALHO_SO_EM_DISPARO, TRABALHO_SO_EM_DISPARO_CACHYOS)
+EVENTO_DISPARO = "workflow_dispatch"
 MODOS_ACEITOS = ("completo",)
 
 
@@ -43,12 +49,15 @@ class Guarda(Exception):
     """Insumo ausente ou ilegivel: sai com 2, sem veredito."""
 
 
-def veredito(trabalhos, modo):
+def veredito(trabalhos, modo, evento):
     """Devolve (rc, linha). rc 0 so' com modo completo, zero reprovas e todo trabalho aceito.
+    rc 2 (guarda) quando o evento do run vem ausente ou vazio: nunca vira verde.
 
     Funcao pura: nao chama gh nem le arquivo. E' o que o autoteste trava (tests/tools/
     ci_verde_completo_selftest.py) com fixtures em memoria.
     """
+    if not isinstance(evento, str) or not evento:
+        return 2, "GUARDA: evento do run ausente ou vazio (sem veredito)"
     if modo not in MODOS_ACEITOS:
         return 1, f"REPROVADO: modo: {modo} recusado (o instrumento so aceita completo)"
 
@@ -64,8 +73,12 @@ def veredito(trabalhos, modo):
         if nome not in SO_EM_EVENTO_ESPECIAL:
             de_ci += 1
         if nome in SO_EM_EVENTO_ESPECIAL:
-            if conclusao in ("success", "skipped"):
+            if conclusao == "success":
                 verdes += 1
+            elif conclusao == "skipped" and (nome not in TRABALHOS_DISPARO or evento != EVENTO_DISPARO):
+                verdes += 1
+            elif conclusao == "skipped":
+                motivos.append(f"{nome} pulado (skipped) em run de workflow_dispatch (o disparo manual tem de rodar)")
             else:
                 motivos.append(f"{nome} saiu {conclusao or 'sem conclusao'}")
             continue
@@ -152,7 +165,10 @@ def main(argv):
         print(f"{SCRIPT_NAME}: GUARDA - {exc}", file=sys.stderr)
         return 2
     trabalhos = run.get("jobs") or []
-    rc, linha = veredito(trabalhos, modo)
+    rc, linha = veredito(trabalhos, modo, run.get("event"))
+    if rc == 2:
+        print(f"{SCRIPT_NAME}: {linha}", file=sys.stderr)
+        return 2
     print(f"run {run_id} (headSha {run.get('headSha', '?')}, evento {run.get('event', '?')}): {linha}")
     return rc
 

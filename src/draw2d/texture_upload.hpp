@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
+#include <span>
+
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/image_view.hpp>
 #include <glintfx/draw2d/texture_2d_desc.hpp>
 
 #include "draw2d/pod_buffer.hpp"
 #include "draw2d/texture_2d_impl.hpp"
+#include "draw2d/texture_request_check.hpp"
 
 // draw2d/texture_upload.hpp - R2D-TEXTURE, fatia T2a: the making of the GL texture object of one
 // texture (its release is texture_release.hpp), over an already loaded gl_function_table (no
@@ -45,5 +49,19 @@ namespace glintfx::draw2d {
 create_texture_object(const texture_gl_access &access, const glintfx::gltfx_image_view &image,
                       const glintfx::gltfx_texture_2d_desc &desc,
                       const batch_allocator &allocator) noexcept;
+
+// A texture made with no image of its own: every texel of every level starts as four zero bytes
+// (transparent), which is how the texture atlas of texture_atlas.hpp is made.
+struct blank_texture_request {
+    blank_texture_size size{};
+    glintfx::gltfx_texture_2d_desc desc{};
+    // Zero bytes, four per texel, read and never written; every level is written from them. The
+    // caller owns the block and gives it back after the call.
+    std::span<const std::byte> zeros{};
+};
+
+[[nodiscard]] glintfx::gltfx_rslt<glintfx::texture_2d_impl *>
+create_blank_texture_object(const texture_gl_access &access, const blank_texture_request &request,
+                            const batch_allocator &allocator) noexcept;
 
 } // namespace glintfx::draw2d

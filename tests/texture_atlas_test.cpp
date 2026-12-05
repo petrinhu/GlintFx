@@ -19,9 +19,11 @@
 #include <glintfx/draw2d/texture_2d_desc.hpp>
 #include <glintfx/draw2d/texture_atlas.hpp>
 
+#include "core/atlas_memory.hpp"
 #include "draw2d/pod_buffer.hpp"
 #include "draw2d/texture_2d_impl.hpp"
 #include "draw2d/texture_atlas_impl.hpp"
+#include "draw2d/texture_upload.hpp"
 
 #include "harness/check.hpp"
 #include "harness/compiler_noinline.hpp"
@@ -29,13 +31,13 @@
 
 // texture_atlas_test.cpp - R2D-TEXTURE, fatia T6-B1 (draw2d/texture_atlas_impl.hpp; GODS_LAWS.md
 // GL-17, GL-20, GL-22). The texture atlas against a FAKE context and a table of FAKE GL functions
-// that keep what the code asked of the card (the shape of texture_update_test): the empty image the
-// texture is made from, and every glTexSubImage2D with its rectangle and its bytes. The interior,
-// the allocator's interior and the making and writing of a texture are compiled a second time into
-// this test (tests/CMakeLists.txt). Every place and every texel expected is a literal worked out by
-// hand from texture_atlas.hpp and core/atlas_allocator.hpp (HOW A RECTANGLE IS PLACED), never read
-// back from the program. Opaque straight-sRGB texels are stored as they come (alpha 1 multiplies
-// nothing), so the bytes the card receives are the image's bytes, extruded.
+// that keep what the code asked of the card (the shape of texture_update_test): the block of zeros
+// the texture is written from, and every glTexSubImage2D with its rectangle and its bytes. The
+// interior, the allocator's interior and the making and writing of a texture are compiled a second
+// time into this test (tests/CMakeLists.txt). Every place and every texel expected is a literal
+// worked out by hand from texture_atlas.hpp and core/atlas_allocator.hpp (HOW A RECTANGLE IS
+// PLACED), never read back from the program. Opaque straight-sRGB texels are stored as they come
+// (alpha 1 multiplies nothing), so the bytes the card receives are the image's bytes, extruded.
 //
 // A DECLARED DOWNGRADE (GODS_LAWS.md GL-09): no window, no driver; the atlas on a real context is
 // the cells of draw2d_texture_parity_test.
@@ -85,13 +87,27 @@ struct sub_upload {
     std::vector<unsigned char> bytes;
 };
 
+// One level as the fake card received it: the glTexImage2D that made it, and what the rectangles of
+// glTexSubImage2D wrote into it, texel by texel.
+struct level_record {
+    GLint level = -1;
+    GLsizei width = 0;
+    GLsizei height = 0;
+    bool blank = false;    // made with no pixels
+    std::vector<int> hits; // per texel: how many rectangles covered it
+    int bad_rects = 0;     // rectangles that leave the level, or carry no bytes
+    int nonzero_bytes = 0; // bytes written that are not zero
+};
+
 struct fake_card {
     int gl_calls = 0;
     std::vector<GLenum> error_queue;
     GLenum error_after_sub_upload = 0;
     GLuint next_name = 40;
     std::vector<sub_upload> sub_uploads;
-    std::vector<unsigned char> uploaded; // the bytes of every glTexImage2D, level after level
+    std::vector<unsigned char> uploaded; // the bytes of every glTexImage2D with pixels
+    std::vector<level_record> levels;    // by level number
+    int unplaced_rects = 0;              // rectangles written to a level the card does not have
 };
 fake_card card;
 
@@ -141,17 +157,51 @@ void GLINTFX_GL_APIENTRY f_gen_textures(GLsizei n, GLuint *names) {
 }
 void GLINTFX_GL_APIENTRY f_delete_textures(GLsizei, const GLuint *) { ++card.gl_calls; }
 void GLINTFX_GL_APIENTRY f_tex_parameter(GLenum, GLenum, GLint) { ++card.gl_calls; }
-void GLINTFX_GL_APIENTRY f_tex_image(GLenum, GLint, GLint, GLsizei width, GLsizei height, GLint,
-                                     GLenum, GLenum, const void *pixels) {
+void GLINTFX_GL_APIENTRY f_tex_image(GLenum, GLint level, GLint, GLsizei width, GLsizei height,
+                                     GLint, GLenum, GLenum, const void *pixels) {
     ++card.gl_calls;
+    if (level >= 0) {
+        const auto index = static_cast<std::size_t>(level);
+        if (card.levels.size() <= index) {
+            card.levels.resize(index + 1);
+        }
+        card.levels[index] = level_record{
+            .level = level,
+            .width = width,
+            .height = height,
+            .blank = pixels == nullptr,
+            .hits = std::vector<int>(static_cast<std::size_t>(width) * height, 0),
+        };
+    }
     if (pixels != nullptr) {
         const auto *first = static_cast<const unsigned char *>(pixels);
         card.uploaded.insert(card.uploaded.end(), first,
                              first + static_cast<std::size_t>(width) * height * 4);
     }
 }
-// Level 0 of an atlas without reduced levels is written tightly packed (texture_update.hpp, step
-// 5).
+
+// Marks the texels of one rectangle in its level; a rectangle that leaves the level, or has no
+// bytes, is counted as bad, and the bytes that are not zero are counted.
+void mark_rect(level_record &level, const GLint x, const GLint y, const GLsizei width,
+               const GLsizei height, const void *pixels) {
+    if (x < 0 || y < 0 || x + width > level.width || y + height > level.height ||
+        pixels == nullptr) {
+        ++level.bad_rects;
+        return;
+    }
+    const auto *bytes = static_cast<const unsigned char *>(pixels);
+    for (GLsizei row = 0; row < height; ++row) {
+        for (GLsizei column = 0; column < width; ++column) {
+            const auto texel = static_cast<std::size_t>(y + row) * level.width + (x + column);
+            ++level.hits[texel];
+            const std::size_t first_byte = (static_cast<std::size_t>(row) * width + column) * 4;
+            for (std::size_t byte = 0; byte < 4; ++byte) {
+                level.nonzero_bytes += bytes[first_byte + byte] != 0 ? 1 : 0;
+            }
+        }
+    }
+}
+
 void GLINTFX_GL_APIENTRY f_tex_sub_image(GLenum target, GLint level, GLint x, GLint y,
                                          GLsizei width, GLsizei height, GLenum, GLenum,
                                          const void *pixels) {
@@ -165,6 +215,11 @@ void GLINTFX_GL_APIENTRY f_tex_sub_image(GLenum target, GLint level, GLint x, GL
         sent.bytes.assign(first, first + static_cast<std::size_t>(width) * height * 4);
     }
     card.sub_uploads.push_back(std::move(sent));
+    if (level < 0 || static_cast<std::size_t>(level) >= card.levels.size()) {
+        ++card.unplaced_rects;
+    } else {
+        mark_rect(card.levels[static_cast<std::size_t>(level)], x, y, width, height, pixels);
+    }
     if (card.error_after_sub_upload != 0) {
         card.error_queue.push_back(card.error_after_sub_upload);
     }
@@ -247,6 +302,9 @@ struct open_atlas {
             atlas = made.value().atlas;
             texture = made.value().texture;
         }
+        // The zero fill of open() is recorded in card.levels; the cases below count only the
+        // rectangles of the add_image() they make, so the fill is taken out of their count here.
+        card.sub_uploads.clear();
     }
     ~open_atlas() {
         destroy_texture_atlas(atlas);
@@ -559,20 +617,254 @@ GLINTFX_TEST(texture_atlas_reading_a_receipt_asks_for_no_memory) {
     GLINTFX_CHECK(!k_global_news_are_counted || g_global_news.load() > after);
 }
 
-GLINTFX_TEST(texture_atlas_open_makes_one_updatable_texture_with_its_levels_from_an_empty_image) {
+GLINTFX_TEST(texture_atlas_open_makes_one_updatable_texture_with_its_levels) {
     reset();
     const open_atlas a(desc_of(16, 4, 2));
     GLINTFX_CHECK(a.atlas != nullptr && a.texture != nullptr);
     GLINTFX_CHECK(a.texture->width == 16U && a.texture->height == 16U);
     GLINTFX_CHECK(a.texture->reduced_levels == 2U && a.texture->updatable);
     GLINTFX_CHECK(a.texture->filter == gltfx_texture_filter::nearest);
-    // Levels 0, 1 and 2: 16 x 16, 8 x 8 and 4 x 4 texels of four zero bytes.
-    GLINTFX_CHECK(card.uploaded.size() == std::size_t{256 + 64 + 16} * 4U);
+    // Levels 0, 1 and 2: 16 x 16, 8 x 8 and 4 x 4 texels, each made with no pixels at all.
+    GLINTFX_CHECK(card.levels.size() == 3U);
+    GLINTFX_CHECK(card.levels[0].width == 16 && card.levels[0].height == 16 &&
+                  card.levels[0].blank);
+    GLINTFX_CHECK(card.levels[1].width == 8 && card.levels[1].height == 8 && card.levels[1].blank);
+    GLINTFX_CHECK(card.levels[2].width == 4 && card.levels[2].height == 4 && card.levels[2].blank);
+    GLINTFX_CHECK(card.uploaded.empty());
+}
+
+// The atlas of 256 x 128 texels with two reduced levels: its levels are 256 x 128, 128 x 64 and
+// 64 x 32, and its kept copy is (32768 + 8192 + 2048) texels, 43008 texels, 172032 bytes.
+[[nodiscard]] static gltfx_texture_atlas_desc desc_256_by_128_two_levels() {
+    return gltfx_texture_atlas_desc{.width = 256,
+                                    .height = 128,
+                                    .margin_pixels = 4,
+                                    .filter = gltfx_texture_filter::nearest,
+                                    .mipmap_levels = 2};
+}
+
+namespace {
+
+// The bytes alive at once, over BOTH allocators of open(): the batch one (the interior, the block
+// of zeros, the kept copy) and the cell one (the cell tables, default_atlas_memory()'s place). A
+// fixed table of the blocks alive, by address, so that counting asks for nothing; the peak is the
+// largest sum of the blocks alive together.
+struct live_block {
+    bool used = false;
+    std::uintptr_t address = 0;
+    std::size_t bytes = 0;
+};
+struct live_bytes_probe {
+    std::array<live_block, 16> blocks{};
+    std::size_t now = 0;
+    std::size_t peak = 0;
+};
+live_bytes_probe probe;
+
+// Takes the block at `address` off the table; the bytes it held, or 0 when it is not there.
+std::size_t probe_untrack(std::uintptr_t address) noexcept {
+    for (live_block &entry : probe.blocks) {
+        if (entry.used && entry.address == address) {
+            probe.now -= entry.bytes;
+            const std::size_t bytes = entry.bytes;
+            entry = live_block{};
+            return bytes;
+        }
+    }
+    return 0;
+}
+
+void probe_track(std::uintptr_t address, std::size_t bytes) noexcept {
+    for (live_block &entry : probe.blocks) {
+        if (!entry.used) {
+            entry = live_block{true, address, bytes};
+            probe.now += bytes;
+            probe.peak = probe.now > probe.peak ? probe.now : probe.peak;
+            return;
+        }
+    }
+}
+
+// The addresses are copied out before the call: a block that realloc may have moved is never read
+// again through the old pointer, only compared and put back in the table when the call fails.
+void *probe_reallocate(void *block, std::size_t bytes) noexcept {
+    const auto before = reinterpret_cast<std::uintptr_t>(block);
+    const std::size_t old_bytes = probe_untrack(before);
+    void *grown = std::realloc(block, bytes);
+    if (grown == nullptr) {
+        probe_track(before, old_bytes);
+        return nullptr;
+    }
+    probe_track(reinterpret_cast<std::uintptr_t>(grown), bytes);
+    return grown;
+}
+
+void probe_release(void *block) noexcept {
+    probe_untrack(reinterpret_cast<std::uintptr_t>(block));
+    std::free(block);
+}
+
+constexpr batch_allocator k_probe_batch{&probe_reallocate, &probe_release};
+constexpr glintfx::atlas_memory k_probe_cells{&probe_reallocate, &probe_release};
+
+// What open() takes, measured: the peak of bytes alive at once over both allocators, and what was
+// still alive after the atlas was given back (0 when nothing leaks). operator new is not counted:
+// the fake card keeps its own copies of the rectangles with new, so the count would measure the
+// fake.
+struct open_peak {
+    std::size_t peak = 0;
+    std::size_t left_alive = 0;
+    bool made = false;
+};
+
+[[nodiscard]] open_peak measure_open(const gltfx_texture_atlas_desc &desc) {
+    reset();
+    probe = live_bytes_probe{};
+    gltfx_rslt<texture_atlas_made> made = glintfx::draw2d::make_texture_atlas_with_cells(
+        access(), desc, k_probe_batch, k_probe_cells);
+    open_peak result;
+    result.peak = probe.peak;
+    result.made = made.has_value();
+    if (made.has_value()) {
+        destroy_texture_atlas(made.value().atlas);
+        delete made.value().texture;
+    }
+    result.left_alive = probe.now;
+    return result;
+}
+
+} // namespace
+
+// The peak of open() without levels: the block of zeros, 65536 bytes, and the interior and the cell
+// tables, which are small; the bound is the block plus 4096 bytes for them.
+GLINTFX_TEST(texture_atlas_open_peak_without_levels_is_the_block_and_the_tables) {
+    const open_peak got = measure_open(desc_of(1024, 1, 0));
+    GLINTFX_CHECK(got.made && got.left_alive == 0U);
+    GLINTFX_CHECK(got.peak >= 65536U && got.peak <= 65536U + 4096U);
+}
+
+// The peak of open() with levels: the block of zeros and the kept copy (172032 bytes) are alive
+// together while the copy is made; the interior and the cell tables add under 4096 bytes.
+GLINTFX_TEST(texture_atlas_open_peak_with_levels_is_the_block_and_the_kept_copy) {
+    const open_peak got = measure_open(desc_256_by_128_two_levels());
+    GLINTFX_CHECK(got.made && got.left_alive == 0U);
+    GLINTFX_CHECK(got.peak >= 65536U + 172032U && got.peak <= 65536U + 172032U + 4096U);
+}
+
+GLINTFX_TEST(texture_atlas_open_asks_no_block_larger_than_65536_bytes_without_levels) {
+    reset();
+    const int blocks_before = armed.blocks;
+    arm(0);
+    const open_atlas a(desc_of(256, 1, 0));
+    GLINTFX_CHECK(a.atlas != nullptr && a.texture != nullptr);
+    // The interior, then one block of zeros: 65536 bytes, not the 262144 of an image of the atlas.
+    GLINTFX_CHECK(armed.requests == 2);
+    GLINTFX_CHECK(armed.asked[1] == 65536U);
+    bool all_within = true;
+    for (int i = 0; i < armed.requests; ++i) {
+        all_within = all_within && armed.asked[static_cast<std::size_t>(i)] <= 65536U;
+    }
+    GLINTFX_CHECK(all_within);
+    // The block was given back before open() returned: only the interior is still held.
+    GLINTFX_CHECK(armed.blocks == blocks_before + 1);
+}
+
+GLINTFX_TEST(texture_atlas_open_keeps_the_same_levels_and_asks_no_other_large_block) {
+    reset();
+    const int blocks_before = armed.blocks;
+    arm(0);
+    const open_atlas a(desc_256_by_128_two_levels());
+    GLINTFX_CHECK(a.atlas != nullptr && a.texture != nullptr);
+    GLINTFX_CHECK(a.texture->reduced_levels == 2U);
+    int large = 0;
+    std::size_t large_bytes = 0;
+    for (int i = 0; i < armed.requests; ++i) {
+        const std::size_t bytes = armed.asked[static_cast<std::size_t>(i)];
+        if (bytes > 65536U) {
+            ++large;
+            large_bytes = bytes;
+        }
+    }
+    GLINTFX_CHECK(large == 1 && large_bytes == 172032U);
+    // The kept copy of the three levels is all zero texels, as the card's levels are.
+    const std::span<glintfx::gltfx_rgba8> kept = a.texture->kept.texels();
+    GLINTFX_CHECK(kept.size() == 43008U);
     bool all_zero = true;
-    for (const unsigned char byte : card.uploaded) {
-        all_zero = all_zero && byte == 0;
+    for (const glintfx::gltfx_rgba8 texel : kept) {
+        all_zero =
+            all_zero && texel.red == 0 && texel.green == 0 && texel.blue == 0 && texel.alpha == 0;
     }
     GLINTFX_CHECK(all_zero);
+    // Interior and kept copy are held; the block of zeros is not among them.
+    GLINTFX_CHECK(armed.blocks == blocks_before + 2);
+}
+
+GLINTFX_TEST(texture_atlas_open_writes_every_texel_of_every_level_once_as_zero) {
+    reset();
+    const open_atlas a(desc_256_by_128_two_levels());
+    GLINTFX_CHECK(a.atlas != nullptr && a.texture != nullptr);
+    GLINTFX_CHECK(card.levels.size() == 3U);
+    GLINTFX_CHECK(card.unplaced_rects == 0);
+    const std::array<GLsizei, 3> want_width{256, 128, 64};
+    const std::array<GLsizei, 3> want_height{128, 64, 32};
+    for (std::size_t level = 0; level < 3; ++level) {
+        const level_record &got = card.levels[level];
+        GLINTFX_CHECK(got.blank && got.width == want_width[level] &&
+                      got.height == want_height[level]);
+        GLINTFX_CHECK(got.bad_rects == 0 && got.nonzero_bytes == 0);
+        bool once = !got.hits.empty();
+        for (const int hit : got.hits) {
+            once = once && hit == 1;
+        }
+        GLINTFX_CHECK(once);
+    }
+    GLINTFX_CHECK(card.uploaded.empty());
+}
+
+// The block of zeros is a precondition of the internal seam: an empty block would leave the texture
+// unwritten, so the seam refuses it by name before any GL call. The public open() never reaches it,
+// because its block is at least one texel (texture_atlas_impl.cpp, zero_block_bytes()).
+GLINTFX_TEST(texture_atlas_blank_request_refuses_an_empty_block_by_name_before_any_gl_call) {
+    reset();
+    arm(0);
+    const glintfx::draw2d::blank_texture_request request{
+        .size = {.width = 16, .height = 16},
+        .desc = {.filter = gltfx_texture_filter::nearest, .mipmap_levels = 0, .updatable = true},
+        .zeros = {},
+    };
+    GLINTFX_CHECK(
+        refused_as(glintfx::draw2d::create_blank_texture_object(access(), request, k_armed),
+                   gltfx_err_code::invalid_argument, "zeros"));
+    GLINTFX_CHECK(card.gl_calls == 0 && context.current_calls == 0 && armed.requests == 0);
+}
+
+// A blank texture request refuses a zero side, an unknown filter and too many levels by name, and
+// before any GL call and any make-current.
+GLINTFX_TEST(texture_atlas_blank_request_refuses_by_name_before_any_gl_call) {
+    reset();
+    arm(0);
+    const std::array<std::byte, 64> zeros{};
+    glintfx::draw2d::blank_texture_request request{
+        .size = {.width = 0, .height = 4},
+        .desc = {.filter = gltfx_texture_filter::nearest, .mipmap_levels = 0, .updatable = true},
+        .zeros = std::span<const std::byte>(zeros),
+    };
+    GLINTFX_CHECK(
+        refused_as(glintfx::draw2d::create_blank_texture_object(access(), request, k_armed),
+                   gltfx_err_code::invalid_argument, "width"));
+    request.size = {.width = 16, .height = 16};
+    // A value read at run time, so the compiler cannot prove the cast out of the enum's range.
+    const std::array<int, 1> raw_filter{99};
+    request.desc.filter = static_cast<gltfx_texture_filter>(raw_filter[0]);
+    GLINTFX_CHECK(
+        refused_as(glintfx::draw2d::create_blank_texture_object(access(), request, k_armed),
+                   gltfx_err_code::invalid_argument, "filter"));
+    request.desc.filter = gltfx_texture_filter::nearest;
+    request.desc.mipmap_levels = 5; // a 16 x 16 texture has four reduced levels
+    GLINTFX_CHECK(
+        refused_as(glintfx::draw2d::create_blank_texture_object(access(), request, k_armed),
+                   gltfx_err_code::invalid_argument, "mipmap_levels"));
+    GLINTFX_CHECK(card.gl_calls == 0 && context.current_calls == 0 && armed.requests == 0);
 }
 
 GLINTFX_TEST(texture_atlas_open_refused_leaves_nothing_behind) {
@@ -594,6 +886,13 @@ GLINTFX_TEST(texture_atlas_open_refused_leaves_nothing_behind) {
         make_texture_atlas(access(), desc_of(16, 4, 2), k_armed);
     GLINTFX_CHECK(refused_as(no_memory, gltfx_err_code::out_of_memory, "atlas_open"));
     GLINTFX_CHECK(armed.blocks == blocks_before && card.gl_calls == 0);
+    // The block of zeros is the second request: the memory refusing it is the atlas's own
+    // "atlas_open", and the interior taken before it is given back.
+    arm(2);
+    const gltfx_rslt<texture_atlas_made> no_zeros =
+        make_texture_atlas(access(), desc_of(16, 4, 2), k_armed);
+    GLINTFX_CHECK(refused_as(no_zeros, gltfx_err_code::out_of_memory, "atlas_open"));
+    GLINTFX_CHECK(armed.blocks == blocks_before && card.gl_calls == 0 && armed.requests == 2);
 }
 
 GLINTFX_TEST(texture_atlas_add_image_writes_the_extruded_cell_at_the_receipts_place) {
@@ -827,4 +1126,36 @@ GLINTFX_TEST(texture_atlas_every_cell_of_a_long_sequence_starts_on_a_multiple_of
                 misaligned);
     GLINTFX_CHECK(added >= 200);
     GLINTFX_CHECK(misaligned == 0);
+}
+
+// API-CONV-BORROWED-SPAN (docs/api-conventions.md R11): the pixels lent to add_image() are read
+// only during the call. The image is overwritten right after the call, and another image is added
+// after it; the cell of the first image, as the card received it, is still the image as it was
+// lent, at the place and with the extruded bytes of the case
+// texture_atlas_add_image_writes_the_extruded_cell_at_the_receipts_place. A library that kept the
+// pointer and wrote the cell later would send the overwritten bytes. Overwritten, never freed:
+// reading freed memory is undefined behaviour and can pass by chance.
+GLINTFX_TEST(texture_atlas_add_image_reads_its_image_only_during_the_call) {
+    reset();
+    open_atlas a(desc_of(32, 1, 0));
+    owned_image lent = image_of(2, 2, 7);
+    const gltfx_rslt<gltfx_atlas_slot> first = add(a, lent);
+    for (std::byte &byte : lent.bytes) {
+        byte = std::byte{0x5A};
+    }
+    const gltfx_rslt<gltfx_atlas_slot> second = add(a, image_of(3, 1, 8));
+    GLINTFX_CHECK(first.has_value() && rect_is(first.value(), {0, 0, 4, 4}));
+    GLINTFX_CHECK(second.has_value() && rect_is(second.value(), {4, 0, 5, 3}));
+    GLINTFX_CHECK(card.sub_uploads.size() == 2U);
+    const sub_upload &sent = card.sub_uploads[0];
+    GLINTFX_CHECK(sent.x == 0 && sent.y == 0 && sent.width == 4 && sent.height == 4);
+    // Row 0 of the cell is the image's row 0, extruded: (0,0) (0,0) (1,0) (1,0); row 3 is row 1.
+    std::vector<unsigned char> row0;
+    for (const std::uint32_t x : {0U, 0U, 1U, 1U}) {
+        const std::vector<unsigned char> t = texel(x, 0, 7);
+        row0.insert(row0.end(), t.begin(), t.end());
+    }
+    GLINTFX_CHECK(std::vector<unsigned char>(sent.bytes.begin(), sent.bytes.begin() + 16) == row0);
+    const std::vector<unsigned char> corner = texel(1, 1, 7);
+    GLINTFX_CHECK(std::vector<unsigned char>(sent.bytes.end() - 4, sent.bytes.end()) == corner);
 }

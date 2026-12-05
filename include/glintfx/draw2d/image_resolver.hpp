@@ -9,9 +9,12 @@
 // draw2d/image_resolver.hpp - R2D-IMAGE-RESOLVER (docs/gfss-property-registry-v1.md,
 // decision D3; decisions D-W8-15, D-W8-24 and D-W8-253 of the W8 plan).
 //
-// The library never opens a file and never decodes an image. A stylesheet
-// writes url("...") and the library keeps that text. When a picture is
-// needed, the library ASKS the consumer which texture answers that text.
+// For a picture a stylesheet names, the library opens no file and decodes
+// no image. A stylesheet writes url("...") and the library keeps that text.
+// When a picture is needed, the library ASKS the consumer which texture
+// answers that text. The consumer makes that texture in its own way: from
+// a PNG file, for instance, decoded with image/png_decode.hpp and handed
+// to create_texture() through gltfx_png_texture_view().
 // If nobody answers, the picture does not paint. In this version no draw
 // call asks the resolver: the first call that asks is the one of the first
 // paint bridge (GFSS-OBJECT-FIT or R2D-NINEPATCH), and the refusal reason,

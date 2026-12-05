@@ -2,9 +2,10 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdlib>
 #include <limits>
 #include <type_traits>
+
+#include "core/heap_c.hpp"
 
 // core/atlas_memory.hpp - R2D-TEXTURE, the atlas allocator (core/atlas_allocator.hpp). The memory
 // the allocator grows into, WITHOUT std::vector AND WITHOUT A FAILURE THAT THROWS (GODS_LAWS.md
@@ -27,9 +28,9 @@ struct atlas_memory {
 
 [[nodiscard]] inline atlas_memory default_atlas_memory() noexcept {
     return atlas_memory{[](void *block, std::size_t bytes) noexcept -> void * {
-                            return std::realloc(block, bytes);
+                            return heap_c::reallocate(block, bytes);
                         },
-                        [](void *block) noexcept { std::free(block); }};
+                        [](void *block) noexcept { heap_c::release(block); }};
 }
 
 // A growable array of trivially copyable elements: {data, size, capacity}.

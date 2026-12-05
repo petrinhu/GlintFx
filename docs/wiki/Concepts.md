@@ -42,7 +42,11 @@ order: [Window and Display](API-Window-and-Display), [Graphics Context](API-Grap
 [Main Loop](API-Main-Loop), [Draw 2D](API-Draw-2D). What still has no
 public API, and so no page here, is the rest of what a finished program
 would need: keyboard, mouse and gamepad input, drawing text, sound, and
-decoding image, font and sound files. Drawing images now has public names,
+decoding font and sound files. Reading image files has begun: glintfx
+decodes PNG files into pixels a texture can be made from (see
+[PNG images](API-PNG)), though not an interlaced PNG yet, and no other
+image format. Decoding needs no display, window or graphics context; only
+making the texture needs a 2D renderer. Drawing images now has public names,
 in the texture API. That API is still under review and may change: see
 [Texture atlas](API-Texture-Atlas), which puts many small pictures into
 one texture. See the main README's
@@ -105,9 +109,9 @@ glintfx deliberately has **zero dependencies** beyond the C++ standard
 library (the parts of C++ that ship with every compiler) and the operating
 system's own interfaces (Wayland on Linux, Win32 on Windows, and so on).
 This is a real, load-bearing design decision, not an accident: it means
-image decoding, font rendering, audio mixing and similar work are all
-written from scratch inside glintfx itself, rather than pulled in from
-elsewhere.
+image decoding (the PNG reader, today), font rendering, audio mixing and
+similar work are all written from scratch inside glintfx itself, or will
+be when they arrive, rather than pulled in from elsewhere.
 
 ## Pre-1.0, and what "0.x" means
 

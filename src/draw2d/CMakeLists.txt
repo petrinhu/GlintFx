@@ -41,6 +41,7 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_impl_image_resolver.cpp
     renderer_2d_facade_image_resolver.cpp
     texture_upload.cpp
+    texture_zero_fill.cpp
     texture_release.cpp
     texture_release_queue.cpp
     texture_2d_facade.cpp

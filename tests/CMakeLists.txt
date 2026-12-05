@@ -8615,6 +8615,22 @@ target_sources(polygon_pair_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
 
+# R2D-FILL-POLYGON, P4: a varredura com as rodadas de arredondamento e o teto interno (D-WP1-0215, D-WP1-0225).
+glintfx_add_test(polygon_crossings_test)
+target_include_directories(polygon_crossings_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_crossings_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_crossings_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_scan.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
 glintfx_add_test(polygon_edges_test)
 target_include_directories(polygon_edges_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

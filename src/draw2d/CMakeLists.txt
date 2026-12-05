@@ -68,6 +68,10 @@ target_sources(glintfx_library PRIVATE
     polygon_edges.cpp
     polygon_pair.cpp
     polygon_cross_point.cpp
+    polygon_piece.cpp
+    polygon_scan.cpp
+    polygon_rebuild.cpp
+    polygon_crossings.cpp
     renderer_2d_facade_shapes.cpp
     triangle_pixel_vertices.cpp
     arc_segments.cpp

@@ -2256,6 +2256,20 @@ target_sources(texture_atlas_test PRIVATE
 # R2D-TEXTURE T6-B1-fix1: the public handle of the atlas (texture_atlas_facade.cpp) over a link seam: the handle's own
 # two files, recompiled, and fakes of what they forward to, so that a move is counted without a window. The renderer
 # and the interior are the fakes in the test. Defines GLINTFX_API symbols, hence the same define as renderer_2d_impl_test.
+# renderer_2d_facade_refusal_test: the refusals of renderer_2d open() that come before anything is made, over a
+# link seam: renderer_2d_facade.cpp is recompiled here, and everything it forwards to is a fake in the test.
+glintfx_add_test(renderer_2d_facade_refusal_test)
+add_dependencies(renderer_2d_facade_refusal_test glintfx_gl_functions_generated)
+target_include_directories(renderer_2d_facade_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(renderer_2d_facade_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade.cpp"
+)
+target_compile_definitions(renderer_2d_facade_refusal_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 glintfx_add_test(texture_atlas_facade_test)
 add_dependencies(texture_atlas_facade_test glintfx_gl_functions_generated)
 target_include_directories(texture_atlas_facade_test PRIVATE

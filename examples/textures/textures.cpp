@@ -230,11 +230,23 @@ image grey(std::uint8_t level, glintfx::gltfx_pixel_format format) {
 // with no path argument and no branch per system: the temporary folder is the one place every run
 // has. A refusal of the temporary folder, or of the file, is returned with its path and the example
 // ends with it.
+// Removes the temporary file when the scope ends, on every exit: a refusal of the write, a refusal
+// of the read, or the normal return. Its own removal is best effort; the normal return removes the
+// file first and reports a failure of that removal itself.
+struct piece_file_guard {
+    std::filesystem::path path;
+    ~piece_file_guard() {
+        std::error_code ignored;
+        std::filesystem::remove(path, ignored);
+    }
+};
+
 glintfx::gltfx_rslt<glintfx::image::gltfx_png_owned_image> load_piece() {
     using result = glintfx::gltfx_rslt<glintfx::image::gltfx_png_owned_image>;
     try {
         const std::filesystem::path path =
             std::filesystem::temp_directory_path() / "glintfx-example-textures-piece.png";
+        const piece_file_guard guard{path};
         {
             std::ofstream out(path, std::ios::binary);
             out.write(reinterpret_cast<const char *>(textures_piece_bytes::k_png.data()),

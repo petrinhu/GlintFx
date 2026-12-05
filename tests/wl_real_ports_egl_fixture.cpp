@@ -10,15 +10,20 @@
 // table. The oracle of each check is the protocol (wayland.xml), the EGL 1.5 specification, the
 // contract written in the header of the function under test, or the arithmetic of the case.
 
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <cerrno>
+#include <charconv>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -1194,6 +1199,197 @@ bool case_e10() {
 
 // ------------------------------------------------------------- dispatch ---
 
+// ---------------------------------------------- WL-SINGLE-FRAME-CALLBACK (D-WP1-0197) ---
+// quadro_unico_par: with the window minimized, the product never leaves more than one frame
+// callback pending at the compositor. Oracle sources: F1, F2, F3 of ordem-quadro-unico.md and Q8 of
+// pesquisa-wl-real-ports.txt (QTBUG-81504, sway #4506). The trace is the WAYLAND_DEBUG=client
+// stream of this very connection, read in order: a `-> wl_surface#S.frame(new id wl_callback#C)`
+// opens C, a `wl_callback#C.done(` (an event, no arrow) closes it (wayland.xml: wl_callback has no
+// destroy request).
+
+// Redirects the stderr descriptor (where libwayland writes WAYLAND_DEBUG) to a file; restored once.
+class stderr_to_file {
+  public:
+    explicit stderr_to_file(const std::string &path) {
+        std::fflush(stderr);
+        saved_ = ::dup(2);
+        const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        if (saved_ < 0 || fd < 0) {
+            if (fd >= 0) {
+                ::close(fd);
+            }
+            return;
+        }
+        ok_ = ::dup2(fd, 2) >= 0;
+        ::close(fd);
+    }
+    stderr_to_file(const stderr_to_file &) = delete;
+    stderr_to_file &operator=(const stderr_to_file &) = delete;
+    ~stderr_to_file() { restore(); }
+    [[nodiscard]] bool ok() const noexcept { return ok_; }
+    void restore() noexcept {
+        if (saved_ >= 0) {
+            std::fflush(stderr);
+            (void)::dup2(saved_, 2);
+            ::close(saved_);
+            saved_ = -1;
+        }
+    }
+
+  private:
+    int saved_ = -1;
+    bool ok_ = false;
+};
+
+struct frame_trace {
+    std::size_t lines = 0;
+    std::size_t frame_requests = 0;
+    std::size_t peak_pending = 0;
+    std::size_t pending_at_end = 0;
+};
+
+// The number that follows `tag` in `line`, or 0 when the tag is absent.
+std::uint32_t id_after(const std::string &line, std::string_view tag) {
+    const std::size_t at = line.find(tag);
+    if (at == std::string::npos) {
+        return 0;
+    }
+    std::uint32_t value = 0;
+    const char *begin = line.data() + at + tag.size();
+    const char *end = line.data() + line.size();
+    const auto parsed = std::from_chars(begin, end, value);
+    return parsed.ec == std::errc{} ? value : 0;
+}
+
+// Follows the window surface's frame callbacks through the trace, in order.
+bool read_frame_trace(const std::string &path, frame_trace &out) {
+    std::ifstream in(path);
+    if (!in) {
+        return false;
+    }
+    std::uint32_t surface = 0;
+    std::vector<std::uint32_t> pending;
+    std::string line;
+    while (std::getline(in, line)) {
+        ++out.lines;
+        if (line.find("-> wl_compositor#") != std::string::npos &&
+            line.find(".create_surface(new id wl_surface#") != std::string::npos) {
+            surface = id_after(line, "new id wl_surface#");
+        }
+        if (surface != 0 && line.find("-> wl_surface#" + std::to_string(surface) + ".frame(") !=
+                                std::string::npos) {
+            ++out.frame_requests;
+            pending.push_back(id_after(line, "new id wl_callback#"));
+            out.peak_pending = std::max(out.peak_pending, pending.size());
+        }
+        // Incoming events are written without the "->" arrow of requests (I1, measured in V1).
+        if (line.find("-> ") == std::string::npos &&
+            line.find("wl_callback#") != std::string::npos &&
+            line.find(".done(") != std::string::npos) {
+            const std::uint32_t id = id_after(line, "wl_callback#");
+            const auto at = std::find(pending.begin(), pending.end(), id);
+            if (at != pending.end()) {
+                pending.erase(at);
+            }
+        }
+    }
+    out.pending_at_end = pending.size();
+    return true;
+}
+
+bool case_quadro_unico_par() {
+    // The trace lives in a folder private to this case (inside the container's /tmp).
+    char folder[] = "/tmp/quadro-unico-XXXXXX";
+    if (::mkdtemp(folder) == nullptr) {
+        return false;
+    }
+    const std::string trace_path = std::string(folder) + "/fio.trace";
+    ::setenv("WAYLAND_DEBUG", "client", 1); // read by libwayland when the display connects
+    stderr_to_file trace(trace_path);
+    if (!trace.ok()) {
+        return false;
+    }
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = true,
+                                           .hold_on_minimize = true},
+                      g_target);
+    if (!path.open_all()) {
+        return false;
+    }
+    const auto first = path.present();
+    print_outcome("primeira", 0, first);
+    if (!presented_ok(first)) {
+        return false;
+    }
+    xdg_toplevel_set_minimized(path.window().toplevel());
+    (void)path.display().roundtrip();
+    bool each_within_ceiling = true;
+    bool each_without_error = true;
+    bool held_for_a_while = false; // C2: a skipped_hidden that took 90 ms or more
+    for (int i = 0; i < 10; ++i) {
+        const steady::time_point start = steady::now();
+        const auto outcome = path.present();
+        const long long took = elapsed_ms(start);
+        each_within_ceiling = each_within_ceiling && took <= k_swap_ceiling_ms;
+        each_without_error = each_without_error && !outcome.has_error();
+        held_for_a_while = held_for_a_while || (skipped_hidden(outcome) && took >= 90);
+        std::printf("chamada=%d ms=%lld desfecho=%s\n", i, took, outcome_label(outcome));
+    }
+    (void)path.display().roundtrip();
+    const bool fake_counts_read = g_target == target_kind::falso;
+    wl_fake::fake_counts counts{};
+    if (fake_counts_read) {
+        counts = path.fake().counts(); // held_now is read before any release (F3)
+    }
+    trace.restore();
+    std::printf("suspenso=%d\n",
+                path.window().state().state(glintfx::platform::window_state_bit::suspended) ? 1
+                                                                                            : 0);
+    frame_trace seen{};
+    if (!read_frame_trace(trace_path, seen)) {
+        return false;
+    }
+    // I3: the queue of each request, as the reader saw it (the trace is removed with the
+    // container).
+    if (std::FILE *file = std::fopen(trace_path.c_str(), "r"); file != nullptr) {
+        std::array<char, 1024> buffer{};
+        while (std::fgets(buffer.data(), static_cast<int>(buffer.size()), file) != nullptr) {
+            const std::string_view text(buffer.data());
+            if (text.find("wl_callback#") != std::string_view::npos ||
+                text.find(".frame(") != std::string_view::npos) {
+                std::printf("fio: %s", buffer.data());
+            }
+        }
+        std::fclose(file);
+    }
+    // C4 (GL-40, the floor): the trace has lines, and at least one frame request was counted.
+    const bool floor_ok = seen.lines >= 1 && seen.frame_requests >= 1;
+    // C1: the peak of pending frame callbacks over the whole case is at most one.
+    const bool single = seen.peak_pending <= 1;
+    // C2 (control): the retention happened: a skipped_hidden of 90 ms or more, and one left
+    // pending.
+    const bool retained = held_for_a_while && seen.pending_at_end == 1;
+    // C3: every call inside the ceiling, none with an error.
+    const bool calls_ok = each_within_ceiling && each_without_error;
+    bool falso_ok = true;
+    if (fake_counts_read) {
+        // F1: the fake's own peak. F2: the trace counts the same requests the server saw. F3: one
+        // held.
+        falso_ok =
+            counts.held_max <= 1 && seen.frame_requests == counts.frame && counts.held_now == 1;
+        std::printf("held_max=%zu frame_no_falso=%zu held_now=%zu\n", counts.held_max, counts.frame,
+                    counts.held_now);
+    }
+    const bool ok = floor_ok && single && retained && calls_ok && falso_ok;
+    std::printf("caso=quadro_unico_par alvo=%s pedidos_de_quadro=%zu pico_pendente=%zu "
+                "pendente_no_fim=%zu linhas_do_traco=%zu resultado=%s\n",
+                g_target == target_kind::falso ? "falso" : "kwin", seen.frame_requests,
+                seen.peak_pending, seen.pending_at_end, seen.lines, ok ? "ok" : "falha");
+    return ok;
+}
+
 struct case_entry {
     const char *name;
     bool (*run)();
@@ -1246,6 +1442,7 @@ constexpr case_entry k_cases[] = {
     {"e6_controle", &case_e6_controle},
     {"e7", &case_e7},
     {"e7_par", &case_e7_par},
+    {"quadro_unico_par", &case_quadro_unico_par},
     {"e8", &case_e8},
     {"e9", &case_e9},
     {"e10", &case_e10},
@@ -1296,7 +1493,8 @@ static bool case_allowed(std::string_view name, target_kind target) {
     if (target == target_kind::falso) {
         return true;
     }
-    return name == "e2" || name == "e3" || name == "e6_controle" || name == "e7_par";
+    return name == "e2" || name == "e3" || name == "e6_controle" || name == "e7_par" ||
+           name == "quadro_unico_par";
 }
 
 int main(int argc, char *const *argv) {

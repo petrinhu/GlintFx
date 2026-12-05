@@ -416,55 +416,45 @@ def assert_query_control_fixture_compiles_cleanly(
     print("check_nodiscard_rslt.py: query control fixture (same return type, no [[nodiscard]]) compiled cleanly")
 
 
-# Every fixture this gate writes and checks, in the order it checks them:
-# the file name it gets in the scratch directory, the function that
-# writes it, and the function that checks it. The first two entries are
-# the envelope half of R2, exactly as they were before
-# NODISCARD-R2-PRACTICE; the last two are the per-function half.
-FIXTURES = (
-    ("discard.cpp", write_discard_fixture, assert_discard_fixture_fails_naming_nodiscard),
-    ("consume.cpp", write_consume_fixture, assert_consume_fixture_compiles_cleanly),
-    ("query_dropped.cpp", write_query_dropped_fixture, assert_query_dropped_fixture_fails_naming_nodiscard),
-    ("query_control.cpp", write_query_control_fixture, assert_query_control_fixture_compiles_cleanly),
-)
-
-
-def write_fixtures(scratch_path):
-    for file_name, write_fixture, _ in FIXTURES:
-        write_fixture(scratch_path / file_name)
+# The file name of every fixture main() writes, in the order main()
+# checks them: the envelope half of R2 first, exactly as it was before
+# NODISCARD-R2-PRACTICE, then the per-function half. main() spells each
+# path itself; this tuple is what assert_every_fixture_written() looks
+# up on disk, so a fixture main() stops writing, or writes under
+# another name, shows up as a missing file.
+FIXTURE_FILE_NAMES = ("discard.cpp", "consume.cpp", "query_dropped.cpp", "query_control.cpp")
 
 
 # How many fixture files the gate has to see in the scratch directory
 # before it compiles anything. A literal on purpose, never
-# len(FIXTURES): a fixture dropped from the table, or a writer that
-# stops writing, has to show up as a count lower than this one
+# len(FIXTURE_FILE_NAMES): a name dropped from the tuple, or a fixture
+# main() stops writing, has to show up as a count lower than this one
 # (GODS_LAWS.md GL-40). What is counted is files that exist on disk,
-# one lookup per fixture the table names, never the table itself,
-# because a must-fail fixture that was never written still "fails to
-# compile" (No such file), and the discard fixture's check reads that
-# failure as the attribute firing, since the file name it cannot open,
-# discard.cpp, contains the word it looks for. Each name is looked up
-# on its own, and the scratch directory is never listed: this gate
-# reads no directory of the repository, and of its own scratch
-# directory it only needs the files it wrote.
+# one lookup per name, never the tuple itself, because a must-fail
+# fixture that was never written still "fails to compile" (No such
+# file), and the discard fixture's check reads that failure as the
+# attribute firing, since the file name it cannot open, discard.cpp,
+# contains the word it looks for. Each name is looked up on its own,
+# and the scratch directory is never listed: this gate reads no
+# directory of the repository, and of its own scratch directory it only
+# needs the files it wrote.
 EXPECTED_FIXTURE_COUNT = 4
 
 
 def assert_every_fixture_written(scratch_path):
-    # A set: a table entry repeated over another one names one file, not two.
-    expected = sorted({file_name for file_name, _, _ in FIXTURES})
+    # A set: a name repeated in the tuple names one file, not two.
+    expected = sorted(set(FIXTURE_FILE_NAMES))
     written = [file_name for file_name in expected if (scratch_path / file_name).is_file()]
     if len(written) != EXPECTED_FIXTURE_COUNT:
         fail(
             f"found {len(written)} fixture files in the scratch directory before compiling, expected "
             f"{EXPECTED_FIXTURE_COUNT} ({', '.join(expected)}); found: {', '.join(written) or 'none'}"
         )
-    return written
 
-
-def check_fixtures(scratch_path, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag):
-    for file_name, _, check_fixture in FIXTURES:
-        check_fixture(scratch_path / file_name, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag)
+    print(
+        f"check_nodiscard_rslt.py: total: {len(written)} fixtures written to disk before compiling "
+        f"(expected {EXPECTED_FIXTURE_COUNT}): {', '.join(written)}"
+    )
 
 
 def main():
@@ -472,18 +462,36 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="glintfx-nodiscard-") as scratch:
         scratch_path = pathlib.Path(scratch)
-        write_fixtures(scratch_path)
-        written = assert_every_fixture_written(scratch_path)
-        check_fixtures(scratch_path, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag)
+        discard_src = scratch_path / "discard.cpp"
+        consume_src = scratch_path / "consume.cpp"
+        write_discard_fixture(discard_src)
+        write_consume_fixture(consume_src)
+        query_dropped_src = scratch_path / "query_dropped.cpp"
+        query_control_src = scratch_path / "query_control.cpp"
+        write_query_dropped_fixture(query_dropped_src)
+        write_query_control_fixture(query_control_src)
+        assert_every_fixture_written(scratch_path)
+
+        assert_discard_fixture_fails_naming_nodiscard(
+            discard_src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+        )
+        assert_consume_fixture_compiles_cleanly(
+            consume_src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+        )
+        assert_query_dropped_fixture_fails_naming_nodiscard(
+            query_dropped_src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+        )
+        assert_query_control_fixture_compiles_cleanly(
+            query_control_src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+        )
 
     print(
-        f"check_nodiscard_rslt.py: total: {len(written)} fixtures written and checked "
-        f"(expected {EXPECTED_FIXTURE_COUNT}): {', '.join(written)}"
+        "ok: gltfx_rslt<T>'s [[nodiscard]] is a real compiler diagnostic, proven against both "
+        f"gltfx_rslt<int> and gltfx_rslt<void>, not decoration, on this platform's compiler ({compiler_id})."
     )
     print(
-        "ok: gltfx_rslt<T>'s [[nodiscard]] is a real compiler diagnostic, proven against both "
-        "gltfx_rslt<int> and gltfx_rslt<void>, and so is the per-function [[nodiscard]] on "
-        f"gltfx_err's queries, not decoration, on this platform's compiler ({compiler_id})."
+        "ok: the [[nodiscard]] written on each of gltfx_err's queries is a real compiler diagnostic too, "
+        f"and the same return type without it is not refused, on this platform's compiler ({compiler_id})."
     )
 
 

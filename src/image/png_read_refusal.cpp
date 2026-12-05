@@ -10,6 +10,8 @@ gltfx_err_code public_code(png_refusal_code code) noexcept {
         return gltfx_err_code::parse_failure;
     case png_refusal_code::unsupported:
         return gltfx_err_code::unsupported;
+    case png_refusal_code::invalid_argument:
+        return gltfx_err_code::invalid_argument;
     case png_refusal_code::limit_exceeded:
         break;
     }

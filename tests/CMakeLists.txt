@@ -3830,6 +3830,7 @@ set(GLINTFX_PNG_UNITS
     "${PROJECT_SOURCE_DIR}/src/image/png_background.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_animation.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_ancillary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_remember_chunk.cpp"
 )
 
 glintfx_add_test(png_chunk_walk_test)
@@ -3857,6 +3858,21 @@ glintfx_add_test(png_read_options_test)
 glintfx_add_test(png_info_test)
 glintfx_add_test(png_hostile_sweep_test)
 glintfx_add_test(png_read_no_alloc_test)
+
+# IMG-PNG, commit 2: the internal pieces of the decode (unit tests; the public readers come in commit 3).
+set(GLINTFX_DECODE_UNITS
+    "${PROJECT_SOURCE_DIR}/src/image/png_byte_count.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_unfilter.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_expand.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_scratch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_idat_source.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_inflate_map.cpp"
+)
+foreach(glintfx_png_decode_unit IN ITEMS png_byte_count_seam_test png_unfilter_unit_test png_expand_unit_test png_scratch_unit_test png_idat_source_unit_test png_inflate_map_unit_test)
+    glintfx_add_test(${glintfx_png_decode_unit})
+    target_include_directories(${glintfx_png_decode_unit} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(${glintfx_png_decode_unit} PRIVATE ${GLINTFX_DECODE_UNITS})
+endforeach()
 
 glintfx_add_test(adler32_test)
 target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

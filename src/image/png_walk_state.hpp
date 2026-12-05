@@ -46,6 +46,12 @@ struct png_walk_state {
     std::size_t text_count = 0;
     // Everything the ancillary chunks kept, and the counters.
     png_collected collected{};
+    // What the decoder reads from the file, as views into it: the offset of the first IDAT chunk
+    // (0 while none is seen), the PLTE data, and the tRNS data kept after the palette. A tRNS that
+    // came before the PLTE is dropped with it (png_remember_chunk).
+    std::uint64_t first_idat_at = 0;
+    std::span<const std::byte> plte_data{};
+    std::span<const std::byte> trns_data{};
 };
 
 } // namespace glintfx::image::detail

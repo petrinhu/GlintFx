@@ -10,10 +10,11 @@
 // operating system: it lives in core/ next to gltfx_rgba8 (color.hpp),
 // the 8-bit boundary type it describes.
 //
-// THE POINTER LIFETIME (docs/api-conventions.md R5): the library reads
+// THE POINTER LIFETIME (docs/api-conventions.md R11): the library reads
 // `pixels` only during the call that receives the view, and copies what
-// it keeps. The caller owns the bytes and frees them; the library never
-// frees them and never keeps the pointer.
+// it keeps. The caller owns the bytes and frees them on its own side of
+// the boundary (R5); the library never frees them and never keeps the
+// pointer.
 //
 // ROW STRIDE: `bytes_per_row` is the distance in BYTES from the first
 // byte of one row to the first byte of the next. It may be larger than

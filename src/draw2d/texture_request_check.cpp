@@ -31,11 +31,11 @@ using glintfx::gltfx_texture_filter;
 }
 
 // "width", then "height": a zero side is refused by name before anything else is read.
-[[nodiscard]] gltfx_rslt<void> check_sides(const gltfx_image_view &image) noexcept {
-    if (image.width == 0U) {
+[[nodiscard]] gltfx_rslt<void> check_sides(std::uint32_t width, std::uint32_t height) noexcept {
+    if (width == 0U) {
         return gltfx_rslt<void>::err(refusal("width"));
     }
-    if (image.height == 0U) {
+    if (height == 0U) {
         return gltfx_rslt<void>::err(refusal("height"));
     }
     return gltfx_rslt<void>::ok();
@@ -44,8 +44,9 @@ using glintfx::gltfx_texture_filter;
 // gltfx_all_mipmap_levels asks for the whole chain, so it is resolved to the limit and never
 // compared with it; any other count above the limit is refused by name.
 [[nodiscard]] gltfx_rslt<std::uint32_t>
-resolve_mipmap_levels(const gltfx_image_view &image, const gltfx_texture_2d_desc &desc) noexcept {
-    const std::uint32_t limit = reduced_level_limit(image.width, image.height);
+resolve_mipmap_levels(std::uint32_t width, std::uint32_t height,
+                      const gltfx_texture_2d_desc &desc) noexcept {
+    const std::uint32_t limit = reduced_level_limit(width, height);
     if (desc.mipmap_levels == gltfx_all_mipmap_levels) {
         return gltfx_rslt<std::uint32_t>::ok(limit);
     }
@@ -53,6 +54,16 @@ resolve_mipmap_levels(const gltfx_image_view &image, const gltfx_texture_2d_desc
         return gltfx_rslt<std::uint32_t>::err(refusal("mipmap_levels"));
     }
     return gltfx_rslt<std::uint32_t>::ok(desc.mipmap_levels);
+}
+
+// The filter, then the reduced levels: the part of a request that an image and a blank size share.
+[[nodiscard]] gltfx_rslt<std::uint32_t>
+check_filter_and_levels(std::uint32_t width, std::uint32_t height,
+                        const gltfx_texture_2d_desc &desc) noexcept {
+    if (!is_known_texture_filter(desc.filter)) {
+        return gltfx_rslt<std::uint32_t>::err(refusal("filter"));
+    }
+    return resolve_mipmap_levels(width, height, desc);
 }
 
 } // namespace
@@ -65,7 +76,7 @@ std::uint32_t reduced_level_limit(std::uint32_t width, std::uint32_t height) noe
 
 gltfx_rslt<std::uint32_t> check_texture_request(const gltfx_image_view &image,
                                                 const gltfx_texture_2d_desc &desc) noexcept {
-    const gltfx_rslt<void> sides = check_sides(image);
+    const gltfx_rslt<void> sides = check_sides(image.width, image.height);
     if (sides.has_error()) {
         return gltfx_rslt<std::uint32_t>::err(sides.err());
     }
@@ -73,10 +84,16 @@ gltfx_rslt<std::uint32_t> check_texture_request(const gltfx_image_view &image,
     if (view.has_error()) {
         return gltfx_rslt<std::uint32_t>::err(view.err());
     }
-    if (!is_known_texture_filter(desc.filter)) {
-        return gltfx_rslt<std::uint32_t>::err(refusal("filter"));
+    return check_filter_and_levels(image.width, image.height, desc);
+}
+
+gltfx_rslt<std::uint32_t> check_blank_texture_request(const blank_texture_size &size,
+                                                      const gltfx_texture_2d_desc &desc) noexcept {
+    const gltfx_rslt<void> sides = check_sides(size.width, size.height);
+    if (sides.has_error()) {
+        return gltfx_rslt<std::uint32_t>::err(sides.err());
     }
-    return resolve_mipmap_levels(image, desc);
+    return check_filter_and_levels(size.width, size.height, desc);
 }
 
 bool is_known_texture_filter(gltfx_texture_filter filter) noexcept {

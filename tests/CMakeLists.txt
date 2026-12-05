@@ -1982,9 +1982,24 @@ target_sources(texture_upload_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/own_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/pixel_premultiply.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+)
+
+# R2D-TEXTURE T6B-OPEN-PEAK, passo 1: the cover of one texture level by rectangles written from a block of
+# zeros (texture_zero_fill.hpp). The cover is pure; every rectangle is checked as a literal worked out by hand.
+# Passo 2 adds the one GL piece, write_zero_fill(), so the test takes the generated loader header too.
+glintfx_add_test(texture_zero_fill_test)
+add_dependencies(texture_zero_fill_test glintfx_gl_functions_generated)
+target_include_directories(texture_zero_fill_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(texture_zero_fill_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
 )
 
 # R2D-TEXTURE T2b: the pure translation of a texture's filter and number of reduced levels into the four GL
@@ -2189,6 +2204,7 @@ target_sources(texture_update_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_sampling.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
@@ -2245,6 +2261,7 @@ target_sources(texture_atlas_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_sampling.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"

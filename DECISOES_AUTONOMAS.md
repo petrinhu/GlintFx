@@ -12288,6 +12288,11 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
 - **D-WP1-0019 (líder, 28/11, por ordem dele):** os pareceres selados de auditoria de API ficam como estão, com `L-NN`, como registro histórico. Palavras dele, verbatim: *"Manter os 3 como estão"*. A regra vale para todo parecer selado: o coordenador confirmou que o sprite-shade é o mesmo caso.
 - **Lista:** são os arquivos que `tools/auditoria_manifesto.py` verifica, lidos de `tests/CMakeLists.txt` (o teste `auditoria_manifesto_test`): `docs/auditoria-api-shapes.md`, `docs/auditoria-api-texture.md`, `docs/auditoria-api-image-resolver.md` e `docs/auditoria-api-sprite-shade.md`. O corpo deles volta ao blob da base na troca.
 - **Rodada:** a rodada 46197723778 saiu verde no `7427fcf0`, inclusive a paridade e o Windows lint em subconjunto. Por isso as cinco linhas EFIC da `TODO.md` passam a `✅ Concluído` neste commit.
+- **D-WP1-0053 (CTO, modo autônomo, 03/12 22:09; escolha de rotina, para ratificação): o corte do `DRAW2D-IMPL-SPLIT` e onde a parte SPLIT registra.**
+  - **O corte:** o interior do desenhador ganha dois componentes, `draw2d::gl_frame_output` (o que o quadro escreve na placa, GL-31) e `draw2d::shape_pixel_storage` (as áreas fixas de pixels das formas), um commit para cada. Relatório, resolvedor e estado de textura já são tipos próprios e não se movem. Os caminhos de desenho com textura ficam no interior, porque tirá-los exigiria passar o estado do quadro inteiro (fragmentação, GL-17). Fontes: achado I-3 (`.trabalho/cto-w8/verif-w8/vr-r1/relatorio.md`), plano §2.4, D-W8-1186, D-WP1-0023 e o cabeçalho medido em `dbcd1773`.
+  - **Ramo e árvore:** `onda-wpng1-split`, aberto do `main` (GL-11), numa árvore própria em `.trabalho/wpng1/split/tree` (L-55).
+  - **Registro:** o ramo da parte não toca o `TODO.md`, porque a linha dele no `main` tem outro texto e editá-la nos dois ramos daria conflito na mesma linha. O estado da linha vai ao ramo da onda.
+  - **Se o líder reverter:** é barato, porque o código é interno e não muda a API nem a ABI.
 
 ## 04/12/2026 - 19:28 | W9-I, registro: D-WP1-0118 a D-WP1-0128, errata do f1477a07 e status de quatro itens
 

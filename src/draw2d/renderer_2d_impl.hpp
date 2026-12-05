@@ -21,20 +21,15 @@
 #include <glintfx/draw2d/texture_region.hpp>
 #include <glintfx/draw2d/vertex_2d.hpp>
 
-#include "draw2d/ellipse_pixels.hpp"
-#include "draw2d/embedded_program.hpp"
 #include "draw2d/frame_report_tally.hpp"
+#include "draw2d/gl_frame_output.hpp"
 #include "draw2d/image_resolution.hpp"
 #include "draw2d/piece_list.hpp"
 #include "draw2d/pod_buffer.hpp"
 #include "draw2d/quad_vertices.hpp"
-#include "draw2d/stroke_line_pixels.hpp"
-#include "draw2d/stroke_rect_pixels.hpp"
+#include "draw2d/shape_pixel_storage.hpp"
 #include "draw2d/texture_2d_impl.hpp"
 #include "draw2d/texture_release_queue.hpp"
-#include "draw2d/triangle_batch.hpp"
-#include "draw2d/triangle_pixel_vertices.hpp"
-#include "draw2d/vertex_stream.hpp"
 #include "gl_functions.hpp"
 
 // draw2d/renderer_2d_impl.hpp - R2D-BATCH, fatia B4 (docs/auditoria-api-draw2d.md B0): the interior
@@ -211,7 +206,7 @@ struct renderer_2d_impl {
 
   private:
     renderer_2d_impl(const renderer_2d_host &host_in, const render::gl_function_table &gl_in,
-                     bool srgb, draw2d::batch_allocator allocator) noexcept;
+                     const renderer_2d_options &options) noexcept;
     // Only destroy() deletes the interior: it makes the context current and deletes the GL objects
     // first. Private, as since B4 (renderer_2d_impl_test asserts it).
     ~renderer_2d_impl() = default;
@@ -232,8 +227,7 @@ struct renderer_2d_impl {
     // The tail of every shape call: a build that did not answer `built` is refused as
     // pixel_position_out_of_range; a built one is kept as one piece in its layer, or counted as
     // dropped when the piece list has no memory for it.
-    void keep_shape_triangles(bool built, std::span<const draw2d::colored_pixel_vertex> vertices,
-                              std::span<const std::uint32_t> indices,
+    void keep_shape_triangles(bool built, const draw2d::shape_triangles &shape,
                               gltfx_draw_layer layer) noexcept;
     // The screen an ellipse, or the rounded cap of a line (a half ellipse, S5-C2), is built on: the
     // batch transform in force, the surface of the frame and the curve distance given to create().
@@ -269,15 +263,10 @@ struct renderer_2d_impl {
     // `explicit_barrier` is true for flush(), false for the implicit one of finish_frame().
     void send_pending(bool explicit_barrier) noexcept;
     // The phases send_pending() sequences (D-B7-1): the pieces of a frame with no current context
-    // are dropped and counted; the rest go into the batch in paint order (how many entered is
-    // returned), are uploaded and drawn (whether they were drawn is returned, and the first error
-    // of the frame is kept), and every piece that entered is counted as drawn or as dropped by the
-    // graphics side.
+    // are dropped and counted; the rest go into the batch in paint order (gl_frame_output), are
+    // uploaded and drawn (the first error of the frame is kept), and every piece that entered is
+    // counted as drawn or as dropped by the graphics side.
     void drop_pending_without_context() noexcept;
-    [[nodiscard]] std::size_t batch_pending_in_paint_order() noexcept;
-    // One pending piece into the batch: a quad through add_quad(), a triangle piece (S2a) through
-    // add_triangles(). False when memory ran out.
-    [[nodiscard]] bool add_piece_to_batch(const draw2d::pending_piece &piece) noexcept;
     [[nodiscard]] bool upload_and_draw_batch() noexcept;
     void settle_piece_counts(std::size_t added, bool drawn) noexcept;
     void remember_error(const gltfx_err &error) noexcept;
@@ -287,16 +276,14 @@ struct renderer_2d_impl {
     static bool hold_texture_release(void *renderer, texture_2d_impl *texture) noexcept;
 
     renderer_2d_host host;
-    render::gl_function_table gl;
-    draw2d::embedded_program program;
-    draw2d::vertex_stream stream;
-    draw2d::triangle_batch batch;
+    // What the frame writes to the card: the one GL table, the program, the stream and the batch
+    // (gl_frame_output.hpp, GL-31).
+    draw2d::gl_frame_output output;
     draw2d::piece_list pieces;
     draw2d::frame_tally tally;
     draw2d::pixel_affine affine;
     std::uint32_t surface_width = 0;
     std::uint32_t surface_height = 0;
-    bool srgb_framebuffer = false;
     // What surface_has_stencil() answered in create() (D-W8-1328): read once, the surface of a
     // context does not change.
     bool surface_stencil_present = true;
@@ -305,21 +292,9 @@ struct renderer_2d_impl {
     std::optional<gltfx_err> frame_error;
     // The textures destroyed while a frame is open, released when it ends (T3, D-W8-288).
     draw2d::texture_release_queue held_textures;
-    // The pixel vertices of the triangle call being kept: the piece list copies them, so they are
-    // reused by every call, and grow through the same allocator as the rest (S2b-fix1, I-8).
-    draw2d::triangle_pixel_vertices triangle_pixels;
-    // The pixel triangles of the line being kept (S3): fixed storage, reused by every call; the
-    // piece list copies them.
-    draw2d::stroke_line_pixels stroke_pixels;
-    // The pixel triangles of the rectangle outline being kept (S4): fixed storage, reused by every
-    // call; the piece list copies them.
-    draw2d::stroke_rect_pixels rect_pixels;
-    // The largest distance of a drawn curve from the true one on the screen (S5-C1, D-W8-566).
-    double curve_max_error_pixels = 0.25;
-    // The pixel triangles of the ellipse being kept (S5-C1): fixed storage of about 240 KB, reused
-    // by every call; it lives inside this interior, which create() puts on the heap, as
-    // ellipse_pixels.hpp asks. The piece list copies them.
-    draw2d::ellipse_pixels ellipse_triangles;
+    // The pixel areas the shapes build in (shape_pixel_storage.hpp): the triangle call, the line,
+    // the rectangle outline and the ellipse, with the curve distance given to create().
+    draw2d::shape_pixel_storage shapes;
     // The image resolver the consumer installed (R2b): kept here, asked by nobody in this version.
     draw2d::installed_image_resolver image_resolver;
 };

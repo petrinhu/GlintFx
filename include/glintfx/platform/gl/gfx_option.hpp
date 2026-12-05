@@ -157,6 +157,10 @@ inline constexpr std::int64_t k_gltfx_auto_choice_reason_software_renderer = 2;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_shared_gpu = 3;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_dedicated_gpu = 4;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_unknown_gpu = 5;
+// GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md, D-WP1-0257): the
+// operating system reports that energy saving was requested and the machine is
+// on mains. On battery the reason stays on_battery.
+inline constexpr std::int64_t k_gltfx_auto_choice_reason_power_saver_requested = 6;
 
 // `power_source` (id 7, `read_only`): what the operating system reports
 // about where the machine's power comes from. `unknown` is a

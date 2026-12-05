@@ -158,7 +158,8 @@ static_assert(static_cast<std::int64_t>(platform::gltfx_power_source::battery) =
 // The suggestion of RIGHT NOW, computed from two facts the system reports (the kind of GPU this
 // context runs on and where the power comes from). Reading it writes NOTHING (D-W6b-35 rule 7).
 [[nodiscard]] platform::auto_preset_choice suggestion_now(const gl_context_impl &impl) noexcept {
-    return platform::choose_preset_automatically(impl.adapter.gpu().kind, impl.power.read());
+    return platform::choose_preset_automatically(impl.adapter.gpu().kind, impl.power.read(),
+                                                 impl.saver.read());
 }
 
 [[nodiscard]] gltfx_gfx_option_entry *find_current(gl_context_impl &impl,

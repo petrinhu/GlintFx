@@ -22,7 +22,6 @@ using glintfx::test_support::decode_kit_all;
 using glintfx::test_support::kit_decode;
 using glintfx::test_support::kit_file;
 using glintfx::test_support::kit_options;
-using glintfx::test_support::png_decode_fixture;
 
 // A decoded image by hand: the bridge reads only these fields.
 image::gltfx_png_decoded made(std::uint32_t width, std::uint32_t height, std::size_t bytes_per_row,

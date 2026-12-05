@@ -158,7 +158,8 @@ GLINTFX_TEST(bytes_never_written_survive_a_refusal) {
     constexpr std::size_t k_scratch = 65536;
     constexpr std::size_t k_pad = 6;
     constexpr std::byte k_mark{0xA5};
-    std::vector<std::byte> pixels(failing->height * (failing->width * 4 + k_pad) + 9, k_mark);
+    const std::size_t row_bytes = std::size_t{failing->width} * 4 + k_pad;
+    std::vector<std::byte> pixels(std::size_t{failing->height} * row_bytes + 9, k_mark);
     std::vector<std::byte> scratch(k_scratch);
     const image::gltfx_png_destination destination{
         image::gltfx_png_output_format::rgba8, pixels,

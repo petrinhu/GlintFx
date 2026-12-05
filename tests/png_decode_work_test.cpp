@@ -25,7 +25,6 @@ namespace {
 
 using glintfx::image::detail::png_decode_destination;
 using glintfx::image::detail::png_decode_file;
-using glintfx::image::detail::png_decode_outcome;
 using glintfx::image::detail::png_decode_request;
 using glintfx::image::detail::png_walk_options;
 using glintfx::test_support::decode_kit_all;
@@ -61,9 +60,10 @@ void check_bound(const glintfx::test_support::png_decode_fixture &record) {
         std::uint64_t{record.height} * (outcome.value().geometry.raw_row_bytes + 1);
     const std::uint64_t bound = 2 * file.size() + 2 * raw + output + k_table_allowance;
     if (work > bound) {
-        std::fprintf(stderr, "work: %s file=%zu output=%zu work=%llu bound=%llu\n",
-                     std::string(record.name).c_str(), file.size(), output,
-                     static_cast<unsigned long long>(work), static_cast<unsigned long long>(bound));
+        (void)std::fprintf(stderr, "work: %s file=%zu output=%zu work=%llu bound=%llu\n",
+                           std::string(record.name).c_str(), file.size(), output,
+                           static_cast<unsigned long long>(work),
+                           static_cast<unsigned long long>(bound));
     }
     GLINTFX_CHECK(work <= bound);
 }

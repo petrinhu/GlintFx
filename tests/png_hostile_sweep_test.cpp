@@ -264,6 +264,8 @@ void count_decode(std::span<const std::byte> bytes, const image::gltfx_png_read_
 
 } // namespace
 
+namespace {
+
 // Every cut and every swapped byte of one fixture, through one counting function.
 template <typename Count> void sweep_fixture(std::span<const std::byte> whole, Count &&count) {
     // Each byte is replaced by each of these: all ones, zero, and a mixed pattern.
@@ -281,6 +283,8 @@ template <typename Count> void sweep_fixture(std::span<const std::byte> whole, C
         copy[at] = original;
     }
 }
+
+} // namespace
 
 // P-50 and P-04: every cut and every swapped byte of every fixture ends in a success or an allowed
 // refusal, through every call that takes a file: the three readers of image/png_info.hpp on the

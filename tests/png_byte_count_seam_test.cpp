@@ -34,5 +34,7 @@ GLINTFX_TEST(byte_count_past_size_t_refused_at_the_seam) {
     GLINTFX_CHECK(png_byte_count(k_size_limit_32, 1, 1, k_size_limit_32).has_value());
     GLINTFX_CHECK(!png_byte_count(k_size_limit_32 + 1, 1, 1, k_size_limit_32).has_value());
     // A zero side counts zero, never refused by the size.
-    GLINTFX_CHECK(png_byte_count(0, k_side_max, 4, k_size_limit_32).value() == 0);
+    const auto zero = png_byte_count(0, k_side_max, 4, k_size_limit_32);
+    GLINTFX_CHECK(zero.has_value());
+    GLINTFX_CHECK(zero.value_or(1) == 0);
 }

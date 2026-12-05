@@ -22,7 +22,6 @@ namespace image = glintfx::image;
 using glintfx::test_support::decode_kit_all;
 using glintfx::test_support::kit_file;
 using glintfx::test_support::kit_options;
-using glintfx::test_support::png_decode_fixture;
 
 constexpr std::size_t k_pad = 5;
 constexpr std::byte k_mark{0xEE};

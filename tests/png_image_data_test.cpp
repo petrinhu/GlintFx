@@ -23,7 +23,6 @@ using glintfx::test_support::kit_check_record;
 using glintfx::test_support::kit_decode;
 using glintfx::test_support::kit_file;
 using glintfx::test_support::kit_options;
-using glintfx::test_support::png_decode_fixture;
 
 // Checks every record whose refusal starts with `prefix`; returns how many there were.
 std::size_t check_group(std::string_view prefix) {

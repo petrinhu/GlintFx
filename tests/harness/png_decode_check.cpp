@@ -177,7 +177,7 @@ std::string verdict_of(const png_decode_fixture &record);
 std::string kit_check_record(const png_decode_fixture &record) {
     std::string verdict = verdict_of(record);
     if (!verdict.empty()) {
-        std::fprintf(stderr, "kit: %s\n", verdict.c_str());
+        (void)std::fprintf(stderr, "kit: %s\n", verdict.c_str());
     }
     return verdict;
 }

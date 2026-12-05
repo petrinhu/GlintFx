@@ -20,7 +20,7 @@ using glintfx::image::detail::png_idat_source;
 constexpr std::array<std::byte, 8 + 15 + 12 + 14 + 14 + 12> k_file = [] {
     std::array<std::byte, 8 + 15 + 12 + 14 + 14 + 12> bytes{};
     std::size_t at = 8;
-    auto chunk = [&](char a, char b, char c, char d, std::uint32_t length, const char *data) {
+    const auto chunk = [&](char a, char b, char c, char d, std::uint32_t length, const char *data) {
         bytes[at + 3] = std::byte{static_cast<std::uint8_t>(length)};
         bytes[at + 4] = std::byte{static_cast<std::uint8_t>(a)};
         bytes[at + 5] = std::byte{static_cast<std::uint8_t>(b)};
@@ -45,10 +45,10 @@ constexpr std::array<std::byte, 8 + 15 + 12 + 14 + 14 + 12> k_file = [] {
 GLINTFX_TEST(idat_source_yields_data_skips_headers_and_empty_chunks) {
     const std::span<const std::byte> file(k_file.data(), k_file.size());
     png_idat_source source(file, 8);
-    auto first = source.peek();
+    const auto first = source.peek();
     GLINTFX_CHECK(first.size() == 3 && first[0] == std::byte{'a'});
     source.advance(3);
-    auto second = source.peek();
+    const auto second = source.peek();
     GLINTFX_CHECK(second.size() == 2 && second[0] == std::byte{'d'} && second[1] == std::byte{'e'});
     source.advance(2);
     GLINTFX_CHECK(source.peek().empty());

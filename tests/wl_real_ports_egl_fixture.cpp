@@ -1218,7 +1218,7 @@ bool case_e10() {
 class stderr_to_file {
   public:
     explicit stderr_to_file(const std::string &path) {
-        std::fflush(stderr);
+        (void)std::fflush(stderr);
         saved_ = ::dup(2);
         const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
         if (saved_ < 0 || fd < 0) {
@@ -1236,7 +1236,7 @@ class stderr_to_file {
     [[nodiscard]] bool ok() const noexcept { return ok_; }
     void restore() noexcept {
         if (saved_ >= 0) {
-            std::fflush(stderr);
+            (void)std::fflush(stderr);
             (void)::dup2(saved_, 2);
             ::close(saved_);
             saved_ = -1;
@@ -1369,7 +1369,7 @@ bool case_quadro_unico_par() {
                 std::printf("fio: %s", buffer.data());
             }
         }
-        std::fclose(file);
+        (void)std::fclose(file);
     }
     // C4 (GL-40, the floor): the trace has lines, and at least one frame request was counted.
     const bool floor_ok = seen.lines >= 1 && seen.frame_requests >= 1;

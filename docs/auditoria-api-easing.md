@@ -16,7 +16,7 @@
 ## 1. Pontos em aberto para o líder (não bloqueiam a fase B)
 
 1. **Degrau fora de [0, 1] (`steps`, regra 6 do algoritmo).** O texto normativo diz `If input progress value ≤ 1 and current step > |jumps|, let current step be |jumps|`. Consequência literal: para entrada > 1 o degrau **não** é limitado, e `steps(4, jump_end)` dá `1.5` em `t = 1.5`. Implemento o texto literal (P-EASE-3 manda seguir o CSS). Se o líder preferir que a saída fique em [0, 1] além do fim, é uma mudança de uma condição, com teste próprio.
-2. **Guarda de ponta (ver seção 3.4).** Implementada como parte da definição das curvas Penner (a própria fórmula de Penner tem o caso `t == 0` e `t == 1`), não como remendo. Declarado para o líder confirmar.
+2. **Penner fora de [0, 1] (ver seção 3.4, D-WP1-0271).** As curvas Penner ficam presas na ponta: entrada finita abaixo de 0 dá `0`, acima de 1 dá `1`. A decisão é do CTO no lugar do líder ("Dúvidas com clevel"), em ratificação. Antes, a fórmula era prolongada, e isso quebrava a totalidade (NaN e estouro).
 
 ## 2. Superfície pública final (`include/glintfx/core/easing.hpp`)
 
@@ -95,7 +95,7 @@ gltfx_easing_steps(std::uint32_t steps, gltfx_easing_jump jump) noexcept;
 - Fora de [0, 1] (CSS nível 1, §2.2.1, lido na fonte): para `x < 0`, tangente por P1 e P0 se `x1 > 0`; senão por P2 e P0 se `x2 > 0`; senão 0. Para `x > 1`, tangente por P2 e P3 se `x2 < 1`; senão por P1 e P3 se `x1 < 1`; senão 1.
 
 ### 3.3 Degrau (`steps`)
-Algoritmo do CSS, §2.3.1, sem o *before flag* (ponto 4 da seção 0: a bandeira não existe na v1):
+Algoritmo do CSS, §2.3.1, **sem o *before flag***. A omissão é decisão do líder (P-EASE-4, "bandeira de antes fica fora da v1", 05/12/2026) e está declarada no cabeçalho de `gltfx_easing_steps` (`include/glintfx/core/easing.hpp`), com a prova `easing_test.cpp::steps_jump_at_its_positions_and_holds_between_them`. A função de progresso não recebe o relógio, por isso não há bandeira para ler.
 1. `s = floor(input * n)`.
 2. `jump_start` e `jump_both`: `s += 1`.
 3. `input >= 0 and s < 0`: `s = 0`.
@@ -105,10 +105,12 @@ Algoritmo do CSS, §2.3.1, sem o *before flag* (ponto 4 da seção 0: a bandeira
 
 Recusas: `n == 0` (campo `steps`); `jump_none` com `n < 2` (campo `steps`); `jump` fora do enumerado (campo `jump`).
 
-### 3.4 Penner e a guarda de ponta
+### 3.4 Penner: pontas e fora de [0, 1]
 - Fórmulas (seção 6) com constantes de Penner: `s = 1.70158` (volta), `p = 0.3`, `a = 1` e `s_e = p/4` (elástica).
+- **Fora de [0, 1] (D-WP1-0271): as curvas Penner ficam presas na ponta.** Entrada finita abaixo de 0 dá exatamente `0`, e acima de 1 dá exatamente `1`. Prova: `easing_test.cpp::penner_curves_hold_their_ends_outside_the_unit_interval` (as trinta curvas, comparação com `==`). Motivo: as fórmulas Penner não são definidas fora de [0, 1]. Sem a guarda, `circ_in(1,5)` dá NaN, `expo_in(1e6)` estoura e `quad_in(-0,5)` dá `0,25`. O CSS não define essas curvas, por isso a regra "Seguir o CSS" da P-EASE-3 não as cobre (D-WP1-0271, em ratificação pelo líder). A guarda fica em `penner_progress` (`src/core/easing_penner_dispatch.cpp`), e não em `easing.cpp` nem na Bézier.
 - `out` e `in` são pares de fórmulas. `in_out(t) = in(2t)/2` para `t < 0,5`, e `out(2t - 1)/2 + 1/2` para o restante. A composição vale para as dez famílias (conferido à mão para quadrática e elástica).
-- **Guarda de ponta (para toda curva que não é degrau):** `input == 0` dá `0` e `input == 1` dá `1`, antes da fórmula. Sem ela, `expo_out(1)` dá `0,999` e `sine_in(1)` dá `0,9999999999999999` (seção 0). A guarda é a definição de Penner: a própria fonte trata `t == 0` e `t == 1` à parte.
+- **Pontas (para toda curva que não é degrau):** `input == 0` dá `0` e `input == 1` dá `1` em `easing.cpp`, com `==`, antes da curva (`easing_test.cpp::every_curve_is_exact_at_both_ends_except_steps`). Sem esse atalho, `expo_out(1)` dá `0,999` e `sine_in(1)` dá `0,9999999999999999` (seção 0).
+- **Vizinhos das pontas (I-6):** a prova de que a curva chega à ponta não passa pelo atalho. Nos dois vizinhos mais próximos, `nextafter(0, 1)` e `nextafter(1, 0)`, toda curva que não é degrau está a menos de `1e-7` da ponta, exceto oito pontas de seis curvas (`expo` e `elastic`, nas três variantes), cujo valor é um **salto declarado** a uma potência de dois: `expo_in` em 0 dá `2^-10`; `expo_out` em 1 dá `1 - 2^-10`; `expo_in_out` em 0 e 1 dá `2^-11` e `1 - 2^-11`; `elastic_in` em 0 dá `-2^-11`; `elastic_out` em 1 dá `1 + 2^-11`; `elastic_in_out` em 0 e 1 dá `-2^-12` e `1 + 2^-12`. Esses valores batem com a referência escrita à mão, a `1e-9`. Prova: `easing_test.cpp::every_curve_meets_its_ends_continuously_or_by_a_declared_jump`. A tolerância de `1e-7` existe porque `circ_in` tem tangente vertical em 1 e fica `1 - 2^-26` (cerca de `1,5e-8`) longe da ponta ali.
 - `linear` devolve `input`, identidade exata.
 
 ### 3.5 Recusas por nome (`gltfx_rslt`)
@@ -134,7 +136,7 @@ Recusas: `n == 0` (campo `steps`); `jump_none` com `n < 2` (campo `steps`); `jum
 | `src/core/easing_construct.cpp` | `gltfx_easing_cubic_bezier` e `gltfx_easing_steps`: valida, depois monta |
 | `src/core/easing_access.hpp` | `friend` interno que monta e lê o valor (só cabeçalho) |
 | `src/core/easing_validation.{hpp,cpp}` | recusas por nome, uma por campo |
-| `src/core/easing_dispatch.cpp` | escolha da curva por `kind` (um `switch`, uma linha por enumerador) |
+| `src/core/easing_dispatch.cpp` | escolha da curva por grupo: linear, CSS, degrau, e o resto para Penner |
 | `src/core/easing_bezier.{hpp,cpp}` | resolvedor x→s por bissecção e valor de y em [0, 1] |
 | `src/core/easing_bezier_extension.cpp` | extensão por tangente fora de [0, 1] |
 | `src/core/easing_steps.{hpp,cpp}` | degrau do CSS |
@@ -142,12 +144,13 @@ Recusas: `n == 0` (campo `steps`); `jump_none` com `n < 2` (campo `steps`); `jum
 | `src/core/easing_penner_poly.cpp` | quadrática, cúbica, quártica, quíntica e volta |
 | `src/core/easing_penner_trig.cpp` | seno, exponencial, circular e elástica |
 | `src/core/easing_penner_bounce.cpp` | quique |
+| `src/core/easing_penner_dispatch.cpp` | tabela das dez famílias `{entrada, saída}` e a guarda de Penner fora de [0, 1] |
 | `tests/easing_test.cpp` | testes (TDD, fase B) |
 | `src/core/CMakeLists.txt` | um bloco `target_sources` novo |
 | `tests/header_hygiene_test.cpp` | uma linha de include |
 | `tests/CMakeLists.txt` | um bloco logo depois de `glintfx_add_test(math2d_test)` (P-EASE-5) |
 
-A divisão é de um assunto por arquivo. Nenhum arquivo mistura Bézier com Penner, nem validação com cálculo. `easing_dispatch.cpp` concentra o `switch`, que tem uma linha por enumerador e fica abaixo de 40 linhas.
+A divisão é de um assunto por arquivo. Nenhum arquivo mistura Bézier com Penner, nem validação com cálculo. A escolha das famílias Penner é uma tabela de dez linhas (`easing_penner_dispatch.cpp`), e não um `switch` de trinta casos: uma família nova custa uma linha, e um `static_assert` recusa a compilação se a tabela não cobrir o enum. Nenhuma função de `src/core/easing*` passa de 40 linhas (medição no fim da r2, `logs-r2/i1-lines.txt`).
 
 ## 6. Valores de referência (independentes; mpmath 50 dígitos; t = 0,25 / 0,5 / 0,75)
 

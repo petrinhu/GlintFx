@@ -9,23 +9,33 @@
 
 // core/easing.hpp - ANIM-EASING (TODO.md; ordem .trabalho/w9b/ordem-anim-easing.md; design in
 // docs/auditoria-api-easing.md). Easing curves: a PURE function from a progress in time to a
-// progress in value. No clock, no drawing, no operating system (GODS_LAWS.md GL-19).
+// progress in value. No clock, no drawing, no operating system (GODS_LAWS.md GL-19). By
+// construction: the core layer includes no platform header, so the curves have no operating system
+// to call.
+//
+// THE CSS TEXT is https://www.w3.org/TR/css-easing-1/, read on 2026-12-05. That is a third-party
+// fact; the behaviour below is checked by the tests named beside each claim.
 //
 // THE CURVES. The CSS Easing Level 1 set (linear, ease, ease-in, ease-out, ease-in-out,
 // cubic-bezier(), steps()) and the Penner family (sine, quad, cubic, quart, quint, expo, circ,
 // back, elastic, bounce; each with in, out and in-out). The CSS names and the Penner names are
-// different curves: CSS ease-in is cubic-bezier(0.42, 0, 1, 1), not Penner cubic-in.
+// different curves: CSS ease-in is cubic-bezier(0.42, 0, 1, 1), not Penner cubic-in, proved by
+// easing_test.cpp::named_curves_match_their_reference_within_tolerance.
 //
 // OUTSIDE [0, 1]. The input is followed past both ends as CSS Level 1 specifies for cubic-bezier()
-// and steps(). The Penner curves (sine to bounce, each with in, out and in-out) are not defined
-// outside [0, 1], so a finite input below 0 gives exactly 0 and a finite input above 1 gives
-// exactly 1, proved by easing_test.cpp::penner_curves_hold_their_ends_outside_the_unit_interval. An
-// input that is not finite gives NaN.
+// and steps(), proved by easing_test.cpp::bezier_extends_by_the_tangent_outside_the_unit_interval
+// and easing_test.cpp::steps_outside_the_unit_interval_follows_the_css_algorithm. The Penner curves
+// (sine to bounce, each with in, out and in-out) are not defined outside [0, 1], so a finite input
+// below 0 gives exactly 0 and a finite input above 1 gives exactly 1, proved by
+// easing_test.cpp::penner_curves_hold_their_ends_outside_the_unit_interval. An input that is not
+// finite gives NaN, proved by easing_test.cpp::non_finite_input_gives_nan_for_every_curve.
 //
 // EXACT AT THE ENDS, FOR EVERY CURVE EXCEPT steps(): gltfx_easing_progress(e, 0) is 0 and
-// (e, 1) is 1, compared with ==. The Penner formulas themselves do not give those values in double
-// precision (for example exp-out at 1 gives 0.999), so the ends are part of the definition here.
-// Proved by: easing_test.cpp::every_curve_is_exact_at_both_ends_except_steps.
+// (e, 1) is 1, compared with ==. Proved by:
+// easing_test.cpp::every_curve_is_exact_at_both_ends_except_steps. The ends are part of the
+// definition: next to them every named curve stays within 1e-7 of its end value, except expo and
+// elastic (in, out and in-out), whose formulas miss the end value by 2^-12 to 2^-10, proved by
+// easing_test.cpp::every_curve_meets_its_ends_continuously_or_by_a_declared_jump.
 //
 // THE MIDDLE. A cubic-bezier() curve is solved by bisection on its parameter, a fixed number of
 // steps and plain arithmetic. Its values are compared against 50-digit references with a stated
@@ -161,9 +171,12 @@ static_assert(alignof(gltfx_easing) == 8, "gltfx_easing layout is part of the AB
 [[nodiscard]] GLINTFX_API gltfx_rslt<gltfx_easing>
 gltfx_easing_cubic_bezier(double x1, double y1, double x2, double y2) noexcept;
 
-// steps(steps, jump), the CSS Level 1 form. Refused with invalid_argument and the name of the
-// field: "steps" (zero, or fewer than two with jump_none), "jump" (a value this build does not
-// know).
+// steps(steps, jump), the CSS Level 1 form without its before flag (step 3 of the CSS algorithm,
+// which needs the animation clock that this pure function does not have), so every input is read as
+// CSS reads it when that flag is clear, proved by
+// easing_test.cpp::steps_jump_at_its_positions_and_holds_between_them. Refused with
+// invalid_argument and the name of the field: "steps" (zero, or fewer than two with jump_none),
+// "jump" (a value this build does not know).
 [[nodiscard]] GLINTFX_API gltfx_rslt<gltfx_easing>
 gltfx_easing_steps(std::uint32_t steps, gltfx_easing_jump jump) noexcept;
 

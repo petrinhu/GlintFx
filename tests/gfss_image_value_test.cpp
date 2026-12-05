@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <array>
 #include <string_view>
 #include <vector>
 
@@ -228,4 +229,27 @@ GLINTFX_TEST(image_value_gradient_with_a_nested_url_is_one_gradient) {
     const auto tokens = gltfx_gfss_tokenize(source);
     const auto result = read_image_value(tokens);
     GLINTFX_CHECK(result.kind == image_value_kind::gradient_not_yet_supported);
+}
+
+// The image reader trims CSS whitespace around the url's value with the SAME
+// predicate the tokenizer uses (D-WP1-0121, TODO.md GFSS-TOKEN-CR-NORMALIZE).
+// CR, FF and CR LF around the value must trim exactly like LF and space do.
+// Kills the mutants that return is_css_whitespace() to LF-only (M9) or drop
+// CR from it (M10): each of these sources yields "a.png" only when CR and FF
+// are whitespace to the trimmer.
+GLINTFX_TEST(image_value_url_trims_cr_ff_and_crlf_around_the_value_like_lf) {
+    constexpr std::array<std::string_view, 3> k_sources{{
+        "url(\r a.png \f)",
+        "url(\f\ta.png\r\n)",
+        "url(\r\n  a.png\r\n)",
+    }};
+    std::size_t checked = 0;
+    for (const std::string_view source : k_sources) {
+        const auto tokens = gltfx_gfss_tokenize(source);
+        const auto result = read_image_value(tokens);
+        GLINTFX_CHECK(result.kind == image_value_kind::url);
+        GLINTFX_CHECK(result.text == "a.png");
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_sources.size());
 }

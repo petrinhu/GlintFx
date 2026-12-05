@@ -160,3 +160,21 @@
 472 364 BCBCBCFF 1
 550 340 BCBCBCFF 1
 556 364 BCBCBCFF 1
+#
+# P, draw_texture, NEAREST, the 2 x 2 image of examples/textures/embed_textures_png.cmake at (480, 400), 64 by 64,
+#  so 32 by 32 pixels a texel: top row red (255,0,0) and green (0,255,0), bottom row blue (0,0,255) and yellow
+#  (255,255,0), all opaque (alpha FF). Fixed from the four source samples written in that file (D-WP1-0205 and
+#  D-WP1-0203), never from a capture. The first and last pixel of each texel lie 0.5 pixel (0.016 texel) inside its
+#  edge, which is 0.01 texel or more; outside the piece the background is 124 = 0x7C.
+480 400 FF0000FF 0
+511 431 FF0000FF 0
+512 400 00FF00FF 0
+543 463 FFFF00FF 0
+496 416 FF0000FF 0
+528 416 00FF00FF 0
+496 448 0000FFFF 0
+528 448 FFFF00FF 0
+479 416 7C7C7CFF 0
+544 416 7C7C7CFF 0
+496 399 7C7C7CFF 0
+496 464 7C7C7CFF 0

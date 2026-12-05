@@ -49,7 +49,10 @@ png_bytes with_chunks_after_ihdr(std::span<const std::byte> file,
     for (const auto &[type, data] : chunks) {
         png_builder_append_chunk(out, type, data);
     }
-    out.insert(out.end(), file.begin() + k_prefix, file.end());
+    out.reserve(out.size() + (file.size() - k_prefix));
+    for (std::size_t at = k_prefix; at < file.size(); ++at) {
+        out.push_back(file[at]);
+    }
     return out;
 }
 

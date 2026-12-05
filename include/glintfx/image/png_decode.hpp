@@ -76,6 +76,10 @@
 // library supports.
 // Proved by: png_decode_parity_test (each fixture's output digest is written
 // in the test, and the test runs on every target of the project's CI).
+//
+// THE ONE-CALL FORMS: image/png_decode_owned.hpp asks for the memory on your
+// side of the library and decodes into it; platform/asset/png_file.hpp also
+// reads the file from disk first.
 
 // THREADS: the calls of this library that read a PNG (this header,
 // image/png_info.hpp, image/png_color.hpp and image/png_text.hpp) keep no

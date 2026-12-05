@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -437,4 +438,229 @@ GLINTFX_TEST(a_function_call_component_is_never_split_by_its_own_internal_whites
         GLINTFX_CHECK(declaration.color.green == 0.0F);
         GLINTFX_CHECK(declaration.color.blue == 0.0F);
     }
+}
+
+// === GFSS-SHORTHAND-IDENTITY (W9-I GUARDAS, D-WP1-0125) =================
+// The eleven shorthands, by the IDENTITY of each longhand - which property
+// receives which value - and never by the value alone. The oracle is the
+// CSS order, typed here by hand from the specifications (CSS Box Model:
+// margin, padding and the three border-* sub-shorthands run top, right,
+// bottom, left; CSS Backgrounds and Borders: border-radius runs top-left,
+// top-right, bottom-right, bottom-left; CSS Box Alignment: gap is row then
+// column; CSS Overflow: overflow is x then y; CSS Backgrounds and Borders
+// and CSS Flexbox: border, outline and flex-flow are free order, so their
+// components are matched by name). The table of shorthand_longhand_table.
+// hpp is NEVER read to build an expectation: an oracle read from the table
+// proves that the table agrees with itself (memoria feedback_teste_copiado
+// _da_implementacao).
+//
+// Each position uses a value distinct from its neighbours wherever the
+// keyword alphabet allows it: 1px..4px for the four-value families, four
+// named colours for border-color. border-style has only two keywords in
+// keyword_kind.cpp today ("solid", "none"), so its positional row cannot be
+// injective over four sides; it is written "solid none none solid", which
+// still tells apart top from right and from bottom.
+
+namespace {
+
+enum class expected_value_kind : std::uint8_t { length, keyword, color };
+
+// One longhand the expansion must produce: its sheet name and the value
+// the CSS order gives it.
+struct expected_longhand {
+    std::string_view sheet_name;
+    expected_value_kind kind = expected_value_kind::length;
+    double magnitude = 0.0;     // kind == length
+    std::string_view keyword{}; // kind == keyword
+    float red = 0.0F;           // kind == color
+    float green = 0.0F;
+    float blue = 0.0F;
+    float alpha = 1.0F;
+};
+
+[[nodiscard]] expected_longhand expect_length(std::string_view name, double px) {
+    return expected_longhand{
+        .sheet_name = name, .kind = expected_value_kind::length, .magnitude = px};
+}
+
+[[nodiscard]] expected_longhand expect_keyword(std::string_view name, std::string_view word) {
+    return expected_longhand{
+        .sheet_name = name, .kind = expected_value_kind::keyword, .keyword = word};
+}
+
+[[nodiscard]] expected_longhand expect_color(std::string_view name, float r, float g, float b) {
+    return expected_longhand{
+        .sheet_name = name, .kind = expected_value_kind::color, .red = r, .green = g, .blue = b};
+}
+
+// The sheet name of the property a declaration carries, read from the
+// property registry (the same table the parser reads, which is fine here:
+// the registry is the NAME oracle only; the NAME itself is the hand-typed
+// CSS spelling in each row below, compared with it).
+[[nodiscard]] std::string_view sheet_name_of(const gfss_declaration &declaration) {
+    const property_entry *entry = find_property_entry(declaration.property);
+    return entry == nullptr ? std::string_view{} : entry->sheet_name;
+}
+
+[[nodiscard]] bool value_matches(const gfss_declaration &declaration,
+                                 const expected_longhand &expected) {
+    switch (expected.kind) {
+    case expected_value_kind::length:
+        return declaration.values.size() == 1 &&
+               declaration.values[0].kind == gltfx_gfss_value_kind::length &&
+               declaration.values[0].length.magnitude == expected.magnitude;
+    case expected_value_kind::keyword:
+        return declaration.values.size() == 1 &&
+               declaration.values[0].kind == gltfx_gfss_value_kind::keyword &&
+               declaration.values[0].keyword_text == expected.keyword;
+    case expected_value_kind::color:
+        return declaration.form == gfss_declaration_value_form::color &&
+               declaration.color.red == expected.red && declaration.color.green == expected.green &&
+               declaration.color.blue == expected.blue && declaration.color.alpha == expected.alpha;
+    }
+    return false;
+}
+
+struct identity_row {
+    std::string_view name;
+    std::string_view value_text;
+    // true: the output order IS the CSS order, checked position by position.
+    // false: the order is free by spec, so each expected longhand is found
+    // by name and must appear exactly once.
+    bool positional = true;
+    std::vector<expected_longhand> expected;
+};
+
+} // namespace
+
+GLINTFX_TEST(each_of_the_eleven_shorthands_sets_every_longhand_by_identity_not_by_value) {
+    const std::vector<identity_row> k_rows{
+        // Box Model: top, right, bottom, left.
+        {"margin",
+         "1px 2px 3px 4px",
+         true,
+         {expect_length("margin-top", 1.0), expect_length("margin-right", 2.0),
+          expect_length("margin-bottom", 3.0), expect_length("margin-left", 4.0)}},
+        {"padding",
+         "1px 2px 3px 4px",
+         true,
+         {expect_length("padding-top", 1.0), expect_length("padding-right", 2.0),
+          expect_length("padding-bottom", 3.0), expect_length("padding-left", 4.0)}},
+        {"border-width",
+         "1px 2px 3px 4px",
+         true,
+         {expect_length("border-top-width", 1.0), expect_length("border-right-width", 2.0),
+          expect_length("border-bottom-width", 3.0), expect_length("border-left-width", 4.0)}},
+        // Two keywords only (keyword_kind.cpp: "solid", "none"; "hidden" is
+        // not a border-style keyword in this table). Two value texts for the
+        // same shorthand give every side a unique pair: top (solid,solid),
+        // right (solid,none), bottom (none,solid), left (none,none).
+        {"border-style",
+         "solid solid none none",
+         true,
+         {expect_keyword("border-top-style", "solid"),
+          expect_keyword("border-right-style", "solid"),
+          expect_keyword("border-bottom-style", "none"),
+          expect_keyword("border-left-style", "none")}},
+        {"border-style",
+         "solid none solid none",
+         true,
+         {expect_keyword("border-top-style", "solid"), expect_keyword("border-right-style", "none"),
+          expect_keyword("border-bottom-style", "solid"),
+          expect_keyword("border-left-style", "none")}},
+        {"border-color",
+         "red blue yellow white",
+         true,
+         {expect_color("border-top-color", 1.0F, 0.0F, 0.0F),
+          expect_color("border-right-color", 0.0F, 0.0F, 1.0F),
+          expect_color("border-bottom-color", 1.0F, 1.0F, 0.0F),
+          expect_color("border-left-color", 1.0F, 1.0F, 1.0F)}},
+        // Backgrounds and Borders: top-left, top-right, bottom-right, bottom-left.
+        {"border-radius",
+         "1px 2px 3px 4px",
+         true,
+         {expect_length("border-top-left-radius", 1.0),
+          expect_length("border-top-right-radius", 2.0),
+          expect_length("border-bottom-right-radius", 3.0),
+          expect_length("border-bottom-left-radius", 4.0)}},
+        // Box Alignment: row, then column.
+        {"gap", "1px 2px", true, {expect_length("row-gap", 1.0), expect_length("column-gap", 2.0)}},
+        // Overflow: x, then y.
+        {"overflow",
+         "hidden visible",
+         true,
+         {expect_keyword("overflow-x", "hidden"), expect_keyword("overflow-y", "visible")}},
+        // Free order by spec: matched by name. Each width, style and colour
+        // component reaches all four sides of the border.
+        {"border",
+         "red solid 2px",
+         false,
+         {expect_length("border-top-width", 2.0), expect_length("border-right-width", 2.0),
+          expect_length("border-bottom-width", 2.0), expect_length("border-left-width", 2.0),
+          expect_keyword("border-top-style", "solid"),
+          expect_keyword("border-right-style", "solid"),
+          expect_keyword("border-bottom-style", "solid"),
+          expect_keyword("border-left-style", "solid"),
+          expect_color("border-top-color", 1.0F, 0.0F, 0.0F),
+          expect_color("border-right-color", 1.0F, 0.0F, 0.0F),
+          expect_color("border-bottom-color", 1.0F, 0.0F, 0.0F),
+          expect_color("border-left-color", 1.0F, 0.0F, 0.0F)}},
+        {"outline",
+         "solid 2px red",
+         false,
+         {expect_length("outline-width", 2.0), expect_keyword("outline-style", "solid"),
+          expect_color("outline-color", 1.0F, 0.0F, 0.0F)}},
+        {"flex-flow",
+         "column wrap",
+         false,
+         {expect_keyword("flex-direction", "column"), expect_keyword("flex-wrap", "wrap")}},
+    };
+
+    // Two rows may name the same shorthand (border-style has two value pairs);
+    // the count is of DISTINCT shorthand names.
+    std::vector<std::string_view> names_seen;
+    for (const identity_row &row : k_rows) {
+        const shorthand_longhand_entry *entry = find_shorthand_longhand_entry(row.name);
+        GLINTFX_CHECK(entry != nullptr);
+        // The expectation must be the whole family, never a subset of it.
+        GLINTFX_CHECK(entry != nullptr && row.expected.size() == entry->longhand_count);
+
+        // The source text must outlive the parse: declarations keep views into
+        // it (keyword_text), so a temporary here would dangle.
+        const std::string source = std::string(row.name) + ": " + std::string(row.value_text) + ";";
+        const declaration_list_parse_result result = parse(source);
+        GLINTFX_CHECK(result.declarations.size() == row.expected.size());
+
+        if (row.positional) {
+            const std::size_t n = std::min(result.declarations.size(), row.expected.size());
+            for (std::size_t i = 0; i < n; ++i) {
+                GLINTFX_CHECK(sheet_name_of(result.declarations[i]) == row.expected[i].sheet_name);
+                GLINTFX_CHECK(value_matches(result.declarations[i], row.expected[i]));
+            }
+        } else {
+            for (const expected_longhand &expected : row.expected) {
+                int occurrences = 0;
+                for (const gfss_declaration &declaration : result.declarations) {
+                    if (sheet_name_of(declaration) == expected.sheet_name) {
+                        ++occurrences;
+                        GLINTFX_CHECK(value_matches(declaration, expected));
+                    }
+                }
+                GLINTFX_CHECK(occurrences == 1);
+            }
+        }
+        if (std::find(names_seen.begin(), names_seen.end(), row.name) == names_seen.end()) {
+            names_seen.push_back(row.name);
+        }
+    }
+    const int checked = static_cast<int>(names_seen.size());
+
+    // GODS_LAWS.md GL-40: the count is printed and compared, zero is a
+    // floor violation. The vocabulary fixes the total at eleven.
+    std::println("each_of_the_eleven_shorthands_sets_every_longhand_by_identity_not_by_value: "
+                 "{} atalho(s) conferido(s) por identidade",
+                 checked);
+    GLINTFX_CHECK(checked > 0);
+    GLINTFX_CHECK(checked == static_cast<int>(k_shorthand_name_count));
+    GLINTFX_CHECK(checked == 11);
 }

@@ -61,15 +61,18 @@ namespace glintfx::style::detail {
     return (cp >= 0x00 && cp <= 0x08) || cp == 0x0B || (cp >= 0x0E && cp <= 0x1F) || cp == 0x7F;
 }
 
-// U+000A LINE FEED only - the spec's own definition (section 4.2), NOT
-// "any of CR/LF/CRLF": glintfx does not implement section 3.3's input
-// preprocessing pass (replacing CR/CRLF/FF with LF before
-// tokenization) in THIS slice - a scope decision (GODS_LAWS.md GL-27,
-// declared, not silently skipped) left to whichever future gfss slice
-// owns reading a file from disk, since a std::string_view source
-// (this module's whole input contract) may already have been
-// normalized by its own caller.
-[[nodiscard]] constexpr bool is_newline(int cp) noexcept { return cp == '\n'; }
+// LF, CR and FF are line breaks (CSS Syntax 3 section 3.3, read in place).
+// The spec replaces CR, CR LF and FF by LF before tokenizing; glintfx
+// treats the three as breaks while reading instead, so the source text
+// is never copied (D-WP1-0121, TODO.md GFSS-TOKEN-CR-NORMALIZE). A CR LF
+// pair is still ONE break: cursor_ops.hpp counts it once.
+// U+000D CARRIAGE RETURN alone. Named so that cursor_ops.hpp can ask
+// "is this the CR of a CR LF pair?" without restating the code point.
+[[nodiscard]] constexpr bool is_carriage_return(int cp) noexcept { return cp == '\r'; }
+
+[[nodiscard]] constexpr bool is_newline(int cp) noexcept {
+    return cp == '\n' || is_carriage_return(cp) || cp == '\f';
+}
 
 [[nodiscard]] constexpr bool is_whitespace(int cp) noexcept {
     return is_newline(cp) || cp == '\t' || cp == ' ';

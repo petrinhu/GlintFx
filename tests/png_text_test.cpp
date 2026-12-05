@@ -43,7 +43,10 @@ png_bytes text_chunk(std::string_view keyword, std::string_view text) {
     auto data = bytes_of(keyword);
     data.push_back(std::byte{0});
     const auto body = bytes_of(text);
-    data.insert(data.end(), body.begin(), body.end());
+    data.reserve(data.size() + body.size());
+    for (const std::byte byte : body) {
+        data.push_back(byte);
+    }
     return data;
 }
 

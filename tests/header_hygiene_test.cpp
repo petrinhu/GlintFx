@@ -168,9 +168,11 @@
 #include <glintfx/gfui/node_view.hpp>
 #include <glintfx/image/png_color.hpp>
 #include <glintfx/image/png_decode.hpp>
+#include <glintfx/image/png_decode_owned.hpp>
 #include <glintfx/image/png_info.hpp>
 #include <glintfx/image/png_text.hpp>
 #include <glintfx/platform/asset/file.hpp>
+#include <glintfx/platform/asset/png_file.hpp>
 #include <glintfx/platform/gl/context.hpp>
 #include <glintfx/platform/gl/gfx_option.hpp>
 #include <glintfx/platform/gl/gpu.hpp>

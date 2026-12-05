@@ -53,10 +53,19 @@ void check_ihdr_refused(const png_bytes &data, std::string_view token) {
     GLINTFX_CHECK(result.error().offset == k_ihdr_offset);
 }
 
+// A (colour type, bit depth) pair of the table. A plain aggregate, not std::pair: the MSVC
+// standard library's pair constructor template converts its int arguments to uint8_t inside the
+// library header (warning C4244, treated as error under /W4 /WX), while aggregate initialisation
+// with constant expressions that fit the member type is checked by the compiler at the call site.
+struct colour_depth_pair {
+    std::uint8_t color;
+    std::uint8_t depth;
+};
+
 bool pair_is_allowed(std::uint8_t color, std::uint8_t depth) {
     // PNG 3 section 11.2.1: greyscale 1, 2, 4, 8, 16; truecolour 8, 16; indexed 1, 2, 4, 8;
     // greyscale with alpha 8, 16; truecolour with alpha 8, 16. Exactly 15 pairs.
-    constexpr std::array<std::pair<std::uint8_t, std::uint8_t>, 15> allowed{{
+    constexpr std::array<colour_depth_pair, 15> allowed{{
         {0, 1},
         {0, 2},
         {0, 4},

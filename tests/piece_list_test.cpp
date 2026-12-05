@@ -349,6 +349,22 @@ GLINTFX_TEST(piece_list_triangle_piece_copies_its_vertices_and_indices) {
 // R2D-TEXTURE T4b-B1 (D-W8-470): a textured quad keeps its texture's name, where each corner reads
 // it and its tint (as the color) through the sort; an untextured quad carries texture 0 and the
 // coordinates by role with q = 1.
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0264): the mode a textured quad is painted with reaches the
+// piece through the sort, and a linear quad of the same texture does not carry it.
+GLINTFX_TEST(piece_list_a_pixel_art_quad_carries_its_mode_through_the_sort) {
+    const glintfx::draw2d::quad_texture_corners reads{
+        {{0.0F, 0.0F, 1.0F}, {1.0F, 0.0F, 1.0F}, {1.0F, 1.0F, 1.0F}, {0.0F, 1.0F, 1.0F}}};
+    piece_list list;
+    glintfx::draw2d::textured_quad_paint pixel_art{7U, reads, k_red};
+    pixel_art.pixel_art = true;
+    GLINTFX_CHECK(list.add_textured(marked(1), pixel_art, 2));
+    GLINTFX_CHECK(
+        list.add_textured(marked(2), glintfx::draw2d::textured_quad_paint{7U, reads, k_red}, 1));
+    list.sort();
+    GLINTFX_CHECK(!list.painted(0).pixel_art);
+    GLINTFX_CHECK(list.painted(1).pixel_art);
+}
+
 GLINTFX_TEST(piece_list_a_textured_quad_keeps_its_texture_and_reads_through_the_sort) {
     const glintfx::draw2d::quad_texture_corners reads{
         {{0.25F, 0.5F, 2.0F}, {0.75F, 0.5F, 0.5F}, {0.75F, 1.0F, 4.0F}, {0.25F, 1.0F, 0.25F}}};

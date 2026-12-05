@@ -1052,6 +1052,34 @@ GLINTFX_TEST(vertex_stream_a_silhouette_sets_its_value_and_is_not_a_texture_swit
     GLINTFX_CHECK((values == std::vector<std::int64_t>{1, 2, 1}));
 }
 
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0263): a pixel_art texture is its own run from a linear one
+// of the same texture, binds nothing new (same texture), and sets u_textured 3; its silhouette sets
+// 4. Order: linear, pixel_art, pixel_art silhouette, so the value goes 1, 3, 4.
+GLINTFX_TEST(vertex_stream_a_pixel_art_run_is_its_own_run_with_values_3_and_4) {
+    reset();
+    const gl_function_table table = fake_table();
+    triangle_batch batch;
+    const batch_state linear{1, 5, 0};
+    const batch_state pixel_art{1, 5, 0, glintfx::draw2d::stencil_role::ordinary, true};
+    const batch_state pixel_art_silhouette{1, 5, 0, glintfx::draw2d::stencil_role::shadow, true};
+    GLINTFX_CHECK(batch.add_quad(square_at(0, 0, 1), k_red, linear));
+    GLINTFX_CHECK(batch.add_quad(square_at(1, 0, 1), k_red, pixel_art));
+    GLINTFX_CHECK(batch.add_quad(square_at(2, 0, 1), k_shade, pixel_art_silhouette));
+    const auto counts = draw_batch(table, batch, k_uniforms);
+    GLINTFX_CHECK(counts.has_value() && counts.value().calls == 3U);
+    GLINTFX_CHECK_EQ(counts.value().texture_switches, std::uint64_t{1});
+    std::string kinds;
+    std::vector<std::int64_t> values;
+    for (const texture_event &event : gl_state.sequence) {
+        kinds.push_back(event.kind);
+        if (event.kind == 'U') {
+            values.push_back(event.second);
+        }
+    }
+    GLINTFX_CHECK_EQ(kinds, std::string("BUDUDUD"));
+    GLINTFX_CHECK((values == std::vector<std::int64_t>{1, 3, 4}));
+}
+
 // R2D-SPRITE-SHADE H3b: every draw_batch() call starts a new segment, with no shadow come: two
 // shadow runs in a row (two textures) clear the stencil once, and the same batch drawn again (the
 // next flush; the caller sets the state and u_stencil_discard back first) clears it again.

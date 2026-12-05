@@ -32,6 +32,7 @@ target_sources(glintfx_library PRIVATE
     texture_request_check.cpp
     mipmap_reduce.cpp
     frame_2d_report.cpp
+    gl_frame_output.cpp
     renderer_2d_impl.cpp
     renderer_2d_impl_textures.cpp
     textured_quad_corners.cpp

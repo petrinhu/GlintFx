@@ -304,6 +304,14 @@ target_sources(gfss_color_parse_test PRIVATE
 glintfx_add_test(gfss_selector_parse_test)
 target_include_directories(gfss_selector_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
+# GFSS-IDENT-ESCAPE-DECODE (D-WP1-0122): the decoder's own table and its
+# boundary proof against the real tokenizer. The decoder is compiled
+# straight in, like selector_parse.cpp, because it carries no GLINTFX_API.
+glintfx_add_test(gfss_escape_decode_test)
+target_include_directories(gfss_escape_decode_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_escape_decode_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp")
+
 # selector_parse.cpp defines glintfx::style::detail::parse_selector_list()
 # with NO GLINTFX_API - deliberately (GODS_LAWS.md GL-19: not yet a
 # public, ABI-frozen symbol) - the SAME reason gfss_color_parse_test
@@ -315,6 +323,7 @@ target_include_directories(gfss_selector_parse_test PRIVATE "${PROJECT_SOURCE_DI
 # in) - only selector_parse.cpp itself needs a second compile here.
 target_sources(gfss_selector_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     # GFSS-SEL-PARSE-NTH (05/09/2026): parse_anb() carries no GLINTFX_API by
     # design (GODS_LAWS.md GL-19 - it is an internal microparser, not public
     # surface), so this target cannot reach it through the shared object and
@@ -337,6 +346,7 @@ glintfx_add_test(gfss_selector_parse_oom_test)
 target_include_directories(gfss_selector_parse_oom_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfss_selector_parse_oom_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
 
@@ -370,6 +380,7 @@ glintfx_add_test(gfss_specificity_test)
 target_include_directories(gfss_specificity_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfss_specificity_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/specificity.cpp"
 )
@@ -537,6 +548,7 @@ target_include_directories(gfss_sheet_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/
 target_sources(gfss_sheet_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/sheet_parse.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/declaration_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/important_flag.cpp"
@@ -733,6 +745,7 @@ target_include_directories(gfui_compound_match_test PRIVATE "${PROJECT_SOURCE_DI
 # matcher, so both get the same second compile.
 target_sources(gfui_compound_match_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/compound_match.cpp"
     # GFSS-MATCH-ATTR/GFSS-MATCH-STRUCT (TODO.md, wave W5): compound_
     # match.cpp's own match_compound() now calls into attribute_match.
@@ -766,6 +779,7 @@ target_include_directories(gfui_match_attr_test PRIVATE "${PROJECT_SOURCE_DIR}/s
 # library's own .so.
 target_sources(gfui_match_attr_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/compound_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/attribute_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/structural_match.cpp"
@@ -789,6 +803,7 @@ target_include_directories(gfui_match_struct_test PRIVATE "${PROJECT_SOURCE_DIR}
 # selector_parse.cpp/anb_parse.cpp carry no GLINTFX_API either.
 target_sources(gfui_match_struct_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/compound_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/attribute_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/structural_match.cpp"
@@ -810,6 +825,7 @@ glintfx_add_test(gfui_nth_child_oom_test)
 target_include_directories(gfui_nth_child_oom_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfui_nth_child_oom_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/compound_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/attribute_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/structural_match.cpp"
@@ -832,6 +848,7 @@ target_include_directories(gfui_complex_match_test PRIVATE "${PROJECT_SOURCE_DIR
 # plus the three files this fatia itself adds.
 target_sources(gfui_complex_match_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/compound_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/attribute_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/structural_match.cpp"
@@ -858,6 +875,7 @@ target_include_directories(gfui_complex_match_resource_exhausted_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfui_complex_match_resource_exhausted_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/selector_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/compound_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/attribute_match.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfui/structural_match.cpp"
@@ -2095,6 +2113,7 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_pixel_vertices.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"

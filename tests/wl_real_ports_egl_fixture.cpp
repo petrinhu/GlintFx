@@ -984,18 +984,20 @@ bool case_e7_par() {
     std::printf("barreira_roundtrip=%d\n", barrier);
     bool any_presented = false;
     bool in_ceiling = true;
-    gltfx_rslt<gltfx_present_outcome> first_error = path.present();
-    for (int i = 0; i < 2; ++i) {
+    // Observes one call after the barrier: its outcome, its ceiling and whether it presented.
+    const auto observe = [&](int index) {
         const steady::time_point start = steady::now();
         const auto outcome = path.present();
-        in_ceiling = in_ceiling && elapsed_ms(start) <= k_swap_ceiling_ms;
+        const long long took = elapsed_ms(start);
+        in_ceiling = in_ceiling && took <= k_swap_ceiling_ms;
         any_presented = any_presented || presented_ok(outcome);
-        std::printf("depois_da_barreira=%d ms=%lld desfecho=%s\n", i, elapsed_ms(start),
+        std::printf("depois_da_barreira=%d ms=%lld desfecho=%s\n", index, took,
                     outcome_label(outcome));
-        if (i == 0) {
-            first_error = outcome;
-        }
-    }
+        return outcome;
+    };
+    // Both calls are asserted: the first one is the one the barrier must make fail (§1.1).
+    const auto first_error = observe(0);
+    (void)observe(1);
     if (g_target == target_kind::kwin) {
         return barrier == -1 && first_error.has_error() &&
                first_error.err().os_error_code() == EPROTO &&

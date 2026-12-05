@@ -1,0 +1,102 @@
+# Auditoria de API: `gltfx_texture_filter::pixel_art` (R2D-TEXTURE-FILTER-PIXELART, P0)
+
+- **Ordem:** `.trabalho/w9b/ordem-r2d-texture-filter-pixelart.md`, passo P0.
+- **Camada (GL-12):** N1 pesada, porque congela promessa pública (valor de enum append-only, GL-26; comportamento prometido).
+- **Autor:** agente de implementação, na função de `tech-lead`. **A revisão do `software-architect` NÃO foi feita** nesta rodada: o agente que escreveu este texto não tem como despachar revisor. Até a revisão, nenhuma decisão abaixo está aprovada; estão só propostas.
+- **Status das decisões:** D-WP1-0260 a 0264 são do CTO (Caetano), por delegação do líder de 05/12 ("Dúvidas com clevel"), e valem até a ratificação.
+
+## 1. Fatos lidos
+
+| Fato | Onde | Medido |
+|---|---|---|
+| O enum `gltfx_texture_filter` tem `nearest = 0`, `linear = 1` | `include/glintfx/draw2d/texture_2d_desc.hpp:21-33` | sim |
+| O comentário do cabeçalho reserva o próximo valor com o nome antigo `R2D-SCALE-PIXEL-ART, W9-B` | `texture_2d_desc.hpp:10-13` | sim |
+| A lista única de filtros conhecidos é `is_known_texture_filter` | `src/draw2d/texture_request_check.cpp:99-104` | sim |
+| O par GL de cada filtro sai de `sampling_parameters_of`, com `nullopt` para filtro sem par | `src/draw2d/texture_sampling.cpp:39-50` | sim |
+| O programa `u_textured` 1 lê por `textureProj`; 2 é a silhueta (alfa) | `src/draw2d/embedded_program.cpp` (fragmento, `#version 330 core`) | sim |
+| O modo chega ao lote por `pending_piece` e é montado em `gl_frame_output.cpp:76` (triângulos) e `:83` (quadrilátero) em `batch_state{program, texture, 0[, stencil]}` | `src/draw2d/gl_frame_output.cpp:72-84` | sim |
+| `textured_quad_paint` é montado só em `renderer_2d_impl_textures.cpp:157` e `textured_triangle_piece` em `:212` | `git grep` no ramo | sim |
+| O atlas tem `filter` no descritor (`texture_atlas.hpp:159`) e o registro de textura tem `filter` (`texture_2d_impl.hpp:46`) | arquivos citados | sim |
+| `u_textured` tem valores 0, 1, 2; `textured_value_of` (`vertex_stream.cpp:274-279`) os produz | sim | sim |
+
+**Achado que para o P2:** a montagem do `batch_state` a partir de `pending_piece` mora em `src/draw2d/gl_frame_output.cpp`, que NÃO está na lista de arquivos autorizados (ordem, seção 5). Sem tocá-lo, o modo não chega ao lote. Ver a seção 6.
+
+## 2. Técnica de pixel nítido com junta suave (derivação própria)
+
+**Leitura de referência (GL-29, só para aprender):** o SDL 3.4 tem o modo `SDL_SCALEMODE_PIXELART` (wiki `SDL_ScaleMode`, lido nesta sessão). O arquivo `src/render/opengl/SDL_shaders_gl.c` do ramo `release-3.4.x` tem a função PIXELART. Foi lido por um resumo de ferramenta de busca, **não linha a linha**: a ordem exige arquivo e linha, e isso não foi conferido. A licença do `LICENSE.txt` no mesmo ramo tem o texto do zlib (conferido por texto, não pelo nome). Nada foi copiado: a fórmula abaixo é derivada aqui.
+
+Ideia tirada da referência, que é só ideia: a junta fica no limite do texel, com largura igual a um pixel de tela, medida na derivada da coordenada de texel.
+
+**Derivação (coordenada de texel `T = uv * tamanho`, em unidades de texel):**
+
+```glsl
+vec2 pixel_art_uv(vec2 uv, vec2 size) {
+    vec2 t = uv * size;                        // uv já dividido por q (projetivo)
+    vec2 base = floor(t) + 0.5;                // centro do texel
+    vec2 d = t - base;                         // em [-0.5, 0.5)
+    vec2 w = clamp(fwidth(t), vec2(1e-5), vec2(1.0));  // largura da junta, um pixel de tela
+    vec2 r = clamp((d - 0.5) / w + 0.5, 0.0, 1.0);     // junta à direita: 0 no miolo, 1 no vizinho
+    vec2 l = clamp((-d - 0.5) / w + 0.5, 0.0, 1.0);    // junta à esquerda
+    return (base + r - l) / size;              // GL_LINEAR mistura só dentro da junta
+}
+```
+
+Por que cada restrição de D-WP1-0261 vale:
+
+1. **Divide por q antes de tudo:** `uv = v_texcoord.xy / v_texcoord.z`. `fwidth` e as derivadas de `textureGrad` saem desse `uv`, não do `q`.
+2. **Junta na fronteira entre texels, miolo lê o texel:** para `|d| < 0.5 - w/2`, `r = l = 0` e a coordenada é `base`, o centro do texel: a cor é a do texel (frase 2).
+3. **Largura igual a um pixel de tela:** a rampa de `r` vai de 0 a 1 em `d ∈ [0.5 - w/2, 0.5 + w/2]`, então ocupa exatamente `w` texels, que é um pixel de tela (frase 3).
+4. **Ampliado com fator inteiro, alinhado:** com fator `k`, `w = 1/k`. Os centros dos pixels caem em `d = ±1/(2k)`, `±3/(2k)`, ...; a borda da junta é `d = 0.5 - 1/(2k)`, que coincide com o centro do último pixel do miolo. Lá `r = 0` exato. Para `k = 2`, os valores são dyádicos e a conta é exata em ponto flutuante. Para `k = 3`, o erro de arredondamento deixa o peso da mistura em torno de 1e-7, abaixo de meio passo de 8 bits. O teste vai provar isso; não há tolerância nova (frase 4).
+5. **Reduzido ou do tamanho dela, como `linear`:** `fwidth(t) >= 1` (texel menor que pixel, minificação) faz `w = 1`, e então `r - l = d` exato: a coordenada volta a ser `T` e o resultado é o do `linear` por construção, não por tolerância. Para os níveis reduzidos, `textureGrad` recebe as derivadas originais de `uv` (as de `textureProj`), então o nível escolhido é o mesmo do `linear` (frase 5).
+6. **Derivadas em fluxo uniforme:** o ramo fica em `if (u_textured == 3)`, que é uniforme; `fwidth` e `dFdx` ficam legais.
+
+**Restrição de forma (D-WP1-0261, alcance):** a fórmula é para desenho alinhado aos eixos. Com rotação, `fwidth` alarga a faixa (a junta passa de um pixel). O texto público diz isso. Não há célula de quadrilátero girado nesta fatia.
+
+**Suavização da junta:** a referência usa `smoothstep` na rampa; a fórmula acima usa rampa linear. A escolha é minha: a rampa linear é o que faz a identidade exata da restrição 5 e a largura de um pixel da restrição 3. Não é cópia de expressão.
+
+## 3. Decisões (D-WP1-0260 a 0264)
+
+- **D-WP1-0260 `pixel_art = 2` (nome).** Opções: `pixel_art` (escolhida, nome do SDL3, diz para quem serve), `pixelated` (palavra do CSS, reservada à `R2D-IMAGE-RENDERING`), `sharp_bilinear` (palavra de emulador). Valor 2, append-only (GL-26). **Conferido contra R6:** `pixel_art` é enumerador de `enum class`, escopado; não colide com macro nem com `std`. **Conferido contra R4:** valor desconhecido segue recusado por nome (`filter`).
+- **D-WP1-0261 comportamento.** Ver a seção 2 e a tabela da seção 4. "Byte a byte" entra no texto da frase 5 só com prova de driver; **a frase 5 sai com "como `linear`", tolerância de um passo de 8 bits**. A frase 4 (fator inteiro, alinhado, igual a `nearest`) é provada byte a byte nos sistemas testados (llvmpipe), e o texto diz só o que o teste prova.
+- **D-WP1-0262 atlas.** `is_known_texture_filter` aceita `pixel_art`; o atlas usa a mesma lista (`texture_atlas.hpp:159`). A borda estendida (`atlas_extrude.hpp`) vale para `pixel_art` como para `linear`, porque a junta lê o vizinho pelo filtro linear.
+- **D-WP1-0263 silhueta e uniforme.** `u_textured` ganha 3 (textura `pixel_art`) e 4 (silhueta `pixel_art`). Valores 1 e 2 não mudam. `renderer_2d_impl_test` não é tocado. Lote quebra só quando o modo muda.
+- **D-WP1-0264 camada e arquivos.** N1 pesada. O modo chega por campo novo, no fim (com valor padrão), em `textured_quad_paint`, `pending_piece`, `textured_triangle_piece` e `batch_state` (com `operator==`). **O preenchimento de `pending_piece` a partir do descritor da textura precisa de `gl_frame_output.cpp`, fora da lista (seção 6).**
+
+## 4. Frases públicas e o teste que as prova (regra de 05/12: frase sem teste sai)
+
+Texto candidato do comentário do valor `pixel_art` em `texture_2d_desc.hpp` (P5 o aplica):
+
+> `pixel_art`: each texel is a sharp block of its own colour. Only a band of at most one screen pixel at each seam blends to the neighbour, in linear light, as `linear` blends. Drawn at a whole multiple of the texel size and aligned to the screen pixel grid, it equals `nearest`. Axis-aligned drawing only: a rotated quad widens that band. Drawn smaller, or with reduced levels, it is sampled as `linear` is.
+
+| # | Frase | Teste que a prova | Estado |
+|---|---|---|---|
+| 1 | valor `pixel_art = 2`, aceito na textura e no atlas | `texture_desc_validation_test` (P1), enumeração fechada: aceitos 0, 1, 2; recusados 3 e 255 por nome `filter` | a fazer no P1 |
+| 2 | ampliada, o centro de cada bloco tem a cor do texel | `draw2d_texture_parity_test`: xadrez 4x4 ampliado por 2, 2,5 e 3,7; centro de cada bloco igual ao texel, tolerância de um passo de 8 bits | P4 (container) |
+| 3 | só numa faixa de um pixel de tela em cada junta a cor passa ao vizinho, em luz linear | o mesmo teste: pixels fora da faixa iguais ao bloco; o pixel na faixa entre as duas cores | P4 |
+| 4 | fator inteiro, alinhado, igual a `nearest` | o mesmo teste, fatores 1, 2, 3, `pixel_art` contra `nearest` byte a byte | P4 |
+| 5 | do tamanho dela ou reduzida, como `linear`, com e sem níveis reduzidos | o mesmo teste, fatores 1 e 0,5, com 0 e com todos os níveis, `pixel_art` contra `linear`, tolerância de um passo de 8 bits | P4 |
+| 6 | a silhueta de sombra segue o modo da textura | borda dura no fator 3, igual à do sprite; entra por `draw2d_texture_parity_test` (o arquivo de sombra só se o relatório pedir) | P4 |
+| 7 | a mistura da junta é em luz linear | coberta pela frase 3: a textura é sRGB e o GL decodifica antes de misturar | P4 |
+
+Frases sem linha nesta tabela não entram no texto. O comentário candidato acima não promete nada além destas linhas.
+
+## 5. Conferência R1 a R11 (`docs/api-conventions.md`)
+
+- R1 (tipo de retorno): nenhuma assinatura nova pública.
+- R2 (`[[nodiscard]]`): as funções novas são internas (`texture_sampling`, `vertex_stream`).
+- R3 (`noexcept` na fronteira): nada novo cruza a fronteira.
+- R4 (campo desconhecido): valor fora do enum segue recusado por nome; o `switch` novo tem caso para `pixel_art`, sem `default`.
+- R5, R8, R9, R10: não se aplicam.
+- R6 (nome público): ver D-WP1-0260.
+- R11 (memória emprestada): nada novo.
+
+## 6. Parada: arquivo fora da lista
+
+Para P2 é preciso mudar `src/draw2d/gl_frame_output.cpp`, linhas 76 e 83 (`batch_state{program.program, piece.texture, 0}` e `batch_state{program.program, piece.texture, 0, piece.stencil}` ganham `piece.pixel_art`). Sem isso, o lote nunca recebe o modo. Nenhum outro arquivo fora da lista foi necessário até aqui. Pedido: incluir `src/draw2d/gl_frame_output.cpp` na lista (duas linhas), ou o CTO decide outro caminho. Até a decisão, o P2 não é executado.
+
+## 7. Pendências declaradas
+
+- Revisão do `software-architect` desta auditoria: NÃO feita.
+- Leitura linha a linha da função PIXELART do SDL: NÃO feita (só resumo).
+- Prova em pixel (P4): depende do contêiner (GL-09) e da fila `pesado3`; não rodou.
+- Nada disto fala por outras plataformas (GL-04): a prova é por software (llvmpipe) no contêiner; as outras plataformas esperam o CI.

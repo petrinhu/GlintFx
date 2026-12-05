@@ -85,6 +85,23 @@
 # before this file was corrected; it never needed a msvc-runtime-
 # library argument and still does not.
 #
+# NODISCARD-R2-PRACTICE (TODO.md; decision of the leader, 22/10/2026,
+# on rule R2 of docs/api-conventions.md): R2 now has two halves, and
+# this gate proves both. On the gltfx_rslt<T> envelope the attribute
+# lives on the type: the discard and consume fixtures, unchanged. On a
+# public function that returns a query value, the attribute lives on the
+# function itself, the placement the C++ standard library adopted in
+# C++20 (P0600R1). The query-dropped fixture drops the results of
+# gltfx_err::code() and gltfx_err::rejected_value(), whose return types
+# (an enum and a std::string_view) carry no attribute of their own, and
+# has to be refused with the diagnostic named. The query control fixture
+# drops a value of the same type from a function declared without the
+# attribute, and has to compile clean. Together they show that the
+# refusal comes from the attribute written on each function, and from
+# nothing else. Before compiling anything, the gate checks that every
+# fixture file was written, and it prints the total
+# (EXPECTED_FIXTURE_COUNT, GODS_LAWS.md GL-40).
+#
 # Usage: check_nodiscard_rslt.py <include-dir> <generated-include-dir> <cxx-compiler> <compiler-id> <cxx-standard-flag>
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
@@ -265,26 +282,203 @@ def assert_consume_fixture_compiles_cleanly(
     print("check_nodiscard_rslt.py: consume fixture (result actually used) compiled cleanly")
 
 
+# NODISCARD-R2-PRACTICE: the per-function half of R2 (docs/api-conventions.md).
+# The query-dropped fixture builds a gltfx_err and drops the results of
+# code() (inline in err.hpp) and rejected_value() (declared there, defined
+# inside the library). Their return types, an enum and a std::string_view,
+# carry no [[nodiscard]] of their own, so a refusal here can only come
+# from the attribute written on each function.
+def write_query_dropped_fixture(path):
+    path.write_text(
+        """#include <glintfx/core/err.hpp>
+
+int main() {
+    const glintfx::gltfx_err failure(glintfx::gltfx_err_code::invalid_argument);
+    failure.code();
+    failure.rejected_value();
+    return 0;
+}
+""",
+        encoding="utf-8",
+    )
+
+
+# GCC and Clang only: what the compiler says AT a location inside the
+# fixture file. A line is kept when it names the fixture's file name
+# followed by a colon (the "file:line:column:" prefix GCC and Clang put
+# in front of every message about that file), and only the text after
+# the file name is kept. Three kinds of text are left out on purpose,
+# because each of them can contain the words this gate looks for without
+# the compiler having said them about a dropped result:
+#   - file system paths: main() creates the scratch directory with the
+#     prefix "glintfx-nodiscard-", and a checkout can sit in a directory
+#     named after this very rule, so a plain compile error ("not
+#     declared", "No such file") would show the word inside a path;
+#   - the source lines a compiler echoes back under a message: a quoted
+#     line of err.hpp carries the text [[nodiscard]] whatever the
+#     message was about, and os_error_code() even carries "error" in its
+#     name;
+#   - the notes the compiler places inside err.hpp itself ("declared
+#     here", "candidate"), for the same reason.
+# Keying on the file name, and not on the words "error" or "warning",
+# keeps this working when GCC prints its messages in another language,
+# and it does not depend on how the compiler spells the directory in
+# front of the file name.
+def diagnostic_text_inside_fixture(output, fixture_name):
+    marker = f"{fixture_name}:"
+    texts = []
+    for line in output.splitlines():
+        position = line.find(marker)
+        if position != -1:
+            texts.append(line[position + len(marker) :].lower())
+    return texts
+
+
+def assert_query_dropped_fixture_fails_naming_nodiscard(
+    src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+):
+    obj = src.with_suffix(".obj" if is_msvc(compiler_id) else ".o")
+    result = compile_fixture(src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag, obj)
+    combined = result.stdout + result.stderr
+
+    if result.returncode == 0:
+        fail(
+            "query-dropped fixture compiled CLEANLY - the per-function [[nodiscard]] on "
+            f"gltfx_err::code()/rejected_value() is not enforced: {combined}"
+        )
+
+    # The same needles, compiler by compiler, that
+    # assert_discard_fixture_fails_naming_nodiscard() uses for the
+    # envelope half (NODISCARD-R2-PRACTICE asks for the same
+    # recognition). On MSVC the text searched is the same as well, the
+    # whole output, because the needle there is a warning number that no
+    # path and no line of source here contains. On GCC and Clang the text
+    # searched is narrower, see diagnostic_text_inside_fixture().
+    if is_msvc(compiler_id):
+        texts = [combined.lower()]
+        needles = ("c4834",)
+        expected_desc = "C4834 (learn.microsoft.com/cpp/error-messages/compiler-warnings/c4834)"
+    else:
+        texts = diagnostic_text_inside_fixture(combined, src.name)
+        needles = ("nodiscard", "discard", "unused")
+        expected_desc = "nodiscard/discard/unused"
+
+    if not any(needle in text for text in texts for needle in needles):
+        fail(
+            f"query-dropped fixture failed to compile, but no message about {src.name} cites "
+            f"{expected_desc} - output: {combined}"
+        )
+
+    print(
+        "check_nodiscard_rslt.py: query-dropped fixture correctly REFUSED to compile "
+        "(the per-function [[nodiscard]] on gltfx_err::code()/rejected_value() fired)"
+    )
+
+
+# The control for the query-dropped fixture: the same object and the same
+# kind of statement, but the value dropped comes from a function declared
+# right here, returning the same type (gltfx_err_code) WITHOUT the
+# attribute. It has to compile clean. If it did not, the refusal above
+# could be coming from the return type or from a generic "value
+# discarded" warning, and the query-dropped fixture would prove nothing
+# about the attribute on the function.
+def write_query_control_fixture(path):
+    path.write_text(
+        """#include <glintfx/core/err.hpp>
+
+glintfx::gltfx_err_code code_without_attribute(const glintfx::gltfx_err &failure) noexcept {
+    return failure.code();
+}
+
+int main() {
+    const glintfx::gltfx_err failure(glintfx::gltfx_err_code::invalid_argument);
+    code_without_attribute(failure);
+    return 0;
+}
+""",
+        encoding="utf-8",
+    )
+
+
+def assert_query_control_fixture_compiles_cleanly(
+    src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+):
+    obj = src.with_suffix(".obj" if is_msvc(compiler_id) else ".o")
+    result = compile_fixture(src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag, obj)
+
+    if result.returncode != 0:
+        fail(
+            "query control fixture (same return type, no [[nodiscard]]) FAILED to compile - the "
+            "query-dropped fixture's refusal cannot be credited to the attribute on the function: "
+            f"{result.stdout}{result.stderr}"
+        )
+
+    print("check_nodiscard_rslt.py: query control fixture (same return type, no [[nodiscard]]) compiled cleanly")
+
+
+# Every fixture this gate writes and checks, in the order it checks them:
+# the file name it gets in the scratch directory, the function that
+# writes it, and the function that checks it. The first two entries are
+# the envelope half of R2, exactly as they were before
+# NODISCARD-R2-PRACTICE; the last two are the per-function half.
+FIXTURES = (
+    ("discard.cpp", write_discard_fixture, assert_discard_fixture_fails_naming_nodiscard),
+    ("consume.cpp", write_consume_fixture, assert_consume_fixture_compiles_cleanly),
+    ("query_dropped.cpp", write_query_dropped_fixture, assert_query_dropped_fixture_fails_naming_nodiscard),
+    ("query_control.cpp", write_query_control_fixture, assert_query_control_fixture_compiles_cleanly),
+)
+
+
+def write_fixtures(scratch_path):
+    for file_name, write_fixture, _ in FIXTURES:
+        write_fixture(scratch_path / file_name)
+
+
+# How many fixture files the gate has to find in the scratch directory
+# before it compiles anything. A literal on purpose, never
+# len(FIXTURES): a fixture dropped from the table, or a writer that
+# stops writing, has to show up as a count lower than this one
+# (GODS_LAWS.md GL-40). The count is taken from the disk, not from the
+# table, because a must-fail fixture that was never written still
+# "fails to compile" (No such file), and the discard fixture's check
+# reads that failure as the attribute firing, since the file name it
+# cannot find, discard.cpp, contains the word it looks for.
+EXPECTED_FIXTURE_COUNT = 4
+
+
+def assert_every_fixture_written(scratch_path):
+    written = sorted(path.name for path in scratch_path.glob("*.cpp"))
+    expected = sorted(file_name for file_name, _, _ in FIXTURES)
+    if len(written) != EXPECTED_FIXTURE_COUNT or written != expected:
+        fail(
+            f"found {len(written)} fixture files in the scratch directory before compiling, expected "
+            f"{EXPECTED_FIXTURE_COUNT} ({', '.join(expected)}); found: {', '.join(written) or 'none'}"
+        )
+    return written
+
+
+def check_fixtures(scratch_path, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag):
+    for file_name, _, check_fixture in FIXTURES:
+        check_fixture(scratch_path / file_name, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag)
+
+
 def main():
     includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag = require_args(sys.argv)
 
     with tempfile.TemporaryDirectory(prefix="glintfx-nodiscard-") as scratch:
         scratch_path = pathlib.Path(scratch)
-        discard_src = scratch_path / "discard.cpp"
-        consume_src = scratch_path / "consume.cpp"
-        write_discard_fixture(discard_src)
-        write_consume_fixture(consume_src)
-
-        assert_discard_fixture_fails_naming_nodiscard(
-            discard_src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
-        )
-        assert_consume_fixture_compiles_cleanly(
-            consume_src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
-        )
+        write_fixtures(scratch_path)
+        written = assert_every_fixture_written(scratch_path)
+        check_fixtures(scratch_path, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag)
 
     print(
+        f"check_nodiscard_rslt.py: total: {len(written)} fixtures written and checked "
+        f"(expected {EXPECTED_FIXTURE_COUNT}): {', '.join(written)}"
+    )
+    print(
         "ok: gltfx_rslt<T>'s [[nodiscard]] is a real compiler diagnostic, proven against both "
-        f"gltfx_rslt<int> and gltfx_rslt<void>, not decoration, on this platform's compiler ({compiler_id})."
+        "gltfx_rslt<int> and gltfx_rslt<void>, and so is the per-function [[nodiscard]] on "
+        f"gltfx_err's queries, not decoration, on this platform's compiler ({compiler_id})."
     )
 
 

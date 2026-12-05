@@ -12858,3 +12858,83 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
 - **D-WP1-0251 (main, 05/12 ~13:20; ao líder): IMG-FUZZ commit 2 REPROVADO na r1; aguarda ratificação do líder.** Revisão em `.trabalho/wpng1/fuzz/revisao-commit2-r1.md`. O critério (b) da ordem ("o log mostra arquivo e linha do ASan") foi trocado pela prova diferencial (c60b34e7) sem decisão do líder, porque o contêiner do CI não tem `llvm-symbolizer`. Opções: (1) autorizar o pacote na imagem do CI (GL-14; a GL-04 congela a imagem durante a onda, então entraria na troca de onda) e restaurar a checagem; (2) RECOMENDADA: aceitar a prova diferencial como substituta de (b), com a decisão registrada. As frases públicas estão corretas (DIV-12 cumprida). Fica pendente o redacional de `TESTES.md:77`.
 
 - **D-WP1-0252 (main, 05/12 ~13:45; ao líder): T6B-OPEN-PEAK aprovada na r2; aguarda ratificação do líder.** Ramo `w9b-openpeak` em b71da99c; revisão em `.trabalho/w9b/openpeak/revisao-r2.md`. O pico de um atlas 4096x4096 sem níveis caiu de 134217816 para cerca de 65 KB. O líder decide: (1) ratificar o 65536 como promessa pública (`texture_atlas.hpp`, "THE COST", e a wiki `API-Texture-Atlas.md`); (2) se o ponto cego vira item do INBOX. Sem merge até a ratificação.
+
+### Registro de 05/12/2026, tarde (depois de D-WP1-0252)
+
+Origem: o rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (linhas 47 a 70), conferido contra os arquivos das ordens. As decisões do líder não têm número próprio: são datadas pela hora, e o texto entre aspas é o dele. O texto entre parênteses é glosa do main, fora das aspas. Não há decisão do líder depois das 16:10.
+
+- **05/12, 13:53 (main, registro do próprio erro): o modo autônomo venceu às 13:20:09, e o vencimento só foi percebido às 13:53.** FATO, pelo rascunho (linha 48): depois do vencimento houve dois envios a ramos que não são o main: (a) ~13:35, o `wpng1-fuzz` (8eb2e4f8), mescla da onda; (b) ~13:45, fast-forward de `onda-wpng1-png` para `93d69f86`, com push. O main também despachou o CTO dizendo, por engano, que o modo estava renovado; corrigiu, e a fatia que o CTO escolhesse passou a ser só proposta. A partir de 13:53, nenhuma fatia nova, push, merge ou tag sem o líder.
+
+- **05/12, ~13:55 (main, ao líder, teto da GL-12): a R11 (API-CONV-BORROWED-SPAN) foi REPROVADA na r2** (`.trabalho/w9b/borrowed/revisao-r2.md`). Provados: triângulos, atualização de textura, atlas e as exclusões. Lacuna: para a criação de textura, "submitted or stored changes" não tem sabotagem que fique vermelha, porque nenhum caso cria duas vezes antes de ler a placa. Opções: (1) rodada extra, com quebra nomeada da GL-12 (recomendada); (2) aceitar com a lacuna declarada; (3) restringir o texto. Nada foi mesclado.
+
+- **05/12, 14:00 (CTO, proposta, não decidida): a próxima fatia da W9-B proposta é a ANIM-EASING** (`.trabalho/w9b/ordem-anim-easing.md`), com cinco perguntas ao líder antes de qualquer código. Errata das 14:03: "nenhum arquivo de src/ ou include/ desta fatia é tocado por ramo aberto". A ANIM-EASING abre API pública nova; a única variante sem porta de mão única é a opção 4 da P-EASE-2 (átomo interno, sem cabeçalho público).
+
+- **05/12, 14:14 (LÍDER): "ligue modo autonomo e continue"**. Modo autônomo até 2026-12-06T14:14:15-0300.
+
+- **05/12, ~14:16 (LÍDER, por AskUserQuestion):** Janela/S5C: "Rodada extra (Recomendado)" (quebra nomeada da GL-12, 3ª rodada); Empréstimo/R11: "Rodada extra (Recomendado)" (quebra nomeada da GL-12, 3ª rodada); Atlas 64 KB: "Ratificar (Recomendado)"; Fuzzer, critério (b): "Aceitar a prova (Recomendado)".
+
+- **05/12, ~14:20 (LÍDER, por AskUserQuestion, ANIM-EASING):** Curvas: "1+2" (o conjunto CSS mais o quique e a família completa no estilo Penner, ~30 curvas); Forma: "Valor guardável (Recomendado)"; Fora de 0-1: "Seguir o CSS (Recomendado)"; Menores: "Aceitar as duas (Recomendado)" (glosa: a bandeira de antes fica fora da v1; bloco único no `tests/CMakeLists.txt`, depois do `math2d_test`).
+
+- **05/12, 14:35 (main): S5C APROVADA na r3** (`.trabalho/w9b/s5c/revisao-r3.md`), mesclada na onda. A trava do heap C ainda não cobria strdup, posix_memalign, valloc nem _aligned_malloc; a decisão sobre ela está em 16:09.
+
+- **05/12, 14:50 (main): R11 APROVADA na r3** (`.trabalho/w9b/borrowed/revisao-r3.md`). Registro: a frase "passaria sem ser vista" do commit `6aa04f99` é predição não medida.
+
+- **05/12, 14:52 (LÍDER, por AskUserQuestion, R11): "Ratificar e juntar (Recomendado)"** (glosa: índices, liberação antecipada, escopo por citação). A R11 foi juntada na onda em `feb1da1c`. FATO, medido por `git merge-base --is-ancestor`: o CI verde de `46ad9463` (15:49) NÃO cobre os commits `2c89214e`, `4cc4e74c`, `6aa04f99` nem a mescla `feb1da1c`. A R11 não tem CI verde próprio.
+
+- **05/12, 15:40 (LÍDER): "Dúvidas com clevel"** (glosa do main: de agora em diante, as dúvidas vão ao C-level, que decide e registra para ratificação; lei, permissão, irreversível e GPU continuam com o líder).
+
+- **05/12, 15:41 (LÍDER): "Autorizo push/merge/tag/rm".**
+
+- **05/12, 15:49 (main): CI da onda VERDE em `46ad9463`** (run 47552602213), com o fuzzer, a T6B e a S5C. A R11 não está coberta (ver 14:52).
+
+- **05/12, 15:50 (CTO, por "Dúvidas com clevel", aguarda ratificação): §5 da R2D-FILL-POLYGON** (`.trabalho/w9b/ordem-fill-polygon.md`). Os itens 1 a 10 e 12 a 14 foram decididos pelo CTO sobre o texto emendado. O §5.11 fica com o líder. O ramo não entra na onda antes da ratificação.
+
+- **D-WP1-0253 (CTO, 05/12 15:50; RATIFICADA pelo líder às 16:08): o piso de 65536 do polígono só vira promessa pública se a folga do arredondamento for medida com margem.** FATO: o código conta, contra o teto interno de 2^17, todo ponto criado, inclusive os do arredondamento; a frase pública conta só os cruzamentos de entrada. Decisão: o P4 mede a folga com três famílias hostis (H1, grade inclinada entre 2^24 e 2^40; H2, leque; H3, arestas quase paralelas). Critério: `R_max` ≤ 2^14 em toda família com até 65536 cruzamentos. Se falhar, o implementador aplica, em commit próprio, o recuo já escrito, sem aumentar o teto. Fonte: `.trabalho/w9b/ordem-fill-polygon.md` (decisão 253) e `.trabalho/w9b/ordem-fill-polygon-retomada.md`.
+
+- **D-WP1-0254 (CTO, 05/12 15:50; AGUARDA ratificação, não está na resposta das 16:08): o `fill_polygon()` cita a R11, não a R5, e entra na lista da R11.** FATO: a R11 vale só para as funções cujo próprio cabeçalho a cita (`docs/api-conventions.md`, na versão local de `feb1da1c`); a forma da casa está em `renderer_2d.hpp:303-305`. Fonte: `.trabalho/w9b/ordem-fill-polygon.md`.
+
+- **05/12, 16:07 (LÍDER, por AskUserQuestion): §5.11 do fill-polygon: "Sim, trilha paralela (Recomendado)".** Efeito: a D-WP1-0117 abre a R2D-FILL-POLYGON como trilha de produto paralela, sem mover as outras (GL-32).
+
+- **05/12, 16:08 (LÍDER, por AskUserQuestion): ratificadas D-WP1-0253, D-WP1-0122, D-WP1-0123 e D-WP1-0127, todas com "Ratificar (Recomendado)".** Glosas do main: 0122 (escape decodificado no analisador de seletor); 0123 (GFSS-DECL-ESCAPE-DECODE na W10); 0127 (teto da cadeia sem teto do teto). A D-WP1-0254 não está nesta resposta e continua aguardando.
+
+- **05/12, 16:09 (LÍDER, por AskUserQuestion, quatro respostas):** ponto cego do `operator new` no teste de pico da T6B: "Virar tarefa (Recomendado)"; pasta de tempos do preci: "Exceção e corrigir já (Recomendado)" (exceção nomeada à GL-32); trava do heap C: "Ampliar já (Recomendado)" (strdup, posix_memalign, valloc, _aligned_malloc); onda do PNG: "Fechar sem elas (Recomendado)" (a ANIM-EASING fica para a próxima onda). Efeitos: o ponto cego entra no INBOX pelo intake, como `T6B-OPNEW-PONTO-CEGO`; a pasta de tempos foi corrigida em `31dda7a0` e `c995b059`; a ampliação do heap C está no commit `a39c6339`.
+
+- **05/12, 16:10 (LÍDER): "Autorizo (Recomendado)"** (AskUserQuestion) para o main fazer o merge de `onda-wpng1-png` em `w9b-fill-polygon` (o classificador tinha barrado o agente). E, por mensagem: "o computador está livre, autorizo usar a placa de video se quiser e precisar". Última decisão do líder no rascunho.
+
+- **05/12, 16:15 (main): `wpng1-docs2` (7ce279d4, 0e46d851, ed0162d1) entra na onda por fast-forward, com preci rc 0.** Item 3, marca EXPERIMENTAL em `png_decode_owned`: o main segue a opção 1, não marcar, porque o texto aceito em D-WP1-0040, `README.md:31`, `docs/wiki/Home.md:96` e o CHANGELOG dizem que a decodificação da memória não é experimental. A linha IMG-PNG-LOAD do TODO é corrigida neste registro. Pendência: `API-PNG.md:11` e a seção Related mandam à página Draw 2D, que não descreve `create_texture()` (INBOX).
+
+- **05/12, ~16:31 (CTO, por "Dúvidas com clevel", aguarda ratificação): GFX-POWER-SAVER** (`.trabalho/w9b/ordem-gfx-power-saver.md`, §2).
+  - **D-WP1-0255 [aguarda ratificação]:** executar a linha agora, sobre a D-W7D-06 ainda não ratificada. Se o líder recusar a D-W7D-06, o ramo não é mesclado.
+  - **D-WP1-0256 [aguarda ratificação, PMU]:** forma pública: linha `power_saver`, id 9, `choice`, `read_only`, valores `unknown = 0`, `off = 1`, `on = 2`.
+  - **D-WP1-0257 [aguarda ratificação, PMU]:** a regra do preset cresce, nesta ordem: bateria, economia pedida, GPU. Passa a 36 células, enumeração fechada no teste; motivo novo `k_gltfx_auto_choice_reason_power_saver_requested = 6`; as 12 células antigas saem iguais, byte a byte. Assinatura com três parâmetros.
+  - **D-WP1-0258 [rotina]:** o que conta como pedido. Linux: `low-power` lê `on`; `cool`, `quiet`, `balanced`, `balanced-performance` e `performance` leem `off`; o resto lê `unknown`. Windows: `0` lê `off`, `1` lê `on`. INFERÊNCIA registrada: `quiet` e `cool` reduzem ruído e calor, não pedem economia.
+  - **D-WP1-0259 [rotina]:** átomos só de cabeçalho, para nenhum `.cpp` novo entrar na lista do `Containerfile`, que fica intocado. Uma linha em `tests/measured_exceptions.txt`, só se o CI mostrar a diferença.
+
+- **05/12, ~16:32 (CTO, aguarda ratificação): R2D-TEXTURE-FILTER-PIXELART** (`.trabalho/w9b/ordem-r2d-texture-filter-pixelart.md`, §2).
+  - **D-WP1-0260 [aguarda ratificação, PMU]:** nome `pixel_art`, valor 2. Descartados: `pixelated`, que fica reservado à palavra de folha da R2D-IMAGE-RENDERING, e `sharp_bilinear`.
+  - **D-WP1-0261 [aguarda ratificação, PMU]:** comportamento prometido: ampliado, cada texel vira um bloco da sua cor, e só numa faixa de até um pixel de tela a cor passa ao vizinho, misturada em luz linear. Com fator inteiro e imagem alinhada ao pixel, igual a `nearest`. "Byte a byte" só entra no texto com prova do P0. O alcance é só desenho alinhado aos eixos.
+  - **D-WP1-0262 [rotina]:** o atlas aceita o valor pela mesma lista; a borda estendida vale para `pixel_art` como para `linear`.
+  - **D-WP1-0263 [rotina]:** a silhueta segue o modo. `u_textured` ganha 3 (textura `pixel_art`) e 4 (silhueta `pixel_art`); os valores 1 e 2 não mudam.
+  - **D-WP1-0264 [rotina]:** camada N1 pesada. O modo chega ao lote por campo novo em `textured_quad_paint`, `textured_triangle_piece` e `batch_state`.
+
+- **05/12, 16:43 (CTO, por "Dúvidas com clevel", aguarda ratificação): ANIM-EASING, rodada 2 de 2** (`.trabalho/w9b/easing/ordem-r2.md`; a r1 está em `.trabalho/w9b/easing/revisao-r1.md`). Ramo `w9b-anim-easing`, fora de `onda-wpng1-png`, sem merge, conforme o líder às 16:09.
+  - **D-WP1-0271:** as curvas Penner fora de [0, 1] ficam presas na ponta: entrada finita abaixo de 0 dá exatamente 0, e acima de 1 dá exatamente 1. Linear, os quatro nomes CSS, `cubic-bezier()` e `steps()` seguem o CSS. FATO medido: `circ_in(1.5)` dá NaN; `expo_in(1e6)` estoura; `quad_in(-0.5)` dá 0,25.
+  - **D-WP1-0272:** a resposta "Aceitar as duas (menores)" cobriu a P-EASE-4 (bandeira de antes) e a P-EASE-5 (bloco único no CMake). A ordem chama a exceção de P-EASE-6 na §1.3 e na §4, mas é o mesmo item, não há sexta pergunta. INFERÊNCIA do CTO: a glosa é do main, não o texto exato da pergunta; a confirmação depende da mensagem da AskUserQuestion.
+  - **D-WP1-0273:** a bandeira de antes (`before flag`) fica fora da v1. A omissão é declarada no cabeçalho, na frase de `steps()`, e não implementada.
+  - **D-WP1-0274:** a tabela das 10 famílias Penner vai para `src/core/easing_penner_dispatch.cpp`; `easing_dispatch.cpp` fica só com o despacho por grupo.
+  - **D-WP1-0275:** a lista de arquivos da ordem original foi escrita presumindo as respostas recomendadas. O líder escolheu "1+2", e o desvio de nomes e quantidade fica aceito como desvio nomeado, citado no commit da r2.
+
+- **05/12, 16:49 (main): `wpng1-infrafix` (31dda7a0, a39c6339, c995b059) entra na onda; preci rc 0 e selftest rc 0.**
+
+- **05/12, 17:05 (CTO, por "Dúvidas com clevel", aguarda ratificação): R2D-TEXTURE-CARD-STATE, depois do P0** (`.trabalho/w9b/ordem-r2d-texture-card-state.md`, §7; pesquisa versionada em `docs/pesquisa-textura-na-placa.md`). A contagem de "escrita recusada" ficou em 0 inteiras e 3 em parte, abaixo do piso de 10; o CTO decide no mérito.
+  - **D-WP1-0265:** a consulta por textura NÃO se congela agora; vai decidida junto com a GL-CONTEXT-LOST.
+  - **D-WP1-0266:** ressincronizar é `update_texture()` sobre o retângulo; nenhuma função nova.
+  - **D-WP1-0267:** a `R2D-TEXTURE-KEPT-BYTES` é CONTAGEM de bytes, nunca o conteúdo. Errata da hipótese do próprio CTO. A linha segue na dela, sem esperar a CARD-STATE.
+  - **D-WP1-0268: sem efeito** (não há arquivos nem prova a decidir). Não é decisão vigente.
+  - **D-WP1-0278:** a R2D-TEXTURE-CARD-STATE é absorvida pela GL-CONTEXT-LOST (linha dela no TODO), com lista fechada de cinco itens na §7 da ordem.
+  - **D-WP1-0279:** o achado do atlas viaja com a absorção: `texture()` devolve referência constante, e a célula recusada fica com conteúdo indefinido na placa.
+  - Sobem ao líder para ratificação: D-WP1-0265, 0266, 0267, 0278 e 0279.
+
+- **Estado da faixa D-WP1-0253 a 0279, lido da fonte em 05/12 (fim da tarde):** 0253 ratificada (16:08). 0254 aguarda. 0255, 0256, 0257, 0260 e 0261 aguardam ratificação (PMU). 0258, 0259, 0262, 0263 e 0264 são de rotina, sem ratificação marcada na ordem. 0265, 0266, 0267, 0278 e 0279 aguardam. 0268 sem efeito. 0271 a 0275 aguardam.
+
+- **Números 0269, 0270, 0276 e 0277: sem entrada.** Busca feita em `.trabalho/` inteiro e neste diário, em 05/12, depois das 17:05: nenhum arquivo cita esses números. Ficam livres, mas quem for numerar confere antes.

@@ -20,6 +20,7 @@ target_sources(glintfx_library PRIVATE
     named_colors.cpp
     numeric_lexeme.cpp
     color_parse.cpp
+    escape_decode.cpp
     selector_parse.cpp
     anb_parse.cpp
     specificity.cpp

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <string_view>
 
 #include <glintfx/gfss/token.hpp>
@@ -115,5 +116,22 @@ struct selector_parse_result {
 // relationship color_parse.hpp's own header comment already describes
 // for GFSS-COLOR-PARSE.
 [[nodiscard]] selector_parse_result parse_selector_list(std::string_view text);
+
+// The declared bound of the combinator chain (CADEIA-DE-COMBINADORES-SEM-
+// TETO, ESCOPO.md "Decisao 5 - teto de complexidade de seletor, com o
+// numero na mao do consumidor", D-WP1-0120). Default 256 combinators per
+// complex selector; a comma starts a new complex selector with its own
+// budget. Any value >= 0 is accepted, with no ceiling of its own
+// (D-WP1-0127): a consumer who declares a huge number takes on the cost
+// of the backtracking that comes with it. The PUBLIC name and the place
+// the consumer declares it belong to GFSS-API (TODO.md, wave W10), not
+// to this internal header.
+struct selector_parse_limits {
+    std::size_t max_combinators_per_complex_selector = 256;
+};
+
+// Same analysis as above, with the declared bound instead of the default.
+[[nodiscard]] selector_parse_result parse_selector_list(std::string_view text,
+                                                        const selector_parse_limits &limits);
 
 } // namespace glintfx::style::detail

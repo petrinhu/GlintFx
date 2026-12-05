@@ -69,6 +69,7 @@ using glintfx::style::detail::k_expected_attribute_value;
 using glintfx::style::detail::k_expected_closing_parenthesis;
 using glintfx::style::detail::k_expected_closing_quote;
 using glintfx::style::detail::k_expected_closing_square_bracket;
+using glintfx::style::detail::k_expected_combinator_chain_limit;
 using glintfx::style::detail::k_expected_comma_or_end_of_selector_list;
 using glintfx::style::detail::k_expected_end_of_anb_expression;
 using glintfx::style::detail::k_expected_identifier_after_colon;
@@ -88,6 +89,7 @@ using glintfx::style::detail::k_simple_pseudo_count;
 using glintfx::style::detail::k_simple_pseudo_names;
 using glintfx::style::detail::parse_anb;
 using glintfx::style::detail::parse_selector_list;
+using glintfx::style::detail::selector_parse_limits;
 
 // FIRST ASSERTION (this fatia's own service order, captured BEFORE
 // selector_parse.cpp existed - GODS_LAWS.md GL-20 "veja o teste
@@ -957,6 +959,145 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_enforces_not_nesting_depth_limit) {
                  "both ways (10 nesting levels ok, 11 reproved)");
 }
 
+// CADEIA-DE-COMBINADORES-SEM-TETO (D-WP1-0120, D-WP1-0127). Every expected
+// column below is computed from the construction, never read from the
+// parser: each compound and each separator is one byte, so the k-th
+// combinator of a chain sits at column 2k (its compound is at 2k-1).
+namespace {
+
+// The k-th combinator (1-based) of a cycle: a descendant space, then >, +, ~.
+std::string_view cycle_separator(std::size_t combinator_index) {
+    constexpr std::string_view cycle[] = {" ", ">", "+", "~"};
+    return cycle[(combinator_index - 1) % 4];
+}
+
+// `count` combinators between `count + 1` one-letter compounds, the four kinds alternating.
+std::string build_chain_cycle(std::size_t count) {
+    std::string text = "a";
+    for (std::size_t k = 1; k <= count; ++k) {
+        text += cycle_separator(k);
+        text += 'a';
+    }
+    return text;
+}
+
+// `count` combinators: all descendant spaces except the last one, which is `last`.
+std::string build_chain_ending_with(std::size_t count, std::string_view last) {
+    std::string text = "a";
+    for (std::size_t k = 1; k < count; ++k) {
+        text += " a";
+    }
+    text += last;
+    text += 'a';
+    return text;
+}
+
+} // namespace
+
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_accepts_a_combinator_chain_at_the_default_limit) {
+    const auto result = parse_selector_list(build_chain_cycle(256));
+    GLINTFX_CHECK(result.ok);
+    if (result.ok && !result.value.selectors.empty()) {
+        GLINTFX_CHECK_EQ(result.value.selectors.front().rest.size(), static_cast<std::size_t>(256));
+    }
+    std::println("gltfx_gfss_parse_selector_list_accepts_a_combinator_chain_at_the_default_limit: "
+                 "256 combinators ok={}",
+                 result.ok);
+}
+
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_refuses_the_257th_combinator_where_it_stands) {
+    const auto result = parse_selector_list(build_chain_cycle(257));
+    GLINTFX_CHECK(!result.ok);
+    GLINTFX_CHECK(result.diagnostic.expected == k_expected_combinator_chain_limit);
+    GLINTFX_CHECK_EQ(result.diagnostic.line, static_cast<std::uint32_t>(1));
+    GLINTFX_CHECK_EQ(result.diagnostic.column, static_cast<std::uint32_t>(2 * 257));
+    std::println("gltfx_gfss_parse_selector_list_refuses_the_257th_combinator_where_it_stands: "
+                 "line={} column={}",
+                 result.diagnostic.line, result.diagnostic.column);
+}
+
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_counts_every_combinator_kind_the_same_way) {
+    // The 257th combinator is refused whatever its kind: the descendant
+    // space and the three explicit ones share one budget.
+    constexpr std::string_view kinds[] = {" ", ">", "+", "~"};
+    for (const std::string_view kind : kinds) {
+        const auto result = parse_selector_list(build_chain_ending_with(257, kind));
+        GLINTFX_CHECK(!result.ok);
+        GLINTFX_CHECK(result.diagnostic.expected == k_expected_combinator_chain_limit);
+        GLINTFX_CHECK_EQ(result.diagnostic.column, static_cast<std::uint32_t>(2 * 257));
+    }
+}
+
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_combinator_limit_applies_inside_not_argument) {
+    // Counted from the argument's own first byte, the same convention as
+    // gltfx_gfss_parse_selector_list_not_diagnostic_points_inside_the_argument.
+    const auto refused = parse_selector_list(":not(" + build_chain_cycle(257) + ")");
+    GLINTFX_CHECK(!refused.ok);
+    GLINTFX_CHECK(refused.diagnostic.expected == k_expected_combinator_chain_limit);
+    GLINTFX_CHECK_EQ(refused.diagnostic.line, static_cast<std::uint32_t>(1));
+    GLINTFX_CHECK_EQ(refused.diagnostic.column, static_cast<std::uint32_t>(2 * 257));
+
+    const auto accepted = parse_selector_list(":not(" + build_chain_cycle(256) + ")");
+    GLINTFX_CHECK(accepted.ok);
+}
+
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_combinator_limit_is_per_complex_selector) {
+    // A comma starts a new complex selector with its own budget: 256 + 256 passes.
+    const auto result = parse_selector_list(build_chain_cycle(256) + ", " + build_chain_cycle(256));
+    GLINTFX_CHECK(result.ok);
+    if (result.ok) {
+        GLINTFX_CHECK_EQ(result.value.selectors.size(), static_cast<std::size_t>(2));
+    }
+}
+
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_declared_combinator_limit_is_respected_on_both_sides) {
+    const selector_parse_limits three{.max_combinators_per_complex_selector = 3};
+    GLINTFX_CHECK(parse_selector_list("a b c d", three).ok);
+    const auto over_three = parse_selector_list("a b c d e", three);
+    GLINTFX_CHECK(!over_three.ok);
+    GLINTFX_CHECK(over_three.diagnostic.expected == k_expected_combinator_chain_limit);
+    // The fourth combinator is the space at column 8 (a=1, space=2, b=3, ...).
+    GLINTFX_CHECK_EQ(over_three.diagnostic.column, static_cast<std::uint32_t>(8));
+
+    const selector_parse_limits none{.max_combinators_per_complex_selector = 0};
+    GLINTFX_CHECK(parse_selector_list("a", none).ok);
+    const auto over_zero = parse_selector_list("a b", none);
+    GLINTFX_CHECK(!over_zero.ok);
+    GLINTFX_CHECK(over_zero.diagnostic.expected == k_expected_combinator_chain_limit);
+    GLINTFX_CHECK_EQ(over_zero.diagnostic.column, static_cast<std::uint32_t>(2));
+}
+
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_combinator_refusal_stops_before_the_rest) {
+    // The 257th combinator is the space before `[`. A parser that read on
+    // would report attribute_name at column 515; the limit must win, at 514.
+    const auto result = parse_selector_list(build_chain_cycle(256) + " [");
+    GLINTFX_CHECK(!result.ok);
+    GLINTFX_CHECK(result.diagnostic.expected == k_expected_combinator_chain_limit);
+    GLINTFX_CHECK_EQ(result.diagnostic.column, static_cast<std::uint32_t>(2 * 257));
+}
+
+// The declared bound must reach the argument of `:not()`, which is a complex
+// selector of its own (the mutant that resets the limits there is killed here).
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_declared_limit_reaches_inside_not_argument) {
+    const selector_parse_limits none{.max_combinators_per_complex_selector = 0};
+    const auto refused = parse_selector_list(":not(a b)", none);
+    GLINTFX_CHECK(!refused.ok);
+    GLINTFX_CHECK(refused.diagnostic.expected == k_expected_combinator_chain_limit);
+    // Counted inside the argument: the space is its second byte.
+    GLINTFX_CHECK_EQ(refused.diagnostic.column, static_cast<std::uint32_t>(2));
+    GLINTFX_CHECK(parse_selector_list(":not(a)", none).ok);
+}
+
+// A space before an explicit combinator belongs to no combinator: the refusal
+// sits on the '>' itself (a=1, space=2, '>'=3), not on the space before it.
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_explicit_combinator_refused_at_its_own_token) {
+    const selector_parse_limits none{.max_combinators_per_complex_selector = 0};
+    const auto refused = parse_selector_list("a >a", none);
+    GLINTFX_CHECK(!refused.ok);
+    GLINTFX_CHECK(refused.diagnostic.expected == k_expected_combinator_chain_limit);
+    GLINTFX_CHECK_EQ(refused.diagnostic.column, static_cast<std::uint32_t>(3));
+}
+
 // THIRTEEN OF THE COUNT, PRODUCED FOR REAL BY THIS LAYER (GODS_LAWS.md
 // GL-40 - gfss_tokenizer_test.cpp's own T2 proves format for the WHOLE
 // shared list and production for the tokenizer's own original four;
@@ -997,6 +1138,7 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_diagnostics_are_produced_from_the_sh
     struct diagnostic_sample {
         std::string_view source;
         std::string_view expected_identifier;
+        std::size_t max_combinators = 256;
     };
     static constexpr diagnostic_sample k_selector_diagnostic_samples[] = {
         {"", k_expected_simple_selector},
@@ -1027,6 +1169,12 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_diagnostics_are_produced_from_the_sh
         // produced from the shared vocabulary, the same division of
         // labor every other row here already follows.
         {":placeholder-shown", k_expected_answerable_pseudo_class},
+        // CADEIA-DE-COMBINADORES-SEM-TETO (D-WP1-0120) - its own one row: a
+        // complex selector with ZERO declared combinators allowed ("a b"
+        // is one past it). Its dedicated tests above prove the boundary
+        // and the position; this row only proves the diagnostic comes from
+        // the shared vocabulary.
+        {"a b", k_expected_combinator_chain_limit, 0},
     };
     static_assert(std::size(k_selector_diagnostic_samples) ==
                       count_owned_by(gfss_diagnostic_producer::selector_parse),
@@ -1036,7 +1184,9 @@ GLINTFX_TEST(gltfx_gfss_parse_selector_list_diagnostics_are_produced_from_the_sh
 
     std::size_t swept = 0;
     for (const diagnostic_sample &sample : k_selector_diagnostic_samples) {
-        GLINTFX_CHECK(parse_selector_list(sample.source).diagnostic.expected ==
+        const selector_parse_limits limits{.max_combinators_per_complex_selector =
+                                               sample.max_combinators};
+        GLINTFX_CHECK(parse_selector_list(sample.source, limits).diagnostic.expected ==
                       sample.expected_identifier);
         ++swept;
     }
@@ -1356,4 +1506,107 @@ GLINTFX_TEST(diagnostic_vocabulary_has_no_duplicate_word) {
     std::println(
         "diagnostic_vocabulary_has_no_duplicate_word: {} pair(s) compared, {} identifier(s)",
         compared, k_expected_vocabulary_count);
+}
+
+// GFSS-IDENT-ESCAPE-DECODE (D-WP1-0122): the analyzer decodes an escape
+// ONCE, before the name is stored, and keeps the raw text out of every
+// name it hands to the matcher. Each expectation is a value the CSS
+// Syntax 3 norm fixes by hand (gfss_escape_decode_test.cpp holds the
+// full table; these are the analyzer-side witnesses).
+// Continuation inside a quoted attribute value runs through the string
+// branch of parse_attribute_value (escape_mode::string): backslash + LF
+// is removed, so "a\<LF>b" decodes to "ab". Read as identifier it would
+// keep the backslash and the newline (the M5 mutant of the review).
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_removes_a_continuation_in_a_quoted_value) {
+    const auto result = parse_selector_list("[k=\"a\\\nb\"]");
+    GLINTFX_CHECK(result.ok);
+    if (result.ok) {
+        GLINTFX_CHECK(result.value.selectors.front().head.simple_selectors[0].attribute_value ==
+                      "ab");
+    }
+}
+
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_decodes_escapes_in_names_and_values) {
+    const auto dot = parse_selector_list(".a\\:b");
+    GLINTFX_CHECK(dot.ok);
+    if (dot.ok) {
+        GLINTFX_CHECK(dot.value.selectors.front().head.simple_selectors[0].name == "a:b");
+    }
+    const auto hash = parse_selector_list("#a\\31");
+    GLINTFX_CHECK(hash.ok);
+    if (hash.ok) {
+        GLINTFX_CHECK(hash.value.selectors.front().head.simple_selectors[0].name == "a1");
+    }
+    const auto type = parse_selector_list("\\64 iv");
+    GLINTFX_CHECK(type.ok);
+    if (type.ok) {
+        GLINTFX_CHECK(type.value.selectors.front().head.simple_selectors[0].name == "div");
+    }
+    const auto attr = parse_selector_list("[d\\61ta-x=\"v\\61l\"]");
+    GLINTFX_CHECK(attr.ok);
+    if (attr.ok) {
+        const auto &simple = attr.value.selectors.front().head.simple_selectors[0];
+        GLINTFX_CHECK(simple.name == "data-x");
+        GLINTFX_CHECK(simple.attribute_value == "val");
+    }
+    // The space after the hex escape is consumed: "\61 b" is "ab", not U+061B.
+    const auto spaced = parse_selector_list("[k=\\61 b]");
+    GLINTFX_CHECK(spaced.ok);
+    if (spaced.ok) {
+        GLINTFX_CHECK(spaced.value.selectors.front().head.simple_selectors[0].attribute_value ==
+                      "ab");
+    }
+}
+
+// The vocabulary is searched with the DECODED name, so an escaped
+// spelling of a known pseudo is accepted, and an escaped orphan is still
+// refused by its own diagnostic, never silently accepted.
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_checks_pseudo_vocabulary_after_decoding) {
+    const auto hover = parse_selector_list(":hov\\65r");
+    GLINTFX_CHECK(hover.ok);
+    if (hover.ok) {
+        const auto &simple = hover.value.selectors.front().head.simple_selectors[0];
+        GLINTFX_CHECK(simple.kind == gfss_simple_selector_kind::pseudo_class);
+        GLINTFX_CHECK(simple.name == "hover");
+    }
+    const auto orphan = parse_selector_list(":placeholder\\-shown");
+    GLINTFX_CHECK(!orphan.ok);
+    if (!orphan.ok) {
+        GLINTFX_CHECK(orphan.diagnostic.expected == k_expected_answerable_pseudo_class);
+    }
+    const auto unknown = parse_selector_list(":bogu\\73");
+    GLINTFX_CHECK(!unknown.ok);
+    if (!unknown.ok) {
+        GLINTFX_CHECK(unknown.diagnostic.expected == k_expected_known_pseudo_class);
+    }
+    const auto element = parse_selector_list("::bef\\6fre");
+    GLINTFX_CHECK(element.ok);
+    if (element.ok) {
+        const auto &simple = element.value.selectors.front().head.simple_selectors[0];
+        GLINTFX_CHECK(simple.kind == gfss_simple_selector_kind::pseudo_element);
+        GLINTFX_CHECK(simple.name == "before");
+    }
+}
+
+// The functional name is decoded too, so `n\6ft(` IS `:not(`, and the
+// argument it parses is the raw text decoded exactly once: `.x\5c 41`
+// is the class of the four bytes x \ 4 1, never the decoded `xA`.
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_decodes_the_not_name_and_only_once) {
+    const auto not_selector = parse_selector_list(":n\\6ft(.a)");
+    GLINTFX_CHECK(not_selector.ok);
+    if (not_selector.ok) {
+        const auto &simple = not_selector.value.selectors.front().head.simple_selectors[0];
+        GLINTFX_CHECK(simple.kind == gfss_simple_selector_kind::pseudo_function);
+        GLINTFX_CHECK(simple.name == "not");
+        GLINTFX_CHECK_EQ(simple.not_selectors.size(), static_cast<std::size_t>(1));
+    }
+    const auto once = parse_selector_list(":not(.x\\5c 41)");
+    GLINTFX_CHECK(once.ok);
+    if (once.ok) {
+        const auto &inner = once.value.selectors.front().head.simple_selectors[0].not_selectors;
+        GLINTFX_CHECK_EQ(inner.size(), static_cast<std::size_t>(1));
+        if (!inner.empty()) {
+            GLINTFX_CHECK(inner.front().head.simple_selectors[0].name == "x\\41");
+        }
+    }
 }

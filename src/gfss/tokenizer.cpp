@@ -66,6 +66,7 @@ namespace glintfx::style {
 namespace {
 
 using detail::advance_code_point;
+using detail::advance_newline;
 using detail::at_end;
 using detail::consume_escaped_code_point;
 using detail::consume_ident_sequence;
@@ -376,7 +377,7 @@ void consume_string_escape(gltfx_gfss_cursor &cursor) noexcept {
         return;
     }
     if (detail::is_newline(peek(cursor))) {
-        advance_code_point(cursor);
+        advance_newline(cursor); // a CR LF continuation consumes both bytes (D-WP1-0121)
         return;
     }
     consume_escaped_code_point(cursor);

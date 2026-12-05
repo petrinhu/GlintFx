@@ -37,6 +37,7 @@
 #include <EGL/eglext.h>
 #include <wayland-client.h>
 #include <wayland-egl.h>
+#include <xdg-shell-client-protocol.h>
 
 #include "platform/wayland/display_adapter.hpp"
 #include "platform/wayland/egl_context_adapter.hpp"
@@ -65,6 +66,13 @@ constexpr int k_unknown_case = 2;
 // Exit code of a declared gap (D-WP1-0183): a product finding with a red case and its real output.
 constexpr int k_declared_gap = 4;
 bool declared_gap_seen = false;
+// Target of this run (R3 order §2): the fake compositor, or the real KWin of the container.
+enum class target_kind { falso, kwin };
+target_kind g_target = target_kind::falso;
+bool g_refused = false;
+// The KWin's own socket inside the container (I2): the image's entrypoint names the relay
+// "glintfx-test" and KWin "glintfx-test-upstream", and this run connects to KWin directly.
+constexpr const char *k_kwin_socket = "/run/glintfx-test/glintfx-test-upstream";
 // The case's own alarm, shorter than the vigia of the round (60 s), so a stall dies with a named
 // signal.
 constexpr unsigned k_case_alarm_s = 50;
@@ -85,8 +93,8 @@ struct gl_calls {
 };
 
 void report_case(std::string_view name, bool ok) {
-    std::printf("caso=%.*s resultado=%s\n", static_cast<int>(name.size()), name.data(),
-                ok ? "ok" : "falha");
+    std::printf("caso=%.*s alvo=%s resultado=%s\n", static_cast<int>(name.size()), name.data(),
+                g_target == target_kind::falso ? "falso" : "kwin", ok ? "ok" : "falha");
 }
 
 void report_counts(const wl_fake::fake_counts &counts) {
@@ -364,6 +372,53 @@ bool pixel_is_clear_colour(const wl_fake::fake_counts &counts) {
            channel_near((value >> 8) & 0xffU, k_clear_g) && channel_near(value & 0xffU, k_clear_b);
 }
 
+using steady = std::chrono::steady_clock;
+
+long long elapsed_ms(steady::time_point since) {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(steady::now() - since).count();
+}
+
+// The budget of one swap (k_frame_callback_budget_ms = 100, egl_context_adapter.hpp) plus the
+// margin this case allows for scheduling. A swap that takes longer than this is a stall, not a slow
+// frame.
+constexpr long long k_swap_ceiling_ms = 500;
+
+bool presented_ok(const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    return !outcome.has_error() && outcome.value() == gltfx_present_outcome::presented;
+}
+
+bool skipped_hidden(const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    return !outcome.has_error() && outcome.value() == gltfx_present_outcome::skipped_hidden;
+}
+
+const char *outcome_label(const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    if (outcome.has_error()) {
+        return "erro";
+    }
+    if (presented_ok(outcome)) {
+        return "presented";
+    }
+    if (skipped_hidden(outcome)) {
+        return "skipped_hidden";
+    }
+    return "outro";
+}
+
+void print_outcome(const char *label, int index, const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    if (outcome.has_error()) {
+        const std::string_view rejected = outcome.err().rejected_value();
+        std::printf("%s=%d desfecho=erro rejeitado=%.*s os=%lld\n", label, index,
+                    static_cast<int>(rejected.size()), rejected.data(),
+                    static_cast<long long>(outcome.err().os_error_code()));
+    } else if (presented_ok(outcome)) {
+        std::printf("%s=%d desfecho=presented\n", label, index);
+    } else if (skipped_hidden(outcome)) {
+        std::printf("%s=%d desfecho=skipped_hidden\n", label, index);
+    } else {
+        std::printf("%s=%d desfecho=outro\n", label, index);
+    }
+}
+
 bool case_e1() {
     const wl_fake::fake_config config{
         .frames = wl_fake::frame_policy::answer_done, .shm = true, .release_buffers = true};
@@ -427,9 +482,67 @@ std::ptrdiff_t last_index(const std::vector<std::string> &requests, std::string_
 // (libwayland uses it as-is, F3), WAYLAND_DISPLAY is removed, and XDG_RUNTIME_DIR is an empty
 // private directory made by this case. Declaration order: the fake first (destroyed last), the
 // adapters after.
+// The KWin target's peer check (R3 order §4, E0 items 2 to 4): the process at the other end of a
+// connected Unix socket is a kwin_wayland, read from /proc/<pid>/comm after SO_PEERCRED.
+bool kwin_peer(int fd, std::string &detail) {
+    ucred cred{};
+    socklen_t len = sizeof cred;
+    if (::getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cred, &len) != 0) {
+        return false;
+    }
+    char comm_path[64];
+    std::snprintf(comm_path, sizeof comm_path, "/proc/%d/comm", static_cast<int>(cred.pid));
+    std::FILE *comm = std::fopen(comm_path, "r");
+    if (comm == nullptr) {
+        return false;
+    }
+    char name[64] = {};
+    const bool read = std::fgets(name, sizeof name, comm) != nullptr;
+    std::fclose(comm);
+    if (!read) {
+        return false;
+    }
+    std::string text(name);
+    while (!text.empty() && text.back() == '\n') {
+        text.pop_back();
+    }
+    if (text != "kwin_wayland") {
+        return false;
+    }
+    detail = "pid=" + std::to_string(static_cast<long long>(cred.pid));
+    return true;
+}
+
+// E0 items 2 and 3 of the KWin target: a probe socket of its own, connected to the absolute path,
+// before any request on the wire. Returns false (a refusal) when the peer is not kwin_wayland.
+bool probe_kwin_socket() {
+    const int probe = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    if (probe < 0) {
+        return false;
+    }
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    std::strncpy(addr.sun_path, k_kwin_socket, sizeof addr.sun_path - 1);
+    const bool connected = ::connect(probe, reinterpret_cast<sockaddr *>(&addr), sizeof addr) == 0;
+    std::string detail;
+    const bool peer_ok = connected && kwin_peer(probe, detail);
+    ::close(probe);
+    if (!peer_ok) {
+        std::fprintf(stderr, "wl_real_ports_egl_fixture: recusa: o par de %s não é kwin_wayland\n",
+                     k_kwin_socket);
+        return false;
+    }
+    std::printf("par=kwin_wayland %s caminho=%s\n", detail.c_str(), k_kwin_socket);
+    return !runtime_path_open();
+}
+
 class adapter_path {
   public:
-    explicit adapter_path(wl_fake::fake_config config) {
+    explicit adapter_path(wl_fake::fake_config config, target_kind target = target_kind::falso) {
+        kwin_ = target == target_kind::kwin;
+        if (kwin_) {
+            return;
+        }
         int fds[2] = {-1, -1};
         if (::socketpair(AF_UNIX, SOCK_STREAM, 0, fds) == 0) {
             client_fd_ = fds[0];
@@ -452,6 +565,29 @@ class adapter_path {
     // Sets the environment of the product's own connection, then opens the four adapters in order.
     // Returns false at the first step that does not open, naming it on stdout.
     bool open_all() {
+        if (kwin_) {
+            // R3 §2: WAYLAND_SOCKET goes, WAYLAND_DISPLAY is the absolute KWin socket, and
+            // XDG_RUNTIME_DIR is this case's own empty private directory, all before any call.
+            if (!make_runtime_dir()) {
+                std::printf("E2: pré-condição do caminho dos adaptadores falhou\n");
+                return false;
+            }
+            ::unsetenv("WAYLAND_SOCKET");
+            ::setenv("XDG_RUNTIME_DIR", runtime_dir_.c_str(), 1);
+            ::setenv("WAYLAND_DISPLAY", k_kwin_socket, 1);
+            if (display_.open().has_error()) {
+                std::printf("E2: wayland_display_adapter::open() falhou (kwin)\n");
+                return false;
+            }
+            std::string detail;
+            if (!kwin_peer(wl_display_get_fd(display_.native_display()), detail)) {
+                std::fprintf(stderr,
+                             "wl_real_ports_egl_fixture: recusa: descritor real sem kwin\n");
+                g_refused = true;
+                return false;
+            }
+            return open_adapters();
+        }
         if (fake_ == nullptr || client_fd_ < 0 || !peer_is_self(client_fd_) ||
             !unnamed_socket(client_fd_) || !make_runtime_dir()) {
             std::printf("E2: pré-condição do caminho dos adaptadores falhou\n");
@@ -465,6 +601,11 @@ class adapter_path {
             std::printf("E2: wayland_display_adapter::open() falhou\n");
             return false;
         }
+        return open_adapters();
+    }
+
+    // The shell, window and EGL adapters, in the same order for both targets.
+    bool open_adapters() {
         if (shell_.open(display_).has_error()) {
             std::printf("E2: wayland_shell_adapter::open() falhou\n");
             return false;
@@ -485,9 +626,11 @@ class adapter_path {
         return egl_.swap_buffers();
     }
 
+    [[nodiscard]] bool is_kwin() const noexcept { return kwin_; }
     [[nodiscard]] wl_fake::fake_compositor &fake() noexcept { return *fake_; }
     [[nodiscard]] wayland_display_adapter &display() noexcept { return display_; }
     [[nodiscard]] wayland_egl_context_adapter &egl() noexcept { return egl_; }
+    [[nodiscard]] wayland_window_adapter &window() noexcept { return window_; }
 
   private:
     // Private, empty, mode 0700, named by this case (GL-09: never the host's runtime directory).
@@ -501,6 +644,7 @@ class adapter_path {
     }
 
     int client_fd_ = -1;
+    bool kwin_ = false;
     std::unique_ptr<wl_fake::fake_compositor> fake_;
     std::string runtime_dir_;
     wayland_display_adapter display_;
@@ -515,12 +659,15 @@ class adapter_path {
 // applies the configure) and wayland.xml (a frame callback applies to the next commit);
 // frame_request_present.hpp (the order of the presentation). The gpu check is E0's second half
 // (GL-09 rule 5, gpu.hpp).
+// E2 - the first presentation through the real adapters (R3 §1.1, pair "e2"). Common half, both
+// targets: open_all, llvmpipe, the first swap is presented inside the ceiling, gpu software.
+// Falso half (the R2 oracle, unchanged): the order ack_configure < frame < commit, the counts.
 bool case_e2() {
     const wl_fake::fake_config config{.frames = wl_fake::frame_policy::answer_done,
                                       .shm = true,
                                       .xdg = true,
                                       .release_buffers = true};
-    adapter_path path(config);
+    adapter_path path(config, g_target);
     if (!path.open_all()) {
         return false;
     }
@@ -530,44 +677,32 @@ bool case_e2() {
     }
     gl.clear_color(0.2F, 0.4F, 0.6F, 1.0F);
     gl.clear(k_gl_color_buffer_bit);
+    const steady::time_point start = steady::now();
     const auto presented = path.present();
-    (void)path.display().roundtrip(); // the commit is parsed before the sync is answered
-    const wl_fake::fake_counts counts = path.fake().counts();
-    report_counts(counts);
+    const bool in_ceiling = elapsed_ms(start) <= k_swap_ceiling_ms;
     const gltfx_gpu_info gpu = path.egl().gpu();
     std::printf("gpu kind=%d name=%.*s\n", static_cast<int>(gpu.kind),
                 static_cast<int>(gpu.name.size()), gpu.name.data());
+    print_outcome("primeira", 0, presented);
+    const bool common = in_ceiling && !presented.has_error() &&
+                        presented.value() == gltfx_present_outcome::presented &&
+                        gpu.kind == gltfx_gpu_kind::software;
+    if (g_target == target_kind::kwin) {
+        return common;
+    }
+    (void)path.display().roundtrip(); // the commit is parsed before the sync is answered
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
     const std::ptrdiff_t ack = first_index(counts.requests, "xdg_surface.ack_configure");
     const std::ptrdiff_t frame = first_index(counts.requests, "wl_surface.frame");
     const std::ptrdiff_t commit = last_index(counts.requests, "wl_surface.commit");
     std::printf("ordem: ack=%td frame=%td commit=%td\n", ack, frame, commit);
-    return !presented.has_error() && presented.value() == gltfx_present_outcome::presented &&
-           ack >= 0 && frame > ack && commit > frame && counts.frame == 1 &&
+    return common && ack >= 0 && frame > ack && commit > frame && counts.frame == 1 &&
            counts.commit_with_buffer == 1 && counts.ack_configure == 1 &&
-           counts.last_ack_serial == counts.last_configure_serial && counts.unknown.empty() &&
-           gpu.kind == gltfx_gpu_kind::software;
+           counts.last_ack_serial == counts.last_configure_serial && counts.unknown.empty();
 }
 
 // ------------------------------------------------------- E3 to E10 ---
-
-using steady = std::chrono::steady_clock;
-
-long long elapsed_ms(steady::time_point since) {
-    return std::chrono::duration_cast<std::chrono::milliseconds>(steady::now() - since).count();
-}
-
-// The budget of one swap (k_frame_callback_budget_ms = 100, egl_context_adapter.hpp) plus the
-// margin this case allows for scheduling. A swap that takes longer than this is a stall, not a slow
-// frame.
-constexpr long long k_swap_ceiling_ms = 500;
-
-bool presented_ok(const gltfx_rslt<gltfx_present_outcome> &outcome) {
-    return !outcome.has_error() && outcome.value() == gltfx_present_outcome::presented;
-}
-
-bool skipped_hidden(const gltfx_rslt<gltfx_present_outcome> &outcome) {
-    return !outcome.has_error() && outcome.value() == gltfx_present_outcome::skipped_hidden;
-}
 
 bool platform_failure_at_swap(const gltfx_rslt<gltfx_present_outcome> &outcome) {
     return outcome.has_error() && outcome.err().rejected_value() == "egl_swap_buffers";
@@ -576,23 +711,36 @@ bool platform_failure_at_swap(const gltfx_rslt<gltfx_present_outcome> &outcome) 
 // E3 - ten presentations, the fake answers every frame: one wl_surface.frame per presentation.
 // Oracle: the count of the frame requests (wayland.xml, frame) against the count of presentations;
 // the Mesa with swap interval 0 asks nothing else (F4, measured here, not copied from the comment).
+// E3 - ten presentations (R3 §1.1, pair "e3"). Common half, both targets: each presentation is
+// presented inside the ceiling, the ceiling is the same on both sides. Falso half (R2 oracle): the
+// fake counted one frame request per presentation.
 bool case_e3() {
     adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
                                            .shm = true,
                                            .xdg = true,
-                                           .release_buffers = true});
+                                           .release_buffers = true},
+                      g_target);
     if (!path.open_all()) {
         return false;
     }
     bool all_presented = true;
+    bool each_in_ceiling = true;
     for (int i = 0; i < 10; ++i) {
-        all_presented = presented_ok(path.present()) && all_presented;
+        const steady::time_point start = steady::now();
+        const auto outcome = path.present();
+        const long long took = elapsed_ms(start);
+        each_in_ceiling = each_in_ceiling && took <= k_swap_ceiling_ms;
+        std::printf("chamada=%d ms=%lld desfecho=%s\n", i, took, outcome_label(outcome));
+        all_presented = presented_ok(outcome) && all_presented;
+    }
+    if (g_target == target_kind::kwin) {
+        return all_presented && each_in_ceiling;
     }
     (void)path.display().roundtrip();
     const wl_fake::fake_counts counts = path.fake().counts();
     report_counts(counts);
     std::printf("apresentações=10 frames=%zu\n", counts.frame);
-    return all_presented && counts.frame == 10 && counts.unknown.empty();
+    return all_presented && each_in_ceiling && counts.frame == 10 && counts.unknown.empty();
 }
 
 // E4 - the fake answers done at the instant it receives the frame, before the commit that carries
@@ -688,8 +836,14 @@ void stall_watchdog(adapter_path *path, const std::atomic<bool> *done) {
         if (started == 0 || now_ms() - started < k_stall_budget_ms) {
             continue;
         }
-        const wl_fake::fake_counts counts = path->fake().counts();
         std::printf("chamada_travada=%d travada_ms=%lld\n", swap_index.load(), now_ms() - started);
+        if (path->is_kwin()) {
+            // The KWin target has no fake counts, and a stall there is a red case, never a gap.
+            std::printf("caso=travamento alvo=kwin resultado=falha\n");
+            std::fflush(stdout);
+            std::_Exit(1);
+        }
+        const wl_fake::fake_counts counts = path->fake().counts();
         std::printf("contagem_no_travamento: buffer_created=%zu commit_with_buffer=%zu "
                     "buffer_release_sent=%zu frame=%zu\n",
                     counts.buffer_created, counts.commit_with_buffer, counts.buffer_release_sent,
@@ -700,7 +854,7 @@ void stall_watchdog(adapter_path *path, const std::atomic<bool> *done) {
         const bool gap = inside && counts.buffer_created >= 1 && counts.buffer_release_sent == 0;
         std::printf("dentro_de_eglSwapBuffers=%d chamada=%d\n", inside ? 1 : 0, swap_index.load());
         std::printf("caso=e6 resultado=%s\n", gap ? "lacuna" : "falha");
-        (void)std::fflush(stdout);
+        std::fflush(stdout);
         std::_Exit(gap ? k_declared_gap : 1);
     }
 }
@@ -752,16 +906,24 @@ bool case_e6() {
 
 // e6_controle - the same twenty swaps with buffer releases on. It must be green, 20 of 20 inside
 // the ceiling: the difference from E6 is the missing release, not the swap itself.
+// e6_controle - twenty swaps with buffer releases on (R3 §1.1, pair "e6_controle"). Both targets:
+// 20 of 20 presented inside the ceiling. Falso half: the fake sent at least one release.
 bool case_e6_controle() {
     adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
                                            .shm = true,
                                            .xdg = true,
-                                           .release_buffers = true});
+                                           .release_buffers = true},
+                      g_target);
     if (!path.open_all()) {
         return false;
     }
     bool bounded = true;
     const bool all_presented = run_watched_swaps(path, true, bounded);
+    if (g_target == target_kind::kwin) {
+        std::printf("controle_20_de_20=%d limitadas_pelo_teto=%d\n", all_presented ? 1 : 0,
+                    bounded ? 1 : 0);
+        return bounded && all_presented;
+    }
     (void)path.display().roundtrip();
     const wl_fake::fake_counts counts = path.fake().counts();
     report_counts(counts);
@@ -797,21 +959,57 @@ bool case_e7() {
            second.err().rejected_value() == "wl_surface" && counts.error_sent >= 1;
 }
 
-// Prints one swap's outcome: the value, or the error's rejected value and os code.
-void print_outcome(const char *label, int index, const gltfx_rslt<gltfx_present_outcome> &outcome) {
-    if (outcome.has_error()) {
-        const std::string_view rejected = outcome.err().rejected_value();
-        std::printf("%s=%d desfecho=erro rejeitado=%.*s os=%lld\n", label, index,
-                    static_cast<int>(rejected.size()), rejected.data(),
-                    static_cast<long long>(outcome.err().os_error_code()));
-    } else if (presented_ok(outcome)) {
-        std::printf("%s=%d desfecho=presented\n", label, index);
-    } else if (skipped_hidden(outcome)) {
-        std::printf("%s=%d desfecho=skipped_hidden\n", label, index);
-    } else {
-        std::printf("%s=%d desfecho=outro\n", label, index);
+// E7 pair, same provocation on both targets (R3 §1.1, "e7_par"): after the first presented swap,
+// wl_surface_set_buffer_scale(surface, 0), a flush and a roundtrip barrier, which must return -1.
+// Then up to two swaps. Oracle (connection_failure.hpp:60): the first call after the barrier
+// returns platform_failure with os_error_code EPROTO and rejected_value "wl_surface"; nothing is
+// presented after the barrier; every call inside the ceiling. The raw eglSwapBuffers value is
+// printed. Falso half: the fake counted the protocol error it sent (error_sent >= 1).
+bool case_e7_par() {
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = true},
+                      g_target);
+    if (!path.open_all()) {
+        return false;
     }
+    if (!presented_ok(path.present())) {
+        return false;
+    }
+    wl_surface_set_buffer_scale(path.window().surface(), 0);
+    (void)wl_display_flush(path.display().native_display());
+    const int barrier = wl_display_roundtrip(path.display().native_display());
+    std::printf("barreira_roundtrip=%d\n", barrier);
+    bool any_presented = false;
+    bool in_ceiling = true;
+    gltfx_rslt<gltfx_present_outcome> first_error = path.present();
+    for (int i = 0; i < 2; ++i) {
+        const steady::time_point start = steady::now();
+        const auto outcome = path.present();
+        in_ceiling = in_ceiling && elapsed_ms(start) <= k_swap_ceiling_ms;
+        any_presented = any_presented || presented_ok(outcome);
+        std::printf("depois_da_barreira=%d ms=%lld desfecho=%s\n", i, elapsed_ms(start),
+                    outcome_label(outcome));
+        if (i == 0) {
+            first_error = outcome;
+        }
+    }
+    if (g_target == target_kind::kwin) {
+        return barrier == -1 && first_error.has_error() &&
+               first_error.err().os_error_code() == EPROTO &&
+               first_error.err().rejected_value() == "wl_surface" && !any_presented && in_ceiling;
+    }
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    return barrier == -1 && first_error.has_error() &&
+           first_error.err().os_error_code() == EPROTO &&
+           first_error.err().rejected_value() == "wl_surface" && !any_presented && in_ceiling &&
+           counts.error_sent >= 1;
 }
+
+// Prints one swap's outcome: the value, or the error's rejected value and os code.
 
 constexpr long long k_close_wait_ms = 2000;
 
@@ -981,7 +1179,44 @@ struct case_entry {
     bool (*run)();
 };
 
+// medir_minimizado - the R3 order's step 0 (§3), a measurement and not a case: on the real KWin it
+// presents once, minimizes the toplevel, and times ten swaps. It prints the raw numbers; the branch
+// (i), (ii) or (iii) is read from them. Nothing here decides a branch.
+
+bool case_medir_minimizado() {
+    adapter_path path(wl_fake::fake_config{}, target_kind::kwin);
+    if (!path.open_all()) {
+        return false;
+    }
+    const auto first = path.present();
+    print_outcome("primeira", 0, first);
+    if (!presented_ok(first)) {
+        return false;
+    }
+    xdg_toplevel_set_minimized(path.window().toplevel());
+    (void)path.display().roundtrip();
+    int presented = 0;
+    int skipped = 0;
+    int failed = 0;
+    for (int i = 0; i < 10; ++i) {
+        const steady::time_point start = steady::now();
+        const auto outcome = path.present();
+        const long long took = elapsed_ms(start);
+        std::printf("chamada=%d ms=%lld desfecho=%s\n", i, took, outcome_label(outcome));
+        presented += presented_ok(outcome) ? 1 : 0;
+        skipped += skipped_hidden(outcome) ? 1 : 0;
+        failed += outcome.has_error() ? 1 : 0;
+    }
+    std::printf("suspenso=%d\n",
+                path.window().state().state(glintfx::platform::window_state_bit::suspended) ? 1
+                                                                                            : 0);
+    std::printf("chamadas=10 presented=%d skipped_hidden=%d falhas=%d\n", presented, skipped,
+                failed);
+    return true;
+}
+
 constexpr case_entry k_cases[] = {
+    {"medir_minimizado", &case_medir_minimizado},
     {"e1", &case_e1},
     {"e2", &case_e2},
     {"e3", &case_e3},
@@ -990,6 +1225,7 @@ constexpr case_entry k_cases[] = {
     {"e6", &case_e6},
     {"e6_controle", &case_e6_controle},
     {"e7", &case_e7},
+    {"e7_par", &case_e7_par},
     {"e8", &case_e8},
     {"e9", &case_e9},
     {"e10", &case_e10},
@@ -1029,28 +1265,68 @@ extern "C" EGLBoolean EGLAPIENTRY eglSwapBuffers(EGLDisplay dpy, EGLSurface surf
     return result;
 }
 
+// The cases that have a KWin side (R3 order §1.1). Others asked with --alvo kwin are refused
+// with 2. The measurement is KWin-only; with --alvo falso it is refused the same way.
+// R3 §1 pairs: the cases with "_par" run on both targets with the same code. Branch (ii) of §3
+// (KWin keeps the presented frames suspended, see medir_minimizado) keeps e5 and e9 falso-only.
+bool case_allowed(std::string_view name, target_kind target) {
+    if (name == "medir_minimizado") {
+        return target == target_kind::kwin;
+    }
+    if (target == target_kind::falso) {
+        return true;
+    }
+    return name == "e2" || name == "e3" || name == "e6_controle" || name == "e7_par";
+}
+
 int main(int argc, char *const *argv) {
-    if (argc != 2) {
-        (void)std::fprintf(stderr, "uso: wl_real_ports_egl_fixture <caso> | --list\n");
+    int arg_index = 1;
+    if (argc == 4 && std::string_view(argv[1]) == "--alvo") {
+        const std::string_view alvo = argv[2];
+        if (alvo == "kwin") {
+            g_target = target_kind::kwin;
+        } else if (alvo == "falso") {
+            g_target = target_kind::falso;
+        } else {
+            (void)std::fprintf(stderr, "wl_real_ports_egl_fixture: alvo desconhecido\n");
+            return k_unknown_case;
+        }
+        arg_index = 3;
+    } else if (argc != 2) {
+        (void)std::fprintf(stderr,
+                           "uso: wl_real_ports_egl_fixture [--alvo falso|kwin] <caso> | --list\n");
         return k_unknown_case;
     }
-    const std::string_view arg = argv[1];
+    const std::string_view arg = argv[arg_index];
     if (arg == "--list") {
         print_list();
         return 0;
     }
     const case_entry *entry = find_case(arg);
     if (entry == nullptr) {
-        (void)std::fprintf(stderr, "wl_real_ports_egl_fixture: caso desconhecido: %s\n", argv[1]);
+        (void)std::fprintf(stderr, "wl_real_ports_egl_fixture: caso desconhecido: %s\n",
+                           argv[arg_index]);
         return k_unknown_case;
     }
     if (const int refusal = guard_environment(); refusal != 0) {
         return refusal;
     }
+    if (!case_allowed(arg, g_target)) {
+        std::printf("caso=%s alvo=%s nao_pareado\n", entry->name,
+                    g_target == target_kind::falso ? "falso" : "kwin");
+        return k_unknown_case;
+    }
+    if (g_target == target_kind::kwin && !probe_kwin_socket()) {
+        return k_refused;
+    }
     ::alarm(k_case_alarm_s);
     const bool ok = entry->run();
+    if (g_refused) {
+        return k_refused;
+    }
     if (!ok && declared_gap_seen) {
-        std::printf("caso=%s resultado=lacuna\n", entry->name);
+        std::printf("caso=%s alvo=%s resultado=lacuna\n", entry->name,
+                    g_target == target_kind::falso ? "falso" : "kwin");
         return k_declared_gap;
     }
     report_case(entry->name, ok);

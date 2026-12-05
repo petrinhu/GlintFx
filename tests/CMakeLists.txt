@@ -3861,6 +3861,12 @@ target_sources(png_text_test PRIVATE ${GLINTFX_PNG_UNITS})
 glintfx_add_test(png_read_options_test)
 glintfx_add_test(png_info_test)
 glintfx_add_test(png_hostile_sweep_test)
+target_link_libraries(png_hostile_sweep_test PRIVATE glintfx_png_decode_kit)
+# D-WP1-0187 adendo (decision of the CTO, 04/12/2026), rule 4 of the project (precedent seletor_selftest): the
+# sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
+# TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
+# measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
+set_tests_properties(png_hostile_sweep_test PROPERTIES TIMEOUT 1200)
 glintfx_add_test(png_read_no_alloc_test)
 
 # IMG-PNG, commit 2: the internal pieces of the decode (unit tests; the public readers come in commit 3).

@@ -8602,3 +8602,13 @@ endforeach()
 if(GLINTFX_FUZZ)
     add_subdirectory(fuzz)
 endif()
+
+# R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
+glintfx_add_test(polygon_edges_test)
+target_include_directories(polygon_edges_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_edges_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_edges_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)

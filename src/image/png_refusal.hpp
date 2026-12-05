@@ -18,6 +18,7 @@ enum class png_refusal_code : std::uint8_t {
     parse_failure,
     unsupported,
     limit_exceeded,
+    invalid_argument,
 };
 
 struct png_refusal {

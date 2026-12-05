@@ -30,6 +30,7 @@ png_ancillary_result png_apply_trns(const png_frame &frame, png_walk_state &stat
     }
     state.trns_seen = true;
     state.collected.has_transparency = true;
+    state.trns_data = frame.data;
     if (!state.plte_seen) {
         state.trns_before_palette = true;
     }

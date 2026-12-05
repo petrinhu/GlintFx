@@ -25,4 +25,17 @@ target_sources(glintfx_library PRIVATE
     png_read_color.cpp
     png_read_text.cpp
     png_read_refusal.cpp
+    png_byte_count.cpp
+    png_unfilter.cpp
+    png_expand.cpp
+    png_scratch.cpp
+    png_idat_source.cpp
+    png_inflate_map.cpp
+    png_remember_chunk.cpp
+    png_decode_geometry.cpp
+    png_overlap.cpp
+    png_decode_destination.cpp
+    png_decode_rows.cpp
+    png_decode_core.cpp
+    png_decode_api.cpp
 )

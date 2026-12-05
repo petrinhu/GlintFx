@@ -3830,11 +3830,16 @@ set(GLINTFX_PNG_UNITS
     "${PROJECT_SOURCE_DIR}/src/image/png_background.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_animation.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_ancillary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_remember_chunk.cpp"
 )
 
 glintfx_add_test(png_chunk_walk_test)
 target_include_directories(png_chunk_walk_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(png_chunk_walk_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_transparency_gate_test)
+target_include_directories(png_transparency_gate_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_transparency_gate_test PRIVATE ${GLINTFX_PNG_UNITS})
 
 glintfx_add_test(png_ihdr_test)
 target_include_directories(png_ihdr_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -3856,7 +3861,89 @@ target_sources(png_text_test PRIVATE ${GLINTFX_PNG_UNITS})
 glintfx_add_test(png_read_options_test)
 glintfx_add_test(png_info_test)
 glintfx_add_test(png_hostile_sweep_test)
+target_link_libraries(png_hostile_sweep_test PRIVATE glintfx_png_decode_kit)
+# D-WP1-0187 adendo (decision of the CTO, 04/12/2026), rule 4 of the project (precedent seletor_selftest): the
+# sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
+# TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
+# measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
+# glintfx-nested-build: heavy - a varredura hostil de 343 fixtures mediu 57,5 s em Release e 522 s sob ASan+UBSan
+# nesta maquina (regua de 40 s do ctest_aggregate.py, GL-40); trinco por MEDICAO, vira `PROCESSORS n` medido.
+set_tests_properties(png_hostile_sweep_test PROPERTIES TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
 glintfx_add_test(png_read_no_alloc_test)
+
+# IMG-PNG, commit 2: the internal pieces of the decode (unit tests; the public readers come in commit 3).
+set(GLINTFX_DECODE_UNITS
+    "${PROJECT_SOURCE_DIR}/src/image/png_byte_count.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_unfilter.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_expand.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_scratch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_idat_source.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_inflate_map.cpp"
+)
+foreach(glintfx_png_decode_unit IN ITEMS png_byte_count_seam_test png_unfilter_unit_test png_expand_unit_test png_scratch_unit_test png_idat_source_unit_test png_inflate_map_unit_test)
+    glintfx_add_test(${glintfx_png_decode_unit})
+    target_include_directories(${glintfx_png_decode_unit} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(${glintfx_png_decode_unit} PRIVATE ${GLINTFX_DECODE_UNITS})
+endforeach()
+
+# IMG-PNG decode (ordem 2.2, decision D-WP1-0187). The kit (343 records of tests/fixtures/png_decode/) is
+# one static library, compiled once; the twelve decode tests link it. The work test also compiles the decode
+# core, because its internal work counter is hidden by the library's visibility (P-06).
+add_library(glintfx_png_decode_kit STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_decode_kit.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_decode_check.cpp")
+# The kit is not a test executable: it gets the same standard, warnings and sanitizer flags a test gets (C++23).
+glintfx_apply_compile_options(glintfx_png_decode_kit)
+target_include_directories(glintfx_png_decode_kit PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(glintfx_png_decode_kit PUBLIC glintfx::glintfx)
+
+# Written out one by one, not in a foreach: the citation gate's name inventory reads glintfx_add_test(<name>)
+# literally (review N1, I1; D-WP1-0196).
+glintfx_add_test(png_decode_sizes_test)
+target_include_directories(png_decode_sizes_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_sizes_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_arguments_test)
+target_include_directories(png_decode_arguments_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_arguments_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_image_data_test)
+target_include_directories(png_image_data_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_image_data_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_stride_test)
+target_include_directories(png_stride_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_stride_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_texture_view_test)
+target_include_directories(png_texture_view_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_texture_view_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_no_alloc_test)
+target_include_directories(png_decode_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_no_alloc_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_parity_test)
+target_include_directories(png_decode_parity_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_parity_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_depth_scale_test)
+target_include_directories(png_depth_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_depth_scale_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_label_test)
+target_include_directories(png_decode_label_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_label_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_concurrent_test)
+target_include_directories(png_decode_concurrent_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_concurrent_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_walk_parity_test)
+target_include_directories(png_walk_parity_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_walk_parity_test PRIVATE glintfx_png_decode_kit)
+
+set(GLINTFX_DECODE_CORE_UNITS
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_core.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_rows.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_destination.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_overlap.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_colour_decide.cpp")
+glintfx_add_test(png_decode_work_test)
+target_include_directories(png_decode_work_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_decode_work_test PRIVATE ${GLINTFX_PNG_UNITS} ${GLINTFX_INFLATE_UNITS} ${GLINTFX_DECODE_UNITS} ${GLINTFX_DECODE_CORE_UNITS})
+target_link_libraries(png_decode_work_test PRIVATE glintfx_png_decode_kit)
 
 glintfx_add_test(adler32_test)
 target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

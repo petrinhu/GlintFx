@@ -9,6 +9,7 @@
 #include "image/png_format.hpp"
 #include "image/png_frame.hpp"
 #include "image/png_order.hpp"
+#include "image/png_remember_chunk.hpp"
 #include "image/png_walk_apply.hpp"
 
 namespace glintfx::image::detail {
@@ -62,6 +63,7 @@ std::expected<std::uint64_t, png_refusal> walk_one(std::span<const std::byte> fi
         return std::unexpected(*refusal);
     }
     png_record_chunk(state, frame->type);
+    png_remember_chunk(*frame, state);
     return frame->next;
 }
 

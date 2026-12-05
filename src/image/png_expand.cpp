@@ -22,15 +22,16 @@ using pixel = std::array<std::uint8_t, 4>;
 std::uint16_t sample_at(std::span<const std::byte> row, std::size_t index,
                         std::uint8_t depth) noexcept {
     if (depth == 16) {
-        const auto high = std::to_integer<std::uint16_t>(row[2 * index]);
-        const auto low = std::to_integer<std::uint16_t>(row[2 * index + 1]);
+        // Unsigned 32-bit operands: the shifts and the mask never see a promoted signed int.
+        const auto high = std::to_integer<std::uint32_t>(row[2 * index]);
+        const auto low = std::to_integer<std::uint32_t>(row[2 * index + 1]);
         return static_cast<std::uint16_t>((high << 8) | low);
     }
     if (depth == 8) {
         return std::to_integer<std::uint16_t>(row[index]);
     }
     const std::size_t bit = index * depth;
-    const auto byte = std::to_integer<std::uint16_t>(row[bit / 8]);
+    const auto byte = std::to_integer<std::uint32_t>(row[bit / 8]);
     const unsigned shift = 8U - depth - static_cast<unsigned>(bit % 8);
     return static_cast<std::uint16_t>((byte >> shift) & ((1U << depth) - 1U));
 }
@@ -51,9 +52,10 @@ std::uint8_t to_eight_bits(std::uint16_t value, std::uint8_t depth) noexcept {
 // The tRNS key component `component` (2 bytes each), with the bits above the depth cleared.
 std::uint16_t key_component(std::span<const std::byte> trns, std::size_t component,
                             std::uint8_t depth) noexcept {
-    const auto high = std::to_integer<std::uint16_t>(trns[2 * component]);
-    const auto low = std::to_integer<std::uint16_t>(trns[2 * component + 1]);
-    return static_cast<std::uint16_t>(((high << 8) | low) & png_sample_mask(depth));
+    const auto high = std::to_integer<std::uint32_t>(trns[2 * component]);
+    const auto low = std::to_integer<std::uint32_t>(trns[2 * component + 1]);
+    return static_cast<std::uint16_t>(((high << 8) | low) &
+                                      static_cast<std::uint32_t>(png_sample_mask(depth)));
 }
 
 // Alpha of a grey or truecolour sample set: 0 when it equals the tRNS key, 255 otherwise.

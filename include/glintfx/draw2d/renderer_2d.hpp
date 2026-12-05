@@ -165,7 +165,10 @@ class gltfx_renderer_2d {
     // Proved by: renderer_2d_facade_refusal_test (over a link seam, no
     // window: each of the two refusals above reaches neither the
     // context, nor the loading of GL functions, nor the making of the
-    // renderer, while a valid call reaches each once).
+    // renderer, while a valid call reaches each once; and the heap's
+    // live bytes stay where they were after each of them, by a count
+    // of this test binary's operator new and operator delete, while a
+    // valid call keeps the block its control expects).
     // Proved by: draw2d_shapes_parity_test (cells C14 and C17, on a
     // real context: each refusal by name, the context checked first).
     [[nodiscard]] GLINTFX_API static gltfx_rslt<gltfx_renderer_2d>

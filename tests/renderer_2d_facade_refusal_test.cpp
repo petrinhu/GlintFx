@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
+#include <memory>
+#include <new>
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
@@ -26,11 +31,14 @@
 // two things the promise of renderer_2d.hpp says: no GL object is made and no GL function is loaded
 // for a refused call.
 //
+// The third thing the promise says, "none of its memory is kept", is COUNTED, not inferred: the
+// heap ledger below replaces the operator new and operator delete of this test binary, and every
+// refusal must leave the live bytes of the heap where they were. The positive control keeps one
+// block of 4096 bytes after a valid call, so the ledger is seen to count a kept block (GL-40).
+//
 // A DECLARED DOWNGRADE (GL-09 rule 6): this is the seam of the decision, not the library end to
 // end. No window is opened and no GL is run. The refusal by name on a real context is cells C14 and
-// C17 of draw2d_shapes_parity_test. The memory claim ("none of its memory is kept") is an inference
-// of the same shape: renderer_2d_facade.cpp asks for no memory, and the only path that makes GL
-// objects or asks for memory is renderer_2d_impl::create, which is never called on a refused call.
+// C17 of draw2d_shapes_parity_test.
 //
 // The chain display -> window -> context is opened through the fakes of their own open(). Each fake
 // builds its handle with a null impl, which is safe because nothing here dereferences it.
@@ -47,6 +55,63 @@ using glintfx::gltfx_rslt;
 using glintfx::gltfx_window;
 using glintfx::gltfx_window_desc;
 using glintfx::renderer_2d_impl;
+
+// The heap ledger. Every allocation adds its size to the live bytes; every release takes it back.
+// A header in front of each block keeps the size, so the release knows what it gives back. The
+// header is as large as the strictest alignment, so the block handed out keeps that alignment.
+namespace {
+
+constexpr std::size_t ledger_header = alignof(std::max_align_t);
+std::atomic<std::size_t> ledger_live_bytes{0};
+
+void *ledger_allocate(std::size_t size) noexcept {
+    void *raw = std::calloc(1, size + ledger_header);
+    if (raw == nullptr) {
+        return nullptr;
+    }
+    *static_cast<std::size_t *>(raw) = size;
+    ledger_live_bytes.fetch_add(size, std::memory_order_relaxed);
+    return static_cast<char *>(raw) + ledger_header;
+}
+
+void ledger_release(void *block) noexcept {
+    if (block == nullptr) {
+        return;
+    }
+    void *raw = static_cast<char *>(block) - ledger_header;
+    ledger_live_bytes.fetch_sub(*static_cast<std::size_t *>(raw), std::memory_order_relaxed);
+    std::free(raw);
+}
+
+std::size_t live_bytes() { return ledger_live_bytes.load(std::memory_order_relaxed); }
+
+// The block the valid control keeps: the fake create() below holds it while the renderer lives.
+std::unique_ptr<char[]> kept_by_create;
+
+} // namespace
+
+// The replacements are global, so the library's own allocations, made through this executable's
+// operator new, are counted too.
+void *operator new(std::size_t size) {
+    void *block = ledger_allocate(size);
+    if (block == nullptr) {
+        throw std::bad_alloc();
+    }
+    return block;
+}
+void *operator new[](std::size_t size) { return ::operator new(size); }
+void *operator new(std::size_t size, const std::nothrow_t &) noexcept {
+    return ledger_allocate(size);
+}
+void *operator new[](std::size_t size, const std::nothrow_t &) noexcept {
+    return ledger_allocate(size);
+}
+void operator delete(void *block) noexcept { ledger_release(block); }
+void operator delete[](void *block) noexcept { ledger_release(block); }
+void operator delete(void *block, std::size_t) noexcept { ledger_release(block); }
+void operator delete[](void *block, std::size_t) noexcept { ledger_release(block); }
+void operator delete(void *block, const std::nothrow_t &) noexcept { ledger_release(block); }
+void operator delete[](void *block, const std::nothrow_t &) noexcept { ledger_release(block); }
 
 namespace {
 
@@ -156,10 +221,12 @@ gltfx_err gl_load_refusal(const gltfx_err &loader_error) noexcept { return loade
 
 } // namespace draw2d
 
+// The one fake that keeps heap memory: one block of 4096 bytes, the positive control of the ledger.
 gltfx_rslt<renderer_2d_impl *> renderer_2d_impl::create(const renderer_2d_host &,
                                                         const render::gl_function_table &,
                                                         const renderer_2d_options &) noexcept {
     ++counts.create;
+    kept_by_create = std::make_unique<char[]>(4096);
     return gltfx_rslt<renderer_2d_impl *>::ok(nullptr);
 }
 
@@ -181,41 +248,54 @@ gltfx_frame_2d_report renderer_2d_impl::last_frame_report() const noexcept { ret
 
 } // namespace glintfx
 
-// The positive control. A valid call reaches each of the three once, which shows the counters
-// count: a zero in a refusal case means something only if this same instrument gives a one (GL-40).
+// The positive control. A valid call reaches each of the three once, and keeps the 4096 bytes its
+// create() holds, which shows the counters and the ledger both count: a zero in a refusal case
+// means something only if this same instrument gives a one (GL-40).
 GLINTFX_TEST(renderer_2d_facade_refusal_a_valid_call_reaches_each_once) {
     reset_counts();
+    kept_by_create.reset();
+    const std::size_t before = live_bytes();
     const gltfx_rslt<gltfx_renderer_2d> made = open_renderer(true, with_curve(0.5));
     GLINTFX_CHECK(!made.has_error());
     GLINTFX_CHECK(counts.make_current == 1);
     GLINTFX_CHECK(counts.load_gl_functions == 1);
     GLINTFX_CHECK(counts.create == 1);
+    GLINTFX_CHECK(live_bytes() - before == 4096);
 }
 
 // A closed context is refused by name, before any GL call. The desc is valid here, so only the
-// context can be the reason.
+// context can be the reason. Once the caller lets go of the error, the heap holds what it held
+// before the call: the error's own block belongs to the caller's result, not to the library.
 GLINTFX_TEST(renderer_2d_facade_refusal_a_closed_context_is_refused_before_anything_is_made) {
     reset_counts();
-    const gltfx_rslt<gltfx_renderer_2d> refused = open_renderer(false, with_curve(0.25));
-    GLINTFX_CHECK(refused.has_error());
-    GLINTFX_CHECK(refused.err().code() == gltfx_err_code::invalid_argument);
-    GLINTFX_CHECK(refused.err().rejected_value() == "context");
-    GLINTFX_CHECK(nothing_was_made());
+    const std::size_t before = live_bytes();
+    {
+        const gltfx_rslt<gltfx_renderer_2d> refused = open_renderer(false, with_curve(0.25));
+        GLINTFX_CHECK(refused.has_error());
+        GLINTFX_CHECK(refused.err().code() == gltfx_err_code::invalid_argument);
+        GLINTFX_CHECK(refused.err().rejected_value() == "context");
+        GLINTFX_CHECK(nothing_was_made());
+    }
+    GLINTFX_CHECK(live_bytes() == before);
 }
 
 // The context is checked first: with a closed context AND a NaN curve, the refusal is still the
-// context, and still nothing is made.
+// context, and still nothing is made and nothing is kept.
 GLINTFX_TEST(renderer_2d_facade_refusal_a_closed_context_wins_over_a_nan_curve) {
     reset_counts();
+    const std::size_t before = live_bytes();
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    const gltfx_rslt<gltfx_renderer_2d> refused = open_renderer(false, with_curve(nan));
-    GLINTFX_CHECK(refused.has_error());
-    GLINTFX_CHECK(refused.err().rejected_value() == "context");
-    GLINTFX_CHECK(nothing_was_made());
+    {
+        const gltfx_rslt<gltfx_renderer_2d> refused = open_renderer(false, with_curve(nan));
+        GLINTFX_CHECK(refused.has_error());
+        GLINTFX_CHECK(refused.err().rejected_value() == "context");
+        GLINTFX_CHECK(nothing_was_made());
+    }
+    GLINTFX_CHECK(live_bytes() == before);
 }
 
 // An open context and a curve tolerance that is not a finite number above zero is refused by name,
-// before any GL call, for each of the four bad values.
+// before any GL call, for each of the four bad values. Each refusal keeps no heap byte.
 GLINTFX_TEST(renderer_2d_facade_refusal_a_bad_curve_is_refused_before_anything_is_made) {
     const double bad_curves[] = {
         std::numeric_limits<double>::quiet_NaN(),
@@ -225,10 +305,14 @@ GLINTFX_TEST(renderer_2d_facade_refusal_a_bad_curve_is_refused_before_anything_i
     };
     for (const double curve : bad_curves) {
         reset_counts();
-        const gltfx_rslt<gltfx_renderer_2d> refused = open_renderer(true, with_curve(curve));
-        GLINTFX_CHECK(refused.has_error());
-        GLINTFX_CHECK(refused.err().code() == gltfx_err_code::invalid_argument);
-        GLINTFX_CHECK(refused.err().rejected_value() == "curve_max_error_pixels");
-        GLINTFX_CHECK(nothing_was_made());
+        const std::size_t before = live_bytes();
+        {
+            const gltfx_rslt<gltfx_renderer_2d> refused = open_renderer(true, with_curve(curve));
+            GLINTFX_CHECK(refused.has_error());
+            GLINTFX_CHECK(refused.err().code() == gltfx_err_code::invalid_argument);
+            GLINTFX_CHECK(refused.err().rejected_value() == "curve_max_error_pixels");
+            GLINTFX_CHECK(nothing_was_made());
+        }
+        GLINTFX_CHECK(live_bytes() == before);
     }
 }

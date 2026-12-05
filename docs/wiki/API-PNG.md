@@ -58,6 +58,10 @@ public headers today. Interlaced PNG files are not decoded yet (see
   (see [API Reference: Core](API-Core)).
 - **Header-only**: a function written whole in a header file, so it is
   compiled into your program, not into the library.
+- **Fuzzer**: a program that makes files automatically, a great many of them,
+  and gives each one to the calls, looking for a file that makes a call do
+  what it promises never to do, such as read outside the file. It can find
+  such a file; it cannot prove that none exists.
 
 ## Where to read the exact rules
 
@@ -283,9 +287,13 @@ when it is `false`.
 
 Every call returns a `gltfx_rslt` (see [API Reference: Core](API-Core)).
 Whatever the file holds, each call ends in a success or in a refusal: it never
-reads outside the file, and never writes outside the memory you give it. That
-is tested on many files, each cut short at every byte and with its bytes
-replaced, but not on every file that could exist.
+reads outside the file, and never writes outside the memory you give it. For
+the calls of `png_decode.hpp`, `png_info.hpp`, `png_color.hpp` and
+`png_text.hpp`, that is tested on many files, each cut short at every byte and
+with its bytes replaced, but not on every file that could exist. A fuzzer, on
+the project's server, also feeds them files a machine makes. The two one-call
+forms, `gltfx_png_decode_owned()` and `gltfx_png_load_file()`, decode through
+those calls.
 
 The codes you will meet most often:
 

@@ -30,6 +30,8 @@ enum class gltfx_texture_filter : std::uint8_t {
     // reduced levels; with them, the four nearest texels of each of the two
     // nearest levels, and then those two results.
     linear = 1,
+    // Pixel art (R2D-TEXTURE-FILTER-PIXELART, D-WP1-0260): the public text is written in P5.
+    pixel_art = 2,
 };
 
 // FILTERING AND COLOUR: a texture keeps sRGB-encoded colour that is already

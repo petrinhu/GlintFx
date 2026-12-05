@@ -10,7 +10,9 @@
 // table. The oracle of each check is the protocol (wayland.xml), the EGL 1.5 specification, the
 // contract written in the header of the function under test, or the arithmetic of the case.
 
+#include <atomic>
 #include <cerrno>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -20,6 +22,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include <dirent.h>
@@ -59,6 +62,9 @@ using glintfx::platform::wayland_window_desc;
 // Exit code of a refusal, before any wire request or EGL call (E0). The shell reads it from a file.
 constexpr int k_refused = 3;
 constexpr int k_unknown_case = 2;
+// Exit code of a declared gap (D-WP1-0183): a product finding with a red case and its real output.
+constexpr int k_declared_gap = 4;
+bool declared_gap_seen = false;
 // The case's own alarm, shorter than the vigia of the round (60 s), so a stall dies with a named
 // signal.
 constexpr unsigned k_case_alarm_s = 50;
@@ -542,6 +548,420 @@ bool case_e2() {
            gpu.kind == gltfx_gpu_kind::software;
 }
 
+// ------------------------------------------------------- E3 to E10 ---
+
+using steady = std::chrono::steady_clock;
+
+long long elapsed_ms(steady::time_point since) {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(steady::now() - since).count();
+}
+
+// The budget of one swap (k_frame_callback_budget_ms = 100, egl_context_adapter.hpp) plus the
+// margin this case allows for scheduling. A swap that takes longer than this is a stall, not a slow
+// frame.
+constexpr long long k_swap_ceiling_ms = 500;
+
+bool presented_ok(const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    return !outcome.has_error() && outcome.value() == gltfx_present_outcome::presented;
+}
+
+bool skipped_hidden(const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    return !outcome.has_error() && outcome.value() == gltfx_present_outcome::skipped_hidden;
+}
+
+bool platform_failure_at_swap(const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    return outcome.has_error() && outcome.err().rejected_value() == "egl_swap_buffers";
+}
+
+// E3 - ten presentations, the fake answers every frame: one wl_surface.frame per presentation.
+// Oracle: the count of the frame requests (wayland.xml, frame) against the count of presentations;
+// the Mesa with swap interval 0 asks nothing else (F4, measured here, not copied from the comment).
+bool case_e3() {
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = true});
+    if (!path.open_all()) {
+        return false;
+    }
+    bool all_presented = true;
+    for (int i = 0; i < 10; ++i) {
+        all_presented = presented_ok(path.present()) && all_presented;
+    }
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    std::printf("apresentações=10 frames=%zu\n", counts.frame);
+    return all_presented && counts.frame == 10 && counts.unknown.empty();
+}
+
+// E4 - the fake answers done at the instant it receives the frame, before the commit that carries
+// the buffer. Oracle: the done arrives during the swap; no presentation may be lost to it (F4, and
+// the "arming after the swap cannot miss the done event" claim of the comment in
+// egl_context_adapter.cpp). Red form, declared in the report: answer_after_commit (the done waits
+// for the commit). It passes too.
+bool case_e4() {
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = true});
+    if (!path.open_all()) {
+        return false;
+    }
+    bool all_presented = true;
+    bool none_skipped = true;
+    for (int i = 0; i < 10; ++i) {
+        const auto outcome = path.present();
+        all_presented = presented_ok(outcome) && all_presented;
+        none_skipped = !skipped_hidden(outcome) && none_skipped;
+    }
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    return all_presented && none_skipped && counts.done_sent >= 10;
+}
+
+// E5 - the fake holds every done for twenty swaps, then releases them and answers the next frame.
+// Oracle: frame_callback_wait.hpp (a wait ends at its budget) and frame_callback_sequence.hpp (the
+// presentation after the release is presented). Each swap is bounded by the ceiling of this case.
+bool case_e5() {
+    adapter_path path(wl_fake::fake_config{
+        .frames = wl_fake::frame_policy::hold, .shm = true, .xdg = true, .release_buffers = true});
+    if (!path.open_all()) {
+        return false;
+    }
+    int skipped = 0;
+    bool first_presented = false;
+    bool bounded = true;
+    for (int i = 0; i < 20; ++i) {
+        const steady::time_point start = steady::now();
+        const auto outcome = path.present();
+        bounded = bounded && elapsed_ms(start) <= k_swap_ceiling_ms;
+        if (i == 0) {
+            first_presented = presented_ok(outcome); // context.hpp item 2: the first swap maps
+        } else {
+            skipped += skipped_hidden(outcome) ? 1 : 0;
+        }
+        if (outcome.has_error()) {
+            std::printf("chamada=%d desfecho=erro os=%d\n", i, outcome.err().os_error_code());
+        } else if (presented_ok(outcome)) {
+            std::printf("chamada=%d desfecho=presented\n", i);
+        } else if (skipped_hidden(outcome)) {
+            std::printf("chamada=%d desfecho=skipped_hidden\n", i);
+        } else {
+            std::printf("chamada=%d desfecho=outro\n", i);
+        }
+    }
+    path.fake().release_held();
+    path.fake().set_frames(wl_fake::frame_policy::answer_done);
+    const bool after_release = presented_ok(path.present());
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    std::printf("primeira_presented=%d retidas=%d limitadas_pelo_teto=%d apos_soltar_presented=%d "
+                "held_now=%zu\n",
+                first_presented ? 1 : 0, skipped, bounded ? 1 : 0, after_release ? 1 : 0,
+                counts.held_now);
+    return first_presented && skipped == 19 && bounded && after_release && counts.held_now <= 1;
+}
+
+// E6 watchdog (D-WP1-0183 §1 and §5.1): a swap that stays past k_stall_budget_ms is reported with
+// its call index and the fake's counts. The location of the stall is proven by the seam (the mark
+// set inside eglSwapBuffers), not by a stack: a stall outside the seam is a red case (exit 1).
+constexpr long long k_stall_budget_ms = 3000;
+std::atomic<long long> swap_started_ms{0};
+std::atomic<int> swap_index{-1};
+// 1 while the current call is inside eglSwapBuffers: set by the seam defined after this namespace.
+std::atomic<int> swap_inside{0};
+
+long long now_ms() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+void stall_watchdog(adapter_path *path, const std::atomic<bool> *done) {
+    while (!done->load()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        const long long started = swap_started_ms.load();
+        if (started == 0 || now_ms() - started < k_stall_budget_ms) {
+            continue;
+        }
+        const wl_fake::fake_counts counts = path->fake().counts();
+        std::printf("chamada_travada=%d travada_ms=%lld\n", swap_index.load(), now_ms() - started);
+        std::printf("contagem_no_travamento: buffer_created=%zu commit_with_buffer=%zu "
+                    "buffer_release_sent=%zu frame=%zu\n",
+                    counts.buffer_created, counts.commit_with_buffer, counts.buffer_release_sent,
+                    counts.frame);
+        // Declared gap only when the three conditions hold together: the call is stalled inside
+        // eglSwapBuffers (the seam's mark), a buffer was created, and no release was sent.
+        const bool inside = swap_inside.load() == 1;
+        const bool gap = inside && counts.buffer_created >= 1 && counts.buffer_release_sent == 0;
+        std::printf("dentro_de_eglSwapBuffers=%d chamada=%d\n", inside ? 1 : 0, swap_index.load());
+        std::printf("caso=e6 resultado=%s\n", gap ? "lacuna" : "falha");
+        std::fflush(stdout);
+        std::_Exit(gap ? k_declared_gap : 1);
+    }
+}
+
+// Runs the swaps under the watchdog. A call that returns is judged by the caller.
+bool run_watched_swaps(adapter_path &path, bool presented_only, bool &bounded) {
+    std::atomic<bool> done{false};
+    std::thread watchdog(stall_watchdog, &path, &done);
+    bool all_good = true;
+    bounded = true;
+    for (int i = 0; i < 20; ++i) {
+        swap_index.store(i);
+        swap_started_ms.store(now_ms());
+        const steady::time_point start = steady::now();
+        const auto outcome = path.present();
+        swap_started_ms.store(0);
+        bounded = bounded && elapsed_ms(start) <= k_swap_ceiling_ms;
+        const bool good = presented_only
+                              ? presented_ok(outcome)
+                              : (presented_ok(outcome) || platform_failure_at_swap(outcome));
+        all_good = all_good && good;
+    }
+    done.store(true);
+    watchdog.join();
+    return all_good;
+}
+
+// E6 - the fake never releases a buffer and answers every done. Each swap ends inside the ceiling,
+// with presented or platform_failure naming egl_swap_buffers, and the process does not fall.
+// Oracle: frame_request_present.hpp:84 (the swap failure is platform_failure with
+// egl_swap_buffers). A stall past the watchdog budget is a red case (see stall_watchdog).
+bool case_e6() {
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = false});
+    if (!path.open_all()) {
+        return false;
+    }
+    bool bounded = true;
+    const bool allowed = run_watched_swaps(path, false, bounded);
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    std::printf("liberacoes_enviadas=%zu limitadas_pelo_teto=%d desfechos_permitidos=%d\n",
+                counts.buffer_release_sent, bounded ? 1 : 0, allowed ? 1 : 0);
+    return bounded && allowed && counts.buffer_release_sent == 0;
+}
+
+// e6_controle - the same twenty swaps with buffer releases on. It must be green, 20 of 20 inside
+// the ceiling: the difference from E6 is the missing release, not the swap itself.
+bool case_e6_controle() {
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = true});
+    if (!path.open_all()) {
+        return false;
+    }
+    bool bounded = true;
+    const bool all_presented = run_watched_swaps(path, true, bounded);
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    std::printf("controle_20_de_20=%d limitadas_pelo_teto=%d\n", all_presented ? 1 : 0,
+                bounded ? 1 : 0);
+    return bounded && all_presented && counts.buffer_release_sent >= 1;
+}
+
+// E7 - the fake answers a commit with wl_display.error on the surface, the connection left open.
+// Oracle: connection_failure.hpp:60 (a dead connection reports EPROTO and the rejected interface),
+// and the swap never reports presented once the error arrived. The value eglSwapBuffers returns on
+// the dead connection is printed, not asserted (F4).
+bool case_e7() {
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = true,
+                                           .on_commit = wl_fake::commit_policy::error_keep_open});
+    if (!path.open_all()) {
+        return false;
+    }
+    const auto first = path.present();
+    const auto second = first.has_error() ? first : path.present();
+    const EGLBoolean raw = eglSwapBuffers(eglGetCurrentDisplay(), eglGetCurrentSurface(EGL_DRAW));
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    std::printf("eglSwapBuffers sobre a conexão morta=%u\n", static_cast<unsigned>(raw));
+    if (!second.has_error()) {
+        return false;
+    }
+    return second.err().os_error_code() == EPROTO &&
+           second.err().rejected_value() == "wl_surface" && counts.error_sent >= 1;
+}
+
+// Prints one swap's outcome: the value, or the error's rejected value and os code.
+void print_outcome(const char *label, int index, const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    if (outcome.has_error()) {
+        const std::string_view rejected = outcome.err().rejected_value();
+        std::printf("%s=%d desfecho=erro rejeitado=%.*s os=%lld\n", label, index,
+                    static_cast<int>(rejected.size()), rejected.data(),
+                    static_cast<long long>(outcome.err().os_error_code()));
+    } else if (presented_ok(outcome)) {
+        std::printf("%s=%d desfecho=presented\n", label, index);
+    } else if (skipped_hidden(outcome)) {
+        std::printf("%s=%d desfecho=skipped_hidden\n", label, index);
+    } else {
+        std::printf("%s=%d desfecho=outro\n", label, index);
+    }
+}
+
+constexpr long long k_close_wait_ms = 2000;
+
+// E8 - the fake closes the socket right after it reads the commit that carries the buffer. Oracle,
+// in three steps, from context.hpp:255-262 ("once the connection this context uses has failed ...
+// this call returns platform_failure and keeps returning it"), which promises the calls AFTER the
+// failure, not the call during which the compositor closes:
+// 1. the first swap ends inside the ceiling; its outcome is printed, not asserted;
+// 2. the case waits, with a limit, for the fake to record the closed connection, without a
+//    roundtrip (the connection is dead);
+// 3. the second swap and the three after it are platform_failure, each inside the ceiling, with an
+//    empty rejected_value, an os_error_code that is neither 0 nor EPROTO, and the same
+//    os_error_code and rejected_value in all four.
+// Red control (declared, run once): with the fake not closing, the second swap is presented and
+// step 3 fails.
+bool case_e8() {
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = true,
+                                           .on_commit = wl_fake::commit_policy::close_connection});
+    if (!path.open_all()) {
+        return false;
+    }
+    print_outcome("primeira", 0, path.present());
+    const steady::time_point wait_start = steady::now();
+    bool closed = path.fake().counts().connection_closed;
+    while (!closed && elapsed_ms(wait_start) <= k_close_wait_ms) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        closed = path.fake().counts().connection_closed;
+    }
+    std::printf("fechamento_visto=%d espera_ms=%lld\n", closed ? 1 : 0, elapsed_ms(wait_start));
+    bool bounded = true;
+    bool each_failed = true;
+    bool same = true;
+    bool have_first = false;
+    std::int64_t first_os = 0;
+    std::string first_rejected;
+    for (int k = 0; k < 4; ++k) {
+        const steady::time_point start = steady::now();
+        const auto outcome = path.present();
+        bounded = bounded && elapsed_ms(start) <= k_swap_ceiling_ms;
+        print_outcome("seguinte", k + 1, outcome);
+        if (!outcome.has_error()) {
+            each_failed = false;
+            continue;
+        }
+        const std::string rejected(outcome.err().rejected_value());
+        const std::int64_t os = outcome.err().os_error_code();
+        each_failed = each_failed && rejected.empty() && os != 0 && os != EPROTO;
+        if (!have_first) {
+            have_first = true;
+            first_os = os;
+            first_rejected = rejected;
+        } else {
+            same = same && os == first_os && rejected == first_rejected;
+        }
+    }
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    std::printf("falhas_depois_do_fechamento=%d iguais=%d limitadas_pelo_teto=%d\n",
+                each_failed ? 1 : 0, same ? 1 : 0, bounded ? 1 : 0);
+    return closed && bounded && each_failed && same;
+}
+
+// E9 - a frame callback is pending and a buffer is not released when the adapter closes. The close
+// ends inside the ceiling. Oracle: the ceiling of this case. Control (declared): the pending
+// callback is read from the fake before the close, so the case really closes with one in flight.
+bool case_e9() {
+    adapter_path path(wl_fake::fake_config{
+        .frames = wl_fake::frame_policy::hold, .shm = true, .xdg = true, .release_buffers = false});
+    if (!path.open_all()) {
+        return false;
+    }
+    (void)path.present(); // skipped_hidden: the callback stays pending at the fake
+    (void)path.display()
+        .roundtrip(); // the fake must read the frame and the commit before the count
+    const wl_fake::fake_counts before = path.fake().counts();
+    const bool pending_ok = before.frame >= 1 && before.held_at_last_frame >= 1 &&
+                            before.commit_with_buffer >= 1 && before.buffer_release_sent == 0;
+    const steady::time_point start = steady::now();
+    path.egl().close();
+    const long long took = elapsed_ms(start);
+    report_counts(before);
+    std::printf("close_ms=%lld pendentes_no_falso=%zu\n", took, before.held_at_last_frame);
+    return pending_ok && took <= k_swap_ceiling_ms;
+}
+
+// E10 - after the first presentation the fake sends a configure of 320 x 240. The next presentation
+// acks the new serial before the commit, and its buffer is 320 x 240. Oracle: xdg-shell.xml
+// (configure and ack), and the size the case asks for.
+// The first commit that carried the 320 x 240 buffer, or nullptr when no such commit happened.
+const wl_fake::commit_record *
+first_resized_commit(const std::vector<wl_fake::commit_record> &commits) {
+    for (const wl_fake::commit_record &record : commits) {
+        if (record.width == 320 && record.height == 240) {
+            return &record;
+        }
+    }
+    return nullptr;
+}
+
+void print_commit_records(const std::vector<wl_fake::commit_record> &commits) {
+    for (std::size_t i = 0; i < commits.size(); ++i) {
+        std::printf("commit_com_buffer=%zu tamanho=%dx%d ack_confirmado=%u configure_vigente=%u\n",
+                    i, commits[i].width, commits[i].height, commits[i].acked_serial,
+                    commits[i].configure_serial);
+    }
+}
+
+bool case_e10() {
+    adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
+                                           .shm = true,
+                                           .xdg = true,
+                                           .release_buffers = true,
+                                           .resize_after_commits = 1});
+    if (!path.open_all()) {
+        return false;
+    }
+    const bool first = presented_ok(path.present());
+    const bool second = presented_ok(path.present());
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    // Anchor: the FIRST commit that carries the 320 x 240 buffer must have acked the serial of the
+    // configure that resized it, before the commit (xdg-shell.xml, ack_configure).
+    const wl_fake::commit_record *anchor = first_resized_commit(counts.buffer_commits);
+    const bool anchored = anchor != nullptr && anchor->acked_serial == anchor->configure_serial;
+    // Third presentation, printed only: it measures how many commits late the ack lands.
+    (void)path.present();
+    (void)path.display().roundtrip();
+    const wl_fake::fake_counts later = path.fake().counts();
+    print_commit_records(later.buffer_commits);
+    if (first && second && anchored && counts.unknown.empty()) {
+        return true;
+    }
+    // Declared gap: the rest passes (two presentations, a 320 x 240 buffer, the configure's ack
+    // present on some commit, no unknown request) and only the anchor fails. Any other failure
+    // is 1.
+    bool ack_seen = false;
+    if (anchor != nullptr) {
+        for (const wl_fake::commit_record &record : later.buffer_commits) {
+            ack_seen = ack_seen || record.acked_serial == anchor->configure_serial;
+        }
+    }
+    if (first && second && anchor != nullptr && ack_seen && counts.unknown.empty()) {
+        declared_gap_seen = true;
+    }
+    return false;
+}
+
 // ------------------------------------------------------------- dispatch ---
 
 struct case_entry {
@@ -552,6 +972,15 @@ struct case_entry {
 constexpr case_entry k_cases[] = {
     {"e1", &case_e1},
     {"e2", &case_e2},
+    {"e3", &case_e3},
+    {"e4", &case_e4},
+    {"e5", &case_e5},
+    {"e6", &case_e6},
+    {"e6_controle", &case_e6_controle},
+    {"e7", &case_e7},
+    {"e8", &case_e8},
+    {"e9", &case_e9},
+    {"e10", &case_e10},
 };
 
 void print_list() {
@@ -570,6 +999,23 @@ const case_entry *find_case(std::string_view name) {
 }
 
 } // namespace
+
+// Seam (D-WP1-0183 §5.1): this executable defines eglSwapBuffers, and the library's direct calls
+// bind here first. It marks the window and forwards the call untouched; the original comes from
+// eglGetProcAddress. A null or self pointer cannot forward, so the case stops at once.
+extern "C" EGLBoolean EGLAPIENTRY eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
+    using swap_fn = EGLBoolean(EGLAPIENTRY *)(EGLDisplay, EGLSurface);
+    static const swap_fn real = reinterpret_cast<swap_fn>(eglGetProcAddress("eglSwapBuffers"));
+    if (real == nullptr || real == &eglSwapBuffers) {
+        std::printf("interposicao_impossivel chamada=%d\n", swap_index.load());
+        std::fflush(stdout);
+        std::_Exit(1);
+    }
+    swap_inside.store(1);
+    const EGLBoolean result = real(dpy, surface);
+    swap_inside.store(0);
+    return result;
+}
 
 int main(int argc, char **argv) {
     if (argc != 2) {
@@ -591,6 +1037,10 @@ int main(int argc, char **argv) {
     }
     ::alarm(k_case_alarm_s);
     const bool ok = entry->run();
+    if (!ok && declared_gap_seen) {
+        std::printf("caso=%s resultado=lacuna\n", entry->name);
+        return k_declared_gap;
+    }
     report_case(entry->name, ok);
     return ok ? 0 : 1;
 }

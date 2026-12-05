@@ -33,7 +33,8 @@ enum class frame_policy {
     hold,        // keep the callback pending until release_held(): the stalled compositor
     answer_error_keep_open, // wl_display.error on the surface, connection left open
     error_then_close,       // wl_display.error on the surface, then the socket is closed
-    close_connection        // no answer at all, the socket is closed
+    close_connection,       // no answer at all, the socket is closed
+    answer_after_commit     // done is sent when the client next commits, not at the frame (R2, E4)
 };
 
 // What the fake does when a client commits a surface (wl_surface.commit).
@@ -56,6 +57,14 @@ struct fake_config {
     std::uint32_t resize_after_commits = 0;
 };
 
+// One commit that carried a buffer: its geometry, and the serials on each side of the commit (E10).
+struct commit_record {
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    std::uint32_t acked_serial = 0;     // last ack_configure received before this commit
+    std::uint32_t configure_serial = 0; // last xdg_surface.configure sent before this commit
+};
+
 // A snapshot of what the fake saw and sent. Read under the fake's mutex.
 struct fake_counts {
     std::size_t messages = 0; // complete client messages parsed, all interfaces
@@ -69,6 +78,7 @@ struct fake_counts {
     std::size_t delete_id_sent = 0;
     std::size_t error_sent = 0;
     std::size_t held_at_last_frame = 0; // callbacks pending on the fake when the last frame arrived
+    std::size_t held_now = 0;           // callbacks pending on the fake at the instant of this read
     std::uint32_t last_frame_callback_id = 0;
     std::uint32_t surface_id = 0;
     bool malformed = false;         // the client wrote a message the fake cannot parse
@@ -96,6 +106,8 @@ struct fake_counts {
     std::vector<std::string> requests;
     // Requests the fake does not know (GL-40: an unknown request fails the case, never ignored).
     std::vector<std::string> unknown;
+    // One entry per commit with a buffer, in arrival order (E10).
+    std::vector<commit_record> buffer_commits;
 };
 
 class fake_compositor {
@@ -116,6 +128,9 @@ class fake_compositor {
     void release_held() noexcept;
 
     [[nodiscard]] fake_counts counts() const noexcept;
+
+    // Changes the frame policy from now on (R2, E5: hold, then answer once released).
+    void set_frames(frame_policy policy) noexcept;
 
   private:
     struct impl;

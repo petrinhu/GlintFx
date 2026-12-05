@@ -227,7 +227,8 @@ struct fake_compositor::impl {
     mutable std::mutex mutex;
     bool stalled = false;
     fake_counts counts;
-    std::vector<std::uint32_t> held; // callback ids the policy keeps pending
+    std::vector<std::uint32_t> held;     // callback ids the policy keeps pending
+    std::vector<std::uint32_t> deferred; // callback ids answered at the next commit (E4 red form)
 
     std::vector<object_entry> objects;
     std::map<std::uint32_t, pool_entry> pools;
@@ -346,6 +347,9 @@ struct fake_compositor::impl {
         case frame_policy::close_connection:
             close_locked();
             break;
+        case frame_policy::answer_after_commit:
+            deferred.push_back(callback);
+            break;
         }
     }
 
@@ -446,11 +450,24 @@ struct fake_compositor::impl {
 
     void commit_locked(std::uint32_t surface) {
         ++counts.commit;
+        for (const std::uint32_t callback : deferred) {
+            send_done_locked(callback);
+        }
+        deferred.clear();
         if (attached_buffer == 0) {
-            apply_commit_policy_locked(surface);
+            // The commit policy speaks only to a commit that carries a buffer (D-WP1-0183).
             return;
         }
         ++counts.commit_with_buffer;
+        commit_record record;
+        const auto found = buffers.find(attached_buffer);
+        if (found != buffers.end()) {
+            record.width = found->second.width;
+            record.height = found->second.height;
+        }
+        record.acked_serial = counts.last_ack_serial;
+        record.configure_serial = counts.last_configure_serial;
+        counts.buffer_commits.push_back(record);
         record_pixel_locked(attached_buffer);
         const std::uint32_t released = attached_buffer;
         if (config.release_buffers) {
@@ -853,9 +870,16 @@ void fake_compositor::release_held() noexcept {
     impl_->counts.held_at_last_frame = 0;
 }
 
+void fake_compositor::set_frames(frame_policy policy) noexcept {
+    const std::lock_guard lock(impl_->mutex);
+    impl_->config.frames = policy;
+}
+
 fake_counts fake_compositor::counts() const noexcept {
     const std::lock_guard lock(impl_->mutex);
-    return impl_->counts;
+    fake_counts snapshot = impl_->counts;
+    snapshot.held_now = impl_->held.size();
+    return snapshot;
 }
 
 } // namespace wl_fake

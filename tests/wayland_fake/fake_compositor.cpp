@@ -42,6 +42,7 @@ constexpr std::uint32_t k_op_surface_damage = 2;
 constexpr std::uint32_t k_op_surface_frame = 3;
 constexpr std::uint32_t k_op_surface_commit = 6;
 constexpr std::uint32_t k_op_surface_damage_buffer = 9;
+constexpr std::uint32_t k_op_surface_set_buffer_scale = 8;
 constexpr std::uint32_t k_op_shm_create_pool = 0;
 constexpr std::uint32_t k_op_pool_create_buffer = 0;
 constexpr std::uint32_t k_op_buffer_release = 0;
@@ -55,6 +56,7 @@ constexpr std::uint32_t k_op_callback_done = 0;
 constexpr std::uint32_t k_op_shm_format = 0;
 // wl_display.error code 1 is invalid_method (wayland.xml, wl_display enum error).
 constexpr std::uint32_t k_error_invalid_method = 1;
+constexpr std::uint32_t k_error_invalid_scale = 0; // wayland.xml wl_surface.error, invalid_scale
 constexpr std::uint32_t k_global_name = 1;
 constexpr std::uint32_t k_global_version = 4;
 // wl_shm format codes (wayland.xml, wl_shm enum format).
@@ -317,10 +319,15 @@ struct fake_compositor::impl {
     }
 
     void send_error_locked(std::uint32_t object) {
+        send_error_code_locked(object, k_error_invalid_method,
+                               "fake compositor: refused the request");
+    }
+
+    void send_error_code_locked(std::uint32_t object, std::uint32_t code, const char *message) {
         std::string payload;
         put_u32(payload, object);
-        put_u32(payload, k_error_invalid_method);
-        put_string(payload, "fake compositor: refused the request");
+        put_u32(payload, code);
+        put_string(payload, message);
         send_locked(make_event(k_display_id, k_op_display_error, payload));
         ++counts.error_sent;
     }
@@ -598,6 +605,18 @@ struct fake_compositor::impl {
             ++counts.damage_buffer;
             return;
         }
+        if (opcode == k_op_surface_set_buffer_scale) {
+            // wayland.xml: a scale not greater than 0 raises invalid_scale on the surface (F6).
+            const std::int32_t scale =
+                body.size() >= 4 ? static_cast<std::int32_t>(read_u32(body, 0)) : 0;
+            if (scale < 1) {
+                send_error_code_locked(object, k_error_invalid_scale,
+                                       "fake compositor: buffer scale below 1");
+                return;
+            }
+            ++counts.other;
+            return;
+        }
         if (opcode == k_op_surface_attach) {
             ++counts.attach;
             attached_buffer = body.size() >= 4 ? read_u32(body, 0) : 0;
@@ -607,8 +626,8 @@ struct fake_compositor::impl {
             commit_locked(object);
             return;
         }
-        if (opcode == 0 || opcode == 4 || opcode == 5 || opcode == 7 || opcode == 8 ||
-            opcode == 10 || opcode == 11) {
+        if (opcode == 0 || opcode == 4 || opcode == 5 || opcode == 7 || opcode == 10 ||
+            opcode == 11) {
             ++counts.other; // destroy and the region, transform, scale and offset setters: no
                             // effect here
             return;

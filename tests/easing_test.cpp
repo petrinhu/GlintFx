@@ -472,9 +472,11 @@ GLINTFX_TEST(steps_refuses_zero_steps_and_one_jump_none_by_the_name_steps) {
 }
 
 GLINTFX_TEST(steps_refuses_a_jump_this_build_does_not_know_by_the_name_jump) {
-    // A raw byte that no enumerator holds. volatile keeps the analyzer from assuming a constant.
-    volatile std::uint8_t raw_jump = 9;
-    const auto unknown = glintfx::gltfx_easing_steps(4, static_cast<gltfx_easing_jump>(raw_jump));
+    // The out-of-range cast below is the point of this case: a jump value that no enumerator holds,
+    // the one steps() must refuse by name.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: deliberate out-of-range
+    // value
+    const auto unknown = glintfx::gltfx_easing_steps(4, static_cast<gltfx_easing_jump>(9));
     GLINTFX_CHECK(unknown.has_error());
     GLINTFX_CHECK(unknown.err().code() == gltfx_err_code::invalid_argument);
     GLINTFX_CHECK(unknown.err().rejected_value() == "jump");

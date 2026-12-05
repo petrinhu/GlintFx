@@ -4714,6 +4714,25 @@ set_tests_properties(drm_driver_table_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
+# C-heap confinement (S5C-OPEN-NOTHING-MADE, revisao R2 A4): the malloc family is called only in
+# src/core/heap_c.cpp, the seam renderer_2d_facade_refusal_test counts. The gate's own selftest is a
+# fixture with a malloc in memory, which must be caught; the scan floor refuses an empty scan (GL-40).
+add_test(
+    NAME c_heap_confined_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_c_heap_confined.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(c_heap_confined_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME c_heap_confined_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_c_heap_confined.py" --selftest
+)
+set_tests_properties(c_heap_confined_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+
 # Port privacy gate (ARCH-PORTS, TDD case R5, GODS_LAWS.md GL-19/GL-40):
 # proves the ARCH-PORTS gatilho de parada holds - nothing installed,
 # nothing exported, adapter list closed - see check_port_privacy.sh's
@@ -8521,4 +8540,16 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # do que esta instalado na maquina de quem roda; desligada aqui, uma
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
+endforeach()
+
+# C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
+# through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
+# here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
+# itself, to count it.
+foreach(_glintfx_heap_c_target IN ITEMS
+        atlas_allocator_impl_test atlas_geometry_test atlas_slots_test kept_texels_test piece_list_test
+        renderer_2d_impl_test shadow_group_test texture_atlas_facade_test texture_atlas_test
+        texture_release_queue_test texture_release_test texture_update_region_test texture_update_test
+        texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
+    target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
 endforeach()

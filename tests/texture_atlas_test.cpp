@@ -643,6 +643,8 @@ GLINTFX_TEST(texture_atlas_open_makes_one_updatable_texture_with_its_levels) {
                                     .mipmap_levels = 2};
 }
 
+namespace {
+
 // The bytes alive at once, over BOTH allocators of open(): the batch one (the interior, the block
 // of zeros, the kept copy) and the cell one (the cell tables, default_atlas_memory()'s place). A
 // fixed table of the blocks alive, by address, so that counting asks for nothing; the peak is the
@@ -730,6 +732,8 @@ struct open_peak {
     result.left_alive = probe.now;
     return result;
 }
+
+} // namespace
 
 // The peak of open() without levels: the block of zeros, 65536 bytes, and the interior and the cell
 // tables, which are small; the bound is the block plus 4096 bytes for them.
@@ -823,7 +827,7 @@ GLINTFX_TEST(texture_atlas_open_writes_every_texel_of_every_level_once_as_zero) 
 GLINTFX_TEST(texture_atlas_blank_request_refuses_an_empty_block_by_name_before_any_gl_call) {
     reset();
     arm(0);
-    glintfx::draw2d::blank_texture_request request{
+    const glintfx::draw2d::blank_texture_request request{
         .size = {.width = 16, .height = 16},
         .desc = {.filter = gltfx_texture_filter::nearest, .mipmap_levels = 0, .updatable = true},
         .zeros = {},

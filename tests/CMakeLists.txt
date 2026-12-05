@@ -1987,6 +1987,14 @@ target_sources(texture_upload_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
 )
 
+# R2D-TEXTURE T6B-OPEN-PEAK, passo 1: the cover of one texture level by rectangles written from a block of
+# zeros (texture_zero_fill.hpp). Pure: no GL, no memory; the rectangles are checked as literals by hand.
+glintfx_add_test(texture_zero_fill_test)
+target_include_directories(texture_zero_fill_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(texture_zero_fill_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
+)
+
 # R2D-TEXTURE T2b: the pure translation of a texture's filter and number of reduced levels into the four GL
 # sampling parameters (texture_sampling.hpp), as a closed table. No GL; gl_abi.hpp gives the GL types.
 # texture_upload_test (above) applies the table to the texture it makes, so it compiles the translation too.

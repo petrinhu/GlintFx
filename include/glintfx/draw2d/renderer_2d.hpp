@@ -133,8 +133,10 @@ class gltfx_renderer_2d {
     //     not open.
     //   - `invalid_argument`, rejected_value() "curve_max_error_pixels":
     //     that field of `desc` is not a finite number greater than zero
-    //     (renderer_2d_desc.hpp). Checked right after the context, before
-    //     anything is made or made current.
+    //     (renderer_2d_desc.hpp). Checked right after the context.
+    //     When open() refuses `context` or `curve_max_error_pixels`, the
+    //     library has made nothing for the call: no GL object, and none
+    //     of its memory is kept.
     //   - `unsupported`, rejected_value() naming the missing GL
     //     function (for example "glGenVertexArrays").
     //   - `platform_failure`, rejected_value() "vertex_shader",
@@ -159,6 +161,13 @@ class gltfx_renderer_2d {
     // points to, not the handle. Several renderers may be opened over
     // the same context; each owns its own GPU objects. `desc` is read,
     // never stored.
+    //
+    // Proved by: renderer_2d_facade_refusal_test (over a link seam, no
+    // window: each of the two refusals above reaches neither the
+    // context, nor the loading of GL functions, nor the making of the
+    // renderer, while a valid call reaches each once).
+    // Proved by: draw2d_shapes_parity_test (cells C14 and C17, on a
+    // real context: each refusal by name, the context checked first).
     [[nodiscard]] GLINTFX_API static gltfx_rslt<gltfx_renderer_2d>
     open(gltfx_gl_context &context, const gltfx_renderer_2d_desc &desc) noexcept;
 

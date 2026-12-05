@@ -5391,8 +5391,11 @@ jobs:
   # e do inflate, so' no servidor (nesta maquina so' -runs=0). Mesma imagem por digest e mesmo lock do job
   # `clang` (GL-04: imagem e ferramentas fixas na onda, sem pacote a mais). A runtime do libFuzzer
   # (compiler-rt) entra pela dependencia fraca do clang: o passo "Runtime do libFuzzer" reprova se faltar,
-  # e nao instala nada (GL-14). N provisorio (D-WP1-0230): 200000 execucoes por alvo; o numero medido
-  # no primeiro run do servidor entra aqui, com o id do run.
+  # e nao instala nada (GL-14). N (D-WP1-0230): 200000 execucoes por alvo, medido no run 47532288008
+  # (05/12/2026, o primeiro verde deste job no servidor): os dois alvos fecharam as 200000 execucoes
+  # com rc 0, e o job inteiro levou 2 min 50 s, dentro da metade do timeout-minutes (20 dos 40 min).
+  # Esse tempo e' de um run so' e muda a cada run: remedir pelo comando do bloco CI-TIMEOUTS, nunca
+  # copiar daqui. Aumentar N ou o timeout pede medida nova e decisao do CTO (D-WP1-0230).
   fuzz:
     name: Fuzz (Fedora - libFuzzer, PNG e inflate)
     runs-on: ubuntu-24.04

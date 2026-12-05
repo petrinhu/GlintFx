@@ -8525,3 +8525,9 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
+
+# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
+# default build never sees the clang fuzzer runtime.
+if(GLINTFX_FUZZ)
+    add_subdirectory(fuzz)
+endif()

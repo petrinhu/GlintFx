@@ -10,6 +10,12 @@ option(BUILD_SHARED_LIBS "Build glintfx as a shared library" ON)
 
 option(GLINTFX_WERROR "Treat glintfx compiler warnings as errors" OFF)
 
+# IMG-FUZZ (D-WP1-0229): libFuzzer targets under tests/fuzz (the PNG reader and the inflate). Off by
+# default: it needs clang's libFuzzer runtime and is run only by the `fuzz` job of CI, never on the
+# dev machine beyond the one-shot corpus replay (-runs=0). The check that refuses a non-clang or a
+# shared build is in tests/fuzz/CMakeLists.txt, next to the targets it protects.
+option(GLINTFX_FUZZ "Build the libFuzzer targets under tests/fuzz (clang, static only)" OFF)
+
 # GODS_LAWS.md GL-23 portao 2 ("ASan e UBSan a cada fatia fechada"). Empty
 # string means "no sanitizer" (the normal Release/local build); a
 # comma-separated sanitizer list (e.g. "address,undefined") turns on

@@ -5387,6 +5387,155 @@ jobs:
           path: layers_oracle_report.txt
           retention-days: 7
 
+  # IMG-FUZZ, commit 1 (D-WP1-0229..0231; TESTES.md T3): fuzzing guiado por cobertura do leitor de PNG
+  # e do inflate, so' no servidor (nesta maquina so' -runs=0). Mesma imagem por digest e mesmo lock do job
+  # `clang` (GL-04: imagem e ferramentas fixas na onda, sem pacote a mais). A runtime do libFuzzer
+  # (compiler-rt) entra pela dependencia fraca do clang: o passo "Runtime do libFuzzer" reprova se faltar,
+  # e nao instala nada (GL-14). N provisorio (D-WP1-0230): 200000 execucoes por alvo; o numero medido
+  # no primeiro run do servidor entra aqui, com o id do run.
+  fuzz:
+    name: Fuzz (Fedora - libFuzzer, PNG e inflate)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    env:
+      FUZZ_RUNS: "200000"
+    steps:
+      - name: Checkout de bootstrap (so' o lock e o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+      - name: Instalar toolchain
+        run: >-
+          dnf -y install clang cmake ninja-build pkgconf-pkg-config git
+          wayland-devel wayland-protocols-devel libglvnd-devel
+      - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
+        run: rm -rf _bootstrap
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout e' repositorio git
+        run: tools/ci/prova_checkout.sh
+      - name: Piso de ferramentas
+        env:
+          CXX: clang++
+        run: tools/ci/floor.sh
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+      - name: Portao de manifesto Fedora-clang (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora-clang
+      - name: Versao do Clang
+        run: clang++ --version
+      - name: Runtime do libFuzzer (sem pacote novo, GL-14)
+        run: |
+          set -eu
+          f="$(clang++ -print-file-name=libclang_rt.fuzzer.a)"
+          if [ ! -f "$f" ]; then
+            echo "FALHOU: runtime do libFuzzer ausente ($f). Pacote novo sobe ao lider (GL-14, GL-04)." >&2
+            exit 1
+          fi
+          echo "runtime do libFuzzer: $f"
+      - name: Build (fuzz)
+        id: build
+        run: |
+          set -eux
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cmake -S . -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_SHARED_LIBS=OFF -DGLINTFX_FUZZ=ON -DGLINTFX_WERROR=ON -DGLINTFX_SANITIZE=fuzzer-no-link,address,undefined
+          cmake --build build-fuzz --target png_fuzz inflate_fuzz png_fuzz_seed_writer
+      - name: Sementes (corpus gerado, nada versionado, D-WP1-0228)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -eu
+          corpus="$RUNNER_TEMP/fuzz-corpus"
+          mkdir -p "$corpus/png" "$corpus/inflate"
+          saida="$RUNNER_TEMP/fuzz-sementes.txt"
+          rc=0
+          build-fuzz/tests/fuzz/png_fuzz_seed_writer "$corpus/png" "$corpus/inflate" > "$saida" 2>&1 || rc=$?
+          cat "$saida"
+          if [ "$rc" != 0 ]; then echo "FALHOU: gerador de sementes rc=$rc" >&2; exit 1; fi
+          png="$(sed -n 's/.*sementes_png=\([0-9]*\).*/\1/p' "$saida")"
+          inflate="$(sed -n 's/.*sementes_inflate=\([0-9]*\).*/\1/p' "$saida")"
+          max_png="$(sed -n 's/.*max_png=\([0-9]*\).*/\1/p' "$saida")"
+          max_inflate="$(sed -n 's/.*max_inflate=\([0-9]*\).*/\1/p' "$saida")"
+          if [ "${png:-0}" -le 0 ] || [ "${inflate:-0}" -le 0 ]; then
+            echo "FALHOU: zero sementes (png=${png:-?} inflate=${inflate:-?}); corpus vazio nao passa (GL-40)" >&2
+            exit 1
+          fi
+          {
+            echo "FUZZ_CORPUS=$corpus"
+            echo "FUZZ_MAX_PNG=$((2 * max_png))"
+            echo "FUZZ_MAX_INFLATE=$((2 * max_inflate))"
+          } >> "$GITHUB_ENV"
+          echo "- sementes do fuzz: sementes_png=$png sementes_inflate=$inflate" >> "$GITHUB_STEP_SUMMARY"
+      - name: Fuzz do PNG (D-WP1-0227 (1), D-WP1-0230)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -u
+          work="$RUNNER_TEMP/fuzz-work-png"
+          mkdir -p "$work"
+          log="$RUNNER_TEMP/fuzz-png.log"
+          rc=0
+          (cd "$work" && "$GITHUB_WORKSPACE/build-fuzz/tests/fuzz/png_fuzz" "$FUZZ_CORPUS/png" -runs="$FUZZ_RUNS" -seed="$GITHUB_RUN_NUMBER" -max_len="$FUZZ_MAX_PNG" -rss_limit_mb=2048 -artifact_prefix="$work/") > "$log" 2>&1 || rc=$?
+          execucoes="$(sed -n 's/^Done \([0-9]*\) runs.*/\1/p' "$log" | tail -n 1)"
+          echo "png_fuzz: rc=$rc execucoes=${execucoes:-0} (minimo $FUZZ_RUNS) seed=$GITHUB_RUN_NUMBER"
+          echo "- fuzz do PNG: rc=$rc execucoes=${execucoes:-0} seed=$GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" != 0 ]; then tail -n 80 "$log" >&2; exit 1; fi
+          if [ "${execucoes:-0}" -lt "$FUZZ_RUNS" ]; then echo "FALHOU: execucoes abaixo de $FUZZ_RUNS" >&2; exit 1; fi
+      - name: Fuzz do inflate (D-WP1-0227 (2), D-WP1-0230)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -u
+          work="$RUNNER_TEMP/fuzz-work-inflate"
+          mkdir -p "$work"
+          log="$RUNNER_TEMP/fuzz-inflate.log"
+          rc=0
+          (cd "$work" && "$GITHUB_WORKSPACE/build-fuzz/tests/fuzz/inflate_fuzz" "$FUZZ_CORPUS/inflate" -runs="$FUZZ_RUNS" -seed="$GITHUB_RUN_NUMBER" -max_len="$FUZZ_MAX_INFLATE" -rss_limit_mb=2048 -artifact_prefix="$work/") > "$log" 2>&1 || rc=$?
+          execucoes="$(sed -n 's/^Done \([0-9]*\) runs.*/\1/p' "$log" | tail -n 1)"
+          echo "inflate_fuzz: rc=$rc execucoes=${execucoes:-0} (minimo $FUZZ_RUNS) seed=$GITHUB_RUN_NUMBER"
+          echo "- fuzz do inflate: rc=$rc execucoes=${execucoes:-0} seed=$GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" != 0 ]; then tail -n 80 "$log" >&2; exit 1; fi
+          if [ "${execucoes:-0}" -lt "$FUZZ_RUNS" ]; then echo "FALHOU: execucoes abaixo de $FUZZ_RUNS" >&2; exit 1; fi
+      - name: Defeito plantado no PNG (D-WP1-0231, a prova de que o fuzzer morde)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -u
+          copia="$RUNNER_TEMP/planted"
+          mkdir -p "$copia"
+          git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x -C "$copia"
+          (cd "$copia" && git apply tests/fuzz/planted_defect.patch)
+          cmake -S "$copia" -B "$copia/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_SHARED_LIBS=OFF -DGLINTFX_FUZZ=ON -DGLINTFX_WERROR=OFF -DGLINTFX_SANITIZE=fuzzer-no-link,address,undefined
+          cmake --build "$copia/build" --target png_fuzz
+          work="$RUNNER_TEMP/fuzz-work-planted"
+          mkdir -p "$work"
+          log="$RUNNER_TEMP/fuzz-planted.log"
+          rc=0
+          (cd "$work" && "$copia/build/tests/fuzz/png_fuzz" "$FUZZ_CORPUS/png" -runs=20000 -seed="$GITHUB_RUN_NUMBER" -max_len="$FUZZ_MAX_PNG" -rss_limit_mb=2048 -artifact_prefix="$work/") > "$log" 2>&1 || rc=$?
+          echo "plantado: rc=$rc (esperado diferente de zero)"
+          if [ "$rc" = 0 ]; then echo "FALHOU: o fuzzer nao achou o defeito plantado (rc 0)" >&2; exit 1; fi
+          if ! grep -q 'ERROR: AddressSanitizer' "$log"; then echo "FALHOU: sem relatorio do ASan (timeout, OOM ou trap, nao e a prova)" >&2; tail -n 40 "$log" >&2; exit 1; fi
+          if ! grep -q 'png_frame.cpp' "$log"; then echo "FALHOU: o relatorio nao aponta png_frame.cpp" >&2; tail -n 40 "$log" >&2; exit 1; fi
+          echo "- defeito plantado achado: rc=$rc (ASan, png_frame.cpp)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar crashes achados (so em falha)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-crashes
+          path: |
+            ${{ runner.temp }}/fuzz-work-png/
+            ${{ runner.temp }}/fuzz-work-inflate/
+            ${{ runner.temp }}/fuzz-work-planted/
+          if-no-files-found: ignore
+          retention-days: 7
   gitleaks:
     name: Gitleaks (scan de segredo)
     runs-on: ubuntu-24.04

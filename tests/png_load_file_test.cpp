@@ -241,7 +241,7 @@ GLINTFX_TEST(load_file_unreadable_is_io_failure_with_path) {
     const std::string path = write_file(
         dir, "locked.png", std::span<const std::byte>(glintfx::test::png_files::k_good_png));
     fs::permissions(path, fs::perms::none);
-    if (std::ifstream probe(path, std::ios::binary); probe.good()) {
+    if (const std::ifstream probe(path, std::ios::binary); probe.good()) {
         std::println("load_file_unreadable_is_io_failure_with_path: absent here (the file is "
                      "readable by this process, as root does)");
         fs::permissions(path, fs::perms::owner_all);

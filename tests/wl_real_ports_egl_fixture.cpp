@@ -877,6 +877,13 @@ bool run_watched_swaps(adapter_path &path, bool presented_only, bool &bounded) {
         const steady::time_point start = steady::now();
         const auto outcome = path.present();
         swap_started_ms.store(0);
+        if (presented_only) { // D-WP1-0198: the per-call line exists only on the e6_controle path
+            const int code = outcome.has_error() ? static_cast<int>(outcome.err().code()) : -1;
+            const long long os_code =
+                outcome.has_error() ? static_cast<long long>(outcome.err().os_error_code()) : 0;
+            std::printf("chamada=%d ms=%lld desfecho=%s codigo=%d os=%lld\n", i, elapsed_ms(start),
+                        outcome_label(outcome), code, os_code);
+        }
         bounded = bounded && elapsed_ms(start) <= k_swap_ceiling_ms;
         const bool good = presented_only
                               ? presented_ok(outcome)

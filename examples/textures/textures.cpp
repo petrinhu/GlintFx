@@ -9,7 +9,8 @@
 //
 // THE SCENE, in pixels of the buffer (origin at the top-left corner, y grows DOWN; a rectangle is
 // its corner and its size). No piece covers another. The background is the colour the renderer
-// clears the frame with, (0.2, 0.2, 0.2). The images are bytes in memory: no file is read.
+// clears the frame with, (0.2, 0.2, 0.2). The images are bytes in memory, except one: the piece of
+// row 4 is a PNG file, read back from disk (see load_piece).
 //
 //   Row 1, one 4 x 4 image (red at its top left, green at its bottom right, a blue square in the
 //   middle, white around), drawn 32 times larger, 128 by 128:
@@ -46,6 +47,11 @@
 //        bytes and 128 as linear-light bytes. The format says how the bytes are read: the same
 //        grey.
 //
+//   Row 4, one piece, P, at (480, 400), 64 by 64: a 2 x 2 PNG file, its bytes kept in
+//     embed_textures_png.cmake, decoded by gltfx_png_load_file() and drawn NEAREST: four squares of
+//     32 by 32 pixels, red and green on top, blue and yellow below. The only image read from a
+//     file.
+//
 // The CI reads pixels of this scene: tests/fixtures/textures_probes.txt says the expected colour of
 // each pixel, why, and what the probes prove and what they do not. SCALE 1 IS ASSUMED AND
 // DECLARED: the window is 640x480 logical pixels and the scene is in physical pixels
@@ -65,8 +71,14 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <ios>
 #include <optional>
+#include <span>
+#include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -82,6 +94,8 @@
 #include <glintfx/draw2d/texture_2d_desc.hpp>
 #include <glintfx/draw2d/texture_atlas.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
+#include <glintfx/image/png_decode.hpp>
+#include <glintfx/platform/asset/png_file.hpp>
 #include <glintfx/platform/gl/context.hpp>
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/loop/loop_bind.hpp>
@@ -89,6 +103,7 @@
 #include <glintfx/platform/window/window.hpp>
 
 #include "../common/example_harness.hpp"
+#include "textures_piece_png.hpp"
 
 namespace {
 
@@ -207,6 +222,65 @@ image grey(std::uint8_t level, glintfx::gltfx_pixel_format format) {
     return made;
 }
 
+// ---- The piece of row 4: a PNG file, written, read back, and removed ----
+
+// The file whose bytes the build embedded (embed_textures_png.cmake), written to the temporary
+// folder, read by gltfx_png_load_file() and removed. A game loads its own asset from a path; this
+// example writes the bytes out first, so that the same code runs from any folder, on every system,
+// with no path argument and no branch per system: the temporary folder is the one place every run
+// has. A refusal of the temporary folder, or of the file, is returned with its path and the example
+// ends with it.
+glintfx::gltfx_rslt<glintfx::image::gltfx_png_owned_image> load_piece() {
+    using result = glintfx::gltfx_rslt<glintfx::image::gltfx_png_owned_image>;
+    try {
+        const std::filesystem::path path =
+            std::filesystem::temp_directory_path() / "glintfx-example-textures-piece.png";
+        {
+            std::ofstream out(path, std::ios::binary);
+            out.write(reinterpret_cast<const char *>(textures_piece_bytes::k_png.data()),
+                      static_cast<std::streamsize>(textures_piece_bytes::k_png.size()));
+            out.close();
+            if (!out) {
+                return result::err(glintfx::gltfx_err(glintfx::gltfx_err_code::io_failure)
+                                       .with_path(path.string()));
+            }
+        }
+        auto loaded = glintfx::asset::gltfx_png_load_file(
+            path.string(), glintfx::image::gltfx_png_output_format::rgba8);
+        std::error_code removed;
+        std::filesystem::remove(path, removed);
+        if (removed) {
+            return result::err(
+                glintfx::gltfx_err(glintfx::gltfx_err_code::io_failure).with_path(path.string()));
+        }
+        return loaded;
+    } catch (const std::filesystem::filesystem_error &) {
+        return result::err(glintfx::gltfx_err(glintfx::gltfx_err_code::io_failure));
+    }
+}
+
+// The texture of the piece, made from the decoded file: NEAREST, so each texel is a sharp square.
+std::optional<glintfx::gltfx_texture_2d> make_piece(glintfx::gltfx_renderer_2d &renderer) {
+    auto loaded = load_piece();
+    if (loaded.has_error()) {
+        (void)glintfx_examples::fail(k_example, "piece_load", loaded.err());
+        return std::nullopt;
+    }
+    const glintfx::image::gltfx_png_owned_image &piece = loaded.value();
+    const glintfx::gltfx_image_view view{
+        .pixels = std::span<const std::byte>(piece.pixels.get(), piece.pixels_bytes),
+        .width = piece.decoded.width,
+        .height = piece.decoded.height,
+        .bytes_per_row = piece.decoded.bytes_per_row,
+        .pixel_format = glintfx::gltfx_pixel_format::rgba8_srgb_straight};
+    auto made = renderer.create_texture(view, {.filter = gltfx_texture_filter::nearest});
+    if (made.has_error()) {
+        (void)glintfx_examples::fail(k_example, "texture_piece", made.err());
+        return std::nullopt;
+    }
+    return std::move(made.value());
+}
+
 // ---- The textures: the filter and the reduced levels are chosen when a texture is made ----
 
 using texture = glintfx::gltfx_texture_2d;
@@ -235,6 +309,7 @@ struct scene_textures {
     texture grey_linear;
     glintfx::gltfx_texture_atlas atlas;
     glintfx::gltfx_rect_texel white_in_atlas;
+    texture piece;
 };
 
 // The atlas of J2: the same three images as the sheet of J1, each written into a cell of its own,
@@ -293,14 +368,15 @@ std::optional<scene_textures> make_textures(glintfx::gltfx_renderer_2d &renderer
         make_texture(renderer, grey(128, glintfx::gltfx_pixel_format::rgba8_linear_straight),
                      {.filter = gltfx_texture_filter::nearest}, "texture_grey_linear");
     auto atlas = make_atlas(renderer);
+    auto piece = make_piece(renderer);
     if (!nearest || !linear || !board || !full || !reduced || !clear || !sheet || !grey_srgb ||
-        !grey_linear || !atlas) {
+        !grey_linear || !atlas || !piece) {
         return std::nullopt;
     }
     return scene_textures{std::move(*nearest),     std::move(*linear),    std::move(*board),
                           std::move(*full),        std::move(*reduced),   std::move(*clear),
                           std::move(*sheet),       std::move(*grey_srgb), std::move(*grey_linear),
-                          std::move(atlas->first), atlas->second};
+                          std::move(atlas->first), atlas->second,         std::move(*piece)};
 }
 
 // ---- The lesson: the textured calls, one group per function ----
@@ -384,6 +460,13 @@ void draw_grey_formats(glintfx::gltfx_renderer_2d &renderer, const scene_texture
                           {{524.0, 316.0}, {64.0, 64.0}});
 }
 
+// Row 4, P: the piece read from the PNG file, 2 x 2 texels of 32 by 32 pixels each.
+void draw_piece(glintfx::gltfx_renderer_2d &renderer, const scene_textures &textures) {
+    constexpr glintfx::gltfx_rect_texel whole_piece{{0.0, 0.0}, {2.0, 2.0}};
+    renderer.draw_texture(textures.piece, {.region = {.source = whole_piece}},
+                          {{480.0, 400.0}, {64.0, 64.0}});
+}
+
 void draw_scene(glintfx::gltfx_renderer_2d &renderer, const scene_textures &textures) {
     renderer.begin_frame(glintfx::gltfx_frame_2d_desc{.clear_color = k_background});
     draw_magnified(renderer, textures);
@@ -392,6 +475,7 @@ void draw_scene(glintfx::gltfx_renderer_2d &renderer, const scene_textures &text
     draw_transparency(renderer, textures);
     draw_atlas_comparison(renderer, textures);
     draw_grey_formats(renderer, textures);
+    draw_piece(renderer, textures);
 }
 
 // Everything one run of the loop needs, and the two callbacks the loop calls on it.

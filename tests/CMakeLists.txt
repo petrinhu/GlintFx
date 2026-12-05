@@ -3866,7 +3866,9 @@ target_link_libraries(png_hostile_sweep_test PRIVATE glintfx_png_decode_kit)
 # sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
 # TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
 # measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
-set_tests_properties(png_hostile_sweep_test PROPERTIES TIMEOUT 1200)
+# glintfx-nested-build: heavy - a varredura hostil de 343 fixtures mediu 57,5 s em Release e 522 s sob ASan+UBSan
+# nesta maquina (regua de 40 s do ctest_aggregate.py, GL-40); trinco por MEDICAO, vira `PROCESSORS n` medido.
+set_tests_properties(png_hostile_sweep_test PROPERTIES TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
 glintfx_add_test(png_read_no_alloc_test)
 
 # IMG-PNG, commit 2: the internal pieces of the decode (unit tests; the public readers come in commit 3).

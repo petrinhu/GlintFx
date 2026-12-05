@@ -47,6 +47,7 @@
 
 namespace {
 
+using glintfx::gltfx_err_code;
 using glintfx::gltfx_gfx_option_entry;
 using glintfx::gltfx_gpu_info;
 using glintfx::gltfx_gpu_kind;
@@ -598,7 +599,7 @@ bool case_e3() {
 // the buffer. Oracle: the done arrives during the swap; no presentation may be lost to it (F4, and
 // the "arming after the swap cannot miss the done event" claim of the comment in
 // egl_context_adapter.cpp). Red form, declared in the report: answer_after_commit (the done waits
-// for the commit). It passes too.
+// for the commit). It passes too: verde sem vermelho próprio, declarado (ordem §3).
 bool case_e4() {
     adapter_path path(wl_fake::fake_config{.frames = wl_fake::frame_policy::answer_done,
                                            .shm = true,
@@ -835,7 +836,16 @@ bool case_e8() {
     if (!path.open_all()) {
         return false;
     }
-    print_outcome("primeira", 0, path.present());
+    const steady::time_point first_start = steady::now();
+    const auto first = path.present();
+    const bool first_in_ceiling = elapsed_ms(first_start) <= k_swap_ceiling_ms;
+    print_outcome("primeira", 0, first);
+    // Step 1 (D-WP1-0183 §5.2): inside the ceiling, and presented or platform_failure.
+    const bool first_ok =
+        first_in_ceiling &&
+        (presented_ok(first) ||
+         (first.has_error() && first.err().code() == gltfx_err_code::platform_failure));
+    std::printf("primeira_no_teto=%d primeira_ok=%d\n", first_in_ceiling ? 1 : 0, first_ok ? 1 : 0);
     const steady::time_point wait_start = steady::now();
     bool closed = path.fake().counts().connection_closed;
     while (!closed && elapsed_ms(wait_start) <= k_close_wait_ms) {
@@ -860,7 +870,9 @@ bool case_e8() {
         }
         const std::string rejected(outcome.err().rejected_value());
         const std::int64_t os = outcome.err().os_error_code();
-        each_failed = each_failed && rejected.empty() && os != 0 && os != EPROTO;
+        // Step 3 (D-WP1-0183 §5.2): the category is platform_failure, not only "an error".
+        each_failed = each_failed && rejected.empty() && os != 0 && os != EPROTO &&
+                      outcome.err().code() == gltfx_err_code::platform_failure;
         if (!have_first) {
             have_first = true;
             first_os = os;
@@ -873,7 +885,7 @@ bool case_e8() {
     report_counts(counts);
     std::printf("falhas_depois_do_fechamento=%d iguais=%d limitadas_pelo_teto=%d\n",
                 each_failed ? 1 : 0, same ? 1 : 0, bounded ? 1 : 0);
-    return closed && bounded && each_failed && same;
+    return first_ok && closed && bounded && each_failed && same;
 }
 
 // E9 - a frame callback is pending and a buffer is not released when the adapter closes. The close

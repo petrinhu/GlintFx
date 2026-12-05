@@ -464,9 +464,9 @@ std::uint32_t sent_index(std::size_t k) {
 
 // The indices sent to the element-array buffer, in order.
 std::vector<std::uint32_t> sent_indices() {
-    std::vector<std::uint32_t> indices;
-    for (std::size_t k = 0; k < card.index_bytes.size() / sizeof(std::uint32_t); ++k) {
-        indices.push_back(sent_index(k));
+    std::vector<std::uint32_t> indices(card.index_bytes.size() / sizeof(std::uint32_t));
+    for (std::size_t k = 0; k < indices.size(); ++k) {
+        indices[k] = sent_index(k);
     }
     return indices;
 }

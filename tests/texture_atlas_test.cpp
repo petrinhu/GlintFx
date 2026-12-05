@@ -1127,3 +1127,35 @@ GLINTFX_TEST(texture_atlas_every_cell_of_a_long_sequence_starts_on_a_multiple_of
     GLINTFX_CHECK(added >= 200);
     GLINTFX_CHECK(misaligned == 0);
 }
+
+// API-CONV-BORROWED-SPAN (docs/api-conventions.md R11): the pixels lent to add_image() are read
+// only during the call. The image is overwritten right after the call, and another image is added
+// after it; the cell of the first image, as the card received it, is still the image as it was
+// lent, at the place and with the extruded bytes of the case
+// texture_atlas_add_image_writes_the_extruded_cell_at_the_receipts_place. A library that kept the
+// pointer and wrote the cell later would send the overwritten bytes. Overwritten, never freed:
+// reading freed memory is undefined behaviour and can pass by chance.
+GLINTFX_TEST(texture_atlas_add_image_reads_its_image_only_during_the_call) {
+    reset();
+    open_atlas a(desc_of(32, 1, 0));
+    owned_image lent = image_of(2, 2, 7);
+    const gltfx_rslt<gltfx_atlas_slot> first = add(a, lent);
+    for (std::byte &byte : lent.bytes) {
+        byte = std::byte{0x5A};
+    }
+    const gltfx_rslt<gltfx_atlas_slot> second = add(a, image_of(3, 1, 8));
+    GLINTFX_CHECK(first.has_value() && rect_is(first.value(), {0, 0, 4, 4}));
+    GLINTFX_CHECK(second.has_value() && rect_is(second.value(), {4, 0, 5, 3}));
+    GLINTFX_CHECK(card.sub_uploads.size() == 2U);
+    const sub_upload &sent = card.sub_uploads[0];
+    GLINTFX_CHECK(sent.x == 0 && sent.y == 0 && sent.width == 4 && sent.height == 4);
+    // Row 0 of the cell is the image's row 0, extruded: (0,0) (0,0) (1,0) (1,0); row 3 is row 1.
+    std::vector<unsigned char> row0;
+    for (const std::uint32_t x : {0U, 0U, 1U, 1U}) {
+        const std::vector<unsigned char> t = texel(x, 0, 7);
+        row0.insert(row0.end(), t.begin(), t.end());
+    }
+    GLINTFX_CHECK(std::vector<unsigned char>(sent.bytes.begin(), sent.bytes.begin() + 16) == row0);
+    const std::vector<unsigned char> corner = texel(1, 1, 7);
+    GLINTFX_CHECK(std::vector<unsigned char>(sent.bytes.end() - 4, sent.bytes.end()) == corner);
+}

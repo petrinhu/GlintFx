@@ -66,6 +66,7 @@ using glintfx::render::GLuint;
 namespace {
 
 constexpr GLenum k_array_buffer = 0x8892;
+constexpr GLenum k_element_array_buffer = 0x8893;
 constexpr GLenum k_out_of_memory = 0x0505;
 constexpr GLenum k_invalid_operation = 0x0502;
 constexpr GLint k_viewport_location = 11;
@@ -87,6 +88,7 @@ struct fake_card {
     std::vector<std::string> calls; // "clear", "upload", "draw", "use_program" in order
     std::array<float, 4> clear_color{};
     std::vector<unsigned char> vertex_bytes; // the last sub-data sent to the array buffer
+    std::vector<unsigned char> index_bytes;  // the last sub-data sent to the element-array buffer
     std::vector<int> draw_counts;
     std::pair<float, float> viewport_uniform{-1.0F, -1.0F};
     int encode_uniform = -1;
@@ -229,6 +231,10 @@ void GLINTFX_GL_APIENTRY f_sub_data(GLenum target, GLintptr, GLsizeiptr size, co
         card.calls.emplace_back("upload");
         card.vertex_bytes.assign(static_cast<const unsigned char *>(data),
                                  static_cast<const unsigned char *>(data) + size);
+    }
+    if (target == k_element_array_buffer) {
+        card.index_bytes.assign(static_cast<const unsigned char *>(data),
+                                static_cast<const unsigned char *>(data) + size);
     }
 }
 void GLINTFX_GL_APIENTRY f_enable_attrib(GLuint) { GLINTFX_COUNT(); }
@@ -444,6 +450,25 @@ void *counting_reallocate(void *block, std::size_t bytes) noexcept {
 // The k-th vertex sent, field f of {x, y, u, v, r, g, b, a, q}: a triangle piece has no fixed four.
 float sent_vertex(std::size_t vertex, std::size_t field) {
     return sent(0, (vertex * k_floats_per_vertex) + field);
+}
+
+// The k-th index sent to the element-array buffer, or 0xFFFFFFFF when fewer were sent.
+std::uint32_t sent_index(std::size_t k) {
+    std::uint32_t value = 0xFFFFFFFFU;
+    const std::size_t at = k * sizeof(std::uint32_t);
+    if (at + sizeof(std::uint32_t) <= card.index_bytes.size()) {
+        std::memcpy(&value, card.index_bytes.data() + at, sizeof(std::uint32_t));
+    }
+    return value;
+}
+
+// The indices sent to the element-array buffer, in order.
+std::vector<std::uint32_t> sent_indices() {
+    std::vector<std::uint32_t> indices(card.index_bytes.size() / sizeof(std::uint32_t));
+    for (std::size_t k = 0; k < indices.size(); ++k) {
+        indices[k] = sent_index(k);
+    }
+    return indices;
 }
 
 glintfx::gltfx_vertex_2d_world corner_at(double x, double y) {
@@ -3213,5 +3238,107 @@ GLINTFX_TEST(renderer_2d_impl_a_shadow_dropped_for_lack_of_memory_is_counted_and
     GLINTFX_CHECK(last.pieces_drawn > 0);
     GLINTFX_CHECK_EQ(last.pieces_drawn + last.pieces_dropped_out_of_memory, std::uint64_t{100});
     GLINTFX_CHECK(ends_add_up(last));
+    renderer_2d_impl::destroy(renderer);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// API-CONV-BORROWED-SPAN (docs/api-conventions.md R11): a list lent to a triangle call is read only
+// during the call. Each case overwrites its lists right after the call, while the frame is still
+// open, and reads at finish_frame() what reached the card: the vertices and the indices the lists
+// held DURING the call. A library that kept the span and read it at the flush would send the new
+// values. The lists are overwritten, never freed: reading freed memory is undefined behaviour and
+// can pass by chance, while reading an overwritten list gives the new values every time.
+// ---------------------------------------------------------------------------------------------------------
+namespace {
+
+// What every lent vertex is overwritten with: a place, a colour and a texel no case below lends.
+[[nodiscard]] glintfx::gltfx_vertex_2d_world overwritten_corner() {
+    return glintfx::gltfx_vertex_2d_world{{70.0, 80.0}, k_blue};
+}
+[[nodiscard]] gltfx_textured_vertex_2d overwritten_textured_corner() {
+    return gltfx_textured_vertex_2d{{70.0, 80.0}, k_blue, {1.0, 1.0}};
+}
+
+} // namespace
+
+GLINTFX_TEST(renderer_2d_impl_fill_triangles_reads_its_list_only_during_the_call) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    std::array<glintfx::gltfx_vertex_2d_world, 3> lent{corner_at(1.0, 2.0), corner_at(3.0, 4.0),
+                                                       corner_at(5.0, 6.0)};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_triangles(lent, k_layer_0);
+    lent.fill(overwritten_corner());
+    const glintfx::gltfx_frame_2d_report r = report_or_empty(renderer->finish_frame());
+    GLINTFX_CHECK_EQ(r.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK((card.draw_counts == std::vector<int>{3}));
+    GLINTFX_CHECK(sent_vertex(0, 0) == 1.0F && sent_vertex(0, 1) == 2.0F);
+    GLINTFX_CHECK(sent_vertex(1, 0) == 3.0F && sent_vertex(1, 1) == 4.0F);
+    GLINTFX_CHECK(sent_vertex(2, 0) == 5.0F && sent_vertex(2, 1) == 6.0F);
+    // The red that was lent, never the blue written over it ({r, g, b, a} are fields 4 to 7).
+    GLINTFX_CHECK(sent_vertex(2, 4) == 1.0F && sent_vertex(2, 6) == 0.0F);
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_fill_indexed_triangles_reads_its_lists_only_during_the_call) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    std::array<glintfx::gltfx_vertex_2d_world, 4> lent{corner_at(0.0, 0.0), corner_at(8.0, 0.0),
+                                                       corner_at(8.0, 8.0), corner_at(0.0, 8.0)};
+    std::array<std::uint32_t, 6> lent_indices{0U, 1U, 2U, 0U, 2U, 3U};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_indexed_triangles(lent, lent_indices, k_layer_0);
+    lent.fill(overwritten_corner());
+    lent_indices = {3U, 2U, 1U, 3U, 1U, 0U};
+    const glintfx::gltfx_frame_2d_report r = report_or_empty(renderer->finish_frame());
+    GLINTFX_CHECK_EQ(r.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK((card.draw_counts == std::vector<int>{6}));
+    GLINTFX_CHECK(sent_vertex(1, 0) == 8.0F && sent_vertex(1, 1) == 0.0F);
+    GLINTFX_CHECK(sent_vertex(3, 0) == 0.0F && sent_vertex(3, 1) == 8.0F);
+    GLINTFX_CHECK((sent_indices() == std::vector<std::uint32_t>{0U, 1U, 2U, 0U, 2U, 3U}));
+    renderer_2d_impl::destroy(renderer);
+}
+
+// The texel coordinates reach the card divided by the size of the texture, 2 texels: 2 reads 1.
+GLINTFX_TEST(renderer_2d_impl_fill_textured_triangles_reads_its_list_only_during_the_call) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *texture = texture_of(renderer, 77U);
+    std::array<gltfx_textured_vertex_2d, 3> lent{textured_at(0, 0, 0, 0), textured_at(4, 0, 2, 0),
+                                                 textured_at(0, 4, 0, 2)};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_textured_triangles(texture, lent, k_layer_0);
+    lent.fill(overwritten_textured_corner());
+    const glintfx::gltfx_frame_2d_report r = report_or_empty(renderer->finish_frame());
+    GLINTFX_CHECK_EQ(r.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK((card.draw_counts == std::vector<int>{3}));
+    GLINTFX_CHECK(sent_vertex(1, 0) == 4.0F && sent_vertex(1, 1) == 0.0F);
+    GLINTFX_CHECK(sent_vertex(1, 2) == 1.0F && sent_vertex(1, 3) == 0.0F);
+    GLINTFX_CHECK(sent_vertex(2, 0) == 0.0F && sent_vertex(2, 1) == 4.0F);
+    GLINTFX_CHECK(sent_vertex(2, 2) == 0.0F && sent_vertex(2, 3) == 1.0F);
+    // The white tint that was lent, never the blue written over it.
+    GLINTFX_CHECK(sent_vertex(2, 4) == 1.0F && sent_vertex(2, 5) == 1.0F);
+    glintfx::draw2d::release_texture_object(texture);
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_fill_indexed_textured_triangles_reads_lists_only_during_the_call) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *texture = texture_of(renderer, 77U);
+    std::array<gltfx_textured_vertex_2d, 4> lent = textured_square();
+    std::array<std::uint32_t, 6> lent_indices{0U, 1U, 2U, 0U, 2U, 3U};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_indexed_textured_triangles(texture, lent, lent_indices, k_layer_0);
+    lent.fill(overwritten_textured_corner());
+    lent_indices = {3U, 2U, 1U, 3U, 1U, 0U};
+    const glintfx::gltfx_frame_2d_report r = report_or_empty(renderer->finish_frame());
+    GLINTFX_CHECK_EQ(r.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK((card.draw_counts == std::vector<int>{6}));
+    GLINTFX_CHECK(sent_vertex(2, 0) == 8.0F && sent_vertex(2, 1) == 8.0F);
+    GLINTFX_CHECK(sent_vertex(2, 2) == 1.0F && sent_vertex(2, 3) == 1.0F);
+    GLINTFX_CHECK(sent_vertex(3, 0) == 0.0F && sent_vertex(3, 1) == 8.0F);
+    GLINTFX_CHECK((sent_indices() == std::vector<std::uint32_t>{0U, 1U, 2U, 0U, 2U, 3U}));
+    glintfx::draw2d::release_texture_object(texture);
     renderer_2d_impl::destroy(renderer);
 }

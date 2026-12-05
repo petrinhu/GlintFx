@@ -190,7 +190,7 @@ class gltfx_texture_atlas {
     [[nodiscard]] GLINTFX_API const gltfx_texture_2d &texture() const noexcept;
 
     // Writes `image` into a cell of its own and returns the receipt of the cell. The pixels are
-    // read only during this call. Refusals: see above.
+    // read only during this call (docs/api-conventions.md R11). Refusals: see above.
     [[nodiscard]] GLINTFX_API gltfx_rslt<gltfx_atlas_slot>
     add_image(gltfx_image_view image) noexcept;
 

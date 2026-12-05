@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <span>
 #include <vector>
 
@@ -173,4 +174,40 @@ GLINTFX_TEST(bytes_never_written_survive_a_refusal) {
     for (std::size_t i = image_end; i < pixels.size(); ++i) {
         GLINTFX_CHECK(pixels[i] == k_mark);
     }
+}
+
+// I3 (review N1, round 1): a pixels buffer one byte short is refused by name, for every record of
+// the kit whose buffer the test can allocate. A record whose minimum is larger than the cap below
+// is not checked here: its buffer cannot exist in one allocation (it is counted and printed, never
+// silent), and the refusal of its file is the one the sweep checks. The count checked is asserted
+// above zero.
+GLINTFX_TEST(pixels_one_byte_short_refused_for_every_kit_record) {
+    constexpr std::size_t k_largest_test_buffer = std::size_t{1} << 28; // 256 MiB
+    std::size_t checked = 0;
+    std::size_t beyond_cap = 0;
+    for (const png_decode_fixture *record : decode_kit_all()) {
+        const auto sizes = image::gltfx_png_decode_sizes(
+            kit_file(*record), image::gltfx_png_output_format::rgba8, kit_options(*record));
+        if (!sizes.has_value() || sizes.value().min_pixels_bytes == 0) {
+            continue;
+        }
+        const image::gltfx_png_sizes &need = sizes.value();
+        if (need.min_pixels_bytes - 1 > k_largest_test_buffer) {
+            ++beyond_cap;
+            continue;
+        }
+        std::vector<std::byte> pixels(need.min_pixels_bytes - 1);
+        std::vector<std::byte> scratch(need.min_scratch_bytes);
+        const image::gltfx_png_destination short_pixels{image::gltfx_png_output_format::rgba8,
+                                                        pixels, need.min_bytes_per_row, scratch};
+        const auto decoded =
+            image::gltfx_png_decode(kit_file(*record), short_pixels, kit_options(*record));
+        GLINTFX_CHECK(!decoded.has_value());
+        GLINTFX_CHECK(decoded.err().code() == glintfx::gltfx_err_code::invalid_argument);
+        GLINTFX_CHECK(decoded.err().rejected_value() == "pixels");
+        ++checked;
+    }
+    (void)std::fprintf(stderr, "pixels_one_byte_short: verificados=%zu acima_do_teto=%zu\n",
+                       checked, beyond_cap);
+    GLINTFX_CHECK(checked > 0);
 }

@@ -297,8 +297,10 @@ The codes you will meet most often:
 | `invalid_argument` | `"output_format"`, `"bytes_per_row"`, `"pixels"`, `"scratch"` | An argument is wrong: an unknown output form, or memory that is too short, or that shares bytes with the file or with the other block. |
 | `out_of_memory` | `"pixels"`, `"scratch"` | Only in the one-call forms: the memory could not be had. |
 
-`byte_offset()` says where in the file the fault is. The full lists, and the
-order in which the first refusal that applies wins, are in the headers.
+For a fault in the file, `byte_offset()` says where in the file it is. A
+refusal of one of your arguments carries no position, and `byte_offset()`
+then reads 0. The full lists, and the order in which the first refusal that
+applies wins, are in the headers.
 
 ## What is not decoded yet
 

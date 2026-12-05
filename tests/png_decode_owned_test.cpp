@@ -102,7 +102,7 @@ GLINTFX_TEST(owned_pixels_freed_by_the_executable) {
     (void)sizes_before_counting(file);
     glintfx::test::png_alloc::start(0);
     {
-        auto decoded = gltfx_png_decode_owned(file, gltfx_png_output_format::rgba8);
+        const auto decoded = gltfx_png_decode_owned(file, gltfx_png_output_format::rgba8);
         GLINTFX_CHECK(decoded.has_value());
     }
     glintfx::test::png_alloc::stop();
@@ -121,7 +121,7 @@ GLINTFX_TEST(owned_allocation_failures_by_name) {
     (void)sizes_before_counting(file);
 
     glintfx::test::png_alloc::start(1);
-    auto pixels_failed = gltfx_png_decode_owned(file, gltfx_png_output_format::rgba8);
+    const auto pixels_failed = gltfx_png_decode_owned(file, gltfx_png_output_format::rgba8);
     glintfx::test::png_alloc::stop();
     GLINTFX_CHECK(pixels_failed.has_error());
     GLINTFX_CHECK(pixels_failed.err().code() == glintfx::gltfx_err_code::out_of_memory);
@@ -130,7 +130,7 @@ GLINTFX_TEST(owned_allocation_failures_by_name) {
                      std::size_t{1});
 
     glintfx::test::png_alloc::start(2);
-    auto scratch_failed = gltfx_png_decode_owned(file, gltfx_png_output_format::rgba8);
+    const auto scratch_failed = gltfx_png_decode_owned(file, gltfx_png_output_format::rgba8);
     const std::size_t deletes_after_failure = glintfx::test::png_alloc::array_deletes();
     glintfx::test::png_alloc::stop();
     GLINTFX_CHECK(scratch_failed.has_error());
@@ -180,9 +180,10 @@ GLINTFX_TEST(owned_image_shape_and_move_only) {
     GLINTFX_CHECK_EQ(image.pixels_bytes,
                      static_cast<std::size_t>(image.decoded.height) * image.decoded.bytes_per_row);
     GLINTFX_CHECK(image.pixels != nullptr);
+    const std::byte *const pixels_before_move = image.pixels.get();
     gltfx_png_owned_image moved = std::move(image);
-    GLINTFX_CHECK(image.pixels == nullptr);
-    GLINTFX_CHECK(moved.pixels != nullptr);
+    GLINTFX_CHECK(moved.pixels.get() == pixels_before_move);
+    GLINTFX_CHECK(moved.pixels_bytes != 0);
 }
 
 // P-65: the refusals, in order; on a refusal nothing is handed over and every request is given

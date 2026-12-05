@@ -37,6 +37,10 @@ std::string_view gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexce
         return "stale_region";
     case gltfx_draw_2d_refusal::region_other_atlas:
         return "region_other_atlas";
+    case gltfx_draw_2d_refusal::invalid_contour_ends:
+        return "invalid_contour_ends";
+    case gltfx_draw_2d_refusal::too_many_crossings:
+        return "too_many_crossings";
     }
     return "unknown"; // a value a NEWER glintfx produced (docs/api-conventions.md R4)
 }

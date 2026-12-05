@@ -16,6 +16,7 @@ target_include_directories(glintfx_test_harness PUBLIC "${CMAKE_CURRENT_SOURCE_D
 glintfx_apply_compile_options(glintfx_test_harness)
 
 glintfx_add_test(version_test)
+glintfx_add_test(fill_polygon_types_test)
 glintfx_add_test(err_code_test)
 glintfx_add_test(err_no_alloc_test)
 glintfx_add_test(err_context_test)

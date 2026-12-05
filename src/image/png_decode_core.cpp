@@ -76,7 +76,9 @@ run_rows(const png_decode_request &request, const png_walk_state &state,
          const png_decode_geometry &geometry) noexcept {
     const auto places = png_place_scratch(request.destination.scratch, geometry.raw_row_bytes);
     if (!places) {
-        return std::unexpected(refuse_argument("scratch").value());
+        // Built directly: the refusal of a scratch that does not fit is always present, and no
+        // optional is unwrapped here, so no exception can leave this noexcept function.
+        return std::unexpected(png_refusal{png_refusal_code::invalid_argument, "scratch", 0});
     }
     const png_row_source source{request.file, &state, geometry, request.walk.verify_checksums};
     const auto rows = png_decode_rows(source, request.destination.pixels,

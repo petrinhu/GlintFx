@@ -8,20 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
-## [0.8.0.0] - 2026-12-05
+## [0.7.1.0] - 2026-12-05
 
-This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. Its new features are in the style-sheet reader inside the library, which is not reachable through the public API yet: the reader now decodes escaped characters in selectors, and refuses a selector with too many combinators. The one change you can observe is a fix in the experimental style-sheet tokenizer, which now reads CR and FF as line breaks: see "Fixed". `find_package(glintfx 0.8)` finds this release; the installed CMake package refuses `find_package(glintfx 0.7)` against it (`SameMinorVersion`), so a consumer asks for `0.8`. Apart from the version numbers, no public header changed.
+This release is a `PATCH` bump: no new feature, and no public declaration changed. `find_package(glintfx 0.7)` keeps finding it, so a build that asks for `0.7` gets these fixes without any change; a build that pins a tag with `GIT_TAG` moves the pin to `v0.7.1.0`. `SOVERSION` stays 0. The one change you can observe is a fix in the experimental style-sheet tokenizer, which now reads CR and FF as line breaks; the other changes are inside the library's style-sheet reader, which is not reachable through the public API yet.
 
 This section covers what changed after `v0.7.0.1`.
-
-### Added
-
-- **The style-sheet reader inside the library decodes escaped characters in selectors.** A selector such as `.a\:b` now matches an element whose class is `a:b`. Decoding follows CSS Syntax Module Level 3: a backslash before a character stands for that character, and a backslash before up to six hexadecimal digits stands for that code point, with one optional whitespace after the digits, where a CR LF pair counts as one; an escape for zero, for a surrogate or for a value above U+10FFFF gives U+FFFD, the replacement character. It covers element names, classes, ids, attribute names and values, quoted or not, and the names of pseudo-classes and pseudo-elements, so `:hov\65r` reads as `:hover`. Each escape is decoded exactly once: `.x\5c 41` matches the class `x\41`, never `xA`, and the same holds inside `:not()`. Like the rest of the reader, this is not reachable through the public API yet.
-- **The same reader refuses a selector whose chain of combinators is too long.** One complex selector may hold up to 256 combinators: at the next one, the reader refuses the selector and reports where that combinator is. The descendant combinator (a space) counts the same as `>`, `+` and `~`. A comma starts a new count, and the same limit applies inside `:not()`. In a sheet, only the rule that goes over the limit is dropped, with a diagnostic, and the other rules are kept. The limit sits far above the length that real style sheets are known to use. This is not reachable through the public API yet either.
 
 ### Fixed
 
 - **The experimental style-sheet tokenizer now reads CR, FF and a CR LF pair as line breaks, as it already read LF** (`include/glintfx/gfss/tokenizer.hpp`). Before, a CR or an FF was not even whitespace: between other tokens, each one came back as a `delim` token of its own, a lone CR or FF did not move `line` forward, and a string with a CR or FF in it did not end there. Now the three are whitespace and line breaks, and a CR LF pair counts as one break, so `line` and `column` follow the text whatever its line endings. A CR or FF inside a string ends it as a `bad_string` token, as LF does; a backslash followed by a line break inside a string continues the string, a CR LF pair included; and after a hexadecimal escape, a CR LF pair is the one optional whitespace, as LF is. Text that uses only LF gives the same tokens as before, and each `lexeme` is still a view into the text you passed, never a copy.
+- **The style-sheet reader inside the library now decodes escaped characters in selectors before it matches them.** Before, the reader kept an escape as written, so a selector such as `.a\:b` never matched an element whose class is `a:b`, and the rule failed with no warning. Decoding follows CSS Syntax Module Level 3: a backslash before a character stands for that character, and a backslash before up to six hexadecimal digits stands for that code point, with one optional whitespace after the digits, where a CR LF pair counts as one; an escape for zero, for a surrogate or for a value above U+10FFFF gives U+FFFD, the replacement character. It covers element names, classes, ids, attribute names and values, quoted or not, and the names of pseudo-classes and pseudo-elements, so `:hov\65r` reads as `:hover`. Each escape is decoded exactly once: `.x\5c 41` matches the class `x\41`, never `xA`, and the same holds inside `:not()`. Like the rest of the reader, this is not reachable through the public API yet.
+
+### Changed
+
+- **The same reader now refuses a selector whose chain of combinators is too long.** Before, a chain of any length was accepted. Now one complex selector may hold up to 256 combinators: at the next one, the reader refuses the selector and reports where that combinator is. The descendant combinator (a space) counts the same as `>`, `+` and `~`. A comma starts a new count, and the same limit applies inside `:not()`. In a sheet, only the rule that goes over the limit is dropped, with a diagnostic, and the other rules are kept. The limit sits far above the length that real style sheets are known to use. This is not reachable through the public API yet either.
 
 ## [0.7.0.1] - 2026-12-04
 
@@ -354,8 +354,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.8.0.0...HEAD
-[0.8.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.1...v0.8.0.0
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.7.1.0...HEAD
+[0.7.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.1...v0.7.1.0
 [0.7.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.0...v0.7.0.1
 [0.7.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.6.1.0...v0.7.0.0
 [0.6.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.6.0.0...v0.6.1.0

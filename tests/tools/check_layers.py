@@ -136,7 +136,7 @@ SCRIPT_NAME = "check_layers.py"
 # Substitui core_source_dirs() + GFSS_GFUI_DIR_SPECS (duas fontes
 # antes desta fatia) por UMA constante unica - o piso de varredura nao
 # vazia, a recusa de ligacao simbolica e o percurso de arquivo agora
-# tratam as oito pastas de forma identica, uma por uma, nunca em
+# tratam as nove pastas de forma identica, uma por uma, nunca em
 # agregado (uma pasta que perdeu todo arquivo nao se esconde atras da
 # contagem de outra - GODS_LAWS.md GL-40).
 _PURE_LAYER_DIR_SPECS = (
@@ -148,9 +148,10 @@ _PURE_LAYER_DIR_SPECS = (
     ("include/glintfx/gfui", ("include", "glintfx", "gfui")),
     ("src/compression", ("src", "compression")),
     ("src/image", ("src", "image")),
+    ("include/glintfx/image", ("include", "glintfx", "image")),
 )
 
-_PROJECT_PURE_SUBLAYERS = ("core", "gfss", "gfui")
+_PROJECT_PURE_SUBLAYERS = ("core", "gfss", "gfui", "image")
 
 # --- N4950 (C++23) standard library headers, allow-list (D-1) --------
 #

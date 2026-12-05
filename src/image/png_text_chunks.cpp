@@ -6,16 +6,18 @@
 #include <optional>
 #include <string_view>
 
+#include "glintfx/image/png_text.hpp"
 #include "image/png_text_keyword.hpp"
 
 namespace glintfx::image::detail {
 namespace {
 
 // tEXt encoding 1, zTXt 2, uncompressed iTXt 3, compressed iTXt 4 (image/png_text.hpp).
-constexpr std::uint8_t k_text_encoding = 1;
-constexpr std::uint8_t k_ztxt_encoding = 2;
-constexpr std::uint8_t k_itxt_encoding = 3;
-constexpr std::uint8_t k_itxt_compressed_encoding = 4;
+constexpr gltfx_png_text_encoding k_text_encoding = gltfx_png_text_encoding::latin1;
+constexpr gltfx_png_text_encoding k_ztxt_encoding = gltfx_png_text_encoding::latin1_compressed;
+constexpr gltfx_png_text_encoding k_itxt_encoding = gltfx_png_text_encoding::utf8;
+constexpr gltfx_png_text_encoding k_itxt_compressed_encoding =
+    gltfx_png_text_encoding::utf8_compressed;
 
 std::string_view as_text(std::span<const std::byte> bytes) noexcept {
     return std::string_view(reinterpret_cast<const char *>(bytes.data()), bytes.size());

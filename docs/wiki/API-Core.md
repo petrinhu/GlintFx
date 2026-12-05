@@ -57,6 +57,7 @@ auto display = std::move(result.value());
 | `unsupported` | This system, or this build, does not support what was asked for. |
 | `platform_failure` | The operating system reported a failure this list does not name more specifically. |
 | `no_free_space` | A store of fixed size (an atlas) has no free place of the size asked for right now; freeing what it holds, or a second store, can make room. |
+| `limit_exceeded` | The input is larger than a ceiling (the caller's, the library's default, or the platform's `std::size_t`). Raising the ceiling lets it pass; it is refused before memory is asked for it. Not `out_of_memory`, and not `parse_failure`. First user: the PNG reader (`image/png_info.hpp`). |
 
 `gltfx_err_code_name(code)` returns the identifier above as text (e.g.
 `"not_found"`) - stable, safe to log or match on.

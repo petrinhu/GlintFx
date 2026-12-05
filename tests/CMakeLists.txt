@@ -3852,6 +3852,12 @@ glintfx_add_test(png_text_test)
 target_include_directories(png_text_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(png_text_test PRIVATE ${GLINTFX_PNG_UNITS})
 
+# IMG-PNG-CHUNKS, commit 3: the public readers (image/png_info.hpp). They link the library, not the units.
+glintfx_add_test(png_read_options_test)
+glintfx_add_test(png_info_test)
+glintfx_add_test(png_hostile_sweep_test)
+glintfx_add_test(png_read_no_alloc_test)
+
 glintfx_add_test(adler32_test)
 target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(adler32_test PRIVATE ${GLINTFX_INFLATE_UNITS})

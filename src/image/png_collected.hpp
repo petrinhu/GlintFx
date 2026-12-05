@@ -6,6 +6,8 @@
 #include <span>
 #include <string_view>
 
+#include "glintfx/image/png_text.hpp"
+
 // image/png_collected.hpp - what the chunk walk keeps from the ancillary chunks, in the internal
 // form. Each field is the value the file stores (never converted), and the public structs of
 // image/png_info.hpp, png_color.hpp and png_text.hpp (commit 3) are the same fields under their
@@ -97,16 +99,9 @@ struct png_colour_fields {
     png_light_level_data clli{};
 };
 
-// One text chunk kept: encoding 1 tEXt, 2 zTXt, 3 iTXt, 4 compressed iTXt (the public enum's
-// values).
-struct png_text_item {
-    std::uint8_t encoding = 1;
-    std::string_view keyword{};
-    std::string_view language_tag{};
-    std::string_view translated_keyword{};
-    std::span<const std::byte> text{};
-    std::uint64_t chunk_offset = 0;
-};
+// One text chunk kept: the public struct itself, so the walk writes into the caller's span with no
+// copy.
+using png_text_item = ::glintfx::image::gltfx_png_text;
 
 // Everything the walk keeps beyond the IHDR and the palette.
 struct png_collected {

@@ -148,13 +148,13 @@ GLINTFX_TEST(count_then_fill_in_file_order) {
     GLINTFX_CHECK_EQ(counted.state.text_count, std::size_t{3});
 
     // A short out: the count is still 3, and the first entry is the first chunk of the file.
-    std::array<png_text_item, 1> short_out{};
+    std::array<png_text_item, 1> short_out;
     const auto short_run = run_walk(file, k_walk_defaults, short_out);
     GLINTFX_CHECK_EQ(short_run.state.text_count, std::size_t{3});
     GLINTFX_CHECK(short_out[0].keyword == "first");
 
     // An out of the right size: all three, in file order.
-    std::array<png_text_item, 3> full_out{};
+    std::array<png_text_item, 3> full_out;
     const auto full = run_walk(file, k_walk_defaults, full_out);
     GLINTFX_CHECK_EQ(full.state.text_count, std::size_t{3});
     GLINTFX_CHECK(full_out[0].keyword == "first");
@@ -192,22 +192,22 @@ GLINTFX_TEST(each_kind_read_back_as_stored) {
     png_builder_append_chunk(file, "iTXt", itxt);
     walk_close_file(file);
 
-    std::array<png_text_item, 3> out{};
+    std::array<png_text_item, 3> out;
     const auto result = run_walk(file, k_walk_defaults, out);
     check_counters(result, 0, 0, 0);
     GLINTFX_CHECK_EQ(result.state.text_count, std::size_t{3});
 
-    GLINTFX_CHECK_EQ(out[0].encoding, std::uint8_t{1});
+    GLINTFX_CHECK_EQ(out[0].encoding, glintfx::image::gltfx_png_text_encoding::latin1);
     GLINTFX_CHECK(out[0].keyword == "Title");
     GLINTFX_CHECK(out[0].text.size() == std::string_view("Latin one").size());
 
-    GLINTFX_CHECK_EQ(out[1].encoding, std::uint8_t{2});
+    GLINTFX_CHECK_EQ(out[1].encoding, glintfx::image::gltfx_png_text_encoding::latin1_compressed);
     GLINTFX_CHECK(out[1].keyword == "Comment");
     // The compressed bytes as stored: 0x78 0x9C 0x03, with no decompression done.
     GLINTFX_CHECK_EQ(out[1].text.size(), std::size_t{3});
     GLINTFX_CHECK_EQ(std::to_integer<std::uint8_t>(out[1].text[0]), std::uint8_t{0x78});
 
-    GLINTFX_CHECK_EQ(out[2].encoding, std::uint8_t{4});
+    GLINTFX_CHECK_EQ(out[2].encoding, glintfx::image::gltfx_png_text_encoding::utf8_compressed);
     GLINTFX_CHECK(out[2].keyword == "Note");
     GLINTFX_CHECK(out[2].language_tag == "pt-br");
     GLINTFX_CHECK(out[2].translated_keyword == "Nota");

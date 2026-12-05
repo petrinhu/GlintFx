@@ -21,4 +21,8 @@ target_sources(glintfx_library PRIVATE
     png_background.cpp
     png_animation.cpp
     png_ancillary.cpp
+    png_read_info.cpp
+    png_read_color.cpp
+    png_read_text.cpp
+    png_read_refusal.cpp
 )

@@ -19,6 +19,7 @@
 #include <glintfx/draw2d/texture_2d_desc.hpp>
 #include <glintfx/draw2d/texture_atlas.hpp>
 
+#include "core/atlas_memory.hpp"
 #include "draw2d/pod_buffer.hpp"
 #include "draw2d/texture_2d_impl.hpp"
 #include "draw2d/texture_atlas_impl.hpp"
@@ -642,6 +643,110 @@ GLINTFX_TEST(texture_atlas_open_makes_one_updatable_texture_with_its_levels) {
                                     .mipmap_levels = 2};
 }
 
+// The bytes alive at once, over BOTH allocators of open(): the batch one (the interior, the block
+// of zeros, the kept copy) and the cell one (the cell tables, default_atlas_memory()'s place). A
+// fixed table of the blocks alive, by address, so that counting asks for nothing; the peak is the
+// largest sum of the blocks alive together.
+struct live_block {
+    bool used = false;
+    std::uintptr_t address = 0;
+    std::size_t bytes = 0;
+};
+struct live_bytes_probe {
+    std::array<live_block, 16> blocks{};
+    std::size_t now = 0;
+    std::size_t peak = 0;
+};
+live_bytes_probe probe;
+
+// Takes the block at `address` off the table; the bytes it held, or 0 when it is not there.
+std::size_t probe_untrack(std::uintptr_t address) noexcept {
+    for (live_block &entry : probe.blocks) {
+        if (entry.used && entry.address == address) {
+            probe.now -= entry.bytes;
+            const std::size_t bytes = entry.bytes;
+            entry = live_block{};
+            return bytes;
+        }
+    }
+    return 0;
+}
+
+void probe_track(std::uintptr_t address, std::size_t bytes) noexcept {
+    for (live_block &entry : probe.blocks) {
+        if (!entry.used) {
+            entry = live_block{true, address, bytes};
+            probe.now += bytes;
+            probe.peak = probe.now > probe.peak ? probe.now : probe.peak;
+            return;
+        }
+    }
+}
+
+// The addresses are copied out before the call: a block that realloc may have moved is never read
+// again through the old pointer, only compared and put back in the table when the call fails.
+void *probe_reallocate(void *block, std::size_t bytes) noexcept {
+    const auto before = reinterpret_cast<std::uintptr_t>(block);
+    const std::size_t old_bytes = probe_untrack(before);
+    void *grown = std::realloc(block, bytes);
+    if (grown == nullptr) {
+        probe_track(before, old_bytes);
+        return nullptr;
+    }
+    probe_track(reinterpret_cast<std::uintptr_t>(grown), bytes);
+    return grown;
+}
+
+void probe_release(void *block) noexcept {
+    probe_untrack(reinterpret_cast<std::uintptr_t>(block));
+    std::free(block);
+}
+
+constexpr batch_allocator k_probe_batch{&probe_reallocate, &probe_release};
+constexpr glintfx::atlas_memory k_probe_cells{&probe_reallocate, &probe_release};
+
+// What open() takes, measured: the peak of bytes alive at once over both allocators, and what was
+// still alive after the atlas was given back (0 when nothing leaks). operator new is not counted:
+// the fake card keeps its own copies of the rectangles with new, so the count would measure the
+// fake.
+struct open_peak {
+    std::size_t peak = 0;
+    std::size_t left_alive = 0;
+    bool made = false;
+};
+
+[[nodiscard]] open_peak measure_open(const gltfx_texture_atlas_desc &desc) {
+    reset();
+    probe = live_bytes_probe{};
+    gltfx_rslt<texture_atlas_made> made = glintfx::draw2d::make_texture_atlas_with_cells(
+        access(), desc, k_probe_batch, k_probe_cells);
+    open_peak result;
+    result.peak = probe.peak;
+    result.made = made.has_value();
+    if (made.has_value()) {
+        destroy_texture_atlas(made.value().atlas);
+        delete made.value().texture;
+    }
+    result.left_alive = probe.now;
+    return result;
+}
+
+// The peak of open() without levels: the block of zeros, 65536 bytes, and the interior and the cell
+// tables, which are small; the bound is the block plus 4096 bytes for them.
+GLINTFX_TEST(texture_atlas_open_peak_without_levels_is_the_block_and_the_tables) {
+    const open_peak got = measure_open(desc_of(1024, 1, 0));
+    GLINTFX_CHECK(got.made && got.left_alive == 0U);
+    GLINTFX_CHECK(got.peak >= 65536U && got.peak <= 65536U + 4096U);
+}
+
+// The peak of open() with levels: the block of zeros and the kept copy (172032 bytes) are alive
+// together while the copy is made; the interior and the cell tables add under 4096 bytes.
+GLINTFX_TEST(texture_atlas_open_peak_with_levels_is_the_block_and_the_kept_copy) {
+    const open_peak got = measure_open(desc_256_by_128_two_levels());
+    GLINTFX_CHECK(got.made && got.left_alive == 0U);
+    GLINTFX_CHECK(got.peak >= 65536U + 172032U && got.peak <= 65536U + 172032U + 4096U);
+}
+
 GLINTFX_TEST(texture_atlas_open_asks_no_block_larger_than_65536_bytes_without_levels) {
     reset();
     const int blocks_before = armed.blocks;
@@ -710,6 +815,23 @@ GLINTFX_TEST(texture_atlas_open_writes_every_texel_of_every_level_once_as_zero) 
         GLINTFX_CHECK(once);
     }
     GLINTFX_CHECK(card.uploaded.empty());
+}
+
+// The block of zeros is a precondition of the internal seam: an empty block would leave the texture
+// unwritten, so the seam refuses it by name before any GL call. The public open() never reaches it,
+// because its block is at least one texel (texture_atlas_impl.cpp, zero_block_bytes()).
+GLINTFX_TEST(texture_atlas_blank_request_refuses_an_empty_block_by_name_before_any_gl_call) {
+    reset();
+    arm(0);
+    glintfx::draw2d::blank_texture_request request{
+        .size = {.width = 16, .height = 16},
+        .desc = {.filter = gltfx_texture_filter::nearest, .mipmap_levels = 0, .updatable = true},
+        .zeros = {},
+    };
+    GLINTFX_CHECK(
+        refused_as(glintfx::draw2d::create_blank_texture_object(access(), request, k_armed),
+                   gltfx_err_code::invalid_argument, "zeros"));
+    GLINTFX_CHECK(card.gl_calls == 0 && context.current_calls == 0 && armed.requests == 0);
 }
 
 // A blank texture request refuses a zero side, an unknown filter and too many levels by name, and

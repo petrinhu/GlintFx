@@ -86,9 +86,9 @@ make_atlas_texture(const texture_gl_access &access, const gltfx_texture_atlas_de
 // refused the interior (the allocator's own refusal says the same name).
 [[nodiscard]] gltfx_rslt<texture_atlas_impl *>
 make_interior(const gltfx_texture_atlas_desc &desc, const atlas_layout &layout,
-              const batch_allocator &memory) noexcept {
-    gltfx_rslt<glintfx::atlas_allocator_impl *> cells = glintfx::make_atlas_allocator_impl(
-        desc.width, desc.height, glintfx::default_atlas_memory());
+              const batch_allocator &memory, const glintfx::atlas_memory &cell_memory) noexcept {
+    gltfx_rslt<glintfx::atlas_allocator_impl *> cells =
+        glintfx::make_atlas_allocator_impl(desc.width, desc.height, cell_memory);
     if (cells.has_error()) {
         return gltfx_rslt<texture_atlas_impl *>::err(cells.err());
     }
@@ -105,14 +105,15 @@ make_interior(const gltfx_texture_atlas_desc &desc, const atlas_layout &layout,
 
 } // namespace
 
-gltfx_rslt<texture_atlas_made> make_texture_atlas(const texture_gl_access &access,
-                                                  const gltfx_texture_atlas_desc &desc,
-                                                  const batch_allocator &memory) noexcept {
+gltfx_rslt<texture_atlas_made>
+make_texture_atlas_with_cells(const texture_gl_access &access, const gltfx_texture_atlas_desc &desc,
+                              const batch_allocator &memory,
+                              const glintfx::atlas_memory &cells) noexcept {
     const gltfx_rslt<atlas_layout> layout = check_atlas_desc(desc);
     if (layout.has_error()) {
         return gltfx_rslt<texture_atlas_made>::err(layout.err());
     }
-    gltfx_rslt<texture_atlas_impl *> atlas = make_interior(desc, layout.value(), memory);
+    gltfx_rslt<texture_atlas_impl *> atlas = make_interior(desc, layout.value(), memory, cells);
     if (atlas.has_error()) {
         return gltfx_rslt<texture_atlas_made>::err(atlas.err());
     }
@@ -122,6 +123,12 @@ gltfx_rslt<texture_atlas_made> make_texture_atlas(const texture_gl_access &acces
         return gltfx_rslt<texture_atlas_made>::err(texture.err());
     }
     return gltfx_rslt<texture_atlas_made>::ok(texture_atlas_made{atlas.value(), texture.value()});
+}
+
+gltfx_rslt<texture_atlas_made> make_texture_atlas(const texture_gl_access &access,
+                                                  const gltfx_texture_atlas_desc &desc,
+                                                  const batch_allocator &memory) noexcept {
+    return make_texture_atlas_with_cells(access, desc, memory, glintfx::default_atlas_memory());
 }
 
 void destroy_texture_atlas(texture_atlas_impl *atlas) noexcept {

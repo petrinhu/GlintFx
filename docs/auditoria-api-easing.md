@@ -81,7 +81,7 @@ gltfx_easing_steps(std::uint32_t steps, gltfx_easing_jump jump) noexcept;
 - **`static_assert` de layout:** 40 bytes, alinhamento 8 (`kind_` 1, `jump_` 1, folga 2, `steps_` 4, `points_` 32). Mudar isso é mudança de ABI, sinalizada pela versão (GL-19).
 - **Sem `GLINTFX_API` nos métodos inline** do tipo de valor (como `gltfx_vec2_world`). As funções que têm `.cpp` levam `GLINTFX_API`.
 - **Aliases CSS `start` e `end`:** não entram na v1. São `jump_start` e `jump_end` no CSS; o mapeamento de palavra fica para a folha `gfss` (outra fatia, fora desta).
-- **Entrada de `steps` com a posição padrão `jump_end`**, como no CSS quando nada é dito. (Sabotagem 9 da ordem.)
+- **Sem posição padrão de `steps`:** a construtora exige a posição (`jump`). No CSS, `jump-end` é o padrão quando nada é dito; a folha `gfss` cuidará desse padrão na fatia dela, não esta API. Por isso a sabotagem 9 da ordem não se aplica.
 
 ## 3. Comportamento
 
@@ -209,7 +209,7 @@ Fórmulas (Penner), usadas só pela referência: sine_in `1 - cos(t·π/2)`; sin
 6. Retirar a recusa de `x1 = 1,5`: B8.
 7. Retirar a guarda de não finito: B9.
 8. Enumerador a mais no enum sem estar no array: B1.
-9. Posição padrão de `steps` trocada por `jump_start`: B6.
+9. Posição padrão de `steps`: não se aplica (a API não tem padrão; ver seção 2).
 10. Coeficiente de um trecho do quique trocado: B7.
 
 ## 9. Pergunta de API ao líder (A2)

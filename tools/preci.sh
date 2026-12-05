@@ -1261,7 +1261,7 @@ ccache_run_state() {
 }
 
 preci_tempos_dir() {
-    echo "${GLINTFX_PRECI_TEMPOS_DIR:-/var/tmp/glintfx-preci-tempos}"
+    echo "${GLINTFX_PRECI_TEMPOS_DIR:-$ROOT_DIR/.trabalho/preci-tempos}"
 }
 
 stage_ctest_report() {
@@ -3511,7 +3511,7 @@ STAGE_TIMES_FILE=""
 
 stage_times_init() {
     _ts_modo="$1"
-    _ts_dir="${GLINTFX_PRECI_TEMPOS_DIR:-/var/tmp/glintfx-preci-tempos}"
+    _ts_dir="${GLINTFX_PRECI_TEMPOS_DIR:-$ROOT_DIR/.trabalho/preci-tempos}"
     mkdir -p "$_ts_dir" || fail "nao foi possivel criar $_ts_dir (tempos por estagio)"
     STAGE_TIMES_NAMES=()
     STAGE_TIMES_SECS=()

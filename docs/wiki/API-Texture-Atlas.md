@@ -349,7 +349,9 @@ generation, so an old slot is refused rather than reused.
 
 With no reduced levels, the library keeps no copy of the texels in its own
 memory. With k reduced levels, it keeps one copy of every level. That is at
-least `width` x `height` x 4 bytes, and less than twice that. `add_image()`
+least `width` x `height` x 4 bytes, and less than twice that. Opening an atlas never
+makes an image of its full size: the texture starts transparent, written from one block
+of at most 65536 bytes that `open()` gives back before it returns. `add_image()`
 also keeps a working block for the largest cell it has handled so far. The
 exact numbers are in the `COST` section of
 [`atlas_allocator.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/atlas_allocator.hpp)

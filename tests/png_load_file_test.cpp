@@ -153,3 +153,140 @@ GLINTFX_TEST(load_file_pixels_allocation_failure_carries_path) {
     GLINTFX_CHECK(failed.err().rejected_value() == "pixels");
     GLINTFX_CHECK(failed.err().path() == path);
 }
+
+// P-67, I1 of the N1 review (revisao-n1-r1.md): a refusal of the read of the file's own bytes comes
+// back out_of_memory WITH its path, as the refusal of the pixels does. The request refused is the
+// scalar one of the file's size (the std::vector of the read).
+GLINTFX_TEST(load_file_read_allocation_failure_carries_path) {
+    if (asan_declared_not_applicable()) {
+        std::println("load_file_read_allocation_failure_carries_path: not applicable under "
+                     "AddressSanitizer (declared)");
+        return;
+    }
+    const fs::path dir = scratch_folder("read-failure");
+    const std::string path = write_file(
+        dir, "good.png", std::span<const std::byte>(glintfx::test::png_files::k_good_png));
+
+    glintfx::test::png_alloc::start_failing_scalar_size(
+        glintfx::test::png_files::k_good_png.size());
+    const auto failed = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    glintfx::test::png_alloc::stop();
+    fs::remove_all(dir);
+
+    GLINTFX_CHECK(failed.has_error());
+    GLINTFX_CHECK(failed.err().code() == glintfx::gltfx_err_code::out_of_memory);
+    GLINTFX_CHECK(failed.err().path() == path);
+}
+
+// I2 of the N1 review (revisao-n1-r1.md): each hostile path or file has a case of its own. The
+// oracle of each is the public contract (file.hpp, the decoder's refusals), written before the run.
+
+// A directory given as the path: invalid_argument, with the path.
+GLINTFX_TEST(load_file_directory_is_invalid_argument_with_path) {
+    const fs::path dir = scratch_folder("hostile-directory");
+    const std::string path = dir.string();
+    const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    fs::remove_all(dir);
+    GLINTFX_CHECK(refused.has_error());
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::invalid_argument);
+    GLINTFX_CHECK(refused.err().path() == path);
+}
+
+// An empty file: parse_failure "signature", with the path.
+GLINTFX_TEST(load_file_empty_file_is_parse_failure_signature_with_path) {
+    const fs::path dir = scratch_folder("hostile-empty");
+    const std::string path = write_file(dir, "empty.png", std::span<const std::byte>{});
+    const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    fs::remove_all(dir);
+    GLINTFX_CHECK(refused.has_error());
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::parse_failure);
+    GLINTFX_CHECK(refused.err().rejected_value() == "signature");
+    GLINTFX_CHECK(refused.err().path() == path);
+}
+
+// A file that is not a PNG (plain text): parse_failure "signature", with the path.
+GLINTFX_TEST(load_file_not_png_is_parse_failure_signature_with_path) {
+    const fs::path dir = scratch_folder("hostile-not-png");
+    const std::string text = "this is a text file, not a PNG image\n";
+    const std::string path = write_file(
+        dir, "notes.png",
+        std::span<const std::byte>(reinterpret_cast<const std::byte *>(text.data()), text.size()));
+    const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    fs::remove_all(dir);
+    GLINTFX_CHECK(refused.has_error());
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::parse_failure);
+    GLINTFX_CHECK(refused.err().rejected_value() == "signature");
+    GLINTFX_CHECK(refused.err().path() == path);
+}
+
+// A truncated PNG (the signature and two bytes of the first chunk length): parse_failure
+// "chunk_length", with the path.
+GLINTFX_TEST(load_file_truncated_png_is_parse_failure_chunk_length_with_path) {
+    const fs::path dir = scratch_folder("hostile-truncated");
+    const auto &good = glintfx::test::png_files::k_good_png;
+    const std::span<const std::byte> cut(good.data(), 10);
+    const std::string path = write_file(dir, "truncated.png", cut);
+    const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    fs::remove_all(dir);
+    GLINTFX_CHECK(refused.has_error());
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::parse_failure);
+    GLINTFX_CHECK(refused.err().rejected_value() == "chunk_length");
+    GLINTFX_CHECK(refused.err().path() == path);
+}
+
+// A file without read permission: io_failure, with the path. A process that can read the file
+// anyway (root) cannot show this refusal: the case is then declared absent, never passed silently.
+GLINTFX_TEST(load_file_unreadable_is_io_failure_with_path) {
+    const fs::path dir = scratch_folder("hostile-unreadable");
+    const std::string path = write_file(
+        dir, "locked.png", std::span<const std::byte>(glintfx::test::png_files::k_good_png));
+    fs::permissions(path, fs::perms::none);
+    if (std::ifstream probe(path, std::ios::binary); probe.good()) {
+        std::println("load_file_unreadable_is_io_failure_with_path: absent here (the file is "
+                     "readable by this process, as root does)");
+        fs::permissions(path, fs::perms::owner_all);
+        fs::remove_all(dir);
+        return;
+    }
+    const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    fs::permissions(path, fs::perms::owner_all);
+    fs::remove_all(dir);
+    GLINTFX_CHECK(refused.has_error());
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::io_failure);
+    GLINTFX_CHECK(refused.err().path() == path);
+}
+
+// A name with the bytes 0xff 0xfe: it is a valid name on Linux, so the file loads; where the
+// system refuses the name, the refusal carries the path. The same oracle on every system.
+GLINTFX_TEST(load_file_odd_name_bytes_load_or_refuse_with_path) {
+    const fs::path dir = scratch_folder("hostile-odd-name");
+    const std::string leaf = std::string("odd-\xff\xfe.png");
+    const std::string path =
+        write_file(dir, leaf, std::span<const std::byte>(glintfx::test::png_files::k_good_png));
+    const auto result = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    fs::remove_all(dir);
+    if (result.has_value()) {
+        GLINTFX_CHECK_EQ(result.value().pixels_bytes, std::size_t{4});
+    } else {
+        GLINTFX_CHECK(result.err().path() == path);
+    }
+}
+
+// An empty path: not_found, with the (empty) path.
+GLINTFX_TEST(load_file_empty_path_is_not_found_with_path) {
+    const auto refused = glintfx::asset::gltfx_png_load_file("", gltfx_png_output_format::rgba8);
+    GLINTFX_CHECK(refused.has_error());
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::not_found);
+    GLINTFX_CHECK(refused.err().path().empty());
+}
+
+// C1 of the N1 review: a path with an embedded NUL is not cut short in the error. The whole path,
+// NUL included, comes back as path(); the refusal is not_found (the name is not a file).
+GLINTFX_TEST(load_file_path_with_nul_carries_the_whole_path) {
+    const std::string path("a\0b.png", 7);
+    const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    GLINTFX_CHECK(refused.has_error());
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::not_found);
+    GLINTFX_CHECK(refused.err().path().size() == 7);
+    GLINTFX_CHECK(refused.err().path() == path);
+}

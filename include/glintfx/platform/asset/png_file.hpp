@@ -60,7 +60,9 @@ gltfx_png_load_file(std::string_view path, image::gltfx_png_output_format output
     using owned_result = gltfx_rslt<image::gltfx_png_owned_image>;
     const gltfx_rslt<std::vector<std::byte>> file_bytes = gltfx_load_file_bytes(path);
     if (file_bytes.has_error()) {
-        return owned_result::err(file_bytes.err());
+        gltfx_err failure = file_bytes.err();
+        failure.with_path(path);
+        return owned_result::err(std::move(failure));
     }
     owned_result decoded =
         image::gltfx_png_decode_owned(file_bytes.value(), output_format, options);

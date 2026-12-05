@@ -21,6 +21,8 @@ std::atomic<bool> g_recording{false};
 std::atomic<std::size_t> g_array_requests{0};
 std::atomic<std::size_t> g_fail_nth{0};
 std::atomic<std::size_t> g_fail_size{0};
+std::atomic<std::size_t> g_fail_scalar_size{0};
+std::atomic<bool> g_scalar_size_failed{false};
 std::atomic<bool> g_size_failed{false};
 std::atomic<std::size_t> g_array_deletes{0};
 std::atomic<std::size_t> g_scalar_deletes{0};
@@ -40,7 +42,7 @@ bool note(std::size_t size, bool array) {
         g_log_arrays[slot] = array;
     }
     if (!array) {
-        return false;
+        return g_fail_scalar_size.load() == size && !g_scalar_size_failed.exchange(true);
     }
     const std::size_t ordinal = g_array_requests.fetch_add(1) + 1;
     return g_fail_nth.load() == ordinal ||
@@ -83,6 +85,8 @@ void start(std::size_t fail_nth_array) noexcept {
     g_fail_nth = fail_nth_array;
     g_fail_size = 0;
     g_size_failed = false;
+    g_fail_scalar_size = 0;
+    g_scalar_size_failed = false;
     g_array_deletes = 0;
     g_scalar_deletes = 0;
     g_logged = 0;
@@ -92,6 +96,11 @@ void start(std::size_t fail_nth_array) noexcept {
 void start_failing_size(std::size_t size) noexcept {
     start(0);
     g_fail_size = size;
+}
+
+void start_failing_scalar_size(std::size_t size) noexcept {
+    start(0);
+    g_fail_scalar_size = size;
 }
 
 void stop() noexcept {

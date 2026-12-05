@@ -1326,7 +1326,9 @@ gltfx_png_load_file(std::string_view path, image::gltfx_png_output_format output
     using owned_result = gltfx_rslt<image::gltfx_png_owned_image>;
     const gltfx_rslt<std::vector<std::byte>> file_bytes = gltfx_load_file_bytes(path);
     if (file_bytes.has_error()) {
-        return owned_result::err(file_bytes.err());
+        gltfx_err failure = file_bytes.err();
+        failure.with_path(path);
+        return owned_result::err(std::move(failure));
     }
     owned_result decoded =
         image::gltfx_png_decode_owned(file_bytes.value(), output_format, options);
@@ -1343,7 +1345,7 @@ gltfx_png_load_file(std::string_view path, image::gltfx_png_output_format output
 
 **Faixas por fatia:**
 
-- `IMG-PNG-LOAD`: linhas 1 a 75.
+- `IMG-PNG-LOAD`: linhas 1 a 77.
 
 **Acréscimo da W-PNG-2:** nenhum.
 
@@ -1688,7 +1690,7 @@ Vazio. É do revisor (ordem, §3, item 5).
 | N-155 | `gltfx_png_load_file` | função (inline) | `png_file.hpp:58` | W-PNG-1 | não |
 | N-156 | `path` | parâmetro | `png_file.hpp:58` | W-PNG-1 | não |
 | N-157 | `file_bytes` | variável local (corpo inline) | `png_file.hpp:61` | W-PNG-1 | não |
-| N-158 | `failure` | variável local (corpo inline) | `png_file.hpp:68` | W-PNG-1 | não |
+| N-158 | `failure` | variável local (corpo inline) | `png_file.hpp:70` | W-PNG-1 | não |
 | N-159 | `limit_exceeded` | enumerador | `err_code.hpp:126` | W-PNG-1 | sim |
 | N-160 | `rgba16` | enumerador | `png_decode.hpp:154` | W-PNG-2 | sim |
 | N-161 | `gray8` | enumerador | `png_decode.hpp:158` | W-PNG-2 | sim |

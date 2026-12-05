@@ -25,6 +25,9 @@ struct request_log {
 void start(std::size_t fail_nth_array) noexcept;
 // As start(0), but the FIRST array request of exactly `size` bytes is refused.
 void start_failing_size(std::size_t size) noexcept;
+// As start(0), but the FIRST SCALAR request (operator new, not new[]) of exactly `size` bytes is
+// refused. A std::vector<std::byte> is read through the scalar form, so the file read is this one.
+void start_failing_scalar_size(std::size_t size) noexcept;
 void stop() noexcept;
 
 // Requests made while the record was on, in order.

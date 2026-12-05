@@ -3871,6 +3871,12 @@ target_link_libraries(png_hostile_sweep_test PRIVATE glintfx_png_decode_kit)
 set_tests_properties(png_hostile_sweep_test PROPERTIES TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
 glintfx_add_test(png_read_no_alloc_test)
 
+# IMG-PNG-LOAD (D-WP1-0202): the one-call form, written out one by one, not in a foreach (the citation gate
+# reads glintfx_add_test(<name>) literally). Each one counts the requests of the global operator new, so
+# harness/png_alloc_counter.cpp is linked into both and into no other test (see the headers of both files).
+glintfx_add_test(png_decode_owned_test)
+target_sources(png_decode_owned_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
+
 # IMG-PNG, commit 2: the internal pieces of the decode (unit tests; the public readers come in commit 3).
 set(GLINTFX_DECODE_UNITS
     "${PROJECT_SOURCE_DIR}/src/image/png_byte_count.cpp"

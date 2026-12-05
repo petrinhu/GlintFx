@@ -3890,6 +3890,8 @@ endforeach()
 add_library(glintfx_png_decode_kit STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_decode_kit.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_decode_check.cpp")
+# The kit is not a test executable: it gets the same standard, warnings and sanitizer flags a test gets (C++23).
+glintfx_apply_compile_options(glintfx_png_decode_kit)
 target_include_directories(glintfx_png_decode_kit PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(glintfx_png_decode_kit PUBLIC glintfx::glintfx)
 

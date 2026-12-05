@@ -47,7 +47,6 @@
 
 namespace {
 
-using glintfx::gltfx_err;
 using glintfx::gltfx_gfx_option_entry;
 using glintfx::gltfx_gpu_info;
 using glintfx::gltfx_gpu_kind;
@@ -150,16 +149,16 @@ bool unnamed_socket(int fd) {
 // Refusal before any request: returns 0 when the environment is the container, k_refused otherwise.
 int guard_environment() {
     if (!dockerenv_present()) {
-        std::fprintf(stderr,
-                     "wl_real_ports_egl_fixture: recusa: sem /.dockerenv (fora do contêiner)\n");
+        (void)std::fprintf(
+            stderr, "wl_real_ports_egl_fixture: recusa: sem /.dockerenv (fora do contêiner)\n");
         return k_refused;
     }
     if (dri_present()) {
-        std::fprintf(stderr, "wl_real_ports_egl_fixture: recusa: /dev/dri presente\n");
+        (void)std::fprintf(stderr, "wl_real_ports_egl_fixture: recusa: /dev/dri presente\n");
         return k_refused;
     }
     if (runtime_path_open()) {
-        std::fprintf(stderr, "wl_real_ports_egl_fixture: recusa: descritor sob /run/user/\n");
+        (void)std::fprintf(stderr, "wl_real_ports_egl_fixture: recusa: descritor sob /run/user/\n");
         return k_refused;
     }
     return 0;
@@ -365,7 +364,7 @@ bool pixel_is_clear_colour(const wl_fake::fake_counts &counts) {
 }
 
 bool case_e1() {
-    wl_fake::fake_config config{
+    const wl_fake::fake_config config{
         .frames = wl_fake::frame_policy::answer_done, .shm = true, .release_buffers = true};
     fixture_session session(config);
     if (!session.connect_and_bind()) {
@@ -516,10 +515,10 @@ class adapter_path {
 // frame_request_present.hpp (the order of the presentation). The gpu check is E0's second half
 // (GL-09 rule 5, gpu.hpp).
 bool case_e2() {
-    wl_fake::fake_config config{.frames = wl_fake::frame_policy::answer_done,
-                                .shm = true,
-                                .xdg = true,
-                                .release_buffers = true};
+    const wl_fake::fake_config config{.frames = wl_fake::frame_policy::answer_done,
+                                      .shm = true,
+                                      .xdg = true,
+                                      .release_buffers = true};
     adapter_path path(config);
     if (!path.open_all()) {
         return false;
@@ -700,7 +699,7 @@ void stall_watchdog(adapter_path *path, const std::atomic<bool> *done) {
         const bool gap = inside && counts.buffer_created >= 1 && counts.buffer_release_sent == 0;
         std::printf("dentro_de_eglSwapBuffers=%d chamada=%d\n", inside ? 1 : 0, swap_index.load());
         std::printf("caso=e6 resultado=%s\n", gap ? "lacuna" : "falha");
-        std::fflush(stdout);
+        (void)std::fflush(stdout);
         std::_Exit(gap ? k_declared_gap : 1);
     }
 }
@@ -1009,7 +1008,7 @@ extern "C" EGLBoolean EGLAPIENTRY eglSwapBuffers(EGLDisplay dpy, EGLSurface surf
     static const swap_fn real = reinterpret_cast<swap_fn>(eglGetProcAddress("eglSwapBuffers"));
     if (real == nullptr || real == &eglSwapBuffers) {
         std::printf("interposicao_impossivel chamada=%d\n", swap_index.load());
-        std::fflush(stdout);
+        (void)std::fflush(stdout);
         std::_Exit(1);
     }
     swap_inside.store(1);
@@ -1018,9 +1017,9 @@ extern "C" EGLBoolean EGLAPIENTRY eglSwapBuffers(EGLDisplay dpy, EGLSurface surf
     return result;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char *const *argv) {
     if (argc != 2) {
-        std::fprintf(stderr, "uso: wl_real_ports_egl_fixture <caso> | --list\n");
+        (void)std::fprintf(stderr, "uso: wl_real_ports_egl_fixture <caso> | --list\n");
         return k_unknown_case;
     }
     const std::string_view arg = argv[1];
@@ -1030,7 +1029,7 @@ int main(int argc, char **argv) {
     }
     const case_entry *entry = find_case(arg);
     if (entry == nullptr) {
-        std::fprintf(stderr, "wl_real_ports_egl_fixture: caso desconhecido: %s\n", argv[1]);
+        (void)std::fprintf(stderr, "wl_real_ports_egl_fixture: caso desconhecido: %s\n", argv[1]);
         return k_unknown_case;
     }
     if (const int refusal = guard_environment(); refusal != 0) {

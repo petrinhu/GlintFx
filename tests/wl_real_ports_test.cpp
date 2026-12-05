@@ -134,7 +134,7 @@ std::pair<int, int> make_socket_pair(bool small_buffers) {
 // (which closes the client end), then the fake joins its thread and closes the server end.
 class wire_session {
   public:
-    explicit wire_session(fake_config config, bool small_buffers = false)
+    explicit wire_session(const fake_config &config, bool small_buffers = false)
         : fds_(make_socket_pair(small_buffers)), fake_(fds_.second, config) {
         display_ = wl_display_connect_to_fd(fds_.first);
         GLINTFX_CHECK(display_ != nullptr);

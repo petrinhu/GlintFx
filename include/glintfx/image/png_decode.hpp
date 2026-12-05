@@ -88,7 +88,7 @@
 
 // Several threads that read and decode the same file at once each get the
 // answer one thread alone gets.
-// Proved by: `concurrent_reads_and_decodes_agree` (one file read and decoded at once
+// Proved by: png_decode_concurrent_test (one file read and decoded at once
 // by several threads, each answer against the expected one).
 
 namespace glintfx::image {
@@ -107,7 +107,7 @@ enum class gltfx_png_output_format : std::uint8_t {
     unspecified = 0,
     // Four bytes per pixel, from any PNG: red, green, blue and alpha, in
     // that order, 8 bits each, alpha straight (not multiplied into the
-    // colour). Proved by `rgba8_of_every_colour_type_depth_and_filter`. Each PNG becomes rgba8 so:
+    // colour). Each PNG becomes rgba8 so:
     //   - greyscale: red, green and blue all take the grey sample;
     //   - truecolour: red, green and blue as stored;
     //   - indexed: the PLTE entry the index names;
@@ -153,10 +153,10 @@ struct gltfx_png_sizes {
 };
 
 // Walks `file` (the whole PNG file) as image/png_info.hpp says (THE CHUNK
-// WALK, proved by `same_refusal_from_every_reading_call`) and answers how much memory
-// gltfx_png_decode() needs to write the image in `output_format`. Reads `file` only during this
-// call and keeps nothing. The refusals, the first that applies wins (an argument refusal attaches
-// no byte_offset(), which then reads 0, docs/api-conventions.md R4):
+// WALK) and answers how much memory gltfx_png_decode() needs to write the
+// image in `output_format`. Reads `file` only during this call and keeps
+// nothing. The refusals, the first that applies wins (an argument refusal
+// attaches no byte_offset(), which then reads 0, docs/api-conventions.md R4):
 //   - every refusal of the chunk walk, with `options`;
 //   - invalid_argument, rejected_value() "output_format": `output_format`
 //     is unspecified, or a value this build does not know;
@@ -204,9 +204,9 @@ struct gltfx_png_decoded {
     std::size_t bytes_per_row = 0;
     gltfx_png_output_format output_format = gltfx_png_output_format::unspecified;
     // For an rgba8 image, what the deciding colour declaration says of its
-    // colour bytes (core/image_view.hpp, proved by `label_of_each_interpretation`):
-    // rgba8_linear_straight when the colour chunk that decides declares linear light
-    // (image/png_color.hpp, linear_declared), and rgba8_srgb_straight in every other case, a file
+    // colour bytes (core/image_view.hpp): rgba8_linear_straight when the
+    // colour chunk that decides declares linear light (image/png_color.hpp,
+    // linear_declared), and rgba8_srgb_straight in every other case, a file
     // that declares nothing included. The label is read from the file; the
     // pixels are never converted to make it true.
     // Proved by: png_decode_label_test (each interpretation of
@@ -222,8 +222,8 @@ struct gltfx_png_decoded {
 };
 
 // Decodes `file` (the whole PNG file) into `destination`, in the form
-// destination.output_format, proved by `output_digest_matches_on_every_target`. Reads `file` only
-// during this call and keeps nothing. A success writes every row, from the top.
+// destination.output_format. Reads `file` only during this call and keeps
+// nothing. A success writes every row, from the top.
 //
 // THE IMAGE DATA is the content of the IDAT chunks, one after the other: a
 // single zlib stream (RFC 1950) around deflate data (RFC 1951). Bytes after
@@ -290,11 +290,11 @@ gltfx_png_decode(std::span<const std::byte> file, const gltfx_png_destination &d
                  const gltfx_png_read_options &options = {}) noexcept;
 
 // The bridge to the texture: a gltfx_image_view (core/image_view.hpp) of
-// the pixels gltfx_png_decode() wrote (proved by `view_of_a_decode_passes_the_texture_check`), the
-// form create_texture() of the 2D renderer reads. `pixels` is the destination's pixels; the view
-// covers its first height * bytes_per_row bytes and carries the label of `decoded`. Nothing is
-// copied: the view points into `pixels`, which must outlive it. The refusals, the first that
-// applies wins:
+// the pixels gltfx_png_decode() wrote, the form create_texture() of the 2D
+// renderer reads. `pixels` is the destination's pixels; the view covers its
+// first height * bytes_per_row bytes and carries the label of `decoded`.
+// Nothing is copied: the view points into `pixels`, which must outlive it.
+// The refusals, the first that applies wins:
 //   - invalid_argument, rejected_value() "width" or "height": a side of
 //     `decoded` is zero, refused by name in that order, as create_texture()
 //     refuses it;

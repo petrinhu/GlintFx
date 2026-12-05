@@ -312,7 +312,7 @@ GLINTFX_TEST(every_curve_is_exact_at_both_ends_except_steps) {
 
 GLINTFX_TEST(linear_is_the_identity_outside_and_inside_the_unit_interval) {
     const gltfx_easing linear = glintfx::gltfx_easing_linear();
-    for (double t : {0.1, 0.3, 0.7, -0.4, 1.6}) {
+    for (const double t : {0.1, 0.3, 0.7, -0.4, 1.6}) {
         GLINTFX_CHECK(glintfx::gltfx_easing_progress(linear, t) == t);
     }
 }
@@ -472,7 +472,9 @@ GLINTFX_TEST(steps_refuses_zero_steps_and_one_jump_none_by_the_name_steps) {
 }
 
 GLINTFX_TEST(steps_refuses_a_jump_this_build_does_not_know_by_the_name_jump) {
-    const auto unknown = glintfx::gltfx_easing_steps(4, static_cast<gltfx_easing_jump>(9));
+    // A raw byte that no enumerator holds. volatile keeps the analyzer from assuming a constant.
+    volatile std::uint8_t raw_jump = 9;
+    const auto unknown = glintfx::gltfx_easing_steps(4, static_cast<gltfx_easing_jump>(raw_jump));
     GLINTFX_CHECK(unknown.has_error());
     GLINTFX_CHECK(unknown.err().code() == gltfx_err_code::invalid_argument);
     GLINTFX_CHECK(unknown.err().rejected_value() == "jump");

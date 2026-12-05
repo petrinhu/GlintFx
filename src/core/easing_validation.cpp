@@ -46,15 +46,15 @@ bool is_known_jump(gltfx_easing_jump jump) noexcept {
 } // namespace
 
 gltfx_rslt<void> validate_cubic_bezier(double x1, double y1, double x2, double y2) noexcept {
-    const check_result first = check_unit_x(x1, "x1");
+    check_result first = check_unit_x(x1, "x1");
     if (first.has_error()) {
         return first;
     }
-    const check_result second = check_finite(y1, "y1");
+    check_result second = check_finite(y1, "y1");
     if (second.has_error()) {
         return second;
     }
-    const check_result third = check_unit_x(x2, "x2");
+    check_result third = check_unit_x(x2, "x2");
     if (third.has_error()) {
         return third;
     }

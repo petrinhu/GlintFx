@@ -659,12 +659,12 @@ GLINTFX_TEST(gltfx_gfss_tokenize_cr_ff_or_crlf_inside_a_string_ends_it_as_bad_st
         std::string_view text;
         std::string_view line_break;
     };
-    constexpr std::array<broken_string, 3> k_samples{{
+    constexpr std::array<broken_string, 3> k_broken_strings{{
         {"'ab\rcd'", "\r"},
         {"'ab\fcd'", "\f"},
         {"'ab\r\ncd'", "\r\n"},
     }};
-    for (const broken_string &sample : k_samples) {
+    for (const broken_string &sample : k_broken_strings) {
         const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(sample.text);
         GLINTFX_CHECK(every_lexeme_is_window_of(tokens, sample.text));
         if (tokens.size() >= 2) {

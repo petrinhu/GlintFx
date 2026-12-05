@@ -55,12 +55,18 @@ inline void png_builder_append_chunk(png_bytes &out, std::string_view type,
     const auto length =
         length_override == 0xFFFFFFFFU ? static_cast<std::uint32_t>(data.size()) : length_override;
     png_builder_put_be32(out, length);
-    png_bytes body;
+    // The chunk is written in place, one byte at a time, after one reserve for all of it: no range
+    // insert and no temporary body, so no copy whose size the optimiser must bound (GCC 14 with
+    // -O3 -Werror reported such copies as stringop-overread and array-bounds on the test side).
+    const std::size_t body_start = out.size();
+    out.reserve(body_start + type.size() + data.size() + 4U);
     for (const char letter : type) {
-        body.push_back(std::byte{static_cast<std::uint8_t>(letter)});
+        out.push_back(std::byte{static_cast<std::uint8_t>(letter)});
     }
-    body.insert(body.end(), data.begin(), data.end());
-    out.insert(out.end(), body.begin(), body.end());
+    for (const std::byte byte : data) {
+        out.push_back(byte);
+    }
+    const std::span<const std::byte> body(out.data() + body_start, out.size() - body_start);
     png_builder_put_be32(out, png_builder_crc_bitwise(body) ^ crc_xor);
 }
 

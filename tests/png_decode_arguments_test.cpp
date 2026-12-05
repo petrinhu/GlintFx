@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -124,7 +125,6 @@ GLINTFX_TEST(overlapping_buffers_refused_by_name) {
         block[i] = original[i];
     }
     std::vector<std::byte> scratch(sizes.min_scratch_bytes);
-    std::vector<std::byte> pixels(sizes.min_pixels_bytes);
     const std::span<const std::byte> file(block.data(), original.size());
     const std::span<std::byte> inside(block.data() + 1, sizes.min_pixels_bytes);
     const image::gltfx_png_destination pixels_on_file{image::gltfx_png_output_format::rgba8, inside,
@@ -133,10 +133,12 @@ GLINTFX_TEST(overlapping_buffers_refused_by_name) {
     GLINTFX_CHECK(!shared.has_value());
     GLINTFX_CHECK(shared.err().code() == glintfx::gltfx_err_code::invalid_argument);
     GLINTFX_CHECK(shared.err().rejected_value() == "pixels");
-    // The scratch shares a byte with the pixels.
+    // The scratch shares a byte with the pixels. The pixels buffer is sized to hold the scratch
+    // too, so the span below is in range: the scratch can be larger than the pixels minimum.
+    std::vector<std::byte> overlap(std::max(sizes.min_pixels_bytes, sizes.min_scratch_bytes));
     const image::gltfx_png_destination scratch_on_pixels{
-        image::gltfx_png_output_format::rgba8, pixels, sizes.min_bytes_per_row,
-        std::span<std::byte>(pixels).subspan(0, sizes.min_scratch_bytes)};
+        image::gltfx_png_output_format::rgba8, overlap, sizes.min_bytes_per_row,
+        std::span<std::byte>(overlap).subspan(0, sizes.min_scratch_bytes)};
     const auto mixed =
         image::gltfx_png_decode(kit_file(record), scratch_on_pixels, kit_options(record));
     GLINTFX_CHECK(!mixed.has_value());

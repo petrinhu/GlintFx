@@ -2827,6 +2827,21 @@ if(UNIX)
     glintfx_add_wayland_xdg_shell_binding(wl_real_ports_test)
     glintfx_add_egl(wl_real_ports_test)
 
+    # WL-REAL-PORTS-UNIT-PROOF R2: the EGL fixture, run only inside the container B (GL-09). It is an
+    # executable with no add_test: nothing runs on the computer through ctest (GODS_LAWS.md L-50).
+    # Same sources as the R1 test above, read from that target, with its own main.
+    add_executable(wl_real_ports_egl_fixture
+        "${PROJECT_SOURCE_DIR}/tests/wl_real_ports_egl_fixture.cpp")
+    glintfx_apply_compile_options(wl_real_ports_egl_fixture)
+    target_link_libraries(wl_real_ports_egl_fixture PRIVATE glintfx::glintfx)
+    target_include_directories(wl_real_ports_egl_fixture PRIVATE
+        "${PROJECT_SOURCE_DIR}/include" "${GLINTFX_GENERATED_INCLUDE_DIR}"
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    target_sources(wl_real_ports_egl_fixture PRIVATE ${_glintfx_wl_real_ports_sources}
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp")
+    glintfx_add_wayland_xdg_shell_binding(wl_real_ports_egl_fixture)
+    glintfx_add_egl(wl_real_ports_egl_fixture)
+
     glintfx_add_test(connection_failure_test)
     target_include_directories(connection_failure_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(connection_failure_test PRIVATE

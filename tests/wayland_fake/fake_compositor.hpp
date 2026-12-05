@@ -22,6 +22,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace wl_fake {
 
@@ -34,10 +36,24 @@ enum class frame_policy {
     close_connection        // no answer at all, the socket is closed
 };
 
+// What the fake does when a client commits a surface (wl_surface.commit).
+enum class commit_policy {
+    none,            // the commit is only counted
+    error_keep_open, // wl_display.error on the surface, connection left open (E7)
+    close_connection // the socket is closed on the commit (E8)
+};
+
 struct fake_config {
     frame_policy frames = frame_policy::answer_done;
     // callback_data of every done event this fake sends (the time the test asserts on).
     std::uint32_t done_data = 0;
+    // R2 additions, appended: the defaults keep the R1 behaviour unchanged.
+    bool shm = false;             // announce wl_shm (its format events are sent on bind)
+    bool xdg = false;             // announce xdg_wm_base (the window shell)
+    bool release_buffers = false; // send wl_buffer.release right after a buffer commit
+    commit_policy on_commit = commit_policy::none;
+    // E10: after this many commits with a buffer, send an xdg configure of 320 x 240 (0 = never).
+    std::uint32_t resize_after_commits = 0;
 };
 
 // A snapshot of what the fake saw and sent. Read under the fake's mutex.
@@ -57,6 +73,29 @@ struct fake_counts {
     std::uint32_t surface_id = 0;
     bool malformed = false;         // the client wrote a message the fake cannot parse
     bool connection_closed = false; // the fake closed its end (by policy, or the client did)
+    // R2 additions, appended.
+    std::size_t shm_pool_created = 0;
+    std::size_t buffer_created = 0;
+    std::size_t attach = 0;
+    std::size_t damage_buffer = 0;
+    std::size_t commit = 0;             // every wl_surface.commit
+    std::size_t commit_with_buffer = 0; // commits that had a buffer attached
+    std::size_t buffer_release_sent = 0;
+    std::size_t configure_sent = 0; // xdg_surface.configure sent
+    std::size_t ack_configure = 0;  // xdg_surface.ack_configure received
+    std::uint32_t last_ack_serial = 0;
+    std::uint32_t last_configure_serial = 0;
+    // The last committed buffer, read by the fake through the pool's fd: its geometry and the
+    // value of its centre pixel as the client wrote it (format as declared in create_buffer).
+    bool pixel_valid = false;
+    std::uint32_t pixel_value = 0;
+    std::uint32_t pixel_format = 0;
+    std::int32_t buffer_width = 0;
+    std::int32_t buffer_height = 0;
+    // Request order, one "interface.request" entry per client request, in arrival order (E2).
+    std::vector<std::string> requests;
+    // Requests the fake does not know (GL-40: an unknown request fails the case, never ignored).
+    std::vector<std::string> unknown;
 };
 
 class fake_compositor {

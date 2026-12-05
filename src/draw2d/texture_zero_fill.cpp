@@ -2,6 +2,10 @@
 #include "draw2d/texture_zero_fill.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+
+#include "gl_functions.hpp"
 
 // draw2d/texture_zero_fill.cpp - R2D-TEXTURE, fatia T6B-OPEN-PEAK, passo 1: the cover of one level,
 // the arithmetic texture_zero_fill.hpp states. Two shapes, chosen by the block against one row:
@@ -40,6 +44,23 @@ namespace {
                           static_cast<std::uint32_t>(std::min(block, left)), 1U};
 }
 
+// The GL enumerators of gl.xml this piece uses: the 2D target, RGBA texels of unsigned bytes.
+constexpr glintfx::render::GLenum k_gl_texture_2d = 0x0DE1;
+constexpr glintfx::render::GLenum k_gl_rgba = 0x1908;
+constexpr glintfx::render::GLenum k_gl_unsigned_byte = 0x1401;
+constexpr std::size_t k_zero_fill_texel_bytes = 4;
+
+// One rectangle as the card receives it: the level, its place, and the block its bytes come from.
+void write_zero_fill_rect(const glintfx::render::gl_function_table &gl,
+                          const zero_fill_target &target, const zero_fill_rect &rect) noexcept {
+    gl.glTexSubImage2D(k_gl_texture_2d, static_cast<glintfx::render::GLint>(target.level),
+                       static_cast<glintfx::render::GLint>(rect.x),
+                       static_cast<glintfx::render::GLint>(rect.y),
+                       static_cast<glintfx::render::GLsizei>(rect.width),
+                       static_cast<glintfx::render::GLsizei>(rect.height), k_gl_rgba,
+                       k_gl_unsigned_byte, target.block.data());
+}
+
 } // namespace
 
 std::size_t zero_fill_rect_count(std::uint32_t width, std::uint32_t height,
@@ -63,6 +84,16 @@ zero_fill_rect zero_fill_rect_at(std::uint32_t width, std::uint32_t height,
         return whole_rows_rect(width, height, rows_per_rectangle(width, block_texels), index);
     }
     return row_piece_rect(width, block_texels, index);
+}
+
+void write_zero_fill(const glintfx::render::gl_function_table &gl,
+                     const zero_fill_target &target) noexcept {
+    const std::size_t block_texels = target.block.size() / k_zero_fill_texel_bytes;
+    const std::size_t count = zero_fill_rect_count(target.width, target.height, block_texels);
+    for (std::size_t index = 0; index < count; ++index) {
+        write_zero_fill_rect(gl, target,
+                             zero_fill_rect_at(target.width, target.height, block_texels, index));
+    }
 }
 
 } // namespace glintfx::draw2d

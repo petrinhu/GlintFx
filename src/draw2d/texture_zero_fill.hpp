@@ -3,11 +3,16 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
-// draw2d/texture_zero_fill.hpp - R2D-TEXTURE, fatia T6B-OPEN-PEAK, passo 1: the PURE cover of one
-// texture level by rectangles written from one block of zeros, so the texture atlas starts
-// transparent without making an image of its own size (texture_atlas.hpp, COST). No GL and no
-// memory here: texture_zero_fill.cpp writes the rectangles, and the caller owns the block.
+namespace glintfx::render {
+struct gl_function_table; // the generated loader's table (gl_functions.hpp), declared here only
+} // namespace glintfx::render
+
+// draw2d/texture_zero_fill.hpp - R2D-TEXTURE, fatia T6B-OPEN-PEAK: the cover of one texture level
+// by rectangles written from one block of zeros, so the texture atlas starts transparent without
+// making an image of its own size (texture_atlas.hpp, COST). The cover is pure (no GL, no memory);
+// the one piece that calls GL is write_zero_fill(), and the caller owns the block.
 //
 // THE COVER, for a level of `width` x `height` texels and a block of `block_texels` texels:
 //   - the rectangles come in row order, and together they cover every texel of the level once;
@@ -36,5 +41,20 @@ struct zero_fill_rect {
 [[nodiscard]] zero_fill_rect zero_fill_rect_at(std::uint32_t width, std::uint32_t height,
                                                std::size_t block_texels,
                                                std::size_t index) noexcept;
+
+// One level to cover with glTexSubImage2D: its number, its size in texels, and the block the
+// rectangles are written from (four bytes per texel, all zero; the caller owns it).
+struct zero_fill_target {
+    std::uint32_t level = 0;
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    std::span<const std::byte> block{};
+};
+
+// Writes every rectangle of `target` into the texture bound to unit 0, at its level. The caller
+// binds the texture and sets the unpack state (rows packed, no pixel-unpack buffer). A block that
+// holds no texel writes nothing; the caller refuses such a block before it gets here.
+void write_zero_fill(const glintfx::render::gl_function_table &gl,
+                     const zero_fill_target &target) noexcept;
 
 } // namespace glintfx::draw2d

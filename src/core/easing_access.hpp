@@ -14,14 +14,14 @@ namespace glintfx {
 
 struct easing_access {
     [[nodiscard]] static gltfx_easing make_fixed(gltfx_easing_kind kind,
-                                                 std::array<double, 4> points) noexcept {
+                                                 const std::array<double, 4> &points) noexcept {
         gltfx_easing value;
         value.kind_ = kind;
         value.points_ = points;
         return value;
     }
 
-    [[nodiscard]] static gltfx_easing make_bezier(std::array<double, 4> points) noexcept {
+    [[nodiscard]] static gltfx_easing make_bezier(const std::array<double, 4> &points) noexcept {
         return make_fixed(gltfx_easing_kind::cubic_bezier, points);
     }
 

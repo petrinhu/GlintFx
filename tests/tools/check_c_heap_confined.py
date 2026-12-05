@@ -5,8 +5,10 @@
 # of open() keeps no memory counts the operator new of its binary and the C heap that the library
 # grows its arrays on (core/heap_c.hpp). That count is only a proof if nothing in src/ reaches the C
 # heap by another door. This gate reproves it on the source: the malloc family
-# (malloc, calloc, realloc, aligned_alloc, free, with or without the std:: or :: prefix) may be
-# called only in src/core/heap_c.cpp, the one seam file.
+# (malloc, calloc, realloc, aligned_alloc, free, and the other allocators that hand out C heap
+# memory: strdup, strndup, posix_memalign, valloc, pvalloc, memalign, _aligned_malloc, _aligned_free,
+# _strdup, with or without the std:: or :: prefix) may be called only in src/core/heap_c.cpp, the one
+# seam file.
 #
 # A comment is not a call: `//` comments and `/* */` blocks are blanked before the match, so the
 # prose of a header that names a function does not trip the gate.
@@ -25,7 +27,11 @@ from pathlib import Path
 
 ALLOWED = "src/core/heap_c.cpp"
 SOURCE_SUFFIXES = (".cpp", ".hpp", ".h", ".cc", ".cxx", ".inl", ".c")
-CALL = re.compile(r"(?<![\w.>])(?:std::|::)?(malloc|calloc|realloc|aligned_alloc|free)\s*\(")
+CALL = re.compile(
+    r"(?<![\w.>])(?:std::|::)?"
+    r"(malloc|calloc|realloc|aligned_alloc|free|strdup|strndup|posix_memalign|valloc|pvalloc"
+    r"|memalign|_aligned_malloc|_aligned_free|_strdup)\s*\("
+)
 LINE_COMMENT = re.compile(r"//[^\n]*")
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 
@@ -88,6 +94,24 @@ def selftest():
         failures.append("comentario foi pego como chamada")
     if offending_lines("free_atlas_array(memory, array);\n"):
         failures.append("identificador free_atlas_array foi pego como free")
+    if not offending_lines("auto *copy = strdup(source);\n"):
+        failures.append("fixture com strdup nu nao foi pega")
+    if not offending_lines("auto *copy = strndup(source);\n"):
+        failures.append("fixture com strndup nu nao foi pega")
+    if not offending_lines("auto *copy = posix_memalign(source);\n"):
+        failures.append("fixture com posix_memalign nu nao foi pega")
+    if not offending_lines("auto *copy = valloc(source);\n"):
+        failures.append("fixture com valloc nu nao foi pega")
+    if not offending_lines("auto *copy = pvalloc(source);\n"):
+        failures.append("fixture com pvalloc nu nao foi pega")
+    if not offending_lines("auto *copy = memalign(source);\n"):
+        failures.append("fixture com memalign nu nao foi pega")
+    if not offending_lines("auto *copy = _aligned_malloc(source);\n"):
+        failures.append("fixture com _aligned_malloc nu nao foi pega")
+    if not offending_lines("auto *copy = _aligned_free(source);\n"):
+        failures.append("fixture com _aligned_free nu nao foi pega")
+    if not offending_lines("auto *copy = _strdup(source);\n"):
+        failures.append("fixture com _strdup nu nao foi pega")
     if offending_lines("obj.free(block);\n"):
         failures.append("membro .free foi pego como chamada da libc")
     scanned, _ = scan_tree(Path("/nonexistent-c-heap-selftest-root"))

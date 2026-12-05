@@ -48,7 +48,9 @@ std::optional<png_refusal> fill_raw_row(inflate_state &state, png_idat_source &d
     while (filled < row.size()) {
         const auto step = inflate_run(state, data, row.subspan(filled));
         filled += step.written;
-        if (step.status == inflate_status::output_full) {
+        // A row that is whole is accepted whatever stopped the call: the stream may end on the
+        // last row (status done), and no further byte is read for it. A refusal is always kept.
+        if (filled == row.size() && step.status != inflate_status::refused) {
             break;
         }
         return refusal_of_status(state, step.status, first_idat);
@@ -81,10 +83,16 @@ std::optional<png_refusal> unfilter_and_expand(const png_row_source &source,
 // checksum is the one refusal this probe can give (P-33).
 std::optional<png_refusal> finish_stream(inflate_state &state, png_idat_source &data,
                                          std::uint64_t first_idat, bool &checked) noexcept {
-    [[maybe_unused]] const auto tail = inflate_run(state, data, std::span<std::byte>{});
+    const auto tail = inflate_run(state, data, std::span<std::byte>{});
     checked = state.adler_checked;
     if (state.refusal == inflate_refusal::adler32_mismatch) {
         return png_map_inflate_refusal(inflate_refusal::adler32_mismatch, first_idat);
+    }
+    // The rows are whole, but the zlib stream has not ended: its input runs out before its end
+    // (the block or the Adler-32 is missing). A stream that goes on with data it does not need to
+    // read stops at output_full instead, and is accepted (P-30).
+    if (tail.status == inflate_status::need_input) {
+        return data_refusal("image_data_truncated", first_idat);
     }
     return std::nullopt;
 }

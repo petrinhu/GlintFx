@@ -19,6 +19,12 @@
 // IEND chunk, with the options it was given (gltfx_png_read_options), and
 // stops at the first refusal. The walk reads no image data (the compressed
 // rows of the IDAT chunks).
+// The same file with the same options gets the same refusal from each of
+// those calls (gltfx_png_read_info, gltfx_png_read_color,
+// gltfx_png_read_text, gltfx_png_decode_sizes and gltfx_png_decode): the
+// same code, the same rejected_value() and the same byte_offset().
+// Proved by: png_walk_parity_test (each hostile fixture through every call
+// that reads a PNG: the same refusal from each).
 //
 // THE REFUSALS OF THE WALK, in the order the walk meets them. byte_offset()
 // is the start of the chunk at fault (the first byte of its length field)
@@ -179,6 +185,8 @@ struct gltfx_png_read_options {
     // refuses the file as parse_failure, rejected_value() "chunk_crc"; in an
     // ancillary chunk, that chunk is dropped and counted (ANCILLARY CHUNKS,
     // above).
+    // The decode checks the checksum of the image data too (Adler-32,
+    // RFC 1950): a wrong one refuses it ("zlib_checksum").
     // false: no checksum is checked, which is faster, and a damaged chunk is
     // read as it is.
     bool verify_checksums = true;
@@ -280,6 +288,11 @@ struct gltfx_png_info {
 // Walks `file` (the whole PNG file), as THE CHUNK WALK above says, and
 // answers what it says about the image. Reads `file` only during this call
 // and keeps nothing. Refused exactly as the walk refuses.
+// A success does not promise that the decode succeeds: the image data is
+// read only by gltfx_png_decode(). With the same options, the decode can
+// only add refusals of its output form, of its destination and of the image
+// data.
+// This version also refuses an interlaced image there (image/png_decode.hpp).
 // Proved by: png_info_test (each field read back from fixtures whose values
 // the generator chose, bKGD in each colour type and pHYs in both units among
 // them; the layout of the struct pinned field by field).

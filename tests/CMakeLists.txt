@@ -3878,6 +3878,33 @@ foreach(glintfx_png_decode_unit IN ITEMS png_byte_count_seam_test png_unfilter_u
     target_sources(${glintfx_png_decode_unit} PRIVATE ${GLINTFX_DECODE_UNITS})
 endforeach()
 
+# IMG-PNG decode (ordem 2.2, decision D-WP1-0187). The kit (343 records of tests/fixtures/png_decode/) is
+# one static library, compiled once; the twelve decode tests link it. The work test also compiles the decode
+# core, because its internal work counter is hidden by the library's visibility (P-06).
+add_library(glintfx_png_decode_kit STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_decode_kit.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_decode_check.cpp")
+target_include_directories(glintfx_png_decode_kit PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(glintfx_png_decode_kit PUBLIC glintfx::glintfx)
+
+foreach(glintfx_png_decode_test IN ITEMS png_decode_sizes_test png_decode_arguments_test png_image_data_test png_stride_test png_texture_view_test png_decode_no_alloc_test png_decode_parity_test png_depth_scale_test png_decode_label_test png_decode_concurrent_test png_walk_parity_test)
+    glintfx_add_test(${glintfx_png_decode_test})
+    target_include_directories(${glintfx_png_decode_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_link_libraries(${glintfx_png_decode_test} PRIVATE glintfx_png_decode_kit)
+endforeach()
+
+set(GLINTFX_DECODE_CORE_UNITS
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_core.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_rows.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_destination.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_overlap.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_colour_decide.cpp")
+glintfx_add_test(png_decode_work_test)
+target_include_directories(png_decode_work_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_decode_work_test PRIVATE ${GLINTFX_PNG_UNITS} ${GLINTFX_INFLATE_UNITS} ${GLINTFX_DECODE_UNITS} ${GLINTFX_DECODE_CORE_UNITS})
+target_link_libraries(png_decode_work_test PRIVATE glintfx_png_decode_kit)
+
 glintfx_add_test(adler32_test)
 target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(adler32_test PRIVATE ${GLINTFX_INFLATE_UNITS})

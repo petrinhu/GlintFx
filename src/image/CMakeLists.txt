@@ -37,4 +37,5 @@ target_sources(glintfx_library PRIVATE
     png_decode_destination.cpp
     png_decode_rows.cpp
     png_decode_core.cpp
+    png_decode_api.cpp
 )

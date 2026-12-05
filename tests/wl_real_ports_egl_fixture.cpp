@@ -67,7 +67,7 @@ constexpr int k_unknown_case = 2;
 constexpr int k_declared_gap = 4;
 bool declared_gap_seen = false;
 // Target of this run (R3 order §2): the fake compositor, or the real KWin of the container.
-enum class target_kind { falso, kwin };
+enum class target_kind : std::uint8_t { falso, kwin };
 target_kind g_target = target_kind::falso;
 bool g_refused = false;
 // The KWin's own socket inside the container (I2): the image's entrypoint names the relay
@@ -491,14 +491,14 @@ bool kwin_peer(int fd, std::string &detail) {
         return false;
     }
     char comm_path[64];
-    std::snprintf(comm_path, sizeof comm_path, "/proc/%d/comm", static_cast<int>(cred.pid));
+    (void)std::snprintf(comm_path, sizeof comm_path, "/proc/%d/comm", static_cast<int>(cred.pid));
     std::FILE *comm = std::fopen(comm_path, "r");
     if (comm == nullptr) {
         return false;
     }
     char name[64] = {};
     const bool read = std::fgets(name, sizeof name, comm) != nullptr;
-    std::fclose(comm);
+    (void)std::fclose(comm);
     if (!read) {
         return false;
     }
@@ -528,8 +528,9 @@ bool probe_kwin_socket() {
     const bool peer_ok = connected && kwin_peer(probe, detail);
     ::close(probe);
     if (!peer_ok) {
-        std::fprintf(stderr, "wl_real_ports_egl_fixture: recusa: o par de %s não é kwin_wayland\n",
-                     k_kwin_socket);
+        (void)std::fprintf(stderr,
+                           "wl_real_ports_egl_fixture: recusa: o par de %s não é kwin_wayland\n",
+                           k_kwin_socket);
         return false;
     }
     std::printf("par=kwin_wayland %s caminho=%s\n", detail.c_str(), k_kwin_socket);
@@ -581,8 +582,8 @@ class adapter_path {
             }
             std::string detail;
             if (!kwin_peer(wl_display_get_fd(display_.native_display()), detail)) {
-                std::fprintf(stderr,
-                             "wl_real_ports_egl_fixture: recusa: descritor real sem kwin\n");
+                (void)std::fprintf(stderr,
+                                   "wl_real_ports_egl_fixture: recusa: descritor real sem kwin\n");
                 g_refused = true;
                 return false;
             }
@@ -840,7 +841,7 @@ void stall_watchdog(adapter_path *path, const std::atomic<bool> *done) {
         if (path->is_kwin()) {
             // The KWin target has no fake counts, and a stall there is a red case, never a gap.
             std::printf("caso=travamento alvo=kwin resultado=falha\n");
-            std::fflush(stdout);
+            (void)std::fflush(stdout);
             std::_Exit(1);
         }
         const wl_fake::fake_counts counts = path->fake().counts();
@@ -854,7 +855,7 @@ void stall_watchdog(adapter_path *path, const std::atomic<bool> *done) {
         const bool gap = inside && counts.buffer_created >= 1 && counts.buffer_release_sent == 0;
         std::printf("dentro_de_eglSwapBuffers=%d chamada=%d\n", inside ? 1 : 0, swap_index.load());
         std::printf("caso=e6 resultado=%s\n", gap ? "lacuna" : "falha");
-        std::fflush(stdout);
+        (void)std::fflush(stdout);
         std::_Exit(gap ? k_declared_gap : 1);
     }
 }
@@ -1270,7 +1271,7 @@ extern "C" EGLBoolean EGLAPIENTRY eglSwapBuffers(EGLDisplay dpy, EGLSurface surf
 // with 2. The measurement is KWin-only; with --alvo falso it is refused the same way.
 // R3 §1 pairs: the cases with "_par" run on both targets with the same code. Branch (ii) of §3
 // (KWin keeps the presented frames suspended, see medir_minimizado) keeps e5 and e9 falso-only.
-bool case_allowed(std::string_view name, target_kind target) {
+static bool case_allowed(std::string_view name, target_kind target) {
     if (name == "medir_minimizado") {
         return target == target_kind::kwin;
     }

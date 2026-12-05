@@ -19,8 +19,8 @@ using glintfx::compression::detail::inflate_refusal;
 using glintfx::image::detail::png_map_inflate_refusal;
 
 struct row {
-    inflate_refusal reason;
-    std::string_view ficha;
+    inflate_refusal reason{};
+    std::string_view ficha{};
 };
 
 constexpr row k_table[] = {

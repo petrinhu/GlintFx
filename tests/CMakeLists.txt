@@ -3837,6 +3837,10 @@ glintfx_add_test(png_chunk_walk_test)
 target_include_directories(png_chunk_walk_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(png_chunk_walk_test PRIVATE ${GLINTFX_PNG_UNITS})
 
+glintfx_add_test(png_transparency_gate_test)
+target_include_directories(png_transparency_gate_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_transparency_gate_test PRIVATE ${GLINTFX_PNG_UNITS})
+
 glintfx_add_test(png_ihdr_test)
 target_include_directories(png_ihdr_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(png_ihdr_test PRIVATE ${GLINTFX_PNG_UNITS})

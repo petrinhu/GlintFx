@@ -69,6 +69,7 @@ void png_apply_ancillary(const png_frame &frame, png_walk_state &state) noexcept
 void png_drop_pending_before_palette(png_walk_state &state) noexcept {
     if (state.trns_before_palette) {
         state.collected.has_transparency = false;
+        state.trns_data = {};
         state.trns_seen = false;
         state.trns_before_palette = false;
         ++state.collected.ancillary_dropped_malformed;

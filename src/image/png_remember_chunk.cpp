@@ -14,19 +14,13 @@ void remember_first_idat(const png_frame &frame, png_walk_state &state) noexcept
     }
 }
 
-// A tRNS kept before the PLTE is dropped when the PLTE comes (PNG 3, section 11.3.1.1).
+// The PLTE data the decoder reads. A PLTE that reaches here has passed the palette rules, and
+// the walk stops on any refusal before it. A tRNS is NOT stored here: png_apply_trns keeps its
+// bytes on the accepted path only, and png_drop_pending_before_palette clears them (one source, so
+// no refused tRNS can reach the decoder by the order of these calls).
 void remember_palette(const png_frame &frame, png_walk_state &state) noexcept {
     if (png_type_equals(frame.type, "PLTE")) {
         state.plte_data = frame.data;
-        if (state.trns_before_palette) {
-            state.trns_data = {};
-        }
-    }
-}
-
-void remember_transparency(const png_frame &frame, png_walk_state &state) noexcept {
-    if (png_type_equals(frame.type, "tRNS")) {
-        state.trns_data = frame.data;
     }
 }
 
@@ -35,7 +29,6 @@ void remember_transparency(const png_frame &frame, png_walk_state &state) noexce
 void png_remember_chunk(const png_frame &frame, png_walk_state &state) noexcept {
     remember_first_idat(frame, state);
     remember_palette(frame, state);
-    remember_transparency(frame, state);
 }
 
 } // namespace glintfx::image::detail

@@ -4975,8 +4975,10 @@ jobs:
       # CMake so define NDEBUG em Release/RelWithDebInfo/MinSizeRel,
       # nunca em Debug, entao este e o UNICO job Windows onde assert()
       # de produto compila para um teste de verdade em vez de sumir.
-      # Suite INTEIRA (sem -L unit), mesma razao do job `debug`: um
-      # build Debug simples nao tem a restricao de interposicao de
+      # Build COMPLETO (sem -L unit), mesma razao do job `debug`: a varredura hostil
+      # sai da suite no `ctest` deste job (-E), mas o executavel dela vem deste mesmo build.
+      # O job windows-debug-varredura so roda a varredura; o build e' o mesmo.
+      # Um build Debug simples nao tem a restricao de interposicao de
       # runtime que obriga o downgrade do ASan.
       - name: Configurar e compilar (Debug)
         id: build
@@ -4989,8 +4991,8 @@ jobs:
 
       # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
       # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
-      # cabecalho do proprio script): este job roda a suite INTEIRA (sem
-      # -L), o que inclui win32_wgl_extension_loader_test, win32_iconic_
+      # cabecalho do proprio script): este job roda a suite SEM a varredura
+      # hostil (-E), sem -L, o que inclui win32_wgl_extension_loader_test, win32_iconic_
       # present_test e gl_context_parity_test - os tres dependem do
       # mesmo carregador de extensoes WGL, e os tres reprovavam aqui pela
       # mesma causa medida em execucao real (run 34168049144, commit
@@ -5008,29 +5010,39 @@ jobs:
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-debug/examples/bin"
 
-      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40) antes de rodar -
-      # mesmo padrao que o job `windows-sanitizer` acima ja usa.
-      - name: Prova - suite nao esta vazia
+      # GATE-SPLIT (GL-40, wpng1-windebug-split): a divisao da suite Debug entre os dois jobs
+      # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
+      # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
+      # reprova aqui antes de qualquer teste rodar.
+      - name: Prova - divisao da suite (varredura hostil fora daqui)
         shell: pwsh
         run: |
-          $listOutput = ctest --test-dir build-debug -N
-          $totalLine = $listOutput | Select-String -Pattern 'Total Tests:\s*(\d+)'
-          $total = if ($totalLine) { [int]$totalLine.Matches[0].Groups[1].Value } else { 0 }
-          if ($total -eq 0) {
-            Write-Error "esperado ao menos 1 teste no build Debug - ctest -N contou 0."
-            exit 1
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
           }
-          Write-Host "ok: $total teste(s) no build Debug."
+          $padrao = '^png_hostile_sweep_test$'
+          $total = Get-TotalCtest @()
+          $semVarredura = Get-TotalCtest @('-E', $padrao)
+          $varredura = Get-TotalCtest @('-R', $padrao)
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($varredura -ne 1) { Write-Error "o filtro da varredura casou $varredura teste(s), esperado 1 - GL-40"; exit 1 }
+          if ($semVarredura + $varredura -ne $total) { Write-Error "divisao quebrada: sem_varredura=$semVarredura + varredura=$varredura != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = sem_varredura=$semVarredura + varredura=$varredura"
+
 
       # PNC-FASES-SNAPSHOT (L-5h, gemeo do mesmo item do job `windows` -
       # ver o comentario la para a medicao completa): copia LastTest.log
       # ANTES de decidir sair, senao o relatorio do oraculo (abaixo)
       # sumiria justo se a suite reprovasse.
-      - name: Testes (Debug, suite inteira)
+      - name: Testes (Debug, sem a varredura hostil)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
-          ctest --test-dir build-debug --output-on-failure
+          ctest --test-dir build-debug -E '^png_hostile_sweep_test$' --no-tests=error --output-on-failure
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -5068,7 +5080,7 @@ jobs:
           path: layers_oracle_report.txt
           retention-days: 7
 
-      # QA-SCREEN-CAPTURE C2b-4: o mesmo artefato do job `windows` acima, para o build Debug (a suite inteira roda aqui).
+      # QA-SCREEN-CAPTURE C2b-4: o mesmo artefato do job `windows` acima, para o build Debug (a suite, sem a varredura hostil, roda aqui).
       - name: Publicar a captura no Windows (Debug)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -5117,6 +5129,151 @@ jobs:
           path: build-debug/tests/sprite_shadows_capture_out
           if-no-files-found: warn
           retention-days: 7
+
+  # Job da divisao wpng1-windebug-split (GL-40, GL-04, GL-32 com decisao do lider de 05/12/2026):
+  # a varredura hostil de PNG sai do `windows-debug` e roda sozinha aqui, com a MESMA preparacao
+  # e o MESMO build Debug. Nao ha oraculo de camadas nem captura aqui: o oraculo le so' os blocos
+  # dos testes de camada (o piso de varredura vazia dele reprovaria este job), e o nome do
+  # artefato de captura ja e' publicado pelo `windows-debug`.
+  windows-debug-varredura:
+    name: Windows - Debug, varredura hostil
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
+      # 19/09/2026): este job roda a suite ctest INTEIRA sem filtro de
+      # rotulo (ver "ctest --test-dir build-debug --output-on-failure"
+      # abaixo), e version_matches_tag_test (LABELS consume) esta nela.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # Mesmo passo do job `windows`/`windows-sanitizer` acima (CI-WIN-ENV/PKG-NATIVE).
+      # Mesmo passo CI-WIN-ENV do job `windows` acima.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      # D-A14 (item 2): instala o CMake 4.1.6 e prova o piso de ferramentas
+      # (tools/ci/windows/prep.ps1, fonte unica dos 4 jobs Windows), logo
+      # depois do MSVC x64 (precisa do cl.exe) e ANTES do marco `id: prep`.
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
+      # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
+      # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
+      # marco `id: prep` (G6): o script mora no repo, entao vem depois do checkout.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep`, logo depois do MSVC x64 (este
+      # job nao ganhou o piso B3 - decisao registrada no relatorio da
+      # fatia, a confirmar).
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+
+      # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
+      # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
+      # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
+      # linha (ps1_single_command_errors, G5): como primeira linha de um passo
+      # que faz outra coisa, ele encerrava o passo calado (`$LASTEXITCODE` nulo
+      # depois de um .ps1 sem `exit`; `$null -ne 0` e' verdadeiro), e o
+      # configure/compilacao nunca rodava - os passos ficavam VERDES sem fazer nada.
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do debug)"
+
+      # -DCMAKE_BUILD_TYPE=Debug: mesma razao do job `debug` acima -
+      # CMake so define NDEBUG em Release/RelWithDebInfo/MinSizeRel,
+      # nunca em Debug, entao este e o UNICO job Windows onde assert()
+      # de produto compila para um teste de verdade em vez de sumir.
+      # Build COMPLETO (sem -L unit), mesma razao do job `debug`: a varredura hostil
+      # sai da suite no `ctest` deste job (-E), mas o executavel dela vem deste mesmo build.
+      # Aqui so roda a varredura (windows-debug-varredura); o build e' o mesmo deste job.
+      # Um build Debug simples nao tem a restricao de interposicao de
+      # runtime que obriga o downgrade do ASan.
+      - name: Configurar e compilar (Debug)
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=ON -DGLINTFX_LAYERS_ORACLE=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # GATE-SPLIT (GL-40, wpng1-windebug-split): a divisao da suite Debug entre os dois jobs
+      # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
+      # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
+      # reprova aqui antes de qualquer teste rodar.
+      - name: Prova - divisao da suite (varredura hostil)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $padrao = '^png_hostile_sweep_test$'
+          $total = Get-TotalCtest @()
+          $semVarredura = Get-TotalCtest @('-E', $padrao)
+          $varredura = Get-TotalCtest @('-R', $padrao)
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($varredura -ne 1) { Write-Error "o filtro da varredura casou $varredura teste(s), esperado 1 - GL-40"; exit 1 }
+          if ($semVarredura + $varredura -ne $total) { Write-Error "divisao quebrada: sem_varredura=$semVarredura + varredura=$varredura != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = sem_varredura=$semVarredura + varredura=$varredura"
+      # Varredura hostil de PNG (png_hostile_sweep_test), isolada aqui: 849 s medidos no Debug
+      # Windows, o que fazia o job `windows-debug` estourar o teto de 40 min (execucao 47561807432,
+      # teste 409 de 453). O filtro e' a mesma regex da divisao, com --no-tests=error.
+      - name: Testes (Debug, so a varredura hostil)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          ctest --test-dir build-debug -R '^png_hostile_sweep_test$' --no-tests=error --output-on-failure
+          exit $LASTEXITCODE
 
   # Item CLANG-JOB da onda W2 (25/08/2026): honra a promessa de robustez
   # entre compiladores diferentes da GODS_LAWS.md GL-22 (o motivo dela e

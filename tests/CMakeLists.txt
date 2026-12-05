@@ -3972,6 +3972,23 @@ target_include_directories(png_decode_work_test PRIVATE "${PROJECT_SOURCE_DIR}/s
 target_sources(png_decode_work_test PRIVATE ${GLINTFX_PNG_UNITS} ${GLINTFX_INFLATE_UNITS} ${GLINTFX_DECODE_UNITS} ${GLINTFX_DECODE_CORE_UNITS})
 target_link_libraries(png_decode_work_test PRIVATE glintfx_png_decode_kit)
 
+# IMG-PNG-CHUNKS, png_read_no_alloc_test (WINFIX): the refusal test injects bad_alloc through the operator new
+# of THIS executable. In a shared build the reader and gltfx_err live in the DLL, whose operator new is the
+# CRT's, so the injected failure never reached err_context and the Windows leg saw a context that the Linux leg
+# did not. The reader and err are therefore compiled INTO this executable, as loop_hidden_test and
+# win32_facade_pin_test already do, and GLINTFX_LIBRARY_STATIC_DEFINE keeps GLINTFX_API from becoming dllimport
+# in this TU (C4273). The mechanism now matches the static leg; the observable behaviour is the same on both.
+target_sources(png_read_no_alloc_test PRIVATE
+    ${GLINTFX_PNG_UNITS} ${GLINTFX_INFLATE_UNITS} ${GLINTFX_DECODE_UNITS} ${GLINTFX_DECODE_CORE_UNITS}
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_info.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_color.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_text.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_refusal.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp")
+target_include_directories(png_read_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(png_read_no_alloc_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 glintfx_add_test(adler32_test)
 target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(adler32_test PRIVATE ${GLINTFX_INFLATE_UNITS})

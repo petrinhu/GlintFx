@@ -11,6 +11,16 @@
 // Under AddressSanitizer the case that FORCES a failure is declared not applicable and counted
 // apart (GL-40): ASan's own operator new wins over this one.
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -20,6 +30,8 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
+#include <utility>
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
@@ -37,10 +49,74 @@ namespace fs = std::filesystem;
 using glintfx::image::gltfx_png_output_format;
 using glintfx::test::png_alloc::request_log;
 
+// Removes a scratch folder and never throws. A file this process still holds open makes the
+// throwing remove_all raise, and an exception out of a test body is a red the case does not own: a
+// refused removal is reported on the output instead, and the case judges only its own oracle.
+void remove_scratch(const fs::path &dir) {
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    if (ec) {
+        std::println("png_load_file_test: scratch folder kept, removal refused: {}", ec.message());
+    }
+}
+
+// A file this process cannot read, made so by what the platform honours, and restored on leaving
+// the scope. POSIX: the permission bits; a root process ignores them, and the case then declares
+// itself absent. Windows: the permission bits do not stop a read at all (the read-only attribute
+// only blocks writes), so the file is held by a handle with no share mode, and the open under test
+// meets a sharing violation. The observable is the same (the open refused, with the path); only the
+// mechanism differs, which GL-04 allows.
+class unreadable_file {
+  public:
+    explicit unreadable_file(fs::path path) : m_path(std::move(path)) {
+#ifdef _WIN32
+        m_handle = CreateFileW(m_path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, nullptr);
+#else
+        fs::permissions(m_path, fs::perms::none);
+#endif
+    }
+    ~unreadable_file() {
+#ifdef _WIN32
+        if (m_handle != INVALID_HANDLE_VALUE) {
+            CloseHandle(m_handle);
+        }
+#else
+        std::error_code ec;
+        fs::permissions(m_path, fs::perms::owner_all, ec);
+#endif
+    }
+    unreadable_file(const unreadable_file &) = delete;
+    unreadable_file &operator=(const unreadable_file &) = delete;
+
+    // False only when the mechanism itself could not be set up: that is a failed setup, never a
+    // pass.
+    [[nodiscard]] bool taken() const noexcept {
+#ifdef _WIN32
+        return m_handle != INVALID_HANDLE_VALUE;
+#else
+        return true;
+#endif
+    }
+
+    // True when a read of the file by this process is refused. The probe is closed before this
+    // returns.
+    [[nodiscard]] bool refuses_reads() const {
+        const std::ifstream probe(m_path, std::ios::binary);
+        return !probe.good();
+    }
+
+  private:
+    fs::path m_path;
+#ifdef _WIN32
+    HANDLE m_handle = INVALID_HANDLE_VALUE;
+#endif
+};
+
 // A scratch folder of this test, created empty; the files are written by write_file().
 fs::path scratch_folder(std::string_view name) {
     const fs::path dir = fs::temp_directory_path() / ("glintfx-png-load-file-" + std::string(name));
-    fs::remove_all(dir);
+    remove_scratch(dir);
     fs::create_directories(dir);
     return dir;
 }
@@ -75,7 +151,7 @@ GLINTFX_TEST(whole_file_is_read_before_the_decode) {
     glintfx::test::png_alloc::start(0);
     const auto decoded = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
     glintfx::test::png_alloc::stop();
-    fs::remove_all(dir);
+    remove_scratch(dir);
 
     GLINTFX_CHECK(decoded.has_value());
     const request_log log = glintfx::test::png_alloc::requests();
@@ -126,7 +202,7 @@ GLINTFX_TEST(load_file_success_missing_damaged_and_bomb) {
     GLINTFX_CHECK(too_big.err().code() == glintfx::gltfx_err_code::limit_exceeded);
     GLINTFX_CHECK(too_big.err().path() == bomb);
 
-    fs::remove_all(dir);
+    remove_scratch(dir);
 }
 
 // P-67: the request for the pixels, failed on purpose, comes back out_of_memory "pixels" with the
@@ -146,7 +222,7 @@ GLINTFX_TEST(load_file_pixels_allocation_failure_carries_path) {
     glintfx::test::png_alloc::start_failing_size(4);
     const auto failed = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
     glintfx::test::png_alloc::stop();
-    fs::remove_all(dir);
+    remove_scratch(dir);
 
     GLINTFX_CHECK(failed.has_error());
     GLINTFX_CHECK(failed.err().code() == glintfx::gltfx_err_code::out_of_memory);
@@ -171,7 +247,7 @@ GLINTFX_TEST(load_file_read_allocation_failure_carries_path) {
         glintfx::test::png_files::k_good_png.size());
     const auto failed = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
     glintfx::test::png_alloc::stop();
-    fs::remove_all(dir);
+    remove_scratch(dir);
 
     GLINTFX_CHECK(failed.has_error());
     GLINTFX_CHECK(failed.err().code() == glintfx::gltfx_err_code::out_of_memory);
@@ -186,7 +262,7 @@ GLINTFX_TEST(load_file_directory_is_invalid_argument_with_path) {
     const fs::path dir = scratch_folder("hostile-directory");
     const std::string path = dir.string();
     const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
-    fs::remove_all(dir);
+    remove_scratch(dir);
     GLINTFX_CHECK(refused.has_error());
     GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::invalid_argument);
     GLINTFX_CHECK(refused.err().path() == path);
@@ -197,7 +273,7 @@ GLINTFX_TEST(load_file_empty_file_is_parse_failure_signature_with_path) {
     const fs::path dir = scratch_folder("hostile-empty");
     const std::string path = write_file(dir, "empty.png", std::span<const std::byte>{});
     const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
-    fs::remove_all(dir);
+    remove_scratch(dir);
     GLINTFX_CHECK(refused.has_error());
     GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::parse_failure);
     GLINTFX_CHECK(refused.err().rejected_value() == "signature");
@@ -212,7 +288,7 @@ GLINTFX_TEST(load_file_not_png_is_parse_failure_signature_with_path) {
         dir, "notes.png",
         std::span<const std::byte>(reinterpret_cast<const std::byte *>(text.data()), text.size()));
     const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
-    fs::remove_all(dir);
+    remove_scratch(dir);
     GLINTFX_CHECK(refused.has_error());
     GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::parse_failure);
     GLINTFX_CHECK(refused.err().rejected_value() == "signature");
@@ -227,7 +303,7 @@ GLINTFX_TEST(load_file_truncated_png_is_parse_failure_chunk_length_with_path) {
     const std::span<const std::byte> cut(good.data(), 10);
     const std::string path = write_file(dir, "truncated.png", cut);
     const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
-    fs::remove_all(dir);
+    remove_scratch(dir);
     GLINTFX_CHECK(refused.has_error());
     GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::parse_failure);
     GLINTFX_CHECK(refused.err().rejected_value() == "chunk_length");
@@ -240,20 +316,25 @@ GLINTFX_TEST(load_file_unreadable_is_io_failure_with_path) {
     const fs::path dir = scratch_folder("hostile-unreadable");
     const std::string path = write_file(
         dir, "locked.png", std::span<const std::byte>(glintfx::test::png_files::k_good_png));
-    fs::permissions(path, fs::perms::none);
-    if (const std::ifstream probe(path, std::ios::binary); probe.good()) {
+    bool readable_anyway = false;
+    {
+        // The lock lives only for this block: it is released before the cleanup below runs.
+        const unreadable_file locked{fs::path(path)};
+        GLINTFX_CHECK(locked.taken());
+        readable_anyway = !locked.refuses_reads();
+        if (!readable_anyway) {
+            const auto refused =
+                glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+            GLINTFX_CHECK(refused.has_error());
+            GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::io_failure);
+            GLINTFX_CHECK(refused.err().path() == path);
+        }
+    }
+    remove_scratch(dir);
+    if (readable_anyway) {
         std::println("load_file_unreadable_is_io_failure_with_path: absent here (the file is "
                      "readable by this process, as root does)");
-        fs::permissions(path, fs::perms::owner_all);
-        fs::remove_all(dir);
-        return;
     }
-    const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
-    fs::permissions(path, fs::perms::owner_all);
-    fs::remove_all(dir);
-    GLINTFX_CHECK(refused.has_error());
-    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::io_failure);
-    GLINTFX_CHECK(refused.err().path() == path);
 }
 
 // A name with the bytes 0xff 0xfe: it is a valid name on Linux, so the file loads; where the
@@ -264,7 +345,7 @@ GLINTFX_TEST(load_file_odd_name_bytes_load_or_refuse_with_path) {
     const std::string path =
         write_file(dir, leaf, std::span<const std::byte>(glintfx::test::png_files::k_good_png));
     const auto result = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
-    fs::remove_all(dir);
+    remove_scratch(dir);
     if (result.has_value()) {
         GLINTFX_CHECK_EQ(result.value().pixels_bytes, std::size_t{4});
     } else {

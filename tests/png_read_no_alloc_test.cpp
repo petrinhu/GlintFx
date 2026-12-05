@@ -108,9 +108,11 @@ GLINTFX_TEST(reads_ask_for_no_memory_on_success) {
 
 // A refused read with the context unable to allocate keeps the code and nothing else: the token is
 // empty and the byte offset is zero, since both live in the context that could not be made (see
-// src/core/err.cpp, ensure_context). Declared, not covered here: the Windows leg, where a DLL with
-// its own CRT may resolve operator new inside that CRT and so is not counted by this binary's
-// override. err_no_alloc_test.cpp, the same declaration for the error type, is the reference.
+// src/core/err.cpp, ensure_context). The reader and gltfx_err are compiled into this executable
+// (tests/CMakeLists.txt, png_read_no_alloc_test), so the injected failure reaches ensure_context on
+// every system and in both the shared and the static build. Before that, the shared Windows leg
+// allocated the context inside the DLL's own CRT, past this override, and reported a rejected value
+// that the Linux leg did not: the observable was not the same, so the mechanism was made the same.
 GLINTFX_TEST(read_refusal_without_memory_degrades_to_code_alone) {
     auto file = png_builder_signature();
     png_builder_append_chunk(file, "IHDR", png_builder_ihdr_data(9000, 1, 8, 2));

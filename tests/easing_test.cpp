@@ -474,8 +474,8 @@ GLINTFX_TEST(steps_refuses_zero_steps_and_one_jump_none_by_the_name_steps) {
 GLINTFX_TEST(steps_refuses_a_jump_this_build_does_not_know_by_the_name_jump) {
     // The out-of-range cast below is the point of this case: a jump value that no enumerator holds,
     // the one steps() must refuse by name.
-    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: deliberate out-of-range
-    // value
+    // The cast is deliberate: 9 is not an enumerator, and steps() must refuse it.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: deliberate
     const auto unknown = glintfx::gltfx_easing_steps(4, static_cast<gltfx_easing_jump>(9));
     GLINTFX_CHECK(unknown.has_error());
     GLINTFX_CHECK(unknown.err().code() == gltfx_err_code::invalid_argument);

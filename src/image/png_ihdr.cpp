@@ -49,25 +49,32 @@ bool depth_allowed(std::uint8_t color_type, std::uint8_t depth) noexcept {
     }
 }
 
-// The IHDR fields that are not dimensions, in file order: colour type, then bit depth, then
-// compression, then filter, then interlace. The first refusal wins (D-WP1-0175).
-std::optional<png_refusal> check_format_fields(std::uint8_t color_type, std::uint8_t depth,
-                                               std::uint8_t compression, std::uint8_t filter,
-                                               std::uint8_t interlace,
+// The IHDR fields that are not dimensions, as the file stores them (PNG 3 section 11.2.2).
+struct format_fields {
+    std::uint8_t color_type;
+    std::uint8_t depth;
+    std::uint8_t compression;
+    std::uint8_t filter;
+    std::uint8_t interlace;
+};
+
+// Checked in file order: colour type, then bit depth, then compression, then filter, then
+// interlace. The first refusal wins (D-WP1-0175).
+std::optional<png_refusal> check_format_fields(const format_fields &fields,
                                                std::uint64_t offset) noexcept {
-    if (!colour_type_known(color_type)) {
+    if (!colour_type_known(fields.color_type)) {
         return parse_refusal("color_type", offset);
     }
-    if (!depth_allowed(color_type, depth)) {
+    if (!depth_allowed(fields.color_type, fields.depth)) {
         return parse_refusal("bit_depth", offset);
     }
-    if (compression != 0) {
+    if (fields.compression != 0) {
         return parse_refusal("compression_method", offset);
     }
-    if (filter != 0) {
+    if (fields.filter != 0) {
         return parse_refusal("filter_method", offset);
     }
-    if (interlace > 1) {
+    if (fields.interlace > 1) {
         return parse_refusal("interlace_method", offset);
     }
     return std::nullopt;
@@ -92,10 +99,10 @@ std::expected<png_header, png_refusal> png_parse_ihdr(std::span<const std::byte>
     if (auto refusal = check_dimension(header.height, "height", offset)) {
         return std::unexpected(*refusal);
     }
-    const auto compression = std::to_integer<std::uint8_t>(data[10]);
-    const auto filter = std::to_integer<std::uint8_t>(data[11]);
-    if (auto refusal = check_format_fields(header.color_type, header.depth, compression, filter,
-                                           header.interlace, offset)) {
+    const format_fields fields{header.color_type, header.depth,
+                               std::to_integer<std::uint8_t>(data[10]),
+                               std::to_integer<std::uint8_t>(data[11]), header.interlace};
+    if (auto refusal = check_format_fields(fields, offset)) {
         return std::unexpected(*refusal);
     }
     return header;

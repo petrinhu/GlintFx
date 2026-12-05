@@ -132,8 +132,9 @@ std::size_t escape_end(std::string_view text, std::size_t backslash, escape_mode
 }
 
 std::string decode_css_escapes(std::string_view raw, escape_mode mode) {
+    // No reserve(): a capacity taken from the raw size would be sized by input
+    // length (critério 2 do GL-12); push_back grows the string as it needs.
     std::string out;
-    out.reserve(raw.size());
     std::size_t index = 0;
     while (index < raw.size()) {
         if (raw[index] != '\\') {

@@ -1513,6 +1513,19 @@ GLINTFX_TEST(diagnostic_vocabulary_has_no_duplicate_word) {
 // name it hands to the matcher. Each expectation is a value the CSS
 // Syntax 3 norm fixes by hand (gfss_escape_decode_test.cpp holds the
 // full table; these are the analyzer-side witnesses).
+// Continuation inside a quoted attribute value runs through the string
+// branch of parse_attribute_value (escape_mode::string): backslash + LF
+// is removed, so "a\<LF>b" decodes to "ab". Read as identifier it would
+// keep the backslash and the newline (the M5 mutant of the review).
+GLINTFX_TEST(gltfx_gfss_parse_selector_list_removes_a_continuation_in_a_quoted_value) {
+    const auto result = parse_selector_list("[k=\"a\\\nb\"]");
+    GLINTFX_CHECK(result.ok);
+    if (result.ok) {
+        GLINTFX_CHECK(result.value.selectors.front().head.simple_selectors[0].attribute_value ==
+                      "ab");
+    }
+}
+
 GLINTFX_TEST(gltfx_gfss_parse_selector_list_decodes_escapes_in_names_and_values) {
     const auto dot = parse_selector_list(".a\\:b");
     GLINTFX_CHECK(dot.ok);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstddef>
+#include <iterator>
 #include <print>
 #include <string>
 #include <string_view>
@@ -40,6 +41,8 @@ const decode_row k_rows[] = {
     {"\\41\tB", escape_mode::identifier, "AB", "4.3.7 hex, tab consumed"},
     {"\\0041", escape_mode::identifier, "A", "4.3.7 up to six digits: 0041 is 0x41"},
     {"\\000041", escape_mode::identifier, "A", "4.3.7 six digits: 000041 is 0x41"},
+    {"\\000041 b", escape_mode::identifier, "Ab",
+     "4.3.7 six digits then the optional space is consumed, b stays"},
     {"\\0000041", escape_mode::identifier,
      "\x04"
      "1",
@@ -104,4 +107,27 @@ GLINTFX_TEST(gltfx_gfss_escape_end_takes_cr_lf_after_hex_as_one_break) {
     GLINTFX_CHECK_EQ(escape_end(lone, 0, escape_mode::identifier), static_cast<std::size_t>(5));
     const std::string_view lf_only = "\\31\n";
     GLINTFX_CHECK_EQ(escape_end(lf_only, 0, escape_mode::identifier), static_cast<std::size_t>(4));
+}
+
+// Differential check: for each escape spelling, the tokenizer's own lexeme
+// for "a<escape>z" must end where escape_end says the escape ends, so the
+// decoder and the lexer never disagree about where an escape stops. The
+// trailing "z" is a plain letter, never hex, so it is the first byte after.
+GLINTFX_TEST(gltfx_gfss_escape_end_agrees_with_the_tokenizer_on_every_spelling) {
+    const char *const spellings[] = {"\\31 ", "\\31\r\n", "\\31\n",     "\\61b",  "\\000041 ",
+                                     "\\0",   "\\E9",     "\\\xC3\xA9", "\\31\t", "\\110000"};
+    std::size_t counted = 0;
+    for (const char *spelling : spellings) {
+        const std::string source = std::string("a") + spelling + "z";
+        const auto tokens = glintfx::style::gltfx_gfss_tokenize(source);
+        GLINTFX_CHECK(!tokens.empty());
+        if (tokens.empty()) {
+            continue;
+        }
+        GLINTFX_CHECK(tokens.front().lexeme.size() == source.size());
+        GLINTFX_CHECK_EQ(escape_end(source, 1, escape_mode::identifier), source.size() - 1);
+        ++counted;
+    }
+    GLINTFX_CHECK_EQ(counted, static_cast<std::size_t>(std::size(spellings)));
+    std::println("escape_end_tokenizer_spellings={}", counted);
 }

@@ -305,19 +305,12 @@ struct gfss_simple_selector { // NOLINT(misc-no-recursion) reason: GFSS-SEL-PARS
     gfss_attribute_operator attribute_operator = gfss_attribute_operator::equals;
     bool has_attribute_value = false;
 
-    // The DECODED value text: an unquoted ident's own lexeme verbatim,
-    // or a quoted string's own lexeme with EXACTLY its one opening and
-    // one closing quote character stripped (selector_parse.cpp's own
-    // parse_attribute_value() does the stripping). An escape sequence
-    // INSIDE the string is left UNRESOLVED - the same "lexeme is the
-    // raw source span" scope token.hpp's own header comment fixes for
-    // this whole track; resolving it would need this struct to OWN a
-    // std::string, which no sibling kind does and which gfss_simple_
-    // selector::raw_argument's own precedent above already rules out.
-    // DECODED value (D-WP1-0122): an unquoted ident or a quoted string, quotes
-    // stripped, escapes resolved and a continuation line removed, all once, here.
-    // Owned for the same reason as `name`. The raw bytes stay in the token lexeme
-    // the analyzer read, never in this struct.
+    // The DECODED value text (D-WP1-0122): an unquoted ident or a quoted string,
+    // quotes stripped, escapes resolved and a continuation line removed, all
+    // once, in selector_parse.cpp. Owned as a std::string for the same reason
+    // as `name`: a string_view into the token lexeme would dangle once the
+    // selector leaves the parser's token vector. The raw bytes stay in the
+    // token lexeme the analyzer read, never in this struct.
     std::string attribute_value;
 
     // GFSS-SEL-PARSE-NOT (TODO.md, 05/09/2026): populated ONLY for

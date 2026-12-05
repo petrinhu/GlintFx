@@ -52,6 +52,13 @@ double penner_progress(gltfx_easing_kind kind, double input) noexcept {
     if (index >= k_families.size() * k_variants_per_family) {
         return std::numeric_limits<double>::quiet_NaN();
     }
+    // The Penner formulas are not defined outside [0, 1]: the curve is held at its ends there.
+    if (input < 0.0) {
+        return 0.0;
+    }
+    if (input > 1.0) {
+        return 1.0;
+    }
     const penner_family &family = k_families[index / k_variants_per_family];
     switch (index % k_variants_per_family) {
     case 0:

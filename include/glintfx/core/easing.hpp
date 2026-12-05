@@ -17,7 +17,10 @@
 // different curves: CSS ease-in is cubic-bezier(0.42, 0, 1, 1), not Penner cubic-in.
 //
 // OUTSIDE [0, 1]. The input is followed past both ends as CSS Level 1 specifies for cubic-bezier()
-// and steps(). Penner curves extend by their formulas. An input that is not finite gives NaN.
+// and steps(). The Penner curves (sine to bounce, each with in, out and in-out) are not defined
+// outside [0, 1], so a finite input below 0 gives exactly 0 and a finite input above 1 gives
+// exactly 1, proved by easing_test.cpp::penner_curves_hold_their_ends_outside_the_unit_interval. An
+// input that is not finite gives NaN.
 //
 // EXACT AT THE ENDS, FOR EVERY CURVE EXCEPT steps(): gltfx_easing_progress(e, 0) is 0 and
 // (e, 1) is 1, compared with ==. The Penner formulas themselves do not give those values in double

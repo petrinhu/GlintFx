@@ -521,6 +521,49 @@ GLINTFX_TEST(non_finite_input_gives_nan_for_every_curve) {
     }
 }
 
+// The Penner curves: every kind that is neither a named CSS curve nor cubic-bezier() nor steps().
+bool is_penner(gltfx_easing_kind kind) {
+    switch (kind) {
+    case gltfx_easing_kind::linear:
+    case gltfx_easing_kind::ease:
+    case gltfx_easing_kind::ease_in:
+    case gltfx_easing_kind::ease_out:
+    case gltfx_easing_kind::ease_in_out:
+    case gltfx_easing_kind::cubic_bezier:
+    case gltfx_easing_kind::steps:
+        return false;
+    default:
+        return true;
+    }
+}
+
+// The Penner curves are not defined outside [0, 1]: their formulas are not CSS, so the ends are
+// held. A finite input below 0 gives exactly 0 and above 1 exactly 1, compared with ==.
+GLINTFX_TEST(penner_curves_hold_their_ends_outside_the_unit_interval) {
+    const std::array outside = {-1e6, -0.5, std::nextafter(0.0, -1.0), std::nextafter(1.0, 2.0),
+                                1.5,  1e6};
+    std::size_t count = 0;
+    for (gltfx_easing_kind kind : k_all_kinds) {
+        if (!is_penner(kind)) {
+            continue;
+        }
+        ++count;
+        const gltfx_easing curve = value_of(kind);
+        for (const double input : outside) {
+            const double expected = input < 0.0 ? 0.0 : 1.0;
+            const double got = glintfx::gltfx_easing_progress(curve, input);
+            if (got != expected) {
+                std::printf("%.*s at %.17g: got %.17g, expected %.17g\n",
+                            static_cast<int>(kind_name(kind).size()), kind_name(kind).data(), input,
+                            got, expected);
+            }
+            GLINTFX_CHECK(got == expected);
+        }
+    }
+    std::printf("penner curves held at their ends outside [0, 1]: %zu\n", count);
+    GLINTFX_CHECK(count > 0);
+}
+
 GLINTFX_TEST(equal_parameters_compare_equal_and_different_curves_do_not) {
     GLINTFX_CHECK(glintfx::gltfx_easing_ease() == glintfx::gltfx_easing_ease());
     GLINTFX_CHECK(glintfx::gltfx_easing_ease() != glintfx::gltfx_easing_ease_in());

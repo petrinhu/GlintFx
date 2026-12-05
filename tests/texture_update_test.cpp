@@ -110,6 +110,7 @@ struct fake_card {
     GLenum active_unit = 0;
     std::vector<sub_upload> sub_uploads;
     std::vector<unsigned char> uploaded; // the bytes of every glTexImage2D, level after level
+    std::vector<GLuint> uploaded_to;     // the texture bound at every glTexImage2D, in order
 };
 fake_card card;
 
@@ -193,6 +194,7 @@ void GLINTFX_GL_APIENTRY f_tex_parameter(GLenum, GLenum, GLint) { ++card.gl_call
 void GLINTFX_GL_APIENTRY f_tex_image(GLenum, GLint, GLint, GLsizei width, GLsizei height, GLint,
                                      GLenum, GLenum, const void *pixels) {
     ++card.gl_calls;
+    card.uploaded_to.push_back(card.bound_texture);
     if (pixels != nullptr) {
         const auto *first = static_cast<const unsigned char *>(pixels);
         card.uploaded.insert(card.uploaded.end(), first,
@@ -825,17 +827,17 @@ GLINTFX_TEST(the_kept_texels_are_nearly_twice_a_row_and_about_four_thirds_a_squa
 
 // API-CONV-BORROWED-SPAN (docs/api-conventions.md R11): the pixels lent to the making and to an
 // update are read only during the call, and nothing the call sent to the card or kept changes
-// afterwards. Each case overwrites the image right after the call. The update that comes next
-// writes to the card the rectangles it touches, recomputed from the texels the texture keeps, and
-// then each case reads two things. First the texture the fake card holds: what the making sent
-// with glTexImage2D, with every later glTexSubImage2D written over it. Then the texels the texture
-// keeps for its next update. Both are still those of a texture made from the whole new image out
-// of images nobody overwrote (the oracle of
+// afterwards. Each case overwrites the image right after the call, then calls the library again:
+// an update, which writes to the card the rectangles it touches, recomputed from the texels the
+// texture keeps, or another making. Then the case reads the texture the fake card holds: what the
+// making sent with glTexImage2D, with every later glTexSubImage2D to that texture written over
+// it. After an update, it also reads the texels the texture keeps for its next update. Both are
+// still those of a texture made out of images nobody overwrote (for an update, the oracle of
 // the_kept_texels_equal_those_of_a_texture_made_from_the_whole_new_image). A library that kept a
-// pointer to the image and read it later would put the overwritten bytes in. That texture is made
-// after the update, never between the call and the update that would read a kept pointer. The
-// image is overwritten, never freed: reading freed memory is undefined behaviour and can pass by
-// chance.
+// pointer to the image and read it later would put the overwritten bytes in. The texture made for
+// the comparison comes after that reading, never between the call and the later call that would
+// read a kept pointer. The image is overwritten, never freed: reading freed memory is undefined
+// behaviour and can pass by chance.
 namespace {
 
 // Every byte of `image` overwritten with 0x5A.
@@ -882,6 +884,28 @@ void overwrite(owned_image &image) {
         }
     }
     return sent;
+}
+
+// Whether a glTexImage2D the card received since `card.uploaded_to` was last cleared went to the
+// texture named `name`: a whole level sent to it again, which held_by_the_card() would not see.
+[[nodiscard]] bool whole_level_sent_to(GLuint name) {
+    for (const GLuint target : card.uploaded_to) {
+        if (target == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The glTexSubImage2D calls the card received for the texture named `name`, in order.
+[[nodiscard]] std::vector<sub_upload> rectangles_sent_to(GLuint name) {
+    std::vector<sub_upload> to_it;
+    for (const sub_upload &write : card.sub_uploads) {
+        if (write.bound_texture == name) {
+            to_it.push_back(write);
+        }
+    }
+    return to_it;
 }
 
 } // namespace
@@ -943,4 +967,30 @@ GLINTFX_TEST(the_image_lent_to_an_update_is_read_only_during_it) {
     GLINTFX_CHECK(same_texels(updated->kept.texels(), whole->kept.texels()));
     delete updated;
     delete whole;
+}
+
+// The later call is another making: texture A is made from `lent`, `lent` is overwritten, and
+// texture B is made from the same, overwritten, `lent`. What the card holds of A is still the
+// texture made from the image as it was lent: a library that kept the pointer to A's image and
+// read it in the next making would send the overwritten bytes to A.
+GLINTFX_TEST(the_image_lent_to_the_making_is_not_read_again_by_a_later_making) {
+    reset();
+    const std::vector<gltfx_rgba8> texels = varied(8U, 8U, 1U);
+    owned_image lent = image_of(texels, 8U, 8U);
+    texture_2d_impl *first = made(lent, 3U);
+    const std::vector<unsigned char> sent = card.uploaded;
+    card.uploaded_to.clear();
+    card.sub_uploads.clear();
+    overwrite(lent);
+    texture_2d_impl *second = made(lent, 3U);
+    // B's making sends whole levels, and none of them may go to A.
+    GLINTFX_CHECK(!whole_level_sent_to(first->gl_name));
+    const std::vector<unsigned char> held =
+        held_by_the_card(sent, rectangles_sent_to(first->gl_name));
+    card.uploaded.clear();
+    texture_2d_impl *intact = made(image_of(texels, 8U, 8U), 3U);
+    GLINTFX_CHECK(held == card.uploaded);
+    delete first;
+    delete second;
+    delete intact;
 }

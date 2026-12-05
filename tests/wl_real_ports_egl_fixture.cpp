@@ -643,7 +643,8 @@ bool case_e5() {
             skipped += skipped_hidden(outcome) ? 1 : 0;
         }
         if (outcome.has_error()) {
-            std::printf("chamada=%d desfecho=erro os=%d\n", i, outcome.err().os_error_code());
+            std::printf("chamada=%d desfecho=erro os=%lld\n", i,
+                        static_cast<long long>(outcome.err().os_error_code()));
         } else if (presented_ok(outcome)) {
             std::printf("chamada=%d desfecho=presented\n", i);
         } else if (skipped_hidden(outcome)) {

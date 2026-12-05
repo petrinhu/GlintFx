@@ -960,6 +960,24 @@ bool case_e7() {
            second.err().rejected_value() == "wl_surface" && counts.error_sent >= 1;
 }
 
+// Promise (include/glintfx/platform/gl/context.hpp:255-266): once the connection has failed, the
+// call returns platform_failure and keeps returning it, with the same code(), rejected_value() and
+// os_error_code(). For a protocol error the rejected interface is wl_surface, and the os code is
+// EPROTO (src/platform/wayland/connection_failure.cpp:25).
+bool refused_as_platform_failure(const gltfx_rslt<gltfx_present_outcome> &outcome) {
+    return outcome.has_error() && outcome.err().code() == gltfx_err_code::platform_failure &&
+           outcome.err().os_error_code() == EPROTO &&
+           outcome.err().rejected_value() == "wl_surface";
+}
+
+// The second refusal is the same refusal as the first (the promise's "keeps returning it").
+bool same_refusal(const gltfx_rslt<gltfx_present_outcome> &first,
+                  const gltfx_rslt<gltfx_present_outcome> &second) {
+    return second.has_error() && first.has_error() && second.err().code() == first.err().code() &&
+           second.err().os_error_code() == first.err().os_error_code() &&
+           second.err().rejected_value() == first.err().rejected_value();
+}
+
 // E7 pair, same provocation on both targets (R3 §1.1, "e7_par"): after the first presented swap,
 // wl_surface_set_buffer_scale(surface, 0), a flush and a roundtrip barrier, which must return -1.
 // Then up to two swaps. Oracle (connection_failure.hpp:60): the first call after the barrier
@@ -997,18 +1015,16 @@ bool case_e7_par() {
     };
     // Both calls are asserted: the first one is the one the barrier must make fail (§1.1).
     const auto first_error = observe(0);
-    (void)observe(1);
+    const auto second_error = observe(1);
     if (g_target == target_kind::kwin) {
-        return barrier == -1 && first_error.has_error() &&
-               first_error.err().os_error_code() == EPROTO &&
-               first_error.err().rejected_value() == "wl_surface" && !any_presented && in_ceiling;
+        return barrier == -1 && refused_as_platform_failure(first_error) &&
+               same_refusal(first_error, second_error) && !any_presented && in_ceiling;
     }
     (void)path.display().roundtrip();
     const wl_fake::fake_counts counts = path.fake().counts();
     report_counts(counts);
-    return barrier == -1 && first_error.has_error() &&
-           first_error.err().os_error_code() == EPROTO &&
-           first_error.err().rejected_value() == "wl_surface" && !any_presented && in_ceiling &&
+    return barrier == -1 && refused_as_platform_failure(first_error) &&
+           same_refusal(first_error, second_error) && !any_presented && in_ceiling &&
            counts.error_sent >= 1;
 }
 

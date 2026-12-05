@@ -8631,6 +8631,14 @@ target_sources(polygon_crossings_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
 
+# R2D-FILL-POLYGON, P4: a ordem exata dos cruzamentos (D-WP1-0283), contra um oráculo de inteiros de 64 bits.
+glintfx_add_test(crossing_order_test)
+target_include_directories(crossing_order_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(crossing_order_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(crossing_order_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+)
+
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
 glintfx_add_test(polygon_edges_test)
 target_include_directories(polygon_edges_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

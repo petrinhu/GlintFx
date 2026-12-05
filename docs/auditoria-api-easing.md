@@ -87,7 +87,7 @@ gltfx_easing_steps(std::uint32_t steps, gltfx_easing_jump jump) noexcept;
 
 ### 3.1 Ponte de entrada
 - `input` não finita (NaN, ±inf) dá NaN, para todas as curvas. Mesma regra de `gltfx_lerp` (`include/glintfx/core/interpolate.hpp`).
-- `input` fora de [0, 1] segue o CSS nível 1 (P-EASE-3): Bézier pela tangente da ponta; degrau pela regra 6 literal (ponto 1 da seção 1); Penner pela fórmula, prolongada (ver 3.4).
+- `input` fora de [0, 1] segue o CSS nível 1 (P-EASE-3) para Bézier e degrau: a Bézier extrapola pela tangente da ponta; o degrau segue a regra 6 literal (ponto 1 da seção 1). As curvas Penner ficam presas nas pontas: entrada finita abaixo de 0 dá `0` e acima de 1 dá `1` (ver 3.4). Decisão D-WP1-0271, ratificada pelo líder em 05/12/2026.
 
 ### 3.2 Bézier (`cubic_bezier` e os quatro pré-definidos)
 - Resolve `x(s) = input` por **bissecção de 60 iterações** (sem derivada: a inclinação de `x(s)` pode ser quase zero nas pontas, e Newton divide por ela). Justificativa e alternativa de Newton com recuo ficam na seção 7.

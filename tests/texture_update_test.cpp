@@ -822,3 +822,65 @@ GLINTFX_TEST(the_kept_texels_are_nearly_twice_a_row_and_about_four_thirds_a_squa
     delete row;
     delete square;
 }
+
+// API-CONV-BORROWED-SPAN (docs/api-conventions.md R11): the pixels lent to the making and to an
+// update are read only during the call. Each case overwrites the image right after the call. The
+// update that comes next recomputes the reduced levels from the texels the texture keeps, and they
+// are still those of a texture made from the whole new image out of images nobody overwrote (the
+// oracle of the_kept_texels_equal_those_of_a_texture_made_from_the_whole_new_image). A library
+// that kept a pointer to the image and read it later would put the overwritten bytes in. The image
+// is overwritten, never freed: reading freed memory is undefined behaviour and can pass by chance.
+namespace {
+
+// Every byte of `image` overwritten with 0x5A.
+void overwrite(owned_image &image) {
+    for (std::byte &byte : image.bytes) {
+        byte = std::byte{0x5A};
+    }
+}
+
+} // namespace
+
+GLINTFX_TEST(the_image_lent_to_the_making_is_read_only_during_it) {
+    reset();
+    const std::vector<gltfx_rgba8> before = varied(8U, 8U, 1U);
+    const std::vector<gltfx_rgba8> patch_texels = varied(3U, 2U, 9U);
+    const texel_rect at{{2U, 4U}, {3U, 4U}};
+    owned_image lent = image_of(before, 8U, 8U);
+    texture_2d_impl *updated = made(lent, 3U);
+    overwrite(lent);
+    GLINTFX_CHECK(update_texture_object(*updated, at, view_of(image_of(patch_texels, 3U, 2U)),
+                                        default_batch_allocator())
+                      .has_value());
+    texture_2d_impl *whole = made(image_of(pasted(before, 8U, patch_texels, at), 8U, 8U), 3U);
+    GLINTFX_CHECK(same_texels(updated->kept.texels(), whole->kept.texels()));
+    delete updated;
+    delete whole;
+}
+
+GLINTFX_TEST(the_image_lent_to_an_update_is_read_only_during_it) {
+    reset();
+    const std::vector<gltfx_rgba8> before = varied(8U, 8U, 1U);
+    const std::vector<gltfx_rgba8> first_patch = varied(3U, 2U, 9U);
+    const std::vector<gltfx_rgba8> second_patch = varied(2U, 2U, 5U);
+    const texel_rect first_at{{2U, 4U}, {3U, 4U}};
+    const texel_rect second_at{{5U, 6U}, {0U, 1U}};
+    // The image of the making is kept intact here: only the update's image is overwritten.
+    const owned_image base = image_of(before, 8U, 8U);
+    texture_2d_impl *updated = made(base, 3U);
+    owned_image lent = image_of(first_patch, 3U, 2U);
+    GLINTFX_CHECK(
+        update_texture_object(*updated, first_at, view_of(lent), default_batch_allocator())
+            .has_value());
+    overwrite(lent);
+    GLINTFX_CHECK(update_texture_object(*updated, second_at,
+                                        view_of(image_of(second_patch, 2U, 2U)),
+                                        default_batch_allocator())
+                      .has_value());
+    const std::vector<gltfx_rgba8> after =
+        pasted(pasted(before, 8U, first_patch, first_at), 8U, second_patch, second_at);
+    texture_2d_impl *whole = made(image_of(after, 8U, 8U), 3U);
+    GLINTFX_CHECK(same_texels(updated->kept.texels(), whole->kept.texels()));
+    delete updated;
+    delete whole;
+}

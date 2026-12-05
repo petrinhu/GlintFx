@@ -43,6 +43,7 @@ using glintfx::gltfx_err_code;
 
 constexpr double kPennerTolerance = 1e-12;
 constexpr double kBezierTolerance = 1e-9;
+constexpr double kJumpTolerance = 1e-9;
 constexpr double k_nan = std::numeric_limits<double>::quiet_NaN();
 constexpr double k_inf = std::numeric_limits<double>::infinity();
 
@@ -308,6 +309,88 @@ GLINTFX_TEST(every_curve_is_exact_at_both_ends_except_steps) {
         GLINTFX_CHECK(glintfx::gltfx_easing_progress(curve, 0.0) == 0.0);
         GLINTFX_CHECK(glintfx::gltfx_easing_progress(curve, 1.0) == 1.0);
     }
+}
+
+// The ends are part of the definition (the exact test above proves them with ==). Next to them the
+// formulas give the end only up to a distance. kEndTolerance is 1e-7: the closest doubles to the
+// ends, nextafter(0, 1) and nextafter(1, 0), are within 1e-7 of the end for every curve that is not
+// declared below. circ-in has a vertical tangent at 1 and is 1 - 2^-26 (about 1.5e-8) away there.
+// A slope error of 1e-6 is far outside this margin (the sabotage in the review adds exactly 1e-6).
+constexpr double kEndTolerance = 1e-7;
+
+// The declared jumps: the curves whose formula misses an end by a power of two (expo and elastic).
+// The value next to that end must equal the reference, a power of two worked out by hand here.
+struct declared_jump {
+    gltfx_easing_kind kind;
+    double end;
+    double reference;
+};
+
+// Values from the formulas in the source at the two ends, by hand: 2^-10 for expo-in at 0, and so
+// on. The formulas differ from the exact end by 2^-12 to 2^-10 (the diff is 2^-10 for expo and
+// 2^-11 for elastic, halved for the in-out of each).
+constexpr std::array k_declared_jumps = {
+    declared_jump{gltfx_easing_kind::expo_in, 0.0, 0x1p-10},
+    declared_jump{gltfx_easing_kind::expo_out, 1.0, 1.0 - 0x1p-10},
+    declared_jump{gltfx_easing_kind::expo_in_out, 0.0, 0x1p-11},
+    declared_jump{gltfx_easing_kind::expo_in_out, 1.0, 1.0 - 0x1p-11},
+    declared_jump{gltfx_easing_kind::elastic_in, 0.0, -0x1p-11},
+    declared_jump{gltfx_easing_kind::elastic_out, 1.0, 1.0 + 0x1p-11},
+    declared_jump{gltfx_easing_kind::elastic_in_out, 0.0, -0x1p-12},
+    declared_jump{gltfx_easing_kind::elastic_in_out, 1.0, 1.0 + 0x1p-12},
+};
+
+const declared_jump *find_jump(gltfx_easing_kind kind, double end) {
+    for (const declared_jump &jump : k_declared_jumps) {
+        if (jump.kind == kind && jump.end == end) {
+            return &jump;
+        }
+    }
+    return nullptr;
+}
+
+// One end of one curve, at the input next to it: true when the value is where the claim says.
+bool end_holds(gltfx_easing_kind kind, const gltfx_easing &curve, double input, double end) {
+    const double got = glintfx::gltfx_easing_progress(curve, input);
+    const declared_jump *jump = find_jump(kind, end);
+    if (jump != nullptr) {
+        return is_within(got, jump->reference, kJumpTolerance);
+    }
+    return is_within(got, end, kEndTolerance);
+}
+
+void print_end_failure(gltfx_easing_kind kind, double input, double end) {
+    const gltfx_easing curve = value_of(kind);
+    std::printf("%.*s next to end %g (input %.17g): got %.17g\n",
+                static_cast<int>(kind_name(kind).size()), kind_name(kind).data(), end, input,
+                glintfx::gltfx_easing_progress(curve, input));
+}
+
+// Every non-step curve, at both ends. The enumeration is walked and its count printed from the
+// array; a count of zero is a failure, and each failing end is printed by the curve's name.
+GLINTFX_TEST(every_curve_meets_its_ends_continuously_or_by_a_declared_jump) {
+    const double next_to_zero = std::nextafter(0.0, 1.0);
+    const double next_to_one = std::nextafter(1.0, 0.0);
+    std::size_t count = 0;
+    std::size_t failures = 0;
+    for (gltfx_easing_kind kind : k_all_kinds) {
+        if (kind == gltfx_easing_kind::steps) {
+            continue;
+        }
+        ++count;
+        const gltfx_easing curve = value_of(kind);
+        if (!end_holds(kind, curve, next_to_zero, 0.0)) {
+            print_end_failure(kind, next_to_zero, 0.0);
+            ++failures;
+        }
+        if (!end_holds(kind, curve, next_to_one, 1.0)) {
+            print_end_failure(kind, next_to_one, 1.0);
+            ++failures;
+        }
+    }
+    std::printf("curves checked at both ends: %zu, end failures: %zu\n", count, failures);
+    GLINTFX_CHECK(count > 0);
+    GLINTFX_CHECK(failures == 0);
 }
 
 GLINTFX_TEST(linear_is_the_identity_outside_and_inside_the_unit_interval) {

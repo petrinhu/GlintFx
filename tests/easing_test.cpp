@@ -320,11 +320,13 @@ constexpr double kEndTolerance = 1e-7;
 
 // The declared jumps: the curves whose formula misses an end by a power of two (expo and elastic).
 // The value next to that end must equal the reference, a power of two worked out by hand here.
+namespace {
 struct declared_jump {
-    gltfx_easing_kind kind;
-    double end;
-    double reference;
+    gltfx_easing_kind kind{};
+    double end = 0.0;
+    double reference = 0.0;
 };
+} // namespace
 
 // Values from the formulas in the source at the two ends, by hand: 2^-10 for expo-in at 0, and so
 // on. The formulas differ from the exact end by 2^-12 to 2^-10 (the diff is 2^-10 for expo and
@@ -340,7 +342,7 @@ constexpr std::array k_declared_jumps = {
     declared_jump{gltfx_easing_kind::elastic_in_out, 1.0, 1.0 + 0x1p-12},
 };
 
-const declared_jump *find_jump(gltfx_easing_kind kind, double end) {
+static const declared_jump *find_jump(gltfx_easing_kind kind, double end) {
     for (const declared_jump &jump : k_declared_jumps) {
         if (jump.kind == kind && jump.end == end) {
             return &jump;
@@ -350,7 +352,7 @@ const declared_jump *find_jump(gltfx_easing_kind kind, double end) {
 }
 
 // One end of one curve, at the input next to it: true when the value is where the claim says.
-bool end_holds(gltfx_easing_kind kind, const gltfx_easing &curve, double input, double end) {
+static bool end_holds(gltfx_easing_kind kind, const gltfx_easing &curve, double input, double end) {
     const double got = glintfx::gltfx_easing_progress(curve, input);
     const declared_jump *jump = find_jump(kind, end);
     if (jump != nullptr) {
@@ -359,7 +361,7 @@ bool end_holds(gltfx_easing_kind kind, const gltfx_easing &curve, double input, 
     return is_within(got, end, kEndTolerance);
 }
 
-void print_end_failure(gltfx_easing_kind kind, double input, double end) {
+static void print_end_failure(gltfx_easing_kind kind, double input, double end) {
     const gltfx_easing curve = value_of(kind);
     std::printf("%.*s next to end %g (input %.17g): got %.17g\n",
                 static_cast<int>(kind_name(kind).size()), kind_name(kind).data(), end, input,
@@ -605,7 +607,7 @@ GLINTFX_TEST(non_finite_input_gives_nan_for_every_curve) {
 }
 
 // The Penner curves: every kind that is neither a named CSS curve nor cubic-bezier() nor steps().
-bool is_penner(gltfx_easing_kind kind) {
+static bool is_penner(gltfx_easing_kind kind) {
     switch (kind) {
     case gltfx_easing_kind::linear:
     case gltfx_easing_kind::ease:

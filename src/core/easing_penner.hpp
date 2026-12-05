@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <glintfx/core/easing.hpp>
+
 // core/easing_penner.hpp - ANIM-EASING: the Penner families, one in-curve and one out-curve each;
 // the in-out of each is built from them by combine_in_out. The formulas are the standard ones
 // (sine, quadratic, cubic, quartic, quintic, exponential, circular, back, elastic, bounce) with
 // the standard constants: back overshoot 1.70158, elastic amplitude 1, period 0.3. The ends (0 and
 // 1) are not handled here: the entry point gives them exactly (easing.cpp). Internal, not frozen
 // ABI; each atom is one formula (GL-17), in the file of its family.
+namespace glintfx {
+
+// The Penner curve of `kind` at `input` (easing_penner_dispatch.cpp). NaN for a kind that is not a
+// Penner kind; the caller (easing_dispatch.cpp) only passes Penner kinds.
+[[nodiscard]] double penner_progress(gltfx_easing_kind kind, double input) noexcept;
+
+} // namespace glintfx
+
 namespace glintfx::penner {
 
 using unit_curve = double (*)(double) noexcept;

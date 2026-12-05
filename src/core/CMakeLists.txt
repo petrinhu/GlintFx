@@ -36,12 +36,13 @@ target_sources(glintfx_library PRIVATE light_tint.cpp light_tint_validation.cpp)
 # to progress in value. The curves are split by subject: the public entry and its guards (easing.cpp),
 # the named constructors (easing_named.cpp), the checked ones (easing_construct.cpp) and their refusals
 # (easing_validation.cpp), the dispatch by kind (easing_dispatch.cpp), the cubic-bezier solver and its
-# extension (easing_bezier*.cpp), steps() (easing_steps.cpp) and the Penner families (easing_penner_*.cpp).
+# extension (easing_bezier*.cpp), steps() (easing_steps.cpp) and the Penner families (easing_penner_*.cpp),
+# whose choice by kind is one table (easing_penner_dispatch.cpp).
 target_sources(glintfx_library PRIVATE easing.cpp easing_named.cpp easing_construct.cpp
                                        easing_validation.cpp easing_dispatch.cpp easing_bezier.cpp
                                        easing_bezier_extension.cpp easing_steps.cpp
                                        easing_penner_poly.cpp easing_penner_trig.cpp
-                                       easing_penner_bounce.cpp)
+                                       easing_penner_bounce.cpp easing_penner_dispatch.cpp)
 
 # R2D-TEXTURE (core/atlas_allocator.hpp): the atlas allocator. The public handle
 # (atlas_allocator.cpp) forwards to its interior (atlas_allocator_impl.cpp), which carries each

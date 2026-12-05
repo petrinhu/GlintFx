@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <print>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -63,29 +66,69 @@ bool token_is_allowed(glintfx::gltfx_err_code code, std::string_view token) {
     return false;
 }
 
-// One result of one reader on `bytes`: true when it succeeded, or refused with an allowed pair.
-template <typename Result> bool outcome_is_allowed(const Result &result) {
+// One reader's answer in the same terms for all three: a success, or the code, the token and the
+// byte offset of its refusal.
+struct verdict {
+    bool ok = false;
+    glintfx::gltfx_err_code code = glintfx::gltfx_err_code::unknown;
+    std::string token;
+    std::uint64_t offset = 0;
+};
+
+template <typename Result> verdict verdict_of(const Result &result) {
     if (result.has_value()) {
-        return true;
+        return verdict{true, glintfx::gltfx_err_code::unknown, {}, 0};
     }
-    return token_is_allowed(result.err().code(), result.err().rejected_value());
+    return verdict{false, result.err().code(), std::string(result.err().rejected_value()),
+                   result.err().byte_offset()};
 }
 
-// Runs the three readers on the same bytes; returns how many of them answered outside the allowed
-// pairs.
-int readers_outside_the_pairs(std::span<const std::byte> bytes) {
-    int outside = 0;
-    if (!outcome_is_allowed(image::gltfx_png_read_info(bytes))) {
-        ++outside;
+// A verdict is allowed when it succeeded, or when it refused with an allowed pair whose byte offset
+// is inside the file (a refusal past the end of the bytes is a read the walk did not bound).
+bool verdict_is_allowed(const verdict &answer, std::size_t size) {
+    if (answer.ok) {
+        return true;
     }
-    if (!outcome_is_allowed(image::gltfx_png_read_color(bytes))) {
-        ++outside;
+    return token_is_allowed(answer.code, answer.token) && answer.offset <= size;
+}
+
+bool same_verdict(const verdict &first, const verdict &second) {
+    if (first.ok != second.ok) {
+        return false;
     }
-    if (!outcome_is_allowed(
-            image::gltfx_png_read_text(bytes, std::span<image::gltfx_png_text>{}))) {
-        ++outside;
+    return first.ok || (first.code == second.code && first.token == second.token &&
+                        first.offset == second.offset);
+}
+
+// What the sweep counted: each reader call (analysed), each refusal met (found), and each answer
+// that broke a rule (failed: outside the allowed pairs or past the file, or a disagreement between
+// readers).
+struct tally {
+    std::size_t analysed = 0;
+    std::size_t found = 0;
+    std::size_t failed = 0;
+};
+
+// Runs the three readers on the same bytes and counts them into `totals`.
+void count_bytes(std::span<const std::byte> bytes, tally &totals) {
+    const verdict info = verdict_of(image::gltfx_png_read_info(bytes));
+    const verdict color = verdict_of(image::gltfx_png_read_color(bytes));
+    const verdict text =
+        verdict_of(image::gltfx_png_read_text(bytes, std::span<image::gltfx_png_text>{}));
+    for (const verdict *answer : {&info, &color, &text}) {
+        ++totals.analysed;
+        if (!answer->ok) {
+            ++totals.found;
+        }
+        if (!verdict_is_allowed(*answer, bytes.size())) {
+            ++totals.failed;
+        }
     }
-    return outside;
+    // The three readers share the walk, so they must agree on the verdict and, on a refusal, on
+    // the code, the token and the offset (P-92).
+    if (!same_verdict(info, color) || !same_verdict(info, text)) {
+        ++totals.failed;
+    }
 }
 
 } // namespace
@@ -94,26 +137,33 @@ int readers_outside_the_pairs(std::span<const std::byte> bytes) {
 // and no reader asks for more than the bytes it was given (the bounds are checked by the walk on
 // each read).
 GLINTFX_TEST(every_cut_and_byte_swap_ends_in_success_or_refusal) {
-    int outside = 0;
-    std::size_t reads = 0;
+    // Each byte is replaced by each of these: all ones, zero, and a mixed pattern.
+    constexpr std::array<std::uint8_t, 3> k_fills{0xFF, 0x00, 0x5A};
+    tally totals;
     for (const png_hostile_fixture &fixture : k_png_fixtures) {
         const std::span<const std::byte> whole{
             reinterpret_cast<const std::byte *>(fixture.file.data()), fixture.file.size()};
         for (std::size_t cut = 0; cut <= whole.size(); ++cut) {
-            outside += readers_outside_the_pairs(whole.first(cut));
-            ++reads;
+            count_bytes(whole.first(cut), totals);
         }
         std::vector<std::byte> copy(whole.begin(), whole.end());
         for (std::size_t at = 0; at < copy.size(); ++at) {
             const std::byte original = copy[at];
-            copy[at] = std::byte{0xFF};
-            outside += readers_outside_the_pairs(copy);
+            for (const std::uint8_t fill : k_fills) {
+                copy[at] = std::byte{fill};
+                count_bytes(copy, totals);
+            }
             copy[at] = original;
-            ++reads;
         }
     }
-    GLINTFX_CHECK(reads > 0);
-    GLINTFX_CHECK_EQ(outside, 0);
+    std::println("varredura: encontrados {} recusas, analisados {} leituras, falharam {}",
+                 totals.found, totals.analysed, totals.failed);
+    // GL-40: an empty sweep, or one that met no refusal, or one that met no success, proves
+    // nothing.
+    GLINTFX_CHECK(totals.analysed > 0);
+    GLINTFX_CHECK(totals.found > 0);
+    GLINTFX_CHECK(totals.analysed > totals.found);
+    GLINTFX_CHECK_EQ(totals.failed, std::size_t{0});
 }
 
 } // namespace glintfx::test_support

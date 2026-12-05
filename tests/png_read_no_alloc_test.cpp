@@ -95,8 +95,11 @@ GLINTFX_TEST(reads_ask_for_no_memory_on_success) {
     GLINTFX_CHECK_EQ(g_allocations, std::size_t{0});
 }
 
-// A refused read with the context unable to allocate still gives the right code (the token and
-// offset may then be empty, since they live in the context).
+// A refused read with the context unable to allocate keeps the code and nothing else: the token is
+// empty and the byte offset is zero, since both live in the context that could not be made (see
+// src/core/err.cpp, ensure_context). Declared, not covered here: the Windows leg, where a DLL with
+// its own CRT may resolve operator new inside that CRT and so is not counted by this binary's
+// override. err_no_alloc_test.cpp, the same declaration for the error type, is the reference.
 GLINTFX_TEST(read_refusal_without_memory_degrades_to_code_alone) {
     auto file = png_builder_signature();
     png_builder_append_chunk(file, "IHDR", png_builder_ihdr_data(9000, 1, 8, 2));
@@ -111,5 +114,7 @@ GLINTFX_TEST(read_refusal_without_memory_degrades_to_code_alone) {
     GLINTFX_CHECK(result.has_error());
     if (result.has_error()) {
         GLINTFX_CHECK(result.err().code() == glintfx::gltfx_err_code::limit_exceeded);
+        GLINTFX_CHECK(result.err().rejected_value().empty());
+        GLINTFX_CHECK_EQ(result.err().byte_offset(), std::uint64_t{0});
     }
 }

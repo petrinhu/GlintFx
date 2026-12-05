@@ -109,6 +109,34 @@ GLINTFX_TEST(limit_refusal_comes_before_any_later_chunk) {
     check_limit_refusal(image::gltfx_png_read_info(file, small), "width");
 }
 
+// The pixel product is 64 bits wide: 65536 by 65536 is 2^32, past the default ceiling of 2^28. A
+// product that wrapped at 32 bits would be 0 here and pass.
+GLINTFX_TEST(pixel_product_does_not_wrap_at_32_bits) {
+    check_limit_refusal(image::gltfx_png_read_info(sized_file(65536, 65536)), "pixels");
+
+    // The largest dimensions allowed (2^31 - 1 each) with the default pixel ceiling: the product is
+    // about 2^62, so "pixels" refuses. A 32-bit product would be 1 and pass.
+    image::gltfx_png_read_options sides_lifted{};
+    sides_lifted.max_width = std::numeric_limits<std::uint32_t>::max();
+    sides_lifted.max_height = std::numeric_limits<std::uint32_t>::max();
+    check_limit_refusal(
+        image::gltfx_png_read_info(sized_file(2147483647U, 2147483647U), sides_lifted), "pixels");
+
+    // With every ceiling lifted the same largest size is admitted.
+    image::gltfx_png_read_options everything{};
+    everything.max_width = std::numeric_limits<std::uint32_t>::max();
+    everything.max_height = std::numeric_limits<std::uint32_t>::max();
+    everything.max_pixels = std::numeric_limits<std::uint64_t>::max();
+    GLINTFX_CHECK(
+        image::gltfx_png_read_info(sized_file(2147483647U, 2147483647U), everything).has_value());
+}
+
+// CVE-2014-9495 (Apendice A, P-72, the IMG-PNG-ADAM7 row that cites it): 2147483647 by 1 is refused
+// as "width" at the default ceiling, before any line arithmetic.
+GLINTFX_TEST(ihdr_2147483647_by_1_refused_as_width) {
+    check_limit_refusal(image::gltfx_png_read_info(sized_file(2147483647U, 1U)), "width");
+}
+
 // The three readers share the walk, so one refused file gives the same code, token and offset from
 // each.
 GLINTFX_TEST(readers_agree_on_a_refusal) {

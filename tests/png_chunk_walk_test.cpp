@@ -30,6 +30,7 @@ using glintfx::image::detail::png_walk_options;
 using glintfx::image::detail::png_walk_state;
 using glintfx::test_support::png_builder_append_chunk;
 using glintfx::test_support::png_builder_ihdr_data;
+using glintfx::test_support::png_builder_put_be32;
 using glintfx::test_support::png_builder_signature;
 using glintfx::test_support::png_bytes;
 
@@ -397,4 +398,37 @@ GLINTFX_TEST(walk_work_is_linear_in_file_bytes) {
         GLINTFX_CHECK(state.work <= 2U * file.size());
         GLINTFX_CHECK(state.work + 8U >= file.size());
     }
+}
+
+// P-12: the checksums are checked only when asked. With them on, a bad CRC on a critical chunk
+// refuses as chunk_crc, and a bad CRC on an ancillary chunk counts as dropped. With them off, the
+// same critical chunk is accepted and the ancillary one is kept as stored, not counted.
+GLINTFX_TEST(checksums_checked_only_when_asked) {
+    const png_walk_options unchecked{16777216U, 16777216U, 268435456ULL, false};
+
+    auto critical_bad = ihdr_file();
+    png_builder_append_chunk(critical_bad, "IDAT", std::array<std::byte, 1>{std::byte{0}},
+                             0x00000001U);
+    png_builder_append_chunk(critical_bad, "IEND", {});
+    check_refused(critical_bad, k_defaults,
+                  {png_refusal_code::parse_failure, "chunk_crc", k_after_ihdr});
+    check_accepted(critical_bad, unchecked);
+
+    png_bytes gamma_data;
+    png_builder_put_be32(gamma_data, 45455U);
+    auto ancillary_bad = ihdr_file();
+    png_builder_append_chunk(ancillary_bad, "gAMA", gamma_data, 0x00000001U);
+    png_builder_append_chunk(ancillary_bad, "IDAT", std::array<std::byte, 1>{std::byte{0}});
+    png_builder_append_chunk(ancillary_bad, "IEND", {});
+
+    png_walk_state checked{};
+    GLINTFX_CHECK(png_walk_file(view(ancillary_bad), k_defaults, checked).has_value());
+    GLINTFX_CHECK_EQ(checked.collected.ancillary_dropped_bad_crc, std::uint64_t{1});
+    GLINTFX_CHECK(!checked.collected.colour.has_gama);
+
+    png_walk_state unchecked_state{};
+    GLINTFX_CHECK(png_walk_file(view(ancillary_bad), unchecked, unchecked_state).has_value());
+    GLINTFX_CHECK_EQ(unchecked_state.collected.ancillary_dropped_bad_crc, std::uint64_t{0});
+    GLINTFX_CHECK(unchecked_state.collected.colour.has_gama);
+    GLINTFX_CHECK_EQ(unchecked_state.collected.colour.gamma, 45455U);
 }

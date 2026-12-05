@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 
+#include "glintfx/image/png_color.hpp"
 #include "image/png_colour_decide.hpp"
 
 #include "harness/check.hpp"
@@ -89,7 +90,128 @@ png_bytes colour_file(std::uint8_t color_type, std::uint8_t depth,
     return file;
 }
 
+// A big-endian 16-bit value, the way the file stores the mastering primaries.
+void put_be16(png_bytes &out, std::uint16_t value) {
+    out.push_back(std::byte{static_cast<std::uint8_t>(value >> 8)});
+    out.push_back(std::byte{static_cast<std::uint8_t>(value & 0xFFU)});
+}
+
+// An mDCV as the file writes it (PNG 3 section 11.3.2.7): red, green, blue and white point, each
+// x then y times 50000, then the maximum and minimum luminance times 10000. Values from the
+// generator's bytes, not from the decoder.
+png_bytes mdcv_bytes() {
+    png_bytes data;
+    for (const std::uint16_t value :
+         {std::uint16_t{35400}, std::uint16_t{14600}, std::uint16_t{8500}, std::uint16_t{39850},
+          std::uint16_t{6550}, std::uint16_t{2300}, std::uint16_t{15635}, std::uint16_t{16450}}) {
+        put_be16(data, value);
+    }
+    png_builder_put_be32(data, 10000000U);
+    png_builder_put_be32(data, 50U);
+    return data;
+}
+
+// A cLLI as the file writes it: the maximum and the frame-average light level times 10000.
+png_bytes clli_bytes() {
+    png_bytes data;
+    png_builder_put_be32(data, 10000000U);
+    png_builder_put_be32(data, 4000000U);
+    return data;
+}
+
 } // namespace
+
+// The layout of gltfx_png_color is the contract (image/png_color.hpp): fields are only added at the
+// end. These offsets are derived by hand from the alignment rules (x86-64, the C.1 method), not
+// read back from the build. The premise is a 64-bit target, as in the header.
+static_assert(sizeof(void *) == 8, "the layout pins of gltfx_png_color assume a 64-bit target");
+
+// P-60: the layout of gltfx_png_color, field by field, and of the nested structs it holds.
+GLINTFX_TEST(colour_layout_pinned) {
+    using color = glintfx::image::gltfx_png_color;
+    GLINTFX_CHECK_EQ(offsetof(color, deciding_chunk), std::size_t{0});
+    GLINTFX_CHECK_EQ(offsetof(color, interpretation), std::size_t{1});
+    GLINTFX_CHECK_EQ(offsetof(color, has_cicp), std::size_t{2});
+    GLINTFX_CHECK_EQ(offsetof(color, cicp), std::size_t{3});
+    GLINTFX_CHECK_EQ(offsetof(color, has_iccp), std::size_t{7});
+    GLINTFX_CHECK_EQ(offsetof(color, iccp), std::size_t{8});
+    GLINTFX_CHECK_EQ(offsetof(color, has_srgb), std::size_t{40});
+    GLINTFX_CHECK_EQ(offsetof(color, srgb_rendering_intent), std::size_t{41});
+    GLINTFX_CHECK_EQ(offsetof(color, has_gama), std::size_t{42});
+    GLINTFX_CHECK_EQ(offsetof(color, gamma_times_100000), std::size_t{44});
+    GLINTFX_CHECK_EQ(offsetof(color, has_chrm), std::size_t{48});
+    GLINTFX_CHECK_EQ(offsetof(color, chromaticities), std::size_t{52});
+    GLINTFX_CHECK_EQ(offsetof(color, has_sbit), std::size_t{84});
+    GLINTFX_CHECK_EQ(offsetof(color, significant_bits), std::size_t{85});
+    GLINTFX_CHECK_EQ(offsetof(color, has_mdcv), std::size_t{90});
+    GLINTFX_CHECK_EQ(offsetof(color, mastering_display), std::size_t{92});
+    GLINTFX_CHECK_EQ(offsetof(color, has_clli), std::size_t{116});
+    GLINTFX_CHECK_EQ(offsetof(color, content_light_level), std::size_t{120});
+    GLINTFX_CHECK_EQ(sizeof(color), std::size_t{128});
+    GLINTFX_CHECK_EQ(sizeof(glintfx::image::gltfx_png_cicp), std::size_t{4});
+    GLINTFX_CHECK_EQ(sizeof(glintfx::image::gltfx_png_iccp), std::size_t{32});
+    GLINTFX_CHECK_EQ(sizeof(glintfx::image::gltfx_png_chromaticities), std::size_t{32});
+    GLINTFX_CHECK_EQ(sizeof(glintfx::image::gltfx_png_significant_bits), std::size_t{5});
+    GLINTFX_CHECK_EQ(sizeof(glintfx::image::gltfx_png_mastering_display), std::size_t{24});
+    GLINTFX_CHECK_EQ(sizeof(glintfx::image::gltfx_png_content_light_level), std::size_t{8});
+}
+
+// P-81: an mDCV with no cICP kept before the first IDAT is dropped, and a cICP dropped by its own
+// rule takes the mDCV with it. Read through the public reader.
+GLINTFX_TEST(mdcv_without_kept_cicp_dropped) {
+    const auto alone =
+        glintfx::image::gltfx_png_read_color(colour_file(2, 8, {{"mDCV", mdcv_bytes()}}));
+    GLINTFX_CHECK(alone.has_value());
+    GLINTFX_CHECK(!alone.value().has_mdcv);
+
+    const auto with_cicp = glintfx::image::gltfx_png_read_color(
+        colour_file(2, 8, {{"cICP", cicp(1, 13, 0, 1)}, {"mDCV", mdcv_bytes()}}));
+    GLINTFX_CHECK(with_cicp.has_value());
+    GLINTFX_CHECK(with_cicp.value().has_mdcv);
+
+    const auto cicp_broken = glintfx::image::gltfx_png_read_color(
+        colour_file(2, 8, {{"cICP", cicp(1, 13, 1, 1)}, {"mDCV", mdcv_bytes()}}));
+    GLINTFX_CHECK(cicp_broken.has_value());
+    GLINTFX_CHECK(!cicp_broken.value().has_cicp);
+    GLINTFX_CHECK(!cicp_broken.value().has_mdcv);
+}
+
+// P-83: sBIT, mDCV and cLLI are read back as stored, and an absent one reads as zero. Through the
+// public reader: the values are the ones the generator wrote.
+GLINTFX_TEST(sbit_mdcv_clli_read_back) {
+    const auto result = glintfx::image::gltfx_png_read_color(
+        colour_file(2, 8,
+                    {{"cICP", cicp(1, 13, 0, 1)},
+                     {"sBIT", png_bytes{std::byte{8}, std::byte{7}, std::byte{6}}},
+                     {"mDCV", mdcv_bytes()},
+                     {"cLLI", clli_bytes()}}));
+    GLINTFX_CHECK(result.has_value());
+    if (!result.has_value()) {
+        return;
+    }
+    const auto &color = result.value();
+    GLINTFX_CHECK(color.has_sbit);
+    GLINTFX_CHECK_EQ(color.significant_bits.red, std::uint8_t{8});
+    GLINTFX_CHECK_EQ(color.significant_bits.green, std::uint8_t{7});
+    GLINTFX_CHECK_EQ(color.significant_bits.blue, std::uint8_t{6});
+    GLINTFX_CHECK_EQ(color.significant_bits.alpha, std::uint8_t{0});
+    GLINTFX_CHECK(color.has_mdcv);
+    GLINTFX_CHECK_EQ(color.mastering_display.red_x_times_50000, std::uint16_t{35400});
+    GLINTFX_CHECK_EQ(color.mastering_display.white_point_y_times_50000, std::uint16_t{16450});
+    GLINTFX_CHECK_EQ(color.mastering_display.max_luminance_times_10000, std::uint32_t{10000000});
+    GLINTFX_CHECK_EQ(color.mastering_display.min_luminance_times_10000, std::uint32_t{50});
+    GLINTFX_CHECK(color.has_clli);
+    GLINTFX_CHECK_EQ(color.content_light_level.max_content_light_level_times_10000,
+                     std::uint32_t{10000000});
+    GLINTFX_CHECK_EQ(color.content_light_level.max_frame_average_light_level_times_10000,
+                     std::uint32_t{4000000});
+
+    const auto bare = glintfx::image::gltfx_png_read_color(colour_file(2, 8, {}));
+    GLINTFX_CHECK(bare.has_value());
+    GLINTFX_CHECK(!bare.value().has_sbit);
+    GLINTFX_CHECK_EQ(bare.value().significant_bits.red, std::uint8_t{0});
+    GLINTFX_CHECK_EQ(bare.value().mastering_display.max_luminance_times_10000, std::uint32_t{0});
+}
 
 // P-56: the colour chunk of lower priority number decides (PNG 3 section 4.3): cICP 1, iCCP 2, sRGB
 // 3, then cHRM and gAMA together 4. The others stay readable and decide nothing.

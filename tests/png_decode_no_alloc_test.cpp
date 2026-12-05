@@ -46,8 +46,19 @@ void *allocate_or_throw(std::size_t size) {
 } // namespace
 
 void *operator new(std::size_t size) { return allocate_or_throw(size); }
+// The nothrow form is replaced too: the library allocates its error context with it. Without this,
+// a sanitizer build (ASan) serves that call itself, the injected failure never happens, and the
+// block it does hand out is later released with free(): an alloc-dealloc mismatch.
+void *operator new(std::size_t size, const std::nothrow_t &) noexcept {
+    try {
+        return allocate_or_throw(size);
+    } catch (const std::bad_alloc &) {
+        return nullptr;
+    }
+}
 void operator delete(void *block) noexcept { std::free(block); }
 void operator delete(void *block, std::size_t) noexcept { std::free(block); }
+void operator delete(void *block, const std::nothrow_t &) noexcept { std::free(block); }
 
 // P-01: sizes and the texture view of a successful record ask for no memory.
 GLINTFX_TEST(decode_sizes_and_view_ask_for_no_memory) {

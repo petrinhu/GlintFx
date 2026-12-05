@@ -54,7 +54,7 @@ struct gfx_option_row {
 // compiles, because the public enum has no count enumerator (adding
 // one is a public API change, out of scope here); that case is caught
 // by tests/tools/check_gfx_option_ids.py (gfx_option_ids_test).
-inline constexpr std::array<gfx_option_row, 9> k_gfx_option_table{{
+inline constexpr std::array<gfx_option_row, 10> k_gfx_option_table{{
     // id 0 - choice: off=0, on=1, adaptive=2. Default `on` (D-W6b-7,
     // "a janela nao trava, mas o consumidor pediu sincronia por
     // padrao").
@@ -96,7 +96,7 @@ inline constexpr std::array<gfx_option_row, 9> k_gfx_option_table{{
     // produced by this version and stays in the vocabulary because the
     // table is append-only. Never accepted from a consumer.
     {gltfx_gfx_option::auto_choice_reason, "auto_choice_reason", gltfx_gfx_option_kind::choice,
-     gltfx_gfx_option_when::read_only, 0, 5, 0},
+     gltfx_gfx_option_when::read_only, 0, 6, 0},
 
     // id 7 - choice, read_only: unknown=0, mains=1, battery=2. The
     // insumo D-W6b-19's own automatic rule reads (sec. 12's own
@@ -114,10 +114,15 @@ inline constexpr std::array<gfx_option_row, 9> k_gfx_option_table{{
     // computes, so the default is never what a consumer sees.
     {gltfx_gfx_option::suggested_preset, "suggested_preset", gltfx_gfx_option_kind::choice,
      gltfx_gfx_option_when::read_only, 1, 3, 2},
+
+    // id 9 - choice, read_only: unknown=0, off=1, on=2. Whether the operating system reports
+    // that energy saving was requested (GFX-POWER-SAVER, docs/auditoria-api-gfx-power-saver.md).
+    {gltfx_gfx_option::power_saver, "power_saver", gltfx_gfx_option_kind::choice,
+     gltfx_gfx_option_when::read_only, 0, 2, 0},
 }};
 
 static_assert(k_gfx_option_table.size() ==
-                  static_cast<std::size_t>(gltfx_gfx_option::suggested_preset) + 1,
+                  static_cast<std::size_t>(gltfx_gfx_option::power_saver) + 1,
               "GODS_LAWS.md GL-40: k_gfx_option_table's row count must equal the id of "
               "suggested_preset plus one - this catches a changed value of suggested_preset or "
               "a changed array size; it does NOT see an enumerator added after "

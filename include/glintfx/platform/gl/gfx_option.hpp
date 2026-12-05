@@ -122,6 +122,11 @@ enum class gltfx_gfx_option : std::uint16_t { // NOLINT(performance-enum-size) r
     // computed at the moment it is read - see the "SUGGESTED PRESET"
     // block below this enum for the full contract.
     suggested_preset = 8,
+    // GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md): `choice`,
+    // `read_only`. Whether the operating system reports that the user asked
+    // for energy saving. Only what the system reports: a request made some
+    // other way is not seen here (see the limit below the constants).
+    power_saver = 9,
 };
 
 // ============================================================
@@ -171,6 +176,19 @@ inline constexpr std::int64_t k_gltfx_auto_choice_reason_power_saver_requested =
 inline constexpr std::int64_t k_gltfx_power_source_unknown = 0;
 inline constexpr std::int64_t k_gltfx_power_source_mains = 1;
 inline constexpr std::int64_t k_gltfx_power_source_battery = 2;
+
+// `power_saver` (id 9, `read_only`): unknown = 0 when the system does not
+// report it (Linux with no platform profile, Windows with a failed call);
+// off = 1 and on = 2 when it does. On Linux, the `low-power` profile reads
+// `on`; `cool`, `quiet`, `balanced`, `balanced-performance` and `performance`
+// read `off`; `custom` and any other text read `unknown`. On Windows, the
+// battery saver flag of GetSystemPowerStatus: 1 reads `on`, 0 reads `off`.
+// LIMIT: a request made only through the CPU energy preference of
+// power-profiles-daemon is not seen by this row. This row promises nothing
+// about how the system reads the request.
+inline constexpr std::int64_t k_gltfx_power_saver_unknown = 0;
+inline constexpr std::int64_t k_gltfx_power_saver_off = 1;
+inline constexpr std::int64_t k_gltfx_power_saver_on = 2;
 
 // `vsync` (id 0, `live`): the numbers of the option, wherever it is
 // spoken: the value a preset row carries for it (as

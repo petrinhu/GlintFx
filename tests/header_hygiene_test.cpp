@@ -649,6 +649,9 @@ GLINTFX_TEST(window_handle_header_declaration_survives_hostile_system_headers) {
 // own fields are already exercised at their DECLARATION site by the
 // mere #include above under the hostile order.
 GLINTFX_TEST(gfx_option_header_survives_hostile_system_headers) {
+    // GFX-POWER-SAVER: the public names of the power_saver row are real use sites (R6).
+    GLINTFX_CHECK(glintfx::k_gltfx_power_saver_on == 2);
+    GLINTFX_CHECK(glintfx::k_gltfx_auto_choice_reason_power_saver_requested == 6);
     const std::size_t count = glintfx::gltfx_gfx_option_count();
     GLINTFX_CHECK(count > 0);
 

@@ -155,6 +155,14 @@ static_assert(static_cast<std::int64_t>(platform::gltfx_power_source::mains) ==
 static_assert(static_cast<std::int64_t>(platform::gltfx_power_source::battery) ==
               k_gltfx_power_source_battery);
 
+// The power-saver enum and the public numbers of the `power_saver` row (GFX-POWER-SAVER,
+// D-WP1-0256).
+static_assert(static_cast<std::int64_t>(platform::gltfx_power_saver::unknown) ==
+              k_gltfx_power_saver_unknown);
+static_assert(static_cast<std::int64_t>(platform::gltfx_power_saver::off) ==
+              k_gltfx_power_saver_off);
+static_assert(static_cast<std::int64_t>(platform::gltfx_power_saver::on) == k_gltfx_power_saver_on);
+
 // The suggestion of RIGHT NOW, computed from two facts the system reports (the kind of GPU this
 // context runs on and where the power comes from). Reading it writes NOTHING (D-W6b-35 rule 7).
 [[nodiscard]] platform::auto_preset_choice suggestion_now(const gl_context_impl &impl) noexcept {
@@ -602,6 +610,8 @@ gltfx_rslt<std::int64_t> gltfx_gl_context::option(gltfx_gfx_option id) const noe
         return gltfx_rslt<std::int64_t>::ok(suggestion_now(*m_impl).preset);
     case gltfx_gfx_option::auto_choice_reason:
         return gltfx_rslt<std::int64_t>::ok(suggestion_now(*m_impl).reason);
+    case gltfx_gfx_option::power_saver:
+        return gltfx_rslt<std::int64_t>::ok(static_cast<std::int64_t>(m_impl->saver.read()));
     case gltfx_gfx_option::vsync:
     case gltfx_gfx_option::frame_rate_cap:
     case gltfx_gfx_option::gpu_preference:

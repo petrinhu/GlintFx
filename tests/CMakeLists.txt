@@ -1548,6 +1548,9 @@ target_include_directories(power_profile_rule_test PRIVATE "${PROJECT_SOURCE_DIR
 glintfx_add_test(power_saver_status_rule_test)
 target_include_directories(power_saver_status_rule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
+glintfx_add_test(power_saver_adapter_test)
+target_include_directories(power_saver_adapter_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
 # R2D-BATCH (docs/plano-w7d.md sec. 4.3): the PURE atoms of src/draw2d/ - each test compiles the translation
 # units it proves (they are not exported), the same shape the atoms of src/platform/gl/ use.
 glintfx_add_test(quad_vertices_test)

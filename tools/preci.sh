@@ -1260,8 +1260,17 @@ ccache_run_state() {
     fi
 }
 
+# Default folder for per-stage timing and the green-run baseline: the .trabalho of the MAIN
+# checkout, so a preci run in a separate worktree writes to the same place as one run in the
+# main root. --git-common-dir is the main .git folder; its parent is the main root.
+preci_tempos_default() {
+    _pt_common="$(git -C "$ROOT_DIR" rev-parse --path-format=absolute --git-common-dir)" \
+        || fail "nao foi possivel localizar a raiz principal do repositorio (tempos por estagio)"
+    echo "$(dirname "$_pt_common")/.trabalho/preci-tempos"
+}
+
 preci_tempos_dir() {
-    echo "${GLINTFX_PRECI_TEMPOS_DIR:-$ROOT_DIR/.trabalho/preci-tempos}"
+    echo "${GLINTFX_PRECI_TEMPOS_DIR:-$(preci_tempos_default)}"
 }
 
 stage_ctest_report() {
@@ -3511,7 +3520,7 @@ STAGE_TIMES_FILE=""
 
 stage_times_init() {
     _ts_modo="$1"
-    _ts_dir="${GLINTFX_PRECI_TEMPOS_DIR:-$ROOT_DIR/.trabalho/preci-tempos}"
+    _ts_dir="${GLINTFX_PRECI_TEMPOS_DIR:-$(preci_tempos_default)}"
     mkdir -p "$_ts_dir" || fail "nao foi possivel criar $_ts_dir (tempos por estagio)"
     STAGE_TIMES_NAMES=()
     STAGE_TIMES_SECS=()

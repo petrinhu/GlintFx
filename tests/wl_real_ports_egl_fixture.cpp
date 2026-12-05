@@ -14,14 +14,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -31,10 +35,26 @@
 #include <wayland-client.h>
 #include <wayland-egl.h>
 
+#include "platform/wayland/display_adapter.hpp"
+#include "platform/wayland/egl_context_adapter.hpp"
 #include "platform/wayland/egl_present_wire.hpp"
+#include "platform/wayland/shell_adapter.hpp"
+#include "platform/wayland/window_adapter.hpp"
 #include "wayland_fake/fake_compositor.hpp"
 
 namespace {
+
+using glintfx::gltfx_err;
+using glintfx::gltfx_gfx_option_entry;
+using glintfx::gltfx_gpu_info;
+using glintfx::gltfx_gpu_kind;
+using glintfx::gltfx_present_outcome;
+using glintfx::gltfx_rslt;
+using glintfx::platform::wayland_display_adapter;
+using glintfx::platform::wayland_egl_context_adapter;
+using glintfx::platform::wayland_shell_adapter;
+using glintfx::platform::wayland_window_adapter;
+using glintfx::platform::wayland_window_desc;
 
 // Exit code of a refusal, before any wire request or EGL call (E0). The shell reads it from a file.
 constexpr int k_refused = 3;
@@ -375,6 +395,153 @@ bool case_e1() {
            counts.unknown.empty();
 }
 
+// ----------------------------------------------------------- adapter path ---
+
+// Index of the first request with this label, or -1 (GL-40: a missing request is a failure, not an
+// empty pass).
+std::ptrdiff_t first_index(const std::vector<std::string> &requests, std::string_view label) {
+    for (std::size_t i = 0; i < requests.size(); ++i) {
+        if (requests[i] == label) {
+            return static_cast<std::ptrdiff_t>(i);
+        }
+    }
+    return -1;
+}
+
+std::ptrdiff_t last_index(const std::vector<std::string> &requests, std::string_view label) {
+    for (std::size_t i = requests.size(); i > 0; --i) {
+        if (requests[i - 1] == label) {
+            return static_cast<std::ptrdiff_t>(i - 1);
+        }
+    }
+    return -1;
+}
+
+// The real adapters, opened the way the product opens them: WAYLAND_SOCKET names the client end
+// (libwayland uses it as-is, F3), WAYLAND_DISPLAY is removed, and XDG_RUNTIME_DIR is an empty
+// private directory made by this case. Declaration order: the fake first (destroyed last), the
+// adapters after.
+class adapter_path {
+  public:
+    explicit adapter_path(wl_fake::fake_config config) {
+        int fds[2] = {-1, -1};
+        if (::socketpair(AF_UNIX, SOCK_STREAM, 0, fds) == 0) {
+            client_fd_ = fds[0];
+            fake_ = std::make_unique<wl_fake::fake_compositor>(fds[1], config);
+        }
+    }
+
+    ~adapter_path() {
+        egl_.close();
+        window_.close();
+        shell_.close();
+        display_.close();
+    }
+
+    adapter_path(const adapter_path &) = delete;
+    adapter_path &operator=(const adapter_path &) = delete;
+    adapter_path(adapter_path &&) = delete;
+    adapter_path &operator=(adapter_path &&) = delete;
+
+    // Sets the environment of the product's own connection, then opens the four adapters in order.
+    // Returns false at the first step that does not open, naming it on stdout.
+    bool open_all() {
+        if (fake_ == nullptr || client_fd_ < 0 || !peer_is_self(client_fd_) ||
+            !unnamed_socket(client_fd_) || !make_runtime_dir()) {
+            std::printf("E2: pré-condição do caminho dos adaptadores falhou\n");
+            return false;
+        }
+        const std::string socket_number = std::to_string(client_fd_);
+        ::setenv("WAYLAND_SOCKET", socket_number.c_str(), 1);
+        ::unsetenv("WAYLAND_DISPLAY");
+        ::setenv("XDG_RUNTIME_DIR", runtime_dir_.c_str(), 1);
+        if (display_.open().has_error()) {
+            std::printf("E2: wayland_display_adapter::open() falhou\n");
+            return false;
+        }
+        if (shell_.open(display_).has_error()) {
+            std::printf("E2: wayland_shell_adapter::open() falhou\n");
+            return false;
+        }
+        const wayland_window_desc desc{64, 48, "wl_real_ports", "glintfx.wl_real_ports"};
+        if (window_.open(display_, shell_, desc).has_error()) {
+            std::printf("E2: wayland_window_adapter::open() falhou\n");
+            return false;
+        }
+        if (egl_.open(window_, std::span<const gltfx_gfx_option_entry>{}).has_error()) {
+            std::printf("E2: wayland_egl_context_adapter::open() falhou\n");
+            return false;
+        }
+        return !egl_.make_current().has_error();
+    }
+
+    [[nodiscard]] gltfx_rslt<gltfx_present_outcome> present() noexcept {
+        return egl_.swap_buffers();
+    }
+
+    [[nodiscard]] wl_fake::fake_compositor &fake() noexcept { return *fake_; }
+    [[nodiscard]] wayland_display_adapter &display() noexcept { return display_; }
+    [[nodiscard]] wayland_egl_context_adapter &egl() noexcept { return egl_; }
+
+  private:
+    // Private, empty, mode 0700, named by this case (GL-09: never the host's runtime directory).
+    bool make_runtime_dir() {
+        char path[] = "/var/tmp/glintfx-r2-xdg-XXXXXX";
+        if (::mkdtemp(path) == nullptr) {
+            return false;
+        }
+        runtime_dir_ = path;
+        return ::chmod(path, 0700) == 0;
+    }
+
+    int client_fd_ = -1;
+    std::unique_ptr<wl_fake::fake_compositor> fake_;
+    std::string runtime_dir_;
+    wayland_display_adapter display_;
+    wayland_shell_adapter shell_;
+    wayland_window_adapter window_;
+    wayland_egl_context_adapter egl_;
+};
+
+// E2 - the first presentation through the real path. The order of the requests the fake saw is the
+// xdg-shell rule: the surface's configure is acked before the frame, and the frame before the
+// commit that carries the buffer. Oracle: xdg-shell.xml (ack_configure before the commit that
+// applies the configure) and wayland.xml (a frame callback applies to the next commit);
+// frame_request_present.hpp (the order of the presentation). The gpu check is E0's second half
+// (GL-09 rule 5, gpu.hpp).
+bool case_e2() {
+    wl_fake::fake_config config{.frames = wl_fake::frame_policy::answer_done,
+                                .shm = true,
+                                .xdg = true,
+                                .release_buffers = true};
+    adapter_path path(config);
+    if (!path.open_all()) {
+        return false;
+    }
+    gl_calls gl;
+    if (!load_gl_calls(gl) || !renderer_is_llvmpipe(gl)) {
+        return false;
+    }
+    gl.clear_color(0.2F, 0.4F, 0.6F, 1.0F);
+    gl.clear(k_gl_color_buffer_bit);
+    const auto presented = path.present();
+    (void)path.display().roundtrip(); // the commit is parsed before the sync is answered
+    const wl_fake::fake_counts counts = path.fake().counts();
+    report_counts(counts);
+    const gltfx_gpu_info gpu = path.egl().gpu();
+    std::printf("gpu kind=%d name=%.*s\n", static_cast<int>(gpu.kind),
+                static_cast<int>(gpu.name.size()), gpu.name.data());
+    const std::ptrdiff_t ack = first_index(counts.requests, "xdg_surface.ack_configure");
+    const std::ptrdiff_t frame = first_index(counts.requests, "wl_surface.frame");
+    const std::ptrdiff_t commit = last_index(counts.requests, "wl_surface.commit");
+    std::printf("ordem: ack=%td frame=%td commit=%td\n", ack, frame, commit);
+    return !presented.has_error() && presented.value() == gltfx_present_outcome::presented &&
+           ack >= 0 && frame > ack && commit > frame && counts.frame == 1 &&
+           counts.commit_with_buffer == 1 && counts.ack_configure == 1 &&
+           counts.last_ack_serial == counts.last_configure_serial && counts.unknown.empty() &&
+           gpu.kind == gltfx_gpu_kind::software;
+}
+
 // ------------------------------------------------------------- dispatch ---
 
 struct case_entry {
@@ -384,6 +551,7 @@ struct case_entry {
 
 constexpr case_entry k_cases[] = {
     {"e1", &case_e1},
+    {"e2", &case_e2},
 };
 
 void print_list() {

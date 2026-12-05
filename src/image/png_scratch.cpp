@@ -2,7 +2,7 @@
 #include "image/png_scratch.hpp"
 
 #include <memory>
-#include <new>
+#include <type_traits>
 
 namespace glintfx::image::detail {
 
@@ -12,6 +12,10 @@ using compression::detail::inflate_state;
 
 // The state must fit the alignment the scratch is given: no larger than a cache line.
 static_assert(alignof(inflate_state) <= 64, "the inflate state must be cache-line aligned at most");
+// Building the state in the caller's scratch cannot throw: the construction is noexcept, proved
+// here by the compiler, not by a comment.
+static_assert(std::is_nothrow_default_constructible_v<inflate_state>,
+              "the inflate state must be nothrow default constructible");
 
 } // namespace
 
@@ -31,7 +35,9 @@ std::optional<png_scratch_places> png_place_scratch(std::span<std::byte> scratch
     if (aligned == nullptr) {
         return std::nullopt;
     }
-    auto *state = ::new (aligned) inflate_state{};
+    // std::align above already gives `aligned` the alignment of inflate_state; construct_at does
+    // not.
+    auto *state = std::construct_at(static_cast<inflate_state *>(aligned));
     auto *rows = static_cast<std::byte *>(aligned) + sizeof(inflate_state);
     const auto row_size = static_cast<std::size_t>(1 + raw_row_bytes);
     return png_scratch_places{state, std::span<std::byte>(rows, row_size),

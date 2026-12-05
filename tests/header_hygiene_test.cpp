@@ -167,6 +167,7 @@
 #include <glintfx/gfss/value.hpp>
 #include <glintfx/gfui/node_view.hpp>
 #include <glintfx/image/png_color.hpp>
+#include <glintfx/image/png_decode.hpp>
 #include <glintfx/image/png_info.hpp>
 #include <glintfx/image/png_text.hpp>
 #include <glintfx/platform/asset/file.hpp>

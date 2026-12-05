@@ -1141,6 +1141,7 @@ bool case_e10() {
         return false;
     }
     const bool first = presented_ok(path.present());
+    (void)path.display().roundtrip(); // D-WP1-0194: the sync point the case was missing
     const bool second = presented_ok(path.present());
     (void)path.display().roundtrip();
     const wl_fake::fake_counts counts = path.fake().counts();

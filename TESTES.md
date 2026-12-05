@@ -16,18 +16,19 @@
 
 1. [T1  -  Testes Unitários](#t1-----testes-unitários)
 2. [T2  -  Análise Estática](#t2-----análise-estática)
-3. [T4  -  Análise Dinâmica de Memória](#t4-----análise-dinâmica-de-memória)
-4. [T8  -  Verificação de Secrets](#t8-----verificação-de-secrets)
-5. [T14  -  Integração (Sandbox)](#t14-----integração-sandbox)
-6. [T15  -  Pré-CI · Espelhar CI Localmente](#t15-----pré-ci--espelhar-ci-localmente)
-7. [A2  -  Auditoria de Arquitetura e Camadas](#a2-----auditoria-de-arquitetura-e-camadas)
-8. [A10  -  Relatório Final de Auditoria](#a10-----relatório-final-de-auditoria)
+3. [T3  -  Fuzzing de Inputs](#t3-----fuzzing-de-inputs)
+4. [T4  -  Análise Dinâmica de Memória](#t4-----análise-dinâmica-de-memória)
+5. [T8  -  Verificação de Secrets](#t8-----verificação-de-secrets)
+6. [T14  -  Integração (Sandbox)](#t14-----integração-sandbox)
+7. [T15  -  Pré-CI · Espelhar CI Localmente](#t15-----pré-ci--espelhar-ci-localmente)
+8. [A2  -  Auditoria de Arquitetura e Camadas](#a2-----auditoria-de-arquitetura-e-camadas)
+9. [A10  -  Relatório Final de Auditoria](#a10-----relatório-final-de-auditoria)
 
 > **Índice corrigido em 22/08/2026 (achado da revisão contra a árvore).** Este índice tinha 24 entradas e as 24 estavam mortas: 9 seções tinham corpo (T1, T2, T4, T8, T10, T12, T14, T15, A2, A3, A10, sendo T10/T12 já removidas pela poda anterior) e 15 apontavam para nada; e das 9 com corpo, o próprio link estava errado por descasamento de slug (`## T1  -  Testes Unitários`, com espaço duplo dos dois lados do hífen, gera `t1-----testes-unitários` - cinco hífens, um por espaço mais o próprio hífen - e o índice escrevia só dois). Verificado gerando o slug real de cada cabeçalho com a biblioteca `github-slugger` (a mesma usada pelo ecossistema de ferramentas que replicam o GitHub) e comparando contra cada link do índice; zero mortas depois desta correção.
 >
 > **Removidas por não terem corpo, sem virar seção nova** (regra: âncora sem conteúdo sai do índice; conteúdo não se escreve de cabeça): item "Pré-requisitos e Instalação", T5 e T12 (dependência zero, `GODS_LAWS.md` GL-07), T10 (sem SQL/banco no projeto), T6 (Teste de APIs, título herdado do template REST/HTTP já podado), T7 (Scanning de Binário, sem escopo definido aqui), T9 e T11 (Teste de Rede / Fuzzing de Protocolos de Rede, GlintFx não tem rede própria), "Classificação de Problemas" e "Formato de Patch" (sem corpo; a classificação de achado deste projeto já é normativa em `AUDITORIAS.md`, CRÍTICO/IMPORTANTE/COSMÉTICO). A1 e A4-A9 saem pelo mesmo motivo (sem corpo) e por precedente já registrado em GL-24 (`GODS_LAWS.md`): a lei só torna A2 e A10 normativos a partir deste manual, o resto do dossiê de auditoria mora em `AUDITORIAS.md`.
 >
-> **Registrado sem virar seção, por pedido explícito (procedimento real que falta, não gap silencioso):** T3, Fuzzing de Inputs, nunca teve corpo neste manual, mas este projeto tem quatro parsers próprios que leem entrada não confiável e são candidato natural a fuzzing - XKB (`GODS_LAWS.md` GL-06), RCSS (GL-28), formato de mapa (GL-30) e o decode de PNG que ainda vai nascer (GL-07). O procedimento **ainda não foi escrito**; não inventei um aqui.
+> **Registrado sem virar seção, por pedido explícito (procedimento real que falta, não gap silencioso):** T3, Fuzzing de Inputs, nunca teve corpo neste manual, mas este projeto tem quatro parsers próprios que leem entrada não confiável e são candidato natural a fuzzing - XKB (`GODS_LAWS.md` GL-06), RCSS (GL-28), formato de mapa (GL-30) e o decode de PNG (GL-07). O decode de PNG e o inflate já têm alvo e procedimento, na seção T3 abaixo; os três outros parsers continuam candidatos sem alvo.
 >
 > **`A3  -  UI/UX e Acessibilidade` removida por incoerência com `CONTRACT.md`, achado da revisão.** `CONTRACT.md` já removeu a seção equivalente ("UI/UX Guidelines") por decisão registrada em `GODS_LAWS.md` GL-24: "é manual de aplicação com formulário, não de biblioteca". A `A3` testava exatamente o mesmo domínio (contraste, navegação por teclado, "boas práticas" de UI/UX de aplicação) - o mesmo julgamento se aplica: GlintFx não tem tela de formulário nem paleta de cor própria para auditar; quem constrói UI com RCSS por cima da lib é o consumidor, e a paleta/contraste dele é dele, não da biblioteca (`GODS_LAWS.md` LEI ZERO, GL-02). Isto estende um julgamento já feito pelo líder ao gêmeo deste manual; não é decisão nova. Se o líder discordar, é reversível: basta reintroduzir a seção em ambos os manuais.
 >
@@ -54,6 +55,26 @@
 > **Estado real (22/08/2026):** nenhuma das duas roda no CI ainda. Medido no `.github/workflows/ci.yml` pela sessão que escreveu `AUDITORIAS.md`; nenhuma das duas strings aparece lá. Entra pelo item `FUND-4` do `TODO.md` (`preci.sh` espelho do CI + job de sanitizer), hoje ⏳ Pendente.
 
 ---
+
+## T3  -  Fuzzing de Inputs
+
+**O que é.** Fuzzing guiado por cobertura (libFuzzer, clang) sobre os leitores que tocam entrada não confiável. Hoje existe um: o leitor de PNG e o inflate interno, em `tests/fuzz/` (IMG-FUZZ, D-WP1-0227). Os outros parsers do projeto (XKB, GL-06; RCSS, GL-28; formato de mapa, GL-30) continuam **candidatos**, sem alvo ainda.
+
+**Onde roda.** **Só no servidor de CI**, no job `fuzz` de `.github/workflows/ci.yml`, na mesma imagem por digest e no mesmo lock do job `clang`. Nesta máquina a única execução permitida é o replay do corpus uma vez (`-runs=0`), que prova que as sementes passam e que o alvo compila; **fuzzing de verdade nesta máquina não roda** (GL-09). Build: `cmake -DGLINTFX_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++ -DBUILD_SHARED_LIBS=OFF -DGLINTFX_SANITIZE=fuzzer-no-link,address,undefined`; alvos `png_fuzz`, `inflate_fuzz` e o gerador `png_fuzz_seed_writer`.
+
+**O que cada alvo verifica.**
+- `png_fuzz`: todo leitor público do PNG sobre os mesmos bytes (`read_info`, `read_color`, `read_text`, `decode_sizes`, `decode`, `texture_view`), com `verify_checksums` ligado e desligado. Uma recusa fora da lista de pares permitidos, uma recusa com offset além do arquivo, uma divergência entre leitores (P-92) ou uma decodificação recusada de modo diferente de `decode_sizes` quebram uma regra e fazem o alvo abortar com `__builtin_trap()`. Leitura fora do buffer é com o AddressSanitizer, que vê a entrada copiada num buffer do tamanho exato.
+- `inflate_fuzz`: o inflate com teto de saída de 65536 bytes, como no teste do kit; o veredito é um dos estados do inflate, nada é escrito nem consumido além dos buffers, e o trabalho fica dentro do teto geral da D-WP1-0061.
+
+**Orçamento.** Por número de execuções, não por tempo: `-runs=N` por alvo, com `-seed=<número da run>` impresso no log, `-max_len` igual a duas vezes o maior arquivo do kit, e `-rss_limit_mb=2048`. O job reprova se `execucoes` ficar abaixo de `N` (hoje 200000, mantido depois da medida do primeiro verde do job no servidor; o id desse run e o tempo que ele mediu ficam no comentário do job). O teto de tempo do job é `timeout-minutes`, da classe `compilacao` (40 min).
+
+**Sementes.** Nenhum corpus binário é versionado. O `png_fuzz_seed_writer` grava, numa pasta temporária do job, cada fixture dos kits de texto (`tests/fixtures/png_decode/` e `tests/fixtures/inflate/`) como arquivo. Ele imprime `sementes_png=<n> sementes_inflate=<n>` e reprova com zero.
+
+**Como reproduzir um crash achado.** O job sobe os crashes como artefato `fuzz-crashes` (retenção de 7 dias). Baixe-o e rode, no mesmo commit, `build-fuzz/tests/fuzz/png_fuzz <arquivo-do-crash>` (ou `inflate_fuzz`); o ASan imprime o arquivo e a linha. Com o mesmo `-seed` e o mesmo `-max_len`, o run se repete.
+
+**Como um crash vira fixture de texto.** Nunca se versiona o binário do crash. Ele vira um caso do gerador do kit (`tests/tools/hostile_kit_generate.py`), como bytes escritos em texto, numa fatia própria, com a regra que ele quebrou nomeada. Só então entra como regressão.
+
+**Defeito plantado (o que está provado).** O patch `tests/fuzz/planted_defect.patch` mexe só no CRC do IEND de `src/image/png_frame.cpp` e só numa cópia do código, nunca na árvore. **Medido só nesta máquina**, no replay do corpus de sementes com `-runs=0`: sem o patch, o replay dá rc 0; com o patch, dá `ERROR: AddressSanitizer: heap-buffer-overflow` em `png_frame.cpp` e rc diferente de zero. **O que o job `fuzz` confere no servidor, a cada run, é a prova diferencial:** numa cópia com o patch, o `png_fuzz` roda sobre as sementes, com orçamento pequeno, e tem de sair com rc diferente de zero, com `ERROR: AddressSanitizer: heap-buffer-overflow` no log e com a entrada do crash gravada; essa entrada roda de novo duas vezes em cada binário e tem de dar rc diferente de zero e o mesmo erro do ASan na cópia com o patch, e rc 0 no binário sem ele. O job não confere o arquivo nem a linha do defeito: o contêiner do CI não tem `llvm-symbolizer`, e o relatório do ASan sai só com endereços. **O que essa prova não mostra:** ela só mostra que o defeito é alcançado pelo corpus e que o ASan o vê. Não mede que a busca do libFuzzer, a partir de mutações, acharia o defeito sozinha; isso fica como dívida até uma medição do servidor.
 
 ## T4  -  Análise Dinâmica de Memória
 

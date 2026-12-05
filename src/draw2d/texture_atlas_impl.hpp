@@ -62,6 +62,13 @@ struct texture_atlas_made {
 make_texture_atlas(const texture_gl_access &access, const glintfx::gltfx_texture_atlas_desc &desc,
                    const batch_allocator &memory) noexcept;
 
+// make_texture_atlas() with the memory of the cells given too: the cell tables of the atlas
+// allocator come from `cells` (core/atlas_memory.hpp), so a test can count every byte the atlas
+// asks for. make_texture_atlas() is this with glintfx::default_atlas_memory().
+[[nodiscard]] glintfx::gltfx_rslt<texture_atlas_made> make_texture_atlas_with_cells(
+    const texture_gl_access &access, const glintfx::gltfx_texture_atlas_desc &desc,
+    const batch_allocator &memory, const glintfx::atlas_memory &cells) noexcept;
+
 // Gives back everything `atlas` holds, and `atlas` itself, but not the texture (the public handle
 // releases it). Harmless on nullptr.
 void destroy_texture_atlas(glintfx::texture_atlas_impl *atlas) noexcept;

@@ -60,6 +60,8 @@
 // ends the process (except as TWO CALLS says, in a Debug build of the
 // Microsoft library). "Whatever `file` holds" is tested on many files, never
 // on every one: the fixtures below, cut and changed byte by byte.
+// A fuzzer, on the project's server, also feeds these calls files a machine
+// makes.
 // Proved by: png_hostile_sweep_test (every fixture cut at every byte, and
 // each of its bytes replaced by fixed values, through every call of this
 // header, under the address and undefined-behaviour sanitizers too).

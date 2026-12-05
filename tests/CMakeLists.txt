@@ -1982,9 +1982,24 @@ target_sources(texture_upload_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/own_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/pixel_premultiply.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+)
+
+# R2D-TEXTURE T6B-OPEN-PEAK, passo 1: the cover of one texture level by rectangles written from a block of
+# zeros (texture_zero_fill.hpp). The cover is pure; every rectangle is checked as a literal worked out by hand.
+# Passo 2 adds the one GL piece, write_zero_fill(), so the test takes the generated loader header too.
+glintfx_add_test(texture_zero_fill_test)
+add_dependencies(texture_zero_fill_test glintfx_gl_functions_generated)
+target_include_directories(texture_zero_fill_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(texture_zero_fill_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
 )
 
 # R2D-TEXTURE T2b: the pure translation of a texture's filter and number of reduced levels into the four GL
@@ -2189,6 +2204,7 @@ target_sources(texture_update_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_sampling.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
@@ -2245,6 +2261,7 @@ target_sources(texture_atlas_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_sampling.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
@@ -3985,6 +4002,23 @@ glintfx_add_test(png_decode_work_test)
 target_include_directories(png_decode_work_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(png_decode_work_test PRIVATE ${GLINTFX_PNG_UNITS} ${GLINTFX_INFLATE_UNITS} ${GLINTFX_DECODE_UNITS} ${GLINTFX_DECODE_CORE_UNITS})
 target_link_libraries(png_decode_work_test PRIVATE glintfx_png_decode_kit)
+
+# IMG-PNG-CHUNKS, png_read_no_alloc_test (WINFIX): the refusal test injects bad_alloc through the operator new
+# of THIS executable. In a shared build the reader and gltfx_err live in the DLL, whose operator new is the
+# CRT's, so the injected failure never reached err_context and the Windows leg saw a context that the Linux leg
+# did not. The reader and err are therefore compiled INTO this executable, as loop_hidden_test and
+# win32_facade_pin_test already do, and GLINTFX_LIBRARY_STATIC_DEFINE keeps GLINTFX_API from becoming dllimport
+# in this TU (C4273). The mechanism now matches the static leg; the observable behaviour is the same on both.
+target_sources(png_read_no_alloc_test PRIVATE
+    ${GLINTFX_PNG_UNITS} ${GLINTFX_INFLATE_UNITS} ${GLINTFX_DECODE_UNITS} ${GLINTFX_DECODE_CORE_UNITS}
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_info.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_color.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_text.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_refusal.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp")
+target_include_directories(png_read_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(png_read_no_alloc_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 glintfx_add_test(adler32_test)
 target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -8553,3 +8587,9 @@ foreach(_glintfx_heap_c_target IN ITEMS
         texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
     target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
 endforeach()
+
+# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
+# default build never sees the clang fuzzer runtime.
+if(GLINTFX_FUZZ)
+    add_subdirectory(fuzz)
+endif()

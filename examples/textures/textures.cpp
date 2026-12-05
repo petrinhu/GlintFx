@@ -48,9 +48,9 @@
 //        grey.
 //
 //   Row 4, one piece, P, at (480, 400), 64 by 64: a 2 x 2 PNG file, its bytes kept in
-//     embed_textures_png.cmake, decoded by gltfx_png_load_file() and drawn NEAREST: four squares of
-//     32 by 32 pixels, red and green on top, blue and yellow below. The only image read from a
-//     file.
+//     embed_textures_png.cmake, decoded by gltfx_png_load_file(), handed to create_texture() by
+//     gltfx_png_texture_view() and drawn NEAREST: four squares of 32 by 32 pixels, red and green on
+//     top, blue and yellow below. The only image read from a file.
 //
 // The CI reads pixels of this scene: tests/fixtures/textures_probes.txt says the expected colour of
 // each pixel, why, and what the probes prove and what they do not. SCALE 1 IS ASSUMED AND
@@ -272,6 +272,9 @@ glintfx::gltfx_rslt<glintfx::image::gltfx_png_owned_image> load_piece() {
 }
 
 // The texture of the piece, made from the decoded file: NEAREST, so each texel is a sharp square.
+// gltfx_png_texture_view() describes the decoded pixels in the form create_texture() reads, without
+// copying them, and carries the colour label the decoder read from the file: sRGB here, because
+// this file declares nothing about its colour (image/png_decode.hpp).
 std::optional<glintfx::gltfx_texture_2d> make_piece(glintfx::gltfx_renderer_2d &renderer) {
     auto loaded = load_piece();
     if (loaded.has_error()) {
@@ -279,13 +282,13 @@ std::optional<glintfx::gltfx_texture_2d> make_piece(glintfx::gltfx_renderer_2d &
         return std::nullopt;
     }
     const glintfx::image::gltfx_png_owned_image &piece = loaded.value();
-    const glintfx::gltfx_image_view view{
-        .pixels = std::span<const std::byte>(piece.pixels.get(), piece.pixels_bytes),
-        .width = piece.decoded.width,
-        .height = piece.decoded.height,
-        .bytes_per_row = piece.decoded.bytes_per_row,
-        .pixel_format = glintfx::gltfx_pixel_format::rgba8_srgb_straight};
-    auto made = renderer.create_texture(view, {.filter = gltfx_texture_filter::nearest});
+    const auto view = glintfx::image::gltfx_png_texture_view(
+        piece.decoded, std::span<const std::byte>(piece.pixels.get(), piece.pixels_bytes));
+    if (view.has_error()) {
+        (void)glintfx_examples::fail(k_example, "piece_view", view.err());
+        return std::nullopt;
+    }
+    auto made = renderer.create_texture(view.value(), {.filter = gltfx_texture_filter::nearest});
     if (made.has_error()) {
         (void)glintfx_examples::fail(k_example, "texture_piece", made.err());
         return std::nullopt;

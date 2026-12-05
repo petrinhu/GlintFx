@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.7.0.1] - 2026-12-04
+
+This release is a `TWEAK` bump: no public change. `SOVERSION` stays 0, and `find_package(glintfx 0.7)` finds it.
+
+### Changed
+
+- Build, test and CI work since `0.7.0.0`: a local check that runs only the tests a change touches, a lock of the package versions the CI installs, and new CI gates. How the library is built for you does not change.
+- The 2D drawing code is reorganised inside the library: its OpenGL part has its own source file (`gl_frame_output`), and the storage of shape pixels has its own header (`shape_pixel_storage`). No public header was added or removed, and no behaviour changed.
+- The comments and the static assertion messages of the public headers now cite the project rules as `GL-` instead of `L-`. Text only.
+
 ## [0.7.0.0] - 2026-11-26
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the 2D renderer now draws shapes, textures, images from an atlas and shadows, and four example programs show the public API at work. `find_package(glintfx 0.7)` finds this release; the installed CMake package refuses `find_package(glintfx 0.6)` against it (`SameMinorVersion`), so a consumer asks for `0.7`. A program built against `0.6` must be rebuilt: see "Changed".
@@ -329,7 +339,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.1...HEAD
+[0.7.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.0...v0.7.0.1
 [0.7.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.6.1.0...v0.7.0.0
 [0.6.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.6.0.0...v0.6.1.0
 [0.6.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.5.2.0...v0.6.0.0

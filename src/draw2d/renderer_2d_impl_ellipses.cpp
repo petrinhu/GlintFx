@@ -19,7 +19,7 @@ draw2d::ellipse_screen renderer_2d_impl::ellipse_screen_now() const noexcept {
         affine,
         draw2d::pixel_box{0.0, 0.0, static_cast<double>(surface_width),
                           static_cast<double>(surface_height)},
-        curve_max_error_pixels,
+        shapes.curve_max_error_pixels(),
     };
 }
 
@@ -28,9 +28,12 @@ void renderer_2d_impl::fill_ellipse(const gltfx_ellipse_world &ellipse, gltfx_rg
     if (!shape_call_goes_on(draw2d::refusal_of_fill_ellipse(ellipse, color))) {
         return; // the whole ellipse, once
     }
-    const bool built = ellipse_triangles.build_fill(ellipse, color, ellipse_screen_now()) ==
+    const bool built = shapes.ellipse_area().build_fill(ellipse, color, ellipse_screen_now()) ==
                        draw2d::ellipse_pixels_outcome::built;
-    keep_shape_triangles(built, ellipse_triangles.vertices(), ellipse_triangles.indices(), layer);
+    keep_shape_triangles(
+        built,
+        draw2d::shape_triangles{shapes.ellipse_area().vertices(), shapes.ellipse_area().indices()},
+        layer);
 }
 
 void renderer_2d_impl::stroke_ellipse(const gltfx_ellipse_world &ellipse,
@@ -40,9 +43,12 @@ void renderer_2d_impl::stroke_ellipse(const gltfx_ellipse_world &ellipse,
         return; // the whole outline, once
     }
     const bool built =
-        ellipse_triangles.build_stroke(ellipse, stroke, color, ellipse_screen_now()) ==
+        shapes.ellipse_area().build_stroke(ellipse, stroke, color, ellipse_screen_now()) ==
         draw2d::ellipse_pixels_outcome::built;
-    keep_shape_triangles(built, ellipse_triangles.vertices(), ellipse_triangles.indices(), layer);
+    keep_shape_triangles(
+        built,
+        draw2d::shape_triangles{shapes.ellipse_area().vertices(), shapes.ellipse_area().indices()},
+        layer);
 }
 
 } // namespace glintfx

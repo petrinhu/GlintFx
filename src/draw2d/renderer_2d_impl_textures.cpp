@@ -196,7 +196,8 @@ void renderer_2d_impl::submit_textured_triangles(const draw2d::textured_triangle
 void renderer_2d_impl::keep_textured_triangle_call(const draw2d::textured_triangle_call &call,
                                                    gltfx_draw_layer layer) noexcept {
     // Turned NOW, by the batch transform in force, like every triangle call (keep_triangle_call()).
-    switch (triangle_pixels.convert_textured(call.vertices, affine, extent_of(*call.texture))) {
+    switch (shapes.triangle_call_area().convert_textured(call.vertices, affine,
+                                                         extent_of(*call.texture))) {
     case draw2d::triangle_pixels_outcome::pixel_position_out_of_range:
         tally.piece_refused(gltfx_draw_2d_refusal::pixel_position_out_of_range);
         return;
@@ -209,7 +210,8 @@ void renderer_2d_impl::keep_textured_triangle_call(const draw2d::textured_triang
     const std::span<const std::uint32_t> local =
         call.indexed ? call.indices : std::span<const std::uint32_t>{};
     const draw2d::textured_triangle_piece piece{
-        draw2d::textured_triangles{triangle_pixels.converted(), triangle_pixels.reads(), local},
+        draw2d::textured_triangles{shapes.triangle_call_area().converted(),
+                                   shapes.triangle_call_area().reads(), local},
         call.texture->gl_name};
     if (!pieces.add_textured_triangles(piece, layer.value)) {
         tally.piece_dropped_out_of_memory();

@@ -16,13 +16,13 @@
 
 1. [T1  -  Testes Unitários](#t1-----testes-unitários)
 2. [T2  -  Análise Estática](#t2-----análise-estática)
-3. [T4  -  Análise Dinâmica de Memória](#t4-----análise-dinâmica-de-memória)
-4. [T8  -  Verificação de Secrets](#t8-----verificação-de-secrets)
-5. [T14  -  Integração (Sandbox)](#t14-----integração-sandbox)
-6. [T3  -  Fuzzing de Inputs](#t3-----fuzzing-de-inputs)
-6. [T15  -  Pré-CI · Espelhar CI Localmente](#t15-----pré-ci--espelhar-ci-localmente)
-7. [A2  -  Auditoria de Arquitetura e Camadas](#a2-----auditoria-de-arquitetura-e-camadas)
-8. [A10  -  Relatório Final de Auditoria](#a10-----relatório-final-de-auditoria)
+3. [T3  -  Fuzzing de Inputs](#t3-----fuzzing-de-inputs)
+4. [T4  -  Análise Dinâmica de Memória](#t4-----análise-dinâmica-de-memória)
+5. [T8  -  Verificação de Secrets](#t8-----verificação-de-secrets)
+6. [T14  -  Integração (Sandbox)](#t14-----integração-sandbox)
+7. [T15  -  Pré-CI · Espelhar CI Localmente](#t15-----pré-ci--espelhar-ci-localmente)
+8. [A2  -  Auditoria de Arquitetura e Camadas](#a2-----auditoria-de-arquitetura-e-camadas)
+9. [A10  -  Relatório Final de Auditoria](#a10-----relatório-final-de-auditoria)
 
 > **Índice corrigido em 22/08/2026 (achado da revisão contra a árvore).** Este índice tinha 24 entradas e as 24 estavam mortas: 9 seções tinham corpo (T1, T2, T4, T8, T10, T12, T14, T15, A2, A3, A10, sendo T10/T12 já removidas pela poda anterior) e 15 apontavam para nada; e das 9 com corpo, o próprio link estava errado por descasamento de slug (`## T1  -  Testes Unitários`, com espaço duplo dos dois lados do hífen, gera `t1-----testes-unitários` - cinco hífens, um por espaço mais o próprio hífen - e o índice escrevia só dois). Verificado gerando o slug real de cada cabeçalho com a biblioteca `github-slugger` (a mesma usada pelo ecossistema de ferramentas que replicam o GitHub) e comparando contra cada link do índice; zero mortas depois desta correção.
 >
@@ -74,7 +74,7 @@
 
 **Como um crash vira fixture de texto.** Nunca se versiona o binário do crash. Ele vira um caso do gerador do kit (`tests/tools/hostile_kit_generate.py`), como bytes escritos em texto, numa fatia própria, com a regra que ele quebrou nomeada. Só então entra como regressão.
 
-**Defeito plantado (prova de que o alvo morde).** Todo run do job aplica `tests/fuzz/planted_defect.patch` numa cópia (nunca na árvore), compila `png_fuzz` e exige um relatório `ERROR: AddressSanitizer` apontando `png_frame.cpp` com rc diferente de zero. Achar o defeito é o verde desse passo; não achar reprova o job.
+**Defeito plantado (o que está provado).** O patch `tests/fuzz/planted_defect.patch` mexe só no CRC do IEND de `src/image/png_frame.cpp` e só numa cópia do código, nunca na árvore. A prova medida, com o corpus de sementes e `-runs=0`, é esta: sem o patch, o replay dá rc 0; com o patch, o replay dá `ERROR: AddressSanitizer: heap-buffer-overflow` em `png_frame.cpp` e rc diferente de zero. O job `fuzz` repete essa prova a cada run e exige os dois marcadores. **O que essa prova não mostra:** ela só mostra que o defeito é alcançado pelo corpus e que o ASan o vê. Não mede que a busca do libFuzzer, a partir de mutações, acharia o defeito sozinha; isso fica como dívida até uma medição do servidor.
 
 ## T4  -  Análise Dinâmica de Memória
 

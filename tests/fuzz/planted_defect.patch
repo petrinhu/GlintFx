@@ -1,21 +1,24 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # IMG-FUZZ (D-WP1-0231): defeito plantado, so para a prova de que o fuzzer morde. Aplicado
-# so na copia do job fuzz, nunca na arvore. Leitura de CRC um byte alem do fim do arquivo.
---- a/src/image/png_frame.cpp	2026-12-05 06:09:52.994622538 -0300
-+++ b/src/image/png_frame.cpp	2026-12-05 06:09:53.005579777 -0300
-@@ -51,7 +51,13 @@
+# so na copia do job fuzz, nunca na arvore. Leitura do CRC do IEND um byte alem do fim do arquivo.
+--- a/src/image/png_frame.cpp	2026-12-05 10:07:46.607445186 -0300
++++ b/src/image/png_frame.cpp	2026-12-05 10:07:46.620718016 -0300
+@@ -51,7 +51,16 @@
      const auto type_and_data =
          file.subspan(static_cast<std::size_t>(at) + 4, static_cast<std::size_t>(4 + length));
      const std::uint32_t computed = compression::crc32(type_and_data);
 -    const std::uint32_t stored = png_be32(file, static_cast<std::size_t>(at + 8 + length));
-+    // PLANTED DEFECT (IMG-FUZZ, tests/fuzz/planted_defect.patch): the stored CRC is read one byte late,
-+    // so a file that ends at IEND reads one byte past its end.
-+    const std::byte *tail = file.data() + static_cast<std::size_t>(at + 9 + length);
-+    const std::uint32_t stored = (std::to_integer<std::uint32_t>(tail[0]) << 24U) |
-+                                 (std::to_integer<std::uint32_t>(tail[1]) << 16U) |
-+                                 (std::to_integer<std::uint32_t>(tail[2]) << 8U) |
-+                                 std::to_integer<std::uint32_t>(tail[3]);
++    std::uint32_t stored = png_be32(file, static_cast<std::size_t>(at + 8 + length));
++    // PLANTED DEFECT (IMG-FUZZ, tests/fuzz/planted_defect.patch): only the IEND, the chunk that ends
++    // the file, reads its CRC one byte late, past the end of the file.
++    if (length == 0 && file.size() == at + 12) {
++        const std::byte *tail = file.data() + static_cast<std::size_t>(at + 9);
++        stored = (std::to_integer<std::uint32_t>(tail[0]) << 24U) |
++                 (std::to_integer<std::uint32_t>(tail[1]) << 16U) |
++                 (std::to_integer<std::uint32_t>(tail[2]) << 8U) |
++                 std::to_integer<std::uint32_t>(tail[3]);
++    }
      return computed == stored;
  }
  

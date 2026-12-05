@@ -64,6 +64,7 @@ target_sources(glintfx_library PRIVATE
     texture_atlas_facade.cpp
     renderer_2d_facade_atlas.cpp
     triangle_list_check.cpp
+    polygon_call_check.cpp
     renderer_2d_facade_shapes.cpp
     triangle_pixel_vertices.cpp
     arc_segments.cpp

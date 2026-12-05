@@ -1615,6 +1615,14 @@ target_sources(triangle_store_test PRIVATE
 )
 
 # R2D-SHAPES S2b (docs/plano-fechamento-w8-r19.md, §3 S2b): a validação pura de uma chamada de triângulos.
+glintfx_add_test(polygon_call_check_test)
+target_include_directories(polygon_call_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_call_check_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_call_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+)
+
 glintfx_add_test(triangle_list_check_test)
 target_include_directories(triangle_list_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # frame_2d_report.cpp DEFINES a GLINTFX_API symbol: the standalone build of this target needs the static define (as frame_report_tally_test does).

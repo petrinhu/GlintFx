@@ -6795,7 +6795,7 @@ comment = "Added by 'versionlock add' command on 2026-11-28 14:11:11"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "45.27-1.fc45"
+value = "45.28-1.fc45"
 
 [[packages]]
 name = "selinux-policy-targeted"
@@ -6804,7 +6804,7 @@ comment = "Added by 'versionlock add' command on 2026-11-28 14:11:11"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "45.27-1.fc45"
+value = "45.28-1.fc45"
 
 [[packages]]
 name = "setup"

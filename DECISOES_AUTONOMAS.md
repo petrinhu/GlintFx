@@ -13072,3 +13072,12 @@ Origem: as emendas 5 a 9 do adendo do polígono, `.trabalho/w9b/ordem-fill-polyg
   - Só como informação, a emenda 5 repete o que já está registrado acima: o recuo da D-WP1-0253, a D-WP1-0301 e o teto de ondas da D-WP1-0284.
   - Continua aguardando o líder o que os registros anteriores listam.
   - Tabela de pendências: este registro não muda o `TODO.md`. A linha `WIN-EXAMPLE-DLL-COPY-RACE` já tinha entrado pelo `4493f164`.
+
+### Resposta do líder à falha 1 da D-WP1-0306: trava do selinux sobe de 45.27-1 para 45.28-1 (06/12/2026, 05:14)
+
+- **Decisão:** a D-WP1-0306 (CTO, 06/12 00:08), na sua falha 1, o job MinGW no Fedora. O líder respondeu por `AskUserQuestion` às 05:12 de 06/12/2026, verbatim: *"Subir para 45.28 (Recomendado)"*. É a opção recomendada no registro da madrugada (`.trabalho/wpng1/decisoes-lider-0904b.md`, linha 94). A resposta do líder não ganha número novo: é a mesma D-WP1-0306.
+- **Aplicação:** `tools/ci/env/lock/fedora.versionlock.toml`, só as entradas `selinux-policy` e `selinux-policy-targeted`, de `45.27-1.fc45` para `45.28-1.fc45`. O resto da trava fica igual. Emenda na GL-04 do `GODS_LAWS.md`, no molde da emenda de 04/12/2026.
+- **Wave-manifest:** o caminho certo é `tools/ci/wave-manifest/` (o caminho `.trabalho/wpng1/wave-manifest/` que a ordem citava não existe). Conferido: nenhum dos seis manifestos cita `selinux` (`git grep`), então nenhum muda.
+- **Prova:** a resolução no contêiner `fedora:45` com o digest do CI não foi rodada nesta entrega. A prova é a rodada do CI no servidor, com o job MinGW verde.
+- **Fora desta decisão:** a falha 2 (espelho do Arch, passageira) e a falha 3 (`WIN-EXAMPLE-DLL-COPY-RACE`, conserto `4493f164`) não mudam. A cópia própria da trava (D-WP1-0056) segue para a troca de onda.
+- **Risco declarado:** a 45.28-1 pode sair do mirror como a 45.27-1 saiu; se isso acontecer, volta ao líder.

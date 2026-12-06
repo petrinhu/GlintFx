@@ -6,6 +6,7 @@
 **Data:** 06/12/2026.
 **Plano:** `.trabalho/w9b/plano-abertura-w9b.md` (caminho relativo à raiz do projeto, fora do repositório). Seções usadas: §4.3 (as fontes do atlas), §4.4 (o piso de queixas, declarado não atingido para o atlas), §5, perguntas Q7 e Q8 (linhas 199 a 203), §6 (regras comuns a toda fatia) e §6.2 (as fatias A0 a A4 e os critérios de pronto).
 **Decisão do líder:** 06/12/2026, 08:40, texto exato *"As três como propostas (Recomendado)"*. Pela ordem do main que abriu esta fatia, ela aprova a opção (1) da Q7 e a opção (1) da Q8 do plano, e a moldura a partir do atlas fica na fatia N7 da trilha da moldura, fora deste documento. A decisão ainda não tem número no `DECISOES_AUTONOMAS.md`: quem a numera é o main, e esta fatia não toca aquele arquivo.
+**Decisão do CTO:** 06/12/2026, 09:48, Caetano (CTO), em `.trabalho/w9b/decisao-cto-atlas-p1.md` (fora do repositório), sobre a primeira versão deste documento (commit `5573cf09`): a pergunta P-1 fica decidida na forma A (seção 3.5), a camada conta nos quatro parâmetros, e as quatro divergências que o autor declarou ficam aceitas, com as condições da seção 7.1. Sem número de decisão: quem numera é o main. A forma é porta de mão única e fica marcada para a ratificação do líder no OK de merge da parte.
 **Itens:** `DRAW-ATLAS-QUAD` e `DRAW-ATLAS-TRIANGLES` (`TODO.md`, linhas 780 e 781): porta de mão única, função pública nova, com pesquisa e revisão de API antes (D-W8-1225, D-W8-1059).
 **Autor:** `tech-lead`. **Revisor da API:** `software-architect` (plano §6: revisão de API dedicada, em até duas rodadas). Autor e revisor são distintos (GL-12).
 **Ramo e árvore:** ramo `w9b-atlas-draw`, árvore `.trabalho/w9b/atlasdraw`, base `b0bdb762` (`main`).
@@ -19,8 +20,8 @@
 **Pendente do revisor de API.** O autor não aprova a própria API.
 
 - **`draw_atlas_quad` (seção 3.2): texto firme**, pronto para a revisão.
-- **`fill_atlas_triangles` e `fill_indexed_atlas_triangles` (seções 3.3 e 3.4): a forma dos parâmetros espera a pergunta P-1 ao líder (seção 3.5).** A chamada com índice, escrita como o plano a desenhou, tem cinco parâmetros (o atlas, o recibo, os vértices, os índices e a camada), e o limite é quatro (GL-17; D-W8-354). O texto das seções 3.3 e 3.4 está escrito na opção recomendada. A ordem das recusas, a tradução do texel, a R11 e as provas não dependem da forma, e o revisor pode conferi-las já.
-- **A0 não pode ser aprovado por inteiro antes da resposta da P-1.** Se o revisor aprovar só o quad, cabe ao main decidir se A1 e A2 andam antes da resposta; A3 espera por ela.
+- **`fill_atlas_triangles` e `fill_indexed_atlas_triangles` (seções 3.3 e 3.4): texto firme desde a decisão do CTO de 06/12/2026, 09:48, que escolheu a forma A da P-1 (seção 3.5).** A chamada com índice, escrita como o plano a desenhou, teria cinco parâmetros (o atlas, o recibo, os vértices, os índices e a camada), e o limite é quatro, com a camada contada (GL-17; D-W8-354). Na forma A, o recibo vai junto com os vértices em `gltfx_atlas_triangles`, e as duas chamadas ficam com três e quatro parâmetros.
+- **O documento vai inteiro à revisão de API**, o quad e os triângulos. A A3 deixa de esperar pela forma e continua dependendo da A1.
 
 ---
 
@@ -110,7 +111,7 @@ class gltfx_texture_atlas;
 struct gltfx_atlas_paint;
 ```
 
-Candidato (opção A da P-1; a A2 troca o comentário, e a A3 acrescenta a terceira linha):
+Candidato (forma A da P-1, decidida; a A2 troca o comentário, e a A3 acrescenta a terceira linha):
 
 ```cpp
 // The calls that draw from an atlas take these; <glintfx/draw2d/texture_atlas.hpp> declares them.
@@ -165,7 +166,7 @@ struct gltfx_atlas_triangles;
 
 As três linhas `Proved by:` entram com a fatia que cria o teste delas: a do `renderer_2d_impl_test` e a do `atlas_receipt_check_test` em A2 (o segundo nasce em A1, com o nome que o implementador medir), e a do `draw2d_atlas_draw_parity_test` só em A4. O portão de citação (`tests/tools/test_name_inventory.py`) reprova o nome de teste que ainda não existe.
 
-### 3.3 `include/glintfx/draw2d/texture_atlas.hpp`: `gltfx_atlas_triangles` (A3, opção A da P-1), logo depois de `gltfx_atlas_paint`
+### 3.3 `include/glintfx/draw2d/texture_atlas.hpp`: `gltfx_atlas_triangles` (A3, forma A da P-1, decidida), logo depois de `gltfx_atlas_paint`
 
 ```cpp
 // What fill_atlas_triangles() and fill_indexed_atlas_triangles() (renderer_2d.hpp) draw: the
@@ -178,9 +179,9 @@ struct gltfx_atlas_triangles {
 };
 ```
 
-O cabeçalho passa a incluir `<span>` direto (hoje o recebe por `core/image_view.hpp`). Forma medida, seção 8: 48 bytes, alinhamento 8, `slot` no deslocamento 0 e `vertices` no 32, com 4 bytes de enchimento entre eles. O precedente em `main` de uma struct pública que empresta um `std::span` é `gltfx_image_view` (`core/image_view.hpp`, linha 56), cujo comentário cita a R11 da mesma forma.
+O cabeçalho passa a incluir `<span>` direto (hoje o recebe por `core/image_view.hpp`). Forma medida, seção 8: 48 bytes, alinhamento 8, `slot` no deslocamento 0 e `vertices` no 32, com 4 bytes de enchimento entre eles. Pela decisão do CTO, essa forma entra no congelamento da A3. O precedente em `main` de uma struct pública que empresta um `std::span` é `gltfx_image_view` (`core/image_view.hpp`, linha 56), cujo comentário cita a R11 da mesma forma.
 
-### 3.4 `include/glintfx/draw2d/renderer_2d.hpp`: os triângulos do atlas (A3, opção A da P-1), logo depois do par de triângulos com textura
+### 3.4 `include/glintfx/draw2d/renderer_2d.hpp`: os triângulos do atlas (A3, forma A da P-1, decidida), logo depois do par de triângulos com textura
 
 ```cpp
     // Filled triangles textured from the image of the receipt `triangles.slot`
@@ -247,11 +248,13 @@ O cabeçalho passa a incluir `<span>` direto (hoje o recebe por `core/image_view
 
 A linha `Proved by: triangle_list_check_test` vale para estas chamadas só se a A3 usar a mesma conferência de contagem que `fill_textured_triangles` usa: a recusa não manda vértice nenhum, e por isso a igualdade byte a byte não a cobre. A revisão da A3 confere isso por leitura. As linhas `Proved by:` entram como na 3.2: a do teste de paridade só em A4.
 
-### 3.5 A pergunta P-1, ao líder: a chamada com índice tem cinco parâmetros
+### 3.5 A pergunta P-1: a chamada com índice tem cinco parâmetros (decidida pelo CTO: forma A)
+
+**Decidida.** O CTO (Caetano) escolheu a opção A em 06/12/2026, às 09:48, em `.trabalho/w9b/decisao-cto-atlas-p1.md` (fora do repositório), sem número de decisão: quem numera é o main. As razões dele, em resumo: a opção A preserva a regra dos dois pares de triângulos já publicados, em que a chamada com índice difere da sem índice só pela lista `indices` solta antes da camada, e preserva a regra do atlas, em que o segundo argumento de toda chamada de atlas é uma struct que começa pelo recibo; as regras R1 a R11 não separam A de B, e o desempate é a coerência com as assinaturas publicadas. **A camada conta nos quatro parâmetros:** `draw_texture`, `draw_texture_quad`, `draw_atlas_image` e `fill_indexed_textured_triangles` já estão em quatro contando-a, e a GL-17 não abre exceção para parâmetro com valor por omissão. Na forma A, `fill_atlas_triangles` tem três parâmetros e `fill_indexed_atlas_triangles`, quatro. Os custos que o CTO registrou são os do parágrafo "Custo" abaixo, e mais um: `vertices` deixa de ser lista solta nas chamadas do atlas, diferente de `fill_textured_triangles`. A forma é porta de mão única e fica marcada para a ratificação do líder no OK de merge da parte. O texto abaixo fica como o registro das opções que foram pesadas.
 
 **O efeito, para quem usa a biblioteca.** Os triângulos a partir do atlas precisam de cinco coisas: o atlas, o recibo da imagem, os vértices, os índices (só na chamada com índice) e a camada. A regra da casa é de no máximo quatro parâmetros por função (GL-17, "agrupe em struct"; D-W8-354). Então duas delas viram uma só. Qual par se junta muda o que o consumidor escreve:
 
-**Opção A, recomendada: o recibo junto com os vértices, `gltfx_atlas_triangles`.**
+**Opção A, recomendada e escolhida pelo CTO: o recibo junto com os vértices, `gltfx_atlas_triangles`.**
 
 ```cpp
 renderer.fill_atlas_triangles(atlas, {slot, vertices});
@@ -343,7 +346,7 @@ As opções (1) da Q7 e da Q8 do plano (linhas 200 e 203), que o líder aprovou 
 | Q3 | `degenerate_quad` vem depois dos motivos do recibo | idem | A2 | plano |
 | Q4 | A ordem inteira dos motivos, cada par de vizinhos cruzado (o NaN e o infinito do canto e da tinta, o espelho desconhecido, o outro desenhador) | idem | A2 | mais exigente |
 | Q5 | Peça guardada antes de `release_slot()` é enviada no fim do quadro | idem | A2 | mais exigente |
-| Q6 | Uma imagem e um quad do mesmo atlas, um depois do outro: uma chamada de desenho e uma troca de textura | idem, pelos contadores do relatório | A2 | mais exigente |
+| Q6 | Uma imagem e um quad do mesmo atlas, um depois do outro: uma chamada de desenho e uma troca de textura | idem, pelos contadores do relatório | A2 | mais exigente; INFERÊNCIA até a A2 (7.3): teste vermelho tira a frase do lote do cabeçalho, e o teste nunca se afrouxa (condição do CTO) |
 | Q7 | O quad do atlas é igual, pixel a pixel, ao `draw_texture_quad` da mesma região; o recibo velho não pinta nada | `draw2d_atlas_draw_parity_test`, no contêiner | A4 | plano |
 | T1 | Texel nos quatro cantos da imagem, aceito; um ulp fora de cada borda, recusado; não finito, recusado | `renderer_2d_impl_test`, numa célula que não começa na origem. A conferência se faz na coordenada escrita, antes da soma: depois da soma, um ulp fora se arredonda para a borda e passa. A célula fora da origem é o que faz o teste separar as duas ordens | A3 | plano (a célula fora da origem é mais exigente) |
 | T2 | O vértice traduzido é igual ao que `fill_textured_triangles` manda sobre a célula | idem, byte a byte | A3 | plano |
@@ -353,7 +356,7 @@ As opções (1) da Q7 e da Q8 do plano (linhas 200 e 203), que o líder aprovou 
 | T6 | A chamada vazia não pede nada ao atlas nem ao recibo (atlas movido e recibo velho, nenhuma contagem) | idem | A3 | mais exigente |
 | T7 | Texels em ordem invertida em cada eixo dão os vértices de `fill_textured_triangles` com a mesma ordem (o espelho escrito pelo consumidor; aviso da queixa #4) | idem, dentro da enumeração de T2 | A3 | mais exigente |
 | T8 | Peça guardada antes de `release_slot()` é enviada no fim do quadro | idem | A3 | mais exigente |
-| T9 | Uma imagem e triângulos do mesmo atlas, um depois do outro: uma chamada de desenho e uma troca | idem, pelos contadores do relatório | A3 | mais exigente |
+| T9 | Uma imagem e triângulos do mesmo atlas, um depois do outro: uma chamada de desenho e uma troca | idem, pelos contadores do relatório | A3 | mais exigente; INFERÊNCIA até a A3, com a mesma condição do CTO de Q6 |
 | T10 | Os triângulos dentro da célula não leem cor da célula vizinha; o recibo velho não pinta nada | `draw2d_atlas_draw_parity_test` | A4 | plano |
 | T11 | A contagem impressa por todo teste que enumera, e zero reprova (GL-40) | cada teste acima que enumera | A1 a A4 | plano (§6) |
 
@@ -392,7 +395,7 @@ A busca é recursiva, e por isso entra também o que está nas subpastas de `/us
 | N-06 | `vertices` | membro de N-04 | `texture_atlas.hpp` | nenhuma | nenhuma | a grafia já é parâmetro publicado de `fill_textured_triangles` |
 | N-07 | `triangles` | parâmetro, opção A | `renderer_2d.hpp` | nenhuma | nenhuma | não extraído: parâmetro (limite declarado da R6) |
 | N-08 | `atlas`, `paint`, `corners`, `indices`, `layer` | parâmetros, reuso de `draw_atlas_image`, `draw_texture_quad` e `fill_indexed_textured_triangles` | `renderer_2d.hpp` | nenhuma | nenhuma | idem |
-| N-09 | `gltfx_indexed_textured_triangles` | tipo (struct), só na opção B | `texture_region.hpp` (3.5) | nenhuma | nenhuma | só nasce se o líder escolher B |
+| N-09 | `gltfx_indexed_textured_triangles` | tipo (struct), só na opção B | `texture_region.hpp` (3.5) | nenhuma | nenhuma | não nasce: o CTO escolheu a forma A; a linha fica como registro da varredura |
 | N-10 | `not_a_number`, `infinite`, `unknown_option`, `texture_not_open`, `texture_other_renderer`, `region_other_atlas`, `stale_region`, `degenerate_quad`, `region_out_of_range`, `too_many_vertices`, `count_not_multiple_of_three`, `index_out_of_range`, `pixel_position_out_of_range` | reuso, já publicados | fora desta fatia | já conferidos em fatias anteriores | idem | não são nomes novos |
 
 **Notas da tabela, para o leitor que não estava na sessão:**
@@ -424,18 +427,20 @@ A busca é recursiva, e por isso entra também o que está nas subpastas de `/us
 
 ### 7.1 Divergências com o plano
 
-- **D1. A Q8 do plano desenha a chamada com índice com cinco parâmetros**, sem dizer como caberia no limite de quatro. É a P-1 (3.5).
-- **D2. Provas mais exigentes que o §6.2**, marcadas na tabela 4.2 (Q4 a Q6, T5 a T9, e a célula fora da origem em T1). Cada uma corresponde a uma frase do cabeçalho; a alternativa é tirar a frase.
-- **D3. "reading it asks for no memory" não se repete** nas chamadas novas (4.2, última nota).
-- **D4. O sentido de `region_out_of_range` se alarga:** hoje ele diz "texel fora da textura" nos triângulos; nas chamadas novas passa a dizer também "texel fora da imagem do recibo, ainda que dentro da textura". Nenhum valor novo; os comentários do enum e do contador mudam (gêmeo 3).
-- **D5. O critério da A3 diz "o recibo velho conferido NA chamada (R11: nada guardado)".** A R11 trata de memória emprestada, e o recibo é valor. Este documento separa as duas provas: T3 (o recibo conferido na chamada) e T4 (as listas lidas só durante a chamada).
-- **D6. Das 3 queixas do §4.4 do plano**, duas vêm de rastreadores que não abriram nesta fatia (INFERÊNCIA sobre quais são, 2.5); aqui elas são INDÍCIO, e a contagem da seção 2 é feita só com páginas abertas.
+As quatro primeiras foram aceitas pelo CTO em 06/12/2026, às 09:48 (`.trabalho/w9b/decisao-cto-atlas-p1.md`), cada uma com a condição escrita na linha. As duas últimas ficam com o revisor de API.
+
+- **D1. A Q8 do plano desenha a chamada com índice com cinco parâmetros**, sem dizer como caberia no limite de quatro, e por isso os triângulos trazem um tipo público novo, `gltfx_atlas_triangles`. **Aceita:** a P-1 foi decidida na forma A (3.5), e os triângulos ficam firmes na forma das seções 3.3 e 3.4. A forma medida de `gltfx_atlas_triangles` (48 bytes, alinhamento 8) entra no congelamento da A3.
+- **D2. Provas mais exigentes que o §6.2**, marcadas na tabela 4.2 (Q4 a Q6, T5 a T9, e a célula fora da origem em T1). Cada uma corresponde a uma frase do cabeçalho; a alternativa é tirar a frase. **Aceita**, e a célula fora da origem em T1 fica indispensável. **Condição:** Q6 e T9 continuam INFERÊNCIA até a A2 e a A3 (7.3); teste vermelho tira a frase do lote do cabeçalho, e o teste nunca se afrouxa.
+- **D3. "reading it asks for no memory" não se repete** nas chamadas novas (4.2, última nota). **Aceita**, sem critério novo na A1 para recuperar a frase. A frase de `draw_atlas_image` continua valendo, provada como está.
+- **D4. O sentido de `region_out_of_range` se alarga:** hoje ele diz "texel fora da textura" nos triângulos; nas chamadas novas passa a dizer também "texel fora da imagem do recibo, ainda que dentro da textura". Nenhum valor novo; os comentários do enum e do contador mudam (gêmeo 3). **Aceita.** **Condição:** o gêmeo 3 entra na A3, no mesmo commit da declaração.
+- **D5. O critério da A3 diz "o recibo velho conferido NA chamada (R11: nada guardado)".** A R11 trata de memória emprestada, e o recibo é valor. Este documento separa as duas provas: T3 (o recibo conferido na chamada) e T4 (as listas lidas só durante a chamada). Fica com o revisor de API.
+- **D6. Das 3 queixas do §4.4 do plano**, duas vêm de rastreadores que não abriram nesta fatia (INFERÊNCIA sobre quais são, 2.5); aqui elas são INDÍCIO, e a contagem da seção 2 é feita só com páginas abertas. Fica com o revisor de API.
 
 ### 7.2 Gêmeos: o que muda junto, nas fatias A2 e A3 (A0 não edita nenhum)
 
 1. `renderer_2d.hpp`, linhas 112 a 115: o comentário das declarações antecipadas (A2) e `struct gltfx_atlas_triangles;` (A3), como na 3.1.
 2. `frame_2d_report.hpp`, linhas 18 a 22, a lista do que é uma peça: `draw_atlas_quad()` (A2), `fill_atlas_triangles()` e `fill_indexed_atlas_triangles()` (A3).
-3. `frame_2d_report.hpp`, linha 69 (o comentário de `region_out_of_range`) e linha 118 (o do contador): o texel fora da imagem do recibo (A3).
+3. `frame_2d_report.hpp`, linha 69 (o comentário de `region_out_of_range`) e linha 118 (o do contador): o texel fora da imagem do recibo (A3, no mesmo commit da declaração dos triângulos, pela condição do CTO em D4).
 4. `frame_2d_report.hpp`, linhas 85 e 190: hoje dizem que `stale_region` e `region_other_atlas` são os motivos do recibo de `draw_atlas_image()`; passam a ser os das chamadas que recebem um recibo (A2, e A3 acrescenta as dela).
 5. `texture_atlas.hpp`, linhas 17 a 22: o parágrafo de abertura manda usar `region_of()` para "a free quadrilateral, triangles"; passa a apontar as chamadas novas (A2 e A3).
 6. `texture_atlas.hpp`, linhas 56 e 57: "A receipt is checked: draw_atlas_image() refuses one..." (A2).
@@ -450,12 +455,12 @@ A busca é recursiva, e por isso entra também o que está nas subpastas de `/us
 
 - **A ordem das recusas do quad e dos triângulos** foi derivada da leitura de `draw_atlas_image`, `draw_texture_quad` e `fill_textured_triangles` (cabeçalho e os três arquivos de `src/` citados no topo): os motivos do recibo tomam o lugar dos motivos da região. O revisor confere se essa troca é a que ele espera.
 - **A chamada vazia não é peça, qualquer que seja o atlas e o recibo** (3.4). Segue a D-W8-287 e a frase "whatever the texture" de `fill_textured_triangles`, e diverge de uma leitura literal de "conferido e contado na hora". O revisor decide se a regra da peça vence.
-- **A promessa de lote do quad (Q6) é INFERÊNCIA até a A2.** `draw_batch` (`src/draw2d/vertex_stream.cpp`, linhas 341 a 352) troca de textura por sequência de mesmo estado, e o quad do atlas manda a peça de `draw_texture_quad`; o teste Q6 decide. Se ele sair vermelho, a frase sai do cabeçalho, ou a A2 faz a peça entrar na sequência.
+- **A promessa de lote do quad (Q6) é INFERÊNCIA até a A2.** `draw_batch` (`src/draw2d/vertex_stream.cpp`, linhas 341 a 352) troca de textura por sequência de mesmo estado, e o quad do atlas manda a peça de `draw_texture_quad`; o teste Q6 decide. Se ele sair vermelho, a frase do lote sai do cabeçalho, e o teste nunca se afrouxa (condição do CTO, D2). O mesmo vale para a promessa de lote dos triângulos, T9, na A3.
 - **A forma de `gltfx_atlas_triangles`** foi medida no GCC e no Clang (seção 8). No Windows, por leitura: um ponteiro e um `size_t` de 8 bytes cada no x64, a mesma forma.
 
-### 7.4 Pergunta ao líder
+### 7.4 A P-1, decidida
 
-**P-1:** a forma dos triângulos a partir do atlas (seção 3.5). Opções, a recomendada primeiro: (A) o recibo junto com os vértices; (B) os vértices junto com os índices; (C) cinco parâmetros, quebrando a GL-17 e a D-W8-354.
+**P-1:** a forma dos triângulos a partir do atlas (seção 3.5). **Decidida pelo CTO em 06/12/2026, às 09:48: forma A**, o recibo junto com os vértices, entre as opções (A) o recibo junto com os vértices, (B) os vértices junto com os índices e (C) cinco parâmetros, que quebraria a GL-17 e a D-W8-354. Sem número de decisão: quem numera é o main. Resta ao líder ratificar a forma no OK de merge da parte, porque ela é porta de mão única.
 
 ---
 
@@ -465,4 +470,4 @@ A busca é recursiva, e por isso entra também o que está nas subpastas de `/us
 - **Varredura R6:** seção 5.
 - **Pesquisa:** cada linha da seção 2.2 é uma página aberta e lida; o que só apareceu em resumo de busca está separado, como INDÍCIO, na 2.5.
 - **Este documento não tem código de `src/`, `include/` nem `tests/`**, e o commit dele é feito com stage por caminho.
-- **Espelho do CI:** `tools/preci.sh --changed --since main`, pela fila, antes do commit, com o código de saída lido de arquivo: **8, vermelho, e o vermelho não é deste documento.** O seletor tomou o arquivo novo como caminho com leitor, escolheu 81 testes e pulou a construção ("nenhum alvo compilado selecionado"). Passaram 76, entre eles os portões de documento (`spdx_test`, `dash_pubdoc_test`, `docs_count_vocab_test`, `public_name_collision_test` e `test_name_inventory_selftest`), e os 48 autotestes Python, sem falha. Os 5 vermelhos leem o que só a construção produz: `draw2d_include_direction_test` ("objeto sem entrada no log de dependencias"), `dep_zero_test` e `dep_zero_binary_test` ("shared library not found"), `examples_consume_installed_test` e `output_name_test` (a instalação não acha `libglintfx.so`). É o defeito que o plano trata como F2 (§3.2, "`preci --changed` escolhe teste que lê o build sem construir"; INBOX `PRECI-SELETOR-SEM-BUILD`), e o conserto dele não está na base desta árvore, porque o defeito se repetiu aqui. Esta fatia não o contorna.
+- **Espelho do CI:** `tools/preci.sh --changed --since main`, pela fila, antes do primeiro commit deste documento (`5573cf09`), com o código de saída lido de arquivo. A rodada antes do segundo commit, que traz a decisão do CTO, tem o resultado registrado na mensagem daquele commit. O resultado da primeira: **8, vermelho, e o vermelho não é deste documento.** O seletor tomou o arquivo novo como caminho com leitor, escolheu 81 testes e pulou a construção ("nenhum alvo compilado selecionado"). Passaram 76, entre eles os portões de documento (`spdx_test`, `dash_pubdoc_test`, `docs_count_vocab_test`, `public_name_collision_test` e `test_name_inventory_selftest`), e os 48 autotestes Python, sem falha. Os 5 vermelhos leem o que só a construção produz: `draw2d_include_direction_test` ("objeto sem entrada no log de dependencias"), `dep_zero_test` e `dep_zero_binary_test` ("shared library not found"), `examples_consume_installed_test` e `output_name_test` (a instalação não acha `libglintfx.so`). É o defeito que o plano trata como F2 (§3.2, "`preci --changed` escolhe teste que lê o build sem construir"; INBOX `PRECI-SELETOR-SEM-BUILD`), e o conserto dele não está na base desta árvore, porque o defeito se repetiu aqui. Esta fatia não o contorna.

@@ -23,7 +23,11 @@ boundary_status erase_finish(boundary_state &state, std::uint32_t id,
                              const sweep_point &point) noexcept {
     state.cmp.point = point;
     const status_order order{cmp_delete, &state.cmp};
-    return from_op(status_erase(state.tree, id, order));
+    const boundary_status st = from_op(status_erase(state.tree, id, order));
+    if (st == boundary_status::ok) {
+        --state.active;
+    }
+    return st;
 }
 
 // Handles one event of the point: a finish leaves the tree now, a start waits in `starts`.
@@ -65,6 +69,7 @@ boundary_status take_point(boundary_state &state, sweep_point &point) noexcept {
 
 // The winding just above the nearest piece strictly below the point, or 0 when there is none.
 std::int64_t winding_below_point(boundary_state &state, const sweep_point &point) noexcept {
+    charge_find_below(state);
     const band_query query{state.allocator, state.tree, state.view, point};
     std::uint32_t nearest = 0;
     if (!find_below(query, nearest)) {
@@ -98,6 +103,7 @@ boundary_status place_starts(boundary_state &state, const sweep_point &point,
         if (st != boundary_status::ok) {
             return st;
         }
+        ++state.active;
     }
     state.starts.size = 0;
     return boundary_status::ok;

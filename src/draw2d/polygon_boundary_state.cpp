@@ -54,8 +54,17 @@ void release_boundary_state(boundary_state &state) noexcept {
     release_block(state.allocator, state.below);
 }
 
+void charge_find_below(boundary_state &state) noexcept {
+    std::uint64_t height = 0;
+    while ((std::uint64_t{1} << height) < state.active + 1) {
+        ++height;
+    }
+    state.find_below_charge += 2 * height + 1;
+}
+
 std::uint64_t boundary_cost(const boundary_state &state) noexcept {
-    return state.queue.comparisons + state.tree.visits + state.predicate_calls + state.sort_steps;
+    return state.queue.comparisons + state.tree.visits + state.find_below_charge +
+           state.predicate_calls + state.sort_steps;
 }
 
 } // namespace glintfx::draw2d

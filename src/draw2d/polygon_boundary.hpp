@@ -44,8 +44,16 @@ struct boundary_input {
 
 // The cost of the call (D-WP1-0280, item 1): every node the status tree visits, every exact
 // predicate, every comparison of the event queue and every comparison of the sorts.
+// Every parcel is measured, except find_below_charge, which is the height bound charged per
+// descent (sweep_wave_band.cpp is use-only, so the descent is not measured; the charge is an upper
+// bound, D-WP1-0280 item 1 and Emenda 11). cost is the sum of the five parcels.
 struct boundary_report {
     std::uint64_t cost = 0;
+    std::uint64_t queue_comparisons = 0; // measured: event queue comparisons
+    std::uint64_t tree_visits = 0;       // measured: nodes visited by insert and erase
+    std::uint64_t find_below_charge = 0; // charged: 2 * ceil(log2(A + 1)) + 1 per descent
+    std::uint64_t predicate_calls = 0;   // measured: exact predicates of the side tests
+    std::uint64_t sort_steps = 0;        // measured: comparisons of the starts' sorts
 };
 
 // Writes to `filled_edges` the pieces of the boundary, in strictly increasing piece_before order.

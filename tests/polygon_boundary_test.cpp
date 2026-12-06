@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -142,13 +143,26 @@ std::int64_t sunday(const std::vector<polygon_edge> &edges, gltfx_vec2_world p) 
 int sgn(int s) { return s; }
 
 // True when the segment mid -> s crosses no input edge properly (touching at an end is allowed).
-double dist_to_segment(gltfx_vec2_world p, const polygon_edge &e);
-
 // The edges through the midpoint itself (the piece's own supporting edges, which an output of the
 // rounded crossings can leave a hair off) are not separators: they are the piece.
-bool separated(const std::vector<polygon_edge> &edges, gltfx_vec2_world mid, gltfx_vec2_world s) {
+double dist_to_segment(gltfx_vec2_world p, const polygon_edge &e);
+
+// One float ulp at the magnitude of p: 2^-23 * max(1, |p.x|, |p.y|) (Emenda 12, b).
+double tol_at(gltfx_vec2_world p) {
+    return std::ldexp(1.0, -23) * std::max({1.0, std::fabs(p.x), std::fabs(p.y)});
+}
+
+bool sustains(const polygon_piece &piece, const polygon_edge &e) {
+    return dist_to_segment(piece.left, e) <= tol_at(piece.left) &&
+           dist_to_segment(piece.right, e) <= tol_at(piece.right);
+}
+
+bool separated(const std::vector<polygon_edge> &edges, const polygon_piece &piece,
+               gltfx_vec2_world mid, gltfx_vec2_world s) {
     for (const polygon_edge &e : edges) {
-        if (dist_to_segment(mid, e) < 1e-6) {
+        // An edge that sustains the piece (both ends within one float ulp of it) is the piece, not
+        // a separator (Emenda 12, b).
+        if (sustains(piece, e)) {
             continue;
         }
         const int o1 = sgn(glintfx::draw2d::exact_cross(mid, s, mid, e.from).sign);
@@ -208,11 +222,15 @@ oracle_row oracle_of(const std::vector<polygon_edge> &edges, const polygon_piece
     oracle_row row;
     const gltfx_vec2_world mid{(piece.left.x + piece.right.x) / 2,
                                (piece.left.y + piece.right.y) / 2};
+    const double length = std::hypot(piece.right.x - piece.left.x, piece.right.y - piece.left.y);
+    if (length < 64 * tol_at(mid)) {
+        return row; // too short to sample without the edges of its own
+    }
     for (int k = 6; k <= 12; ++k) {
         const double delta = std::ldexp(1.0, -k);
         const gltfx_vec2_world sl = offset_sample(mid, piece.left, piece.right, delta, 1.0);
         const gltfx_vec2_world sr = offset_sample(mid, piece.left, piece.right, delta, -1.0);
-        if (!separated(edges, mid, sl) || !separated(edges, mid, sr)) {
+        if (!separated(edges, piece, mid, sl) || !separated(edges, piece, mid, sr)) {
             continue;
         }
         if (!far_from_edges(edges, sl) || !far_from_edges(edges, sr)) {
@@ -227,6 +245,9 @@ oracle_row oracle_of(const std::vector<polygon_edge> &edges, const polygon_piece
     }
     return row;
 }
+
+std::size_t g_checked_total = 0;
+std::size_t g_skipped_total = 0;
 
 std::size_t find_piece(std::span<const polygon_piece> pieces, const filled_edge &e) {
     for (std::size_t i = 0; i < pieces.size(); ++i) {
@@ -289,6 +310,8 @@ std::size_t verify(const built &b, gltfx_fill_rule rule, const run_result &r,
     }
     std::println("polygon_boundary_test: {} conferidas={} puladas={} saida={}", name, checked,
                  skipped, r.out.size());
+    g_checked_total += checked;
+    g_skipped_total += skipped;
     return checked;
 }
 
@@ -486,7 +509,10 @@ GLINTFX_TEST(boundary_random_oracle) {
         }
     }
     count_check(total > 0, "random_oracle_nonzero_sample");
-    std::println("polygon_boundary_test: aleatorios conferidas={}", total);
+    std::println("polygon_boundary_test: aleatorios conferidas={} puladas={}", g_checked_total,
+                 g_skipped_total);
+    count_check(g_skipped_total * 10 <= g_checked_total,
+                "random_oracle_skipped_at_most_10_percent");
     std::println("polygon_boundary_test: casos={}", g_checks);
 }
 
@@ -564,6 +590,98 @@ std::vector<polygon_edge> bands(std::int64_t count) {
     return list;
 }
 
+// The floors of every parcel, derived from the input pieces (Emenda 12, a). Each is counted here,
+// in a separate pass, from the pieces alone: the tree visits at least 2m (each piece enters and
+// leaves once); the descents charged are at least the vertices that open a piece; the events give
+// queue comparisons; the starts sharing a point need k - 1 comparisons each; and an insertion into
+// a tree that holds a non-vertical piece calls a counted predicate.
+struct parcel_floors {
+    std::uint64_t tree = 0;
+    std::uint64_t charge = 0;
+    std::uint64_t queue = 0;
+    std::uint64_t sorts = 0;
+    std::uint64_t predicates = 0;
+};
+
+struct sweep_event_mark {
+    gltfx_vec2_world at;
+    bool is_start;
+    std::size_t id;
+};
+
+parcel_floors derive_floors(const pod_buffer<polygon_piece> &pieces) {
+    const std::size_t m = pieces.size;
+    parcel_floors f;
+    f.queue = m > 0 ? 2 * m - 1 : 0;
+    std::size_t group = 0;
+    for (std::size_t i = 0; i < m; ++i) {
+        const bool opens = i == 0 || !same_point(pieces.data[i - 1].left, pieces.data[i].left);
+        if (opens) {
+            f.charge += 1;
+            f.sorts += group > 0 ? group - 1 : 0;
+            group = 0;
+        }
+        ++group;
+    }
+    f.sorts += group > 0 ? group - 1 : 0;
+    std::vector<sweep_event_mark> marks;
+    for (std::size_t i = 0; i < m; ++i) {
+        marks.push_back({pieces.data[i].left, true, i});
+        marks.push_back({pieces.data[i].right, false, i});
+    }
+    std::sort(marks.begin(), marks.end(), [](const sweep_event_mark &a, const sweep_event_mark &b) {
+        if (!same_point(a.at, b.at)) {
+            return glintfx::draw2d::point_before(a.at, b.at);
+        }
+        if (a.is_start != b.is_start) {
+            return !a.is_start; // finishes before starts at one point
+        }
+        return a.id < b.id;
+    });
+    // Every erase finds its node, so it visits at least one. An insert visits at least one node
+    // only when the tree already holds a piece: an insert into the empty tree descends to nothing.
+    std::size_t active = 0;
+    std::size_t active_nonvertical = 0;
+    f.tree = m;
+    for (const sweep_event_mark &e : marks) {
+        const bool nonvertical = pieces.data[e.id].left.x != pieces.data[e.id].right.x;
+        if (e.is_start) {
+            if (active > 0) {
+                ++f.tree;
+            }
+            if (active_nonvertical > 0) {
+                ++f.predicates;
+            }
+            ++active;
+            active_nonvertical += nonvertical ? 1 : 0;
+        } else {
+            --active;
+            active_nonvertical -= nonvertical ? 1 : 0;
+        }
+    }
+    return f;
+}
+
+// Checks the measured parcels against the floors of the scene. A family in `must_move` (the bands)
+// reproves if any floor is zero (GL-40): that is the proof that every floor bites somewhere.
+void check_parcel_floors(const pod_buffer<polygon_piece> &pieces, const boundary_report &rep,
+                         std::string_view name, bool must_move) {
+    const parcel_floors f = derive_floors(pieces);
+    std::println("polygon_boundary_test: parcelas {} fila={}/{} arvore={}/{} descida={}/{} "
+                 "predicados={}/{} ordenacao={}/{}",
+                 name, rep.queue_comparisons, f.queue, rep.tree_visits, f.tree,
+                 rep.find_below_charge, f.charge, rep.predicate_calls, f.predicates, rep.sort_steps,
+                 f.sorts);
+    if (must_move) {
+        count_check(f.predicates > 0 && f.sorts > 0 && f.queue > 0, name);
+    }
+    count_check(rep.tree_visits >= f.tree, name);
+    count_check(rep.find_below_charge >= f.charge, name);
+    count_check(rep.queue_comparisons >= f.queue, name);
+    count_check(rep.predicate_calls >= f.predicates, name);
+    count_check(rep.sort_steps >= f.sorts, name);
+}
+
 // Sweeps a family given as edges, then checks the boundary's cost against 32 m ceil(log2(m+2)).
 void check_cost(std::string_view name, const std::vector<polygon_edge> &list) {
     const batch_allocator alloc = default_batch_allocator();
@@ -588,18 +706,73 @@ void check_cost(std::string_view name, const std::vector<polygon_edge> &list) {
                  r.report.cost, limit, r.out.size());
     count_check(r.status == boundary_status::ok, name);
     count_check(r.report.cost > 0 && r.report.cost <= limit, name);
+    // The total is the sum of its parcels: a parcel that stops counting lowers the total too.
+    const std::uint64_t parcels = r.report.queue_comparisons + r.report.tree_visits +
+                                  r.report.find_below_charge + r.report.predicate_calls +
+                                  r.report.sort_steps;
+    count_check(r.report.cost == parcels, name);
+    check_parcel_floors(pieces, r.report, name, std::string_view{name} == "faixas_2^13");
     alloc.release(edges.data);
     alloc.release(pieces.data);
 }
 
 } // namespace
 
+// Hand-made (Emenda 11, item b): an input edge passes 5e-7 from the midpoint of the bottom piece
+// without sustaining it, and crosses the upward sample. Only the edges that sustain the piece (both
+// of its ends on them) are not separators, so this edge separates the midpoint from the sample and
+// the piece is skipped. Excluding by the midpoint alone would sample across that edge.
+GLINTFX_TEST(boundary_near_miss_edge_is_a_separator) {
+    scene s;
+    add_contour(s, {{0, 0}, {2, 0}, {1, 1}});
+    // A horizontal edge 5e-7 above the midpoint (1,0), with both ends far from the piece's ends and
+    // inside the triangle above: the midpoint-only rule drops it, the sustain rule keeps it.
+    add_contour(s, {{0.5, 5e-7}, {1.5, 5e-7}, {1.0, 1e-3}});
+    built b;
+    count_check(build_scene(s, b), "near_miss_build");
+    const polygon_piece *bottom = nullptr;
+    for (const polygon_piece &p : b.pieces) {
+        if (same_point(p.left, {0, 0}) && same_point(p.right, {2, 0})) {
+            bottom = &p;
+        }
+    }
+    count_check(bottom != nullptr, "near_miss_bottom_piece_present");
+    if (bottom != nullptr) {
+        const gltfx_vec2_world mid{1.0, 0.0};
+        bool near = false;
+        for (const polygon_edge &e : b.edges) {
+            const double d = dist_to_segment(mid, e);
+            if (d > 0 && d < 1e-6 && !sustains(*bottom, e)) {
+                near = true;
+            }
+        }
+        count_check(near, "near_miss_edge_precondition");
+        count_check(oracle_of(b.edges, *bottom, gltfx_fill_rule::nonzero).skipped,
+                    "near_miss_piece_skipped");
+    }
+    std::println("polygon_boundary_test: casos={}", g_checks);
+}
+
 // 11. The cost stays within 32 m ceil(log2(m + 2)) on the four families (I-1 of the cost decision).
 // A zero cost on a non-empty input is a counter that did not count, and it fails here too.
-GLINTFX_TEST(boundary_cost) {
+// One case per family: a failing check throws out of its case, so a family that fails must not hide
+// the others (Emenda 12, sabotage evidence).
+GLINTFX_TEST(boundary_cost_convex) {
     check_cost("convexo_2^16", convex_chain(65536));
+    std::println("polygon_boundary_test: casos={}", g_checks);
+}
+
+GLINTFX_TEST(boundary_cost_comb) {
     check_cost("pente_2^14", comb_teeth(16384));
+    std::println("polygon_boundary_test: casos={}", g_checks);
+}
+
+GLINTFX_TEST(boundary_cost_rings) {
     check_cost("espiral_aneis_2^12", rings(4096));
+    std::println("polygon_boundary_test: casos={}", g_checks);
+}
+
+GLINTFX_TEST(boundary_cost_bands) {
     check_cost("faixas_2^13", bands(8192));
     std::println("polygon_boundary_test: casos={}", g_checks);
 }

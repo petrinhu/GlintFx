@@ -20,6 +20,11 @@ boundary_status fill_boundary(const batch_allocator &allocator, const boundary_i
     if (st == boundary_status::ok) {
         st = emit_filled_edges(allocator, state, input.rule, filled_edges);
     }
+    report.queue_comparisons = state.queue.comparisons;
+    report.tree_visits = state.tree.visits;
+    report.find_below_charge = state.find_below_charge;
+    report.predicate_calls = state.predicate_calls;
+    report.sort_steps = state.sort_steps;
     report.cost = boundary_cost(state);
     release_boundary_state(state);
     if (st != boundary_status::ok) {

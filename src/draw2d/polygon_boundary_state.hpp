@@ -34,6 +34,8 @@ struct boundary_state {
     std::size_t piece_count = 0;
     std::uint64_t predicate_calls = 0;
     std::uint64_t sort_steps = 0;
+    std::uint64_t active = 0;            // pieces in the tree now: inserts minus erases
+    std::uint64_t find_below_charge = 0; // the height bound charged for every descent
 };
 
 // Sets the state over `pieces`: the tree, the winding buffer and the 2m events. Anything the
@@ -44,8 +46,13 @@ init_boundary_state(boundary_state &state, std::span<const polygon_piece> swept_
 // Gives every block back. Safe on a state that init_boundary_state did not finish.
 void release_boundary_state(boundary_state &state) noexcept;
 
-// The cost of the run (D-WP1-0280, item 1): tree visits, exact predicates, queue comparisons and
-// sort comparisons, all counted.
+// Charges one descent of find_below: 2 * ceil(log2(A + 1)) + 1 for A active pieces (Andersson's
+// height bound). The descent itself is not measured (sweep_wave_band.cpp is use-only), so this is
+// an upper bound charged per call (Emenda 11).
+void charge_find_below(boundary_state &state) noexcept;
+
+// The cost of the run: the sum of the five parcels (queue, tree, descent charge, predicates,
+// sorts).
 [[nodiscard]] std::uint64_t boundary_cost(const boundary_state &state) noexcept;
 
 } // namespace glintfx::draw2d

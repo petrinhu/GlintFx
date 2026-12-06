@@ -13081,3 +13081,22 @@ Origem: as emendas 5 a 9 do adendo do polígono, `.trabalho/w9b/ordem-fill-polyg
 - **Prova:** a resolução no contêiner `fedora:45` com o digest do CI não foi rodada nesta entrega. A prova é a rodada do CI no servidor, com o job MinGW verde.
 - **Fora desta decisão:** a falha 2 (espelho do Arch, passageira) e a falha 3 (`WIN-EXAMPLE-DLL-COPY-RACE`, conserto `4493f164`) não mudam. A cópia própria da trava (D-WP1-0056) segue para a troca de onda.
 - **Risco declarado:** a 45.28-1 pode sair do mirror como a 45.27-1 saiu; se isso acontecer, volta ao líder.
+
+### Resposta do líder à D-WP1-0304: TIMEOUT do teste hostil do polígono em Debug (06/12/2026, 05:12)
+
+- **Decisão:** a D-WP1-0304 (CTO, 05/12 23:45, emenda 5 do adendo do polígono) pediu ao líder a decisão sobre o TIMEOUT do teste hostil em Debug. O líder respondeu por `AskUserQuestion` às 05:12 de 06/12/2026, verbatim: *"600 s só em depuração (Recomendado)"*. É a opção 1 da D-WP1-0304: TIMEOUT de 600 s só para o hostil e só nas pernas Debug, com o Release mantido em 300 s.
+- **Aplicação:** nenhuma neste registro. Este registro não muda `tests/CMakeLists.txt` nem o `TODO.md`; a linha de CMake fica para a fatia que a mexer.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha 95, entrada "06/12 05:12".
+
+### Resposta do líder ao item 9 do pixel art: liberar o teste em `tests/renderer_2d_impl_test.cpp` (06/12/2026, 05:12)
+
+- **Decisão:** o item 9 do pixel art não tem número D-WP1 no diário. É o motivo da revisão r2 do pixel art (`.trabalho/w9b/pixelart/revisao-r2.md`, GL-12), levado ao líder por GL-10. O líder respondeu por `AskUserQuestion` às 05:12 de 06/12/2026, verbatim: *"Liberar o teste (Recomendado)"*. A opção aceita é a 1 da revisão: um caso novo em `tests/renderer_2d_impl_test.cpp` que desenha um triângulo com `pixel_art` e prova que o modo chega ao lote.
+- **Aplicação:** o rascunho do main lê a resposta como ordem de mesclar o `625b4bff` (ramo `w9b-pixelart-item9`), que muda só o arquivo de teste citado. Este registro não faz a mescla.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha 93, entrada "06/12 05:12".
+
+### Resposta do líder às D-WP1-0255, 0256 e 0257 e ao desvio da D-WP1-0289: ratificados (06/12/2026, 05:12)
+
+- **Decisão:** as quatro pendências estavam no lote de ratificação da energia. D-WP1-0255 (executar a linha de power saver sobre a D-W7D-06 ainda não ratificada), D-WP1-0256 (forma pública `power_saver`), D-WP1-0257 (regra do preset) e o desvio da D-WP1-0289 (autor e revisor do texto são o mesmo, o CTO; a revisão independente da rodada 2 aprovou às 23:12). O líder respondeu por `AskUserQuestion` às 05:12 de 06/12/2026, verbatim, para as quatro: *"Ratificar (Recomendado)"*.
+- **Limite:** a 0255 depende da D-W7D-06, que não está no rascunho desta resposta. Este registro não a ratifica.
+- **Aplicação:** nenhuma neste registro.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha 96, entrada "06/12 05:12".

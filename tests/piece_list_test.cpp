@@ -443,6 +443,30 @@ GLINTFX_TEST(piece_list_a_textured_triangle_piece_keeps_its_texture_and_its_read
 
 // add_textured_triangles() has the refusal of add_triangles(): with the read store refused it adds
 // nothing (no piece, no vertex) and says false; the next call works again (T5).
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0264): the mode of a textured TRIANGLE piece reaches the piece
+// through the sort, and a linear piece of the same texture does not carry it. The hop from the
+// piece to the batch (gl_frame_output.cpp) is proved only by the pixel cells
+// (draw2d_texture_parity_test).
+GLINTFX_TEST(piece_list_a_pixel_art_triangle_piece_carries_its_mode_through_the_sort) {
+    const std::array<colored_pixel_vertex, 3> first = triangle_marked(10.0F);
+    const std::array<colored_pixel_vertex, 3> second = triangle_marked(30.0F);
+    const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{
+        {{0.0F, 0.0F}, {1.0F, 0.0F}, {0.0F, 1.0F}}};
+    piece_list list;
+    GLINTFX_CHECK(list.add_textured_triangles(
+        glintfx::draw2d::textured_triangle_piece{
+            glintfx::draw2d::textured_triangles{first, reads, {}}, 7U, true},
+        2));
+    GLINTFX_CHECK(list.add_textured_triangles(
+        glintfx::draw2d::textured_triangle_piece{
+            glintfx::draw2d::textured_triangles{second, reads, {}}, 7U, false},
+        1));
+    list.sort();
+    GLINTFX_CHECK(list.triangle_vertices(list.painted(0))[0].position.x == 30.0F); // layer 1
+    GLINTFX_CHECK(!list.painted(0).pixel_art);
+    GLINTFX_CHECK(list.painted(1).pixel_art);
+}
+
 GLINTFX_TEST(piece_list_textured_triangles_refused_by_the_read_store_add_nothing) {
     const std::array<colored_pixel_vertex, 3> tri = triangle_marked(5.0F);
     const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{};

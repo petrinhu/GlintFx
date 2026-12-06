@@ -1080,6 +1080,51 @@ GLINTFX_TEST(vertex_stream_a_pixel_art_run_is_its_own_run_with_values_3_and_4) {
     GLINTFX_CHECK((values == std::vector<std::int64_t>{1, 3, 4}));
 }
 
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0263): two pixel_art quads of the same texture are ONE run,
+// with u_textured 3.
+GLINTFX_TEST(vertex_stream_two_pixel_art_quads_of_one_texture_are_one_run) {
+    reset();
+    const gl_function_table table = fake_table();
+    triangle_batch batch;
+    const batch_state pixel_art{1, 5, 0, glintfx::draw2d::stencil_role::ordinary, true};
+    GLINTFX_CHECK(batch.add_quad(square_at(0, 0, 1), k_red, pixel_art));
+    GLINTFX_CHECK(batch.add_quad(square_at(1, 0, 1), k_red, pixel_art));
+    const auto counts = draw_batch(table, batch, k_uniforms);
+    GLINTFX_CHECK(counts.has_value() && counts.value().calls == 1U);
+    GLINTFX_CHECK_EQ(counts.value().texture_switches, std::uint64_t{1});
+    std::vector<std::int64_t> values;
+    for (const texture_event &event : gl_state.sequence) {
+        if (event.kind == 'U') {
+            values.push_back(event.second);
+        }
+    }
+    GLINTFX_CHECK((values == std::vector<std::int64_t>{3}));
+}
+
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0263): a pixel_art TRIANGLE piece sets u_textured 3. The hop
+// from the piece to the batch (gl_frame_output.cpp) is proved only by the pixel cells.
+GLINTFX_TEST(vertex_stream_a_pixel_art_triangle_piece_sets_value_3) {
+    reset();
+    const gl_function_table table = fake_table();
+    triangle_batch batch;
+    const std::array<glintfx::draw2d::colored_pixel_vertex, 3> vertices{
+        {{{0.0F, 0.0F}, k_red}, {{1.0F, 0.0F}, k_red}, {{0.0F, 1.0F}, k_red}}};
+    const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{
+        {{0.0F, 0.0F}, {1.0F, 0.0F}, {0.0F, 1.0F}}};
+    const batch_state pixel_art{1, 5, 0, glintfx::draw2d::stencil_role::ordinary, true};
+    GLINTFX_CHECK(batch.add_textured_triangles(
+        glintfx::draw2d::textured_triangles{vertices, reads, {}}, pixel_art));
+    const auto counts = draw_batch(table, batch, k_uniforms);
+    GLINTFX_CHECK(counts.has_value() && counts.value().calls == 1U);
+    std::vector<std::int64_t> values;
+    for (const texture_event &event : gl_state.sequence) {
+        if (event.kind == 'U') {
+            values.push_back(event.second);
+        }
+    }
+    GLINTFX_CHECK((values == std::vector<std::int64_t>{3}));
+}
+
 // R2D-SPRITE-SHADE H3b: every draw_batch() call starts a new segment, with no shadow come: two
 // shadow runs in a row (two textures) clear the stencil once, and the same batch drawn again (the
 // next flush; the caller sets the state and u_stencil_discard back first) clears it again.

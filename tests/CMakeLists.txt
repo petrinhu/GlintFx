@@ -8647,7 +8647,8 @@ set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT 120)
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
-# varredura de polygon_crossings_test; TIMEOUT 300 s (D-WP1-0280, item 4).
+# varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
+# comentário junto de set_tests_properties abaixo).
 glintfx_add_test(polygon_crossings_hostile_test)
 target_include_directories(polygon_crossings_hostile_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_hostile_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -8671,7 +8672,14 @@ target_sources(polygon_crossings_hostile_test PRIVATE
 )
 # RESOURCE_LOCK glintfx_nested_build (D-WP1-0310, Emenda 9): medido em 59,0 s no agregado do ctest, acima da
 # régua de 40 s, no modelo de png_hostile_sweep_test; o lock põe o teste fora da disputa de núcleos.
-set_tests_properties(polygon_crossings_hostile_test PROPERTIES TIMEOUT 300 RESOURCE_LOCK glintfx_nested_build)
+# TIMEOUT por configuração (D-WP1-0304, Emenda 5 de ordem-fill-polygon-p4-custo.md; líder, 06/12/2026 05:12,
+# verbatim: "600 s só em depuração (Recomendado)"). Medidas: o hostil em Debug levou 220 s e 300,1 s (o
+# segundo acima do TIMEOUT antigo de 300 s); a varredura da lib levou 213 s. Release continua em 300 s.
+# $<CONFIG:Debug> é o mesmo genex que GlintfxLibrary.cmake usa para separar Debug de Release, e vale tanto
+# em gerador de um config (Ninja) quanto em multi-config (MSVC).
+set_tests_properties(polygon_crossings_hostile_test PROPERTIES
+    TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
+    RESOURCE_LOCK glintfx_nested_build)
 
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
 glintfx_add_test(polygon_edges_test)

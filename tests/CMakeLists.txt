@@ -8711,6 +8711,30 @@ target_sources(polygon_edges_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
 
+# R2D-FILL-POLYGON, P5: número de voltas e regra de preenchimento (D-WP1-0209, D-WP1-0224).
+glintfx_add_test(polygon_winding_test)
+target_include_directories(polygon_winding_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_winding_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_winding_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set_tests_properties(polygon_winding_test PROPERTIES TIMEOUT 120)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio

@@ -71,6 +71,7 @@ target_sources(glintfx_library PRIVATE
     polygon_piece.cpp
     polygon_rebuild.cpp
     polygon_crossings.cpp
+    polygon_winding.cpp
     crossing_order.cpp
     sweep_event_queue.cpp
     sweep_status_tree.cpp

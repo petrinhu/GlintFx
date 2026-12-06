@@ -124,6 +124,7 @@ crossing_status run_wave(wave_chain &chain, bool &more) noexcept {
     const wave_status st = run_sweep_wave(chain.allocator, chain.current, wr);
     ++chain.report.rounds;
     chain.report.comparisons += wr.comparisons;
+    chain.report.order_fault = chain.report.order_fault || wr.order_fault;
     crossing_status out = from_wave_status(st);
     if (out == crossing_status::ok) {
         out = account_wave(chain.report, wr);

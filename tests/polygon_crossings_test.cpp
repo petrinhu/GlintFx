@@ -12,6 +12,9 @@
 
 #include "draw2d/exact_cross.hpp"
 #include "draw2d/polygon_crossings.hpp"
+#include "draw2d/polygon_piece.hpp"
+#include "draw2d/sweep_wave.hpp"
+#include "draw2d/sweep_wave_result.hpp"
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
@@ -400,6 +403,36 @@ void fan_of_four_needs_a_fourth_wave_and_is_refused() {
     count_case(report.rounds == 3, "fan de 4: exatamente tres ondas antes da recusa");
 }
 
+// The cost of one wave is the sum of every counted step (D-WP1-0280, item 1): queue comparisons,
+// exact predicate calls, AA node visits and pair classifications. Each part is read on its own, and
+// the total must be their sum, so a step left out of the total is caught.
+void wave_cost_counts_every_step() {
+    const std::vector<polygon_edge> list = fan_family(3, 0x1p24);
+    pod_buffer<polygon_piece> pieces;
+    for (const polygon_edge &e : list) {
+        const polygon_piece piece{e.from, e.to, 1};
+        const bool room = glintfx::draw2d::ensure_room(default_batch_allocator(), pieces, 1);
+        GLINTFX_CHECK(room);
+        pieces.data[pieces.size++] = piece;
+    }
+    std::sort(pieces.data, pieces.data + pieces.size, glintfx::draw2d::piece_before);
+    glintfx::draw2d::wave_result wr;
+    const glintfx::draw2d::wave_status st =
+        glintfx::draw2d::run_sweep_wave(default_batch_allocator(), pieces, wr);
+    std::println(
+        "polygon_crossings_test: custo da onda fan de 3 comparacoes={} fila={} predicados={} "
+        "visitas={} classificacoes={}",
+        wr.comparisons, wr.queue_comparisons, wr.predicate_calls, wr.tree_visits,
+        wr.classify_calls);
+    count_case(st == glintfx::draw2d::wave_status::ok, "custo: onda aceita");
+    count_case(wr.tree_visits > 0 && wr.classify_calls > 0,
+               "custo: visitas da arvore e classificacoes sao contadas");
+    count_case(wr.comparisons ==
+                   wr.queue_comparisons + wr.predicate_calls + wr.tree_visits + wr.classify_calls,
+               "custo: o total e a soma de todo passo contado");
+    glintfx::draw2d::release_wave_result(default_batch_allocator(), wr);
+}
+
 } // namespace
 
 GLINTFX_TEST(polygon_crossings_sweep) {
@@ -415,6 +448,7 @@ GLINTFX_TEST(polygon_crossings_sweep) {
     accepted_output_has_no_conflicting_pieces();
     fan_of_three_needs_a_second_wave();
     fan_of_four_needs_a_fourth_wave_and_is_refused();
+    wave_cost_counts_every_step();
     std::println("polygon_crossings_test: casos={}", g_cases);
     GLINTFX_CHECK(g_cases > 0);
 }

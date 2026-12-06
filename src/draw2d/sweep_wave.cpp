@@ -21,6 +21,8 @@ struct wave_run {
     const batch_allocator &allocator;
     const pod_buffer<polygon_piece> &pieces;
     std::uint64_t predicate_calls = 0;
+    std::uint64_t classify_calls = 0;
+    bool order_fault = false;
     sweep_side_view view{};
     sweep_cmp_context cmp{};
     sweep_event_queue queue{};
@@ -136,6 +138,7 @@ wave_status erase_band(wave_run &run) noexcept {
     for (std::size_t i = 0; i < run.band.size; ++i) {
         const status_op op = status_erase(run.tree, run.band.data[i], delete_order);
         if (op != status_op::ok) {
+            run.order_fault = op == status_op::fault;
             return from_status_op(op);
         }
     }
@@ -189,6 +192,7 @@ wave_status test_pair(wave_run &run, std::uint32_t x, std::uint32_t y,
     if (!add_pair(run.allocator, run.pairs, x, y)) {
         return wave_status::out_of_memory;
     }
+    ++run.classify_calls;
     if (!crosses_properly(run.pieces.data[x], run.pieces.data[y])) {
         return wave_status::ok;
     }
@@ -264,6 +268,7 @@ wave_status sweep_all(wave_run &run) noexcept {
 wave_status classify_all(wave_run &run, wave_result &result) noexcept {
     sort_unique_pairs(run.pairs);
     for (std::size_t i = 0; i < run.pairs.size; ++i) {
+        ++run.classify_calls;
         if (!cut_pair(run.allocator, run.pieces, run.pairs.data[i], result)) {
             return wave_status::out_of_memory;
         }
@@ -296,7 +301,13 @@ wave_status run_sweep_wave(const batch_allocator &allocator,
     if (st == wave_status::ok) {
         st = classify_all(run, result);
     }
-    result.comparisons = run.queue.comparisons + run.predicate_calls;
+    result.queue_comparisons = run.queue.comparisons;
+    result.predicate_calls = run.predicate_calls;
+    result.tree_visits = run.tree.visits;
+    result.classify_calls = run.classify_calls;
+    result.order_fault = run.order_fault;
+    result.comparisons = result.queue_comparisons + result.predicate_calls + result.tree_visits +
+                         result.classify_calls;
     release_run(run);
     return st;
 }
@@ -309,6 +320,11 @@ void release_wave_result(const batch_allocator &allocator, wave_result &result) 
     result.counted = 0;
     result.moved = false;
     result.comparisons = 0;
+    result.queue_comparisons = 0;
+    result.predicate_calls = 0;
+    result.tree_visits = 0;
+    result.classify_calls = 0;
+    result.order_fault = false;
 }
 
 } // namespace glintfx::draw2d

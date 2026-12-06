@@ -37,6 +37,7 @@ struct crossing_report {
     std::size_t rounds = 0;          // the number of waves run (D-WP1-0284, Emenda 2)
     std::size_t comparisons = 0;     // cost: queue comparisons and exact predicate calls
     bool wave_limit_hit = false;     // the third wave still moved a point: the call is refused
+    bool order_fault = false;        // an internal order fault in some wave: must stay false (G6)
 };
 
 // Splits `edges` (as build_polygon_edges gives them) into `pieces`. `pieces` holds the result only

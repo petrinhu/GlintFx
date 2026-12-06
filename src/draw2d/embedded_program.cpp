@@ -67,13 +67,17 @@ constexpr char k_fragment_source[] =
     "uniform sampler2D u_texture;\n"
     "uniform int u_stencil_discard;\n"
     "out vec4 frag_color;\n"
+    // pixel_art_texel: the technique (a seam band one screen pixel wide, measured with fwidth on
+    // the texel coordinate) was learned by reading prior art, SDL3's pixel-art scale mode (zlib
+    // licence, read on the web, nothing copied; GODS_LAWS.md GL-29). The formula and each of its
+    // limits are derived in docs/auditoria-api-texture-pixel-art.md, section 2.
     "vec4 pixel_art_texel(vec3 tc) {\n"
     "    vec2 uv = tc.xy / tc.z;\n"
     "    vec2 size = vec2(textureSize(u_texture, 0));\n"
     "    vec2 t = uv * size;\n"
     "    vec2 base = floor(t) + 0.5;\n"
     "    vec2 d = t - base;\n"
-    "    vec2 w = clamp(fwidth(t), vec2(1e-5), vec2(1.0));\n"
+    "    vec2 w = clamp(fwidth(t), vec2(1.0 / 65536.0), vec2(1.0));\n"
     "    vec2 r = clamp((d - 0.5) / w + 0.5, 0.0, 1.0);\n"
     "    vec2 l = clamp((-d - 0.5) / w + 0.5, 0.0, 1.0);\n"
     "    return textureGrad(u_texture, (base + r - l) / size, dFdx(uv), dFdy(uv));\n"

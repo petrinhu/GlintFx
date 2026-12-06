@@ -375,13 +375,17 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
     std::int64_t power = 0;
     std::int64_t reason = 0;
     std::int64_t suggested = 0;
+    std::int64_t saver = 0;
     if (!read_option(context, glintfx::gltfx_gfx_option::power_source, "power_source", power) ||
         !read_option(context, glintfx::gltfx_gfx_option::auto_choice_reason, "auto_choice_reason",
                      reason) ||
         !read_option(context, glintfx::gltfx_gfx_option::suggested_preset, "suggested_preset",
-                     suggested)) {
+                     suggested) ||
+        !read_option(context, glintfx::gltfx_gfx_option::power_saver, "power_saver", saver)) {
         return false;
     }
+    std::fprintf(stdout, "MEASURED gl_context_parity_test.power_saver=%lld\n",
+                 static_cast<long long>(saver));
     std::fprintf(stdout, "MEASURED gl_context_parity_test.power_source=%lld\n",
                  static_cast<long long>(power));
     std::fprintf(stdout, "MEASURED gl_context_parity_test.auto_choice_reason=%lld\n",
@@ -390,11 +394,15 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
                  static_cast<long long>(suggested));
     const bool power_in_vocabulary = power >= glintfx::k_gltfx_power_source_unknown &&
                                      power <= glintfx::k_gltfx_power_source_battery;
-    const bool reason_in_vocabulary = reason >= glintfx::k_gltfx_auto_choice_reason_on_battery &&
-                                      reason <= glintfx::k_gltfx_auto_choice_reason_unknown_gpu;
+    const bool reason_in_vocabulary =
+        reason >= glintfx::k_gltfx_auto_choice_reason_on_battery &&
+        reason <= glintfx::k_gltfx_auto_choice_reason_power_saver_requested;
+    const bool saver_in_vocabulary =
+        saver >= glintfx::k_gltfx_power_saver_unknown && saver <= glintfx::k_gltfx_power_saver_on;
     const bool suggestion_concrete = suggested >= glintfx::k_gltfx_preset_power_saving &&
                                      suggested <= glintfx::k_gltfx_preset_performance;
-    if (!power_in_vocabulary || !reason_in_vocabulary || !suggestion_concrete) {
+    if (!power_in_vocabulary || !reason_in_vocabulary || !suggestion_concrete ||
+        !saver_in_vocabulary) {
         std::fprintf(stderr,
                      "gl_context_parity_test: sugestao fora do vocabulario fechado: "
                      "power_source=%lld auto_choice_reason=%lld suggested_preset=%lld\n",
@@ -991,7 +999,8 @@ int main() {
             const glintfx::gltfx_gfx_option_support support = context.option_support(info.id);
             if (info.id == glintfx::gltfx_gfx_option::auto_choice_reason ||
                 info.id == glintfx::gltfx_gfx_option::power_source ||
-                info.id == glintfx::gltfx_gfx_option::suggested_preset) {
+                info.id == glintfx::gltfx_gfx_option::suggested_preset ||
+                info.id == glintfx::gltfx_gfx_option::power_saver) {
                 if (support != glintfx::gltfx_gfx_option_support::read_only_here) {
                     std::fprintf(
                         stderr,

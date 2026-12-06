@@ -2,7 +2,7 @@
 
 - **Ordem:** `.trabalho/w9b/ordem-r2d-texture-filter-pixelart.md`, passo P0.
 - **Camada (GL-12):** N1 pesada, porque congela promessa pública (valor de enum append-only, GL-26; comportamento prometido).
-- **Autor:** agente de implementação, na função de `tech-lead`. **Revisão r2** (`.trabalho/w9b/pixelart/revisao-r2.md`, rodada 2, GL-12; o arquivo não nomeia o revisor): veredito **REPROVADO**, motivo único o item 9 (salto de triângulo com `pixel_art` sem teste). O item 7 (texto desta auditoria) ficou fechado com ressalva, que é esta linha.
+- **Autor:** agente de implementação, na função de `tech-lead`. **Revisão r2** (`.trabalho/w9b/pixelart/revisao-r2.md`, rodada 2, GL-12; o arquivo não nomeia o revisor): veredito **REPROVADO**, motivo único o item 9 (salto de triângulo com `pixel_art` sem teste). O item 7 (texto desta auditoria) ficou fechado com ressalva, que é esta linha. **Item 9 fechado depois da r2** pelo commit `625b4bff` (teste `renderer_2d_impl_a_pixel_art_textured_triangle_reaches_the_card_as_value_3`); conferido pelo main em 06/12: com a sabotagem de `gl_frame_output.cpp` (`piece.pixel_art` trocado por `false` no ramo dos triângulos), `ctest` deu rc 8 e só esse caso falhou; sem a sabotagem, rc 0 (logs em `.trabalho/w9b/pixel-sab-logs/`).
 - **Status das decisões:** D-WP1-0260 a 0264 são do CTO (Caetano), por delegação do líder de 05/12 ("Dúvidas com clevel"), e valem até a ratificação.
 
 ## 1. Fatos lidos

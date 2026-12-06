@@ -79,6 +79,8 @@ target_sources(glintfx_library PRIVATE
     polygon_corners.cpp
     polygon_corner_view.cpp
     polygon_corner_order.cpp
+    polygon_monotone.cpp
+    polygon_monotone_regions.cpp
     crossing_order.cpp
     sweep_event_queue.cpp
     sweep_status_tree.cpp

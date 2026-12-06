@@ -185,18 +185,20 @@ O cabeçalho passa a incluir `<span>` direto (hoje o recebe por `core/image_view
 
 ### 3.4 `include/glintfx/draw2d/renderer_2d.hpp`: os triângulos do atlas (A3, forma A da P-1, decidida), logo depois do par de triângulos com textura
 
+Nota (06/12, A3): o parâmetro `triangles` virou `atlas_triangles` em todo este texto e na API, por mudança mecânica de nome. Motivo: o portão noexcept casava o nome `triangles` com o contentor `piece_list::triangles` e reprovava `add_textured_triangles()`; o tipo não mudou.
+
 ```cpp
-    // Filled triangles textured from the image of the receipt `triangles.slot`
+    // Filled triangles textured from the image of the receipt `atlas_triangles.slot`
     // (texture_atlas.hpp), each vertex with its own position (world space, like fill_triangles),
     // tint and texel coordinate (gltfx_textured_vertex_2d, texture_region.hpp). The texel
     // coordinate is in texels of the IMAGE, not of the atlas: texel (0, 0) is the top-left
     // corner of the image, as fill_textured_triangles() says with the image in place of the
     // texture, so the center of its first texel is (0.5, 0.5) and (width, height) of the image
     // is its bottom-right corner, wherever in the atlas its cell is. The library moves each
-    // coordinate into the cell, adding the top-left corner of atlas.region_of(triangles.slot):
+    // coordinate into the cell, adding the top-left corner of atlas.region_of(atlas_triangles.slot):
     // the vertices sent are those fill_textured_triangles() sends for atlas.texture() with the
     // coordinates so moved. There is no mirror field: to mirror the image, write the texel
-    // coordinates mirrored. `triangles.vertices` and `indices` are read only during this call
+    // coordinates mirrored. `atlas_triangles.vertices` and `indices` are read only during this call
     // (docs/api-conventions.md R11). `fill_atlas_triangles` reads the vertices in order, three
     // at a time; `fill_indexed_atlas_triangles` reads each three indices as three vertices of the
     // span (two names, as fill_textured_triangles and fill_indexed_textured_triangles). Include
@@ -249,10 +251,10 @@ O cabeçalho passa a incluir `<span>` direto (hoje o recebe por `core/image_view
     // Proved by: draw2d_atlas_draw_parity_test (on a real context: triangles inside a cell read
     // no colour of the neighbouring cell; a stale receipt paints nothing).
     GLINTFX_API void fill_atlas_triangles(const gltfx_texture_atlas &atlas,
-                                          gltfx_atlas_triangles triangles,
+                                          gltfx_atlas_triangles atlas_triangles,
                                           gltfx_draw_layer layer = {}) noexcept;
     GLINTFX_API void fill_indexed_atlas_triangles(const gltfx_texture_atlas &atlas,
-                                                  gltfx_atlas_triangles triangles,
+                                                  gltfx_atlas_triangles atlas_triangles,
                                                   std::span<const std::uint32_t> indices,
                                                   gltfx_draw_layer layer = {}) noexcept;
 ```
@@ -344,7 +346,7 @@ As opções (1) da Q7 e da Q8 do plano (linhas 200 e 203), que o líder aprovou 
 | Q7: "a mesma leitura projetiva do `draw_texture_quad`" | "with the PROJECTIVE interpolation of draw_texture_quad()", o `degenerate_quad` decidido como lá, e a igualdade byte a byte com `draw_texture_quad` |
 | Q7, opção (2) recusada: sobrecarregar `draw_texture_quad` | nome novo; nenhuma sobrecarga |
 | Q8: "Coordenada da IMAGEM do recibo (0 até a largura e a altura dela)" | o segundo período da 3.4 |
-| Q8: "que a biblioteca traduz para a célula" | "The library moves each coordinate into the cell, adding the top-left corner of atlas.region_of(triangles.slot)" |
+| Q8: "que a biblioteca traduz para a célula" | "The library moves each coordinate into the cell, adding the top-left corner of atlas.region_of(atlas_triangles.slot)" |
 | Q8: "texel fora da imagem recusado, nunca preso nem repetido, como os triângulos de textura já fazem" | a recusa 7 da 3.4; a mesma regra de `fill_textured_triangles` (D-W8-672) |
 | Q8: "sem espelho no paint, porque o texel por vértice já expressa qualquer espelho" | `gltfx_atlas_triangles` não tem campo de espelho; "to mirror the image, write the texel coordinates mirrored" |
 | Q8: "a tinta é a de cada vértice" | `gltfx_atlas_triangles` não tem campo de tinta; a tinta é a de `gltfx_textured_vertex_2d`, branca e opaca por omissão (D-W8-464) |
@@ -435,7 +437,7 @@ A busca é recursiva, e por isso entra também o que está nas subpastas de `/us
 - **R6 (nome sem colisão): seção 5.**
 - **R7 (vocabulário, nunca frase): cumprida.** Nenhum motivo, contador ou token novo: as recusas reusam os nomes que já existem.
 - **R8, R9 e R10: não se aplicam.** Nenhum callback, nenhum evento de log.
-- **R11 (memória emprestada lida só durante a chamada): aplica-se a `triangles.vertices` e a `indices`.** O texto da 3.4 cita a R11, e o comentário de `gltfx_atlas_triangles` também, como o de `gltfx_image_view`. A lista de funções da R11 (`docs/api-conventions.md`, linha 199) e o "Proved by" dela ganham as duas chamadas e os dois casos de T4, na A3 (gêmeo 10 da seção 7.2). `draw_atlas_quad` não recebe memória emprestada: o recibo é valor, e por isso a R11 não se aplica a ele.
+- **R11 (memória emprestada lida só durante a chamada): aplica-se a `atlas_triangles.vertices` e a `indices`.** O texto da 3.4 cita a R11, e o comentário de `gltfx_atlas_triangles` também, como o de `gltfx_image_view`. A lista de funções da R11 (`docs/api-conventions.md`, linha 199) e o "Proved by" dela ganham as duas chamadas e os dois casos de T4, na A3 (gêmeo 10 da seção 7.2). `draw_atlas_quad` não recebe memória emprestada: o recibo é valor, e por isso a R11 não se aplica a ele.
 
 **Regras do `CONTRACT.md`:** no máximo 4 parâmetros (a P-1 inteira é por causa dela); o corpo ainda não existe, e linhas e níveis são da revisão de A2 e A3. A GL-21 substitui o §6.1 do `CONTRACT.md`: identificador em inglês, `snake_case`, sem `m_`.
 

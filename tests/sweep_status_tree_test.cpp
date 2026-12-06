@@ -53,9 +53,10 @@ int by_key(const void *context, std::uint32_t x, std::uint32_t u) noexcept {
     return keys[x] < keys[u] ? -1 : 1;
 }
 
-constexpr std::size_t kMaxDepth = 64;   // no AA tree of 2^16 keys comes close; deeper is broken
-constexpr std::size_t kStepBound = 256; // bound on any descent: a cycle in a broken tree stops here
-constexpr std::size_t kLogCapacity =
+constexpr std::size_t k_max_depth = 64; // no AA tree of 2^16 keys comes close; deeper is broken
+constexpr std::size_t k_step_bound =
+    256; // bound on any descent: a cycle in a broken tree stops here
+constexpr std::size_t k_log_capacity =
     256; // writes per operation; an insert or erase writes about 3 log n
 
 // The ONE rule set of a node (AA, Andersson 1993). The complete check and the local check both use
@@ -93,7 +94,7 @@ void walk(const sweep_status_tree &tree, std::uint32_t t, std::size_t depth,
     if (t == 0) {
         return;
     }
-    if (depth > kMaxDepth) {
+    if (depth > k_max_depth) {
         result.ok = false;
         return;
     }
@@ -140,7 +141,7 @@ check_result check_full(const sweep_status_tree &tree, std::size_t expected,
 // The root-to-node path of the node that holds seg, found by descent by key. False when it is not
 // reached by the descent, or when the path is too deep.
 struct path_t {
-    std::uint32_t node[kMaxDepth]{};
+    std::uint32_t node[k_max_depth]{};
     std::size_t size = 0;
 };
 
@@ -150,7 +151,7 @@ bool find_path(const sweep_status_tree &tree, const std::vector<std::uint32_t> &
     const std::uint32_t key = keys[seg];
     std::uint32_t t = tree.root;
     while (t != 0) {
-        if (path.size == kMaxDepth) {
+        if (path.size == k_max_depth) {
             return false;
         }
         path.node[path.size] = t;
@@ -178,8 +179,8 @@ struct tally {
     std::size_t max_height = 0;
 };
 
-constexpr std::size_t kInsert = 0;
-constexpr std::size_t kRemove = 1;
+constexpr std::size_t k_insert = 0;
+constexpr std::size_t k_remove = 1;
 
 // Local check (N = 2^16 and N = 2^12): every node the operation wrote, and its parent and
 // grandparent, are checked with the same rules. A written node that the descent by key does not
@@ -224,7 +225,7 @@ bool check_neighbours(const sweep_status_tree &tree, const std::vector<std::uint
     std::size_t steps = 0;
     std::uint32_t t = tree.root;
     while (t != 0) {
-        if (++steps > kStepBound) {
+        if (++steps > k_step_bound) {
             return false;
         }
         const aa_node &n = tree.nodes.data[t];
@@ -240,7 +241,7 @@ bool check_neighbours(const sweep_status_tree &tree, const std::vector<std::uint
     t = tree.root;
     steps = 0;
     while (t != 0) {
-        if (++steps > kStepBound) {
+        if (++steps > k_step_bound) {
             return false;
         }
         const aa_node &n = tree.nodes.data[t];
@@ -277,13 +278,13 @@ bool check_step(const sweep_status_tree &tree, const std::vector<std::uint32_t> 
     ++pt.local_checks;
     if (!check_local(tree, keys, log, pt)) {
         std::println("sweep_status_tree_test: N={} fase={} operacao={}: conferencia LOCAL pegou",
-                     keys.size(), phase_index == kInsert ? "insercao" : "remocao", t.ops);
+                     keys.size(), phase_index == k_insert ? "insercao" : "remocao", t.ops);
         return false;
     }
     if (!check_neighbours(tree, keys, live, k)) {
         std::println(
             "sweep_status_tree_test: N={} fase={} operacao={}: antecessor ou sucessor diverge",
-            keys.size(), phase_index == kInsert ? "insercao" : "remocao", t.ops);
+            keys.size(), phase_index == k_insert ? "insercao" : "remocao", t.ops);
         return false;
     }
     if (t.ops % period == 0) {
@@ -296,7 +297,7 @@ bool check_step(const sweep_status_tree &tree, const std::vector<std::uint32_t> 
             std::println(
                 "sweep_status_tree_test: N={} fase={} operacao={}: a completa achou o que a "
                 "local nao achou (escrita sem registro, ou ordem/altura)",
-                keys.size(), phase_index == kInsert ? "insercao" : "remocao", t.ops);
+                keys.size(), phase_index == k_insert ? "insercao" : "remocao", t.ops);
             return false;
         }
     }
@@ -313,7 +314,7 @@ bool phase_end(const sweep_status_tree &tree, const std::vector<std::uint32_t> &
     }
     if (!r.ok) {
         std::println("sweep_status_tree_test: N={} fim da fase={}: completa falhou", keys.size(),
-                     phase_index == kInsert ? "insercao" : "remocao");
+                     phase_index == k_insert ? "insercao" : "remocao");
     }
     return r.ok;
 }
@@ -327,7 +328,7 @@ std::uint32_t lcg_next(std::uint32_t &state, std::uint32_t modulus) {
 bool run_order(const std::vector<std::uint32_t> &order, const std::vector<std::uint32_t> &keys,
                std::size_t period, tally &t) {
     const glintfx::draw2d::batch_allocator allocator = glintfx::draw2d::default_batch_allocator();
-    std::array<std::uint32_t, kLogCapacity> buffer{};
+    std::array<std::uint32_t, k_log_capacity> buffer{};
     status_write_log log;
     log.indices = buffer.data();
     log.capacity = buffer.size();
@@ -349,13 +350,13 @@ bool run_order(const std::vector<std::uint32_t> &order, const std::vector<std::u
         live.insert(keys[seg]);
         ++live_count;
         ++t.ops;
-        ++t.phase[kInsert].ops;
-        if (!check_step(tree, keys, live, log, keys[seg], live_count, kInsert, period, t)) {
+        ++t.phase[k_insert].ops;
+        if (!check_step(tree, keys, live, log, keys[seg], live_count, k_insert, period, t)) {
             ok = false;
             break;
         }
     }
-    ok = ok && phase_end(tree, keys, live_count, kInsert, t);
+    ok = ok && phase_end(tree, keys, live_count, k_insert, t);
     for (std::size_t i = 0; ok && i < order.size(); ++i) {
         const std::uint32_t seg = order[i];
         log.count = 0;
@@ -367,13 +368,13 @@ bool run_order(const std::vector<std::uint32_t> &order, const std::vector<std::u
         live.erase(keys[seg]);
         --live_count;
         ++t.ops;
-        ++t.phase[kRemove].ops;
-        if (!check_step(tree, keys, live, log, keys[seg], live_count, kRemove, period, t)) {
+        ++t.phase[k_remove].ops;
+        if (!check_step(tree, keys, live, log, keys[seg], live_count, k_remove, period, t)) {
             ok = false;
             break;
         }
     }
-    ok = ok && phase_end(tree, keys, live_count, kRemove, t);
+    ok = ok && phase_end(tree, keys, live_count, k_remove, t);
     t.visits += tree.visits;
     glintfx::draw2d::status_release(allocator, tree);
     return ok;
@@ -413,10 +414,10 @@ bool run_size(std::size_t count, std::size_t period) {
                      "nos_locais={} completas={} | remocao: operacoes={} conferencias_locais={} "
                      "nos_locais={} "
                      "completas={} | tempo_s={:.2f} (so informacao)",
-                     count, names[o], ok, t.phase[kInsert].ops, t.phase[kInsert].local_checks,
-                     t.phase[kInsert].local_nodes, t.phase[kInsert].full_checks,
-                     t.phase[kRemove].ops, t.phase[kRemove].local_checks,
-                     t.phase[kRemove].local_nodes, t.phase[kRemove].full_checks, seconds.count());
+                     count, names[o], ok, t.phase[k_insert].ops, t.phase[k_insert].local_checks,
+                     t.phase[k_insert].local_nodes, t.phase[k_insert].full_checks,
+                     t.phase[k_remove].ops, t.phase[k_remove].local_checks,
+                     t.phase[k_remove].local_nodes, t.phase[k_remove].full_checks, seconds.count());
         all_ok = all_ok && ok;
         for (std::size_t p = 0; p < 2; ++p) {
             total.phase[p].ops += t.phase[p].ops;

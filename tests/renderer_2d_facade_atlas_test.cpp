@@ -85,9 +85,22 @@ struct seen_call {
 seen_call quad_seen;
 seen_call image_seen;
 
+// What the fake draw_atlas_triangles() was given: the texture, the receipt, the cell, the number of
+// vertices and whether the call is indexed (A3).
+struct triangles_seen {
+    int calls = 0;
+    const texture_2d_impl *texture = nullptr;
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+    glintfx::gltfx_rect_texel source{};
+    std::size_t vertices = 0;
+    bool indexed = false;
+};
+triangles_seen triangles_fake;
+
 void reset() {
     quad_seen = seen_call{};
     image_seen = seen_call{};
+    triangles_fake = triangles_seen{};
     context_is_open = true;
 }
 
@@ -239,6 +252,16 @@ void renderer_2d_impl::draw_atlas_image(const draw2d::atlas_image_call &call,
     image_seen.receipt = call.receipt;
 }
 
+void renderer_2d_impl::draw_atlas_triangles(const draw2d::atlas_triangles_call &call,
+                                            gltfx_draw_layer) noexcept {
+    ++triangles_fake.calls;
+    triangles_fake.texture = call.texture;
+    triangles_fake.receipt = call.receipt;
+    triangles_fake.source = call.source;
+    triangles_fake.vertices = call.vertices.size();
+    triangles_fake.indexed = call.indexed;
+}
+
 } // namespace glintfx
 
 // A2 Emenda 1 (c1): a moved-from atlas, drawn as a quad through the public handle, reaches the
@@ -273,5 +296,24 @@ GLINTFX_TEST(renderer_2d_facade_atlas_a_moved_atlas_image_is_handed_on_once_as_t
     GLINTFX_CHECK_EQ(image_seen.calls, 1);
     GLINTFX_CHECK(image_seen.texture == nullptr);
     GLINTFX_CHECK(image_seen.receipt == gltfx_draw_2d_refusal::texture_not_open);
+    static_cast<void>(target);
+}
+
+// A3, the facade: a moved-from atlas hands on the plain and the indexed call once each, as
+// texture_not_open, with no texture.
+GLINTFX_TEST(
+    renderer_2d_facade_atlas_a_moved_atlas_triangles_are_handed_on_once_as_texture_not_open) {
+    reset();
+    gltfx_renderer_2d renderer = opened_renderer();
+    gltfx_texture_atlas source = opened_atlas(renderer);
+    gltfx_texture_atlas target = std::move(source);
+    // NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: see above
+    // cppcheck-suppress accessMoved ; reason: see above
+    renderer.fill_atlas_triangles(source, glintfx::gltfx_atlas_triangles{}, gltfx_draw_layer{});
+    // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: closes the block
+    GLINTFX_CHECK_EQ(triangles_fake.calls, 1);
+    GLINTFX_CHECK(triangles_fake.texture == nullptr);
+    GLINTFX_CHECK(triangles_fake.receipt == gltfx_draw_2d_refusal::texture_not_open);
+    GLINTFX_CHECK(!triangles_fake.indexed);
     static_cast<void>(target);
 }

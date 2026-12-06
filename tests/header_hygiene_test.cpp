@@ -425,6 +425,24 @@ GLINTFX_TEST(atlas_quad_use_site_survives_hostile_system_headers) {
     GLINTFX_CHECK(static_cast<bool>(&glintfx::gltfx_renderer_2d::draw_atlas_quad));
 }
 
+// atlas_triangles_use_site_survives_hostile_system_headers - A3 (docs/auditoria-api-atlas-draw.md,
+// 7.2, gemeo 13): the two atlas triangle calls and the struct of their vertices are written as
+// uses under the SAME hostile include order. Compiled and never called, as the case above.
+GLINTFX_TEST(atlas_triangles_use_site_survives_hostile_system_headers) {
+    const auto draw = [](glintfx::gltfx_renderer_2d &renderer,
+                         const glintfx::gltfx_texture_atlas &atlas,
+                         std::span<const glintfx::gltfx_textured_vertex_2d> vertices,
+                         std::span<const std::uint32_t> indices) {
+        const glintfx::gltfx_atlas_triangles triangles{glintfx::gltfx_atlas_slot{}, vertices};
+        renderer.fill_atlas_triangles(atlas, triangles, glintfx::gltfx_draw_layer{});
+        renderer.fill_indexed_atlas_triangles(atlas, triangles, indices,
+                                              glintfx::gltfx_draw_layer{});
+    };
+    static_cast<void>(draw);
+    GLINTFX_CHECK(static_cast<bool>(&glintfx::gltfx_renderer_2d::fill_atlas_triangles));
+    GLINTFX_CHECK(static_cast<bool>(&glintfx::gltfx_renderer_2d::fill_indexed_atlas_triangles));
+}
+
 // core_error_use_sites_survive_hostile_system_headers - CE-8 finding:
 // closes the documented "no live target for USE-SITE collision" gap
 // above, for CORE-ERROR specifically. Every frozen public identifier

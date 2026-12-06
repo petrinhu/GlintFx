@@ -87,6 +87,19 @@ struct atlas_quad_call {
     gltfx_texture_paint paint{};
     gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
 };
+
+// What one fill_atlas_triangles() or fill_indexed_atlas_triangles() call submits (A3): the atlas
+// texture, the receipt the facade read at the call (none when it is current), the image's cell in
+// texels of the atlas (its top-left corner is added to each texel coordinate, its size is the
+// image's), and the vertices and indices, read only during the call.
+struct atlas_triangles_call {
+    const texture_2d_impl *texture = nullptr;
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+    gltfx_rect_texel source{};
+    std::span<const gltfx_textured_vertex_2d> vertices;
+    std::span<const std::uint32_t> indices;
+    bool indexed = false;
+};
 } // namespace draw2d
 
 // What the renderer asks of its context (D-API-07: it makes ITS OWN context current before it
@@ -184,6 +197,10 @@ struct renderer_2d_impl {
     // degenerate quad and the pixel range in that order.
     void draw_atlas_quad(const draw2d::atlas_quad_call &call, const gltfx_quad_world &corners,
                          gltfx_draw_layer layer) noexcept;
+    // The atlas triangles (A3, renderer_2d_impl_textures.cpp): an empty call checks its receipt
+    // only; any other is checked, moved into the cell and kept as a textured triangle piece.
+    void draw_atlas_triangles(const draw2d::atlas_triangles_call &call,
+                              gltfx_draw_layer layer) noexcept;
     // The textured triangles (T5, renderer_2d_impl_textures.cpp): an empty call is nothing; the
     // rest is checked in the order of triangle_list_check.hpp (the counts, the indices, the values
     // with the texel coordinates), then the texture (not open, another renderer's, a texel
@@ -263,6 +280,10 @@ struct renderer_2d_impl {
     // reads (triangle_pixel_vertices) go into the piece list with the texture's GL name.
     void keep_textured_triangle_call(const draw2d::textured_triangle_call &call,
                                      gltfx_draw_layer layer) noexcept;
+    // The atlas triangles kept as one textured triangle piece, moved into the cell by the
+    // conversion (the origin is added there, not in a copy: triangle_pixel_vertices.hpp).
+    void keep_atlas_triangle_call(const draw2d::atlas_triangles_call &call,
+                                  gltfx_draw_layer layer) noexcept;
     // The one path of both triangle methods: an empty call is nothing; the rest is checked, refused
     // whole and counted once, or kept as one piece in the paint order (S2b).
     void submit_triangles(std::span<const gltfx_vertex_2d_world> vertices,

@@ -110,10 +110,10 @@
 namespace glintfx {
 
 struct renderer_2d_impl;
-// draw_atlas_image() and draw_atlas_quad() take these two; <glintfx/draw2d/texture_atlas.hpp>
-// declares them.
+// The calls that draw from an atlas take these; <glintfx/draw2d/texture_atlas.hpp> declares them.
 class gltfx_texture_atlas;
 struct gltfx_atlas_paint;
+struct gltfx_atlas_triangles;
 
 // Internal access to the private layout, for the library's own code
 // only - the same "friend struct" shape gltfx_gl_context uses. Never
@@ -749,6 +749,57 @@ class gltfx_renderer_2d {
     GLINTFX_API void fill_indexed_textured_triangles(
         const gltfx_texture_2d &texture, std::span<const gltfx_textured_vertex_2d> vertices,
         std::span<const std::uint32_t> indices, gltfx_draw_layer layer = {}) noexcept;
+
+    // Filled triangles textured from the image of the receipt `atlas_triangles.slot`
+    // (texture_atlas.hpp), each vertex with its own position (world space, like fill_triangles),
+    // tint and texel coordinate (gltfx_textured_vertex_2d, texture_region.hpp). The texel
+    // coordinate is in texels of the IMAGE, not of the atlas: texel (0, 0) is the top-left
+    // corner of the image, as fill_textured_triangles() says with the image in place of the
+    // texture, so the center of its first texel is (0.5, 0.5) and (width, height) of the image
+    // is its bottom-right corner, wherever in the atlas its cell is. The library moves each
+    // coordinate into the cell, adding the top-left corner of
+    // atlas.region_of(atlas_triangles.slot): the vertices sent are those fill_textured_triangles()
+    // sends for atlas.texture() with the coordinates so moved. There is no mirror field: to mirror
+    // the image, write the texel coordinates mirrored. `atlas_triangles.vertices` and `indices` are
+    // read only during this call (docs/api-conventions.md R11). `fill_atlas_triangles` reads the
+    // vertices in order, three at a time; `fill_indexed_atlas_triangles` reads each three indices
+    // as three vertices of the span (two names, as fill_textured_triangles and
+    // fill_indexed_textured_triangles). Include <glintfx/draw2d/texture_atlas.hpp> to call them.
+    //
+    // One call is one piece. An empty call (no vertices, or no indices) paints nothing and sends
+    // nothing, and only its receipt is checked, at the call: texture_not_open if the atlas was
+    // moved from, then region_other_atlas, then stale_region, as below, and never the renderer
+    // the atlas was opened on. If one of them applies, the empty call is one piece, refused for
+    // that reason and counted in the counter a call with vertices uses for it; if none applies,
+    // it is not a piece and counts nothing. Any other call is refused WHOLE, counted once in the
+    // report, never an exception, for the first of these reasons, in this order:
+    //   1. more than 2^32 vertices, which a 32-bit index cannot address: too_many_vertices;
+    //   2. a vertex count (no indices) or an index count that is not a multiple of three:
+    //      count_not_multiple_of_three;
+    //   3. an index that is not a vertex of this span: index_out_of_range;
+    //   4. a NaN in any position, tint or texel coordinate: not_a_number; then an infinity in any
+    //      of them: infinite;
+    //   5. texture_not_open (the atlas was moved from), then texture_other_renderer (the atlas
+    //      was opened on another renderer);
+    //   6. region_other_atlas, then stale_region: the receipt, as draw_atlas_image() says;
+    //   7. a texel coordinate outside 0..width by 0..height of the image (its edges are inside):
+    //      region_out_of_range. The coordinate is checked as it was written, before it is moved
+    //      into the cell. A coordinate past an edge is refused, never clamped nor repeated, so a
+    //      triangle reads only the cell of its own image (texture_atlas.hpp, THE CELL);
+    //   8. a position that the batch transform turns into a pixel coordinate larger in magnitude
+    //      than about 1.7e38, where the vertex program would overflow: pixel_position_out_of_range.
+    // The receipt is read at this call. Nothing reads it again: a piece kept before
+    // release_slot() stays in the frame, and shows what the texture holds when the batch is sent
+    // (texture_atlas.hpp, NOT A BARRIER). A piece of these calls is painted, counted and sent as a
+    // piece of fill_textured_triangles() on atlas.texture() is: right after a textured piece of
+    // the same atlas, it is drawn in the same draw call.
+    GLINTFX_API void fill_atlas_triangles(const gltfx_texture_atlas &atlas,
+                                          gltfx_atlas_triangles atlas_triangles,
+                                          gltfx_draw_layer layer = {}) noexcept;
+    GLINTFX_API void fill_indexed_atlas_triangles(const gltfx_texture_atlas &atlas,
+                                                  gltfx_atlas_triangles atlas_triangles,
+                                                  std::span<const std::uint32_t> indices,
+                                                  gltfx_draw_layer layer = {}) noexcept;
 
     // A filled ellipse (core/ellipse.hpp; a circle when its two radii are
     // equal): `ellipse.radius_x` and `ellipse.radius_y` turned by

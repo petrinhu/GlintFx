@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 
 #include <glintfx/core/atlas_allocator.hpp>
 #include <glintfx/core/color.hpp>
@@ -18,8 +19,8 @@
 // holds it, and draws the image by that receipt, which the drawing call checks:
 //     renderer.draw_atlas_image(atlas, {slot, mirror, tint}, rect);
 // region_of() says where the image is in texture(), for the other textured calls of renderer_2d.hpp
-// (a part of the image, triangles), and draw_atlas_quad() draws it into a free quadrilateral, for
-// example
+// (a part of the image, triangles), draw_atlas_quad() draws it into a free quadrilateral, and
+// fill_atlas_triangles() draws triangles whose texels are in the image, for example
 //     renderer.draw_texture(atlas.texture(), {{atlas.region_of(slot).value(), mirror}, tint},
 //     rect);
 //
@@ -172,6 +173,15 @@ struct gltfx_atlas_paint {
     gltfx_atlas_slot slot{};
     gltfx_texture_mirror mirror = gltfx_texture_mirror::none;
     gltfx_rgba tint{1.0F, 1.0F, 1.0F, 1.0F};
+};
+
+// What fill_atlas_triangles() and fill_indexed_atlas_triangles() (renderer_2d.hpp) draw: the
+// receipt of one image of the atlas, and the vertices of the triangles, whose texel coordinates
+// are in texels of THAT image (renderer_2d.hpp says how they are read). The vertices are read
+// only during the call that receives this value, and never kept (docs/api-conventions.md R11).
+struct gltfx_atlas_triangles {
+    gltfx_atlas_slot slot{};
+    std::span<const gltfx_textured_vertex_2d> vertices{};
 };
 
 class gltfx_texture_atlas {

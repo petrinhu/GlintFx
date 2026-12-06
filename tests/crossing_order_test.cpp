@@ -71,7 +71,7 @@ rational_point crossing(ipt a, ipt b, ipt c, ipt d) {
 
 // Sign of the rational point against the other one, in point_before order (x, then y). Both
 // denominators are cleared with their signs.
-int oracle_compare_points(rational_point p, rational_point q) {
+int oracle_compare_points(const rational_point &p, const rational_point &q) {
     const std::int64_t lhs = p.xn * q.den;
     const std::int64_t rhs = q.xn * p.den;
     const int sign_den = sgn(p.den) * sgn(q.den);
@@ -84,7 +84,7 @@ int oracle_compare_points(rational_point p, rational_point q) {
     return sgn(ly - ry) * sign_den;
 }
 
-int oracle_compare_to_point(rational_point p, ipt q) {
+int oracle_compare_to_point(const rational_point &p, const ipt &q) {
     const std::int64_t lhs = p.xn - q.x * p.den;
     const int by_x = sgn(lhs) * sgn(p.den);
     if (by_x != 0) {
@@ -199,7 +199,7 @@ void antisymmetry_and_transitivity() {
     std::size_t cases = 0;
     std::size_t bad = 0;
     for (int trial = 0; trial < 400; ++trial) {
-        ipt pts[12];
+        ipt pts[12]{};
         for (ipt &p : pts) {
             p = ipt{next(), next()};
         }

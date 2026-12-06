@@ -58,7 +58,7 @@ void count_case(bool ok, std::string_view name) {
 }
 
 constexpr std::uint64_t k_floor_inputs = 65536;
-constexpr double k_ceiling_r = 16384.0;
+constexpr std::int64_t k_ceiling_r = 16384;
 
 // The single precision ulp of M (a power of two): M * 2^-23, exact in double.
 double ulp_of(double m) { return m * std::ldexp(1.0, -23); }
@@ -253,6 +253,7 @@ std::vector<unit_edge> make_h2_v1(std::uint32_t) {
 // H1 v2 (D-WP1-0281): inclined grid, step 1 ulp, exactly 65536 crossings of input.
 std::vector<unit_edge> make_h1_v2(std::uint32_t) {
     std::vector<unit_edge> list;
+    list.reserve(512);
     for (std::int64_t i = 0; i < 256; ++i) {
         list.push_back({-4096, i - 1543, 4096, i + 1543});
     }
@@ -265,6 +266,7 @@ std::vector<unit_edge> make_h1_v2(std::uint32_t) {
 // H2 v2 (D-WP1-0281): a wide fan, with many edges within one ulp of the same crossing.
 std::vector<unit_edge> make_h2_v2(std::uint32_t) {
     std::vector<unit_edge> list;
+    list.reserve(256);
     for (std::int64_t k = 0; k < 256; ++k) {
         list.push_back({-1000 - k, k - 128, 1000, 1 - (k - 128)});
     }
@@ -277,7 +279,7 @@ std::vector<unit_edge> make_h2_v2(std::uint32_t) {
 std::vector<unit_edge> make_h3(std::uint32_t seed) {
     std::vector<unit_edge> list;
     std::uint32_t s = seed;
-    auto next = [&s]() {
+    const auto next = [&s]() {
         s = s * 1664525u + 1013904223u;
         return static_cast<std::int64_t>((s >> 8) % 129) - 64;
     };
@@ -294,9 +296,9 @@ std::vector<unit_edge> make_h3(std::uint32_t seed) {
 using units_maker = std::vector<unit_edge> (*)(std::uint32_t seed);
 
 struct measured {
-    const char *family;
-    double m;
-    std::uint32_t seed;
+    const char *family = nullptr;
+    double m = 0.0;
+    std::uint32_t seed = 0;
     call_result c;
 };
 
@@ -414,7 +416,7 @@ GLINTFX_TEST(polygon_crossings_hostile_families) {
     count_case(g2, "G2: R = 0 exato em H1 v1 e H2 v1");
 
     // G3: each v2 family gives the same counts in both magnitudes.
-    auto same = [](const measured &x, const measured &y) {
+    const auto same = [](const measured &x, const measured &y) {
         return x.c.input == y.c.input && x.c.created == y.c.created && x.c.r == y.c.r &&
                x.c.rounds == y.c.rounds && x.c.comparisons == y.c.comparisons;
     };
@@ -438,7 +440,7 @@ GLINTFX_TEST(polygon_crossings_hostile_families) {
     const std::int64_t r3v1 = worst_r(h3v1);
     const std::int64_t r1v2 = worst_r(h1v2);
     const std::int64_t r2v2 = worst_r(h2v2);
-    std::println("R_max H1v1={} H2v1={} H3v1={} H1v2={} H2v2={} (limite {:.0f})", r1v1, r2v1, r3v1,
+    std::println("R_max H1v1={} H2v1={} H3v1={} H1v2={} H2v2={} (limite {})", r1v1, r2v1, r3v1,
                  r1v2, r2v2, k_ceiling_r);
 
     const bool c1 = all_accepted(h1v1) && all_accepted(h2v1) && all_accepted(h3v1) &&

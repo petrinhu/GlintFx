@@ -344,7 +344,7 @@ void crossing_on_its_own_point_is_zero() {
 // A filter-only predicate that answers 0 when it does not vouch fails here (the sabotage).
 void near_degenerate_family_needs_exact_path() {
     constexpr double offset = 1048576.0; // 2^20
-    const auto shifted = [offset](ipt p) {
+    const auto shifted = [](ipt p) {
         return gltfx_vec2_world{static_cast<double>(p.x) + offset,
                                 static_cast<double>(p.y) + offset};
     };

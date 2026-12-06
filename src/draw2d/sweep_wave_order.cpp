@@ -9,7 +9,7 @@ namespace glintfx::draw2d {
 
 namespace {
 
-const polygon_piece &segment_of(sweep_side_view view, std::uint32_t id) noexcept {
+const polygon_piece &segment_of(const sweep_side_view &view, std::uint32_t id) noexcept {
     return view.segs[id];
 }
 

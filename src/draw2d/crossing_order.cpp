@@ -104,7 +104,7 @@ struct fcross {
     fv D;
 };
 
-fcross fcrossing(fpt a, fpt b, fpt c, fpt d) noexcept {
+fcross fcrossing(const fpt &a, const fpt &b, const fpt &c, const fpt &d) noexcept {
     const fv ux = sub(b.x, a.x);
     const fv uy = sub(b.y, a.y);
     const fv vx = sub(d.x, c.x);

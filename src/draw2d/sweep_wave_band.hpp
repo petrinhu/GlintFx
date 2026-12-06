@@ -16,6 +16,11 @@ namespace glintfx::draw2d {
 
 // Everything one query reads: the allocator for the output, the tree, the segments, and the point.
 struct band_query {
+    // reason: reference member, bound by aggregate init at every construction site; a default
+    // initializer (default_batch_allocator()) would let a site that forgets the caller's allocator
+    // compile and silently bypass it, including the failing allocator of the out-of-memory tests
+    // (R3).
+    // cppcheck-suppress uninitMemberVarNoCtor
     const batch_allocator &allocator;
     const sweep_status_tree &tree;
     sweep_side_view view;

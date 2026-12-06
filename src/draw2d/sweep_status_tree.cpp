@@ -14,7 +14,7 @@ enum class walk : std::uint8_t { by_compare, leftmost, rightmost };
 // One erase in progress: the tree it changes, the order its descent follows, and the fault flag.
 struct erase_job {
     sweep_status_tree &tree;
-    status_order order;
+    status_order order{};
     bool fault = false;
 };
 

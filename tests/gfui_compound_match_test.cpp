@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <glintfx/gfui/node_view.hpp>
@@ -669,4 +670,110 @@ GLINTFX_TEST(match_compound_call_order_and_short_circuit_over_counting_tree) {
                 cases.size());
     std::printf("SCANCOUNT gfui_compound_match_test.call_order_short_circuit_cases=%zu\n",
                 cases.size());
+}
+
+// GFSS-IDENT-ESCAPE-DECODE (D-WP1-0122), end to end: real selector text
+// through the real parser into the real matcher. The node is built by
+// the eight-fact contract; the selector is parsed, never hand-built.
+GLINTFX_TEST(match_compound_decodes_escaped_class_and_id_before_comparing) {
+    using glintfx::gfui::detail::match_compound;
+    using glintfx::gfui::detail::match_verdict;
+    using glintfx::style::detail::parse_selector_list;
+    using glintfx::test::fake_arena::arena;
+    using glintfx::test::fake_arena::entry;
+    using glintfx::test::fake_arena::k_no_index;
+    using glintfx::test::fake_arena::view;
+
+    arena tree;
+    const std::size_t decoded = tree.add(entry{
+        .tag = "p",
+        .id = "123",
+        .classes = {"a:b", "x\\41"},
+        .attributes = {},
+        .state = glintfx::gfui::gltfx_node_state::none,
+        .parent = k_no_index,
+        .previous_sibling = k_no_index,
+        .next_sibling = k_no_index,
+        .child_count = 0,
+        .first_child = k_no_index,
+    });
+    const std::size_t decoy = tree.add(entry{
+        .tag = "p",
+        .id = "",
+        .classes = {"a\\:b", "xA"},
+        .attributes = {},
+        .state = glintfx::gfui::gltfx_node_state::none,
+        .parent = k_no_index,
+        .previous_sibling = k_no_index,
+        .next_sibling = k_no_index,
+        .child_count = 0,
+        .first_child = k_no_index,
+    });
+    const auto node_decoded = view(tree, decoded);
+    const auto node_decoy = view(tree, decoy);
+
+    const auto dot = parse_selector_list(".a\\:b");
+    GLINTFX_CHECK(dot.ok);
+    if (dot.ok) {
+        const auto &compound = dot.value.selectors.front().head;
+        GLINTFX_CHECK(match_compound(compound, node_decoded) == match_verdict::matched);
+        GLINTFX_CHECK(match_compound(compound, node_decoy) == match_verdict::rejected);
+    }
+    const auto id = parse_selector_list("#\\31 23");
+    GLINTFX_CHECK(id.ok);
+    if (id.ok) {
+        GLINTFX_CHECK(match_compound(id.value.selectors.front().head, node_decoded) ==
+                      match_verdict::matched);
+    }
+    // Decoded ONCE: `.x\5c 41` names the class x\41, so the node holding
+    // "xA" must not match. A second decode would turn x\41 into xA.
+    const auto once = parse_selector_list(".x\\5c 41");
+    GLINTFX_CHECK(once.ok);
+    if (once.ok) {
+        const auto &compound = once.value.selectors.front().head;
+        GLINTFX_CHECK(match_compound(compound, node_decoded) == match_verdict::matched);
+        GLINTFX_CHECK(match_compound(compound, node_decoy) == match_verdict::rejected);
+    }
+}
+
+// Ownership (D-WP1-0122, the risk this fatia introduces): a selector
+// whose name is now an owned std::string must still match after the
+// result is MOVED into a vector that grows and reallocates. Run under
+// ASan (--sanitizer-only); a view left pointing into the old buffer
+// would be a use-after-free there.
+GLINTFX_TEST(parsed_selector_moved_then_matched_is_still_correct_under_asan) {
+    using glintfx::gfui::detail::match_compound;
+    using glintfx::gfui::detail::match_verdict;
+    using glintfx::style::detail::gfss_complex_selector;
+    using glintfx::style::detail::parse_selector_list;
+    using glintfx::test::fake_arena::arena;
+    using glintfx::test::fake_arena::entry;
+    using glintfx::test::fake_arena::k_no_index;
+    using glintfx::test::fake_arena::view;
+
+    auto parsed = parse_selector_list(".a\\:b#x");
+    GLINTFX_CHECK(parsed.ok);
+    if (!parsed.ok) {
+        return;
+    }
+    std::vector<gfss_complex_selector> moved;
+    moved.push_back(std::move(parsed.value.selectors.front()));
+    for (std::size_t i = 0; i < 256; ++i) {
+        moved.push_back(gfss_complex_selector{});
+    }
+    arena tree;
+    const std::size_t node_index = tree.add(entry{
+        .tag = "p",
+        .id = "x",
+        .classes = {"a:b"},
+        .attributes = {},
+        .state = glintfx::gfui::gltfx_node_state::none,
+        .parent = k_no_index,
+        .previous_sibling = k_no_index,
+        .next_sibling = k_no_index,
+        .child_count = 0,
+        .first_child = k_no_index,
+    });
+    GLINTFX_CHECK(match_compound(moved.front().head, view(tree, node_index)) ==
+                  match_verdict::matched);
 }

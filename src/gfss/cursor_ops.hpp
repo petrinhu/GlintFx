@@ -65,16 +65,27 @@ namespace glintfx::style::detail {
     return static_cast<unsigned char>(cursor.source[index]);
 }
 
+// True when the cursor sits on a CR whose next byte is LF: the two bytes
+// are ONE line break (D-WP1-0121, CSS Syntax 3 section 3.3).
+[[nodiscard]] constexpr bool at_crlf(const gltfx_gfss_cursor &cursor) noexcept {
+    return is_carriage_return(peek(cursor)) && peek(cursor, 1) == '\n';
+}
+
 // Consumes exactly one CODE POINT: 1 byte if ASCII, N bytes if a
 // multi-byte UTF-8 lead byte (utf8_sequence_length above) - clamped to
 // never read past source.size(), so a truncated trailing sequence at
 // EOF still advances to the end instead of reading out of bounds.
 // column counts CODE POINTS, not bytes, so a diagnostic's column means
-// what a human counts reading the line - is_newline() (code_point.hpp)
-// is the SAME "U+000A only" definition the rest of this scanner uses,
-// not CR/CRLF (see that file's own header comment on why).
+// what a human counts reading the line. A CR that begins a CR LF pair
+// advances one byte and counts NO line: the LF after it does the
+// counting, so the pair is one break. is_newline() (code_point.hpp)
+// classifies LF, CR and FF as breaks.
 constexpr void advance_code_point(gltfx_gfss_cursor &cursor) noexcept {
     if (at_end(cursor)) {
+        return;
+    }
+    if (at_crlf(cursor)) {
+        ++cursor.byte_offset;
         return;
     }
     const auto lead_byte = static_cast<unsigned char>(cursor.source[cursor.byte_offset]);
@@ -91,6 +102,20 @@ constexpr void advance_code_point(gltfx_gfss_cursor &cursor) noexcept {
         ++cursor.column;
     }
     cursor.byte_offset += step;
+}
+
+// Consumes one WHOLE line break: a CR LF pair as one unit (two bytes,
+// one line), or a lone LF, CR or FF exactly as advance_code_point()
+// does. Used where the grammar takes "one newline" as a single unit
+// (a string continuation, the optional space after a hex escape).
+constexpr void advance_newline(gltfx_gfss_cursor &cursor) noexcept {
+    if (at_crlf(cursor)) {
+        cursor.byte_offset += 2;
+        ++cursor.line;
+        cursor.column = 1;
+        return;
+    }
+    advance_code_point(cursor);
 }
 
 } // namespace glintfx::style::detail

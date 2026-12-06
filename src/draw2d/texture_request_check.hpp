@@ -32,6 +32,19 @@ namespace glintfx::draw2d {
 check_texture_request(const glintfx::gltfx_image_view &image,
                       const glintfx::gltfx_texture_2d_desc &desc) noexcept;
 
+// The size of a texture made with no image of its own (texture_upload.hpp,
+// create_blank_texture_object).
+struct blank_texture_size {
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+};
+
+// The checked request of a blank texture: the same checks as check_texture_request() for the sides,
+// the filter and the reduced levels, in that order, and none of the checks of an image view.
+[[nodiscard]] glintfx::gltfx_rslt<std::uint32_t>
+check_blank_texture_request(const blank_texture_size &size,
+                            const glintfx::gltfx_texture_2d_desc &desc) noexcept;
+
 // True for a value of gltfx_texture_filter this build knows. The one list of the known filters:
 // the texture request (above) and the texture atlas (atlas_cell.hpp) both ask it, so a value
 // appended to the enum is known to both once it is added here.

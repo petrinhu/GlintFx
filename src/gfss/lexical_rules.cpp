@@ -80,7 +80,7 @@ void consume_escaped_code_point(gltfx_gfss_cursor &cursor) noexcept {
         ++hex_digits_consumed;
     }
     if (is_whitespace(peek(cursor))) {
-        advance_code_point(cursor);
+        advance_newline(cursor); // one optional space: a CR LF pair is one, not two (D-WP1-0121)
     }
 }
 

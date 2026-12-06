@@ -75,6 +75,9 @@ section for what is still being built.
 - **[API Reference: Draw 2D shapes](API-Draw-2D-Shapes)** - the filled and
   outlined shapes (triangles, lines, rectangles, ellipses), the line caps,
   the outline alignments, and how smooth curves are drawn.
+- **[API Reference: PNG images](API-PNG)** - decoding a PNG file into
+  pixels, making a texture from them, and reading what the file says about
+  its size, colour and text. Interlaced PNG files are not decoded yet.
 - **[API Reference: Node View](API-Node-View)** - the one contract from
   the future style engine that is already public and stable: the table
   of callbacks your own UI tree implements so glintfx can inspect it.
@@ -90,7 +93,7 @@ they may change before they are called stable.
 
 ### Experimental parts
 
-Two parts of glintfx are installed with its headers but marked **experimental**: reading a whole file into memory (`glintfx/platform/asset/file.hpp`) and the pieces of the future style-sheet engine (`glintfx/gfss/`). "Experimental" means you can try them, but they may change or disappear in any later version, even one whose number suggests only a small change. Do not build something you ship on them yet. They get no page here until that label is removed; the main README's ["Status"](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction) section says what each one does.
+Three parts of glintfx are installed with its headers but marked **experimental**: reading a whole file into memory (`glintfx/platform/asset/file.hpp`), reading a PNG file from disk and decoding it in one call (`glintfx/platform/asset/png_file.hpp`), and the pieces of the future style-sheet engine (`glintfx/gfss/`). "Experimental" means you can try them, but they may change or disappear in any later version, even one whose number suggests only a small change. Do not build something you ship on them yet. They get no page of their own here until that label is removed (the [PNG images](API-PNG) page mentions the PNG file reader, with its label); the main README's ["Status"](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction) section says what each one does.
 
 ## A word about the license, before you invest time
 

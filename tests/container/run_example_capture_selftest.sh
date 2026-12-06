@@ -131,7 +131,7 @@ selftest_table_shapes() {
 
 selftest_table_textures() {
     example_facts textures && [ "$EXAMPLE_NAME" = textures ] && [ "$EXAMPLE_FRAMES" = 30 ] &&
-        [ "$PROBE_SETS" = "estaticas:textures_probes.txt:77" ]
+        [ "$PROBE_SETS" = "estaticas:textures_probes.txt:89" ]
 }
 
 selftest_table_sprite_shadows() {

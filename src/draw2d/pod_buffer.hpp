@@ -2,9 +2,10 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdlib>
 #include <limits>
 #include <type_traits>
+
+#include "core/heap_c.hpp"
 
 // draw2d/pod_buffer.hpp - R2D-BATCH (docs/plano-w7d.md sec. 4.3, D-W7D-18; extracted from
 // triangle_batch in B4, GODS_LAWS.md L-33: the growable block of trivially copyable elements was
@@ -25,9 +26,9 @@ struct batch_allocator {
 
 [[nodiscard]] inline batch_allocator default_batch_allocator() noexcept {
     return batch_allocator{[](void *block, std::size_t bytes) noexcept -> void * {
-                               return std::realloc(block, bytes);
+                               return glintfx::heap_c::reallocate(block, bytes);
                            },
-                           [](void *block) noexcept { std::free(block); }};
+                           [](void *block) noexcept { glintfx::heap_c::release(block); }};
 }
 
 // A growable block of trivially copyable elements: {data, size, capacity}.

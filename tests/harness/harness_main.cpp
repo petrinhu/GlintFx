@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <charconv>
 #include <exception>
 #include <print>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 #include "check.hpp"
 #include "test_registry.hpp"
@@ -143,6 +145,40 @@ int run_named_case(std::string_view name) {
     return run_single_case(*c) ? 0 : 1;
 }
 
+// "--shard=i/N": the shard this process runs (see shard_spec in test_registry.hpp). Returns false
+// on a malformed value: an index outside [0, N) or a count of zero must not run a silent empty
+// shard (GL-40).
+bool parse_shard_option(std::string_view arg, glintfx::test::shard_spec &spec) {
+    constexpr std::string_view k_prefix = "--shard=";
+    if (!arg.starts_with(k_prefix)) {
+        return false;
+    }
+    const std::string_view body = arg.substr(k_prefix.size());
+    const std::size_t slash = body.find('/');
+    if (slash == std::string_view::npos) {
+        return false;
+    }
+    std::size_t index = 0;
+    std::size_t count = 0;
+    const std::string_view index_text = body.substr(0, slash);
+    const std::string_view count_text = body.substr(slash + 1);
+    const auto first =
+        std::from_chars(index_text.data(), index_text.data() + index_text.size(), index);
+    const auto second =
+        std::from_chars(count_text.data(), count_text.data() + count_text.size(), count);
+    if (first.ec != std::errc{} || first.ptr != index_text.data() + index_text.size()) {
+        return false;
+    }
+    if (second.ec != std::errc{} || second.ptr != count_text.data() + count_text.size()) {
+        return false;
+    }
+    if (count == 0 || index >= count) {
+        return false;
+    }
+    spec = glintfx::test::shard_spec{index, count};
+    return true;
+}
+
 void print_summary(std::size_t total, int failures) {
     std::println("--- {} case(s), {} failure(s) ---", total, failures);
 }
@@ -161,13 +197,27 @@ void print_summary(std::size_t total, int failures) {
 // the check stopped looking at main later, llvm/llvm-project#227988).
 // NOLINTNEXTLINE(bugprone-exception-escape,misc-const-correctness) reason: see the two notes above
 int main(int argc, char **argv) {
+    // An optional leading "--shard=i/N" selects the shard of a sweep case; the rest is as before.
+    int first = 1;
+    if (argc >= 2 && std::string_view{argv[1]}.starts_with("--shard=")) {
+        glintfx::test::shard_spec spec;
+        if (!parse_shard_option(argv[1], spec)) {
+            std::println(stderr,
+                         "harness: malformed shard option \"{}\" (want --shard=i/N, 0 <= i < N)",
+                         argv[1]);
+            return 2;
+        }
+        glintfx::test::set_shard(spec);
+        first = 2;
+    }
+
     if (argc == 2 && std::string_view{argv[1]} == "--list") {
         print_case_list();
         return 0;
     }
 
-    if (argc == 2) {
-        return run_named_case(argv[1]);
+    if (argc - first == 1) {
+        return run_named_case(argv[first]);
     }
 
     const int failures = run_all_cases();

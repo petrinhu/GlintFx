@@ -8,6 +8,45 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.8.0.0] - 2026-12-05
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the library now reads PNG files, a new public feature. `find_package(glintfx 0.8)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.7)` against it (`SameMinorVersion`), so a consumer asks for `0.8`. No public declaration was removed or changed in a way that stops a program from compiling; the one new enum value is appended, and the other changes to the public headers are comments. See "Added" for the PNG reader.
+
+This section covers what changed after `v0.7.1.0`.
+
+### Added
+
+- **Reading PNG files** (`include/glintfx/image/`: `png_decode.hpp`, `png_decode_owned.hpp`, `png_info.hpp`, `png_color.hpp` and `png_text.hpp`). glintfx now decodes PNG files with its own decoder, decompression included, so it still depends on nothing beyond the standard library and the operating system. The decoder reads a file that is already in memory and writes into memory you give it: `gltfx_png_decode_sizes()` says how many bytes the pixels and a working area need, and `gltfx_png_decode()` writes the image, row by row from the top, at a row length you may make longer than the smallest. No call of `png_decode.hpp` asks for memory when it succeeds. `gltfx_png_decode_owned()`, header-only, asks for that memory on your side of the library and decodes in one call, and `gltfx_png_texture_view()` turns the result into the `gltfx_image_view` that `create_texture()` reads, without a copy. Every colour type and bit depth that PNG allows comes out as 8-bit RGBA with straight alpha (`gltfx_png_output_format::rgba8`): a 16-bit value is rounded to 8 bits, and a palette, the transparency of a `tRNS` chunk and 1-, 2- and 4-bit values are expanded. The colour is never converted: no gamma and no colour profile is applied, and the pixels are labelled sRGB or linear light by what the file declares. `gltfx_png_read_color()` says what the file declares about colour and which of its colour chunks decides, so you can convert the pixels yourself or refuse the file; `gltfx_png_read_info()` reads the size, bit depth, colour type, interlacing, animation, background colour and pixel size without decoding a pixel; `gltfx_png_read_text()` hands over the text chunks as the file stores them. Every call takes a `gltfx_png_read_options`: by default, an image wider or taller than 2^24 pixels, or with more than 2^28 pixels in all (16384 x 16384), is refused before any memory is asked for, and every checksum is checked; you can change both. Whatever the file holds, each call ends in a success or in a refusal that names what is wrong; the headers say exactly what that covers and how it is tested. The calls keep no state, so several may run at the same time on different threads, on the same file too, as long as no two of them write into memory that overlaps. The `0.7.0.0` notes below say that glintfx does not open or decode image files: for PNG files, that no longer holds.
+- **Reading a PNG file from disk in one call, experimental** (`include/glintfx/platform/asset/png_file.hpp`). `gltfx_png_load_file()` reads the whole file with `gltfx_load_file_bytes()` and decodes it with `gltfx_png_decode_owned()`, and every refusal names the file in `path()`, as long as there is memory to attach the name. Like `file.hpp`, it is experimental: it may change or be removed in any later release, without a `MAJOR` bump. See "Status" in `README.md`.
+- **The textures example draws an image decoded from a PNG file** (`examples/textures/`): it writes a small PNG file, reads it back with `gltfx_png_load_file()`, and draws it next to the other textures.
+- **A wiki page for PNG images** (`docs/wiki/API-PNG.md`): what each PNG call does, from your side of the call, with an example that decodes a PNG and makes a texture from it.
+
+### Changed
+
+- **`gltfx_err_code` has a new value, `limit_exceeded`** (`include/glintfx/core/err_code.hpp`): the input is larger than a ceiling, one you set, the default the library sets in your place, or the largest byte count `std::size_t` can hold. Raising either of the first two lets it pass, and the input is refused before any memory is asked for it. It is not a shortage of memory (`out_of_memory`) and not a malformed input (`parse_failure`). The PNG reader is the first to return it. The value is added after the last one, so no existing value changes.
+
+### Known limitations
+
+- An interlaced (Adam7) PNG is refused by name, as `unsupported` with `rejected_value()` `"interlace_method"`; `gltfx_png_read_info()` still reads its size and the rest of what it declares.
+- Of an animated PNG, only the static image is decoded, never its animation frames. `gltfx_png_read_info()` says whether a file is animated and how many frames it declares.
+- Every image comes out as 8-bit RGBA, so a 16-bit image loses its finest shades.
+- A colour profile (`iCCP`) and compressed text are handed over still compressed: glintfx does not decompress them.
+
+## [0.7.1.0] - 2026-12-05
+
+This release is a `PATCH` bump: no new feature, and no public declaration changed. `find_package(glintfx 0.7)` keeps finding it, so a build that asks for `0.7` gets these fixes without any change; a build that pins a tag with `GIT_TAG` moves the pin to `v0.7.1.0`. `SOVERSION` stays 0. The one change you can observe is a fix in the experimental style-sheet tokenizer, which now reads CR and FF as line breaks; the other changes are inside the library's style-sheet reader, which is not reachable through the public API yet.
+
+This section covers what changed after `v0.7.0.1`.
+
+### Fixed
+
+- **The experimental style-sheet tokenizer now reads CR, FF and a CR LF pair as line breaks, as it already read LF** (`include/glintfx/gfss/tokenizer.hpp`). Before, a CR or an FF was not even whitespace: between other tokens, each one came back as a `delim` token of its own, a lone CR or FF did not move `line` forward, and a string with a CR or FF in it did not end there. Now the three are whitespace and line breaks, and a CR LF pair counts as one break, so `line` and `column` follow the text whatever its line endings. A CR or FF inside a string ends it as a `bad_string` token, as LF does; a backslash followed by a line break inside a string continues the string, a CR LF pair included; and after a hexadecimal escape, a CR LF pair is the one optional whitespace, as LF is. Text that uses only LF gives the same tokens as before, and each `lexeme` is still a view into the text you passed, never a copy.
+- **The style-sheet reader inside the library now decodes escaped characters in selectors before it matches them.** Before, the reader kept an escape as written, so a selector such as `.a\:b` never matched an element whose class is `a:b`, and the rule failed with no warning. Decoding follows CSS Syntax Module Level 3: a backslash before a character stands for that character, and a backslash before up to six hexadecimal digits stands for that code point, with one optional whitespace after the digits, where a CR LF pair counts as one; an escape for zero, for a surrogate or for a value above U+10FFFF gives U+FFFD, the replacement character. It covers element names, classes, ids, attribute names and values, quoted or not, and the names of pseudo-classes and pseudo-elements, so `:hov\65r` reads as `:hover`. Each escape is decoded exactly once: `.x\5c 41` matches the class `x\41`, never `xA`, and the same holds inside `:not()`. Like the rest of the reader, this is not reachable through the public API yet.
+
+### Changed
+
+- **The same reader now refuses a selector whose chain of combinators is too long.** Before, a chain of any length was accepted. Now one complex selector may hold up to 256 combinators: at the next one, the reader refuses the selector and reports where that combinator is. The descendant combinator (a space) counts the same as `>`, `+` and `~`. A comma starts a new count, and the same limit applies inside `:not()`. In a sheet, only the rule that goes over the limit is dropped, with a diagnostic, and the other rules are kept. The limit sits far above the length that real style sheets are known to use. This is not reachable through the public API yet either.
+
 ## [0.7.0.1] - 2026-12-04
 
 This release is a `TWEAK` bump: no public change. `SOVERSION` stays 0, and `find_package(glintfx 0.7)` finds it.
@@ -339,7 +378,9 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.1...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.8.0.0...HEAD
+[0.8.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.1.0...v0.8.0.0
+[0.7.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.1...v0.7.1.0
 [0.7.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.0...v0.7.0.1
 [0.7.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.6.1.0...v0.7.0.0
 [0.6.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.6.0.0...v0.6.1.0

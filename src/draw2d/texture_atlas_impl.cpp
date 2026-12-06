@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "draw2d/texture_atlas_impl.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 #include <limits>
+#include <optional>
 #include <span>
 #include <type_traits>
 
@@ -20,8 +22,6 @@ namespace glintfx::draw2d {
 namespace {
 
 using glintfx::gltfx_err_code;
-using glintfx::gltfx_image_view;
-using glintfx::gltfx_pixel_format;
 using glintfx::gltfx_rslt;
 using glintfx::gltfx_texture_atlas_desc;
 using glintfx::texture_2d_impl;
@@ -32,16 +32,23 @@ using glintfx::texture_atlas_impl;
 static_assert(std::is_trivially_copyable_v<texture_atlas_impl>,
               "texture_atlas_impl lives in a realloc-shaped block: trivially copyable");
 
-// The empty image the texture starts from: width x height texels of four zero bytes, from
-// `memory`; nullptr when the memory refused or the size does not fit in memory at all.
-[[nodiscard]] std::byte *zero_texels(const gltfx_texture_atlas_desc &desc,
-                                     const batch_allocator &memory) noexcept {
+// The largest block of zero bytes open() asks for, whatever the atlas (texture_atlas.hpp, COST).
+inline constexpr std::size_t k_zero_block_max_bytes = 65536;
+
+// The size of the block of zeros: level 0 of the atlas in bytes, capped at k_zero_block_max_bytes.
+// Nothing when level 0 does not fit in memory at all (the overflow check, the one of open()).
+[[nodiscard]] std::optional<std::size_t>
+zero_block_bytes(const gltfx_texture_atlas_desc &desc) noexcept {
     const std::size_t width = desc.width;
     const std::size_t height = desc.height;
     if (width > std::numeric_limits<std::size_t>::max() / k_atlas_texel_bytes / height) {
-        return nullptr;
+        return std::nullopt;
     }
-    const std::size_t bytes = width * height * k_atlas_texel_bytes;
+    return std::min(width * height * k_atlas_texel_bytes, k_zero_block_max_bytes);
+}
+
+// The block of zero bytes, from `memory`; nullptr when the memory refused it.
+[[nodiscard]] std::byte *zero_block(std::size_t bytes, const batch_allocator &memory) noexcept {
     auto *block = static_cast<std::byte *>(memory.reallocate(nullptr, bytes));
     if (block != nullptr) {
         std::memset(block, 0, bytes);
@@ -50,26 +57,27 @@ static_assert(std::is_trivially_copyable_v<texture_atlas_impl>,
 }
 
 // The texture of the atlas: updatable, with the descriptor's filter and exactly its reduced levels,
-// made from the empty image. Its refusals are create_texture()'s, as they came, but the empty image
-// itself ("atlas_open").
+// written from one block of zeros (create_blank_texture_object). Its refusals are that function's,
+// as they came, but the block itself ("atlas_open").
 [[nodiscard]] gltfx_rslt<texture_2d_impl *>
 make_atlas_texture(const texture_gl_access &access, const gltfx_texture_atlas_desc &desc,
                    const batch_allocator &memory) noexcept {
-    std::byte *zeros = zero_texels(desc, memory);
+    const std::optional<std::size_t> bytes = zero_block_bytes(desc);
+    if (!bytes.has_value()) {
+        return gltfx_rslt<texture_2d_impl *>::err(
+            atlas_refusal(gltfx_err_code::out_of_memory, "atlas_open"));
+    }
+    std::byte *zeros = zero_block(*bytes, memory);
     if (zeros == nullptr) {
         return gltfx_rslt<texture_2d_impl *>::err(
             atlas_refusal(gltfx_err_code::out_of_memory, "atlas_open"));
     }
-    const gltfx_image_view empty{
-        .pixels = std::span<const std::byte>(zeros, std::size_t{desc.width} * desc.height *
-                                                        k_atlas_texel_bytes),
-        .width = desc.width,
-        .height = desc.height,
-        .bytes_per_row = std::size_t{desc.width} * k_atlas_texel_bytes,
-        .pixel_format = gltfx_pixel_format::rgba8_linear_premultiplied};
-    const glintfx::gltfx_texture_2d_desc texture_desc{
-        .filter = desc.filter, .mipmap_levels = desc.mipmap_levels, .updatable = true};
-    gltfx_rslt<texture_2d_impl *> made = create_texture_object(access, empty, texture_desc, memory);
+    const glintfx::draw2d::blank_texture_request request{
+        .size = {.width = desc.width, .height = desc.height},
+        .desc = {.filter = desc.filter, .mipmap_levels = desc.mipmap_levels, .updatable = true},
+        .zeros = std::span<const std::byte>(zeros, *bytes),
+    };
+    gltfx_rslt<texture_2d_impl *> made = create_blank_texture_object(access, request, memory);
     memory.release(zeros);
     return made;
 }
@@ -78,9 +86,9 @@ make_atlas_texture(const texture_gl_access &access, const gltfx_texture_atlas_de
 // refused the interior (the allocator's own refusal says the same name).
 [[nodiscard]] gltfx_rslt<texture_atlas_impl *>
 make_interior(const gltfx_texture_atlas_desc &desc, const atlas_layout &layout,
-              const batch_allocator &memory) noexcept {
-    gltfx_rslt<glintfx::atlas_allocator_impl *> cells = glintfx::make_atlas_allocator_impl(
-        desc.width, desc.height, glintfx::default_atlas_memory());
+              const batch_allocator &memory, const glintfx::atlas_memory &cell_memory) noexcept {
+    gltfx_rslt<glintfx::atlas_allocator_impl *> cells =
+        glintfx::make_atlas_allocator_impl(desc.width, desc.height, cell_memory);
     if (cells.has_error()) {
         return gltfx_rslt<texture_atlas_impl *>::err(cells.err());
     }
@@ -97,14 +105,15 @@ make_interior(const gltfx_texture_atlas_desc &desc, const atlas_layout &layout,
 
 } // namespace
 
-gltfx_rslt<texture_atlas_made> make_texture_atlas(const texture_gl_access &access,
-                                                  const gltfx_texture_atlas_desc &desc,
-                                                  const batch_allocator &memory) noexcept {
+gltfx_rslt<texture_atlas_made>
+make_texture_atlas_with_cells(const texture_gl_access &access, const gltfx_texture_atlas_desc &desc,
+                              const batch_allocator &memory,
+                              const glintfx::atlas_memory &cells) noexcept {
     const gltfx_rslt<atlas_layout> layout = check_atlas_desc(desc);
     if (layout.has_error()) {
         return gltfx_rslt<texture_atlas_made>::err(layout.err());
     }
-    gltfx_rslt<texture_atlas_impl *> atlas = make_interior(desc, layout.value(), memory);
+    gltfx_rslt<texture_atlas_impl *> atlas = make_interior(desc, layout.value(), memory, cells);
     if (atlas.has_error()) {
         return gltfx_rslt<texture_atlas_made>::err(atlas.err());
     }
@@ -114,6 +123,12 @@ gltfx_rslt<texture_atlas_made> make_texture_atlas(const texture_gl_access &acces
         return gltfx_rslt<texture_atlas_made>::err(texture.err());
     }
     return gltfx_rslt<texture_atlas_made>::ok(texture_atlas_made{atlas.value(), texture.value()});
+}
+
+gltfx_rslt<texture_atlas_made> make_texture_atlas(const texture_gl_access &access,
+                                                  const gltfx_texture_atlas_desc &desc,
+                                                  const batch_allocator &memory) noexcept {
+    return make_texture_atlas_with_cells(access, desc, memory, glintfx::default_atlas_memory());
 }
 
 void destroy_texture_atlas(texture_atlas_impl *atlas) noexcept {

@@ -111,3 +111,11 @@ src/platform/win32/seat_adapter.cpp|win32_seat_adapter::recompute_capabilities|v
 src/platform/win32/wgl_context_adapter.cpp|classify_current_gpu|vector:default-decl
 src/platform/win32/window_adapter.cpp|win32_window_adapter::open|wstring:default-decl
 src/platform/win32/window_adapter.cpp|win32_window_adapter::set_title|wstring:default-decl
+# D-WP1-0177 (ratificada pelo lider, 04/12/2026, "Aceitar 3 pontos (Recomendado)"):
+# o texto decodificado de gfss_simple_selector passa a ser std::string, e a
+# decodificacao de escape (decode_css_escapes) produz uma string propria. Tres
+# sitios de familia A novos, e so eles; o conserto dos sitios da familia A segue
+# o plano da Decisao 13 (ESCOPO.md:1492).
+src/gfss/escape_decode.cpp | decode_css_escapes | string:default-decl
+src/gfss/escape_decode.cpp | decode_css_escapes | string:return-local(move-se-sem-NRVO)
+src/gfss/selector_ast.hpp | <fora de funcao> | string:default-decl

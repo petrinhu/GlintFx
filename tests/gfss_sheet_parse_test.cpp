@@ -29,6 +29,7 @@
 using glintfx::style::detail::gfss_sheet_parse_result;
 using glintfx::style::detail::k_expected_at_rule_media_is_outside_v1;
 using glintfx::style::detail::k_expected_closing_curly_brace;
+using glintfx::style::detail::k_expected_combinator_chain_limit;
 using glintfx::style::detail::k_expected_keyframes_name;
 using glintfx::style::detail::k_expected_opening_curly_brace_after_at_rule;
 using glintfx::style::detail::k_expected_opening_curly_brace_after_selector;
@@ -295,4 +296,32 @@ GLINTFX_TEST(gltfx_gfss_parse_sheet_reads_a_comma_separated_selector_list_as_one
         GLINTFX_CHECK_EQ(result.rules.front().selectors.selectors.size(),
                          static_cast<std::size_t>(3));
     }
+}
+
+// CADEIA-DE-COMBINADORES-SEM-TETO (D-WP1-0128): a rule whose selector passes the combinator
+// limit is rejected ALONE; its neighbours survive. The rejected diagnostic is in SHEET
+// coordinates: the middle rule starts on line 2 at column 1, so its 257th combinator (the
+// space at column 2*257 counted inside the selector) sits at column 514 of the sheet.
+GLINTFX_TEST(gltfx_gfss_parse_sheet_rule_over_the_combinator_limit_is_rejected_alone) {
+    std::string middle = "a";
+    for (int k = 1; k <= 257; ++k) {
+        middle += " a";
+    }
+    const std::string sheet =
+        ".ok-1 { color: red; }\n" + middle + " { color: green; }\n.ok-3 { color: blue; }";
+    const gfss_sheet_parse_result result = parse_sheet(sheet);
+
+    GLINTFX_CHECK_EQ(result.rules.size(), static_cast<std::size_t>(2));
+    GLINTFX_CHECK_EQ(result.rejected.size(), static_cast<std::size_t>(1));
+    if (result.rules.size() == 2) {
+        GLINTFX_CHECK_EQ(result.rules[0].source_order, static_cast<std::size_t>(0));
+        GLINTFX_CHECK_EQ(result.rules[1].source_order, static_cast<std::size_t>(1));
+        GLINTFX_CHECK_EQ(result.rules[1].line, static_cast<std::uint32_t>(3));
+    }
+    if (!result.rejected.empty()) {
+        GLINTFX_CHECK(result.rejected.front().expected == k_expected_combinator_chain_limit);
+        GLINTFX_CHECK_EQ(result.rejected.front().line, static_cast<std::uint32_t>(2));
+        GLINTFX_CHECK_EQ(result.rejected.front().column, static_cast<std::uint32_t>(2 * 257));
+    }
+    GLINTFX_CHECK_EQ(result.swept_count, static_cast<std::size_t>(3));
 }

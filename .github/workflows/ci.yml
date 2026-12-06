@@ -3486,6 +3486,12 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
+      # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+      - name: Portao de manifesto Fedora-clang (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora-clang
+
       # PRECI-SELFTEST (03/09/2026, GODS_LAWS.md L-36/GL-40): tools/
       # preci.sh --selftest nunca rodava em lugar nenhum. O teste
       # registrado, `preci_selftest` (tests/CMakeLists.txt), so nasce
@@ -4330,6 +4336,10 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
+      # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+
 
       # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
       # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
@@ -4446,6 +4456,10 @@ jobs:
       - name: Preparo concluido
         id: prep
         run: echo "preparo concluido"
+
+      # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
 
       - name: check_gl_codegen_host_cross.sh (Ninja)
         id: build
@@ -4961,8 +4975,10 @@ jobs:
       # CMake so define NDEBUG em Release/RelWithDebInfo/MinSizeRel,
       # nunca em Debug, entao este e o UNICO job Windows onde assert()
       # de produto compila para um teste de verdade em vez de sumir.
-      # Suite INTEIRA (sem -L unit), mesma razao do job `debug`: um
-      # build Debug simples nao tem a restricao de interposicao de
+      # Build COMPLETO (sem -L unit), mesma razao do job `debug`: a varredura hostil
+      # sai da suite no `ctest` deste job (-E), mas o executavel dela vem deste mesmo build.
+      # O job windows-debug-varredura so roda a varredura; o build e' o mesmo.
+      # Um build Debug simples nao tem a restricao de interposicao de
       # runtime que obriga o downgrade do ASan.
       - name: Configurar e compilar (Debug)
         id: build
@@ -4975,8 +4991,8 @@ jobs:
 
       # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
       # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
-      # cabecalho do proprio script): este job roda a suite INTEIRA (sem
-      # -L), o que inclui win32_wgl_extension_loader_test, win32_iconic_
+      # cabecalho do proprio script): este job roda a suite SEM a varredura
+      # hostil (-E), sem -L, o que inclui win32_wgl_extension_loader_test, win32_iconic_
       # present_test e gl_context_parity_test - os tres dependem do
       # mesmo carregador de extensoes WGL, e os tres reprovavam aqui pela
       # mesma causa medida em execucao real (run 34168049144, commit
@@ -4994,29 +5010,38 @@ jobs:
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-debug/examples/bin"
 
-      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40) antes de rodar -
-      # mesmo padrao que o job `windows-sanitizer` acima ja usa.
-      - name: Prova - suite nao esta vazia
+      # GATE-SPLIT (GL-40, wpng1-windebug-split): a divisao da suite Debug entre os dois jobs
+      # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
+      # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
+      # reprova aqui antes de qualquer teste rodar.
+      - name: Prova - divisao da suite (varredura hostil fora daqui)
         shell: pwsh
         run: |
-          $listOutput = ctest --test-dir build-debug -N
-          $totalLine = $listOutput | Select-String -Pattern 'Total Tests:\s*(\d+)'
-          $total = if ($totalLine) { [int]$totalLine.Matches[0].Groups[1].Value } else { 0 }
-          if ($total -eq 0) {
-            Write-Error "esperado ao menos 1 teste no build Debug - ctest -N contou 0."
-            exit 1
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
           }
-          Write-Host "ok: $total teste(s) no build Debug."
+          $padrao = '^png_hostile_sweep_test_shard_'
+          $total = Get-TotalCtest @()
+          $semVarredura = Get-TotalCtest @('-E', $padrao)
+          $naSuite = Get-TotalCtest @('-R', $padrao)
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($naSuite -ne 6) { Write-Error "a suite tem $naSuite shard(s), esperado 6 - GL-40"; exit 1 }
+          if ($semVarredura + $naSuite -ne $total) { Write-Error "divisao quebrada: sem_shards=$semVarredura + shards=$naSuite != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = sem_shards=$semVarredura + shards=$naSuite (0 shards rodam neste job)"
 
       # PNC-FASES-SNAPSHOT (L-5h, gemeo do mesmo item do job `windows` -
       # ver o comentario la para a medicao completa): copia LastTest.log
       # ANTES de decidir sair, senao o relatorio do oraculo (abaixo)
       # sumiria justo se a suite reprovasse.
-      - name: Testes (Debug, suite inteira)
+      - name: Testes (Debug, sem a varredura hostil)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
-          ctest --test-dir build-debug --output-on-failure
+          ctest --test-dir build-debug -E '^png_hostile_sweep_test_shard_' --no-tests=error --output-on-failure
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -5054,7 +5079,7 @@ jobs:
           path: layers_oracle_report.txt
           retention-days: 7
 
-      # QA-SCREEN-CAPTURE C2b-4: o mesmo artefato do job `windows` acima, para o build Debug (a suite inteira roda aqui).
+      # QA-SCREEN-CAPTURE C2b-4: o mesmo artefato do job `windows` acima, para o build Debug (a suite, sem a varredura hostil, roda aqui).
       - name: Publicar a captura no Windows (Debug)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -5103,6 +5128,165 @@ jobs:
           path: build-debug/tests/sprite_shadows_capture_out
           if-no-files-found: warn
           retention-days: 7
+
+  # Job da divisao wpng1-windebug-split (GL-40, GL-04, GL-32 com decisao do lider de 05/12/2026):
+  # a varredura hostil de PNG sai do `windows-debug` e roda sozinha aqui, com a MESMA preparacao
+  # e o MESMO build Debug. Nao ha oraculo de camadas nem captura aqui: o oraculo le so' os blocos
+  # dos testes de camada (o piso de varredura vazia dele reprovaria este job), e o nome do
+  # artefato de captura ja e' publicado pelo `windows-debug`.
+  windows-debug-varredura:
+    name: Windows - Debug, varredura hostil (${{ matrix.grupo }})
+    runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - grupo: shards-0-2
+            filtro: '^(png_hostile_sweep_test_shard_0|png_hostile_sweep_test_shard_1|png_hostile_sweep_test_shard_2)$'
+            esperados: 3
+          - grupo: shards-3-5
+            filtro: '^(png_hostile_sweep_test_shard_3|png_hostile_sweep_test_shard_4|png_hostile_sweep_test_shard_5)$'
+            esperados: 3
+    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
+      # 19/09/2026): este job roda a suite ctest INTEIRA sem filtro de
+      # rotulo (ver "ctest --test-dir build-debug --output-on-failure"
+      # abaixo), e version_matches_tag_test (LABELS consume) esta nela.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # Mesmo passo do job `windows`/`windows-sanitizer` acima (CI-WIN-ENV/PKG-NATIVE).
+      # Mesmo passo CI-WIN-ENV do job `windows` acima.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      # D-A14 (item 2): instala o CMake 4.1.6 e prova o piso de ferramentas
+      # (tools/ci/windows/prep.ps1, fonte unica dos 4 jobs Windows), logo
+      # depois do MSVC x64 (precisa do cl.exe) e ANTES do marco `id: prep`.
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
+      # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
+      # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
+      # marco `id: prep` (G6): o script mora no repo, entao vem depois do checkout.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep`, logo depois do MSVC x64 (este
+      # job nao ganhou o piso B3 - decisao registrada no relatorio da
+      # fatia, a confirmar).
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+
+      # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
+      # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
+      # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
+      # linha (ps1_single_command_errors, G5): como primeira linha de um passo
+      # que faz outra coisa, ele encerrava o passo calado (`$LASTEXITCODE` nulo
+      # depois de um .ps1 sem `exit`; `$null -ne 0` e' verdadeiro), e o
+      # configure/compilacao nunca rodava - os passos ficavam VERDES sem fazer nada.
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do debug)"
+
+      # -DCMAKE_BUILD_TYPE=Debug: mesma razao do job `debug` acima -
+      # CMake so define NDEBUG em Release/RelWithDebInfo/MinSizeRel,
+      # nunca em Debug, entao este e o UNICO job Windows onde assert()
+      # de produto compila para um teste de verdade em vez de sumir.
+      # Build COMPLETO (sem -L unit), mesma razao do job `debug`: a varredura hostil
+      # sai da suite no `ctest` deste job (-E), mas o executavel dela vem deste mesmo build.
+      # Aqui so roda a varredura (windows-debug-varredura); o build e' o mesmo deste job.
+      # Um build Debug simples nao tem a restricao de interposicao de
+      # runtime que obriga o downgrade do ASan.
+      - name: Configurar e compilar (Debug)
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=ON -DGLINTFX_LAYERS_ORACLE=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # GATE-SPLIT (GL-40, wpng1-windebug-split): a divisao da suite Debug entre os dois jobs
+      # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
+      # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
+      # reprova aqui antes de qualquer teste rodar.
+      - name: Prova - divisao da suite (varredura hostil, ${{ matrix.grupo }})
+        shell: pwsh
+        env:
+          FILTRO_GRUPO: ${{ matrix.filtro }}
+          ESPERADOS: ${{ matrix.esperados }}
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $total = Get-TotalCtest @()
+          $doGrupo = Get-TotalCtest @('-R', $env:FILTRO_GRUPO)
+          $esperados = [int]$env:ESPERADOS
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($doGrupo -ne $esperados) { Write-Error "o grupo casou $doGrupo shard(s), esperado $esperados - GL-40"; exit 1 }
+          Write-Host "ok: total=$total, grupo=$doGrupo de $esperados shards"
+
+      # Shards do grupo (ver a matriz) e o teste de uniao, que roda em todo job. Cada shard
+      # pega as variantes de indice global = i mod N (--shard=i/N); os dois grupos juntos cobrem os seis.
+      - name: Testes (Debug, shards do grupo e a uniao)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        env:
+          FILTRO_GRUPO: ${{ matrix.filtro }}
+        run: |
+          $regex = $env:FILTRO_GRUPO + '|^png_hostile_sweep_shard_union_test$'
+          ctest --test-dir build-debug -R $regex --no-tests=error --output-on-failure
+          exit $LASTEXITCODE
 
   # Item CLANG-JOB da onda W2 (25/08/2026): honra a promessa de robustez
   # entre compiladores diferentes da GODS_LAWS.md GL-22 (o motivo dela e
@@ -5201,6 +5385,12 @@ jobs:
       - name: Preparo concluido
         id: prep
         run: echo "preparo concluido"
+
+      # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+      - name: Portao de manifesto Fedora-clang (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora-clang
 
       - name: Versao do Clang
         run: clang++ --version
@@ -5367,6 +5557,174 @@ jobs:
           path: layers_oracle_report.txt
           retention-days: 7
 
+  # IMG-FUZZ, commit 1 (D-WP1-0229..0231; TESTES.md T3): fuzzing guiado por cobertura do leitor de PNG
+  # e do inflate, so' no servidor (nesta maquina so' -runs=0). Mesma imagem por digest e mesmo lock do job
+  # `clang` (GL-04: imagem e ferramentas fixas na onda, sem pacote a mais). A runtime do libFuzzer
+  # (compiler-rt) entra pela dependencia fraca do clang: o passo "Runtime do libFuzzer" reprova se faltar,
+  # e nao instala nada (GL-14). N (D-WP1-0230): 200000 execucoes por alvo, medido no run 47532288008
+  # (05/12/2026, o primeiro verde deste job no servidor): os dois alvos fecharam as 200000 execucoes
+  # com rc 0, e o job inteiro levou 2 min 50 s, dentro da metade do timeout-minutes (20 dos 40 min).
+  # Esse tempo e' de um run so' e muda a cada run: remedir pelo comando do bloco CI-TIMEOUTS, nunca
+  # copiar daqui. Aumentar N ou o timeout pede medida nova e decisao do CTO (D-WP1-0230).
+  fuzz:
+    name: Fuzz (Fedora - libFuzzer, PNG e inflate)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    env:
+      FUZZ_RUNS: "200000"
+    steps:
+      - name: Checkout de bootstrap (so' o lock e o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+      - name: Instalar toolchain
+        run: >-
+          dnf -y install clang cmake ninja-build pkgconf-pkg-config git
+          wayland-devel wayland-protocols-devel libglvnd-devel
+      - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
+        run: rm -rf _bootstrap
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout e' repositorio git
+        run: tools/ci/prova_checkout.sh
+      - name: Piso de ferramentas
+        env:
+          CXX: clang++
+        run: tools/ci/floor.sh
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+      - name: Portao de manifesto Fedora-clang (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora-clang
+      - name: Versao do Clang
+        run: clang++ --version
+      - name: Runtime do libFuzzer (sem pacote novo, GL-14)
+        run: |
+          set -eu
+          f="$(clang++ -print-file-name=libclang_rt.fuzzer.a)"
+          if [ ! -f "$f" ]; then
+            echo "FALHOU: runtime do libFuzzer ausente ($f). Pacote novo sobe ao lider (GL-14, GL-04)." >&2
+            exit 1
+          fi
+          echo "runtime do libFuzzer: $f"
+      - name: Build (fuzz)
+        id: build
+        run: |
+          set -eux
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cmake -S . -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_SHARED_LIBS=OFF -DGLINTFX_FUZZ=ON -DGLINTFX_WERROR=ON -DGLINTFX_SANITIZE=fuzzer-no-link,address,undefined
+          cmake --build build-fuzz --target png_fuzz inflate_fuzz png_fuzz_seed_writer
+      - name: Sementes (corpus gerado, nada versionado, D-WP1-0228)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -eu
+          corpus="$RUNNER_TEMP/fuzz-corpus"
+          mkdir -p "$corpus/png" "$corpus/inflate"
+          saida="$RUNNER_TEMP/fuzz-sementes.txt"
+          rc=0
+          build-fuzz/tests/fuzz/png_fuzz_seed_writer "$corpus/png" "$corpus/inflate" > "$saida" 2>&1 || rc=$?
+          cat "$saida"
+          if [ "$rc" != 0 ]; then echo "FALHOU: gerador de sementes rc=$rc" >&2; exit 1; fi
+          png="$(sed -n 's/.*sementes_png=\([0-9]*\).*/\1/p' "$saida")"
+          inflate="$(sed -n 's/.*sementes_inflate=\([0-9]*\).*/\1/p' "$saida")"
+          max_png="$(sed -n 's/.*max_png=\([0-9]*\).*/\1/p' "$saida")"
+          max_inflate="$(sed -n 's/.*max_inflate=\([0-9]*\).*/\1/p' "$saida")"
+          if [ "${png:-0}" -le 0 ] || [ "${inflate:-0}" -le 0 ]; then
+            echo "FALHOU: zero sementes (png=${png:-?} inflate=${inflate:-?}); corpus vazio nao passa (GL-40)" >&2
+            exit 1
+          fi
+          {
+            echo "FUZZ_CORPUS=$corpus"
+            echo "FUZZ_MAX_PNG=$((2 * max_png))"
+            echo "FUZZ_MAX_INFLATE=$((2 * max_inflate))"
+          } >> "$GITHUB_ENV"
+          echo "- sementes do fuzz: sementes_png=$png sementes_inflate=$inflate" >> "$GITHUB_STEP_SUMMARY"
+      - name: Fuzz do PNG (D-WP1-0227 (1), D-WP1-0230)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -u
+          work="$RUNNER_TEMP/fuzz-work-png"
+          mkdir -p "$work"
+          log="$RUNNER_TEMP/fuzz-png.log"
+          rc=0
+          (cd "$work" && "$GITHUB_WORKSPACE/build-fuzz/tests/fuzz/png_fuzz" "$FUZZ_CORPUS/png" -runs="$FUZZ_RUNS" -seed="$GITHUB_RUN_NUMBER" -max_len="$FUZZ_MAX_PNG" -rss_limit_mb=2048 -artifact_prefix="$work/") > "$log" 2>&1 || rc=$?
+          execucoes="$(sed -n 's/^Done \([0-9]*\) runs.*/\1/p' "$log" | tail -n 1)"
+          echo "png_fuzz: rc=$rc execucoes=${execucoes:-0} (minimo $FUZZ_RUNS) seed=$GITHUB_RUN_NUMBER"
+          echo "- fuzz do PNG: rc=$rc execucoes=${execucoes:-0} seed=$GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" != 0 ]; then tail -n 80 "$log" >&2; exit 1; fi
+          if [ "${execucoes:-0}" -lt "$FUZZ_RUNS" ]; then echo "FALHOU: execucoes abaixo de $FUZZ_RUNS" >&2; exit 1; fi
+      - name: Fuzz do inflate (D-WP1-0227 (2), D-WP1-0230)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -u
+          work="$RUNNER_TEMP/fuzz-work-inflate"
+          mkdir -p "$work"
+          log="$RUNNER_TEMP/fuzz-inflate.log"
+          rc=0
+          (cd "$work" && "$GITHUB_WORKSPACE/build-fuzz/tests/fuzz/inflate_fuzz" "$FUZZ_CORPUS/inflate" -runs="$FUZZ_RUNS" -seed="$GITHUB_RUN_NUMBER" -max_len="$FUZZ_MAX_INFLATE" -rss_limit_mb=2048 -artifact_prefix="$work/") > "$log" 2>&1 || rc=$?
+          execucoes="$(sed -n 's/^Done \([0-9]*\) runs.*/\1/p' "$log" | tail -n 1)"
+          echo "inflate_fuzz: rc=$rc execucoes=${execucoes:-0} (minimo $FUZZ_RUNS) seed=$GITHUB_RUN_NUMBER"
+          echo "- fuzz do inflate: rc=$rc execucoes=${execucoes:-0} seed=$GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" != 0 ]; then tail -n 80 "$log" >&2; exit 1; fi
+          if [ "${execucoes:-0}" -lt "$FUZZ_RUNS" ]; then echo "FALHOU: execucoes abaixo de $FUZZ_RUNS" >&2; exit 1; fi
+      # D-WP1-0231, prova sem simbolos: o contêiner nao tem llvm-symbolizer, e o ASan sai so' com enderecos.
+      # Por isso a prova nao olha o nome do arquivo na pilha. Ela e diferencial: a entrada que o fuzzer
+      # achou no binario com o defeito (ASan heap-buffer-overflow, rc diferente de zero) tem de dar rc 0
+      # no binario limpo, que o job ja constroi. Cada lado roda duas vezes, com symbolize=0.
+      - name: Defeito plantado no PNG (D-WP1-0231, a prova de que o fuzzer morde)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          ASAN_OPTIONS: symbolize=0
+        run: |
+          set -u
+          copia="$RUNNER_TEMP/planted"
+          mkdir -p "$copia"
+          git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x -C "$copia"
+          (cd "$copia" && git apply tests/fuzz/planted_defect.patch)
+          cmake -S "$copia" -B "$copia/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_SHARED_LIBS=OFF -DGLINTFX_FUZZ=ON -DGLINTFX_WERROR=OFF -DGLINTFX_SANITIZE=fuzzer-no-link,address,undefined
+          cmake --build "$copia/build" --target png_fuzz
+          work="$RUNNER_TEMP/fuzz-work-planted"
+          mkdir -p "$work"
+          log="$RUNNER_TEMP/fuzz-planted.log"
+          rc=0
+          (cd "$work" && "$copia/build/tests/fuzz/png_fuzz" "$FUZZ_CORPUS/png" -runs=20000 -seed="$GITHUB_RUN_NUMBER" -max_len="$FUZZ_MAX_PNG" -rss_limit_mb=2048 -artifact_prefix="$work/") > "$log" 2>&1 || rc=$?
+          echo "plantado: rc=$rc (esperado diferente de zero)"
+          if [ "$rc" = 0 ]; then echo "FALHOU: o fuzzer nao achou o defeito plantado (rc 0)" >&2; exit 1; fi
+          if ! grep -q 'ERROR: AddressSanitizer: heap-buffer-overflow' "$log"; then echo "FALHOU: sem heap-buffer-overflow do ASan (timeout, OOM ou trap, nao e a prova)" >&2; tail -n 40 "$log" >&2; exit 1; fi
+          crash="$(ls "$work"/crash-* 2>/dev/null | head -n 1)"
+          if [ -z "$crash" ]; then echo "FALHOU: o libFuzzer nao gravou a entrada do crash" >&2; exit 1; fi
+          for vez in 1 2; do
+            rc_p=0
+            "$copia/build/tests/fuzz/png_fuzz" "$crash" > "$RUNNER_TEMP/fuzz-replay-planted-$vez.log" 2>&1 || rc_p=$?
+            rc_c=0
+            "$GITHUB_WORKSPACE/build-fuzz/tests/fuzz/png_fuzz" "$crash" > "$RUNNER_TEMP/fuzz-replay-limpo-$vez.log" 2>&1 || rc_c=$?
+            echo "replay $vez: com o defeito rc=$rc_p; limpo rc=$rc_c"
+            if [ "$rc_p" = 0 ] || ! grep -q 'ERROR: AddressSanitizer: heap-buffer-overflow' "$RUNNER_TEMP/fuzz-replay-planted-$vez.log"; then echo "FALHOU: replay $vez com o defeito sem o ASan" >&2; exit 1; fi
+            if [ "$rc_c" != 0 ]; then echo "FALHOU: replay $vez no binario limpo rc=$rc_c (a entrada devia passar)" >&2; exit 1; fi
+          done
+          echo "- defeito plantado achado: rc=$rc (ASan heap-buffer-overflow); replay com o defeito rc!=0, limpo rc 0, duas vezes" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar crashes achados (so em falha)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-crashes
+          path: |
+            ${{ runner.temp }}/fuzz-work-png/
+            ${{ runner.temp }}/fuzz-work-inflate/
+            ${{ runner.temp }}/fuzz-work-planted/
+          if-no-files-found: ignore
+          retention-days: 7
   gitleaks:
     name: Gitleaks (scan de segredo)
     runs-on: ubuntu-24.04

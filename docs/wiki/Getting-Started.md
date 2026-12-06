@@ -79,8 +79,8 @@ see the main README's own building section for exactly why.
 ## Step 5: your first program
 
 Everything above proves the library builds and works; it does not yet show
-you glintfx *doing* anything. The two pieces that exist and are proven to
-work today, on both Linux and Windows, are opening a **display** (the
+you glintfx *doing* anything. The two pieces this step uses, proven to
+work today on both Linux and Windows, are opening a **display** (the
 connection to your screen and window manager) and opening a **window** on
 top of it - see [Concepts](Concepts) for what those two words mean here.
 
@@ -257,10 +257,15 @@ yet, is in [API Reference: Graphics Context](API-Graphics-Context) and
 gamepad input yet, anywhere in glintfx: a loop like this one has no way
 to learn that a key was pressed. The program above paints the whole
 window one color with raw OpenGL calls, which is the smallest possible
-drawing. glintfx also has its own 2D renderer, which draws filled
-rectangles and quadrilaterals (four-cornered shapes) for you; see
-[API Reference: Draw 2D](API-Draw-2D). It does not draw images or text
-yet. See the main README's ["Status"](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction)
+drawing. glintfx also has its own 2D renderer, which does the drawing for
+you. It draws shapes: rectangles, quadrilaterals (four-cornered shapes),
+triangles, lines and ellipses (see [API Reference: Draw 2D](API-Draw-2D)
+and [API Reference: Draw 2D shapes](API-Draw-2D-Shapes)). It also draws
+images, made from pixels your program holds in memory, for example the
+pixels of a PNG file that glintfx decoded (see
+[API Reference: PNG images](API-PNG), and the program in
+[`examples/textures/textures.cpp`](https://github.com/petrinhu/GlintFx/blob/main/examples/textures/textures.cpp)).
+It does not draw text yet. See the main README's ["Status"](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction)
 section for the current, dated list of what exists.
 
 ## If something does not work

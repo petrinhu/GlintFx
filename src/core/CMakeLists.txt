@@ -37,4 +37,4 @@ target_sources(glintfx_library PRIVATE light_tint.cpp light_tint_validation.cpp)
 # call out on three atoms: the shelves and free runs (atlas_geometry.cpp), the numbers of the cells
 # (atlas_slots.cpp) and the refusals by name (atlas_request_check.cpp) (GODS_LAWS.md GL-17).
 target_sources(glintfx_library PRIVATE atlas_allocator.cpp atlas_allocator_impl.cpp
-                                       atlas_geometry.cpp atlas_slots.cpp atlas_request_check.cpp)
+                                       atlas_geometry.cpp atlas_slots.cpp atlas_request_check.cpp heap_c.cpp)

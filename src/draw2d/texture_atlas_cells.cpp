@@ -29,8 +29,9 @@ using glintfx::texture_atlas_impl;
 
 // The memory one add needs before its cell is taken: an image size for every number the allocator
 // can hand out in this call (those it has, and one more), and the texels of the cell. A cell is
-// never larger than the atlas, whose empty image fitted in memory at open(), so its byte count
-// does not overflow. False, and nothing changed but capacity, when the memory refused.
+// never larger than the atlas, whose level 0 fitted in memory at open() (the overflow check of
+// zero_block_bytes(), texture_atlas_impl.cpp), so its byte count does not overflow. False, and
+// nothing changed but capacity, when the memory refused.
 [[nodiscard]] bool reserve_for_cell(texture_atlas_impl &atlas,
                                     const gltfx_atlas_rect &cell) noexcept {
     const std::size_t numbers = atlas.cells->slots.entries.size + 1U;

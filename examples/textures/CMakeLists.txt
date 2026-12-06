@@ -6,7 +6,21 @@
 # nothing else; warnings, sanitizer and the output directory come from the glintfx root when the example
 # is built inside the tree (cmake/GlintfxExamples.cmake), and from the caller when it is built against an
 # installed glintfx (examples/CMakeLists.txt).
-add_executable(textures textures.cpp)
+# The PNG of the piece of row 4 (textures.cpp, load_piece) is kept as hex text in embed_textures_png.cmake
+# (D-WP1-0205): the script writes its bytes to a header in this build directory, so the example reads the same
+# bytes from any folder (no path, no per-system branch). The same custom command serves the build inside the
+# tree and the build against an installed glintfx.
+set(GLINTFX_TEXTURES_PIECE_HEADER "${CMAKE_CURRENT_BINARY_DIR}/textures_piece_png.hpp")
+add_custom_command(
+    OUTPUT "${GLINTFX_TEXTURES_PIECE_HEADER}"
+    COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${GLINTFX_TEXTURES_PIECE_HEADER}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/embed_textures_png.cmake"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/embed_textures_png.cmake"
+    COMMENT "Embedding the piece of the textures example"
+    VERBATIM
+)
+add_executable(textures textures.cpp "${GLINTFX_TEXTURES_PIECE_HEADER}")
+target_include_directories(textures PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(textures PRIVATE glintfx::glintfx)
 set_target_properties(textures PROPERTIES
     CXX_STANDARD 23

@@ -64,8 +64,10 @@
 // THE COST. texture() is made updatable (gltfx_texture_2d_desc::updatable): with no reduced
 // levels, the library keeps none of its texels; with k reduced levels, it keeps the texels of every
 // level, the count gltfx_texture_2d_desc::updatable gives (at least width x height x 4 bytes, less
-// than twice that). open() asks, while it makes the texture, for 4 bytes per texel of the empty
-// image the texture starts from, besides what create_texture() asks for an image of that size.
+// than twice that). Every texel of every level starts as four zero bytes, transparent: open()
+// writes them from one temporary block of zeros of at most 65536 bytes, whatever the size of the
+// atlas, and gives the block back before it returns. The kept texels above are not that block:
+// with reduced levels they are the whole copy of the levels, all zero texels, that open() keeps.
 // add_image() keeps, between calls, a block for the texels of a cell (at least 4 bytes per texel
 // of the largest cell that has reached the allocator so far, one it refused included, grown by
 // doubling, so less than twice that) and a table of the image sizes (8 bytes per receipt number
@@ -116,13 +118,21 @@
 // neighbour).
 // Proved by: atlas_extrude_test (every texel of a cell is the image texel nearest to it, the bytes
 // copied as they are, for every image side from 1 to 3, margin 1, 2 and 4 and rounding 1, 2 and 4).
-// Proved by: texture_atlas_test (over a fake GL: the texture made updatable with its levels from an
-// empty image; each cell written at its receipt's place with the extruded texels; region_of();
+// Proved by: texture_atlas_test (over a fake GL: the texture made updatable with its levels, made
+// with no pixels and every texel of every level written once from zero bytes, no request for
+// memory larger than 65536 bytes but the kept texels, the block of zeros given back before open()
+// returns, and all zero texels of the kept copy, of the same count; the peak of bytes alive at
+// once, without and with levels, over both allocators (the block and the kept copy, and under
+// 4096 bytes more for the interior and the cell tables); each cell written at its receipt's place
+// with the extruded texels; region_of();
 // each refusal of add_image() by name, and nothing taken after one, the library's memory failing
 // at each request and a write the card refuses included; release, and a smaller image reusing the
 // place reading only itself; a receipt of another atlas; every cell of a long sequence on a
 // multiple of 2^k; the block and the table of THE COST, in bytes, at each growth, a cell the
 // allocator refuses included).
+//
+// Proved by: texture_zero_fill_test (the rectangles written from the block of zeros cover every
+// texel of a level exactly once, for a block smaller than one row, of one row and of several rows).
 // Proved by: texture_atlas_facade_test (over a link seam, no window: a moved-from atlas holds
 // nothing and passes nothing on; move assignment gives the receiver's own interior and texture back
 // first, once each; nothing is given back twice; the layout of the descriptor and of the handle).
@@ -180,7 +190,7 @@ class gltfx_texture_atlas {
     [[nodiscard]] GLINTFX_API const gltfx_texture_2d &texture() const noexcept;
 
     // Writes `image` into a cell of its own and returns the receipt of the cell. The pixels are
-    // read only during this call. Refusals: see above.
+    // read only during this call (docs/api-conventions.md R11). Refusals: see above.
     [[nodiscard]] GLINTFX_API gltfx_rslt<gltfx_atlas_slot>
     add_image(gltfx_image_view image) noexcept;
 

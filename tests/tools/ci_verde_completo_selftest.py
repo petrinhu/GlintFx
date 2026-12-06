@@ -11,8 +11,9 @@
 #
 # Regra que os controles travam: num run do modo `completo`, todo trabalho sai `success`, exceto o
 # trabalho de etiqueta (nome de exibicao exato `NOME_REAL_TRABALHO_SO_EM_TAG`, igual ao `name:` do
-# `ci.yml`), que pode sair `skipped`. Um trabalho pulado com qualquer outro nome reprova; zero
-# trabalhos reprova (GL-40 do projeto: piso de varredura nao-vazia).
+# `ci.yml`), que pode sair `skipped`; e os dois de disparo manual (nomes literais copiados do `ci.yml`), que so'
+# podem sair `skipped` fora de `workflow_dispatch` (D-WP1-0024, D1/D2). Um trabalho pulado com qualquer outro nome
+# reprova; evento ausente ou vazio e' guarda (rc 2); zero trabalhos reprova (GL-40 do projeto).
 #
 # O nome literal NAO vem do instrumento: a fixture o escreve aqui, copiado do `name:` do job no
 # `ci.yml` e de um run real (S6, rodada 46001049918). Se o instrumento e' trocado por um nome
@@ -192,12 +193,58 @@ def _casos_ci_yml():
     ]
 
 
+NOME_REAL_TRABALHO_SO_EM_DISPARO = "Gera o lock Fedora da onda (CI-PIN-PKG-B)"  # `name:` do job fedora-lock (copiado do ci.yml)
+NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS = "Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)"  # `name:` do job cachyos-repo-gerar (copiado do ci.yml)
+
+
+def _casos_evento():
+    """(nome, trabalhos, modo, evento, rc_esperado, trecho). Disparo manual: pulado so' fora de workflow_dispatch."""
+    base = _verde_completo()[:-1]  # sem o trabalho de etiqueta
+    lock = _job(NOME_REAL_TRABALHO_SO_EM_DISPARO, "skipped")
+    cachyos = _job(NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS, "skipped")
+    return [
+        ("disparo_lock_pulado_em_dispatch_reprova", base + [lock], "completo", "workflow_dispatch", 1, "workflow_dispatch"),
+        ("disparo_cachyos_pulado_em_dispatch_reprova", base + [cachyos], "completo", "workflow_dispatch", 1, "workflow_dispatch"),
+        ("disparo_ambos_success_em_dispatch_verde", base + [
+            _job(NOME_REAL_TRABALHO_SO_EM_DISPARO, "success"),
+            _job(NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS, "success"),
+        ], "completo", "workflow_dispatch", 0, "modo: completo"),
+        ("push_ambos_pulados_verde", base + [lock, cachyos], "completo", "push", 0, "modo: completo"),
+        ("evento_vazio_guarda", base + [lock], "completo", "", 2, "GUARDA"),
+        ("evento_ausente_guarda", base + [lock], "completo", None, 2, "GUARDA"),
+        # quase-nome: o nome exato com sufixo nunca e' excecao, em nenhum evento
+        ("quase_nome_pulado_em_push_reprova", base + [_job(NOME_REAL_TRABALHO_SO_EM_DISPARO + " extra", "skipped")],
+         "completo", "push", 1, "pulado (skipped)"),
+        ("quase_nome_pulado_em_dispatch_reprova", base + [_job(NOME_REAL_TRABALHO_SO_EM_DISPARO + " extra", "skipped")],
+         "completo", "workflow_dispatch", 1, "pulado (skipped)"),
+    ]
+
+
+def _pinos(alvo):
+    """(nome, ok). Trava por igualdade: a constante do instrumento tem de ser o nome copiado do ci.yml."""
+    return [
+        ("pino_nome_tag", alvo.TRABALHO_SO_EM_TAG == NOME_REAL_TRABALHO_SO_EM_TAG),
+        ("pino_nome_disparo", alvo.TRABALHO_SO_EM_DISPARO == NOME_REAL_TRABALHO_SO_EM_DISPARO),
+        ("pino_nome_disparo_cachyos", alvo.TRABALHO_SO_EM_DISPARO_CACHYOS == NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS),
+        ("pino_tupla_excecoes", alvo.SO_EM_EVENTO_ESPECIAL == (
+            NOME_REAL_TRABALHO_SO_EM_TAG, NOME_REAL_TRABALHO_SO_EM_DISPARO, NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS)),
+    ]
+
+
 def selftest_main():
     alvo = _carregar_alvo()
     falhas = []
     casos = _casos()
     for nome, trabalhos, modo, rc_esperado, trecho in casos:
-        rc, linha = alvo.veredito(trabalhos, modo)
+        rc, linha = alvo.veredito(trabalhos, modo, "push")
+        if rc != rc_esperado:
+            falhas.append(f"{nome}: rc={rc}, esperado {rc_esperado} (linha: {linha!r})")
+            continue
+        if trecho not in linha:
+            falhas.append(f"{nome}: linha {linha!r} nao contem {trecho!r}")
+    casos_evento = _casos_evento()
+    for nome, trabalhos, modo, evento, rc_esperado, trecho in casos_evento:
+        rc, linha = alvo.veredito(trabalhos, modo, evento)
         if rc != rc_esperado:
             falhas.append(f"{nome}: rc={rc}, esperado {rc_esperado} (linha: {linha!r})")
             continue
@@ -207,22 +254,22 @@ def selftest_main():
         problemas = _conferir_nome_no_yml(texto, esperado)
         if bool(problemas) != deve_reprovar:
             falhas.append(f"{nome}: problemas={problemas!r}, esperado reprovar={deve_reprovar}")
-    # CI-PIN-PKG-B: o job de disparo manual pode sair skipped (excecao declarada); falhar reprova.
+    pinos = _pinos(alvo)
+    for nome, ok in pinos:
+        if not ok:
+            falhas.append(f"{nome}: a constante do instrumento nao e' o nome copiado do ci.yml")
+    # CI-PIN-PKG-B/C: o job de disparo manual pode sair skipped fora de disparo; falhar reprova sempre.
     base = _verde_completo()[:-1]
-    rc_pulado, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO, "skipped")], "completo")
-    if rc_pulado != 0:
-        falhas.append(f"disparo_pulado_passa: rc={rc_pulado}, esperado 0")
-    rc_falhou, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO, "failure")], "completo")
+    rc_falhou, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO, "failure")], "completo", "push")
     if rc_falhou != 1:
         falhas.append(f"disparo_falhou_reprova: rc={rc_falhou}, esperado 1")
-    # CI-PIN-PKG-C: o job do repositorio CachyOS segue a mesma regra (pulado passa, falhou reprova).
-    rc_cachyos_pulado, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO_CACHYOS, "skipped")], "completo")
-    if rc_cachyos_pulado != 0:
-        falhas.append(f"disparo_cachyos_pulado_passa: rc={rc_cachyos_pulado}, esperado 0")
-    rc_cachyos_falhou, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO_CACHYOS, "failure")], "completo")
+    rc_cachyos_falhou, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO_CACHYOS, "failure")], "completo", "push")
     if rc_cachyos_falhou != 1:
         falhas.append(f"disparo_cachyos_falhou_reprova: rc={rc_cachyos_falhou}, esperado 1")
-    total = len(casos) + len(_casos_ci_yml()) + 4
+    rc_pulado, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO, "skipped")], "completo", "push")
+    if rc_pulado != 0:
+        falhas.append(f"disparo_pulado_passa: rc={rc_pulado}, esperado 0")
+    total = len(casos) + len(casos_evento) + len(_casos_ci_yml()) + len(pinos) + 3
     if falhas:
         for f in falhas:
             print(f"{SCRIPT_NAME}: FALHOU: {f}", file=sys.stderr)

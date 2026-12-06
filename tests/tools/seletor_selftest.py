@@ -531,6 +531,72 @@ def caso_texto_lido(scratch):
           f"rc={rc_r} testes={tests}")
 
 
+def _ctest_com_leitor_de_build(build):
+    """Inventario com o leitor de texto de sempre (lendo_test, sem citar o build) e um segundo teste que cita o
+    diretorio de build nos argumentos: e' o caso do DECISOES_AUTONOMAS.md lido pelos testes do dep_zero."""
+    return {"tests": [
+        {"name": "lendo_test", "command": ["python3", "tests/tools/lendo.py"]},
+        {"name": "lendo_build_test", "command": ["python3", "tests/tools/lendo.py", "--build", build]},
+    ]}
+
+
+def caso_leitor_do_build_liga_build(scratch):
+    # F2 (plano w9b 3.2, item 1, controle positivo): texto lido por um teste que cita o build -> o build roda
+    files = dict(BASE_FILES)
+    # o classificador le os nomes de teste do registro CMake: o segundo teste precisa estar registrado la
+    files["tests/CMakeLists.txt"] = (
+        BASE_FILES["tests/CMakeLists.txt"]
+        + "add_test(NAME lendo_build_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/lendo.py)\n")
+    repo = make_repo(scratch, "leitor_build", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "a.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "leitor_build", "--base", base, "--head", head)
+    build = make_build(scratch, TARGETS_FIXTURE)
+    ctest = write_ctest(scratch, _ctest_com_leitor_de_build(build))
+    rc_r, tests, text_r = resolver(scratch, "leitor_build", os.path.join(scratch, "leitor_build.json"), build, ctest)
+    check("F2 positivo: leitor que cita o build liga precisa_build",
+          rc_r == 0 and "precisa de build: sim" in text_r, f"rc={rc_r} {text_r.strip()}")
+    check("F2 positivo: a contagem de leitores do build sai impressa (1 de 2, inventario 2)",
+          "seletor: leitores do build: 1 de 2 testes selecionados; inventario examinado: 2 testes" in text_r,
+          text_r.strip())
+    check("F2 positivo: os dois testes do leitor entram na lista", sorted(tests) == ["lendo_build_test", "lendo_test"],
+          f"testes={tests}")
+
+
+def caso_leitor_sem_build_nao_liga(scratch):
+    # F2 (controle negativo): texto lido por teste que NAO cita o build (Python, como o spdx) -> build segue pulado
+    repo = make_repo(scratch, "leitor_sem_build", BASE_FILES)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "a.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    classificar(repo, scratch, "leitor_sem_build", "--base", base, "--head", head)
+    build = make_build(scratch, TARGETS_FIXTURE)
+    ctest = write_ctest(scratch)
+    rc_r, tests, text_r = resolver(scratch, "leitor_sem_build", os.path.join(scratch, "leitor_sem_build.json"),
+                                   build, ctest)
+    check("F2 negativo: leitor Python sem o build nos argumentos deixa o build pulado",
+          rc_r == 0 and "precisa de build: nao" in text_r and tests == ["lendo_test"],
+          f"rc={rc_r} testes={tests} {text_r.strip()}")
+
+
+def caso_inventario_vazio_reprova(scratch):
+    # F2 (varredura vazia, GL-40): inventario sem nenhum teste nunca passa calado
+    repo = make_repo(scratch, "inv_vazio", BASE_FILES)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "a.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    classificar(repo, scratch, "inv_vazio", "--base", base, "--head", head)
+    build = make_build(scratch, TARGETS_FIXTURE)
+    ctest = write_ctest(scratch, {"tests": []})
+    rc_r, tests, text_r = resolver(scratch, "inv_vazio", os.path.join(scratch, "inv_vazio.json"), build, ctest)
+    check("F2 varredura vazia: inventario sem teste reprova com a mensagem de inventario vazio",
+          rc_r != 0 and "inventario vazio" in text_r and tests == [], f"rc={rc_r} testes={tests} {text_r.strip()}")
+
+
 def caso_texto_sem_leitor(scratch):
     repo = make_repo(scratch, "sem_leitor", BASE_FILES)
     base = head_of(repo)
@@ -779,7 +845,9 @@ def main():
                      caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor,
                      caso_varredura, caso_orfa, caso_arvore, caso_dado_de_teste, caso_renomeacao,
                      caso_base_invalida, caso_raiz_errada, caso_raiz_por_flag, caso_unidade_ausente,
-                     caso_ausentes_c4, caso_ausentes_sem_alvo, caso_mudancas_inexistente):
+                     caso_ausentes_c4, caso_ausentes_sem_alvo, caso_mudancas_inexistente,
+                     caso_leitor_do_build_liga_build, caso_leitor_sem_build_nao_liga,
+                     caso_inventario_vazio_reprova):
             sub = tempfile.mkdtemp(prefix=caso.__name__ + "-", dir=scratch)
             try:
                 caso(sub)

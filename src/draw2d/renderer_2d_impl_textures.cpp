@@ -240,8 +240,9 @@ void renderer_2d_impl::submit_textured(const draw2d::textured_submission &submis
         return;
     }
     // Turned NOW, by the batch transform in force, like fill_quad() (submit()).
-    const draw2d::textured_quad_paint paint{submission.texture->gl_name, *reads,
-                                            submission.paint->tint, submission.stencil};
+    const draw2d::textured_quad_paint paint{
+        submission.texture->gl_name, *reads, submission.paint->tint, submission.stencil,
+        submission.texture->filter == gltfx_texture_filter::pixel_art};
     if (!pieces.add_textured(draw2d::quad_vertices(world, affine), paint, layer.value)) {
         tally.piece_dropped_out_of_memory();
     }
@@ -298,7 +299,7 @@ void renderer_2d_impl::keep_textured_triangle_call(const draw2d::textured_triang
     const draw2d::textured_triangle_piece piece{
         draw2d::textured_triangles{shapes.triangle_call_area().converted(),
                                    shapes.triangle_call_area().reads(), local},
-        call.texture->gl_name};
+        call.texture->gl_name, call.texture->filter == gltfx_texture_filter::pixel_art};
     if (!pieces.add_textured_triangles(piece, layer.value)) {
         tally.piece_dropped_out_of_memory();
     }

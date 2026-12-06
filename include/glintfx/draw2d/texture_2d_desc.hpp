@@ -8,8 +8,8 @@
 //
 // APPEND-ONLY (GODS_LAWS.md GL-26, the same growth rule as
 // gltfx_gfx_option): a value is never renumbered and never reused, and
-// this enum GROWS in later fatias (the pixel-art mode is a new value in
-// R2D-SCALE-PIXEL-ART, W9-B). Do not write a `switch` over it that has no
+// this enum GROWS in later fatias (the pixel-art mode is a new value, added by
+// R2D-TEXTURE-FILTER-PIXELART). Do not write a `switch` over it that has no
 // default: a value this build does not know is refused by name, never
 // read as undefined behaviour (docs/api-conventions.md R4).
 //
@@ -30,6 +30,19 @@ enum class gltfx_texture_filter : std::uint8_t {
     // reduced levels; with them, the four nearest texels of each of the two
     // nearest levels, and then those two results.
     linear = 1,
+    // Drawn aligned to the screen axes (not rotated, not projected):
+    // - larger than its size, each texel is a sharp block of its own colour, and only a band at
+    //   most one screen pixel wide at each seam between two texels blends one into the other;
+    // - at a whole multiple of the texel size and on the screen pixel grid, it equals `nearest`;
+    // - at its size or smaller, it is sampled as `linear` is.
+    // All three hold with and without reduced levels. Nothing is promised for a rotated or a
+    // projected drawing.
+    // Proved by: draw2d_texture_parity_test (the pixel_art cells: block centres and seam bands of a
+    // 4 x 4 checkerboard at 2, 2.5 and 3.7; whole factors 1, 2 and 3 against nearest; scales 1
+    // and 0.5 against linear; each with and without reduced levels).
+    // Proved by: texture_desc_validation_test (the value is accepted, by name, on textures),
+    // atlas_cell_test (and on atlases), texture_sampling_test (its GL pair is the linear pair).
+    pixel_art = 2,
 };
 
 // FILTERING AND COLOUR: a texture keeps sRGB-encoded colour that is already

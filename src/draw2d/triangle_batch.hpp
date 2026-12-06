@@ -69,12 +69,16 @@ struct batch_state {
     std::uint32_t texture = 0;
     std::uint32_t blend = 0;
     stencil_role stencil = stencil_role::ordinary;
+    // The texture is sampled as pixel art (R2D-TEXTURE-FILTER-PIXELART): a run apart from a linear
+    // one.
+    bool pixel_art = false;
 };
 
 [[nodiscard]] constexpr bool operator==(const batch_state &first,
                                         const batch_state &second) noexcept {
     return first.program == second.program && first.texture == second.texture &&
-           first.blend == second.blend && first.stencil == second.stencil;
+           first.blend == second.blend && first.stencil == second.stencil &&
+           first.pixel_art == second.pixel_art;
 }
 
 // One vertex of a TRIANGLE piece (S2a): its position in PIXELS and its color, LINEAR and straight
@@ -137,14 +141,15 @@ class triangle_batch {
     // stored premultiplied. True when the piece was added; false when memory ran out - the batch is
     // then unchanged and pieces_dropped_out_of_memory() has grown by one.
     [[nodiscard]] bool add_quad(const quad_corners_pixel &corners, glintfx::gltfx_rgba color,
-                                batch_state state) noexcept;
+                                const batch_state &state) noexcept;
 
     // The same quad, TEXTURED (T4b-B1, D-W8-470): each corner reads `texture_corners` (stored as
     // (u q, v q, q)), and `color` is the tint, stored premultiplied like every color. add_quad() is
     // this call with k_role_texture_corners. The same atomicity and the same count of drops.
     [[nodiscard]] bool add_textured_quad(const quad_corners_pixel &corners,
                                          const quad_texture_corners &texture_corners,
-                                         glintfx::gltfx_rgba color, batch_state state) noexcept;
+                                         glintfx::gltfx_rgba color,
+                                         const batch_state &state) noexcept;
 
     // Adds one TRIANGLE piece (S2a): `vertices` in pixels with a color each, and `local_indices`
     // into them (0..n-1). NO indices means 0..n-1 in order. The same atomicity as add_quad(): every
@@ -152,7 +157,7 @@ class triangle_batch {
     // ran out, with the batch unchanged and the piece counted as dropped.
     [[nodiscard]] bool add_triangles(std::span<const colored_pixel_vertex> vertices,
                                      std::span<const std::uint32_t> local_indices,
-                                     batch_state state) noexcept;
+                                     const batch_state &state) noexcept;
 
     // The same triangle piece, TEXTURED (R2D-TEXTURE T5, D-W8-675): each vertex reads its texture
     // at the read of the same position in `piece.reads` (stored as (u, v) with q = 1), and its
@@ -160,7 +165,7 @@ class triangle_batch {
     // as vertices, or none: add_triangles() is this call with no reads, each vertex at (0, 0). The
     // same atomicity and the same count of drops.
     [[nodiscard]] bool add_textured_triangles(const textured_triangles &piece,
-                                              batch_state state) noexcept;
+                                              const batch_state &state) noexcept;
 
     // Makes room, in one go, for `pieces` MORE pieces (4 vertices and 6 indices each, plus a
     // run each, the worst case), so the fill that follows allocates nothing: what the public

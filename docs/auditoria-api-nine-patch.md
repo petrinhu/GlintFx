@@ -8,7 +8,8 @@
 - Q3, 06/12 08:38: *"Só a chamada de desenho (Recomendado)"*;
 - Q4, 06/12 08:40: *"Vocabulário do CSS (Recomendado)"*;
 - Q5, 06/12 08:40: *"Encolher proporcional (Recomendado)"*;
-- Q6, com Q7 e Q8, 06/12 08:40: *"As três como propostas (Recomendado)"*.
+- Q6, com Q7 e Q8, 06/12 08:40: *"As três como propostas (Recomendado)"*;
+- as quatro perguntas deste texto (seção 10.3), 06/12 11:18, registradas na linha 120 do mesmo arquivo: Q-N1a *"rounded (Recomendado)"*, Q-N1b *"Não, como o CSS"*, Q-N3 *"Recusar acima de 65536 (Recomendado)"* e Q-N5 *"Segurar a borda (Recomendado)"*.
 
 **Autor:** `tech-lead`. **Revisor da API:** `software-architect`, em até duas rodadas. Autor e revisor são agentes distintos (GL-12).
 **Ramo e árvore:** ramo `w9b-ninepatch`, árvore `.trabalho/w9b/ninepatch`, base `b0bdb762` (`main`). **Data:** 06/12/2026.
@@ -23,7 +24,7 @@
 
 **Pendente do revisor de API.** O autor não aprova a própria API. O revisor confere três lugares: a seção 2 (o texto), a seção 9 (R1 a R11) e a seção 10 (divergências entre o plano e o código, e os pontos marcados para ele).
 
-Quatro escolhas deste texto não cabem ao autor nem ao revisor e vão ao líder pelo main (GL-10). São elas o nome `rounded` no lugar de `round`, o centro desenhado por padrão, o teto de ladrilhos por chamada e a leitura do "meio texel de recuo". A seção 2 já traz a opção recomendada de cada uma, e a seção 10.3 dá as outras. Cada pergunta trava só a fatia indicada nela.
+Quatro escolhas deste texto não cabiam ao autor nem ao revisor e foram ao líder pelo main (GL-10): o nome `rounded` no lugar de `round`, se o centro vem desenhado por padrão, o teto de ladrilhos por chamada e a leitura do "meio texel de recuo". O líder decidiu as quatro em 06/12, às 11:18 (seção 10.3). Em três, ficou a opção recomendada. Na do centro, ficou a outra: **o centro não vem desenhado por padrão**, como no CSS, e `fill_center` nasce `false`. A seção 2 já traz as quatro respostas.
 
 ---
 
@@ -59,12 +60,14 @@ O texto está na forma final, depois da N7, com todas as linhas `Proved by:`. A 
 // bottom edges are as tall as their rows and the left and right edges as wide as their columns.
 // Along their length, the top and bottom edges follow repeat_horizontal, the left and right
 // edges follow repeat_vertical, and the middle follows both (gltfx_nine_patch_repeat, below).
-// The widths choose how large the corners are drawn: a corner 6 texels wide, in a column 12
-// units wide, is drawn at twice its size.
+// The middle is drawn only when fill_center is set (gltfx_nine_patch, below). The widths choose
+// how large the corners are drawn: a corner 6 texels wide, in a column 12 units wide, is drawn
+// at twice its size.
 // Proved by: nine_patch_geometry_test (the nine parts of a region whose four cuts all differ:
 // the box and the source of each, against values decided in the test, nine counted).
 // Proved by: draw2d_nine_patch_parity_test (on a real context, each part of a texture of nine
-// colours read back in its box, nine counted).
+// colours read back in its box with fill_center set, nine counted; without it, the middle box
+// keeps what was drawn under it).
 //
 // THE LENGTH OF A TILE. Along its length, an edge repeats a tile: the edge itself, scaled by the
 // factor its thickness got, the width of its row or column divided by its cut. A top edge 16
@@ -82,8 +85,9 @@ O texto está na forma final, depois da N7, com todas as linhas `Proved by:`. A 
 // all four are multiplied by one factor, f = min(rect width / (left + right), rect height /
 // (top + bottom)), whenever f is less than 1; a pair of widths that adds up to zero sets no
 // limit. The frame shrinks with its shape kept, and no two boxes overlap. A part whose source or
-// whose box has no width or no height draws nothing, so zero top and bottom cuts and widths draw
-// a frame of three parts: a left cap, a middle and a right cap.
+// whose box has no width or no height draws nothing, so zero top and bottom cuts and widths make
+// a frame of three parts: a left cap, a right cap and, with fill_center set, the middle between
+// them.
 // Proved by: nine_patch_geometry_test (a cut past the region; cuts that meet, on each axis;
 // widths reduced by f on each axis and on both; the frame of three parts, lying and standing).
 // Proved by: draw2d_nine_patch_parity_test (a rectangle smaller than its corners, and a frame of
@@ -178,20 +182,22 @@ struct gltfx_nine_patch_border_widths {
 };
 
 // How the region is cut and laid out. Left at its defaults (no cut, no width, both modes
-// stretch, the middle drawn), a frame draws what draw_texture() draws with the same texture,
-// region, tint, rectangle and layer, for a region that has a width and a height.
-// Proved by: renderer_2d_impl_test (the vertices of a default frame, byte for byte those of
-// draw_texture()).
-// Proved by: draw2d_nine_patch_parity_test (the pixels of a default frame, those of
-// draw_texture()).
+// stretch, no middle), a frame is drawn and covers no pixel: with no cut and no width, the
+// middle is the whole frame, and it is not drawn. With fill_center set and the rest left at its
+// defaults, a frame draws what draw_texture() draws with the same texture, region, tint,
+// rectangle and layer, for a region that has a width and a height.
+// Proved by: renderer_2d_impl_test (a frame left at its defaults, counted once as drawn and
+// sending no vertex; with fill_center set, its vertices byte for byte those of draw_texture()).
+// Proved by: draw2d_nine_patch_parity_test (a frame left at its defaults painting no pixel; with
+// fill_center set, the pixels of draw_texture()).
 struct gltfx_nine_patch {
     gltfx_nine_patch_slices slices{};
     gltfx_nine_patch_border_widths border_widths{};
     gltfx_nine_patch_repeat repeat_horizontal = gltfx_nine_patch_repeat::stretch;
     gltfx_nine_patch_repeat repeat_vertical = gltfx_nine_patch_repeat::stretch;
-    // Whether the middle is drawn (the `fill` keyword of CSS border-image-slice). Drawn by
-    // default, where CSS draws it only with `fill`.
-    bool fill_center = true;
+    // Whether the middle is drawn (the `fill` keyword of CSS border-image-slice). Not drawn by
+    // default, as in CSS, where only `fill` draws it.
+    bool fill_center = false;
 };
 
 // What draw_nine_patch() (renderer_2d.hpp) paints with, grouped (D-W8-354): the region of the
@@ -317,7 +323,7 @@ No comentário de `pieces_refused` (hoje nas linhas 110 a 122), entram dois trec
 | Origem | Onde está na seção 2 | Nota |
 |---|---|---|
 | Q3: só a chamada de desenho | Nenhuma linha de gfss. Nenhuma propriedade sai de `reserved`. | Os nomes seguem o CSS para a W11 traduzir a folha nesta chamada sem mudá-la. Três coisas do registro ficam com a W11, porque são tradução da folha e não desenho: o `border-image-outset` (D5, `docs/gfss-property-registry-v1.md:105`), que alarga o retângulo antes da chamada; a porcentagem dos cortes (id 60), que vira texel pelo tamanho da imagem; e o número e o `auto` das larguras (id 61). |
-| Q4: vocabulário do CSS | Os quatro tipos da 2.1 e o `paint` agrupado, com quatro parâmetros no método (D-W8-354). | Uma troca de nome: `round` virou `rounded` (seção 8, linha N-29, e pergunta Q-N1a). |
+| Q4: vocabulário do CSS | Os quatro tipos da 2.1 e o `paint` agrupado, com quatro parâmetros no método (D-W8-354). | Uma troca de nome: `round` virou `rounded` (seção 8, linha N-29), decidida na Q-N1a. |
 | Q5: encolher proporcional | `WHEN THE CUTS OR THE WIDTHS DO NOT FIT`, o fator f. | É a regra do CSS. O texto diz também o caso da divisão por zero: um par de larguras que soma zero não limita o fator. |
 | Q6: a moldura do atlas como N7 | 2.3 | Provisório até a A1. |
 | Emenda (a) da linha: `round` e `space` | `gltfx_nine_patch_repeat`, valores 2 e 3 | O registro de propriedades ainda não os tem (DIV-3). |
@@ -352,7 +358,7 @@ No comentário de `pieces_refused` (hoje nas linhas 110 a 122), entram dois trec
 
 Na leitura B, a moldura de pixel art ampliada por inteiro sai deformada. Esse uso é comum em jogo 2D: a emenda (b) da linha `R2D-NINEPATCH` nasceu dele. Com filtro linear, B perde meio texel em cada ponta, porque o ladrilho mostra n − 1 texels no espaço de n. Na leitura A, a escala fica certa, e só o último meio texel de cada ponta fica liso. A conta foi refeita por script nesta fatia e deu as mesmas sequências.
 
-**Recomendação: A.** O que ela custa fica na N5, e não muda o texto público. Hoje o vértice texturizado leva posição, coordenada de textura, cor e o peso projetivo, nove números (`src/draw2d/embedded_program.cpp:34-37`). O programa de fragmento lê só a coordenada (`:61-73`). Para segurar a borda, ele precisa conhecer os limites do pedaço em cada ladrilho. Isso pede quatro números a mais por vértice, ou um programa próprio para a moldura. A forma e o custo medido são da N5. A leitura B não pede nada do programa. As duas opções estão na pergunta Q-N5.
+**Recomendação: A, que o líder escolheu (Q-N5, 06/12 11:18).** O que ela custa fica na N5, e não muda o texto público. Hoje o vértice texturizado leva posição, coordenada de textura, cor e o peso projetivo, nove números (`src/draw2d/embedded_program.cpp:34-37`). O programa de fragmento lê só a coordenada (`:61-73`). Para segurar a borda, ele precisa conhecer os limites do pedaço em cada ladrilho. Isso pede quatro números a mais por vértice, ou um programa próprio para a moldura. A forma e o custo medido são da N5. A leitura B não pede nada do programa. As duas opções estão na pergunta Q-N5, que ficou com a A.
 
 **Ponto para a N5 (inferência):** quando o filtro `pixel_art` entrar no `main`, o programa de fragmento ganha uma conta própria sobre a coordenada. A trava da borda tem de vir depois dessa conta, ou o bloco nítido volta a ler o vizinho.
 
@@ -408,7 +414,7 @@ A ordem foi derivada da de `draw_texture()` (`renderer_2d.hpp:536-546`), sem tro
 
 **Por que o teto de ladrilhos fica na posição 8.** A contagem depende só de valores já conferidos: o tamanho da região, os cortes, as larguras, o retângulo e os modos. Ela vem depois dos motivos de textura, para que uma textura inválida seja nomeada primeiro. E vem antes do `pixel_position_out_of_range`, que já é o último em `draw_texture()` porque depende da transformação do lote.
 
-**O teto existe porque a quantidade de ladrilhos não tem limite natural** (a conta é deste texto, e o plano não a fez). Exemplo: um painel de 400 unidades de largura, com bordas de 8 unidades e 8 texels de altura e um ladrilho de 16 texels, abre de baixo para cima a partir da altura zero, como acontece numa animação comum. Enquanto a altura h é pequena, f vale h/16. O ladrilho mede 16·f unidades, e as bordas de cima e de baixo pedem juntas cerca de 50/f ladrilhos: 800 mil com h = 0,001 e 800 milhões com h = 10^-6. Com o teto de 65536, a moldura só é recusada enquanto h for menor que cerca de 0,012 unidade, quando ela ainda não aparece na tela. Mas a recusa aparece no relatório desses quadros. O número 65536 é **inferência** do autor: cerca de 11 MB por chamada, porque cada ladrilho ocupa 4 vértices de 36 bytes e 6 índices de 4 bytes no lote (`src/draw2d/triangle_batch.hpp:34-35` e `:62`). Ele vai como pergunta (Q-N3).
+**O teto existe porque a quantidade de ladrilhos não tem limite natural** (a conta é deste texto, e o plano não a fez). Exemplo: um painel de 400 unidades de largura, com bordas de 8 unidades e 8 texels de altura e um ladrilho de 16 texels, abre de baixo para cima a partir da altura zero, como acontece numa animação comum. Enquanto a altura h é pequena, f vale h/16. O ladrilho mede 16·f unidades, e as bordas de cima e de baixo pedem juntas cerca de 50/f ladrilhos: 800 mil com h = 0,001 e 800 milhões com h = 10^-6. Com o teto de 65536, a moldura só é recusada enquanto h for menor que cerca de 0,012 unidade, quando ela ainda não aparece na tela. Mas a recusa aparece no relatório desses quadros. O número 65536 é **inferência** do autor: cerca de 11 MB por chamada, porque cada ladrilho ocupa 4 vértices de 36 bytes e 6 índices de 4 bytes no lote (`src/draw2d/triangle_batch.hpp:34-35` e `:62`). O líder aprovou esse teto na Q-N3.
 
 ---
 
@@ -441,7 +447,7 @@ O comentário do topo de `nine_patch.hpp` é um bloco só, do primeiro `//` ao �
 | P-13 | `SAMPLING AT THE CUTS`, níveis reduzidos | nenhum: é limite declarado, não promessa | — | — |
 | P-14 | `A VALUE OUTSIDE AN ENUMERATION` | `nine_patch_check_test` (novo) | N4 | N5 |
 | P-15 | `gltfx_nine_patch_repeat` (os quatro modos) | `nine_patch_tiles_test` | N3 | N5 |
-| P-16 | `gltfx_nine_patch` (o padrão desenha o que `draw_texture()` desenha) | `renderer_2d_impl_test` | N5 | N5 |
+| P-16 | `gltfx_nine_patch` (no padrão, desenhada sem cobrir pixel; com `fill_center`, o que `draw_texture()` desenha) | `renderer_2d_impl_test` | N5 | N5 |
 | P-17 | `gltfx_nine_patch` (idem, em pixel) | `draw2d_nine_patch_parity_test` | N6 | N6 |
 | P-18 | `gltfx_nine_patch_paint` (128 bytes, cópia trivial) | `nine_patch_layout_test` (novo; a N1 pode pôr as asserções no `header_hygiene_test` existente e trocar o nome aqui) | N1 | N1 |
 | P-19 | `draw_nine_patch()`: a ordem e o teto | `nine_patch_check_test` | N4 | N5 |
@@ -453,7 +459,7 @@ O comentário do topo de `nine_patch.hpp` é um bloco só, do primeiro `//` ao �
 **Os oráculos, para quem escrever os testes:**
 - N2: valores decididos no teste, nunca copiados da implementação. A contagem impressa é 9, e zero regiões varridas reprova (critério da linha `R2D-NINEPATCH` e do plano).
 - N3: as regras do CSS citadas no próprio teste.
-- N5: as fronteiras da N2 e, para a moldura deixada no padrão, os vértices de um `draw_texture()`. O plano recusa comparar com nove `draw_texture()`, porque cada um recalcularia a própria borda (dor 1). Comparar uma moldura sem cortes e sem larguras com um único `draw_texture()` não cai nessa armadilha, porque ali só existe um pedaço.
+- N5: as fronteiras da N2 e, para a moldura sem cortes e sem larguras com `fill_center` ligado, os vértices de um `draw_texture()`. O plano recusa comparar com nove `draw_texture()`, porque cada um recalcularia a própria borda (dor 1). Comparar uma moldura sem cortes e sem larguras com um único `draw_texture()` não cai nessa armadilha, porque ali só existe um pedaço.
 - N7: os vértices de `draw_nine_patch()` sobre `atlas.texture()` e `atlas.region_of(slot)`.
 
 ---
@@ -520,7 +526,7 @@ Sem calibração, zero acerto não provaria nada.
 - **R1 (retorno único `gltfx_rslt<T>`): não se aplica, pelo precedente.** Os dois métodos devolvem `void`, como `draw_texture()` e `draw_atlas_image()`. Desenhar não devolve nada, e a recusa vai ao relatório do quadro (decisão do líder de 19/09/2026, `frame_2d_report.hpp:9-12`).
 - **R2 (`[[nodiscard]]` estrutural): não se aplica.** Não há valor de retorno.
 - **R3 (`noexcept` medido; a falha interna degrada): cumprida, com prova a nascer.** Os dois métodos são `noexcept`. A geometria (N2) e o ladrilho (N3) trabalham com tamanho fixo (nove pedaços e uma conta por eixo) e não alocam. Os vértices vão ao lote pelo mesmo caminho de `draw_texture()`, que degrada para `pieces_dropped_out_of_memory`. A prova é o portão `noexcept_alloc_test` em todo build.
-- **R4 (campo ou código desconhecido nunca é comportamento indefinido): cumprida.** Um modo ou um espelho fora do enum é recusado como `unknown_option`. O padrão de cada campo tem sentido escrito: sem corte, sem largura, `stretch`, centro desenhado. Fica um limite da linguagem e não da API: um `bool` com um byte que não é 0 nem 1 já é comportamento indefinido no código de quem o escreveu, antes de chegar aqui.
+- **R4 (campo ou código desconhecido nunca é comportamento indefinido): cumprida.** Um modo ou um espelho fora do enum é recusado como `unknown_option`. O padrão de cada campo tem sentido escrito: sem corte, sem largura, `stretch`, centro não desenhado. Fica um limite da linguagem e não da API: um `bool` com um byte que não é 0 nem 1 já é comportamento indefinido no código de quem o escreveu, antes de chegar aqui.
 - **R5 (alocação e liberação do mesmo lado): cumprida.** Os quatro tipos são valores de cópia trivial, sem dono e sem ponteiro, e nada atravessa a fronteira com memória.
 - **R6 (nome sem colisão): cumprida no Linux, por varredura, e no Windows, por leitura.** A seção 8 traz o método. A única colisão achada (`round`) foi trocada (Q-N1a).
 - **R7 (vocabulário, nunca frase): cumprida.** Nenhum token novo. Os motivos são os que já existem.
@@ -549,10 +555,10 @@ Depois da marca de versão, mudar o layout é quebra. O plano (Q9) sobe **B** pa
 ### 10.1 Divergências entre o plano (ou a tabela) e o código
 
 - **DIV-1: a lista de motivos do plano está incompleta.** O §6 do plano lista oito motivos para reusar. O código pede mais três, todos já existentes: `unknown_option` (6) e `pixel_position_out_of_range` (8), que o `draw_texture()` já recusa, e `too_many_vertices` (7), para o teto de ladrilhos. A regra do plano, "reusar os motivos que existem", continua cumprida, e nenhum número entra em disputa com o polígono (seção 6).
-- **DIV-2: o vocabulário do CSS (Q4) inclui `round`, e `round` reprova na R6.** O texto usa `rounded`, pelo precedente da CRI-01. É a pergunta Q-N1a.
+- **DIV-2: o vocabulário do CSS (Q4) inclui `round`, e `round` reprova na R6.** O texto usa `rounded`, pelo precedente da CRI-01. Era a pergunta Q-N1a, decidida por `rounded`.
 - **DIV-3: o registro de propriedades ainda exclui `round` e `space`.** O id 63 de `docs/gfss-property-registry-v1.md:223` diz `stretch \| repeat`, "round/space fora". A emenda (a) da linha e a Q4 puseram os quatro modos. O enum C++ tem os quatro. O registro se emenda com a gramática, na W11 (Q3), e não nesta trilha.
 - **DIV-4: a linha da tabela ficou para trás das decisões.** `TODO.md:772` ainda diz "Gramática da propriedade e pintura na mesma fatia" e lista `R2D-PIXEL-SNAP` como pré-requisito. Esse pré-requisito veio da emenda (b). A Q3 tirou as duas coisas desta onda. Esta fatia não toca o `TODO.md` (proibido na ordem): fica para quem editar a tabela.
-- **DIV-5: o plano não tem teto de ladrilhos.** A quantidade não tem limite natural (a conta está na seção 6). É a pergunta Q-N3.
+- **DIV-5: o plano não tem teto de ladrilhos.** A quantidade não tem limite natural (a conta está na seção 6). Era a pergunta Q-N3, decidida pelo teto de 65536.
 - **DIV-6: a leitura recomendada tem um custo que o plano não lista na N5.** O plano diz que a regra de amostragem se decide no N0 e "nunca dentro desta fatia", e isso se cumpre. Mas a leitura A pede que a N5 mude o programa de fragmento e o que o vértice texturizado carrega, e o texto da N5 no plano não lista esse custo. O oráculo da N5 ("cada vértice enviado tem a posição e o texel que a fronteira compartilhada dá") ganha os limites do pedaço por ladrilho.
 - **DIV-7: o portão de citação só pega em parte a citação de teste que ainda não existe.** Por isso as linhas `Proved by:` entram em escada (seção 7), e a N5 não cita o teste de paridade da N6. O portão reprova o bloco que só cita teste inexistente, mas deixa passar essa citação quando o bloco cita também um teste que existe (sonda na seção 7). Isso diverge de `docs/api-conventions.md:7`, que diz que o portão reprova "a citation naming a test that does not exist in the inventory". É achado de ferramenta. Pela GL-32, a W9-B não abre item de processo, e ele fica para a INBOX, por quem puder escrever no `TODO.md`.
 - **DIV-8: o filtro `pixel_art` não está nesta árvore.** A célula da N6 com esse filtro depende dele. Nesta árvore, `gltfx_texture_filter` só tem `nearest` e `linear` (`texture_2d_desc.hpp:21-33`). O filtro está no ramo do pixel art, que entra antes, pelas entradas da onda.
@@ -568,21 +574,29 @@ Depois da marca de versão, mudar o layout é quebra. O plano (Q9) sobe **B** pa
 - **PR-6: a junta entre o canto e a borda ladrilhada (inferência pela conta do filtro linear).** O lado do canto mistura o último texel dele com o primeiro da borda, e o lado da borda segura o primeiro texel. Na junta sobra um degrau de metade da diferença entre esses dois texels. Numa moldura desenhada para emendar, os dois são iguais, e o degrau some. A alternativa é segurar também o lado do canto no eixo ladrilhado, e o degrau fica inteiro.
 - **PR-7: os nomes `patch` e `fill_center`.** `patch` foi escolhido porque `frame` confundiria com o quadro de desenho (`begin_frame()`, `gltfx_frame_2d_report`). `fill_center` foi escolhido porque o `fill` sozinho do CSS é também o nome de `std::fill`.
 
-### 10.3 Perguntas ao líder, na ordem da fatia que cada uma trava (recomendação primeiro)
+### 10.3 Perguntas ao líder, decididas em 06/12/2026, às 11:18
 
-O texto da seção 2 traz a opção recomendada de cada pergunta. Uma resposta diferente muda só os parágrafos que a pergunta cita, e a mudança volta à revisão de API.
+As quatro estão decididas, e a seção 2 traz as respostas. O texto exato de cada uma está no registro de decisões (`.trabalho/wpng1/decisoes-lider-0904b.md:120`). As opções ficam abaixo como foram apresentadas, com a recomendação primeiro.
 
-- **Q-N1a (trava a N1): o nome do modo que o CSS chama de `round`.**
+A Q-N1b não ficou com a opção recomendada. Por isso, quatro trechos da seção 2 foram reescritos e voltam à revisão de API:
+- a frase do centro em `THE NINE PARTS`, com a prova de paridade dela;
+- o exemplo da moldura de três pedaços em `WHEN THE CUTS OR THE WIDTHS DO NOT FIT`;
+- o comentário de `gltfx_nine_patch`, com as duas provas;
+- o comentário e o valor padrão de `fill_center`, que passa a `false`.
+
+As outras três ficaram com a recomendação, que a seção 2 já trazia.
+
+- **Q-N1a (trava a N1): o nome do modo que o CSS chama de `round`.** **Decidida às 11:18:** *"rounded (Recomendado)"*.
   1. **`rounded` (Recomendado).** O nome `round` é uma macro da biblioteca C (`tgmath.h`), e o portão de nomes reprova. Foi o mesmo caso do fim de linha arredondado, que já se chama `rounded`. Fica a uma letra do CSS, e o comentário avisa que não arredonda cantos.
   2. `round_to_whole_tiles`: mais longo e sem ambiguidade nenhuma. Também passou limpo na varredura, assim como `tile_fit`, o nome do Godot.
-- **Q-N1b (trava a N1): o centro da moldura vem desenhado por padrão?**
+- **Q-N1b (trava a N1): o centro da moldura vem desenhado por padrão?** **Decidida às 11:18:** *"Não, como o CSS"*, a opção 2, que não era a recomendada.
   1. **Sim (Recomendado).** A moldura deixada no padrão desenha o mesmo que uma imagem comum, e é o que o Godot (`draw_center`, padrão `true`, lido no XML da documentação), o SDL e o raylib fazem.
   2. Não, como o CSS. A moldura no padrão sai sem miolo, e quem quer o miolo liga a opção.
-- **Q-N3 (trava a N3): o teto de ladrilhos por chamada.**
+- **Q-N3 (trava a N3): o teto de ladrilhos por chamada.** **Decidida às 11:18:** *"Recusar acima de 65536 (Recomendado)"*.
   1. **Recusar acima de 65536 ladrilhos, com o motivo que já existe para vértices demais (Recomendado).** Mantém o fatiamento do plano. Subir o teto depois não quebra ninguém, mas baixar quebra. Uma moldura comum usa dezenas a centenas de ladrilhos (estimativa, não medida). Quem precisa de padrão fino em área grande passa do teto: um centro ladrilhado numa tela cheia de 1920 por 1080, com ladrilho de 4 por 4 pixels, dá 129600.
   2. Nenhum teto: a placa calcula o ladrilho pixel a pixel, como o Godot, com no máximo nove retângulos por moldura. Refaz a N3 e a N5, e seria porta de mão única, porque um teto não poderia voltar depois. Se a resposta da Q-N5 for 1, esta opção custa pouco a mais, porque o programa já vai conhecer os limites do pedaço. Serviria também à `R2D-TEXTURE-TILED` (`TODO.md:765`), que tem o mesmo problema (inferência).
   3. O teto dos triângulos, 2^32 vértices. Nenhum número novo, mas uma chamada pode pedir gigabytes antes de ser recusada.
-- **Q-N5 (trava a N5): como ler "meio texel de recuo no ladrilho".**
+- **Q-N5 (trava a N5): como ler "meio texel de recuo no ladrilho".** **Decidida às 11:18:** *"Segurar a borda (Recomendado)"*.
   1. **Segurar a borda de cada pedaço (Recomendado).** A moldura de pixel art ampliada por inteiro sai exata (2, 2, 2, 2 pixels por texel no dobro), e o filtro linear não cria costura. Custo: o programa de desenho passa a conhecer os limites de cada pedaço.
   2. Encolher a coordenada do ladrilho em meio texel em cada ponta. Não muda o programa de desenho, mas a pixel art ampliada no dobro sai deformada (1, 3, 3, 1 pixels por texel), e o filtro linear perde meio texel em cada ponta.
 
@@ -593,7 +607,7 @@ O texto da seção 2 traz a opção recomendada de cada pergunta. Uma resposta d
 - **Texto da seção 2 compilado só de sintaxe.** Os blocos `cpp` foram extraídos deste próprio arquivo por script para `.trabalho/tmp/ninepatch-n0/`. A 2.1 virou o cabeçalho `glintfx/draw2d/nine_patch.hpp`, numa pasta posta antes de `include/` no caminho de busca. A struct da 2.3 entrou num `namespace glintfx`, e os dois métodos, numa classe de prova. Tudo passou por `-fsyntax-only -std=c++23 -Wall -Wextra -Werror -pedantic` no GCC 16 e no Clang 23, junto de `renderer_2d.hpp` e `texture_atlas.hpp` reais. O `export.hpp`, que só existe no build, foi trocado por um de uma linha que define `GLINTFX_API` vazio. Essa compilação prova a sintaxe e a forma das declarações, não a ligação.
 - **Layout conferido por `static_assert`, na mesma compilação:**
   - `gltfx_nine_patch_slices` e `gltfx_nine_patch_border_widths` com 32 bytes;
-  - `gltfx_nine_patch` com 72 bytes: `slices` em 0, `border_widths` em 32, os dois modos em 64 e 65, `fill_center` em 66;
+  - `gltfx_nine_patch` com 72 bytes: `slices` em 0, `border_widths` em 32, os dois modos em 64 e 65, `fill_center` em 66, com o valor padrão `false` conferido sobre `gltfx_nine_patch{}`;
   - `gltfx_nine_patch_paint` com 128 bytes: `region` em 0, `patch` em 40, `tint` em 112;
   - `gltfx_atlas_nine_patch_paint` com 120 bytes: `slot` em 0, `mirror` em 28, `patch` em 32, `tint` em 104;
   - todos de cópia trivial e de layout padrão;
@@ -602,4 +616,4 @@ O texto da seção 2 traz a opção recomendada de cada pergunta. Uma resposta d
 - **As duas conferências morderam quando deviam (GL-40).** A mesma compilação, com 127 bytes no lugar de 128 numa asserção, reprovou com `static assertion failed`. Uma cópia do cabeçalho com um campo mal recuado reprovou no `clang-format`.
 - **Varreduras da R6:** os números e o método estão na seção 8. As saídas ficaram em `.trabalho/tmp/ninepatch-n0/`, que se limpa depois do uso, e por isso os números estão copiados aqui.
 - **Este documento não tem código de `src/`, `include/` nem `tests/`.** Entrou num commit só, com stage por caminho.
-- **Portões de documento:** rodados por `tools/preci.sh --changed --since main`, na fila do projeto, com o código de saída lido de arquivo.
+- **Portões de documento:** rodados por `tools/preci.sh --changed --since b0bdb762`, na fila do projeto, com o código de saída lido de arquivo. `b0bdb762` é a base do ramo, que era o `main` quando a fatia abriu. O `main` andou para `ab28ca31` durante a fatia, e com ele à frente o `--since main` passa ao modo completo, que refaz o build com dois compiladores e a suíte inteira para mudar um `.md`. Antes da rodada verde, o `build-preci` desta árvore nova foi compilado pela mesma fila. O seletor diz que não precisa de build quando só muda texto, mas seleciona cinco testes `consume` que leem o build.

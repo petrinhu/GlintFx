@@ -1147,7 +1147,11 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **Data:** 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion` (GL-10).
 
-**[Migrada inteira para `ESCOPO.md` §7 — Entrada e periféricos, 26/08/2026.]** As quatro decisões (cursor do ponteiro, áudio ALSA/PipeWire, gamepad sem banco, compose lendo arquivo do sistema) vivem lá por inteiro, verbatim, numeradas 1-4 como no original.
+**[Migrada inteira para `ESCOPO.md` §7 — Entrada e periféricos, 26/08/2026.]** As quatro decisões (cursor do ponteiro, áudio no Linux, gamepad sem banco, compose lendo arquivo do sistema) vivem lá por inteiro, verbatim, numeradas 1-4 como no original.
+
+**Emendas de 06/12/2026, decisões do líder. O texto inteiro, com todos os verbatim, está no `ESCOPO.md` §7, nas decisões 2 e 3:**
+- **Decisão 2, áudio no Linux: revogada e trocada.** Ordem das 08:50, verbatim: *"A onda de audio no GlintFx será apenas ligada ao pipewire"*. Foi argumentada contra e confirmada por `AskUserQuestion` às 08:56 (LEI DAS LEIS), verbatim: *"Confirmo"*. A biblioteca fala só com o PipeWire, sem caminho ALSA direto, e sem PipeWire rodando não toca som.
+- **Decisão 3, gamepad: complementada.** Por `AskUserQuestion` às 09:05, verbatim: *"Direto, com foco, compositor depois (Recomendado)"*. O controle é lido direto do kernel só enquanto a janela do jogo tem foco, e o protocolo de controle do compositor, quando existir e for suportado, vira o caminho principal.
 
 ## GL-37
 

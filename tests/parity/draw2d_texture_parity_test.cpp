@@ -122,7 +122,9 @@ using gl_bool = unsigned char;
 constexpr gl_enum k_gl_viewport = 0x0BA2;
 constexpr gl_enum k_gl_rgba = 0x1908;
 constexpr gl_enum k_gl_unsigned_byte = 0x1401;
+constexpr gl_enum k_gl_vendor = 0x1F00;
 constexpr gl_enum k_gl_renderer = 0x1F01;
+constexpr gl_enum k_gl_version = 0x1F02;
 
 // The GL entry points the cells need, resolved through the PUBLIC gltfx_gl_context::proc_address().
 struct gl_api {
@@ -523,35 +525,102 @@ void cell_pixel_art_seam_band(const cells_context &c) {
 }
 
 // Phrase 4: at a whole factor, aligned to the screen pixel grid, pixel_art is nearest, byte by
-// byte.
+// byte. Every whole factor the ordem PA4 names, and a 3 x 2 texture (not a power of two): the
+// ramp edge falls on a pixel centre for each whole factor, so each one is a case of its own.
 void cell_pixel_art_integer_equals_nearest(const cells_context &c) {
-    const std::vector<rgba> texels{k_px_red,   k_px_green, k_px_blue,  k_px_white,
-                                   k_px_black, k_px_blue,  k_px_green, k_px_red};
-    for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
-        for (const int factor : {1, 2, 3}) {
-            const auto pixel_art =
-                make_texture(c, 4, 2, texels, glintfx::gltfx_texture_filter::pixel_art, levels);
-            const auto nearest =
-                make_texture(c, 4, 2, texels, glintfx::gltfx_texture_filter::nearest, levels);
-            if (!pixel_art.has_value() || !nearest.has_value()) {
+    struct integer_case {
+        std::uint32_t width;
+        std::uint32_t height;
+        std::vector<rgba> texels;
+    };
+    const std::vector<integer_case> cases{
+        {4,
+         2,
+         {k_px_red, k_px_green, k_px_blue, k_px_white, k_px_black, k_px_blue, k_px_green,
+          k_px_red}},
+        {3, 2, {k_px_red, k_px_blue, k_px_white, k_px_green, k_px_black, k_px_red}},
+    };
+    for (const integer_case &tc : cases) {
+        for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
+            for (const int factor : {1, 2, 3, 4, 5, 8}) {
+                const auto pixel_art =
+                    make_texture(c, tc.width, tc.height, tc.texels,
+                                 glintfx::gltfx_texture_filter::pixel_art, levels);
+                const auto nearest = make_texture(c, tc.width, tc.height, tc.texels,
+                                                  glintfx::gltfx_texture_filter::nearest, levels);
+                if (!pixel_art.has_value() || !nearest.has_value()) {
+                    return;
+                }
+                const double w = static_cast<double>(tc.width) * factor;
+                const double h = static_cast<double>(tc.height) * factor;
+                const auto a = draw_alone(c, *pixel_art, whole(tc.width, tc.height),
+                                          rect(k_pa_x0, k_pa_y0, w, h));
+                report(c, "PA4 integer: o quadro pixel_art termina", a.has_value());
+                const std::vector<pixel> got = read_block(c, k_pa_x0, k_pa_y0, w, h);
+                const auto b = draw_alone(c, *nearest, whole(tc.width, tc.height),
+                                          rect(k_pa_x0, k_pa_y0, w, h));
+                report(c, "PA4 integer: o quadro nearest termina", b.has_value());
+                const std::vector<pixel> want = read_block(c, k_pa_x0, k_pa_y0, w, h);
+                std::size_t equal = 0;
+                for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+                    equal += is_exact(got[i], want[i].red, want[i].green, want[i].blue) ? 1 : 0;
+                }
+                report(c, "PA4 integer: pixel_art igual a nearest, byte a byte",
+                       !got.empty() && got.size() == want.size() && equal == want.size(),
+                       "textura " + std::to_string(tc.width) + "x" + std::to_string(tc.height) +
+                           " fator " + std::to_string(factor) + " niveis " +
+                           std::to_string(levels) + " iguais " + std::to_string(equal) + " de " +
+                           std::to_string(want.size()));
+            }
+        }
+    }
+}
+
+// Ordem PA4, emenda 1 (b): at factor 1, aligned to the pixel grid, the linear filter is nearest,
+// byte by byte. The pixel_art cell at factor 1 is sampled as linear is, so its exactness depends on
+// the same condition: the interpolated coordinate lands on the texel centre precisely enough. This
+// cell proves that condition on every leg of the CI, with no pixel_art in it.
+void cell_linear_integer_one_equals_nearest(const cells_context &c) {
+    struct linear_case {
+        std::uint32_t width;
+        std::uint32_t height;
+        std::vector<rgba> texels;
+    };
+    const std::vector<linear_case> cases{
+        {4,
+         2,
+         {k_px_red, k_px_green, k_px_blue, k_px_white, k_px_black, k_px_blue, k_px_green,
+          k_px_red}},
+        {3, 2, {k_px_red, k_px_blue, k_px_white, k_px_green, k_px_black, k_px_red}},
+    };
+    for (const linear_case &tc : cases) {
+        for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
+            const auto linear = make_texture(c, tc.width, tc.height, tc.texels,
+                                             glintfx::gltfx_texture_filter::linear, levels);
+            const auto nearest = make_texture(c, tc.width, tc.height, tc.texels,
+                                              glintfx::gltfx_texture_filter::nearest, levels);
+            if (!linear.has_value() || !nearest.has_value()) {
                 return;
             }
-            const double w = 4.0 * factor;
-            const double h = 2.0 * factor;
-            const auto a = draw_alone(c, *pixel_art, whole(4, 2), rect(k_pa_x0, k_pa_y0, w, h));
-            report(c, "PA4 integer: o quadro pixel_art termina", a.has_value());
+            const double w = static_cast<double>(tc.width);
+            const double h = static_cast<double>(tc.height);
+            const auto a =
+                draw_alone(c, *linear, whole(tc.width, tc.height), rect(k_pa_x0, k_pa_y0, w, h));
+            report(c, "LN1 linear integer one: o quadro linear termina", a.has_value());
             const std::vector<pixel> got = read_block(c, k_pa_x0, k_pa_y0, w, h);
-            const auto b = draw_alone(c, *nearest, whole(4, 2), rect(k_pa_x0, k_pa_y0, w, h));
-            report(c, "PA4 integer: o quadro nearest termina", b.has_value());
+            const auto b =
+                draw_alone(c, *nearest, whole(tc.width, tc.height), rect(k_pa_x0, k_pa_y0, w, h));
+            report(c, "LN1 linear integer one: o quadro nearest termina", b.has_value());
             const std::vector<pixel> want = read_block(c, k_pa_x0, k_pa_y0, w, h);
             std::size_t equal = 0;
             for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
                 equal += is_exact(got[i], want[i].red, want[i].green, want[i].blue) ? 1 : 0;
             }
-            report(c, "PA4 integer: pixel_art igual a nearest, byte a byte",
-                   got.size() == want.size() && equal == want.size(),
-                   "fator " + std::to_string(factor) + " niveis " + std::to_string(levels) +
-                       " iguais " + std::to_string(equal));
+            report(c, "LN1 linear integer one: linear igual a nearest, byte a byte",
+                   !got.empty() && got.size() == want.size() && equal == want.size(),
+                   "textura " + std::to_string(tc.width) + "x" + std::to_string(tc.height) +
+                       " niveis " + std::to_string(levels) + " iguais " + std::to_string(equal) +
+                       " de " + std::to_string(want.size()));
         }
     }
 }
@@ -1682,6 +1751,7 @@ void run_cells(const cells_context &cells) {
     cell_pixel_art_block_centres(cells);
     cell_pixel_art_seam_band(cells);
     cell_pixel_art_integer_equals_nearest(cells);
+    cell_linear_integer_one_equals_nearest(cells);
     cell_pixel_art_matches_linear_when_not_magnified(cells);
     cell_projective_trapezoid(cells);
     cell_attribute_of_q(cells);
@@ -1730,6 +1800,17 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     gl_api gl;
     if (context->make_current().has_error() || !load_gl(*context, gl)) {
         return mode_result::fatal;
+    }
+    if (!srgb) {
+        // Once per run (the off mode always runs): who draws these pixels, so a red line names the
+        // driver of the machine it ran on (ordem PA4, section 2).
+        const auto text = [&gl](gl_enum name) {
+            const char *value = reinterpret_cast<const char *>(gl.get_string(name));
+            return std::string(value != nullptr ? value : "?");
+        };
+        std::fprintf(
+            stdout, "draw2d_texture_parity_test: GL_VENDOR=%s GL_RENDERER=%s GL_VERSION=%s\n",
+            text(k_gl_vendor).c_str(), text(k_gl_renderer).c_str(), text(k_gl_version).c_str());
     }
     glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> renderer_opened =
         glintfx::gltfx_renderer_2d::open(*context, glintfx::gltfx_renderer_2d_desc{});

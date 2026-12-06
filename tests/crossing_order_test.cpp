@@ -336,6 +336,56 @@ void crossing_on_its_own_point_is_zero() {
     count_case(got == 0, "cruzamento exatamente sobre o ponto guardado: sinal 0");
 }
 
+// Near-degenerate family: small integer segments moved by a common offset of 2^20. The side is
+// invariant under translation, so the oracle runs on the unshifted integers (int64 holds degree 4
+// there). After the shift every coordinate is still an exact float and the differences are still
+// exact in double, but the permanent of E is about 2^87 while |E| is at most about 2^21, so the
+// filter (|E| > 256 u permanent) never vouches for the sign: the exact path must decide every case.
+// A filter-only predicate that answers 0 when it does not vouch fails here (the sabotage).
+void near_degenerate_family_needs_exact_path() {
+    constexpr double offset = 1048576.0; // 2^20
+    const auto shifted = [offset](ipt p) {
+        return gltfx_vec2_world{static_cast<double>(p.x) + offset,
+                                static_cast<double>(p.y) + offset};
+    };
+    std::size_t cases = 0;
+    std::size_t nonzero = 0;
+    std::size_t wrong = 0;
+    std::uint32_t state = 4242U;
+    auto next = [&state]() -> std::int64_t {
+        state = state * 1664525U + 1013904223U;
+        return static_cast<std::int64_t>((state >> 16U) % 41U) - 20;
+    };
+    for (int trial = 0; trial < 3000; ++trial) {
+        const ipt s0{next(), next()};
+        const ipt s1{next(), next()};
+        const ipt t0{next(), next()};
+        const ipt t1{next(), next()};
+        const ipt u0{next(), next()};
+        const ipt u1{next(), next()};
+        if (cross(sub(s1, s0), sub(t1, t0)) == 0 || (u0.x == u1.x && u0.y == u1.y) ||
+            (s0.x == s1.x && s0.y == s1.y)) {
+            continue;
+        }
+        const int want = oracle_side_of_crossing(s0, s1, t0, t1, u0, u1);
+        const int got = side_of_crossing(shifted(s0), shifted(s1), shifted(t0), shifted(t1),
+                                         shifted(u0), shifted(u1));
+        ++cases;
+        if (want != 0) {
+            ++nonzero;
+        }
+        if (got != want) {
+            ++wrong;
+        }
+    }
+    std::println("crossing_order_test: lado quase degenerado deslocado 2^20 casos={} "
+                 "nao_nulos={} errados={}",
+                 cases, nonzero, wrong);
+    g_cases += static_cast<int>(cases);
+    count_case(cases > 0 && nonzero > 0 && wrong == 0,
+               "lado do cruzamento quase degenerado: conta exata decide e bate com o oraculo");
+}
+
 } // namespace
 
 GLINTFX_TEST(crossing_order_test_main) {
@@ -349,6 +399,7 @@ GLINTFX_TEST(crossing_order_test_main) {
     side_of_crossing_on_its_own_segment_is_zero();
     antisymmetry_and_transitivity();
     crossing_on_its_own_point_is_zero();
+    near_degenerate_family_needs_exact_path();
     std::println("crossing_order_test: casos={}", g_cases);
     GLINTFX_CHECK(g_cases > 0);
 }

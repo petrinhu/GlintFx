@@ -189,6 +189,17 @@ pixel read_at(const cells_context &c, int x, int y) {
     return pixel{rgba[0], rgba[1], rgba[2]};
 }
 
+// The pixels of a rectangle at (x0, y0) of the given size, row by row, read back from the surface.
+std::vector<pixel> read_block(const cells_context &c, int x0, int y0, double width, double height) {
+    std::vector<pixel> out;
+    for (int y = 0; y < static_cast<int>(height); ++y) {
+        for (int x = 0; x < static_cast<int>(width); ++x) {
+            out.push_back(read_at(c, x0 + x, y0 + y));
+        }
+    }
+    return out;
+}
+
 std::string text_of(pixel p) {
     return "lido (" + std::to_string(p.red) + "," + std::to_string(p.green) + "," +
            std::to_string(p.blue) + ")";
@@ -237,7 +248,8 @@ constexpr rgba k_px_clear{0, 0, 0, 0};
 std::optional<glintfx::gltfx_texture_2d> make_texture(const cells_context &c, std::uint32_t width,
                                                       std::uint32_t height,
                                                       const std::vector<rgba> &texels,
-                                                      glintfx::gltfx_texture_filter filter) {
+                                                      glintfx::gltfx_texture_filter filter,
+                                                      std::uint32_t mipmap_levels = 0) {
     std::vector<std::byte> bytes;
     bytes.reserve(texels.size() * 4);
     for (const rgba &texel : texels) {
@@ -253,6 +265,7 @@ std::optional<glintfx::gltfx_texture_2d> make_texture(const cells_context &c, st
                                               glintfx::gltfx_pixel_format::rgba8_srgb_straight};
     glintfx::gltfx_texture_2d_desc desc;
     desc.filter = filter;
+    desc.mipmap_levels = mipmap_levels;
     glintfx::gltfx_rslt<glintfx::gltfx_texture_2d> made = c.renderer.create_texture(image, desc);
     if (made.has_error()) {
         report(c, "create_texture da celula", false, code_name(made.err()));
@@ -338,6 +351,134 @@ void cell_filter_linear_srgb_order(const cells_context &c) {
             std::fprintf(stdout,
                          "MEASURED draw2d_texture_parity_test.srgb_filter_midpoint_srgb_%s=%d\n",
                          c.mode, got.red);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0261): the pixel_art cells. The phrases they prove are in
+// texture_2d_desc.hpp; a phrase with no cell here is not written there.
+// ---------------------------------------------------------------------------------------------------------
+constexpr int k_pa_x0 = 20;
+constexpr int k_pa_y0 = 20;
+
+// Phrase 2: the centre of each block has the colour of its texel, at scales 2, 2.5 and 3.7.
+void cell_pixel_art_block_centres(const cells_context &c) {
+    const std::vector<rgba> texels{k_px_red, k_px_green, k_px_blue, k_px_white};
+    std::size_t blocks = 0;
+    for (const double scale : {2.0, 2.5, 3.7}) {
+        const auto texture =
+            make_texture(c, 4, 1, texels, glintfx::gltfx_texture_filter::pixel_art);
+        if (!texture.has_value()) {
+            return;
+        }
+        const auto drawn =
+            draw_alone(c, *texture, whole(4, 1), rect(k_pa_x0, k_pa_y0, 4.0 * scale, 4.0));
+        report(c, "PA2 block_centres: o quadro termina com valor", drawn.has_value());
+        for (int i = 0; i < 4; ++i) {
+            const int x = static_cast<int>(std::floor(k_pa_x0 + scale * (i + 0.5)));
+            const pixel got = read_at(c, x, k_pa_y0 + 1);
+            const rgba want = texels[static_cast<std::size_t>(i)];
+            ++blocks;
+            const bool ok = within(got.red, want[0], 1.0) && within(got.green, want[1], 1.0) &&
+                            within(got.blue, want[2], 1.0);
+            report(c, "PA2 block_centres: centro do bloco = cor do texel", ok, text_of(got));
+        }
+    }
+    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_blocks_checked=%zu\n",
+                 blocks);
+}
+
+// Phrase 3: at scale 2.5 the seam is at pixel 2.5 of the 5 pixels. Pixels at least one screen pixel
+// from it are pure; the pixel on the seam lies strictly between the two colours.
+void cell_pixel_art_seam_band(const cells_context &c) {
+    const auto texture =
+        make_texture(c, 2, 1, {k_px_black, k_px_white}, glintfx::gltfx_texture_filter::pixel_art);
+    if (!texture.has_value()) {
+        return;
+    }
+    const auto drawn = draw_alone(c, *texture, whole(2, 1), rect(k_pa_x0, k_pa_y0, 5.0, 4.0));
+    report(c, "PA3 seam_band: o quadro termina com valor", drawn.has_value());
+    for (int k = 0; k < 5; ++k) {
+        const pixel got = read_at(c, k_pa_x0 + k, k_pa_y0 + 1);
+        const double distance = std::fabs(static_cast<double>(k) - 2.0);
+        if (distance >= 1.0) {
+            const double want = k < 2 ? 0.0 : 255.0;
+            report(c, "PA3 seam_band: pixel fora da faixa e puro", within(got.red, want, 1.0),
+                   text_of(got));
+        } else {
+            report(c, "PA3 seam_band: pixel da junta entre as duas cores",
+                   got.red > 10 && got.red < 245, text_of(got));
+        }
+    }
+}
+
+// Phrase 4: at a whole factor, aligned to the screen pixel grid, pixel_art is nearest, byte by
+// byte.
+void cell_pixel_art_integer_equals_nearest(const cells_context &c) {
+    const std::vector<rgba> texels{k_px_red,   k_px_green, k_px_blue,  k_px_white,
+                                   k_px_black, k_px_blue,  k_px_green, k_px_red};
+    for (const int factor : {1, 2, 3}) {
+        const auto pixel_art =
+            make_texture(c, 4, 2, texels, glintfx::gltfx_texture_filter::pixel_art);
+        const auto nearest = make_texture(c, 4, 2, texels, glintfx::gltfx_texture_filter::nearest);
+        if (!pixel_art.has_value() || !nearest.has_value()) {
+            return;
+        }
+        const double w = 4.0 * factor;
+        const double h = 2.0 * factor;
+        const auto a = draw_alone(c, *pixel_art, whole(4, 2), rect(k_pa_x0, k_pa_y0, w, h));
+        report(c, "PA4 integer: o quadro pixel_art termina", a.has_value());
+        const std::vector<pixel> got = read_block(c, k_pa_x0, k_pa_y0, w, h);
+        const auto b = draw_alone(c, *nearest, whole(4, 2), rect(k_pa_x0, k_pa_y0, w, h));
+        report(c, "PA4 integer: o quadro nearest termina", b.has_value());
+        const std::vector<pixel> want = read_block(c, k_pa_x0, k_pa_y0, w, h);
+        std::size_t equal = 0;
+        for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+            equal += is_exact(got[i], want[i].red, want[i].green, want[i].blue) ? 1 : 0;
+        }
+        report(c, "PA4 integer: pixel_art igual a nearest, byte a byte",
+               got.size() == want.size() && equal == want.size(),
+               "fator " + std::to_string(factor) + " iguais " + std::to_string(equal));
+    }
+}
+
+// Phrase 5: magnified by 1 or drawn at 0.5, with and without reduced levels, pixel_art is linear.
+void cell_pixel_art_matches_linear_when_not_magnified(const cells_context &c) {
+    std::vector<rgba> texels;
+    for (std::uint8_t y = 0; y < 8; ++y) {
+        for (std::uint8_t x = 0; x < 8; ++x) {
+            texels.push_back(rgba{static_cast<std::uint8_t>(x * 32),
+                                  static_cast<std::uint8_t>(y * 32),
+                                  static_cast<std::uint8_t>((x + y) * 16), 255});
+        }
+    }
+    for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
+        for (const double scale : {1.0, 0.5}) {
+            const auto pixel_art =
+                make_texture(c, 8, 8, texels, glintfx::gltfx_texture_filter::pixel_art, levels);
+            const auto linear =
+                make_texture(c, 8, 8, texels, glintfx::gltfx_texture_filter::linear, levels);
+            if (!pixel_art.has_value() || !linear.has_value()) {
+                return;
+            }
+            const double side = 8.0 * scale;
+            draw_alone(c, *pixel_art, whole(8, 8), rect(k_pa_x0, k_pa_y0, side, side));
+            const std::vector<pixel> got = read_block(c, k_pa_x0, k_pa_y0, side, side);
+            draw_alone(c, *linear, whole(8, 8), rect(k_pa_x0, k_pa_y0, side, side));
+            const std::vector<pixel> want = read_block(c, k_pa_x0, k_pa_y0, side, side);
+            std::size_t close = 0;
+            for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+                close += within(got[i].red, want[i].red, 1.0) &&
+                                 within(got[i].green, want[i].green, 1.0) &&
+                                 within(got[i].blue, want[i].blue, 1.0)
+                             ? 1
+                             : 0;
+            }
+            report(c, "PA5 linear: pixel_art igual a linear, passo de 8 bits",
+                   got.size() == want.size() && close == want.size(),
+                   "escala " + std::to_string(scale) + " niveis " + std::to_string(levels) +
+                       " iguais " + std::to_string(close));
         }
     }
 }
@@ -1425,6 +1566,10 @@ void run_cells(const cells_context &cells) {
     cell_filter_nearest_edge(cells);
     cell_filter_linear_srgb_order(cells);
     cell_filter_linear_no_dark_halo(cells);
+    cell_pixel_art_block_centres(cells);
+    cell_pixel_art_seam_band(cells);
+    cell_pixel_art_integer_equals_nearest(cells);
+    cell_pixel_art_matches_linear_when_not_magnified(cells);
     cell_projective_trapezoid(cells);
     cell_attribute_of_q(cells);
     cell_order_a_b_a(cells);

@@ -29,6 +29,7 @@ bool piece_list::add_textured(const quad_corners_pixel &corners, const textured_
     piece.texture = paint.texture;
     piece.texture_corners = paint.texture_corners;
     piece.stencil = paint.stencil;
+    piece.pixel_art = paint.pixel_art;
     return append_quad(piece);
 }
 
@@ -88,6 +89,7 @@ bool piece_list::add_textured_triangles(const textured_triangle_piece &piece,
         .index_count = data.local_indices.size(),
         .first_read = first_read,
         .texture = piece.texture,
+        .pixel_art = piece.pixel_art,
     };
     piece_store.data[piece_store.size] = added;
     note_layer(layer);

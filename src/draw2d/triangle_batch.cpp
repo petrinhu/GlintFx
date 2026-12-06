@@ -32,13 +32,14 @@ bool triangle_batch::reserve(std::size_t pieces) noexcept {
 }
 
 bool triangle_batch::add_quad(const quad_corners_pixel &corners, glintfx::gltfx_rgba color,
-                              batch_state state) noexcept {
+                              const batch_state &state) noexcept {
     return add_textured_quad(corners, k_role_texture_corners, color, state);
 }
 
 bool triangle_batch::add_textured_quad(const quad_corners_pixel &corners,
                                        const quad_texture_corners &texture_corners,
-                                       glintfx::gltfx_rgba color, batch_state state) noexcept {
+                                       glintfx::gltfx_rgba color,
+                                       const batch_state &state) noexcept {
     const bool starts_a_run =
         run_store.size == 0 || !(run_store.data[run_store.size - 1].state == state);
 
@@ -100,12 +101,12 @@ void triangle_batch::record_run(batch_state state, std::size_t first_index, std:
 // Validation of the indices (count, range) is S2b's; this unit takes what it is given.
 bool triangle_batch::add_triangles(std::span<const colored_pixel_vertex> vertices,
                                    std::span<const std::uint32_t> local_indices,
-                                   batch_state state) noexcept {
+                                   const batch_state &state) noexcept {
     return add_textured_triangles(textured_triangles{vertices, {}, local_indices}, state);
 }
 
 bool triangle_batch::add_textured_triangles(const textured_triangles &piece,
-                                            batch_state state) noexcept {
+                                            const batch_state &state) noexcept {
     assert(piece.reads.empty() || piece.reads.size() == piece.vertices.size());
     if (piece.vertices.empty()) {
         return true; // nothing to draw: a piece with no vertices adds nothing, and is not dropped

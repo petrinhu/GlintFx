@@ -2689,6 +2689,34 @@ GLINTFX_TEST(renderer_2d_impl_textured_triangles_reach_the_card_with_their_reads
     renderer_2d_impl::destroy(renderer);
 }
 
+// R2D-TEXTURE-FILTER-PIXELART, item 9 of the r2 review: a TRIANGLE piece whose texture is pixel_art
+// reaches the card with u_textured 3, not 1. The triangle hop in gl_frame_output.cpp (add_piece)
+// is what carries the mode from the piece into the run's batch_state. Only triangles are drawn
+// here, so no quad can answer for that hop.
+GLINTFX_TEST(renderer_2d_impl_a_pixel_art_textured_triangle_reaches_the_card_as_value_3) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *texture = new glintfx::texture_2d_impl{
+        .access = renderer->texture_access(),
+        .gl_name = 77U,
+        .width = 2U,
+        .height = 2U,
+        .filter = glintfx::gltfx_texture_filter::pixel_art,
+        .reduced_levels = 0U,
+    };
+    const std::array<gltfx_textured_vertex_2d, 3> triangle{
+        textured_at(0, 0, 0, 0), textured_at(4, 0, 2, 0), textured_at(0, 4, 0, 2)};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_textured_triangles(texture, triangle, k_layer_0);
+    const glintfx::gltfx_frame_2d_report r = report_or_empty(renderer->finish_frame());
+    GLINTFX_CHECK_EQ(r.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(r.draw_calls, std::uint64_t{1});
+    GLINTFX_CHECK((card.texture_at_draw == std::vector<GLuint>{77U}));
+    GLINTFX_CHECK((card.textured_at_draw == std::vector<int>{3}));
+    glintfx::draw2d::release_texture_object(texture);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // A rectangle and a triangle call of the same texture, one after the other, are ONE draw call and
 // one switch; a triangle call of another texture after them starts another (T5, D-W8-679).
 GLINTFX_TEST(renderer_2d_impl_a_rectangle_and_a_triangle_call_of_one_texture_are_one_draw_call) {

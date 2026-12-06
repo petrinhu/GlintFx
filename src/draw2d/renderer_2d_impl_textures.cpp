@@ -6,6 +6,7 @@
 
 #include "draw2d/renderer_2d_impl.hpp"
 #include "draw2d/texture_extent.hpp"
+#include "draw2d/texture_reader_check.hpp"
 #include "draw2d/texture_region_check.hpp"
 #include "draw2d/textured_quad_corners.hpp"
 #include "draw2d/triangle_list_check.hpp"
@@ -34,19 +35,6 @@ namespace {
                             gltfx_vec2_world{right, bottom}, gltfx_vec2_world{left, bottom}};
 }
 
-// The two reasons only the renderer can give about the texture itself: not open, then another
-// renderer's.
-[[nodiscard]] gltfx_draw_2d_refusal refusal_of_texture_owner(const texture_2d_impl *texture,
-                                                             const void *renderer) noexcept {
-    if (texture == nullptr) {
-        return gltfx_draw_2d_refusal::texture_not_open;
-    }
-    if (texture->access.owner != renderer) {
-        return gltfx_draw_2d_refusal::texture_other_renderer;
-    }
-    return gltfx_draw_2d_refusal::none;
-}
-
 [[nodiscard]] draw2d::texture_extent extent_of(const texture_2d_impl &texture) noexcept {
     return draw2d::texture_extent{texture.width, texture.height};
 }
@@ -56,7 +44,7 @@ namespace {
 [[nodiscard]] gltfx_draw_2d_refusal
 refusal_of_texture(const texture_2d_impl *texture, const void *renderer,
                    const gltfx_texture_region &region) noexcept {
-    const gltfx_draw_2d_refusal by_owner = refusal_of_texture_owner(texture, renderer);
+    const gltfx_draw_2d_refusal by_owner = draw2d::refusal_of_texture_owner(texture, renderer);
     if (by_owner != gltfx_draw_2d_refusal::none) {
         return by_owner;
     }
@@ -71,7 +59,7 @@ refusal_of_textured_triangles(const draw2d::textured_triangle_call &call,
     gltfx_draw_2d_refusal refusal =
         draw2d::refusal_of_textured_triangle_call(call.vertices, call.indices, call.indexed);
     if (refusal == gltfx_draw_2d_refusal::none) {
-        refusal = refusal_of_texture_owner(call.texture, renderer);
+        refusal = draw2d::refusal_of_texture_owner(call.texture, renderer);
     }
     if (refusal == gltfx_draw_2d_refusal::none) {
         refusal = draw2d::refusal_of_texel_range(call.vertices, extent_of(*call.texture));
@@ -115,10 +103,7 @@ void renderer_2d_impl::draw_atlas_image(const draw2d::atlas_image_call &call,
                                         gltfx_draw_layer layer) noexcept {
     gltfx_draw_2d_refusal refusal = draw2d::refusal_of_texture_rect(call.paint, rect);
     if (refusal == gltfx_draw_2d_refusal::none) {
-        refusal = refusal_of_texture_owner(call.texture, this);
-    }
-    if (refusal == gltfx_draw_2d_refusal::none) {
-        refusal = call.receipt;
+        refusal = draw2d::refusal_of_atlas_reading(call.texture, this, call.receipt);
     }
     submit_textured(draw2d::textured_submission{call.texture, &call.paint, quad_of(rect), false},
                     refusal, layer);

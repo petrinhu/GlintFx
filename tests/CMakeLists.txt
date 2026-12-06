@@ -2324,6 +2324,7 @@ target_sources(renderer_2d_impl_test PRIVATE
 # so this target compiles them and the pure atoms they ask (T4b-A).
 target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_textures.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/projective_quad.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/filtered_cross.cpp"
@@ -8576,6 +8577,21 @@ if(UNIX)
     # present after.
     set_tests_properties(wire_relay_selftest PROPERTIES LABELS "selftest;unit")
 endif()
+
+# R2D-TEXTURE A1 (atlas draw, C1 of docs/auditoria-api-atlas-draw.md): the reasons about who reads an atlas texture,
+# in the order draw_atlas_image() asks them (texture_reader_check.cpp), proved one case per reason.
+glintfx_add_test(atlas_receipt_check_test)
+add_dependencies(atlas_receipt_check_test glintfx_gl_functions_generated)
+target_include_directories(atlas_receipt_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(atlas_receipt_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/kept_texels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio

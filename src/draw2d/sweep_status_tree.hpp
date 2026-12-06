@@ -37,6 +37,13 @@ struct status_write_log {
 // positive when it goes to the right. It must never answer 0 for two different segments.
 using status_compare = int (*)(const void *context, std::uint32_t x, std::uint32_t u) noexcept;
 
+// The order a descent follows: the comparator and its context, grouped so the operations take at
+// most four parameters (GL-17).
+struct status_order {
+    status_compare cmp;
+    const void *context;
+};
+
 enum class status_op : std::uint8_t {
     ok,      // done
     refused, // the allocator refused the node: the tree is untouched
@@ -56,13 +63,12 @@ struct sweep_status_tree {
 
 // Inserts seg, placed by cmp. Ids are unique: inserting an id twice is a caller error.
 [[nodiscard]] status_op status_insert(const batch_allocator &allocator, sweep_status_tree &tree,
-                                      std::uint32_t seg, status_compare cmp,
-                                      const void *context) noexcept;
+                                      std::uint32_t seg, const status_order &order) noexcept;
 
 // Removes seg, found by descent with cmp, and compares by id at the node: the node is found when
 // its seg equals seg.
-[[nodiscard]] status_op status_erase(sweep_status_tree &tree, std::uint32_t seg, status_compare cmp,
-                                     const void *context) noexcept;
+[[nodiscard]] status_op status_erase(sweep_status_tree &tree, std::uint32_t seg,
+                                     const status_order &order) noexcept;
 
 // Gives every block back and leaves the tree empty.
 void status_release(const batch_allocator &allocator, sweep_status_tree &tree) noexcept;

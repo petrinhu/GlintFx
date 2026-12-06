@@ -337,13 +337,14 @@ bool run_order(const std::vector<std::uint32_t> &order, const std::vector<std::u
     if (!glintfx::draw2d::status_init(allocator, tree)) {
         return false;
     }
+    const glintfx::draw2d::status_order tree_order{by_key, &keys};
     std::set<std::uint32_t> live;
     std::size_t live_count = 0;
     bool ok = true;
     for (std::uint32_t seg : order) {
         log.count = 0;
         log.overflow = false;
-        if (glintfx::draw2d::status_insert(allocator, tree, seg, by_key, &keys) != status_op::ok) {
+        if (glintfx::draw2d::status_insert(allocator, tree, seg, tree_order) != status_op::ok) {
             ok = false;
             break;
         }
@@ -361,7 +362,7 @@ bool run_order(const std::vector<std::uint32_t> &order, const std::vector<std::u
         const std::uint32_t seg = order[i];
         log.count = 0;
         log.overflow = false;
-        if (glintfx::draw2d::status_erase(tree, seg, by_key, &keys) != status_op::ok) {
+        if (glintfx::draw2d::status_erase(tree, seg, tree_order) != status_op::ok) {
             ok = false;
             break;
         }

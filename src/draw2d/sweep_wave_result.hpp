@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include "draw2d/pod_buffer.hpp"
-#include "draw2d/polygon_scan.hpp"
+#include "draw2d/polygon_rebuild.hpp"
 
 // draw2d/sweep_wave_result.hpp - R2D-FILL-POLYGON, P4 (D-WP1-0284, Emenda 2, §1 and §3). What one
 // static sweep wave hands back: the cuts to apply between this wave and the next, the unit it

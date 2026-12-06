@@ -8566,43 +8566,6 @@ if(UNIX)
     set_tests_properties(wire_relay_selftest PROPERTIES LABELS "selftest;unit")
 endif()
 
-# FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
-# propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
-# CMake, de todo nome passado a add_test() neste diretorio ate aqui -
-# por isso este bloco tem de ficar DEPOIS do ultimo add_test() do
-# arquivo, nunca antes, senao testes adicionados depois dele ficariam
-# de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
-# um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
-# ORACLE em layers_oracle_test).
-get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
-foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
-    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
-    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
-    # dependencia zero, e um teste que importasse dali dependeria em silencio
-    # do que esta instalado na maquina de quem roda; desligada aqui, uma
-    # dependencia assim reprova em vez de passar so nesta maquina.
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
-endforeach()
-
-# C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
-# through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
-# here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
-# itself, to count it.
-foreach(_glintfx_heap_c_target IN ITEMS
-        atlas_allocator_impl_test atlas_geometry_test atlas_slots_test kept_texels_test piece_list_test
-        renderer_2d_impl_test shadow_group_test texture_atlas_facade_test texture_atlas_test
-        texture_release_queue_test texture_release_test texture_update_region_test texture_update_test
-        texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
-    target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
-endforeach()
-
-# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
-# default build never sees the clang fuzzer runtime.
-if(GLINTFX_FUZZ)
-    add_subdirectory(fuzz)
-endif()
-
 # R2D-FILL-POLYGON, P4: a classificação exata de um par de arestas (D-WP1-0215, unidade do piso).
 glintfx_add_test(polygon_pair_test)
 target_include_directories(polygon_pair_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -8706,7 +8669,9 @@ target_sources(polygon_crossings_hostile_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-set_tests_properties(polygon_crossings_hostile_test PROPERTIES TIMEOUT 300)
+# RESOURCE_LOCK glintfx_nested_build (D-WP1-0310, Emenda 9): medido em 59,0 s no agregado do ctest, acima da
+# régua de 40 s, no modelo de png_hostile_sweep_test; o lock põe o teste fora da disputa de núcleos.
+set_tests_properties(polygon_crossings_hostile_test PROPERTIES TIMEOUT 300 RESOURCE_LOCK glintfx_nested_build)
 
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
 glintfx_add_test(polygon_edges_test)
@@ -8717,3 +8682,41 @@ target_sources(polygon_edges_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
+
+
+# FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
+# propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
+# CMake, de todo nome passado a add_test() neste diretorio ate aqui -
+# por isso este bloco tem de ficar DEPOIS do ultimo add_test() do
+# arquivo, nunca antes, senao testes adicionados depois dele ficariam
+# de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
+# um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
+# ORACLE em layers_oracle_test).
+get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
+foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
+    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
+    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
+    # dependencia zero, e um teste que importasse dali dependeria em silencio
+    # do que esta instalado na maquina de quem roda; desligada aqui, uma
+    # dependencia assim reprova em vez de passar so nesta maquina.
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
+endforeach()
+
+# C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
+# through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
+# here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
+# itself, to count it.
+foreach(_glintfx_heap_c_target IN ITEMS
+        atlas_allocator_impl_test atlas_geometry_test atlas_slots_test kept_texels_test piece_list_test
+        renderer_2d_impl_test shadow_group_test texture_atlas_facade_test texture_atlas_test
+        texture_release_queue_test texture_release_test texture_update_region_test texture_update_test
+        texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
+    target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
+endforeach()
+
+# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
+# default build never sees the clang fuzzer runtime.
+if(GLINTFX_FUZZ)
+    add_subdirectory(fuzz)
+endif()

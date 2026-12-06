@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -433,6 +434,109 @@ void wave_cost_counts_every_step() {
     glintfx::draw2d::release_wave_result(default_batch_allocator(), wr);
 }
 
+// The cost families of D-WP1-0280, item 3, run on the sweep itself. Each call prints n, c, the
+// cost, the limit 64 (n + c) ceil(log2(n + c + 2)), the waves and the time. A refused call takes c
+// as the internal ceiling (item 2).
+std::uint64_t ceil_log2_of(std::uint64_t s) {
+    std::uint64_t lg = 0;
+    while ((std::uint64_t{1} << lg) < s) {
+        ++lg;
+    }
+    return lg;
+}
+
+bool has_conflicting_pair(const pod_buffer<polygon_piece> &pieces) {
+    for (std::size_t i = 0; i < pieces.size; ++i) {
+        for (std::size_t j = i + 1; j < pieces.size; ++j) {
+            if (pieces_conflict(pieces.data[i], pieces.data[j])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void check_cost(const char *name, const std::vector<polygon_edge> &list, bool expect_ok) {
+    const pod_buffer<polygon_edge> edges = make_edges(list);
+    pod_buffer<polygon_piece> pieces;
+    crossing_report report;
+    const auto t0 = std::chrono::steady_clock::now();
+    const crossing_status st =
+        split_polygon_edges(default_batch_allocator(), edges, pieces, report);
+    const auto t1 = std::chrono::steady_clock::now();
+    const std::uint64_t n = list.size();
+    const std::uint64_t c = st == crossing_status::ok
+                                ? report.created_points
+                                : static_cast<std::uint64_t>(k_polygon_internal_crossing_ceiling);
+    const std::uint64_t limit = 64 * (n + c) * ceil_log2_of(n + c + 2);
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    std::println(
+        "polygon_crossings_test: custo {} n={} c={} entrada={} custo={} limite={} ondas={} "
+        "limite_ondas={} ms={} aceita={}",
+        name, n, c, report.input_crossings, report.comparisons, limit, report.rounds,
+        report.wave_limit_hit ? 1 : 0, ms, st == crossing_status::ok ? 1 : 0);
+    count_case(st == (expect_ok ? crossing_status::ok : crossing_status::too_many_crossings),
+               "custo: status esperado da familia");
+    count_case(report.comparisons <= limit, "custo: dentro de 64 (n + c) ceil(log2(n + c + 2))");
+    count_case(!report.order_fault, "custo: falha interna de ordem nunca aparece");
+    if (st == crossing_status::ok && pieces.size <= 4096) {
+        count_case(!has_conflicting_pair(pieces), "custo: saida sem par em conflito (forca bruta)");
+    }
+}
+
+// A convex chain: the parabola (i, i^2) joined in order, no two edges cross.
+std::vector<polygon_edge> convex_family(std::int64_t n) {
+    std::vector<polygon_edge> list;
+    for (std::int64_t i = 0; i < n; ++i) {
+        list.push_back(edge(ipt{i, i * i}, ipt{i + 1, (i + 1) * (i + 1)}));
+    }
+    return list;
+}
+
+// Comb: n disjoint vertical teeth.
+std::vector<polygon_edge> comb_family(std::int64_t n) {
+    std::vector<polygon_edge> list;
+    for (std::int64_t i = 0; i < n; ++i) {
+        list.push_back(edge(ipt{2 * i, 0}, ipt{2 * i, 10}));
+    }
+    return list;
+}
+
+// Concentric squares (the spiral's rings): nested boundaries, no two edges cross.
+std::vector<polygon_edge> rings_family(std::int64_t rings) {
+    std::vector<polygon_edge> list;
+    for (std::int64_t k = 1; k <= rings; ++k) {
+        list.push_back(edge(ipt{-k, -k}, ipt{k, -k}));
+        list.push_back(edge(ipt{k, -k}, ipt{k, k}));
+        list.push_back(edge(ipt{k, k}, ipt{-k, k}));
+        list.push_back(edge(ipt{-k, k}, ipt{-k, -k}));
+    }
+    return list;
+}
+
+// Thin rectangles stacked with a 1-unit gap: 2^13 of them, width 2^20, height 1, no crossings.
+std::vector<polygon_edge> bands_family(std::int64_t count) {
+    std::vector<polygon_edge> list;
+    const std::int64_t w = std::int64_t{1} << 20;
+    for (std::int64_t k = 0; k < count; ++k) {
+        const std::int64_t y = 2 * k;
+        list.push_back(edge(ipt{0, y}, ipt{w, y}));
+        list.push_back(edge(ipt{w, y}, ipt{w, y + 1}));
+        list.push_back(edge(ipt{w, y + 1}, ipt{0, y + 1}));
+        list.push_back(edge(ipt{0, y + 1}, ipt{0, y}));
+    }
+    return list;
+}
+
+void cost_families() {
+    check_cost("convexo_2^16", convex_family(std::int64_t{1} << 16), true);
+    check_cost("pente_2^14", comb_family(std::int64_t{1} << 14), true);
+    check_cost("aneis_2^14", rings_family(std::int64_t{1} << 12), true);
+    check_cost("faixas_2^13", bands_family(std::int64_t{1} << 13), true);
+    check_cost("grade_65536", lattice_family(256, 0x1p24), true);
+    check_cost("grade_2^18", lattice_family(512, 0x1p24), false);
+}
+
 } // namespace
 
 GLINTFX_TEST(polygon_crossings_sweep) {
@@ -449,6 +553,7 @@ GLINTFX_TEST(polygon_crossings_sweep) {
     fan_of_three_needs_a_second_wave();
     fan_of_four_needs_a_fourth_wave_and_is_refused();
     wave_cost_counts_every_step();
+    cost_families();
     std::println("polygon_crossings_test: casos={}", g_cases);
     GLINTFX_CHECK(g_cases > 0);
 }

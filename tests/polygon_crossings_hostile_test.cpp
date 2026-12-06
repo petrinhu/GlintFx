@@ -149,6 +149,12 @@ pod_buffer<polygon_edge> to_buffer(const std::vector<polygon_edge> &list) {
     return out;
 }
 
+// Wall time of the test's own work, per phase, in ms (D-WP1-0304): the brute force of the input
+// count, the guard G4 calibration, and the sweep itself. Printed at the end; never asserted.
+std::int64_t g_ms_brute = 0;
+std::int64_t g_ms_calib = 0;
+std::int64_t g_ms_sweep = 0;
+
 // The cost limit of D-WP1-0280, item 2: 64 * (n + c) * ceil(log2(n + c + 2)).
 std::uint64_t cost_limit(std::uint64_t n, std::uint64_t c) {
     const std::uint64_t s = n + c + 2;
@@ -183,7 +189,11 @@ call_result measure_call(const std::vector<polygon_edge> &list, const char *fami
     const auto t1 = std::chrono::steady_clock::now();
     call_result out;
     out.n = list.size();
+    const auto tb0 = std::chrono::steady_clock::now();
     out.input = brute_input_count(list);
+    g_ms_brute += std::chrono::duration_cast<std::chrono::milliseconds>(
+                      std::chrono::steady_clock::now() - tb0)
+                      .count();
     out.st = st;
     out.rounds = report.rounds;
     out.comparisons = report.comparisons;
@@ -193,6 +203,7 @@ call_result measure_call(const std::vector<polygon_edge> &list, const char *fami
     out.r = static_cast<std::int64_t>(out.created) - static_cast<std::int64_t>(out.input);
     out.limit = cost_limit(out.n, out.created);
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+    g_ms_sweep += ms;
     std::println("{} M={:.0f} seed={} n={} entrada={} criados={} R={} ondas={} limite_ondas={} "
                  "custo={} limite={} ms={} aceita={}",
                  family, m, seed, out.n, out.input, out.created, out.r, out.rounds,
@@ -411,8 +422,12 @@ GLINTFX_TEST(polygon_crossings_hostile_families) {
     count_case(same(h2v2[0], h2v2[1]), "G3: H2 v2 com as mesmas contagens em 2^24 e 2^40");
 
     // G4: the calibration of v2 (D-WP1-0281): at least 1 incidence in H1 v2, 64 in H2 v2.
+    const auto tc0 = std::chrono::steady_clock::now();
     const std::uint64_t hot1 = hot_incidences_max(make_h1_v2(1));
     const std::uint64_t hot2 = hot_incidences_max(make_h2_v2(1));
+    g_ms_calib += std::chrono::duration_cast<std::chrono::milliseconds>(
+                      std::chrono::steady_clock::now() - tc0)
+                      .count();
     std::println("calibracao v2: H1 v2 incidencias_max={} H2 v2 incidencias_max={}", hot1, hot2);
     count_case(hot1 >= 1, "G4: H1 v2 com ao menos 1 incidencia quente");
     count_case(hot2 >= 64, "G4: H2 v2 com ao menos 64 incidencias quentes");
@@ -445,5 +460,7 @@ GLINTFX_TEST(polygon_crossings_hostile_families) {
     count_case(r3v1 > 0, "R > 0 em H3 v1");
 
     std::println("polygon_crossings_hostile_test: casos={}", g_cases);
+    std::println("tempos do teste (ms): forca_bruta={} calibracao={} varredura={}", g_ms_brute,
+                 g_ms_calib, g_ms_sweep);
     GLINTFX_CHECK(g_cases > 0);
 }

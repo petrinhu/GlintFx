@@ -7,6 +7,7 @@
 **Plano:** `.trabalho/w9b/plano-abertura-w9b.md` (caminho relativo à raiz do projeto, fora do repositório). Seções usadas: §4.3 (as fontes do atlas), §4.4 (o piso de queixas, declarado não atingido para o atlas), §5, perguntas Q7 e Q8 (linhas 199 a 203), §6 (regras comuns a toda fatia) e §6.2 (as fatias A0 a A4 e os critérios de pronto).
 **Decisão do líder:** 06/12/2026, 08:40, texto exato *"As três como propostas (Recomendado)"*. Pela ordem do main que abriu esta fatia, ela aprova a opção (1) da Q7 e a opção (1) da Q8 do plano, e a moldura a partir do atlas fica na fatia N7 da trilha da moldura, fora deste documento. A decisão ainda não tem número no `DECISOES_AUTONOMAS.md`: quem a numera é o main, e esta fatia não toca aquele arquivo.
 **Decisão do CTO:** 06/12/2026, 09:48, Caetano (CTO), em `.trabalho/w9b/decisao-cto-atlas-p1.md` (fora do repositório), sobre a primeira versão deste documento (commit `5573cf09`): a pergunta P-1 fica decidida na forma A (seção 3.5), a camada conta nos quatro parâmetros, e as quatro divergências que o autor declarou ficam aceitas, com as condições da seção 7.1. Sem número de decisão: quem numera é o main. A forma é porta de mão única e fica marcada para a ratificação do líder no OK de merge da parte.
+**Decisão do líder sobre a chamada vazia:** 06/12/2026, 11:18, texto exato *"Deixar rastro (Recomendado)"*, sobre a saída 1 do item 3 da revisão r2 (`.trabalho/w9b/revisao-api-atlas-r2.md`, fora do repositório). Pela ordem do main que a trouxe a esta fatia: "A chamada vazia com recibo que não é o atual passa a contar uma recusa no relatório do quadro, pelo motivo que já existe para recibo velho", e a prova passa a ser um teste de contador, em que o recibo velho numa chamada vazia sobe aquele contador e o recibo atual não conta nada, com os dois lados nomeados (T6 da seção 4.2). O que este documento completa por leitura própria está marcado como INFERÊNCIA na nota da seção 3.4. Sem número de decisão: quem numera é o main.
 **Itens:** `DRAW-ATLAS-QUAD` e `DRAW-ATLAS-TRIANGLES` (`TODO.md`, linhas 780 e 781): porta de mão única, função pública nova, com pesquisa e revisão de API antes (D-W8-1225, D-W8-1059).
 **Autor:** `tech-lead`. **Revisor da API:** `software-architect` (plano §6: revisão de API dedicada, em até duas rodadas). Autor e revisor são distintos (GL-12).
 **Ramo e árvore:** ramo `w9b-atlas-draw`, árvore `.trabalho/w9b/atlasdraw`, base `b0bdb762` (`main`).
@@ -17,7 +18,7 @@
 
 ## 1. Veredito
 
-**Pendente do revisor de API.** O autor não aprova a própria API.
+**Pendente do revisor de API, só na seção 3.4.** A revisão r2 aprovou os itens 1, 2, 4 e 5 da r1 e reprovou o 3, a chamada vazia; o líder escolheu a saída em 06/12/2026, às 11:18 (cabeçalho), e a 3.4 volta a uma revisão. O autor não aprova a própria API.
 
 - **`draw_atlas_quad` (seção 3.2): texto firme**, pronto para a revisão.
 - **`fill_atlas_triangles` e `fill_indexed_atlas_triangles` (seções 3.3 e 3.4): texto firme desde a decisão do CTO de 06/12/2026, 09:48, que escolheu a forma A da P-1 (seção 3.5).** A chamada com índice, escrita como o plano a desenhou, teria cinco parâmetros (o atlas, o recibo, os vértices, os índices e a camada), e o limite é quatro, com a camada contada (GL-17; D-W8-354). Na forma A, o recibo vai junto com os vértices em `gltfx_atlas_triangles`, e as duas chamadas ficam com três e quatro parâmetros.
@@ -201,10 +202,13 @@ O cabeçalho passa a incluir `<span>` direto (hoje o recebe por `core/image_view
     // span (two names, as fill_textured_triangles and fill_indexed_textured_triangles). Include
     // <glintfx/draw2d/texture_atlas.hpp> to call them.
     //
-    // One call is one piece. An empty call (no vertices, or no indices) is not a piece: its
-    // receipt is checked at the call, as at every call, and it paints nothing and counts nothing,
-    // whatever the check finds. Refused WHOLE, counted once in the report, never an exception,
-    // for the first of these reasons, in this order:
+    // One call is one piece. An empty call (no vertices, or no indices) paints nothing and sends
+    // nothing, and only its receipt is checked, at the call: texture_not_open if the atlas was
+    // moved from, then region_other_atlas, then stale_region, as below, and never the renderer
+    // the atlas was opened on. If one of them applies, the empty call is one piece, refused for
+    // that reason and counted in the counter a call with vertices uses for it; if none applies,
+    // it is not a piece and counts nothing. Any other call is refused WHOLE, counted once in the
+    // report, never an exception, for the first of these reasons, in this order:
     //   1. more than 2^32 vertices, which a 32-bit index cannot address: too_many_vertices;
     //   2. a vertex count (no indices) or an index count that is not a multiple of three:
     //      count_not_multiple_of_three;
@@ -229,9 +233,12 @@ O cabeçalho passa a incluir `<span>` direto (hoje o recebe por `core/image_view
     // fake GL, in a cell that does not start at the origin: a texel at each corner of the image
     // accepted, and one ulp past each edge refused; the vertices sent, byte for byte, those of
     // fill_textured_triangles() over atlas.texture() with the coordinates moved, texels in
-    // reverse order on each axis included; an empty call under each of the two names, counting
-    // nothing and sending nothing for each result of the receipt check and for an atlas of
-    // another renderer, with a frame open and with none; each list overwritten right after the
+    // reverse order on each axis included; an empty call under each of the two names, sending
+    // nothing: with a stale, a default or another atlas's receipt, or a moved-from atlas, one
+    // piece refused and counted in the counter of its reason, or outside the frame when none is
+    // open, and an atlas of another renderer with a stale receipt counted as stale_region, not
+    // as texture_other_renderer; with a current receipt, nothing counted, an atlas of another
+    // renderer included, with a frame open and with none; each list overwritten right after the
     // call, while the frame is still open; a piece kept before release_slot() sent at the flush;
     // the layer, for each of the two calls; an image and triangles of one atlas, one after the
     // other, in one draw call with one switch).
@@ -252,10 +259,12 @@ O cabeçalho passa a incluir `<span>` direto (hoje o recebe por `core/image_view
 
 A linha `Proved by: triangle_list_check_test` vale para estas chamadas só se a A3 usar a mesma conferência de contagem que `fill_textured_triangles` usa: a recusa não manda vértice nenhum, e por isso a igualdade byte a byte não a cobre. A revisão da A3 confere isso por leitura. As linhas `Proved by:` entram como na 3.2: a do teste de paridade só em A4.
 
-**A chamada vazia confere o recibo e não conta nada.** É a opção (a) do item 3 da revisão r1, que o revisor recomendou e o autor adotou: o critério da A3 pede "o recibo velho conferido NA chamada", e a regra da peça (D-W8-287) pede que a chamada vazia não seja peça. Nesse caso a conferência não tem efeito visível, e por isso a prova tem duas metades, ditas separadas (GL-27):
+**A chamada vazia deixa rastro do recibo que não é o atual.** É a decisão do líder de 06/12/2026, às 11:18 (cabeçalho deste documento), sobre a saída 1 do item 3 da revisão r2. As rodadas r1 e r2 mostraram que, se a chamada vazia não contasse nada, nenhum teste veria a conferência do recibo que o critério da A3 pede ("o recibo velho conferido NA chamada"), porque o resultado seria o mesmo com ou sem ela. Com o rastro, a conferência se mede por contador, e a T6 da seção 4.2 nomeia os dois lados, nas duas chamadas:
 
-- **Medida, na A3.** O `renderer_2d_impl_test` entrega à máquina do quadro uma chamada vazia de cada nome com cada resultado da leitura do recibo (`src/draw2d/texture_atlas_cells.cpp`, linhas 120 a 136: recibo atual, recibo velho, recibo de outro atlas e atlas movido) e com o atlas de outro desenhador, com quadro aberto e sem quadro, e vê que nada é contado e nada é mandado.
-- **Não medível por teste.** Que a leitura do recibo acontece antes da decisão do vazio: o resultado visível é o mesmo nos dois casos. A revisão da A3 confere por leitura que a chamada pública lê o recibo antes de entregar a chamada à máquina do quadro, sem testar o vazio antes da leitura, como `draw_atlas_image` já faz (`src/draw2d/renderer_2d_facade_atlas.cpp`, linha 27). É a mesma conferência por leitura do parágrafo acima e da seção 4.3.
+- **Conta.** Com recibo que não é o atual, a chamada vazia é uma peça recusada pelo motivo que a leitura do recibo dá (`src/draw2d/texture_atlas_cells.cpp`, linhas 120 a 136: `stale_region` para o recibo velho e o por omissão, `region_other_atlas` para o de outro atlas, `texture_not_open` para o atlas movido), contada no contador desse motivo, o mesmo que uma chamada com vértices usa, sem pintar nem mandar nada. O atlas de outro desenhador com recibo velho conta `stale_region`, e não o `texture_other_renderer` que uma chamada com vértices contaria antes, porque a chamada vazia não confere o desenhador. Sem quadro aberto, ela é contada fora do quadro, como toda peça (`frame_2d_report.hpp`, linhas 35 a 38).
+- **Não conta.** Com recibo atual, a chamada vazia não é peça e não conta nada, com quadro aberto e sem quadro, também com o atlas de outro desenhador.
+
+Nenhum motivo novo e nenhum contador novo. A ordem do main que trouxe a decisão a esta fatia fixa dois pontos: o recibo velho numa chamada vazia sobe o contador do motivo dele, e o recibo atual não conta nada. Três pontos são leitura do autor (INFERÊNCIA), e o revisor da 3.4 pode contestá-los: (1) cada recibo que não é o atual conta no contador do motivo dele (`region_other_atlas` para o de outro atlas, `texture_not_open` para o atlas movido), e não todos em `stale_region`, pela saída 1 da revisão r2 ("o mesmo contador do motivo, como numa chamada cheia"); (2) sem quadro aberto, a chamada vazia com recibo que não é o atual conta em `pieces_dropped_outside_frame`, pela regra de toda peça (`frame_2d_report.hpp`, linhas 35 a 38); (3) o rastro é só do recibo: a chamada vazia não confere o desenhador do atlas, como a de `fill_textured_triangles` não confere o da textura. A chamada vazia com recibo que não é o atual passa a ser peça: é uma exceção à regra da peça (D-W8-287), que o gêmeo 2 da seção 7.2 leva ao `frame_2d_report.hpp`.
 
 ### 3.5 A pergunta P-1: a chamada com índice tem cinco parâmetros (decidida pelo CTO: forma A)
 
@@ -341,7 +350,7 @@ As opções (1) da Q7 e da Q8 do plano (linhas 200 e 203), que o líder aprovou 
 | Q8: "a tinta é a de cada vértice" | `gltfx_atlas_triangles` não tem campo de tinta; a tinta é a de `gltfx_textured_vertex_2d`, branca e opaca por omissão (D-W8-464) |
 | Q8: "Os dois nomes, com e sem índice, seguem o par que já existe" | `fill_atlas_triangles` e `fill_indexed_atlas_triangles` |
 | Q8: o recibo protege "porque o consumidor nunca vê a posição da célula" | o consumidor escreve coordenada da imagem e nunca a da célula; a célula pode mudar de lugar (`ATLAS-GROW`, W12) sem que o código dele mude |
-| Decisões que já valiam: uma chamada é uma peça, e a chamada vazia não é peça (D-W8-287) | "One call is one piece. An empty call ... is not a piece"; o recibo dela é conferido na chamada, e nada é contado (opção (a) do item 3 da revisão r1; nota da 3.4) |
+| Decisões que já valiam: uma chamada é uma peça, e a chamada vazia não é peça (D-W8-287) | "One call is one piece"; a chamada vazia com recibo atual não é peça e não conta nada, e a com recibo que não é o atual é uma peça recusada pelo motivo dele: exceção à D-W8-287, decidida pelo líder em 06/12/2026, às 11:18 (cabeçalho; nota da 3.4) |
 
 ### 4.2 Provas previstas
 
@@ -363,7 +372,7 @@ As opções (1) da Q7 e da Q8 do plano (linhas 200 e 203), que o líder aprovou 
 | T3 | O recibo velho é conferido NA chamada | idem | A3 | plano |
 | T4 | As listas são lidas só durante a chamada (R11) | dois casos novos, no molde dos quatro da R11: `renderer_2d_impl_fill_atlas_triangles_reads_its_list_only_during_the_call` e `renderer_2d_impl_fill_indexed_atlas_triangles_reads_lists_only_during_the_call` | A3 | plano ("R11: nada guardado") |
 | T5 | A ordem inteira dos motivos, menos `too_many_vertices` | `renderer_2d_impl_test` | A3 | mais exigente |
-| T6 | A chamada vazia confere o recibo, como toda chamada, e não conta nada nem pinta nada, qualquer que seja o resultado | **Medida:** idem, uma chamada vazia de cada nome com cada resultado da leitura do recibo (atual, velho, de outro atlas, atlas movido) e com o atlas de outro desenhador, com quadro aberto e sem quadro: nada contado, nada mandado. **Não medível por teste:** que a leitura vem antes da decisão do vazio; a revisão da A3 confere por leitura (nota da 3.4) | A3 | plano: o "recibo velho conferido NA chamada" do §6.2, aplicado à chamada vazia pela opção (a) do item 3 da revisão r1; o "não conta" é a D-W8-287 |
+| T6 | A chamada vazia confere o recibo na chamada e deixa rastro: o recibo que não é o atual conta uma peça recusada pelo motivo dele, no contador dele, sem pintar nem mandar nada; o recibo atual não conta nada | idem, por contador, com os dois lados nomeados e cada caso nos dois nomes, nada mandado em nenhum. **Conta:** o recibo velho e o por omissão sobem `pieces_refused_stale_region`, o de outro atlas sobe `pieces_refused_region_other_atlas` e o atlas movido sobe `pieces_refused_texture_not_open`, uma vez cada, com `pieces_refused`, `first_refusal` e a soma do relatório fechando; o atlas de outro desenhador com recibo velho sobe `pieces_refused_stale_region`, e `pieces_refused_texture_other_renderer` fica em zero; sem quadro aberto, sobe `pieces_dropped_outside_frame`. **Não conta:** o recibo atual, também com o atlas de outro desenhador, com quadro aberto e sem quadro, não sobe contador nenhum | A3 | plano: o "recibo velho conferido NA chamada" do §6.2, agora medido por contador (decisão do líder de 06/12/2026, 11:18, no cabeçalho) |
 | T7 | Texels em ordem invertida em cada eixo dão os vértices de `fill_textured_triangles` com a mesma ordem (o espelho escrito pelo consumidor; aviso da queixa #4) | idem, dentro da enumeração de T2 | A3 | mais exigente |
 | T8 | Peça guardada antes de `release_slot()` é enviada no fim do quadro | idem | A3 | mais exigente |
 | T9 | Uma imagem e triângulos do mesmo atlas, um depois do outro: uma chamada de desenho e uma troca | idem, pelos contadores do relatório | A3 | mais exigente; INFERÊNCIA até a A3, com a mesma condição do CTO de Q6 |
@@ -421,7 +430,7 @@ A busca é recursiva, e por isso entra também o que está nas subpastas de `/us
 - **R1 (retorno único `gltfx_rslt<T>`): não se aplica, pelo mesmo precedente de todo o desenhador.** As três chamadas devolvem `void`, como `draw_atlas_image` e `fill_textured_triangles`: os métodos de desenho não devolvem nada, e o problema vai ao relatório do quadro (decisão do líder de 19/09/2026, `frame_2d_report.hpp`, linhas 9 a 12).
 - **R2 (`[[nodiscard]]` estrutural): não se aplica.** Não há valor devolvido.
 - **R3 (`noexcept`; falha interna degrada): cumprida.** As três são `noexcept`. Guardar a peça no armazenamento do quadro é o mesmo caminho de `draw_texture_quad` e de `fill_textured_triangles`, e a falta de memória degrada como lá. A prova de família é o portão `noexcept_alloc_test`, que roda em todo build.
-- **R4 (campo ou código desconhecido nunca é comportamento indefinido): cumprida.** Espelho fora do enum: `unknown_option`. Recibo por omissão (`gltfx_atlas_slot{}`, dono 0): `stale_region`, por nome, como em `draw_atlas_image`. `gltfx_atlas_triangles{}` por omissão tem o recibo por omissão e a lista vazia: é uma chamada vazia, que confere o recibo (a leitura dá `stale_region`) e não conta nada (3.4). Motivo desconhecido no relatório: o token `"unknown"`.
+- **R4 (campo ou código desconhecido nunca é comportamento indefinido): cumprida.** Espelho fora do enum: `unknown_option`. Recibo por omissão (`gltfx_atlas_slot{}`, dono 0): `stale_region`, por nome, como em `draw_atlas_image`. `gltfx_atlas_triangles{}` por omissão tem o recibo por omissão e a lista vazia: é uma chamada vazia com recibo que não é o atual, que conta uma peça recusada por `stale_region` e não pinta nada (3.4). Motivo desconhecido no relatório: o token `"unknown"`.
 - **R5 (alocação e liberação do mesmo lado): cumprida.** `gltfx_atlas_triangles` é valor trivial com um `std::span`: empresta, não é dono, não aloca e não libera. Nenhum contêiner cruza a fronteira.
 - **R6 (nome sem colisão): seção 5.**
 - **R7 (vocabulário, nunca frase): cumprida.** Nenhum motivo, contador ou token novo: as recusas reusam os nomes que já existem.
@@ -450,7 +459,7 @@ As quatro primeiras foram aceitas pelo CTO em 06/12/2026, às 09:48 (`.trabalho/
 ### 7.2 Gêmeos: o que muda junto, nas fatias A2 e A3 (A0 não edita nenhum)
 
 1. `renderer_2d.hpp`, linhas 112 a 115: o comentário das declarações antecipadas (A2) e `struct gltfx_atlas_triangles;` (A3), como na 3.1.
-2. `frame_2d_report.hpp`, linhas 18 a 22, a lista do que é uma peça: `draw_atlas_quad()` (A2), `fill_atlas_triangles()` e `fill_indexed_atlas_triangles()` (A3).
+2. `frame_2d_report.hpp`, linhas 18 a 22, a lista do que é uma peça: `draw_atlas_quad()` (A2), `fill_atlas_triangles()` e `fill_indexed_atlas_triangles()` (A3). E as linhas 24 e 25 ("A call that does nothing (no vertices, or no indices for the indexed one) is not a piece at all"), que ganham a exceção da chamada vazia do atlas com recibo que não é o atual, uma peça recusada (A3, decisão do líder de 06/12/2026, 11:18). As outras frases de chamada vazia que não é peça, achadas por `git grep` em `include/` e `docs/` (`renderer_2d.hpp`, linhas 313, 672 e 673; `docs/auditoria-api-shapes.md`, linha 224; `docs/auditoria-api-texture.md`, linhas 47 e 1056 a 1074), falam de `fill_triangles` e dos triângulos com textura, e continuam valendo.
 3. `frame_2d_report.hpp`, linha 69 (o comentário de `region_out_of_range`) e linha 118 (o do contador): o texel fora da imagem do recibo (A3, no mesmo commit da declaração dos triângulos, pela condição do CTO em D4).
 4. `frame_2d_report.hpp`, linhas 85 e 190: hoje dizem que `stale_region` e `region_other_atlas` são os motivos do recibo de `draw_atlas_image()`; passam a ser os das chamadas que recebem um recibo (A2, e A3 acrescenta as dela).
 5. `texture_atlas.hpp`, linhas 17 a 22: o parágrafo de abertura manda usar `region_of()` para "a free quadrilateral, triangles"; passa a apontar as chamadas novas (A2 e A3).
@@ -466,7 +475,7 @@ As quatro primeiras foram aceitas pelo CTO em 06/12/2026, às 09:48 (`.trabalho/
 ### 7.3 Pontos que o revisor confere na fonte
 
 - **A ordem das recusas do quad e dos triângulos** foi derivada da leitura de `draw_atlas_image`, `draw_texture_quad` e `fill_textured_triangles` (cabeçalho e os três arquivos de `src/` citados no topo): os motivos do recibo tomam o lugar dos motivos da região. O revisor confere se essa troca é a que ele espera.
-- **A chamada vazia confere o recibo e não conta nada** (3.4 e a nota abaixo dela; T6), pela opção (a) do item 3 da revisão r1, que o revisor recomendou e o autor adotou. Nisso ela difere de `fill_textured_triangles`, cuja chamada vazia não olha a textura ("whatever the texture"). A metade "confere" não tem efeito visível, e a revisão da A3 a confere por leitura; o teste prova a metade "não conta".
+- **A chamada vazia deixa rastro do recibo que não é o atual** (3.4 e a nota abaixo dela; T6): conta uma peça recusada pelo motivo dele, e a com recibo atual não conta nada. É a saída 1 do item 3 da revisão r2, decidida pelo líder em 06/12/2026, às 11:18, e por ela a seção 3.4 volta a uma revisão. Nisso a chamada vazia difere da de `fill_textured_triangles`, que não olha a textura ("whatever the texture"), e abre uma exceção à D-W8-287 (gêmeo 2). O revisor confere os três pontos que a nota da 3.4 marca como leitura do autor: um contador por motivo, a contagem fora do quadro e o rastro só do recibo, sem o desenhador do atlas.
 - **A promessa de lote do quad (Q6) é INFERÊNCIA até a A2.** `draw_batch` (`src/draw2d/vertex_stream.cpp`, linhas 341 a 352) troca de textura por sequência de mesmo estado, e o quad do atlas manda a peça de `draw_texture_quad`; o teste Q6 decide. Se ele sair vermelho, a frase do lote sai do cabeçalho, e o teste nunca se afrouxa (condição do CTO, D2). O mesmo vale para a promessa de lote dos triângulos, T9, na A3.
 - **A forma de `gltfx_atlas_triangles`** foi medida no GCC e no Clang (seção 8). No Windows, por leitura: um ponteiro e um `size_t` de 8 bytes cada no x64, a mesma forma.
 

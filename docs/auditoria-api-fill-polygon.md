@@ -145,9 +145,9 @@ Este bloco entra dentro da classe `renderer_2d`, logo depois de `fill_quad` (lin
     //      here are crossings between the input edges of the call, counted on the input positions after the batch transform, in single precision (D-WP1-0225): where two input edges cross, and where
     //      an overlap of two input edges starts or ends inside an edge (each end counts once). A point that
     //      two input edges already share (outlines that touch at a point) does not count. A point made by
-    //      rounding to single precision does not count here. A call with at most 65536 such crossings is
-    //      always accepted. A call with more may be refused, once the library's sweep passes a limit that is
-    //      not part of this promise. Between the two, the call may be accepted or refused (D-WP1-0215, D-WP1-0214).
+    //      rounding to single precision does not count here. A call with more crossings than the library
+    //      handles in one call is refused with too_many_crossings; that limit is not part of this promise
+    //      (D-WP1-0215, D-WP1-0214, D-WP1-0282).
     // A point outside the surface is not a refusal: its triangles are drawn and cover no pixel of the
     // surface. A piece the library cannot store for lack of memory is counted in
     // pieces_dropped_out_of_memory and is not a refusal. `rule` has no default argument: the zero value
@@ -327,6 +327,41 @@ Esta seção é para o revisor e para o CTO. Tudo que o adendo 1 da ordem decidi
 - **Rodada 1 da revisão de API, resolvida pelo Adendo 2 da ordem:** (I-3) a unidade do piso é contada nas posições de entrada depois da transformação do lote, já em float, como está no cabeçalho. (I-4b) a perna `windows` entra no critério do P4 e do P7; a frase sobre o mesmo resultado fica fora do cabeçalho até o P8, com `Proved by:`. (I-5) os três commits do P0 viram um só, sobre `f54eb01f`, com o corpo completo em pt-br e em inglês (`git reset --soft`, sem `--hard`, sem push). (I-6) `fill_polygon()` entra na lista "WHAT A PIECE IS" de `frame_2d_report.hpp`, registrado na seção 2.4.
 
 ---
+
+### 6.4 R_max medido: o recuo da regra 6 (D-WP1-0282, tiro único)
+
+**Decisão:** D-WP1-0282, condição de aceite da D-WP1-0253. A medição rodou **uma vez**, depois de a varredura por ondas estar verde (D-WP1-0280, com o contador do custo completo) e com as famílias da D-WP1-0281 fixadas antes da primeira rodada. Os guardas G1 a G6 passaram em toda chamada, então a medição vale. Três condições falharam, e a regra 0282 (a) manda o recuo: a regra 6 deixa de prometer o piso de 65536 e passa a dizer a frase da 0253.
+
+**Como ler a tabela.** O R de uma chamada recusada é contado com o teto interno de 2^17 no lugar de `created_points` (D-WP1-0280, item 2). Ele serve para o custo e para a comparação, mas não é uma medida do arredondamento: a chamada não terminou. A família H1 v1 e a H2 v1 são **controle** (D-WP1-0281): o R delas tem de ser exatamente zero, e é.
+
+| Família | Magnitudes | Sementes | n | Entrada (força bruta) | Criados | R (pior) | Ondas (pior) | Aceita | Custo / limite (pior) |
+|---|---|---|---|---|---|---|---|---|---|
+| H1 v1 (controle) | 2^24, 2^30, 2^36, 2^40 | 1 | 512 | 24832 | 24832 | 0 | 2 | sim | 8918713 / 24330240 |
+| H2 v1 (controle) | 2^24, 2^30, 2^36, 2^40 | 1 | 256 | 32640 | 32640 | 0 | 2 | sim | 257654 / 33685504 |
+| H3 v1 | 2^24, 2^30, 2^36, 2^40 | 1 a 4 | 256 | 16218 a 16570 | 131072 (teto) | 114854 (por teto) | 3 (limite) | não | 9369139 / 151289856 |
+| H1 v2 | 2^24, 2^40 | 1 | 512 | 65536 | 65536 | 0 | 2 | sim | 22804873 / 71860224 |
+| H2 v2 | 2^24, 2^40 | 1 | 256 | 32640 | 131072 (teto) | 98432 (por teto) | 3 (limite) | não | 5791614 / 151289856 |
+
+**Guardas (todos verdes):**
+- G1: a contagem da primeira onda é igual à força bruta em toda chamada.
+- G2: R = 0 exato em H1 v1 e H2 v1.
+- G3: as duas magnitudes de H1 v2 e de H2 v2 dão as mesmas contagens (entrada, criados, R, ondas e custo).
+- G4 (calibração, por cálculo independente da varredura): incidências quentes máximas 4 em H1 v2 (exige 1) e 130 em H2 v2 (exige 64).
+- G5: o custo ficou dentro de 64 (n + c) ceil(log2(n + c + 2)) em toda chamada. A pior razão foi a da H1 v2, com 0,32 do limite. A terceira onda foi usada nas famílias H3 v1 e H2 v2, sem estourar o 64, então o teto de três ondas não caiu para duas.
+- G6: a falha interna de ordem nunca apareceu.
+
+**Condições da D-WP1-0282:**
+1. Toda chamada aceita: **falhou** (H3 v1 e H2 v2 recusadas com `too_many_crossings`).
+2. Entrada no piso de 65536 em toda chamada: valeu.
+3. R_max no máximo 16384 em cada família: **falhou** (H3 v1 deu 114854 e H2 v2 deu 98432).
+4. R_max maior que zero em H1 v2, H2 v2 e H3 v1: **falhou** em H1 v2 (R = 0 exato, o arredondamento não criou ponto).
+5. Mesmo resultado em toda perna do CI, Linux e `windows`: **não medida aqui**, é do CI do ramo.
+
+**Veredito:** o recuo entra, pela condição 0282 (a). O piso de 65536 sai da regra 6. A frase é a da D-WP1-0253, sem mudança de palavra, e as famílias e os parâmetros não mudaram depois de rodar.
+
+**Observações de conduta, para a auditoria:**
+- A H3 v1 teve uma correção antes da primeira medição completa: a ordem de avaliação dos argumentos de uma chamada com duas chamadas ao gerador é indeterminada em C++, e a família podia sair diferente entre GCC e MSVC. A ordem agora é explícita (y0, y1, x0, x1). Os parâmetros do gerador não mudaram.
+- A H3 v1 e a H2 v2 saturam o teto de criados, então o R delas diz que o teto foi atingido, não qual é o número real de pontos criados. O veredito não depende disso, porque a condição 1 já reprova.
 
 ## 7. Verificação deste documento
 

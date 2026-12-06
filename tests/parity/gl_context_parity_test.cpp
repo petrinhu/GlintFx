@@ -405,15 +405,47 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
         !saver_in_vocabulary) {
         std::fprintf(stderr,
                      "gl_context_parity_test: sugestao fora do vocabulario fechado: "
-                     "power_source=%lld auto_choice_reason=%lld suggested_preset=%lld\n",
+                     "power_source=%lld auto_choice_reason=%lld suggested_preset=%lld "
+                     "power_saver=%lld\n",
                      static_cast<long long>(power), static_cast<long long>(reason),
-                     static_cast<long long>(suggested));
+                     static_cast<long long>(suggested), static_cast<long long>(saver));
         return false;
+    }
+    // Rule 1 ties the reason to the rule: battery first, then energy saving on (mains or
+    // unknown source), otherwise the GPU rule (reasons 2..5). Asserted, not printed.
+    bool reason_matches_rule = false;
+    if (power == glintfx::k_gltfx_power_source_battery) {
+        reason_matches_rule = reason == glintfx::k_gltfx_auto_choice_reason_on_battery &&
+                              suggested == glintfx::k_gltfx_preset_power_saving;
+    } else if (saver == glintfx::k_gltfx_power_saver_on) {
+        reason_matches_rule = reason == glintfx::k_gltfx_auto_choice_reason_power_saver_requested &&
+                              suggested == glintfx::k_gltfx_preset_power_saving;
+    } else {
+        reason_matches_rule = reason >= glintfx::k_gltfx_auto_choice_reason_software_renderer &&
+                              reason <= glintfx::k_gltfx_auto_choice_reason_unknown_gpu;
+    }
+    if (!reason_matches_rule) {
+        std::fprintf(stderr,
+                     "gl_context_parity_test: motivo fora da regra: power_source=%lld "
+                     "power_saver=%lld auto_choice_reason=%lld suggested_preset=%lld\n",
+                     static_cast<long long>(power), static_cast<long long>(saver),
+                     static_cast<long long>(reason), static_cast<long long>(suggested));
+        return false;
+    }
+    // The power_saver=on branch is declared and counted: it is always printed, present or absent.
+    if (saver == glintfx::k_gltfx_power_saver_on) {
+        std::fprintf(stdout, "gl_context_parity_test: ramo power_saver=on ao vivo: presente\n");
+    } else {
+        std::fprintf(stdout,
+                     "gl_context_parity_test: ramo power_saver=on ao vivo: AUSENTE nesta maquina "
+                     "(1 ramo declarado e contado; provado pela regra pura em "
+                     "auto_preset_rule_test)\n");
     }
     return true;
 }
 
-// CELL "perguntar nao grava" (rule 1 of the SUGGESTED PRESET block): the label is `manual` and the
+// CELL "perguntar nao grava" (rule 1 of the SUGGESTED PRESET block: reading suggested_preset,
+// auto_choice_reason or power_saver writes nothing): the label is `manual` and the
 // suggestion is always 1..3, so a library that wrote the suggestion anywhere would change a row.
 [[nodiscard]] bool asking_writes_nothing_cell(glintfx::gltfx_gl_context &context) {
     if (!set_option_ok(
@@ -432,7 +464,8 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
         if (!read_option(context, glintfx::gltfx_gfx_option::suggested_preset, "perguntar",
                          ignored) ||
             !read_option(context, glintfx::gltfx_gfx_option::auto_choice_reason, "perguntar",
-                         ignored)) {
+                         ignored) ||
+            !read_option(context, glintfx::gltfx_gfx_option::power_saver, "perguntar", ignored)) {
             return false;
         }
     }

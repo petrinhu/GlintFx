@@ -8639,6 +8639,8 @@ target_sources(sweep_event_queue_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
+# TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
+set_tests_properties(sweep_event_queue_test PROPERTIES TIMEOUT 120)
 
 # R2D-FILL-POLYGON, P4: árvore AA do estado da onda de varredura (D-WP1-0284, E5).
 glintfx_add_test(sweep_status_tree_test)
@@ -8669,6 +8671,8 @@ target_compile_definitions(crossing_order_test PRIVATE GLINTFX_LIBRARY_STATIC_DE
 target_sources(crossing_order_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
 )
+# TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
+set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
 glintfx_add_test(polygon_edges_test)

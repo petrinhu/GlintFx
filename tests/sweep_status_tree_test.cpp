@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <iterator>
 #include <print>
 #include <set>
@@ -381,6 +382,12 @@ bool run_order(const std::vector<std::uint32_t> &order, const std::vector<std::u
     return ok;
 }
 
+// GL-40, per phase: a phase of an order that counted zero in any counter reproves. The sums over
+// the phases do not catch that: one phase at zero is hidden by the other.
+bool phase_counted(const phase_tally &pt, std::size_t count) {
+    return pt.ops == count && pt.local_checks == pt.ops && pt.local_nodes > 0 && pt.full_checks > 0;
+}
+
 // One size: the three orders, each timed (information only), with the counts printed per phase.
 bool run_size(std::size_t count, std::size_t period) {
     std::vector<std::uint32_t> keys(count);
@@ -420,6 +427,12 @@ bool run_size(std::size_t count, std::size_t period) {
                      t.phase[k_remove].ops, t.phase[k_remove].local_checks,
                      t.phase[k_remove].local_nodes, t.phase[k_remove].full_checks, seconds.count());
         all_ok = all_ok && ok;
+        for (std::size_t p = 0; p < 2; ++p) {
+            const char *phase_name = p == k_insert ? "insercao" : "remocao";
+            count_case(phase_counted(t.phase[p], count),
+                       std::format("AA: N={} ordem={} fase={}: contagem por fase zero", count,
+                                   names[o], phase_name));
+        }
         for (std::size_t p = 0; p < 2; ++p) {
             total.phase[p].ops += t.phase[p].ops;
             total.phase[p].local_checks += t.phase[p].local_checks;

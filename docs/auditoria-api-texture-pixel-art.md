@@ -50,6 +50,13 @@ Por que cada restrição de D-WP1-0261 vale:
 5. **Reduzido ou do tamanho dela, como `linear`:** `fwidth(t) >= 1` (texel menor que pixel, minificação) faz `w = 1`, e então `r - l = d` exato: a coordenada volta a ser `T` e o resultado é o do `linear` por construção, não por tolerância. Para os níveis reduzidos, `textureGrad` recebe as derivadas originais de `uv` (as de `textureProj`), então o nível escolhido é o mesmo do `linear` (frase 5).
 6. **Derivadas em fluxo uniforme:** o ramo fica em `if (u_textured == 3)`, que é uniforme; `fwidth` e `dFdx` ficam legais.
 
+**Os limites de `w`**
+
+- **Teto 1.0:** forçado pela restrição 5. Com `w = 1`, `r - l = d` exato e a coordenada volta a ser a do `linear`; com `w > 1` a identidade quebra (exemplo: `w = 2`, `d = 0.4` dá `r = 0.45`).
+- **Piso:** o piso só existe para `(d - 0.5) / w` não dividir por zero, e não pode mudar pixel que a biblioteca desenhe. Decisão do líder, D-WP1-0295, opção 1: Valor 1/65536 (2^-16): exato em binary32, o quociente fica em no máximo 65536, e muda um pixel só quando um texel cobre mais de 65536 pixels de tela.
+- **Coincidência registrada (GL-29):** a versão do P0 tinha `clamp(fwidth(t), 1e-5, 1.0)`, com os mesmos dois limites da função do SDL3 lida por resumo antes de a linha ser escrita (`src/render/opengl/SDL_shaders_gl.c`, ramo `release-3.4.x`, licença zlib conferida, nada clonado). O resto da fórmula difere: a rampa aqui é linear e de dois lados, e lá é `smoothstep` com a coordenada deslocada por meia caixa. Decisão do líder: D-WP1-0295.
+- **`textureGrad` com as derivadas originais:** técnica aprendida da leitura (GL-29 permite aprender a técnica); é a única chamada do GLSL 330 que escolhe o nível reduzido pela coordenada original, e a restrição que a exige está na D-WP1-0261.
+
 **Restrição de forma (D-WP1-0261, alcance):** a fórmula é para desenho alinhado aos eixos. Com rotação, `fwidth` alarga a faixa (a junta passa de um pixel). O texto público diz isso. Não há célula de quadrilátero girado nesta fatia.
 
 **Suavização da junta:** a referência usa `smoothstep` na rampa; a fórmula acima usa rampa linear. A escolha é minha: a rampa linear é o que faz a identidade exata da restrição 5 e a largura de um pixel da restrição 3. Não é cópia de expressão.
@@ -66,17 +73,32 @@ Por que cada restrição de D-WP1-0261 vale:
 
 Texto candidato do comentário do valor `pixel_art` em `texture_2d_desc.hpp` (P5 o aplica):
 
-> `pixel_art`: each texel is a sharp block of its own colour. Only a band of at most one screen pixel at each seam blends to the neighbour, in linear light, as `linear` blends. Drawn at a whole multiple of the texel size and aligned to the screen pixel grid, it equals `nearest`. Axis-aligned drawing only: a rotated quad widens that band. Drawn smaller, or with reduced levels, it is sampled as `linear` is.
+```cpp
+    // Drawn aligned to the screen axes (not rotated, not projected):
+    // - larger than its size, each texel is a sharp block of its own colour, and only a band at
+    //   most one screen pixel wide at each seam between two texels blends one into the other;
+    // - at a whole multiple of the texel size and on the screen pixel grid, it equals `nearest`;
+    // - at its size or smaller, it is sampled as `linear` is.
+    // All three hold with and without reduced levels. Nothing is promised for a rotated or a
+    // projected drawing.
+    // Proved by: draw2d_texture_parity_test (the pixel_art cells: block centres and seam bands of a
+    // 4 x 4 checkerboard at 2, 2.5 and 3.7; whole factors 1, 2 and 3 against nearest; scales 1
+    // and 0.5 against linear; each with and without reduced levels).
+    // Proved by: texture_desc_validation_test (the value is accepted, by name, on textures),
+    // atlas_cell_test (and on atlases), texture_sampling_test (its GL pair is the linear pair).
+```
+
+> Texto aprovado pela D-WP1-0293 (ordem r2, 05/12/2026). Retiradas, com a citação de cada uma (GL-27): a frase 6 (silhueta), porque não há teste dela (regra de 05/12, "frase sem teste sai do texto"); a frase 7 (luz linear), porque a célula da junta aceita as duas ordens de conversão e a linha 7 do critério manda tirá-la nesse caso; e "a rotated quad widens that band", que é promessa de comportamento sem teste. O alcance "alinhado aos eixos" fica como limite, e não como promessa.
 
 | # | Frase | Teste que a prova | Estado |
 |---|---|---|---|
-| 1 | valor `pixel_art = 2`, aceito na textura e no atlas | `texture_desc_validation_test` (P1), enumeração fechada: aceitos 0, 1, 2; recusados 3 e 255 por nome `filter` | a fazer no P1 |
-| 2 | ampliada, o centro de cada bloco tem a cor do texel | `draw2d_texture_parity_test`: xadrez 4x4 ampliado por 2, 2,5 e 3,7; centro de cada bloco igual ao texel, tolerância de um passo de 8 bits | P4 (container) |
-| 3 | só numa faixa de um pixel de tela em cada junta a cor passa ao vizinho, em luz linear | o mesmo teste: pixels fora da faixa iguais ao bloco; o pixel na faixa entre as duas cores | P4 |
-| 4 | fator inteiro, alinhado, igual a `nearest` | o mesmo teste, fatores 1, 2, 3, `pixel_art` contra `nearest` byte a byte | P4 |
-| 5 | do tamanho dela ou reduzida, como `linear`, com e sem níveis reduzidos | o mesmo teste, fatores 1 e 0,5, com 0 e com todos os níveis, `pixel_art` contra `linear`, tolerância de um passo de 8 bits | P4 |
-| 6 | a silhueta de sombra segue o modo da textura | borda dura no fator 3, igual à do sprite; entra por `draw2d_texture_parity_test` (o arquivo de sombra só se o relatório pedir) | P4 |
-| 7 | a mistura da junta é em luz linear | coberta pela frase 3: a textura é sRGB e o GL decodifica antes de misturar | P4 |
+| 1 | valor `pixel_art = 2`, aceito na textura e no atlas | `texture_desc_validation_test` (P1), enumeração fechada: aceitos 0, 1, 2; recusados 3 e 255 por nome `filter` | provada: texture_desc_validation_test e atlas_cell_test (C1) |
+| 2 | ampliada, o centro de cada bloco tem a cor do texel | `draw2d_texture_parity_test`: xadrez 4x4 ampliado por 2, 2,5 e 3,7; centro de cada bloco igual ao texel, tolerância de um passo de 8 bits | provada: PA2, xadrez 4x4, 96 blocos (C4) |
+| 3 | só numa faixa de um pixel de tela em cada junta a cor passa ao vizinho, em luz linear | o mesmo teste: pixels fora da faixa iguais ao bloco; o pixel na faixa entre as duas cores | provada: PA3, 144 juntas (C4) |
+| 4 | fator inteiro, alinhado, igual a `nearest` | o mesmo teste, fatores 1, 2, 3, `pixel_art` contra `nearest` byte a byte | provada: PA4, com e sem níveis, só llvmpipe até o CI |
+| 5 | do tamanho dela ou reduzida, como `linear`, com e sem níveis reduzidos | o mesmo teste, fatores 1 e 0,5, com 0 e com todos os níveis, `pixel_art` contra `linear`, tolerância de um passo de 8 bits | provada: PA5; o texto foi estreitado para 'do tamanho dela ou reduzida' (D-WP1-0293) |
+| 6 | a silhueta de sombra segue o modo da textura | borda dura no fator 3, igual à do sprite; entra por `draw2d_texture_parity_test` (o arquivo de sombra só se o relatório pedir) | retirada (D-WP1-0293) |
+| 7 | a mistura da junta é em luz linear | coberta pela frase 3: a textura é sRGB e o GL decodifica antes de misturar | retirada (D-WP1-0293) |
 
 Frases sem linha nesta tabela não entram no texto. O comentário candidato acima não promete nada além destas linhas.
 
@@ -94,9 +116,11 @@ Frases sem linha nesta tabela não entram no texto. O comentário candidato acim
 
 Para P2 é preciso mudar `src/draw2d/gl_frame_output.cpp`, linhas 76 e 83 (`batch_state{program.program, piece.texture, 0}` e `batch_state{program.program, piece.texture, 0, piece.stencil}` ganham `piece.pixel_art`). Sem isso, o lote nunca recebe o modo. Nenhum outro arquivo fora da lista foi necessário até aqui. Pedido: incluir `src/draw2d/gl_frame_output.cpp` na lista (duas linhas), ou o CTO decide outro caminho. Até a decisão, o P2 não é executado.
 
+Resolvida: o main autorizou `src/draw2d/gl_frame_output.cpp`, duas linhas (commit `29e6bc82`).
+
 ## 7. Pendências declaradas
 
-- Revisão do `software-architect` desta auditoria: NÃO feita.
+> Revisão de API (P0): feita pelo CTO (Caetano) em 05/12/2026, no lugar do `software-architect` (desvio D-WP1-0294). **APROVADA** com o texto da §4 desta versão. Conferido: **R4**, um valor fora da lista é recusado pelo nome `filter` na textura (texture_desc_validation_test) e no atlas (atlas_cell_test); **R6**, `pixel_art` é enumerador de `enum class` e não está em nenhuma das listas de macro e de nome padrão da R6, e o portão mecânico public_name_collision_test passa (log da r2); **GL-26**, o valor 2 fica no fim, append-only; **R1, R2, R3, R5 e R8 a R11**, nada novo na superfície pública. Desvios declarados: a revisão veio depois do código, e quem aprova o texto é quem o escreveu (D-WP1-0293). A conferência independente fica com o `tech-lead`, na revisão r2, e com o líder, na ratificação de D-WP1-0260, 0261 e 0293.
 - Leitura linha a linha da função PIXELART do SDL: NÃO feita (só resumo).
 - Prova em pixel (P4): depende do contêiner (GL-09) e da fila `pesado3`; não rodou.
 - Nada disto fala por outras plataformas (GL-04): a prova é por software (llvmpipe) no contêiner; as outras plataformas esperam o CI.

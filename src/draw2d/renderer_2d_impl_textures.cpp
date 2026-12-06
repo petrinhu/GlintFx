@@ -109,6 +109,17 @@ void renderer_2d_impl::draw_atlas_image(const draw2d::atlas_image_call &call,
                     refusal, layer);
 }
 
+void renderer_2d_impl::draw_atlas_quad(const draw2d::atlas_quad_call &call,
+                                       const gltfx_quad_world &corners,
+                                       gltfx_draw_layer layer) noexcept {
+    gltfx_draw_2d_refusal refusal = draw2d::refusal_of_texture_quad(call.paint, corners);
+    if (refusal == gltfx_draw_2d_refusal::none) {
+        refusal = draw2d::refusal_of_atlas_reading(call.texture, this, call.receipt);
+    }
+    submit_textured(draw2d::textured_submission{call.texture, &call.paint, corners, true}, refusal,
+                    layer);
+}
+
 void renderer_2d_impl::submit_textured(const draw2d::textured_submission &submission,
                                        gltfx_draw_2d_refusal refusal,
                                        gltfx_draw_layer layer) noexcept {

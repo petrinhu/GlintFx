@@ -18,7 +18,8 @@
 // holds it, and draws the image by that receipt, which the drawing call checks:
 //     renderer.draw_atlas_image(atlas, {slot, mirror, tint}, rect);
 // region_of() says where the image is in texture(), for the other textured calls of renderer_2d.hpp
-// (a part of the image, a free quadrilateral, triangles), for example
+// (a part of the image, triangles), and draw_atlas_quad() draws it into a free quadrilateral, for
+// example
 //     renderer.draw_texture(atlas.texture(), {{atlas.region_of(slot).value(), mirror}, tint},
 //     rect);
 //
@@ -53,8 +54,9 @@
 // (the cell was released, or one of them was changed) is "stale_slot". A receipt is its four
 // fields: one equal, field by field, to a current receipt of this atlas is that receipt.
 // A region is a value: one taken from region_of() before release_slot() still names the place, and
-// a drawing call reads whatever is there then. A receipt is checked: draw_atlas_image() refuses one
-// that stopped being current, and counts it in the frame report (renderer_2d.hpp).
+// a drawing call reads whatever is there then. A receipt is checked: draw_atlas_image() and
+// draw_atlas_quad() refuse one that stopped being current, and count it in the frame report
+// (renderer_2d.hpp).
 //
 // NOT A BARRIER. add_image() writes into texture() as update_texture() writes (renderer_2d.hpp): it
 // does not send the batch, and the texture is read when the batch is sent. An image added into a
@@ -161,7 +163,8 @@ struct gltfx_texture_atlas_desc {
     std::uint32_t mipmap_levels = 0;
 };
 
-// What draw_atlas_image() (renderer_2d.hpp) paints with, grouped, as gltfx_texture_paint is
+// What draw_atlas_image() and draw_atlas_quad() (renderer_2d.hpp) paint with, grouped, as
+// gltfx_texture_paint is
 // (D-W8-354): the receipt of the image, the mirroring, and the tint. The tint you do not choose is
 // opaque white, which leaves the image as it is (D-W8-464), so {slot} draws the image as added.
 // Trivial value, 48 bytes; its layout is tested (texture_atlas_facade_test).
@@ -202,7 +205,8 @@ class gltfx_texture_atlas {
     [[nodiscard]] GLINTFX_API gltfx_rslt<void> release_slot(gltfx_atlas_slot slot) noexcept;
 
   private:
-    // draw_atlas_image() reads a receipt in the interior, as draw_texture() reads a texture.
+    // draw_atlas_image() and draw_atlas_quad() read a receipt in the interior, as draw_texture()
+    // reads a texture.
     friend class gltfx_renderer_2d;
     gltfx_texture_atlas(texture_atlas_impl *interior, texture_2d_impl *made) noexcept
         : impl(interior), atlas_texture(made) {}

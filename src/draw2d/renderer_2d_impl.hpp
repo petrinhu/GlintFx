@@ -78,6 +78,15 @@ struct atlas_image_call {
     gltfx_texture_paint paint{};
     gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
 };
+
+// What one draw_atlas_quad() call submits (A2): the same three things as atlas_image_call, read
+// the same way by the facade (renderer_2d_facade_atlas.cpp). The corners travel apart, as they do
+// for draw_texture_quad(), so the call stays within four parameters.
+struct atlas_quad_call {
+    const texture_2d_impl *texture = nullptr;
+    gltfx_texture_paint paint{};
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+};
 } // namespace draw2d
 
 // What the renderer asks of its context (D-API-07: it makes ITS OWN context current before it
@@ -170,6 +179,11 @@ struct renderer_2d_impl {
     // receipt between the texture's and the pixel range, and then kept as draw_texture() keeps it.
     void draw_atlas_image(const draw2d::atlas_image_call &call, const gltfx_rect_world &rect,
                           gltfx_draw_layer layer) noexcept;
+    // The quadrilateral of an atlas receipt (A2): the values of draw_texture_quad(), then the owner
+    // and the receipt (the same atom as draw_atlas_image()), then submit_textured(), which asks the
+    // degenerate quad and the pixel range in that order.
+    void draw_atlas_quad(const draw2d::atlas_quad_call &call, const gltfx_quad_world &corners,
+                         gltfx_draw_layer layer) noexcept;
     // The textured triangles (T5, renderer_2d_impl_textures.cpp): an empty call is nothing; the
     // rest is checked in the order of triangle_list_check.hpp (the counts, the indices, the values
     // with the texel coordinates), then the texture (not open, another renderer's, a texel

@@ -18,7 +18,7 @@
 // WHAT A "PIECE" IS: one call of a drawing method (fill_rect(), fill_quad(),
 // fill_triangles(), fill_indexed_triangles(), stroke_line(), stroke_rect(),
 // fill_ellipse(), stroke_ellipse(), draw_texture(), draw_texture_quad(),
-// draw_atlas_image(), fill_textured_triangles(),
+// draw_atlas_image(), draw_atlas_quad(), fill_textured_triangles(),
 // fill_indexed_textured_triangles(), fill_shadow() or draw_shadow_texture()), whatever the method:
 // a triangle call with a hundred triangles is one piece, and a refusal refuses the whole call,
 // once. A call that does nothing (no vertices, or no indices for the indexed one) is not a piece at
@@ -82,7 +82,7 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     // renderer_2d.hpp).
     stencil_unavailable = 13,
     // Appended by R2D-TEXTURE T6-B2, the two reasons of the receipt of
-    // draw_atlas_image() (renderer_2d.hpp), the owner read first: the owner
+    // draw_atlas_image() and draw_atlas_quad() (renderer_2d.hpp), the owner read first: the owner
     // is 0 (the receipt was never handed out), or it is the atlas's and the
     // cell was released or the rect, id or generation was changed; the owner
     // is neither 0 nor the atlas's, whatever the other fields say.
@@ -187,7 +187,7 @@ struct gltfx_frame_2d_report {
     // costs two.
     std::uint64_t texture_switches = 0;
     // Appended by R2D-TEXTURE T6-B2: the counters of the two reasons of the
-    // receipt of draw_atlas_image().
+    // receipt of draw_atlas_image() and draw_atlas_quad().
     std::uint64_t pieces_refused_stale_region = 0;
     std::uint64_t pieces_refused_region_other_atlas = 0;
     // Appended by R2D-SPRITE-SHADE H3b-2 (D-W8-322): the segments that drew at

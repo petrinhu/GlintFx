@@ -410,6 +410,21 @@ GLINTFX_TEST(asset_file_header_survives_hostile_system_headers) {
     GLINTFX_CHECK(result.value().at(0) == std::byte{0x2A});
 }
 
+// atlas_quad_use_site_survives_hostile_system_headers - A2 (docs/auditoria-api-atlas-draw.md, 7.2,
+// gemeo 13): draw_atlas_quad() is written as a call under the SAME hostile include order as the
+// case below. The lambda is compiled and never called, so the case has no value to check: its proof
+// is that the name compiles here, next to the hostile macros, and the check of the member pointer
+// is that the name is a member of gltfx_renderer_2d at all.
+GLINTFX_TEST(atlas_quad_use_site_survives_hostile_system_headers) {
+    const auto draw = [](glintfx::gltfx_renderer_2d &renderer,
+                         const glintfx::gltfx_texture_atlas &atlas) {
+        renderer.draw_atlas_quad(atlas, glintfx::gltfx_atlas_paint{}, glintfx::gltfx_quad_world{},
+                                 glintfx::gltfx_draw_layer{});
+    };
+    static_cast<void>(draw);
+    GLINTFX_CHECK(static_cast<bool>(&glintfx::gltfx_renderer_2d::draw_atlas_quad));
+}
+
 // core_error_use_sites_survive_hostile_system_headers - CE-8 finding:
 // closes the documented "no live target for USE-SITE collision" gap
 // above, for CORE-ERROR specifically. Every frozen public identifier

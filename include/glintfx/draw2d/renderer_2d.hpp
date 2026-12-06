@@ -110,7 +110,8 @@
 namespace glintfx {
 
 struct renderer_2d_impl;
-// draw_atlas_image() takes these two; <glintfx/draw2d/texture_atlas.hpp> declares them.
+// draw_atlas_image() and draw_atlas_quad() take these two; <glintfx/draw2d/texture_atlas.hpp>
+// declares them.
 class gltfx_texture_atlas;
 struct gltfx_atlas_paint;
 
@@ -644,6 +645,44 @@ class gltfx_renderer_2d {
     // one switch; the layer; the tint; a kept piece showing what the cell holds at the flush).
     GLINTFX_API void draw_atlas_image(const gltfx_texture_atlas &atlas, gltfx_atlas_paint paint,
                                       gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
+
+    // Draws the image of the receipt `paint.slot` (texture_atlas.hpp) into a free quadrilateral,
+    // multiplied by `paint.tint`, the whole image and nothing around it, with the PROJECTIVE
+    // interpolation of draw_texture_quad(): the pixels draw_texture_quad() gives from
+    // atlas.texture() and atlas.region_of(paint.slot) with the same mirror and tint. The corner
+    // roles of gltfx_quad_world say where the top-left of the image lands. Mirroring is applied
+    // inside the image, not to the corners, wherever in the atlas its cell is. Include
+    // <glintfx/draw2d/texture_atlas.hpp> to call it. Refused as ONE piece, counted in the
+    // report, never an exception, for the first of these reasons, in this order:
+    //   - not_a_number, then infinite: a value of a corner or of the tint that is not a finite
+    //     number;
+    //   - unknown_option: the mirror is a value outside its enumeration;
+    //   - texture_not_open: the atlas was moved from;
+    //   - texture_other_renderer: the atlas was opened on another renderer;
+    //   - region_other_atlas: another atlas handed the receipt out (its owner is not 0 and not
+    //     the atlas's), as draw_atlas_image() says in full;
+    //   - stale_region: the receipt is not current (its owner is 0, or its rect, id and
+    //     generation are not those of a cell in use now), as draw_atlas_image() says in full;
+    //   - degenerate_quad: the corners do not define a projective mapping, decided as for
+    //     draw_texture_quad();
+    //   - pixel_position_out_of_range: the batch transform takes a corner outside the range the
+    //     drawing program can scale, as for fill_rect.
+    // The receipt is read at this call. Nothing reads it again: a piece kept before
+    // release_slot() stays in the frame, and shows what the texture holds when the batch is sent
+    // (texture_atlas.hpp, NOT A BARRIER). A kept piece is painted, counted and sent as a piece of
+    // draw_texture_quad() on atlas.texture() is: right after a textured piece of the same atlas,
+    // with nothing between them, it shares that piece's draw call and texture switch.
+    // Proved by: renderer_2d_impl_test (each reason in this order, each pair of neighbours
+    // crossed, over a fake GL; each reason's own counter, once, and nothing painted; the vertices
+    // sent, byte for byte, those of draw_texture_quad() over atlas.texture() and region_of() for
+    // each of the four mirrors and a tint, in a cell that does not start at the origin; the
+    // layer; a piece kept before release_slot() sent at the flush; an image and a quad of one
+    // atlas, one after the other, in one draw call with one switch).
+    // Proved by: atlas_receipt_check_test (the check of the receipt this call shares with
+    // draw_atlas_image(): one case per reason, in this order).
+    GLINTFX_API void draw_atlas_quad(const gltfx_texture_atlas &atlas, gltfx_atlas_paint paint,
+                                     gltfx_quad_world corners,
+                                     gltfx_draw_layer layer = {}) noexcept;
 
     // Filled triangles textured from `texture`, each vertex with its own position (world space,
     // like fill_triangles), tint and texel coordinate (gltfx_textured_vertex_2d,

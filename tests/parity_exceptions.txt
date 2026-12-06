@@ -147,6 +147,16 @@ surface_size_policy_adapter_test|windows|nenhum|SEM-PENDENCIA
 # este teste ter par.
 wl_proto_link_test|windows|nenhum|SEM-PENDENCIA
 
+# wl_real_ports_test (tests/CMakeLists.txt, bloco da R1 de WL-REAL-PORTS-UNIT-PROOF,
+# sob if(UNIX) e Wayland) prova os corpos reais das portas Wayland
+# (egl_present_wire.hpp) contra um compositor falso no fio, sobre um
+# socketpair() e o libwayland-client de verdade. GODS_LAWS.md GL-05 fecha
+# o protocolo Wayland no Windows por desenho: nao existe, e nunca vai
+# existir, um "compositor Wayland" do lado Windows para este teste ter par.
+# O Windows prova as suas portas de janela por outro mecanismo (WGL e
+# Win32), que nao e o mesmo nome logico.
+wl_real_ports_test|windows|nenhum|SEM-PENDENCIA
+
 # display_bind_refusal_test (docs/plano-w6a-janela.md fatia 3, W-A,
 # 05/09/2026; tests/CMakeLists.txt, if(UNIX)) prova a recusa de
 # wayland_display_adapter::bind() - liga-se a um global ANUNCIADO PELO

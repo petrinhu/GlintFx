@@ -32,7 +32,7 @@ void sort_unique_pairs(pod_buffer<wave_pair> &pairs) noexcept;
 // to `out.cuts` (targets are piece ids), and sets `out.moved` for a proper crossing whose rounded
 // point is not exact. False when the allocator refused.
 [[nodiscard]] bool cut_pair(const batch_allocator &allocator,
-                            const pod_buffer<polygon_piece> &pieces, wave_pair pair,
+                            const pod_buffer<polygon_piece> &swept_pieces, wave_pair pair,
                             wave_result &out) noexcept;
 
 } // namespace glintfx::draw2d

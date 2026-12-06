@@ -57,10 +57,10 @@ void sort_unique_pairs(pod_buffer<wave_pair> &pairs) noexcept {
     pairs.size = static_cast<std::size_t>(last - pairs.data);
 }
 
-bool cut_pair(const batch_allocator &allocator, const pod_buffer<polygon_piece> &pieces,
+bool cut_pair(const batch_allocator &allocator, const pod_buffer<polygon_piece> &swept_pieces,
               wave_pair pair, wave_result &out) noexcept {
-    const polygon_piece &a = pieces.data[pair.a];
-    const polygon_piece &b = pieces.data[pair.b];
+    const polygon_piece &a = swept_pieces.data[pair.a];
+    const polygon_piece &b = swept_pieces.data[pair.b];
     const pair_outcome outcome = classify_pair(piece_as_edge(a), piece_as_edge(b));
     out.counted += outcome.counted;
     const bool proper = outcome.counted == 1 && outcome.split_count == 2;

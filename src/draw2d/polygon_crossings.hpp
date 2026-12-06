@@ -44,7 +44,7 @@ struct crossing_report {
 // on ok; on the other statuses it is left as the sweep had it, and the caller degrades (R3).
 [[nodiscard]] crossing_status split_polygon_edges(const batch_allocator &allocator,
                                                   const pod_buffer<polygon_edge> &edges,
-                                                  pod_buffer<polygon_piece> &pieces,
+                                                  pod_buffer<polygon_piece> &swept_pieces,
                                                   crossing_report &report) noexcept;
 
 } // namespace glintfx::draw2d

@@ -18,8 +18,13 @@ namespace {
 // Everything one wave holds while it runs. The predicate counter is the one the side functions
 // read.
 struct wave_run {
+    // reason: reference member, bound by aggregate init at every construction site; a default
+    // initializer (default_batch_allocator()) would let a site that forgets the caller's allocator
+    // compile and silently bypass it, including the failing allocator of the out-of-memory tests
+    // (R3).
+    // cppcheck-suppress uninitMemberVarNoCtor
     const batch_allocator &allocator;
-    const pod_buffer<polygon_piece> &pieces;
+    const pod_buffer<polygon_piece> &swept_pieces;
     std::uint64_t predicate_calls = 0;
     std::uint64_t classify_calls = 0;
     bool order_fault = false;
@@ -49,7 +54,7 @@ bool push_id(const batch_allocator &allocator, pod_buffer<std::uint32_t> &ids,
 }
 
 void prepare(wave_run &run) noexcept {
-    run.view = sweep_side_view{run.pieces.data, &run.predicate_calls};
+    run.view = sweep_side_view{run.swept_pieces.data, &run.predicate_calls};
     run.cmp.view = run.view;
     run.queue.less = sweep_event_before;
     run.queue.context = &run.view;
@@ -61,7 +66,7 @@ bool enqueue(wave_run &run, sweep_event_kind kind, std::uint32_t a, std::uint32_
 
 // Two events per segment: its start at the left end and its finish at the right end.
 bool seed_events(wave_run &run) noexcept {
-    for (std::size_t i = 0; i < run.pieces.size; ++i) {
+    for (std::size_t i = 0; i < run.swept_pieces.size; ++i) {
         const auto id = static_cast<std::uint32_t>(i);
         if (!enqueue(run, sweep_event_kind::start, id, 0) ||
             !enqueue(run, sweep_event_kind::finish, id, 0)) {
@@ -147,7 +152,7 @@ wave_status erase_band(wave_run &run) noexcept {
 
 // True when one endpoint of the segment is the point: such a segment leaves the sweep here.
 bool ends_at(const wave_run &run, const sweep_point &point, std::uint32_t id) noexcept {
-    const polygon_piece &segment = run.pieces.data[id];
+    const polygon_piece &segment = run.swept_pieces.data[id];
     const sweep_point left{false, segment.left, 0, 0};
     const sweep_point right{false, segment.right, 0, 0};
     return compare_sweep_points(run.view, point, left) == 0 ||
@@ -193,7 +198,7 @@ wave_status test_pair(wave_run &run, std::uint32_t x, std::uint32_t y,
         return wave_status::out_of_memory;
     }
     ++run.classify_calls;
-    if (!crosses_properly(run.pieces.data[x], run.pieces.data[y])) {
+    if (!crosses_properly(run.swept_pieces.data[x], run.swept_pieces.data[y])) {
         return wave_status::ok;
     }
     const sweep_point crossing{true, {}, x, y};
@@ -269,7 +274,7 @@ wave_status classify_all(wave_run &run, wave_result &result) noexcept {
     sort_unique_pairs(run.pairs);
     for (std::size_t i = 0; i < run.pairs.size; ++i) {
         ++run.classify_calls;
-        if (!cut_pair(run.allocator, run.pieces, run.pairs.data[i], result)) {
+        if (!cut_pair(run.allocator, run.swept_pieces, run.pairs.data[i], result)) {
             return wave_status::out_of_memory;
         }
     }
@@ -294,8 +299,9 @@ void release_run(wave_run &run) noexcept {
 } // namespace
 
 wave_status run_sweep_wave(const batch_allocator &allocator,
-                           const pod_buffer<polygon_piece> &pieces, wave_result &result) noexcept {
-    wave_run run{allocator, pieces};
+                           const pod_buffer<polygon_piece> &swept_pieces,
+                           wave_result &result) noexcept {
+    wave_run run{allocator, swept_pieces};
     prepare(run);
     wave_status st = sweep_all(run);
     if (st == wave_status::ok) {

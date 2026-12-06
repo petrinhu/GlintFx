@@ -42,23 +42,23 @@ void release_buffer(const batch_allocator &allocator, auto &buffer) noexcept {
 }
 
 // Adds the weights of the adjacent pieces that coincide, and drops the ones whose weights cancel.
-void merge_coincident(pod_buffer<polygon_piece> &pieces) noexcept {
+void merge_coincident(pod_buffer<polygon_piece> &swept_pieces) noexcept {
     std::size_t kept = 0;
-    for (std::size_t r = 0; r < pieces.size; ++r) {
-        if (kept > 0 && same_point(pieces.data[kept - 1].left, pieces.data[r].left) &&
-            same_point(pieces.data[kept - 1].right, pieces.data[r].right)) {
-            pieces.data[kept - 1].weight += pieces.data[r].weight;
+    for (std::size_t r = 0; r < swept_pieces.size; ++r) {
+        if (kept > 0 && same_point(swept_pieces.data[kept - 1].left, swept_pieces.data[r].left) &&
+            same_point(swept_pieces.data[kept - 1].right, swept_pieces.data[r].right)) {
+            swept_pieces.data[kept - 1].weight += swept_pieces.data[r].weight;
         } else {
-            pieces.data[kept++] = pieces.data[r];
+            swept_pieces.data[kept++] = swept_pieces.data[r];
         }
     }
     std::size_t out = 0;
     for (std::size_t r = 0; r < kept; ++r) {
-        if (pieces.data[r].weight != 0) {
-            pieces.data[out++] = pieces.data[r];
+        if (swept_pieces.data[r].weight != 0) {
+            swept_pieces.data[out++] = swept_pieces.data[r];
         }
     }
-    pieces.size = out;
+    swept_pieces.size = out;
 }
 
 crossing_status copy_out(const batch_allocator &allocator, const pod_buffer<polygon_piece> &from,
@@ -97,21 +97,26 @@ crossing_status account_wave(crossing_report &report, const wave_result &wr) noe
 }
 
 // Applies the cuts of a wave to the pieces, in a second buffer, then sorts and merges them.
-bool apply_wave(const batch_allocator &allocator, pod_buffer<polygon_piece> &pieces,
+bool apply_wave(const batch_allocator &allocator, pod_buffer<polygon_piece> &swept_pieces,
                 pod_buffer<polygon_piece> &scratch, wave_result &wr) noexcept {
     scratch.size = 0;
-    if (!rebuild_pieces(allocator, pieces, wr.cuts, scratch)) {
+    if (!rebuild_pieces(allocator, swept_pieces, wr.cuts, scratch)) {
         return false;
     }
-    std::swap(pieces, scratch);
-    std::sort(pieces.data, pieces.data + pieces.size, piece_before);
-    merge_coincident(pieces);
+    std::swap(swept_pieces, scratch);
+    std::sort(swept_pieces.data, swept_pieces.data + swept_pieces.size, piece_before);
+    merge_coincident(swept_pieces);
     return true;
 }
 
 // The state of the chain of waves: the pieces the next wave sweeps, a buffer for the cut result,
 // and the report the waves fill.
 struct wave_chain {
+    // reason: reference member, bound by aggregate init at every construction site; a default
+    // initializer (default_batch_allocator()) would let a site that forgets the caller's allocator
+    // compile and silently bypass it, including the failing allocator of the out-of-memory tests
+    // (R3).
+    // cppcheck-suppress uninitMemberVarNoCtor
     const batch_allocator &allocator;
     crossing_report &report;
     pod_buffer<polygon_piece> current{};
@@ -159,13 +164,13 @@ crossing_status run_waves(wave_chain &chain, const pod_buffer<polygon_edge> &edg
 
 crossing_status split_polygon_edges(const batch_allocator &allocator,
                                     const pod_buffer<polygon_edge> &edges,
-                                    pod_buffer<polygon_piece> &pieces,
+                                    pod_buffer<polygon_piece> &swept_pieces,
                                     crossing_report &report) noexcept {
     report = crossing_report{};
     wave_chain chain{allocator, report};
     crossing_status st = run_waves(chain, edges);
     if (st == crossing_status::ok) {
-        st = copy_out(allocator, chain.current, pieces);
+        st = copy_out(allocator, chain.current, swept_pieces);
     }
     release_buffer(allocator, chain.current);
     release_buffer(allocator, chain.scratch);

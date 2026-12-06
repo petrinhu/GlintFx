@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.8.0.0] - 2026-12-05
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the library now reads PNG files, a new public feature. `find_package(glintfx 0.8)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.7)` against it (`SameMinorVersion`), so a consumer asks for `0.8`. No public declaration was removed or changed in a way that stops a program from compiling; the one new enum value is appended, and the other changes to the public headers are comments. See "Added" for the PNG reader.
+
+This section covers what changed after `v0.7.1.0`.
+
 ### Added
 
 - **Reading PNG files** (`include/glintfx/image/`: `png_decode.hpp`, `png_decode_owned.hpp`, `png_info.hpp`, `png_color.hpp` and `png_text.hpp`). glintfx now decodes PNG files with its own decoder, decompression included, so it still depends on nothing beyond the standard library and the operating system. The decoder reads a file that is already in memory and writes into memory you give it: `gltfx_png_decode_sizes()` says how many bytes the pixels and a working area need, and `gltfx_png_decode()` writes the image, row by row from the top, at a row length you may make longer than the smallest. No call of `png_decode.hpp` asks for memory when it succeeds. `gltfx_png_decode_owned()`, header-only, asks for that memory on your side of the library and decodes in one call, and `gltfx_png_texture_view()` turns the result into the `gltfx_image_view` that `create_texture()` reads, without a copy. Every colour type and bit depth that PNG allows comes out as 8-bit RGBA with straight alpha (`gltfx_png_output_format::rgba8`): a 16-bit value is rounded to 8 bits, and a palette, the transparency of a `tRNS` chunk and 1-, 2- and 4-bit values are expanded. The colour is never converted: no gamma and no colour profile is applied, and the pixels are labelled sRGB or linear light by what the file declares. `gltfx_png_read_color()` says what the file declares about colour and which of its colour chunks decides, so you can convert the pixels yourself or refuse the file; `gltfx_png_read_info()` reads the size, bit depth, colour type, interlacing, animation, background colour and pixel size without decoding a pixel; `gltfx_png_read_text()` hands over the text chunks as the file stores them. Every call takes a `gltfx_png_read_options`: by default, an image wider or taller than 2^24 pixels, or with more than 2^28 pixels in all (16384 x 16384), is refused before any memory is asked for, and every checksum is checked; you can change both. Whatever the file holds, each call ends in a success or in a refusal that names what is wrong; the headers say exactly what that covers and how it is tested. The calls keep no state, so several may run at the same time on different threads, on the same file too, as long as no two of them write into memory that overlaps. The `0.7.0.0` notes below say that glintfx does not open or decode image files: for PNG files, that no longer holds.
@@ -372,7 +378,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.7.1.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.8.0.0...HEAD
+[0.8.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.1.0...v0.8.0.0
 [0.7.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.1...v0.7.1.0
 [0.7.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.0...v0.7.0.1
 [0.7.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.6.1.0...v0.7.0.0

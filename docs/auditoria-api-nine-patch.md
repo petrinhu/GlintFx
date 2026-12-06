@@ -22,7 +22,23 @@
 
 ## 1. Veredito
 
-**Pendente do revisor de API.** O autor não aprova a própria API. O revisor confere três lugares: a seção 2 (o texto), a seção 9 (R1 a R11) e a seção 10 (divergências entre o plano e o código, e os pontos marcados para ele).
+**Rodada 1 do revisor de API: reprovada. Esta versão é a da rodada 2, a última.** O autor não aprova a própria API. O revisor confere três lugares: a seção 2 (o texto), a seção 9 (R1 a R11) e a seção 10 (divergências entre o plano e o código, e os pontos marcados para ele).
+
+O veredito da rodada 1 está em `.trabalho/w9b/revisao-api-ninepatch-r1.md`, fora do repositório. Ele reprovou por três itens e uma condição:
+- duas promessas de layout sem `Proved by:` (item 1);
+- a R1 dita como "não se aplica" e citada pela linha errada (item 6);
+- a conta de memória feita com o vértice de hoje, e não com o da leitura escolhida (item 8);
+- o custo da leitura A ausente do critério da N5 no plano (DIV-6).
+
+Esta versão traz:
+- as duas linhas `Proved by:` (seções 2.1 e 2.3, e a forma de entrar na seção 7);
+- a R1 com a exceção de desenho na linha certa (seção 9);
+- a conta refeita (seção 6);
+- as duas ressalvas de redação: o comentário de `too_many_vertices` com os dois gatilhos (seção 2.4) e a R7 (seção 9);
+- as condições da DIV-3, da DIV-6 e da DIV-8, registradas na seção 10.1;
+- a grafia americana em todo o texto do cabeçalho, que era o resquício apontado no item 5.
+
+A correção do plano (DIV-6) e o item do `TODO.md` (DIV-3) ficam com o main.
 
 Quatro escolhas deste texto não cabiam ao autor nem ao revisor e foram ao líder pelo main (GL-10): o nome `rounded` no lugar de `round`, se o centro vem desenhado por padrão, o teto de ladrilhos por chamada e a leitura do "meio texel de recuo". O líder decidiu as quatro em 06/12, às 11:18 (seção 10.3). Em três, ficou a opção recomendada. Na do centro, ficou a outra: **o centro não vem desenhado por padrão**, como no CSS, e `fill_center` nasce `false`. A seção 2 já traz as quatro respostas.
 
@@ -66,7 +82,7 @@ O texto está na forma final, depois da N7, com todas as linhas `Proved by:`. A 
 // Proved by: nine_patch_geometry_test (the nine parts of a region whose four cuts all differ:
 // the box and the source of each, against values decided in the test, nine counted).
 // Proved by: draw2d_nine_patch_parity_test (on a real context, each part of a texture of nine
-// colours read back in its box with fill_center set, nine counted; without it, the middle box
+// colors read back in its box with fill_center set, nine counted; without it, the middle box
 // keeps what was drawn under it).
 //
 // THE LENGTH OF A TILE. Along its length, an edge repeats a tile: the edge itself, scaled by the
@@ -93,10 +109,10 @@ O texto está na forma final, depois da N7, com todas as linhas `Proved by:`. A 
 // Proved by: draw2d_nine_patch_parity_test (a rectangle smaller than its corners, and a frame of
 // three parts).
 //
-// NO CRACK BETWEEN PARTS. The edges between neighbouring parts, and between neighbouring tiles
+// NO CRACK BETWEEN PARTS. The edges between neighboring parts, and between neighboring tiles
 // of a part, are computed once and shared, so no crack and no overlap opens between them at any
 // position, size or transform. The gaps of `space` are the only room left between tiles.
-// Proved by: nine_patch_geometry_test (neighbouring edges equal bit for bit, at a position and
+// Proved by: nine_patch_geometry_test (neighboring edges equal bit for bit, at a position and
 // a size of fractions of a unit).
 // Proved by: draw2d_nine_patch_parity_test (no pixel left unpainted between parts or tiles, at
 // a position of a fraction of a pixel).
@@ -131,7 +147,7 @@ O texto está na forma final, depois da N7, com todas as linhas `Proved by:`. A 
 // Proved by: renderer_2d_impl_test (the limits each tile sends to the card: its part along a
 // tiled axis, the whole texture along a stretch axis).
 // Proved by: draw2d_nine_patch_parity_test (with the linear filter, a tiled edge between corners
-// of another colour shows none of it, and a stretched edge blends into its corner; with the
+// of another color shows none of it, and a stretched edge blends into its corner; with the
 // nearest filter at twice the size, each texel of a tile covers two pixels).
 //
 // A VALUE OUTSIDE AN ENUMERATION (a consumer's static_cast) refuses the whole call, counted as
@@ -149,7 +165,7 @@ namespace glintfx {
 enum class gltfx_nine_patch_repeat : std::uint8_t {
     // One tile, scaled to the length of the box.
     stretch = 0,
-    // Tiles at their own length, one of them centred in the box; the tiles at the two ends are
+    // Tiles at their own length, one of them centered in the box; the tiles at the two ends are
     // cut short where the box ends, never squeezed.
     repeat = 1,
     // Tiles scaled so that a whole number of them fill the box: the length of the box divided by
@@ -203,7 +219,9 @@ struct gltfx_nine_patch {
 // What draw_nine_patch() (renderer_2d.hpp) paints with, grouped (D-W8-354): the region of the
 // texture with its mirror, the frame, and the tint, which multiplies the frame as
 // texture_region.hpp says. The tint you do not choose is opaque white (D-W8-464).
-// A trivially copyable value of 128 bytes; its layout is tested (nine_patch_layout_test).
+// A trivially copyable value of 128 bytes.
+// Proved by: nine_patch_layout_test (the size, the offset of each member, trivial copy and
+// standard layout).
 struct gltfx_nine_patch_paint {
     gltfx_texture_region region{};
     gltfx_nine_patch patch{};
@@ -241,7 +259,7 @@ Duas mudanças no arquivo. A inclusão `#include <glintfx/draw2d/nine_patch.hpp>
     // one texture painted one after the other, with nothing between them, share the draw call
     // and the texture switch of the first of them.
     // D-W8-354: texture, paint and rect with the layer; four parameters at most.
-    // Proved by: nine_patch_check_test (each reason in this order, each pair of neighbours
+    // Proved by: nine_patch_check_test (each reason in this order, each pair of neighbors
     // crossed; 65536 tiles drawn and 65537 refused).
     // Proved by: renderer_2d_impl_test (over a fake GL: a frame is one piece, counted once,
     // drawn or refused; a refused frame sends nothing; the layer; two frames of one texture in
@@ -264,7 +282,9 @@ Em `include/glintfx/draw2d/texture_atlas.hpp`, a inclusão `#include <glintfx/dr
 // and its mirror, the frame (nine_patch.hpp) and the tint. The cuts are in texels of the image
 // of the receipt, inward from its edges, wherever in the atlas its cell is. The tint you do not
 // choose is opaque white (D-W8-464).
-// A trivially copyable value of 120 bytes; its layout is tested (texture_atlas_facade_test).
+// A trivially copyable value of 120 bytes.
+// Proved by: texture_atlas_facade_test (the size, the offset of each member, trivial copy and
+// standard layout).
 struct gltfx_atlas_nine_patch_paint {
     gltfx_atlas_slot slot{};
     gltfx_texture_mirror mirror = gltfx_texture_mirror::none;
@@ -304,7 +324,7 @@ Em `include/glintfx/draw2d/renderer_2d.hpp`, a declaração adiante `struct gltf
 
 ### 2.4 `include/glintfx/draw2d/frame_2d_report.hpp`: só prosa (N5 e N7)
 
-Nenhum motivo novo e nenhum contador novo. Duas frases mudam, e o texto abaixo é o de depois da N7. A N5 acrescenta só `draw_nine_patch()`, e a N7 acrescenta `draw_atlas_nine_patch()`. Se o ramo do polígono entrar antes, como a Q2 decidiu, a lista já terá `fill_polygon()`, e a moldura se acrescenta depois dele, sem tirar nada.
+Nenhum motivo novo e nenhum contador novo. Três trechos mudam, e o texto abaixo é o de depois da N7. A N5 acrescenta só `draw_nine_patch()`, e a N7 acrescenta `draw_atlas_nine_patch()`. Se o ramo do polígono entrar antes, como a Q2 decidiu, a lista já terá `fill_polygon()`, e a moldura se acrescenta depois dele, sem tirar nada.
 
 No parágrafo `WHAT A "PIECE" IS` (hoje nas linhas 18 a 25), o fim da lista e a frase seguinte passam a ser:
 
@@ -315,6 +335,16 @@ No parágrafo `WHAT A "PIECE" IS` (hoje nas linhas 18 a 25), o fim da lista e a 
 ```
 
 No comentário de `pieces_refused` (hoje nas linhas 110 a 122), entram dois trechos, sem mudar o resto: depois de "an ellipse with a negative radius or thickness,", o trecho "a frame with a negative cut or width,"; e "too many vertices," passa a ser "too many vertices (or, for a frame, too many tiles),".
+
+No enum `gltfx_draw_2d_refusal` (hoje na linha 57), `too_many_vertices` ganha um comentário próprio, que nomeia os dois gatilhos do motivo. Hoje ele não tem comentário, e o sentido dele só está em `renderer_2d.hpp:316` e `:675`, as chamadas de triângulos. O pedido veio da revisão r1, item 2:
+
+```text
+    unknown_option = 6,
+    // One call asked for too much: more than 2^32 vertices in a triangle call, which a 32-bit
+    // index cannot address (renderer_2d.hpp), or more than 65536 tiles in a frame
+    // (draw_nine_patch() and draw_atlas_nine_patch()).
+    too_many_vertices = 7,
+```
 
 ---
 
@@ -414,7 +444,16 @@ A ordem foi derivada da de `draw_texture()` (`renderer_2d.hpp:536-546`), sem tro
 
 **Por que o teto de ladrilhos fica na posição 8.** A contagem depende só de valores já conferidos: o tamanho da região, os cortes, as larguras, o retângulo e os modos. Ela vem depois dos motivos de textura, para que uma textura inválida seja nomeada primeiro. E vem antes do `pixel_position_out_of_range`, que já é o último em `draw_texture()` porque depende da transformação do lote.
 
-**O teto existe porque a quantidade de ladrilhos não tem limite natural** (a conta é deste texto, e o plano não a fez). Exemplo: um painel de 400 unidades de largura, com bordas de 8 unidades e 8 texels de altura e um ladrilho de 16 texels, abre de baixo para cima a partir da altura zero, como acontece numa animação comum. Enquanto a altura h é pequena, f vale h/16. O ladrilho mede 16·f unidades, e as bordas de cima e de baixo pedem juntas cerca de 50/f ladrilhos: 800 mil com h = 0,001 e 800 milhões com h = 10^-6. Com o teto de 65536, a moldura só é recusada enquanto h for menor que cerca de 0,012 unidade, quando ela ainda não aparece na tela. Mas a recusa aparece no relatório desses quadros. O número 65536 é **inferência** do autor: cerca de 11 MB por chamada, porque cada ladrilho ocupa 4 vértices de 36 bytes e 6 índices de 4 bytes no lote (`src/draw2d/triangle_batch.hpp:34-35` e `:62`). O líder aprovou esse teto na Q-N3.
+**O teto existe porque a quantidade de ladrilhos não tem limite natural** (a conta é deste texto, e o plano não a fez). Exemplo: um painel de 400 unidades de largura, com bordas de 8 unidades e 8 texels de altura e um ladrilho de 16 texels, abre de baixo para cima a partir da altura zero, como acontece numa animação comum. Enquanto a altura h é pequena, f vale h/16. O ladrilho mede 16·f unidades, e as bordas de cima e de baixo pedem juntas cerca de 50/f ladrilhos: 800 mil com h = 0,001 e 800 milhões com h = 10^-6. Com o teto de 65536, a moldura só é recusada enquanto h for menor que cerca de 0,012 unidade, quando ela ainda não aparece na tela. Mas a recusa aparece no relatório desses quadros. O número 65536 é **inferência** do autor, e o líder aprovou esse teto na Q-N3.
+
+**O que o teto custa em memória, com a leitura A que o líder escolheu (Q-N5).** No lote, cada ladrilho ocupa 4 vértices e 6 índices de 4 bytes (`src/draw2d/triangle_batch.hpp:34-35`). O vértice de hoje tem 36 bytes, nove números de 4 bytes (`:62`). A leitura A, na forma de quatro números a mais por vértice (seção 4), leva o vértice a 52 bytes. A conta, refeita por script nesta rodada:
+
+| Vértice | Bytes por ladrilho | Bytes no teto de 65536 ladrilhos |
+|---|---|---|
+| leitura A, 13 números (52 bytes) | 4 × 52 + 6 × 4 = 232 | 65536 × 232 = 15 204 352, cerca de 15,2 MB (14,5 MiB) |
+| o de hoje, 9 números (36 bytes) | 4 × 36 + 6 × 4 = 168 | 65536 × 168 = 11 010 048, cerca de 11 MB (10,5 MiB) |
+
+A primeira versão deste texto dizia cerca de 11 MB, com o vértice de hoje, e a revisão r1 (item 8) apontou a diferença. Se a N5 fizer a leitura A com um programa próprio para a moldura, em vez de quatro números a mais no vértice comum, a conta se refaz com o vértice desse programa.
 
 ---
 
@@ -426,9 +465,9 @@ O portão reprova o bloco cuja única citação nomeia um teste que ainda não e
 
 O comentário do topo de `nine_patch.hpp` é um bloco só, do primeiro `//` ao último, e por isso essa brecha vale para ele. Logo, a escada abaixo é disciplina da fatia e da revisão, e não do portão: uma linha `Proved by:` só entra no cabeçalho na fatia em que o teste dela passa a existir.
 
-**Conferido sobre o próprio texto candidato.** Uma segunda sonda passou o texto da seção 2 pelo mesmo `scan_claims`, com o inventário real desta árvore (2403 nomes na base `b0bdb762`, entre eles os dois testes que a tabela abaixo chama de existentes). Se o texto final entrasse hoje em `include/`, o portão leria cinco blocos. Quatro passariam só porque citam também o `renderer_2d_impl_test`, apesar de citarem testes que ainda não existem. Um reprovaria: o do enum dos modos, que só cita o `nine_patch_tiles_test`.
+**Conferido sobre o próprio texto candidato.** Uma segunda sonda passou o texto da seção 2 pelo mesmo `scan_claims`, com o inventário real desta árvore (2403 nomes na base `b0bdb762`, entre eles os dois testes que a tabela abaixo chama de existentes). Se o texto final entrasse hoje em `include/`, o portão leria sete blocos (contagem refeita na rodada 2, com as duas linhas de layout). Cinco passariam: quatro só porque citam também o `renderer_2d_impl_test`, apesar de citarem testes que ainda não existem, e o do layout do atlas, que cita o `texture_atlas_facade_test`. Dois reprovariam: o do enum dos modos, que só cita o `nine_patch_tiles_test`, e o do layout de `gltfx_nine_patch_paint`, que só cita o `nine_patch_layout_test`. Pela escada abaixo, cada um deles só entra quando o teste que cita já existe: o do layout na N1, onde o teste nasce, e o do enum na N5.
 
-**A forma de entrar:** a N1 publica a 2.1 sem nenhuma linha `Proved by:`. A frase do layout (*its layout is tested (nine_patch_layout_test)*) segue a forma de `texture_atlas.hpp:167` e entra já na N1, onde o teste dela nasce. Ela não usa palavra do vocabulário fechado, e por isso o portão não a lê. As linhas da N2, da N3 e da N4 entram todas de uma vez na N5. O motivo é de fluxo: a N3 e a N4 podem andar em paralelo, e assim nenhuma das duas edita o mesmo cabeçalho que a outra. Além disso, a N5 já toca os cabeçalhos. A N6 acrescenta as linhas da paridade, e a N7 acrescenta as do atlas.
+**A forma de entrar:** a N1 publica a 2.1 com uma linha `Proved by:` só, a do layout de `gltfx_nine_patch_paint`, porque o `nine_patch_layout_test` nasce na própria N1 e o portão já a confere ali. A linha do layout do atlas cita o `texture_atlas_facade_test`, que já existe, e entra na N7 com o tipo. A primeira versão deste texto escrevia o layout na forma de `texture_atlas.hpp:167` (*its layout is tested (...)*), que fica fora do vocabulário do portão; a revisão r1 (item 1) pediu `Proved by:` nas duas. As linhas da N2, da N3 e da N4 entram todas de uma vez na N5. O motivo é de fluxo: a N3 e a N4 podem andar em paralelo, e assim nenhuma das duas edita o mesmo cabeçalho que a outra. Além disso, a N5 já toca os cabeçalhos. A N6 acrescenta as linhas da paridade, e a N7 acrescenta as do atlas.
 
 | # | Onde (parágrafo ou declaração) | Teste citado (nome proposto quando é novo) | Fatia em que o caso de teste nasce | Fatia em que a linha entra |
 |---|---|---|---|---|
@@ -523,13 +562,13 @@ Sem calibração, zero acerto não provaria nada.
 
 ## 9. R1 a R11 de `docs/api-conventions.md`, uma a uma
 
-- **R1 (retorno único `gltfx_rslt<T>`): não se aplica, pelo precedente.** Os dois métodos devolvem `void`, como `draw_texture()` e `draw_atlas_image()`. Desenhar não devolve nada, e a recusa vai ao relatório do quadro (decisão do líder de 19/09/2026, `frame_2d_report.hpp:9-12`).
+- **R1 (retorno único `gltfx_rslt<T>`): cumprida pela exceção de desenho, que é decisão do líder.** O texto da R1 diz que toda função pública que pode falhar devolve `gltfx_rslt<T>`, e não traz exceção para desenho. A exceção é a decisão do líder de 19/09/2026, registrada em `frame_2d_report.hpp:8-11`: uma chamada de desenho não devolve nada, e o problema é relatado uma vez, no fim do quadro. Os dois métodos seguem essa exceção, como `draw_texture()` e `draw_atlas_image()`: devolvem `void`, e a recusa vai ao relatório do quadro. A primeira versão deste texto dizia "não se aplica, pelo precedente" e citava as linhas 9 a 12; a revisão r1 (item 6) corrigiu as duas coisas.
 - **R2 (`[[nodiscard]]` estrutural): não se aplica.** Não há valor de retorno.
 - **R3 (`noexcept` medido; a falha interna degrada): cumprida, com prova a nascer.** Os dois métodos são `noexcept`. A geometria (N2) e o ladrilho (N3) trabalham com tamanho fixo (nove pedaços e uma conta por eixo) e não alocam. Os vértices vão ao lote pelo mesmo caminho de `draw_texture()`, que degrada para `pieces_dropped_out_of_memory`. A prova é o portão `noexcept_alloc_test` em todo build.
 - **R4 (campo ou código desconhecido nunca é comportamento indefinido): cumprida.** Um modo ou um espelho fora do enum é recusado como `unknown_option`. O padrão de cada campo tem sentido escrito: sem corte, sem largura, `stretch`, centro não desenhado. Fica um limite da linguagem e não da API: um `bool` com um byte que não é 0 nem 1 já é comportamento indefinido no código de quem o escreveu, antes de chegar aqui.
 - **R5 (alocação e liberação do mesmo lado): cumprida.** Os quatro tipos são valores de cópia trivial, sem dono e sem ponteiro, e nada atravessa a fronteira com memória.
 - **R6 (nome sem colisão): cumprida no Linux, por varredura, e no Windows, por leitura.** A seção 8 traz o método. A única colisão achada (`round`) foi trocada (Q-N1a).
-- **R7 (vocabulário, nunca frase): cumprida.** Nenhum token novo. Os motivos são os que já existem.
+- **R7 (formatação é vocabulário de token, nunca frase): cumprida.** O relatório do quadro não ganha token novo: os motivos de recusa e os nomes que `gltfx_draw_2d_refusal_name()` devolve são os que já existem. Os identificadores novos são outros: os enumeradores `stretch`, `repeat`, `rounded` e `space` de `gltfx_nine_patch_repeat`, e os nomes dos tipos e dos membros. São nomes de valor, sem texto que a biblioteca devolva ao consumidor, e passaram pela R6 (seção 8).
 - **R8, R9 e R10 (callbacks e eventos de log): não se aplicam.**
 - **R11 (memória emprestada é lida só durante a chamada): não se aplica a nenhum `span`, porque não há nenhum.** O `paint` vem por valor. O recibo do atlas é lido na chamada e nunca mais, como em `draw_atlas_image()`.
 
@@ -554,14 +593,14 @@ Depois da marca de versão, mudar o layout é quebra. O plano (Q9) sobe **B** pa
 
 ### 10.1 Divergências entre o plano (ou a tabela) e o código
 
-- **DIV-1: a lista de motivos do plano está incompleta.** O §6 do plano lista oito motivos para reusar. O código pede mais três, todos já existentes: `unknown_option` (6) e `pixel_position_out_of_range` (8), que o `draw_texture()` já recusa, e `too_many_vertices` (7), para o teto de ladrilhos. A regra do plano, "reusar os motivos que existem", continua cumprida, e nenhum número entra em disputa com o polígono (seção 6).
+- **DIV-1: a lista de motivos do plano está incompleta.** O §6 do plano lista oito motivos para reusar. O código pede mais três, todos já existentes: `unknown_option` (6) e `pixel_position_out_of_range` (8), que o `draw_texture()` já recusa, e `too_many_vertices` (7), para o teto de ladrilhos. A regra do plano, "reusar os motivos que existem", continua cumprida, e nenhum número entra em disputa com o polígono (seção 6). Como o mesmo motivo passa a ter dois gatilhos, o comentário dele no relatório nomeia os dois (seção 2.4, ressalva do item 2 da revisão r1).
 - **DIV-2: o vocabulário do CSS (Q4) inclui `round`, e `round` reprova na R6.** O texto usa `rounded`, pelo precedente da CRI-01. Era a pergunta Q-N1a, decidida por `rounded`.
-- **DIV-3: o registro de propriedades ainda exclui `round` e `space`.** O id 63 de `docs/gfss-property-registry-v1.md:223` diz `stretch \| repeat`, "round/space fora". A emenda (a) da linha e a Q4 puseram os quatro modos. O enum C++ tem os quatro. O registro se emenda com a gramática, na W11 (Q3), e não nesta trilha.
+- **DIV-3: o registro de propriedades ainda exclui `round` e `space`.** O id 63 de `docs/gfss-property-registry-v1.md:223` diz `stretch \| repeat`, "round/space fora". A emenda (a) da linha e a Q4 puseram os quatro modos. O enum C++ tem os quatro. O registro se emenda com a gramática, na W11 (Q3), e não nesta trilha. **Condição da revisão r1:** o registro é cânone que contradiz uma decisão corrente, e por isso a contradição vira item registrado no `TODO.md` antes da N1, e não fica só como nota para a W11. Este texto não toca o `TODO.md`; o main leva o item.
 - **DIV-4: a linha da tabela ficou para trás das decisões.** `TODO.md:772` ainda diz "Gramática da propriedade e pintura na mesma fatia" e lista `R2D-PIXEL-SNAP` como pré-requisito. Esse pré-requisito veio da emenda (b). A Q3 tirou as duas coisas desta onda. Esta fatia não toca o `TODO.md` (proibido na ordem): fica para quem editar a tabela.
 - **DIV-5: o plano não tem teto de ladrilhos.** A quantidade não tem limite natural (a conta está na seção 6). Era a pergunta Q-N3, decidida pelo teto de 65536.
-- **DIV-6: a leitura recomendada tem um custo que o plano não lista na N5.** O plano diz que a regra de amostragem se decide no N0 e "nunca dentro desta fatia", e isso se cumpre. Mas a leitura A pede que a N5 mude o programa de fragmento e o que o vértice texturizado carrega, e o texto da N5 no plano não lista esse custo. O oráculo da N5 ("cada vértice enviado tem a posição e o texel que a fronteira compartilhada dá") ganha os limites do pedaço por ladrilho.
+- **DIV-6: a leitura recomendada tem um custo que o plano não lista na N5.** O plano diz que a regra de amostragem se decide no N0 e "nunca dentro desta fatia", e isso se cumpre. Mas a leitura A pede que a N5 mude o programa de fragmento e o que o vértice texturizado carrega, e o texto da N5 no plano não lista esse custo. O oráculo da N5 ("cada vértice enviado tem a posição e o texel que a fronteira compartilhada dá") ganha os limites do pedaço por ladrilho. **Condição da revisão r1:** o critério da N5 no plano se atualiza com esse custo antes de a N5 começar, e a conta de memória acompanha a leitura escolhida. A conta já foi refeita na seção 6. A correção do plano é do CTO, a pedido do main.
 - **DIV-7: o portão de citação só pega em parte a citação de teste que ainda não existe.** Por isso as linhas `Proved by:` entram em escada (seção 7), e a N5 não cita o teste de paridade da N6. O portão reprova o bloco que só cita teste inexistente, mas deixa passar essa citação quando o bloco cita também um teste que existe (sonda na seção 7). Isso diverge de `docs/api-conventions.md:7`, que diz que o portão reprova "a citation naming a test that does not exist in the inventory". É achado de ferramenta. Pela GL-32, a W9-B não abre item de processo, e ele fica para a INBOX, por quem puder escrever no `TODO.md`.
-- **DIV-8: o filtro `pixel_art` não está nesta árvore.** A célula da N6 com esse filtro depende dele. Nesta árvore, `gltfx_texture_filter` só tem `nearest` e `linear` (`texture_2d_desc.hpp:21-33`). O filtro está no ramo do pixel art, que entra antes, pelas entradas da onda.
+- **DIV-8: o filtro `pixel_art` não está nesta árvore.** A célula da N6 com esse filtro depende dele. Nesta árvore, `gltfx_texture_filter` só tem `nearest` e `linear` (`texture_2d_desc.hpp:21-33`). O filtro está no ramo do pixel art, que entra antes, pelas entradas da onda. **Condição da revisão r1:** a célula `pixel_art` da N6 depende do merge do filtro. A N6 não fecha sem ela, ou fecha como parcial, com a falta declarada.
 - **DIV-9: o plano não fala de níveis reduzidos.** O texto declara o limite em vez de prometer (seção 4).
 
 ### 10.2 Pontos para o revisor (escolhas do autor, reversíveis até o merge)
@@ -613,7 +652,8 @@ As outras três ficaram com a recomendação, que a seção 2 já trazia.
   - todos de cópia trivial e de layout padrão;
   - o enum com base `std::uint8_t` e valores 0 a 3.
 - **Formatação:** os blocos extraídos passaram por `clang-format --dry-run -Werror` com o `.clang-format` do projeto (base LLVM, recuo 4, 100 colunas). Os métodos foram conferidos dentro de uma classe, com o recuo que têm no cabeçalho real.
-- **As duas conferências morderam quando deviam (GL-40).** A mesma compilação, com 127 bytes no lugar de 128 numa asserção, reprovou com `static assertion failed`. Uma cópia do cabeçalho com um campo mal recuado reprovou no `clang-format`.
+- **As conferências morderam quando deviam (GL-40).** A mesma compilação, com 127 bytes no lugar de 128 numa asserção, reprovou com `static assertion failed`. A asserção do padrão de `fill_center`, invertida, também reprovou. Uma cópia do cabeçalho com um campo mal recuado reprovou no `clang-format`.
+- **Rodada 2:** a extração, a compilação, as asserções e o `clang-format` rodaram de novo sobre o texto desta versão, todos com código 0. A sonda do portão de citação, refeita, deu os sete blocos da seção 7. A conta de memória da seção 6 foi refeita por script.
 - **Varreduras da R6:** os números e o método estão na seção 8. As saídas ficaram em `.trabalho/tmp/ninepatch-n0/`, que se limpa depois do uso, e por isso os números estão copiados aqui.
-- **Este documento não tem código de `src/`, `include/` nem `tests/`.** Entrou num commit só, com stage por caminho.
+- **Este documento não tem código de `src/`, `include/` nem `tests/`.** Cada commit desta fatia traz só este arquivo, posto no stage pelo caminho.
 - **Portões de documento:** rodados por `tools/preci.sh --changed --since b0bdb762`, na fila do projeto, com o código de saída lido de arquivo. `b0bdb762` é a base do ramo, que era o `main` quando a fatia abriu. O `main` andou para `ab28ca31` durante a fatia, e com ele à frente o `--since main` passa ao modo completo, que refaz o build com dois compiladores e a suíte inteira para mudar um `.md`. Antes da rodada verde, o `build-preci` desta árvore nova foi compilado pela mesma fila. O seletor diz que não precisa de build quando só muda texto, mas seleciona cinco testes `consume` que leem o build.

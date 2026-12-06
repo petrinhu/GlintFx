@@ -3919,15 +3919,35 @@ target_sources(png_text_test PRIVATE ${GLINTFX_PNG_UNITS})
 # IMG-PNG-CHUNKS, commit 3: the public readers (image/png_info.hpp). They link the library, not the units.
 glintfx_add_test(png_read_options_test)
 glintfx_add_test(png_info_test)
-glintfx_add_test(png_hostile_sweep_test)
+set(glintfx_png_sweep_shards 6)
+glintfx_add_test(png_hostile_sweep_shard_union_test)
+target_link_libraries(png_hostile_sweep_shard_union_test PRIVATE glintfx_png_decode_kit)
+target_compile_definitions(png_hostile_sweep_shard_union_test PRIVATE GLINTFX_PNG_SWEEP_SHARDS=${glintfx_png_sweep_shards})
+
+# The sweep runs in GLINTFX_PNG_SWEEP_SHARDS ctest entries (png_hostile_sweep_test_shard_<i>). Each one sweeps a
+# contiguous, near-equal share of the VARIANTS of the fixture universe, chosen by --shard=i/N (see
+# harness/png_sweep_shard.hpp). Two Windows Debug jobs run them three by three (ci.yml, windows-debug-varredura);
+# every other job runs all of them.
+glintfx_add_test_executable(png_hostile_sweep_test)
 target_link_libraries(png_hostile_sweep_test PRIVATE glintfx_png_decode_kit)
+target_compile_definitions(png_hostile_sweep_test PRIVATE GLINTFX_PNG_SWEEP_SHARDS=${glintfx_png_sweep_shards})
 # D-WP1-0187 adendo (decision of the CTO, 04/12/2026), rule 4 of the project (precedent seletor_selftest): the
 # sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
 # TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
 # measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
 # glintfx-nested-build: heavy - a varredura hostil de 343 fixtures mediu 57,5 s em Release e 522 s sob ASan+UBSan
 # nesta maquina (regua de 40 s do ctest_aggregate.py, GL-40); trinco por MEDICAO, vira `PROCESSORS n` medido.
-set_tests_properties(png_hostile_sweep_test PROPERTIES TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
+math(EXPR glintfx_png_sweep_last "${glintfx_png_sweep_shards} - 1")
+foreach(glintfx_png_sweep_shard RANGE ${glintfx_png_sweep_last})
+    # glintfx-nested-build: heavy - cada shard da varredura hostil (variantes intercaladas por indice global mod 6)
+    # mediu 11,9 a 16,0 s em Release isolado, na fila (.trabalho/wpng1/shard/release-shards-6.log); trinco por
+    # MEDICAO, vira `PROCESSORS n` medido.
+    add_test(NAME png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
+             COMMAND png_hostile_sweep_test --shard=${glintfx_png_sweep_shard}/${glintfx_png_sweep_shards}
+                     every_cut_and_byte_swap_ends_in_success_or_refusal)
+    set_tests_properties(png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
+                         PROPERTIES LABELS unit TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
+endforeach()
 glintfx_add_test(png_read_no_alloc_test)
 
 # IMG-PNG-LOAD (D-WP1-0202): the one-call forms, written out one by one, not in a foreach (the citation gate

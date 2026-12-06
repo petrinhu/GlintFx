@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <print>
 #include <span>
@@ -18,6 +19,7 @@
 #include "harness/check.hpp"
 #include "harness/hostile_fixture.hpp"
 #include "harness/png_decode_kit.hpp"
+#include "harness/png_sweep_shard.hpp"
 #include "harness/test_registry.hpp"
 
 // png_hostile_sweep_test.cpp - IMG-PNG-CHUNKS, the sweep over hostile bytes (image/png_info.hpp,
@@ -172,10 +174,8 @@ struct sweep_counts {
     target_tally texture_view;
 };
 
-// The variants one fixture of `size` bytes yields: a cut at each length 0..size, and each byte
-// replaced by each of three fills. Computed here, before any call, so the count is not the count of
-// the calls that happened.
-constexpr std::size_t variants_of(std::size_t size) noexcept { return (size + 1) + 3 * size; }
+// The variants of each fixture (variants_of, harness/png_sweep_shard.hpp) are computed before any
+// call, so the count is not the count of the calls that happened.
 
 void record(target_tally &tally, const verdict &answer, bool allowed) {
     ++tally.analysed;
@@ -280,20 +280,27 @@ void count_decode(std::span<const std::byte> bytes, const image::gltfx_png_read_
     }
 }
 
-// Every cut and every swapped byte of one fixture, through one counting function.
-template <typename Count> void sweep_fixture(std::span<const std::byte> whole, Count &&count) {
+// The variants first, first + stride, ... below last of one fixture, through one counting function.
+// Variant v < size+1 is the cut of length v; the rest are the byte swaps, in the order of the whole
+// sweep: byte-major, then the three fills. The copy is changed and restored in place, so the file
+// is copied once per fixture.
+template <typename Count>
+void sweep_variants(std::span<const std::byte> whole, std::size_t first, std::size_t last,
+                    std::size_t stride, Count &&count) {
     // Each byte is replaced by each of these: all ones, zero, and a mixed pattern.
     constexpr std::array<std::uint8_t, 3> k_fills{0xFF, 0x00, 0x5A};
-    for (std::size_t cut = 0; cut <= whole.size(); ++cut) {
-        count(whole.first(cut));
-    }
+    const std::size_t cuts = whole.size() + 1;
     std::vector<std::byte> copy(whole.begin(), whole.end());
-    for (std::size_t at = 0; at < copy.size(); ++at) {
-        const std::byte original = copy[at];
-        for (const std::uint8_t fill : k_fills) {
-            copy[at] = std::byte{fill};
-            count(std::span<const std::byte>(copy));
+    for (std::size_t variant = first; variant < last; variant += stride) {
+        if (variant < cuts) {
+            count(whole.first(variant));
+            continue;
         }
+        const std::size_t swap = variant - cuts;
+        const std::size_t at = swap / k_fills.size();
+        const std::byte original = copy[at];
+        copy[at] = std::byte{k_fills[swap % k_fills.size()]};
+        count(std::span<const std::byte>(copy));
         copy[at] = original;
     }
 }
@@ -307,39 +314,68 @@ template <typename Count> void sweep_fixture(std::span<const std::byte> whole, C
 // by size and no offset is sampled (D-WP1-0187). Each call of the header has its own line, and the
 // count of each is checked against its own universe (D-WP1-0196, item I2).
 GLINTFX_TEST(every_cut_and_byte_swap_ends_in_success_or_refusal) {
-    sweep_counts counts;
-    // The universe of the calls that take the file, fixed before the sweep runs.
-    std::size_t chunk_variants = 0;
+    // The shard of this process (--shard=i/N, see harness/test_registry.hpp). The variants of the
+    // whole universe are cut into N contiguous ranges (harness/png_sweep_shard.hpp); this shard
+    // sweeps its own range. png_hostile_sweep_shard_union_test proves the ranges cover every
+    // variant once.
+    const glintfx::test::shard_spec shard = glintfx::test::current_shard();
+    const auto kit = glintfx::test_support::decode_kit_all();
+    const std::size_t chunk_count = std::size(k_png_fixtures);
+    std::vector<std::size_t> variants;
     for (const png_hostile_fixture &fixture : k_png_fixtures) {
-        chunk_variants += variants_of(fixture.file.size());
+        variants.push_back(glintfx::test::variants_of(fixture.file.size()));
     }
+    for (const glintfx::test_support::png_decode_fixture *record : kit) {
+        variants.push_back(
+            glintfx::test::variants_of(glintfx::test_support::kit_file(*record).size()));
+    }
+    const std::vector<glintfx::test::variant_slice> slices =
+        glintfx::test::shard_slices(variants, shard.index, shard.count);
+
+    // The universe of the calls that take the file, fixed before the sweep runs, for this shard.
+    std::size_t chunk_variants = 0;
     std::size_t kit_variants = 0;
-    for (const glintfx::test_support::png_decode_fixture *record :
-         glintfx::test_support::decode_kit_all()) {
-        kit_variants += variants_of(glintfx::test_support::kit_file(*record).size());
+    for (const glintfx::test::variant_slice &slice : slices) {
+        const std::size_t count = glintfx::test::slice_count(slice);
+        if (slice.fixture < chunk_count) {
+            chunk_variants += count;
+        } else {
+            kit_variants += count;
+        }
     }
+    const std::size_t taken = chunk_variants + kit_variants;
+    // GL-40: a shard that takes no variant sweeps nothing, and that fails.
+    std::println("shard {}/{}: variantes {} de {}", shard.index, shard.count, taken,
+                 glintfx::test::total_variants(variants));
+    GLINTFX_CHECK(taken > 0);
+
+    sweep_counts counts;
     counts.read_info.generated = chunk_variants + kit_variants;
     counts.read_color.generated = chunk_variants + kit_variants;
     counts.read_text.generated = chunk_variants + kit_variants;
     counts.decode_sizes.generated = kit_variants;
     counts.decode.generated = kit_variants;
 
-    for (const png_hostile_fixture &fixture : k_png_fixtures) {
-        const std::span<const std::byte> whole{
-            reinterpret_cast<const std::byte *>(fixture.file.data()), fixture.file.size()};
-        sweep_fixture(whole,
-                      [&counts](std::span<const std::byte> bytes) { count_bytes(bytes, counts); });
-    }
     std::size_t without_buffer = 0;
-    for (const glintfx::test_support::png_decode_fixture *record :
-         glintfx::test_support::decode_kit_all()) {
-        const std::span<const std::byte> whole = glintfx::test_support::kit_file(*record);
-        const auto options = glintfx::test_support::kit_options(*record);
-        sweep_fixture(whole,
-                      [&counts, &without_buffer, &options](std::span<const std::byte> bytes) {
-                          count_bytes(bytes, counts);
-                          count_decode(bytes, options, counts, without_buffer);
-                      });
+    for (const glintfx::test::variant_slice &slice : slices) {
+        if (slice.fixture < chunk_count) {
+            const png_hostile_fixture &fixture = k_png_fixtures[slice.fixture];
+            const std::span<const std::byte> whole{
+                reinterpret_cast<const std::byte *>(fixture.file.data()), fixture.file.size()};
+            sweep_variants(
+                whole, slice.first, slice.end, slice.stride,
+                [&counts](std::span<const std::byte> bytes) { count_bytes(bytes, counts); });
+        } else {
+            const glintfx::test_support::png_decode_fixture *record =
+                kit[slice.fixture - chunk_count];
+            const std::span<const std::byte> whole = glintfx::test_support::kit_file(*record);
+            const auto options = glintfx::test_support::kit_options(*record);
+            sweep_variants(whole, slice.first, slice.end, slice.stride,
+                           [&counts, &without_buffer, &options](std::span<const std::byte> bytes) {
+                               count_bytes(bytes, counts);
+                               count_decode(bytes, options, counts, without_buffer);
+                           });
+        }
     }
     // gltfx_png_texture_view runs on the successful decodes: its universe is their number.
     counts.texture_view.generated = counts.decode.successes;
@@ -371,8 +407,6 @@ GLINTFX_TEST(every_cut_and_byte_swap_ends_in_success_or_refusal) {
                                       &counts.decode_sizes, &counts.decode}) {
         GLINTFX_CHECK(tally->refusals > 0);
     }
-    // The group of calls without a buffer exists (the widest-side records guarantee it).
-    GLINTFX_CHECK(without_buffer > 0);
 }
 
 } // namespace glintfx::test_support

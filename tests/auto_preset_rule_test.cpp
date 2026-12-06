@@ -23,8 +23,8 @@
 // shared -> balanced / shared_gpu, unknown -> balanced / unknown_gpu. The reason is
 // never none.
 //
-// Breakdown: 12 battery cells, 16 cells with saver off or unknown on unknown/mains
-// (old rule), 4 battery+on cells (on_battery), 8 new cells (mains/unknown + on).
+// Breakdown: 12 battery cells (4 of them with saver on, still on_battery), 16 cells with
+// saver off or unknown on unknown/mains (old rule), 8 new cells (mains/unknown + on). 12+16+8 = 36.
 
 using glintfx::gltfx_gpu_kind;
 using glintfx::platform::auto_preset_choice;

@@ -2,7 +2,7 @@
 
 - **Ordem:** `.trabalho/w9b/ordem-r2d-texture-filter-pixelart.md`, passo P0.
 - **Camada (GL-12):** N1 pesada, porque congela promessa pública (valor de enum append-only, GL-26; comportamento prometido).
-- **Autor:** agente de implementação, na função de `tech-lead`. **A revisão do `software-architect` NÃO foi feita** nesta rodada: o agente que escreveu este texto não tem como despachar revisor. Até a revisão, nenhuma decisão abaixo está aprovada; estão só propostas.
+- **Autor:** agente de implementação, na função de `tech-lead`. **Revisão r2** (`.trabalho/w9b/pixelart/revisao-r2.md`, rodada 2, GL-12; o arquivo não nomeia o revisor): veredito **REPROVADO**, motivo único o item 9 (salto de triângulo com `pixel_art` sem teste). O item 7 (texto desta auditoria) ficou fechado com ressalva, que é esta linha.
 - **Status das decisões:** D-WP1-0260 a 0264 são do CTO (Caetano), por delegação do líder de 05/12 ("Dúvidas com clevel"), e valem até a ratificação.
 
 ## 1. Fatos lidos

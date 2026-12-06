@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +10,7 @@
 
 #include <glintfx/core/vec2.hpp>
 
+#include "draw2d/exact_cross.hpp"
 #include "draw2d/polygon_crossings.hpp"
 
 #include "harness/check.hpp"
@@ -273,6 +275,131 @@ void allocator_refusal_is_reported() {
     count_case(st == crossing_status::out_of_memory, "memória recusada: out_of_memory");
 }
 
+// Single-precision coordinates M + n * ulp(M), with M a power of two: ulp(M) = M * 2^-23 (exact).
+double ulp_at(double m) { return m * 0x1p-23; }
+gltfx_vec2_world at_units(double m, std::int64_t x, std::int64_t y) {
+    return gltfx_vec2_world{m + static_cast<double>(x) * ulp_at(m),
+                            m + static_cast<double>(y) * ulp_at(m)};
+}
+
+// k edges that all leave one wide fan around one point: every pair crosses once, the rounding moves
+// the crossings, and the moved points cross more edges. The family of D-WP1-0281, v2, at small
+// size.
+std::vector<polygon_edge> fan_family(std::int64_t k, double m) {
+    std::vector<polygon_edge> list;
+    for (std::int64_t i = 0; i < k; ++i) {
+        list.push_back(
+            polygon_edge{at_units(m, -1000 - i, i - 128), at_units(m, 1000, 1 - (i - 128))});
+    }
+    return list;
+}
+
+// k lines of each direction, nearly parallel to the axes and over a common box, in single
+// precision.
+std::vector<polygon_edge> lattice_family(std::int64_t k, double m) {
+    std::vector<polygon_edge> list;
+    for (std::int64_t i = 0; i < k; ++i) {
+        list.push_back(polygon_edge{at_units(m, -4096, i - 1543), at_units(m, 4096, i + 1543)});
+        list.push_back(polygon_edge{at_units(m, i - 1543, -4096), at_units(m, i + 1543, 4096)});
+    }
+    return list;
+}
+
+// Two output pieces conflict when they cross properly, or when an end of one lies on the other and
+// is not their shared end. Orientations are exact (exact_cross); every pair is compared, no sweep
+// logic.
+int orientation(gltfx_vec2_world a, gltfx_vec2_world b, gltfx_vec2_world c) {
+    return glintfx::draw2d::exact_cross(a, b, a, c).sign;
+}
+
+bool on_closed_segment(gltfx_vec2_world a, gltfx_vec2_world b, gltfx_vec2_world c) {
+    return orientation(a, b, c) == 0 && std::min(a.x, b.x) <= c.x && c.x <= std::max(a.x, b.x) &&
+           std::min(a.y, b.y) <= c.y && c.y <= std::max(a.y, b.y);
+}
+
+// An end of one piece lies on the other piece and is not one of the other's ends (a touch, or the
+// end of an overlap). A shared end is not a conflict.
+bool touches(gltfx_vec2_world end, const polygon_piece &other) {
+    return on_closed_segment(other.left, other.right, end) && !same_point(end, other.left) &&
+           !same_point(end, other.right);
+}
+
+bool pieces_conflict(const polygon_piece &p, const polygon_piece &q) {
+    const int o1 = orientation(p.left, p.right, q.left);
+    const int o2 = orientation(p.left, p.right, q.right);
+    const int o3 = orientation(q.left, q.right, p.left);
+    const int o4 = orientation(q.left, q.right, p.right);
+    if (o1 * o2 < 0 && o3 * o4 < 0) {
+        return true;
+    }
+    return touches(p.left, q) || touches(p.right, q) || touches(q.left, p) || touches(q.right, p);
+}
+
+// The accepted families leave pieces that never cross, and never overlap without being joined.
+void accepted_output_has_no_conflicting_pieces() {
+    std::size_t families = 0;
+    std::size_t pairs = 0;
+    std::size_t conflicts = 0;
+    auto check = [&](const std::vector<polygon_edge> &list) {
+        pod_buffer<polygon_piece> pieces;
+        crossing_report report;
+        if (run(list, pieces, report) != crossing_status::ok) {
+            return;
+        }
+        ++families;
+        for (std::size_t i = 0; i < pieces.size; ++i) {
+            for (std::size_t j = i + 1; j < pieces.size; ++j) {
+                ++pairs;
+                if (pieces_conflict(pieces.data[i], pieces.data[j])) {
+                    ++conflicts;
+                }
+            }
+        }
+    };
+    check(fan_family(3, 0x1p24));
+    for (std::int64_t k : {2, 4, 8, 16}) {
+        check(lattice_family(k, 0x1p24));
+    }
+    count_case(families > 0, "saida sem par em conflito: familias conferidas nao zero");
+    count_case(pairs > 0, "saida sem par em conflito: pares conferidos nao zero");
+    std::println("polygon_crossings_test: saida conferida familias={} pares={} conflitos={}",
+                 families, pairs, conflicts);
+    count_case(conflicts == 0, "saida sem par em conflito: nenhum cruzamento nem sobreposicao");
+}
+
+// A fan of three edges: the first wave finds the three crossings, the rounding moves them, and the
+// second wave finds two crossings that did not exist (created points 5 over input 3). Accepted, the
+// same at every magnitude, because the family is the same instance scaled by a power of two.
+void fan_of_three_needs_a_second_wave() {
+    crossing_report small;
+    crossing_report big;
+    pod_buffer<polygon_piece> pieces_small;
+    pod_buffer<polygon_piece> pieces_big;
+    const crossing_status st_small = run(fan_family(3, 0x1p24), pieces_small, small);
+    const crossing_status st_big = run(fan_family(3, 0x1p40), pieces_big, big);
+    count_case(st_small == crossing_status::ok, "fan de 3: aceito");
+    count_case(small.input_crossings == 3, "fan de 3: tres cruzamentos de entrada");
+    count_case(small.rounds >= 2 && small.created_points > small.input_crossings,
+               "fan de 3: a segunda onda acha cruzamento novo");
+    count_case(!small.wave_limit_hit, "fan de 3: o limite de ondas nao e atingido");
+    count_case(st_big == st_small && big.created_points == small.created_points &&
+                   big.rounds == small.rounds && big.input_crossings == small.input_crossings,
+               "fan de 3: mesmo resultado em 2^24 e 2^40");
+    std::println("polygon_crossings_test: fan de 3 entrada={} criados={} ondas={}",
+                 small.input_crossings, small.created_points, small.rounds);
+}
+
+// A fan of four edges still moves a point in the third wave: W_max = 3 refuses the call, and says
+// so.
+void fan_of_four_needs_a_fourth_wave_and_is_refused() {
+    crossing_report report;
+    pod_buffer<polygon_piece> pieces;
+    const crossing_status st = run(fan_family(4, 0x1p24), pieces, report);
+    count_case(st == crossing_status::too_many_crossings, "fan de 4: recusado");
+    count_case(report.wave_limit_hit, "fan de 4: limite de ondas marcado");
+    count_case(report.rounds == 3, "fan de 4: exatamente tres ondas antes da recusa");
+}
+
 } // namespace
 
 GLINTFX_TEST(polygon_crossings_sweep) {
@@ -285,6 +412,9 @@ GLINTFX_TEST(polygon_crossings_sweep) {
     floor_of_65536_is_accepted();
     beyond_the_ceiling_is_refused();
     allocator_refusal_is_reported();
+    accepted_output_has_no_conflicting_pieces();
+    fan_of_three_needs_a_second_wave();
+    fan_of_four_needs_a_fourth_wave_and_is_refused();
     std::println("polygon_crossings_test: casos={}", g_cases);
     GLINTFX_CHECK(g_cases > 0);
 }

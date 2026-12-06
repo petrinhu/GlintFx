@@ -5,11 +5,14 @@
 #include <utility>
 
 #include "draw2d/polygon_rebuild.hpp"
-#include "draw2d/polygon_scan.hpp"
+#include "draw2d/sweep_wave.hpp"
 
 namespace glintfx::draw2d {
 
 namespace {
+
+// W_max of D-WP1-0284 (Emenda 2, §1): a call whose third wave still moves a point is refused.
+constexpr std::size_t k_max_waves = 3;
 
 // The canonical piece of one input edge: its ends in lexicographic order, the weight of its
 // direction.
@@ -69,56 +72,86 @@ crossing_status copy_out(const batch_allocator &allocator, const pod_buffer<poly
     return crossing_status::ok;
 }
 
-// One round: scan, count against the ceiling, cut. Returns ok with `done` set when no pair counts.
-crossing_status run_round(const batch_allocator &allocator, pod_buffer<polygon_piece> &current,
-                          pod_buffer<polygon_piece> &next, crossing_report &report,
-                          bool &done) noexcept {
-    scan_result scan;
-    const bool scanned = scan_round(allocator, current, scan);
-    ++report.rounds;
-    report.comparisons += scan.comparisons;
-    if (!scanned) {
-        release_buffer(allocator, scan.events);
-        return crossing_status::out_of_memory;
-    }
-    done = scan.counted == 0;
-    if (done) {
-        release_buffer(allocator, scan.events);
+crossing_status from_wave_status(wave_status st) noexcept {
+    switch (st) {
+    case wave_status::ok:
         return crossing_status::ok;
+    case wave_status::out_of_memory:
+        return crossing_status::out_of_memory;
+    case wave_status::too_many_crossings:
+        break;
     }
+    return crossing_status::too_many_crossings;
+}
+
+// Counts one wave against the report and the internal ceiling (the unit of D-WP1-0215).
+crossing_status account_wave(crossing_report &report, const wave_result &wr) noexcept {
     if (report.rounds == 1) {
-        report.input_crossings = scan.counted;
+        report.input_crossings = wr.counted;
     }
-    report.created_points += scan.counted;
+    report.created_points += wr.counted;
     if (report.created_points > k_polygon_internal_crossing_ceiling) {
-        release_buffer(allocator, scan.events);
         return crossing_status::too_many_crossings;
     }
-    next.size = 0;
-    const bool rebuilt = rebuild_pieces(allocator, current, scan.events, next);
-    release_buffer(allocator, scan.events);
-    if (!rebuilt) {
-        return crossing_status::out_of_memory;
-    }
-    std::swap(current, next);
     return crossing_status::ok;
 }
 
-// The rounds, until one of them finds no pair that splits. `current` holds the result on ok.
-crossing_status run_rounds(const batch_allocator &allocator, const pod_buffer<polygon_edge> &edges,
-                           pod_buffer<polygon_piece> &current, pod_buffer<polygon_piece> &next,
-                           crossing_report &report) noexcept {
-    if (!make_initial(allocator, edges, current)) {
+// Applies the cuts of a wave to the pieces, in a second buffer, then sorts and merges them.
+bool apply_wave(const batch_allocator &allocator, pod_buffer<polygon_piece> &pieces,
+                pod_buffer<polygon_piece> &scratch, wave_result &wr) noexcept {
+    scratch.size = 0;
+    if (!rebuild_pieces(allocator, pieces, wr.cuts, scratch)) {
+        return false;
+    }
+    std::swap(pieces, scratch);
+    std::sort(pieces.data, pieces.data + pieces.size, piece_before);
+    merge_coincident(pieces);
+    return true;
+}
+
+// The state of the chain of waves: the pieces the next wave sweeps, a buffer for the cut result,
+// and the report the waves fill.
+struct wave_chain {
+    const batch_allocator &allocator;
+    crossing_report &report;
+    pod_buffer<polygon_piece> current{};
+    pod_buffer<polygon_piece> scratch{};
+};
+
+// One wave: sweep, count, cut. `more` is set when the wave moved a point, so another wave is due.
+crossing_status run_wave(wave_chain &chain, bool &more) noexcept {
+    wave_result wr;
+    const wave_status st = run_sweep_wave(chain.allocator, chain.current, wr);
+    ++chain.report.rounds;
+    chain.report.comparisons += wr.comparisons;
+    crossing_status out = from_wave_status(st);
+    if (out == crossing_status::ok) {
+        out = account_wave(chain.report, wr);
+    }
+    if (out == crossing_status::ok &&
+        !apply_wave(chain.allocator, chain.current, chain.scratch, wr)) {
+        out = crossing_status::out_of_memory;
+    }
+    more = out == crossing_status::ok && wr.moved;
+    release_wave_result(chain.allocator, wr);
+    return out;
+}
+
+// The waves, at most k_max_waves. The pieces of the last wave are left in chain.current on ok.
+crossing_status run_waves(wave_chain &chain, const pod_buffer<polygon_edge> &edges) noexcept {
+    if (!make_initial(chain.allocator, edges, chain.current)) {
         return crossing_status::out_of_memory;
     }
-    for (;;) {
-        std::sort(current.data, current.data + current.size, piece_before);
-        bool done = false;
-        const crossing_status st = run_round(allocator, current, next, report, done);
-        if (st != crossing_status::ok || done) {
+    std::sort(chain.current.data, chain.current.data + chain.current.size, piece_before);
+    for (std::size_t w = 0; w < k_max_waves; ++w) {
+        bool more = false;
+        const crossing_status st = run_wave(chain, more);
+        if (st != crossing_status::ok || !more) {
             return st;
         }
     }
+    chain.report.wave_limit_hit = true;
+    return crossing_status::too_many_crossings;
 }
 
 } // namespace
@@ -128,16 +161,13 @@ crossing_status split_polygon_edges(const batch_allocator &allocator,
                                     pod_buffer<polygon_piece> &pieces,
                                     crossing_report &report) noexcept {
     report = crossing_report{};
-    pod_buffer<polygon_piece> current;
-    pod_buffer<polygon_piece> next;
-    crossing_status st = run_rounds(allocator, edges, current, next, report);
+    wave_chain chain{allocator, report};
+    crossing_status st = run_waves(chain, edges);
     if (st == crossing_status::ok) {
-        std::sort(current.data, current.data + current.size, piece_before);
-        merge_coincident(current);
-        st = copy_out(allocator, current, pieces);
+        st = copy_out(allocator, chain.current, pieces);
     }
-    release_buffer(allocator, current);
-    release_buffer(allocator, next);
+    release_buffer(allocator, chain.current);
+    release_buffer(allocator, chain.scratch);
     return st;
 }
 

@@ -32,10 +32,11 @@ enum class crossing_status : std::uint8_t {
 // What the sweep did, for the tests and for the audit (the R_max of D-WP1-0253 is measured from
 // it).
 struct crossing_report {
-    std::size_t input_crossings = 0; // the floor's unit, counted on the first round
-    std::size_t created_points = 0;  // the same unit, summed over every round
-    std::size_t rounds = 0;
-    std::size_t comparisons = 0; // exact pair tests performed
+    std::size_t input_crossings = 0; // the floor's unit, counted by the first wave
+    std::size_t created_points = 0;  // the same unit, summed over every wave
+    std::size_t rounds = 0;          // the number of waves run (D-WP1-0284, Emenda 2)
+    std::size_t comparisons = 0;     // cost: queue comparisons and exact predicate calls
+    bool wave_limit_hit = false;     // the third wave still moved a point: the call is refused
 };
 
 // Splits `edges` (as build_polygon_edges gives them) into `pieces`. `pieces` holds the result only

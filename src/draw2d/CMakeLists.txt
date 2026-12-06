@@ -69,13 +69,16 @@ target_sources(glintfx_library PRIVATE
     polygon_pair.cpp
     polygon_cross_point.cpp
     polygon_piece.cpp
-    polygon_scan.cpp
     polygon_rebuild.cpp
     polygon_crossings.cpp
     crossing_order.cpp
     sweep_event_queue.cpp
     sweep_status_tree.cpp
     sweep_side.cpp
+    sweep_wave.cpp
+    sweep_wave_order.cpp
+    sweep_wave_band.cpp
+    sweep_wave_pairs.cpp
     renderer_2d_facade_shapes.cpp
     triangle_pixel_vertices.cpp
     arc_segments.cpp

@@ -60,7 +60,7 @@ Por que cada restrição de D-WP1-0261 vale:
 
 Com ε = 1/8, a perturbação Pt continua obrigatória e passa nos fatores 2, 3, 4, 5 e 8 (e falha na fórmula antiga, em todos os fatores).
 
-**Contagem:** a imagem final, sem perturbação, roda 1600 células com 0 reprovadas, nos fatores 1, 2, 3, 4, 5 e 8, com as texturas 4x2 e 3x2 e os dois níveis de mip, na perna Linux (Mesa 26.2.7, llvmpipe). A perna Windows do CI não foi medida nesta correção.
+**Contagem:** a imagem final, sem perturbação, roda 1600 células com 0 reprovadas, nos fatores 1, 2, 3, 4, 5 e 8, com as texturas 4x2 e 3x2 e os dois níveis de mip, na perna Linux (Mesa 26.2.7, llvmpipe). A perna Windows foi medida depois, no CI do PR 27 (run `47704433039`, commit `45bfd37e`): no job "Windows - compartilhado", o `draw2d_texture_parity_test` rodou e passou (Test #218, Passed, 9,08 s); o job "Windows - estatico" e a "Paridade Linux x Windows" também passaram.
 
 **Os limites de `w`**
 

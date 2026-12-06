@@ -74,6 +74,7 @@ target_sources(glintfx_library PRIVATE
     polygon_crossings.cpp
     crossing_order.cpp
     sweep_event_queue.cpp
+    sweep_status_tree.cpp
     renderer_2d_facade_shapes.cpp
     triangle_pixel_vertices.cpp
     arc_segments.cpp

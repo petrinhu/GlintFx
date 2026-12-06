@@ -8640,6 +8640,17 @@ target_sources(sweep_event_queue_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
 
+# R2D-FILL-POLYGON, P4: árvore AA do estado da onda de varredura (D-WP1-0284, E5).
+glintfx_add_test(sweep_status_tree_test)
+target_include_directories(sweep_status_tree_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(sweep_status_tree_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(sweep_status_tree_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+# TIMEOUT 120 s (D-WP1-0285, Emenda 3): the local check keeps the 2^16 run inside it, in Release and Debug.
+set_tests_properties(sweep_status_tree_test PROPERTIES TIMEOUT 120)
+
 # R2D-FILL-POLYGON, P4: a ordem exata dos cruzamentos (D-WP1-0283), contra um oráculo de inteiros de 64 bits.
 glintfx_add_test(crossing_order_test)
 target_include_directories(crossing_order_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <print>
 #include <string_view>
 
 #include <glintfx/core/atlas_allocator.hpp>
@@ -162,6 +163,33 @@ GLINTFX_TEST(atlas_cell_open_refuses_each_field_by_name_in_this_order) {
     GLINTFX_CHECK(accepted.has_value());
     GLINTFX_CHECK(accepted.value().margin == 4U && accepted.value().reduced_levels == 2U &&
                   accepted.value().alignment == 4U);
+}
+
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0262, D-WP1-0298): the atlas takes the same closed list of
+// filters as the texture, nearest 0, linear 1 and pixel_art 2; the first value after it and 255
+// are refused by name.
+GLINTFX_TEST(atlas_cell_a_filter_of_the_closed_list_is_accepted_and_the_next_is_refused) {
+    std::size_t accepted = 0;
+    for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{1}, std::uint8_t{2}}) {
+        gltfx_texture_atlas_desc desc = desc_of(16, 16, 4, 2);
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the value is the
+        // case
+        desc.filter = static_cast<gltfx_texture_filter>(value);
+        const bool ok = !check_atlas_desc(desc).has_error();
+        accepted += ok ? 1U : 0U;
+        if (!ok) {
+            std::println("atlas_cell_test: FALHOU o valor {} de filter", value);
+        }
+    }
+    std::println("atlas_cell_test: filter aceitos={} de 3", accepted);
+    GLINTFX_CHECK(accepted == 3U);
+    for (const std::uint8_t value : {std::uint8_t{3}, std::uint8_t{255}}) {
+        gltfx_texture_atlas_desc desc = desc_of(16, 16, 4, 2);
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the value is the
+        // case
+        desc.filter = static_cast<gltfx_texture_filter>(value);
+        GLINTFX_CHECK(refused_as(check_atlas_desc(desc), "filter"));
+    }
 }
 
 GLINTFX_TEST(atlas_cell_margin_two_to_the_k_is_accepted_and_one_less_refused_for_every_k) {

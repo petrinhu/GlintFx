@@ -529,8 +529,8 @@ void cell_pixel_art_seam_band(const cells_context &c) {
 // ramp edge falls on a pixel centre for each whole factor, so each one is a case of its own.
 void cell_pixel_art_integer_equals_nearest(const cells_context &c) {
     struct integer_case {
-        std::uint32_t width;
-        std::uint32_t height;
+        std::uint32_t width{};
+        std::uint32_t height{};
         std::vector<rgba> texels;
     };
     const std::vector<integer_case> cases{
@@ -582,8 +582,8 @@ void cell_pixel_art_integer_equals_nearest(const cells_context &c) {
 // cell proves that condition on every leg of the CI, with no pixel_art in it.
 void cell_linear_integer_one_equals_nearest(const cells_context &c) {
     struct linear_case {
-        std::uint32_t width;
-        std::uint32_t height;
+        std::uint32_t width{};
+        std::uint32_t height{};
         std::vector<rgba> texels;
     };
     const std::vector<linear_case> cases{

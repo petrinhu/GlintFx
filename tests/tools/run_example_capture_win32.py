@@ -89,7 +89,7 @@ EXAMPLES = {
     "shapes": example_facts("GlintFx example: shapes", "shapes: first frame presented",
                             FIXTURES_DIR / "shapes_probes.txt", 80),
     "textures": example_facts("GlintFx example: textures", "textures: first frame presented",
-                              FIXTURES_DIR / "textures_probes.txt", 77),
+                              FIXTURES_DIR / "textures_probes.txt", 89),
     "sprite_shadows": example_facts("GlintFx example: sprite shadows", "sprite_shadows: first frame presented",
                                     FIXTURES_DIR / "sprite_shadows_probes.txt", 17),
 }

@@ -56,12 +56,18 @@ def read_durations(junit_path):
     return durations, None
 
 
-def compare(base, now, factor, floor_s):
-    """(comparados, sem_base, reprovados[(name, base_s, now_s)])."""
+def compare(base, now, factor, floor_s, isentos=()):
+    """(comparados, sem_base, reprovados[(name, base_s, now_s)]).
+
+    `isentos` (D-WP1-0180): names left out of the timing comparison only; the test still runs
+    and still reproves when it fails. Named one by one by the caller, never by pattern.
+    """
     compared = 0
     without_base = 0
     offenders = []
     for name, now_s in sorted(now.items()):
+        if name in isentos:
+            continue
         if name not in base:
             without_base += 1
             continue
@@ -90,7 +96,7 @@ def states_comparable(base_state, now_state):
     return base_key == now_key and base_key in COMPARABLE_STATES
 
 
-def run(base_path, now_path, factor, floor_s, base_state=None, now_state=None):
+def run(base_path, now_path, factor, floor_s, base_state=None, now_state=None, isentos=()):
     now, error = read_durations(now_path)
     if error:
         print(f"{SCRIPT_NAME}: {error}", file=sys.stderr)
@@ -111,9 +117,11 @@ def run(base_path, now_path, factor, floor_s, base_state=None, now_state=None):
             f"comparados 0, reprovados 0"
         )
         return 0
-    compared, without_base, offenders = compare(base, now, factor, floor_s)
+    compared, without_base, offenders = compare(base, now, factor, floor_s, isentos)
     print(f"comparacao: comparados {compared}, sem base {without_base} (testes novos), reprovados {len(offenders)}")
-    if base and compared == 0:
+    for name in sorted(set(isentos) & set(now)):
+        print(f"comparacao: {name} isento da comparacao de tempo (D-WP1-0180); o teste continua valendo")
+    if base and compared == 0 and not (set(base) & set(now) & set(isentos)):
         print(f"{SCRIPT_NAME}: a base tem {len(base)} teste(s) e nenhum nome casa com a rodada atual: comparacao quebrada", file=sys.stderr)
         return 1
     for name, base_s, now_s in offenders:
@@ -135,7 +143,7 @@ def _write_junit(path, cases):
     ElementTree.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
-def _case(scratch, label, base_cases, now_cases, expect_rc, expect_text, expect_absent=(), states=(None, None)):
+def _case(scratch, label, base_cases, now_cases, expect_rc, expect_text, expect_absent=(), states=(None, None), isentos=()):
     import contextlib
     import io
 
@@ -146,7 +154,7 @@ def _case(scratch, label, base_cases, now_cases, expect_rc, expect_text, expect_
     _write_junit(now_path, now_cases)
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
-        rc = run(base_path, now_path, DEFAULT_FACTOR, DEFAULT_FLOOR_S, states[0], states[1])
+        rc = run(base_path, now_path, DEFAULT_FACTOR, DEFAULT_FLOOR_S, states[0], states[1], isentos)
     text = buffer.getvalue()
     ok = rc == expect_rc and all(needle in text for needle in expect_text) and not any(
         needle in text for needle in expect_absent
@@ -194,6 +202,15 @@ def _selftest_results(scratch):
               0, ["comparacao: SUSPENSA"], states=("estado=ligado-frio acerto=12 chamadas=1421", "estado=ligado-frio acerto=12 chamadas=1421")),
         _case(scratch, "base sem estado registrado: suspensa", {"aninhado": 44.7}, {"aninhado": 178.8},
               0, ["comparacao: SUSPENSA", "estado=desconhecido"], states=("estado=desconhecido", "estado=ligado-quente acerto=97 chamadas=4263")),
+        # D-WP1-0180 (lider): install_includedir_test leaves the TIMING comparison only. Three cases
+        # prove it: the same slow number reproves without the exemption; with it, it passes; and the
+        # exemption does not hide another test that is slow in the same run.
+        _case(scratch, "sem isencao: install_includedir_test 1,91 s para 11,7 s reprova", {"install_includedir_test": 1.91}, {"install_includedir_test": 11.7},
+              1, ["install_includedir_test ficou 6.1x mais lento"]),
+        _case(scratch, "isento (D-WP1-0180): install_includedir_test 1,91 s para 11,7 s nao reprova", {"install_includedir_test": 1.91}, {"install_includedir_test": 11.7},
+              0, ["isento da comparacao de tempo", "reprovados 0"], expect_absent=("install_includedir_test ficou",), isentos=("install_includedir_test",)),
+        _case(scratch, "isento nao esconde outro teste lento na mesma rodada", {"install_includedir_test": 1.91, "outro": 2.0}, {"install_includedir_test": 11.7, "outro": 9.0},
+              1, ["reprovados 1", "outro ficou 4.5x mais lento"], expect_absent=("install_includedir_test ficou",), isentos=("install_includedir_test",)),
     ]
 
 
@@ -220,13 +237,16 @@ def main():
     options = {"--factor": DEFAULT_FACTOR, "--floor": DEFAULT_FLOOR_S}
     paths = {}
     states = {}
+    isentos = []
     index = 0
     while index < len(args):
         key = args[index]
-        if key not in ("--base", "--now", "--factor", "--floor", "--base-state", "--now-state") or index + 1 >= len(args):
+        if key not in ("--base", "--now", "--factor", "--floor", "--base-state", "--now-state", "--isento") or index + 1 >= len(args):
             _usage()
         value = args[index + 1]
-        if key in options:
+        if key == "--isento":
+            isentos.append(value)
+        elif key in options:
             try:
                 options[key] = float(value)
             except ValueError:
@@ -242,7 +262,7 @@ def main():
         _usage()
     sys.exit(
         run(paths["--base"], paths["--now"], options["--factor"], options["--floor"],
-            states.get("--base-state"), states.get("--now-state"))
+            states.get("--base-state"), states.get("--now-state"), tuple(isentos))
     )
 
 

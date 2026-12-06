@@ -126,7 +126,9 @@ EXPECTED = {
         "windows-sanitizer": "compilacao",
         "debug": "compilacao",
         "windows-debug": "compilacao",
+        "windows-debug-varredura": "compilacao",
         "clang": "compilacao",
+        "fuzz": "compilacao",
         "gitleaks": "curta",
         "leis": "curta",
         "version-tag": "curta",
@@ -647,7 +649,7 @@ def selftest_negativo_timeout_indentacao_de_passo():
 
 
 def selftest_arvore_real(dir_path):
-    """Sanidade final contra a arvore REAL (nao fixture): os 16
+    """Sanidade final contra a arvore REAL (nao fixture): os 21
     trabalhos de .github/workflows/ci.yml tem de aprovar hoje - se
     este controle falhar, a fatia CI-TIMEOUTS regrediu.
 
@@ -656,7 +658,8 @@ def selftest_arvore_real(dir_path):
     acima) - GODS_LAWS.md "DOC-ESTADO"/portao-que-congela-ambiente: este
     literal e' o mesmo tipo de numero que apodrece a cada job novo, e a
     unica forma honesta de o manter e' atualiza-lo NO MESMO commit que
-    muda a contagem real, nunca depois."""
+    muda a contagem real, nunca depois. 21 em wpng1-windebug-split: o job
+    `windows-debug-varredura` (a varredura hostil sai do `windows-debug`)."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
         return True
@@ -664,7 +667,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "19 job(s), 19 com teto declarado" not in saida:
+    if "21 job(s), 21 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

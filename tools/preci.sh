@@ -1260,8 +1260,17 @@ ccache_run_state() {
     fi
 }
 
+# Default folder for per-stage timing and the green-run baseline: the .trabalho of the MAIN
+# checkout, so a preci run in a separate worktree writes to the same place as one run in the
+# main root. --git-common-dir is the main .git folder; its parent is the main root.
+preci_tempos_default() {
+    _pt_common="$(git -C "$ROOT_DIR" rev-parse --path-format=absolute --git-common-dir)" \
+        || fail "nao foi possivel localizar a raiz principal do repositorio (tempos por estagio)"
+    echo "$(dirname "$_pt_common")/.trabalho/preci-tempos"
+}
+
 preci_tempos_dir() {
-    echo "${GLINTFX_PRECI_TEMPOS_DIR:-/var/tmp/glintfx-preci-tempos}"
+    echo "${GLINTFX_PRECI_TEMPOS_DIR:-$(preci_tempos_default)}"
 }
 
 stage_ctest_report() {
@@ -1280,8 +1289,13 @@ stage_ctest_report() {
     if [ -f "${base_junit%.xml}.cache" ]; then
         base_state="$(cat "${base_junit%.xml}.cache")"
     fi
+    # D-WP1-0180 (decisao do lider, .trabalho/wpng1/decisoes-lider-0904b.md): install_includedir_test
+    # sai SO da comparacao de tempo; o teste continua rodando e reprova se falhar. Motivo: a build
+    # aninhada dele mede o compilador e a carga da maquina, nao o teste. Lista nominal, um nome por
+    # --isento; nada de padrao.
     if ! python3 "$ROOT_DIR/tests/tools/preci_compare_times.py" --base "$base_junit" --now "$junit_path" \
-        --base-state "$base_state" --now-state "$CTEST_CACHE_STATE"; then
+        --base-state "$base_state" --now-state "$CTEST_CACHE_STATE" \
+        --isento install_includedir_test; then
         fail "estagio ctest: teste muito mais lento que na ultima rodada verde - ver acima"
     fi
 }
@@ -3506,7 +3520,7 @@ STAGE_TIMES_FILE=""
 
 stage_times_init() {
     _ts_modo="$1"
-    _ts_dir="${GLINTFX_PRECI_TEMPOS_DIR:-/var/tmp/glintfx-preci-tempos}"
+    _ts_dir="${GLINTFX_PRECI_TEMPOS_DIR:-$(preci_tempos_default)}"
     mkdir -p "$_ts_dir" || fail "nao foi possivel criar $_ts_dir (tempos por estagio)"
     STAGE_TIMES_NAMES=()
     STAGE_TIMES_SECS=()

@@ -55,6 +55,15 @@ glintfx_add_test(vertex_2d_layout_test)
 glintfx_add_test(image_resolver_layout_test)
 glintfx_add_test(ellipse_test)
 
+# IMG-MODULES (TODO.md, GODS_LAWS.md GL-20): the format constants of the two
+# internal pure layers, src/compression (RFC 1951 / RFC 1950) and src/image
+# (PNG 3). See each test file's own header comment. Both need the same
+# PRIVATE "${PROJECT_SOURCE_DIR}/src" include dir as the internal headers above.
+glintfx_add_test(compression_format_test)
+target_include_directories(compression_format_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+glintfx_add_test(image_format_test)
+target_include_directories(image_format_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
 # R2D-SPRITE-SHADE, H1 (docs/auditoria-api-sprite-shade.md, section 2): the projection of an upright
 # piece's shadow, directional and point - see projected_shadow_test.cpp's own header comment.
 glintfx_add_test(projected_shadow_test)
@@ -1973,9 +1982,24 @@ target_sources(texture_upload_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/own_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/pixel_premultiply.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+)
+
+# R2D-TEXTURE T6B-OPEN-PEAK, passo 1: the cover of one texture level by rectangles written from a block of
+# zeros (texture_zero_fill.hpp). The cover is pure; every rectangle is checked as a literal worked out by hand.
+# Passo 2 adds the one GL piece, write_zero_fill(), so the test takes the generated loader header too.
+glintfx_add_test(texture_zero_fill_test)
+add_dependencies(texture_zero_fill_test glintfx_gl_functions_generated)
+target_include_directories(texture_zero_fill_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(texture_zero_fill_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
 )
 
 # R2D-TEXTURE T2b: the pure translation of a texture's filter and number of reduced levels into the four GL
@@ -2180,6 +2204,7 @@ target_sources(texture_update_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_sampling.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
@@ -2236,6 +2261,7 @@ target_sources(texture_atlas_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_sampling.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
@@ -2247,6 +2273,20 @@ target_sources(texture_atlas_test PRIVATE
 # R2D-TEXTURE T6-B1-fix1: the public handle of the atlas (texture_atlas_facade.cpp) over a link seam: the handle's own
 # two files, recompiled, and fakes of what they forward to, so that a move is counted without a window. The renderer
 # and the interior are the fakes in the test. Defines GLINTFX_API symbols, hence the same define as renderer_2d_impl_test.
+# renderer_2d_facade_refusal_test: the refusals of renderer_2d open() that come before anything is made, over a
+# link seam: renderer_2d_facade.cpp is recompiled here, and everything it forwards to is a fake in the test.
+glintfx_add_test(renderer_2d_facade_refusal_test)
+add_dependencies(renderer_2d_facade_refusal_test glintfx_gl_functions_generated)
+target_include_directories(renderer_2d_facade_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(renderer_2d_facade_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade.cpp"
+)
+target_compile_definitions(renderer_2d_facade_refusal_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 glintfx_add_test(texture_atlas_facade_test)
 add_dependencies(texture_atlas_facade_test glintfx_gl_functions_generated)
 target_include_directories(texture_atlas_facade_test PRIVATE
@@ -3746,6 +3786,264 @@ add_test(
 )
 set_tests_properties(facade_export_boundary_selftest PROPERTIES LABELS selftest)
 
+# IMG-HOSTILE-KIT (TODO.md; GODS_LAWS.md GL-20, GL-40): the hostile sweep harness, run over
+# the committed kit, and the kit verifier. The verifier reads text only (the .inc and the
+# manifests), decodes every PNG on its own path and never imports the generator, so it runs on
+# every target without a compiler or a window. Registered without a platform guard.
+glintfx_add_test(hostile_sweep_test)
+
+add_test(
+    NAME hostile_kit_check_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/hostile_kit_check.py"
+        "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(hostile_kit_check_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME hostile_kit_check_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/hostile_kit_check.py" --selftest
+)
+set_tests_properties(hostile_kit_check_selftest PROPERTIES LABELS selftest)
+
+# IMG-INFLATE, commit 1 (TODO.md; GODS_LAWS.md GL-20 red first): the bit reader and the canonical
+# Huffman table of the pure inflate. Each test compiles the src/compression translation units it
+# proves (they are not exported), the same shape as quad_vertices_test.
+glintfx_add_test(inflate_bit_reader_test)
+target_include_directories(inflate_bit_reader_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+glintfx_add_test(inflate_huffman_table_test)
+target_include_directories(inflate_huffman_table_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_huffman_table_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/compression/huffman_decode.cpp"
+)
+
+# IMG-INFLATE, commits 2 and 3 (TODO.md; GODS_LAWS.md GL-20 red first): the pure inflate units, shared by
+# every test that proves them (they are not exported), the same shape as quad_vertices_test.
+set(GLINTFX_INFLATE_UNITS
+    "${PROJECT_SOURCE_DIR}/src/compression/huffman_decode.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_block_header.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_codes.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_dynamic_header.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_dynamic_tables.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/adler32.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/zlib_envelope.cpp"
+    "${PROJECT_SOURCE_DIR}/src/compression/inflate_begin.cpp"
+)
+
+glintfx_add_test(inflate_blocks_test)
+target_include_directories(inflate_blocks_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_blocks_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(inflate_zlib_test)
+target_include_directories(inflate_zlib_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_zlib_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(inflate_kit_test)
+target_include_directories(inflate_kit_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_kit_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(inflate_hostile_sweep_test)
+target_include_directories(inflate_hostile_sweep_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_hostile_sweep_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+glintfx_add_test(inflate_no_alloc_test)
+target_include_directories(inflate_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(inflate_no_alloc_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
+# IMG-PNG-CHUNKS, commit 1 (TODO.md; GODS_LAWS.md GL-20): the CRC-32 that the PNG chunk walk uses.
+glintfx_add_test(crc32_test)
+target_include_directories(crc32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(crc32_test PRIVATE "${PROJECT_SOURCE_DIR}/src/compression/crc32.cpp")
+
+# IMG-PNG-CHUNKS, commit 1 (decision D-WP1-0165): the test-side PNG builder, anchored to the kit's CRCs.
+glintfx_add_test(png_chunk_builder_test)
+
+# IMG-PNG-CHUNKS, commit 1 (decision D-WP1-0166): the internal units of the chunk walk. The walk tests link
+# these and NOT the .cpp that defines the public functions, so they prove the walk alone.
+set(GLINTFX_PNG_UNITS
+    "${PROJECT_SOURCE_DIR}/src/compression/crc32.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_frame.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_ihdr.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_plte.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_walk.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_walk_apply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_colour_decide.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_transparency.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_text_keyword.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_text_chunks.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_phys.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_colour_chunks.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_background.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_animation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_ancillary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_remember_chunk.cpp"
+)
+
+glintfx_add_test(png_chunk_walk_test)
+target_include_directories(png_chunk_walk_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_chunk_walk_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_transparency_gate_test)
+target_include_directories(png_transparency_gate_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_transparency_gate_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_ihdr_test)
+target_include_directories(png_ihdr_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_ihdr_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_ancillary_test)
+target_include_directories(png_ancillary_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_ancillary_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_color_test)
+target_include_directories(png_color_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_color_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+glintfx_add_test(png_text_test)
+target_include_directories(png_text_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_text_test PRIVATE ${GLINTFX_PNG_UNITS})
+
+# IMG-PNG-CHUNKS, commit 3: the public readers (image/png_info.hpp). They link the library, not the units.
+glintfx_add_test(png_read_options_test)
+glintfx_add_test(png_info_test)
+set(glintfx_png_sweep_shards 6)
+glintfx_add_test(png_hostile_sweep_shard_union_test)
+target_link_libraries(png_hostile_sweep_shard_union_test PRIVATE glintfx_png_decode_kit)
+target_compile_definitions(png_hostile_sweep_shard_union_test PRIVATE GLINTFX_PNG_SWEEP_SHARDS=${glintfx_png_sweep_shards})
+
+# The sweep runs in GLINTFX_PNG_SWEEP_SHARDS ctest entries (png_hostile_sweep_test_shard_<i>). Each one sweeps a
+# contiguous, near-equal share of the VARIANTS of the fixture universe, chosen by --shard=i/N (see
+# harness/png_sweep_shard.hpp). Two Windows Debug jobs run them three by three (ci.yml, windows-debug-varredura);
+# every other job runs all of them.
+glintfx_add_test_executable(png_hostile_sweep_test)
+target_link_libraries(png_hostile_sweep_test PRIVATE glintfx_png_decode_kit)
+target_compile_definitions(png_hostile_sweep_test PRIVATE GLINTFX_PNG_SWEEP_SHARDS=${glintfx_png_sweep_shards})
+# D-WP1-0187 adendo (decision of the CTO, 04/12/2026), rule 4 of the project (precedent seletor_selftest): the
+# sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
+# TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
+# measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
+# glintfx-nested-build: heavy - a varredura hostil de 343 fixtures mediu 57,5 s em Release e 522 s sob ASan+UBSan
+# nesta maquina (regua de 40 s do ctest_aggregate.py, GL-40); trinco por MEDICAO, vira `PROCESSORS n` medido.
+math(EXPR glintfx_png_sweep_last "${glintfx_png_sweep_shards} - 1")
+foreach(glintfx_png_sweep_shard RANGE ${glintfx_png_sweep_last})
+    # glintfx-nested-build: heavy - cada shard da varredura hostil (variantes intercaladas por indice global mod 6)
+    # mediu 11,9 a 16,0 s em Release isolado, na fila (.trabalho/wpng1/shard/release-shards-6.log); trinco por
+    # MEDICAO, vira `PROCESSORS n` medido.
+    add_test(NAME png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
+             COMMAND png_hostile_sweep_test --shard=${glintfx_png_sweep_shard}/${glintfx_png_sweep_shards}
+                     every_cut_and_byte_swap_ends_in_success_or_refusal)
+    set_tests_properties(png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
+                         PROPERTIES LABELS unit TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
+endforeach()
+glintfx_add_test(png_read_no_alloc_test)
+
+# IMG-PNG-LOAD (D-WP1-0202): the one-call forms, written out one by one, not in a foreach (the citation gate
+# reads glintfx_add_test(<name>) literally). Each one counts the requests of the global operator new, so
+# harness/png_alloc_counter.cpp is linked into both and into no other test (see the headers of both files).
+glintfx_add_test(png_decode_owned_test)
+target_sources(png_decode_owned_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
+glintfx_add_test(png_load_file_test)
+target_sources(png_load_file_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
+
+# IMG-PNG, commit 2: the internal pieces of the decode (unit tests; the public readers come in commit 3).
+set(GLINTFX_DECODE_UNITS
+    "${PROJECT_SOURCE_DIR}/src/image/png_byte_count.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_unfilter.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_expand.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_scratch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_idat_source.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_inflate_map.cpp"
+)
+foreach(glintfx_png_decode_unit IN ITEMS png_byte_count_seam_test png_unfilter_unit_test png_expand_unit_test png_scratch_unit_test png_idat_source_unit_test png_inflate_map_unit_test)
+    glintfx_add_test(${glintfx_png_decode_unit})
+    target_include_directories(${glintfx_png_decode_unit} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(${glintfx_png_decode_unit} PRIVATE ${GLINTFX_DECODE_UNITS})
+endforeach()
+
+# IMG-PNG decode (ordem 2.2, decision D-WP1-0187). The kit (343 records of tests/fixtures/png_decode/) is
+# one static library, compiled once; the twelve decode tests link it. The work test also compiles the decode
+# core, because its internal work counter is hidden by the library's visibility (P-06).
+add_library(glintfx_png_decode_kit STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_decode_kit.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_decode_check.cpp")
+# The kit is not a test executable: it gets the same standard, warnings and sanitizer flags a test gets (C++23).
+glintfx_apply_compile_options(glintfx_png_decode_kit)
+target_include_directories(glintfx_png_decode_kit PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(glintfx_png_decode_kit PUBLIC glintfx::glintfx)
+
+# Written out one by one, not in a foreach: the citation gate's name inventory reads glintfx_add_test(<name>)
+# literally (review N1, I1; D-WP1-0196).
+glintfx_add_test(png_decode_sizes_test)
+target_include_directories(png_decode_sizes_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_sizes_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_arguments_test)
+target_include_directories(png_decode_arguments_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_arguments_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_image_data_test)
+target_include_directories(png_image_data_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_image_data_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_stride_test)
+target_include_directories(png_stride_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_stride_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_texture_view_test)
+target_include_directories(png_texture_view_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_texture_view_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_no_alloc_test)
+target_include_directories(png_decode_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_no_alloc_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_parity_test)
+target_include_directories(png_decode_parity_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_parity_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_depth_scale_test)
+target_include_directories(png_depth_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_depth_scale_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_label_test)
+target_include_directories(png_decode_label_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_label_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_decode_concurrent_test)
+target_include_directories(png_decode_concurrent_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_decode_concurrent_test PRIVATE glintfx_png_decode_kit)
+glintfx_add_test(png_walk_parity_test)
+target_include_directories(png_walk_parity_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(png_walk_parity_test PRIVATE glintfx_png_decode_kit)
+
+set(GLINTFX_DECODE_CORE_UNITS
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_core.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_rows.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_destination.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_decode_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_overlap.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_colour_decide.cpp")
+glintfx_add_test(png_decode_work_test)
+target_include_directories(png_decode_work_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(png_decode_work_test PRIVATE ${GLINTFX_PNG_UNITS} ${GLINTFX_INFLATE_UNITS} ${GLINTFX_DECODE_UNITS} ${GLINTFX_DECODE_CORE_UNITS})
+target_link_libraries(png_decode_work_test PRIVATE glintfx_png_decode_kit)
+
+# IMG-PNG-CHUNKS, png_read_no_alloc_test (WINFIX): the refusal test injects bad_alloc through the operator new
+# of THIS executable. In a shared build the reader and gltfx_err live in the DLL, whose operator new is the
+# CRT's, so the injected failure never reached err_context and the Windows leg saw a context that the Linux leg
+# did not. The reader and err are therefore compiled INTO this executable, as loop_hidden_test and
+# win32_facade_pin_test already do, and GLINTFX_LIBRARY_STATIC_DEFINE keeps GLINTFX_API from becoming dllimport
+# in this TU (C4273). The mechanism now matches the static leg; the observable behaviour is the same on both.
+target_sources(png_read_no_alloc_test PRIVATE
+    ${GLINTFX_PNG_UNITS} ${GLINTFX_INFLATE_UNITS} ${GLINTFX_DECODE_UNITS} ${GLINTFX_DECODE_CORE_UNITS}
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_info.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_color.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_text.cpp"
+    "${PROJECT_SOURCE_DIR}/src/image/png_read_refusal.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp")
+target_include_directories(png_read_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(png_read_no_alloc_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+glintfx_add_test(adler32_test)
+target_include_directories(adler32_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(adler32_test PRIVATE ${GLINTFX_INFLATE_UNITS})
+
 # Header hygiene gate (HDR-HYGIENE-FIX, reproving HDR-HYGIENE): proves
 # a public header still compiles and behaves after hostile system
 # headers are included first (sys/sysmacros.h on Linux, windows.h
@@ -4467,6 +4765,25 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_drm_driver_table.py" --selftest
 )
 set_tests_properties(drm_driver_table_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+
+# C-heap confinement (S5C-OPEN-NOTHING-MADE, revisao R2 A4): the malloc family is called only in
+# src/core/heap_c.cpp, the seam renderer_2d_facade_refusal_test counts. The gate's own selftest is a
+# fixture with a malloc in memory, which must be caught; the scan floor refuses an empty scan (GL-40).
+add_test(
+    NAME c_heap_confined_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_c_heap_confined.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(c_heap_confined_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME c_heap_confined_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_c_heap_confined.py" --selftest
+)
+set_tests_properties(c_heap_confined_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
@@ -8278,3 +8595,21 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
+
+# C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
+# through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
+# here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
+# itself, to count it.
+foreach(_glintfx_heap_c_target IN ITEMS
+        atlas_allocator_impl_test atlas_geometry_test atlas_slots_test kept_texels_test piece_list_test
+        renderer_2d_impl_test shadow_group_test texture_atlas_facade_test texture_atlas_test
+        texture_release_queue_test texture_release_test texture_update_region_test texture_update_test
+        texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
+    target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
+endforeach()
+
+# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
+# default build never sees the clang fuzzer runtime.
+if(GLINTFX_FUZZ)
+    add_subdirectory(fuzz)
+endif()

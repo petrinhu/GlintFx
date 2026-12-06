@@ -64,7 +64,7 @@ example_facts() {
         textures)
             # R2D-TEXTURE T7: a static scene too, read on the 30th drawn frame, as for shapes.
             EXAMPLE_FRAMES=30
-            PROBE_SETS="estaticas:textures_probes.txt:77" ;;
+            PROBE_SETS="estaticas:textures_probes.txt:89" ;;
         sprite_shadows)
             # R2D-SPRITE-SHADE H5: a static scene too, read on the 30th drawn frame, as for shapes.
             EXAMPLE_FRAMES=30

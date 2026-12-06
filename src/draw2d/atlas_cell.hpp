@@ -19,7 +19,8 @@
 // no allocator. NOT under include/glintfx/: internal, not frozen ABI.
 namespace glintfx::draw2d {
 
-// Bytes of one texel of the atlas texture: its empty image, and the texels of a cell.
+// Bytes of one texel of the atlas texture: the block of zeros it starts from, and the texels of a
+// cell.
 inline constexpr std::size_t k_atlas_texel_bytes = 4;
 
 // The error of a refusal of the atlas: this code, with `name` in rejected_value().

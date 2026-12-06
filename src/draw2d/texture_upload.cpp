@@ -22,6 +22,7 @@
 #include "draw2d/prior_gl_errors.hpp"
 #include "draw2d/texture_request_check.hpp"
 #include "draw2d/texture_sampling.hpp"
+#include "draw2d/texture_zero_fill.hpp"
 #include "gl_functions.hpp"
 
 // draw2d/texture_upload.cpp - R2D-TEXTURE, fatia T2a: the making and the release of one GL texture
@@ -65,6 +66,7 @@ constexpr GLenum k_gl_max_texture_size = 0x0D33;
 constexpr GLenum k_gl_texture0 = 0x84C0;
 constexpr GLenum k_gl_no_error = 0;
 constexpr GLenum k_gl_out_of_memory = 0x0505;
+constexpr std::size_t k_blank_texel_bytes = 4;
 
 // What one creation needs, gathered once: the request, its checked number of reduced levels, and
 // the allocator of the texel storage.
@@ -96,18 +98,31 @@ struct creation {
 
 // The card's limit is read from the card; each side is compared with it on its own, so a width or a
 // height above the limit is refused by its name.
-[[nodiscard]] gltfx_rslt<void> check_card_limit(const gl_function_table &gl,
-                                                const gltfx_image_view &image) noexcept {
+[[nodiscard]] gltfx_rslt<void> check_card_limit(const gl_function_table &gl, std::uint32_t width,
+                                                std::uint32_t height) noexcept {
     GLint max_texture_size = 0;
     gl.glGetIntegerv(k_gl_max_texture_size, &max_texture_size);
     const auto max_side = static_cast<std::uint32_t>(std::max(max_texture_size, 0));
-    if (image.width > max_side) {
+    if (width > max_side) {
         return gltfx_rslt<void>::err(texture_refusal(gltfx_err_code::unsupported, "width", 0));
     }
-    if (image.height > max_side) {
+    if (height > max_side) {
         return gltfx_rslt<void>::err(texture_refusal(gltfx_err_code::unsupported, "height", 0));
     }
     return gltfx_rslt<void>::ok();
+}
+
+// The GL side of a request, in order: the context made current, the GL errors left before it
+// drained, and the card's limit checked for each side.
+[[nodiscard]] gltfx_rslt<void> enter_gl(const texture_gl_access &access, std::uint32_t width,
+                                        std::uint32_t height) noexcept {
+    const gltfx_rslt<void> current = access.make_current(access.context);
+    if (current.has_error()) {
+        return gltfx_rslt<void>::err(current.err());
+    }
+    const gl_function_table &gl = *access.gl;
+    drain_prior_gl_errors(gl);
+    return check_card_limit(gl, width, height);
 }
 
 [[nodiscard]] std::size_t level_texel_count(std::uint32_t width, std::uint32_t height,
@@ -153,15 +168,17 @@ void release_chain(const batch_allocator &allocator, pod_buffer<gltfx_rgba8> &ch
     chain = pod_buffer<gltfx_rgba8>{};
 }
 
-[[nodiscard]] texture_2d_impl *new_record(const creation &plan) noexcept {
+[[nodiscard]] texture_2d_impl *new_record(const texture_gl_access &access, blank_texture_size size,
+                                          const gltfx_texture_2d_desc &desc,
+                                          std::uint32_t levels) noexcept {
     return new (std::nothrow) texture_2d_impl{
-        .access = plan.access,
+        .access = access,
         .gl_name = 0,
-        .width = plan.image.width,
-        .height = plan.image.height,
-        .filter = plan.desc.filter,
-        .reduced_levels = plan.levels,
-        .updatable = plan.desc.updatable,
+        .width = size.width,
+        .height = size.height,
+        .filter = desc.filter,
+        .reduced_levels = levels,
+        .updatable = desc.updatable,
     };
 }
 
@@ -293,6 +310,103 @@ void settle_chain(texture_2d_impl &record, const creation &plan,
     chain = pod_buffer<gltfx_rgba8>{};
 }
 
+// The plan of a blank texture, gathered once: no image, and the levels already checked.
+struct blank_plan {
+    const texture_gl_access &access;
+    blank_texture_size size{};
+    gltfx_texture_2d_desc desc{};
+    std::uint32_t levels = 0U;
+    batch_allocator allocator = default_batch_allocator();
+    texture_sampling_parameters sampling{};
+    std::span<const std::byte> zeros{};
+};
+
+// The kept copy of a blank texture, when it is updatable and has reduced levels: all zero texels,
+// asked for and zeroed, never reduced (zero reduced is zero; D-WP1-0239).
+[[nodiscard]] gltfx_rslt<void> reserve_zero_kept(const blank_plan &plan,
+                                                 pod_buffer<gltfx_rgba8> &kept) noexcept {
+    if (!plan.desc.updatable || plan.levels == 0U) {
+        return gltfx_rslt<void>::ok();
+    }
+    const std::size_t texels = chain_texel_count(plan.size.width, plan.size.height, plan.levels);
+    if (!take_texels(plan.allocator, kept, texels)) {
+        return gltfx_rslt<void>::err(memory_refusal());
+    }
+    std::fill_n(kept.data, texels, gltfx_rgba8{});
+    return gltfx_rslt<void>::ok();
+}
+
+// Hands the kept copy to the record when there is one, and frees it otherwise.
+void settle_zero_kept(texture_2d_impl &record, const blank_plan &plan,
+                      pod_buffer<gltfx_rgba8> &kept) noexcept {
+    if (kept.data != nullptr) {
+        record.kept.adopt(kept, plan.allocator);
+    } else {
+        release_chain(plan.allocator, kept);
+    }
+    kept = pod_buffer<gltfx_rgba8>{};
+}
+
+// One level as the card receives it blank: its size, no pixels, then its rectangles of zeros.
+void make_blank_level(const gl_function_table &gl, const zero_fill_target &target) noexcept {
+    gl.glTexImage2D(k_gl_texture_2d, static_cast<GLint>(target.level),
+                    static_cast<GLint>(k_gl_srgb8_alpha8), static_cast<GLsizei>(target.width),
+                    static_cast<GLsizei>(target.height), 0, k_gl_rgba, k_gl_unsigned_byte, nullptr);
+    write_zero_fill(gl, target);
+}
+
+// Every level of the record, level 0 to its reduced levels, each made blank and covered by zeros.
+void make_blank_levels(const gl_function_table &gl, const texture_2d_impl &record,
+                       std::span<const std::byte> zeros) noexcept {
+    for (std::uint32_t level = 0; level <= record.reduced_levels; ++level) {
+        make_blank_level(gl, zero_fill_target{
+                                 .level = level,
+                                 .width = reduced_side(record.width, level),
+                                 .height = reduced_side(record.height, level),
+                                 .block = zeros,
+                             });
+    }
+}
+
+// The GL object of a blank texture, as create_gl_texture() makes one: the same state, then the
+// first GL error after the levels; unit 0 is unbound in every case.
+[[nodiscard]] gltfx_rslt<texture_2d_impl *>
+create_blank_gl_texture(const blank_plan &plan, texture_2d_impl &record) noexcept {
+    const gl_function_table &gl = *plan.access.gl;
+    set_unpack_state(gl);
+    prepare_gl_texture(gl, record, plan.sampling);
+    make_blank_levels(gl, record, plan.zeros);
+    const GLenum error = first_own_gl_error(gl);
+    gl.glBindTexture(k_gl_texture_2d, 0);
+    if (error != k_gl_no_error) {
+        delete_gl_texture(gl, record);
+        return gltfx_rslt<texture_2d_impl *>::err(gl_refusal(error));
+    }
+    return gltfx_rslt<texture_2d_impl *>::ok(&record);
+}
+
+[[nodiscard]] gltfx_rslt<texture_2d_impl *> build_blank_texture(const blank_plan &plan) noexcept {
+    pod_buffer<gltfx_rgba8> kept{};
+    const gltfx_rslt<void> reserved = reserve_zero_kept(plan, kept);
+    if (reserved.has_error()) {
+        release_chain(plan.allocator, kept);
+        return gltfx_rslt<texture_2d_impl *>::err(reserved.err());
+    }
+    texture_2d_impl *record = new_record(plan.access, plan.size, plan.desc, plan.levels);
+    if (record == nullptr) {
+        release_chain(plan.allocator, kept);
+        return gltfx_rslt<texture_2d_impl *>::err(memory_refusal());
+    }
+    const gltfx_rslt<texture_2d_impl *> made = create_blank_gl_texture(plan, *record);
+    if (made.has_error()) {
+        release_chain(plan.allocator, kept);
+        delete record;
+        return gltfx_rslt<texture_2d_impl *>::err(made.err());
+    }
+    settle_zero_kept(*record, plan, kept);
+    return gltfx_rslt<texture_2d_impl *>::ok(record);
+}
+
 [[nodiscard]] gltfx_rslt<texture_2d_impl *> build_texture(const creation &plan) noexcept {
     pod_buffer<gltfx_rgba8> chain{};
     const gltfx_rslt<void> prepared = prepare_texels(plan, chain);
@@ -300,7 +414,9 @@ void settle_chain(texture_2d_impl &record, const creation &plan,
         release_chain(plan.allocator, chain);
         return gltfx_rslt<texture_2d_impl *>::err(prepared.err());
     }
-    texture_2d_impl *record = new_record(plan);
+    texture_2d_impl *record =
+        new_record(plan.access, blank_texture_size{plan.image.width, plan.image.height}, plan.desc,
+                   plan.levels);
     if (record == nullptr) {
         release_chain(plan.allocator, chain);
         return gltfx_rslt<texture_2d_impl *>::err(memory_refusal());
@@ -331,15 +447,9 @@ gltfx_rslt<texture_2d_impl *> create_texture_object(const texture_gl_access &acc
         return gltfx_rslt<texture_2d_impl *>::err(
             texture_refusal(gltfx_err_code::invalid_argument, "filter", 0));
     }
-    const gltfx_rslt<void> current = access.make_current(access.context);
-    if (current.has_error()) {
-        return gltfx_rslt<texture_2d_impl *>::err(current.err());
-    }
-    const gl_function_table &gl = *access.gl;
-    drain_prior_gl_errors(gl);
-    const gltfx_rslt<void> limit = check_card_limit(gl, image);
-    if (limit.has_error()) {
-        return gltfx_rslt<texture_2d_impl *>::err(limit.err());
+    const gltfx_rslt<void> entered = enter_gl(access, image.width, image.height);
+    if (entered.has_error()) {
+        return gltfx_rslt<texture_2d_impl *>::err(entered.err());
     }
     return build_texture(creation{
         .access = access,
@@ -348,6 +458,40 @@ gltfx_rslt<texture_2d_impl *> create_texture_object(const texture_gl_access &acc
         .levels = levels.value(),
         .allocator = allocator,
         .sampling = *sampling,
+    });
+}
+
+gltfx_rslt<texture_2d_impl *>
+create_blank_texture_object(const texture_gl_access &access, const blank_texture_request &request,
+                            const batch_allocator &allocator) noexcept {
+    // The zero block is the caller's; a block with no texel would leave the texture unwritten.
+    if (request.zeros.size() < k_blank_texel_bytes) {
+        return gltfx_rslt<texture_2d_impl *>::err(
+            texture_refusal(gltfx_err_code::invalid_argument, "zeros", 0));
+    }
+    const gltfx_rslt<std::uint32_t> levels =
+        check_blank_texture_request(request.size, request.desc);
+    if (levels.has_error()) {
+        return gltfx_rslt<texture_2d_impl *>::err(levels.err());
+    }
+    const std::optional<texture_sampling_parameters> sampling =
+        sampling_parameters_of(request.desc.filter, levels.value());
+    if (!sampling.has_value()) {
+        return gltfx_rslt<texture_2d_impl *>::err(
+            texture_refusal(gltfx_err_code::invalid_argument, "filter", 0));
+    }
+    const gltfx_rslt<void> entered = enter_gl(access, request.size.width, request.size.height);
+    if (entered.has_error()) {
+        return gltfx_rslt<texture_2d_impl *>::err(entered.err());
+    }
+    return build_blank_texture(blank_plan{
+        .access = access,
+        .size = request.size,
+        .desc = request.desc,
+        .levels = levels.value(),
+        .allocator = allocator,
+        .sampling = *sampling,
+        .zeros = request.zeros,
     });
 }
 

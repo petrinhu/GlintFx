@@ -19,6 +19,7 @@ tests/tools/armadilha/run_com_armadilha.sh -
 tests/tools/blob_selftests.py *
 tests/tools/capture_vs_readback.py *
 tests/tools/check_blank_install_dir_rejected.py *
+tests/tools/check_c_heap_confined.py *
 tests/tools/check_cachyos_nao_republica.py *
 tests/tools/check_cachyos_onda.py *
 tests/tools/check_ci_system_uniformity.py *

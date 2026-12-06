@@ -72,11 +72,12 @@
 // missed the first time - `error`, `error_code`, `error_condition`,
 // `result`, `expected`. `gltfx_err_code`, `unknown`, `out_of_memory`,
 // `io_failure`, `not_found`, `invalid_argument`, `parse_failure`,
-// `unsupported`, `platform_failure`, `no_free_space` and
-// `gltfx_err_code_name` match none of either list (`no_free_space`
-// checked when it was added, R2D-TEXTURE: no system macro and no
-// standard-library name has that spelling, and the
-// public_name_collision gate scans it with every other name here).
+// `unsupported`, `platform_failure`, `no_free_space`, `limit_exceeded`
+// and `gltfx_err_code_name` match none of either list (`no_free_space`
+// checked when it was added, R2D-TEXTURE, and `limit_exceeded` when it
+// was added, IMG-PNG-CHUNKS: no system macro and no standard-library
+// name has either spelling, and the public_name_collision gate scans
+// them with every other name here).
 
 namespace glintfx {
 
@@ -111,6 +112,18 @@ enum class gltfx_err_code : std::uint32_t { // NOLINT(performance-enum-size) rea
     // "atlas_full". Appended in R2D-TEXTURE; adding a value is
     // compatible (APPEND-ONLY CONTRACT above).
     no_free_space = 8,
+
+    // The input is larger than a ceiling: one the caller set, the
+    // default the library sets in the caller's place, or the largest
+    // byte count the platform can hold (std::size_t). Raising either of
+    // the first two lets it pass, and the input is refused before any
+    // memory is asked for it. Not a shortage of process memory (that is
+    // out_of_memory), and not a malformed input (that is parse_failure).
+    // First user: the PNG reader (image/png_info.hpp,
+    // gltfx_png_read_options), rejected_value() "width", "height" or
+    // "pixels". Appended in IMG-PNG-CHUNKS; adding a value is compatible
+    // (APPEND-ONLY CONTRACT above).
+    limit_exceeded = 9,
 };
 
 // Returns the IDENTIFIER of `code` (e.g. "out_of_memory"), not a

@@ -133,8 +133,10 @@ class gltfx_renderer_2d {
     //     not open.
     //   - `invalid_argument`, rejected_value() "curve_max_error_pixels":
     //     that field of `desc` is not a finite number greater than zero
-    //     (renderer_2d_desc.hpp). Checked right after the context, before
-    //     anything is made or made current.
+    //     (renderer_2d_desc.hpp). Checked right after the context.
+    //     When open() refuses `context` or `curve_max_error_pixels`, the
+    //     library has made nothing for the call: no GL object, and none
+    //     of its memory is kept.
     //   - `unsupported`, rejected_value() naming the missing GL
     //     function (for example "glGenVertexArrays").
     //   - `platform_failure`, rejected_value() "vertex_shader",
@@ -159,6 +161,16 @@ class gltfx_renderer_2d {
     // points to, not the handle. Several renderers may be opened over
     // the same context; each owns its own GPU objects. `desc` is read,
     // never stored.
+    //
+    // Proved by: renderer_2d_facade_refusal_test (over a link seam, no
+    // window: each of the two refusals above reaches neither the
+    // context, nor the loading of GL functions, nor the making of the
+    // renderer, while a valid call reaches each once; and the heap's
+    // live bytes stay where they were after each of them, by a count
+    // of this test binary's operator new and operator delete, while a
+    // valid call keeps the block its control expects).
+    // Proved by: draw2d_shapes_parity_test (cells C14 and C17, on a
+    // real context: each refusal by name, the context checked first).
     [[nodiscard]] GLINTFX_API static gltfx_rslt<gltfx_renderer_2d>
     open(gltfx_gl_context &context, const gltfx_renderer_2d_desc &desc) noexcept;
 
@@ -288,12 +300,13 @@ class gltfx_renderer_2d {
     // error. All counters zero before the first frame.
     [[nodiscard]] GLINTFX_API gltfx_frame_2d_report last_frame_report() const noexcept;
 
-    // Filled triangles, each corner with its own colour. `vertices` is read
-    // only during this call (docs/api-conventions.md R5); the library copies
-    // what it needs. `fill_triangles` reads the vertices in order, three at a
-    // time. `fill_indexed_triangles` reads each three indices as three
-    // vertices of the span. Two names, not one overload with an empty span:
-    // `fill_triangles(v, {})` is ambiguous in g++ and clang++ (D-W8-282).
+    // Filled triangles, each corner with its own colour. `vertices` and
+    // `indices` are read only during this call (docs/api-conventions.md R11);
+    // the library copies what it needs. `fill_triangles` reads the vertices
+    // in order, three at a time. `fill_indexed_triangles` reads each three
+    // indices as three vertices of the span. Two names, not one overload with
+    // an empty span: `fill_triangles(v, {})` is ambiguous in g++ and clang++
+    // (D-W8-282).
     //
     // One call is one piece, whatever the method (D-W8-287). A refused call is
     // refused WHOLE and counted once, never triangle by triangle. An empty
@@ -403,7 +416,7 @@ class gltfx_renderer_2d {
                                  gltfx_rgba color, gltfx_draw_layer layer = {}) noexcept;
 
     // Makes a texture from `image`, on this renderer's context. The pixels
-    // are read only during this call (docs/api-conventions.md R5): the
+    // are read only during this call (docs/api-conventions.md R11): the
     // library converts them (core/image_view.hpp says to what) and keeps
     // its own copy on the graphics card (made updatable and with reduced
     // levels, one in the library's memory as well: see update_texture()).
@@ -443,7 +456,8 @@ class gltfx_renderer_2d {
 
     // Overwrites the part of `texture` that starts at texel (x, y) with
     // `image`, on this renderer's context. The pixels are read only during
-    // this call, as create_texture() reads them. Only a texture made with
+    // this call, as create_texture() reads them
+    // (docs/api-conventions.md R11). Only a texture made with
     // gltfx_texture_2d_desc::updatable can be changed. Refused as gltfx_err,
     // never an exception, and the first refusal of this list wins:
     //   - invalid_argument, rejected_value() "texture": the texture is not
@@ -634,9 +648,9 @@ class gltfx_renderer_2d {
     // Filled triangles textured from `texture`, each vertex with its own position (world space,
     // like fill_triangles), tint and texel coordinate (gltfx_textured_vertex_2d,
     // texture_region.hpp). `vertices` and `indices` are read only during this call
-    // (docs/api-conventions.md R5). `fill_textured_triangles` reads the vertices in order, three at
-    // a time; `fill_indexed_textured_triangles` reads each three indices as three vertices of the
-    // span (two names, as fill_triangles and fill_indexed_triangles). The texture is read
+    // (docs/api-conventions.md R11). `fill_textured_triangles` reads the vertices in order, three
+    // at a time; `fill_indexed_textured_triangles` reads each three indices as three vertices of
+    // the span (two names, as fill_triangles and fill_indexed_triangles). The texture is read
     // AFFINELY across each triangle, with the filter of the texture (draw_texture_quad() is the
     // projective reading), and each texel is multiplied by the tint of its vertex, interpolated
     // across the triangle, as texture_region.hpp says.

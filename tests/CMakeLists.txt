@@ -8651,6 +8651,17 @@ target_sources(sweep_status_tree_test PRIVATE
 # TIMEOUT 120 s (D-WP1-0285, Emenda 3): the local check keeps the 2^16 run inside it, in Release and Debug.
 set_tests_properties(sweep_status_tree_test PROPERTIES TIMEOUT 120)
 
+# R2D-FILL-POLYGON, P4: o lado de um ponto da varredura, a ordem dos segmentos e os comparadores da árvore (D-WP1-0284, E6 a E8).
+glintfx_add_test(sweep_side_test)
+target_include_directories(sweep_side_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(sweep_side_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(sweep_side_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+)
+set_tests_properties(sweep_side_test PROPERTIES TIMEOUT 120)
+
 # R2D-FILL-POLYGON, P4: a ordem exata dos cruzamentos (D-WP1-0283), contra um oráculo de inteiros de 64 bits.
 glintfx_add_test(crossing_order_test)
 target_include_directories(crossing_order_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

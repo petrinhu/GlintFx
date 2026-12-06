@@ -11,18 +11,20 @@
 //
 // One trailing newline is accepted (the kernel writes one); nothing else is
 // stripped. Exact match only: any other space or byte makes the name unknown.
-// `low-power` reads on; the five standard names below read off; `custom`, an
-// empty text and every other text read unknown.
+// `low-power` and `quiet` read on (power-profiles-daemon 0.30 writes `quiet` for
+// its power-saver mode when the platform has no `low-power`, D-WP1-0287); the
+// four other standard names below read off; `custom`, an empty text and every
+// other text read unknown.
 namespace glintfx::platform {
 
 [[nodiscard]] inline gltfx_power_saver classify_power_profile(std::string_view text) noexcept {
     if (!text.empty() && text.back() == '\n') {
         text.remove_suffix(1);
     }
-    if (text == "low-power") {
+    if (text == "low-power" || text == "quiet") {
         return gltfx_power_saver::on;
     }
-    if (text == "cool" || text == "quiet" || text == "balanced" || text == "balanced-performance" ||
+    if (text == "cool" || text == "balanced" || text == "balanced-performance" ||
         text == "performance") {
         return gltfx_power_saver::off;
     }

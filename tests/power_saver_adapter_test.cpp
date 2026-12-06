@@ -63,6 +63,7 @@ GLINTFX_TEST(power_saver_adapter_reads_fake_profile_file) {
     }
     const std::string path = dir + "/platform_profile";
     int analyzed = 0;
+    int skipped = 0;
 
     // Absent file: unknown.
     GLINTFX_CHECK(read_power_saver_at(path.c_str()) == gltfx_power_saver::unknown);
@@ -98,6 +99,7 @@ GLINTFX_TEST(power_saver_adapter_reads_fake_profile_file) {
     // the case is declared SKIPPED and counted, never silently passed.
     if (geteuid() == 0) {
         std::println("power_saver_adapter_test: CASO PULADO (root ignora permissao 000)");
+        ++skipped;
     } else {
         GLINTFX_CHECK(write_file(path, "low-power\n"));
         GLINTFX_CHECK(chmod(path.c_str(), 0) == 0);
@@ -108,7 +110,9 @@ GLINTFX_TEST(power_saver_adapter_reads_fake_profile_file) {
 
     GLINTFX_CHECK(std::remove(path.c_str()) == 0);
     GLINTFX_CHECK(rmdir(dir.c_str()) == 0);
-    std::println("power_saver_adapter_test: {} caso(s) conferido(s)", analyzed);
+    GLINTFX_CHECK_EQ(analyzed + skipped, 8);
+    std::println("power_saver_adapter_test: {} caso(s) conferido(s), {} pulado(s), de 8", analyzed,
+                 skipped);
 }
 
 #else

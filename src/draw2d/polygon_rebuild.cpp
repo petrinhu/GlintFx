@@ -55,8 +55,10 @@ bool emit_consecutive(const batch_allocator &allocator, const pod_buffer<gltfx_v
 
 } // namespace
 
-bool rebuild_pieces(const batch_allocator &allocator, const pod_buffer<polygon_piece> &pieces,
-                    pod_buffer<split_event> &events, pod_buffer<polygon_piece> &out) noexcept {
+bool rebuild_pieces(
+    const batch_allocator &allocator, const pod_buffer<polygon_piece> &pieces,
+    // NOLINTNEXTLINE(misc-const-correctness) reason: written through .data (sorted in place).
+    pod_buffer<split_event> &events, pod_buffer<polygon_piece> &out) noexcept {
     std::sort(events.data, events.data + events.size, event_before);
     pod_buffer<gltfx_vec2_world> points;
     bool ok = true;

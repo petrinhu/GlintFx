@@ -90,6 +90,7 @@ struct check_result {
 };
 
 // Complete check of the subtree at t: rules, in-order keys, and the depth of the deepest node.
+// NOLINTNEXTLINE(misc-no-recursion) reason: AA tree recursion, depth <= 2 log2(N+1) (D-WP1-0284)
 void walk(const sweep_status_tree &tree, std::uint32_t t, std::size_t depth,
           const std::vector<std::uint32_t> &keys, std::int64_t &last, check_result &result) {
     if (t == 0) {

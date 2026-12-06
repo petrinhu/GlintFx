@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "draw2d/polygon_pair.hpp"
 
+#include <iterator>
+
 #include "draw2d/exact_cross.hpp"
 #include "draw2d/polygon_cross_point.hpp"
 
@@ -24,8 +26,12 @@ bool strictly_inside(gltfx_vec2_world p, const polygon_edge &e) noexcept {
 }
 
 void push_split(pair_outcome &out, std::uint32_t target, gltfx_vec2_world point) noexcept {
-    out.splits[out.split_count] = pair_split{target, point};
-    ++out.split_count;
+    // The guard is unreachable for valid input (at most two splits per pair); it keeps the write
+    // inside the array for any input, and it is the bound the static analyzer could not see.
+    if (out.split_count < std::size(out.splits)) {
+        out.splits[out.split_count] = pair_split{target, point};
+        ++out.split_count;
+    }
 }
 
 // Two collinear edges: each endpoint of one that lies strictly inside the other is a counted touch,

@@ -106,6 +106,7 @@ bool edge_before(const polygon_edge &e, const polygon_edge &f) noexcept {
     return !runs_left_to_right(e) && runs_left_to_right(f);
 }
 
+// NOLINTNEXTLINE(misc-const-correctness) reason: written through .data (sorted in place).
 void sort_polygon_edges(pod_buffer<polygon_edge> &edges) noexcept {
     std::sort(edges.data, edges.data + edges.size, edge_before);
 }

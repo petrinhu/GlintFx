@@ -291,6 +291,7 @@ gltfx_vec2_world at_units(double m, std::int64_t x, std::int64_t y) {
 // size.
 std::vector<polygon_edge> fan_family(std::int64_t k, double m) {
     std::vector<polygon_edge> list;
+    list.reserve(static_cast<std::size_t>(k));
     for (std::int64_t i = 0; i < k; ++i) {
         list.push_back(
             polygon_edge{at_units(m, -1000 - i, i - 128), at_units(m, 1000, 1 - (i - 128))});
@@ -302,6 +303,7 @@ std::vector<polygon_edge> fan_family(std::int64_t k, double m) {
 // precision.
 std::vector<polygon_edge> lattice_family(std::int64_t k, double m) {
     std::vector<polygon_edge> list;
+    list.reserve(static_cast<std::size_t>(2 * k));
     for (std::int64_t i = 0; i < k; ++i) {
         list.push_back(polygon_edge{at_units(m, -4096, i - 1543), at_units(m, 4096, i + 1543)});
         list.push_back(polygon_edge{at_units(m, i - 1543, -4096), at_units(m, i + 1543, 4096)});
@@ -344,7 +346,7 @@ void accepted_output_has_no_conflicting_pieces() {
     std::size_t families = 0;
     std::size_t pairs = 0;
     std::size_t conflicts = 0;
-    auto check = [&](const std::vector<polygon_edge> &list) {
+    const auto check = [&](const std::vector<polygon_edge> &list) {
         pod_buffer<polygon_piece> pieces;
         crossing_report report;
         if (run(list, pieces, report) != crossing_status::ok) {
@@ -487,6 +489,7 @@ void check_cost(const char *name, const std::vector<polygon_edge> &list, bool ex
 // A convex chain: the parabola (i, i^2) joined in order, no two edges cross.
 std::vector<polygon_edge> convex_family(std::int64_t n) {
     std::vector<polygon_edge> list;
+    list.reserve(static_cast<std::size_t>(n));
     for (std::int64_t i = 0; i < n; ++i) {
         list.push_back(edge(ipt{i, i * i}, ipt{i + 1, (i + 1) * (i + 1)}));
     }
@@ -496,6 +499,7 @@ std::vector<polygon_edge> convex_family(std::int64_t n) {
 // Comb: n disjoint vertical teeth.
 std::vector<polygon_edge> comb_family(std::int64_t n) {
     std::vector<polygon_edge> list;
+    list.reserve(static_cast<std::size_t>(n));
     for (std::int64_t i = 0; i < n; ++i) {
         list.push_back(edge(ipt{2 * i, 0}, ipt{2 * i, 10}));
     }
@@ -517,7 +521,7 @@ std::vector<polygon_edge> rings_family(std::int64_t rings) {
 // Thin rectangles stacked with a 1-unit gap: 2^13 of them, width 2^20, height 1, no crossings.
 std::vector<polygon_edge> bands_family(std::int64_t count) {
     std::vector<polygon_edge> list;
-    const std::int64_t w = std::int64_t{1} << 20;
+    const std::int64_t w = 1048576; // 2^20
     for (std::int64_t k = 0; k < count; ++k) {
         const std::int64_t y = 2 * k;
         list.push_back(edge(ipt{0, y}, ipt{w, y}));
@@ -529,10 +533,10 @@ std::vector<polygon_edge> bands_family(std::int64_t count) {
 }
 
 void cost_families() {
-    check_cost("convexo_2^16", convex_family(std::int64_t{1} << 16), true);
-    check_cost("pente_2^14", comb_family(std::int64_t{1} << 14), true);
-    check_cost("aneis_2^14", rings_family(std::int64_t{1} << 12), true);
-    check_cost("faixas_2^13", bands_family(std::int64_t{1} << 13), true);
+    check_cost("convexo_2^16", convex_family(65536), true);
+    check_cost("pente_2^14", comb_family(16384), true);
+    check_cost("aneis_2^14", rings_family(4096), true);
+    check_cost("faixas_2^13", bands_family(8192), true);
     check_cost("grade_65536", lattice_family(256, 0x1p24), true);
     check_cost("grade_2^18", lattice_family(512, 0x1p24), false);
 }

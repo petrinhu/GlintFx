@@ -192,7 +192,7 @@ void heights_match_oracle() {
 // system enumerates the same triples.
 void antisymmetry_and_transitivity() {
     std::uint32_t state = 12345U;
-    auto next = [&state]() -> std::int64_t {
+    const auto next = [&state]() -> std::int64_t {
         state = state * 1664525U + 1013904223U;
         return static_cast<std::int64_t>((state >> 16U) % 101U) - 50;
     };
@@ -205,7 +205,8 @@ void antisymmetry_and_transitivity() {
         }
         rational_point cr[3];
         for (int k = 0; k < 3; ++k) {
-            cr[k] = crossing(pts[4 * k], pts[4 * k + 1], pts[4 * k + 2], pts[4 * k + 3]);
+            const auto b = 4U * static_cast<std::size_t>(k);
+            cr[k] = crossing(pts[b], pts[b + 1], pts[b + 2], pts[b + 3]);
         }
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 3; ++j) {
@@ -248,7 +249,7 @@ void side_of_crossing_matches_oracle(int scale_exp) {
     std::size_t ties = 0;
     std::size_t nudged = 0;
     std::uint32_t state = 777U;
-    auto next = [&state]() -> std::int64_t {
+    const auto next = [&state]() -> std::int64_t {
         state = state * 1664525U + 1013904223U;
         return static_cast<std::int64_t>((state >> 16U) % 41U) - 20;
     };
@@ -352,7 +353,7 @@ void near_degenerate_family_needs_exact_path() {
     std::size_t nonzero = 0;
     std::size_t wrong = 0;
     std::uint32_t state = 4242U;
-    auto next = [&state]() -> std::int64_t {
+    const auto next = [&state]() -> std::int64_t {
         state = state * 1664525U + 1013904223U;
         return static_cast<std::int64_t>((state >> 16U) % 41U) - 20;
     };

@@ -24,6 +24,7 @@ const aa_node &at(const sweep_status_tree &tree, std::uint32_t index) noexcept {
 }
 
 // Write access: records the written index when a log is attached (D-WP1-0285, Emenda 3).
+// NOLINTNEXTLINE(misc-const-correctness) reason: node written through mut().
 aa_node &mut(sweep_status_tree &tree, std::uint32_t index) noexcept {
     if (tree.log != nullptr) {
         if (tree.log->count < tree.log->capacity) {
@@ -105,6 +106,7 @@ std::uint32_t extreme_node(const sweep_status_tree &tree, std::uint32_t s, walk 
     }
 }
 
+// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_aa_max_depth.
 std::uint32_t insert_at(sweep_status_tree &tree, std::uint32_t t, std::uint32_t seg,
                         const status_order &order) noexcept {
     if (t == 0) {
@@ -124,6 +126,7 @@ std::uint32_t insert_at(sweep_status_tree &tree, std::uint32_t t, std::uint32_t 
 std::uint32_t erase_at(erase_job &job, std::uint32_t t, std::uint32_t seg, walk mode) noexcept;
 
 // Descends one level toward seg by the walk mode, and writes the child back.
+// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_aa_max_depth.
 void erase_child(erase_job &job, std::uint32_t t, std::uint32_t seg, walk mode) noexcept {
     const bool go_left =
         mode == walk::leftmost || (mode == walk::by_compare &&
@@ -140,6 +143,7 @@ void erase_child(erase_job &job, std::uint32_t t, std::uint32_t seg, walk mode) 
 // t holds the segment being erased and has children. Its seg is replaced by the id of its successor
 // (side leftmost) or of its predecessor (side rightmost), and that id is erased from the subtree it
 // came from, by id.
+// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_aa_max_depth.
 void replace_by_neighbour(erase_job &job, std::uint32_t t, walk side) noexcept {
     const bool successor = side == walk::leftmost;
     const std::uint32_t from = successor ? at(job.tree, t).right : at(job.tree, t).left;
@@ -185,6 +189,7 @@ std::uint32_t restore_links(sweep_status_tree &tree, std::uint32_t t) noexcept {
     return root;
 }
 
+// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_aa_max_depth.
 std::uint32_t erase_at(erase_job &job, std::uint32_t t, std::uint32_t seg, walk mode) noexcept {
     if (t == 0) {
         job.fault = true; // the segment is not in the tree: an internal order fault

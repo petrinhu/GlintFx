@@ -17,6 +17,7 @@ bool append_id(const batch_allocator &allocator, pod_buffer<std::uint32_t> &out,
 
 // In-order walk of the subtree at t, keeping only the nodes whose side is 0. A node with side > 0
 // (or < 0) hides its own subtree on that side, so the walk goes to the other side only.
+// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_aa_max_depth.
 bool collect_from(const band_query &query, std::uint32_t t,
                   pod_buffer<std::uint32_t> &out) noexcept {
     if (t == 0) {

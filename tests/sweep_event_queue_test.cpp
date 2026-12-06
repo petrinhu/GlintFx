@@ -56,7 +56,7 @@ void pushed_then_popped_come_out_sorted_and_complete() {
     queue.less = by_key;
 
     std::uint32_t state = 9001U;
-    auto next = [&state](std::uint32_t modulus) -> std::uint32_t {
+    const auto next = [&state](std::uint32_t modulus) -> std::uint32_t {
         state = state * 1664525U + 1013904223U;
         return (state >> 8U) % modulus;
     };

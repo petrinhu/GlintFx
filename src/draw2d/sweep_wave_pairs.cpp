@@ -2,6 +2,7 @@
 #include "draw2d/sweep_wave_pairs.hpp"
 
 #include <algorithm>
+#include <iterator>
 
 #include "draw2d/crossing_order.hpp"
 #include "draw2d/polygon_pair.hpp"
@@ -66,7 +67,7 @@ bool cut_pair(const batch_allocator &allocator, const pod_buffer<polygon_piece> 
     if (proper && rounded_point_moved(a, b, outcome.splits[0].point)) {
         out.moved = true;
     }
-    for (std::uint32_t k = 0; k < outcome.split_count; ++k) {
+    for (std::uint32_t k = 0; k < outcome.split_count && k < std::size(outcome.splits); ++k) {
         const pair_split &split = outcome.splits[k];
         const std::uint32_t target = split.target == 0 ? pair.a : pair.b;
         if (!append_cut(allocator, target, split.point, out)) {

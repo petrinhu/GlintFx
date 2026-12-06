@@ -16,6 +16,12 @@
 
 namespace glintfx::draw2d {
 
+// Bound on the depth of the recursive AA operations (Andersson: depth <= 2 * ceil(log2(N + 1))).
+// With fewer than 2^33 pieces (n < 2^32 and c <= 2^17) that is at most 68 frames. The recursion in
+// this unit and in sweep_wave_band.cpp is bounded by it; the depth test of the AA tree checks the
+// height.
+inline constexpr std::uint32_t k_aa_max_depth = 68;
+
 struct aa_node {
     std::uint32_t seg;
     std::uint32_t left;

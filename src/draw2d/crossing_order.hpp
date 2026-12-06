@@ -35,4 +35,13 @@ namespace glintfx::draw2d {
                                      glintfx::gltfx_vec2_world c, glintfx::gltfx_vec2_world d,
                                      glintfx::gltfx_vec2_world p) noexcept;
 
+// Side of the crossing of s and t (s = s_left..s_right, t = t_left..t_right) against the line of u
+// (u_left..u_right): sign of the orientation of the crossing point relative to u, +1 left of u's
+// direction, -1 right of it, 0 on it. Degree 4. When the crossing lies on u itself (u is s or t),
+// the answer is 0. Preconditions: s and t are not parallel; u is not degenerate.
+[[nodiscard]] int
+side_of_crossing(glintfx::gltfx_vec2_world s_left, glintfx::gltfx_vec2_world s_right,
+                 glintfx::gltfx_vec2_world t_left, glintfx::gltfx_vec2_world t_right,
+                 glintfx::gltfx_vec2_world u_left, glintfx::gltfx_vec2_world u_right) noexcept;
+
 } // namespace glintfx::draw2d

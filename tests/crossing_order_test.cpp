@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <print>
 #include <string_view>
 
@@ -28,6 +29,7 @@ using glintfx::gltfx_vec2_world;
 using glintfx::draw2d::compare_crossing_points;
 using glintfx::draw2d::compare_crossing_to_point;
 using glintfx::draw2d::compare_edges_at_x;
+using glintfx::draw2d::side_of_crossing;
 
 namespace {
 
@@ -222,6 +224,107 @@ void antisymmetry_and_transitivity() {
     count_case(bad == 0, "antissimetria e transitividade");
 }
 
+// side_of_crossing(s, t, u): the side of the crossing of s and t against the line of u. The oracle
+// finds the crossing by Cramer's rule on the two lines n.p = c (a formula of its own, not the one
+// the predicate uses), so degree 4 stays inside int64 for |coord| <= 2^10.
+int oracle_side_of_crossing(ipt sl, ipt sr, ipt tl, ipt tr, ipt ul, ipt ur) {
+    const ipt ns{-(sr.y - sl.y), sr.x - sl.x};
+    const ipt nt{-(tr.y - tl.y), tr.x - tl.x};
+    const std::int64_t cs = ns.x * sl.x + ns.y * sl.y;
+    const std::int64_t ct = nt.x * tl.x + nt.y * tl.y;
+    const std::int64_t den = ns.x * nt.y - ns.y * nt.x;
+    const std::int64_t xn = cs * nt.y - ns.y * ct;
+    const std::int64_t yn = ns.x * ct - cs * nt.x;
+    const ipt dir = sub(ur, ul);
+    const std::int64_t orient = dir.x * (yn - ul.y * den) - dir.y * (xn - ul.x * den);
+    return sgn(orient) * sgn(den);
+}
+
+// Grid, seeded family and exact ties, each scaled by 2^k: the sign must match the oracle, and the
+// tie (u through the crossing) must answer 0, and one unit off must not.
+void side_of_crossing_matches_oracle(int scale_exp) {
+    std::size_t cases = 0;
+    std::size_t wrong = 0;
+    std::size_t ties = 0;
+    std::size_t nudged = 0;
+    std::uint32_t state = 777U;
+    auto next = [&state]() -> std::int64_t {
+        state = state * 1664525U + 1013904223U;
+        return static_cast<std::int64_t>((state >> 16U) % 41U) - 20;
+    };
+    for (int trial = 0; trial < 3000; ++trial) {
+        const ipt s0{next(), next()};
+        const ipt s1{next(), next()};
+        const ipt t0{next(), next()};
+        const ipt t1{next(), next()};
+        const ipt u0{next(), next()};
+        const ipt u1{next(), next()};
+        if (cross(sub(s1, s0), sub(t1, t0)) == 0 || (u0.x == u1.x && u0.y == u1.y) ||
+            (s0.x == s1.x && s0.y == s1.y)) {
+            continue;
+        }
+        const int want = oracle_side_of_crossing(s0, s1, t0, t1, u0, u1);
+        const int got =
+            side_of_crossing(world(s0, scale_exp), world(s1, scale_exp), world(t0, scale_exp),
+                             world(t1, scale_exp), world(u0, scale_exp), world(u1, scale_exp));
+        ++cases;
+        if (got != want) {
+            ++wrong;
+        }
+        // The tie: u is the line through the crossing, taken as the segment (c, c + (1, 0)) with
+        // the crossing c integral. Then nudging one end by one unit must give a nonzero side.
+        const std::int64_t den = cross(sub(s1, s0), sub(t1, t0));
+        const std::int64_t num = cross(sub(t0, s0), sub(t1, t0));
+        if (num % den != 0) {
+            continue;
+        }
+        const std::int64_t tau = num / den;
+        const ipt c{s0.x + tau * (s1.x - s0.x), s0.y + tau * (s1.y - s0.y)};
+        if (std::llabs(c.x) > 1024 || std::llabs(c.y) > 1024) {
+            continue;
+        }
+        // u runs through c with c in its middle, so the crossing lies on u: side 0.
+        const ipt ua{c.x - 1, c.y - 1};
+        const ipt ub{c.x + 1, c.y + 1};
+        const int tie =
+            side_of_crossing(world(s0, scale_exp), world(s1, scale_exp), world(t0, scale_exp),
+                             world(t1, scale_exp), world(ua, scale_exp), world(ub, scale_exp));
+        ++ties;
+        if (tie != 0) {
+            ++wrong;
+        }
+        // One unit off: the end ub moves by (0, 1), so c leaves the line and the side is nonzero.
+        const ipt off{c.x + 1, c.y + 2};
+        const int near =
+            side_of_crossing(world(s0, scale_exp), world(s1, scale_exp), world(t0, scale_exp),
+                             world(t1, scale_exp), world(ua, scale_exp), world(off, scale_exp));
+        const int near_want = oracle_side_of_crossing(s0, s1, t0, t1, ua, off);
+        ++nudged;
+        if (near != near_want || near == 0) {
+            ++wrong;
+        }
+    }
+    std::println("crossing_order_test: lado do cruzamento escala 2^{} casos={} empates={} "
+                 "quase={} errados={}",
+                 scale_exp, cases, ties, nudged, wrong);
+    g_cases += static_cast<int>(cases + ties + nudged);
+    count_case(cases > 0 && ties > 0 && wrong == 0, "lado do cruzamento: sinais e empates batem");
+}
+
+// s is u itself, or t is u: the crossing lies on u, so the answer is 0 and the predicate need not
+// be called for it.
+void side_of_crossing_on_its_own_segment_is_zero() {
+    const ipt a{-2, -2};
+    const ipt b{2, 2};
+    const ipt c{-2, 2};
+    const ipt d{2, -2};
+    const int on_s = side_of_crossing(world(a, 0), world(b, 0), world(c, 0), world(d, 0),
+                                      world(a, 0), world(b, 0));
+    const int on_t = side_of_crossing(world(a, 0), world(b, 0), world(c, 0), world(d, 0),
+                                      world(c, 0), world(d, 0));
+    count_case(on_s == 0 && on_t == 0, "lado do cruzamento sobre s ou t: sinal 0");
+}
+
 // A crossing that lies exactly on a stored point: the answer is 0.
 void crossing_on_its_own_point_is_zero() {
     const ipt a{-2, -2};
@@ -240,6 +343,10 @@ GLINTFX_TEST(crossing_order_test_main) {
         exhaustive_grid_matches_oracle(k, "pontos");
     }
     heights_match_oracle();
+    for (int k = -100; k <= 100; k += 100) {
+        side_of_crossing_matches_oracle(k);
+    }
+    side_of_crossing_on_its_own_segment_is_zero();
     antisymmetry_and_transitivity();
     crossing_on_its_own_point_is_zero();
     std::println("crossing_order_test: casos={}", g_cases);

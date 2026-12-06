@@ -252,4 +252,72 @@ int compare_edges_at_x(gltfx_vec2_world a, gltfx_vec2_world b, gltfx_vec2_world 
            wide_int::sign_of(e2);
 }
 
+// Side of the crossing of s and t against the line of u. With p = s.l + tau (s.r - s.l), tau = N /
+// D, D = cross(S, T) and N = cross(t.l - s.l, T): the orientation cross(U, p - u.l) is A + tau B,
+// with A = cross(U, s.l - u.l) and B = cross(U, S). Times D it is E = D A + N B, so the side is
+// sign(E) sign(D). Degree 4: the filter's permanent is built on the same tree.
+int side_of_crossing(gltfx_vec2_world s_left, gltfx_vec2_world s_right, gltfx_vec2_world t_left,
+                     gltfx_vec2_world t_right, gltfx_vec2_world u_left,
+                     gltfx_vec2_world u_right) noexcept {
+    const auto same = [](gltfx_vec2_world p, gltfx_vec2_world q) {
+        return p.x == q.x && p.y == q.y;
+    };
+    if ((same(u_left, s_left) && same(u_right, s_right)) ||
+        (same(u_left, s_right) && same(u_right, s_left)) ||
+        (same(u_left, t_left) && same(u_right, t_right)) ||
+        (same(u_left, t_right) && same(u_right, t_left))) {
+        return 0;
+    }
+    const std::array<double, 12> values{s_left.x, s_left.y, s_right.x, s_right.y,
+                                        t_left.x, t_left.y, t_right.x, t_right.y,
+                                        u_left.x, u_left.y, u_right.x, u_right.y};
+    if (all_in_window(values)) {
+        const fpt sl = flift(s_left);
+        const fpt sr = flift(s_right);
+        const fpt tl = flift(t_left);
+        const fpt tr = flift(t_right);
+        const fpt ul = flift(u_left);
+        const fpt ur = flift(u_right);
+        const fv Sx = sub(sr.x, sl.x);
+        const fv Sy = sub(sr.y, sl.y);
+        const fv Tx = sub(tr.x, tl.x);
+        const fv Ty = sub(tr.y, tl.y);
+        const fv Lx = sub(tl.x, sl.x);
+        const fv Ly = sub(tl.y, sl.y);
+        const fv Ux = sub(ur.x, ul.x);
+        const fv Uy = sub(ur.y, ul.y);
+        const fv D = sub(mul(Sx, Ty), mul(Sy, Tx));
+        const fv N = sub(mul(Lx, Ty), mul(Ly, Tx));
+        const fv A = sub(mul(Ux, sub(sl.y, ul.y)), mul(Uy, sub(sl.x, ul.x)));
+        const fv B = sub(mul(Ux, Sy), mul(Uy, Sx));
+        const fv E = add(mul(D, A), mul(N, B));
+        const std::optional<int> sd = certified_sign(D);
+        const std::optional<int> se = certified_sign(E);
+        if (sd && se) {
+            return *se * *sd;
+        }
+    }
+    const int base = common_base(values);
+    const wpt wsl = wp(s_left, base);
+    const wpt wsr = wp(s_right, base);
+    const wpt wtl = wp(t_left, base);
+    const wpt wtr = wp(t_right, base);
+    const wpt wul = wp(u_left, base);
+    const wpt wur = wp(u_right, base);
+    const whole Sx = wsub(wsr.x, wsl.x);
+    const whole Sy = wsub(wsr.y, wsl.y);
+    const whole Tx = wsub(wtr.x, wtl.x);
+    const whole Ty = wsub(wtr.y, wtl.y);
+    const whole Lx = wsub(wtl.x, wsl.x);
+    const whole Ly = wsub(wtl.y, wsl.y);
+    const whole Ux = wsub(wur.x, wul.x);
+    const whole Uy = wsub(wur.y, wul.y);
+    const whole D = wsub(wmul(Sx, Ty), wmul(Sy, Tx));
+    const whole N = wsub(wmul(Lx, Ty), wmul(Ly, Tx));
+    const whole A = wsub(wmul(Ux, wsub(wsl.y, wul.y)), wmul(Uy, wsub(wsl.x, wul.x)));
+    const whole B = wsub(wmul(Ux, Sy), wmul(Uy, Sx));
+    const whole E = wadd(wmul(D, A), wmul(N, B));
+    return wide_int::sign_of(E) * wide_int::sign_of(D);
+}
+
 } // namespace glintfx::draw2d

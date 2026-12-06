@@ -23,7 +23,7 @@
 
 ## 1. Veredito
 
-**Rodada 1 do revisor de API: reprovada. Esta versão é a da rodada 2, a última.** O autor não aprova a própria API. O revisor confere três lugares: a seção 2 (o texto), a seção 9 (R1 a R11) e a seção 10 (divergências entre o plano e o código, e os pontos marcados para ele).
+**Rodada 2 do revisor de API: aprovada** (`.trabalho/w9b/revisao-api-ninepatch-r2.md`, fora do repositório). A única ressalva de redação dela está fechada nesta versão: o comentário de `gltfx_nine_patch` promete só os pixels de `draw_texture()`, e a comparação dos campos comuns do vértice saiu do cabeçalho e ficou no oráculo da N5 (seção 7). A condição da DIV-3 segue antes da N1. **A rodada 1 tinha reprovado**, e o resto desta seção conta como. O autor não aprova a própria API. O revisor confere três lugares: a seção 2 (o texto), a seção 9 (R1 a R11) e a seção 10 (divergências entre o plano e o código, e os pontos marcados para ele).
 
 O veredito da rodada 1 está em `.trabalho/w9b/revisao-api-ninepatch-r1.md`, fora do repositório. Ele reprovou por três itens e uma condição:
 - duas promessas de layout sem `Proved by:` (item 1);
@@ -206,9 +206,7 @@ struct gltfx_nine_patch_border_widths {
 // tint, rectangle and layer, for a region that has a width and a height, at the full-size level
 // of the texture (SAMPLING AT THE CUTS).
 // Proved by: renderer_2d_impl_test (a frame left at its defaults, counted once as drawn and
-// sending no vertex; with fill_center set, each vertex carries the position, the texture
-// coordinate, the color and the projective weight of the matching draw_texture() vertex, bit
-// for bit, and the limits 0 and 1 on both axes).
+// sending nothing; with fill_center set, checked over a fake GL against draw_texture()).
 // Proved by: draw2d_nine_patch_parity_test (a frame left at its defaults painting no pixel; with
 // fill_center set, the pixels of draw_texture()).
 struct gltfx_nine_patch {
@@ -509,7 +507,7 @@ O comentário do topo de `nine_patch.hpp` é um bloco só, do primeiro `//` ao �
 **Os oráculos, para quem escrever os testes:**
 - N2: valores decididos no teste, nunca copiados da implementação. A contagem impressa é 9, e zero regiões varridas reprova (critério da linha `R2D-NINEPATCH` e do plano).
 - N3: as regras do CSS citadas no próprio teste.
-- N5: as fronteiras da N2 e, para a moldura sem cortes e sem larguras com `fill_center` ligado, os campos comuns dos vértices de um `draw_texture()`: posição, coordenada de textura, cor e peso projetivo, bit a bit, com os limites 0 e 1 nos dois eixos. Os vértices inteiros não se comparam, porque a moldura tem formato próprio, de 52 bytes contra 36 (seção 4). O plano recusa comparar com nove `draw_texture()`, porque cada um recalcularia a própria borda (dor 1). Comparar uma moldura sem cortes e sem larguras com um único `draw_texture()` não cai nessa armadilha, porque ali só existe um pedaço.
+- N5: as fronteiras da N2 e, para a moldura sem cortes e sem larguras com `fill_center` ligado, os campos comuns dos vértices de um `draw_texture()`: posição, coordenada de textura, cor e peso projetivo, bit a bit, com os limites 0 e 1 nos dois eixos. Os vértices inteiros não se comparam, porque a moldura tem formato próprio, de 52 bytes contra 36 (seção 4). Essa comparação de campos é do teste e desta prosa, e não do comentário público: ali a promessa é só a de pixel, os mesmos pixels de `draw_texture()`, e a linha `Proved by:` do `renderer_2d_impl_test` não descreve o vértice interno (ressalva da revisão r2). O plano recusa comparar com nove `draw_texture()`, porque cada um recalcularia a própria borda (dor 1). Comparar uma moldura sem cortes e sem larguras com um único `draw_texture()` não cai nessa armadilha, porque ali só existe um pedaço.
 - N7: os vértices de `draw_nine_patch()` sobre `atlas.texture()` e `atlas.region_of(slot)`.
 
 ---

@@ -5024,15 +5024,14 @@ jobs:
             if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
             return [int]$m.Matches[0].Groups[1].Value
           }
-          $padrao = '^png_hostile_sweep_test$'
+          $padrao = '^png_hostile_sweep_test_shard_'
           $total = Get-TotalCtest @()
           $semVarredura = Get-TotalCtest @('-E', $padrao)
-          $varredura = Get-TotalCtest @('-R', $padrao)
+          $naSuite = Get-TotalCtest @('-R', $padrao)
           if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
-          if ($varredura -ne 1) { Write-Error "o filtro da varredura casou $varredura teste(s), esperado 1 - GL-40"; exit 1 }
-          if ($semVarredura + $varredura -ne $total) { Write-Error "divisao quebrada: sem_varredura=$semVarredura + varredura=$varredura != total=$total - GL-40"; exit 1 }
-          Write-Host "ok: total=$total = sem_varredura=$semVarredura + varredura=$varredura"
-
+          if ($naSuite -ne 6) { Write-Error "a suite tem $naSuite shard(s), esperado 6 - GL-40"; exit 1 }
+          if ($semVarredura + $naSuite -ne $total) { Write-Error "divisao quebrada: sem_shards=$semVarredura + shards=$naSuite != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = sem_shards=$semVarredura + shards=$naSuite (0 shards rodam neste job)"
 
       # PNC-FASES-SNAPSHOT (L-5h, gemeo do mesmo item do job `windows` -
       # ver o comentario la para a medicao completa): copia LastTest.log
@@ -5042,7 +5041,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
-          ctest --test-dir build-debug -E '^png_hostile_sweep_test$' --no-tests=error --output-on-failure
+          ctest --test-dir build-debug -E '^png_hostile_sweep_test_shard_' --no-tests=error --output-on-failure
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -5136,8 +5135,18 @@ jobs:
   # dos testes de camada (o piso de varredura vazia dele reprovaria este job), e o nome do
   # artefato de captura ja e' publicado pelo `windows-debug`.
   windows-debug-varredura:
-    name: Windows - Debug, varredura hostil
+    name: Windows - Debug, varredura hostil (${{ matrix.grupo }})
     runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - grupo: shards-0-2
+            filtro: '^(png_hostile_sweep_test_shard_0|png_hostile_sweep_test_shard_1|png_hostile_sweep_test_shard_2)$'
+            esperados: 3
+          - grupo: shards-3-5
+            filtro: '^(png_hostile_sweep_test_shard_3|png_hostile_sweep_test_shard_4|png_hostile_sweep_test_shard_5)$'
+            esperados: 3
     timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
@@ -5247,8 +5256,11 @@ jobs:
       # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
       # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
       # reprova aqui antes de qualquer teste rodar.
-      - name: Prova - divisao da suite (varredura hostil)
+      - name: Prova - divisao da suite (varredura hostil, ${{ matrix.grupo }})
         shell: pwsh
+        env:
+          FILTRO_GRUPO: ${{ matrix.filtro }}
+          ESPERADOS: ${{ matrix.esperados }}
         run: |
           function Get-TotalCtest([string[]]$filtro) {
             $out = & ctest --test-dir build-debug -N @filtro 2>&1
@@ -5257,22 +5269,23 @@ jobs:
             if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
             return [int]$m.Matches[0].Groups[1].Value
           }
-          $padrao = '^png_hostile_sweep_test$'
           $total = Get-TotalCtest @()
-          $semVarredura = Get-TotalCtest @('-E', $padrao)
-          $varredura = Get-TotalCtest @('-R', $padrao)
+          $doGrupo = Get-TotalCtest @('-R', $env:FILTRO_GRUPO)
+          $esperados = [int]$env:ESPERADOS
           if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
-          if ($varredura -ne 1) { Write-Error "o filtro da varredura casou $varredura teste(s), esperado 1 - GL-40"; exit 1 }
-          if ($semVarredura + $varredura -ne $total) { Write-Error "divisao quebrada: sem_varredura=$semVarredura + varredura=$varredura != total=$total - GL-40"; exit 1 }
-          Write-Host "ok: total=$total = sem_varredura=$semVarredura + varredura=$varredura"
-      # Varredura hostil de PNG (png_hostile_sweep_test), isolada aqui: 849 s medidos no Debug
-      # Windows, o que fazia o job `windows-debug` estourar o teto de 40 min (execucao 47561807432,
-      # teste 409 de 453). O filtro e' a mesma regex da divisao, com --no-tests=error.
-      - name: Testes (Debug, so a varredura hostil)
+          if ($doGrupo -ne $esperados) { Write-Error "o grupo casou $doGrupo shard(s), esperado $esperados - GL-40"; exit 1 }
+          Write-Host "ok: total=$total, grupo=$doGrupo de $esperados shards"
+
+      # Shards do grupo (ver a matriz) e o teste de uniao, que roda em todo job. Cada shard
+      # pega as variantes de indice global = i mod N (--shard=i/N); os dois grupos juntos cobrem os seis.
+      - name: Testes (Debug, shards do grupo e a uniao)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
+        env:
+          FILTRO_GRUPO: ${{ matrix.filtro }}
         run: |
-          ctest --test-dir build-debug -R '^png_hostile_sweep_test$' --no-tests=error --output-on-failure
+          $regex = $env:FILTRO_GRUPO + '|^png_hostile_sweep_shard_union_test$'
+          ctest --test-dir build-debug -R $regex --no-tests=error --output-on-failure
           exit $LASTEXITCODE
 
   # Item CLANG-JOB da onda W2 (25/08/2026): honra a promessa de robustez

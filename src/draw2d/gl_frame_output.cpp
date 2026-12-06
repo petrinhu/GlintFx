@@ -73,14 +73,16 @@ bool gl_frame_output::add_piece(const piece_list &pieces, const pending_piece &p
         return batch.add_textured_triangles(textured_triangles{pieces.triangle_vertices(piece),
                                                                pieces.triangle_reads(piece),
                                                                pieces.triangle_indices(piece)},
-                                            batch_state{program.program, piece.texture, 0});
+                                            batch_state{program.program, piece.texture, 0,
+                                                        stencil_role::ordinary, piece.pixel_art});
     }
     // A quad carries its texture (0 for none) and where its corners read it (T4b-B1, D-W8-470):
     // a change of texture between two pieces starts another run, in paint order, never reordered.
     // A shadow carries its stencil role (R2D-SPRITE-SHADE H3b): it never shares a run with an
     // ordinary piece, and draw_batch() gives its run the passes of shadow_group.hpp.
-    return batch.add_textured_quad(piece.corners, piece.texture_corners, piece.color,
-                                   batch_state{program.program, piece.texture, 0, piece.stencil});
+    return batch.add_textured_quad(
+        piece.corners, piece.texture_corners, piece.color,
+        batch_state{program.program, piece.texture, 0, piece.stencil, piece.pixel_art});
 }
 
 std::size_t gl_frame_output::add_pieces_in_paint_order(piece_list &pieces,

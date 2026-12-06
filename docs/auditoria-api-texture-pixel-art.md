@@ -34,7 +34,8 @@ vec2 pixel_art_uv(vec2 uv, vec2 size) {
     vec2 t = uv * size;                        // uv já dividido por q (projetivo)
     vec2 base = floor(t) + 0.5;                // centro do texel
     vec2 d = t - base;                         // em [-0.5, 0.5)
-    vec2 w = clamp(fwidth(t), vec2(1e-5), vec2(1.0));  // largura da junta, um pixel de tela
+    vec2 f = fwidth(t);
+    vec2 w = clamp(f - 0.125 * f * (1.0 - f), vec2(1.0 / 65536.0), vec2(1.0));  // junta, eps = 1/8 (emenda abaixo)
     vec2 r = clamp((d - 0.5) / w + 0.5, 0.0, 1.0);     // junta à direita: 0 no miolo, 1 no vizinho
     vec2 l = clamp((-d - 0.5) / w + 0.5, 0.0, 1.0);    // junta à esquerda
     return (base + r - l) / size;              // GL_LINEAR mistura só dentro da junta
@@ -49,6 +50,17 @@ Por que cada restrição de D-WP1-0261 vale:
 4. **Ampliado com fator inteiro, alinhado:** com fator `k`, `w = 1/k`. Os centros dos pixels caem em `d = ±1/(2k)`, `±3/(2k)`, ...; a borda da junta é `d = 0.5 - 1/(2k)`, que coincide com o centro do último pixel do miolo. Lá `r = 0` exato. Para `k = 2`, os valores são dyádicos e a conta é exata em ponto flutuante. Para `k = 3`, o erro de arredondamento deixa o peso da mistura em torno de 1e-7, abaixo de meio passo de 8 bits. O teste vai provar isso; não há tolerância nova (frase 4).
 5. **Reduzido ou do tamanho dela, como `linear`:** `fwidth(t) >= 1` (texel menor que pixel, minificação) faz `w = 1`, e então `r - l = d` exato: a coordenada volta a ser `T` e o resultado é o do `linear` por construção, não por tolerância. Para os níveis reduzidos, `textureGrad` recebe as derivadas originais de `uv` (as de `textureProj`), então o nível escolhido é o mesmo do `linear` (frase 5).
 6. **Derivadas em fluxo uniforme:** o ramo fica em `if (u_textured == 3)`, que é uniforme; `fwidth` e `dFdx` ficam legais.
+
+**Emenda de 06/12/2026: ε = 1/8 (commit `1d712864`).** O item 4 acima descreve a fórmula de antes da emenda. Com `w = 1/k`, a borda da rampa caía exatamente no centro do último pixel do miolo; qualquer erro de precisão na derivada misturava o texel vizinho e mudava o byte. A fórmula agora estreita a faixa: `w = f - (1/8)·f·(1 - f)`, com `f = fwidth(t)`. Em fator inteiro `k >= 2`, a borda fica a `(1/8)(1 - 1/k)/2` pixel de tela do centro. Com `f >= 1` o `w` segue 1, e a restrição 5 não muda. O piso passa a ser `1/65536`, como nas restrições acima.
+
+**Decisão do líder sobre o fator 1, de 06/12/2026, texto exato: "Trocar a prova no tamanho 1 (Recomendado)".** No fator 1 a faixa tem largura 1 e a borda cai no centro do texel. Por isso a perturbação Pt não é exigida nesse fator, e a promessa "amostrado como o `linear`" fica com a sua prova própria. Duas provas a substituem:
+
+- **(a) Esboço local, fora do commit:** o `linear` com a mesma perturbação também falha no fator 1, nos dois modos de sRGB (4x2: 2 de 8 pixels iguais; 3x2: 3 de 6). Prova que a exigência Pt no fator 1 contradiz a promessa, e não a fórmula.
+- **(b) Célula `LN1` no teste:** o `linear` é igual ao `nearest`, byte a byte, no fator 1, nas duas texturas e nos dois níveis de mip, em cada perna do CI.
+
+Com ε = 1/8, a perturbação Pt continua obrigatória e passa nos fatores 2, 3, 4, 5 e 8 (e falha na fórmula antiga, em todos os fatores).
+
+**Contagem:** a imagem final, sem perturbação, roda 1600 células com 0 reprovadas, nos fatores 1, 2, 3, 4, 5 e 8, com as texturas 4x2 e 3x2 e os dois níveis de mip, na perna Linux (Mesa 26.2.7, llvmpipe). A perna Windows do CI não foi medida nesta correção.
 
 **Os limites de `w`**
 

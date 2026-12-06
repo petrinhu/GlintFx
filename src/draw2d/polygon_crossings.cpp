@@ -112,10 +112,9 @@ bool apply_wave(const batch_allocator &allocator, pod_buffer<polygon_piece> &swe
 // The state of the chain of waves: the pieces the next wave sweeps, a buffer for the cut result,
 // and the report the waves fill.
 struct wave_chain {
-    // reason: reference member, bound by aggregate init at every construction site; a default
-    // initializer (default_batch_allocator()) would let a site that forgets the caller's allocator
-    // compile and silently bypass it, including the failing allocator of the out-of-memory tests
-    // (R3).
+    // Motive (Emenda 6): a default initializer would let a construction site forget the
+    // caller's allocator and bypass it, including the failing allocator of the R3 tests.
+    // reason: reference member, bound by aggregate init at every construction site.
     // cppcheck-suppress uninitMemberVarNoCtor
     const batch_allocator &allocator;
     crossing_report &report;

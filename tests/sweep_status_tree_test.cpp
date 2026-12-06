@@ -89,31 +89,52 @@ struct check_result {
     std::size_t height = 0;
 };
 
-// Complete check of the subtree at t: rules, in-order keys, and the depth of the deepest node.
-// NOLINTNEXTLINE(misc-no-recursion) reason: AA tree recursion, depth <= 2 log2(N+1) (D-WP1-0284)
-void walk(const sweep_status_tree &tree, std::uint32_t t, std::size_t depth,
-          const std::vector<std::uint32_t> &keys, std::int64_t &last, check_result &result) {
-    if (t == 0) {
-        return;
+// Complete check of the whole tree: rules, in-order keys, and the depth of the deepest node. An
+// explicit stack instead of recursion: each frame is a node, its depth, and whether its left side
+// is already done. The stack never holds more than k_max_depth + 2 frames, because a frame deeper
+// than k_max_depth fails the check when it is first read.
+void walk(const sweep_status_tree &tree, std::uint32_t root, const std::vector<std::uint32_t> &keys,
+          std::int64_t &last, check_result &result) {
+    struct frame {
+        std::uint32_t node = 0;
+        std::size_t depth = 0;
+        bool left_done = false;
+    };
+    std::array<frame, k_max_depth + 2> stack{};
+    std::size_t top = 0;
+    if (root != 0) {
+        stack[top++] = frame{root, 1, false};
     }
-    if (depth > k_max_depth) {
-        result.ok = false;
-        return;
+    while (top > 0) {
+        const frame current = stack[top - 1];
+        if (current.depth > k_max_depth) {
+            result.ok = false;
+            return;
+        }
+        const aa_node &n = tree.nodes.data[current.node];
+        if (!current.left_done) {
+            if (current.depth > result.height) {
+                result.height = current.depth;
+            }
+            if (!node_rules_ok(tree, current.node)) {
+                result.ok = false;
+            }
+            stack[top - 1].left_done = true;
+            if (n.left != 0) {
+                stack[top++] = frame{n.left, current.depth + 1, false};
+            }
+            continue;
+        }
+        if (static_cast<std::int64_t>(keys[n.seg]) <= last) {
+            result.ok = false;
+        }
+        last = static_cast<std::int64_t>(keys[n.seg]);
+        ++result.count;
+        --top;
+        if (n.right != 0) {
+            stack[top++] = frame{n.right, current.depth + 1, false};
+        }
     }
-    const aa_node &n = tree.nodes.data[t];
-    if (depth > result.height) {
-        result.height = depth;
-    }
-    if (!node_rules_ok(tree, t)) {
-        result.ok = false;
-    }
-    walk(tree, n.left, depth + 1, keys, last, result);
-    if (static_cast<std::int64_t>(keys[n.seg]) <= last) {
-        result.ok = false;
-    }
-    last = static_cast<std::int64_t>(keys[n.seg]);
-    ++result.count;
-    walk(tree, n.right, depth + 1, keys, last, result);
 }
 
 // Complete check: sentinel untouched, rules and order everywhere, count, and height <= 2
@@ -126,7 +147,7 @@ check_result check_full(const sweep_status_tree &tree, std::size_t expected,
         result.ok = false;
     }
     std::int64_t last = -1;
-    walk(tree, tree.root, 1, keys, last, result);
+    walk(tree, tree.root, keys, last, result);
     if (result.count != expected) {
         result.ok = false;
     }
@@ -477,4 +498,32 @@ GLINTFX_TEST(sweep_status_tree_test_main) {
     run_size(std::size_t{1} << 16, 1024);
     std::println("sweep_status_tree_test: casos={}", g_cases);
     GLINTFX_CHECK(g_cases > 0);
+}
+
+// The visit counter against a value worked out by hand from the AA definition, for three keys
+// inserted in ascending order 1, 2, 3 (segments 0, 1, 2):
+//   insert 0 into the empty tree: no node is visited, 0 visits.
+//   insert 1: the descent visits the root (segment 0) and goes right into an empty slot, 1 visit.
+//     The rebalance does nothing: the root has no left child and no level-2 grandchild. The tree is
+//     root 0 with right child 1.
+//   insert 2: the descent visits the root (0) and node 1, then goes right into an empty slot, 2
+//     visits. The split at the root rotates left (its right child and grandchild are both level 1),
+//     so the root becomes segment 1 (key 2), with children 0 and 2.
+//   total: 0 + 1 + 2 = 3 visits, and the root is segment 1. The value is written here, not read
+//   from the program: a counter that stops counting makes this case red.
+GLINTFX_TEST(sweep_status_tree_visits_by_hand) {
+    const std::vector<std::uint32_t> keys = {1, 2, 3};
+    const glintfx::draw2d::status_order order{by_key, &keys};
+    const glintfx::draw2d::batch_allocator allocator = glintfx::draw2d::default_batch_allocator();
+    sweep_status_tree tree;
+    count_case(glintfx::draw2d::status_init(allocator, tree), "visitas a mao: arvore criada");
+    count_case(tree.visits == 0, "visitas a mao: zero visitas antes da primeira insercao");
+    for (std::uint32_t seg = 0; seg < 3; ++seg) {
+        count_case(glintfx::draw2d::status_insert(allocator, tree, seg, order) == status_op::ok,
+                   "visitas a mao: insercao ok");
+    }
+    count_case(tree.visits == 3, "visitas a mao: 0 + 1 + 2 = 3 nos visitados nas tres insercoes");
+    count_case(tree.nodes.data[tree.root].seg == 1,
+               "visitas a mao: raiz e o segmento da chave 2 apos a rotacao");
+    glintfx::draw2d::status_release(allocator, tree);
 }

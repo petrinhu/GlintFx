@@ -223,6 +223,7 @@ Pedido do critério de pronto da ordem (§3, P0): cada decisão do §2 aparece n
 | Pixel real, nos dois sistemas | `draw2d_shapes_parity_test` (existe, `tests/parity/`) | P9 |
 | Contadores somam o total | `frame_report_tally_test` (existe) | P1 |
 | Nomes sem colisão nos cabeçalhos | `header_hygiene_test` (existe) | P1 |
+| Escrita dentro do vetor de cortes do par (`push_split` e o laço de `cut_pair`): nunca passa do fim do vetor de tamanho fixo (D-WP1-0299, D-WP1-0305). Prova estática, sem teste de execução: a guarda é inalcançável por entrada válida, e o vermelho do analisador é o par vermelho e verde da guarda | Portão `clang-tidy` com a regra `clang-analyzer-security.ArrayBound`: rc 1 antes da guarda (`.trabalho/logs-p4/preci-final4.log`, linhas 737 e 1128), rc 0 depois dela (commit `9904b288`) | P4 |
 
 ---
 

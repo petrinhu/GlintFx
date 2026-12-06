@@ -18,10 +18,9 @@ namespace {
 // Everything one wave holds while it runs. The predicate counter is the one the side functions
 // read.
 struct wave_run {
-    // reason: reference member, bound by aggregate init at every construction site; a default
-    // initializer (default_batch_allocator()) would let a site that forgets the caller's allocator
-    // compile and silently bypass it, including the failing allocator of the out-of-memory tests
-    // (R3).
+    // Motive (Emenda 6): a default initializer would let a construction site forget the
+    // caller's allocator and bypass it, including the failing allocator of the R3 tests.
+    // reason: reference member, bound by aggregate init at every construction site.
     // cppcheck-suppress uninitMemberVarNoCtor
     const batch_allocator &allocator;
     const pod_buffer<polygon_piece> &swept_pieces;

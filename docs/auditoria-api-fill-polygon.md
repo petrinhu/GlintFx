@@ -161,7 +161,7 @@ Este bloco entra dentro da classe `renderer_2d`, logo depois de `fill_quad` (lin
 
 > *"For one call, the triangles the library hands to the card are the same on all supported systems."*
 
-Data da decisão do líder: **a confirmar pelo coordenador**. O registro lido (ordem, §3.6) traz a proposta e as opções, sem a resposta datada.
+Data da decisão do líder: **07/12/2026, às 06:13**.
 
 A frase saiu do cabeçalho de `renderer_2d.hpp` num commit próprio, porque ainda não há execução empurrada do ramo com a âncora `polygon_triangulation_test` verde nas pernas Linux e `windows` (Emenda 20, §3.6). Volta ao cabeçalho depois desse verde.
 
@@ -175,9 +175,9 @@ Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed 
 Proved by: frame_report_tally_test (the counters)
 ```
 
-**Nota datada (N1, Emenda 23, item 6): o contorno de 1 ou 2 pontos.** A decisão do líder, verbatim: *"Aceitar e escrever (Recomendado)"*. Data da decisão: **a confirmar pelo coordenador**.
+**Nota datada (N1, Emenda 23, item 6): o contorno de 1 ou 2 pontos.** A decisão do líder, verbatim: *"Aceitar e escrever (Recomendado)"*. Data da decisão: **07/12/2026, às 11:44**.
 
-Frase escrita no cabeçalho de `renderer_2d.hpp`, em inglês: *"An outline of one or two points encloses no area: it draws nothing and is not a refusal."* O comportamento não muda: o contorno não desenha nada e não conta como recusa.
+Frase escrita no cabeçalho de `renderer_2d.hpp`, em inglês: *"An outline of one or two points encloses no area: it is accepted, adds nothing to the fill, and does not change the other outlines of the call."* O comportamento não muda: o contorno não desenha nada e não conta como recusa.
 
 Bloco de provas, igual ao do cabeçalho de `fill_polygon`, com a linha desta decisão:
 

@@ -183,6 +183,11 @@ void report(const cells_context &c, const char *cell, bool ok, const std::string
         ++g_failures;
         std::fprintf(stderr, "draw2d_texture_parity_test: FAIL [srgb=%s] %s %s\n", c.mode, cell,
                      detail.c_str());
+    } else if (!detail.empty()) {
+        // GL-40: a passing cell says what it read (the counts), so an empty scan cannot pass
+        // silently.
+        std::fprintf(stdout, "draw2d_texture_parity_test: ok [srgb=%s] %s %s\n", c.mode, cell,
+                     detail.c_str());
     }
 }
 
@@ -1744,6 +1749,441 @@ std::optional<glintfx::gltfx_gl_context> open_context(glintfx::gltfx_window &win
     return std::nullopt;
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// A4 (R2D-TEXTURE, ordem-atlas-a4.md section 2): the atlas drawing, read pixel by pixel on the real
+// context: Q7 (the quad), T10 (the triangles at the edges), A3-E1 (the triangles by hand), Q1-c (a
+// moved atlas), Q5/T8 (the kept pieces). Each cell prints what it read; zero is a failure (GL-40).
+// ---------------------------------------------------------------------------------------------------------
+// One frame cleared to black, with `draw` as its calls; the frame's report.
+template <typename Draw>
+std::optional<glintfx::gltfx_frame_2d_report> frame_of(const cells_context &c, Draw &&draw) {
+    c.renderer.begin_frame(
+        glintfx::gltfx_frame_2d_desc{.clear_color = glintfx::gltfx_rgba{0.0F, 0.0F, 0.0F, 1.0F}});
+    draw();
+    const auto finished = c.renderer.finish_frame();
+    c.gl.finish();
+    if (finished.has_error()) {
+        return std::nullopt;
+    }
+    return finished.value();
+}
+
+// How many pixels of the box [x0, x0 + w) x [y0, y0 + h) were painted (not black).
+int painted_in(const cells_context &c, int x0, int y0, int w, int h) {
+    int painted = 0;
+    for (const pixel p : read_block(c, x0, y0, w, h)) {
+        painted += (p.red != 0 || p.green != 0 || p.blue != 0) ? 1 : 0;
+    }
+    return painted;
+}
+
+// The vertex at world point `at` whose texel is (u, v) of the image.
+glintfx::gltfx_textured_vertex_2d a4_vertex(glintfx::gltfx_vec2_world at, double u, double v) {
+    return glintfx::gltfx_textured_vertex_2d{at, k_opaque_white, glintfx::gltfx_vec2_texel{u, v}};
+}
+
+// The quadrilateral of Q7: not a rectangle, and its box is the box read below.
+const glintfx::gltfx_quad_world k_a4_quad{
+    {100.0, 60.0}, {200.0, 60.0}, {170.0, 150.0}, {130.0, 150.0}};
+constexpr int k_a4_quad_x = 100;
+constexpr int k_a4_quad_y = 60;
+constexpr int k_a4_quad_w = 100;
+constexpr int k_a4_quad_h = 90;
+
+// Q7: draw_atlas_quad of an image off the origin is equal, pixel by pixel, to draw_texture_quad
+// over atlas.texture() with region_of(), for the four mirrors; a released receipt paints nothing.
+void cell_a4_quad_equals_texture_quad(const cells_context &c) {
+    auto q = make_quarters_atlas(c);
+    if (!q.has_value()) {
+        return;
+    }
+    report(c, "Q7 a celula da imagem nao comeca na origem", q->image.rect.x != 0);
+    const glintfx::gltfx_rslt<glintfx::gltfx_rect_texel> region = q->atlas.region_of(q->image);
+    if (region.has_error()) {
+        report(c, "Q7 region_of", false, code_name(region.err()));
+        return;
+    }
+    struct mirror_row {
+        glintfx::gltfx_texture_mirror mirror = glintfx::gltfx_texture_mirror::none;
+        const char *name = "";
+    };
+    const std::array<mirror_row, 4> mirrors{{
+        {glintfx::gltfx_texture_mirror::none, "none"},
+        {glintfx::gltfx_texture_mirror::flip_left_right, "flip_left_right"},
+        {glintfx::gltfx_texture_mirror::flip_top_bottom, "flip_top_bottom"},
+        {glintfx::gltfx_texture_mirror::flip_left_right_and_top_bottom,
+         "flip_left_right_and_top_bottom"},
+    }};
+    for (const mirror_row &m : mirrors) {
+        const auto by_receipt = frame_of(c, [&] {
+            c.renderer.draw_atlas_quad(q->atlas, {q->image, m.mirror, k_opaque_white}, k_a4_quad);
+        });
+        const std::vector<pixel> first =
+            read_block(c, k_a4_quad_x, k_a4_quad_y, k_a4_quad_w, k_a4_quad_h);
+        const auto by_texture = frame_of(c, [&] {
+            c.renderer.draw_texture_quad(
+                q->atlas.texture(),
+                glintfx::gltfx_texture_paint{{region.value(), m.mirror}, k_opaque_white},
+                k_a4_quad);
+        });
+        int different = 0;
+        int painted = 0;
+        std::size_t at = 0;
+        for (const pixel got : read_block(c, k_a4_quad_x, k_a4_quad_y, k_a4_quad_w, k_a4_quad_h)) {
+            different += is_exact(got, first[at].red, first[at].green, first[at].blue) ? 0 : 1;
+            painted += (first[at].red != 0 || first[at].green != 0 || first[at].blue != 0) ? 1 : 0;
+            ++at;
+        }
+        const std::string what =
+            std::string("Q7 quad por atlas igual a draw_texture_quad, espelho ") + m.name +
+            ": pixel a pixel";
+        report(c, what.c_str(),
+               by_receipt.has_value() && by_texture.has_value() && different == 0 && painted > 0,
+               "lidos " + std::to_string(at) + ", diferentes " + std::to_string(different) +
+                   ", pintados " + std::to_string(painted));
+    }
+    report(c, "Q7 quad: a funcao de referencia pintou", q->atlas.texture().is_open(),
+           "textura do atlas aberta");
+    const glintfx::gltfx_rslt<void> released = q->atlas.release_slot(q->image);
+    if (released.has_error()) {
+        report(c, "Q7 liberar a imagem", false, code_name(released.err()));
+        return;
+    }
+    const auto stale = frame_of(c, [&] {
+        c.renderer.draw_atlas_quad(
+            q->atlas, {q->image, glintfx::gltfx_texture_mirror::none, k_opaque_white}, k_a4_quad);
+    });
+    const int stale_painted = painted_in(c, k_a4_quad_x, k_a4_quad_y, k_a4_quad_w, k_a4_quad_h);
+    report(c, "Q7 recibo velho: nada pintado, e contado como stale_region",
+           stale.has_value() && stale->pieces_refused_stale_region == 1 &&
+               stale->pieces_drawn == 0 && stale_painted == 0,
+           "pintados " + std::to_string(stale_painted));
+}
+
+// T10: a triangle whose texel touches the edge of its image reads only that image, the blue
+// neighbour never shows; a texel past the edge is REFUSED (region_out_of_range), not clamped; a
+// released receipt paints nothing in either call.
+void cell_a4_triangles_stay_in_the_cell(const cells_context &c) {
+    auto atlas = make_atlas(c, 32, 1, 0);
+    if (!atlas.has_value()) {
+        return;
+    }
+    const auto red = add_solid(c, *atlas, {4, 4}, k_px_red);
+    const auto blue = add_solid(c, *atlas, {4, 4}, k_px_blue);
+    if (!red.has_value() || !blue.has_value()) {
+        return;
+    }
+    // The square (100.3, 50.3), 6 x 6 world, over texels (0,0)..(4,4) of the red image (1.5 per
+    // texel).
+    const glintfx::gltfx_vec2_world origin{100.3, 50.3};
+    const double scale = 1.5;
+    const std::array<glintfx::gltfx_textured_vertex_2d, 6> square{
+        a4_vertex(origin, 0.0, 0.0),
+        a4_vertex({origin.x + 4 * scale, origin.y}, 4.0, 0.0),
+        a4_vertex({origin.x + 4 * scale, origin.y + 4 * scale}, 4.0, 4.0),
+        a4_vertex(origin, 0.0, 0.0),
+        a4_vertex({origin.x + 4 * scale, origin.y + 4 * scale}, 4.0, 4.0),
+        a4_vertex({origin.x, origin.y + 4 * scale}, 0.0, 4.0),
+    };
+    const auto drawn = frame_of(c, [&] {
+        c.renderer.fill_atlas_triangles(*atlas, glintfx::gltfx_atlas_triangles{*red, square});
+    });
+    const atlas_reading on_edges = [&] {
+        atlas_reading out;
+        out.drawn = drawn.has_value();
+        const atlas_reading r = read_rect(c, rect(100.3, 50.3, 6, 6), k_px_red);
+        out.read = r.read;
+        out.wrong = r.wrong;
+        return out;
+    }();
+    report(c, "T10 triangulos nas bordas da imagem: o quadro termina com valor", on_edges.drawn);
+    report(c, "T10 nas bordas: 36 pixels, todos vermelho exato, nenhum azul do vizinho",
+           on_edges.read == 36 && on_edges.wrong == 0, text_of(on_edges));
+
+    // A texel 0.5 past the right edge: refused as region_out_of_range, nothing painted there.
+    const std::array<glintfx::gltfx_textured_vertex_2d, 3> past{
+        a4_vertex({200.3, 50.3}, 0.0, 0.0),
+        a4_vertex({200.3 + 4.5 * scale, 50.3}, 4.5, 0.0),
+        a4_vertex({200.3, 50.3 + 4 * scale}, 0.0, 4.0),
+    };
+    const auto refused = frame_of(c, [&] {
+        c.renderer.fill_atlas_triangles(*atlas, glintfx::gltfx_atlas_triangles{*red, past});
+    });
+    const int past_painted = painted_in(c, 200, 50, 20, 20);
+    report(c, "T10 texel fora da imagem: recusado por region_out_of_range, nada pintado",
+           refused.has_value() && refused->pieces_refused_region_out_of_range == 1 &&
+               refused->pieces_drawn == 0 && past_painted == 0,
+           "pintados " + std::to_string(past_painted));
+
+    // The released receipt: both calls refuse it as stale, in one frame, nothing painted.
+    const glintfx::gltfx_rslt<void> released = atlas->release_slot(*red);
+    if (released.has_error()) {
+        report(c, "T10 liberar a imagem", false, code_name(released.err()));
+        return;
+    }
+    const std::array<std::uint32_t, 3> first_three{0, 1, 2};
+    const auto stale = frame_of(c, [&] {
+        c.renderer.fill_atlas_triangles(*atlas, glintfx::gltfx_atlas_triangles{*red, square});
+        c.renderer.fill_indexed_atlas_triangles(
+            *atlas, glintfx::gltfx_atlas_triangles{*red, square}, first_three);
+    });
+    const int stale_painted = painted_in(c, 100, 50, 8, 8);
+    report(c, "T10 recibo velho nas duas chamadas: stale_region 2, nada pintado",
+           stale.has_value() && stale->pieces_refused_stale_region == 2 &&
+               stale->pieces_drawn == 0 && stale_painted == 0,
+           "pintados " + std::to_string(stale_painted));
+}
+
+// A3-E1: fill_atlas_triangles and fill_indexed_atlas_triangles of an image off the origin are
+// equal, pixel by pixel, to fill_textured_triangles over atlas.texture() with the texels moved BY
+// THE TEST (texel + the cell's corner); the inverted-texel case is the mirror the consumer writes.
+void cell_a4_atlas_triangles_equal_textured_by_hand(const cells_context &c) {
+    auto q = make_quarters_atlas(c);
+    if (!q.has_value()) {
+        return;
+    }
+    const glintfx::gltfx_rslt<glintfx::gltfx_rect_texel> region = q->atlas.region_of(q->image);
+    if (region.has_error()) {
+        report(c, "A3-E1 region_of", false, code_name(region.err()));
+        return;
+    }
+    const glintfx::gltfx_vec2_texel corner = region.value().corner;
+    const glintfx::gltfx_vec2_world world{60.0, 40.0}; // 40 world pixels per texel, image 2 x 2
+    constexpr int box_x = 60;
+    constexpr int box_y = 40;
+    constexpr int box_w = 80;
+    constexpr int box_h = 80;
+    // The texel the library is handed by the consumer: the cell's corner added BY HAND.
+    const auto moved = [&](double u, double v) {
+        return glintfx::gltfx_vec2_texel{u + corner.x, v + corner.y};
+    };
+    // Plain: two triangles, texels (0,0)..(2,2); the mirror: the same positions, texel u -> 2 - u.
+    const auto plain_vertices = [&](bool mirror_x, bool moved_by_hand) {
+        const std::array<std::pair<double, double>, 6> texels{
+            {{0.0, 0.0}, {2.0, 0.0}, {2.0, 2.0}, {0.0, 0.0}, {2.0, 2.0}, {0.0, 2.0}}};
+        std::vector<glintfx::gltfx_textured_vertex_2d> out;
+        for (const auto &[u, v] : texels) {
+            const double tu = mirror_x ? 2.0 - u : u;
+            const glintfx::gltfx_vec2_texel texel =
+                moved_by_hand ? moved(tu, v) : glintfx::gltfx_vec2_texel{tu, v};
+            out.push_back(glintfx::gltfx_textured_vertex_2d{
+                {world.x + u * 40.0, world.y + v * 40.0}, k_opaque_white, texel});
+        }
+        return out;
+    };
+    struct variant {
+        const char *name = "";
+        bool mirror_x = false;
+        bool indexed = false;
+    };
+    const std::array<variant, 3> variants{{
+        {"plana", false, false},
+        {"indexada", false, true},
+        {"plana com texel invertido em x", true, false},
+    }};
+    for (const variant &v : variants) {
+        const std::vector<glintfx::gltfx_textured_vertex_2d> list =
+            plain_vertices(v.mirror_x, false);
+        const std::vector<glintfx::gltfx_textured_vertex_2d> by_hand =
+            plain_vertices(v.mirror_x, true);
+        const std::array<std::uint32_t, 6> indices{0, 1, 2, 0, 2, 3};
+        const auto by_atlas = frame_of(c, [&] {
+            if (v.indexed) {
+                // The indexed form with the four corners of the square.
+                const std::array<glintfx::gltfx_textured_vertex_2d, 4> corners{list[0], list[1],
+                                                                               list[2], list[5]};
+                c.renderer.fill_indexed_atlas_triangles(
+                    q->atlas, glintfx::gltfx_atlas_triangles{q->image, corners}, indices);
+            } else {
+                c.renderer.fill_atlas_triangles(q->atlas,
+                                                glintfx::gltfx_atlas_triangles{q->image, list});
+            }
+        });
+        const std::vector<pixel> first = read_block(c, box_x, box_y, box_w, box_h);
+        const auto by_texture = frame_of(c, [&] {
+            if (v.indexed) {
+                std::vector<glintfx::gltfx_textured_vertex_2d> four;
+                for (const glintfx::gltfx_textured_vertex_2d &vx :
+                     {list[0], list[1], list[2], list[5]}) {
+                    four.push_back(glintfx::gltfx_textured_vertex_2d{
+                        vx.position, vx.tint, moved(vx.texel.x, vx.texel.y)});
+                }
+                c.renderer.fill_indexed_textured_triangles(q->atlas.texture(), four, indices);
+            } else {
+                c.renderer.fill_textured_triangles(q->atlas.texture(), by_hand);
+            }
+        });
+        int different = 0;
+        int painted = 0;
+        std::size_t at = 0;
+        for (const pixel got : read_block(c, box_x, box_y, box_w, box_h)) {
+            different += is_exact(got, first[at].red, first[at].green, first[at].blue) ? 0 : 1;
+            painted += (first[at].red != 0 || first[at].green != 0 || first[at].blue != 0) ? 1 : 0;
+            ++at;
+        }
+        const std::string what = std::string("A3-E1 triangulos do atlas, ") + v.name +
+                                 ", fora da origem: igual a fill_textured_triangles pixel a pixel";
+        report(c, what.c_str(),
+               by_atlas.has_value() && by_texture.has_value() && different == 0 && painted > 0,
+               "lidos " + std::to_string(at) + ", diferentes " + std::to_string(different) +
+                   ", pintados " + std::to_string(painted));
+    }
+}
+
+// Q1-c: after `b = std::move(a)`, the four atlas calls on the moved-from `a` paint nothing and each
+// counts texture_not_open once, the empty indexed call included; on `b` the same calls paint.
+void cell_a4_moved_atlas_four_calls(const cells_context &c) {
+    auto a = make_atlas(c, 32, 1, 0);
+    if (!a.has_value()) {
+        return;
+    }
+    const auto red = add_solid(c, *a, {4, 4}, k_px_red);
+    if (!red.has_value()) {
+        return;
+    }
+    glintfx::gltfx_texture_atlas b = std::move(*a);
+    // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: the moved-from
+    // atlas is the promise under test (see report_holds_nothing).
+    const std::array<glintfx::gltfx_textured_vertex_2d, 6> box_triangles{
+        a4_vertex({130.0, 10.0}, 0.0, 0.0), a4_vertex({150.0, 10.0}, 4.0, 0.0),
+        a4_vertex({150.0, 30.0}, 4.0, 4.0), a4_vertex({130.0, 10.0}, 0.0, 0.0),
+        a4_vertex({150.0, 30.0}, 4.0, 4.0), a4_vertex({130.0, 30.0}, 0.0, 4.0),
+    };
+    const std::array<glintfx::gltfx_textured_vertex_2d, 4> four{
+        a4_vertex({10.0, 60.0}, 0.0, 0.0),
+        a4_vertex({30.0, 60.0}, 4.0, 0.0),
+        a4_vertex({30.0, 80.0}, 4.0, 4.0),
+        a4_vertex({10.0, 80.0}, 0.0, 4.0),
+    };
+    const std::array<std::uint32_t, 6> indices{0, 1, 2, 0, 2, 3};
+    const std::span<const std::uint32_t> no_indices{};
+    const glintfx::gltfx_quad_world quad{{60.0, 10.0}, {110.0, 10.0}, {110.0, 50.0}, {60.0, 50.0}};
+    const auto on_moved = frame_of(c, [&] {
+        c.renderer.draw_atlas_image(*a, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                    rect(10, 10, 20, 20));
+        c.renderer.draw_atlas_quad(*a, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                   quad);
+        c.renderer.fill_atlas_triangles(*a, glintfx::gltfx_atlas_triangles{*red, box_triangles});
+        c.renderer.fill_indexed_atlas_triangles(*a, glintfx::gltfx_atlas_triangles{*red, four},
+                                                no_indices);
+    });
+    const int moved_painted = painted_in(c, 0, 0, 200, 90);
+    report(c, "Q1-c o atlas movido: as quatro chamadas nao pintam nada",
+           on_moved.has_value() && moved_painted == 0, "pintados " + std::to_string(moved_painted));
+    report(c, "Q1-c o atlas movido: texture_not_open uma vez por chamada, a vazia incluida",
+           on_moved.has_value() && on_moved->pieces_refused_texture_not_open == 4 &&
+               on_moved->pieces_refused == 4 && on_moved->pieces_submitted == 4,
+           on_moved.has_value()
+               ? "recusadas " + std::to_string(on_moved->pieces_refused_texture_not_open)
+               : "sem relatorio");
+    const auto on_new = frame_of(c, [&] {
+        c.renderer.draw_atlas_image(b, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                    rect(10, 10, 20, 20));
+        c.renderer.draw_atlas_quad(b, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                   quad);
+        c.renderer.fill_atlas_triangles(b, glintfx::gltfx_atlas_triangles{*red, box_triangles});
+        c.renderer.fill_indexed_atlas_triangles(b, glintfx::gltfx_atlas_triangles{*red, four},
+                                                indices);
+    });
+    const atlas_reading image_r = read_rect(c, rect(10, 10, 20, 20), k_px_red);
+    const atlas_reading quad_r = read_rect(c, rect(60, 10, 50, 40), k_px_red);
+    const atlas_reading tri_r = read_rect(c, rect(130, 10, 20, 20), k_px_red);
+    const atlas_reading idx_r = read_rect(c, rect(10, 60, 20, 20), k_px_red);
+    report(c, "Q1-c o atlas que recebeu pinta as quatro chamadas em vermelho exato",
+           on_new.has_value() && on_new->pieces_refused == 0 && image_r.wrong == 0 &&
+               quad_r.wrong == 0 && tri_r.wrong == 0 && idx_r.wrong == 0 && image_r.read > 0 &&
+               quad_r.read > 0 && tri_r.read > 0 && idx_r.read > 0,
+           "lidos " + std::to_string(image_r.read + quad_r.read + tri_r.read + idx_r.read) +
+               ", errados " +
+               std::to_string(image_r.wrong + quad_r.wrong + tri_r.wrong + idx_r.wrong));
+    // Q1-c, strengthened (QA round 1): the texture of b is OPEN and the receipt is another
+    // atlas's. Only the receipt refuses it (region_other_atlas), so a facade that drops the
+    // receipt paints here; the moved-from atlas above cannot tell the two apart (its texture is
+    // already null, so texture_not_open comes from the texture check either way).
+    auto other = make_atlas(c, 32, 1, 0);
+    if (!other.has_value()) {
+        return;
+    }
+    const auto foreign = add_solid(c, *other, {4, 4}, k_px_green);
+    if (!foreign.has_value()) {
+        return;
+    }
+    const glintfx::gltfx_quad_world far_quad{
+        {60.0, 100.0}, {110.0, 100.0}, {110.0, 130.0}, {60.0, 130.0}};
+    const auto on_other = frame_of(c, [&] {
+        c.renderer.draw_atlas_image(b,
+                                    {*foreign, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                    rect(10, 100, 20, 20));
+        c.renderer.draw_atlas_quad(
+            b, {*foreign, glintfx::gltfx_texture_mirror::none, k_opaque_white}, far_quad);
+    });
+    const int other_painted = painted_in(c, 0, 90, 200, 60);
+    report(c, "Q1-c o recibo de outro atlas sobre a textura aberta: as duas chamadas nao pintam",
+           on_other.has_value() && other_painted == 0 &&
+               on_other->pieces_refused_region_other_atlas == 2 && on_other->pieces_refused == 2,
+           on_other.has_value() ? "pintados " + std::to_string(other_painted) +
+                                      ", recusadas por region_other_atlas " +
+                                      std::to_string(on_other->pieces_refused_region_other_atlas)
+                                : "sem relatorio");
+}
+
+// Q5 and T8: in one frame, a quad and a triangle call of a receipt; then the cell is released and a
+// green image of another colour takes it; then the frame is sent. Both pieces are painted, none is
+// refused, and the pixels show green: the receipt is read at the call and not again, and the kept
+// piece shows what the texture holds at the send.
+void cell_a4_kept_pieces_show_the_cell_at_the_flush(const cells_context &c) {
+    auto atlas = make_atlas(c, 32, 1, 0);
+    if (!atlas.has_value()) {
+        return;
+    }
+    const auto red = add_solid(c, *atlas, {4, 4}, k_px_red);
+    const auto blue = add_solid(c, *atlas, {4, 4}, k_px_blue);
+    if (!red.has_value() || !blue.has_value()) {
+        return;
+    }
+    const glintfx::gltfx_quad_world quad{{20.0, 20.0}, {80.0, 20.0}, {80.0, 60.0}, {20.0, 60.0}};
+    const std::array<glintfx::gltfx_textured_vertex_2d, 6> box_triangles{
+        a4_vertex({100.0, 20.0}, 0.0, 0.0), a4_vertex({140.0, 20.0}, 4.0, 0.0),
+        a4_vertex({140.0, 60.0}, 4.0, 4.0), a4_vertex({100.0, 20.0}, 0.0, 0.0),
+        a4_vertex({140.0, 60.0}, 4.0, 4.0), a4_vertex({100.0, 60.0}, 0.0, 4.0),
+    };
+    c.renderer.begin_frame(
+        glintfx::gltfx_frame_2d_desc{.clear_color = glintfx::gltfx_rgba{0.0F, 0.0F, 0.0F, 1.0F}});
+    c.renderer.draw_atlas_quad(*atlas, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                               quad);
+    c.renderer.fill_atlas_triangles(*atlas, glintfx::gltfx_atlas_triangles{*red, box_triangles});
+    const glintfx::gltfx_rslt<void> released = atlas->release_slot(*red);
+    const auto green = add_solid(c, *atlas, {4, 4}, k_px_green);
+    const auto finished = c.renderer.finish_frame();
+    c.gl.finish();
+    if (released.has_error() || !green.has_value()) {
+        report(c, "Q5 liberar e tomar a celula", false,
+               released.has_error() ? code_name(released.err()) : "add_image recusado");
+        return;
+    }
+    report(c, "Q5 a imagem nova toma a celula liberada (mesmo rect do recibo)",
+           green->rect.x == red->rect.x && green->rect.y == red->rect.y,
+           "rect antigo (" + std::to_string(red->rect.x) + "," + std::to_string(red->rect.y) +
+               ") novo (" + std::to_string(green->rect.x) + "," + std::to_string(green->rect.y) +
+               ")");
+    const bool two_drawn = finished.has_value() && finished.value().pieces_drawn == 2 &&
+                           finished.value().pieces_refused == 0;
+    report(c, "Q5 duas pecas pintadas, nenhuma recusada", two_drawn,
+           finished.has_value()
+               ? "pintadas " + std::to_string(finished.value().pieces_drawn) + ", recusadas " +
+                     std::to_string(finished.value().pieces_refused)
+               : "sem relatorio");
+    // The image written AFTER the calls is green (the colour the atlas holds at the send), and the
+    // kept pieces show it on the quad box and on the triangle box.
+    const atlas_reading quad_r = read_rect(c, rect(20, 20, 60, 40), k_px_green);
+    const atlas_reading tri_r = read_rect(c, rect(100, 20, 40, 40), k_px_green);
+    report(c, "Q5 a peca guardada mostra a cor da celula no envio",
+           quad_r.read > 0 && quad_r.wrong == 0 && tri_r.read > 0 && tri_r.wrong == 0,
+           "quad: lidos " + std::to_string(quad_r.read) + ", errados " +
+               std::to_string(quad_r.wrong) + "; triangulos: lidos " + std::to_string(tri_r.read) +
+               ", errados " + std::to_string(tri_r.wrong));
+}
+
 void run_cells(const cells_context &cells) {
     cell_filter_nearest_edge(cells);
     cell_filter_linear_srgb_order(cells);
@@ -1775,6 +2215,11 @@ void run_cells(const cells_context &cells) {
     cell_atlas_image_layer(cells);
     cell_atlas_image_tint(cells);
     cell_atlas_image_is_not_a_barrier(cells);
+    cell_a4_quad_equals_texture_quad(cells);
+    cell_a4_triangles_stay_in_the_cell(cells);
+    cell_a4_atlas_triangles_equal_textured_by_hand(cells);
+    cell_a4_moved_atlas_four_calls(cells);
+    cell_a4_kept_pieces_show_the_cell_at_the_flush(cells);
 }
 
 mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {

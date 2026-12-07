@@ -56,6 +56,13 @@ glintfx_add_test(image_resolver_layout_test)
 # N1 of the nine-patch frame (R2D-NINEPATCH): the frozen layout of the public value types of
 # draw2d/nine_patch.hpp. See the static_asserts of nine_patch_layout_test.cpp.
 glintfx_add_test(nine_patch_layout_test)
+# N2 of the nine-patch frame (R2D-NINEPATCH): the pure geometry of the nine parts, the shared edges
+# and the fit of the widths (src/draw2d/nine_patch_geometry.cpp). See nine_patch_geometry_test.cpp.
+glintfx_add_test(nine_patch_geometry_test)
+target_include_directories(nine_patch_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_geometry_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+)
 glintfx_add_test(ellipse_test)
 
 # IMG-MODULES (TODO.md, GODS_LAWS.md GL-20): the format constants of the two

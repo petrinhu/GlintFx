@@ -49,6 +49,26 @@ namespace {
 
 int g_cases = 0;
 
+// A buffer that gives its block back on every exit path. The product hands the blocks it gives to
+// its caller, so a test that drops one is a leak the sanitizer counts (the same rule as 9e008c9a).
+template <typename T> struct owned_buffer : pod_buffer<T> {
+    owned_buffer() = default;
+    owned_buffer(const owned_buffer &) = delete;
+    owned_buffer &operator=(const owned_buffer &) = delete;
+    owned_buffer &operator=(owned_buffer &&) = delete;
+    owned_buffer(owned_buffer &&other) noexcept {
+        this->data = other.data;
+        this->size = other.size;
+        this->capacity = other.capacity;
+        other.data = nullptr;
+        other.size = 0;
+        other.capacity = 0;
+    }
+    ~owned_buffer() { default_batch_allocator().release(this->data); }
+};
+using owned_edges = owned_buffer<polygon_edge>;
+using owned_pieces = owned_buffer<polygon_piece>;
+
 void count_case(bool ok, std::string_view name) {
     ++g_cases;
     if (!ok) {
@@ -139,8 +159,8 @@ std::uint64_t brute_input_count(const std::vector<polygon_edge> &list) {
     return total;
 }
 
-pod_buffer<polygon_edge> to_buffer(const std::vector<polygon_edge> &list) {
-    pod_buffer<polygon_edge> out;
+owned_edges to_buffer(const std::vector<polygon_edge> &list) {
+    owned_edges out;
     for (const polygon_edge &e : list) {
         const bool room = glintfx::draw2d::ensure_room(default_batch_allocator(), out, 1);
         GLINTFX_CHECK(room);
@@ -180,8 +200,8 @@ struct call_result {
 // checked here, in every call.
 call_result measure_call(const std::vector<polygon_edge> &list, const char *family, double m,
                          std::uint32_t seed) {
-    const pod_buffer<polygon_edge> edges = to_buffer(list);
-    pod_buffer<polygon_piece> pieces;
+    const owned_edges edges = to_buffer(list);
+    owned_pieces pieces;
     crossing_report report;
     const auto t0 = std::chrono::steady_clock::now();
     const crossing_status st =

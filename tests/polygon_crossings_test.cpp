@@ -45,6 +45,26 @@ namespace {
 
 int g_cases = 0;
 
+// A buffer that gives its block back on every exit path. The product hands the blocks it gives to
+// its caller, so a test that drops one is a leak the sanitizer counts (the same rule as 9e008c9a).
+template <typename T> struct owned_buffer : pod_buffer<T> {
+    owned_buffer() = default;
+    owned_buffer(const owned_buffer &) = delete;
+    owned_buffer &operator=(const owned_buffer &) = delete;
+    owned_buffer &operator=(owned_buffer &&) = delete;
+    owned_buffer(owned_buffer &&other) noexcept {
+        this->data = other.data;
+        this->size = other.size;
+        this->capacity = other.capacity;
+        other.data = nullptr;
+        other.size = 0;
+        other.capacity = 0;
+    }
+    ~owned_buffer() { default_batch_allocator().release(this->data); }
+};
+using owned_edges = owned_buffer<polygon_edge>;
+using owned_pieces = owned_buffer<polygon_piece>;
+
 void count_case(bool ok, std::string_view name) {
     ++g_cases;
     if (!ok) {
@@ -107,8 +127,8 @@ polygon_edge edge(ipt a, ipt b) {
 }
 
 // Copies a list of edges into a pod_buffer, as build_polygon_edges would have left it.
-pod_buffer<polygon_edge> make_edges(const std::vector<polygon_edge> &list) {
-    pod_buffer<polygon_edge> out;
+owned_edges make_edges(const std::vector<polygon_edge> &list) {
+    owned_edges out;
     for (const polygon_edge &e : list) {
         const bool room = glintfx::draw2d::ensure_room(default_batch_allocator(), out, 1);
         GLINTFX_CHECK(room);
@@ -121,7 +141,7 @@ pod_buffer<polygon_edge> make_edges(const std::vector<polygon_edge> &list) {
 // Runs the sweep with the default allocator; the report and pieces are returned through the refs.
 crossing_status run(const std::vector<polygon_edge> &list, pod_buffer<polygon_piece> &pieces,
                     crossing_report &report) {
-    const pod_buffer<polygon_edge> edges = make_edges(list);
+    const owned_edges edges = make_edges(list);
     return split_polygon_edges(default_batch_allocator(), edges, pieces, report);
 }
 
@@ -140,7 +160,7 @@ bool has_piece(const pod_buffer<polygon_piece> &pieces, gltfx_vec2_world l, gltf
 
 // Two diagonals: one crossing, four pieces, and every piece has the crossing as one of its ends.
 void two_diagonals_make_four_pieces() {
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     crossing_report report;
     const crossing_status st =
         run({edge(ipt{0, 0}, ipt{2, 2}), edge(ipt{0, 2}, ipt{2, 0})}, pieces, report);
@@ -151,7 +171,7 @@ void two_diagonals_make_four_pieces() {
 
 // Two identical edges in the same direction: one piece of weight two.
 void coincident_same_direction_adds_weight() {
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     crossing_report report;
     const crossing_status st =
         run({edge(ipt{0, 0}, ipt{2, 0}), edge(ipt{0, 0}, ipt{2, 0})}, pieces, report);
@@ -163,7 +183,7 @@ void coincident_same_direction_adds_weight() {
 // Opposite directions: the weights cancel and nothing is left (winding of a doubled outline is
 // zero).
 void coincident_opposite_direction_cancels() {
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     crossing_report report;
     const crossing_status st =
         run({edge(ipt{0, 0}, ipt{2, 0}), edge(ipt{2, 0}, ipt{0, 0})}, pieces, report);
@@ -174,7 +194,7 @@ void coincident_opposite_direction_cancels() {
 // Partial overlap: the start and the end of the overlap split the two edges; the overlap is one
 // piece of weight two, the rest are of weight one.
 void partial_overlap_splits_and_merges() {
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     crossing_report report;
     const crossing_status st =
         run({edge(ipt{0, 0}, ipt{4, 0}), edge(ipt{2, 0}, ipt{6, 0})}, pieces, report);
@@ -189,7 +209,7 @@ void partial_overlap_splits_and_merges() {
 // Three lines through one point, with whole-number coordinates: three pairs, one point. The brute
 // force and the sweep agree on the pairs (the unit), and the pieces meet at that one point.
 void three_concurrent_lines_count_pairs() {
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     crossing_report report;
     const crossing_status st = run(
         {edge(ipt{-2, 0}, ipt{2, 0}), edge(ipt{0, -2}, ipt{0, 2}), edge(ipt{-2, -2}, ipt{2, 2})},
@@ -224,7 +244,7 @@ void random_small_sets_match_brute_force() {
                 want += brute_pair(raw[i].first, raw[i].second, raw[j].first, raw[j].second);
             }
         }
-        pod_buffer<polygon_piece> pieces;
+        owned_pieces pieces;
         crossing_report report;
         const crossing_status st = run(list, pieces, report);
         count_case(st == crossing_status::ok, "conjunto pequeno: estado ok");
@@ -242,7 +262,7 @@ void floor_of_65536_is_accepted() {
         list.push_back(edge(ipt{0, i + 1}, ipt{257, i + 1}));
         list.push_back(edge(ipt{i + 1, 0}, ipt{i + 1, 257}));
     }
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     crossing_report report;
     const crossing_status st = run(list, pieces, report);
     count_case(st == crossing_status::ok, "piso 65536: aceito");
@@ -259,7 +279,7 @@ void beyond_the_ceiling_is_refused() {
         list.push_back(edge(ipt{0, i + 1}, ipt{513, i + 1}));
         list.push_back(edge(ipt{i + 1, 0}, ipt{i + 1, 513}));
     }
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     crossing_report report;
     const crossing_status st = run(list, pieces, report);
     count_case(st == crossing_status::too_many_crossings, "acima do teto: recusado");
@@ -271,9 +291,8 @@ void beyond_the_ceiling_is_refused() {
 void allocator_refusal_is_reported() {
     const batch_allocator refuse{[](void *, std::size_t) noexcept -> void * { return nullptr; },
                                  [](void *) noexcept {}};
-    const pod_buffer<polygon_edge> edges =
-        make_edges({edge(ipt{0, 0}, ipt{2, 2}), edge(ipt{0, 2}, ipt{2, 0})});
-    pod_buffer<polygon_piece> pieces;
+    const owned_edges edges = make_edges({edge(ipt{0, 0}, ipt{2, 2}), edge(ipt{0, 2}, ipt{2, 0})});
+    owned_pieces pieces;
     crossing_report report;
     const crossing_status st = split_polygon_edges(refuse, edges, pieces, report);
     count_case(st == crossing_status::out_of_memory, "memória recusada: out_of_memory");
@@ -347,7 +366,7 @@ void accepted_output_has_no_conflicting_pieces() {
     std::size_t pairs = 0;
     std::size_t conflicts = 0;
     const auto check = [&](const std::vector<polygon_edge> &list) {
-        pod_buffer<polygon_piece> pieces;
+        owned_pieces pieces;
         crossing_report report;
         if (run(list, pieces, report) != crossing_status::ok) {
             return;
@@ -379,8 +398,8 @@ void accepted_output_has_no_conflicting_pieces() {
 void fan_of_three_needs_a_second_wave() {
     crossing_report small;
     crossing_report big;
-    pod_buffer<polygon_piece> pieces_small;
-    pod_buffer<polygon_piece> pieces_big;
+    owned_pieces pieces_small;
+    owned_pieces pieces_big;
     const crossing_status st_small = run(fan_family(3, 0x1p24), pieces_small, small);
     const crossing_status st_big = run(fan_family(3, 0x1p40), pieces_big, big);
     count_case(st_small == crossing_status::ok, "fan de 3: aceito");
@@ -399,7 +418,7 @@ void fan_of_three_needs_a_second_wave() {
 // so.
 void fan_of_four_needs_a_fourth_wave_and_is_refused() {
     crossing_report report;
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     const crossing_status st = run(fan_family(4, 0x1p24), pieces, report);
     count_case(st == crossing_status::too_many_crossings, "fan de 4: recusado");
     count_case(report.wave_limit_hit, "fan de 4: limite de ondas marcado");
@@ -411,7 +430,7 @@ void fan_of_four_needs_a_fourth_wave_and_is_refused() {
 // the total must be their sum, so a step left out of the total is caught.
 void wave_cost_counts_every_step() {
     const std::vector<polygon_edge> list = fan_family(3, 0x1p24);
-    pod_buffer<polygon_piece> pieces;
+    owned_pieces pieces;
     for (const polygon_edge &e : list) {
         const polygon_piece piece{e.from, e.to, 1};
         const bool room = glintfx::draw2d::ensure_room(default_batch_allocator(), pieces, 1);
@@ -459,8 +478,8 @@ bool has_conflicting_pair(const pod_buffer<polygon_piece> &pieces) {
 }
 
 void check_cost(const char *name, const std::vector<polygon_edge> &list, bool expect_ok) {
-    const pod_buffer<polygon_edge> edges = make_edges(list);
-    pod_buffer<polygon_piece> pieces;
+    const owned_edges edges = make_edges(list);
+    owned_pieces pieces;
     crossing_report report;
     const auto t0 = std::chrono::steady_clock::now();
     const crossing_status st =

@@ -60,7 +60,7 @@ Por que cada restrição de D-WP1-0261 vale:
 
 Com ε = 1/8, a perturbação Pt continua obrigatória e passa nos fatores 2, 3, 4, 5 e 8 (e falha na fórmula antiga, em todos os fatores).
 
-**Contagem:** a imagem final, sem perturbação, roda 1600 células com 0 reprovadas, nos fatores 1, 2, 3, 4, 5 e 8, com as texturas 4x2 e 3x2 e os dois níveis de mip, na perna Linux (Mesa 26.2.7, llvmpipe). A perna Windows do CI não foi medida nesta correção.
+**Contagem:** a imagem final, sem perturbação, roda 1600 células com 0 reprovadas, nos fatores 1, 2, 3, 4, 5 e 8, com as texturas 4x2 e 3x2 e os dois níveis de mip, na perna Linux (Mesa 26.2.7, llvmpipe). A perna Windows foi medida depois, no CI do PR 27 (run `47704433039`, commit `45bfd37e`): no job "Windows - compartilhado", o `draw2d_texture_parity_test` rodou e passou (Test #218, Passed, 9,08 s); o job "Windows - estatico" e a "Paridade Linux x Windows" também passaram.
 
 **Os limites de `w`**
 
@@ -107,7 +107,7 @@ Texto candidato do comentário do valor `pixel_art` em `texture_2d_desc.hpp` (P5
 | 1 | valor `pixel_art = 2`, aceito na textura e no atlas | `texture_desc_validation_test` (P1), enumeração fechada: aceitos 0, 1, 2; recusados 3 e 255 por nome `filter` | provada: texture_desc_validation_test e atlas_cell_test (C1) |
 | 2 | ampliada, o centro de cada bloco tem a cor do texel | `draw2d_texture_parity_test`: xadrez 4x4 ampliado por 2, 2,5 e 3,7; centro de cada bloco igual ao texel, tolerância de um passo de 8 bits | provada: PA2, xadrez 4x4, 96 blocos (C4) |
 | 3 | só numa faixa de um pixel de tela em cada junta a cor passa ao vizinho, em luz linear | o mesmo teste: pixels fora da faixa iguais ao bloco; o pixel na faixa entre as duas cores | provada: PA3, 144 juntas (C4) |
-| 4 | fator inteiro, alinhado, igual a `nearest` | o mesmo teste, fatores 1, 2, 3, `pixel_art` contra `nearest` byte a byte | provada: PA4, com e sem níveis, só llvmpipe até o CI |
+| 4 | fator inteiro, alinhado, igual a `nearest` | o mesmo teste, fatores 1, 2, 3, 4, 5 e 8, `pixel_art` contra `nearest` byte a byte | provada: PA4, com e sem níveis, nos fatores 1, 2, 3, 4, 5 e 8, provados no llvmpipe local e no CI do Windows (run 47704433039) |
 | 5 | do tamanho dela ou reduzida, como `linear`, com e sem níveis reduzidos | o mesmo teste, fatores 1 e 0,5, com 0 e com todos os níveis, `pixel_art` contra `linear`, tolerância de um passo de 8 bits | provada: PA5; o texto foi estreitado para 'do tamanho dela ou reduzida' (D-WP1-0293) |
 | 6 | a silhueta de sombra segue o modo da textura | borda dura no fator 3, igual à do sprite; entra por `draw2d_texture_parity_test` (o arquivo de sombra só se o relatório pedir) | retirada (D-WP1-0293) |
 | 7 | a mistura da junta é em luz linear | coberta pela frase 3: a textura é sRGB e o GL decodifica antes de misturar | retirada (D-WP1-0293) |

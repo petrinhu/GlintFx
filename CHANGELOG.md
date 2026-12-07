@@ -8,6 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.9.0.0] - 2026-12-06
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the texture filter gains a new value, `pixel_art`, a new public feature. `find_package(glintfx 0.9)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.8)` against it (`SameMinorVersion`), so a consumer asks for `0.9`. No public declaration was removed or changed in a way that stops a program from compiling; the new value is appended to `gltfx_texture_filter`, and the existing values `nearest` and `linear` keep their numbers and their meaning. See "Added" for the new filter.
+
+This section covers what changed after `v0.8.0.0`.
+
+### Added
+
+- **The `pixel_art` texture filter** (`include/glintfx/draw2d/texture_2d_desc.hpp`: `gltfx_texture_filter::pixel_art`, value `2`). A texture or an atlas may ask for it by name, and the same list accepts it on both. Drawn aligned to the screen axes (not rotated, not projected), each texel is a sharp block of its own colour, and only a band at most one screen pixel wide at each seam between two texels blends one into the other. At a whole multiple of the texel size, on the screen pixel grid, it equals `nearest`; at its size or smaller, it is sampled as `linear` is. It keeps the same promise with and without reduced levels. Nothing is promised for a rotated or a projected drawing. The seam band is built so that the edge between two texels sits away from the centre of a screen pixel, so the result does not depend on the precision of the graphics card's derivatives. The filter is proved by the parity test (block centres and seam bands of a 4 x 4 checkerboard, whole factors 1, 2, 3, 4, 5 and 8 against `nearest`, and scales 1 and 0.5 against `linear`), and by the texture and atlas tests. The parity test passed on the Windows leg of the continuous integration as well (run `47704433039`, job "Windows - compartilhado": `draw2d_texture_parity_test`, passed in 9.08 s); the static Windows job and the Linux x Windows parity check passed in the same run. The audit that records the promise and its limits is `docs/auditoria-api-texture-pixel-art.md`.
+
+### Known limitations
+
+- Nothing is promised for a rotated or a projected texture drawn with `pixel_art`.
+
 ## [0.8.0.0] - 2026-12-05
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the library now reads PNG files, a new public feature. `find_package(glintfx 0.8)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.7)` against it (`SameMinorVersion`), so a consumer asks for `0.8`. No public declaration was removed or changed in a way that stops a program from compiling; the one new enum value is appended, and the other changes to the public headers are comments. See "Added" for the PNG reader.
@@ -378,7 +392,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.8.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.9.0.0...HEAD
+[0.9.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.8.0.0...v0.9.0.0
 [0.8.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.1.0...v0.8.0.0
 [0.7.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.1...v0.7.1.0
 [0.7.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.0...v0.7.0.1

@@ -8660,6 +8660,7 @@ target_sources(polygon_pair_test PRIVATE
 )
 
 # R2D-FILL-POLYGON, P4: a varredura com as rodadas de arredondamento e o teto interno (D-WP1-0215, D-WP1-0225).
+# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 118,22 s (Windows compartilhado), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_crossings_test)
 target_include_directories(polygon_crossings_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -8725,7 +8726,7 @@ target_sources(crossing_order_test PRIVATE
 # TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
 set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 
-set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT 120)
+set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT 120 RESOURCE_LOCK glintfx_nested_build)
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
 # varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
@@ -8827,6 +8828,7 @@ target_sources(polygon_boundary_test PRIVATE
 )
 set_tests_properties(polygon_boundary_test PROPERTIES TIMEOUT 120)
 
+# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 233,52 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_corners_test)
 target_include_directories(polygon_corners_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_corners_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -8856,7 +8858,7 @@ target_sources(polygon_corners_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240)
+set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240 RESOURCE_LOCK glintfx_nested_build)
 
 glintfx_add_test(polygon_monotone_test)
 target_include_directories(polygon_monotone_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -8958,17 +8960,21 @@ set(GLINTFX_P7_SOURCES
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
+# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 110,10 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_triangulation_test)
 target_include_directories(polygon_triangulation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_triangulation_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_triangulation_test PRIVATE ${GLINTFX_P7_SOURCES})
-set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
+set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
+    RESOURCE_LOCK glintfx_nested_build)
 
+# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 52,01 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_triangulation_scale_test)
 target_include_directories(polygon_triangulation_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_triangulation_scale_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_triangulation_scale_test PRIVATE ${GLINTFX_P7_SOURCES})
-set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
+set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
+    RESOURCE_LOCK glintfx_nested_build)
 
 # P8 (Emenda 21): the rule-6 refusal of fill_polygon, one star, in its own executable.
 glintfx_add_test(renderer_2d_impl_polygon_refusal_test)

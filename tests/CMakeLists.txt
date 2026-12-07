@@ -8897,6 +8897,58 @@ target_sources(polygon_corners_test PRIVATE
 )
 set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240 RESOURCE_LOCK glintfx_nested_build)
 
+# R2D-FILL-POLYGON, P5c-1 (Emenda 31): os quatro casos de custo do corners saem do polygon_corners_test,
+# movidos sem recorte, para tres registros (_shard_0 convexo, _shard_1 pente, _shard_2 espiral e faixas),
+# no molde do hostil. Cada registro segue a regra 4 do repositorio: TIMEOUT de 3 vezes a pior medida sob
+# ASan, arredondado em degraus de 30 s (medidas na linha de cada registro abaixo). O polygon_corners_test
+# mantem TIMEOUT 240 s sem mudanca.
+glintfx_add_test_executable(polygon_corners_cost_test)
+target_include_directories(polygon_corners_cost_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_corners_cost_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_corners_cost_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set(glintfx_corners_cost_shards 3)
+# TIMEOUT por registro, regra 4 do repositorio: 3 vezes a pior medida sob ASan, isolado na fila, em degraus de
+# 30 s. Registro 0 (convexo 2^16) 99,3 s -> 300 s; registro 1 (pente 2^14) 98,3 s -> 300 s; registro 2 (espiral
+# 2^12 e faixas 2^13) 33,3 s -> 120 s.
+set(glintfx_corners_cost_timeouts 300 300 120)
+math(EXPR glintfx_corners_cost_last "${glintfx_corners_cost_shards} - 1")
+foreach(glintfx_corners_cost_shard RANGE ${glintfx_corners_cost_last})
+    # glintfx-nested-build: heavy - registro de custo do corners (Emenda 31): um grupo fixo de familias
+    # inteiras, medido sob ASan isolado; trinco por MEDICAO, vira `PROCESSORS n` medido.
+    add_test(NAME polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
+             COMMAND polygon_corners_cost_test --shard=${glintfx_corners_cost_shard}/${glintfx_corners_cost_shards})
+    set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
+                         PROPERTIES LABELS unit RESOURCE_LOCK glintfx_nested_build)
+    list(GET glintfx_corners_cost_timeouts ${glintfx_corners_cost_shard} glintfx_corners_cost_timeout)
+    set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
+                         PROPERTIES TIMEOUT ${glintfx_corners_cost_timeout})
+endforeach()
+
 glintfx_add_test(polygon_monotone_test)
 target_include_directories(polygon_monotone_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_monotone_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)

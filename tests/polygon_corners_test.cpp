@@ -25,6 +25,7 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
+#include "polygon_corners_support.hpp"
 
 // polygon_corners_test - R2D-FILL-POLYGON, P5c-1 (Emenda 15): the painted corners of the boundary.
 // The oracle is brute force and reads the input edges only: around each point the boundary touches,
@@ -34,53 +35,39 @@
 using glintfx::gltfx_fill_rule;
 using glintfx::gltfx_vec2_world;
 using glintfx::draw2d::batch_allocator;
-using glintfx::draw2d::boundary_input;
-using glintfx::draw2d::boundary_report;
 using glintfx::draw2d::boundary_status;
-using glintfx::draw2d::corner_report;
 using glintfx::draw2d::crossing_report;
 using glintfx::draw2d::crossing_status;
 using glintfx::draw2d::default_batch_allocator;
-using glintfx::draw2d::ensure_room;
 using glintfx::draw2d::exact_cross;
-using glintfx::draw2d::fill_boundary;
 using glintfx::draw2d::filled_by_rule;
 using glintfx::draw2d::filled_corner;
 using glintfx::draw2d::filled_edge;
-using glintfx::draw2d::find_filled_corners;
 using glintfx::draw2d::pod_buffer;
 using glintfx::draw2d::point_before;
 using glintfx::draw2d::polygon_edge;
 using glintfx::draw2d::polygon_piece;
-using glintfx::draw2d::release_filled_corners;
-using glintfx::draw2d::release_filled_edges;
 using glintfx::draw2d::same_point;
+
+using glintfx_corners_support::boundary_of;
+using glintfx_corners_support::built;
+using glintfx_corners_support::copy_of;
+using glintfx_corners_support::corner_run;
+using glintfx_corners_support::count_check;
+using glintfx_corners_support::g_checks;
+using glintfx_corners_support::points_of;
+using glintfx_corners_support::run_corners;
 
 namespace {
 
 constexpr std::size_t k_none = static_cast<std::size_t>(-1);
 
-int g_checks = 0;
 std::size_t g_sectors_checked = 0;
 std::size_t g_sectors_skipped = 0;
 std::size_t g_skip_near = 0;
 std::size_t g_skip_cross = 0;
 
-void count_check(bool ok, std::string_view name) {
-    ++g_checks;
-    if (!ok) {
-        std::println("polygon_corners_test: FALHOU {}", name);
-    }
-    GLINTFX_CHECK(ok);
-}
-
 // Copies a buffer out; an empty buffer has no block, so it copies nothing.
-template <typename T> std::vector<T> copy_of(const pod_buffer<T> &buffer) {
-    if (buffer.data == nullptr) {
-        return {};
-    }
-    return std::vector<T>(buffer.data, buffer.data + buffer.size);
-}
 
 struct scene {
     std::vector<gltfx_vec2_world> points;
@@ -101,10 +88,6 @@ scene square_scene(double x0, double y0, double x1, double y1) {
 }
 
 // The input edges and the pieces of a scene, copied out of the sweep's buffers.
-struct built {
-    std::vector<polygon_edge> edges;
-    std::vector<polygon_piece> pieces;
-};
 
 bool build_scene(const scene &s, built &out) {
     const batch_allocator alloc = default_batch_allocator();
@@ -121,40 +104,6 @@ bool build_scene(const scene &s, built &out) {
     alloc.release(edges.data);
     alloc.release(pieces.data);
     return ok;
-}
-
-// The boundary of the painted set of a scene, copied out (the call of P5b, as the sweep runs it).
-std::vector<filled_edge> boundary_of(const built &b, gltfx_fill_rule rule, bool &ok) {
-    pod_buffer<filled_edge> out;
-    boundary_report rep{};
-    const boundary_input input{std::span<const polygon_piece>{b.pieces.data(), b.pieces.size()},
-                               rule};
-    ok = fill_boundary(default_batch_allocator(), input, out, rep) == boundary_status::ok;
-    std::vector<filled_edge> copy = copy_of(out);
-    if (out.data != nullptr) {
-        release_filled_edges(default_batch_allocator(), out);
-    }
-    return copy;
-}
-
-struct corner_run {
-    boundary_status status = boundary_status::fault;
-    std::vector<filled_corner> corners;
-    corner_report report{};
-};
-
-corner_run run_corners(const std::vector<filled_edge> &edges, const batch_allocator &alloc) {
-    pod_buffer<filled_corner> out;
-    corner_report rep{};
-    corner_run r;
-    r.status = find_filled_corners(alloc, std::span<const filled_edge>{edges.data(), edges.size()},
-                                   out, rep);
-    r.report = rep;
-    r.corners = copy_of(out);
-    if (out.data != nullptr) {
-        release_filled_corners(alloc, out);
-    }
-    return r;
 }
 
 // ---- oracle: brute force over the input edges -----------------------------------------------
@@ -280,21 +229,6 @@ std::optional<bool> painted_sector(const std::vector<polygon_edge> &input,
 }
 
 // The distinct points the boundary touches, in point_before order.
-std::vector<gltfx_vec2_world> points_of(const std::vector<filled_edge> &edges) {
-    std::vector<gltfx_vec2_world> pts;
-    for (const filled_edge &e : edges) {
-        pts.push_back(e.left);
-        pts.push_back(e.right);
-    }
-    std::sort(pts.begin(), pts.end(), point_before);
-    std::vector<gltfx_vec2_world> unique;
-    for (gltfx_vec2_world p : pts) {
-        if (unique.empty() || !same_point(unique.back(), p)) {
-            unique.push_back(p);
-        }
-    }
-    return unique;
-}
 
 // The rays of the boundary at v, sorted counterclockwise.
 std::vector<ray> rays_at(const std::vector<filled_edge> &edges, gltfx_vec2_world v) {
@@ -520,160 +454,6 @@ GLINTFX_TEST(corners_random_oracle) {
         g_sectors_checked, g_sectors_skipped, g_skip_near, g_skip_cross);
     count_check(g_sectors_checked > 0, "corners_random_zero_checked");
     count_check(g_sectors_skipped * 10 <= g_sectors_checked, "corners_random_skip_ceiling");
-}
-
-namespace {
-
-// The cost families of P5b (the same four shapes), copied from polygon_boundary_test.
-std::uint64_t ceil_log2_of(std::uint64_t s) {
-    std::uint64_t lg = 0;
-    while ((std::uint64_t{1} << lg) < s) {
-        ++lg;
-    }
-    return lg;
-}
-
-// The cost families of polygon_crossings_test, copied: the convex chain, the comb, the rings
-// (the spiral's), and the thin bands.
-// Closed: the parabola's chain from (0,0), and the chord back. The chord lies above the chain, so
-// the contour is simple and convex.
-std::vector<polygon_edge> convex_chain(std::int64_t n) {
-    std::vector<polygon_edge> list;
-    list.reserve(static_cast<std::size_t>(n) + 1);
-    for (std::int64_t i = 0; i < n; ++i) {
-        list.push_back(
-            polygon_edge{{double(i), double(i * i)}, {double(i + 1), double((i + 1) * (i + 1))}});
-    }
-    list.push_back(polygon_edge{{double(n), double(n * n)}, {0.0, 0.0}});
-    return list;
-}
-// Closed serpentine comb: teeth of height 10 at the even x, a base at y = -1 closing the contour.
-std::vector<polygon_edge> comb_teeth(std::int64_t n) {
-    std::vector<gltfx_vec2_world> pts = {{0, 0}};
-    for (std::int64_t i = 0; i < n; ++i) {
-        pts.push_back({double(2 * i), 10.0});
-        pts.push_back({double(2 * i + 1), 10.0});
-        pts.push_back({double(2 * i + 1), 0.0});
-        pts.push_back({double(2 * i + 2), 0.0});
-    }
-    pts.push_back({double(2 * n), -1.0});
-    pts.push_back({0.0, -1.0});
-    std::vector<polygon_edge> list;
-    list.reserve(pts.size());
-    for (std::size_t i = 0; i < pts.size(); ++i) {
-        list.push_back(polygon_edge{pts[i], pts[(i + 1) % pts.size()]});
-    }
-    return list;
-}
-
-std::vector<polygon_edge> rings(std::int64_t count) {
-    std::vector<polygon_edge> list;
-    list.reserve(static_cast<std::size_t>(4 * count));
-    for (std::int64_t k = 1; k <= count; ++k) {
-        const auto K = static_cast<double>(k);
-        list.push_back(polygon_edge{{-K, -K}, {K, -K}});
-        list.push_back(polygon_edge{{K, -K}, {K, K}});
-        list.push_back(polygon_edge{{K, K}, {-K, K}});
-        list.push_back(polygon_edge{{-K, K}, {-K, -K}});
-    }
-    return list;
-}
-
-std::vector<polygon_edge> bands(std::int64_t count) {
-    std::vector<polygon_edge> list;
-    list.reserve(static_cast<std::size_t>(4 * count));
-    const double w = 1048576.0; // 2^20
-    for (std::int64_t k = 0; k < count; ++k) {
-        const double y = static_cast<double>(2 * k);
-        list.push_back(polygon_edge{{0, y}, {w, y}});
-        list.push_back(polygon_edge{{w, y}, {w, y + 1}});
-        list.push_back(polygon_edge{{w, y + 1}, {0, y + 1}});
-        list.push_back(polygon_edge{{0, y + 1}, {0, y}});
-    }
-    return list;
-}
-
-// Floor of the angular sort, derived from the scene: Σ (k - 1) over the points, k the edge ends
-// that meet there (a sort of k items makes at least k - 1 comparisons).
-std::uint64_t angular_floor(const std::vector<filled_edge> &edges) {
-    std::uint64_t floor = 0;
-    for (gltfx_vec2_world v : points_of(edges)) {
-        std::uint64_t k = 0;
-        for (const filled_edge &e : edges) {
-            k += (same_point(e.left, v) ? 1u : 0u) + (same_point(e.right, v) ? 1u : 0u);
-        }
-        floor += k > 0 ? k - 1 : 0;
-    }
-    return floor;
-}
-
-// Runs the corners on one family and checks the cost against 32 m ceil(log2(m + 2)), with m the
-// number of filled edges, and the floors of the scene.
-void check_cost(std::string_view name, const std::vector<polygon_edge> &list, bool must_move) {
-    const batch_allocator alloc = default_batch_allocator();
-    pod_buffer<polygon_edge> edges;
-    for (const polygon_edge &e : list) {
-        if (!ensure_room(alloc, edges, 1)) {
-            count_check(false, name);
-            return;
-        }
-        edges.data[edges.size++] = e;
-    }
-    pod_buffer<polygon_piece> pieces;
-    crossing_report report;
-    const bool swept =
-        glintfx::draw2d::split_polygon_edges(alloc, edges, pieces, report) == crossing_status::ok;
-    count_check(swept, name);
-    const std::vector<polygon_piece> piece_copy(pieces.data, pieces.data + pieces.size);
-    alloc.release(edges.data);
-    alloc.release(pieces.data);
-    built b;
-    b.pieces = piece_copy;
-    bool filled_ok = false;
-    const std::vector<filled_edge> filled = boundary_of(b, gltfx_fill_rule::nonzero, filled_ok);
-    count_check(filled_ok, name);
-    const corner_run r = run_corners(filled, default_batch_allocator());
-    std::println("polygon_corners_test: {} status={} filled={} pieces={} swept={}", name,
-                 static_cast<int>(r.status), filled.size(), b.pieces.size(), swept);
-    count_check(r.status == boundary_status::ok, name);
-    const std::uint64_t m = filled.size();
-    const std::uint64_t limit = 32 * m * ceil_log2_of(m + 2);
-    const std::uint64_t floor = angular_floor(filled);
-    std::println("polygon_corners_test: custo {} m={} custo={} limite={} piso_ordenacao={} "
-                 "ordenacao={} predicados={}",
-                 name, m, r.report.cost, limit, floor, r.report.sort_steps,
-                 r.report.predicate_calls);
-    count_check(r.report.cost > 0 && r.report.cost <= limit, name);
-    count_check(r.report.sort_steps >= floor, name);
-    count_check(r.report.cost == r.report.sort_steps + r.report.predicate_calls, name);
-    if (must_move) {
-        count_check(floor > 0 && r.report.sort_steps > 0, name);
-    }
-}
-
-} // namespace
-
-// 9. The cost of the corners stays within 32 m ceil(log2(m + 2)) on the four families, and the
-// angular sort does at least the floor of its scene. One case per family, so a failing family does
-// not hide the others (the harness stops a case at its first failed check).
-GLINTFX_TEST(corners_cost_convex) {
-    check_cost("convexo_2^16", convex_chain(65536), false);
-    std::println("polygon_corners_test: casos={}", g_checks);
-}
-
-GLINTFX_TEST(corners_cost_comb) {
-    check_cost("pente_2^14", comb_teeth(16384), false);
-    std::println("polygon_corners_test: casos={}", g_checks);
-}
-
-GLINTFX_TEST(corners_cost_rings) {
-    check_cost("espiral_aneis_2^12", rings(4096), false);
-    std::println("polygon_corners_test: casos={}", g_checks);
-}
-
-GLINTFX_TEST(corners_cost_bands) {
-    check_cost("faixas_2^13", bands(8192), true);
-    std::println("polygon_corners_test: casos={}", g_checks);
 }
 
 namespace {

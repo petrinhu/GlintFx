@@ -8864,6 +8864,42 @@ target_sources(monotone_triangles_test PRIVATE
 )
 set_tests_properties(monotone_triangles_test PROPERTIES TIMEOUT 240)
 
+# P7 (Emenda 19): the pipeline of one call, from the edges to the triangles.
+glintfx_add_test(polygon_triangulation_test)
+target_include_directories(polygon_triangulation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_triangulation_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_triangulation_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/monotone_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone_regions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT 300 RESOURCE_LOCK glintfx_nested_build)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -

@@ -958,8 +958,10 @@ void run_all_cells(const session &s, glintfx::gltfx_gl_context &context) {
 int verdict() {
     std::fprintf(stdout, "draw2d_shapes_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
                  g_cells, g_failures);
-    if (g_cells < 68) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: menos celulas do que o piso\n");
+    // The floor is exact (GL-40): 68 cells is what this file checks on every system. Fewer, or
+    // more, means a cell was skipped or added, and the run is not the proof the CI relies on.
+    if (g_cells != 68) {
+        std::fprintf(stderr, "draw2d_shapes_parity_test: %d celula(s), esperadas 68\n", g_cells);
         return EXIT_FAILURE;
     }
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

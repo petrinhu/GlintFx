@@ -89,6 +89,31 @@ triangle_pixel_vertices::convert_textured(std::span<const gltfx_textured_vertex_
     return triangle_pixels_outcome::converted;
 }
 
+triangle_pixels_outcome
+triangle_pixel_vertices::convert_textured(std::span<const gltfx_textured_vertex_2d> vertices,
+                                          const pixel_affine &affine, texture_extent extent,
+                                          gltfx_vec2_texel origin) noexcept {
+    buffer.size = 0; // only this call's vertices and reads are held
+    read_buffer.size = 0;
+    if (!all_in_pixel_range(vertices, affine)) {
+        return triangle_pixels_outcome::pixel_position_out_of_range;
+    }
+    if (!ensure_room<colored_pixel_vertex>(allocator, buffer, vertices.size()) ||
+        !ensure_room<triangle_texture_read>(allocator, read_buffer, vertices.size())) {
+        return triangle_pixels_outcome::out_of_memory;
+    }
+    for (const gltfx_textured_vertex_2d &vertex : vertices) {
+        // The sum in double, before the division, as the moved texel of fill_textured_triangles().
+        const gltfx_vec2_texel moved{vertex.texel.x + origin.x, vertex.texel.y + origin.y};
+        buffer.data[buffer.size] = colored_pixel_vertex{
+            narrowed_to_pixel(pixel_position_of(vertex.position, affine)), vertex.tint};
+        read_buffer.data[read_buffer.size] = read_of(moved, extent);
+        ++buffer.size;
+        ++read_buffer.size;
+    }
+    return triangle_pixels_outcome::converted;
+}
+
 std::span<const colored_pixel_vertex> triangle_pixel_vertices::converted() const noexcept {
     return std::span<const colored_pixel_vertex>(buffer.data, buffer.size);
 }

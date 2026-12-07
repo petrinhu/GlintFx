@@ -39,6 +39,8 @@ struct textured_quad_paint {
     // A shadow with a texture, a silhouette (R2D-SPRITE-SHADE H3b-3): its run marks what it
     // darkens.
     stencil_role stencil = stencil_role::ordinary;
+    // Sampled as pixel art (R2D-TEXTURE-FILTER-PIXELART): the texture's filter, read at submission.
+    bool pixel_art = false;
 };
 
 // What the piece is: a quadrilateral (`corners`, one `color`) or a TRIANGLE piece (S2a), whose
@@ -67,6 +69,8 @@ struct pending_piece {
     // What the piece is to the stencil (shadow_group.hpp; R2D-SPRITE-SHADE H3b): a shadow, or an
     // ordinary piece. Carried through the sort with the rest, so the batch keys the run by it.
     stencil_role stencil = stencil_role::ordinary;
+    // Sampled as pixel art (R2D-TEXTURE-FILTER-PIXELART). Textured pieces only, false otherwise.
+    bool pixel_art = false;
 };
 static_assert(std::is_trivially_copyable_v<pending_piece>,
               "a pending piece is copied by value through the sort (D-B4-2)");
@@ -79,6 +83,7 @@ static_assert(std::is_trivially_copyable_v<pending_piece>,
 struct textured_triangle_piece {
     textured_triangles geometry;
     std::uint32_t texture = 0;
+    bool pixel_art = false; // R2D-TEXTURE-FILTER-PIXELART
 };
 
 class piece_list {

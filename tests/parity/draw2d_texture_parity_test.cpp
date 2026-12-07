@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -121,7 +122,9 @@ using gl_bool = unsigned char;
 constexpr gl_enum k_gl_viewport = 0x0BA2;
 constexpr gl_enum k_gl_rgba = 0x1908;
 constexpr gl_enum k_gl_unsigned_byte = 0x1401;
+constexpr gl_enum k_gl_vendor = 0x1F00;
 constexpr gl_enum k_gl_renderer = 0x1F01;
+constexpr gl_enum k_gl_version = 0x1F02;
 
 // The GL entry points the cells need, resolved through the PUBLIC gltfx_gl_context::proc_address().
 struct gl_api {
@@ -180,6 +183,11 @@ void report(const cells_context &c, const char *cell, bool ok, const std::string
         ++g_failures;
         std::fprintf(stderr, "draw2d_texture_parity_test: FAIL [srgb=%s] %s %s\n", c.mode, cell,
                      detail.c_str());
+    } else if (!detail.empty()) {
+        // GL-40: a passing cell says what it read (the counts), so an empty scan cannot pass
+        // silently.
+        std::fprintf(stdout, "draw2d_texture_parity_test: ok [srgb=%s] %s %s\n", c.mode, cell,
+                     detail.c_str());
     }
 }
 
@@ -187,6 +195,17 @@ pixel read_at(const cells_context &c, int x, int y) {
     unsigned char rgba[4] = {0, 0, 0, 0};
     c.gl.read_pixels(x, c.height - 1 - y, 1, 1, k_gl_rgba, k_gl_unsigned_byte, rgba);
     return pixel{rgba[0], rgba[1], rgba[2]};
+}
+
+// The pixels of a rectangle at (x0, y0) of the given size, row by row, read back from the surface.
+std::vector<pixel> read_block(const cells_context &c, int x0, int y0, double width, double height) {
+    std::vector<pixel> out;
+    for (int y = 0; y < static_cast<int>(height); ++y) {
+        for (int x = 0; x < static_cast<int>(width); ++x) {
+            out.push_back(read_at(c, x0 + x, y0 + y));
+        }
+    }
+    return out;
 }
 
 std::string text_of(pixel p) {
@@ -237,7 +256,8 @@ constexpr rgba k_px_clear{0, 0, 0, 0};
 std::optional<glintfx::gltfx_texture_2d> make_texture(const cells_context &c, std::uint32_t width,
                                                       std::uint32_t height,
                                                       const std::vector<rgba> &texels,
-                                                      glintfx::gltfx_texture_filter filter) {
+                                                      glintfx::gltfx_texture_filter filter,
+                                                      std::uint32_t mipmap_levels = 0) {
     std::vector<std::byte> bytes;
     bytes.reserve(texels.size() * 4);
     for (const rgba &texel : texels) {
@@ -253,6 +273,7 @@ std::optional<glintfx::gltfx_texture_2d> make_texture(const cells_context &c, st
                                               glintfx::gltfx_pixel_format::rgba8_srgb_straight};
     glintfx::gltfx_texture_2d_desc desc;
     desc.filter = filter;
+    desc.mipmap_levels = mipmap_levels;
     glintfx::gltfx_rslt<glintfx::gltfx_texture_2d> made = c.renderer.create_texture(image, desc);
     if (made.has_error()) {
         report(c, "create_texture da celula", false, code_name(made.err()));
@@ -338,6 +359,313 @@ void cell_filter_linear_srgb_order(const cells_context &c) {
             std::fprintf(stdout,
                          "MEASURED draw2d_texture_parity_test.srgb_filter_midpoint_srgb_%s=%d\n",
                          c.mode, got.red);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0261): the pixel_art cells. The phrases they prove are in
+// texture_2d_desc.hpp; a phrase with no cell here is not written there.
+// ---------------------------------------------------------------------------------------------------------
+constexpr int k_pa_x0 = 20;
+constexpr int k_pa_y0 = 20;
+
+constexpr int k_pa_side = 4;
+// The 4 x 4 checkerboard of the pixel_art cells: 16 distinct colours, the red step names the
+// column and the green step names the row, so a seam across a row changes only red and a seam
+// down a column changes only green.
+[[nodiscard]] std::vector<rgba> pixel_art_checker() {
+    std::vector<rgba> texels;
+    for (int row = 0; row < k_pa_side; ++row) {
+        for (int column = 0; column < k_pa_side; ++column) {
+            texels.push_back(rgba{static_cast<std::uint8_t>(32 + 64 * column),
+                                  static_cast<std::uint8_t>(32 + 64 * row), 128, 255});
+        }
+    }
+    return texels;
+}
+
+// Phrase 2: the centre of each block has the colour of its texel, at scales 2, 2.5 and 3.7, with
+// and without reduced levels.
+void cell_pixel_art_block_centres(const cells_context &c) {
+    const std::vector<rgba> texels = pixel_art_checker();
+    std::size_t blocks = 0;
+    for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
+        for (const double scale : {2.0, 2.5, 3.7}) {
+            const auto texture =
+                make_texture(c, 4, 4, texels, glintfx::gltfx_texture_filter::pixel_art, levels);
+            std::optional<glintfx::gltfx_frame_2d_report> drawn;
+            if (texture.has_value()) {
+                drawn = draw_alone(c, *texture, whole(4, 4),
+                                   rect(k_pa_x0, k_pa_y0, 4.0 * scale, 4.0 * scale));
+            }
+            report(c, "PA2 block_centres: a textura e o quadro existem", drawn.has_value());
+            if (!drawn.has_value()) {
+                continue; // the count below comes out short and fails
+            }
+            for (int row = 0; row < k_pa_side; ++row) {
+                for (int column = 0; column < k_pa_side; ++column) {
+                    const int x = static_cast<int>(std::floor(k_pa_x0 + scale * (column + 0.5)));
+                    const int y = static_cast<int>(std::floor(k_pa_y0 + scale * (row + 0.5)));
+                    const pixel got = read_at(c, x, y);
+                    const rgba want = texels[static_cast<std::size_t>(row * k_pa_side + column)];
+                    const bool ok = within(got.red, want[0], 1.0) &&
+                                    within(got.green, want[1], 1.0) &&
+                                    within(got.blue, want[2], 1.0);
+                    blocks += ok ? 1U : 0U;
+                    report(c, "PA2 block_centres: centro do bloco = cor do texel", ok,
+                           "escala " + std::to_string(scale) + " niveis " + std::to_string(levels) +
+                               " bloco " + std::to_string(row) + "," + std::to_string(column) +
+                               " " + text_of(got));
+                }
+            }
+        }
+    }
+    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_blocks_checked=%zu\n",
+                 blocks);
+    // 16 blocks x 3 scales x 2 level settings, in each sRGB mode.
+    report(c, "PA2 block_centres: 96 blocos certos", blocks == 96U, std::to_string(blocks));
+}
+
+struct seam_tally {
+    std::size_t seams = 0;
+    std::size_t pure = 0;
+    std::size_t strict = 0;
+};
+
+// One line of the checkerboard: across (along x, at texel row `line`) or down (along y, at texel
+// column `line`). t is the texel coordinate of a pixel centre, `seam` the nearest inner seam (1, 2
+// or 3) and s the distance to it in screen pixels. Out of the band (s >= 0.5) the pixel is its own
+// texel; in it, each channel lies between the two texels, and at s <= 0.25 the channel that
+// changes lies strictly between them. A seam counts when a right pure pixel was read on BOTH sides.
+void check_seam_line(const cells_context &c, const std::vector<rgba> &texels, double scale,
+                     int line, bool across, const std::string &where, seam_tally &tally) {
+    const int fixed =
+        static_cast<int>(std::floor((across ? k_pa_y0 : k_pa_x0) + scale * (line + 0.5)));
+    const std::size_t channel = across ? 0U : 1U;
+    const auto texel_at = [&](int along) {
+        return texels[static_cast<std::size_t>(across ? line * k_pa_side + along
+                                                      : along * k_pa_side + line)];
+    };
+    std::array<bool, 3> before{};
+    std::array<bool, 3> after{};
+    for (int p = 0; p + 0.5 < 4.0 * scale; ++p) {
+        const double t = (p + 0.5) / scale;
+        const int texel = std::min(k_pa_side - 1, static_cast<int>(std::floor(t)));
+        const int seam = std::clamp(static_cast<int>(std::lround(t)), 1, k_pa_side - 1);
+        const double s = std::fabs(t - seam) * scale;
+        const pixel got = across ? read_at(c, k_pa_x0 + p, fixed) : read_at(c, fixed, k_pa_y0 + p);
+        const std::array<int, 3> value{got.red, got.green, got.blue};
+        const std::string detail = where + " p " + std::to_string(p) + " " + text_of(got);
+        if (s >= 0.5 - 1e-6) {
+            const rgba own = texel_at(texel);
+            const bool ok = within(got.red, own[0], 1.0) && within(got.green, own[1], 1.0) &&
+                            within(got.blue, own[2], 1.0);
+            report(c, "PA3 seam_band: pixel fora da faixa e puro", ok, detail);
+            tally.pure += ok ? 1U : 0U;
+            if (ok && s < 1.5) {
+                (t < seam ? before : after)[static_cast<std::size_t>(seam - 1)] = true;
+            }
+            continue;
+        }
+        const rgba a = texel_at(seam - 1);
+        const rgba b = texel_at(seam);
+        bool ok = true;
+        for (std::size_t k = 0; k < 3; ++k) {
+            const int low = std::min<int>(a[k], b[k]);
+            const int high = std::max<int>(a[k], b[k]);
+            ok = ok && value[k] >= low - 1 && value[k] <= high + 1;
+        }
+        if (s <= 0.25) {
+            const int low = std::min<int>(a[channel], b[channel]);
+            const int high = std::max<int>(a[channel], b[channel]);
+            ok = ok && value[channel] > low + 1 && value[channel] < high - 1;
+            tally.strict += ok ? 1U : 0U;
+        }
+        report(c, "PA3 seam_band: pixel da faixa entre as duas cores", ok, detail);
+    }
+    for (std::size_t k = 0; k < 3; ++k) {
+        tally.seams += before[k] && after[k] ? 1U : 0U;
+    }
+}
+
+// The band of the first bullet of the pixel_art comment: a 4 x 4 checkerboard at 2, 2.5 and 3.7,
+// with and without reduced levels.
+void cell_pixel_art_seam_band(const cells_context &c) {
+    const std::vector<rgba> texels = pixel_art_checker();
+    seam_tally tally;
+    for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
+        for (const double scale : {2.0, 2.5, 3.7}) {
+            const auto texture =
+                make_texture(c, 4, 4, texels, glintfx::gltfx_texture_filter::pixel_art, levels);
+            std::optional<glintfx::gltfx_frame_2d_report> drawn;
+            if (texture.has_value()) {
+                drawn = draw_alone(c, *texture, whole(4, 4),
+                                   rect(k_pa_x0, k_pa_y0, 4.0 * scale, 4.0 * scale));
+            }
+            report(c, "PA3 seam_band: a textura e o quadro existem", drawn.has_value());
+            if (!drawn.has_value()) {
+                continue; // the counts below come out short and fail
+            }
+            for (int line = 0; line < k_pa_side; ++line) {
+                const std::string where = "escala " + std::to_string(scale) + " niveis " +
+                                          std::to_string(levels) + " linha " + std::to_string(line);
+                check_seam_line(c, texels, scale, line, true, where + " atravessa", tally);
+                check_seam_line(c, texels, scale, line, false, where + " desce", tally);
+            }
+        }
+    }
+    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_seams_checked=%zu\n",
+                 tally.seams);
+    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_pure_pixels=%zu\n",
+                 tally.pure);
+    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_band_pixels_strict=%zu\n",
+                 tally.strict);
+    // 8 lines x 3 seams x 3 scales x 2 level settings, in each sRGB mode.
+    report(c, "PA3 seam_band: 144 juntas com os dois lados puros", tally.seams == 144U,
+           std::to_string(tally.seams));
+    report(c, "PA3 seam_band: algum pixel puro", tally.pure > 0U, std::to_string(tally.pure));
+    report(c, "PA3 seam_band: algum pixel da faixa estritamente entre", tally.strict > 0U,
+           std::to_string(tally.strict));
+}
+
+// Phrase 4: at a whole factor, aligned to the screen pixel grid, pixel_art is nearest, byte by
+// byte. Every whole factor the ordem PA4 names, and a 3 x 2 texture (not a power of two): the
+// ramp edge falls on a pixel centre for each whole factor, so each one is a case of its own.
+void cell_pixel_art_integer_equals_nearest(const cells_context &c) {
+    struct integer_case {
+        std::uint32_t width{};
+        std::uint32_t height{};
+        std::vector<rgba> texels;
+    };
+    const std::vector<integer_case> cases{
+        {4,
+         2,
+         {k_px_red, k_px_green, k_px_blue, k_px_white, k_px_black, k_px_blue, k_px_green,
+          k_px_red}},
+        {3, 2, {k_px_red, k_px_blue, k_px_white, k_px_green, k_px_black, k_px_red}},
+    };
+    for (const integer_case &tc : cases) {
+        for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
+            for (const int factor : {1, 2, 3, 4, 5, 8}) {
+                const auto pixel_art =
+                    make_texture(c, tc.width, tc.height, tc.texels,
+                                 glintfx::gltfx_texture_filter::pixel_art, levels);
+                const auto nearest = make_texture(c, tc.width, tc.height, tc.texels,
+                                                  glintfx::gltfx_texture_filter::nearest, levels);
+                if (!pixel_art.has_value() || !nearest.has_value()) {
+                    return;
+                }
+                const double w = static_cast<double>(tc.width) * factor;
+                const double h = static_cast<double>(tc.height) * factor;
+                const auto a = draw_alone(c, *pixel_art, whole(tc.width, tc.height),
+                                          rect(k_pa_x0, k_pa_y0, w, h));
+                report(c, "PA4 integer: o quadro pixel_art termina", a.has_value());
+                const std::vector<pixel> got = read_block(c, k_pa_x0, k_pa_y0, w, h);
+                const auto b = draw_alone(c, *nearest, whole(tc.width, tc.height),
+                                          rect(k_pa_x0, k_pa_y0, w, h));
+                report(c, "PA4 integer: o quadro nearest termina", b.has_value());
+                const std::vector<pixel> want = read_block(c, k_pa_x0, k_pa_y0, w, h);
+                std::size_t equal = 0;
+                for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+                    equal += is_exact(got[i], want[i].red, want[i].green, want[i].blue) ? 1 : 0;
+                }
+                report(c, "PA4 integer: pixel_art igual a nearest, byte a byte",
+                       !got.empty() && got.size() == want.size() && equal == want.size(),
+                       "textura " + std::to_string(tc.width) + "x" + std::to_string(tc.height) +
+                           " fator " + std::to_string(factor) + " niveis " +
+                           std::to_string(levels) + " iguais " + std::to_string(equal) + " de " +
+                           std::to_string(want.size()));
+            }
+        }
+    }
+}
+
+// Ordem PA4, emenda 1 (b): at factor 1, aligned to the pixel grid, the linear filter is nearest,
+// byte by byte. The pixel_art cell at factor 1 is sampled as linear is, so its exactness depends on
+// the same condition: the interpolated coordinate lands on the texel centre precisely enough. This
+// cell proves that condition on every leg of the CI, with no pixel_art in it.
+void cell_linear_integer_one_equals_nearest(const cells_context &c) {
+    struct linear_case {
+        std::uint32_t width{};
+        std::uint32_t height{};
+        std::vector<rgba> texels;
+    };
+    const std::vector<linear_case> cases{
+        {4,
+         2,
+         {k_px_red, k_px_green, k_px_blue, k_px_white, k_px_black, k_px_blue, k_px_green,
+          k_px_red}},
+        {3, 2, {k_px_red, k_px_blue, k_px_white, k_px_green, k_px_black, k_px_red}},
+    };
+    for (const linear_case &tc : cases) {
+        for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
+            const auto linear = make_texture(c, tc.width, tc.height, tc.texels,
+                                             glintfx::gltfx_texture_filter::linear, levels);
+            const auto nearest = make_texture(c, tc.width, tc.height, tc.texels,
+                                              glintfx::gltfx_texture_filter::nearest, levels);
+            if (!linear.has_value() || !nearest.has_value()) {
+                return;
+            }
+            const double w = static_cast<double>(tc.width);
+            const double h = static_cast<double>(tc.height);
+            const auto a =
+                draw_alone(c, *linear, whole(tc.width, tc.height), rect(k_pa_x0, k_pa_y0, w, h));
+            report(c, "LN1 linear integer one: o quadro linear termina", a.has_value());
+            const std::vector<pixel> got = read_block(c, k_pa_x0, k_pa_y0, w, h);
+            const auto b =
+                draw_alone(c, *nearest, whole(tc.width, tc.height), rect(k_pa_x0, k_pa_y0, w, h));
+            report(c, "LN1 linear integer one: o quadro nearest termina", b.has_value());
+            const std::vector<pixel> want = read_block(c, k_pa_x0, k_pa_y0, w, h);
+            std::size_t equal = 0;
+            for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+                equal += is_exact(got[i], want[i].red, want[i].green, want[i].blue) ? 1 : 0;
+            }
+            report(c, "LN1 linear integer one: linear igual a nearest, byte a byte",
+                   !got.empty() && got.size() == want.size() && equal == want.size(),
+                   "textura " + std::to_string(tc.width) + "x" + std::to_string(tc.height) +
+                       " niveis " + std::to_string(levels) + " iguais " + std::to_string(equal) +
+                       " de " + std::to_string(want.size()));
+        }
+    }
+}
+
+// Phrase 5: magnified by 1 or drawn at 0.5, with and without reduced levels, pixel_art is linear.
+void cell_pixel_art_matches_linear_when_not_magnified(const cells_context &c) {
+    std::vector<rgba> texels;
+    for (std::uint8_t y = 0; y < 8; ++y) {
+        for (std::uint8_t x = 0; x < 8; ++x) {
+            texels.push_back(rgba{static_cast<std::uint8_t>(x * 32),
+                                  static_cast<std::uint8_t>(y * 32),
+                                  static_cast<std::uint8_t>((x + y) * 16), 255});
+        }
+    }
+    for (const std::uint32_t levels : {0U, glintfx::gltfx_all_mipmap_levels}) {
+        for (const double scale : {1.0, 0.5}) {
+            const auto pixel_art =
+                make_texture(c, 8, 8, texels, glintfx::gltfx_texture_filter::pixel_art, levels);
+            const auto linear =
+                make_texture(c, 8, 8, texels, glintfx::gltfx_texture_filter::linear, levels);
+            if (!pixel_art.has_value() || !linear.has_value()) {
+                return;
+            }
+            const double side = 8.0 * scale;
+            draw_alone(c, *pixel_art, whole(8, 8), rect(k_pa_x0, k_pa_y0, side, side));
+            const std::vector<pixel> got = read_block(c, k_pa_x0, k_pa_y0, side, side);
+            draw_alone(c, *linear, whole(8, 8), rect(k_pa_x0, k_pa_y0, side, side));
+            const std::vector<pixel> want = read_block(c, k_pa_x0, k_pa_y0, side, side);
+            std::size_t close = 0;
+            for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+                close += within(got[i].red, want[i].red, 1.0) &&
+                                 within(got[i].green, want[i].green, 1.0) &&
+                                 within(got[i].blue, want[i].blue, 1.0)
+                             ? 1
+                             : 0;
+            }
+            report(c, "PA5 linear: pixel_art igual a linear, passo de 8 bits",
+                   got.size() == want.size() && close == want.size(),
+                   "escala " + std::to_string(scale) + " niveis " + std::to_string(levels) +
+                       " iguais " + std::to_string(close));
         }
     }
 }
@@ -1421,10 +1749,450 @@ std::optional<glintfx::gltfx_gl_context> open_context(glintfx::gltfx_window &win
     return std::nullopt;
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// A4 (R2D-TEXTURE, ordem-atlas-a4.md section 2): the atlas drawing, read pixel by pixel on the real
+// context: Q7 (the quad), T10 (the triangles at the edges), A3-E1 (the triangles by hand), Q1-c (a
+// moved atlas), Q5/T8 (the kept pieces). Each cell prints what it read; zero is a failure (GL-40).
+// ---------------------------------------------------------------------------------------------------------
+// One frame cleared to black, with `draw` as its calls; the frame's report.
+template <typename Draw>
+std::optional<glintfx::gltfx_frame_2d_report> frame_of(const cells_context &c, Draw &&draw) {
+    c.renderer.begin_frame(
+        glintfx::gltfx_frame_2d_desc{.clear_color = glintfx::gltfx_rgba{0.0F, 0.0F, 0.0F, 1.0F}});
+    draw();
+    const auto finished = c.renderer.finish_frame();
+    c.gl.finish();
+    if (finished.has_error()) {
+        return std::nullopt;
+    }
+    return finished.value();
+}
+
+// How many pixels of the box [x0, x0 + w) x [y0, y0 + h) were painted (not black).
+int painted_in(const cells_context &c, int x0, int y0, int w, int h) {
+    int painted = 0;
+    for (const pixel p : read_block(c, x0, y0, w, h)) {
+        painted += (p.red != 0 || p.green != 0 || p.blue != 0) ? 1 : 0;
+    }
+    return painted;
+}
+
+// The vertex at world point `at` whose texel is (u, v) of the image.
+glintfx::gltfx_textured_vertex_2d a4_vertex(glintfx::gltfx_vec2_world at, double u, double v) {
+    return glintfx::gltfx_textured_vertex_2d{at, k_opaque_white, glintfx::gltfx_vec2_texel{u, v}};
+}
+
+// The quadrilateral of Q7: not a rectangle, and its box is the box read below.
+const glintfx::gltfx_quad_world k_a4_quad{
+    {100.0, 60.0}, {200.0, 60.0}, {170.0, 150.0}, {130.0, 150.0}};
+constexpr int k_a4_quad_x = 100;
+constexpr int k_a4_quad_y = 60;
+constexpr int k_a4_quad_w = 100;
+constexpr int k_a4_quad_h = 90;
+
+// Q7: draw_atlas_quad of an image off the origin is equal, pixel by pixel, to draw_texture_quad
+// over atlas.texture() with region_of(), for the four mirrors; a released receipt paints nothing.
+void cell_a4_quad_equals_texture_quad(const cells_context &c) {
+    auto q = make_quarters_atlas(c);
+    if (!q.has_value()) {
+        return;
+    }
+    report(c, "Q7 a celula da imagem nao comeca na origem", q->image.rect.x != 0);
+    const glintfx::gltfx_rslt<glintfx::gltfx_rect_texel> region = q->atlas.region_of(q->image);
+    if (region.has_error()) {
+        report(c, "Q7 region_of", false, code_name(region.err()));
+        return;
+    }
+    struct mirror_row {
+        glintfx::gltfx_texture_mirror mirror = glintfx::gltfx_texture_mirror::none;
+        const char *name = "";
+    };
+    const std::array<mirror_row, 4> mirrors{{
+        {glintfx::gltfx_texture_mirror::none, "none"},
+        {glintfx::gltfx_texture_mirror::flip_left_right, "flip_left_right"},
+        {glintfx::gltfx_texture_mirror::flip_top_bottom, "flip_top_bottom"},
+        {glintfx::gltfx_texture_mirror::flip_left_right_and_top_bottom,
+         "flip_left_right_and_top_bottom"},
+    }};
+    for (const mirror_row &m : mirrors) {
+        const auto by_receipt = frame_of(c, [&] {
+            c.renderer.draw_atlas_quad(q->atlas, {q->image, m.mirror, k_opaque_white}, k_a4_quad);
+        });
+        const std::vector<pixel> first =
+            read_block(c, k_a4_quad_x, k_a4_quad_y, k_a4_quad_w, k_a4_quad_h);
+        const auto by_texture = frame_of(c, [&] {
+            c.renderer.draw_texture_quad(
+                q->atlas.texture(),
+                glintfx::gltfx_texture_paint{{region.value(), m.mirror}, k_opaque_white},
+                k_a4_quad);
+        });
+        int different = 0;
+        int painted = 0;
+        std::size_t at = 0;
+        for (const pixel got : read_block(c, k_a4_quad_x, k_a4_quad_y, k_a4_quad_w, k_a4_quad_h)) {
+            different += is_exact(got, first[at].red, first[at].green, first[at].blue) ? 0 : 1;
+            painted += (first[at].red != 0 || first[at].green != 0 || first[at].blue != 0) ? 1 : 0;
+            ++at;
+        }
+        const std::string what =
+            std::string("Q7 quad por atlas igual a draw_texture_quad, espelho ") + m.name +
+            ": pixel a pixel";
+        report(c, what.c_str(),
+               by_receipt.has_value() && by_texture.has_value() && different == 0 && painted > 0,
+               "lidos " + std::to_string(at) + ", diferentes " + std::to_string(different) +
+                   ", pintados " + std::to_string(painted));
+    }
+    report(c, "Q7 quad: a funcao de referencia pintou", q->atlas.texture().is_open(),
+           "textura do atlas aberta");
+    const glintfx::gltfx_rslt<void> released = q->atlas.release_slot(q->image);
+    if (released.has_error()) {
+        report(c, "Q7 liberar a imagem", false, code_name(released.err()));
+        return;
+    }
+    const auto stale = frame_of(c, [&] {
+        c.renderer.draw_atlas_quad(
+            q->atlas, {q->image, glintfx::gltfx_texture_mirror::none, k_opaque_white}, k_a4_quad);
+    });
+    const int stale_painted = painted_in(c, k_a4_quad_x, k_a4_quad_y, k_a4_quad_w, k_a4_quad_h);
+    report(c, "Q7 recibo velho: nada pintado, e contado como stale_region",
+           stale.has_value() && stale->pieces_refused_stale_region == 1 &&
+               stale->pieces_drawn == 0 && stale_painted == 0,
+           "pintados " + std::to_string(stale_painted));
+}
+
+// T10: a triangle whose texel touches the edge of its image reads only that image, the blue
+// neighbour never shows; a texel past the edge is REFUSED (region_out_of_range), not clamped; a
+// released receipt paints nothing in either call.
+void cell_a4_triangles_stay_in_the_cell(const cells_context &c) {
+    auto atlas = make_atlas(c, 32, 1, 0);
+    if (!atlas.has_value()) {
+        return;
+    }
+    const auto red = add_solid(c, *atlas, {4, 4}, k_px_red);
+    const auto blue = add_solid(c, *atlas, {4, 4}, k_px_blue);
+    if (!red.has_value() || !blue.has_value()) {
+        return;
+    }
+    // The square (100.3, 50.3), 6 x 6 world, over texels (0,0)..(4,4) of the red image (1.5 per
+    // texel).
+    const glintfx::gltfx_vec2_world origin{100.3, 50.3};
+    const double scale = 1.5;
+    const std::array<glintfx::gltfx_textured_vertex_2d, 6> square{
+        a4_vertex(origin, 0.0, 0.0),
+        a4_vertex({origin.x + 4 * scale, origin.y}, 4.0, 0.0),
+        a4_vertex({origin.x + 4 * scale, origin.y + 4 * scale}, 4.0, 4.0),
+        a4_vertex(origin, 0.0, 0.0),
+        a4_vertex({origin.x + 4 * scale, origin.y + 4 * scale}, 4.0, 4.0),
+        a4_vertex({origin.x, origin.y + 4 * scale}, 0.0, 4.0),
+    };
+    const auto drawn = frame_of(c, [&] {
+        c.renderer.fill_atlas_triangles(*atlas, glintfx::gltfx_atlas_triangles{*red, square});
+    });
+    const atlas_reading on_edges = [&] {
+        atlas_reading out;
+        out.drawn = drawn.has_value();
+        const atlas_reading r = read_rect(c, rect(100.3, 50.3, 6, 6), k_px_red);
+        out.read = r.read;
+        out.wrong = r.wrong;
+        return out;
+    }();
+    report(c, "T10 triangulos nas bordas da imagem: o quadro termina com valor", on_edges.drawn);
+    report(c, "T10 nas bordas: 36 pixels, todos vermelho exato, nenhum azul do vizinho",
+           on_edges.read == 36 && on_edges.wrong == 0, text_of(on_edges));
+
+    // A texel 0.5 past the right edge: refused as region_out_of_range, nothing painted there.
+    const std::array<glintfx::gltfx_textured_vertex_2d, 3> past{
+        a4_vertex({200.3, 50.3}, 0.0, 0.0),
+        a4_vertex({200.3 + 4.5 * scale, 50.3}, 4.5, 0.0),
+        a4_vertex({200.3, 50.3 + 4 * scale}, 0.0, 4.0),
+    };
+    const auto refused = frame_of(c, [&] {
+        c.renderer.fill_atlas_triangles(*atlas, glintfx::gltfx_atlas_triangles{*red, past});
+    });
+    const int past_painted = painted_in(c, 200, 50, 20, 20);
+    report(c, "T10 texel fora da imagem: recusado por region_out_of_range, nada pintado",
+           refused.has_value() && refused->pieces_refused_region_out_of_range == 1 &&
+               refused->pieces_drawn == 0 && past_painted == 0,
+           "pintados " + std::to_string(past_painted));
+
+    // The released receipt: both calls refuse it as stale, in one frame, nothing painted.
+    const glintfx::gltfx_rslt<void> released = atlas->release_slot(*red);
+    if (released.has_error()) {
+        report(c, "T10 liberar a imagem", false, code_name(released.err()));
+        return;
+    }
+    const std::array<std::uint32_t, 3> first_three{0, 1, 2};
+    const auto stale = frame_of(c, [&] {
+        c.renderer.fill_atlas_triangles(*atlas, glintfx::gltfx_atlas_triangles{*red, square});
+        c.renderer.fill_indexed_atlas_triangles(
+            *atlas, glintfx::gltfx_atlas_triangles{*red, square}, first_three);
+    });
+    const int stale_painted = painted_in(c, 100, 50, 8, 8);
+    report(c, "T10 recibo velho nas duas chamadas: stale_region 2, nada pintado",
+           stale.has_value() && stale->pieces_refused_stale_region == 2 &&
+               stale->pieces_drawn == 0 && stale_painted == 0,
+           "pintados " + std::to_string(stale_painted));
+}
+
+// A3-E1: fill_atlas_triangles and fill_indexed_atlas_triangles of an image off the origin are
+// equal, pixel by pixel, to fill_textured_triangles over atlas.texture() with the texels moved BY
+// THE TEST (texel + the cell's corner); the inverted-texel case is the mirror the consumer writes.
+void cell_a4_atlas_triangles_equal_textured_by_hand(const cells_context &c) {
+    auto q = make_quarters_atlas(c);
+    if (!q.has_value()) {
+        return;
+    }
+    const glintfx::gltfx_rslt<glintfx::gltfx_rect_texel> region = q->atlas.region_of(q->image);
+    if (region.has_error()) {
+        report(c, "A3-E1 region_of", false, code_name(region.err()));
+        return;
+    }
+    const glintfx::gltfx_vec2_texel corner = region.value().corner;
+    const glintfx::gltfx_vec2_world world{60.0, 40.0}; // 40 world pixels per texel, image 2 x 2
+    constexpr int box_x = 60;
+    constexpr int box_y = 40;
+    constexpr int box_w = 80;
+    constexpr int box_h = 80;
+    // The texel the library is handed by the consumer: the cell's corner added BY HAND.
+    const auto moved = [&](double u, double v) {
+        return glintfx::gltfx_vec2_texel{u + corner.x, v + corner.y};
+    };
+    // Plain: two triangles, texels (0,0)..(2,2); the mirror: the same positions, texel u -> 2 - u.
+    const auto plain_vertices = [&](bool mirror_x, bool moved_by_hand) {
+        const std::array<std::pair<double, double>, 6> texels{
+            {{0.0, 0.0}, {2.0, 0.0}, {2.0, 2.0}, {0.0, 0.0}, {2.0, 2.0}, {0.0, 2.0}}};
+        std::vector<glintfx::gltfx_textured_vertex_2d> out;
+        for (const auto &[u, v] : texels) {
+            const double tu = mirror_x ? 2.0 - u : u;
+            const glintfx::gltfx_vec2_texel texel =
+                moved_by_hand ? moved(tu, v) : glintfx::gltfx_vec2_texel{tu, v};
+            out.push_back(glintfx::gltfx_textured_vertex_2d{
+                {world.x + u * 40.0, world.y + v * 40.0}, k_opaque_white, texel});
+        }
+        return out;
+    };
+    struct variant {
+        const char *name = "";
+        bool mirror_x = false;
+        bool indexed = false;
+    };
+    const std::array<variant, 3> variants{{
+        {"plana", false, false},
+        {"indexada", false, true},
+        {"plana com texel invertido em x", true, false},
+    }};
+    for (const variant &v : variants) {
+        const std::vector<glintfx::gltfx_textured_vertex_2d> list =
+            plain_vertices(v.mirror_x, false);
+        const std::vector<glintfx::gltfx_textured_vertex_2d> by_hand =
+            plain_vertices(v.mirror_x, true);
+        const std::array<std::uint32_t, 6> indices{0, 1, 2, 0, 2, 3};
+        const auto by_atlas = frame_of(c, [&] {
+            if (v.indexed) {
+                // The indexed form with the four corners of the square.
+                const std::array<glintfx::gltfx_textured_vertex_2d, 4> corners{list[0], list[1],
+                                                                               list[2], list[5]};
+                c.renderer.fill_indexed_atlas_triangles(
+                    q->atlas, glintfx::gltfx_atlas_triangles{q->image, corners}, indices);
+            } else {
+                c.renderer.fill_atlas_triangles(q->atlas,
+                                                glintfx::gltfx_atlas_triangles{q->image, list});
+            }
+        });
+        const std::vector<pixel> first = read_block(c, box_x, box_y, box_w, box_h);
+        const auto by_texture = frame_of(c, [&] {
+            if (v.indexed) {
+                std::vector<glintfx::gltfx_textured_vertex_2d> four;
+                for (const glintfx::gltfx_textured_vertex_2d &vx :
+                     {list[0], list[1], list[2], list[5]}) {
+                    four.push_back(glintfx::gltfx_textured_vertex_2d{
+                        vx.position, vx.tint, moved(vx.texel.x, vx.texel.y)});
+                }
+                c.renderer.fill_indexed_textured_triangles(q->atlas.texture(), four, indices);
+            } else {
+                c.renderer.fill_textured_triangles(q->atlas.texture(), by_hand);
+            }
+        });
+        int different = 0;
+        int painted = 0;
+        std::size_t at = 0;
+        for (const pixel got : read_block(c, box_x, box_y, box_w, box_h)) {
+            different += is_exact(got, first[at].red, first[at].green, first[at].blue) ? 0 : 1;
+            painted += (first[at].red != 0 || first[at].green != 0 || first[at].blue != 0) ? 1 : 0;
+            ++at;
+        }
+        const std::string what = std::string("A3-E1 triangulos do atlas, ") + v.name +
+                                 ", fora da origem: igual a fill_textured_triangles pixel a pixel";
+        report(c, what.c_str(),
+               by_atlas.has_value() && by_texture.has_value() && different == 0 && painted > 0,
+               "lidos " + std::to_string(at) + ", diferentes " + std::to_string(different) +
+                   ", pintados " + std::to_string(painted));
+    }
+}
+
+// Q1-c: after `b = std::move(a)`, the four atlas calls on the moved-from `a` paint nothing and each
+// counts texture_not_open once, the empty indexed call included; on `b` the same calls paint.
+void cell_a4_moved_atlas_four_calls(const cells_context &c) {
+    auto a = make_atlas(c, 32, 1, 0);
+    if (!a.has_value()) {
+        return;
+    }
+    const auto red = add_solid(c, *a, {4, 4}, k_px_red);
+    if (!red.has_value()) {
+        return;
+    }
+    glintfx::gltfx_texture_atlas b = std::move(*a);
+    // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: the moved-from
+    // atlas is the promise under test (see report_holds_nothing).
+    const std::array<glintfx::gltfx_textured_vertex_2d, 6> box_triangles{
+        a4_vertex({130.0, 10.0}, 0.0, 0.0), a4_vertex({150.0, 10.0}, 4.0, 0.0),
+        a4_vertex({150.0, 30.0}, 4.0, 4.0), a4_vertex({130.0, 10.0}, 0.0, 0.0),
+        a4_vertex({150.0, 30.0}, 4.0, 4.0), a4_vertex({130.0, 30.0}, 0.0, 4.0),
+    };
+    const std::array<glintfx::gltfx_textured_vertex_2d, 4> four{
+        a4_vertex({10.0, 60.0}, 0.0, 0.0),
+        a4_vertex({30.0, 60.0}, 4.0, 0.0),
+        a4_vertex({30.0, 80.0}, 4.0, 4.0),
+        a4_vertex({10.0, 80.0}, 0.0, 4.0),
+    };
+    const std::array<std::uint32_t, 6> indices{0, 1, 2, 0, 2, 3};
+    const std::span<const std::uint32_t> no_indices{};
+    const glintfx::gltfx_quad_world quad{{60.0, 10.0}, {110.0, 10.0}, {110.0, 50.0}, {60.0, 50.0}};
+    const auto on_moved = frame_of(c, [&] {
+        c.renderer.draw_atlas_image(*a, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                    rect(10, 10, 20, 20));
+        c.renderer.draw_atlas_quad(*a, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                   quad);
+        c.renderer.fill_atlas_triangles(*a, glintfx::gltfx_atlas_triangles{*red, box_triangles});
+        c.renderer.fill_indexed_atlas_triangles(*a, glintfx::gltfx_atlas_triangles{*red, four},
+                                                no_indices);
+    });
+    const int moved_painted = painted_in(c, 0, 0, 200, 90);
+    report(c, "Q1-c o atlas movido: as quatro chamadas nao pintam nada",
+           on_moved.has_value() && moved_painted == 0, "pintados " + std::to_string(moved_painted));
+    report(c, "Q1-c o atlas movido: texture_not_open uma vez por chamada, a vazia incluida",
+           on_moved.has_value() && on_moved->pieces_refused_texture_not_open == 4 &&
+               on_moved->pieces_refused == 4 && on_moved->pieces_submitted == 4,
+           on_moved.has_value()
+               ? "recusadas " + std::to_string(on_moved->pieces_refused_texture_not_open)
+               : "sem relatorio");
+    const auto on_new = frame_of(c, [&] {
+        c.renderer.draw_atlas_image(b, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                    rect(10, 10, 20, 20));
+        c.renderer.draw_atlas_quad(b, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                   quad);
+        c.renderer.fill_atlas_triangles(b, glintfx::gltfx_atlas_triangles{*red, box_triangles});
+        c.renderer.fill_indexed_atlas_triangles(b, glintfx::gltfx_atlas_triangles{*red, four},
+                                                indices);
+    });
+    const atlas_reading image_r = read_rect(c, rect(10, 10, 20, 20), k_px_red);
+    const atlas_reading quad_r = read_rect(c, rect(60, 10, 50, 40), k_px_red);
+    const atlas_reading tri_r = read_rect(c, rect(130, 10, 20, 20), k_px_red);
+    const atlas_reading idx_r = read_rect(c, rect(10, 60, 20, 20), k_px_red);
+    report(c, "Q1-c o atlas que recebeu pinta as quatro chamadas em vermelho exato",
+           on_new.has_value() && on_new->pieces_refused == 0 && image_r.wrong == 0 &&
+               quad_r.wrong == 0 && tri_r.wrong == 0 && idx_r.wrong == 0 && image_r.read > 0 &&
+               quad_r.read > 0 && tri_r.read > 0 && idx_r.read > 0,
+           "lidos " + std::to_string(image_r.read + quad_r.read + tri_r.read + idx_r.read) +
+               ", errados " +
+               std::to_string(image_r.wrong + quad_r.wrong + tri_r.wrong + idx_r.wrong));
+    // Q1-c, strengthened (QA round 1): the texture of b is OPEN and the receipt is another
+    // atlas's. Only the receipt refuses it (region_other_atlas), so a facade that drops the
+    // receipt paints here; the moved-from atlas above cannot tell the two apart (its texture is
+    // already null, so texture_not_open comes from the texture check either way).
+    auto other = make_atlas(c, 32, 1, 0);
+    if (!other.has_value()) {
+        return;
+    }
+    const auto foreign = add_solid(c, *other, {4, 4}, k_px_green);
+    if (!foreign.has_value()) {
+        return;
+    }
+    const glintfx::gltfx_quad_world far_quad{
+        {60.0, 100.0}, {110.0, 100.0}, {110.0, 130.0}, {60.0, 130.0}};
+    const auto on_other = frame_of(c, [&] {
+        c.renderer.draw_atlas_image(b,
+                                    {*foreign, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                    rect(10, 100, 20, 20));
+        c.renderer.draw_atlas_quad(
+            b, {*foreign, glintfx::gltfx_texture_mirror::none, k_opaque_white}, far_quad);
+    });
+    const int other_painted = painted_in(c, 0, 90, 200, 60);
+    report(c, "Q1-c o recibo de outro atlas sobre a textura aberta: as duas chamadas nao pintam",
+           on_other.has_value() && other_painted == 0 &&
+               on_other->pieces_refused_region_other_atlas == 2 && on_other->pieces_refused == 2,
+           on_other.has_value() ? "pintados " + std::to_string(other_painted) +
+                                      ", recusadas por region_other_atlas " +
+                                      std::to_string(on_other->pieces_refused_region_other_atlas)
+                                : "sem relatorio");
+}
+
+// Q5 and T8: in one frame, a quad and a triangle call of a receipt; then the cell is released and a
+// green image of another colour takes it; then the frame is sent. Both pieces are painted, none is
+// refused, and the pixels show green: the receipt is read at the call and not again, and the kept
+// piece shows what the texture holds at the send.
+void cell_a4_kept_pieces_show_the_cell_at_the_flush(const cells_context &c) {
+    auto atlas = make_atlas(c, 32, 1, 0);
+    if (!atlas.has_value()) {
+        return;
+    }
+    const auto red = add_solid(c, *atlas, {4, 4}, k_px_red);
+    const auto blue = add_solid(c, *atlas, {4, 4}, k_px_blue);
+    if (!red.has_value() || !blue.has_value()) {
+        return;
+    }
+    const glintfx::gltfx_quad_world quad{{20.0, 20.0}, {80.0, 20.0}, {80.0, 60.0}, {20.0, 60.0}};
+    const std::array<glintfx::gltfx_textured_vertex_2d, 6> box_triangles{
+        a4_vertex({100.0, 20.0}, 0.0, 0.0), a4_vertex({140.0, 20.0}, 4.0, 0.0),
+        a4_vertex({140.0, 60.0}, 4.0, 4.0), a4_vertex({100.0, 20.0}, 0.0, 0.0),
+        a4_vertex({140.0, 60.0}, 4.0, 4.0), a4_vertex({100.0, 60.0}, 0.0, 4.0),
+    };
+    c.renderer.begin_frame(
+        glintfx::gltfx_frame_2d_desc{.clear_color = glintfx::gltfx_rgba{0.0F, 0.0F, 0.0F, 1.0F}});
+    c.renderer.draw_atlas_quad(*atlas, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                               quad);
+    c.renderer.fill_atlas_triangles(*atlas, glintfx::gltfx_atlas_triangles{*red, box_triangles});
+    const glintfx::gltfx_rslt<void> released = atlas->release_slot(*red);
+    const auto green = add_solid(c, *atlas, {4, 4}, k_px_green);
+    const auto finished = c.renderer.finish_frame();
+    c.gl.finish();
+    if (released.has_error() || !green.has_value()) {
+        report(c, "Q5 liberar e tomar a celula", false,
+               released.has_error() ? code_name(released.err()) : "add_image recusado");
+        return;
+    }
+    report(c, "Q5 a imagem nova toma a celula liberada (mesmo rect do recibo)",
+           green->rect.x == red->rect.x && green->rect.y == red->rect.y,
+           "rect antigo (" + std::to_string(red->rect.x) + "," + std::to_string(red->rect.y) +
+               ") novo (" + std::to_string(green->rect.x) + "," + std::to_string(green->rect.y) +
+               ")");
+    const bool two_drawn = finished.has_value() && finished.value().pieces_drawn == 2 &&
+                           finished.value().pieces_refused == 0;
+    report(c, "Q5 duas pecas pintadas, nenhuma recusada", two_drawn,
+           finished.has_value()
+               ? "pintadas " + std::to_string(finished.value().pieces_drawn) + ", recusadas " +
+                     std::to_string(finished.value().pieces_refused)
+               : "sem relatorio");
+    // The image written AFTER the calls is green (the colour the atlas holds at the send), and the
+    // kept pieces show it on the quad box and on the triangle box.
+    const atlas_reading quad_r = read_rect(c, rect(20, 20, 60, 40), k_px_green);
+    const atlas_reading tri_r = read_rect(c, rect(100, 20, 40, 40), k_px_green);
+    report(c, "Q5 a peca guardada mostra a cor da celula no envio",
+           quad_r.read > 0 && quad_r.wrong == 0 && tri_r.read > 0 && tri_r.wrong == 0,
+           "quad: lidos " + std::to_string(quad_r.read) + ", errados " +
+               std::to_string(quad_r.wrong) + "; triangulos: lidos " + std::to_string(tri_r.read) +
+               ", errados " + std::to_string(tri_r.wrong));
+}
+
 void run_cells(const cells_context &cells) {
     cell_filter_nearest_edge(cells);
     cell_filter_linear_srgb_order(cells);
     cell_filter_linear_no_dark_halo(cells);
+    cell_pixel_art_block_centres(cells);
+    cell_pixel_art_seam_band(cells);
+    cell_pixel_art_integer_equals_nearest(cells);
+    cell_linear_integer_one_equals_nearest(cells);
+    cell_pixel_art_matches_linear_when_not_magnified(cells);
     cell_projective_trapezoid(cells);
     cell_attribute_of_q(cells);
     cell_order_a_b_a(cells);
@@ -1447,6 +2215,11 @@ void run_cells(const cells_context &cells) {
     cell_atlas_image_layer(cells);
     cell_atlas_image_tint(cells);
     cell_atlas_image_is_not_a_barrier(cells);
+    cell_a4_quad_equals_texture_quad(cells);
+    cell_a4_triangles_stay_in_the_cell(cells);
+    cell_a4_atlas_triangles_equal_textured_by_hand(cells);
+    cell_a4_moved_atlas_four_calls(cells);
+    cell_a4_kept_pieces_show_the_cell_at_the_flush(cells);
 }
 
 mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
@@ -1472,6 +2245,17 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     gl_api gl;
     if (context->make_current().has_error() || !load_gl(*context, gl)) {
         return mode_result::fatal;
+    }
+    if (!srgb) {
+        // Once per run (the off mode always runs): who draws these pixels, so a red line names the
+        // driver of the machine it ran on (ordem PA4, section 2).
+        const auto text = [&gl](gl_enum name) {
+            const char *value = reinterpret_cast<const char *>(gl.get_string(name));
+            return std::string(value != nullptr ? value : "?");
+        };
+        std::fprintf(
+            stdout, "draw2d_texture_parity_test: GL_VENDOR=%s GL_RENDERER=%s GL_VERSION=%s\n",
+            text(k_gl_vendor).c_str(), text(k_gl_renderer).c_str(), text(k_gl_version).c_str());
     }
     glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> renderer_opened =
         glintfx::gltfx_renderer_2d::open(*context, glintfx::gltfx_renderer_2d_desc{});

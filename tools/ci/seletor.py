@@ -825,6 +825,17 @@ def _cita(teste, caminho):
     return caminho in " ".join(teste["command"])
 
 
+def _le_a_build(teste, alvos, build):
+    """F2 (plano w9b 3.2, item 1): o teste le a arvore de build quando algum argumento do comando (do segundo
+    em diante) cita o diretorio que o resolver recebe em --build. Teste sem 'command' e sem alvo compilado nao se
+    verifica por argumento: conta como leitor (errar para mais custa um build; errar para menos e' o defeito).
+    Teste sem 'command' que e' alvo compilado ja liga o build pela propria compilacao."""
+    if not teste["command"]:
+        return _alvo_do_teste(teste) not in alvos
+    padrao = re.compile(re.escape(build) + r"(?![-\w])")
+    return any(padrao.search(arg) for arg in teste["command"][1:])
+
+
 def _alvo_do_teste(teste):
     """Alvo do CMake que o teste executa. O ctest --show-only=json-v1 so traz 'command' em parte dos testes (no
     ctest real, 197 de 405 nao trazem): nesses, o teste leva o nome do alvo (glintfx_add_test), e e' esse o nome."""
@@ -893,6 +904,8 @@ def resolver(mudancas, build, ctest_json, raiz):
     classificação selecionou e que não estão no inventário do ctest (E1-fix2 d); não é falha, mas é contado."""
     _conferir_raiz(raiz)
     testes = _inventario_testes(build, ctest_json)
+    if not testes:
+        raise Guarda("inventario vazio: o ctest --show-only=json-v1 nao traz nenhum teste (GL-40 do projeto)")
     alvos, geradas = _codemodel(build)
     todas_fontes = set().union(*alvos.values()) if alvos else set()
     unidades_cpp = sorted(f for f in todas_fontes if f.endswith(".cpp"))
@@ -946,9 +959,13 @@ def resolver(mudancas, build, ctest_json, raiz):
             raise erro
     if any(_alvo_do_teste(t) in alvos for t in testes if t["name"] in selecionados):
         precisa_build = True  # teste compilado selecionado liga o build
+    escolhidos = [t for t in testes if t["name"] in selecionados]
+    leitores = [t["name"] for t in escolhidos if _le_a_build(t, alvos, os.path.abspath(build))]
+    if leitores:
+        precisa_build = True  # F2: teste selecionado que le a arvore de build liga o build, compilado ou nao
     lista_testes = sorted(selecionados)
     lista_lint = sorted(lint)
-    return lista_testes, lista_lint, len(nomes), precisa_build, sorted(ausentes), geradas_fora
+    return lista_testes, lista_lint, len(nomes), precisa_build, sorted(ausentes), geradas_fora, leitores, len(escolhidos)
 
 
 def _linhas_contagem(ausentes, geradas_fora):
@@ -963,7 +980,7 @@ def cmd_resolver(args):
         mudancas = json.load(handle)
     raiz = args.raiz or mudancas["raiz"]
     try:
-        testes, lint, total, precisa_build, ausentes, geradas_fora = resolver(
+        testes, lint, total, precisa_build, ausentes, geradas_fora, leitores, escolhidos = resolver(
             mudancas, args.build, args.ctest_json, raiz)
     except SemAlvo as exc:
         print(f"seletor: {exc}", file=sys.stderr)
@@ -976,6 +993,8 @@ def cmd_resolver(args):
         handle.write("".join(f"{caminho}\n" for caminho in lint))
     print(f"seletor: {len(testes)} testes de {total} no inventario; {len(lint)} arquivos para lint; "
           f"precisa de build: {'sim' if precisa_build else 'nao'}")
+    print(f"seletor: leitores do build: {len(leitores)} de {escolhidos} testes selecionados; "
+          f"inventario examinado: {total} testes")
     for linha in _linhas_contagem(ausentes, geradas_fora):
         print(linha)
     return 0

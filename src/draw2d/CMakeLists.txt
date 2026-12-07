@@ -37,6 +37,7 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_impl_polygon.cpp
     polygon_call_check.cpp
     renderer_2d_impl_textures.cpp
+    texture_reader_check.cpp
     textured_quad_corners.cpp
     renderer_2d_facade.cpp
     image_resolution.cpp

@@ -349,6 +349,22 @@ GLINTFX_TEST(piece_list_triangle_piece_copies_its_vertices_and_indices) {
 // R2D-TEXTURE T4b-B1 (D-W8-470): a textured quad keeps its texture's name, where each corner reads
 // it and its tint (as the color) through the sort; an untextured quad carries texture 0 and the
 // coordinates by role with q = 1.
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0264): the mode a textured quad is painted with reaches the
+// piece through the sort, and a linear quad of the same texture does not carry it.
+GLINTFX_TEST(piece_list_a_pixel_art_quad_carries_its_mode_through_the_sort) {
+    const glintfx::draw2d::quad_texture_corners reads{
+        {{0.0F, 0.0F, 1.0F}, {1.0F, 0.0F, 1.0F}, {1.0F, 1.0F, 1.0F}, {0.0F, 1.0F, 1.0F}}};
+    piece_list list;
+    glintfx::draw2d::textured_quad_paint pixel_art{7U, reads, k_red};
+    pixel_art.pixel_art = true;
+    GLINTFX_CHECK(list.add_textured(marked(1), pixel_art, 2));
+    GLINTFX_CHECK(
+        list.add_textured(marked(2), glintfx::draw2d::textured_quad_paint{7U, reads, k_red}, 1));
+    list.sort();
+    GLINTFX_CHECK(!list.painted(0).pixel_art);
+    GLINTFX_CHECK(list.painted(1).pixel_art);
+}
+
 GLINTFX_TEST(piece_list_a_textured_quad_keeps_its_texture_and_reads_through_the_sort) {
     const glintfx::draw2d::quad_texture_corners reads{
         {{0.25F, 0.5F, 2.0F}, {0.75F, 0.5F, 0.5F}, {0.75F, 1.0F, 4.0F}, {0.25F, 1.0F, 0.25F}}};
@@ -427,6 +443,30 @@ GLINTFX_TEST(piece_list_a_textured_triangle_piece_keeps_its_texture_and_its_read
 
 // add_textured_triangles() has the refusal of add_triangles(): with the read store refused it adds
 // nothing (no piece, no vertex) and says false; the next call works again (T5).
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0264): the mode of a textured TRIANGLE piece reaches the piece
+// through the sort, and a linear piece of the same texture does not carry it. The hop from the
+// piece to the batch (gl_frame_output.cpp) is proved only by the pixel cells
+// (draw2d_texture_parity_test).
+GLINTFX_TEST(piece_list_a_pixel_art_triangle_piece_carries_its_mode_through_the_sort) {
+    const std::array<colored_pixel_vertex, 3> first = triangle_marked(10.0F);
+    const std::array<colored_pixel_vertex, 3> second = triangle_marked(30.0F);
+    const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{
+        {{0.0F, 0.0F}, {1.0F, 0.0F}, {0.0F, 1.0F}}};
+    piece_list list;
+    GLINTFX_CHECK(list.add_textured_triangles(
+        glintfx::draw2d::textured_triangle_piece{
+            glintfx::draw2d::textured_triangles{first, reads, {}}, 7U, true},
+        2));
+    GLINTFX_CHECK(list.add_textured_triangles(
+        glintfx::draw2d::textured_triangle_piece{
+            glintfx::draw2d::textured_triangles{second, reads, {}}, 7U, false},
+        1));
+    list.sort();
+    GLINTFX_CHECK(list.triangle_vertices(list.painted(0))[0].position.x == 30.0F); // layer 1
+    GLINTFX_CHECK(!list.painted(0).pixel_art);
+    GLINTFX_CHECK(list.painted(1).pixel_art);
+}
+
 GLINTFX_TEST(piece_list_textured_triangles_refused_by_the_read_store_add_nothing) {
     const std::array<colored_pixel_vertex, 3> tri = triangle_marked(5.0F);
     const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{};

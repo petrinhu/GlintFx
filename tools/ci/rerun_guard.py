@@ -41,6 +41,7 @@
 #   rerun_guard.py             (no CI; le o ambiente)
 #   rerun_guard.py --selftest
 
+import datetime
 import json
 import os
 import sys
@@ -85,20 +86,74 @@ def classify_failure(job):
     return fase, first.get("name", "?")
 
 
+def _quando(job, campo):
+    """Instante ISO-8601 (UTC, sufixo Z) do job, ou None se ilegivel."""
+    valor = job.get(campo)
+    if not isinstance(valor, str):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(valor.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _fail_fast(cancelado, pool):
+    """(ok, motivo) para um job `cancelado` (conclusao 'cancelled', sem passo com
+    falha) contra o conjunto `pool` de jobs da tentativa 1 que contam (sem o
+    cancelado). A assinatura do fail-fast tem tres condicoes juntas:
+    (a) ha' pelo menos uma falha de fato (failure ou timed_out) no pool;
+    (b) TODAS as falhas de fato sao de PREPARO (mesmo classify_failure);
+    (c) o cancelado nao concluiu antes da primeira falha de preparo."""
+    falhas = [j for j in pool if j.get("conclusion") in ("failure", "timed_out")]
+    if not falhas:
+        return False, "(a) nenhum job falhou de fato na tentativa 1: cancelado sem falha que o causasse"
+    marcadas = []
+    for falha in falhas:
+        fase, passo = classify_failure(falha)
+        if fase != "prep":
+            return False, f"(b) o job {falha.get('name')!r} falhou fora do preparo ({fase}: {passo})"
+        marcadas.append((falha, passo))
+    horarios = [(_quando(falha, "completed_at"), falha, passo) for falha, passo in marcadas]
+    if not horarios:
+        # guarda explicita de (a), antes do min(): sem falha de fato, a recusa e' por mensagem
+        return False, "(a) nenhum job falhou de fato na tentativa 1: cancelado sem falha que o causasse"
+    quando_cancelado = _quando(cancelado, "completed_at")
+    if quando_cancelado is None or any(hora is None for hora, _, _ in horarios):
+        return False, "(c) horario de conclusao ilegivel: nao se confirma a ordem do fail-fast"
+    primeira_hora, primeira, primeiro_passo = min(horarios, key=lambda t: t[0])
+    if quando_cancelado < primeira_hora:
+        return False, (
+            f"(c) o cancelado concluiu antes da primeira falha de preparo "
+            f"({primeira.get('name')!r}, passo {primeiro_passo!r})"
+        )
+    return True, f"o job {primeira.get('name')!r} falhou em preparo no passo {primeiro_passo!r} e o cancelado concluiu depois dela"
+
+
 def _others_failed_only_in_prep(attempt1_jobs, this_job):
-    """(ok, motivo): existe pelo menos um OUTRO job que nao passou na
-    tentativa 1 e TODOS eles falharam em preparo (mesma classify_failure)."""
-    outros = [
-        j for j in attempt1_jobs
-        if j is not this_job and j.get("conclusion") in ("failure", "cancelled", "timed_out")
-    ]
-    if not outros:
-        return False, "nenhum outro job falhou na tentativa 1 - a falha de teste deste job e' dele"
-    for outro in outros:
+    """(ok, motivo): existe pelo menos um OUTRO job que falhou de fato na
+    tentativa 1, e TODAS essas falhas sao de preparo. Um vizinho CANCELADO conta
+    so' se tiver a assinatura do fail-fast (_fail_fast) contra as falhas de fato
+    dos outros jobs, sem contar este job (que decide)."""
+    outros = [j for j in attempt1_jobs if j is not this_job and j.get("conclusion") in ("failure", "cancelled", "timed_out")]
+    falharam = [j for j in outros if j.get("conclusion") in ("failure", "timed_out")]
+    cancelados = [j for j in outros if j.get("conclusion") == "cancelled"]
+    if not falharam:
+        return False, "(a) nenhum outro job falhou de fato na tentativa 1 - a falha de teste deste job e' dele"
+    for outro in falharam:
         fase, passo = classify_failure(outro)
         if fase != "prep":
-            return False, f"o job {outro.get('name')!r} tambem falhou na tentativa 1 fora do preparo ({fase}: {passo})"
-    return True, f"{len(outros)} outro(s) job(s) falharam so' em preparo"
+            return False, f"(b) o job {outro.get('name')!r} tambem falhou na tentativa 1 fora do preparo ({fase}: {passo})"
+    for cancelado in cancelados:
+        fase, passo = classify_failure(cancelado)
+        if fase == "prep":
+            continue
+        if fase == "teste":
+            return False, f"(b) o job {cancelado.get('name')!r} foi cancelado com falha de teste ({passo})"
+        pool = [j for j in attempt1_jobs if j is not this_job and j is not cancelado]
+        ok, motivo = _fail_fast(cancelado, pool)
+        if not ok:
+            return False, f"o job {cancelado.get('name')!r} foi cancelado sem assinatura de fail-fast: {motivo}"
+    return True, f"{len(falharam)} outro(s) job(s) falharam so' em preparo, e os cancelados seguem o fail-fast"
 
 
 def decide(attempt, attempt1_jobs, job_name, derivado=False):
@@ -122,6 +177,12 @@ def decide(attempt, attempt1_jobs, job_name, derivado=False):
     fase, passo = classify_failure(job)
     if fase == "prep":
         return True, f"falha de INFRAESTRUTURA na tentativa 1 (passo de preparo {passo!r}): reexecucao permitida"
+    if fase == "desconhecida" and job.get("conclusion") == "cancelled":
+        pool = [j for j in attempt1_jobs if j is not job]
+        ok, motivo = _fail_fast(job, pool)
+        if ok:
+            return True, f"job {job_name!r} cancelado pelo fail-fast na tentativa 1: {motivo}; reexecucao permitida"
+        return False, f"job {job_name!r} cancelado na tentativa 1 sem a assinatura do fail-fast: {motivo} (D-A4)"
     if fase == "teste" and derivado:
         ok, motivo = _others_failed_only_in_prep(attempt1_jobs, job)
         if ok:
@@ -273,11 +334,134 @@ def selftest_main():
         "I2: so' o checkout falhou (o resto skipped) tambem permite",
         decide(2, _mut_prep_failure(real, "Windows - Lint", so_a_primeira=True)["jobs"], lint_win)[0]))
     controles.extend(_selftest_derivado(real))
+    controles.extend(_selftest_fail_fast())
     controles.extend(_selftest_run_guard(real, lint_win))
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
     print(f"{SCRIPT_NAME} --selftest: os {len(controles)} controles OK")
+
+
+F47_FIXTURE = "run47628225738_attempt1_jobs.json"
+F47_ARCH = "Arch - estatico"
+F47_CANCELADO = "Ubuntu - estatico"
+F47_LINT = "Lint (Fedora - clang-format, clang-tidy, cppcheck)"
+F47_CANCELADOS = [
+    "Arch - compartilhado", "Ubuntu - compartilhado", "Ubuntu - estatico",
+    "CachyOS - compartilhado", "Fedora (primario) - estatico", "CachyOS - estatico",
+]
+
+
+def _mut_arch_sem_falha(data):
+    """MUTACAO do arquivo real: o unico job que falhou passa a success (o run
+    cancelado sem nenhuma falha em lugar nenhum)."""
+    novo = json.loads(json.dumps(data))
+    _jobs_named(novo, F47_ARCH)["conclusion"] = "success"
+    return novo
+
+
+def _mut_arch_falha_de_teste(data):
+    """MUTACAO do arquivo real: o Arch falha num passo de TESTE (depois do
+    marco), e o passo de preparo volta a success. Cancelado ao lado de falha de teste."""
+    novo = json.loads(json.dumps(data))
+    job = _jobs_named(novo, F47_ARCH)
+    for passo in job["steps"]:
+        if passo["number"] == 3:
+            passo["conclusion"] = "success"
+        if passo["name"] == "Inventario de paridade (estatico)":
+            passo["conclusion"] = "failure"
+    return novo
+
+
+def _mut_cancelado_antes(data, prefix):
+    """MUTACAO do arquivo real: o cancelado conclui ANTES da falha de preparo."""
+    novo = json.loads(json.dumps(data))
+    _jobs_named(novo, prefix)["completed_at"] = "2026-12-06T08:32:00Z"
+    return novo
+
+
+def _mut_add_passo_de_teste(data, prefix):
+    """MUTACAO do arquivo real: o job `prefix` falha num passo de TESTE (um
+    passo novo, depois do marco) - e' a falha derivada que decide o caso."""
+    novo = json.loads(json.dumps(data))
+    job = _jobs_named(novo, prefix)
+    job["conclusion"] = "failure"
+    numero = max(passo["number"] for passo in job["steps"]) + 1
+    job["steps"].append({"number": numero, "name": "Teste simulado (MUTACAO)", "status": "completed", "conclusion": "failure"})
+    return novo
+
+
+def _mut_passo_de_teste_cancelado(data, prefix):
+    """MUTACAO do arquivo real, in-place: o job `prefix` continua 'cancelled', mas
+    ganha um passo de TESTE falho depois do marco (cancelado ao lado de falha de teste)."""
+    job = _jobs_named(data, prefix)
+    numero = max(passo["number"] for passo in job["steps"]) + 1
+    job["steps"].append({"number": numero, "name": "Teste simulado (MUTACAO)", "status": "completed", "conclusion": "failure"})
+    return data
+
+
+def _selftest_fail_fast():
+    """F1 (06/12/2026, run 47628225738, tentativa 1, `gh api`, fixtura real): o job
+    cancelado pelo fail-fast, com uma falha de PREPARO vizinha ANTES do cancelamento,
+    permite a tentativa 2. Condicoes (a) ha' falha de fato, (b) todas as falhas de
+    fato sao de preparo, (c) o cancelado nao concluiu antes da primeira delas.
+    Os negativos sao MUTACOES do arquivo real, marcadas como tal."""
+    real = _load(F47_FIXTURE)
+    jobs = real["jobs"]
+    cancelados = [j["name"] for j in jobs if j.get("conclusion") == "cancelled"]
+    permite, msg = decide(2, jobs, F47_CANCELADO)
+    controles = [
+        _check("F1 REAL: cancelado pelo fail-fast (Ubuntu - estatico), falha de preparo vizinha antes, permite",
+               permite, msg),
+        _check("F1 REAL: a mensagem de permissao diz o job e o passo de preparo que falhou",
+               F47_ARCH in msg and "Checkout de bootstrap" in msg, msg),
+        _check("F1 REAL: os seis cancelados do run 47628225738 permitem",
+               len(cancelados) == 6 and all(decide(2, jobs, n)[0] for n in F47_CANCELADOS), str(cancelados)),
+        _check("F1 REAL: tentativa 3 continua reprovando, mesmo com a assinatura",
+               not decide(3, jobs, F47_CANCELADO)[0]),
+    ]
+    sem_falha = _mut_arch_sem_falha(real)
+    p, m = decide(2, sem_falha["jobs"], F47_CANCELADO)
+    controles.append(_check("F1 MUTACAO (a): run inteiro cancelado sem falha em lugar nenhum reprova, citando (a)",
+                            (not p) and "(a)" in m, m))
+    teste = _mut_arch_falha_de_teste(real)
+    p, m = decide(2, teste["jobs"], F47_CANCELADO)
+    controles.append(_check("F1 MUTACAO (b): cancelado ao lado de falha de TESTE em outro job reprova, citando (b)",
+                            (not p) and "(b)" in m, m))
+    antes = _mut_cancelado_antes(real, F47_CANCELADO)
+    p, m = decide(2, antes["jobs"], F47_CANCELADO)
+    controles.append(_check("F1 MUTACAO (c): cancelado que concluiu ANTES da falha de preparo reprova, citando (c)",
+                            (not p) and "(c)" in m, m))
+    controles.append(_check("F1 controle: resposta vazia da API continua reprovando",
+                            not decide(2, [], F47_CANCELADO)[0]))
+    # derivado (RERUN_DERIVADO=1): o vizinho cancelado conta como preparo se (b) e (c) valerem para ele
+    lint = _mut_add_passo_de_teste(real, F47_LINT)
+    p, m = decide(2, lint["jobs"], F47_LINT, derivado=True)
+    controles.append(_check("F1 DERIVADO REAL: job derivado com falha de teste, vizinhos cancelados pelo fail-fast, permite",
+                            p, m))
+    lint_sem = _mut_add_passo_de_teste(sem_falha, F47_LINT)
+    p, m = decide(2, lint_sem["jobs"], F47_LINT, derivado=True)
+    controles.append(_check("F1 DERIVADO MUTACAO: so' cancelados, nenhuma falha de fato no run, reprova",
+                            not p, m))
+    lint_teste = _mut_add_passo_de_teste(teste, F47_LINT)
+    p, m = decide(2, lint_teste["jobs"], F47_LINT, derivado=True)
+    controles.append(_check("F1 DERIVADO MUTACAO: vizinho cancelado ao lado de falha de TESTE reprova, citando (b)",
+                            (not p) and "(b)" in m, m))
+    lint_antes = _mut_cancelado_antes(lint, F47_CANCELADO)
+    p, m = decide(2, lint_antes["jobs"], F47_LINT, derivado=True)
+    controles.append(_check("F1 DERIVADO MUTACAO: vizinho cancelado ANTES da falha de preparo reprova, citando (c)",
+                            (not p) and "(c)" in m, m))
+    # r2 (revisao r1): o vizinho cancelado com falha de TESTE tem de nomear (b).
+    cancelado_teste = _mut_add_passo_de_teste(real, F47_LINT)
+    _mut_passo_de_teste_cancelado(cancelado_teste, F47_CANCELADO)
+    p, m = decide(2, cancelado_teste["jobs"], F47_LINT, derivado=True)
+    controles.append(_check("F1 DERIVADO MUTACAO r2: vizinho cancelado com falha de TESTE reprova, citando (b)",
+                            (not p) and "(b)" in m, m))
+    # r2 (revisao r1): sem falha de fato no pool, a guarda de (a) recusa com mensagem, sem excecao.
+    p, m = _fail_fast(_jobs_named(real, F47_CANCELADO), [])
+    controles.append(_check("F1 r2 (a) sem horario: pool sem falha devolve recusa citando (a), sem excecao",
+                            (not p) and m.startswith("(a)"), m))
+    return controles
 
 
 def _selftest_derivado(real):
@@ -310,8 +494,11 @@ def _selftest_derivado(real):
                not decide(2, so_parity["jobs"], parity, derivado=True)[0]),
         _check("I1: NAO derivado nao ganha a excecao (mesma resposta, derivado=False) reprova",
                not decide(2, base["jobs"], parity, derivado=False)[0]),
-        _check("I1: outra perna cancelada nao conta como preparo (reprova)",
-               not decide(2, _cancel(base, "Arch - compartilhado")["jobs"], parity, derivado=True)[0]),
+        # F1 (06/12) mudou a FORMA deste controle, nao a forca: a perna cancelada so'
+        # passa com uma falha de PREPARO vizinha antes dela (ver _selftest_fail_fast).
+        # Sem nenhuma falha de preparo no run, a perna cancelada continua reprovando.
+        _check("I1: outra perna cancelada, sem falha de preparo vizinha, nao conta como preparo (reprova, (a))",
+               (lambda p, m: (not p) and "(a)" in m)(*decide(2, _cancel(so_parity, "Arch - compartilhado")["jobs"], parity, derivado=True))),
     ]
 
 

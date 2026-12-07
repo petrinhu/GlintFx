@@ -267,6 +267,7 @@ class gltfx_renderer_2d {
     // positions the card receives. Whether the card paints each pixel once along a shared edge
     // depends on the card, and is not promised: the rounding the card itself does to subpixel
     // positions is outside this promise. A triangle whose area is zero covers no pixel.
+    // An outline of one or two points encloses no area: it draws nothing and is not a refusal.
     //
     // One call is one piece (D-W8-287). An empty `points` is nothing, not a piece, and is checked
     // first (D-WP1-0218). Otherwise a refused call is refused WHOLE, counted once in the report,
@@ -301,6 +302,7 @@ class gltfx_renderer_2d {
     // Proved by: polygon_triangulation_test (the promise per call)
     // Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed lists)
     // Proved by: frame_report_tally_test (the counters)
+    // Proved by: renderer_2d_impl_test (outlines of one and two points)
     GLINTFX_API void fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule,
                                   gltfx_rgba color, gltfx_draw_layer layer = {}) noexcept;
 

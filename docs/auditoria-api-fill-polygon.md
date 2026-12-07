@@ -175,6 +175,21 @@ Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed 
 Proved by: frame_report_tally_test (the counters)
 ```
 
+**Nota datada (N1, Emenda 23, item 6): o contorno de 1 ou 2 pontos.** A decisão do líder, verbatim: *"Aceitar e escrever (Recomendado)"*. Data da decisão: **a confirmar pelo coordenador**.
+
+Frase escrita no cabeçalho de `renderer_2d.hpp`, em inglês: *"An outline of one or two points encloses no area: it draws nothing and is not a refusal."* O comportamento não muda: o contorno não desenha nada e não conta como recusa.
+
+Bloco de provas, igual ao do cabeçalho de `fill_polygon`, com a linha desta decisão:
+
+```
+Proved by: polygon_call_check_test (rules 0 to 4)
+Proved by: polygon_crossings_test (rule 6)
+Proved by: polygon_triangulation_test (the promise per call)
+Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed lists)
+Proved by: frame_report_tally_test (the counters)
+Proved by: renderer_2d_impl_test (outlines of one and two points)
+```
+
 ### 2.4 `include/glintfx/draw2d/frame_2d_report.hpp`: os dois motivos novos (P1)
 
 Acréscimo no fim do enum `gltfx_draw_2d_refusal`, depois de `region_other_atlas = 15` (linha 90 de `origin/main`):

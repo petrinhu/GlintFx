@@ -8864,11 +8864,10 @@ target_sources(monotone_triangles_test PRIVATE
 )
 set_tests_properties(monotone_triangles_test PROPERTIES TIMEOUT 240)
 
-# P7 (Emenda 19): the pipeline of one call, from the edges to the triangles.
-glintfx_add_test(polygon_triangulation_test)
-target_include_directories(polygon_triangulation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_compile_definitions(polygon_triangulation_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
-target_sources(polygon_triangulation_test PRIVATE
+# P7 (Emenda 19, Emenda 20): the pipeline of one call, from the edges to the triangles. Two
+# executables share the sources: the cases and the random oracle, and the scale family. Neither takes
+# a RESOURCE_LOCK, so they run in parallel with the rest of the suite.
+set(GLINTFX_P7_SOURCES
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/monotone_triangles.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
@@ -8898,7 +8897,17 @@ target_sources(polygon_triangulation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT 300 RESOURCE_LOCK glintfx_nested_build)
+glintfx_add_test(polygon_triangulation_test)
+target_include_directories(polygon_triangulation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_triangulation_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_triangulation_test PRIVATE ${GLINTFX_P7_SOURCES})
+set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
+
+glintfx_add_test(polygon_triangulation_scale_test)
+target_include_directories(polygon_triangulation_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_triangulation_scale_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_triangulation_scale_test PRIVATE ${GLINTFX_P7_SOURCES})
+set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio

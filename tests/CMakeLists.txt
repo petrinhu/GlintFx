@@ -53,6 +53,9 @@ glintfx_add_test(vertex_2d_layout_test)
 # W8 deep verification C4-1 (D-W8-2008): the resolver packets never change shape (D-W8-1247); the
 # static_asserts of image_resolver_layout_test.cpp stop the build if a field is added or retyped.
 glintfx_add_test(image_resolver_layout_test)
+# N1 of the nine-patch frame (R2D-NINEPATCH): the frozen layout of the public value types of
+# draw2d/nine_patch.hpp. See the static_asserts of nine_patch_layout_test.cpp.
+glintfx_add_test(nine_patch_layout_test)
 glintfx_add_test(ellipse_test)
 
 # IMG-MODULES (TODO.md, GODS_LAWS.md GL-20): the format constants of the two

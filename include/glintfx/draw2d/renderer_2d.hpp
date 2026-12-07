@@ -768,8 +768,10 @@ class gltfx_renderer_2d {
     // vertices in order, three at a time; `fill_indexed_atlas_triangles` reads each three indices
     // as three vertices of the span (two names, as fill_textured_triangles and
     // fill_indexed_textured_triangles). Include <glintfx/draw2d/texture_atlas.hpp> to call them.
-    // Proved by: triangle_list_check_test (the checks of the span, the count taken from the span,
-    // are the ones fill_textured_triangles() uses: both call refusal_of_textured_triangle_call()).
+    // Proved by: renderer_2d_impl_a_bad_list_is_refused_the_same_way_by_both_triangle_calls (the
+    // same invalid list, for each list reason, refused for the same first reason by
+    // fill_textured_triangles() and by fill_atlas_triangles()); triangle_list_check_test (the
+    // checks of the span, the count taken from the span).
     //
     // One call is one piece. An empty call (no vertices, or no indices) paints nothing and sends
     // nothing, and only its receipt is checked, at the call: texture_not_open if the atlas was

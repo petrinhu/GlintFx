@@ -102,3 +102,16 @@ GLINTFX_TEST(atlas_receipt_check_everything_valid_gives_none) {
     GLINTFX_CHECK(refusal_of_atlas_reading(&texture, &k_mine, k_none) == k_none);
     std::println("atlas_receipt_check_test: tudo valido conferido");
 }
+
+// GL-40: this file prints how many of its own cases it checked, from the registry, so a count of
+// zero (a sweep that saw nothing) is a red and not a quiet pass.
+GLINTFX_TEST(atlas_receipt_check_prints_how_many_of_its_cases_it_checked) {
+    std::size_t mine = 0;
+    for (const auto &entry : glintfx::test::all_cases()) {
+        if (entry.name.starts_with("atlas_receipt_check_")) {
+            ++mine;
+        }
+    }
+    std::println("atlas_receipt_check_test: {} casos conferidos deste arquivo", mine);
+    GLINTFX_CHECK(mine >= std::size_t{7});
+}

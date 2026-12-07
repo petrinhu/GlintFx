@@ -2096,6 +2096,35 @@ void cell_a4_moved_atlas_four_calls(const cells_context &c) {
            "lidos " + std::to_string(image_r.read + quad_r.read + tri_r.read + idx_r.read) +
                ", errados " +
                std::to_string(image_r.wrong + quad_r.wrong + tri_r.wrong + idx_r.wrong));
+    // Q1-c, strengthened (QA round 1): the texture of b is OPEN and the receipt is another
+    // atlas's. Only the receipt refuses it (region_other_atlas), so a facade that drops the
+    // receipt paints here; the moved-from atlas above cannot tell the two apart (its texture is
+    // already null, so texture_not_open comes from the texture check either way).
+    auto other = make_atlas(c, 32, 1, 0);
+    if (!other.has_value()) {
+        return;
+    }
+    const auto foreign = add_solid(c, *other, {4, 4}, k_px_green);
+    if (!foreign.has_value()) {
+        return;
+    }
+    const glintfx::gltfx_quad_world far_quad{
+        {60.0, 100.0}, {110.0, 100.0}, {110.0, 130.0}, {60.0, 130.0}};
+    const auto on_other = frame_of(c, [&] {
+        c.renderer.draw_atlas_image(b,
+                                    {*foreign, glintfx::gltfx_texture_mirror::none, k_opaque_white},
+                                    rect(10, 100, 20, 20));
+        c.renderer.draw_atlas_quad(
+            b, {*foreign, glintfx::gltfx_texture_mirror::none, k_opaque_white}, far_quad);
+    });
+    const int other_painted = painted_in(c, 0, 90, 200, 60);
+    report(c, "Q1-c o recibo de outro atlas sobre a textura aberta: as duas chamadas nao pintam",
+           on_other.has_value() && other_painted == 0 &&
+               on_other->pieces_refused_region_other_atlas == 2 && on_other->pieces_refused == 2,
+           on_other.has_value() ? "pintados " + std::to_string(other_painted) +
+                                      ", recusadas por region_other_atlas " +
+                                      std::to_string(on_other->pieces_refused_region_other_atlas)
+                                : "sem relatorio");
 }
 
 // Q5 and T8: in one frame, a quad and a triangle call of a receipt; then the cell is released and a

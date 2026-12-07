@@ -3523,6 +3523,50 @@ GLINTFX_TEST(renderer_2d_impl_textured_triangles_are_refused_for_the_first_reaso
     close_two_owners(owners);
 }
 
+// N1 (QA round 1, IMPORTANTE-1): one invalid list, refused for the same first reason by
+// fill_textured_triangles() and by fill_atlas_triangles(). Both calls share the checks of the span;
+// a change to one of them, to another check, shows here. The four rows are the list reasons (the
+// count, the index, a NaN and an infinity); the texture rows are not list reasons.
+GLINTFX_TEST(renderer_2d_impl_a_bad_list_is_refused_the_same_way_by_both_triangle_calls) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const triangle_inputs inputs;
+    std::size_t same = 0;
+    const std::array<triangle_case, 9> rows = triangle_cases(inputs, owners);
+    for (std::size_t index = 0; index < 4; ++index) {
+        const triangle_case &row = rows[index];
+        const bool indexed = !row.indices.empty();
+        const gltfx_draw_2d_refusal textured = reason_of_one(renderer, [&] {
+            if (indexed) {
+                renderer->fill_indexed_textured_triangles(row.texture, row.vertices, row.indices,
+                                                          k_layer_0);
+            } else {
+                renderer->fill_textured_triangles(row.texture, row.vertices, k_layer_0);
+            }
+        });
+        const glintfx::gltfx_rect_texel source{
+            {0.0, 0.0},
+            row.texture == nullptr
+                ? glintfx::gltfx_vec2_texel{0.0, 0.0}
+                : glintfx::gltfx_vec2_texel{static_cast<double>(row.texture->width),
+                                            static_cast<double>(row.texture->height)}};
+        const glintfx::draw2d::atlas_triangles_call call{
+            row.texture, gltfx_draw_2d_refusal::none, source, row.vertices, row.indices, indexed};
+        const gltfx_draw_2d_refusal atlas =
+            reason_of_one(renderer, [&] { renderer->draw_atlas_triangles(call, k_layer_0); });
+        same += (textured == row.expected && atlas == textured) ? 1U : 0U;
+        if (atlas != textured) {
+            std::println("lista {}: textured {} atlas {}", index,
+                         glintfx::gltfx_draw_2d_refusal_name(textured),
+                         glintfx::gltfx_draw_2d_refusal_name(atlas));
+        }
+    }
+    std::println("listas invalidas: {} de 4 recusadas pelo mesmo motivo nas duas chamadas", same);
+    GLINTFX_CHECK_EQ(same, std::size_t{4});
+    close_two_owners(owners);
+}
+
 // An empty textured call is nothing, whatever the texture: no piece, no refusal, not counted
 // outside a frame either; a call with vertices outside a frame is counted there (T5, D-W8-287).
 GLINTFX_TEST(renderer_2d_impl_an_empty_textured_triangle_call_is_nothing_whatever_the_texture) {

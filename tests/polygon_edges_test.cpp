@@ -41,6 +41,13 @@ void count_case(bool ok, std::string_view name) {
     GLINTFX_CHECK(ok);
 }
 
+// The edges a build gives back belong to the caller (polygon_edges.hpp): each case gives them
+// back, because the leak sanitizer counts a buffer no one releases.
+void release_edges(pod_buffer<polygon_edge> &edges) noexcept {
+    default_batch_allocator().release(edges.data);
+    edges = {};
+}
+
 pod_buffer<polygon_edge> build(std::span<const gltfx_vec2_world> points,
                                std::span<const std::uint32_t> ends) {
     pod_buffer<polygon_edge> edges;
@@ -67,20 +74,23 @@ bool has_edge(const pod_buffer<polygon_edge> &edges, gltfx_vec2_world a, gltfx_v
 // Zero-length edges are dropped; the closing edge is kept.
 GLINTFX_TEST(polygon_edges_drops_zero_length_and_keeps_closing) {
     const gltfx_vec2_world pts[] = {{0.0, 0.0}, {0.0, 0.0}, {4.0, 0.0}};
-    const auto edges = build(pts, {});
+    auto edges = build(pts, {});
     count_case(edges.size == 2, "two nonzero edges out of three");
     count_case(has_edge(edges, {0.0, 0.0}, {4.0, 0.0}), "edge 0 -> 4 present");
     count_case(has_edge(edges, {4.0, 0.0}, {0.0, 0.0}), "closing edge 4 -> 0 present");
+    release_edges(edges);
     std::println("polygon_edges_test: casos={}", g_cases);
 }
 
 // No points: no edge. One point: its closing edge is zero length, so no edge.
 GLINTFX_TEST(polygon_edges_empty_and_single_point_give_nothing) {
-    const auto none = build({}, {});
+    auto none = build({}, {});
     count_case(none.size == 0, "no points, no edge");
     const gltfx_vec2_world one[] = {{3.0, 3.0}};
-    const auto single = build(one, {});
+    auto single = build(one, {});
     count_case(single.size == 0, "one point, no edge");
+    release_edges(none);
+    release_edges(single);
     std::println("polygon_edges_test: casos={}", g_cases);
 }
 
@@ -88,11 +98,12 @@ GLINTFX_TEST(polygon_edges_empty_and_single_point_give_nothing) {
 GLINTFX_TEST(polygon_edges_contours_close_each_by_itself) {
     const gltfx_vec2_world pts[] = {{0, 0}, {1, 0}, {0, 1}, {10, 10}, {11, 10}, {10, 11}};
     const std::uint32_t ends[] = {3, 6};
-    const auto edges = build(pts, ends);
+    auto edges = build(pts, ends);
     count_case(edges.size == 6, "two triangles: six edges");
     count_case(has_edge(edges, {0, 1}, {0, 0}), "first outline closes 0,1 -> 0,0");
     count_case(has_edge(edges, {10, 11}, {10, 10}), "second outline closes 10,11 -> 10,10");
     count_case(!has_edge(edges, {0, 1}, {10, 10}), "no edge crosses the two outlines");
+    release_edges(edges);
     std::println("polygon_edges_test: casos={}", g_cases);
 }
 
@@ -100,21 +111,23 @@ GLINTFX_TEST(polygon_edges_contours_close_each_by_itself) {
 GLINTFX_TEST(polygon_edges_empty_outline_between_equal_ends) {
     const gltfx_vec2_world pts[] = {{0, 0}, {1, 0}, {0, 1}, {5, 5}, {6, 5}, {5, 6}};
     const std::uint32_t ends[] = {3, 3, 6};
-    const auto edges = build(pts, ends);
+    auto edges = build(pts, ends);
     count_case(edges.size == 6, "the empty outline adds no edge");
+    release_edges(edges);
     std::println("polygon_edges_test: casos={}", g_cases);
 }
 
 // Signed zero is written as +0.0.
 GLINTFX_TEST(polygon_edges_signed_zero_is_plus_zero) {
     const gltfx_vec2_world pts[] = {{-0.0, -0.0}, {1.0, 0.0}, {0.0, 1.0}};
-    const auto edges = build(pts, {});
+    auto edges = build(pts, {});
     bool all_plus = true;
     for (std::size_t i = 0; i < edges.size; ++i) {
         all_plus =
             all_plus && !std::signbit(edges.data[i].from.x) && !std::signbit(edges.data[i].from.y);
     }
     count_case(edges.size == 3 && all_plus, "no -0.0 in any edge start");
+    release_edges(edges);
     std::println("polygon_edges_test: casos={}", g_cases);
 }
 
@@ -134,6 +147,8 @@ GLINTFX_TEST(polygon_edges_sorted_order_is_permutation_invariant) {
     }
     count_case(same, "same sorted list for both orders");
     count_case(first.size >= 2, "the list is not trivially empty");
+    release_edges(first);
+    release_edges(second);
     std::println("polygon_edges_test: casos={}", g_cases);
 }
 

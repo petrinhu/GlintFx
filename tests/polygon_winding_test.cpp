@@ -62,12 +62,14 @@ bool sweep_call(std::span<const gltfx_vec2_world> points, std::span<const std::u
                 pod_buffer<polygon_piece> &pieces) noexcept {
     const batch_allocator alloc = default_batch_allocator();
     pod_buffer<polygon_edge> edges;
-    if (!glintfx::draw2d::build_polygon_edges(alloc, points, ends, edges)) {
-        return false;
-    }
+    // The edges belong to the caller: they are given back on every path (the leak sanitizer
+    // counts a buffer no one releases).
+    const bool built = glintfx::draw2d::build_polygon_edges(alloc, points, ends, edges);
     crossing_report report;
-    return glintfx::draw2d::split_polygon_edges(alloc, edges, pieces, report) ==
-           crossing_status::ok;
+    const bool ok = built && glintfx::draw2d::split_polygon_edges(alloc, edges, pieces, report) ==
+                                 crossing_status::ok;
+    alloc.release(edges.data);
+    return ok;
 }
 
 void release_pieces(pod_buffer<polygon_piece> &pieces) noexcept {

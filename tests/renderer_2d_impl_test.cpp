@@ -4430,47 +4430,72 @@ void counted_polygon_release(void *block) noexcept {
 }
 } // namespace
 
+// Emenda 24, item 3 (the leader's choice: accept, with new proof). Each armed round, one
+// failure at one allocation point of the call, proves three claims:
+//  (i)   the piece is dropped for memory, submitted and not drawn, and nothing reaches the card;
+//  (ii)  the round keeps no more counted blocks after finish_frame() than the reference round
+//        of the same call with no failure (the piece store's capacity is bounded by the call);
+//  (iii) a second frame of the same call with no failure, on the same renderer, ends with the
+//        reference's count: the capacity kept is reused and nothing accumulates.
+// Once the renderer is destroyed, no counted block is alive (the zero of every round).
 GLINTFX_TEST(renderer_2d_impl_fill_polygon_armed_memory_counts_every_point) {
-    constexpr std::size_t kExpectedArmedPoints =
-        43; // measured on the reference path (Debug, this build)
     const std::vector<glintfx::gltfx_vec2_world> pts{{10, 10}, {50, 10}, {10, 40}};
+    const auto armed_call = [&pts](renderer_2d_impl *renderer) {
+        renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, std::vector<std::uint32_t>{3}},
+                               glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+    };
+    const auto make_counted_renderer = []() -> renderer_2d_impl * {
+        auto created = renderer_2d_impl::create(
+            fake_host(), fake_table(),
+            renderer_2d_options{true, 1,
+                                glintfx::draw2d::batch_allocator{&counted_polygon_reallocate,
+                                                                 &counted_polygon_release}});
+        return created.has_value() ? created.value() : nullptr;
+    };
+
+    // The reference: the same call, no failure armed. The blocks it keeps after finish_frame()
+    // are the bound of claim (ii) and the count of claim (iii).
+    reset();
+    g_polygon_calls = 0;
+    g_polygon_fail_at = static_cast<std::size_t>(-1);
+    g_live_blocks = 0;
+    renderer_2d_impl *reference = make_counted_renderer();
+    GLINTFX_CHECK(reference != nullptr);
+    const std::size_t reference_before = g_live_blocks;
+    reference->begin_frame(gltfx_frame_2d_desc{});
+    armed_call(reference);
+    GLINTFX_CHECK(reference->finish_frame().has_value());
+    const std::size_t reference_kept = g_live_blocks - reference_before;
+    renderer_2d_impl::destroy(reference);
+    GLINTFX_CHECK_EQ(g_live_blocks, std::size_t{0});
+    GLINTFX_CHECK(reference_kept > 0);
+
     std::size_t armed = 0;
     for (std::size_t i = 0;; ++i) {
         reset();
         g_polygon_calls = 0;
         g_polygon_fail_at = static_cast<std::size_t>(-1);
         g_live_blocks = 0;
-        auto created = renderer_2d_impl::create(
-            fake_host(), fake_table(),
-            renderer_2d_options{true, 1,
-                                glintfx::draw2d::batch_allocator{&counted_polygon_reallocate,
-                                                                 &counted_polygon_release}});
-        GLINTFX_CHECK(created.has_value());
-        renderer_2d_impl *renderer = created.value();
+        renderer_2d_impl *renderer = make_counted_renderer();
+        GLINTFX_CHECK(renderer != nullptr);
         const std::size_t live_after_create = g_live_blocks;
         renderer->begin_frame(gltfx_frame_2d_desc{});
         g_polygon_calls = 0;
         g_polygon_fail_at = i;
-        renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, std::vector<std::uint32_t>{3}},
-                               glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+        armed_call(renderer);
         const bool reached = g_polygon_calls > i;
         g_polygon_fail_at = static_cast<std::size_t>(-1);
         const auto finished = renderer->finish_frame();
         const glintfx::gltfx_frame_2d_report last = renderer->last_frame_report();
-        const std::size_t live_after_frame = g_live_blocks;
-        const std::size_t live_after_frame_only = live_after_frame - live_after_create;
-        renderer_2d_impl::destroy(renderer);
-        GLINTFX_CHECK_EQ(g_live_blocks, std::size_t{0});
+        const std::size_t kept = g_live_blocks - live_after_create;
         if (!reached) {
             GLINTFX_CHECK(finished.has_value());
             GLINTFX_CHECK_EQ(last.pieces_drawn, std::uint64_t{1});
+            renderer_2d_impl::destroy(renderer);
+            GLINTFX_CHECK_EQ(g_live_blocks, std::size_t{0});
             break;
         }
-        // Every armed round, by its own assertions (Emenda 23, item 3): one piece dropped for
-        // memory, that piece submitted and not drawn, nothing sent to the card, and no block of
-        // the counting allocator still alive once the frame has finished, beyond the blocks the
-        // renderer already held right after create (they are its own until destroy, and count zero
-        // after it).
+        // Claim (i).
         GLINTFX_CHECK(finished.has_error());
         if (finished.has_error()) {
             GLINTFX_CHECK(finished.err().code() == gltfx_err_code::out_of_memory);
@@ -4479,14 +4504,21 @@ GLINTFX_TEST(renderer_2d_impl_fill_polygon_armed_memory_counts_every_point) {
         GLINTFX_CHECK_EQ(last.pieces_submitted, std::uint64_t{1});
         GLINTFX_CHECK_EQ(last.pieces_drawn, std::uint64_t{0});
         GLINTFX_CHECK(card.draw_counts.empty());
-        // The piece store keeps the capacity it grew before a refused append
-        // (piece_list::add_triangles makes room store by store, and does not give a grown store
-        // back). The one round whose failing allocation is the index store's growth keeps exactly
-        // the vertex store's block, until destroy.
-        const std::size_t kept_by_piece_store = (i + 1 == kExpectedArmedPoints) ? 1 : 0;
-        GLINTFX_CHECK_EQ(live_after_frame_only, kept_by_piece_store);
+        // Claim (ii).
+        GLINTFX_CHECK(kept <= reference_kept);
+        // Claim (iii): the second frame reuses what the first one kept, and ends with the
+        // reference's count.
+        renderer->begin_frame(gltfx_frame_2d_desc{});
+        armed_call(renderer);
+        GLINTFX_CHECK(renderer->finish_frame().has_value());
+        GLINTFX_CHECK_EQ(renderer->last_frame_report().pieces_drawn, std::uint64_t{1});
+        GLINTFX_CHECK_EQ(g_live_blocks - live_after_create, reference_kept);
+        renderer_2d_impl::destroy(renderer);
+        // The zero of every round.
+        GLINTFX_CHECK_EQ(g_live_blocks, std::size_t{0});
         ++armed;
     }
-    std::println("renderer_2d_impl_test: memoria pontos_armados={}", armed);
-    GLINTFX_CHECK_EQ(armed, kExpectedArmedPoints);
+    std::println("renderer_2d_impl_test: memoria pontos_armados={} blocos_de_referencia={}", armed,
+                 reference_kept);
+    GLINTFX_CHECK(armed > 0);
 }

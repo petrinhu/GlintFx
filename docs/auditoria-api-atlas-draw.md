@@ -384,6 +384,8 @@ As opções (1) da Q7 e da Q8 do plano (linhas 200 e 203), que o líder aprovou 
 
 **A frase que saiu.** `draw_atlas_image` diz "reading it asks for no memory" sobre o recibo. As chamadas novas não repetem a frase, porque nenhuma fatia a prova para elas. Se o revisor a quiser, a A1 precisa contar a memória pedida pelo átomo, e isso é critério mais exigente da A1.
 
+**Nota de A4 (07/12/2026).** A paridade da A4 cresceu em `draw2d_texture_parity_test` (Containerfile e CI fixos na onda). O nome `draw2d_atlas_draw_parity_test` das linhas 161, 169, 251, 371 e 382 fica como registro histórico; as provas que valem são as do cabeçalho, com o nome novo.
+
 ### 4.3 Provas herdadas: alcançam as chamadas novas só pela igualdade byte a byte
 
 Estes testes provam o caminho de `draw_texture_quad` e de `fill_textured_triangles`, e não chamam as funções novas. Eles valem para as chamadas novas **só porque** Q2 e T2 provam que elas mandam os mesmos vértices, e só para as peças aceitas:

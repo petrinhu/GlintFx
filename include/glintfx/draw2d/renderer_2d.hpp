@@ -680,6 +680,9 @@ class gltfx_renderer_2d {
     // atlas, one after the other, in one draw call with one switch).
     // Proved by: atlas_receipt_check_test (the check of the receipt this call shares with
     // draw_atlas_image(): one case per reason, in this order).
+    // Proved by: draw2d_texture_parity_test (on a real context: the quad of an atlas equal,
+    // pixel by pixel, to draw_texture_quad() over the same region; a stale receipt paints
+    // nothing).
     GLINTFX_API void draw_atlas_quad(const gltfx_texture_atlas &atlas, gltfx_atlas_paint paint,
                                      gltfx_quad_world corners,
                                      gltfx_draw_layer layer = {}) noexcept;
@@ -795,6 +798,8 @@ class gltfx_renderer_2d {
     // (texture_atlas.hpp, NOT A BARRIER). A piece of these calls is painted, counted and sent as a
     // piece of fill_textured_triangles() on atlas.texture() is: right after a textured piece of
     // the same atlas, it is drawn in the same draw call.
+    // Proved by: draw2d_texture_parity_test (on a real context: triangles inside a cell read
+    // no colour of the neighbouring cell; a stale receipt paints nothing).
     GLINTFX_API void fill_atlas_triangles(const gltfx_texture_atlas &atlas,
                                           gltfx_atlas_triangles atlas_triangles,
                                           gltfx_draw_layer layer = {}) noexcept;

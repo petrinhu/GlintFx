@@ -842,6 +842,10 @@ void cell_polygon_translucent_star(const session &s) {
     const std::vector<unsigned char> rgba = read_frame(s);
     const pixel reference = frame_at(rgba, s, 240, 120);
     const band_scan scan = scan_band(rgba, s, star, reference);
+    std::fprintf(stdout,
+                 "draw2d_shapes_parity_test: varredura 6a: %d pixel(s) de dentro a mais de 1,5 px "
+                 "do contorno, valor comum %d,%d,%d, fora da faixa %d\n",
+                 scan.counted, reference.red, reference.green, reference.blue, scan.off);
     cell(finished.has_value() && scan.counted >= 500,
          "C32 cena 6a: ha pelo menos 500 pixels a mais de 1,5 px do contorno");
     cell(is_half_white(reference) && scan.off == 0,
@@ -857,6 +861,10 @@ void cell_polygon_translucent_comb(const session &s) {
     const std::vector<unsigned char> rgba = read_frame(s);
     const pixel reference = frame_at(rgba, s, 150, 180);
     const band_scan scan = scan_band(rgba, s, comb, reference);
+    std::fprintf(stdout,
+                 "draw2d_shapes_parity_test: varredura 6b: %d pixel(s) de dentro a mais de 1,5 px "
+                 "do contorno, valor comum %d,%d,%d, fora da faixa %d\n",
+                 scan.counted, reference.red, reference.green, reference.blue, scan.off);
     cell(finished.has_value() && scan.counted >= 500,
          "C34 cena 6b: o pente tem pelo menos 500 pixels a mais de 1,5 px do contorno");
     cell(

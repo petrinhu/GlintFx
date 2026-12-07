@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -6,13 +9,16 @@
 #include <span>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/ellipse.hpp>
 #include <glintfx/core/err.hpp>
+#include <glintfx/core/polygon.hpp>
 #include <glintfx/core/segment.hpp>
 #include <glintfx/core/transform.hpp>
 #include <glintfx/core/vec2.hpp>
+#include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
 #include <glintfx/draw2d/renderer_2d.hpp>
 #include <glintfx/draw2d/stroke.hpp>
@@ -84,6 +90,54 @@
 //     squares but off both ellipses, are blue;
 //   - open() checks the context before the curve distance: a context that is not open, with a
 //     NaN curve_max_error_pixels, is refused naming "context".
+// fill_polygon() (R2D-FILL-POLYGON P9, Emenda 22 of ordem-fill-polygon-p4-custo.md), READ BACK AS
+// PIXELS: eight scenes, each drawn ALONE in its own frame. THE EXPECTED VALUES ARE FIXED HERE,
+// computed by hand before the first run (GODS_LAWS.md L-43). Every pixel read is at least 2 px
+// from every edge; the distance is written next to each pixel.
+//   1. concave arrow, red, nonzero: outline (80,20) (120,60) (100,60) (100,100) (60,100) (60,60)
+//      (40,60). (80,40) is in the head, 14.1 px from both head sides: RED. (80,80) is in the shaft,
+//      20 px from x=60, x=100 and y=100: RED. (106,80) is in the notch, inside the convex hull but
+//      outside the arrow, 6 px from the shaft side x=100: BLACK.
+//   2. square with a hole, red, nonzero: outer (20,20) (120,20) (120,120) (20,120), signed area
+//      +10000; hole (50,50) (50,90) (90,90) (90,50), signed area -1600 (opposite sense). (30,70),
+//      10 px from x=20 and 20 px from the hole: RED. (70,70), the centre of the hole, 20 px from
+//      every hole side: BLACK.
+//   3. five-point star {5/2}, red: vertices (240,50) (281.1,176.6) (173.4,98.4) (306.6,98.4)
+//      (198.9,176.6), in that order, circumradius 70 around (240,120). The inner pentagon has
+//      circumradius 26.7 and apothem 21.6. Nonzero: (240,120), the centre of the inner pentagon
+//      (winding 2), 21.6 px from its sides: RED; (240,60), inside the top point, 3.1 px from both
+//      of its sides: RED. Even-odd: (240,120): BLACK; (240,60): RED.
+//   4. two holes touching at one corner, red, nonzero: outer (160,130) (310,130) (310,230)
+//      (160,230), signed area +15000; hole A (180,150) (180,180) (210,180) (210,150), signed area
+//      -900; hole B (210,180) (210,210) (240,210) (240,180), signed area -1800. Centre of A
+//      (195,165), 15 px from its sides: BLACK. Centre of B (225,195), 15 px from its sides: BLACK.
+//      (170,200), 10 px from x=160 and 22 px from the nearest corner of A: RED.
+//   5. a hole that shares a side with the outline, red, nonzero: outer (20,20) (140,20) (140,140)
+//      (20,140); hole (100,40) (100,80) (140,80) (140,40), shares the side x=140 for y 40 to 80,
+//      opposite sense. (120,60), 20 px from every hole side: BLACK. (30,80), 10 px from x=20: RED.
+//   6. translucent, white at alpha 0.5 over black: one painted pixel reads 127.5, so 127 or 128.
+//      Nothing is painted twice: a pixel covered twice would read 191 or 192, and must not appear.
+//      6a: the star of 3, nonzero. The pixels INSIDE the shape (winding number not zero) whose
+//      centre is more than 1.5 px from the outline are counted (hand estimate: area about 5500 px
+//      less a band of about 760 px, so about 4500; the floor is 500). The reference (240,120) reads
+//      127 or 128 in each channel, and EVERY counted pixel is within one level of it. 6b: comb of
+//      eight teeth, outline (20,200) (20,100) (35,100) (35,160) (55,160) (55,100) (70,100) (70,160)
+//      (90,160) (90,100) (105,100) (105,160) (125,160) (125,100) (140,100) (140,160) (160,160)
+//      (160,100) (175,100) (175,160) (195,160) (195,100) (210,100) (210,160) (230,160) (230,100)
+//      (245,100) (245,160) (265,160) (265,100) (280,100) (280,200). Hand estimate about 15000
+//      counted pixels (floor 500). The reference (150,180) reads 127 or 128, 20 px from y=200 and
+//      22 px from (140,160), and every counted pixel is within one level.
+//   7. the arrow of 1 under the batch transform {translation (30,20), scale 2}: pixel = 2 * world +
+//      (30,20). The arrow's vertices become (190,60) (270,140) (230,140) (230,220) (150,220)
+//      (150,140) (110,140), all inside the surface. (80,40) becomes (190,100): RED, 28 px from the
+//      sides. (80,80) becomes (190,180): RED. (106,80) becomes (242,180): BLACK, 12 px from x=230.
+//   8. the report of one frame: a valid square (20,180) (60,180) (60,220) (20,220), red. A refused
+//      call on the square (200,20) (260,20) (260,60) (200,60), contour_ends (4,2,4): it decreases.
+//      An empty call (no points, no contour_ends) is not a piece. Expected report: submitted 2,
+//      drawn 1, refused 1, pieces_refused_invalid_contour_ends 1, first_refusal
+//      invalid_contour_ends. The valid square's pixel (40,200), 20 px from its sides: RED. The
+//      control pixel (230,40), inside the refused call's square: BLACK.
+// Cells C18 to C41 are these 24 readings. The floor of cells becomes 68 (44 before, C1 to C17).
 // Geometry assumes a scale factor of 1: pixels are the numbers written below (as in
 // draw2d_parity_test.cpp). The surface is 320 by 240.
 
@@ -573,6 +627,281 @@ void cell_ellipse_layers(const session &s) {
          "C16 o contorno da camada 1 cobre o quadrado azul enviado depois: (250,120) branco");
 }
 
+// fill_polygon() scenes (R2D-FILL-POLYGON P9, Emenda 22): one frame per scene, read as pixels.
+// The expected values are in the header comment, written before the first run.
+
+using point = glintfx::gltfx_vec2_world;
+
+constexpr int k_surface_width = 320;
+constexpr glintfx::gltfx_rgba k_red_opaque{1.0F, 0.0F, 0.0F, 1.0F};
+constexpr glintfx::gltfx_rgba k_white_half{1.0F, 1.0F, 1.0F, 0.5F};
+
+// The whole surface in one read. Row 0 of the buffer is the BOTTOM row, as glReadPixels returns it.
+std::vector<unsigned char> read_frame(const session &s) {
+    std::vector<unsigned char> rgba(
+        static_cast<std::size_t>(k_surface_width) * static_cast<std::size_t>(s.height) * 4U, 0);
+    s.gl.read_pixels(0, 0, k_surface_width, s.height, k_gl_rgba, k_gl_unsigned_byte, rgba.data());
+    return rgba;
+}
+
+pixel frame_at(const std::vector<unsigned char> &rgba, const session &s, int x, int y) {
+    const auto row = static_cast<std::size_t>(s.height - 1 - y);
+    const std::size_t i =
+        (row * static_cast<std::size_t>(k_surface_width) + static_cast<std::size_t>(x)) * 4U;
+    return pixel{rgba[i], rgba[i + 1], rgba[i + 2]};
+}
+
+void begin_polygon_frame(const session &s) {
+    s.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
+}
+
+void fill_polygon_scene(const session &s, std::span<const point> pts,
+                        std::span<const std::uint32_t> ends, glintfx::gltfx_fill_rule rule,
+                        glintfx::gltfx_rgba color) {
+    s.renderer.fill_polygon(glintfx::gltfx_polygon_world{pts, ends}, rule, color);
+}
+
+// Distance from p to the segment ab.
+double segment_distance(point p, point a, point b) {
+    const double dx = b.x - a.x;
+    const double dy = b.y - a.y;
+    const double length_squared = dx * dx + dy * dy;
+    double t = 0.0;
+    if (length_squared > 0.0) {
+        t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / length_squared;
+    }
+    t = std::clamp(t, 0.0, 1.0);
+    const double qx = a.x + t * dx - p.x;
+    const double qy = a.y + t * dy - p.y;
+    return std::sqrt(qx * qx + qy * qy);
+}
+
+// Winding number of p around a closed outline of one contour (Sunday's algorithm). Not zero means
+// inside under the nonzero rule.
+int winding_number(point p, std::span<const point> pts) {
+    int winding = 0;
+    for (std::size_t i = 0; i < pts.size(); ++i) {
+        const point a = pts[i];
+        const point b = pts[(i + 1) % pts.size()];
+        const double side = (b.x - a.x) * (p.y - a.y) - (p.x - a.x) * (b.y - a.y);
+        if (a.y <= p.y) {
+            if (b.y > p.y && side > 0.0) {
+                ++winding;
+            }
+        } else if (b.y <= p.y && side < 0.0) {
+            --winding;
+        }
+    }
+    return winding;
+}
+
+// Distance from p to a closed outline of one contour.
+double outline_distance(point p, std::span<const point> pts) {
+    double best = std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i < pts.size(); ++i) {
+        best = std::min(best, segment_distance(p, pts[i], pts[(i + 1) % pts.size()]));
+    }
+    return best;
+}
+
+struct band_scan {
+    int counted = 0;
+    int off = 0;
+};
+
+// Each pixel INSIDE the shape (winding number not zero) whose centre is more than 1.5 px from the
+// outline is counted; `off` counts those that differ from the reference by more than one level
+// in some channel.
+band_scan scan_band(const std::vector<unsigned char> &rgba, const session &s,
+                    std::span<const point> pts, pixel reference) {
+    band_scan out;
+    for (int y = 0; y < s.height; ++y) {
+        for (int x = 0; x < k_surface_width; ++x) {
+            const point centre{static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5};
+            if (winding_number(centre, pts) == 0 || outline_distance(centre, pts) <= 1.5) {
+                continue;
+            }
+            ++out.counted;
+            const pixel got = frame_at(rgba, s, x, y);
+            if (std::abs(got.red - reference.red) > 1 ||
+                std::abs(got.green - reference.green) > 1 ||
+                std::abs(got.blue - reference.blue) > 1) {
+                ++out.off;
+            }
+        }
+    }
+    return out;
+}
+
+// White at alpha 0.5 over black is 127.5 per channel: 127 or 128, and never 0, 191 or 255.
+bool is_half_white(const pixel &got) {
+    return (got.red == 127 || got.red == 128) && got.green == got.red && got.blue == got.red;
+}
+
+std::vector<point> arrow_outline() {
+    return {{80.0, 20.0},  {120.0, 60.0}, {100.0, 60.0}, {100.0, 100.0},
+            {60.0, 100.0}, {60.0, 60.0},  {40.0, 60.0}};
+}
+
+std::vector<point> star_outline() {
+    return {{240.0, 50.0}, {281.1, 176.6}, {173.4, 98.4}, {306.6, 98.4}, {198.9, 176.6}};
+}
+
+std::vector<point> comb_outline() {
+    return {{20.0, 200.0},  {20.0, 100.0},  {35.0, 100.0},  {35.0, 160.0},  {55.0, 160.0},
+            {55.0, 100.0},  {70.0, 100.0},  {70.0, 160.0},  {90.0, 160.0},  {90.0, 100.0},
+            {105.0, 100.0}, {105.0, 160.0}, {125.0, 160.0}, {125.0, 100.0}, {140.0, 100.0},
+            {140.0, 160.0}, {160.0, 160.0}, {160.0, 100.0}, {175.0, 100.0}, {175.0, 160.0},
+            {195.0, 160.0}, {195.0, 100.0}, {210.0, 100.0}, {210.0, 160.0}, {230.0, 160.0},
+            {230.0, 100.0}, {245.0, 100.0}, {245.0, 160.0}, {265.0, 160.0}, {265.0, 100.0},
+            {280.0, 100.0}, {280.0, 200.0}};
+}
+
+// C18 to C20, scene 1: the concave arrow, red, nonzero.
+void cell_polygon_arrow(const session &s) {
+    const std::vector<point> arrow = arrow_outline();
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, arrow, {}, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    const auto finished = s.renderer.finish_frame();
+    cell(finished.has_value() && is_exact(read_at(s, 80, 40), 255, 0, 0),
+         "C18 cena 1: a ponta (80,40) sai vermelha, e finish_frame() tem valor");
+    cell(is_exact(read_at(s, 80, 80), 255, 0, 0), "C19 cena 1: a haste (80,80) sai vermelha");
+    cell(is_exact(read_at(s, 106, 80), 0, 0, 0),
+         "C20 cena 1: o entalhe (106,80), dentro do fecho e fora da seta, sai preto");
+}
+
+// C21 and C22, scene 2: a square with a hole of the opposite sense, nonzero.
+void cell_polygon_hole(const session &s) {
+    const std::vector<point> pts = {{20.0, 20.0}, {120.0, 20.0}, {120.0, 120.0}, {20.0, 120.0},
+                                    {50.0, 50.0}, {50.0, 90.0},  {90.0, 90.0},   {90.0, 50.0}};
+    const std::vector<std::uint32_t> ends = {4, 8};
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, pts, ends, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    const auto finished = s.renderer.finish_frame();
+    cell(finished.has_value() && is_exact(read_at(s, 30, 70), 255, 0, 0),
+         "C21 cena 2: o anel (30,70) sai vermelho, e finish_frame() tem valor");
+    cell(is_exact(read_at(s, 70, 70), 0, 0, 0), "C22 cena 2: o centro do furo (70,70) sai preto");
+}
+
+// C23 to C26, scene 3: the star {5/2}, under nonzero and under even_odd.
+void cell_polygon_star(const session &s) {
+    const std::vector<point> star = star_outline();
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, star, {}, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    const auto nonzero_frame = s.renderer.finish_frame();
+    cell(nonzero_frame.has_value() && is_exact(read_at(s, 240, 120), 255, 0, 0),
+         "C23 cena 3 nonzero: o centro do pentagono interno (240,120) sai vermelho");
+    cell(is_exact(read_at(s, 240, 60), 255, 0, 0),
+         "C24 cena 3 nonzero: a ponta (240,60) sai vermelha");
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, star, {}, glintfx::gltfx_fill_rule::even_odd, k_red_opaque);
+    const auto even_odd_frame = s.renderer.finish_frame();
+    cell(even_odd_frame.has_value() && is_exact(read_at(s, 240, 120), 0, 0, 0),
+         "C25 cena 3 even_odd: o centro (240,120) sai preto");
+    cell(is_exact(read_at(s, 240, 60), 255, 0, 0),
+         "C26 cena 3 even_odd: a ponta (240,60) sai vermelha");
+}
+
+// C27 to C29, scene 4: two holes touching at one corner.
+void cell_polygon_touching_holes(const session &s) {
+    const std::vector<point> pts = {{160.0, 130.0}, {310.0, 130.0}, {310.0, 230.0}, {160.0, 230.0},
+                                    {180.0, 150.0}, {180.0, 180.0}, {210.0, 180.0}, {210.0, 150.0},
+                                    {210.0, 180.0}, {210.0, 210.0}, {240.0, 210.0}, {240.0, 180.0}};
+    const std::vector<std::uint32_t> ends = {4, 8, 12};
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, pts, ends, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    const auto finished = s.renderer.finish_frame();
+    cell(finished.has_value() && is_exact(read_at(s, 195, 165), 0, 0, 0),
+         "C27 cena 4: o centro do furo A (195,165) sai preto, e finish_frame() tem valor");
+    cell(is_exact(read_at(s, 225, 195), 0, 0, 0),
+         "C28 cena 4: o centro do furo B (225,195) sai preto");
+    cell(is_exact(read_at(s, 170, 200), 255, 0, 0),
+         "C29 cena 4: o contorno (170,200), longe do ponto de toque, sai vermelho");
+}
+
+// C30 and C31, scene 5: a hole that shares the side x=140 with the outline.
+void cell_polygon_hole_on_outline(const session &s) {
+    const std::vector<point> pts = {{20.0, 20.0},  {140.0, 20.0}, {140.0, 140.0}, {20.0, 140.0},
+                                    {100.0, 40.0}, {100.0, 80.0}, {140.0, 80.0},  {140.0, 40.0}};
+    const std::vector<std::uint32_t> ends = {4, 8};
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, pts, ends, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    const auto finished = s.renderer.finish_frame();
+    cell(finished.has_value() && is_exact(read_at(s, 120, 60), 0, 0, 0),
+         "C30 cena 5: o furo que encosta no contorno, centro (120,60), sai preto");
+    cell(is_exact(read_at(s, 30, 80), 255, 0, 0),
+         "C31 cena 5: o lado oposto do contorno (30,80) sai vermelho");
+}
+
+// C32 and C33, scene 6a: the star at alpha 0.5, every pixel painted once.
+void cell_polygon_translucent_star(const session &s) {
+    const std::vector<point> star = star_outline();
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, star, {}, glintfx::gltfx_fill_rule::nonzero, k_white_half);
+    const auto finished = s.renderer.finish_frame();
+    const std::vector<unsigned char> rgba = read_frame(s);
+    const pixel reference = frame_at(rgba, s, 240, 120);
+    const band_scan scan = scan_band(rgba, s, star, reference);
+    cell(finished.has_value() && scan.counted >= 500,
+         "C32 cena 6a: ha pelo menos 500 pixels a mais de 1,5 px do contorno");
+    cell(is_half_white(reference) && scan.off == 0,
+         "C33 cena 6a: o centro vale 127 ou 128, e nenhum pixel da faixa passa de uma unidade");
+}
+
+// C34 and C35, scene 6b: the comb of eight teeth at alpha 0.5.
+void cell_polygon_translucent_comb(const session &s) {
+    const std::vector<point> comb = comb_outline();
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, comb, {}, glintfx::gltfx_fill_rule::nonzero, k_white_half);
+    const auto finished = s.renderer.finish_frame();
+    const std::vector<unsigned char> rgba = read_frame(s);
+    const pixel reference = frame_at(rgba, s, 150, 180);
+    const band_scan scan = scan_band(rgba, s, comb, reference);
+    cell(finished.has_value() && scan.counted >= 500,
+         "C34 cena 6b: o pente tem pelo menos 500 pixels a mais de 1,5 px do contorno");
+    cell(
+        is_half_white(reference) && scan.off == 0,
+        "C35 cena 6b: a referencia (150,180) vale 127 ou 128, e nenhum pixel passa de uma unidade");
+}
+
+// C36 to C38, scene 7: the arrow of scene 1 under the transform {translation (30,20), scale 2}.
+void cell_polygon_transformed(const session &s) {
+    const std::vector<point> arrow = arrow_outline();
+    begin_polygon_frame(s);
+    s.renderer.begin_batch(glintfx::gltfx_transform{
+        .translation = {30.0, 20.0}, .rotation = {0.0}, .scale = {2.0, 2.0}});
+    fill_polygon_scene(s, arrow, {}, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    const auto finished = s.renderer.finish_frame();
+    cell(finished.has_value() && is_exact(read_at(s, 190, 100), 255, 0, 0),
+         "C36 cena 7: a ponta, (80,40) levada a (190,100), sai vermelha");
+    cell(is_exact(read_at(s, 190, 180), 255, 0, 0),
+         "C37 cena 7: a haste, (80,80) levada a (190,180), sai vermelha");
+    cell(is_exact(read_at(s, 242, 180), 0, 0, 0),
+         "C38 cena 7: o entalhe, (106,80) levado a (242,180), sai preto");
+}
+
+// C39 to C41, scene 8: the report of one frame with a valid call, a refused call and an empty call.
+void cell_polygon_report(const session &s) {
+    const std::vector<point> valid = {{20.0, 180.0}, {60.0, 180.0}, {60.0, 220.0}, {20.0, 220.0}};
+    const std::vector<point> refused = {{200.0, 20.0}, {260.0, 20.0}, {260.0, 60.0}, {200.0, 60.0}};
+    const std::vector<std::uint32_t> refused_ends = {4, 2, 4};
+    begin_polygon_frame(s);
+    fill_polygon_scene(s, valid, {}, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    fill_polygon_scene(s, refused, refused_ends, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    fill_polygon_scene(s, {}, {}, glintfx::gltfx_fill_rule::nonzero, k_red_opaque);
+    const auto finished = s.renderer.finish_frame();
+    cell(finished.has_value() && finished.value().pieces_submitted == 2 &&
+             finished.value().pieces_drawn == 1 && finished.value().pieces_refused == 1 &&
+             finished.value().pieces_refused_invalid_contour_ends == 1 &&
+             finished.value().first_refusal == glintfx::gltfx_draw_2d_refusal::invalid_contour_ends,
+         "C39 cena 8: 2 submetidas, 1 desenhada, 1 recusada por invalid_contour_ends; o vazio nao "
+         "e peca");
+    cell(is_exact(read_at(s, 40, 200), 255, 0, 0),
+         "C40 cena 8: o quadrado valido, (40,200), sai vermelho");
+    cell(is_exact(read_at(s, 230, 40), 0, 0, 0),
+         "C41 cena 8: o controle (230,40), dentro do quadrado recusado, sai preto");
+}
+
 // C17: open() checks the context before the curve distance (S5-C1-fix1). The context that is not
 // open is the moved-from handle (the technique of loop_parity_test.cpp, P10): the live context
 // goes to `alive` and comes back after the call, so the cells after this one find it unchanged.
@@ -605,6 +934,15 @@ void run_all_cells(const session &s, glintfx::gltfx_gl_context &context) {
     cell_ellipse_curve_error(s, context);
     cell_ellipse_outline_once(s);
     cell_ellipse_layers(s);
+    cell_polygon_arrow(s);
+    cell_polygon_hole(s);
+    cell_polygon_star(s);
+    cell_polygon_touching_holes(s);
+    cell_polygon_hole_on_outline(s);
+    cell_polygon_translucent_star(s);
+    cell_polygon_translucent_comb(s);
+    cell_polygon_transformed(s);
+    cell_polygon_report(s);
     cell_open_checks_the_context_first(context);
 }
 
@@ -612,7 +950,7 @@ void run_all_cells(const session &s, glintfx::gltfx_gl_context &context) {
 int verdict() {
     std::fprintf(stdout, "draw2d_shapes_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
                  g_cells, g_failures);
-    if (g_cells < 44) {
+    if (g_cells < 68) {
         std::fprintf(stderr, "draw2d_shapes_parity_test: menos celulas do que o piso\n");
         return EXIT_FAILURE;
     }

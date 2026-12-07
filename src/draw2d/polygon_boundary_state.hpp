@@ -47,8 +47,9 @@ init_boundary_state(boundary_state &state, std::span<const polygon_piece> swept_
 void release_boundary_state(boundary_state &state) noexcept;
 
 // Charges one descent of find_below: 2 * ceil(log2(A + 1)) + 1 for A active pieces (Andersson's
-// height bound). The descent itself is not measured (sweep_wave_band.cpp is use-only), so this is
-// an upper bound charged per call (Emenda 11).
+// height bound). The charge is measured, not guessed: polygon_boundary_test checks that the charged
+// total covers the counted descents of its cases (find_below_charge against f.charge). It is an
+// upper bound charged per call (Emenda 11).
 void charge_find_below(boundary_state &state) noexcept;
 
 // The cost of the run: the sum of the five parcels (queue, tree, descent charge, predicates,

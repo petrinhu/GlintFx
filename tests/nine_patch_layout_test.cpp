@@ -34,7 +34,6 @@ using widths_t = glintfx::gltfx_nine_patch_border_widths;
 using patch_t = glintfx::gltfx_nine_patch;
 using paint_t = glintfx::gltfx_nine_patch_paint;
 using repeat_t = glintfx::gltfx_nine_patch_repeat;
-using rect_t = glintfx::gltfx_rect_texel;
 using region_t = glintfx::gltfx_texture_region;
 
 // Sizes, from the primitive types only.

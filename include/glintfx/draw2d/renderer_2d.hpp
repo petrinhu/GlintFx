@@ -298,11 +298,12 @@ class gltfx_renderer_2d {
     // the surface. A piece the library cannot store for lack of memory is counted in
     // pieces_dropped_out_of_memory and is not a refusal. `rule` has no default argument: the zero
     // value of gltfx_fill_rule is the rule nonzero: gltfx_fill_rule{} names it (its value is 0),
-    // and the rule is always written in the call (D-WP1-0224). Proved by: polygon_call_check_test
-    // (rules 0 to 4) Proved by: polygon_crossings_test (rule 6) Proved by:
-    // polygon_triangulation_test (the promise per call) Proved by: renderer_2d_impl_test (one
-    // piece, the refusals, rule 5, memory, the borrowed lists) Proved by:
-    // frame_2d_report_tally_test (the counters)
+    // and the rule is always written in the call (D-WP1-0224).
+    // Proved by: polygon_call_check_test (rules 0 to 4)
+    // Proved by: polygon_crossings_test (rule 6)
+    // Proved by: polygon_triangulation_test (the promise per call)
+    // Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed lists)
+    // Proved by: frame_report_tally_test (the counters)
     GLINTFX_API void fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule,
                                   gltfx_rgba color, gltfx_draw_layer layer = {}) noexcept;
 

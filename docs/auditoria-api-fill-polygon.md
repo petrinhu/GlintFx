@@ -157,6 +157,24 @@ Este bloco entra dentro da classe `renderer_2d`, logo depois de `fill_quad` (lin
                                   gltfx_rgba color, gltfx_draw_layer layer = {}) noexcept;
 ```
 
+**Nota datada (N1, Emenda 23, item 2): a frase do líder.** A frase decidida pelo líder, citada palavra por palavra:
+
+> *"For one call, the triangles the library hands to the card are the same on all supported systems."*
+
+Data da decisão do líder: **a confirmar pelo coordenador**. O registro lido (ordem, §3.6) traz a proposta e as opções, sem a resposta datada.
+
+A frase saiu do cabeçalho de `renderer_2d.hpp` num commit próprio, porque ainda não há execução empurrada do ramo com a âncora `polygon_triangulation_test` verde nas pernas Linux e `windows` (Emenda 20, §3.6). Volta ao cabeçalho depois desse verde.
+
+Bloco de provas, igual ao do cabeçalho de `fill_polygon`:
+
+```
+Proved by: polygon_call_check_test (rules 0 to 4)
+Proved by: polygon_crossings_test (rule 6)
+Proved by: polygon_triangulation_test (the promise per call)
+Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed lists)
+Proved by: frame_report_tally_test (the counters)
+```
+
 ### 2.4 `include/glintfx/draw2d/frame_2d_report.hpp`: os dois motivos novos (P1)
 
 Acréscimo no fim do enum `gltfx_draw_2d_refusal`, depois de `region_other_atlas = 15` (linha 90 de `origin/main`):

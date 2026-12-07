@@ -268,9 +268,6 @@ class gltfx_renderer_2d {
     // depends on the card, and is not promised: the rounding the card itself does to subpixel
     // positions is outside this promise. A triangle whose area is zero covers no pixel.
     //
-    // For one call, the triangles the library hands to the card are the same on all supported
-    // systems.
-    //
     // One call is one piece (D-W8-287). An empty `points` is nothing, not a piece, and is checked
     // first (D-WP1-0218). Otherwise a refused call is refused WHOLE, counted once in the report,
     // and never an exception. The first rule that applies gives the reason (D-WP1-0214):

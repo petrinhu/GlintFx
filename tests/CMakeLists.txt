@@ -3595,6 +3595,7 @@ if(WIN32)
     target_link_libraries(draw2d_texture_parity_test PRIVATE glintfx::glintfx)
     glintfx_apply_compile_options(draw2d_texture_parity_test)
     glintfx_copy_runtime_dlls_after_build(draw2d_texture_parity_test)
+    # glintfx-nested-build: heavy - medido em 72,7 s no job Windows do PR 29 (run 47812400622), acima da regua de pesados de 40 s; trinco por medicao, o mesmo dos demais pesados deste arquivo.
     add_test(NAME draw2d_texture_parity_test COMMAND draw2d_texture_parity_test)
     set_tests_properties(draw2d_texture_parity_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
 endif()

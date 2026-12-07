@@ -45,6 +45,30 @@ namespace {
 
 int g_cases = 0;
 
+// The sanitizer subset (Emenda 26, Emenda 28): under AddressSanitizer the two repeated scenes of
+// cost_families go out (grade_65536 repeats floor_of_65536_is_accepted; grade_2^18 is the refused
+// scene that the ceiling executable now holds). Off the sanitizer every case runs.
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool k_built_under_asan = true;
+#else
+constexpr bool k_built_under_asan = false;
+#endif
+// The subset runs when the BUILD is under ASan. The floor reads the build, never the switch alone:
+// a switch forced on in a normal build must fail the floor (SZ2, Emenda 26).
+constexpr bool k_sanitizer_subset = k_built_under_asan;
+
+// Scene floor (Emenda 26, condition 3): a scene is one entry of the sweep list or one cost family.
+// The full run has 19 scenes; the sanitizer subset has 17 (grade_65536 and grade_2^18 out). The
+// count is decided here, so a scene that goes missing from either mode is a red test.
+constexpr int k_full_scenes = 19;
+constexpr int k_sanitizer_scenes = 17;
+int g_scenes = 0;
+
+template <typename Scene> void run_scene(Scene scene) {
+    ++g_scenes;
+    scene();
+}
+
 // A buffer that gives its block back on every exit path. The product hands the blocks it gives to
 // its caller, so a test that drops one is a leak the sanitizer counts (the same rule as 9e008c9a).
 template <typename T> struct owned_buffer : pod_buffer<T> {
@@ -271,22 +295,6 @@ void floor_of_65536_is_accepted() {
     count_case(report.created_points == 65536, "piso 65536: pontos criados iguais ao piso");
 }
 
-// A family of about 2^18 crossings is refused, and the comparisons stay bounded by the work of the
-// refused call (the internal ceiling stops the sweep).
-void beyond_the_ceiling_is_refused() {
-    std::vector<polygon_edge> list;
-    for (std::int64_t i = 0; i < 512; ++i) {
-        list.push_back(edge(ipt{0, i + 1}, ipt{513, i + 1}));
-        list.push_back(edge(ipt{i + 1, 0}, ipt{i + 1, 513}));
-    }
-    owned_pieces pieces;
-    crossing_report report;
-    const crossing_status st = run(list, pieces, report);
-    count_case(st == crossing_status::too_many_crossings, "acima do teto: recusado");
-    count_case(report.created_points > k_polygon_internal_crossing_ceiling,
-               "acima do teto: passou o teto");
-}
-
 // A refused growth of the pieces is reported as out_of_memory, not thrown and not hidden.
 void allocator_refusal_is_reported() {
     const batch_allocator refuse{[](void *, std::size_t) noexcept -> void * { return nullptr; },
@@ -478,6 +486,7 @@ bool has_conflicting_pair(const pod_buffer<polygon_piece> &pieces) {
 }
 
 void check_cost(const char *name, const std::vector<polygon_edge> &list, bool expect_ok) {
+    ++g_scenes;
     const owned_edges edges = make_edges(list);
     owned_pieces pieces;
     crossing_report report;
@@ -556,27 +565,41 @@ void cost_families() {
     check_cost("pente_2^14", comb_family(16384), true);
     check_cost("aneis_2^14", rings_family(4096), true);
     check_cost("faixas_2^13", bands_family(8192), true);
-    check_cost("grade_65536", lattice_family(256, 0x1p24), true);
-    check_cost("grade_2^18", lattice_family(512, 0x1p24), false);
+    if (!k_sanitizer_subset) {
+        check_cost("grade_65536", lattice_family(256, 0x1p24), true);
+        check_cost("grade_2^18", lattice_family(512, 0x1p24), false);
+    }
 }
 
 } // namespace
 
 GLINTFX_TEST(polygon_crossings_sweep) {
-    two_diagonals_make_four_pieces();
-    coincident_same_direction_adds_weight();
-    coincident_opposite_direction_cancels();
-    partial_overlap_splits_and_merges();
-    three_concurrent_lines_count_pairs();
-    random_small_sets_match_brute_force();
-    floor_of_65536_is_accepted();
-    beyond_the_ceiling_is_refused();
-    allocator_refusal_is_reported();
-    accepted_output_has_no_conflicting_pieces();
-    fan_of_three_needs_a_second_wave();
-    fan_of_four_needs_a_fourth_wave_and_is_refused();
-    wave_cost_counts_every_step();
-    cost_families();
-    std::println("polygon_crossings_test: casos={}", g_cases);
+    if (k_sanitizer_subset) {
+        std::println(
+            "modo sanitizer: subconjunto declarado, {} de {} cenas; fora: grade_65536, grade_2^18",
+            k_sanitizer_scenes, k_full_scenes);
+    } else {
+        std::println("modo completo: {} cenas", k_full_scenes);
+    }
+    run_scene(two_diagonals_make_four_pieces);
+    run_scene(coincident_same_direction_adds_weight);
+    run_scene(coincident_opposite_direction_cancels);
+    run_scene(partial_overlap_splits_and_merges);
+    run_scene(three_concurrent_lines_count_pairs);
+    run_scene(random_small_sets_match_brute_force);
+    run_scene(floor_of_65536_is_accepted);
+    run_scene(allocator_refusal_is_reported);
+    run_scene(accepted_output_has_no_conflicting_pieces);
+    run_scene(fan_of_three_needs_a_second_wave);
+    run_scene(fan_of_four_needs_a_fourth_wave_and_is_refused);
+    run_scene(wave_cost_counts_every_step);
+    run_scene(cost_families);
+    std::println("polygon_crossings_test: casos={} cenas={}", g_cases, g_scenes);
+    const int expected_scenes = k_built_under_asan ? k_sanitizer_scenes : k_full_scenes;
+    if (g_scenes != expected_scenes) {
+        std::println("polygon_crossings_test: FALHOU piso de cenas, {} em vez de {}", g_scenes,
+                     expected_scenes);
+    }
+    GLINTFX_CHECK(g_scenes == expected_scenes);
     GLINTFX_CHECK(g_cases > 0);
 }

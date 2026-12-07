@@ -8727,11 +8727,35 @@ target_sources(crossing_order_test PRIVATE
 set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 
 set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT 120 RESOURCE_LOCK glintfx_nested_build)
+# glintfx-nested-build: heavy - a cena do teto (uma familia de cerca de 2^18 cruzamentos, recusada pelo teto interno), movida do polygon_crossings_test (Emenda 28); mediu 14 s sob ASan sozinha (run local de 07/12/2026), e o trinco vem da regua de 40 s do ctest_aggregate, por medicao, como os demais pesados deste arquivo.
+glintfx_add_test(polygon_crossings_ceiling_test)
+target_include_directories(polygon_crossings_ceiling_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_crossings_ceiling_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_crossings_ceiling_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+# TIMEOUT pela regra 4 do repositorio (Emenda 28): 3 vezes a pior medida sob ASan (14 s), arredondado para cima em degraus de 30 s = 60 s. O TIMEOUT do polygon_crossings_test nao muda.
+set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT 60 RESOURCE_LOCK glintfx_nested_build)
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
 # varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
 # comentário junto de set_tests_properties abaixo).
-glintfx_add_test(polygon_crossings_hostile_test)
+glintfx_add_test_executable(polygon_crossings_hostile_test)
 target_include_directories(polygon_crossings_hostile_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_hostile_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_crossings_hostile_test PRIVATE
@@ -8759,9 +8783,22 @@ target_sources(polygon_crossings_hostile_test PRIVATE
 # segundo acima do TIMEOUT antigo de 300 s); a varredura da lib levou 213 s. Release continua em 300 s.
 # $<CONFIG:Debug> é o mesmo genex que GlintfxLibrary.cmake usa para separar Debug de Release, e vale tanto
 # em gerador de um config (Ninja) quanto em multi-config (MSVC).
-set_tests_properties(polygon_crossings_hostile_test PROPERTIES
-    TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-    RESOURCE_LOCK glintfx_nested_build)
+# Tres pedacos (Emenda 29 e 30, D-WP1-0310): um executavel, tres registros, cada um com um grupo fixo de
+# familias inteiras (o precedente e o png_hostile_sweep_test). Medidas sob ASan, isolado na fila, com a
+# calibracao G4 incluida: _shard_0 (H1 v2) e a medir; ver as medidas no relatorio da Emenda 30. Cada pedaco
+# tem o mesmo TIMEOUT de antes, sem mudanca: $<IF:$<CONFIG:Debug>,600,300>.
+set(glintfx_polygon_hostile_shards 3)
+math(EXPR glintfx_polygon_hostile_last "${glintfx_polygon_hostile_shards} - 1")
+foreach(glintfx_polygon_hostile_shard RANGE ${glintfx_polygon_hostile_last})
+    # glintfx-nested-build: heavy - cada pedaco do hostil de P4 (um grupo de familias inteiras) roda uma
+    # varredura ASan de ate 75 s com a calibracao G4 incluida; trinco por MEDICAO, vira `PROCESSORS n` medido.
+    add_test(NAME polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
+             COMMAND polygon_crossings_hostile_test
+                     --shard=${glintfx_polygon_hostile_shard}/${glintfx_polygon_hostile_shards})
+    set_tests_properties(polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
+                         PROPERTIES LABELS unit TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
+                                    RESOURCE_LOCK glintfx_nested_build)
+endforeach()
 
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
 glintfx_add_test(polygon_edges_test)

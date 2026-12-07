@@ -79,6 +79,22 @@ void count_case(bool ok, std::string_view name) {
 
 constexpr std::uint64_t k_floor_inputs = 65536;
 constexpr std::int64_t k_ceiling_r = 16384;
+// The sanitizer subset (Emenda 26, Emenda 28): under AddressSanitizer the middle magnitudes and the
+// extra seeds go out, so the two extremes of M remain with one seed each; the brute-force checks of
+// every call stay. Off the sanitizer every magnitude and seed runs, as before.
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool k_built_under_asan = true;
+#else
+constexpr bool k_built_under_asan = false;
+#endif
+// The subset runs when the BUILD is under ASan. The floor reads the build, never the switch alone:
+// a switch forced on in a normal build must fail the floor (SZ2, Emenda 26).
+constexpr bool k_sanitizer_subset = k_built_under_asan;
+
+// Case floor (Emenda 26, condition 3): the hostile test counts its checks, so the floor is the
+// count of checks. 147 off the sanitizer, 57 with the subset (both measured on 07/12/2026).
+constexpr int k_full_cases = 147;
+constexpr int k_sanitizer_cases = 57;
 
 // The single precision ulp of M (a power of two): M * 2^-23, exact in double.
 double ulp_of(double m) { return m * std::ldexp(1.0, -23); }
@@ -413,19 +429,75 @@ std::uint64_t hot_incidences_max(const std::vector<unit_edge> &u) {
 
 } // namespace
 
-GLINTFX_TEST(polygon_crossings_hostile_families) {
-    const std::vector<double> four = {std::ldexp(1.0, 24), std::ldexp(1.0, 30), std::ldexp(1.0, 36),
-                                      std::ldexp(1.0, 40)};
-    const std::vector<double> two = {std::ldexp(1.0, 24), std::ldexp(1.0, 40)};
+namespace {
 
-    // The v1 controls (all four magnitudes, as before) and the v2 families (two magnitudes).
-    const std::vector<measured> h1v1 = collect("H1v1", four, 1, make_h1_v1);
-    const std::vector<measured> h2v1 = collect("H2v1", four, 1, make_h2_v1);
-    const std::vector<measured> h3v1 = collect("H3v1", four, 4, make_h3);
+// The three shards (Emenda 29 and 30, D-WP1-0310). Each shard runs whole families, and each family
+// sits in exactly one shard: shard 0 holds H1 v2; shard 1 holds H2 v2 and H3 v1; shard 2 holds H1
+// v1 and H2 v1, with G2 whole (it compares both). The floors are decided per shard, and they add up
+// to the totals below: 57 under the sanitizer, 147 off it (the total before the split).
+constexpr std::size_t k_shard_count = 3;
+constexpr int k_floor_full[k_shard_count] = {12, 94, 41};
+constexpr int k_floor_asan[k_shard_count] = {12, 24, 21};
+static_assert(k_floor_full[0] + k_floor_full[1] + k_floor_full[2] == k_full_cases);
+static_assert(k_floor_asan[0] + k_floor_asan[1] + k_floor_asan[2] == k_sanitizer_cases);
+constexpr const char *k_shard_families[k_shard_count] = {"H1 v2", "H2 v2 e H3 v1", "H1 v1 e H2 v1"};
+
+bool same_counts(const measured &x, const measured &y) {
+    return x.c.input == y.c.input && x.c.created == y.c.created && x.c.r == y.c.r &&
+           x.c.rounds == y.c.rounds && x.c.comparisons == y.c.comparisons;
+}
+
+// The G4 calibration of v2 (D-WP1-0281), timed into g_ms_calib: it is part of the shard's time.
+std::uint64_t timed_hot(const std::vector<unit_edge> &u) {
+    const auto t0 = std::chrono::steady_clock::now();
+    const std::uint64_t hot = hot_incidences_max(u);
+    g_ms_calib +=
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0)
+            .count();
+    return hot;
+}
+
+// Shard 0: H1 v2, with its G3 (both magnitudes agree) and its G4 (calibration), and its R table.
+void shard_h1v2(const std::vector<double> &two) {
     const std::vector<measured> h1v2 = collect("H1v2", two, 1, make_h1_v2);
-    const std::vector<measured> h2v2 = collect("H2v2", two, 1, make_h2_v2);
+    count_case(same_counts(h1v2[0], h1v2[1]), "G3: H1 v2 com as mesmas contagens em 2^24 e 2^40");
+    const std::uint64_t hot1 = timed_hot(make_h1_v2(1));
+    std::println("calibracao v2: H1 v2 incidencias_max={}", hot1);
+    count_case(hot1 >= 1, "G4: H1 v2 com ao menos 1 incidencia quente");
+    const std::int64_t r1v2 = worst_r(h1v2);
+    std::println("R_max H1v2={} (limite {})", r1v2, k_ceiling_r);
+    std::println("condicoes D-WP1-0282 (H1 v2): 1 aceitas={} 2 entrada_piso={} 3 R_max_limite={}",
+                 all_accepted(h1v2) ? 1 : 0, input_within_floor(h1v2) ? 1 : 0,
+                 r1v2 <= k_ceiling_r ? 1 : 0);
+}
 
-    // G2: the theorem of the v1 controls, exact zero in every call.
+// Shard 1: H2 v2 (G3, G4 with 64 hot incidences, R > 0) and H3 v1 (R > 0, the rounding family).
+void shard_h2v2_h3v1(const std::vector<double> &two, const std::vector<double> &v1_magnitudes,
+                     std::uint32_t h3_seeds) {
+    const std::vector<measured> h2v2 = collect("H2v2", two, 1, make_h2_v2);
+    const std::vector<measured> h3v1 = collect("H3v1", v1_magnitudes, h3_seeds, make_h3);
+    count_case(same_counts(h2v2[0], h2v2[1]), "G3: H2 v2 com as mesmas contagens em 2^24 e 2^40");
+    const std::uint64_t hot2 = timed_hot(make_h2_v2(1));
+    std::println("calibracao v2: H2 v2 incidencias_max={}", hot2);
+    count_case(hot2 >= 64, "G4: H2 v2 com ao menos 64 incidencias quentes");
+    const std::int64_t r2v2 = worst_r(h2v2);
+    const std::int64_t r3v1 = worst_r(h3v1);
+    std::println("R_max H2v2={} H3v1={} (limite {})", r2v2, r3v1, k_ceiling_r);
+    std::println(
+        "condicoes D-WP1-0282 (H2 v2 e H3 v1): 1 aceitas={} 2 entrada_piso={} 3 R_max_limite={} "
+        "4 R_max_positivo={}",
+        (all_accepted(h2v2) && all_accepted(h3v1)) ? 1 : 0,
+        (input_within_floor(h2v2) && input_within_floor(h3v1)) ? 1 : 0,
+        (r2v2 <= k_ceiling_r && r3v1 <= k_ceiling_r) ? 1 : 0, (r2v2 > 0 && r3v1 > 0) ? 1 : 0);
+    // D-WP1-0300: only the positive R of H2 v2 and H3 v1 is asserted, as before the split.
+    count_case(r2v2 > 0, "R > 0 em H2 v2");
+    count_case(r3v1 > 0, "R > 0 em H3 v1");
+}
+
+// Shard 2: H1 v1 and H2 v1, with G2 whole: exact zero in every call of both families.
+void shard_h1v1_h2v1(const std::vector<double> &v1_magnitudes) {
+    const std::vector<measured> h1v1 = collect("H1v1", v1_magnitudes, 1, make_h1_v1);
+    const std::vector<measured> h2v1 = collect("H2v1", v1_magnitudes, 1, make_h2_v1);
     bool g2 = true;
     for (const measured &x : h1v1) {
         g2 = g2 && x.c.r == 0;
@@ -434,55 +506,59 @@ GLINTFX_TEST(polygon_crossings_hostile_families) {
         g2 = g2 && x.c.r == 0;
     }
     count_case(g2, "G2: R = 0 exato em H1 v1 e H2 v1");
-
-    // G3: each v2 family gives the same counts in both magnitudes.
-    const auto same = [](const measured &x, const measured &y) {
-        return x.c.input == y.c.input && x.c.created == y.c.created && x.c.r == y.c.r &&
-               x.c.rounds == y.c.rounds && x.c.comparisons == y.c.comparisons;
-    };
-    count_case(same(h1v2[0], h1v2[1]), "G3: H1 v2 com as mesmas contagens em 2^24 e 2^40");
-    count_case(same(h2v2[0], h2v2[1]), "G3: H2 v2 com as mesmas contagens em 2^24 e 2^40");
-
-    // G4: the calibration of v2 (D-WP1-0281): at least 1 incidence in H1 v2, 64 in H2 v2.
-    const auto tc0 = std::chrono::steady_clock::now();
-    const std::uint64_t hot1 = hot_incidences_max(make_h1_v2(1));
-    const std::uint64_t hot2 = hot_incidences_max(make_h2_v2(1));
-    g_ms_calib += std::chrono::duration_cast<std::chrono::milliseconds>(
-                      std::chrono::steady_clock::now() - tc0)
-                      .count();
-    std::println("calibracao v2: H1 v2 incidencias_max={} H2 v2 incidencias_max={}", hot1, hot2);
-    count_case(hot1 >= 1, "G4: H1 v2 com ao menos 1 incidencia quente");
-    count_case(hot2 >= 64, "G4: H2 v2 com ao menos 64 incidencias quentes");
-
-    // The table: R_max per family, and the four conditions of D-WP1-0282.
     const std::int64_t r1v1 = worst_r(h1v1);
     const std::int64_t r2v1 = worst_r(h2v1);
-    const std::int64_t r3v1 = worst_r(h3v1);
-    const std::int64_t r1v2 = worst_r(h1v2);
-    const std::int64_t r2v2 = worst_r(h2v2);
-    std::println("R_max H1v1={} H2v1={} H3v1={} H1v2={} H2v2={} (limite {})", r1v1, r2v1, r3v1,
-                 r1v2, r2v2, k_ceiling_r);
+    std::println("R_max H1v1={} H2v1={} (limite {})", r1v1, r2v1, k_ceiling_r);
+    std::println(
+        "condicoes D-WP1-0282 (H1 v1 e H2 v1): 1 aceitas={} 2 entrada_piso={} 3 R_max_limite={}",
+        (all_accepted(h1v1) && all_accepted(h2v1)) ? 1 : 0,
+        (input_within_floor(h1v1) && input_within_floor(h2v1)) ? 1 : 0,
+        (r1v1 <= k_ceiling_r && r2v1 <= k_ceiling_r) ? 1 : 0);
+}
 
-    const bool c1 = all_accepted(h1v1) && all_accepted(h2v1) && all_accepted(h3v1) &&
-                    all_accepted(h1v2) && all_accepted(h2v2);
-    const bool c2 = input_within_floor(h1v1) && input_within_floor(h2v1) &&
-                    input_within_floor(h3v1) && input_within_floor(h1v2) &&
-                    input_within_floor(h2v2);
-    const bool c3 = r1v1 <= k_ceiling_r && r2v1 <= k_ceiling_r && r3v1 <= k_ceiling_r &&
-                    r1v2 <= k_ceiling_r && r2v2 <= k_ceiling_r;
-    const bool c4 = r1v2 > 0 && r2v2 > 0 && r3v1 > 0;
-    std::println("condicoes D-WP1-0282: 1 aceitas={} 2 entrada_piso={} 3 R_max_limite={} 4 "
-                 "R_max_positivo={}",
-                 c1 ? 1 : 0, c2 ? 1 : 0, c3 ? 1 : 0, c4 ? 1 : 0);
-    // D-WP1-0300: conditions 1, 2, 3 and 4 of D-WP1-0282 are printed only (the floor left rule 6,
-    // with the recuo of f54626f4). Only the positive R of H2 v2 and H3 v1 is asserted: those
-    // families must keep exercising the rounding. H1 v2 measured R = 0, so it is printed and not
-    // asserted.
-    count_case(r2v2 > 0, "R > 0 em H2 v2");
-    count_case(r3v1 > 0, "R > 0 em H3 v1");
+} // namespace
 
-    std::println("polygon_crossings_hostile_test: casos={}", g_cases);
-    std::println("tempos do teste (ms): forca_bruta={} calibracao={} varredura={}", g_ms_brute,
-                 g_ms_calib, g_ms_sweep);
+// The shard of this process (--shard=i/3). A process with any other count runs nothing and fails
+// (GL-40): the test is registered only as the three shards.
+GLINTFX_TEST(polygon_crossings_hostile_families) {
+    const glintfx::test::shard_spec shard = glintfx::test::current_shard();
+    if (shard.count != k_shard_count || shard.index >= k_shard_count) {
+        std::println("polygon_crossings_hostile_test: FALHOU shard {}/{} fora dos {} pedacos",
+                     shard.index, shard.count, k_shard_count);
+        GLINTFX_CHECK(false);
+        return;
+    }
+    const std::vector<double> four = {std::ldexp(1.0, 24), std::ldexp(1.0, 30), std::ldexp(1.0, 36),
+                                      std::ldexp(1.0, 40)};
+    const std::vector<double> two = {std::ldexp(1.0, 24), std::ldexp(1.0, 40)};
+    const std::vector<double> extremes = {std::ldexp(1.0, 24), std::ldexp(1.0, 40)};
+    const std::vector<double> &v1_magnitudes = k_sanitizer_subset ? extremes : four;
+    const std::uint32_t h3_seeds = k_sanitizer_subset ? 1 : 4;
+    std::println("pedaco {}/{}: {} ({})", shard.index, shard.count, k_shard_families[shard.index],
+                 k_sanitizer_subset ? "modo sanitizer" : "modo completo");
+
+    switch (shard.index) {
+    case 0:
+        shard_h1v2(two);
+        break;
+    case 1:
+        shard_h2v2_h3v1(two, v1_magnitudes, h3_seeds);
+        break;
+    default:
+        shard_h1v1_h2v1(v1_magnitudes);
+        break;
+    }
+
+    std::println("polygon_crossings_hostile_test: pedaco={} casos={}", shard.index, g_cases);
+    const int expected_cases =
+        k_built_under_asan ? k_floor_asan[shard.index] : k_floor_full[shard.index];
+    if (g_cases != expected_cases) {
+        std::println(
+            "polygon_crossings_hostile_test: FALHOU piso de casos do pedaco {}, {} em vez de {}",
+            shard.index, g_cases, expected_cases);
+    }
+    GLINTFX_CHECK(g_cases == expected_cases);
+    std::println("tempos do pedaco {} (ms): forca_bruta={} calibracao={} varredura={}", shard.index,
+                 g_ms_brute, g_ms_calib, g_ms_sweep);
     GLINTFX_CHECK(g_cases > 0);
 }

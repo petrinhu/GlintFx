@@ -6,7 +6,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
-#include <print>
 #include <span>
 #include <string>
 #include <string_view>
@@ -14,12 +13,19 @@
 #include <utility>
 #include <vector>
 
+#include <cmath>
+#include <limits>
+#include <print>
+#include <vector>
+
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/ellipse.hpp>
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/core/log/event.hpp>
 #include <glintfx/core/log/sink.hpp>
+#include <glintfx/core/polygon.hpp>
 #include <glintfx/core/segment.hpp>
+#include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/stroke.hpp>
 
 #include "draw2d/renderer_2d_impl.hpp"
@@ -3341,4 +3347,227 @@ GLINTFX_TEST(renderer_2d_impl_fill_indexed_textured_triangles_reads_lists_only_d
     GLINTFX_CHECK((sent_indices() == std::vector<std::uint32_t>{0U, 1U, 2U, 0U, 2U, 3U}));
     glintfx::draw2d::release_texture_object(texture);
     renderer_2d_impl::destroy(renderer);
+}
+
+// fill_polygon (P8, D-WP1-0211): one call is one piece, refused whole and counted once, and the
+// points are read only during the call. The tests read the report and the vertices the card gets.
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_triangle_is_one_piece) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    const std::vector<glintfx::gltfx_vec2_world> pts{{10, 10}, {50, 10}, {10, 40}};
+    const std::vector<std::uint32_t> ends{3};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, ends},
+                           glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_submitted, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.value().pieces_refused, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(sent_vertex_count(), std::size_t{3});
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_refusals_count_once_and_draw_nothing) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    const auto refused = [renderer](const std::vector<glintfx::gltfx_vec2_world> &pts,
+                                    const std::vector<std::uint32_t> &ends,
+                                    glintfx::gltfx_fill_rule rule) {
+        renderer->begin_frame(gltfx_frame_2d_desc{});
+        renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, ends}, rule, k_red, k_layer_0);
+        return renderer->finish_frame();
+    };
+    const std::vector<glintfx::gltfx_vec2_world> tri{{10, 10}, {50, 10}, {10, 40}};
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    // Rule 2: the last contour end is not the point count.
+    const auto ends_bad = refused(tri, {2}, glintfx::gltfx_fill_rule::nonzero);
+    GLINTFX_CHECK(ends_bad.has_value());
+    GLINTFX_CHECK_EQ(ends_bad.value().pieces_refused_invalid_contour_ends, std::uint64_t{1});
+    // Rule 3: a NaN coordinate.
+    const auto nan_bad =
+        refused({{nan, 0}, {50, 10}, {10, 40}}, {3}, glintfx::gltfx_fill_rule::nonzero);
+    GLINTFX_CHECK(nan_bad.has_value());
+    GLINTFX_CHECK_EQ(nan_bad.value().pieces_refused_not_a_number, std::uint64_t{1});
+    // Rule 4: a rule outside gltfx_fill_rule.
+    std::uint8_t raw_rule = 7; // outside gltfx_fill_rule: the bytes are copied, not cast
+    glintfx::gltfx_fill_rule bad_rule{};
+    std::memcpy(&bad_rule, &raw_rule, sizeof bad_rule);
+    const auto rule_bad = refused(tri, {3}, bad_rule);
+    GLINTFX_CHECK(rule_bad.has_value());
+    GLINTFX_CHECK_EQ(rule_bad.value().pieces_refused_unknown_option, std::uint64_t{1});
+    // Rule 5: a coordinate the batch transform turns into a pixel position far out of range.
+    const auto pixel_bad =
+        refused({{1e308, 0}, {50, 10}, {10, 40}}, {3}, glintfx::gltfx_fill_rule::nonzero);
+    GLINTFX_CHECK(pixel_bad.has_value());
+    GLINTFX_CHECK_EQ(pixel_bad.value().pieces_refused_pixel_position_out_of_range,
+                     std::uint64_t{1});
+    GLINTFX_CHECK_EQ(pixel_bad.value().pieces_drawn, std::uint64_t{0});
+    // Every refused call above was one piece, counted once.
+    GLINTFX_CHECK_EQ(pixel_bad.value().pieces_submitted, std::uint64_t{1});
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_far_point_is_drawn_not_refused) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    // A point far outside the surface is not a refusal: its triangle is drawn and covers no pixel.
+    const std::vector<glintfx::gltfx_vec2_world> pts{{1e6, 1e6}, {1e6 + 4, 1e6}, {1e6, 1e6 + 4}};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, std::vector<std::uint32_t>{3}},
+                           glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_refused, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_applies_the_transform_once) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->begin_batch(glintfx::gltfx_transform{
+        .translation = {.x = 5.0, .y = 7.0},
+        .rotation = {.radians = 0.0},
+        .scale = {.x = 2.0, .y = 2.0},
+    });
+    const std::vector<glintfx::gltfx_vec2_world> pts{{1, 1}, {2, 1}, {1, 2}};
+    renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, std::vector<std::uint32_t>{3}},
+                           glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_refused, std::uint64_t{0});
+    // Expected pixel corners: (7,9), (9,9), (7,11). Each sent vertex must be one of them.
+    for (std::size_t i = 0; i < 3; ++i) {
+        // sent() counts floats of a quad-sized piece: vertex i starts at i * k_floats_per_vertex.
+        const double x = sent(0, i * k_floats_per_vertex);
+        const double y = sent(0, i * k_floats_per_vertex + 1);
+        const bool corner =
+            (x == 7.0 && y == 9.0) || (x == 9.0 && y == 9.0) || (x == 7.0 && y == 11.0);
+        GLINTFX_CHECK(corner);
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_reads_its_lists_only_during_the_call) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    // A square with a hole: two contours. The lists are overwritten after the call, without being
+    // freed. A path that reads them later draws something else (R11, Emenda 21).
+    std::vector<glintfx::gltfx_vec2_world> pts{{0, 0},   {40, 0},  {40, 40}, {0, 40},
+                                               {10, 10}, {10, 30}, {30, 30}, {30, 10}};
+    std::vector<std::uint32_t> ends{4, 8};
+    renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, ends},
+                           glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+    for (glintfx::gltfx_vec2_world &p : pts) {
+        p = glintfx::gltfx_vec2_world{1000.0, 1000.0};
+    }
+    ends.assign(1, 8);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_submitted, std::uint64_t{1});
+    // The square with the hole: n + 2h - 2 = 8 triangles, 24 vertices, as the call gave them.
+    GLINTFX_CHECK_EQ(sent_vertex_count(), std::size_t{24});
+    renderer_2d_impl::destroy(renderer);
+}
+
+// Mixed magnitudes in double (1e-300 next to 1e300 and 1e308): the call is refused on rule 5 and
+// nothing reaches the card (D-WP1-0225, I-7).
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_mixed_magnitudes_are_refused_by_rule_5) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    const std::vector<glintfx::gltfx_vec2_world> pts{{1e-300, 1e-300}, {1e300, 0.0}, {0.0, 1e308}};
+    renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, std::vector<std::uint32_t>{3}},
+                           glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_refused_pixel_position_out_of_range, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{0});
+    renderer_2d_impl::destroy(renderer);
+}
+
+// A self-crossing bowtie with fractional coordinates: the crossing is rounded to single precision
+// before any decision, so every vertex the card receives is exactly a float (D-WP1-0225).
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_bowtie_vertices_are_single_precision) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    const std::vector<glintfx::gltfx_vec2_world> pts{
+        {0.1, 0.2}, {7.3, 4.9}, {7.1, 0.4}, {0.3, 5.1}};
+    renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, std::vector<std::uint32_t>{4}},
+                           glintfx::gltfx_fill_rule::even_odd, k_red, k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_refused, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
+    for (std::size_t i = 0; i < sent_vertex_count(); ++i) {
+        const double x = sent(0, i * k_floats_per_vertex);
+        const double y = sent(0, i * k_floats_per_vertex + 1);
+        GLINTFX_CHECK(std::isfinite(x) && std::isfinite(y));
+        GLINTFX_CHECK(static_cast<double>(static_cast<float>(x)) == x);
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+// The armed allocation of the polygon path (R2D-FILL-POLYGON P8, Emenda 21). The allocator of the
+// options counts its calls; the call number fail_at is refused. Every refused round must count one
+// piece in pieces_dropped_out_of_memory and draw nothing. The number of armed points is the number
+// of allocations of the polygon path for this call; a path that takes a block from the default
+// allocator loses a point, and the count changes.
+namespace {
+std::size_t g_polygon_calls = 0;
+std::size_t g_polygon_fail_at = static_cast<std::size_t>(-1);
+
+void *counted_polygon_reallocate(void *block, std::size_t bytes) noexcept {
+    const std::size_t call = g_polygon_calls++;
+    if (call == g_polygon_fail_at) {
+        return nullptr;
+    }
+    return std::realloc(block, bytes);
+}
+} // namespace
+
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_armed_memory_counts_every_point) {
+    reset();
+    constexpr std::size_t kExpectedArmedPoints =
+        43; // measured on the reference path (Debug, this build)
+    const std::vector<glintfx::gltfx_vec2_world> pts{{10, 10}, {50, 10}, {10, 40}};
+    std::size_t armed = 0;
+    for (std::size_t i = 0;; ++i) {
+        g_polygon_calls = 0;
+        g_polygon_fail_at = static_cast<std::size_t>(-1);
+        auto created = renderer_2d_impl::create(
+            fake_host(), fake_table(),
+            renderer_2d_options{
+                true, 1,
+                glintfx::draw2d::batch_allocator{&counted_polygon_reallocate, &plain_release}});
+        GLINTFX_CHECK(created.has_value());
+        renderer_2d_impl *renderer = created.value();
+        renderer->begin_frame(gltfx_frame_2d_desc{});
+        g_polygon_calls = 0;
+        g_polygon_fail_at = i;
+        renderer->fill_polygon(glintfx::gltfx_polygon_world{pts, std::vector<std::uint32_t>{3}},
+                               glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+        const bool reached = g_polygon_calls > i;
+        g_polygon_fail_at = static_cast<std::size_t>(-1);
+        const auto report = renderer->finish_frame();
+        renderer_2d_impl::destroy(renderer);
+        if (!reached) {
+            GLINTFX_CHECK(report.has_value());
+            GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
+            break;
+        }
+        // A piece the storage could not keep for lack of memory makes the frame an error
+        // (out_of_memory).
+        GLINTFX_CHECK(report.has_error());
+        if (report.has_error()) {
+            GLINTFX_CHECK(report.err().code() == gltfx_err_code::out_of_memory);
+        }
+        ++armed;
+    }
+    std::println("renderer_2d_impl_test: memoria pontos_armados={}", armed);
+    GLINTFX_CHECK_EQ(armed, kExpectedArmedPoints);
 }

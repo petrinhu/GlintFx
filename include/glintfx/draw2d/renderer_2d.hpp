@@ -267,7 +267,8 @@ class gltfx_renderer_2d {
     // positions the card receives. Whether the card paints each pixel once along a shared edge
     // depends on the card, and is not promised: the rounding the card itself does to subpixel
     // positions is outside this promise. A triangle whose area is zero covers no pixel.
-    // An outline of one or two points encloses no area: it draws nothing and is not a refusal.
+    // An outline of one or two points encloses no area: it is accepted, adds nothing to the fill,
+    // and does not change the other outlines of the call.
     //
     // One call is one piece (D-W8-287). An empty `points` is nothing, not a piece, and is checked
     // first (D-WP1-0218). Otherwise a refused call is refused WHOLE, counted once in the report,

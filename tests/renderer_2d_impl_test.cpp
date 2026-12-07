@@ -4342,6 +4342,7 @@ GLINTFX_TEST(renderer_2d_impl_fill_polygon_one_and_two_point_outlines_are_not_re
     GLINTFX_CHECK_EQ(alone_report.value().pieces_refused, std::uint64_t{0});
     GLINTFX_CHECK_EQ(alone_report.value().pieces_submitted, std::uint64_t{1});
     GLINTFX_CHECK_EQ(sent_vertex_count(), std::size_t{0});
+    GLINTFX_CHECK(card.vertex_bytes.empty());
     renderer_2d_impl::destroy(alone);
 
     reset();
@@ -4352,6 +4353,8 @@ GLINTFX_TEST(renderer_2d_impl_fill_polygon_one_and_two_point_outlines_are_not_re
                               glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
     GLINTFX_CHECK(only_square->finish_frame().has_value());
     const std::size_t square_vertices = sent_vertex_count();
+    const std::vector<unsigned char> square_bytes = card.vertex_bytes;
+    GLINTFX_CHECK(!square_bytes.empty());
     renderer_2d_impl::destroy(only_square);
 
     reset();
@@ -4367,6 +4370,7 @@ GLINTFX_TEST(renderer_2d_impl_fill_polygon_one_and_two_point_outlines_are_not_re
     GLINTFX_CHECK_EQ(mixed_report.value().pieces_refused, std::uint64_t{0});
     GLINTFX_CHECK_EQ(mixed_report.value().pieces_drawn, std::uint64_t{1});
     GLINTFX_CHECK_EQ(sent_vertex_count(), square_vertices);
+    GLINTFX_CHECK(card.vertex_bytes == square_bytes);
     renderer_2d_impl::destroy(with_square);
 }
 

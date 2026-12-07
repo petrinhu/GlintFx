@@ -346,7 +346,20 @@ void by_hand(std::string_view name, const scene &s, gltfx_fill_rule rule, std::s
 
 } // namespace
 
+// The sanitizer subset (Emenda 32): under AddressSanitizer the random family keeps its first 25
+// seeds, and the star of 1280 (triangulation_scale_refusal) is left out. Every other case runs
+// whole. The subset is the build's own macro (MSVC defines it too).
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool k_built_under_asan = true;
+#else
+constexpr bool k_built_under_asan = false;
+#endif
+constexpr bool k_sanitizer_subset = k_built_under_asan;
+
 GLINTFX_TEST(triangulation_triangle) {
+    std::println("{}", k_sanitizer_subset ? "modo sanitizer: subconjunto declarado, sementes "
+                                            "aleatorias 1 a 25 e sem a estrela de 1280"
+                                          : "modo completo: todos os casos");
     by_hand("triangulo", scene_of({{{0, 0}, {4, 0}, {0, 3}}}), gltfx_fill_rule::nonzero, 1);
 }
 
@@ -465,6 +478,10 @@ GLINTFX_TEST(triangulation_hostile_floats) {
 }
 
 GLINTFX_TEST(triangulation_scale_refusal) {
+    if (k_sanitizer_subset) {
+        std::println("triangulation_scale_refusal: fora do recorte sob ASan (Emenda 32)");
+        return;
+    }
     // A star {N/M} with near-diameter chords crosses itself far beyond the internal ceiling: the
     // call is refused, the parcels after the sweep are zero, and the sweep's own parcel is bounded.
     const std::int64_t N = 1280;
@@ -574,12 +591,13 @@ GLINTFX_TEST(triangulation_random_oracle) {
     constexpr std::array<const char *, 3> names = {"estrela_oracle", "autointersecao_oracle",
                                                    "cruzamento_13_64_oracle"};
     std::array<std::uint64_t, k_random_anchor.size()> observed{};
+    std::array<bool, k_random_anchor.size()> ran{};
     std::size_t refused = 0;
     std::size_t oracled = 0;
     std::size_t both_pairwise =
         0; // seeds of the family of 13 to 64 points run pairwise under both rules
     for (std::uint64_t family = 0; family < 3; ++family) {
-        const std::uint64_t seeds = family == 2 ? 32 : 200;
+        const std::uint64_t seeds = k_sanitizer_subset ? 25 : (family == 2 ? 32 : 200);
         for (std::uint64_t seed = 1; seed <= seeds; ++seed) {
             std::uint64_t state = seed * 0x9e3779b97f4a7c15ULL + family;
             const scene s = family == 0   ? glintfx::test_p7::star_scene(state)
@@ -589,6 +607,7 @@ GLINTFX_TEST(triangulation_random_oracle) {
             for (gltfx_fill_rule rule : {gltfx_fill_rule::nonzero, gltfx_fill_rule::even_odd}) {
                 const run_out r = run(s, rule);
                 const std::size_t slot = anchor_slot(family, seed, rule);
+                ran[slot] = true;
                 if (r.status != triangulation_status::ok) {
                     ++refused;
                     check(r.status == triangulation_status::too_many_crossings, "aleatorio_status");
@@ -619,7 +638,7 @@ GLINTFX_TEST(triangulation_random_oracle) {
     // Every diverging slot is printed before the check fails, so one run gives the whole table.
     std::size_t diverging = 0;
     for (std::size_t slot = 0; slot < observed.size(); ++slot) {
-        if (observed[slot] != k_random_anchor[slot]) {
+        if (ran[slot] && observed[slot] != k_random_anchor[slot]) {
             ++diverging;
             std::println(
                 "polygon_triangulation_test: ancora_diverge slot={} observado={} tabela={}", slot,
@@ -627,4 +646,21 @@ GLINTFX_TEST(triangulation_random_oracle) {
         }
     }
     check(diverging == 0, "aleatorio_ancora");
+}
+
+// The exact floor of the cases (Emenda 32, condition 3): decided per mode, and the case counter is
+// the one of the oracle helper. Off the sanitizer every case runs; under ASan the star of 1280 and
+// 25 seeds per family.
+constexpr int k_tri_floor_full = 2236678; // measured on the host, full mode (07/12/2026)
+constexpr int k_tri_floor_asan = 942372;  // measured under ASan alone (07/12/2026)
+
+GLINTFX_TEST(triangulation_floor_of_cases) {
+    const int expected = k_built_under_asan ? k_tri_floor_asan : k_tri_floor_full;
+    const int got = static_cast<int>(glintfx::test_p7::checks);
+    std::println("polygon_triangulation_test: casos={} piso={}", got, expected);
+    if (got != expected) {
+        std::println("polygon_triangulation_test: FALHOU piso de casos, {} em vez de {}", got,
+                     expected);
+    }
+    check(got == expected, "piso_de_casos");
 }

@@ -190,6 +190,16 @@ void check_cost(std::string_view name, const std::vector<polygon_edge> &list, bo
 // and faixas 2^13. The floors are decided per record: 6, 6 and 13 cases, which add up to the 25
 // cases of the four families. The other 303 cases stay in polygon_corners_test, and the total is
 // 328.
+// The sanitizer subset (Emenda 32): under AddressSanitizer every family runs at 1/16 of its size,
+// with the same claims and the same floors. The subset is the build's own macro (MSVC defines it
+// too).
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool k_built_under_asan = true;
+#else
+constexpr bool k_built_under_asan = false;
+#endif
+constexpr bool k_sanitizer_subset = k_built_under_asan;
+
 constexpr std::size_t k_cost_shards = 3;
 constexpr int k_cost_floor[k_cost_shards] = {6, 6, 13};
 static_assert(k_cost_floor[0] + k_cost_floor[1] + k_cost_floor[2] == 25);
@@ -198,6 +208,10 @@ static_assert(k_cost_floor[0] + k_cost_floor[1] + k_cost_floor[2] == 25);
 // (GL-40): the test is registered only as the three records.
 GLINTFX_TEST(corners_cost_families) {
     const glintfx::test::shard_spec shard = glintfx::test::current_shard();
+    std::println(
+        "{}", k_sanitizer_subset
+                  ? "modo sanitizer: subconjunto declarado, tamanho dividido por 16 em cada familia"
+                  : "modo completo: tamanho cheio");
     if (shard.count != k_cost_shards || shard.index >= k_cost_shards) {
         std::println("polygon_corners_cost_test: FALHOU registro {}/{} fora dos {} registros",
                      shard.index, shard.count, k_cost_shards);
@@ -206,14 +220,14 @@ GLINTFX_TEST(corners_cost_families) {
     }
     switch (shard.index) {
     case 0:
-        check_cost("convexo_2^16", convex_chain(65536), false);
+        check_cost("convexo_2^16", convex_chain(k_sanitizer_subset ? 4096 : 65536), false);
         break;
     case 1:
-        check_cost("pente_2^14", comb_teeth(16384), false);
+        check_cost("pente_2^14", comb_teeth(k_sanitizer_subset ? 1024 : 16384), false);
         break;
     default:
-        check_cost("espiral_aneis_2^12", rings(4096), false);
-        check_cost("faixas_2^13", bands(8192), true);
+        check_cost("espiral_aneis_2^12", rings(k_sanitizer_subset ? 256 : 4096), false);
+        check_cost("faixas_2^13", bands(k_sanitizer_subset ? 512 : 8192), true);
         break;
     }
     std::println("polygon_corners_cost_test: registro={} casos={}", shard.index, g_checks);

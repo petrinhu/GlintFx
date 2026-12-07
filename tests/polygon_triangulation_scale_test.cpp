@@ -393,13 +393,27 @@ scene inclined_grid(std::int64_t a, std::int64_t len) {
 
 } // namespace
 
+// The sanitizer subset (Emenda 32): under AddressSanitizer every scene runs at 1/16 of its size,
+// with the same claims. The subset is the build's own macro (MSVC defines it too).
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool k_built_under_asan = true;
+#else
+constexpr bool k_built_under_asan = false;
+#endif
+constexpr bool k_sanitizer_subset = k_built_under_asan;
+
 GLINTFX_TEST(triangulation_scale_convex) {
-    scale_check("convexo_2^16", convex_primitive(190), gltfx_fill_rule::nonzero, true);
+    std::println("{}",
+                 k_sanitizer_subset
+                     ? "modo sanitizer: subconjunto declarado, tamanho dividido por 16 em cada cena"
+                     : "modo completo: tamanho cheio");
+    scale_check("convexo_2^16", convex_primitive(k_sanitizer_subset ? 48 : 190),
+                gltfx_fill_rule::nonzero, true);
     std::println("polygon_triangulation_test: casos={}", checks);
 }
 
 GLINTFX_TEST(triangulation_scale_comb) {
-    const std::vector<polygon_edge> list = comb_teeth(16384);
+    const std::vector<polygon_edge> list = comb_teeth(k_sanitizer_subset ? 1024 : 16384);
     scene s;
     for (const polygon_edge &e : list) {
         s.points.push_back(e.from);
@@ -410,12 +424,19 @@ GLINTFX_TEST(triangulation_scale_comb) {
 }
 
 GLINTFX_TEST(triangulation_scale_bands) {
-    scale_check("faixas_2^13", scene_of_edges(bands(8192), 4), gltfx_fill_rule::nonzero, false);
+    scale_check("faixas_2^13", scene_of_edges(bands(k_sanitizer_subset ? 512 : 8192), 4),
+                gltfx_fill_rule::nonzero, false);
     std::println("polygon_triangulation_test: casos={}", checks);
 }
 
 GLINTFX_TEST(triangulation_scale_grid) {
-    scale_check("grade_inclinada_128x128", inclined_grid(128, 1024), gltfx_fill_rule::nonzero,
-                false);
+    scale_check("grade_inclinada_128x128", inclined_grid(k_sanitizer_subset ? 32 : 128, 1024),
+                gltfx_fill_rule::nonzero, false);
     std::println("polygon_triangulation_test: casos={}", checks);
+    // The exact floor of the cases (Emenda 32): 34 under both modes, every claim runs under the
+    // sanitizer.
+    if (checks != 34) {
+        std::println("polygon_triangulation_test: FALHOU piso de casos, {} em vez de 34", checks);
+    }
+    GLINTFX_CHECK(checks == 34);
 }

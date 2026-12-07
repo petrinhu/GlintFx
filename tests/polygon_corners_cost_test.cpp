@@ -53,8 +53,29 @@ using glintfx_corners_support::run_corners;
 // polygon_corners_cost_test - R2D-FILL-POLYGON, P5c-1 (Emenda 31): the four cost families of the
 // corners, moved out of polygon_corners_test (not cut): the cost stays within 32 m ceil(log2(m +
 // 2)), and the angular sort does at least the floor of its scene.
+// Emenda 33: every family also claims its real size, exact by build mode: the input edges handed to
+// the sweep and the filled edges m, and each record claims the sum of its families.
+
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool k_built_under_asan = true;
+#else
+constexpr bool k_built_under_asan = false;
+#endif
+// The subset in use. It is the build's own fact, so the claims below never read it (Emenda 33).
+constexpr bool k_sanitizer_subset = k_built_under_asan;
 
 namespace {
+
+// The exact value of a claim for the build that runs (the build's fact, not the subset in use).
+template <class T> constexpr T by_mode(T full, T asan) { return k_built_under_asan ? asan : full; }
+
+// The exact size of one family, by build mode: the input edges and the filled edges m.
+struct family_size {
+    std::uint64_t input_full;
+    std::uint64_t input_asan;
+    std::uint64_t m_full;
+    std::uint64_t m_asan;
+};
 
 // The cost families of P5b (the same four shapes), copied from polygon_boundary_test.
 std::uint64_t ceil_log2_of(std::uint64_t s) {
@@ -140,14 +161,16 @@ std::uint64_t angular_floor(const std::vector<filled_edge> &edges) {
 }
 
 // Runs the corners on one family and checks the cost against 32 m ceil(log2(m + 2)), with m the
-// number of filled edges, and the floors of the scene.
-void check_cost(std::string_view name, const std::vector<polygon_edge> &list, bool must_move) {
+// number of filled edges, the floors of the scene, and the family's claimed size. Returns the
+// family's input + m, for the record's sum.
+std::uint64_t check_cost(std::string_view name, const std::vector<polygon_edge> &list,
+                         bool must_move, const family_size &claim) {
     const batch_allocator alloc = default_batch_allocator();
     pod_buffer<polygon_edge> edges;
     for (const polygon_edge &e : list) {
         if (!ensure_room(alloc, edges, 1)) {
             count_check(false, name);
-            return;
+            return 0;
         }
         edges.data[edges.size++] = e;
     }
@@ -168,48 +191,49 @@ void check_cost(std::string_view name, const std::vector<polygon_edge> &list, bo
     std::println("polygon_corners_test: {} status={} filled={} pieces={} swept={}", name,
                  static_cast<int>(r.status), filled.size(), b.pieces.size(), swept);
     count_check(r.status == boundary_status::ok, name);
+    const std::uint64_t input = list.size();
     const std::uint64_t m = filled.size();
+    count_check(input == by_mode(claim.input_full, claim.input_asan), name);
+    count_check(m == by_mode(claim.m_full, claim.m_asan), name);
     const std::uint64_t limit = 32 * m * ceil_log2_of(m + 2);
     const std::uint64_t floor = angular_floor(filled);
-    std::println("polygon_corners_test: custo {} m={} custo={} limite={} piso_ordenacao={} "
-                 "ordenacao={} predicados={}",
-                 name, m, r.report.cost, limit, floor, r.report.sort_steps,
-                 r.report.predicate_calls);
+    std::println(
+        "polygon_corners_test: custo {} entrada={} m={} custo={} limite={} piso_ordenacao={} "
+        "ordenacao={} predicados={}",
+        name, input, m, r.report.cost, limit, floor, r.report.sort_steps, r.report.predicate_calls);
     count_check(r.report.cost > 0 && r.report.cost <= limit, name);
     count_check(r.report.sort_steps >= floor, name);
     count_check(r.report.cost == r.report.sort_steps + r.report.predicate_calls, name);
     if (must_move) {
         count_check(floor > 0 && r.report.sort_steps > 0, name);
     }
+    return input + m;
 }
 
 } // namespace
 
 // The cost records (Emenda 31). One executable, three ctest entries (--shard=i/3), each one a fixed
 // set of whole families: _shard_0 = convexo 2^16; _shard_1 = pente 2^14; _shard_2 = espiral 2^12
-// and faixas 2^13. The floors are decided per record: 6, 6 and 13 cases, which add up to the 25
-// cases of the four families. The other 303 cases stay in polygon_corners_test, and the total is
-// 328.
+// and faixas 2^13. The floors are decided per record: 9, 9 and 18 cases, which add up to the 36
+// cases of the four families (Emenda 33 added the two size claims of each family and one sum per
+// record). The other 303 cases stay in polygon_corners_test, and the total is 339.
 // The sanitizer subset (Emenda 32): under AddressSanitizer every family runs at 1/16 of its size,
 // with the same claims and the same floors. The subset is the build's own macro (MSVC defines it
 // too).
-#if defined(__SANITIZE_ADDRESS__)
-constexpr bool k_built_under_asan = true;
-#else
-constexpr bool k_built_under_asan = false;
-#endif
-constexpr bool k_sanitizer_subset = k_built_under_asan;
+// Emenda 33: the claims are exact by build mode. Each record also claims the sum of its families:
+// one process runs one record, so the sum across records is the sum of the three records' claims
+// (131074 + 131078 + 81924 in full, 8194 + 8198 + 5124 under ASan).
 
 constexpr std::size_t k_cost_shards = 3;
-constexpr int k_cost_floor[k_cost_shards] = {6, 6, 13};
-static_assert(k_cost_floor[0] + k_cost_floor[1] + k_cost_floor[2] == 25);
+constexpr int k_cost_floor[k_cost_shards] = {9, 9, 18};
+static_assert(k_cost_floor[0] + k_cost_floor[1] + k_cost_floor[2] == 36);
 
 // The shard of this process (--shard=i/3). A process with another count runs nothing and fails
 // (GL-40): the test is registered only as the three records.
 GLINTFX_TEST(corners_cost_families) {
     const glintfx::test::shard_spec shard = glintfx::test::current_shard();
     std::println(
-        "{}", k_sanitizer_subset
+        "{}", k_built_under_asan
                   ? "modo sanitizer: subconjunto declarado, tamanho dividido por 16 em cada familia"
                   : "modo completo: tamanho cheio");
     if (shard.count != k_cost_shards || shard.index >= k_cost_shards) {
@@ -219,16 +243,31 @@ GLINTFX_TEST(corners_cost_families) {
         return;
     }
     switch (shard.index) {
-    case 0:
-        check_cost("convexo_2^16", convex_chain(k_sanitizer_subset ? 4096 : 65536), false);
+    case 0: {
+        const std::uint64_t sum =
+            check_cost("convexo_2^16", convex_chain(k_sanitizer_subset ? 4096 : 65536), false,
+                       family_size{65537, 4097, 65537, 4097});
+        count_check(sum == by_mode<std::uint64_t>(131074, 8194), "registro_convexo_soma");
         break;
-    case 1:
-        check_cost("pente_2^14", comb_teeth(k_sanitizer_subset ? 1024 : 16384), false);
+    }
+    case 1: {
+        const std::uint64_t sum =
+            check_cost("pente_2^14", comb_teeth(k_sanitizer_subset ? 1024 : 16384), false,
+                       family_size{65539, 4099, 65539, 4099});
+        count_check(sum == by_mode<std::uint64_t>(131078, 8198), "registro_pente_soma");
         break;
-    default:
-        check_cost("espiral_aneis_2^12", rings(k_sanitizer_subset ? 256 : 4096), false);
-        check_cost("faixas_2^13", bands(k_sanitizer_subset ? 512 : 8192), true);
+    }
+    default: {
+        const std::uint64_t rings_sum =
+            check_cost("espiral_aneis_2^12", rings(k_sanitizer_subset ? 256 : 4096), false,
+                       family_size{16384, 1024, 4, 4});
+        const std::uint64_t bands_sum =
+            check_cost("faixas_2^13", bands(k_sanitizer_subset ? 512 : 8192), true,
+                       family_size{32768, 2048, 32768, 2048});
+        count_check(rings_sum + bands_sum == by_mode<std::uint64_t>(81924, 5124),
+                    "registro_espiral_faixas_soma");
         break;
+    }
     }
     std::println("polygon_corners_cost_test: registro={} casos={}", shard.index, g_checks);
     const int expected = k_cost_floor[shard.index];

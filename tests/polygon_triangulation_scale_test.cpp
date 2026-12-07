@@ -32,7 +32,20 @@
 #include "harness/test_registry.hpp"
 #include "polygon_triangulation_oracle.hpp"
 
+// The sanitizer subset (Emenda 32): under AddressSanitizer every scene runs at 1/16 of its size,
+// with the same claims. The subset is the build's own macro (MSVC defines it too).
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool k_built_under_asan = true;
+#else
+constexpr bool k_built_under_asan = false;
+#endif
+// The subset in use. The claims never read it: they read the build's fact (Emenda 33).
+constexpr bool k_sanitizer_subset = k_built_under_asan;
+
 namespace {
+
+// The exact value of a claim for the build that runs (the build's fact, not the subset in use).
+template <class T> constexpr T by_mode(T full, T asan) { return k_built_under_asan ? asan : full; }
 
 using glintfx::gltfx_fill_rule;
 using glintfx::gltfx_vec2_world;
@@ -228,12 +241,24 @@ bool area_matches(const scene &s, const std::vector<gltfx_vec2_world> &tris);
 
 // Checks the cost of one scene: the ceiling, the exact sum, every parcel above zero and above its
 // floor. The convex scene also checks the area and the count (k - 2 triangles).
-void scale_check(std::string_view name, const scene &s, gltfx_fill_rule rule, bool convex) {
+// The sums over the four scenes of this process (Emenda 33): the grid case, which runs last, checks
+// them against the claims of the build.
+std::uint64_t g_sum_n = 0;
+std::uint64_t g_sum_k = 0;
+
+// Emenda 33: the claims of the scene's size, n and k, are exact by build mode (the caller passes
+// them through by_mode), so a scene at another size fails even when the subset is forced.
+void scale_check(std::string_view name, const scene &s, gltfx_fill_rule rule, bool convex,
+                 std::uint64_t expect_n, std::uint64_t expect_k) {
     const run_out r = run(s, rule);
     check(r.status == triangulation_status::ok, name);
     const triangulation_report &rep = r.rep;
     const std::uint64_t n = rep.n;
     const std::uint64_t k = rep.k;
+    check(n == expect_n, name);
+    check(k == expect_k, name);
+    g_sum_n += n;
+    g_sum_k += k;
     const std::uint64_t limit = 64 * (n + k) * ceil_log2_of(n + k + 2);
     const stage_view v = stages_of(s, rule);
     const std::uint64_t fill_floor_sum =
@@ -393,22 +418,13 @@ scene inclined_grid(std::int64_t a, std::int64_t len) {
 
 } // namespace
 
-// The sanitizer subset (Emenda 32): under AddressSanitizer every scene runs at 1/16 of its size,
-// with the same claims. The subset is the build's own macro (MSVC defines it too).
-#if defined(__SANITIZE_ADDRESS__)
-constexpr bool k_built_under_asan = true;
-#else
-constexpr bool k_built_under_asan = false;
-#endif
-constexpr bool k_sanitizer_subset = k_built_under_asan;
-
 GLINTFX_TEST(triangulation_scale_convex) {
     std::println("{}",
-                 k_sanitizer_subset
+                 k_built_under_asan
                      ? "modo sanitizer: subconjunto declarado, tamanho dividido por 16 em cada cena"
                      : "modo completo: tamanho cheio");
     scale_check("convexo_2^16", convex_primitive(k_sanitizer_subset ? 48 : 190),
-                gltfx_fill_rule::nonzero, true);
+                gltfx_fill_rule::nonzero, true, by_mode<std::uint64_t>(68896, 4392), 0);
     std::println("polygon_triangulation_test: casos={}", checks);
 }
 
@@ -419,24 +435,29 @@ GLINTFX_TEST(triangulation_scale_comb) {
         s.points.push_back(e.from);
     }
     s.ends.push_back(static_cast<std::uint32_t>(s.points.size()));
-    scale_check("pente_2^14", s, gltfx_fill_rule::nonzero, false);
+    scale_check("pente_2^14", s, gltfx_fill_rule::nonzero, false,
+                by_mode<std::uint64_t>(65539, 4099), 0);
     std::println("polygon_triangulation_test: casos={}", checks);
 }
 
 GLINTFX_TEST(triangulation_scale_bands) {
     scale_check("faixas_2^13", scene_of_edges(bands(k_sanitizer_subset ? 512 : 8192), 4),
-                gltfx_fill_rule::nonzero, false);
+                gltfx_fill_rule::nonzero, false, by_mode<std::uint64_t>(32768, 2048), 0);
     std::println("polygon_triangulation_test: casos={}", checks);
 }
 
 GLINTFX_TEST(triangulation_scale_grid) {
     scale_check("grade_inclinada_128x128", inclined_grid(k_sanitizer_subset ? 32 : 128, 1024),
-                gltfx_fill_rule::nonzero, false);
+                gltfx_fill_rule::nonzero, false, by_mode<std::uint64_t>(1024, 256),
+                by_mode<std::uint64_t>(65536, 4096));
+    // Emenda 33: the sums of the four scenes, n and k, exact by build mode.
+    check(g_sum_n == by_mode<std::uint64_t>(168227, 10795), "soma_das_cenas_n");
+    check(g_sum_k == by_mode<std::uint64_t>(65536, 4096), "soma_das_cenas_k");
     std::println("polygon_triangulation_test: casos={}", checks);
-    // The exact floor of the cases (Emenda 32): 34 under both modes, every claim runs under the
-    // sanitizer.
-    if (checks != 34) {
-        std::println("polygon_triangulation_test: FALHOU piso de casos, {} em vez de 34", checks);
+    // The exact floor of the cases (Emenda 33): 44 under both modes, 34 of Emenda 32 plus the two
+    // claims of each scene (eight) and the two sums.
+    if (checks != 44) {
+        std::println("polygon_triangulation_test: FALHOU piso de casos, {} em vez de 44", checks);
     }
-    GLINTFX_CHECK(checks == 34);
+    GLINTFX_CHECK(checks == 44);
 }

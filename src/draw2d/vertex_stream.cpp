@@ -270,12 +270,17 @@ struct texture_cursor {
 };
 
 // The value of u_textured a run asks for: 0 for no texture, 1 for a textured piece, 2 for a shadow
-// with a texture, which is a silhouette (embedded_program.hpp).
+// with a texture, which is a silhouette, and 3 and 4 for the same two sampled as pixel art
+// (embedded_program.hpp, R2D-TEXTURE-FILTER-PIXELART).
 [[nodiscard]] int textured_value_of(const batch_state &state) noexcept {
     if (state.texture == 0) {
         return 0;
     }
-    return state.stencil == stencil_role::shadow ? 2 : 1;
+    const bool silhouette = state.stencil == stencil_role::shadow;
+    if (state.pixel_art) {
+        return silhouette ? 4 : 3;
+    }
+    return silhouette ? 2 : 1;
 }
 
 // Binds the texture of a run to unit 0 and sets u_textured, when either differs (T4b-B1-fix1,

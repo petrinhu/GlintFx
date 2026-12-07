@@ -31,6 +31,48 @@ void gltfx_renderer_2d::draw_atlas_image(const gltfx_texture_atlas &atlas, gltfx
         read.refusal};
     impl->draw_atlas_image(call, rect, layer);
 }
+
+void gltfx_renderer_2d::draw_atlas_quad(const gltfx_texture_atlas &atlas, gltfx_atlas_paint paint,
+                                        gltfx_quad_world corners, gltfx_draw_layer layer) noexcept {
+    assert(impl != nullptr &&
+           "gltfx_renderer_2d::draw_atlas_quad() called on a moved-from renderer - the object no "
+           "longer owns its drawing state");
+    const draw2d::atlas_receipt_read read = draw2d::read_atlas_receipt(atlas.impl, paint.slot);
+    const draw2d::atlas_quad_call call{
+        atlas.atlas_texture.impl,
+        gltfx_texture_paint{gltfx_texture_region{read.region, paint.mirror}, paint.tint},
+        read.refusal};
+    impl->draw_atlas_quad(call, corners, layer);
+}
+// The receipt is read at the call, as draw_atlas_quad() reads it; the vertices and indices go on
+// to the drawing side, read only during the call (docs/api-conventions.md R11).
+void gltfx_renderer_2d::fill_atlas_triangles(const gltfx_texture_atlas &atlas,
+                                             gltfx_atlas_triangles atlas_triangles,
+                                             gltfx_draw_layer layer) noexcept {
+    assert(impl != nullptr &&
+           "gltfx_renderer_2d::fill_atlas_triangles() called on a moved-from renderer - the object "
+           "no longer owns its drawing state");
+    const draw2d::atlas_receipt_read read =
+        draw2d::read_atlas_receipt(atlas.impl, atlas_triangles.slot);
+    const draw2d::atlas_triangles_call call{atlas.atlas_texture.impl, read.refusal, read.region,
+                                            atlas_triangles.vertices, {},           false};
+    impl->draw_atlas_triangles(call, layer);
+}
+
+void gltfx_renderer_2d::fill_indexed_atlas_triangles(const gltfx_texture_atlas &atlas,
+                                                     gltfx_atlas_triangles atlas_triangles,
+                                                     std::span<const std::uint32_t> indices,
+                                                     gltfx_draw_layer layer) noexcept {
+    assert(
+        impl != nullptr &&
+        "gltfx_renderer_2d::fill_indexed_atlas_triangles() called on a moved-from renderer - the "
+        "object no longer owns its drawing state");
+    const draw2d::atlas_receipt_read read =
+        draw2d::read_atlas_receipt(atlas.impl, atlas_triangles.slot);
+    const draw2d::atlas_triangles_call call{atlas.atlas_texture.impl, read.refusal, read.region,
+                                            atlas_triangles.vertices, indices,      true};
+    impl->draw_atlas_triangles(call, layer);
+}
 // cppcheck-suppress-end passedByValue
 
 } // namespace glintfx

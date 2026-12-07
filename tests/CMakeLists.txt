@@ -2324,6 +2324,7 @@ target_sources(renderer_2d_impl_test PRIVATE
 # so this target compiles them and the pure atoms they ask (T4b-A).
 target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_textures.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/projective_quad.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/filtered_cross.cpp"
@@ -2871,6 +2872,35 @@ if(UNIX)
     target_sources(egl_present_wiring_test PRIVATE ${_glintfx_egl_wire_sources})
     glintfx_add_wayland_xdg_shell_binding(egl_present_wiring_test)
     glintfx_add_egl(egl_present_wiring_test)
+
+    # WL-REAL-PORTS-UNIT-PROOF R1 (.trabalho/w9b/ordem-wl-real-ports-r1.md): the real_* wire
+    # bodies against the fake compositor of tests/wayland_fake/, over a socketpair() and
+    # wl_display_connect_to_fd(). Same hermetic source tree as incoming_poll_wiring_test, read
+    # from that target (its own test file filtered out). EGL is linked and never called: the
+    # egl_context_adapter.cpp sources drag it in; a case that calls EGL belongs to R2.
+    glintfx_add_test(wl_real_ports_test)
+    target_include_directories(wl_real_ports_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    get_target_property(_glintfx_wl_real_ports_sources incoming_poll_wiring_test SOURCES)
+    list(FILTER _glintfx_wl_real_ports_sources EXCLUDE REGEX "incoming_poll_wiring_test\\.cpp$")
+    target_sources(wl_real_ports_test PRIVATE ${_glintfx_wl_real_ports_sources}
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp")
+    glintfx_add_wayland_xdg_shell_binding(wl_real_ports_test)
+    glintfx_add_egl(wl_real_ports_test)
+
+    # WL-REAL-PORTS-UNIT-PROOF R2: the EGL fixture, run only inside the container B (GL-09). It is an
+    # executable with no add_test: nothing runs on the computer through ctest (GODS_LAWS.md L-50).
+    # Same sources as the R1 test above, read from that target, with its own main.
+    add_executable(wl_real_ports_egl_fixture
+        "${PROJECT_SOURCE_DIR}/tests/wl_real_ports_egl_fixture.cpp")
+    glintfx_apply_compile_options(wl_real_ports_egl_fixture)
+    target_link_libraries(wl_real_ports_egl_fixture PRIVATE glintfx::glintfx)
+    target_include_directories(wl_real_ports_egl_fixture PRIVATE
+        "${PROJECT_SOURCE_DIR}/include" "${GLINTFX_GENERATED_INCLUDE_DIR}"
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    target_sources(wl_real_ports_egl_fixture PRIVATE ${_glintfx_wl_real_ports_sources}
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp")
+    glintfx_add_wayland_xdg_shell_binding(wl_real_ports_egl_fixture)
+    glintfx_add_egl(wl_real_ports_egl_fixture)
 
     glintfx_add_test(connection_failure_test)
     target_include_directories(connection_failure_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -3565,8 +3595,9 @@ if(WIN32)
     target_link_libraries(draw2d_texture_parity_test PRIVATE glintfx::glintfx)
     glintfx_apply_compile_options(draw2d_texture_parity_test)
     glintfx_copy_runtime_dlls_after_build(draw2d_texture_parity_test)
+    # glintfx-nested-build: heavy - medido em 72,7 s no job Windows do PR 29 (run 47812400622), acima da regua de pesados de 40 s; trinco por medicao, o mesmo dos demais pesados deste arquivo.
     add_test(NAME draw2d_texture_parity_test COMMAND draw2d_texture_parity_test)
-    set_tests_properties(draw2d_texture_parity_test PROPERTIES LABELS consume)
+    set_tests_properties(draw2d_texture_parity_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # LOOP-RUN fatia 8, sub-fatia S4 (loop-fix.md sec. S4.6): loop_hidden_
@@ -8576,6 +8607,51 @@ if(UNIX)
     # present after.
     set_tests_properties(wire_relay_selftest PROPERTIES LABELS "selftest;unit")
 endif()
+
+# R2D-TEXTURE A1 (atlas draw, C1 of docs/auditoria-api-atlas-draw.md): the reasons about who reads an atlas texture,
+# in the order draw_atlas_image() asks them (texture_reader_check.cpp), proved one case per reason.
+glintfx_add_test(atlas_receipt_check_test)
+add_dependencies(atlas_receipt_check_test glintfx_gl_functions_generated)
+target_include_directories(atlas_receipt_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(atlas_receipt_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/kept_texels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+
+# R2D-ATLAS-QUAD A2, Emenda 1 (c1): the public handle hands the receipt of a moved-from atlas on, once, as texture_not_open.
+# The facade and the real read_atlas_receipt() are compiled here; the frame machine is a fake that records its call.
+glintfx_add_test(renderer_2d_facade_atlas_test)
+add_dependencies(renderer_2d_facade_atlas_test glintfx_gl_functions_generated)
+target_include_directories(renderer_2d_facade_atlas_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(renderer_2d_facade_atlas_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade_atlas.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_atlas_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_2d_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_atlas_cells.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_allocator.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_allocator_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/atlas_cell.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/atlas_extrude.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/kept_texels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_request_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_slots.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/pixel_premultiply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+)
+target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio

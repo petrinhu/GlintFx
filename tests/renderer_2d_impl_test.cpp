@@ -2307,6 +2307,718 @@ GLINTFX_TEST(renderer_2d_impl_atlas_images_keep_their_layer_and_share_a_draw_cal
     close_two_owners(owners);
 }
 
+namespace {
+
+// R2D-ATLAS-QUAD A2: one call of draw_atlas_quad(), its corners, and the reason it must give.
+struct atlas_quad_case {
+    glintfx::draw2d::atlas_quad_call call{};
+    glintfx::gltfx_quad_world corners{};
+    gltfx_draw_2d_refusal expected = gltfx_draw_2d_refusal::none;
+};
+
+// A trapezoid past the pixel range the vertex program can scale, with the shape quad_cases() uses.
+glintfx::gltfx_quad_world far_quad() {
+    return glintfx::gltfx_quad_world{
+        {k_far, 0.0}, {4.0 * k_far, 0.0}, {3.0 * k_far, 2.0}, {2.0 * k_far, 2.0}};
+}
+
+// The trapezoid with a NaN in its first corner, and with an infinity in it.
+glintfx::gltfx_quad_world nan_corner_quad() {
+    return glintfx::gltfx_quad_world{{k_nan, 0.0}, {4.0, 0.0}, {3.0, 2.0}, {1.0, 2.0}};
+}
+glintfx::gltfx_quad_world inf_corner_quad() {
+    return glintfx::gltfx_quad_world{
+        {0.0, 0.0}, {4.0, 0.0}, {3.0, 2.0}, {std::numeric_limits<double>::infinity(), 2.0}};
+}
+
+// The order of draw_atlas_quad(), each pair of neighbours crossed: each row holds the next reason
+// too, so swapping two checks gives the wrong answer in that row.
+std::array<atlas_quad_case, 13> atlas_quad_cases(const glintfx::texture_2d_impl *mine,
+                                                 const glintfx::texture_2d_impl *theirs) {
+    using enum gltfx_draw_2d_refusal;
+    const gltfx_texture_paint fine = paint_of(whole());
+    const gltfx_texture_paint unknown = paint_of(whole(), unknown_mirror());
+    const gltfx_texture_paint nan_tint =
+        paint_of(whole(), gltfx_texture_mirror::none, gltfx_rgba{1.0F, k_float_nan, 1.0F, 1.0F});
+    const gltfx_texture_paint inf_tint =
+        paint_of(whole(), gltfx_texture_mirror::none, gltfx_rgba{1.0F, 1.0F, k_float_inf, 1.0F});
+    return {{
+        {{nullptr, fine, stale_region}, nan_corner_quad(), not_a_number},
+        {{nullptr, fine, stale_region}, inf_corner_quad(), infinite},
+        {{nullptr, nan_tint, stale_region}, trapezoid(), not_a_number},
+        {{nullptr, inf_tint, stale_region}, trapezoid(), infinite},
+        {{nullptr, unknown, stale_region}, trapezoid(), unknown_option},
+        {{nullptr, fine, region_other_atlas}, trapezoid(), texture_not_open},
+        {{theirs, fine, region_other_atlas}, trapezoid(), texture_other_renderer},
+        {{mine, fine, region_other_atlas}, trapezoid(), region_other_atlas},
+        {{mine, fine, stale_region}, collinear(1.0), stale_region},
+        {{mine, fine, none}, collinear(1.0), degenerate_quad},
+        {{mine, fine, none}, far_quad(), pixel_position_out_of_range},
+        {{mine, unknown, none}, trapezoid(), unknown_option},
+        {{mine, fine, none}, trapezoid(), none},
+    }};
+}
+
+// The bytes draw_texture_quad() sends and the bytes draw_atlas_quad() sends for the same paint.
+bytes_compared compare_quad_with_draw_texture_quad(const two_owners &owners,
+                                                   const gltfx_texture_paint &paint) {
+    renderer_2d_impl *renderer = owners.renderer;
+    const glintfx::gltfx_quad_world corners = trapezoid();
+    const auto textured = bytes_of_one(
+        renderer, [&] { renderer->draw_texture_quad(owners.mine, paint, corners, k_layer_0); });
+    auto by_receipt = bytes_of_one(renderer, [&] {
+        renderer->draw_atlas_quad({owners.mine, paint, gltfx_draw_2d_refusal::none}, corners,
+                                  k_layer_0);
+    });
+    const bool same = !textured.empty() && textured == by_receipt;
+    return bytes_compared{std::move(by_receipt), same};
+}
+
+// The trapezoid of trapezoid() moved right by `dx`, so two pieces of a frame are told apart.
+glintfx::gltfx_quad_world moved_trapezoid(double dx) {
+    return glintfx::gltfx_quad_world{{dx, 0.0}, {4.0 + dx, 0.0}, {3.0 + dx, 2.0}, {1.0 + dx, 2.0}};
+}
+
+} // namespace
+
+// A2 Q4: a quad of an atlas is refused for the FIRST reason, in the order of atlas_quad_cases().
+GLINTFX_TEST(renderer_2d_impl_an_atlas_quad_is_refused_for_the_first_reason_in_order) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    int right = 0;
+    int index = 0;
+    for (const atlas_quad_case &row : atlas_quad_cases(owners.mine, owners.theirs)) {
+        const gltfx_draw_2d_refusal got = reason_of_one(
+            renderer, [&] { renderer->draw_atlas_quad(row.call, row.corners, k_layer_0); });
+        right += got == row.expected ? 1 : 0;
+        if (got != row.expected) {
+            std::println("atlas_quad row {} deu {} (quer {})", index,
+                         glintfx::gltfx_draw_2d_refusal_name(got),
+                         glintfx::gltfx_draw_2d_refusal_name(row.expected));
+        }
+        ++index;
+    }
+    GLINTFX_CHECK_EQ(right, 13);
+    // Only the last row is a piece that is drawn (its receipt is current); the twelve before it are
+    // refused.
+    GLINTFX_CHECK_EQ(card.draw_counts.size(), std::size_t{1});
+    close_two_owners(owners);
+}
+
+// A2 Q1 (a): a stale receipt is refused once, counted once in its own counter, and nothing is sent.
+GLINTFX_TEST(renderer_2d_impl_an_atlas_quad_stale_receipt_is_counted_once_and_paints_nothing) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_quad({owners.mine, paint_of(whole()), gltfx_draw_2d_refusal::stale_region},
+                              trapezoid(), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_refused, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_refused_stale_region, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{0});
+    GLINTFX_CHECK(ends_add_up(report));
+    GLINTFX_CHECK(card.draw_counts.empty());
+    close_two_owners(owners);
+}
+
+// A2 Q1 (b): a receipt of another atlas is refused once, counted once, and nothing is sent.
+GLINTFX_TEST(
+    renderer_2d_impl_an_atlas_quad_other_atlas_receipt_is_counted_once_and_paints_nothing) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_quad(
+        {owners.mine, paint_of(whole()), gltfx_draw_2d_refusal::region_other_atlas}, trapezoid(),
+        k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_refused, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_refused_region_other_atlas, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{0});
+    GLINTFX_CHECK(card.draw_counts.empty());
+    close_two_owners(owners);
+}
+
+// A2 Q1 (c2): the call the facade writes for a moved-from atlas (null texture, texture_not_open) is
+// refused once, counted once, and sends no vertex. The same value is proved from the facade by
+// renderer_2d_facade_atlas_test.
+GLINTFX_TEST(renderer_2d_impl_an_atlas_quad_of_a_moved_atlas_is_counted_once_and_paints_nothing) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_quad({nullptr, paint_of(whole()), gltfx_draw_2d_refusal::texture_not_open},
+                              trapezoid(), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_refused, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_refused_texture_not_open, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{0});
+    GLINTFX_CHECK(card.draw_counts.empty());
+    close_two_owners(owners);
+}
+
+// A2 Q2: what reaches the card is what draw_texture_quad() sends for the same region, mirror and
+// tint, byte for byte. The region starts at x = 1, not at the origin of the texture.
+GLINTFX_TEST(renderer_2d_impl_an_atlas_quad_reaches_the_card_as_draw_texture_quad_does) {
+    reset();
+    const two_owners owners = open_two_owners();
+    const glintfx::gltfx_rect_texel half{{1.0, 0.0}, {1.0, 2.0}};
+    const std::array<gltfx_texture_paint, 5> paints{
+        paint_of(half),
+        paint_of(half, gltfx_texture_mirror::flip_left_right),
+        paint_of(half, gltfx_texture_mirror::flip_top_bottom),
+        paint_of(half, gltfx_texture_mirror::flip_left_right_and_top_bottom),
+        paint_of(half, gltfx_texture_mirror::none, gltfx_rgba{0.5F, 0.25F, 0.125F, 0.75F}),
+    };
+    int same = 0;
+    int differ_from_the_first = 0;
+    std::vector<unsigned char> first;
+    for (const gltfx_texture_paint &paint : paints) {
+        const bytes_compared compared = compare_quad_with_draw_texture_quad(owners, paint);
+        same += compared.same ? 1 : 0;
+        differ_from_the_first += (!first.empty() && compared.sent != first) ? 1 : 0;
+        if (first.empty()) {
+            first = compared.sent;
+        }
+    }
+    GLINTFX_CHECK_EQ(same, 5);
+    GLINTFX_CHECK_EQ(differ_from_the_first, 4);
+    close_two_owners(owners);
+}
+
+// A2 Q3: the degenerate quad is refused as degenerate_quad with a current receipt, and as stale
+// with a stale one: the receipt speaks first.
+GLINTFX_TEST(renderer_2d_impl_an_atlas_quad_degenerate_comes_after_the_receipt) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const gltfx_texture_paint fine = paint_of(whole());
+    GLINTFX_CHECK(reason_of_one(renderer, [&] {
+                      renderer->draw_atlas_quad(
+                          {owners.mine, fine, gltfx_draw_2d_refusal::stale_region}, collinear(1.0),
+                          k_layer_0);
+                  }) == gltfx_draw_2d_refusal::stale_region);
+    GLINTFX_CHECK(reason_of_one(renderer, [&] {
+                      renderer->draw_atlas_quad({owners.mine, fine, gltfx_draw_2d_refusal::none},
+                                                collinear(1.0), k_layer_0);
+                  }) == gltfx_draw_2d_refusal::degenerate_quad);
+    close_two_owners(owners);
+}
+
+// A2 Q5: the receipt is read at the call. A caller that changes its own call after the call leaves
+// the piece as it was sent: the frame sends the piece with the bytes of draw_texture_quad().
+GLINTFX_TEST(renderer_2d_impl_an_atlas_quad_is_sent_as_read_at_the_call) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const gltfx_texture_paint paint = paint_of(whole());
+    const auto textured = bytes_of_one(
+        renderer, [&] { renderer->draw_texture_quad(owners.mine, paint, trapezoid(), k_layer_0); });
+    glintfx::draw2d::atlas_quad_call call{owners.mine, paint, gltfx_draw_2d_refusal::none};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_quad(call, trapezoid(), k_layer_0);
+    call.receipt = gltfx_draw_2d_refusal::stale_region; // changed after the call, not read again
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_refused, std::uint64_t{0});
+    GLINTFX_CHECK(card.vertex_bytes == textured);
+    close_two_owners(owners);
+}
+
+// A2 Q6 (inference until this test is green): an image and a quad of one atlas, one after the
+// other, are one draw call and one texture switch.
+GLINTFX_TEST(renderer_2d_impl_an_atlas_image_and_quad_share_a_draw_call) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_image({owners.mine, paint_of(whole()), gltfx_draw_2d_refusal::none},
+                               rect(100, 0, 1, 1), k_layer_0);
+    renderer->draw_atlas_quad({owners.mine, paint_of(whole()), gltfx_draw_2d_refusal::none},
+                              moved_trapezoid(200.0), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{2});
+    GLINTFX_CHECK_EQ(report.draw_calls, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.texture_switches, std::uint64_t{1});
+    close_two_owners(owners);
+}
+
+// A2 QL: the quad reaches its layer, and the lower layer is sent first whichever came first.
+GLINTFX_TEST(renderer_2d_impl_atlas_quads_keep_their_layer) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const glintfx::draw2d::atlas_quad_call call{owners.mine, paint_of(whole()),
+                                                gltfx_draw_2d_refusal::none};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_quad(call, moved_trapezoid(100.0), glintfx::gltfx_draw_layer{5});
+    renderer->draw_atlas_quad(call, moved_trapezoid(200.0), glintfx::gltfx_draw_layer{1});
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{2});
+    GLINTFX_CHECK(sent_vertex(0, 0) == 200.0F);
+    GLINTFX_CHECK(sent_vertex(4, 0) == 100.0F);
+    close_two_owners(owners);
+}
+
+namespace {
+
+using glintfx::gltfx_rgba;
+using glintfx::gltfx_textured_vertex_2d;
+using glintfx::gltfx_vec2_world;
+
+// A3: the image of an atlas in these tests is ONE texel, in the cell at (1, 1) of the 2 by 2
+// texture of texture_of(): its origin is not 0, and its size is the origin of the far edge.
+glintfx::gltfx_rect_texel cell_at_one() {
+    return glintfx::gltfx_rect_texel{{1.0, 1.0}, {1.0, 1.0}};
+}
+
+// A textured vertex: a position in world pixels, a white tint, and a texel of the image.
+gltfx_textured_vertex_2d textured_corner(double x, double y, double u, double v) {
+    return gltfx_textured_vertex_2d{glintfx::gltfx_vec2_world{x, y},
+                                    gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F},
+                                    glintfx::gltfx_vec2_texel{u, v}};
+}
+
+// One triangle, in pixels from x0 to x0 + 10 and 10 down, with `first` as its first texel and the
+// centre of the image as the other two.
+std::array<gltfx_textured_vertex_2d, 3> triangle_at(double x0, glintfx::gltfx_vec2_texel first) {
+    return {textured_corner(x0, 0.0, first.x, first.y), textured_corner(x0 + 10.0, 0.0, 0.5, 0.5),
+            textured_corner(x0, 10.0, 0.5, 0.5)};
+}
+
+// The call of fill_atlas_triangles() with the image of cell_at_one(), read as current by default.
+glintfx::draw2d::atlas_triangles_call
+plain_call(const glintfx::texture_2d_impl *texture,
+           std::span<const gltfx_textured_vertex_2d> vertices,
+           gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none) {
+    return glintfx::draw2d::atlas_triangles_call{texture,  receipt, cell_at_one(),
+                                                 vertices, {},      false};
+}
+
+// The same triangles moved into the cell: each texel plus the cell's corner (1, 1).
+std::array<gltfx_textured_vertex_2d, 3> moved_by_cell(std::array<gltfx_textured_vertex_2d, 3> in) {
+    for (gltfx_textured_vertex_2d &vertex : in) {
+        vertex.texel.x += 1.0;
+        vertex.texel.y += 1.0;
+    }
+    return in;
+}
+
+// The report of one call made in its own frame, whatever it sent.
+template <typename Call>
+glintfx::gltfx_frame_2d_report report_of_call(renderer_2d_impl *renderer, const Call &call) {
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    call();
+    return report_of_frame(renderer);
+}
+
+// One row of the order of draw_atlas_triangles(): the call, and the reason it must give.
+struct triangles_row {
+    const glintfx::texture_2d_impl *texture = nullptr;
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+    std::vector<gltfx_textured_vertex_2d> vertices;
+    std::vector<std::uint32_t> indices;
+    bool indexed = false;
+    glintfx::gltfx_rect_texel source = cell_at_one();
+    gltfx_draw_2d_refusal expected = gltfx_draw_2d_refusal::none;
+};
+
+// The rows of the order of draw_atlas_triangles(), each pair of neighbours crossed: each row holds
+// the reason of the next step too, so swapping two checks gives the wrong answer in that row.
+std::vector<triangles_row> order_rows(const two_owners &owners) {
+    using enum gltfx_draw_2d_refusal;
+    const double past_right = std::nextafter(1.0, 2.0);
+    const auto four = [] {
+        std::vector<gltfx_textured_vertex_2d> list;
+        for (const gltfx_textured_vertex_2d &vertex : triangle_at(10.0, {0.5, 0.5})) {
+            list.push_back(vertex);
+        }
+        list.push_back(textured_corner(10.0, 20.0, 0.5, 0.5));
+        return list;
+    };
+    const auto three = [](glintfx::gltfx_vec2_texel first) {
+        const auto list = triangle_at(10.0, first);
+        return std::vector<gltfx_textured_vertex_2d>(list.begin(), list.end());
+    };
+    const auto far = [] {
+        const auto list = triangle_at(k_far, {0.5, 0.5});
+        return std::vector<gltfx_textured_vertex_2d>(list.begin(), list.end());
+    };
+    const auto far_past = [](double texel_x) {
+        const auto list = triangle_at(k_far, {texel_x, 0.5});
+        return std::vector<gltfx_textured_vertex_2d>(list.begin(), list.end());
+    };
+    const glintfx::gltfx_vec2_texel nan_texel{k_nan, 0.5};
+    const glintfx::gltfx_vec2_texel inf_texel{0.5, std::numeric_limits<double>::infinity()};
+    std::vector<triangles_row> rows;
+    rows.push_back(
+        {owners.mine, stale_region, four(), {}, false, cell_at_one(), count_not_multiple_of_three});
+    rows.push_back(
+        {owners.mine, stale_region, three(nan_texel), {}, false, cell_at_one(), not_a_number});
+    rows.push_back(
+        {owners.mine, stale_region, three(inf_texel), {}, false, cell_at_one(), infinite});
+    rows.push_back(
+        {nullptr, region_other_atlas, three(nan_texel), {}, false, cell_at_one(), not_a_number});
+    rows.push_back({nullptr,
+                    region_other_atlas,
+                    three({0.5, 0.5}),
+                    {},
+                    false,
+                    cell_at_one(),
+                    texture_not_open});
+    rows.push_back({owners.theirs,
+                    region_other_atlas,
+                    three({0.5, 0.5}),
+                    {},
+                    false,
+                    cell_at_one(),
+                    texture_other_renderer});
+    rows.push_back({owners.mine,
+                    region_other_atlas,
+                    three({0.5, 0.5}),
+                    {},
+                    false,
+                    cell_at_one(),
+                    region_other_atlas});
+    rows.push_back(
+        {owners.mine, stale_region, three({0.5, 0.5}), {}, false, cell_at_one(), stale_region});
+    rows.push_back({owners.mine,
+                    none,
+                    three({past_right, 0.5}),
+                    {},
+                    false,
+                    cell_at_one(),
+                    region_out_of_range});
+    rows.push_back(
+        {owners.mine, none, far(), {}, false, cell_at_one(), pixel_position_out_of_range});
+    rows.push_back(
+        {owners.mine, none, far_past(past_right), {}, false, cell_at_one(), region_out_of_range});
+    rows.push_back({owners.mine, none, three({0.5, 0.5}), {}, false, cell_at_one(), none});
+    rows.push_back({owners.mine,
+                    stale_region,
+                    three({0.5, 0.5}),
+                    {0U, 1U, 5U},
+                    true,
+                    cell_at_one(),
+                    index_out_of_range});
+    return rows;
+}
+
+} // namespace
+
+// A3 T1: the four corners of the image are accepted; one ulp past each edge, and a NaN or an
+// infinity in a texel, are refused. The cell is not at the origin, so the sum is what tells them.
+GLINTFX_TEST(renderer_2d_impl_atlas_triangles_texels_are_checked_in_the_image_edges) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const std::array<glintfx::gltfx_vec2_texel, 4> corners{
+        {{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}, {1.0, 1.0}}};
+    for (const glintfx::gltfx_vec2_texel &corner : corners) {
+        const auto list = triangle_at(10.0, corner);
+        GLINTFX_CHECK(reason_of_one(renderer, [&] {
+                          renderer->draw_atlas_triangles(plain_call(owners.mine, list), k_layer_0);
+                      }) == gltfx_draw_2d_refusal::none);
+    }
+    const double past_right = std::nextafter(1.0, 2.0);
+    const double before_left = std::nextafter(0.0, -1.0);
+    const std::array<glintfx::gltfx_vec2_texel, 4> outside{
+        {{past_right, 0.5}, {before_left, 0.5}, {0.5, past_right}, {0.5, before_left}}};
+    for (const glintfx::gltfx_vec2_texel &texel : outside) {
+        const auto list = triangle_at(10.0, texel);
+        GLINTFX_CHECK(reason_of_one(renderer, [&] {
+                          renderer->draw_atlas_triangles(plain_call(owners.mine, list), k_layer_0);
+                      }) == gltfx_draw_2d_refusal::region_out_of_range);
+    }
+    const auto nan_list = triangle_at(10.0, {k_nan, 0.5});
+    GLINTFX_CHECK(reason_of_one(renderer, [&] {
+                      renderer->draw_atlas_triangles(plain_call(owners.mine, nan_list), k_layer_0);
+                  }) == gltfx_draw_2d_refusal::not_a_number);
+    const auto inf_list = triangle_at(10.0, {0.5, std::numeric_limits<double>::infinity()});
+    GLINTFX_CHECK(reason_of_one(renderer, [&] {
+                      renderer->draw_atlas_triangles(plain_call(owners.mine, inf_list), k_layer_0);
+                  }) == gltfx_draw_2d_refusal::infinite);
+    close_two_owners(owners);
+}
+
+// A3 T2: the vertices sent are those fill_textured_triangles() sends for the atlas texture with
+// the texels moved into the cell, byte for byte, plain and indexed.
+GLINTFX_TEST(renderer_2d_impl_fill_atlas_triangles_sends_what_textured_triangles_send_moved) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const auto list = triangle_at(10.0, {0.25, 0.5});
+    const auto moved = moved_by_cell(list);
+    const auto expected = bytes_of_one(
+        renderer, [&] { renderer->fill_textured_triangles(owners.mine, moved, k_layer_0); });
+    const auto actual = bytes_of_one(renderer, [&] {
+        renderer->draw_atlas_triangles(plain_call(owners.mine, list), k_layer_0);
+    });
+    GLINTFX_CHECK(!expected.empty());
+    GLINTFX_CHECK(actual == expected);
+    const std::array<std::uint32_t, 3> indices{2U, 0U, 1U};
+    const auto expected_indexed = bytes_of_one(renderer, [&] {
+        renderer->fill_indexed_textured_triangles(owners.mine, moved, indices, k_layer_0);
+    });
+    glintfx::draw2d::atlas_triangles_call indexed = plain_call(owners.mine, list);
+    indexed.indices = indices;
+    indexed.indexed = true;
+    const auto actual_indexed =
+        bytes_of_one(renderer, [&] { renderer->draw_atlas_triangles(indexed, k_layer_0); });
+    GLINTFX_CHECK(!expected_indexed.empty());
+    GLINTFX_CHECK(actual_indexed == expected_indexed);
+    close_two_owners(owners);
+}
+
+// A3 T7: texels in reverse order on each axis give the vertices of fill_textured_triangles() in
+// the same order, inside the enumeration of T2.
+GLINTFX_TEST(renderer_2d_impl_atlas_triangles_mirrored_texels_send_the_mirrored_order) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const auto list = triangle_at(10.0, {0.75, 0.75});
+    const auto moved = moved_by_cell(list);
+    const auto expected = bytes_of_one(
+        renderer, [&] { renderer->fill_textured_triangles(owners.mine, moved, k_layer_0); });
+    const auto actual = bytes_of_one(renderer, [&] {
+        renderer->draw_atlas_triangles(plain_call(owners.mine, list), k_layer_0);
+    });
+    GLINTFX_CHECK(!expected.empty());
+    GLINTFX_CHECK(actual == expected);
+    close_two_owners(owners);
+}
+
+// Whether a float -0.0 is one of the 4-byte words of `bytes` (the texels are floats in the stream).
+static bool has_negative_zero(const std::vector<unsigned char> &bytes) {
+    const float minus_zero = -0.0F;
+    unsigned char pattern[sizeof(float)]{};
+    std::memcpy(pattern, &minus_zero, sizeof(float));
+    for (std::size_t at = 0; at + sizeof(float) <= bytes.size(); at += sizeof(float)) {
+        if (std::memcmp(bytes.data() + at, pattern, sizeof(float)) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A3 guard of the overload (CTO, Emenda 1, 18:39): fill_textured_triangles() keeps the sign of a
+// negative-zero texel. The old path must not add a zero origin, because -0.0 + 0.0 is +0.0.
+GLINTFX_TEST(renderer_2d_impl_fill_textured_triangles_keeps_the_sign_of_a_negative_zero_texel) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const auto list = triangle_at(10.0, {-0.0, 0.5});
+    card.vertex_bytes.clear(); // what the frame before sent is not what this one sends
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_textured_triangles(owners.mine, list, k_layer_0);
+    static_cast<void>(renderer->finish_frame());
+    GLINTFX_CHECK(has_negative_zero(card.vertex_bytes));
+    close_two_owners(owners);
+}
+
+// A3 T3: the receipt is read at the call: one that is stale at the call is refused, and the
+// current one is drawn.
+GLINTFX_TEST(renderer_2d_impl_atlas_triangles_refuses_a_receipt_stale_at_the_call) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const auto list = triangle_at(10.0, {0.5, 0.5});
+    GLINTFX_CHECK(reason_of_one(renderer, [&] {
+                      renderer->draw_atlas_triangles(
+                          plain_call(owners.mine, list, gltfx_draw_2d_refusal::stale_region),
+                          k_layer_0);
+                  }) == gltfx_draw_2d_refusal::stale_region);
+    GLINTFX_CHECK(reason_of_one(renderer, [&] {
+                      renderer->draw_atlas_triangles(plain_call(owners.mine, list), k_layer_0);
+                  }) == gltfx_draw_2d_refusal::none);
+    card.draw_counts.clear();
+    close_two_owners(owners);
+}
+
+// A3 T4 (R11), plain: the list is overwritten right after the call, the frame still open; the
+// piece sent is the one the call read.
+GLINTFX_TEST(renderer_2d_impl_fill_atlas_triangles_reads_its_list_only_during_the_call) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    auto list = triangle_at(10.0, {0.25, 0.5});
+    const auto expected = bytes_of_one(renderer, [&] {
+        renderer->fill_textured_triangles(owners.mine, moved_by_cell(list), k_layer_0);
+    });
+    card.vertex_bytes.clear(); // what the frame before sent is not what this one sends
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_triangles(plain_call(owners.mine, list), k_layer_0);
+    list = triangle_at(90.0, {0.0, 0.0});
+    static_cast<void>(renderer->finish_frame());
+    GLINTFX_CHECK(!expected.empty());
+    GLINTFX_CHECK(card.vertex_bytes == expected);
+    close_two_owners(owners);
+}
+
+// A3 T4 (R11), indexed: the same, with the indices and the vertices both overwritten.
+GLINTFX_TEST(renderer_2d_impl_fill_indexed_atlas_triangles_reads_lists_only_during_the_call) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    auto list = triangle_at(10.0, {0.25, 0.5});
+    std::array<std::uint32_t, 3> indices{2U, 0U, 1U};
+    const auto expected = bytes_of_one(renderer, [&] {
+        renderer->fill_indexed_textured_triangles(owners.mine, moved_by_cell(list), indices,
+                                                  k_layer_0);
+    });
+    glintfx::draw2d::atlas_triangles_call call = plain_call(owners.mine, list);
+    call.indices = indices;
+    call.indexed = true;
+    card.vertex_bytes.clear(); // what the frame before sent is not what this one sends
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_triangles(call, k_layer_0);
+    list = triangle_at(90.0, {0.0, 0.0});
+    indices = {0U, 0U, 0U};
+    static_cast<void>(renderer->finish_frame());
+    GLINTFX_CHECK(!expected.empty());
+    GLINTFX_CHECK(card.vertex_bytes == expected);
+    close_two_owners(owners);
+}
+
+// A3 T5: the order of draw_atlas_triangles() from the second reason on, each pair of neighbours
+// crossed (too_many_vertices is not in the order: a count of 2^32 vertices is not a span). The
+// number of rows is printed, and none of them, or a wrong one, fails the case.
+GLINTFX_TEST(renderer_2d_impl_atlas_triangles_refuse_for_the_first_reason_in_order) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const std::vector<triangles_row> rows = order_rows(owners);
+    std::size_t right = 0;
+    std::size_t index = 0;
+    for (const triangles_row &row : rows) {
+        const std::span<const gltfx_textured_vertex_2d> vertices(row.vertices);
+        const std::span<const std::uint32_t> indices(row.indices);
+        const glintfx::draw2d::atlas_triangles_call call{row.texture, row.receipt, row.source,
+                                                         vertices,    indices,     row.indexed};
+        const gltfx_draw_2d_refusal got =
+            reason_of_one(renderer, [&] { renderer->draw_atlas_triangles(call, k_layer_0); });
+        right += got == row.expected ? 1U : 0U;
+        if (got != row.expected) {
+            std::println("atlas_triangles row {} deu {} (quer {})", index,
+                         glintfx::gltfx_draw_2d_refusal_name(got),
+                         glintfx::gltfx_draw_2d_refusal_name(row.expected));
+        }
+        ++index;
+    }
+    std::println("atlas_triangles: {} de {} linhas da ordem na razao certa", right, rows.size());
+    GLINTFX_CHECK_EQ(rows.size(), std::size_t{13});
+    GLINTFX_CHECK_EQ(right, rows.size());
+    close_two_owners(owners);
+}
+
+// A3 T6: an empty call confers its receipt in the call, and counts a piece refused for the reason
+// the receipt gives, as the call with vertices does; the current receipt counts nothing.
+GLINTFX_TEST(renderer_2d_impl_an_empty_atlas_triangles_call_checks_its_receipt_only) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const std::span<const gltfx_textured_vertex_2d> none_vertices{};
+    const auto stale = report_of_call(renderer, [&] {
+        renderer->draw_atlas_triangles(
+            plain_call(owners.mine, none_vertices, gltfx_draw_2d_refusal::stale_region), k_layer_0);
+    });
+    GLINTFX_CHECK_EQ(stale.pieces_refused_stale_region, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(stale.pieces_refused, std::uint64_t{1});
+    GLINTFX_CHECK(stale.first_refusal == gltfx_draw_2d_refusal::stale_region);
+    GLINTFX_CHECK_EQ(stale.draw_calls, std::uint64_t{0});
+    const auto moved = report_of_call(renderer, [&] {
+        renderer->draw_atlas_triangles(
+            plain_call(nullptr, none_vertices, gltfx_draw_2d_refusal::stale_region), k_layer_0);
+    });
+    GLINTFX_CHECK_EQ(moved.pieces_refused_texture_not_open, std::uint64_t{1});
+    GLINTFX_CHECK(moved.first_refusal == gltfx_draw_2d_refusal::texture_not_open);
+    const auto other_atlas = report_of_call(renderer, [&] {
+        renderer->draw_atlas_triangles(
+            plain_call(owners.mine, none_vertices, gltfx_draw_2d_refusal::region_other_atlas),
+            k_layer_0);
+    });
+    GLINTFX_CHECK_EQ(other_atlas.pieces_refused_region_other_atlas, std::uint64_t{1});
+    const auto theirs = report_of_call(renderer, [&] {
+        renderer->draw_atlas_triangles(
+            plain_call(owners.theirs, none_vertices, gltfx_draw_2d_refusal::stale_region),
+            k_layer_0);
+    });
+    GLINTFX_CHECK_EQ(theirs.pieces_refused_stale_region, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(theirs.pieces_refused_texture_other_renderer, std::uint64_t{0});
+    const auto current = report_of_call(renderer, [&] {
+        renderer->draw_atlas_triangles(plain_call(owners.mine, none_vertices), k_layer_0);
+        renderer->draw_atlas_triangles(plain_call(owners.theirs, none_vertices), k_layer_0);
+    });
+    GLINTFX_CHECK_EQ(current.pieces_refused, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(current.pieces_drawn, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(current.draw_calls, std::uint64_t{0});
+    renderer->draw_atlas_triangles(
+        plain_call(owners.mine, none_vertices, gltfx_draw_2d_refusal::stale_region), k_layer_0);
+    const auto outside = report_of_call(renderer, [] {});
+    GLINTFX_CHECK_EQ(outside.pieces_dropped_outside_frame, std::uint64_t{1});
+    GLINTFX_CHECK(card.draw_counts.empty());
+    close_two_owners(owners);
+}
+
+// A3 T8: a piece kept before its texture is released is sent at the end of the frame, with the
+// bytes the call read; the release waits for the frame.
+GLINTFX_TEST(renderer_2d_impl_atlas_triangles_kept_before_a_release_are_sent_at_the_flush) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *texture = texture_of(renderer, 95U);
+    const auto list = triangle_at(10.0, {0.25, 0.5});
+    const auto expected = bytes_of_one(renderer, [&] {
+        renderer->fill_textured_triangles(texture, moved_by_cell(list), k_layer_0);
+    });
+    card.vertex_bytes.clear(); // what the frame before sent is not what this one sends
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_triangles(plain_call(texture, list), k_layer_0);
+    glintfx::draw2d::release_texture_object(texture);
+    const auto report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK(card.vertex_bytes == expected);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// A3 T9: an image and triangles of one atlas, one after the other, are one draw call and one
+// texture switch. INFERENCE until this case passes (the phrase leaves the header if it does not).
+GLINTFX_TEST(renderer_2d_impl_atlas_triangles_and_an_atlas_image_share_a_draw_call) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const glintfx::draw2d::atlas_image_call image{owners.mine, paint_of(cell_at_one()),
+                                                  gltfx_draw_2d_refusal::none};
+    const auto list = triangle_at(10.0, {0.5, 0.5});
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_image(image, rect(100, 0, 1, 1), k_layer_0);
+    renderer->draw_atlas_triangles(plain_call(owners.mine, list), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{2});
+    GLINTFX_CHECK_EQ(report.draw_calls, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.texture_switches, std::uint64_t{1});
+    close_two_owners(owners);
+}
+
+// A3 TL: the layer reaches the triangles piece: the lower layer is sent first, whichever came
+// first.
+GLINTFX_TEST(renderer_2d_impl_atlas_triangles_keep_their_layer) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const glintfx::draw2d::atlas_image_call image{owners.mine, paint_of(cell_at_one()),
+                                                  gltfx_draw_2d_refusal::none};
+    const auto list = triangle_at(100.0, {0.5, 0.5});
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_triangles(plain_call(owners.mine, list), glintfx::gltfx_draw_layer{5});
+    renderer->draw_atlas_image(image, rect(200, 0, 1, 1), glintfx::gltfx_draw_layer{1});
+    static_cast<void>(renderer->finish_frame());
+    GLINTFX_CHECK(sent_vertex(0, 0) == 200.0F);
+    GLINTFX_CHECK(sent_vertex(4, 0) == 100.0F);
+    close_two_owners(owners);
+}
+
 // Each texture reason has its own counter, and the counters add up to pieces_refused.
 GLINTFX_TEST(renderer_2d_impl_each_texture_reason_has_its_own_counter) {
     reset();
@@ -2689,6 +3401,34 @@ GLINTFX_TEST(renderer_2d_impl_textured_triangles_reach_the_card_with_their_reads
     renderer_2d_impl::destroy(renderer);
 }
 
+// R2D-TEXTURE-FILTER-PIXELART, item 9 of the r2 review: a TRIANGLE piece whose texture is pixel_art
+// reaches the card with u_textured 3, not 1. The triangle hop in gl_frame_output.cpp (add_piece)
+// is what carries the mode from the piece into the run's batch_state. Only triangles are drawn
+// here, so no quad can answer for that hop.
+GLINTFX_TEST(renderer_2d_impl_a_pixel_art_textured_triangle_reaches_the_card_as_value_3) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *texture = new glintfx::texture_2d_impl{
+        .access = renderer->texture_access(),
+        .gl_name = 77U,
+        .width = 2U,
+        .height = 2U,
+        .filter = glintfx::gltfx_texture_filter::pixel_art,
+        .reduced_levels = 0U,
+    };
+    const std::array<gltfx_textured_vertex_2d, 3> triangle{
+        textured_at(0, 0, 0, 0), textured_at(4, 0, 2, 0), textured_at(0, 4, 0, 2)};
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_textured_triangles(texture, triangle, k_layer_0);
+    const glintfx::gltfx_frame_2d_report r = report_or_empty(renderer->finish_frame());
+    GLINTFX_CHECK_EQ(r.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(r.draw_calls, std::uint64_t{1});
+    GLINTFX_CHECK((card.texture_at_draw == std::vector<GLuint>{77U}));
+    GLINTFX_CHECK((card.textured_at_draw == std::vector<int>{3}));
+    glintfx::draw2d::release_texture_object(texture);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // A rectangle and a triangle call of the same texture, one after the other, are ONE draw call and
 // one switch; a triangle call of another texture after them starts another (T5, D-W8-679).
 GLINTFX_TEST(renderer_2d_impl_a_rectangle_and_a_triangle_call_of_one_texture_are_one_draw_call) {
@@ -2780,6 +3520,50 @@ GLINTFX_TEST(renderer_2d_impl_textured_triangles_are_refused_for_the_first_reaso
     };
     GLINTFX_CHECK_EQ(rows_right(renderer, triangle_cases(inputs, owners), draw), 9);
     GLINTFX_CHECK((card.draw_counts == std::vector<int>{3})); // only the last row was drawn
+    close_two_owners(owners);
+}
+
+// N1 (QA round 1, IMPORTANTE-1): one invalid list, refused for the same first reason by
+// fill_textured_triangles() and by fill_atlas_triangles(). Both calls share the checks of the span;
+// a change to one of them, to another check, shows here. The four rows are the list reasons (the
+// count, the index, a NaN and an infinity); the texture rows are not list reasons.
+GLINTFX_TEST(renderer_2d_impl_a_bad_list_is_refused_the_same_way_by_both_triangle_calls) {
+    reset();
+    const two_owners owners = open_two_owners();
+    renderer_2d_impl *renderer = owners.renderer;
+    const triangle_inputs inputs;
+    std::size_t same = 0;
+    const std::array<triangle_case, 9> rows = triangle_cases(inputs, owners);
+    for (std::size_t index = 0; index < 4; ++index) {
+        const triangle_case &row = rows[index];
+        const bool indexed = !row.indices.empty();
+        const gltfx_draw_2d_refusal textured = reason_of_one(renderer, [&] {
+            if (indexed) {
+                renderer->fill_indexed_textured_triangles(row.texture, row.vertices, row.indices,
+                                                          k_layer_0);
+            } else {
+                renderer->fill_textured_triangles(row.texture, row.vertices, k_layer_0);
+            }
+        });
+        const glintfx::gltfx_rect_texel source{
+            {0.0, 0.0},
+            row.texture == nullptr
+                ? glintfx::gltfx_vec2_texel{0.0, 0.0}
+                : glintfx::gltfx_vec2_texel{static_cast<double>(row.texture->width),
+                                            static_cast<double>(row.texture->height)}};
+        const glintfx::draw2d::atlas_triangles_call call{
+            row.texture, gltfx_draw_2d_refusal::none, source, row.vertices, row.indices, indexed};
+        const gltfx_draw_2d_refusal atlas =
+            reason_of_one(renderer, [&] { renderer->draw_atlas_triangles(call, k_layer_0); });
+        same += (textured == row.expected && atlas == textured) ? 1U : 0U;
+        if (atlas != textured) {
+            std::println("lista {}: textured {} atlas {}", index,
+                         glintfx::gltfx_draw_2d_refusal_name(textured),
+                         glintfx::gltfx_draw_2d_refusal_name(atlas));
+        }
+    }
+    std::println("listas invalidas: {} de 4 recusadas pelo mesmo motivo nas duas chamadas", same);
+    GLINTFX_CHECK_EQ(same, std::size_t{4});
     close_two_owners(owners);
 }
 

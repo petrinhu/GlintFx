@@ -27,15 +27,17 @@
 // shader turns pixels into clip space with the one uniform `u_viewport_pixels` (top-left origin,
 // y down, as the corner roles of core/quad.hpp). The fragment shader multiplies the color by the
 // texel of `u_texture` (texture unit 0), read projectively, when `u_textured` is 1 (a textured run,
-// T4b-B1, D-W8-469), and by the alpha of that texel alone when it is 2 (a silhouette, H3b-3); an
-// untextured run (0) reads no texture. Then it writes the color as it is when
-// the surface encodes for us (the premultiplication already happened, once, on the CPU), and
-// encodes it to sRGB itself when `u_encode_srgb` is 1 (the context option `srgb_framebuffer` off).
-// The integer `u_stencil_discard` (R2D-SPRITE-SHADE H3a) says which fragments a stencil pass of
-// shadow_group.hpp discards: 0 none, the value of every pass that does not use the stencil; 1 the
-// TRANSPARENT ones, alpha below half an 8-bit level (0.5 / 255), so a shadow marks only where it
-// darkens; 2 the ones NOT OPAQUE, alpha below 1 - 0.5 / 255, so a piece releases a mark only where
-// it is opaque. The decision is on the color AFTER the texel, before the sRGB encoding.
+// T4b-B1, D-W8-469), and by the alpha of that texel alone when it is 2 (a silhouette, H3b-3); 3 and
+// 4 are the same two for a texture sampled as pixel art (R2D-TEXTURE-FILTER-PIXELART, D-WP1-0263),
+// read with the seam of one screen pixel at each texel edge; an untextured run (0) reads no
+// texture. Then it writes the color as it is when the surface encodes for us (the premultiplication
+// already happened, once, on the CPU), and encodes it to sRGB itself when `u_encode_srgb` is 1 (the
+// context option `srgb_framebuffer` off). The integer `u_stencil_discard` (R2D-SPRITE-SHADE H3a)
+// says which fragments a stencil pass of shadow_group.hpp discards: 0 none, the value of every pass
+// that does not use the stencil; 1 the TRANSPARENT ones, alpha below half an 8-bit level (0.5 /
+// 255), so a shadow marks only where it darkens; 2 the ones NOT OPAQUE, alpha below 1 - 0.5 / 255,
+// so a piece releases a mark only where it is opaque. The decision is on the color AFTER the texel,
+// before the sRGB encoding.
 //
 // FAILURE (docs/api-conventions.md R1, R3, R7): a gltfx_err `platform_failure` whose
 // rejected_value() is one of the three TOKENS below, never a sentence. The driver's own message

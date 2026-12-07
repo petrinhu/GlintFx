@@ -72,6 +72,12 @@ static_assert(offsetof(gltfx_atlas_slot, owner) == 24);
 // The paint of draw_atlas_image() goes by value in a public signature: the receipt, the mirror of 1
 // byte with 3 of padding, and four floats (docs/auditoria-api-texture.md, section 10).
 static_assert(offsetof(glintfx::gltfx_atlas_paint, slot) == 0);
+// The triangles of fill_atlas_triangles() go by value: the receipt, then the span, after 4 bytes of
+// padding to 8 (docs/auditoria-api-atlas-draw.md, section 3.3).
+static_assert(sizeof(glintfx::gltfx_atlas_triangles) == 48);
+static_assert(alignof(glintfx::gltfx_atlas_triangles) == 8);
+static_assert(offsetof(glintfx::gltfx_atlas_triangles, slot) == 0);
+static_assert(offsetof(glintfx::gltfx_atlas_triangles, vertices) == 32);
 static_assert(offsetof(glintfx::gltfx_atlas_paint, mirror) == 28);
 static_assert(sizeof(glintfx::gltfx_atlas_paint::mirror) == 1);
 static_assert(offsetof(glintfx::gltfx_atlas_paint, tint) == 32);

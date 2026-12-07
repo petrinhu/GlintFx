@@ -35,6 +35,7 @@ target_sources(glintfx_library PRIVATE
     gl_frame_output.cpp
     renderer_2d_impl.cpp
     renderer_2d_impl_textures.cpp
+    texture_reader_check.cpp
     textured_quad_corners.cpp
     renderer_2d_facade.cpp
     image_resolution.cpp

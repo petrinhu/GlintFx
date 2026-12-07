@@ -100,6 +100,7 @@ bool is_known_texture_filter(gltfx_texture_filter filter) noexcept {
     switch (filter) {
     case gltfx_texture_filter::nearest:
     case gltfx_texture_filter::linear:
+    case gltfx_texture_filter::pixel_art:
         return true;
     }
     return false;

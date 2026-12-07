@@ -214,8 +214,10 @@ Use `draw_atlas_image()` to draw one whole picture. Use `draw_texture()` with
 a region from `region_of()` for a part of a picture, and for the other
 textured calls of [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp):
 `draw_texture_quad()`, `fill_textured_triangles()` and
-`fill_indexed_textured_triangles()`. This wiki has no page for those calls
-yet.
+`fill_indexed_textured_triangles()`. For triangles whose texels are in one image
+of the atlas, use `fill_atlas_triangles()` or `fill_indexed_atlas_triangles()`,
+which take the slot of the image, not a region. This wiki has no page for those
+calls yet.
 
 `draw_atlas_image()` returns nothing and never throws. A piece it refuses is
 not drawn. The refusal is counted in the frame report, under a counter named
@@ -367,8 +369,8 @@ and of
   [`frame_2d_report.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/frame_2d_report.hpp)).
   That is a number to measure, not a promise.
 - That places stay the same in a later version of glintfx.
-- That the textured calls other than `draw_atlas_image()` take a slot. They
-  take a region, from `region_of()`.
+- That the textured calls other than `draw_atlas_image()` and the two atlas
+  triangle calls take a slot. They take a region, from `region_of()`.
 - Drawing from two threads at the same time.
 
 ## Related

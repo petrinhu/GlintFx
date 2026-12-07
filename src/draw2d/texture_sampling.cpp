@@ -43,7 +43,9 @@ sampling_parameters_of(glintfx::gltfx_texture_filter filter,
     case glintfx::gltfx_texture_filter::nearest:
         return clamped(k_gl_nearest,
                        has_reduced_levels ? k_gl_nearest_mipmap_nearest : k_gl_nearest);
+    // pixel_art: the same GL pair as linear; its band is made in the coordinate, not here.
     case glintfx::gltfx_texture_filter::linear:
+    case glintfx::gltfx_texture_filter::pixel_art:
         return clamped(k_gl_linear, has_reduced_levels ? k_gl_linear_mipmap_linear : k_gl_linear);
     }
     return std::nullopt;

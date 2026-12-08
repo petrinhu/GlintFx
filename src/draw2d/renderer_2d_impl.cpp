@@ -115,8 +115,7 @@ gltfx_rslt<void> renderer_2d_impl::update_texture(texture_2d_impl *texture, std:
     if (!rect.value().has_value()) {
         return gltfx_rslt<void>::ok(); // T3: an update with no width or no height writes nothing
     }
-    return draw2d::update_texture_object(*texture, *rect.value(), image,
-                                         draw2d::default_batch_allocator());
+    return draw2d::update_texture_object(*texture, *rect.value(), image, allocator);
 }
 
 bool renderer_2d_impl::context_current() noexcept {

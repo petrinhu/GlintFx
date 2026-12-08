@@ -71,6 +71,16 @@ target_sources(nine_patch_tiles_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
 )
+# N4 of the nine-patch frame (R2D-NINEPATCH): the pure check of one draw call, in the order of
+# the reasons (src/draw2d/nine_patch_check.cpp). See nine_patch_check_test.cpp.
+glintfx_add_test(nine_patch_check_test)
+target_include_directories(nine_patch_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_check.cpp"
+)
 glintfx_add_test(ellipse_test)
 
 # IMG-MODULES (TODO.md, GODS_LAWS.md GL-20): the format constants of the two

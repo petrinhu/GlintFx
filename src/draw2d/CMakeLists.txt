@@ -86,6 +86,7 @@ target_sources(glintfx_library PRIVATE
     surface_stencil.cpp
     nine_patch_geometry.cpp
     nine_patch_tiles.cpp
+    nine_patch_check.cpp
 )
 
 target_include_directories(glintfx_library PRIVATE "${PROJECT_SOURCE_DIR}/src")

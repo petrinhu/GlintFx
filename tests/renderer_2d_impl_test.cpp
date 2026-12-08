@@ -4553,6 +4553,33 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_a_released_texture_is_texture_not_open)
     renderer_2d_impl::destroy(second);
 }
 
+// N5b-2 B3 (the CTO's decision, D-WP1-0356 (b)): two renderers on the fake GL. A texture of the
+// first renderer is released; the facade hands the released texture to the second renderer as a
+// null pointer, so the one call is texture_not_open, and the owner is never read.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_b3_a_released_texture_of_another_renderer_is_not_open) {
+    reset();
+    renderer_2d_impl *first = make_with_textures();
+    renderer_2d_impl *second = make_with_textures();
+    glintfx::texture_2d_impl *released = texture_sized_of(first, 79U, 16U, 16U);
+    glintfx::draw2d::release_texture_object(released);
+    second->begin_frame(gltfx_frame_2d_desc{});
+    second->draw_nine_patch(nullptr, frame_paint(texel(0, 0, 16, 16), base_patch()),
+                            rect(100, 200, 64, 48), k_layer_0);
+    const auto report = second->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().pieces_refused_texture_not_open, std::uint64_t{1});
+        GLINTFX_CHECK_EQ(report.value().pieces_refused_texture_other_renderer, std::uint64_t{0});
+        GLINTFX_CHECK(report.value().first_refusal ==
+                      glintfx::gltfx_draw_2d_refusal::texture_not_open);
+        GLINTFX_CHECK(ends_add_up(report.value()));
+    }
+    GLINTFX_CHECK(frame_record().empty());
+    GLINTFX_CHECK(card.draw_counts.empty());
+    renderer_2d_impl::destroy(first);
+    renderer_2d_impl::destroy(second);
+}
+
 // N5b-2 B4 (errata of the CTO, 08/12, 02:30): the position 9 is checked at the four corners of the
 // rectangle. With a turn of 45 degrees and a scale of 2e38 (the vertex program's range is about
 // 1.70e38 a side), the corners of the unit square are, decided here by hand with c = sqrt(2)/2:

@@ -4493,10 +4493,40 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_two_frames_on_one_texture_make_one_draw
     renderer->draw_nine_patch(
         frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
         rect(200, 200, 64, 48), k_layer_0);
-    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().texture_switches, std::uint64_t{1});
+    }
     GLINTFX_CHECK_EQ(card.draw_counts.size(), std::size_t{1});
     GLINTFX_CHECK_EQ(frame_record().size(), std::size_t{2} * 8 * 4 * k_frame_stride);
     glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-2 P-20: a draw_texture() piece, a frame and another draw_texture() piece, all of one
+// texture, in the same layer, are three draw calls in that order: a frame never shares a draw
+// call with a piece that is not a frame, not even one of the same texture.
+GLINTFX_TEST(
+    renderer_2d_impl_nine_patch_draw_texture_frame_draw_texture_on_one_texture_are_three_draws) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *texture = texture_sized_of(renderer, 77U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_texture(texture, paint_of(whole()), rect(10, 20, 30, 40), k_layer_0);
+    renderer->draw_nine_patch(texture, frame_paint(texel(0, 0, 16, 16), base_patch()),
+                              rect(100, 200, 64, 48), k_layer_0);
+    renderer->draw_texture(texture, paint_of(whole()), rect(300, 20, 30, 40), k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(card.draw_counts.size(), std::size_t{3});
+    if (card.draw_counts.size() == 3) {
+        GLINTFX_CHECK(card.draw_counts[0] == card.draw_counts[2]);
+        GLINTFX_CHECK(card.draw_counts[1] != card.draw_counts[0]);
+    }
+    GLINTFX_CHECK_EQ(common_record().size(), std::size_t{2 * 4 * k_common_stride});
+    GLINTFX_CHECK_EQ(frame_record().size(), std::size_t{8 * 4 * k_frame_stride});
+    glintfx::draw2d::release_texture_object(texture);
     renderer_2d_impl::destroy(renderer);
 }
 

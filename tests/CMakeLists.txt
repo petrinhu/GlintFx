@@ -9182,7 +9182,15 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
 )
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/textured_quad_corners.cpp")
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
-set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,60,30>")
+# TIMEOUT da recusa (Emenda 36, aceito pelo lider em 07/12 22:42): 150 s nos modos lentos (Debug e
+# sanitizer, GLINTFX_SANITIZE definido), 30 s no normal. A recusa leva a varredura ate o teto de 2^17
+# pontos, o mesmo caminho do polygon_crossings_ceiling_test.
+if(GLINTFX_SANITIZE)
+  set(glintfx_refusal_timeout 150)
+else()
+  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,150,30>")
+endif()
+set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}")
 
 # R2D-TEXTURE A1 (atlas draw, C1 of docs/auditoria-api-atlas-draw.md): the reasons about who reads an atlas texture,
 # in the order draw_atlas_image() asks them (texture_reader_check.cpp), proved one case per reason.

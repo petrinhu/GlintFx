@@ -63,6 +63,14 @@ target_include_directories(nine_patch_geometry_test PRIVATE "${PROJECT_SOURCE_DI
 target_sources(nine_patch_geometry_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
 )
+# N3 of the nine-patch frame (R2D-NINEPATCH): the tile of one axis for the four modes and the
+# tile count of the frame (src/draw2d/nine_patch_tiles.cpp). See nine_patch_tiles_test.cpp.
+glintfx_add_test(nine_patch_tiles_test)
+target_include_directories(nine_patch_tiles_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_tiles_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+)
 glintfx_add_test(ellipse_test)
 
 # IMG-MODULES (TODO.md, GODS_LAWS.md GL-20): the format constants of the two

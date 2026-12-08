@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- **The bytes a texture keeps in the library's memory** (`include/glintfx/draw2d/texture_2d.hpp`: `gltfx_texture_2d::kept_bytes()`). A texture made updatable with reduced levels keeps 4 bytes for each texel of its levels, so the count is exact and fixed when the texture is made: it does not change with an update, and a handle that is not open gives 0. The formula and examples are in the comment on `gltfx_texture_2d_desc::updatable` (`texture_2d_desc.hpp`).
+
 ## [0.11.0.0] - 2026-12-08
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the 2D renderer can now fill a polygon given by its outlines, concave or with holes, without the caller splitting it into triangles, a new public feature. `find_package(glintfx 0.11)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.10)` against it (`SameMinorVersion`), so a consumer asks for `0.11`. No public declaration was removed or changed in a way that stops a program from compiling: the drawing call `fill_polygon()` and the types `gltfx_polygon_world` and `gltfx_fill_rule` are new, the two new refusal reasons, `invalid_contour_ends` and `too_many_crossings`, come after the last value of `gltfx_draw_2d_refusal`, and their two counters come at the end of `gltfx_frame_2d_report`, so nothing that already existed was renumbered, moved or given a new meaning. A program built against `0.10` must still be rebuilt: see "Changed". The continuous integration passed on the last commit of the pull request that brought this feature, pull request #31 (run `47998406623`, on commit `e1a2c4d0`): 31 jobs passed, and the other 3 were skipped by their own conditions, since one runs only when a tag is pushed and two run only when started by hand. The commit that merged it into the main branch, `c7fb82d1`, holds the same files, with the same content, as `e1a2c4d0`. See "Added" for the new call.

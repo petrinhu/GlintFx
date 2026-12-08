@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <span>
 
 #include <glintfx/core/color.hpp>
@@ -30,6 +31,10 @@ class kept_texels {
 
     // The kept texels, all levels in one span; empty when nothing is kept.
     [[nodiscard]] std::span<glintfx::gltfx_rgba8> texels() noexcept;
+
+    // The bytes the block holds: 4 per texel of its SIZE. The capacity around the block is left
+    // out.
+    [[nodiscard]] std::size_t byte_count() const noexcept;
 
   private:
     void free_block() noexcept;

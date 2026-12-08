@@ -321,3 +321,36 @@ GLINTFX_TEST(texture_atlas_facade_assigning_an_atlas_to_itself_changes_nothing) 
     an_atlas_assigned_to_itself_is_read();
     GLINTFX_CHECK(given_back_is({&interiors[0], &texture_records[0]}));
 }
+
+// A6 of docs/auditoria-api-texture-kept-bytes.md (kept_bytes, P2). Through the public handle: an
+// updatable 64 x 64 texture with 3 reduced levels keeps 4 x (4096 + 1024 + 256 + 64) = 21760 bytes,
+// a constant written here; the moved-from atlas's texture() is a handle that is not open, and gives
+// 0. The record is filled by hand, with a block of the same size the making would keep, because
+// this seam fakes make_texture_atlas(); create_texture_object() is counted in texture_update_test.
+GLINTFX_TEST(texture_atlas_facade_kept_bytes_through_the_handle_counts_the_kept_texels) {
+    reset();
+    constexpr std::size_t k_texels = 4096U + 1024U + 256U + 64U;
+    texture_records[0].width = 64U;
+    texture_records[0].height = 64U;
+    texture_records[0].reduced_levels = 3U;
+    texture_records[0].updatable = true;
+    glintfx::draw2d::pod_buffer<glintfx::gltfx_rgba8> block{};
+    GLINTFX_CHECK(
+        glintfx::draw2d::ensure_room(glintfx::draw2d::default_batch_allocator(), block, k_texels));
+    block.size = k_texels;
+    texture_records[0].kept.adopt(block, glintfx::draw2d::default_batch_allocator());
+    {
+        gltfx_texture_atlas atlas = open_one();
+        GLINTFX_CHECK(atlas.texture().kept_bytes() == 21760U);
+        gltfx_texture_atlas target = std::move(atlas);
+        // NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: the moved-from
+        // handle is read on purpose: its count is the promise under test (see the helpers above)
+        // cppcheck-suppress accessMoved ; reason: see above
+        GLINTFX_CHECK(!atlas.texture().is_open() && atlas.texture().kept_bytes() == 0U);
+        // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: closes the block
+        GLINTFX_CHECK(target.texture().kept_bytes() == 21760U);
+    }
+    // Gives the block back, so the next test starts with nothing kept.
+    texture_records[0].kept.adopt(glintfx::draw2d::pod_buffer<glintfx::gltfx_rgba8>{},
+                                  glintfx::draw2d::default_batch_allocator());
+}

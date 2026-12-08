@@ -163,7 +163,7 @@ Este bloco entra dentro da classe `renderer_2d`, logo depois de `fill_quad` (lin
 
 Data da decisão do líder: **07/12/2026, às 06:13**.
 
-A frase saiu do cabeçalho de `renderer_2d.hpp` num commit próprio, porque ainda não há execução empurrada do ramo com a âncora `polygon_triangulation_test` verde nas pernas Linux e `windows` (Emenda 20, §3.6). Volta ao cabeçalho depois desse verde.
+A frase saiu do cabeçalho de `renderer_2d.hpp` num commit próprio, porque ainda não há execução empurrada do ramo com a âncora `polygon_triangulation_test` verde nas pernas Linux e `windows` (Emenda 20, §3.6). Voltou ao cabeçalho em **08/12/2026, às 02:32**, depois do verde da rodada **47989833185** (commit `48e5b2dc`, 34 jobs verdes): a âncora `polygon_triangulation_test` passou no Windows (Release, ASan e Debug) e em todas as pernas Linux que a rodam, e `draw2d_shapes_parity_test` conferiu 68 células no contêiner Linux (plain e asan), com 0 reprovadas; no Windows o número não aparece impresso, mas o teste só passa com exatamente 68 (ele exige `g_cells == 68`).
 
 Bloco de provas, igual ao do cabeçalho de `fill_polygon`:
 
@@ -173,6 +173,8 @@ Proved by: polygon_crossings_test (rule 6)
 Proved by: polygon_triangulation_test (the promise per call)
 Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed lists)
 Proved by: frame_report_tally_test (the counters)
+Proved by: polygon_triangulation_test (the anchor of every seed, on every leg of the CI)
+Proved by: draw2d_shapes_parity_test (pixels on both systems)
 ```
 
 **Nota datada (N1, Emenda 23, item 6): o contorno de 1 ou 2 pontos.** A decisão do líder, verbatim: *"Aceitar e escrever (Recomendado)"*. Data da decisão: **07/12/2026, às 11:44**.

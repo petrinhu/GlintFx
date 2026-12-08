@@ -270,6 +270,9 @@ class gltfx_renderer_2d {
     // An outline of one or two points encloses no area: it is accepted, adds nothing to the fill,
     // and does not change the other outlines of the call.
     //
+    // For one call, the triangles the library hands to the card are the same on all supported
+    // systems.
+    //
     // One call is one piece (D-W8-287). An empty `points` is nothing, not a piece, and is checked
     // first (D-WP1-0218). Otherwise a refused call is refused WHOLE, counted once in the report,
     // and never an exception. The first rule that applies gives the reason (D-WP1-0214):
@@ -304,6 +307,8 @@ class gltfx_renderer_2d {
     // Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed lists)
     // Proved by: frame_report_tally_test (the counters)
     // Proved by: renderer_2d_impl_test (outlines of one and two points)
+    // Proved by: polygon_triangulation_test (the anchor of every seed, on every leg of the CI)
+    // Proved by: draw2d_shapes_parity_test (pixels on both systems)
     GLINTFX_API void fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule,
                                   gltfx_rgba color, gltfx_draw_layer layer = {}) noexcept;
 

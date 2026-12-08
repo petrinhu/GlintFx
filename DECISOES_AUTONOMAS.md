@@ -13158,3 +13158,4 @@ Linhas 112 a 115 e 117 do rascunho, sem reescrever:
 - **Decisão:** o caso morde, mas o vermelho é de sabotagem, não de vermelho-primeiro. Registrado como prova tardia; a ordem da GL-20 continua valendo para os casos seguintes da N5b-1.
 - **Quem decide:** o coordenador e o CTO.
 - **Referências:** R2D-NINEPATCH, N5b-1 (B6, B1), D-WP1-0350, GL-20 (`GODS_LAWS.md`).
+- **Prova tardia de B2, B11 e B12 (mesma técnica):** com `draw_nine_patch` inteiro neutralizado por um `return` no início, cada caso reprova por asserção, rodado sozinho: B2 rc 1 (`renderer_2d_impl_test.cpp:4304`, `pieces_refused`); B11 rc 1 (linha 4325, `texture_at_draw.size()`); B12 rc 1 (linha 4346, `draw_counts.size()`). Restaurado de cópia salva, `cmp` rc 0; verde rc 0 nos três. Vermelho de sabotagem, não de vermelho-primeiro.

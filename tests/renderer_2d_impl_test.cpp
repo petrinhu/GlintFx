@@ -4290,6 +4290,48 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_a_mirror_reflects_the_finished_frame) {
     renderer_2d_impl::destroy(renderer);
 }
 
+// N5b-1 B7 (order section 2.1, leitura A): the middle tile of a 32x16 texture with the middle
+// part at u 4..12 and v 2..10 reads u (4.5/32; 11.5/32) and v (2.5/16; 9.5/16); the corner reads
+// (0; 1) on both axes.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_the_limits_are_the_part_not_the_tile) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 32U, 16U);
+    glintfx::gltfx_nine_patch patch{};
+    patch.slices = {2.0, 20.0, 6.0, 4.0};
+    patch.border_widths = {2.0, 4.0, 6.0, 8.0};
+    patch.repeat_horizontal = glintfx::gltfx_nine_patch_repeat::repeat;
+    patch.repeat_vertical = glintfx::gltfx_nine_patch_repeat::repeat;
+    patch.fill_center = true;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 32, 16), patch, glintfx::gltfx_texture_mirror::none),
+        rect(100, 200, 64, 48), k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    const std::vector<unsigned char> bytes = frame_record();
+    const std::size_t count = bytes.size() / k_frame_stride;
+    bool middle_found = false;
+    bool corner_ok = false;
+    for (std::size_t v = 0; v + 3 < count; v += 4) {
+        const float u_min = field_of(bytes, k_frame_stride, v, 9);
+        const float v_min = field_of(bytes, k_frame_stride, v, 10);
+        const float u_max = field_of(bytes, k_frame_stride, v, 11);
+        const float v_max = field_of(bytes, k_frame_stride, v, 12);
+        if (u_min == 4.5F / 32.0F && u_max == 11.5F / 32.0F && v_min == 2.5F / 16.0F &&
+            v_max == 9.5F / 16.0F) {
+            middle_found = true;
+        }
+        if (field_of(bytes, k_frame_stride, v, 0) == 100.0F &&
+            field_of(bytes, k_frame_stride, v, 1) == 200.0F) {
+            corner_ok = u_min == 0.0F && v_min == 0.0F && u_max == 1.0F && v_max == 1.0F;
+        }
+    }
+    GLINTFX_CHECK(middle_found);
+    GLINTFX_CHECK(corner_ok);
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // N5b-1 B2: a refused frame (negative width) adds no vertex and draws nothing.
 GLINTFX_TEST(renderer_2d_impl_nine_patch_a_refused_frame_adds_no_vertex_and_draws_nothing) {
     reset();

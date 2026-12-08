@@ -90,6 +90,12 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     // is neither 0 nor the atlas's, whatever the other fields say.
     stale_region = 14,
     region_other_atlas = 15,
+    // Appended by R2D-FILL-POLYGON (D-WP1-0214): the outline list of fill_polygon() is malformed:
+    // contour_ends decreases somewhere, or its last value is not points.size().
+    invalid_contour_ends = 16,
+    // Appended by R2D-FILL-POLYGON (D-WP1-0214, D-WP1-0215): the crossings of one fill_polygon()
+    // call are more than the library handles in one call (rule 6 of fill_polygon()).
+    too_many_crossings = 17,
 };
 
 // The token for `reason`: "none", "not_a_number", "infinite",
@@ -97,9 +103,9 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
 // "unknown_option", "too_many_vertices", "pixel_position_out_of_range",
 // "texture_not_open", "texture_other_renderer", "region_out_of_range",
 // "degenerate_quad", "stencil_unavailable", "stale_region" or
-// "region_other_atlas". A value this build does not know (a newer glintfx crossing the library
-// boundary) reads "unknown" (docs/api-conventions.md R4). The returned text lives as long as the
-// program.
+// "region_other_atlas", "invalid_contour_ends" or "too_many_crossings". A value this build does not
+// know (a newer glintfx crossing the library boundary) reads "unknown" (docs/api-conventions.md
+// R4). The returned text lives as long as the program.
 [[nodiscard]] GLINTFX_API std::string_view
 gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexcept;
 
@@ -201,6 +207,10 @@ struct gltfx_frame_2d_report {
     std::uint64_t shadow_segments = 0;
     // Appended by R2D-SPRITE-SHADE H3b-2 (D-W8-1328), the counter of its reason.
     std::uint64_t pieces_refused_stencil_unavailable = 0;
+    // Appended by R2D-FILL-POLYGON (D-WP1-0214): one counter per reason, as every reason before
+    // them.
+    std::uint64_t pieces_refused_invalid_contour_ends = 0;
+    std::uint64_t pieces_refused_too_many_crossings = 0;
 };
 
 } // namespace glintfx

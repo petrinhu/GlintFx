@@ -10,13 +10,16 @@
 #include <glintfx/core/ellipse.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/image_view.hpp>
+#include <glintfx/core/polygon.hpp>
 #include <glintfx/core/quad.hpp>
 #include <glintfx/core/rect.hpp>
 #include <glintfx/core/segment.hpp>
 #include <glintfx/core/transform.hpp>
 #include <glintfx/draw2d/draw_layer.hpp>
+#include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/stroke.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
 #include <glintfx/draw2d/vertex_2d.hpp>
@@ -156,6 +159,9 @@ struct renderer_2d_impl {
                              const gltfx_quad_world &shadow, gltfx_draw_layer layer) noexcept;
     // The triangle methods (S2b): an empty call is nothing; the rest is checked, and refused whole
     // or kept as one piece (triangle_list_check.hpp).
+    // R2D-FILL-POLYGON P8: one call of a filled polygon (renderer_2d_impl_polygon.cpp).
+    void fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule, gltfx_rgba color,
+                      gltfx_draw_layer layer) noexcept;
     void fill_triangles(std::span<const gltfx_vertex_2d_world> vertices,
                         gltfx_draw_layer layer) noexcept;
     void fill_indexed_triangles(std::span<const gltfx_vertex_2d_world> vertices,
@@ -184,6 +190,9 @@ struct renderer_2d_impl {
     // source outside it), then the shape (degenerate_quad, the quadrilateral only), then the pixel
     // range; refused whole and counted once, or kept as one textured quad. The rectangle reads the
     // texture affinely (q = 1); the quadrilateral projectively (projective_quad.hpp).
+    // N5b-1 (stub, neutral body until the frame path is implemented).
+    void draw_nine_patch(const texture_2d_impl *texture, const gltfx_nine_patch_paint &paint,
+                         const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
     void draw_texture(const texture_2d_impl *texture, const gltfx_texture_paint &paint,
                       const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
     void draw_texture_quad(const texture_2d_impl *texture, const gltfx_texture_paint &paint,
@@ -291,6 +300,8 @@ struct renderer_2d_impl {
                           gltfx_draw_layer layer) noexcept;
     // One accepted triangle call kept as one piece: its pixel vertices (triangle_pixel_vertices)
     // go into the piece list; what could not be kept is counted (S2b-fix1, I-8).
+    void keep_polygon_triangles(const draw2d::pod_buffer<gltfx_vec2_world> &polygon_triangles,
+                                gltfx_rgba color, gltfx_draw_layer layer) noexcept;
     void keep_triangle_call(std::span<const gltfx_vertex_2d_world> vertices,
                             std::span<const std::uint32_t> indices,
                             gltfx_draw_layer layer) noexcept;
@@ -313,10 +324,16 @@ struct renderer_2d_impl {
     renderer_2d_host host;
     // What the frame writes to the card: the one GL table, the program, the stream and the batch
     // (gl_frame_output.hpp, GL-31).
+    // The allocator of the options: the polygon path takes its blocks from here, never from the
+    // default (R2D-FILL-POLYGON P8, Emenda 21).
+    draw2d::batch_allocator allocator;
     draw2d::gl_frame_output output;
     draw2d::piece_list pieces;
     draw2d::frame_tally tally;
     draw2d::pixel_affine affine;
+    // The allocator of the frame's scratch (N5b-1): the same one as the piece storage, copied here
+    // because piece_list keeps its own copy private.
+    draw2d::batch_allocator scratch_allocator = draw2d::default_batch_allocator();
     std::uint32_t surface_width = 0;
     std::uint32_t surface_height = 0;
     // What surface_has_stencil() answered in create() (D-W8-1328): read once, the surface of a

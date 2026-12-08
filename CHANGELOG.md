@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.11.0.0] - 2026-12-08
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the 2D renderer can now fill a polygon given by its outlines, concave or with holes, without the caller splitting it into triangles, a new public feature. `find_package(glintfx 0.11)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.10)` against it (`SameMinorVersion`), so a consumer asks for `0.11`. No public declaration was removed or changed in a way that stops a program from compiling: the drawing call `fill_polygon()` and the types `gltfx_polygon_world` and `gltfx_fill_rule` are new, the two new refusal reasons, `invalid_contour_ends` and `too_many_crossings`, come after the last value of `gltfx_draw_2d_refusal`, and their two counters come at the end of `gltfx_frame_2d_report`, so nothing that already existed was renumbered, moved or given a new meaning. A program built against `0.10` must still be rebuilt: see "Changed". The continuous integration passed on the last commit of the pull request that brought this feature, pull request #31 (run `47998406623`, on commit `e1a2c4d0`): 31 jobs passed, and the other 3 were skipped by their own conditions, since one runs only when a tag is pushed and two run only when started by hand. The commit that merged it into the main branch, `c7fb82d1`, holds the same files, with the same content, as `e1a2c4d0`. See "Added" for the new call.
+
+This section covers what changed after `v0.10.0.0`.
+
+### Added
+
+- **Filled polygons** (`include/glintfx/draw2d/renderer_2d.hpp`: `gltfx_renderer_2d::fill_polygon()`). A 2D drawing can fill a polygon described by its outlines: one or more contours, each a closed list of points, the outer edge and any holes. The library splits the polygon into triangles itself, so a concave polygon and a polygon with a hole are filled without the caller triangulating. The call takes two new public types: `gltfx_polygon_world` (`include/glintfx/core/polygon.hpp`), the points and the contour ends, and `gltfx_fill_rule` (`include/glintfx/draw2d/fill_rule.hpp`), with `nonzero` (the zero value, named `gltfx_fill_rule{}`) and `even_odd`. The rule is always written in the call, never defaulted.
+- **Two refusal reasons for polygons, each with its own counter in the frame report.** A call whose contour ends are not valid is refused with `invalid_contour_ends`, counted in `pieces_refused_invalid_contour_ends`. A call with more crossings between its input edges than the library handles in one call is refused with `too_many_crossings`, counted in `pieces_refused_too_many_crossings`. A point outside the surface is not a refusal: its triangles are drawn and cover no pixel of it.
+- **An outline of one or two points is accepted.** It encloses no area, adds nothing to the fill, and does not change the other outlines of the same call.
+
+### Changed
+
+- **A program built against `0.10` must be rebuilt.** `gltfx_frame_2d_report` (`include/glintfx/draw2d/frame_2d_report.hpp`) gained two counters at its end, so its size changed, and `finish_frame()` and `last_frame_report()` return it by value. Before 1.0 the ABI can change in any release, which is what `SOVERSION` 0 means (see "Versioning and compatibility" in `README.md`). No public declaration was removed or renamed.
+
 ## [0.10.0.0] - 2026-12-07
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the renderer can now draw an image of a texture atlas into a free quadrilateral, and as textured triangles, from the receipt the atlas gave for that image, a new public feature. `find_package(glintfx 0.10)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.9)` against it (`SameMinorVersion`), so a consumer asks for `0.10`. No public declaration was removed or changed in a way that stops a program from compiling: the three drawing calls and the type `gltfx_atlas_triangles` are new, and they report a refusal with the reasons and the counters of the frame report that already exist, so no enumeration value and no counter was added. See "Added" for the new calls.
@@ -411,7 +427,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.10.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.11.0.0...HEAD
+[0.11.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.10.0.0...v0.11.0.0
 [0.10.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.9.0.0...v0.10.0.0
 [0.9.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.8.0.0...v0.9.0.0
 [0.8.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.1.0...v0.8.0.0

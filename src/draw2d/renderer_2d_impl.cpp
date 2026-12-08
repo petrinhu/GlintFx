@@ -45,8 +45,10 @@ constexpr std::size_t k_default_reserve_pieces = 1024;
 renderer_2d_impl::renderer_2d_impl(const renderer_2d_host &host_in,
                                    const render::gl_function_table &gl_in,
                                    const renderer_2d_options &options) noexcept
-    : host(host_in), output(gl_in, options.allocator, options.srgb_framebuffer),
-      pieces(options.allocator), shapes(options.allocator, options.curve_max_error_pixels) {}
+    : host(host_in), allocator(options.allocator),
+      output(gl_in, options.allocator, options.srgb_framebuffer), pieces(options.allocator),
+      scratch_allocator(options.allocator),
+      shapes(options.allocator, options.curve_max_error_pixels) {}
 
 gltfx_rslt<renderer_2d_impl *>
 renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function_table &gl,

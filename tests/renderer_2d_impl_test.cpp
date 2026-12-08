@@ -4524,8 +4524,8 @@ GLINTFX_TEST(
         GLINTFX_CHECK(card.draw_counts[0] == card.draw_counts[2]);
         GLINTFX_CHECK(card.draw_counts[1] != card.draw_counts[0]);
     }
-    GLINTFX_CHECK_EQ(common_record().size(), std::size_t{2 * 4 * k_common_stride});
-    GLINTFX_CHECK_EQ(frame_record().size(), std::size_t{8 * 4 * k_frame_stride});
+    GLINTFX_CHECK_EQ(common_record().size(), std::size_t{2} * 4 * k_common_stride);
+    GLINTFX_CHECK_EQ(frame_record().size(), std::size_t{8} * 4 * k_frame_stride);
     glintfx::draw2d::release_texture_object(texture);
     renderer_2d_impl::destroy(renderer);
 }

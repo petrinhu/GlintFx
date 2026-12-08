@@ -1492,6 +1492,32 @@ GLINTFX_TEST(renderer_2d_impl_an_empty_update_succeeds_with_no_gl_call) {
     glintfx::draw2d::release_texture_object(texture);
     renderer_2d_impl::destroy(renderer);
 }
+// The memory of the options is the memory of the update (R2D-TEXTURE, Emenda 23, item 7): the
+// renderer's own allocator takes the texels of update_texture(). Armed after the renderer is made,
+// the update is refused out_of_memory and nothing reaches the card.
+GLINTFX_TEST(renderer_2d_impl_an_update_with_the_options_memory_armed_is_out_of_memory) {
+    reset();
+    deny_growth = false;
+    gl_function_table table = fake_table();
+    table.glDeleteTextures = &f_delete_textures;
+    table.glTexSubImage2D = &f_tex_sub_image;
+    auto created = renderer_2d_impl::create(
+        fake_host(), table,
+        renderer_2d_options{true, 16,
+                            glintfx::draw2d::batch_allocator{&denying_reallocate, &plain_release}});
+    GLINTFX_CHECK(created.has_value());
+    renderer_2d_impl *renderer = created.has_value() ? created.value() : nullptr;
+    glintfx::texture_2d_impl *texture = updatable_texture_of(renderer, 95U);
+    deny_growth = true;
+    const glintfx::gltfx_rslt<void> refused =
+        renderer->update_texture(texture, 0U, 0U, one_texel());
+    deny_growth = false;
+    GLINTFX_CHECK(refused.has_error() && refused.err().code() == gltfx_err_code::out_of_memory);
+    GLINTFX_CHECK(position_of("tex_sub_image", false) < 0);
+    glintfx::draw2d::release_texture_object(texture);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // R2D-SHAPES, fatia S3: stroke_line() in the frame machine. One call is one piece: its outline, a
 // fan of triangles, reaches the card at its pixel positions; a refusal is counted once with its
 // reason, in the order of the vocabulary; with no frame open, it is counted outside the frame; a

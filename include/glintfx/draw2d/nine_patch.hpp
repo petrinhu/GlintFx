@@ -135,6 +135,8 @@ struct gltfx_nine_patch_border_widths {
 // defaults, a frame paints the pixels draw_texture() paints with the same texture, region,
 // tint, rectangle and layer, for a region that has a width and a height, at the full-size level
 // of the texture (SAMPLING AT THE CUTS).
+// Proved by: renderer_2d_impl_test (a frame left at its defaults, counted once as drawn and
+// sending nothing; with fill_center set, checked over a fake GL against draw_texture()).
 struct gltfx_nine_patch {
     gltfx_nine_patch_slices slices{};
     gltfx_nine_patch_border_widths border_widths{};

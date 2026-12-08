@@ -662,6 +662,8 @@ class gltfx_renderer_2d {
     // the texture switch of the first of them. A frame never shares a draw call with a piece
     // that is not a frame, not even one of the same texture.
     // D-W8-354: texture, paint and rect with the layer; four parameters at most.
+    // Proved by: nine_patch_check_test (each reason in this order, each pair of neighbors
+    // crossed; 65536 tiles drawn and 65537 refused).
     // Proved by: renderer_2d_impl_test (over a fake GL: a frame is one piece, counted once,
     // drawn or refused; a refused frame sends nothing; the layer; two frames of one texture in
     // one draw call with one switch; a draw_texture() piece, a frame and another draw_texture()

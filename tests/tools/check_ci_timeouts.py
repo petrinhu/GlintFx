@@ -127,6 +127,8 @@ EXPECTED = {
         "debug": "compilacao",
         "windows-debug": "compilacao",
         "windows-debug-varredura": "compilacao",
+        "windows-sanitizer-poligono": "compilacao",
+        "windows-debug-poligono": "compilacao",
         "clang": "compilacao",
         "fuzz": "compilacao",
         "gitleaks": "curta",
@@ -667,7 +669,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "21 job(s), 21 com teto declarado" not in saida:
+    if "23 job(s), 23 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

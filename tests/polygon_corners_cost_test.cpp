@@ -26,6 +26,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
+#include "harness/slow_build.hpp"
 #include "polygon_corners_support.hpp"
 
 using glintfx::gltfx_fill_rule;
@@ -56,18 +57,14 @@ using glintfx_corners_support::run_corners;
 // Emenda 33: every family also claims its real size, exact by build mode: the input edges handed to
 // the sweep and the filled edges m, and each record claims the sum of its families.
 
-#if defined(__SANITIZE_ADDRESS__)
-constexpr bool k_built_under_asan = true;
-#else
-constexpr bool k_built_under_asan = false;
-#endif
-// The subset in use. It is the build's own fact, so the claims below never read it (Emenda 33).
-constexpr bool k_sanitizer_subset = k_built_under_asan;
+using glintfx::test::k_build_is_slow;
+using glintfx::test::k_slow_build_subset;
+constexpr bool k_sanitizer_subset = k_slow_build_subset;
 
 namespace {
 
 // The exact value of a claim for the build that runs (the build's fact, not the subset in use).
-template <class T> constexpr T by_mode(T full, T asan) { return k_built_under_asan ? asan : full; }
+template <class T> constexpr T by_mode(T full, T asan) { return k_build_is_slow ? asan : full; }
 
 // The exact size of one family, by build mode: the input edges and the filled edges m.
 struct family_size {
@@ -232,10 +229,8 @@ static_assert(k_cost_floor[0] + k_cost_floor[1] + k_cost_floor[2] == 36);
 // (GL-40): the test is registered only as the three records.
 GLINTFX_TEST(corners_cost_families) {
     const glintfx::test::shard_spec shard = glintfx::test::current_shard();
-    std::println(
-        "{}", k_built_under_asan
-                  ? "modo sanitizer: subconjunto declarado, tamanho dividido por 16 em cada familia"
-                  : "modo completo: tamanho cheio");
+    glintfx::test::announce_mode(k_sanitizer_subset, "tamanho dividido por 16 em cada familia",
+                                 "tamanho cheio");
     if (shard.count != k_cost_shards || shard.index >= k_cost_shards) {
         std::println("polygon_corners_cost_test: FALHOU registro {}/{} fora dos {} registros",
                      shard.index, shard.count, k_cost_shards);

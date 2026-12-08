@@ -18,6 +18,7 @@
 #include "draw2d/sweep_wave_result.hpp"
 
 #include "harness/check.hpp"
+#include "harness/slow_build.hpp"
 #include "harness/test_registry.hpp"
 
 // polygon_crossings_test.cpp - R2D-FILL-POLYGON, P4. The sweep: splits, merges, the count against
@@ -48,14 +49,9 @@ int g_cases = 0;
 // The sanitizer subset (Emenda 26, Emenda 28): under AddressSanitizer the two repeated scenes of
 // cost_families go out (grade_65536 repeats floor_of_65536_is_accepted; grade_2^18 is the refused
 // scene that the ceiling executable now holds). Off the sanitizer every case runs.
-#if defined(__SANITIZE_ADDRESS__)
-constexpr bool k_built_under_asan = true;
-#else
-constexpr bool k_built_under_asan = false;
-#endif
-// The subset runs when the BUILD is under ASan. The floor reads the build, never the switch alone:
-// a switch forced on in a normal build must fail the floor (SZ2, Emenda 26).
-constexpr bool k_sanitizer_subset = k_built_under_asan;
+using glintfx::test::k_build_is_slow;
+using glintfx::test::k_slow_build_subset;
+constexpr bool k_sanitizer_subset = k_slow_build_subset;
 
 // Scene floor (Emenda 26, condition 3): a scene is one entry of the sweep list or one cost family.
 // The full run has 19 scenes; the sanitizer subset has 17 (grade_65536 and grade_2^18 out). The
@@ -574,13 +570,8 @@ void cost_families() {
 } // namespace
 
 GLINTFX_TEST(polygon_crossings_sweep) {
-    if (k_sanitizer_subset) {
-        std::println(
-            "modo sanitizer: subconjunto declarado, {} de {} cenas; fora: grade_65536, grade_2^18",
-            k_sanitizer_scenes, k_full_scenes);
-    } else {
-        std::println("modo completo: {} cenas", k_full_scenes);
-    }
+    glintfx::test::announce_mode(k_sanitizer_subset, "sem grade_65536 e grade_2^18",
+                                 "todas as cenas");
     run_scene(two_diagonals_make_four_pieces);
     run_scene(coincident_same_direction_adds_weight);
     run_scene(coincident_opposite_direction_cancels);
@@ -595,7 +586,7 @@ GLINTFX_TEST(polygon_crossings_sweep) {
     run_scene(wave_cost_counts_every_step);
     run_scene(cost_families);
     std::println("polygon_crossings_test: casos={} cenas={}", g_cases, g_scenes);
-    const int expected_scenes = k_built_under_asan ? k_sanitizer_scenes : k_full_scenes;
+    const int expected_scenes = k_build_is_slow ? k_sanitizer_scenes : k_full_scenes;
     if (g_scenes != expected_scenes) {
         std::println("polygon_crossings_test: FALHOU piso de cenas, {} em vez de {}", g_scenes,
                      expected_scenes);

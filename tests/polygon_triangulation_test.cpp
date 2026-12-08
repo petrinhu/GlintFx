@@ -19,6 +19,7 @@
 #include "draw2d/pod_buffer.hpp"
 #include "draw2d/polygon_crossings.hpp"
 #include "draw2d/polygon_triangulation.hpp"
+#include "harness/slow_build.hpp"
 #include "harness/test_registry.hpp"
 #include "polygon_triangulation_oracle.hpp"
 
@@ -349,17 +350,13 @@ void by_hand(std::string_view name, const scene &s, gltfx_fill_rule rule, std::s
 // The sanitizer subset (Emenda 32): under AddressSanitizer the random family keeps its first 25
 // seeds, and the star of 1280 (triangulation_scale_refusal) is left out. Every other case runs
 // whole. The subset is the build's own macro (MSVC defines it too).
-#if defined(__SANITIZE_ADDRESS__)
-constexpr bool k_built_under_asan = true;
-#else
-constexpr bool k_built_under_asan = false;
-#endif
-constexpr bool k_sanitizer_subset = k_built_under_asan;
+using glintfx::test::k_build_is_slow;
+using glintfx::test::k_slow_build_subset;
+constexpr bool k_sanitizer_subset = k_slow_build_subset;
 
 GLINTFX_TEST(triangulation_triangle) {
-    std::println("{}", k_sanitizer_subset ? "modo sanitizer: subconjunto declarado, sementes "
-                                            "aleatorias 1 a 25 e sem a estrela de 1280"
-                                          : "modo completo: todos os casos");
+    glintfx::test::announce_mode(
+        k_sanitizer_subset, "sementes aleatorias 1 a 25 e sem a estrela de 1280", "todos os casos");
     by_hand("triangulo", scene_of({{{0, 0}, {4, 0}, {0, 3}}}), gltfx_fill_rule::nonzero, 1);
 }
 
@@ -655,7 +652,7 @@ constexpr int k_tri_floor_full = 2236678; // measured on the host, full mode (07
 constexpr int k_tri_floor_asan = 942372;  // measured under ASan alone (07/12/2026)
 
 GLINTFX_TEST(triangulation_floor_of_cases) {
-    const int expected = k_built_under_asan ? k_tri_floor_asan : k_tri_floor_full;
+    const int expected = k_build_is_slow ? k_tri_floor_asan : k_tri_floor_full;
     const int got = static_cast<int>(glintfx::test_p7::checks);
     std::println("polygon_triangulation_test: casos={} piso={}", got, expected);
     if (got != expected) {

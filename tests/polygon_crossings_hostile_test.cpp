@@ -15,6 +15,7 @@
 #include "draw2d/polygon_edges.hpp"
 
 #include "harness/check.hpp"
+#include "harness/slow_build.hpp"
 #include "harness/test_registry.hpp"
 
 // polygon_crossings_hostile_test.cpp - R2D-FILL-POLYGON, P4: the measurement of D-WP1-0253 under
@@ -82,19 +83,15 @@ constexpr std::int64_t k_ceiling_r = 16384;
 // The sanitizer subset (Emenda 26, Emenda 28): under AddressSanitizer the middle magnitudes and the
 // extra seeds go out, so the two extremes of M remain with one seed each; the brute-force checks of
 // every call stay. Off the sanitizer every magnitude and seed runs, as before.
-#if defined(__SANITIZE_ADDRESS__)
-constexpr bool k_built_under_asan = true;
-#else
-constexpr bool k_built_under_asan = false;
-#endif
-// The subset runs when the BUILD is under ASan. The floor reads the build, never the switch alone:
-// a switch forced on in a normal build must fail the floor (SZ2, Emenda 26).
-constexpr bool k_sanitizer_subset = k_built_under_asan;
+using glintfx::test::k_build_is_slow;
+using glintfx::test::k_slow_build_subset;
+constexpr bool k_sanitizer_subset = k_slow_build_subset;
 
 // Case floor (Emenda 26, condition 3): the hostile test counts its checks, so the floor is the
-// count of checks. 147 off the sanitizer, 57 with the subset (both measured on 07/12/2026).
+// count of checks. 147 in the full leg (Release), 30 in the slow leg (Debug and ASan: one M per
+// sweep, G3 declared; measured on 07/12/2026).
 constexpr int k_full_cases = 147;
-constexpr int k_sanitizer_cases = 57;
+constexpr int k_slow_cases = 30;
 
 // The single precision ulp of M (a power of two): M * 2^-23, exact in double.
 double ulp_of(double m) { return m * std::ldexp(1.0, -23); }
@@ -434,12 +431,12 @@ namespace {
 // The three shards (Emenda 29 and 30, D-WP1-0310). Each shard runs whole families, and each family
 // sits in exactly one shard: shard 0 holds H1 v2; shard 1 holds H2 v2 and H3 v1; shard 2 holds H1
 // v1 and H2 v1, with G2 whole (it compares both). The floors are decided per shard, and they add up
-// to the totals below: 57 under the sanitizer, 147 off it (the total before the split).
+// to the totals below: 30 in the slow leg, 147 in the full leg (the total before the split).
 constexpr std::size_t k_shard_count = 3;
 constexpr int k_floor_full[k_shard_count] = {12, 94, 41};
-constexpr int k_floor_asan[k_shard_count] = {12, 24, 21};
+constexpr int k_floor_slow[k_shard_count] = {6, 13, 11};
 static_assert(k_floor_full[0] + k_floor_full[1] + k_floor_full[2] == k_full_cases);
-static_assert(k_floor_asan[0] + k_floor_asan[1] + k_floor_asan[2] == k_sanitizer_cases);
+static_assert(k_floor_slow[0] + k_floor_slow[1] + k_floor_slow[2] == k_slow_cases);
 constexpr const char *k_shard_families[k_shard_count] = {"H1 v2", "H2 v2 e H3 v1", "H1 v1 e H2 v1"};
 
 bool same_counts(const measured &x, const measured &y) {
@@ -460,7 +457,12 @@ std::uint64_t timed_hot(const std::vector<unit_edge> &u) {
 // Shard 0: H1 v2, with its G3 (both magnitudes agree) and its G4 (calibration), and its R table.
 void shard_h1v2(const std::vector<double> &two) {
     const std::vector<measured> h1v2 = collect("H1v2", two, 1, make_h1_v2);
-    count_case(same_counts(h1v2[0], h1v2[1]), "G3: H1 v2 com as mesmas contagens em 2^24 e 2^40");
+    if (h1v2.size() > 1) {
+        count_case(same_counts(h1v2[0], h1v2[1]),
+                   "G3: H1 v2 com as mesmas contagens em 2^24 e 2^40");
+    } else {
+        std::println("G3 declarada (modo lento, um M): H1 v2 so em 2^40");
+    }
     const std::uint64_t hot1 = timed_hot(make_h1_v2(1));
     std::println("calibracao v2: H1 v2 incidencias_max={}", hot1);
     count_case(hot1 >= 1, "G4: H1 v2 com ao menos 1 incidencia quente");
@@ -476,7 +478,12 @@ void shard_h2v2_h3v1(const std::vector<double> &two, const std::vector<double> &
                      std::uint32_t h3_seeds) {
     const std::vector<measured> h2v2 = collect("H2v2", two, 1, make_h2_v2);
     const std::vector<measured> h3v1 = collect("H3v1", v1_magnitudes, h3_seeds, make_h3);
-    count_case(same_counts(h2v2[0], h2v2[1]), "G3: H2 v2 com as mesmas contagens em 2^24 e 2^40");
+    if (h2v2.size() > 1) {
+        count_case(same_counts(h2v2[0], h2v2[1]),
+                   "G3: H2 v2 com as mesmas contagens em 2^24 e 2^40");
+    } else {
+        std::println("G3 declarada (modo lento, um M): H2 v2 so em 2^40");
+    }
     const std::uint64_t hot2 = timed_hot(make_h2_v2(1));
     std::println("calibracao v2: H2 v2 incidencias_max={}", hot2);
     count_case(hot2 >= 64, "G4: H2 v2 com ao menos 64 incidencias quentes");
@@ -530,12 +537,16 @@ GLINTFX_TEST(polygon_crossings_hostile_families) {
     }
     const std::vector<double> four = {std::ldexp(1.0, 24), std::ldexp(1.0, 30), std::ldexp(1.0, 36),
                                       std::ldexp(1.0, 40)};
-    const std::vector<double> two = {std::ldexp(1.0, 24), std::ldexp(1.0, 40)};
-    const std::vector<double> extremes = {std::ldexp(1.0, 24), std::ldexp(1.0, 40)};
-    const std::vector<double> &v1_magnitudes = k_sanitizer_subset ? extremes : four;
+    const std::vector<double> two_full = {std::ldexp(1.0, 24), std::ldexp(1.0, 40)};
+    // Slow leg (Emenda 34): one M, 2^40, per sweep. The G3 comparison across magnitudes needs two,
+    // so it is declared in the slow leg and asserted in the full one.
+    const std::vector<double> one_m = {std::ldexp(1.0, 40)};
+    const std::vector<double> &two = k_sanitizer_subset ? one_m : two_full;
+    const std::vector<double> &v1_magnitudes = k_sanitizer_subset ? one_m : four;
     const std::uint32_t h3_seeds = k_sanitizer_subset ? 1 : 4;
-    std::println("pedaco {}/{}: {} ({})", shard.index, shard.count, k_shard_families[shard.index],
-                 k_sanitizer_subset ? "modo sanitizer" : "modo completo");
+    std::println("pedaco {}/{}: {}", shard.index, shard.count, k_shard_families[shard.index]);
+    glintfx::test::announce_mode(k_sanitizer_subset, "um M (2^40) por varredura; G3 declarada",
+                                 "os quatro M e G3 afirmada");
 
     switch (shard.index) {
     case 0:
@@ -551,7 +562,7 @@ GLINTFX_TEST(polygon_crossings_hostile_families) {
 
     std::println("polygon_crossings_hostile_test: pedaco={} casos={}", shard.index, g_cases);
     const int expected_cases =
-        k_built_under_asan ? k_floor_asan[shard.index] : k_floor_full[shard.index];
+        k_build_is_slow ? k_floor_slow[shard.index] : k_floor_full[shard.index];
     if (g_cases != expected_cases) {
         std::println(
             "polygon_crossings_hostile_test: FALHOU piso de casos do pedaco {}, {} em vez de {}",

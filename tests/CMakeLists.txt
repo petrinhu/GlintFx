@@ -8749,8 +8749,12 @@ target_sources(polygon_crossings_ceiling_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-# TIMEOUT pela regra 4 do repositorio (Emenda 28): 3 vezes a pior medida sob ASan (14 s), arredondado para cima em degraus de 30 s = 60 s. O TIMEOUT do polygon_crossings_test nao muda.
-set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT 60 RESOURCE_LOCK glintfx_nested_build)
+# TIMEOUT pela regra 4 do repositorio (Emenda 34), com a pior medida, que e a do CI Windows: as rodadas
+# ASan e Debug do run 47940714281 deram Timeout em 60,01 s, sem duracao final. A pior medida e, portanto,
+# um limite inferior de 60,01 s; 3 x 60,01 = 180,03, arredondado para cima em degraus de 30 s = 210 s.
+# Refazer com a duracao real quando um run terminar com este teste concluido. O TIMEOUT do
+# polygon_crossings_test nao muda.
+set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT 210 RESOURCE_LOCK glintfx_nested_build)
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
 # varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o

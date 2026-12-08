@@ -29,23 +29,20 @@
 #include "draw2d/polygon_piece.hpp"
 #include "draw2d/polygon_triangulation.hpp"
 #include "draw2d/polygon_winding.hpp"
+#include "harness/slow_build.hpp"
 #include "harness/test_registry.hpp"
 #include "polygon_triangulation_oracle.hpp"
 
 // The sanitizer subset (Emenda 32): under AddressSanitizer every scene runs at 1/16 of its size,
 // with the same claims. The subset is the build's own macro (MSVC defines it too).
-#if defined(__SANITIZE_ADDRESS__)
-constexpr bool k_built_under_asan = true;
-#else
-constexpr bool k_built_under_asan = false;
-#endif
-// The subset in use. The claims never read it: they read the build's fact (Emenda 33).
-constexpr bool k_sanitizer_subset = k_built_under_asan;
+using glintfx::test::k_build_is_slow;
+using glintfx::test::k_slow_build_subset;
+constexpr bool k_sanitizer_subset = k_slow_build_subset;
 
 namespace {
 
 // The exact value of a claim for the build that runs (the build's fact, not the subset in use).
-template <class T> constexpr T by_mode(T full, T asan) { return k_built_under_asan ? asan : full; }
+template <class T> constexpr T by_mode(T full, T asan) { return k_build_is_slow ? asan : full; }
 
 using glintfx::gltfx_fill_rule;
 using glintfx::gltfx_vec2_world;
@@ -419,10 +416,8 @@ scene inclined_grid(std::int64_t a, std::int64_t len) {
 } // namespace
 
 GLINTFX_TEST(triangulation_scale_convex) {
-    std::println("{}",
-                 k_built_under_asan
-                     ? "modo sanitizer: subconjunto declarado, tamanho dividido por 16 em cada cena"
-                     : "modo completo: tamanho cheio");
+    glintfx::test::announce_mode(k_sanitizer_subset, "tamanho dividido por 16 em cada cena",
+                                 "tamanho cheio");
     scale_check("convexo_2^16", convex_primitive(k_sanitizer_subset ? 48 : 190),
                 gltfx_fill_rule::nonzero, true, by_mode<std::uint64_t>(68896, 4392), 0);
     std::println("polygon_triangulation_test: casos={}", checks);

@@ -664,10 +664,12 @@ class gltfx_renderer_2d {
     // D-W8-354: texture, paint and rect with the layer; four parameters at most.
     // Proved by: nine_patch_check_test (each reason in this order, each pair of neighbors
     // crossed; 65536 tiles drawn and 65537 refused).
-    // Proved by: renderer_2d_impl_test (over a fake GL: a frame of 65537 tiles under a
-    // turn with a corner out of range is refused as too_many_vertices, the count before
-    // the position; a released texture of another renderer is refused as
-    // texture_not_open).
+    // Proved by: renderer_2d_impl_test (over a fake GL, the crossings the renderer decides
+    // itself: a released texture of another renderer is refused as texture_not_open, not as
+    // texture_other_renderer; a frame of 65537 tiles under a batch transform that takes a
+    // corner out of range is refused as too_many_vertices, not as pixel_position_out_of_range;
+    // and a rotated rectangle with only its bottom-right corner out of range is refused as
+    // pixel_position_out_of_range).
     //
     // Proved by: renderer_2d_impl_test (over a fake GL: a frame is one piece, counted
     // once, drawn or refused; a refused frame sends nothing; the layer; two frames of one

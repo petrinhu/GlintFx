@@ -13140,3 +13140,102 @@ Linhas 112 a 115 e 117 do rascunho, sem reescrever:
 - **Nota para o main, INFERÊNCIA deste registro, não decidida:** a GL-04 exige comportamento igual em todo sistema. Se o descarte sem foco e a volta ao neutro valem também no Windows, a linha `WIN-GAMEPAD`, que anda junto da `GP-EVDEV`, pede o mesmo critério de pronto. Este registro não a tocou.
 - **Custo de reverter, hoje:** só documento. A linha `GP-EVDEV` está Pendente, e não existe código de controle em `src/` nem em `include/` (busca em 06/12: só comentários).
 - **GL-37:** como na D-WP1-0311, é conferência do main; a linha `GP-EVDEV` tem prioridade Média e WSJF 5.33.
+
+## 07/12/2026 - 23:58 | Registro das Emendas 10 a 38 da ordem do R2D-FILL-POLYGON (P5b a P9, N1 e P4 de custo): D-WP1-0313 a D-WP1-0341, com as decisões do líder
+
+- **Numeração:** uma entrada por emenda, na ordem do arquivo `.trabalho/w9b/ordem-fill-polygon-p4-custo.md`, de D-WP1-0313 (Emenda 10) a D-WP1-0341 (Emenda 38). A faixa reservada a este ramo vai até D-WP1-0349; 0342 a 0349 ficam livres. Conferido em 07/12 às 23:58: nenhuma das faixas aparece em `DECISOES_AUTONOMAS.md`, `TODO.md` ou `CHANGELOG.md` antes deste registro.
+- **Decisões do líder dentro destas emendas, com a hora:** a frase de garantia de `fill_polygon` (07/12, 06:13, na Emenda 23); a opção 1 do contorno de 1 ou 2 pontos (Emenda 23, item 6); a divisão dos jobs Windows e o "manter 120 s e medir" do `crossings_test` (07/12, 20:48, na Emenda 35); e os dois `TIMEOUT` do refusal, 150 s e depois 210 s (07/12, 22:42, na Emenda 36, e recalculado na Emenda 38). Todo o resto é do CTO e vai como decisão do CTO, para ratificação.
+- **Estado da D-WP1-0254 (CTO, 05/12, 15:50):** segue aguardando ratificação. Não há resposta do líder registrada para ela neste ramo, então ela não é contada como decidida aqui.
+- **Nota do main sobre a origem:** a opção 1 do contorno degenerado e os dois `TIMEOUT` aprovados vêm da mensagem de coordenação de 07/12, e não de um registro do AskUserQuestion dentro deste ramo; a hora da resposta da opção 1 não consta nos arquivos.
+
+### D-WP1-0313 - Emenda 10 (CTO): critério da partição em peças monótonas (P5b e P5c) (06/12/2026, 09:52)
+- **Quem decidiu:** o CTO, para ratificação. Onde está: `ordem-fill-polygon-p4-custo.md`, linha 931.
+
+### D-WP1-0314 - Emenda 11 (CTO): caso de custo e oráculo aleatório da P5b (06/12/2026, 10:16)
+- **Quem decidiu:** o CTO. Onde está: `ordem-fill-polygon-p4-custo.md`, linha 1179.
+
+### D-WP1-0315 - Emenda 12 (CTO): pisos por parcela e tolerância do oráculo da P5b, medidos (06/12/2026, 11:41)
+- **Quem decidiu:** o CTO. Substitui o passo 3 de (a) e a condição de (b) da Emenda 11. Onde está: linha 1254.
+
+### D-WP1-0316 - Emenda 13 (CTO): piso de visitas e sabotagem linear de verdade (06/12/2026, 11:48)
+- **Quem decidiu:** o CTO, após o erro de `tree_visits >= 2m` apontado pelo implementador. Onde está: linha 1329.
+
+### D-WP1-0317 - Emenda 14 (CTO): laço linear que devolve o mesmo id que `find_below` (06/12/2026, 13:21)
+- **Quem decidiu:** o CTO, com o erro do comparador reconhecido na própria emenda. Onde está: linha 1375.
+
+### D-WP1-0318 - Emenda 15 (CTO): cantos do pinçamento na P5c e cópias das unidades internas no teste (06/12/2026, 13:45)
+- **Quem decidiu:** o CTO. A P5b fechou em `88288814`. Onde está: linha 1417.
+
+### D-WP1-0319 - Emenda 16 (CTO): convenção da varredura de de Berg na P5c-2 (06/12/2026, 17:22)
+- **Quem decidiu:** o CTO, tradução própria de estudo de livro, sem cópia. Onde está: linha 1516.
+
+### D-WP1-0320 - Emenda 17 (CTO): ordem dos cantos num mesmo ponto, com as remoções antes das inserções (06/12/2026, 18:22)
+- **Quem decidiu:** o CTO, corrigindo a suposição da Emenda 16. A P5c-2 foi entregue em `169ff808`. Onde está: linha 1638.
+
+### D-WP1-0321 - Emenda 18 (CTO): critério da P6, triangulação de cada região monótona (06/12/2026, 18:24)
+- **Quem decidiu:** o CTO. Base: `169ff808`. Onde está: linha 1657.
+
+### D-WP1-0322 - Emenda 19 (CTO): critério da P7, a sequência inteira (06/12/2026, 20:02)
+- **Quem decidiu:** o CTO. Base: `0e026f84` (P6). Onde está: linha 1835.
+
+### D-WP1-0323 - Emenda 20 (CTO): ratificação da P7 e critério da P8 (06/12/2026, 22:42)
+- **Quem decidiu:** o CTO. Base: `6f0382c6` (P7). Onde está: linha 2026.
+
+### D-WP1-0324 - Emenda 21 (CTO): os três bloqueios da P8 (07/12/2026, 07:18)
+- **Quem decidiu:** o CTO. Base: a árvore da P8 sobre `6f0382c6`, sem commit. Onde está: linha 2147.
+
+### D-WP1-0325 - Emenda 22 (CTO): critério da P9, o polígono em pixel (07/12/2026, 08:10)
+- **Quem decidiu:** o CTO. Base: `1fba31f5` (P8). Onde está: linha 2198.
+
+### D-WP1-0326 - Emenda 23 (CTO, com decisões do líder): correções da rodada 1 da N1 (07/12/2026, 11:40)
+- **Quem decidiu:** o CTO para o conteúdo; o líder para duas decisões, abaixo. Base: `587be162`, com o main `6bf0b4ec` já mesclado. Onde está: linha 2301.
+- **Decisão do líder, 07/12/2026, 06:13, verbatim:** *"For one call, the triangles the library hands to the card are the same on all supported systems."* Ela é a garantia pública de `fill_polygon`. Fica fora do cabeçalho de `renderer_2d.hpp` até o verde da âncora `polygon_triangulation_test` nas pernas Linux e `windows` (Emenda 20, §3.6).
+- **Decisão do líder, sobre o contorno de 1 ou 2 pontos (item 6 da Emenda 23):** opção 1, "aceitar e escrever no cabeçalho" (recomendada). A frase: *"An outline of one or two points encloses no area: it is accepted, adds nothing to the fill, and does not change the other outlines of the call."* A hora da resposta não consta nos arquivos deste ramo.
+
+### D-WP1-0327 - Emenda 24 (CTO): bloco retido no caso (f) e fechamento sem terceira rodada (07/12/2026, 12:59)
+- **Quem decidiu:** o CTO. Base: `04200451`. Onde está: linha 2387.
+
+### D-WP1-0328 - Emenda 25 (CTO): mutação que derruba a (ii), escolha (a) (07/12/2026, 13:21)
+- **Quem decidiu:** o CTO. Base: `df5bc932`. A (ii) morde. Onde está: linha 2438.
+
+### D-WP1-0329 - Emenda 26 (CTO): tempo do job Sanitizer no PR 31 (07/12/2026, 15:02)
+- **Quem decidiu:** o CTO. Base: `02251861`. Onde está: linha 2473.
+
+### D-WP1-0330 - Emenda 27 (CTO): terceira cena obrigatória e limites do recorte (07/12/2026, 15:14)
+- **Quem decidiu:** o CTO, com o tempo medido pelo main: sob ASan, `polygon_crossings_test` levou 155 s e `polygon_crossings_hostile_test` levou 354 s. Onde está: linha 2531.
+
+### D-WP1-0331 - Emenda 28 (CTO): cena do teto em executável próprio (07/12/2026, 15:24)
+- **Quem decidiu:** o CTO. Base: `95306f14`. Onde está: linha 2562.
+
+### D-WP1-0332 - Emenda 29 (CTO): hostil em dois pedaços (07/12/2026, 16:00)
+- **Quem decidiu:** o CTO, com o tempo medido pelo main: sob ASan, o hostil levou 146 s isolado e 150,3 s no preci. Onde está: linha 2602.
+
+### D-WP1-0333 - Emenda 30 (CTO, aprovada na forma do main): hostil em três pedaços (07/12/2026, 16:01)
+- **Quem decidiu:** o CTO, aprovando a forma proposta pelo main. Onde está: linha 2642.
+
+### D-WP1-0334 - Emenda 31 (CTO): lote dos testes apertados sob ASan (07/12/2026, 17:42)
+- **Quem decidiu:** o CTO. Base: `51a5122f`. CI: run 47904276544. Onde está: linha 2669.
+
+### D-WP1-0335 - Emenda 32 (CTO): soma do job sanitizer e Windows no fio (07/12/2026, 19:10)
+- **Quem decidiu:** o CTO. Base: `1ba2e0fa`. CI: run 47923154284. Onde está: linha 2724.
+
+### D-WP1-0336 - Emenda 33 (CTO): SZ2 do recorte por tamanho (07/12/2026, 20:04)
+- **Quem decidiu:** o CTO. Piso de tamanho, e não a guarda proposta, porque o recorte divide o tamanho da cena. Base: `d1d4c9de`. Onde está: linha 2791.
+
+### D-WP1-0337 - Emenda 34 (CTO): terceiro modo lento e Windows que não fecha (07/12/2026, 20:47)
+- **Quem decidiu:** o CTO. Base: `b6b90aeb`, sem push. CI: run 47940714281. Onde está: linha 2823.
+
+### D-WP1-0338 - Emenda 35 (CTO, com decisão do líder): divisão dos dois jobs Windows (07/12/2026, 20:54)
+- **Decisão do líder, 07/12/2026, 20:48, por AskUserQuestion:** "Dividir em dois jobs (Recomendado)"; e, para o `TIMEOUT` do `crossings_test`, "Manter 120 s e medir (Recomendado)".
+- **Quem decidiu:** o líder, nos dois pontos acima; o restante da emenda é do CTO. Onde está: linha 2906.
+
+### D-WP1-0339 - Emenda 36 (CTO, com decisão do líder): dois defeitos reais da rodada 47960287558 (07/12/2026, 22:42)
+- **Decisão do líder, 07/12/2026, 22:42, por AskUserQuestion:** "Aceitar 150 s (Recomendado)" para o `TIMEOUT` do refusal nos modos lentos.
+- **Quem decidiu:** o líder, no `TIMEOUT`; o restante é do CTO. Base: `ac52d7ef`, a sabotagem que sai antes do conserto. A divisão dos jobs funcionou nas sabotagens S1 e S2. Onde está: linha 2998.
+
+### D-WP1-0340 - Emenda 37 (CTO): guarda de 26 min do Windows Debug resto (07/12/2026, 23:09)
+- **Quem decidiu:** o CTO. O `windows-debug` (resto) mediu 27,6 min no run 47960287558. Base: `b7ba5bf6` e `c469dd6f`. Onde está: linha 3050.
+
+### D-WP1-0341 - Emenda 38 (CTO, com a regra aprovada pelo líder): TIMEOUT do refusal pela medida (07/12/2026, 23:35)
+- **Decisão do líder, 07/12/2026, 22:42, a mesma aprovação da D-WP1-0339:** a regra aprovada diz que, se a medida passasse de 50 s, a mesma regra recalcularia o número. A medida do run 47968458398 foi de 62,14 s no Windows ASan e 55,70 s no Windows Debug, e a regra recalculou para **210 s nos modos lentos**, com `RESOURCE_LOCK glintfx_nested_build`. O modo normal segue em 30 s. Commit: `31a4ebb2`.
+- **Quem decidiu:** o CTO aplicou a regra; o líder aprovou a regra. Onde está: linha 3082.

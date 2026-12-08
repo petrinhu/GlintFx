@@ -13150,3 +13150,11 @@ Linhas 112 a 115 e 117 do rascunho, sem reescrever:
 - **Decisão:** o desvio fica registrado, não reescrito. Não se refaz a ordem da N5a agora. A correção para o futuro é escrever o teste antes do código nas próximas ondas; a N5b segue essa ordem.
 - **Quem decide:** o coordenador e o CTO. Veredito do agente: o vermelho provado contra o corpo neutro não substitui o vermelho de antes do código, e os seis casos verdes são declarados como guardas, não como prova de comportamento novo.
 - **Referências:** R2D-NINEPATCH, N5a, GL-20 (`GODS_LAWS.md`).
+
+### D-WP1-0351 - Prova tardia de vermelho do caso B6 (moldura-base) na N5b-1 (08/12/2026)
+
+- **Fato:** o caso `renderer_2d_impl_nine_patch_a_base_frame_is_eight_quads_in_its_rect_and_one_piece` (B6/B1) passou na primeira execução, com o corpo de `draw_nine_patch` já escrito. Ele não teve vermelho antes do código.
+- **Prova tardia de vermelho:** com o corpo de `draw_nine_patch` neutralizado por um `return` no início, o caso reprova por asserção (rc 1, `renderer_2d_impl_test.cpp:4240`, `pieces_drawn == 1`). Restaurado do cópia salva, `cmp` rc 0, verde rc 0.
+- **Decisão:** o caso morde, mas o vermelho é de sabotagem, não de vermelho-primeiro. Registrado como prova tardia; a ordem da GL-20 continua valendo para os casos seguintes da N5b-1.
+- **Quem decide:** o coordenador e o CTO.
+- **Referências:** R2D-NINEPATCH, N5b-1 (B6, B1), D-WP1-0350, GL-20 (`GODS_LAWS.md`).

@@ -202,6 +202,8 @@ constexpr std::size_t reason_slot(refusal reason) noexcept {
     case refusal::stencil_unavailable:
     case refusal::stale_region:
     case refusal::region_other_atlas:
+    case refusal::invalid_contour_ends:
+    case refusal::too_many_crossings:
         return 9;
     }
     return 9;

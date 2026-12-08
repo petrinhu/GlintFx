@@ -4523,6 +4523,164 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_the_frame_upload_keeps_the_common_recor
     renderer_2d_impl::destroy(renderer);
 }
 
+// N5b-2 B3: a texture that is not open (released: the facade hands a null pointer) is
+// texture_not_open for the renderer that draws it; a texture still open but of another renderer is
+// texture_other_renderer. Both are counted in one frame, in that order.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_released_texture_is_texture_not_open) {
+    reset();
+    renderer_2d_impl *first = make_with_textures();
+    renderer_2d_impl *second = make_with_textures();
+    glintfx::texture_2d_impl *held = texture_sized_of(first, 78U, 16U, 16U);
+    second->begin_frame(gltfx_frame_2d_desc{});
+    second->draw_nine_patch(nullptr, frame_paint(texel(0, 0, 16, 16), base_patch()),
+                            rect(100, 200, 64, 48), k_layer_0);
+    second->draw_nine_patch(held, frame_paint(texel(0, 0, 16, 16), base_patch()),
+                            rect(100, 200, 64, 48), k_layer_0);
+    const auto report = second->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().pieces_refused, std::uint64_t{2});
+        GLINTFX_CHECK_EQ(report.value().pieces_refused_texture_not_open, std::uint64_t{1});
+        GLINTFX_CHECK_EQ(report.value().pieces_refused_texture_other_renderer, std::uint64_t{1});
+        GLINTFX_CHECK(report.value().first_refusal ==
+                      glintfx::gltfx_draw_2d_refusal::texture_not_open);
+        GLINTFX_CHECK(ends_add_up(report.value()));
+    }
+    GLINTFX_CHECK(frame_record().empty());
+    GLINTFX_CHECK(card.draw_counts.empty());
+    glintfx::draw2d::release_texture_object(held);
+    renderer_2d_impl::destroy(first);
+    renderer_2d_impl::destroy(second);
+}
+
+// N5b-2 B4 (errata of the CTO, 08/12, 02:30): the position 9 is checked at the four corners of the
+// rectangle. With a turn of 45 degrees and a scale of 2e38 (the vertex program's range is about
+// 1.70e38 a side), the corners of the unit square are, decided here by hand with c = sqrt(2)/2:
+// top_left (0, 0), top_right (1.41e38, 1.41e38), bottom_right (0, 2.83e38), bottom_left
+// (-1.41e38, 1.41e38). Only the third one, bottom_right, is out of the range.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_corner_out_of_range_refuses_the_frame) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->begin_batch(glintfx::gltfx_transform{
+        .translation = {.x = 0.0, .y = 0.0},
+        .rotation = {.radians = 0.78539816339744831},
+        .scale = {.x = 2.0e38, .y = 2.0e38},
+    });
+    glintfx::gltfx_nine_patch patch{};
+    patch.fill_center = true;
+    renderer->draw_nine_patch(frame, frame_paint(texel(0, 0, 16, 16), patch), rect(0, 0, 1, 1),
+                              k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().pieces_refused_pixel_position_out_of_range,
+                         std::uint64_t{1});
+        GLINTFX_CHECK(report.value().first_refusal ==
+                      glintfx::gltfx_draw_2d_refusal::pixel_position_out_of_range);
+        GLINTFX_CHECK(ends_add_up(report.value()));
+    }
+    GLINTFX_CHECK(frame_record().empty());
+    GLINTFX_CHECK(card.draw_counts.empty());
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-2 B5 (the crossing 8/9): 65537 tiles under the same out-of-range transform are refused as
+// too_many_vertices, the count decided before the position (N4, cell x89); no tile is generated.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_too_many_tiles_with_a_corner_out_of_range_is_too_many) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 1U, 1U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->begin_batch(glintfx::gltfx_transform{
+        .translation = {.x = 0.0, .y = 0.0},
+        .rotation = {.radians = 0.78539816339744831},
+        .scale = {.x = 2.0e38, .y = 2.0e38},
+    });
+    glintfx::gltfx_nine_patch patch{};
+    patch.repeat_horizontal = glintfx::gltfx_nine_patch_repeat::space;
+    patch.repeat_vertical = glintfx::gltfx_nine_patch_repeat::space;
+    patch.fill_center = true;
+    renderer->draw_nine_patch(frame, frame_paint(texel(0, 0, 1, 1), patch), rect(0, 0, 1, 65537),
+                              k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().pieces_refused_too_many_vertices, std::uint64_t{1});
+        GLINTFX_CHECK(report.value().first_refusal ==
+                      glintfx::gltfx_draw_2d_refusal::too_many_vertices);
+        GLINTFX_CHECK(ends_add_up(report.value()));
+    }
+    GLINTFX_CHECK(frame_record().empty());
+    GLINTFX_CHECK(card.draw_counts.empty());
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-2 B8 (P-16): with fill_center set and the rest at its defaults, the four vertices of the
+// middle part carry the nine common fields of draw_texture(), bit for bit, and limits 0 and 1 on
+// both axes. Both calls share the texture, the region, the tint, the rectangle and the layer.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_fill_center_common_fields_equal_draw_texture) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *common = texture_sized_of(renderer, 77U, 16U, 16U);
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    glintfx::gltfx_nine_patch patch{};
+    patch.fill_center = true;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_texture(common, paint_of(texel(0, 0, 16, 16)), rect(10, 20, 30, 40), k_layer_0);
+    renderer->draw_nine_patch(frame, frame_paint(texel(0, 0, 16, 16), patch), rect(10, 20, 30, 40),
+                              k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    const std::vector<unsigned char> common_sent = common_record();
+    const std::vector<unsigned char> frame_sent = frame_record();
+    GLINTFX_CHECK_EQ(common_sent.size(), std::size_t{4 * k_common_stride});
+    GLINTFX_CHECK_EQ(frame_sent.size(), std::size_t{4 * k_frame_stride});
+    std::size_t matched = 0;
+    for (std::size_t v = 0; v < 4 && frame_sent.size() == 4 * k_frame_stride; ++v) {
+        for (std::size_t c = 0; c < 4 && common_sent.size() == 4 * k_common_stride; ++c) {
+            if (std::memcmp(frame_sent.data() + v * k_frame_stride,
+                            common_sent.data() + c * k_common_stride, 9 * sizeof(float)) == 0) {
+                ++matched;
+                break;
+            }
+        }
+        GLINTFX_CHECK(field_of(frame_sent, k_frame_stride, v, 9) == 0.0F);
+        GLINTFX_CHECK(field_of(frame_sent, k_frame_stride, v, 10) == 0.0F);
+        GLINTFX_CHECK(field_of(frame_sent, k_frame_stride, v, 11) == 1.0F);
+        GLINTFX_CHECK(field_of(frame_sent, k_frame_stride, v, 12) == 1.0F);
+    }
+    GLINTFX_CHECK_EQ(matched, std::size_t{4});
+    glintfx::draw2d::release_texture_object(common);
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-2 P-16, the defaults: a frame left at its defaults (cuts at zero, fill_center off) is one
+// piece, counted once as drawn, and it sends nothing to the card.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_frame_left_at_its_defaults_is_drawn_once) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(frame, frame_paint(texel(0, 0, 16, 16), glintfx::gltfx_nine_patch{}),
+                              rect(100, 200, 64, 48), k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().pieces_submitted, std::uint64_t{1});
+        GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
+        GLINTFX_CHECK(ends_add_up(report.value()));
+    }
+    GLINTFX_CHECK(frame_record().empty());
+    GLINTFX_CHECK(common_record().empty());
+    GLINTFX_CHECK(card.draw_counts.empty());
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // fill_polygon (P8, D-WP1-0211): one call is one piece, refused whole and counted once, and the
 // points are read only during the call. The tests read the report and the vertices the card
 // gets.

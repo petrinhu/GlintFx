@@ -105,8 +105,10 @@ void renderer_2d_impl::draw_nine_patch(const texture_2d_impl *texture,
     const std::array<draw2d::nine_patch_piece, 9> parts =
         draw2d::split_nine_patch(paint.region.source, paint.patch, rect);
     const std::uint64_t tiles = draw2d::nine_patch_frame_tile_count(parts, paint.patch);
-    // A frame with no tile adds nothing and is not dropped (the no_tiles case).
+    // A frame with no tile is one piece drawn with nothing sent (P-16, the defaults): counted as
+    // drawn, and it adds no vertex and no draw call.
     if (tiles == 0) {
+        tally.piece_drawn();
         return;
     }
     // The owner check above already refused a null texture; this line states it for the reader

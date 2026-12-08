@@ -9182,15 +9182,17 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
 )
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/textured_quad_corners.cpp")
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
-# TIMEOUT da recusa (Emenda 36, aceito pelo lider em 07/12 22:42): 150 s nos modos lentos (Debug e
-# sanitizer, GLINTFX_SANITIZE definido), 30 s no normal. A recusa leva a varredura ate o teto de 2^17
-# pontos, o mesmo caminho do polygon_crossings_ceiling_test.
+# glintfx-nested-build: heavy - medido no run 47968458398 (Emenda 38): 62,14 s no Windows ASan e 55,70 s
+# no Windows Debug, acima da regua de 40 s; trinco por medicao, como os demais pesados deste arquivo.
+# TIMEOUT pela regra 4 (Emenda 38): 3 x 62,14 s = 186,42 s, arredondado para cima em degraus de 30 s =
+# 210 s nos modos lentos (Debug e sanitizer, GLINTFX_SANITIZE definido); 30 s no normal. A recusa leva
+# a varredura ate o teto de 2^17 pontos, o mesmo caminho do polygon_crossings_ceiling_test.
 if(GLINTFX_SANITIZE)
-  set(glintfx_refusal_timeout 150)
+  set(glintfx_refusal_timeout 210)
 else()
-  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,150,30>")
+  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,210,30>")
 endif()
-set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}")
+set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}" RESOURCE_LOCK glintfx_nested_build)
 
 # R2D-TEXTURE A1 (atlas draw, C1 of docs/auditoria-api-atlas-draw.md): the reasons about who reads an atlas texture,
 # in the order draw_atlas_image() asks them (texture_reader_check.cpp), proved one case per reason.

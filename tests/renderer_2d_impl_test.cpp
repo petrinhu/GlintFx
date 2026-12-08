@@ -4290,6 +4290,65 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_a_mirror_reflects_the_finished_frame) {
     renderer_2d_impl::destroy(renderer);
 }
 
+// N5b-1 B2: a refused frame (negative width) adds no vertex and draws nothing.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_refused_frame_adds_no_vertex_and_draws_nothing) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
+        rect(100, 200, -64, 48), k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_refused, std::uint64_t{1});
+    GLINTFX_CHECK(report.value().first_refusal == glintfx::gltfx_draw_2d_refusal::negative_size);
+    GLINTFX_CHECK(frame_record().empty());
+    GLINTFX_CHECK(card.draw_counts.empty());
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-1 B11: the texture in layer 0 is drawn before the frame in layer 1.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_texture_in_a_lower_layer_is_drawn_before_the_frame) {
+    reset();
+    deleted_textures.clear();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *common = texture_of(renderer, 77U);
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
+        rect(100, 200, 64, 48), k_layer_1);
+    renderer->draw_texture(common, paint_of(whole()), rect(10, 20, 30, 40), k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    GLINTFX_CHECK_EQ(card.texture_at_draw.size(), std::size_t{2});
+    GLINTFX_CHECK(card.texture_at_draw.size() == 2 && card.texture_at_draw[0] == 77U);
+    GLINTFX_CHECK(card.texture_at_draw.size() == 2 && card.texture_at_draw[1] == 78U);
+    glintfx::draw2d::release_texture_object(common);
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-1 B12: two frames on one texture in one layer make ONE draw of sixty-four vertices.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_two_frames_on_one_texture_make_one_draw) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
+        rect(100, 200, 64, 48), k_layer_0);
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
+        rect(200, 200, 64, 48), k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    GLINTFX_CHECK_EQ(card.draw_counts.size(), std::size_t{1});
+    GLINTFX_CHECK_EQ(frame_record().size(), std::size_t{2} * 8 * 4 * k_frame_stride);
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // N5b-1 GUARD (B1-fixture): a frame sent after a common piece does not erase the common record.
 // The mutant that writes the frame into the common buffer (back to one record) must die here.
 GLINTFX_TEST(renderer_2d_impl_nine_patch_the_frame_upload_keeps_the_common_record) {

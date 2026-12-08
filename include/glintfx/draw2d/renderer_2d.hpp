@@ -18,6 +18,7 @@
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
 #include <glintfx/draw2d/image_resolver.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/renderer_2d_desc.hpp>
 #include <glintfx/draw2d/stroke.hpp>
 #include <glintfx/draw2d/texture_2d.hpp>
@@ -635,6 +636,48 @@ class gltfx_renderer_2d {
     // the four mirrors read back texel by texel; the tint over black).
     GLINTFX_API void draw_texture(const gltfx_texture_2d &texture, gltfx_texture_paint paint,
                                   gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
+
+    // Draws the frame `paint.patch`, cut from the region `paint.region` of `texture`, into the
+    // axis-aligned rectangle `rect` (world space, like fill_rect), multiplied by `paint.tint` as
+    // texture_region.hpp says; nine_patch.hpp says how the frame is cut, sized, tiled, mirrored
+    // and sampled. The whole frame is ONE piece, whatever the number of its parts and tiles.
+    // Refused as one piece, counted in the report, never an exception, for the first of these
+    // reasons, in this order:
+    //   - not_a_number, then infinite: a value of the rectangle, of the source region, of the
+    //     tint, of a cut or of a width that is not a finite number;
+    //   - negative_size: the rectangle or the source region with a negative width or height, or
+    //     a negative cut or width;
+    //   - unknown_option: the mirror or a repeat mode is a value outside its enumeration;
+    //   - texture_not_open: the texture is released or was never opened;
+    //   - texture_other_renderer: the texture belongs to another renderer;
+    //   - region_out_of_range: the source rectangle is outside the texture;
+    //   - too_many_vertices: the frame would need more than 65536 tiles, each corner, each
+    //     stretched part and each repetition of a tiled part counting as one;
+    //   - pixel_position_out_of_range: the batch transform takes a corner of the rectangle
+    //     outside the range the drawing program can scale, as for fill_rect.
+    // A refused frame draws nothing, not even the parts that alone would have been valid. A
+    // frame that is drawn is counted in the report as a piece of draw_texture() is, and is
+    // painted in the same order as every other piece (layer, then submission). Frames of one
+    // texture painted one after the other, with nothing between them, share the draw call and
+    // the texture switch of the first of them. A frame never shares a draw call with a piece
+    // that is not a frame, not even one of the same texture.
+    // D-W8-354: texture, paint and rect with the layer; four parameters at most.
+    // Proved by: nine_patch_check_test (each reason in this order, each pair of neighbors
+    // crossed; 65536 tiles drawn and 65537 refused).
+    // Proved by: renderer_2d_impl_test (over a fake GL, the crossings the renderer decides
+    // itself: a released texture of another renderer is refused as texture_not_open, not as
+    // texture_other_renderer; a frame of 65537 tiles under a batch transform that takes a
+    // corner out of range is refused as too_many_vertices, not as pixel_position_out_of_range;
+    // and a rotated rectangle with only its bottom-right corner out of range is refused as
+    // pixel_position_out_of_range).
+    //
+    // Proved by: renderer_2d_impl_test (over a fake GL: a frame is one piece, counted
+    // once, drawn or refused; a refused frame sends nothing; the layer; two frames of one
+    // texture in one draw call with one switch; a draw_texture() piece, a frame and
+    // another draw_texture() piece, all of one texture, in three draw calls in that
+    // order).
+    GLINTFX_API void draw_nine_patch(const gltfx_texture_2d &texture, gltfx_nine_patch_paint paint,
+                                     gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
 
     // Draws the region of `paint.region` from `texture` into a free
     // quadrilateral, with PROJECTIVE interpolation: a straight line of the

@@ -54,6 +54,34 @@ glintfx_add_test(vertex_2d_layout_test)
 # W8 deep verification C4-1 (D-W8-2008): the resolver packets never change shape (D-W8-1247); the
 # static_asserts of image_resolver_layout_test.cpp stop the build if a field is added or retyped.
 glintfx_add_test(image_resolver_layout_test)
+# N1 of the nine-patch frame (R2D-NINEPATCH): the frozen layout of the public value types of
+# draw2d/nine_patch.hpp. See the static_asserts of nine_patch_layout_test.cpp.
+glintfx_add_test(nine_patch_layout_test)
+# N2 of the nine-patch frame (R2D-NINEPATCH): the pure geometry of the nine parts, the shared edges
+# and the fit of the widths (src/draw2d/nine_patch_geometry.cpp). See nine_patch_geometry_test.cpp.
+glintfx_add_test(nine_patch_geometry_test)
+target_include_directories(nine_patch_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_geometry_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+)
+# N3 of the nine-patch frame (R2D-NINEPATCH): the tile of one axis for the four modes and the
+# tile count of the frame (src/draw2d/nine_patch_tiles.cpp). See nine_patch_tiles_test.cpp.
+glintfx_add_test(nine_patch_tiles_test)
+target_include_directories(nine_patch_tiles_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_tiles_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+)
+# N4 of the nine-patch frame (R2D-NINEPATCH): the pure check of one draw call, in the order of
+# the reasons (src/draw2d/nine_patch_check.cpp). See nine_patch_check_test.cpp.
+glintfx_add_test(nine_patch_check_test)
+target_include_directories(nine_patch_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_check.cpp"
+)
 glintfx_add_test(ellipse_test)
 
 # IMG-MODULES (TODO.md, GODS_LAWS.md GL-20): the format constants of the two
@@ -2140,6 +2168,10 @@ add_dependencies(renderer_2d_impl_test glintfx_gl_functions_generated)
 target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_image_resolver.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/image_resolution.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_nine_patch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_check.cpp"
 )
 target_include_directories(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src"

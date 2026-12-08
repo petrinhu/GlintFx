@@ -551,3 +551,65 @@ GLINTFX_TEST(piece_list_a_shadow_keeps_its_role_through_the_sort) {
     GLINTFX_CHECK(list.painted(0).stencil == stencil_role::ordinary);
     GLINTFX_CHECK(list.painted(2).stencil == stencil_role::ordinary);
 }
+
+// ---- N5a: a nine-patch frame is ONE piece of the list, with its tiles in the list's own store
+// ----
+
+namespace {
+using glintfx::draw2d::frame_limits;
+using glintfx::draw2d::frame_piece_input;
+using glintfx::draw2d::frame_quad;
+
+[[nodiscard]] frame_quad frame_tile(float x) {
+    frame_quad quad;
+    quad.corners = quad_corners_pixel{
+        glintfx::gltfx_vec2_screen{x, 0.0F}, glintfx::gltfx_vec2_screen{x + 2.0F, 0.0F},
+        glintfx::gltfx_vec2_screen{x + 2.0F, 2.0F}, glintfx::gltfx_vec2_screen{x, 2.0F}};
+    quad.color = k_red;
+    quad.limits = frame_limits{0.0F, 0.0F, 1.0F, 1.0F};
+    return quad;
+}
+} // namespace
+
+// A frame is one piece with its texture and its tiles; the tiles come back in order.
+GLINTFX_TEST(piece_list_frame_is_one_piece_with_its_tiles_and_its_texture) {
+    piece_list list;
+    const std::array<frame_quad, 3> tiles{frame_tile(0.0F), frame_tile(3.0F), frame_tile(6.0F)};
+    GLINTFX_CHECK(list.add_frame(frame_piece_input{tiles, 7U, true}, 0));
+    GLINTFX_CHECK_EQ(list.size(), std::size_t{1});
+    const glintfx::draw2d::pending_piece &piece = list.painted(0);
+    GLINTFX_CHECK(piece.kind == glintfx::draw2d::piece_kind::frame);
+    GLINTFX_CHECK_EQ(piece.texture, 7U);
+    GLINTFX_CHECK(piece.pixel_art);
+    const auto stored = list.frame_quads(piece);
+    GLINTFX_CHECK_EQ(stored.size(), std::size_t{3});
+    GLINTFX_CHECK(stored[1].corners[0].x == 3.0F);
+    GLINTFX_CHECK(list.frame_quads(list.painted(0)).size() == 3);
+}
+
+// A7 (list): the piece store has room, the frame store does not: the list keeps its size and what
+// it held, and add_frame answers false. After the allocator works again, the next frame is whole.
+GLINTFX_TEST(piece_list_frame_out_of_memory_leaves_the_list_as_it_was) {
+    g_armed = armed_state{};
+    piece_list list(armed());
+    GLINTFX_CHECK(list.reserve(4));
+    g_armed.refuse_all = true;
+    const std::array<frame_quad, 2> tiles{frame_tile(0.0F), frame_tile(3.0F)};
+    GLINTFX_CHECK(!list.add_frame(frame_piece_input{tiles, 1U, false}, 0));
+    GLINTFX_CHECK_EQ(list.size(), std::size_t{0});
+    g_armed.refuse_all = false;
+    GLINTFX_CHECK(list.add_frame(frame_piece_input{tiles, 1U, false}, 0));
+    GLINTFX_CHECK_EQ(list.size(), std::size_t{1});
+    GLINTFX_CHECK_EQ(list.frame_quads(list.painted(0)).size(), std::size_t{2});
+}
+
+// A frame sorts with the other pieces by layer, as any piece does.
+GLINTFX_TEST(piece_list_frame_takes_its_layer_in_paint_order) {
+    piece_list list;
+    const std::array<frame_quad, 1> tiles{frame_tile(0.0F)};
+    GLINTFX_CHECK(list.add_frame(frame_piece_input{tiles, 1U, false}, 1));
+    GLINTFX_CHECK(list.add(marked(20), k_red, 0));
+    list.sort();
+    GLINTFX_CHECK(list.painted(0).kind == glintfx::draw2d::piece_kind::quad);
+    GLINTFX_CHECK(list.painted(1).kind == glintfx::draw2d::piece_kind::frame);
+}

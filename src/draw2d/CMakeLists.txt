@@ -49,6 +49,7 @@ target_sources(glintfx_library PRIVATE
     texture_release_queue.cpp
     texture_2d_facade.cpp
     renderer_2d_facade_textures.cpp
+    renderer_2d_facade_nine_patch.cpp
     projective_quad.cpp
     exact_cross.cpp
     filtered_cross.cpp
@@ -114,6 +115,10 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_impl_shadows.cpp
     renderer_2d_facade_shadows.cpp
     surface_stencil.cpp
+    nine_patch_geometry.cpp
+    nine_patch_tiles.cpp
+    nine_patch_check.cpp
+    renderer_2d_impl_nine_patch.cpp
 )
 
 target_include_directories(glintfx_library PRIVATE "${PROJECT_SOURCE_DIR}/src")

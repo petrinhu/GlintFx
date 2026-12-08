@@ -605,3 +605,145 @@ GLINTFX_TEST(embedded_program_source_declares_a_discard_only_in_the_two_stencil_
     }
     GLINTFX_CHECK_EQ(discards, std::size_t{2});
 }
+
+using glintfx::draw2d::create_frame_program;
+using glintfx::draw2d::embedded_fragment_shader_source;
+using glintfx::draw2d::embedded_vertex_shader_source;
+using glintfx::draw2d::frame_fragment_shader_source;
+using glintfx::draw2d::frame_vertex_shader_source;
+
+// ---- N5a: the frame program (the variant) and the common sources kept as main has them
+// -----------
+
+// A6 (N5a): the common program's two sources are, byte for byte, the ones of main (99ae3fa9). They
+// are copied here from `git show 99ae3fa9:src/draw2d/embedded_program.cpp`: a copy taken from this
+// file would agree with a changed file, so the reference is the main branch and not the file under
+// test. A space changed in either source is a red.
+constexpr char k_main_vertex_source_99ae3fa9[] =
+    "#version 330 core\n"
+    "layout(location = 0) in vec2 a_position;\n"
+    "layout(location = 1) in vec2 a_texcoord;\n"
+    "layout(location = 2) in vec4 a_color;\n"
+    "layout(location = 3) in float a_texcoord_q;\n"
+    "uniform vec2 u_viewport_pixels;\n"
+    "out vec3 v_texcoord;\n"
+    "out vec4 v_color;\n"
+    "void main() {\n"
+    "    vec2 clip = vec2(a_position.x / u_viewport_pixels.x * 2.0 - 1.0,\n"
+    "                     1.0 - a_position.y / u_viewport_pixels.y * 2.0);\n"
+    "    gl_Position = vec4(clip, 0.0, 1.0);\n"
+    "    v_texcoord = vec3(a_texcoord, a_texcoord_q);\n"
+    "    v_color = a_color;\n"
+    "}\n";
+
+constexpr char k_main_fragment_source_99ae3fa9[] =
+    "#version 330 core\n"
+    "in vec3 v_texcoord;\n"
+    "in vec4 v_color;\n"
+    "uniform int u_encode_srgb;\n"
+    "uniform int u_textured;\n"
+    "uniform sampler2D u_texture;\n"
+    "uniform int u_stencil_discard;\n"
+    "out vec4 frag_color;\n"
+    // pixel_art_texel: the technique (a seam band one screen pixel wide, measured with fwidth on
+    // the texel coordinate) was learned by reading prior art, SDL3's pixel-art scale mode (zlib
+    // licence, read on the web, nothing copied; GODS_LAWS.md GL-29). The formula and each of its
+    // limits are derived in docs/auditoria-api-texture-pixel-art.md, section 2.
+    "vec4 pixel_art_texel(vec3 tc) {\n"
+    "    vec2 uv = tc.xy / tc.z;\n"
+    "    vec2 size = vec2(textureSize(u_texture, 0));\n"
+    "    vec2 t = uv * size;\n"
+    "    vec2 base = floor(t) + 0.5;\n"
+    "    vec2 d = t - base;\n"
+    "    vec2 f = fwidth(t);\n"
+    "    vec2 w = clamp(f - 0.125 * f * (1.0 - f), vec2(1.0 / 65536.0), vec2(1.0));\n"
+    "    vec2 r = clamp((d - 0.5) / w + 0.5, 0.0, 1.0);\n"
+    "    vec2 l = clamp((-d - 0.5) / w + 0.5, 0.0, 1.0);\n"
+    "    return textureGrad(u_texture, (base + r - l) / size, dFdx(uv), dFdy(uv));\n"
+    "}\n"
+    "void main() {\n"
+    "    vec4 color = v_color;\n"
+    "    if (u_textured == 1) {\n"
+    "        color *= textureProj(u_texture, v_texcoord);\n"
+    "    }\n"
+    "    if (u_textured == 2) {\n"
+    "        color *= textureProj(u_texture, v_texcoord).a;\n"
+    "    }\n"
+    "    if (u_textured == 3) {\n"
+    "        color *= pixel_art_texel(v_texcoord);\n"
+    "    }\n"
+    "    if (u_textured == 4) {\n"
+    "        color *= pixel_art_texel(v_texcoord).a;\n"
+    "    }\n"
+    "    if (u_stencil_discard == 1 && color.a < 0.5 / 255.0) {\n"
+    "        discard;\n"
+    "    }\n"
+    "    if (u_stencil_discard == 2 && color.a < 1.0 - 0.5 / 255.0) {\n"
+    "        discard;\n"
+    "    }\n"
+    "    if (u_encode_srgb != 0 && color.a > 0.0) {\n"
+    "        vec3 straight = color.rgb / color.a;\n"
+    "        vec3 low = straight * 12.92;\n"
+    "        vec3 high = 1.055 * pow(straight, vec3(1.0 / 2.4)) - 0.055;\n"
+    "        color.rgb = mix(low, high, step(vec3(0.0031308), straight)) * color.a;\n"
+    "    }\n"
+    "    frag_color = color;\n"
+    "}\n";
+
+GLINTFX_TEST(embedded_program_common_sources_are_byte_for_byte_those_of_main) {
+    GLINTFX_CHECK(
+        embedded_vertex_shader_source() ==
+        std::string_view(k_main_vertex_source_99ae3fa9, sizeof(k_main_vertex_source_99ae3fa9) - 1));
+    GLINTFX_CHECK(embedded_fragment_shader_source() ==
+                  std::string_view(k_main_fragment_source_99ae3fa9,
+                                   sizeof(k_main_fragment_source_99ae3fa9) - 1));
+}
+
+// The frame sources declare the fifth attribute, pass the limits flat, take the derivatives before
+// the clamp, and clamp the coordinate between the limits (N5a, the SAMPLING AT THE CUTS rule).
+GLINTFX_TEST(embedded_frame_sources_declare_the_limits_and_clamp_after_the_derivatives) {
+    const std::string_view vertex = frame_vertex_shader_source();
+    const std::string_view fragment = frame_fragment_shader_source();
+    GLINTFX_CHECK(vertex.find("layout(location = 4) in vec4 a_limits;") != std::string_view::npos);
+    GLINTFX_CHECK(vertex.find("flat out vec4 v_limits;") != std::string_view::npos);
+    GLINTFX_CHECK(fragment.find("flat in vec4 v_limits;") != std::string_view::npos);
+    const std::size_t derivative = fragment.find("dFdx(uv)");
+    const std::size_t clamp = fragment.find("clamp(before_clamp, v_limits.xy, v_limits.zw)");
+    GLINTFX_CHECK(derivative != std::string_view::npos);
+    GLINTFX_CHECK(clamp != std::string_view::npos);
+    GLINTFX_CHECK(derivative < clamp);
+    GLINTFX_CHECK(fragment.find("textureGrad(") != std::string_view::npos);
+    // The common texts are not the frame ones (the variant is a second program, not a rewrite).
+    GLINTFX_CHECK(vertex != embedded_vertex_shader_source());
+    GLINTFX_CHECK(fragment != embedded_fragment_shader_source());
+}
+
+// A13 (program part): a frame program refused at its vertex shader leaves no object alive.
+GLINTFX_TEST(embedded_frame_program_refusal_leaves_no_object_alive) {
+    arm();
+    driver.fail_vertex = true;
+    const gl_function_table table = fake_table();
+    const auto result = create_frame_program(table);
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(result.err().rejected_value() == "vertex_shader");
+    GLINTFX_CHECK_EQ(live_shaders(), 0);
+    GLINTFX_CHECK(!driver.program_alive);
+    GLINTFX_CHECK_EQ(driver.programs_created, 0);
+    disarm();
+}
+
+// A13 (program part): a good build and a release leave nothing alive, and the release deletes the
+// frame program.
+GLINTFX_TEST(embedded_frame_program_builds_and_release_deletes_it) {
+    arm();
+    const gl_function_table table = fake_table();
+    auto result = create_frame_program(table);
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(driver.program_alive);
+    embedded_program program = result.value();
+    GLINTFX_CHECK(program.program != 0);
+    destroy_embedded_program(table, program);
+    GLINTFX_CHECK(!driver.program_alive);
+    GLINTFX_CHECK_EQ(live_shaders(), 0);
+    disarm();
+}

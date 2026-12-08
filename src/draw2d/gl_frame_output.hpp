@@ -64,9 +64,13 @@ class gl_frame_output {
   private:
     [[nodiscard]] bool add_piece(const piece_list &pieces, const pending_piece &piece) noexcept;
     void set_draw_uniforms(std::uint32_t width, std::uint32_t height) noexcept;
+    // The frame program's uniforms, set only when a frame is in the batch (N5a): a batch with no
+    // frame sets nothing more than before.
+    void set_frame_uniforms(std::uint32_t width, std::uint32_t height) noexcept;
 
     render::gl_function_table gl;
     embedded_program program;
+    embedded_program frame_program;
     vertex_stream stream;
     triangle_batch batch;
     bool srgb_framebuffer = false;

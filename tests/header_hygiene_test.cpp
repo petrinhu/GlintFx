@@ -154,6 +154,7 @@
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
 #include <glintfx/draw2d/image_resolver.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/renderer_2d.hpp>
 #include <glintfx/draw2d/renderer_2d_desc.hpp>
 #include <glintfx/draw2d/stroke.hpp>
@@ -455,6 +456,65 @@ GLINTFX_TEST(atlas_triangles_use_site_survives_hostile_system_headers) {
     static_cast<void>(draw);
     GLINTFX_CHECK(static_cast<bool>(&glintfx::gltfx_renderer_2d::fill_atlas_triangles));
     GLINTFX_CHECK(static_cast<bool>(&glintfx::gltfx_renderer_2d::fill_indexed_atlas_triangles));
+}
+
+// nine_patch_use_site_survives_hostile_system_headers - N1 of R2D-NINEPATCH
+// (docs/auditoria-api-nine-patch.md, section 11): the public value types of the frame are
+// written as uses under the SAME hostile include order. Each of the 16 members has the type the
+// document gives it, the four repeat modes are written as expressions, and a paint is built.
+GLINTFX_TEST(nine_patch_use_site_survives_hostile_system_headers) {
+    using slices = glintfx::gltfx_nine_patch_slices;
+    using widths = glintfx::gltfx_nine_patch_border_widths;
+    using frame = glintfx::gltfx_nine_patch;
+    using paint = glintfx::gltfx_nine_patch_paint;
+    using repeat = glintfx::gltfx_nine_patch_repeat;
+    static_assert(std::is_same_v<decltype(slices::top), double> &&
+                      std::is_same_v<decltype(slices::right), double> &&
+                      std::is_same_v<decltype(slices::bottom), double> &&
+                      std::is_same_v<decltype(slices::left), double>,
+                  "the four cuts of gltfx_nine_patch_slices are doubles");
+    static_assert(std::is_same_v<decltype(widths::top), double> &&
+                      std::is_same_v<decltype(widths::right), double> &&
+                      std::is_same_v<decltype(widths::bottom), double> &&
+                      std::is_same_v<decltype(widths::left), double>,
+                  "the four widths of gltfx_nine_patch_border_widths are doubles");
+    static_assert(std::is_same_v<decltype(frame::slices), slices> &&
+                      std::is_same_v<decltype(frame::border_widths), widths> &&
+                      std::is_same_v<decltype(frame::repeat_horizontal), repeat> &&
+                      std::is_same_v<decltype(frame::repeat_vertical), repeat> &&
+                      std::is_same_v<decltype(frame::fill_center), bool>,
+                  "gltfx_nine_patch keeps its five members and their types");
+    static_assert(std::is_same_v<decltype(paint::region), glintfx::gltfx_texture_region> &&
+                      std::is_same_v<decltype(paint::patch), frame> &&
+                      std::is_same_v<decltype(paint::tint), glintfx::gltfx_rgba>,
+                  "gltfx_nine_patch_paint keeps its three members and their types");
+
+    const slices cut{1.0, 2.0, 3.0, 4.0};
+    const widths border{5.0, 6.0, 7.0, 8.0};
+    const frame patch{cut, border, repeat::repeat, repeat::rounded, true};
+    const paint built{glintfx::gltfx_texture_region{}, patch,
+                      glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
+    GLINTFX_CHECK(built.patch.repeat_horizontal == repeat::repeat);
+    GLINTFX_CHECK(built.patch.repeat_vertical == repeat::rounded);
+    GLINTFX_CHECK(built.patch.fill_center);
+    GLINTFX_CHECK(static_cast<std::uint8_t>(repeat::stretch) == 0);
+    GLINTFX_CHECK(static_cast<std::uint8_t>(repeat::repeat) == 1);
+    GLINTFX_CHECK(static_cast<std::uint8_t>(repeat::rounded) == 2);
+    GLINTFX_CHECK(static_cast<std::uint8_t>(repeat::space) == 3);
+}
+
+// draw_nine_patch_use_site_survives_hostile_system_headers - N5b-2 B14 (the method of
+// R2D-NINEPATCH): the call and its paint struct are written as uses under the same hostile include
+// order as the case above. Compiled and never called; the member-pointer check proves the name is a
+// member.
+GLINTFX_TEST(draw_nine_patch_use_site_survives_hostile_system_headers) {
+    const auto draw = [](glintfx::gltfx_renderer_2d &renderer,
+                         const glintfx::gltfx_texture_2d &texture) {
+        renderer.draw_nine_patch(texture, glintfx::gltfx_nine_patch_paint{},
+                                 glintfx::gltfx_rect_world{}, glintfx::gltfx_draw_layer{});
+    };
+    static_cast<void>(draw);
+    GLINTFX_CHECK(static_cast<bool>(&glintfx::gltfx_renderer_2d::draw_nine_patch));
 }
 
 // core_error_use_sites_survive_hostile_system_headers - CE-8 finding:

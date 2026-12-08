@@ -17,6 +17,7 @@
 #include <glintfx/draw2d/draw_layer.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/stroke.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
 #include <glintfx/draw2d/vertex_2d.hpp>
@@ -184,6 +185,9 @@ struct renderer_2d_impl {
     // source outside it), then the shape (degenerate_quad, the quadrilateral only), then the pixel
     // range; refused whole and counted once, or kept as one textured quad. The rectangle reads the
     // texture affinely (q = 1); the quadrilateral projectively (projective_quad.hpp).
+    // N5b-1 (stub, neutral body until the frame path is implemented).
+    void draw_nine_patch(const texture_2d_impl *texture, const gltfx_nine_patch_paint &paint,
+                         const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
     void draw_texture(const texture_2d_impl *texture, const gltfx_texture_paint &paint,
                       const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
     void draw_texture_quad(const texture_2d_impl *texture, const gltfx_texture_paint &paint,
@@ -317,6 +321,9 @@ struct renderer_2d_impl {
     draw2d::piece_list pieces;
     draw2d::frame_tally tally;
     draw2d::pixel_affine affine;
+    // The allocator of the frame's scratch (N5b-1): the same one as the piece storage, copied here
+    // because piece_list keeps its own copy private.
+    draw2d::batch_allocator scratch_allocator = draw2d::default_batch_allocator();
     std::uint32_t surface_width = 0;
     std::uint32_t surface_height = 0;
     // What surface_has_stencil() answered in create() (D-W8-1328): read once, the surface of a

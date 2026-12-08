@@ -21,6 +21,7 @@
 #include <glintfx/core/log/event.hpp>
 #include <glintfx/core/log/sink.hpp>
 #include <glintfx/core/segment.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/stroke.hpp>
 
 #include "draw2d/renderer_2d_impl.hpp"
@@ -4132,5 +4133,117 @@ GLINTFX_TEST(renderer_2d_impl_fill_indexed_textured_triangles_reads_lists_only_d
     GLINTFX_CHECK(sent_vertex(3, 0) == 0.0F && sent_vertex(3, 1) == 8.0F);
     GLINTFX_CHECK((sent_indices() == std::vector<std::uint32_t>{0U, 1U, 2U, 0U, 2U, 3U}));
     glintfx::draw2d::release_texture_object(texture);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// ---- R2D-NINEPATCH N5b-1: the frame through renderer_2d_impl::draw_nine_patch() ----------------
+
+namespace {
+
+constexpr std::size_t k_frame_stride = 52; // 9 common floats, then the 4 limits (N5a)
+constexpr std::size_t k_common_stride = 36;
+
+glintfx::texture_2d_impl *texture_sized_of(renderer_2d_impl *renderer, GLuint name,
+                                           std::uint32_t width, std::uint32_t height) {
+    return new glintfx::texture_2d_impl{
+        .access = renderer->texture_access(),
+        .gl_name = name,
+        .width = width,
+        .height = height,
+        .filter = glintfx::gltfx_texture_filter::linear,
+        .reduced_levels = 0U,
+    };
+}
+
+glintfx::gltfx_nine_patch_paint
+frame_paint(glintfx::gltfx_rect_texel source, glintfx::gltfx_nine_patch patch,
+            gltfx_texture_mirror mirror = gltfx_texture_mirror::none) {
+    return glintfx::gltfx_nine_patch_paint{glintfx::gltfx_texture_region{source, mirror}, patch,
+                                           glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
+}
+
+// The base frame of N5b: cuts 1, 2, 3, 4 (top, right, bottom, left) and widths 2, 4, 6, 8.
+glintfx::gltfx_nine_patch base_patch() {
+    glintfx::gltfx_nine_patch patch{};
+    patch.slices = {1.0, 2.0, 3.0, 4.0};
+    patch.border_widths = {2.0, 4.0, 6.0, 8.0};
+    return patch;
+}
+
+// The record of the FRAME buffer: the sent bytes whose size is a whole number of 52-byte vertices
+// and not of 36-byte ones (the common buffer). Empty when no frame was sent.
+std::vector<unsigned char> frame_record() {
+    for (const auto &entry : card.sent_by_buffer) {
+        const std::size_t size = entry.second.size();
+        if (size > 0 && size % k_frame_stride == 0 && size % k_common_stride != 0) {
+            return entry.second;
+        }
+    }
+    return {};
+}
+
+// The record of the COMMON buffer: the one whose size is a whole number of 36-byte vertices and
+// not of 52-byte ones. Empty when nothing common was sent.
+std::vector<unsigned char> common_record() {
+    for (const auto &entry : card.sent_by_buffer) {
+        const std::size_t size = entry.second.size();
+        if (size > 0 && size % k_common_stride == 0 && size % k_frame_stride != 0) {
+            return entry.second;
+        }
+    }
+    return {};
+}
+
+glintfx::gltfx_rect_texel texel(double x, double y, double w, double h) {
+    return glintfx::gltfx_rect_texel{{x, y}, {w, h}};
+}
+
+float field_of(const std::vector<unsigned char> &bytes, std::size_t stride, std::size_t vertex,
+               std::size_t field) {
+    float value = -12345.0F;
+    const std::size_t at = vertex * stride + field * sizeof(float);
+    if (at + sizeof(float) <= bytes.size()) {
+        std::memcpy(&value, bytes.data() + at, sizeof(float));
+    }
+    return value;
+}
+
+} // namespace
+
+// N5b-1 (B2 precondition): a null texture is refused as texture_not_open, never read.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_null_texture_is_refused_before_it_is_read) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(nullptr, frame_paint(texel(0, 0, 16, 16), base_patch()),
+                              rect(100, 200, 64, 48), k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_refused, std::uint64_t{1});
+    GLINTFX_CHECK(report.value().first_refusal == glintfx::gltfx_draw_2d_refusal::texture_not_open);
+    GLINTFX_CHECK(card.draw_counts.empty());
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-1 GUARD (B1-fixture): a frame sent after a common piece does not erase the common record.
+// The mutant that writes the frame into the common buffer (back to one record) must die here.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_the_frame_upload_keeps_the_common_record) {
+    reset();
+    deleted_textures.clear();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *common = texture_of(renderer, 77U);
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_texture(common, paint_of(whole()), rect(10, 20, 30, 40), k_layer_0);
+    renderer->draw_nine_patch(frame, frame_paint(texel(0, 0, 16, 16), base_patch()),
+                              rect(100, 200, 64, 48), k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    const std::vector<unsigned char> common_sent = common_record();
+    GLINTFX_CHECK_EQ(common_sent.size(), std::size_t{4 * k_common_stride});
+    GLINTFX_CHECK(field_of(common_sent, k_common_stride, 0, 0) == 10.0F);
+    GLINTFX_CHECK(!frame_record().empty());
+    glintfx::draw2d::release_texture_object(common);
+    glintfx::draw2d::release_texture_object(frame);
     renderer_2d_impl::destroy(renderer);
 }

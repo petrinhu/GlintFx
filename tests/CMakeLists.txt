@@ -2146,6 +2146,10 @@ add_dependencies(renderer_2d_impl_test glintfx_gl_functions_generated)
 target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_image_resolver.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/image_resolution.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_nine_patch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_check.cpp"
 )
 target_include_directories(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src"

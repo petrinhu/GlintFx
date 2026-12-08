@@ -4647,29 +4647,32 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_too_many_tiles_with_a_corner_out_of_ran
 }
 
 // N5b-2 B8 (P-16): with fill_center set and the rest at its defaults, the four vertices of the
-// middle part carry the nine common fields of draw_texture(), bit for bit, and limits 0 and 1 on
-// both axes. Both calls share the texture, the region, the tint, the rectangle and the layer.
+// middle part carry the nine common fields of draw_texture(), bit for bit, each one matched to a
+// DIFFERENT vertex of draw_texture(), and limits 0 and 1 on both axes. The rectangle is fractional,
+// so a far edge computed in float does not match the double one. One texture serves both calls.
 GLINTFX_TEST(renderer_2d_impl_nine_patch_fill_center_common_fields_equal_draw_texture) {
     reset();
     renderer_2d_impl *renderer = make_with_textures();
-    glintfx::texture_2d_impl *common = texture_sized_of(renderer, 77U, 16U, 16U);
-    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    glintfx::texture_2d_impl *texture = texture_sized_of(renderer, 77U, 16U, 16U);
     glintfx::gltfx_nine_patch patch{};
     patch.fill_center = true;
+    const glintfx::gltfx_rect_world box = rect(26.835, 14.752, 30.253, 14.621);
     renderer->begin_frame(gltfx_frame_2d_desc{});
-    renderer->draw_texture(common, paint_of(texel(0, 0, 16, 16)), rect(10, 20, 30, 40), k_layer_0);
-    renderer->draw_nine_patch(frame, frame_paint(texel(0, 0, 16, 16), patch), rect(10, 20, 30, 40),
-                              k_layer_0);
+    renderer->draw_texture(texture, paint_of(texel(0, 0, 16, 16)), box, k_layer_0);
+    renderer->draw_nine_patch(texture, frame_paint(texel(0, 0, 16, 16), patch), box, k_layer_0);
     GLINTFX_CHECK(renderer->finish_frame().has_value());
     const std::vector<unsigned char> common_sent = common_record();
     const std::vector<unsigned char> frame_sent = frame_record();
     GLINTFX_CHECK_EQ(common_sent.size(), std::size_t{4 * k_common_stride});
     GLINTFX_CHECK_EQ(frame_sent.size(), std::size_t{4 * k_frame_stride});
+    std::array<bool, 4> taken{};
     std::size_t matched = 0;
     for (std::size_t v = 0; v < 4 && frame_sent.size() == 4 * k_frame_stride; ++v) {
         for (std::size_t c = 0; c < 4 && common_sent.size() == 4 * k_common_stride; ++c) {
-            if (std::memcmp(frame_sent.data() + v * k_frame_stride,
+            if (!taken[c] &&
+                std::memcmp(frame_sent.data() + v * k_frame_stride,
                             common_sent.data() + c * k_common_stride, 9 * sizeof(float)) == 0) {
+                taken[c] = true;
                 ++matched;
                 break;
             }
@@ -4680,8 +4683,7 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_fill_center_common_fields_equal_draw_te
         GLINTFX_CHECK(field_of(frame_sent, k_frame_stride, v, 12) == 1.0F);
     }
     GLINTFX_CHECK_EQ(matched, std::size_t{4});
-    glintfx::draw2d::release_texture_object(common);
-    glintfx::draw2d::release_texture_object(frame);
+    glintfx::draw2d::release_texture_object(texture);
     renderer_2d_impl::destroy(renderer);
 }
 

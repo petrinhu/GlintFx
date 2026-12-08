@@ -105,12 +105,23 @@ void renderer_2d_impl::draw_nine_patch(const texture_2d_impl *texture,
     const std::array<draw2d::nine_patch_piece, 9> parts =
         draw2d::split_nine_patch(paint.region.source, paint.patch, rect);
     const std::uint64_t tiles = draw2d::nine_patch_frame_tile_count(parts, paint.patch);
+    // A frame with no tile adds nothing and is not dropped (the no_tiles case).
+    if (tiles == 0) {
+        return;
+    }
+    // The owner check above already refused a null texture; this line states it for the reader
+    // and for the analyzer, which reads the extent below.
+    if (texture == nullptr) {
+        tally.piece_refused(gltfx_draw_2d_refusal::texture_not_open);
+        return;
+    }
     const auto texture_width = static_cast<double>(texture->width);
     const auto texture_height = static_cast<double>(texture->height);
     const std::array<draw2d::nine_patch_part_tiles, 9> lengths =
         draw2d::nine_patch_tile_lengths(parts);
     draw2d::pod_buffer<draw2d::frame_quad> scratch{};
-    if (!draw2d::ensure_room(scratch_allocator, scratch, static_cast<std::size_t>(tiles))) {
+    if (!draw2d::ensure_room(scratch_allocator, scratch, static_cast<std::size_t>(tiles)) ||
+        scratch.data == nullptr) {
         tally.piece_dropped_out_of_memory();
         return;
     }

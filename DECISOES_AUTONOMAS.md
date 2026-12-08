@@ -13140,3 +13140,13 @@ Linhas 112 a 115 e 117 do rascunho, sem reescrever:
 - **Nota para o main, INFERÊNCIA deste registro, não decidida:** a GL-04 exige comportamento igual em todo sistema. Se o descarte sem foco e a volta ao neutro valem também no Windows, a linha `WIN-GAMEPAD`, que anda junto da `GP-EVDEV`, pede o mesmo critério de pronto. Este registro não a tocou.
 - **Custo de reverter, hoje:** só documento. A linha `GP-EVDEV` está Pendente, e não existe código de controle em `src/` nem em `include/` (busca em 06/12: só comentários).
 - **GL-37:** como na D-WP1-0311, é conferência do main; a linha `GP-EVDEV` tem prioridade Média e WSJF 5.33.
+
+### D-WP1-0350 - Desvio da GL-20 (TDD estrito) na N5a da moldura de nove pedaços: produção antes do vermelho dos casos novos (08/12/2026)
+
+- **Fato:** o código de produção da N5a (vértice de 52 bytes, segundo buffer, variante do programa, armazém de moldura na lista de peças, arranjo de moldura) foi escrito ANTES dos casos novos de teste. O vermelho dos casos novos não foi observado na ordem que a GL-20 exige.
+- **Prova de vermelho feita depois, na árvore descartável `w9b/n5a-red`:**
+  - vermelho 1: com os dez arquivos de produção de `src/draw2d/` devolvidos ao `b648ac52`, o build dos quatro alvos de teste reprova (rc 1, símbolos `draw_buffer`, `frame_limits`, `frame_quad` e `frame_vertex` não declarados).
+  - vermelho 2: com as assinaturas da N5a e corpos neutros, o build passa (rc 0). Dos 19 casos novos, 14 reprovam por asserção (rc 1) e 5 passam (rc 0): `triangle_batch_frame_vertex_is_52_bytes_with_the_common_nine_floats_first` (prova de tipo), `triangle_batch_frame_with_no_tiles_adds_nothing_and_is_not_dropped`, `vertex_stream_a_batch_with_no_frame_sends_nothing_to_the_second_buffer`, `embedded_frame_program_builds_and_release_deletes_it` e `embedded_frame_program_refusal_leaves_no_object_alive` (estes dois com corpo neutro que devolve o programa comum), e `embedded_program_common_sources_are_byte_for_byte_those_of_main` (guarda das fontes comuns). Os cinco não observaram vermelho e ficam declarados como tal.
+- **Decisão:** o desvio fica registrado, não reescrito. Não se refaz a ordem da N5a agora. A correção para o futuro é escrever o teste antes do código nas próximas ondas; a N5b segue essa ordem.
+- **Quem decide:** o coordenador e o CTO. Veredito do agente: o vermelho provado contra o corpo neutro não substitui o vermelho de antes do código, e os cinco casos verdes são declarados como guardas, não como prova de comportamento novo.
+- **Referências:** R2D-NINEPATCH, N5a, GL-20 (`GODS_LAWS.md`).

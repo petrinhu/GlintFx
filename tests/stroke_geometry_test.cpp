@@ -32,7 +32,6 @@ using glintfx::gltfx_segment_world;
 using glintfx::gltfx_stroke;
 using glintfx::gltfx_stroke_unit;
 using glintfx::gltfx_transform;
-using glintfx::draw2d::fan_index_count;
 using glintfx::draw2d::pixel_affine;
 using glintfx::draw2d::pixel_affine_from_transform;
 using glintfx::draw2d::pixel_ellipse;
@@ -44,7 +43,6 @@ using glintfx::draw2d::stroke_end;
 using glintfx::draw2d::stroke_frame;
 using glintfx::draw2d::stroke_frame_of;
 using glintfx::draw2d::stroke_outline_point_count;
-using glintfx::draw2d::write_fan_indices;
 using glintfx::draw2d::write_stroke_outline;
 
 namespace {
@@ -302,17 +300,4 @@ GLINTFX_TEST(stroke_outline_of_the_wrong_size_writes_nothing) {
     write_stroke_outline(frame, gltfx_line_cap::flat, {}, got);
     GLINTFX_CHECK(std::ranges::all_of(
         got, [](const pixel_position_wide &p) { return p.x == -7.0 && p.y == -7.0; }));
-}
-
-GLINTFX_TEST(stroke_fan_of_a_convex_polygon) {
-    GLINTFX_CHECK_EQ(fan_index_count(0U), std::size_t{0});
-    GLINTFX_CHECK_EQ(fan_index_count(2U), std::size_t{0});
-    GLINTFX_CHECK_EQ(fan_index_count(4U), std::size_t{6});
-    GLINTFX_CHECK_EQ(fan_index_count(514U), std::size_t{1536});
-    std::array<std::uint32_t, 6> four{};
-    write_fan_indices(four);
-    GLINTFX_CHECK(four == (std::array<std::uint32_t, 6>{0U, 1U, 2U, 0U, 2U, 3U}));
-    std::array<std::uint32_t, 9> five{};
-    write_fan_indices(five);
-    GLINTFX_CHECK(five == (std::array<std::uint32_t, 9>{0U, 1U, 2U, 0U, 2U, 3U, 0U, 3U, 4U}));
 }

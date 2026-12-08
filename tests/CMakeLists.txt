@@ -1790,6 +1790,14 @@ target_sources(stroke_geometry_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
 
+# R2D-SHAPES W9-B STROKE-FAN-ATOM: the two fans (polygon and rim) that the line, the ellipses and their outline share.
+# No GL, no window.
+glintfx_add_test(fan_indices_test)
+target_include_directories(fan_indices_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(fan_indices_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp"
+)
+
 glintfx_add_test(stroke_line_pixels_test)
 target_include_directories(stroke_line_pixels_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(stroke_line_pixels_test PRIVATE
@@ -1799,6 +1807,8 @@ target_sources(stroke_line_pixels_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
+
+target_sources(stroke_line_pixels_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
 
 # R2D-SHAPES S4, etapa A: the pure atoms of stroke_rect(): the check of one call, the two polygons of the
 # outline and its triangles, and the outline as pixel triangles. No GL, no window.
@@ -1866,6 +1876,8 @@ target_sources(ellipse_outline_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
 
+target_sources(ellipse_outline_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
+
 glintfx_add_test(ellipse_pixels_test)
 target_include_directories(ellipse_pixels_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(ellipse_pixels_test PRIVATE
@@ -1877,6 +1889,7 @@ target_sources(ellipse_pixels_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
+target_sources(ellipse_pixels_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
 
 # R2D-TEXTURE T4b, etapa A: the pure atoms of the textured drawing: the weights that make a quadrilateral projective,
 # where the corners read the texture (with the mirroring), and the checks of one call. No GL, no window.
@@ -2252,6 +2265,9 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_geometry.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
 )
+
+# R2D-SHAPES W9-B STROKE-FAN-ATOM: the line and the ellipses reach the two fans of fan_indices.hpp.
+target_sources(renderer_2d_impl_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
 
 # R2D-TEXTURE T3, etapa A: the frame machine holds the textures destroyed while a frame is open and releases
 # them when it ends (D-W8-288), so this target compiles the queue and the release.
@@ -9194,6 +9210,7 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_release_queue.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_release.cpp"
 )
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"

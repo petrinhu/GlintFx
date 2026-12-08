@@ -13141,6 +13141,21 @@ Linhas 112 a 115 e 117 do rascunho, sem reescrever:
 - **Custo de reverter, hoje:** só documento. A linha `GP-EVDEV` está Pendente, e não existe código de controle em `src/` nem em `include/` (busca em 06/12: só comentários).
 - **GL-37:** como na D-WP1-0311, é conferência do main; a linha `GP-EVDEV` tem prioridade Média e WSJF 5.33.
 
+### D-WP1-0352 - Ratificação do K2-N5a pelo líder (08/12/2026, 07:45)
+
+- **Fato:** o líder ratificou o K2-N5a às 07:45 de 08/12/2026, com a palavra "Ratifico", transmitida pelo coordenador. Os polígonos (fill_polygon) já estão no main (c7fb82d1).
+- **Decisão:** a N5b-2 abre sobre o ramo `w9b-ninepatch` depois do merge do `origin/main` (commit de merge 266e364a), que incorpora os polígonos e a ratificação.
+- **Quem decide:** o líder, por ratificação; coordenador registra.
+- **Referências:** R2D-NINEPATCH, N5a (K2), N5b-2.
+
+### D-WP1-0353 - Desvio do commit 3d49df86 (N5b-1): as linhas Proved by na fachada (08/12/2026)
+
+- **Fato:** o commit 3d49df86 (fachada de draw_nine_patch) contém também as dez linhas `Proved by:` de `nine_patch.hpp` (P-01, P-03, P-04, P-06, P-08, P-09, P-11, P-14, P-15), além da linha de P-20 em `renderer_2d.hpp`. A mensagem do commit descreve só a fachada e não as menciona.
+- **Causa:** o índice ainda tinha `nine_patch.hpp` de uma tentativa anterior, e `git commit -F` commita tudo o que está no índice; o índice não foi limpado antes do commit.
+- **Decisão do coordenador:** opção (a), manter o 3d49df86 como está, sem reset e sem reescrever o ramo. Registro do desvio aqui, no commit da N5b-2. Daqui em diante, `git diff --cached --stat` antes de todo commit.
+- **Quem decide:** o coordenador.
+- **Referências:** R2D-NINEPATCH, N5b-1, D-WP1-0350, D-WP1-0351.
+
 ### D-WP1-0350 - Desvio da GL-20 (TDD estrito) na N5a da moldura de nove pedaços: produção antes do vermelho dos casos novos (08/12/2026)
 
 - **Fato:** o código de produção da N5a (vértice de 52 bytes, segundo buffer, variante do programa, armazém de moldura na lista de peças, arranjo de moldura) foi escrito ANTES dos casos novos de teste. O vermelho dos casos novos não foi observado na ordem que a GL-20 exige.

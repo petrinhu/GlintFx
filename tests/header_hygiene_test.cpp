@@ -503,6 +503,20 @@ GLINTFX_TEST(nine_patch_use_site_survives_hostile_system_headers) {
     GLINTFX_CHECK(static_cast<std::uint8_t>(repeat::space) == 3);
 }
 
+// draw_nine_patch_use_site_survives_hostile_system_headers - N5b-2 B14 (the method of
+// R2D-NINEPATCH): the call and its paint struct are written as uses under the same hostile include
+// order as the case above. Compiled and never called; the member-pointer check proves the name is a
+// member.
+GLINTFX_TEST(draw_nine_patch_use_site_survives_hostile_system_headers) {
+    const auto draw = [](glintfx::gltfx_renderer_2d &renderer,
+                         const glintfx::gltfx_texture_2d &texture) {
+        renderer.draw_nine_patch(texture, glintfx::gltfx_nine_patch_paint{},
+                                 glintfx::gltfx_rect_world{}, glintfx::gltfx_draw_layer{});
+    };
+    static_cast<void>(draw);
+    GLINTFX_CHECK(static_cast<bool>(&glintfx::gltfx_renderer_2d::draw_nine_patch));
+}
+
 // core_error_use_sites_survive_hostile_system_headers - CE-8 finding:
 // closes the documented "no live target for USE-SITE collision" gap
 // above, for CORE-ERROR specifically. Every frozen public identifier

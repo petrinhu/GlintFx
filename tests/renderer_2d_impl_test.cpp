@@ -4384,6 +4384,56 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_the_frame_variant_sends_its_four_unifor
     renderer_2d_impl::destroy(renderer);
 }
 
+// N5b-1 B1 (out of memory): an allocator that fails once armed. The renderer is built disarmed;
+// the failure comes only in the frame's scratch growth, after begin_frame.
+bool g_fail_growth = false;
+
+void *failing_reallocate(void *block, std::size_t bytes) noexcept {
+    if (g_fail_growth && bytes > 0) {
+        return nullptr;
+    }
+    return glintfx::heap_c::reallocate(block, bytes);
+}
+
+void failing_release(void *block) noexcept { glintfx::heap_c::release(block); }
+
+renderer_2d_impl *make_with_failing_allocator() {
+    gl_function_table table = fake_table();
+    table.glDeleteTextures = &f_delete_textures;
+    renderer_2d_options options{true, 16};
+    options.allocator = glintfx::draw2d::batch_allocator{&failing_reallocate, &failing_release};
+    auto created = renderer_2d_impl::create(fake_host(), table, options);
+    GLINTFX_CHECK(created.has_value());
+    return created.has_value() ? created.value() : nullptr;
+}
+
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_frame_that_cannot_grow_its_scratch_is_dropped) {
+    reset();
+    deleted_textures.clear();
+    g_fail_growth = false;
+    renderer_2d_impl *renderer = make_with_failing_allocator();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    g_fail_growth = true;
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
+        rect(100, 200, 64, 48), k_layer_0);
+    g_fail_growth = false;
+    const auto report = renderer->finish_frame();
+    // The tally reports a frame with a memory drop as out_of_memory (frame_report_tally.cpp).
+    GLINTFX_CHECK(report.has_error());
+    if (report.has_error()) {
+        GLINTFX_CHECK(report.err().code() == gltfx_err_code::out_of_memory);
+    }
+    const auto last = renderer->last_frame_report();
+    GLINTFX_CHECK_EQ(last.pieces_dropped_out_of_memory, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(last.pieces_drawn, std::uint64_t{0});
+    GLINTFX_CHECK(frame_record().empty());
+    GLINTFX_CHECK(card.draw_counts.empty());
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // N5b-1 B2: a refused frame (negative width) adds no vertex and draws nothing.
 GLINTFX_TEST(renderer_2d_impl_nine_patch_a_refused_frame_adds_no_vertex_and_draws_nothing) {
     reset();

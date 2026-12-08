@@ -13141,6 +13141,29 @@ Linhas 112 a 115 e 117 do rascunho, sem reescrever:
 - **Custo de reverter, hoje:** só documento. A linha `GP-EVDEV` está Pendente, e não existe código de controle em `src/` nem em `include/` (busca em 06/12: só comentários).
 - **GL-37:** como na D-WP1-0311, é conferência do main; a linha `GP-EVDEV` tem prioridade Média e WSJF 5.33.
 
+### D-WP1-0354 - Desvio da GL-20 na N5b-2: casos B3, B4, B5 e B8 verdes na primeira execução (08/12/2026)
+
+- **Fato:** os casos B3 (textura liberada), B4 (canto fora do alcance sob rotação de 45°), B5 (65537 ladrilhos sob a mesma rotação) e B8 (campos comuns de fill_center iguais aos de draw_texture()) passaram na primeira execução. O comportamento já estava no código da N5b-1, então não houve vermelho observado antes do verde desses quatro casos.
+- **Prova substituta, com dois rc:** sabotagens em `src/draw2d/renderer_2d_impl_nine_patch.cpp`, cada uma com o teste reprovando (ctest rc 8): (i) B4 sem a conferência do alcance, com `&& false` (a forma sem `&& false` reprova a compilação sob `-Werror`, rc 1, e foi refeita); (ii) B4 conferindo só o primeiro canto; (iii) B5 com o alcance conferido antes da contagem; (iv) B3 com o dono lido antes do nulo (morte por ponteiro nulo); (v) B8 com o limite de espessura deslocado para 0,999. A cópia restaurada foi conferida com `cmp`: idêntica nas cinco; a suíte voltou verde.
+- **Decisão:** registrado como guarda verde com morte por sabotagem, não como vermelho-primeiro. O caso B4 (ii) foi usado como sabotagem da errata do CTO.
+- **Quem decide:** o coordenador e o CTO.
+- **Referências:** R2D-NINEPATCH N5b-2, D-WP1-0350, GL-20 (`GODS_LAWS.md`).
+
+### D-WP1-0355 - P-16: quadro sem ladrilho saía do relatório; corrigido, com o vermelho observado (08/12/2026)
+
+- **Fato:** o caso do quadro nos padrões (P-16) reprovou antes da correção, com `pieces_submitted` igual a 0 (`renderer_2d_impl_test`, rc 8). O interior retornava antes de contar um quadro sem ladrilho, e a soma de peças do relatório deixava de fechar. O texto aprovado do P-16 diz que ele é contado uma vez como desenhado e não envia nada.
+- **Correção:** o quadro sem ladrilho é contado com `piece_drawn()` e não envia vértice nem desenho. Depois da correção, a suíte do renderer está verde (rc 0).
+- **Decisão:** a correção segue o texto aprovado, não é escolha nova.
+- **Quem decide:** o coordenador e o CTO.
+- **Referências:** R2D-NINEPATCH N5b-2, P-16, D-WP1-0354.
+
+### D-WP1-0356 - Dúvidas levadas ao CTO na N5b-2 (08/12/2026)
+
+- **(a) P-19:** a ordem e o B13 dizem que a linha cita os dois testes (`nine_patch_check_test` e `renderer_2d_impl_test`). A auditoria só traz texto aprovado para o primeiro. Entrou só a linha aprovada; a citação de `renderer_2d_impl_test` espera o CTO.
+- **(b) B3 (x56, liberada e de outro desenhador):** no interior, uma textura liberada chega como ponteiro nulo, e a recusa dela é `texture_not_open` antes de qualquer comparação de dono. A combinação "liberada e de outro" só existe no oráculo puro da N4. Testado: nulo num desenhador dá `texture_not_open`, e textura viva de outro desenhador dá `texture_other_renderer`, no mesmo quadro.
+- **Quem decide:** o CTO.
+- **Referências:** R2D-NINEPATCH N5b-2, B3, B13, P-19.
+
 ### D-WP1-0352 - Ratificação do K2-N5a pelo líder (08/12/2026, 07:45)
 
 - **Fato:** o líder ratificou o K2-N5a às 07:45 de 08/12/2026, com a palavra "Ratifico", transmitida pelo coordenador. Os polígonos (fill_polygon) já estão no main (c7fb82d1).

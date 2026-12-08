@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- **Filled polygons** (`include/glintfx/draw2d/renderer_2d.hpp`: `gltfx_renderer_2d::fill_polygon()`). A 2D drawing can fill a polygon described by its outlines: one or more contours, each a closed list of points, the outer edge and any holes. The library splits the polygon into triangles itself, so a concave polygon and a polygon with a hole are filled without the caller triangulating. The call takes two new public types: `gltfx_polygon_world` (`include/glintfx/core/polygon.hpp`), the points and the contour ends, and `gltfx_fill_rule` (`include/glintfx/draw2d/fill_rule.hpp`), with `nonzero` (the zero value, named `gltfx_fill_rule{}`) and `even_odd`. The rule is always written in the call, never defaulted.
+- **Two refusal reasons for polygons, each with its own counter in the frame report.** A call whose contour ends are not valid is refused with `invalid_contour_ends`, counted in `pieces_refused_invalid_contour_ends`. A call with more crossings between its input edges than the library handles in one call is refused with `too_many_crossings`, counted in `pieces_refused_too_many_crossings`. A point outside the surface is not a refusal: its triangles are drawn and cover no pixel of it.
+- **An outline of one or two points is accepted.** It encloses no area, adds nothing to the fill, and does not change the other outlines of the same call.
+
 ## [0.9.0.0] - 2026-12-06
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the texture filter gains a new value, `pixel_art`, a new public feature. `find_package(glintfx 0.9)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.8)` against it (`SameMinorVersion`), so a consumer asks for `0.9`. No public declaration was removed or changed in a way that stops a program from compiling; the new value is appended to `gltfx_texture_filter`, and the existing values `nearest` and `linear` keep their numbers and their meaning. See "Added" for the new filter.

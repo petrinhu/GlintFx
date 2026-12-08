@@ -4239,7 +4239,7 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_a_base_frame_is_eight_quads_in_its_rect
     GLINTFX_CHECK(report.has_value());
     GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
     const std::vector<unsigned char> bytes = frame_record();
-    GLINTFX_CHECK_EQ(bytes.size(), std::size_t{8U * 4U} * k_frame_stride);
+    GLINTFX_CHECK_EQ(bytes.size(), std::size_t{8} * std::size_t{4} * k_frame_stride);
     float min_x = 1.0e30F;
     float max_x = -1.0e30F;
     float min_y = 1.0e30F;

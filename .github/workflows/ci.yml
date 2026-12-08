@@ -4865,7 +4865,7 @@ jobs:
             if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
             return [int]$m.Matches[0].Groups[1].Value
           }
-          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $poligono = '^(polygon_|monotone_triangles_test$)'
           $esperados = 19
           $total = Get-TotalCtest @('-L', '^unit$')
           $poli = Get-TotalCtest @('-L', '^unit$', '-R', $poligono)
@@ -5292,7 +5292,7 @@ jobs:
           $total = Get-TotalCtest @()
           $shards = Get-TotalCtest @('-R', $padrao)
           $poli = Get-TotalCtest @('-R', $poligono)
-          $resto = Get-TotalCtest @('-E', "($padrao)|$poligono")
+          $resto = Get-TotalCtest @('-E', "($padrao)")
           $uniao = Get-TotalCtest @('-R', "($padrao)|$poligono")
           if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
           if ($shards -ne 6) { Write-Error "a suite tem $shards shard(s) de varredura, esperado 6 - GL-40"; exit 1 }

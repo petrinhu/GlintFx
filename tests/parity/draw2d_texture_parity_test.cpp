@@ -845,12 +845,14 @@ void cell_projective_trapezoid(const cells_context &c) {
            discriminating >= k_discriminating, std::to_string(discriminating));
 }
 
-// D-W8-463 (2), D-W8-477: the library's program, found among the live program objects by its
-// uniform u_viewport_pixels, keeps the attribute a_texcoord_q at location 3.
+// D-W8-463 (2), D-W8-477: every program of the library, found among the live program objects by its
+// uniform u_viewport_pixels, keeps the attribute a_texcoord_q at location 3. The library has two
+// programs (the common one and the frame variant, A13 of the N5a order): the check reads EACH one,
+// not only the last found (errata of the N5a verdict, K2-N5a).
 void cell_attribute_of_q(const cells_context &c) {
     int programs = 0;
     int library = 0;
-    gl_int location = -1;
+    int at_three = 0;
     for (gl_uint name = 1; name <= 4096; ++name) {
         if (c.gl.is_program(name) == 0) {
             continue;
@@ -860,16 +862,18 @@ void cell_attribute_of_q(const cells_context &c) {
             continue;
         }
         ++library;
-        location = c.gl.get_attrib_location(name, "a_texcoord_q");
+        if (c.gl.get_attrib_location(name, "a_texcoord_q") == 3) {
+            ++at_three;
+        }
     }
     std::fprintf(stdout,
                  "draw2d_texture_parity_test: [srgb=%s] K2 programas=%d da_biblioteca=%d "
-                 "a_texcoord_q=%d\n",
-                 c.mode, programs, library, static_cast<int>(location));
-    report(c, "K2 um programa da biblioteca vivo no contexto", library == 1,
+                 "a_texcoord_q_na_3=%d\n",
+                 c.mode, programs, library, at_three);
+    report(c, "K2 dois programas da biblioteca vivos no contexto", library == 2,
            std::to_string(library));
-    report(c, "K2 a_texcoord_q chega ao fragmento: localizacao 3", location == 3,
-           std::to_string(static_cast<int>(location)));
+    report(c, "K2 a_texcoord_q na localizacao 3 em cada programa da biblioteca",
+           library == 2 && at_three == library, std::to_string(at_three));
 }
 
 // ---------------------------------------------------------------------------------------------------------

@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <map>
 #include <print>
 #include <span>
 #include <string>
@@ -88,7 +89,11 @@ struct fake_card {
     std::vector<std::string> calls; // "clear", "upload", "draw", "use_program" in order
     std::array<float, 4> clear_color{};
     std::vector<unsigned char> vertex_bytes; // the last sub-data sent to the array buffer
-    std::vector<unsigned char> index_bytes;  // the last sub-data sent to the element-array buffer
+    // N5b-1 fixture: every sub-data sent to an array buffer, keyed by the buffer bound when it was
+    // sent, so the common and the frame buffer keep their own records (vertex_bytes stays as it
+    // was).
+    std::map<GLuint, std::vector<unsigned char>> sent_by_buffer;
+    std::vector<unsigned char> index_bytes; // the last sub-data sent to the element-array buffer
     std::vector<int> draw_counts;
     std::pair<float, float> viewport_uniform{-1.0F, -1.0F};
     int encode_uniform = -1;
@@ -231,6 +236,9 @@ void GLINTFX_GL_APIENTRY f_sub_data(GLenum target, GLintptr, GLsizeiptr size, co
         card.calls.emplace_back("upload");
         card.vertex_bytes.assign(static_cast<const unsigned char *>(data),
                                  static_cast<const unsigned char *>(data) + size);
+        card.sent_by_buffer[card.bound_array_buffer].assign(
+            static_cast<const unsigned char *>(data),
+            static_cast<const unsigned char *>(data) + size);
     }
     if (target == k_element_array_buffer) {
         card.index_bytes.assign(static_cast<const unsigned char *>(data),

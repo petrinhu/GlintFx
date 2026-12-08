@@ -9186,7 +9186,7 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_D
 # sanitizer, GLINTFX_SANITIZE definido), 30 s no normal. A recusa leva a varredura ate o teto de 2^17
 # pontos, o mesmo caminho do polygon_crossings_ceiling_test.
 if(GLINTFX_SANITIZE)
-  set(glintfx_refusal_timeout 300) # MEDIDA TEMPORARIA, nao fundir: ver o commit de medida
+  set(glintfx_refusal_timeout 150)
 else()
   set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,150,30>")
 endif()

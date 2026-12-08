@@ -664,10 +664,16 @@ class gltfx_renderer_2d {
     // D-W8-354: texture, paint and rect with the layer; four parameters at most.
     // Proved by: nine_patch_check_test (each reason in this order, each pair of neighbors
     // crossed; 65536 tiles drawn and 65537 refused).
-    // Proved by: renderer_2d_impl_test (over a fake GL: a frame is one piece, counted once,
-    // drawn or refused; a refused frame sends nothing; the layer; two frames of one texture in
-    // one draw call with one switch; a draw_texture() piece, a frame and another draw_texture()
-    // piece, all of one texture, in three draw calls in that order).
+    // Proved by: renderer_2d_impl_test (over a fake GL: a frame of 65537 tiles under a
+    // turn with a corner out of range is refused as too_many_vertices, the count before
+    // the position; a released texture of another renderer is refused as
+    // texture_not_open).
+    //
+    // Proved by: renderer_2d_impl_test (over a fake GL: a frame is one piece, counted
+    // once, drawn or refused; a refused frame sends nothing; the layer; two frames of one
+    // texture in one draw call with one switch; a draw_texture() piece, a frame and
+    // another draw_texture() piece, all of one texture, in three draw calls in that
+    // order).
     GLINTFX_API void draw_nine_patch(const gltfx_texture_2d &texture, gltfx_nine_patch_paint paint,
                                      gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
 

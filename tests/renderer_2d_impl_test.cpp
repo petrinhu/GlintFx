@@ -4386,18 +4386,18 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_the_frame_variant_sends_its_four_unifor
 
 // N5b-1 B1 (out of memory): an allocator that fails once armed. The renderer is built disarmed;
 // the failure comes only in the frame's scratch growth, after begin_frame.
-bool g_fail_growth = false;
+static bool g_fail_growth = false;
 
-void *failing_reallocate(void *block, std::size_t bytes) noexcept {
+static void *failing_reallocate(void *block, std::size_t bytes) noexcept {
     if (g_fail_growth && bytes > 0) {
         return nullptr;
     }
     return glintfx::heap_c::reallocate(block, bytes);
 }
 
-void failing_release(void *block) noexcept { glintfx::heap_c::release(block); }
+static void failing_release(void *block) noexcept { glintfx::heap_c::release(block); }
 
-renderer_2d_impl *make_with_failing_allocator() {
+static renderer_2d_impl *make_with_failing_allocator() {
     gl_function_table table = fake_table();
     table.glDeleteTextures = &f_delete_textures;
     renderer_2d_options options{true, 16};

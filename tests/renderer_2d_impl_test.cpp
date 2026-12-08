@@ -4332,6 +4332,35 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_the_limits_are_the_part_not_the_tile) {
     renderer_2d_impl::destroy(renderer);
 }
 
+// N5b-1 B10: the batch transform reaches the frame. A 90 degree rotation about the origin maps
+// the top-left corner (100; 200) to (-200; 100).
+GLINTFX_TEST(renderer_2d_impl_nine_patch_the_batch_rotation_reaches_the_frame) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->begin_batch(glintfx::gltfx_transform{
+        .translation = {.x = 0.0, .y = 0.0},
+        .rotation = {.radians = 1.5707963267948966},
+        .scale = {.x = 1.0, .y = 1.0},
+    });
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
+        rect(100, 200, 64, 48), k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    const std::vector<unsigned char> bytes = frame_record();
+    bool corner_found = false;
+    for (std::size_t v = 0; v < bytes.size() / k_frame_stride; ++v) {
+        if (std::fabs(field_of(bytes, k_frame_stride, v, 0) - -200.0F) < 1.0e-3F &&
+            std::fabs(field_of(bytes, k_frame_stride, v, 1) - 100.0F) < 1.0e-3F) {
+            corner_found = true;
+        }
+    }
+    GLINTFX_CHECK(corner_found);
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // N5b-1 B2: a refused frame (negative width) adds no vertex and draws nothing.
 GLINTFX_TEST(renderer_2d_impl_nine_patch_a_refused_frame_adds_no_vertex_and_draws_nothing) {
     reset();

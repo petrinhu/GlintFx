@@ -47,6 +47,7 @@ target_sources(glintfx_library PRIVATE
     texture_release_queue.cpp
     texture_2d_facade.cpp
     renderer_2d_facade_textures.cpp
+    renderer_2d_facade_nine_patch.cpp
     projective_quad.cpp
     exact_cross.cpp
     filtered_cross.cpp

@@ -22,6 +22,8 @@
 // The middle is drawn only when fill_center is set (gltfx_nine_patch, below). The widths choose
 // how large the corners are drawn: a corner 6 texels wide, in a column 12 units wide, is drawn
 // at twice its size.
+// Proved by: nine_patch_geometry_test (the nine parts of a region whose four cuts all differ:
+// the box and the source of each, against values decided in the test, nine counted).
 //
 // THE LENGTH OF A TILE. Along its length, an edge repeats a tile: the edge itself, scaled by the
 // factor its thickness got, the width of its row or column divided by its cut. A top edge 16
@@ -29,6 +31,8 @@
 // horizontal factor from the top edge, or from the bottom edge when the top one has none (its
 // cut or its width is zero), or 1 world unit per texel when neither has one; and its vertical
 // factor from the left edge, then the right edge, then 1 world unit per texel.
+// Proved by: nine_patch_tiles_test (the tile of each edge and of the middle, with each step of
+// the middle's fallback taken in turn).
 //
 // WHEN THE CUTS OR THE WIDTHS DO NOT FIT. A cut larger than the region counts as the region's
 // size on its axis. When the left and right cuts together reach the region's width, the top and
@@ -40,18 +44,26 @@
 // whose box has no width or no height draws nothing, so zero top and bottom cuts and widths make
 // a frame of three parts: a left cap, a right cap and, with fill_center set, the middle between
 // them.
+// Proved by: nine_patch_geometry_test (a cut past the region; cuts that meet, on each axis;
+// widths reduced by f on each axis and on both; the frame of three parts, lying and standing).
 //
 // NO CRACK BETWEEN PARTS. The edges between neighboring parts, and between neighboring tiles
 // of a part, are computed once and shared, so no crack and no overlap opens between them at any
 // position, size or transform. The gaps of `space` are the only room left between tiles.
+// Proved by: nine_patch_geometry_test (neighboring edges equal bit for bit, at a position and
+// a size of fractions of a unit).
 //
 // THE BATCH TRANSFORM moves the finished frame. The parts are laid out in world units first; the
 // transform of the batch (begin_batch(), renderer_2d.hpp) then moves, turns or scales every
 // vertex, the corners included, as it does for fill_rect().
+// Proved by: renderer_2d_impl_test (each vertex of a frame under a turning transform is the
+// transform of its world position).
 //
 // MIRRORING (`region.mirror`). The frame is drawn as it would be without the mirror, then
 // reflected inside the rectangle. The cuts and the widths keep describing the region as it is
 // stored: with flip_left_right, the left cut and the left width end up on the right.
+// Proved by: renderer_2d_impl_test (for each mirror, the vertices of the frame without it,
+// reflected).
 //
 // SAMPLING AT THE CUTS. Along an axis whose mode is `repeat`, `rounded` or `space`, the parts
 // that follow that mode (the top and bottom edges and the middle for repeat_horizontal, the left
@@ -67,15 +79,21 @@
 // of the texture, the one read when the frame is drawn at its size or larger, or smaller without
 // reduced levels (texture_2d_desc.hpp). Drawn smaller with reduced levels, a reduced texel can
 // already mix the two sides of a cut, and a faint line can show there.
+// Proved by: renderer_2d_impl_test (the limits each tile sends to the card: its part, less half
+// a texel at each end, along a tiled axis, and the whole texture along a stretch axis).
 //
 // A VALUE OUTSIDE AN ENUMERATION (a consumer's static_cast) refuses the whole call, counted as
 // `unknown_option` in the frame report (draw_nine_patch(), renderer_2d.hpp). It never falls
 // back to a default silently.
+// Proved by: nine_patch_check_test (the mirror and each repeat mode, one past their last value).
 
 namespace glintfx {
 
 // How a part fills its box along one axis (CSS border-image-repeat). Append-only: a value is
 // never renumbered and never reused.
+// Proved by: nine_patch_tiles_test (each mode on each axis, with no room left over, with part of
+// a tile left over and in a box shorter than one tile, against the rules of CSS Backgrounds 3,
+// section 5.6, quoted in the test).
 enum class gltfx_nine_patch_repeat : std::uint8_t {
     // One tile, scaled to the length of the box.
     stretch = 0,

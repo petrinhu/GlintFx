@@ -97,6 +97,7 @@ struct fake_card {
     std::vector<unsigned char> index_bytes; // the last sub-data sent to the element-array buffer
     std::vector<int> draw_counts;
     std::pair<float, float> viewport_uniform{-1.0F, -1.0F};
+    GLuint viewport_program = 0; // the program that was current when the viewport was sent
     int encode_uniform = -1;
     int gl_calls = 0;
     GLuint current_program = 0;
@@ -289,6 +290,7 @@ void GLINTFX_GL_APIENTRY f_uniform2f(GLint location, GLfloat x, GLfloat y) {
     GLINTFX_COUNT();
     if (location == k_viewport_location) {
         card.viewport_uniform = {x, y};
+        card.viewport_program = card.current_program;
     }
 }
 void GLINTFX_GL_APIENTRY f_uniform1i(GLint location, GLint value) {
@@ -4357,6 +4359,27 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_the_batch_rotation_reaches_the_frame) {
         }
     }
     GLINTFX_CHECK(corner_found);
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-1 A5(ii): the frame variant is set up with its four uniforms: the viewport is sent, the
+// texture unit is 0, the frame is textured, and the stencil discard is the one of a plain draw.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_the_frame_variant_sends_its_four_uniforms) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
+        rect(100, 200, 64, 48), k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    GLINTFX_CHECK(card.viewport_program != 0);
+    GLINTFX_CHECK(card.viewport_program == card.program_at_draw); // the frame program got it
+    GLINTFX_CHECK_EQ(card.texture_unit_uniform, 0);
+    GLINTFX_CHECK(!card.textured_at_draw.empty() && card.textured_at_draw.back() == 1);
+    GLINTFX_CHECK_EQ(card.stencil_discard_uniform,
+                     0); // k_stencil_discard_none, embedded_program.hpp
     glintfx::draw2d::release_texture_object(frame);
     renderer_2d_impl::destroy(renderer);
 }

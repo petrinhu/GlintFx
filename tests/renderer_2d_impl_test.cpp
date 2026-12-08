@@ -4225,6 +4225,71 @@ GLINTFX_TEST(renderer_2d_impl_nine_patch_a_null_texture_is_refused_before_it_is_
     renderer_2d_impl::destroy(renderer);
 }
 
+// N5b-1 B6/B1: a base frame (16x16, slices 1-4, borders 2/4/6/8, no centre) is 8 quads of 4
+// vertices inside its rect (100..164 x 200..248), and the frame is ONE piece drawn.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_base_frame_is_eight_quads_in_its_rect_and_one_piece) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(
+        frame, frame_paint(texel(0, 0, 16, 16), base_patch(), glintfx::gltfx_texture_mirror::none),
+        rect(100, 200, 64, 48), k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
+    const std::vector<unsigned char> bytes = frame_record();
+    GLINTFX_CHECK_EQ(bytes.size(), std::size_t{8 * 4 * k_frame_stride});
+    float min_x = 1.0e30F;
+    float max_x = -1.0e30F;
+    float min_y = 1.0e30F;
+    float max_y = -1.0e30F;
+    for (std::size_t v = 0; v < bytes.size() / k_frame_stride; ++v) {
+        min_x = std::min(min_x, field_of(bytes, k_frame_stride, v, 0));
+        max_x = std::max(max_x, field_of(bytes, k_frame_stride, v, 0));
+        min_y = std::min(min_y, field_of(bytes, k_frame_stride, v, 1));
+        max_y = std::max(max_y, field_of(bytes, k_frame_stride, v, 1));
+    }
+    GLINTFX_CHECK(min_x == 100.0F);
+    GLINTFX_CHECK(max_x == 164.0F);
+    GLINTFX_CHECK(min_y == 200.0F);
+    GLINTFX_CHECK(max_y == 248.0F);
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// N5b-1 B9: flip_left_right (mirror 1) reflects the finished frame about x = 132. The borders
+// 100..108 and 160..164 become 156..164 and 100..104: x = 104 and 156 appear, 108 and 160 do not.
+GLINTFX_TEST(renderer_2d_impl_nine_patch_a_mirror_reflects_the_finished_frame) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *frame = texture_sized_of(renderer, 78U, 16U, 16U);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_nine_patch(frame,
+                              frame_paint(texel(0, 0, 16, 16), base_patch(),
+                                          glintfx::gltfx_texture_mirror::flip_left_right),
+                              rect(100, 200, 64, 48), k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    const std::vector<unsigned char> bytes = frame_record();
+    bool has_104 = false;
+    bool has_156 = false;
+    bool has_108 = false;
+    bool has_160 = false;
+    for (std::size_t v = 0; v < bytes.size() / k_frame_stride; ++v) {
+        const float x = field_of(bytes, k_frame_stride, v, 0);
+        has_104 = has_104 || x == 104.0F;
+        has_156 = has_156 || x == 156.0F;
+        has_108 = has_108 || x == 108.0F;
+        has_160 = has_160 || x == 160.0F;
+    }
+    GLINTFX_CHECK(has_104);
+    GLINTFX_CHECK(has_156);
+    GLINTFX_CHECK(!has_108);
+    GLINTFX_CHECK(!has_160);
+    glintfx::draw2d::release_texture_object(frame);
+    renderer_2d_impl::destroy(renderer);
+}
+
 // N5b-1 GUARD (B1-fixture): a frame sent after a common piece does not erase the common record.
 // The mutant that writes the frame into the common buffer (back to one record) must die here.
 GLINTFX_TEST(renderer_2d_impl_nine_patch_the_frame_upload_keeps_the_common_record) {

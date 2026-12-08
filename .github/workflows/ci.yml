@@ -4637,11 +4637,34 @@ jobs:
           }
           Write-Host "ok: $total teste(s) rotulado(s) 'unit'."
 
+      # Divisao da suite por poligono (Emenda 35): ctest -N conta antes de qualquer teste.
+      # Mesma conta nos dois jobs (resto e poligonos); a uniao tem de ser a suite inteira.
+      - name: Prova - divisao da suite (poligonos em job proprio)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-shared -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $esperados = 19
+          $total = Get-TotalCtest @('-L', '^unit$')
+          $poli = Get-TotalCtest @('-L', '^unit$', '-R', $poligono)
+          $resto = Get-TotalCtest @('-L', '^unit$', '-E', $poligono)
+          if ($total -eq 0) { Write-Error "rotulo unit vazio (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($poli -ne $esperados) { Write-Error "poligonos: $poli, esperado $esperados - GL-40"; exit 1 }
+          if ($resto -eq 0) { Write-Error "resto vazio - GL-40"; exit 1 }
+          if ($resto + $poli -ne $total) { Write-Error "divisao quebrada: resto=$resto + poligonos=$poli != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = resto=$resto + poligonos=$poli"
+
       - name: Testes (ASan, rotulo unit)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
-          ctest --test-dir build-shared -L '^unit$' --output-on-failure
+          ctest --test-dir build-shared -L '^unit$' -E '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --output-on-failure
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # QA-SCREEN-CAPTURE C2b-5 (D-W8-60): o mesmo artefato dos jobs `windows` e `windows-debug`, para o
@@ -4695,6 +4718,170 @@ jobs:
           path: build-shared/tests/sprite_shadows_capture_out
           if-no-files-found: warn
           retention-days: 7
+
+  windows-sanitizer-poligono:
+    name: Windows - Sanitizer (ASan), poligonos
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Mesmo passo do job `windows` acima (CI-WIN-ENV/PKG-NATIVE).
+      # Mesmo passo CI-WIN-ENV do job `windows` acima.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      # D-A14 (item 2): instala o CMake 4.1.6 e prova o piso de ferramentas
+      # (tools/ci/windows/prep.ps1, fonte unica dos 4 jobs Windows), logo
+      # depois do MSVC x64 (precisa do cl.exe) e ANTES do marco `id: prep`.
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
+      # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
+      # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
+      # marco `id: prep` (G6): o script mora no repo, entao vem depois do checkout.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep`, logo depois do MSVC x64 (este
+      # job nao ganhou o piso B3 - decisao registrada no relatorio da
+      # fatia, a confirmar).
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+
+      # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
+      # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
+      # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
+      # linha (ps1_single_command_errors, G5): como primeira linha de um passo
+      # que faz outra coisa, ele encerrava o passo calado (`$LASTEXITCODE` nulo
+      # depois de um .ps1 sem `exit`; `$null -ne 0` e' verdadeiro), e o
+      # configure/compilacao nunca rodava - os passos ficavam VERDES sem fazer nada.
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do sanitizer)"
+
+      # -DGLINTFX_SANITIZE=address: o par Windows de
+      # -DGLINTFX_SANITIZE=address,undefined do job `sanitizer` (Fedora)
+      # acima - so o compartilhado (BUILD_SHARED_LIBS default ON), mesmo
+      # escopo que o job irmao cobre (nenhum dos dois testa o modo
+      # estatico sob sanitizer).
+      - name: Configurar e compilar (Release, ASan)
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-shared -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_WERROR=ON -DGLINTFX_SANITIZE=address
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-shared
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
+      # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
+      # cabecalho do proprio script): sem ele, este runner windows-latest
+      # so entrega "GDI Generic" 1.1, sem wglCreateContextAttribsARB, e o
+      # rotulo 'unit' abaixo inclui win32_wgl_extension_loader_test e
+      # win32_iconic_present_test - os dois exercitam esse carregador
+      # direto. Falta aqui era exatamente a lei do gemeo (L-17): o job
+      # irmao ja tinha o aparato desde que a sonda mediu a lacuna, este
+      # nao. Roda APOS o build (o diretorio de destino, build-shared/
+      # tests, precisa existir primeiro) e ANTES do `ctest`.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-shared/tests"
+
+      # DEMO-1 D6-red (D-W8-75): o exemplo roda de <builddir>/examples/bin e precisa do Mesa ao lado dele.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para o exemplo first_window
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-shared/examples/bin"
+
+      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40) antes de rodar:
+      # ctest -N conta quantos casos o rotulo `unit` casa ANTES de
+      # confiar no passo seguinte - mesmo padrao que "Saida verbosa da
+      # sonda de runner" (job `windows` acima) ja usa para o mesmo
+      # motivo (zero aqui so pode significar rotulo quebrado ou build
+      # sem teste, nunca "arvore limpa").
+      - name: Prova - rotulo 'unit' nao esta vazio
+        shell: pwsh
+        run: |
+          $listOutput = ctest --test-dir build-shared -L '^unit$' -N
+          $totalLine = $listOutput | Select-String -Pattern 'Total Tests:\s*(\d+)'
+          $total = if ($totalLine) { [int]$totalLine.Matches[0].Groups[1].Value } else { 0 }
+          if ($total -eq 0) {
+            Write-Error "esperado ao menos 1 teste rotulado 'unit' neste build - ctest -N contou 0 (rotulo quebrado ou build sem teste)."
+            exit 1
+          }
+          Write-Host "ok: $total teste(s) rotulado(s) 'unit'."
+
+      # Divisao da suite por poligono (Emenda 35): ctest -N conta antes de qualquer teste.
+      # Mesma conta nos dois jobs (resto e poligonos); a uniao tem de ser a suite inteira.
+      - name: Prova - divisao da suite (poligonos em job proprio)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-shared -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $esperados = 19
+          $total = Get-TotalCtest @('-L', '^unit$')
+          $poli = Get-TotalCtest @('-L', '^unit$', '-R', $poligono)
+          $resto = Get-TotalCtest @('-L', '^unit$', '-E', $poligono)
+          if ($total -eq 0) { Write-Error "rotulo unit vazio (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($poli -ne $esperados) { Write-Error "poligonos: $poli, esperado $esperados - GL-40"; exit 1 }
+          if ($resto -eq 0) { Write-Error "resto vazio - GL-40"; exit 1 }
+          if ($resto + $poli -ne $total) { Write-Error "divisao quebrada: resto=$resto + poligonos=$poli != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = resto=$resto + poligonos=$poli"
+
+      - name: Testes (ASan, poligonos)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          ctest --test-dir build-shared -L '^unit$' -R '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   debug:
     name: Debug (Fedora - assert() de produto ligado, GATE-DEBUG)
@@ -5037,11 +5224,36 @@ jobs:
       # ver o comentario la para a medicao completa): copia LastTest.log
       # ANTES de decidir sair, senao o relatorio do oraculo (abaixo)
       # sumiria justo se a suite reprovasse.
+      # Divisao da suite por poligono (Emenda 35): ctest -N conta antes de qualquer teste.
+      - name: Prova - divisao com poligonos (job proprio)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $padrao = '^png_hostile_sweep_test_shard_'
+          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $total = Get-TotalCtest @()
+          $shards = Get-TotalCtest @('-R', $padrao)
+          $poli = Get-TotalCtest @('-R', $poligono)
+          $resto = Get-TotalCtest @('-E', "($padrao)|$poligono")
+          $uniao = Get-TotalCtest @('-R', "($padrao)|$poligono")
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($shards -ne 6) { Write-Error "a suite tem $shards shard(s) de varredura, esperado 6 - GL-40"; exit 1 }
+          if ($poli -ne 19) { Write-Error "poligonos: $poli, esperado 19 - GL-40"; exit 1 }
+          if ($uniao -ne $shards + $poli) { Write-Error "uniao quebrada: $uniao != shards $shards + poligonos $poli - GL-40"; exit 1 }
+          if ($resto + $uniao -ne $total) { Write-Error "divisao quebrada: resto=$resto + uniao=$uniao != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = resto=$resto + shards=$shards + poligonos=$poli"
+
       - name: Testes (Debug, sem a varredura hostil)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
-          ctest --test-dir build-debug -E '^png_hostile_sweep_test_shard_' --no-tests=error --output-on-failure
+          ctest --test-dir build-debug -E '(^png_hostile_sweep_test_shard_)|^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --no-tests=error --output-on-failure
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -5134,6 +5346,234 @@ jobs:
   # e o MESMO build Debug. Nao ha oraculo de camadas nem captura aqui: o oraculo le so' os blocos
   # dos testes de camada (o piso de varredura vazia dele reprovaria este job), e o nome do
   # artefato de captura ja e' publicado pelo `windows-debug`.
+  windows-debug-poligono:
+    name: Windows - Debug (assert() de produto ligado, GATE-DEBUG), poligonos
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
+      # 19/09/2026): este job roda a suite ctest INTEIRA sem filtro de
+      # rotulo (ver "ctest --test-dir build-debug --output-on-failure"
+      # abaixo), e version_matches_tag_test (LABELS consume) esta nela.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # Mesmo passo do job `windows`/`windows-sanitizer` acima (CI-WIN-ENV/PKG-NATIVE).
+      # Mesmo passo CI-WIN-ENV do job `windows` acima.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      # D-A14 (item 2): instala o CMake 4.1.6 e prova o piso de ferramentas
+      # (tools/ci/windows/prep.ps1, fonte unica dos 4 jobs Windows), logo
+      # depois do MSVC x64 (precisa do cl.exe) e ANTES do marco `id: prep`.
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
+      # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
+      # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
+      # marco `id: prep` (G6): o script mora no repo, entao vem depois do checkout.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep`, logo depois do MSVC x64 (este
+      # job nao ganhou o piso B3 - decisao registrada no relatorio da
+      # fatia, a confirmar).
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+
+      # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
+      # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
+      # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
+      # linha (ps1_single_command_errors, G5): como primeira linha de um passo
+      # que faz outra coisa, ele encerrava o passo calado (`$LASTEXITCODE` nulo
+      # depois de um .ps1 sem `exit`; `$null -ne 0` e' verdadeiro), e o
+      # configure/compilacao nunca rodava - os passos ficavam VERDES sem fazer nada.
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do debug)"
+
+      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40), mesma regra de
+      # count_real_asserts_in_file/count_product_asserts de tools/
+      # preci.sh (ver o cabecalho deste job): '(^|[^\w])assert\(' casa
+      # uma chamada assert( no inicio da linha ou depois de um
+      # caractere que nao e letra/digito/underscore - static_assert(
+      # NUNCA casa, porque o caractere logo antes de "assert(" ali e
+      # '_', que a classe [^\w] proibe; uma linha comentada e a que
+      # comeca com // depois so de espaco em branco, mesma definicao de
+      # preci.sh.
+      - name: Contar assert() de produto (GATE-DEBUG)
+        shell: pwsh
+        run: |
+          $files = @(git ls-files -- '*.cpp' '*.hpp' ':!:tests/*' ':!:third_party/*')
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "git ls-files falhou - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)"
+            exit 1
+          }
+          $total = 0
+          foreach ($f in $files) {
+            if ([string]::IsNullOrWhiteSpace($f)) { continue }
+            $lines = Get-Content -LiteralPath $f
+            $n = 0
+            foreach ($line in $lines) {
+              if ($line -notmatch '(^|[^\w])assert\(') { continue }
+              if ($line -match '^\s*//') { continue }
+              $n++
+            }
+            if ($n -gt 0) {
+              Write-Host "  $f : $n"
+            }
+            $total += $n
+          }
+          if ($total -eq 0) {
+            Write-Error "estagio debug recusado (varredura vazia de assert() de produto - GODS_LAWS.md GL-40, GATE-DEBUG)"
+            exit 1
+          }
+          Write-Host "ok: $total assert() de produto encontrado(s) na arvore."
+
+      # -DCMAKE_BUILD_TYPE=Debug: mesma razao do job `debug` acima -
+      # CMake so define NDEBUG em Release/RelWithDebInfo/MinSizeRel,
+      # nunca em Debug, entao este e o UNICO job Windows onde assert()
+      # de produto compila para um teste de verdade em vez de sumir.
+      # Build COMPLETO (sem -L unit), mesma razao do job `debug`: a varredura hostil
+      # sai da suite no `ctest` deste job (-E), mas o executavel dela vem deste mesmo build.
+      # O job windows-debug-varredura so roda a varredura; o build e' o mesmo.
+      # Um build Debug simples nao tem a restricao de interposicao de
+      # runtime que obriga o downgrade do ASan.
+      - name: Configurar e compilar (Debug)
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=ON -DGLINTFX_LAYERS_ORACLE=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
+      # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
+      # cabecalho do proprio script): este job roda a suite SEM a varredura
+      # hostil (-E), sem -L, o que inclui win32_wgl_extension_loader_test, win32_iconic_
+      # present_test e gl_context_parity_test - os tres dependem do
+      # mesmo carregador de extensoes WGL, e os tres reprovavam aqui pela
+      # mesma causa medida em execucao real (run 34168049144, commit
+      # 397d6fb: 4 de 152 testes falhando, "rejected_value=wgl_loader_
+      # extensions"). Falta aqui era a mesma lacuna do gemeo (L-17) que
+      # `windows-sanitizer` acima tambem tinha. Roda APOS o build (o
+      # diretorio de destino, build-debug/tests, precisa existir
+      # primeiro) e ANTES do `ctest`.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-debug/tests"
+
+      # DEMO-1 D6-red (D-W8-75): o exemplo roda de <builddir>/examples/bin e precisa do Mesa ao lado dele.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para o exemplo first_window
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-debug/examples/bin"
+
+      # GATE-SPLIT (GL-40, wpng1-windebug-split): a divisao da suite Debug entre os dois jobs
+      # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
+      # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
+      # reprova aqui antes de qualquer teste rodar.
+      - name: Prova - divisao da suite (varredura hostil fora daqui)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $padrao = '^png_hostile_sweep_test_shard_'
+          $total = Get-TotalCtest @()
+          $semVarredura = Get-TotalCtest @('-E', $padrao)
+          $naSuite = Get-TotalCtest @('-R', $padrao)
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($naSuite -ne 6) { Write-Error "a suite tem $naSuite shard(s), esperado 6 - GL-40"; exit 1 }
+          if ($semVarredura + $naSuite -ne $total) { Write-Error "divisao quebrada: sem_shards=$semVarredura + shards=$naSuite != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = sem_shards=$semVarredura + shards=$naSuite (0 shards rodam neste job)"
+
+      # PNC-FASES-SNAPSHOT (L-5h, gemeo do mesmo item do job `windows` -
+      # ver o comentario la para a medicao completa): copia LastTest.log
+      # ANTES de decidir sair, senao o relatorio do oraculo (abaixo)
+      # sumiria justo se a suite reprovasse.
+      # Divisao da suite por poligono (Emenda 35): ctest -N conta antes de qualquer teste.
+      - name: Prova - divisao com poligonos (job proprio)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $padrao = '^png_hostile_sweep_test_shard_'
+          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $total = Get-TotalCtest @()
+          $shards = Get-TotalCtest @('-R', $padrao)
+          $poli = Get-TotalCtest @('-R', $poligono)
+          $resto = Get-TotalCtest @('-E', "($padrao)|$poligono")
+          $uniao = Get-TotalCtest @('-R', "($padrao)|$poligono")
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($shards -ne 6) { Write-Error "a suite tem $shards shard(s) de varredura, esperado 6 - GL-40"; exit 1 }
+          if ($poli -ne 19) { Write-Error "poligonos: $poli, esperado 19 - GL-40"; exit 1 }
+          if ($uniao -ne $shards + $poli) { Write-Error "uniao quebrada: $uniao != shards $shards + poligonos $poli - GL-40"; exit 1 }
+          if ($resto + $uniao -ne $total) { Write-Error "divisao quebrada: resto=$resto + uniao=$uniao != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = resto=$resto + shards=$shards + poligonos=$poli"
+
+      - name: Testes (Debug, poligonos)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          ctest --test-dir build-debug -R '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --no-tests=error --output-on-failure
+          $ctest_ec = $LASTEXITCODE
+          Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
+          if ($ctest_ec -ne 0) { exit $ctest_ec }
+
   windows-debug-varredura:
     name: Windows - Debug, varredura hostil (${{ matrix.grupo }})
     runs-on: windows-2025-vs2026

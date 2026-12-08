@@ -318,6 +318,10 @@ namespace {
         return &report.pieces_refused_stale_region;
     case gltfx_draw_2d_refusal::region_other_atlas:
         return &report.pieces_refused_region_other_atlas;
+    case gltfx_draw_2d_refusal::invalid_contour_ends:
+        return &report.pieces_refused_invalid_contour_ends;
+    case gltfx_draw_2d_refusal::too_many_crossings:
+        return &report.pieces_refused_too_many_crossings;
     default:
         return nullptr;
     }
@@ -332,7 +336,8 @@ namespace {
            r.pieces_refused_texture_not_open + r.pieces_refused_texture_other_renderer +
            r.pieces_refused_region_out_of_range + r.pieces_refused_degenerate_quad +
            r.pieces_refused_stale_region + r.pieces_refused_region_other_atlas +
-           r.pieces_refused_stencil_unavailable;
+           r.pieces_refused_stencil_unavailable + r.pieces_refused_invalid_contour_ends +
+           r.pieces_refused_too_many_crossings;
 }
 
 } // namespace
@@ -342,7 +347,7 @@ namespace {
 // (D-W8-30). The k-th reason of the list (counting from 1) is refused k times, so a swap of two
 // counters shows.
 GLINTFX_TEST(frame_report_tally_each_reason_has_its_own_counter) {
-    const std::array<gltfx_draw_2d_refusal, 15> reasons{
+    const std::array<gltfx_draw_2d_refusal, 17> reasons{
         gltfx_draw_2d_refusal::not_a_number,
         gltfx_draw_2d_refusal::infinite,
         gltfx_draw_2d_refusal::negative_size,
@@ -358,6 +363,8 @@ GLINTFX_TEST(frame_report_tally_each_reason_has_its_own_counter) {
         gltfx_draw_2d_refusal::stencil_unavailable,
         gltfx_draw_2d_refusal::stale_region,
         gltfx_draw_2d_refusal::region_other_atlas,
+        gltfx_draw_2d_refusal::invalid_contour_ends,
+        gltfx_draw_2d_refusal::too_many_crossings,
     };
     frame_tally tally;
     tally.begin_frame();
@@ -434,9 +441,9 @@ GLINTFX_TEST(frame_report_tally_the_receipt_reasons_are_fourteen_and_fifteen_wit
                   "stale_region");
     GLINTFX_CHECK(gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal::region_other_atlas) ==
                   "region_other_atlas");
-    // The next value is still unknown to this build (R4).
+    // 16 and 17 are the fill_polygon() reasons now (see the test below); 18 is still unknown (R4).
     // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the cast is the case
-    GLINTFX_CHECK(gltfx_draw_2d_refusal_name(static_cast<gltfx_draw_2d_refusal>(16)) == "unknown");
+    GLINTFX_CHECK(gltfx_draw_2d_refusal_name(static_cast<gltfx_draw_2d_refusal>(18)) == "unknown");
 }
 
 // R2D-TEXTURE T6-B2: the layout only grows at its end (frame_2d_report.hpp, LAYOUT IS THE
@@ -465,6 +472,20 @@ GLINTFX_TEST(frame_report_tally_the_receipt_counters_are_appended_after_the_swit
     GLINTFX_CHECK(r.first_refusal == gltfx_draw_2d_refusal::stale_region);
 }
 
+// R2D-FILL-POLYGON (D-WP1-0214): the two reasons of fill_polygon(), appended at 16 and 17, never
+// renumbered, with their public tokens written here as literals.
+GLINTFX_TEST(frame_report_tally_the_polygon_reasons_are_sixteen_and_seventeen_with_their_tokens) {
+    GLINTFX_CHECK_EQ(number_of(gltfx_draw_2d_refusal::invalid_contour_ends), 16);
+    GLINTFX_CHECK_EQ(number_of(gltfx_draw_2d_refusal::too_many_crossings), 17);
+    GLINTFX_CHECK(gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal::invalid_contour_ends) ==
+                  "invalid_contour_ends");
+    GLINTFX_CHECK(gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal::too_many_crossings) ==
+                  "too_many_crossings");
+    // The value after them is still unknown to this build (R4).
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the cast is the case
+    GLINTFX_CHECK(gltfx_draw_2d_refusal_name(static_cast<gltfx_draw_2d_refusal>(18)) == "unknown");
+}
+
 // R2D-TEXTURE T4b-B1 (D-W8-471): the texture switches of each flush add up in the frame's report;
 // they start at zero every frame, and an empty frame has none.
 GLINTFX_TEST(frame_report_tally_texture_switches_add_up_per_frame) {
@@ -485,11 +506,17 @@ GLINTFX_TEST(frame_report_tally_texture_switches_add_up_per_frame) {
 // counters of the receipt: the layout only grows at its end.
 GLINTFX_TEST(frame_report_tally_shadow_segments_add_up_per_frame) {
     using report = glintfx::gltfx_frame_2d_report;
-    static_assert(offsetof(report, pieces_refused_stencil_unavailable) ==
+    // D-WP1-0214: the two counters of fill_polygon() are appended after the stencil one, so the
+    // tail of the struct is: shadow_segments, stencil, invalid_contour_ends, too_many_crossings.
+    static_assert(offsetof(report, pieces_refused_too_many_crossings) ==
                   sizeof(report) - sizeof(std::uint64_t));
-    static_assert(offsetof(report, shadow_segments) == sizeof(report) - 2 * sizeof(std::uint64_t));
-    static_assert(offsetof(report, pieces_refused_region_other_atlas) ==
+    static_assert(offsetof(report, pieces_refused_invalid_contour_ends) ==
+                  sizeof(report) - 2 * sizeof(std::uint64_t));
+    static_assert(offsetof(report, pieces_refused_stencil_unavailable) ==
                   sizeof(report) - 3 * sizeof(std::uint64_t));
+    static_assert(offsetof(report, shadow_segments) == sizeof(report) - 4 * sizeof(std::uint64_t));
+    static_assert(offsetof(report, pieces_refused_region_other_atlas) ==
+                  sizeof(report) - 5 * sizeof(std::uint64_t));
     frame_tally tally;
     tally.begin_frame();
     tally.shadow_segments_closed(1);

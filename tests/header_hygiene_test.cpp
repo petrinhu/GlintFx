@@ -140,6 +140,7 @@
 #include <glintfx/core/log/sink.hpp>
 #include <glintfx/core/log/value.hpp>
 #include <glintfx/core/mat3.hpp>
+#include <glintfx/core/polygon.hpp>
 #include <glintfx/core/projected_shadow.hpp>
 #include <glintfx/core/quad.hpp>
 #include <glintfx/core/rect.hpp>
@@ -149,6 +150,7 @@
 #include <glintfx/core/vec2.hpp>
 #include <glintfx/core/version.hpp>
 #include <glintfx/draw2d/draw_layer.hpp>
+#include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
 #include <glintfx/draw2d/image_resolver.hpp>
@@ -219,6 +221,18 @@ GLINTFX_TEST(color_header_survives_hostile_system_headers) {
     const glintfx::gltfx_rgba8 encoded = glintfx::gltfx_rgba_to_srgb8(color);
     const glintfx::gltfx_rgba decoded = glintfx::gltfx_rgba_from_srgb8(encoded);
     GLINTFX_CHECK(decoded.alpha == color.alpha);
+}
+
+// core/polygon.hpp and draw2d/fill_rule.hpp (R2D-FILL-POLYGON, P1) survive the hostile include
+// order: the rule's values and its zero value, and the outline list as a value, used as real
+// expressions (D-WP1-0209, D-WP1-0211, D-WP1-0224).
+GLINTFX_TEST(fill_polygon_headers_survive_hostile_system_headers) {
+    constexpr glintfx::gltfx_fill_rule rule = glintfx::gltfx_fill_rule{};
+    static_assert(rule == glintfx::gltfx_fill_rule::nonzero);
+    static_assert(glintfx::gltfx_fill_rule::even_odd != glintfx::gltfx_fill_rule::nonzero);
+    const glintfx::gltfx_polygon_world polygon{};
+    GLINTFX_CHECK(polygon.points.empty());
+    GLINTFX_CHECK(polygon.contour_ends.empty());
 }
 
 // core/time.hpp (CORE-TIME) survives the same hostile include order -

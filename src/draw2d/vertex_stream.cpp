@@ -44,6 +44,10 @@ constexpr std::uintptr_t k_texcoord_offset = 2 * sizeof(float);
 constexpr std::uintptr_t k_color_offset = 4 * sizeof(float);
 constexpr std::uintptr_t k_texcoord_q_offset = 8 * sizeof(float);
 
+// The layout of frame_vertex (N5a): the same nine floats, then the limits of the read.
+constexpr GLsizei k_frame_stride = static_cast<GLsizei>(sizeof(frame_vertex));
+constexpr std::uintptr_t k_frame_limits_offset = 9 * sizeof(float);
+
 void delete_objects(const render::gl_function_table &gl, GLuint vertex_array,
                     const GLuint (&buffers)[2]) noexcept {
     if (vertex_array != 0) {
@@ -63,18 +67,38 @@ void delete_objects(const render::gl_function_table &gl, GLuint vertex_array,
 }
 
 void describe_attribute(const render::gl_function_table &gl, GLuint index, int components,
-                        std::uintptr_t offset) noexcept {
+                        std::uintptr_t offset, GLsizei stride) noexcept {
     gl.glEnableVertexAttribArray(index);
-    gl.glVertexAttribPointer(index, components, k_gl_float, 0, k_stride, buffer_offset(offset));
+    gl.glVertexAttribPointer(index, components, k_gl_float, 0, stride, buffer_offset(offset));
 }
 
 // The four attributes of batch_vertex on the bound array buffer (T4a-fix1, D-W8-447: taken out of
 // create_vertex_stream(), which had reached 39 of the 40 lines GODS_LAWS.md GL-17 allows).
 void describe_vertex_layout(const render::gl_function_table &gl) noexcept {
-    describe_attribute(gl, 0, 2, 0);
-    describe_attribute(gl, 1, 2, k_texcoord_offset);
-    describe_attribute(gl, 2, 4, k_color_offset);
-    describe_attribute(gl, 3, 1, k_texcoord_q_offset);
+    describe_attribute(gl, 0, 2, 0, k_stride);
+    describe_attribute(gl, 1, 2, k_texcoord_offset, k_stride);
+    describe_attribute(gl, 2, 4, k_color_offset, k_stride);
+    describe_attribute(gl, 3, 1, k_texcoord_q_offset, k_stride);
+}
+
+// The same four attributes at the frame stride, and the fifth: the limits of the read (N5a).
+void describe_frame_layout(const render::gl_function_table &gl) noexcept {
+    describe_attribute(gl, 0, 2, 0, k_frame_stride);
+    describe_attribute(gl, 1, 2, k_texcoord_offset, k_frame_stride);
+    describe_attribute(gl, 2, 4, k_color_offset, k_frame_stride);
+    describe_attribute(gl, 3, 1, k_texcoord_q_offset, k_frame_stride);
+    describe_attribute(gl, k_attribute_frame_limits, 4, k_frame_limits_offset, k_frame_stride);
+}
+
+// The frame array and buffer of a stream (N5a), deleted one by one: an id of zero is not passed.
+void delete_frame_objects(const render::gl_function_table &gl, GLuint vertex_array,
+                          GLuint vertex_buffer) noexcept {
+    if (vertex_array != 0) {
+        gl.glDeleteVertexArrays(1, &vertex_array);
+    }
+    if (vertex_buffer != 0) {
+        gl.glDeleteBuffers(1, &vertex_buffer);
+    }
 }
 
 // One buffer of the stream and what goes into it (D-B7-1, Introduce Parameter Object): the GL
@@ -202,7 +226,39 @@ gltfx_rslt<vertex_stream> create_vertex_stream(const render::gl_function_table &
 void destroy_vertex_stream(const render::gl_function_table &gl, vertex_stream &stream) noexcept {
     const GLuint buffers[2] = {stream.vertex_buffer, stream.index_buffer};
     delete_objects(gl, stream.vertex_array, buffers);
+    delete_frame_objects(gl, stream.frame_vertex_array, stream.frame_vertex_buffer);
     stream = vertex_stream{};
+}
+
+gltfx_rslt<void> create_frame_array(const render::gl_function_table &gl,
+                                    vertex_stream &stream) noexcept {
+    drain_prior_gl_errors(gl);
+    GLuint vertex_array = 0;
+    GLuint vertex_buffer = 0;
+    gl.glGenVertexArrays(1, &vertex_array);
+    gl.glGenBuffers(1, &vertex_buffer);
+    if (vertex_array == 0 || vertex_buffer == 0) {
+        const gl_errors_of_operation errors = read_gl_errors(gl);
+        delete_frame_objects(gl, vertex_array, vertex_buffer);
+        return gltfx_rslt<void>::err(errors.first != 0
+                                         ? error_of_step(errors, k_reject_vertex_array_create)
+                                         : error_without_gl_code(k_reject_vertex_array_create));
+    }
+    gl.glBindVertexArray(vertex_array);
+    gl.glBindBuffer(k_gl_array_buffer, vertex_buffer);
+    describe_frame_layout(gl);
+    // The index buffer is shared: the frame array's element binding is the stream's index buffer.
+    gl.glBindBuffer(k_gl_element_array_buffer, stream.index_buffer);
+    gl.glBindVertexArray(0);
+    gl.glBindBuffer(k_gl_array_buffer, 0);
+    const gl_errors_of_operation errors = read_gl_errors(gl);
+    if (errors.first != 0) {
+        delete_frame_objects(gl, vertex_array, vertex_buffer);
+        return gltfx_rslt<void>::err(error_of_step(errors, k_reject_vertex_array_create));
+    }
+    stream.frame_vertex_array = vertex_array;
+    stream.frame_vertex_buffer = vertex_buffer;
+    return gltfx_rslt<void>::ok();
 }
 
 namespace {
@@ -238,25 +294,39 @@ gltfx_rslt<void> upload_batch(const render::gl_function_table &gl, vertex_stream
                               const triangle_batch &batch) noexcept {
     const auto vertices = batch.vertices();
     const auto indices = batch.indices();
-    if (vertices.empty() || indices.empty()) {
-        return gltfx_rslt<void>::ok();
+    const auto frame_vertices = batch.frame_vertices();
+    if (indices.empty()) {
+        return gltfx_rslt<void>::ok(); // no piece at all: nothing is sent (a frame has indices too)
     }
     drain_prior_gl_errors(gl);
     // The array first, so the element-array binding below lands in ITS state.
     gl.glBindVertexArray(stream.vertex_array);
-    gltfx_rslt<void> vertices_sent = upload_one_buffer(
-        gl,
-        buffer_upload{k_gl_array_buffer, stream.vertex_buffer, stream.vertex_capacity_bytes,
-                      vertices.data(), vertices.size() * sizeof(batch_vertex)},
-        technique, k_reject_vertex_upload);
-    if (vertices_sent.has_error()) {
-        return vertices_sent;
+    if (!vertices.empty()) {
+        gltfx_rslt<void> vertices_sent = upload_one_buffer(
+            gl,
+            buffer_upload{k_gl_array_buffer, stream.vertex_buffer, stream.vertex_capacity_bytes,
+                          vertices.data(), vertices.size() * sizeof(batch_vertex)},
+            technique, k_reject_vertex_upload);
+        if (vertices_sent.has_error()) {
+            return vertices_sent;
+        }
     }
+    gltfx_rslt<void> indices_sent = upload_one_buffer(
+        gl,
+        buffer_upload{k_gl_element_array_buffer, stream.index_buffer, stream.index_capacity_bytes,
+                      indices.data(), indices.size() * sizeof(std::uint32_t)},
+        technique, k_reject_index_upload);
+    if (indices_sent.has_error() || frame_vertices.empty()) {
+        return indices_sent; // a batch with no frame sends nothing to the second buffer (N5a, A11)
+    }
+    // The second buffer, only when a frame has tiles in this batch: its array, then its vertices.
+    gl.glBindVertexArray(stream.frame_vertex_array);
     return upload_one_buffer(gl,
-                             buffer_upload{k_gl_element_array_buffer, stream.index_buffer,
-                                           stream.index_capacity_bytes, indices.data(),
-                                           indices.size() * sizeof(std::uint32_t)},
-                             technique, k_reject_index_upload);
+                             buffer_upload{k_gl_array_buffer, stream.frame_vertex_buffer,
+                                           stream.frame_vertex_capacity_bytes,
+                                           frame_vertices.data(),
+                                           frame_vertices.size() * sizeof(frame_vertex)},
+                             technique, k_reject_vertex_upload);
 }
 
 namespace {
@@ -309,18 +379,24 @@ struct texture_cursor {
 struct stencil_cursor {
     bool shadow_came = false;
     stencil_pass set_for = stencil_pass::plain;
+    // False after a switch of program (N5a): u_stencil_discard is per program, so the value of
+    // the program just bound is not known yet and the next pass sets it again.
+    bool discard_known = true;
 };
 
 // Sets GL for `pass`, the stencil state and u_stencil_discard, when it is not the pass GL is
-// already set for.
+// already set for (or the discard of this program is not known yet).
 void enter_stencil_pass(const render::gl_function_table &gl, stencil_pass pass,
                         std::int32_t discard_location, stencil_cursor &cursor) noexcept {
-    if (pass == cursor.set_for) {
+    if (pass == cursor.set_for && cursor.discard_known) {
         return;
     }
-    set_stencil_pass(gl, pass);
+    if (pass != cursor.set_for) {
+        set_stencil_pass(gl, pass);
+    }
     gl.glUniform1i(discard_location, stencil_discard_of(pass));
     cursor.set_for = pass;
+    cursor.discard_known = true;
 }
 
 // Draws `run` with the passes shadow_group.hpp gives it, one draw call per pass, and says how many
@@ -343,17 +419,50 @@ void enter_stencil_pass(const render::gl_function_table &gl, stencil_pass pass,
 
 } // namespace
 
+namespace {
+
+// Binds the array and the program of the buffer a run reads (N5a). The common buffer is the state
+// the stream was set up with, so it is the one a batch with no frame starts from and never leaves.
+void bind_buffer_objects(const render::gl_function_table &gl, draw_buffer buffer,
+                         const batch_uniforms &uniforms) noexcept {
+    if (buffer == draw_buffer::frame) {
+        gl.glBindVertexArray(uniforms.frame_vertex_array);
+        gl.glUseProgram(uniforms.frame_program);
+        return;
+    }
+    gl.glBindVertexArray(uniforms.common_vertex_array);
+    gl.glUseProgram(uniforms.common_program);
+}
+
+} // namespace
+
 gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
                                          const triangle_batch &batch,
                                          const batch_uniforms &uniforms) noexcept {
     batch_draw_counts counts;
     texture_cursor texture; // as if none: u_textured is 0 until a run binds its own
     stencil_cursor cursor;  // one batch is one segment: no shadow has come yet
+    draw_buffer current = draw_buffer::common;
     for (const draw_run &run : batch.runs()) {
-        if (bind_run_texture(gl, uniforms.textured_location, run.state, texture)) {
+        if (run.buffer != current) {
+            // A switch of buffer is a switch of program: each program's uniforms are read anew.
+            bind_buffer_objects(gl, run.buffer, uniforms);
+            current = run.buffer;
+            texture.textured = -1;
+            cursor.discard_known = false;
+        }
+        const bool frame = run.buffer == draw_buffer::frame;
+        const std::int32_t textured_location =
+            frame ? uniforms.frame_textured_location : uniforms.textured_location;
+        const std::int32_t discard_location =
+            frame ? uniforms.frame_stencil_discard_location : uniforms.stencil_discard_location;
+        if (bind_run_texture(gl, textured_location, run.state, texture)) {
             ++counts.texture_switches;
         }
-        counts.calls += draw_run_passes(gl, run, uniforms.stencil_discard_location, cursor);
+        counts.calls += draw_run_passes(gl, run, discard_location, cursor);
+    }
+    if (current != draw_buffer::common) {
+        bind_buffer_objects(gl, draw_buffer::common, uniforms); // leave GL as the common state
     }
     counts.shadow_segments = cursor.shadow_came ? 1U : 0U;
     if (counts.calls == 0) {

@@ -15,6 +15,7 @@ triangle_batch::triangle_batch(batch_allocator allocator_in) noexcept : allocato
 
 triangle_batch::~triangle_batch() {
     allocator.release(vertex_store.data);
+    allocator.release(frame_store.data);
     allocator.release(index_store.data);
     allocator.release(run_store.data);
 }
@@ -40,8 +41,7 @@ bool triangle_batch::add_textured_quad(const quad_corners_pixel &corners,
                                        const quad_texture_corners &texture_corners,
                                        glintfx::gltfx_rgba color,
                                        const batch_state &state) noexcept {
-    const bool starts_a_run =
-        run_store.size == 0 || !(run_store.data[run_store.size - 1].state == state);
+    const bool starts_a_run = opens_a_run(state, draw_buffer::common);
 
     // Every buffer the piece needs is grown BEFORE anything is written: a failure leaves the batch
     // exactly as it was, and the piece is counted, whole.
@@ -55,7 +55,7 @@ bool triangle_batch::add_textured_quad(const quad_corners_pixel &corners,
     // Straight linear color in, premultiplied color stored (the one place it happens).
     const std::size_t first_index = index_store.size;
     write_quad(corners, texture_corners, glintfx::gltfx_rgba_premultiplied(color));
-    record_run(state, first_index, k_quad_indices, starts_a_run);
+    record_run(state, draw_buffer::common, first_index, k_quad_indices, starts_a_run);
     return true;
 }
 
@@ -86,10 +86,10 @@ void triangle_batch::write_quad(const quad_corners_pixel &corners,
 }
 
 // The piece either opens a run of its own or extends the last one.
-void triangle_batch::record_run(batch_state state, std::size_t first_index, std::size_t index_count,
-                                bool starts_a_run) noexcept {
+void triangle_batch::record_run(batch_state state, draw_buffer buffer, std::size_t first_index,
+                                std::size_t index_count, bool starts_a_run) noexcept {
     if (starts_a_run) {
-        run_store.data[run_store.size] = draw_run{state, first_index, index_count};
+        run_store.data[run_store.size] = draw_run{state, first_index, index_count, buffer};
         ++run_store.size;
     } else {
         run_store.data[run_store.size - 1].index_count += index_count;
@@ -113,15 +113,14 @@ bool triangle_batch::add_textured_triangles(const textured_triangles &piece,
     }
     const std::size_t index_count =
         piece.local_indices.empty() ? piece.vertices.size() : piece.local_indices.size();
-    const bool starts_a_run =
-        run_store.size == 0 || !(run_store.data[run_store.size - 1].state == state);
+    const bool starts_a_run = opens_a_run(state, draw_buffer::common);
     if (!make_room_for_triangles(piece.vertices.size(), index_count, starts_a_run)) {
         ++dropped;
         return false;
     }
     const std::size_t first_index = index_store.size;
     write_triangles(piece);
-    record_run(state, first_index, index_count, starts_a_run);
+    record_run(state, draw_buffer::common, first_index, index_count, starts_a_run);
     return true;
 }
 
@@ -163,6 +162,70 @@ void triangle_batch::write_triangles(const textured_triangles &piece) noexcept {
     }
 }
 
+bool triangle_batch::opens_a_run(const batch_state &state, draw_buffer buffer) const noexcept {
+    if (run_store.size == 0) {
+        return true;
+    }
+    const draw_run &last = run_store.data[run_store.size - 1];
+    return !(last.state == state) || last.buffer != buffer;
+}
+
+bool triangle_batch::add_frame_quads(std::span<const frame_quad> quads,
+                                     const batch_state &state) noexcept {
+    if (quads.empty()) {
+        return true;
+    }
+    if (quads.size() > std::numeric_limits<std::size_t>::max() / k_quad_indices) {
+        ++dropped; // the size arithmetic would overflow: the frame is refused whole, and counted
+        return false;
+    }
+    const std::size_t vertex_count = quads.size() * k_quad_vertices;
+    const std::size_t index_count = quads.size() * k_quad_indices;
+    const bool starts_a_run = opens_a_run(state, draw_buffer::frame);
+    // Every buffer the frame needs is grown BEFORE anything is written (the whole frame or
+    // nothing).
+    if (!ensure_room<frame_vertex>(allocator, frame_store, vertex_count) ||
+        !ensure_room<std::uint32_t>(allocator, index_store, index_count) ||
+        (starts_a_run && !ensure_room<draw_run>(allocator, run_store, 1))) {
+        ++dropped;
+        return false;
+    }
+    const std::size_t first_index = index_store.size;
+    write_frame_quads(quads);
+    record_run(state, draw_buffer::frame, first_index, index_count, starts_a_run);
+    return true;
+}
+
+// Called only with the room made. The indices are the positions in the FRAME buffer, so the first
+// tile of a frame reads from 0 whatever the common buffer holds (the shared index store is not a
+// second index space).
+void triangle_batch::write_frame_quads(std::span<const frame_quad> quads) noexcept {
+    for (const frame_quad &quad : quads) {
+        const auto base = static_cast<std::uint32_t>(frame_store.size);
+        for (std::size_t corner = 0; corner < k_quad_vertices; ++corner) {
+            const quad_texture_corner &texture = quad.texture_corners[corner];
+            const glintfx::gltfx_rgba premultiplied = glintfx::gltfx_rgba_premultiplied(quad.color);
+            frame_store.data[frame_store.size + corner] =
+                frame_vertex{quad.corners[corner].x, quad.corners[corner].y, texture.u * texture.q,
+                             texture.v * texture.q,  premultiplied.red,      premultiplied.green,
+                             premultiplied.blue,     premultiplied.alpha,    texture.q,
+                             quad.limits.u_min,      quad.limits.v_min,      quad.limits.u_max,
+                             quad.limits.v_max};
+        }
+        frame_store.size += k_quad_vertices;
+        const std::uint32_t corner_order[k_quad_indices] = {base, base + 1, base + 2,
+                                                            base, base + 2, base + 3};
+        for (std::size_t i = 0; i < k_quad_indices; ++i) {
+            index_store.data[index_store.size + i] = corner_order[i];
+        }
+        index_store.size += k_quad_indices;
+    }
+}
+
+std::span<const frame_vertex> triangle_batch::frame_vertices() const noexcept {
+    return std::span<const frame_vertex>(frame_store.data, frame_store.size);
+}
+
 std::span<const batch_vertex> triangle_batch::vertices() const noexcept {
     return std::span<const batch_vertex>(vertex_store.data, vertex_store.size);
 }
@@ -176,6 +239,7 @@ std::size_t triangle_batch::pieces_dropped_out_of_memory() const noexcept { retu
 
 void triangle_batch::clear() noexcept {
     vertex_store.size = 0;
+    frame_store.size = 0;
     index_store.size = 0;
     run_store.size = 0;
 }

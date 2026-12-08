@@ -77,6 +77,8 @@ inline constexpr std::uint32_t k_attribute_position = 0;
 inline constexpr std::uint32_t k_attribute_texcoord = 1;
 inline constexpr std::uint32_t k_attribute_color = 2;
 inline constexpr std::uint32_t k_attribute_texcoord_q = 3;
+// The frame program only (N5a): the limits of the texture read of each tile, the fifth attribute.
+inline constexpr std::uint32_t k_attribute_frame_limits = 4;
 
 // The values of `u_stencil_discard` (see above).
 inline constexpr std::int32_t k_stencil_discard_none = 0;
@@ -104,6 +106,19 @@ struct embedded_program {
 // `program` is a linked GL program; on failure nothing is left alive.
 [[nodiscard]] glintfx::gltfx_rslt<embedded_program>
 create_embedded_program(const render::gl_function_table &gl) noexcept;
+
+// The FRAME program (N5a): the variant that draws the tiles of a nine-patch frame. The same
+// attributes and uniforms as the program above, plus the fifth attribute (the limits of the read,
+// passed flat to the fragment): the fragment divides by q, takes the derivatives BEFORE it clamps
+// the coordinate to the limits, and reads with textureGrad. A pixel-art frame takes its snapped
+// coordinate (the pixel_art_texel formula) BEFORE the clamp. The common program's sources are not
+// touched by this (N5a, A6).
+[[nodiscard]] glintfx::gltfx_rslt<embedded_program>
+create_frame_program(const render::gl_function_table &gl) noexcept;
+
+// The two frame sources, exposed like the common ones, for the tests.
+[[nodiscard]] std::string_view frame_vertex_shader_source() noexcept;
+[[nodiscard]] std::string_view frame_fragment_shader_source() noexcept;
 
 // Deletes the program (harmless on an empty one) and empties `program`.
 void destroy_embedded_program(const render::gl_function_table &gl,

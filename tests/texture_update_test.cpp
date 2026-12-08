@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
+#include <iterator>
 #include <map>
 #include <span>
 #include <string>
@@ -993,4 +996,87 @@ GLINTFX_TEST(the_image_lent_to_the_making_is_not_read_again_by_a_later_making) {
     delete first;
     delete second;
     delete intact;
+}
+
+// kept_bytes (R2D-TEXTURE-KEPT-BYTES, P1): the bytes the record keeps, row by row, with the values
+// of the order's table (Emenda 2) and of the audit's section 4 and 9. The expected values are
+// constants written here; the oracle below is a loop of its own, in uint64_t, from width, height
+// and the reduced levels. A row that is not updatable, or has no reduced level, keeps nothing.
+namespace {
+
+struct kept_case {
+    std::uint32_t width;
+    std::uint32_t height;
+    std::uint32_t reduced_levels;
+    bool updatable;
+    std::uint64_t expected_bytes;
+};
+
+constexpr kept_case k_kept_cases[] = {
+    {256U, 1U, 8U, true, 2044U},    {1024U, 1024U, 10U, true, 5592404U},
+    {4096U, 2U, 12U, true, 49148U}, {3U, 5U, 2U, true, 72U},
+    {64U, 64U, 3U, true, 21760U},   {1U, 1U, 0U, true, 0U},
+    {1U, 1U, 0U, false, 0U},        {3U, 5U, 2U, false, 0U},
+    {64U, 64U, 0U, false, 0U},      {64U, 64U, 6U, false, 0U},
+};
+static_assert(std::size(k_kept_cases) == 10, "the kept_bytes table has ten rows");
+
+// The count of the order's A1 to A3, by a loop over levels 0 to k, from width, height and k.
+[[nodiscard]] std::uint64_t kept_bytes_oracle(const kept_case &row) {
+    if (!row.updatable || row.reduced_levels == 0U) {
+        return 0U;
+    }
+    std::uint64_t texels = 0U;
+    for (std::uint32_t level = 0U; level <= row.reduced_levels; ++level) {
+        const std::uint64_t width = std::max<std::uint64_t>(1U, std::uint64_t{row.width} >> level);
+        const std::uint64_t height =
+            std::max<std::uint64_t>(1U, std::uint64_t{row.height} >> level);
+        texels += width * height;
+    }
+    return 4U * texels;
+}
+
+} // namespace
+
+GLINTFX_TEST(kept_bytes_of_each_row_of_the_table_is_the_count_of_the_order) {
+    std::size_t checked = 0U;
+    for (const kept_case &row : k_kept_cases) {
+        reset();
+        texture_2d_impl *texture =
+            made(image_of(varied(row.width, row.height, 1U), row.width, row.height),
+                 row.reduced_levels, row.updatable);
+        GLINTFX_CHECK(texture != nullptr);
+        if (texture != nullptr) {
+            GLINTFX_CHECK_EQ(static_cast<std::uint64_t>(texture->kept.byte_count()),
+                             row.expected_bytes);
+            GLINTFX_CHECK_EQ(kept_bytes_oracle(row), row.expected_bytes);
+            ++checked;
+            delete texture;
+        }
+    }
+    GLINTFX_CHECK_EQ(checked, std::size(k_kept_cases));
+    std::printf("kept_bytes: casos=%zu\n", checked);
+}
+
+// A5: the count is the same before an accepted update, after it, and after a refused one. The
+// 64 x 64 texture with 6 reduced levels keeps 21 844 bytes (the audit's section 9).
+GLINTFX_TEST(kept_bytes_do_not_change_with_an_accepted_or_a_refused_update) {
+    reset();
+    texture_2d_impl *texture = made(image_of(varied(64U, 64U, 1U), 64U, 64U), 6U);
+    GLINTFX_CHECK(texture != nullptr);
+    if (texture == nullptr) {
+        return;
+    }
+    GLINTFX_CHECK_EQ(texture->kept.byte_count(), std::size_t{21844});
+    const owned_image patch = image_of(varied(3U, 2U, 9U), 3U, 2U);
+    GLINTFX_CHECK(update_texture_object(*texture, texel_rect{{2U, 4U}, {3U, 4U}}, view_of(patch),
+                                        default_batch_allocator())
+                      .has_value());
+    GLINTFX_CHECK_EQ(texture->kept.byte_count(), std::size_t{21844});
+    card.error_after_sub_upload = k_out_of_memory;
+    GLINTFX_CHECK(!update_texture_object(*texture, texel_rect{{2U, 4U}, {3U, 4U}}, view_of(patch),
+                                         default_batch_allocator())
+                       .has_value());
+    GLINTFX_CHECK_EQ(texture->kept.byte_count(), std::size_t{21844});
+    delete texture;
 }

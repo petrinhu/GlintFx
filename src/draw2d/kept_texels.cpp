@@ -6,6 +6,9 @@
 // frees the block it holds, so the block is freed once.
 namespace glintfx::draw2d {
 
+// The count of byte_count() is 4 bytes a texel: the texel is the pixel, and a pixel is 4 bytes.
+static_assert(sizeof(glintfx::gltfx_rgba8) == 4, "byte_count() counts 4 bytes a texel");
+
 kept_texels::~kept_texels() { free_block(); }
 
 void kept_texels::adopt(const pod_buffer<glintfx::gltfx_rgba8> &block,
@@ -17,6 +20,10 @@ void kept_texels::adopt(const pod_buffer<glintfx::gltfx_rgba8> &block,
 
 std::span<glintfx::gltfx_rgba8> kept_texels::texels() noexcept {
     return std::span<glintfx::gltfx_rgba8>(block_.data, block_.size);
+}
+
+std::size_t kept_texels::byte_count() const noexcept {
+    return block_.size * sizeof(glintfx::gltfx_rgba8);
 }
 
 void kept_texels::free_block() noexcept {

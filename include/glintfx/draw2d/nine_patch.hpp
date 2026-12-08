@@ -52,6 +52,8 @@
 // position, size or transform. The gaps of `space` are the only room left between tiles.
 // Proved by: nine_patch_geometry_test (neighboring edges equal bit for bit, at a position and
 // a size of fractions of a unit).
+// Proved by: nine_patch_tiles_test (nine_patch_tiles_c10_calibrated_junctions: on a rounded and
+// a repeat axis, neighboring tile edges equal bit for bit, and the ends are the box).
 //
 // THE BATCH TRANSFORM moves the finished frame. The parts are laid out in world units first; the
 // transform of the batch (begin_batch(), renderer_2d.hpp) then moves, turns or scales every

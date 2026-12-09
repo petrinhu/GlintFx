@@ -300,6 +300,21 @@ gltfx_draw_2d_refusal value_refusal_of(const draw2d::frame_owner_call &call,
 
 } // namespace
 
+// The atlas frame (N7b): the owner and the receipt are read by refusal_of_atlas_reading() (the same
+// atom as draw_atlas_quad()), then the frame checks and the emission of draw_nine_patch().
+void renderer_2d_impl::draw_atlas_nine_patch(const draw2d::atlas_nine_patch_call &call,
+                                             const gltfx_rect_world &rect,
+                                             gltfx_draw_layer layer) noexcept {
+    if (!frame_open) {
+        tally.piece_outside_frame();
+        return;
+    }
+    draw_frame_checked(draw2d::frame_owner_call{call.texture, call.paint,
+                                                draw2d::refusal_of_atlas_reading(call.texture, this,
+                                                                                 call.receipt)},
+                       rect, layer);
+}
+
 // The frame checks of one call, in the order of the HEAD: the values and the owner, then the pixel
 // range, then the frame itself. A refused frame is counted once and draws nothing.
 void renderer_2d_impl::draw_frame_checked(const draw2d::frame_owner_call &call,

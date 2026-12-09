@@ -13435,3 +13435,86 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Porta de mão única:** não.
 - **Custo de reverter:** barato, porque só mexe em régua de teste.
 - **O que esta entrada não faz:** não muda nenhuma célula do produto.
+
+## 09/12/2026 - 10:24 | Ratificação do líder das decisões D-WP1-0399 a 0404 (N7b, moldura do atlas), e a escolha do líder de hoje, D-WP1-0405, das duas pontas da G2
+
+Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CTO de 09/12/2026, das 09:24:11 em diante). Ratificação: o líder, às 10:24 de 09/12/2026, com a frase verbatim *"Ratificar os seis (Recomendado)"*. Esta entrada é o registro da ratificação; o texto das decisões é o da ordem, reproduzido sem reescrita. Fato e inferência estão separados em cada item.
+
+### D-WP1-0399 - A regra de lote da moldura do atlas é a de `draw_nine_patch()` (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano), em modo autônomo (GL-34); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b (API, fachada e caminho).
+- **A pergunta:** a moldura do atlas segue a regra de lote de `draw_atlas_quad()` (peça que compartilha a chamada de desenho da sua imagem) ou a de `draw_nine_patch()` (só divide a chamada com outra moldura)?
+- **A escolha:** a de `draw_nine_patch()`. A moldura do atlas passa pelo mesmo corpo, sob o programa da moldura, e nunca divide a chamada de desenho com uma imagem do atlas.
+- **FATO:** a moldura vai ao lote sob `batch_state{frame_program.program, ...}` (`src/draw2d/gl_frame_output.cpp:87-92`), e as peças comuns sob `batch_state{program.program, ...}` (`:94-100`). Programa diferente abre outra chamada de desenho.
+- **FATO:** a regra de `draw_atlas_quad()` (`renderer_2d.hpp:787-789`, "shares that piece's draw call") seria falsa para a moldura.
+- **Porta de mão única:** não. É um texto de comentário e a ordem de um lote, e a implementação segue a mesma.
+- **Custo de reverter:** barato antes da N7b; depois, a regra de lote vira promessa pública.
+- **O que esta entrada não faz:** não muda o programa de nenhuma peça; a forma do parágrafo (recibo lido na chamada) segue a de `draw_atlas_quad()`.
+
+### D-WP1-0400 - A lista de arquivos da N7b cresce, só para comentário (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b.
+- **A pergunta:** a varredura dos irmãos de `draw_atlas_nine_patch()` (§3.1 da ordem) entra na N7b ou fica só escrita?
+- **A escolha:** entra. Dois arquivos ganham comentário com o texto exato do documento:
+  - `include/glintfx/draw2d/texture_atlas.hpp`: a inclusão de `nine_patch.hpp`, o tipo `gltfx_atlas_nine_patch_paint` depois de `gltfx_atlas_paint`, e os comentários de `:21-23`, `:58-60` e `:218-219`, com o texto do §2.3;
+  - `include/glintfx/draw2d/nine_patch.hpp`: só o comentário de `:13-14`, com o texto do §2.5. Nenhuma declaração.
+- **FATO:** as quatro edições só acrescentam nomes; nenhuma tira ou muda frase publicada (`docs/auditoria-api-nine-patch.md`, §2.3 e §2.5).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, um commit de comentário.
+- **O que esta entrada não faz:** não cria nenhuma declaração nova em `nine_patch.hpp`.
+
+### D-WP1-0401 - Os dois casos de lote entram no critério, como G11 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério de pronto.
+- **A escolha:** dois casos de lote entram no `renderer_2d_impl_test`, no molde dos de `draw_nine_patch()` (`tests/renderer_2d_impl_test.cpp:4511` e `:4537`), como a linha G11 do critério.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são casos de teste.
+
+### D-WP1-0402 - O caso do atlas de outro desenhador, movido, entra no critério, como G12 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério de pronto.
+- **A escolha:** um caso no molde do B3 (`tests/renderer_2d_impl_test.cpp:4615`) para o par `texture_not_open` × `texture_other_renderer`, cruzado no atlas.
+- **FATO:** sem esse caso, a linha `Proved by:` do `renderer_2d_impl_test`, que diz "except two", fica falsa.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, é caso de teste.
+
+### D-WP1-0403 - Errata da G3: a célula da fixtura sai da origem do atlas (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, G3.
+- **A escolha:** onde a G3 diz "célula em (x0, y0)", lê-se "imagem em (x0, y0), o canto que `region_of()` dá, que fica `margin_pixels` para dentro do canto da célula". A fórmula não muda: `((x0 + a + 0,5) / W; (x0 + b − 0,5) / W)`, com x0 o da imagem. A fixtura tem `margin_pixels` de pelo menos 1, e a célula não começa na origem. Soma-se a sabotagem (ii), com os limites calculados com o x0 da célula, sem a margem.
+- **FATO:** a margem da imagem no atlas está em `include/glintfx/draw2d/texture_atlas.hpp:27-29`, e o documento a cita em §7.
+- **Porta de mão única:** não. É mais exigente que a G3 original.
+- **Custo de reverter:** barato antes da N7b.
+
+### D-WP1-0404 - As chamadas de triângulos do atlas entram em `texture_atlas.hpp`, fechando a DIV-11 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, PR-8; fecha a DIV-11 da INBOX.
+- **A escolha:** as chamadas de triângulos do atlas entram nos comentários de `include/glintfx/draw2d/texture_atlas.hpp:58-60` e `:218-219`, na mesma edição da D-WP1-0400.
+- **FATO:** elas conferem o recibo (`renderer_2d.hpp:891-906`) e leem o interior do atlas (`src/draw2d/renderer_2d_facade_atlas.cpp:55-56` e `:70-71`).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, só comentário.
+- **O que esta entrada não faz:** não promete nada novo; só acrescenta nomes ao que já é feito.
+
+---
+
+**Gravação:** esta entrada, com as seis decisões acima, vai ao `DECISOES_AUTONOMAS.md` no commit da N7b, no fim do arquivo, depois de D-WP1-0398. O commit da N7b é a única escrita dela; este arquivo é só o rascunho.
+
+### D-WP1-0405 - A prova do atlas nine-patch vai em duas pontas: fachada (região e espelho) e impl (bytes) (decidida pelo líder em 09/12/2026, com a frase verbatim *"Em duas pontas (Recomendado)"*)
+
+- **Quem decidiu:** o líder, na pergunta de G2 do DEVE 4.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério G2 e G3.
+- **A escolha:** a ponta 1 fica em `tests/renderer_2d_facade_atlas_test.cpp` e prova que
+  `draw_atlas_nine_patch` entrega ao quadro a região de `region_of(slot)` (com x0 == 22, fora da
+  origem) e o espelho recebido, para os quatro espelhos; a ponta 2 fica em
+  `tests/renderer_2d_impl_test.cpp` e prova que os bytes são os de `draw_nine_patch` sobre a
+  mesma região. A G3 fica no impl com os valores decididos.
+- **FATO:** as sabotagens (i) "retângulo da célula no lugar de `region_of`" e (ii) "espelho
+  ignorado" reprovam o caso da fachada (`n7-logs/n7b/sab/run_facade.out`).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são casos de teste.

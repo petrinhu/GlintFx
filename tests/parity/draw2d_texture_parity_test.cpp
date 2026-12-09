@@ -2463,6 +2463,147 @@ constexpr int k_a4_quad_h = 90;
 
 // Q7: draw_atlas_quad of an image off the origin is equal, pixel by pixel, to draw_texture_quad
 // over atlas.texture() with region_of(), for the four mirrors; a released receipt paints nothing.
+// Four-by-four texels in a blue and green checker, with no red channel: any red in the frame is the
+// neighbour's colour leaking in through the filter.
+std::vector<rgba> nine_patch_frame_texels() {
+    const rgba blue{0, 0, 255, 255};
+    const rgba green{0, 255, 0, 255};
+    std::vector<rgba> texels;
+    for (int y = 0; y < 4; ++y) {
+        for (int x = 0; x < 4; ++x) {
+            texels.push_back(((x + y) % 2 == 0) ? blue : green);
+        }
+    }
+    return texels;
+}
+
+// The four-by-four frame texels as one RGBA atlas image, added after the neighbour, so it sits
+// outside the atlas origin.
+std::optional<glintfx::gltfx_atlas_slot> add_frame_texels(const cells_context &c,
+                                                          glintfx::gltfx_texture_atlas &atlas,
+                                                          const std::vector<rgba> &texels) {
+    std::vector<std::byte> bytes;
+    bytes.reserve(texels.size() * 4);
+    for (const rgba &texel : texels) {
+        for (const std::uint8_t channel : texel) {
+            bytes.push_back(static_cast<std::byte>(channel));
+        }
+    }
+    const glintfx::gltfx_image_view image{.pixels = bytes,
+                                          .width = 4,
+                                          .height = 4,
+                                          .bytes_per_row = 16,
+                                          .pixel_format =
+                                              glintfx::gltfx_pixel_format::rgba8_srgb_straight};
+    glintfx::gltfx_rslt<glintfx::gltfx_atlas_slot> added = atlas.add_image(image);
+    if (added.has_error()) {
+        report(c, "G9 add_image of the frame", false, code_name(added.err()));
+        return std::nullopt;
+    }
+    return added.value();
+}
+
+struct nine_patch_case {
+    glintfx::gltfx_nine_patch patch{};
+    glintfx::gltfx_rect_world where{};
+    const char *name = "";
+};
+
+// G9: an atlas nine-patch, pixel by pixel, against draw_nine_patch() over the same region. The
+// frame image sits outside the atlas origin (margin >= 1) beside a red neighbour that must never
+// show, and a stale receipt (a released slot) must paint nothing.
+void cell_atlas_nine_patch_pixels(const cells_context &c) {
+    auto atlas = make_atlas(c, 64, 2, 0);
+    if (!atlas.has_value()) {
+        report(c, "G9 make_atlas", false);
+        return;
+    }
+    const auto neighbour = add_solid(c, *atlas, {4, 4}, k_px_red);
+    const auto frame_slot = add_frame_texels(c, *atlas, nine_patch_frame_texels());
+    if (!neighbour.has_value() || !frame_slot.has_value()) {
+        report(c, "G9 setup of the neighbour and the frame", false);
+        return;
+    }
+    const auto region = atlas->region_of(*frame_slot);
+    report(c, "G9 frame image is outside the atlas origin, margin >= 1",
+           region.has_value() && region.value().corner.x >= 2.0 && region.value().corner.y >= 2.0);
+
+    const auto reference =
+        make_texture(c, 4, 4, nine_patch_frame_texels(), glintfx::gltfx_texture_filter::linear);
+    if (!reference.has_value()) {
+        report(c, "G9 reference texture", false);
+        return;
+    }
+
+    const auto stretch = make_patch(cuts(1, 1, 1, 1), widths(1, 1, 1, 1), true);
+    const auto repeat_x = make_patch(cuts(1, 1, 1, 1), widths(1, 1, 1, 1), true,
+                                     glintfx::gltfx_nine_patch_repeat::repeat,
+                                     glintfx::gltfx_nine_patch_repeat::stretch);
+    const nine_patch_case cases[] = {
+        {stretch, rect(20, 20, 24, 16), "stretched"},
+        {repeat_x, rect(60, 20, 40, 16), "repeat"},
+    };
+
+    for (const nine_patch_case &kase : cases) {
+        // Reference: draw_nine_patch() over the standalone texture, same region.
+        c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
+        c.renderer.draw_nine_patch(*reference, nine_paint(4, 4, kase.patch), kase.where);
+        static_cast<void>(c.renderer.finish_frame());
+        c.gl.finish();
+        const std::vector<pixel> want =
+            read_block(c, static_cast<int>(kase.where.corner.x),
+                       static_cast<int>(kase.where.corner.y), kase.where.size.x, kase.where.size.y);
+
+        // Atlas: draw_atlas_nine_patch() with the frame's receipt, no mirror, white tint.
+        c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
+        const glintfx::gltfx_atlas_nine_patch_paint paint{
+            .slot = *frame_slot,
+            .mirror = glintfx::gltfx_texture_mirror::none,
+            .patch = kase.patch,
+            .tint = glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
+        c.renderer.draw_atlas_nine_patch(*atlas, paint, kase.where);
+        static_cast<void>(c.renderer.finish_frame());
+        c.gl.finish();
+        const std::vector<pixel> got =
+            read_block(c, static_cast<int>(kase.where.corner.x),
+                       static_cast<int>(kase.where.corner.y), kase.where.size.x, kase.where.size.y);
+
+        // Byte for byte: the equality is the promise of the header, not a value read from the code.
+        int differ = 0;
+        int leaked = 0;
+        for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+            const bool same = got[i].red == want[i].red && got[i].green == want[i].green &&
+                              got[i].blue == want[i].blue;
+            differ += same ? 0 : 1;
+            leaked += is_exact(got[i], 255, 0, 0) ? 1 : 0;
+        }
+        report(c, (std::string("G9 ") + kase.name + ": pixels equal draw_nine_patch()").c_str(),
+               !got.empty() && got.size() == want.size() && differ == 0,
+               "differing " + std::to_string(differ) + " of " + std::to_string(got.size()));
+        report(c, (std::string("G9 ") + kase.name + ": no pixel of the neighbour's colour").c_str(),
+               leaked == 0, "leaked " + std::to_string(leaked));
+    }
+
+    // A stale receipt paints nothing: release the slot, draw again, the block stays black.
+    const glintfx::gltfx_rslt<void> released = atlas->release_slot(*frame_slot);
+    c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
+    const glintfx::gltfx_atlas_nine_patch_paint stale{
+        .slot = *frame_slot,
+        .mirror = glintfx::gltfx_texture_mirror::none,
+        .patch = stretch,
+        .tint = glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
+    c.renderer.draw_atlas_nine_patch(*atlas, stale, rect(20, 20, 24, 16));
+    static_cast<void>(c.renderer.finish_frame());
+    c.gl.finish();
+    const std::vector<pixel> none = read_block(c, 20, 20, 24, 16);
+    int lit = 0;
+    for (const pixel &p : none) {
+        lit += is_exact(p, 0, 0, 0) ? 0 : 1;
+    }
+    report(c, "G9 stale receipt: nothing paints", !released.has_error() && lit == 0,
+           "non-black pixels " + std::to_string(lit));
+}
+
 void cell_a4_quad_equals_texture_quad(const cells_context &c) {
     auto q = make_quarters_atlas(c);
     if (!q.has_value()) {
@@ -2886,6 +3027,7 @@ void run_cells(const cells_context &cells) {
     cell_atlas_image_layer(cells);
     cell_atlas_image_tint(cells);
     cell_atlas_image_is_not_a_barrier(cells);
+    cell_atlas_nine_patch_pixels(cells);
     cell_a4_quad_equals_texture_quad(cells);
     cell_a4_triangles_stay_in_the_cell(cells);
     cell_a4_atlas_triangles_equal_textured_by_hand(cells);

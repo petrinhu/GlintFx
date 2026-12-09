@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <utility>
+#include <vector>
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
@@ -14,7 +17,6 @@
 #include "draw2d/gl_load_refusal.hpp"
 #include "draw2d/renderer_2d_impl.hpp"
 #include "draw2d/texture_2d_impl.hpp"
-#include "draw2d/texture_atlas_impl.hpp"
 #include "draw2d/texture_release.hpp"
 #include "draw2d/texture_update.hpp"
 #include "gl_functions.hpp"
@@ -38,11 +40,16 @@
 // The end to end, on a real context, is the atlas rows of draw2d_atlas_draw_parity_test (A4).
 
 using glintfx::gltfx_atlas_paint;
+using glintfx::gltfx_atlas_slot;
 using glintfx::gltfx_display;
 using glintfx::gltfx_draw_2d_refusal;
 using glintfx::gltfx_draw_layer;
 using glintfx::gltfx_gl_context;
 using glintfx::gltfx_gl_context_desc;
+using glintfx::gltfx_image_view;
+using glintfx::gltfx_nine_patch;
+using glintfx::gltfx_nine_patch_repeat;
+using glintfx::gltfx_pixel_format;
 using glintfx::gltfx_quad_world;
 using glintfx::gltfx_rect_world;
 using glintfx::gltfx_renderer_2d;
@@ -54,7 +61,10 @@ using glintfx::gltfx_window;
 using glintfx::gltfx_window_desc;
 using glintfx::renderer_2d_impl;
 using glintfx::texture_2d_impl;
-using glintfx::texture_atlas_impl;
+using glintfx::render::GLenum;
+using glintfx::render::GLint;
+using glintfx::render::GLsizei;
+using glintfx::render::GLuint;
 
 namespace {
 
@@ -71,9 +81,6 @@ union never_built_interior {
 };
 never_built_interior nothing;
 
-// The atlas interior and its texture record, handed out by the fake make_texture_atlas().
-texture_atlas_impl atlas_interior;
-texture_2d_impl atlas_record;
 bool context_is_open = true;
 
 // What the fakes of the frame machine were given, one entry per call.
@@ -97,7 +104,20 @@ struct triangles_seen {
 };
 triangles_seen triangles_fake;
 
+// What the fake draw_atlas_nine_patch() was given: the texture, the receipt, the region of the
+// image that the facade read (its own region_of, through the receipt), the mirror and the frame.
+struct nine_patch_seen {
+    int calls = 0;
+    const texture_2d_impl *texture = nullptr;
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+    glintfx::gltfx_rect_texel region{};
+    glintfx::gltfx_texture_mirror mirror = glintfx::gltfx_texture_mirror::none;
+    glintfx::gltfx_nine_patch patch{};
+};
+nine_patch_seen nine_fake;
+
 void reset() {
+    nine_fake = nine_patch_seen{};
     quad_seen = seen_call{};
     image_seen = seen_call{};
     triangles_fake = triangles_seen{};
@@ -126,6 +146,41 @@ gltfx_texture_atlas opened_atlas(gltfx_renderer_2d &renderer) {
 // A quad that is valid and not degenerate: the facade does not look at its shape.
 gltfx_quad_world some_quad() {
     return gltfx_quad_world{{0.0, 0.0}, {4.0, 0.0}, {3.0, 2.0}, {1.0, 2.0}};
+}
+
+// A frame whose edges repeat and whose middle is drawn: the frame the G2 case carries.
+gltfx_nine_patch repeating_frame() {
+    gltfx_nine_patch patch{};
+    patch.slices = {4.0, 4.0, 4.0, 4.0};
+    patch.border_widths = {4.0, 4.0, 4.0, 4.0};
+    patch.repeat_horizontal = gltfx_nine_patch_repeat::repeat;
+    patch.repeat_vertical = gltfx_nine_patch_repeat::repeat;
+    patch.fill_center = true;
+    return patch;
+}
+
+// An atlas of 64 x 64 texels with a margin of 2, and no mipmap level, so a cell is the image plus
+// the margin on each side: the first 16 x 16 image takes the cell at the origin, the second one
+// the cell at (20, 0), so its image starts at (22, 2) (texture_atlas.hpp, THE CELL; allocator
+// shelves, atlas_allocator.hpp:15-22).
+gltfx_texture_atlas opened_atlas_64(gltfx_renderer_2d &renderer) {
+    const gltfx_texture_atlas_desc desc{
+        .width = 64, .height = 64, .margin_pixels = 2, .mipmap_levels = 0};
+    gltfx_rslt<gltfx_texture_atlas> made = gltfx_texture_atlas::open(renderer, desc);
+    return std::move(made.value());
+}
+
+// The pixels of a 16 x 16 image: the facade does not read them, the texture update is a fake.
+std::vector<std::byte> image_bytes_16() {
+    return std::vector<std::byte>(static_cast<std::size_t>(16U) * 16U * 4U, std::byte{128});
+}
+
+gltfx_image_view view_of_16(const std::vector<std::byte> &bytes) {
+    return gltfx_image_view{.pixels = std::span<const std::byte>(bytes),
+                            .width = 16,
+                            .height = 16,
+                            .bytes_per_row = 64,
+                            .pixel_format = gltfx_pixel_format::rgba8_srgb_straight};
 }
 
 } // namespace
@@ -196,14 +251,6 @@ namespace draw2d {
 
 gltfx_err gl_load_refusal(const gltfx_err &loader_error) noexcept { return loader_error; }
 
-gltfx_rslt<texture_atlas_made> make_texture_atlas(const texture_gl_access &,
-                                                  const gltfx_texture_atlas_desc &,
-                                                  const batch_allocator &) noexcept {
-    return gltfx_rslt<texture_atlas_made>::ok(texture_atlas_made{&atlas_interior, &atlas_record});
-}
-
-void destroy_texture_atlas(texture_atlas_impl *) noexcept {}
-
 void release_texture_object(texture_2d_impl *) noexcept {}
 
 // The texture update is not reached by the atlas facade's open() or by its draw calls.
@@ -235,7 +282,55 @@ gltfx_rslt<gltfx_frame_2d_report> renderer_2d_impl::finish_frame() noexcept {
 }
 gltfx_frame_2d_report renderer_2d_impl::last_frame_report() const noexcept { return {}; }
 
-draw2d::texture_gl_access renderer_2d_impl::texture_access() noexcept { return {}; }
+namespace {
+// The GL of the atlas's blank texture: the nine calls texture_atlas_test fakes, so that the REAL
+// make_texture_atlas() opens an atlas over this seam (the cells and the allocator are real).
+int atlas_gl_next_name = 1;
+int atlas_owner_token = 0;
+gltfx_rslt<void> atlas_make_current(void *) noexcept { return gltfx_rslt<void>::ok(); }
+GLenum GLINTFX_GL_APIENTRY f_atlas_get_error() { return 0; }
+void GLINTFX_GL_APIENTRY f_atlas_get_integer(GLenum, GLint *data) {
+    if (data != nullptr) {
+        *data = 8192;
+    }
+}
+void GLINTFX_GL_APIENTRY f_atlas_two(GLenum, GLuint) {}
+void GLINTFX_GL_APIENTRY f_atlas_pixel_store(GLenum, GLint) {}
+void GLINTFX_GL_APIENTRY f_atlas_active_texture(GLenum) {}
+void GLINTFX_GL_APIENTRY f_atlas_gen_textures(GLsizei n, GLuint *names) {
+    for (GLsizei i = 0; i < n; ++i) {
+        names[i] = static_cast<GLuint>(atlas_gl_next_name++);
+    }
+}
+void GLINTFX_GL_APIENTRY f_atlas_delete_textures(GLsizei, const GLuint *) {}
+void GLINTFX_GL_APIENTRY f_atlas_tex_parameter(GLenum, GLenum, GLint) {}
+void GLINTFX_GL_APIENTRY f_atlas_tex_image(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum,
+                                           GLenum, const void *) {}
+void GLINTFX_GL_APIENTRY f_atlas_tex_sub_image(GLenum, GLint, GLint, GLint, GLsizei, GLsizei,
+                                               GLenum, GLenum, const void *) {}
+render::gl_function_table atlas_gl_table() {
+    render::gl_function_table t;
+    t.glGetError = &f_atlas_get_error;
+    t.glGetIntegerv = &f_atlas_get_integer;
+    t.glBindBuffer = &f_atlas_two;
+    t.glPixelStorei = &f_atlas_pixel_store;
+    t.glActiveTexture = &f_atlas_active_texture;
+    t.glGenTextures = &f_atlas_gen_textures;
+    t.glDeleteTextures = &f_atlas_delete_textures;
+    t.glBindTexture = &f_atlas_two;
+    t.glTexParameteri = &f_atlas_tex_parameter;
+    t.glTexImage2D = &f_atlas_tex_image;
+    t.glTexSubImage2D = &f_atlas_tex_sub_image;
+    return t;
+}
+const render::gl_function_table k_atlas_table = atlas_gl_table();
+
+} // namespace
+
+draw2d::texture_gl_access renderer_2d_impl::texture_access() noexcept {
+    return draw2d::texture_gl_access{nullptr, &atlas_make_current, &k_atlas_table,
+                                     &atlas_owner_token};
+}
 
 // The frame machine: each call it is given is recorded, and nothing else happens.
 void renderer_2d_impl::draw_atlas_quad(const draw2d::atlas_quad_call &call,
@@ -260,6 +355,17 @@ void renderer_2d_impl::draw_atlas_triangles(const draw2d::atlas_triangles_call &
     triangles_fake.source = call.source;
     triangles_fake.vertices = call.vertices.size();
     triangles_fake.indexed = call.indexed;
+}
+
+// The frame machine for draw_atlas_nine_patch(): the call is recorded, nothing else happens.
+void renderer_2d_impl::draw_atlas_nine_patch(const draw2d::atlas_nine_patch_call &call,
+                                             const gltfx_rect_world &, gltfx_draw_layer) noexcept {
+    ++nine_fake.calls;
+    nine_fake.texture = call.texture;
+    nine_fake.receipt = call.receipt;
+    nine_fake.region = call.paint.region.source;
+    nine_fake.mirror = call.paint.region.mirror;
+    nine_fake.patch = call.paint.patch;
 }
 
 } // namespace glintfx
@@ -316,4 +422,53 @@ GLINTFX_TEST(
     GLINTFX_CHECK(triangles_fake.receipt == gltfx_draw_2d_refusal::texture_not_open);
     GLINTFX_CHECK(!triangles_fake.indexed);
     static_cast<void>(target);
+}
+
+// G2 and DEVE 4 (renderer_2d_facade_atlas_test, the seam): draw_atlas_nine_patch() hands the frame
+// machine the region that region_of(slot) gives for the slot, the one that starts at (22, 2) in a
+// cell that is not at the origin, with the mirror the caller chose, for each of the four mirrors,
+// and the frame and the texture of the atlas. The region is read through the receipt at the call.
+GLINTFX_TEST(renderer_2d_facade_atlas_nine_patch_takes_the_region_of_its_slot_and_its_mirror) {
+    reset();
+    gltfx_renderer_2d renderer = opened_renderer();
+    gltfx_texture_atlas atlas = opened_atlas_64(renderer);
+    const std::vector<std::byte> bytes = image_bytes_16();
+    const gltfx_image_view view = view_of_16(bytes);
+    static_cast<void>(atlas.add_image(view));
+    gltfx_rslt<gltfx_atlas_slot> second_made = atlas.add_image(view);
+    GLINTFX_CHECK(second_made.has_value());
+    const gltfx_atlas_slot second = second_made.value();
+    gltfx_rslt<glintfx::gltfx_rect_texel> where = atlas.region_of(second);
+    GLINTFX_CHECK(where.has_value());
+    GLINTFX_CHECK(where.value().corner.x == 22.0);
+    GLINTFX_CHECK(where.value().corner.y == 2.0);
+    GLINTFX_CHECK(where.value().size.x == 16.0);
+    GLINTFX_CHECK(where.value().size.y == 16.0);
+    const glintfx::gltfx_nine_patch patch = repeating_frame();
+    const glintfx::gltfx_texture_mirror mirrors[] = {
+        glintfx::gltfx_texture_mirror::none, glintfx::gltfx_texture_mirror::flip_left_right,
+        glintfx::gltfx_texture_mirror::flip_top_bottom,
+        glintfx::gltfx_texture_mirror::flip_left_right_and_top_bottom};
+    int expected_calls = 0;
+    for (const glintfx::gltfx_texture_mirror mirror : mirrors) {
+        ++expected_calls;
+        glintfx::gltfx_atlas_nine_patch_paint paint{};
+        paint.slot = second;
+        paint.mirror = mirror;
+        paint.patch = patch;
+        renderer.draw_atlas_nine_patch(atlas, paint, gltfx_rect_world{{100.0, 200.0}, {64.0, 48.0}},
+                                       gltfx_draw_layer{});
+        GLINTFX_CHECK_EQ(nine_fake.calls, expected_calls);
+        GLINTFX_CHECK(nine_fake.texture != nullptr);
+        GLINTFX_CHECK(nine_fake.receipt == gltfx_draw_2d_refusal::none);
+        GLINTFX_CHECK(nine_fake.region.corner.x == where.value().corner.x);
+        GLINTFX_CHECK(nine_fake.region.corner.y == where.value().corner.y);
+        GLINTFX_CHECK(nine_fake.region.size.x == where.value().size.x);
+        GLINTFX_CHECK(nine_fake.region.size.y == where.value().size.y);
+        GLINTFX_CHECK(nine_fake.mirror == mirror);
+        GLINTFX_CHECK(nine_fake.patch.repeat_horizontal ==
+                      glintfx::gltfx_nine_patch_repeat::repeat);
+        GLINTFX_CHECK(nine_fake.patch.repeat_vertical == glintfx::gltfx_nine_patch_repeat::repeat);
+        GLINTFX_CHECK(nine_fake.patch.fill_center);
+    }
 }

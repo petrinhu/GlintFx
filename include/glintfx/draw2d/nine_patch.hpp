@@ -24,6 +24,8 @@
 // at twice its size.
 // Proved by: nine_patch_geometry_test (the nine parts of a region whose four cuts all differ:
 // the box and the source of each, against values decided in the test, nine counted).
+// Proved by: draw2d_texture_parity_test (NP1: the nine parts of a texture whose four cuts all
+// differ, read on the real context: the eight outer parts and the two stripes of the middle).
 //
 // THE LENGTH OF A TILE. Along its length, an edge repeats a tile: the edge itself, scaled by the
 // factor its thickness got, the width of its row or column divided by its cut. A top edge 16
@@ -46,6 +48,8 @@
 // them.
 // Proved by: nine_patch_geometry_test (a cut past the region; cuts that meet, on each axis;
 // widths reduced by f on each axis and on both; the frame of three parts, lying and standing).
+// Proved by: draw2d_texture_parity_test (NP2: the frame of three parts, lying and standing; NP4:
+// the corners of a box smaller than them, shrunk by f = 0.5).
 //
 // NO CRACK BETWEEN PARTS. The edges between neighboring parts, and between neighboring tiles
 // of a part, are computed once and shared, so no crack and no overlap opens between them at any
@@ -54,6 +58,8 @@
 // a size of fractions of a unit).
 // Proved by: nine_patch_tiles_test (nine_patch_tiles_c10_calibrated_junctions: on a rounded and
 // a repeat axis, neighboring tile edges equal bit for bit, and the ends are the box).
+// Proved by: draw2d_texture_parity_test (NP5: a fractional rectangle of nine parts, every pixel
+// wholly inside it painted; no crack).
 //
 // THE BATCH TRANSFORM moves the finished frame. The parts are laid out in world units first; the
 // transform of the batch (begin_batch(), renderer_2d.hpp) then moves, turns or scales every
@@ -66,6 +72,8 @@
 // stored: with flip_left_right, the left cut and the left width end up on the right.
 // Proved by: renderer_2d_impl_test (for each mirror, the vertices of the frame without it,
 // reflected).
+// Proved by: draw2d_texture_parity_test (NP6: the nine parts under each of the four mirrors, 36
+// counted, the middle by its two stripes).
 //
 // SAMPLING AT THE CUTS. Along an axis whose mode is `repeat`, `rounded` or `space`, the parts
 // that follow that mode (the top and bottom edges and the middle for repeat_horizontal, the left
@@ -83,6 +91,8 @@
 // already mix the two sides of a cut, and a faint line can show there.
 // Proved by: renderer_2d_impl_test (the limits each tile sends to the card: its part, less half
 // a texel at each end, along a tiled axis, and the whole texture along a stretch axis).
+// Proved by: draw2d_texture_parity_test (NP7: the pixels on each side of an inner tile boundary of
+// a linear, magnified edge have the colour of their own tile; NP9: pixel_art at 2.5).
 //
 // A VALUE OUTSIDE AN ENUMERATION (a consumer's static_cast) refuses the whole call, counted as
 // `unknown_option` in the frame report (draw_nine_patch(), renderer_2d.hpp). It never falls
@@ -139,6 +149,8 @@ struct gltfx_nine_patch_border_widths {
 // of the texture (SAMPLING AT THE CUTS).
 // Proved by: renderer_2d_impl_test (a frame left at its defaults, counted once as drawn and
 // sending nothing; with fill_center set, checked over a fake GL against draw_texture()).
+// Proved by: draw2d_texture_parity_test (NP10: a frame at its defaults paints the pixels of
+// draw_texture(), byte for byte).
 struct gltfx_nine_patch {
     gltfx_nine_patch_slices slices{};
     gltfx_nine_patch_border_widths border_widths{};

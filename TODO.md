@@ -471,6 +471,10 @@ A revisão adversarial da mesma rodada acrescentou e fechou mais quatro: os dois
 - [registro 09/12/2026] `DIV-11`: a A3 deixou as chamadas de triângulos do atlas fora de `include/glintfx/draw2d/texture_atlas.hpp:59` e `:218`; a N7b vai fechar, decisão D-WP1-0404 provisória.
 - [registro 09/12/2026] `DIV-12`: os parênteses de prova de `draw_atlas_image()` e `draw_atlas_quad()` prometem um cruzamento de pares de recibo que o teste deles não faz.
 - [registro 09/12/2026] o mesmo "in this order" sem respaldo do teste, em `include/glintfx/draw2d/renderer_2d.hpp:796-797` (gêmeo do DEVE-2 da revisão da N7-0).
+- [registro 09/12/2026] `MOLDURA-D1`: `src/draw2d/vertex_stream.cpp:85`, `:94`, `:233`, `:73-75` e `:106-113` cresceu de 369 para 478 linhas com o lado da moldura (o monolito nascendo; conserto proposto: arquivo próprio `src/draw2d/frame_vertex_stream.hpp` e `.cpp`, sem mudar valor). Fonte: revisão pesada da moldura, parte 1, `.trabalho/w9b/revisao-pesada-moldura-p1.md`, D-1.
+- [registro 09/12/2026] `MOLDURA-D2`: `src/draw2d/triangle_batch.cpp:202` (`write_frame_quads`) foi de 183 para 247 linhas, e `vertex_stream.cpp` também ganhou o caminho de moldura por soma; avaliar com o D1 se `write_frame_quads` sai para o arquivo novo. Fonte: revisão pesada da moldura, parte 1, `.trabalho/w9b/revisao-pesada-moldura-p1.md`, D-2.
+- [registro 09/12/2026] `MOLDURA-P1`: `src/draw2d/embedded_program.cpp`, `k_frame_fragment_source`, repete o descarte do estêncil e a codificação sRGB do fragmento comum, e nenhum teste liga as duas cópias; tirar a cauda comum para uma constante quando `k_fragment_source` for mexido, não agora (o A6 protege os bytes). Fonte: revisão pesada da moldura, parte 1, `.trabalho/w9b/revisao-pesada-moldura-p1.md`, P-1.
+- [registro 09/12/2026] `MOLDURA-P2`: `src/draw2d/renderer_2d_impl_nine_patch.cpp` tem 14 `#include` e junta geometria, ladrilhos, lista, lote, quadrilátero e leitor; se a extração da moldura seguir, os átomos devem depender só do que usam. Fonte: revisão pesada da moldura, parte 1, `.trabalho/w9b/revisao-pesada-moldura-p1.md`, P-2.
 
 ## TABELA UNIFICADA
 

@@ -131,6 +131,10 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **EMENDA de 06/12/2026: quebra declarada da trava Fedora, um passo, ordem do líder.** **Data:** 06/12/2026, 05:12, por `AskUserQuestion` (D-WP1-0306, falha 1 do CI 47598329647). **Verbatim:** *"Subir para 45.28 (Recomendado)"*. **O fato:** o Fedora 45 retirou de todas as fontes oficiais as versões travadas de `selinux-policy` e `selinux-policy-targeted` 45.27-1, e o job MinGW parou no preparo, com a versão filtrada pela trava. **A quebra:** a trava sobe, e só estes dois pacotes, de 45.27-1 para 45.28-1 (a versão que o Fedora oferece hoje, em updates). **O resto da trava fica byte a byte igual.** Nenhum manifesto de `tools/ci/wave-manifest/` cita `selinux-policy`, então nenhum manifesto muda. **A prova:** o job MinGW, o estágio builder e o estágio final do contêiner de janela resolvem com a trava nova, sem `Problem`; a prova é a rodada do CI no servidor, ainda não feita nesta data. **Desvio declarado:** é a segunda quebra da trava em dois dias (ver a de 04/12), e a 45.28-1 também pode sair do mirror; a cópia própria da trava segue como decisão D-WP1-0056, para a troca de onda.
 
+**EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo (`timeout-minutes`) dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml`, e o valor dessa classe no portão `tests/tools/check_ci_timeouts.py`. Não troca imagem e não troca ferramenta; a regra de ferramentas fixas da onda, acima, segue valendo.
+
+**EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
+
 ## GL-05
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->
@@ -267,6 +271,11 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 **O que esta fronteira NÃO PROVOU ainda, dito para não ficar calado:** janela real, contexto gráfico com placa de vídeo de verdade, e sanitizador. Nenhum dos três foi tentado até aqui — ausência declarada, não presumida como coberta.
 
 ⚠️ **Consequência retroativa, dita para não se perder:** toda prova de suíte verde produzida nesta máquina **antes** de 29/08/2026 foi obtida na sessão viva. Ela não é invalidada — o que ela mediu continua medido —, mas o método muda daqui em diante, e a próxima execução de qualquer suíte é em container.
+
+**EMENDA de 09/12/2026, 12:10, ordem do líder: tetos de tempo da fila local e do CI.** O líder disse, verbatim: *"está tudo reprovando por tempo, não por falha real. Melhore esses tetos"*. A aprovação dele, verbatim: *"Fila local: 15→25, --fast 25→35"* e *"CI: compilação 40→90 min"*.
+- O teto padrão da fila de trabalho pesado do projeto (`.trabalho/bin/pesado3`, `TETO_PADRAO_MIN`) sobe de 15 para 25 minutos.
+- A rodada completa `tools/preci.sh --fast` vai pela fila com teto de 35 minutos (antes, 25).
+- A regra do teto não muda (núcleos, prioridade, memória e processos da fila); muda só o número. O teto de tempo do CI da classe `compilacao` está na exceção da GL-04 deste arquivo.
 
 ## GL-10
 
@@ -777,7 +786,7 @@ Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, se
 - O `--changed` escolhe o que rodar pelo mesmo seletor do CI (emenda de 26/11/2026 na GL-18 do projeto): formatação e lint só nos arquivos tocados, os testes dos alvos e dos portões que dependem deles, e tudo quando muda a construção, uma ferramenta ou o próprio seletor. A busca de segredo roda sempre.
 - Nada tocado não é verde: o `--changed` que não acha o que conferir reprova e pede a base (GL-40 do projeto).
 - O envio agrupa fatias: cada fatia fecha com o `--changed` e o commit local, e o envio, com a rodada inteira antes, sai quando os commits revisados pedem o veredito do servidor, e sempre no fechamento da parte. Um envio a cada fatia devolveria a rodada inteira a cada fatia.
-- A rodada `--fast` inteira vai pela fila `pesado` com teto de 25 minutos (medida em 17 minutos em 26/11/2026); a do `--changed`, com o teto padrão da fila.
+- A rodada `--fast` inteira vai pela fila `pesado` com teto de 35 minutos (emenda de 09/12/2026 na GL-09 do projeto; antes, 25; medida em 17 minutos em 26/11/2026); a do `--changed`, com o teto padrão da fila.
 - O N4 continua sem espelho (GL-12 do projeto).
 - **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: a L-35 global diz que, com CI na nuvem, não se faz pré-CI obrigatório antes do push. Aqui a rodada inteira antes do envio continua, porque foi a escolha do líder nesta resposta.
 
@@ -1008,6 +1017,10 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 - **Fechado** quer dizer que a ordem de serviço do lote lista as fatias dele. Item novo de ferramenta ou de processo que apareça durante o lote vai à INBOX e nunca entra nele. Ampliar o lote é decisão nova do líder.
 - O lote anda antes do caminho principal e não ocupa o slot da trilha paralela: nenhuma fatia de produto da W-PNG-1 começa antes de ele fechar.
 - Com isto, as exceções de processo à decisão acima são três, todas da troca de onda: a renomeação das leis (GL-RENAME, 20/11/2026); o congelamento dos pacotes do CI, que a D-W8-1200 (21/11/2026, verbatim *"Agora só o pequeno (Recomendado)"*) mandou para a troca de onda e que não tinha entrado neste texto; e este lote.
+
+**EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo dos trabalhos da classe `compilacao`, sem troca de imagem e sem troca de ferramenta. Ela não abre frente nova e não muda o teto de implementação desta lei.
+
+**EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
 
 ## GL-33
 

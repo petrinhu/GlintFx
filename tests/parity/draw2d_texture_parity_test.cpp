@@ -2509,6 +2509,48 @@ struct nine_patch_case {
     const char *name = "";
 };
 
+// Diagnostic only, printed when a G9 comparison fails: where the differing pixels sit inside the
+// block, how far each one is from the nearest junction of the nine parts, and its per-channel delta
+// (got minus want). The verdict is decided by the caller and never by this function.
+void print_nine_patch_diff(const char *name, const std::vector<pixel> &got,
+                           const std::vector<pixel> &want, int width, int height, int border) {
+    int off_by_one = 0;
+    int off_by_more = 0;
+    int max_abs = 0;
+    int printed = 0;
+    constexpr int k_max_printed = 40;
+    for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+        const int dr = got[i].red - want[i].red;
+        const int dg = got[i].green - want[i].green;
+        const int db = got[i].blue - want[i].blue;
+        if (dr == 0 && dg == 0 && db == 0) {
+            continue;
+        }
+        const int x = static_cast<int>(i) % width;
+        const int y = static_cast<int>(i) / width;
+        const int near_x = std::min(std::abs(x - border), std::abs(x - (width - border)));
+        const int near_y = std::min(std::abs(y - border), std::abs(y - (height - border)));
+        const int to_junction = std::min(near_x, near_y);
+        const int worst = std::max({std::abs(dr), std::abs(dg), std::abs(db)});
+        max_abs = std::max(max_abs, worst);
+        if (worst == 1) {
+            ++off_by_one;
+        } else {
+            ++off_by_more;
+        }
+        if (printed < k_max_printed) {
+            ++printed;
+            std::fprintf(stderr,
+                         "G9 diff %s: x=%d y=%d junction_dist=%d got=(%d,%d,%d) want=(%d,%d,%d) "
+                         "delta=(%d,%d,%d)\n",
+                         name, x, y, to_junction, got[i].red, got[i].green, got[i].blue,
+                         want[i].red, want[i].green, want[i].blue, dr, dg, db);
+        }
+    }
+    std::fprintf(stderr, "G9 diff %s: |delta|=1 count=%d, |delta|>1 count=%d, max |delta|=%d\n",
+                 name, off_by_one, off_by_more, max_abs);
+}
+
 // G9: an atlas nine-patch, pixel by pixel, against draw_nine_patch() over the same region. The
 // frame image sits outside the atlas origin (margin >= 1) beside a red neighbour that must never
 // show, and a stale receipt (a released slot) must paint nothing.
@@ -2580,6 +2622,12 @@ void cell_atlas_nine_patch_pixels(const cells_context &c) {
         report(c, (std::string("G9 ") + kase.name + ": pixels equal draw_nine_patch()").c_str(),
                !got.empty() && got.size() == want.size() && differ == 0,
                "differing " + std::to_string(differ) + " of " + std::to_string(got.size()));
+        if (differ != 0) {
+            // Border width of both cases is widths(1, 1, 1, 1): the junctions are 1 px from each
+            // edge.
+            print_nine_patch_diff(kase.name, got, want, static_cast<int>(kase.where.size.x),
+                                  static_cast<int>(kase.where.size.y), 1);
+        }
         report(c, (std::string("G9 ") + kase.name + ": no pixel of the neighbour's colour").c_str(),
                leaked == 0, "leaked " + std::to_string(leaked));
     }

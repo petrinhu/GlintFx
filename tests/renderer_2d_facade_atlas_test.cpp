@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <utility>
 #include <vector>
@@ -251,7 +252,13 @@ namespace draw2d {
 
 gltfx_err gl_load_refusal(const gltfx_err &loader_error) noexcept { return loader_error; }
 
-void release_texture_object(texture_2d_impl *) noexcept {}
+// The fake frees the record it is given, as the real release does after its GL delete: a record
+// this fake never frees is a leak in every case that makes an atlas (LeakSanitizer, facade test).
+void release_texture_object(texture_2d_impl *texture) noexcept {
+    // The owner takes the record here: unique_ptr needs a non-const pointee, so the signature stays
+    // the one the real release links against, and the deleter is the same delete expression.
+    const std::unique_ptr<texture_2d_impl> owned{texture};
+}
 
 // The texture update is not reached by the atlas facade's open() or by its draw calls.
 gltfx_rslt<void> update_texture_object(texture_2d_impl &, const texel_rect &,

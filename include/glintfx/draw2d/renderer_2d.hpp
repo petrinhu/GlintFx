@@ -676,6 +676,9 @@ class gltfx_renderer_2d {
     // texture in one draw call with one switch; a draw_texture() piece, a frame and
     // another draw_texture() piece, all of one texture, in three draw calls in that
     // order).
+    // Proved by: draw2d_texture_parity_test (NP3: the four repeat modes of the top edge; NP8: the
+    // order of paint between a frame and textures; NP11: the tint; NP12: a refused frame paints
+    // nothing, and the report counts it).
     GLINTFX_API void draw_nine_patch(const gltfx_texture_2d &texture, gltfx_nine_patch_paint paint,
                                      gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
 

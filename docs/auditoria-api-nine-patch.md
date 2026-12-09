@@ -31,7 +31,7 @@
 - a seção 6: a ordem das recusas na moldura do atlas, o par de motivos que nenhuma chamada consegue juntar e a conta de memória corrigida;
 - a seção 7: as duas linhas `Proved by:` novas (P-24 e P-25) e a nota datada sobre o nome do teste de paridade.
 
-Os pontos para o revisor estão em PR-8 a PR-10 (seção 10.2), e as divergências novas em DIV-10 e DIV-11 (seção 10.1).
+Os pontos para o revisor estão em PR-8 a PR-10 (seção 10.2), e as divergências novas em DIV-10 a DIV-12 (seção 10.1).
 
 **Rodada 2 do revisor de API: aprovada** (`.trabalho/w9b/revisao-api-ninepatch-r2.md`, fora do repositório). A única ressalva de redação dela está fechada nesta versão: o comentário de `gltfx_nine_patch` promete só os pixels de `draw_texture()`, e a comparação dos campos comuns do vértice saiu do cabeçalho e ficou no oráculo da N5 (seção 7). A condição da DIV-3 segue antes da N1. **A rodada 1 tinha reprovado**, e o resto desta seção conta como. O autor não aprova a própria API. O revisor confere três lugares: a seção 2 (o texto), a seção 9 (R1 a R11) e a seção 10 (divergências entre o plano e o código, e os pontos marcados para ele).
 
@@ -381,15 +381,17 @@ O comentário do `friend`, `:218-219` (idem, PR-8):
     // a frame, not even an image of the same atlas.
     // D-W8-354: four parameters at most.
     // Proved by: renderer_2d_impl_test (over a fake GL: each reason in this order, counted once
-    // in its own counter, sending nothing; each pair of neighboring reasons crossed, except
-    // stale_region with too_many_vertices, which no call can hold: a receipt that is not current
-    // gives the frame no image to cut, so no tile; the vertices sent, byte for byte, those of
-    // draw_nine_patch() over atlas.texture() and region_of() for each of the four mirrors, in a
-    // cell that does not start at the origin, with a repeat edge; the limits each tile of that
-    // cell sends, against values decided in the test; a frame accepted before release_slot()
-    // sent at the flush; a call counted as one piece, drawn, refused or dropped for lack of
-    // memory; two frames of one atlas in one draw call with one switch; an image of the atlas, a
-    // frame and another image, in three draw calls in that order).
+    // in its own counter, sending nothing; each pair of neighboring reasons crossed, except two:
+    // region_other_atlas with stale_region, which the atlas decides when it reads the receipt,
+    // as draw_atlas_image() says, and stale_region with too_many_vertices, which no call can
+    // hold: a receipt that is not current gives the frame no image to cut, so no tile; the
+    // vertices sent, byte for byte, those of draw_nine_patch() over atlas.texture() and
+    // region_of() for each of the four mirrors, in a cell that does not start at the origin, with
+    // a repeat edge; the limits each tile of that cell sends, against values decided in the test;
+    // a frame accepted before release_slot() sent at the flush; a call counted as one piece,
+    // drawn, refused or dropped for lack of memory; two frames of one atlas in one draw call with
+    // one switch; an image of the atlas, a frame and another image, in three draw calls in that
+    // order).
     // Proved by: atlas_receipt_check_test (the check of the receipt this call shares with
     // draw_atlas_image(): one case per reason, in this order).
     // Proved by: draw2d_texture_parity_test (on a real context, in both values of
@@ -619,6 +621,8 @@ A ordem foi derivada da de `draw_texture()` (`renderer_2d.hpp:536-546`), sem tro
 - **Como a prova trata o par (G1 da ordem):** o teste afirma o fato, e não a ordem. Com um recibo velho e cortes e larguras que dariam 65537 ladrilhos sobre a imagem de um recibo atual, o motivo é `stale_region`, e nenhum ladrilho sai. O relatório da N7b declara o par como não observável. A sabotagem da ordem do recibo morre em outro par, que se constrói: recibo velho com um canto fora do alcance dá `stale_region`, e não `pixel_position_out_of_range`.
 - **O mesmo raciocínio já tirou `region_out_of_range` da lista do atlas**, com uma diferença: aquele motivo nenhuma entrada alcança, e por isso ele sai; o teto de ladrilhos se alcança, com um recibo atual, e por isso fica, só sem vizinho de recibo que se possa cruzar.
 
+**O outro par que o `renderer_2d_impl_test` não cruza: os dois motivos do recibo.** Este par se constrói pela API: um recibo de outro atlas que também não vale neste. Mas quem o decide é o atlas, ao ler o recibo (`read_atlas_receipt()`, `src/draw2d/texture_atlas_impl.hpp:94-97`), e não o desenhador: a chamada chega ao desenhador com um motivo de recibo só (no molde de `atlas_quad_call`, `src/draw2d/renderer_2d_impl.hpp:88`). A promessa é a frase de `draw_atlas_image()`, "whatever the other fields say" (`renderer_2d.hpp:735-737`), que o `texture_atlas_test` prova naquela chamada (`:752-753`). Por isso o parêntese do `renderer_2d_impl_test` exclui este par também, e a seção 10.1 (DIV-12) conta por que o texto dos irmãos não o exclui.
+
 **O teto existe porque a quantidade de ladrilhos não tem limite natural** (a conta é deste texto, e o plano não a fez). Exemplo: um painel de 400 unidades de largura, com bordas de 8 unidades e 8 texels de altura e um ladrilho de 16 texels, abre de baixo para cima a partir da altura zero, como acontece numa animação comum. Enquanto a altura h é pequena, f vale h/16. O ladrilho mede 16·f unidades, e as bordas de cima e de baixo pedem juntas cerca de 50/f ladrilhos: 800 mil com h = 0,001 e 800 milhões com h = 10^-6. Com o teto de 65536, a moldura só é recusada enquanto h for menor que cerca de 0,012 unidade, quando ela ainda não aparece na tela. Mas a recusa aparece no relatório desses quadros. O número 65536 é **inferência** do autor, e o líder aprovou esse teto na Q-N3.
 
 **O que o teto custa em memória (refeita na N7-0, 09/12/2026, sobre o código do `main` em `880364d7`).** Uma moldura passa por três lugares da memória da biblioteca, e cada um guarda uma quantia fixa por ladrilho:
@@ -687,7 +691,7 @@ O comentário do topo de `nine_patch.hpp` é um bloco só, do primeiro `//` ao �
 | P-20 | `draw_nine_patch()`: uma peça, contada uma vez, o lote só entre molduras, três chamadas de desenho para textura, moldura e textura | `renderer_2d_impl_test` | N5 | N5 |
 | P-21 | `draw_nine_patch()`: os modos, a tinta, a recusa que não pinta, a ordem de pintura entre moldura e textura | `draw2d_nine_patch_parity_test` | N6 | N6 |
 | P-22 | `gltfx_atlas_nine_patch_paint` (120 bytes) | `texture_atlas_facade_test` (existe) | N7 | N7 |
-| P-23 | `draw_atlas_nine_patch()`: a ordem e os pares que se constroem, o par que não se constrói, os vértices de `draw_nine_patch()`, os limites de um ladrilho, a moldura aceita antes de `release_slot()`, uma peça por chamada e o lote (G1 a G5 da ordem, mais os dois casos do PR-10) | `renderer_2d_impl_test` | N7 | N7 |
+| P-23 | `draw_atlas_nine_patch()`: a ordem e os pares de vizinhos que o desenhador decide, fora os dois que ele não cruza (seção 6), os vértices de `draw_nine_patch()`, os limites de um ladrilho, a moldura aceita antes de `release_slot()`, uma peça por chamada e o lote (G1 a G5 da ordem, mais os dois casos do PR-10) | `renderer_2d_impl_test` | N7 | N7 |
 | P-24 | `draw_atlas_nine_patch()`: a conferência do recibo, o átomo que as chamadas do atlas dividem | `atlas_receipt_check_test` (existe; os casos são da A1 e não mudam, sob a condição da seção 2.3) | A1 | N7 |
 | P-25 | `draw_atlas_nine_patch()`: em pixel, a moldura do atlas igual à de `draw_nine_patch()` sobre a mesma região, sem nenhum pixel da cor da vizinha, e o recibo velho que não pinta (G9 da ordem) | `draw2d_texture_parity_test` (existe; a célula G9 é nova) | N7 | N7 |
 
@@ -806,6 +810,7 @@ Depois da marca de versão, mudar o layout é quebra. O plano (Q9) sobe **B** pa
 - **DIV-9: o plano não fala de níveis reduzidos.** O texto declara o limite em vez de prometer (seção 4).
 - **DIV-10 (N7-0): a página da wiki do atlas não conhece `draw_atlas_quad()`.** `docs/wiki/API-Texture-Atlas.md:213-220` manda usar `draw_texture()` com `region_of()` para "the other textured calls", e `:372-373` diz que as chamadas texturizadas, fora `draw_atlas_image()` e as duas de triângulos do atlas, recebem uma região, e não um recibo. Desde a A2 (`af1701ad`, 06/12), `draw_atlas_quad()` recebe o recibo, e a página não a cita: `git grep -n draw_atlas_quad -- docs/wiki` volta vazio. A lista de gêmeos da A0 tinha essa página (`docs/auditoria-api-atlas-draw.md:475`). Com a N7, `draw_atlas_nine_patch()` também recebe o recibo, e a frase de `:372-373` fica falsa para duas chamadas. A página não está nos arquivos da N7-0 nem nos da N7b: o main decide se a N7b a leva ou se ela vira item à parte.
 - **DIV-11 (N7-0): dois comentários de `texture_atlas.hpp` deixam de fora as chamadas de triângulos do atlas.** A frase de `:58-60` ("A receipt is checked: draw_atlas_image() and draw_atlas_quad() refuse one...") e o comentário do `friend`, em `:218-219`, nomeiam só as duas chamadas da A2. As de triângulos, da A3, também conferem o recibo (`renderer_2d.hpp:891-906`) e também leem o interior do atlas (`src/draw2d/renderer_2d_facade_atlas.cpp:56-57` e `:71-72`). A lista de gêmeos da A0 marcou esses dois lugares só para a A2 (`docs/auditoria-api-atlas-draw.md:470` e `:472`), sem dizer por quê. As duas frases continuam verdadeiras, mas incompletas. O PR-8 propõe acertar as duas na mesma edição em que a N7 entra nelas.
+- **DIV-12 (N7-0): o parêntese de prova dos irmãos promete um cruzamento que o teste deles não faz.** Os textos de `draw_atlas_image()` (`renderer_2d.hpp:748`) e de `draw_atlas_quad()` (`:790-791`) dizem que o `renderer_2d_impl_test` cruza cada par de motivos vizinhos. As tabelas desse teste passam um motivo de recibo só por linha (`tests/renderer_2d_impl_test.cpp:2194-2203` e `:2390-2398`), e por isso o par `region_other_atlas` × `stale_region` não se cruza ali: quem o decide é o atlas, ao ler o recibo, e o `texture_atlas_test` prova (seção 6). A promessa ao consumidor continua verdadeira; o que está largo é só o parêntese. A N7-0 não copia a largura (2.3), e acertar os dois irmãos fica com o main, porque `renderer_2d.hpp` só está nos arquivos da N7b para a moldura do atlas.
 
 ### 10.2 Pontos para o revisor (escolhas do autor, reversíveis até o merge)
 

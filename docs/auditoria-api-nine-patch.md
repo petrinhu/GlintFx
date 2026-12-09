@@ -295,7 +295,7 @@ Duas mudanças no arquivo. A inclusão `#include <glintfx/draw2d/nine_patch.hpp>
 2. `too_many_vertices` e `pixel_position_out_of_range` também ganham uma linha cada;
 3. uma frase diz, com todas as letras, que a moldura lê só a própria imagem e nunca a vizinha (PR-9);
 4. entram o parágrafo da moldura aceita antes de `release_slot()` (NOT A BARRIER) e a regra de lote. A regra é a de `draw_nine_patch()` (`renderer_2d.hpp:660-663`), e não a de `draw_atlas_quad()` (`:787-789`), que divide a chamada de desenho com a peça texturizada anterior do mesmo atlas: a moldura só divide a chamada de desenho com outra moldura;
-5. o método passa de uma linha `Proved by:` para três, como `draw_atlas_quad()`. Com a do tipo, são as quatro da seção 7 (P-22 a P-25), e os parênteses saem do critério da N7b (G1 a G10 da ordem), e não do molde.
+5. o método passa de uma linha `Proved by:` para três, como `draw_atlas_quad()`, e o parêntese do `renderer_2d_impl_test` nomeia os dois pares de vizinhos que esse teste não cruza (seção 6). Com a do tipo, são as quatro da seção 7 (P-22 a P-25), e os parênteses saem do critério da N7b (G1 a G10 da ordem), e não do molde.
 
 O que o texto **não** muda: os quatro parâmetros, o layout de 120 bytes do tipo, a lista e a ordem dos motivos (seção 6) e o teto de 65536 ladrilhos.
 
@@ -352,10 +352,10 @@ O comentário do `friend`, `:218-219` (idem, PR-8):
     // atlas.region_of(paint.slot) as the region and the same mirror, frame and tint. The frame
     // reads only its own image: where a sample reaches past an edge of the image, it reads the
     // margin of the image's cell, made of copies of the image's edge texels (texture_atlas.hpp,
-    // THE CELL), never another image of the atlas. Include <glintfx/draw2d/texture_atlas.hpp> to
-    // call it. The whole frame is ONE piece, whatever the number of its parts and tiles. Refused
-    // as one piece, counted in the report, never an exception, for the first of these reasons, in
-    // this order:
+    // THE CELL), never another image of the atlas, not at a reduced level either (MARGIN AND
+    // REDUCED LEVELS). Include <glintfx/draw2d/texture_atlas.hpp> to call it. The whole frame is
+    // ONE piece, whatever the number of its parts and tiles. Refused as one piece, counted in the
+    // report, never an exception, for the first of these reasons, in this order:
     //   - not_a_number, then infinite: a value of the rectangle, of the tint, of a cut or of a
     //     width that is not a finite number;
     //   - negative_size: the rectangle with a negative width or height, or a negative cut or
@@ -405,9 +405,10 @@ O comentário do `friend`, `:218-219` (idem, PR-8):
                                            gltfx_draw_layer layer = {}) noexcept;
 ```
 
-**Duas condições para a N7b**, que o texto pressupõe:
+**Três condições para a N7b**, que o texto pressupõe:
 - a linha do `atlas_receipt_check_test` só é verdadeira se a moldura do atlas receber o motivo do dono e do recibo de `refusal_of_atlas_reading()`, o átomo que as outras chamadas do atlas usam, e não de uma cópia da conferência (seção 6). É a mesma condição sob a qual `draw_atlas_quad()` cita esse teste;
-- a linha do `renderer_2d_impl_test` pede dois casos que a tabela G da ordem não lista, os dois do lote no fim do parêntese (PR-10). Se o main recusar o acréscimo, a frase do lote sai do texto, e nunca fica sem prova.
+- a linha do `renderer_2d_impl_test` pede dois casos que a tabela G da ordem não lista, os dois do lote no fim do parêntese (PR-10). A ordem (§3.1) pede a regra de lote no texto, e nenhum caso de G1 a G10 a prova: a N7b precisa dos dois casos, ou a regra fica sem prova;
+- o mesmo parêntese diz que o par `texture_not_open` × `texture_other_renderer` se cruza, e isso só vale com um caso que os irmãos do atlas não têm (seção 6).
 
 ### 2.4 `include/glintfx/draw2d/frame_2d_report.hpp`: só prosa (N5 e N7)
 
@@ -623,6 +624,8 @@ A ordem foi derivada da de `draw_texture()` (`renderer_2d.hpp:536-546`), sem tro
 
 **O outro par que o `renderer_2d_impl_test` não cruza: os dois motivos do recibo.** Este par se constrói pela API: um recibo de outro atlas que também não vale neste. Mas quem o decide é o atlas, ao ler o recibo (`read_atlas_receipt()`, `src/draw2d/texture_atlas_impl.hpp:94-97`), e não o desenhador: a chamada chega ao desenhador com um motivo de recibo só (no molde de `atlas_quad_call`, `src/draw2d/renderer_2d_impl.hpp:88`). A promessa é a frase de `draw_atlas_image()`, "whatever the other fields say" (`renderer_2d.hpp:735-737`), que o `texture_atlas_test` prova naquela chamada (`:752-753`). Por isso o parêntese do `renderer_2d_impl_test` exclui este par também, e a seção 10.1 (DIV-12) conta por que o texto dos irmãos não o exclui.
 
+**O par dos dois motivos do dono só se cruza de um jeito, e a N7b precisa dele.** A chamada também chega ao desenhador com um ponteiro de textura só, e um ponteiro nulo não tem dono para conferir. Por isso `texture_not_open` × `texture_other_renderer` só se cruza na forma do caso B3 de `draw_nine_patch()` (`tests/renderer_2d_impl_test.cpp:4615`): uma textura aberta no primeiro desenhador é liberada, a fachada a entrega ao segundo como ponteiro nulo, e o motivo é `texture_not_open`, sem que o dono seja lido. Os testes dos irmãos do atlas não têm esse caso: a tabela de `draw_atlas_quad()` cruza o ponteiro nulo com `region_other_atlas` (`:2395`), e o atlas movido da fachada foi aberto no mesmo desenhador (`tests/renderer_2d_facade_atlas_test.cpp:269-273`). **A N7b precisa do equivalente para o atlas:** um atlas aberto no primeiro desenhador e movido, desenhado no segundo, recusado como `texture_not_open`, com o contador de `texture_other_renderer` em zero. Sem ele, o "except two" do parêntese fica falso.
+
 **O teto existe porque a quantidade de ladrilhos não tem limite natural** (a conta é deste texto, e o plano não a fez). Exemplo: um painel de 400 unidades de largura, com bordas de 8 unidades e 8 texels de altura e um ladrilho de 16 texels, abre de baixo para cima a partir da altura zero, como acontece numa animação comum. Enquanto a altura h é pequena, f vale h/16. O ladrilho mede 16·f unidades, e as bordas de cima e de baixo pedem juntas cerca de 50/f ladrilhos: 800 mil com h = 0,001 e 800 milhões com h = 10^-6. Com o teto de 65536, a moldura só é recusada enquanto h for menor que cerca de 0,012 unidade, quando ela ainda não aparece na tela. Mas a recusa aparece no relatório desses quadros. O número 65536 é **inferência** do autor, e o líder aprovou esse teto na Q-N3.
 
 **O que o teto custa em memória (refeita na N7-0, 09/12/2026, sobre o código do `main` em `880364d7`).** Uma moldura passa por três lugares da memória da biblioteca, e cada um guarda uma quantia fixa por ladrilho:
@@ -825,8 +828,8 @@ Depois da marca de versão, mudar o layout é quebra. O plano (Q9) sobe **B** pa
 Os três pontos seguintes são da N7-0 (09/12/2026), e todos são reversíveis até o merge da N7b.
 
 - **PR-8: as chamadas de triângulos do atlas entram nas duas frases de `texture_atlas.hpp` que a N7 já edita** (`:58-60` e `:218-219`; DIV-11). Com elas, as frases nomeiam todas as chamadas que conferem o recibo e leem o interior do atlas. O acréscimo não promete nada novo: a conferência do recibo pelos triângulos já está prometida em `renderer_2d.hpp:891-906`. A alternativa é deixá-las de fora, como a A3 deixou, e as frases novas nomeiam três chamadas, com a mesma lacuna. Se o revisor recusar, as duas frases ganham só `draw_atlas_nine_patch()`.
-- **PR-9: a frase de que a moldura do atlas lê só a própria imagem** (2.3). O texto provisório dizia só "the pixels draw_nine_patch() gives from atlas.texture(), with atlas.region_of(paint.slot) as the region", e a promessa de não ler a imagem vizinha ficava implícita, pela margem da célula (`texture_atlas.hpp:27-33`). A frase nova a torna explícita, como `draw_atlas_image()` faz com "the whole image and nothing around it" (`renderer_2d.hpp:723-724`). A moldura não pode copiar essa frase, porque nem sempre desenha a imagem inteira: sem `fill_center`, o meio não sai. A prova é a célula G9, que a D-WP1-0395 já pedia como acréscimo de citação. A alternativa é tirar a frase e deixar a promessa só pela remissão a `draw_nine_patch()` e à margem da célula.
-- **PR-10: a regra de lote ganha duas provas que a tabela G da ordem não lista.** O texto promete que molduras do mesmo atlas, uma depois da outra, dividem a chamada de desenho, e que a moldura nunca divide a chamada com uma peça que não é moldura, nem com uma imagem do mesmo atlas. É a regra de `draw_nine_patch()` (`renderer_2d.hpp:660-663`), provada lá por dois casos do `renderer_2d_impl_test` (`:674-678`). O parêntese da P-23 pede os mesmos dois casos para a moldura do atlas: duas molduras de um atlas numa chamada de desenho, com uma troca de textura; uma imagem do atlas, uma moldura e outra imagem, em três chamadas de desenho, nessa ordem. É exigência a mais na N7b, que a GL-12 permite, e o main confirma. A alternativa é escrever a regra só por remissão ("as a frame of draw_nine_patch() is"), sem as duas frases; mas a remissão sozinha não tem prova própria, porque a G2 compara os vértices, e não as chamadas de desenho.
+- **PR-9: a frase de que a moldura do atlas lê só a própria imagem** (2.3). O texto provisório dizia só "the pixels draw_nine_patch() gives from atlas.texture(), with atlas.region_of(paint.slot) as the region", e a promessa de não ler a imagem vizinha ficava implícita, pela margem da célula (`texture_atlas.hpp:27-33`). A frase nova a torna explícita, como `draw_atlas_image()` faz com "the whole image and nothing around it" (`renderer_2d.hpp:723-724`). A moldura não pode copiar essa frase, porque nem sempre desenha a imagem inteira: sem `fill_center`, o meio não sai. A prova é a célula G9, que a D-WP1-0395 já pedia como acréscimo de citação, e ela prova só no nível cheio, porque amplia quatro vezes. Nos níveis reduzidos, a frase só remete à regra do atlas: o `open()` exige margem de pelo menos 2^k, e com ela toda leitura da imagem, em todo nível até k, fica na própria célula (`texture_atlas.hpp:35-45`, MARGIN AND REDUCED LEVELS), o que o `atlas_cell_test` prova no próprio atlas (`:116-123`). A alternativa é tirar a frase e deixar a promessa só pela remissão a `draw_nine_patch()` e à margem da célula.
+- **PR-10: a regra de lote ganha duas provas que a tabela G da ordem não lista.** O texto promete que molduras do mesmo atlas, uma depois da outra, dividem a chamada de desenho, e que a moldura nunca divide a chamada com uma peça que não é moldura, nem com uma imagem do mesmo atlas. É a regra de `draw_nine_patch()` (`renderer_2d.hpp:660-663`), provada lá por dois casos do `renderer_2d_impl_test` (`:674-678`). O parêntese da P-23 pede os mesmos dois casos para a moldura do atlas: duas molduras de um atlas numa chamada de desenho, com uma troca de textura; uma imagem do atlas, uma moldura e outra imagem, em três chamadas de desenho, nessa ordem. Os dois casos fecham uma lacuna da ordem, e não são enfeite: o §3.1 pede a regra de lote no texto, e nenhum caso de G1 a G10 a prova, porque a G2 compara os vértices, e não as chamadas de desenho. Tirar a frase do texto quebraria o §3.1, e escrevê-la só por remissão ("as a frame of draw_nine_patch() is") a deixaria sem prova própria. Somar os dois casos ao critério da N7b o deixa mais exigente, o que a GL-12 permite; o main confirma.
 
 ### 10.3 Perguntas ao líder, decididas em 06/12/2026, às 11:18
 
@@ -887,4 +890,4 @@ As outras três ficaram com a recomendação, que a seção 2 já trazia.
   - uma linha do método com dois espaços a mais de recuo reprovou no `clang-format`;
   - uma linha de bloco `text` esticada a 101 colunas reprovou no script;
   - um nome de teste com duas letras trocadas no bloco do tipo saiu sem resolução na sonda do portão.
-- **Portões de documento:** `tools/preci.sh --changed --since 880364d7`, pela fila `pesado3`, antes do commit, com o código de saída lido de arquivo: código 0.
+- **Portões de documento:** `tools/preci.sh --changed --since 880364d7`, pela fila `pesado3`, antes de cada commit da N7-0, com o código de saída lido de arquivo: código 0 em todas as rodadas. A cada mudança dos blocos, a extração, as duas compilações, o `clang-format` e a sonda do portão rodaram de novo, todos com código 0.

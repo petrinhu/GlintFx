@@ -67,6 +67,10 @@
 | [GL-40](#gl-40) | escrever, revisar ou confiar em QUALQUER portão de qualidade | Piso de varredura não-vazia: contou zero, reprova; a contagem aparece na saída mesmo quando passa |
 | [GL-41](#gl-41) | escrever QUALQUER coisa dirigida ao líder: mensagem, pergunta, relatório | Explique pelo EFEITO, nunca pela implementação; nome de arquivo, função ou tipo só se ele pedir |
 | [GL-42](#gl-42) | uma falha voltar para revisão pela SEGUNDA vez | Buscar na web ANTES da terceira tentativa; a busca traz opções, a escolha continua do projeto |
+| [GL-43](#gl-43) | iniciar onda de build, antes da primeira linha | Buscar na web, no RmlUi e no SDL3 como se faz o que a onda vai fazer e quais são as armadilhas (ordem do líder de 27/08/2026) |
+| [GL-44](#gl-44) | um C-level vai decidir, com dúvida, algo que sobe ao líder | Buscar na web o que o mercado usa e juntar o achado antes de responder; a escolha de rotina vira uma linha |
+| [GL-45](#gl-45) | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | Oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
+| [GL-46](#gl-46) | chega a esta sessão uma mensagem da sessão `claude_configs` | Seguir o que ela pedir sobre a divisão da máquina; o que mexe em lei, produto, publicação ou permissão volta ao líder |
 
 ---
 

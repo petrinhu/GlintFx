@@ -36,6 +36,42 @@ CXX_BIN="g++-14"
 # funciona tambem do checkout de bootstrap, onde a arvore vem inteira.
 . "$(dirname "$0")/../wave-stamp.env"
 
+# CI-IMAGEM-UBUNTU F1 (plano do CTO, secoes 2 a 4): modo "imagem pronta". Com a
+# marca /etc/glintfx-ci/ubuntu-pronta.env, gravada pelo Dockerfile de
+# tools/ci/imagem/ubuntu, o preparo nao atualiza indice nem usa o snapshot: confere
+# a marca, instala so' o que a imagem ja tem, sem download, e confere a lista
+# gravada contra a instalada. Sem a marca, segue o caminho de hoje, inalterado.
+MARCA_IMAGEM=/etc/glintfx-ci/ubuntu-pronta.env
+MODO_IMAGEM=0
+if [ -f "$MARCA_IMAGEM" ]; then
+    MODO_IMAGEM=1
+fi
+TENTATIVAS_INSTALACAO=5
+
+marca_valor() {
+    grep -E "^$1=" "$MARCA_IMAGEM" | head -n 1 | cut -d= -f2-
+}
+
+if [ "$MODO_IMAGEM" -eq 1 ]; then
+    echo "modo: imagem pronta"
+    # Guarda 1: a marca tem de ser desta onda, desta base e deste Dockerfile.
+    # Nenhum dos tres pode estar vazio (GL-40: varredura vazia reprova).
+    marca_onda="$(marca_valor ONDA_STAMP)"
+    marca_base="$(marca_valor BASE)"
+    marca_sha="$(marca_valor DOCKERFILE_SHA)"
+    dockerfile_co="$(dirname "$0")/../imagem/ubuntu/Dockerfile"
+    base_co="$(sed -n 's/^ARG BASE=//p' "$dockerfile_co" | head -n 1)"
+    sha_co="$(sha256sum "$dockerfile_co" | cut -c1-64)"
+    if [ -z "$marca_onda" ] || [ -z "$marca_base" ] || [ -z "$marca_sha" ]; then
+        echo "FALHOU: imagem velha ou vazia: a marca $MARCA_IMAGEM nao traz ONDA_STAMP, BASE e DOCKERFILE_SHA (GL-40)" >&2
+        exit 1
+    fi
+    if [ "$marca_onda" != "$ONDA_STAMP" ] || [ "$marca_base" != "$base_co" ] || [ "$marca_sha" != "$sha_co" ]; then
+        echo "FALHOU: imagem velha: a marca nao bate com a onda, a base ou o Dockerfile deste checkout (marca: onda=$marca_onda, esperada: onda=$ONDA_STAMP). Rode o workflow ci-imagem-ubuntu e troque o digest no ci.yml" >&2
+        exit 1
+    fi
+fi
+
 # ca-certificates vem ANTES do snapshot: sem ele o apt nao fala https com
 # snapshot.ubuntu.com (o http redireciona para https). Ele e' lido do
 # arquivo vivo do dia - lacuna declarada na D-W8-2093.
@@ -85,6 +121,10 @@ repete_com_espera() {
 # mesmo com `Err:` em todos os indices (medido num container sem rede), entao
 # ele nao reprova sozinho. Quem reprova e a instalacao do ca-certificates logo
 # abaixo, que tem a repeticao.
+# Bloco so' do caminho de hoje (sem marca): na imagem pronta nao ha indice a
+# atualizar nem snapshot a escrever. O corpo fica sem recuo de proposito, para
+# o diff da F1 ficar so' nas linhas novas.
+if [ "$MODO_IMAGEM" -eq 0 ]; then
 apt-get update
 repete_com_espera "instalacao de ca-certificates" env DEBIAN_FRONTEND=noninteractive apt-get install --yes ca-certificates || exit 1
 
@@ -126,11 +166,21 @@ while :; do
     tentativa=$((tentativa + 1))
     sleep "$espera"
 done
+fi
 
 # A instalacao tambem repete o install inteiro (04/12/2026): o download dos
 # pacotes falhou tres vezes no mesmo dia com 500/503 do snapshot. Espera
 # com o mesmo calendario do update. Reprova de vez na quinta tentativa.
 # Lista de pacotes e fonte nao mudam.
+# Guarda 2 (conteudo, sem download), so' na imagem pronta: a mesma linha de
+# instalacao, uma tentativa so' e com a opcao que proibe o download. Se a imagem
+# nao tem algum pacote, ou tem outra versao da candidata, o apt precisaria
+# baixar algo, e a guarda reprova. A prova de que o apt sai com erro nesse caso
+# e' o controle negativo do workflow ci-imagem-ubuntu (inferencia GL-27 ate' la).
+if [ "$MODO_IMAGEM" -eq 1 ]; then
+    printf 'APT::Get::Download "false";\n' > /etc/apt/apt.conf.d/90glintfx-offline
+    TENTATIVAS_INSTALACAO=1
+fi
 tentativa_instalacao=1
 while :; do
     rc_install=0
@@ -141,8 +191,12 @@ while :; do
     if [ "$rc_install" -eq 0 ]; then
         break
     fi
-    if [ "$tentativa_instalacao" -ge 5 ]; then
-        echo "FALHOU: apt-get install nao fechou em 5 tentativas (rc=$rc_install)" >&2
+    if [ "$tentativa_instalacao" -ge "$TENTATIVAS_INSTALACAO" ]; then
+        if [ "$MODO_IMAGEM" -eq 1 ]; then
+            echo "FALHOU: guarda de conteudo: a imagem nao tem o que a linha de instalacao exige, sem download (rc=$rc_install)" >&2
+        else
+            echo "FALHOU: apt-get install nao fechou em 5 tentativas (rc=$rc_install)" >&2
+        fi
         exit 1
     fi
     espera_instalacao=$(( ESPERAS_S[tentativa_instalacao - 1] ))
@@ -160,6 +214,24 @@ done
 "$CC_BIN" --version
 "$CXX_BIN" --version
 cmake --version
+
+# Guarda 3 (integridade), so' na imagem pronta: a lista gravada na imagem
+# (/etc/glintfx-ci/dpkg-ubuntu.txt) e a instalada agora batem nos dois sentidos,
+# pelo mesmo portao de manifesto. Pega imagem adulterada ou trocada.
+if [ "$MODO_IMAGEM" -eq 1 ]; then
+    lista_gravada=/etc/glintfx-ci/dpkg-ubuntu.txt
+    lista_viva="$(mktemp)"
+    dpkg-query -W -f='${binary:Package} ${Version}\n' | sort > "$lista_viva"
+    if [ ! -s "$lista_viva" ]; then
+        echo "FALHOU: guarda de integridade: varredura de instalados com zero itens (GL-40)" >&2
+        exit 1
+    fi
+    python3 "$(dirname "$0")/../../../tests/tools/check_wave_manifest.py" --slug ubuntu \
+        --manifesto "$lista_gravada" --instalado-fixture "$lista_viva"
+    python3 "$(dirname "$0")/../../../tests/tools/check_wave_manifest.py" --slug ubuntu \
+        --manifesto "$lista_viva" --instalado-fixture "$lista_gravada"
+    echo "guarda de integridade: lista gravada e instalada conferidas nos dois sentidos"
+fi
 
 # Portao de manifesto (CI-PIN-PKG-A): o instalado tem de bater com
 # tools/ci/wave-manifest/ubuntu.txt. Divergencia reprova o preparo e

@@ -71,11 +71,15 @@ NORMATIVOS = ("GODS_LAWS.md", "CLAUDE.md")
 
 
 def _forma_de_caminho(texto, nome):
-    """O nome aparece em forma de caminho? Vem precedido de aspas, '/', '=', espaco ou inicio de linha, e seguido de
-    aspas, crase, ')', ']', fim de linha, ou espaco seguido de '|', ';', '&', '>', '<' ou '\\'. Prosa como
-    `GODS_LAWS.md GL-26` nao casa."""
-    padrao = (r"(?:^|(?<=[\"'`/=\s]))" + re.escape(nome)
-              + r"(?=[\"'`)\]]|[ \t]*$|[ \t]+[|;&<>\\])")
+    """O nome aparece em forma de caminho? Duas formas: (1) o nome fecha a linha, depois de '/' ou '=' ou no
+    inicio da linha, sem espaco antes (`"$R"/GODS_LAWS.md`); (2) vem precedido de aspas, '/', '=', espaco ou inicio
+    de linha, e seguido de aspas, crase, ')', ']', de um apostrofo que nao e' possessivo (`'` sem letra depois),
+    ou de espaco seguido de '|', ';', '&', '>', '<' ou '\\'. Prosa como `GODS_LAWS.md GL-26`, `(GODS_LAWS.md` no
+    fim da linha, e `CLAUDE.md's own` nao casam."""
+    nome_re = re.escape(nome)
+    padrao = (r"(?:(?<=[/=])|^)" + nome_re + r"[ \t]*$"
+              + r"|(?:(?<=[\"'`/=\s])|^)" + nome_re
+              + r"(?=[\"`)\]]|'(?![A-Za-z])|[ \t]+[|;&<>\\])")
     return re.search(padrao, texto, re.MULTILINE) is not None
 
 

@@ -977,6 +977,65 @@ def caso_leis_9k(scratch):
 
 
 
+# --- Fatia 1 (decisao-cto-D.md): prosa em fim de linha e apostrofo nao contam como caminho -------------------
+
+
+def caso_leis_1a(scratch):
+    # prosa num dado, com o nome no fim da linha, precedido de espaco: nao e leitor
+    repo, base, head = _leis_mudanca(scratch, "leis_1a", {
+        "tests/fixtures/w.txt": "# dado sobre o GODS_LAWS.md\n",
+    })
+    rc, data, text = classificar(repo, scratch, "leis_1a", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and "tests/fixtures/w.txt" not in _leitores(data, "GODS_LAWS.md")
+    check("1a prosa em fim de linha, depois de espaco, num dado: nao e leitor",
+          ok, f"rc={rc} leitores={_leitores(data, 'GODS_LAWS.md')} {text.strip()}")
+
+
+def caso_leis_1b(scratch):
+    # docstring de script que termina com o nome, depois de espaco: nao e leitor
+    repo, base, head = _leis_mudanca(scratch, "leis_1b", {
+        "tests/tools/doc.py": '"""Checa a regra do GODS_LAWS.md\n"""\n',
+    })
+    rc, data, text = classificar(repo, scratch, "leis_1b", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and "tests/tools/doc.py" not in _leitores(data, "GODS_LAWS.md")
+    check("1b docstring que termina com o nome, depois de espaco: nao e leitor",
+          ok, f"rc={rc} leitores={_leitores(data, 'GODS_LAWS.md')} {text.strip()}")
+
+
+def caso_leis_1c(scratch):
+    # apostrofo de possessivo ("CLAUDE.md's") nao fecha caminho: nao e leitor
+    repo, base, head = _leis_mudanca(scratch, "leis_1c", {
+        "tests/fixtures/ap.txt": "# ver CLAUDE.md's own bullet\n",
+    }, mudar=("CLAUDE.md",))
+    rc, data, text = classificar(repo, scratch, "leis_1c", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and "tests/fixtures/ap.txt" not in _leitores(data, "CLAUDE.md")
+    check("1c apostrofo de possessivo (CLAUDE.md's): nao e leitor",
+          ok, f"rc={rc} leitores={_leitores(data, 'CLAUDE.md')} {text.strip()}")
+
+
+def caso_leis_1d(scratch):
+    # guarda: caminho que termina a linha, depois de barra, num shell, continua leitor
+    repo, base, head = _leis_mudanca(scratch, "leis_1d", {
+        "tests/tools/cat_fim.sh": 'cat "$R"/GODS_LAWS.md\n',
+    })
+    rc, data, text = classificar(repo, scratch, "leis_1d", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and "tests/tools/cat_fim.sh" in _leitores(data, "GODS_LAWS.md")
+    check("1d guarda: caminho no fim da linha, depois de barra, e leitor",
+          ok, f"rc={rc} leitores={_leitores(data, 'GODS_LAWS.md')} {text.strip()}")
+
+
+def caso_leis_1e(scratch):
+    # guarda: parentese antes do nome, no fim da linha, num dado: nao e leitor
+    repo, base, head = _leis_mudanca(scratch, "leis_1e", {
+        "tests/fixtures/pr.txt": "# ... (GODS_LAWS.md\n",
+    })
+    rc, data, text = classificar(repo, scratch, "leis_1e", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and "tests/fixtures/pr.txt" not in _leitores(data, "GODS_LAWS.md")
+    check("1e guarda: parentese antes do nome, no fim da linha: nao e leitor",
+          ok, f"rc={rc} leitores={_leitores(data, 'GODS_LAWS.md')} {text.strip()}")
+
+
+
 def main():
     scratch = make_fenced_scratch_dir("seletor-selftest-", parent=os.environ.get("TMPDIR") or None)
     try:
@@ -990,7 +1049,8 @@ def main():
                      caso_leitor_do_build_liga_build, caso_leitor_sem_build_nao_liga,
                      caso_inventario_vazio_reprova,
                      caso_leis_9d, caso_leis_9e, caso_leis_9f, caso_leis_9g, caso_leis_9h,
-                     caso_leis_9i, caso_leis_9j, caso_leis_9k):
+                     caso_leis_9i, caso_leis_9j, caso_leis_9k,
+                     caso_leis_1a, caso_leis_1b, caso_leis_1c, caso_leis_1d, caso_leis_1e):
             sub = tempfile.mkdtemp(prefix=caso.__name__ + "-", dir=scratch)
             try:
                 caso(sub)

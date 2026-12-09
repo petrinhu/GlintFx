@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <optional>
 #include <span>
 #include <string>
@@ -1754,6 +1755,672 @@ std::optional<glintfx::gltfx_gl_context> open_context(glintfx::gltfx_window &win
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// N6 (R2D-NINEPATCH, ordem-ninepatch-n6-n7.md section 2): the frame, read pixel by pixel on the
+// real context, through the public API only. NP1 the nine parts, NP2 the three-part frames, NP3 the
+// four repeat modes, NP4 corners that shrink, NP5 no crack at fractional positions, NP6 the
+// mirrors, NP7 the seam of a tiled edge under the linear filter, NP8 the order of the pieces, NP9
+// pixel_art at 2.5, NP10 the defaults equal draw_texture(), NP11 the tint, NP12 a refused frame
+// paints nothing. Each cell prints what it read; zero is a failure (GL-40).
+// ---------------------------------------------------------------------------------------------------------
+constexpr rgba k_px_yellow{255, 255, 0, 255};
+constexpr rgba k_px_cyan{0, 255, 255, 255};
+constexpr rgba k_px_magenta{255, 0, 255, 255};
+constexpr double k_np_nan = std::numeric_limits<double>::quiet_NaN();
+constexpr int k_np_x0 = 20;
+constexpr int k_np_y0 = 20;
+
+// NP1: the nine parts. The eight outer parts take the eight pure colours with channels 0 or 255,
+// black included (D-WP1-0397). The middle is not one colour: it is two vertical stripes, red on the
+// left and cyan on the right (np1_texels), read at a quarter and at three quarters of its width.
+// The middle entry of this table is only a placeholder: the middle is checked by its two stripes.
+constexpr std::array<std::array<rgba, 3>, 3> k_np_regions{{
+    {{k_px_red, k_px_green, k_px_blue}},
+    {{k_px_yellow, k_px_red, k_px_cyan}},
+    {{k_px_magenta, k_px_black, k_px_white}},
+}};
+constexpr double k_np_grey = 128.0 / 255.0;
+
+// The 10 x 10 texture of NP1 and NP6: the cut lines are at columns 4 and 8, rows 1 and 7.
+std::vector<rgba> np1_texels() {
+    std::vector<rgba> texels;
+    for (int y = 0; y < 10; ++y) {
+        for (int x = 0; x < 10; ++x) {
+            const int column = x < 4 ? 0 : (x < 8 ? 1 : 2);
+            const int row = y < 1 ? 0 : (y < 7 ? 1 : 2);
+            if (row == 1 && column == 1) {
+                texels.push_back(x < 6 ? k_px_red : k_px_cyan);
+                continue;
+            }
+            texels.push_back(
+                k_np_regions[static_cast<std::size_t>(row)][static_cast<std::size_t>(column)]);
+        }
+    }
+    return texels;
+}
+
+glintfx::gltfx_nine_patch_slices cuts(double top, double right, double bottom, double left) {
+    return glintfx::gltfx_nine_patch_slices{top, right, bottom, left};
+}
+
+glintfx::gltfx_nine_patch_border_widths widths(double top, double right, double bottom,
+                                               double left) {
+    return glintfx::gltfx_nine_patch_border_widths{top, right, bottom, left};
+}
+
+glintfx::gltfx_nine_patch
+make_patch(const glintfx::gltfx_nine_patch_slices &slices,
+           const glintfx::gltfx_nine_patch_border_widths &border, bool fill_center,
+           glintfx::gltfx_nine_patch_repeat horizontal = glintfx::gltfx_nine_patch_repeat::stretch,
+           glintfx::gltfx_nine_patch_repeat vertical = glintfx::gltfx_nine_patch_repeat::stretch) {
+    glintfx::gltfx_nine_patch patch;
+    patch.slices = slices;
+    patch.border_widths = border;
+    patch.repeat_horizontal = horizontal;
+    patch.repeat_vertical = vertical;
+    patch.fill_center = fill_center;
+    return patch;
+}
+
+glintfx::gltfx_nine_patch_paint
+nine_paint(std::uint32_t width, std::uint32_t height, const glintfx::gltfx_nine_patch &patch,
+           glintfx::gltfx_texture_mirror mirror = glintfx::gltfx_texture_mirror::none) {
+    const glintfx::gltfx_texture_region region{
+        glintfx::gltfx_rect_texel{{0.0, 0.0},
+                                  {static_cast<double>(width), static_cast<double>(height)}},
+        mirror};
+    return glintfx::gltfx_nine_patch_paint{region, patch,
+                                           glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
+}
+
+// One frame alone in a frame cleared to `clear`; the frame's report, or nothing when it failed.
+std::optional<glintfx::gltfx_frame_2d_report>
+frame_alone(const cells_context &c, const glintfx::gltfx_texture_2d &texture,
+            const glintfx::gltfx_nine_patch_paint &paint, const glintfx::gltfx_rect_world &where,
+            glintfx::gltfx_rgba clear = glintfx::gltfx_rgba{0.0F, 0.0F, 0.0F, 1.0F}) {
+    c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{.clear_color = clear});
+    c.renderer.draw_nine_patch(texture, paint, where);
+    const auto finished = c.renderer.finish_frame();
+    c.gl.finish();
+    if (finished.has_error()) {
+        return std::nullopt;
+    }
+    return finished.value();
+}
+
+bool is_rgb(pixel p, rgba want) { return is_exact(p, want[0], want[1], want[2]); }
+
+// NP1 (P-02): the centre of each of the nine parts has the colour of its own source part.
+void cell_np1_nine_parts(const cells_context &c) {
+    const auto texture =
+        make_texture(c, 10, 10, np1_texels(), glintfx::gltfx_texture_filter::nearest);
+    if (!texture.has_value()) {
+        return;
+    }
+    const auto patch = make_patch(cuts(1, 2, 3, 4), widths(8, 6, 4, 10), true);
+    const auto drawn = frame_alone(
+        c, *texture, nine_paint(10, 10, patch), rect(k_np_x0, k_np_y0, 60, 40),
+        glintfx::gltfx_rgba{static_cast<float>(k_np_grey), static_cast<float>(k_np_grey),
+                            static_cast<float>(k_np_grey), 1.0F});
+    report(c, "NP1 nove partes: a moldura termina com valor", drawn.has_value());
+    const std::array<int, 3> xs{25, 52, 77};
+    const std::array<int, 3> ys{24, 42, 58};
+    int matched = 0;
+    for (std::size_t row = 0; row < 3; ++row) {
+        for (std::size_t column = 0; column < 3; ++column) {
+            if (row == 1 && column == 1) {
+                // The middle: the quarter of its width is red, the three quarters cyan (41 and 63).
+                const pixel left = read_at(c, 41, 42);
+                const pixel right = read_at(c, 63, 42);
+                const bool ok = is_rgb(left, k_px_red) && is_rgb(right, k_px_cyan);
+                matched += ok ? 1 : 0;
+                report(c, "NP1 nove partes: meio com faixas vermelha e ciano", ok,
+                       text_of(left) + " " + text_of(right));
+                continue;
+            }
+            const pixel got = read_at(c, xs[column], ys[row]);
+            const bool ok = is_rgb(got, k_np_regions[row][column]);
+            matched += ok ? 1 : 0;
+            report(c, "NP1 nove partes: centro da parte = cor da parte", ok, text_of(got));
+        }
+    }
+    report(c, "NP1 nove partes: nove regioes conferidas", matched == 9,
+           "nine_patch_regions_checked=" + std::to_string(matched));
+    std::fprintf(stdout,
+                 "MEASURED draw2d_texture_parity_test.nine_patch_regions_checked_srgb_%s=%d\n",
+                 c.mode, matched);
+}
+
+// NP2 (P-05): a frame with the top and bottom cuts and widths at zero is three parts across; with
+// the left and right ones at zero it is three parts down. Six regions, each with its colour.
+void cell_np2_three_part_frames(const cells_context &c) {
+    const std::vector<rgba> stripes{k_px_red,   k_px_red,  k_px_green,
+                                    k_px_green, k_px_blue, k_px_blue};
+    const std::array<rgba, 3> want{k_px_red, k_px_green, k_px_blue};
+    int matched = 0;
+    const auto across = make_texture(c, 6, 1, stripes, glintfx::gltfx_texture_filter::nearest);
+    if (across.has_value()) {
+        const auto patch = make_patch(cuts(0, 2, 0, 2), widths(0, 10, 0, 10), true);
+        const auto drawn = frame_alone(c, *across, nine_paint(6, 1, patch), rect(20, 100, 60, 20));
+        report(c, "NP2 tres partes na horizontal: a moldura termina com valor", drawn.has_value());
+        const std::array<int, 3> xs{25, 50, 75};
+        for (std::size_t i = 0; i < 3; ++i) {
+            const pixel got = read_at(c, xs[i], 110);
+            const bool ok = is_rgb(got, want[i]);
+            matched += ok ? 1 : 0;
+            report(c, "NP2 tres partes na horizontal: cor da parte", ok, text_of(got));
+        }
+    }
+    const auto down = make_texture(c, 1, 6, stripes, glintfx::gltfx_texture_filter::nearest);
+    if (down.has_value()) {
+        const auto patch = make_patch(cuts(2, 0, 2, 0), widths(10, 0, 10, 0), true);
+        const auto drawn = frame_alone(c, *down, nine_paint(1, 6, patch), rect(200, 20, 40, 60));
+        report(c, "NP2 tres partes na vertical: a moldura termina com valor", drawn.has_value());
+        const std::array<int, 3> ys{25, 40, 75};
+        for (std::size_t i = 0; i < 3; ++i) {
+            const pixel got = read_at(c, 220, ys[i]);
+            const bool ok = is_rgb(got, want[i]);
+            matched += ok ? 1 : 0;
+            report(c, "NP2 tres partes na vertical: cor da parte", ok, text_of(got));
+        }
+    }
+    report(c, "NP2 tres partes: seis regioes conferidas", matched == 6,
+           "three_patch_regions_checked=" + std::to_string(matched));
+    std::fprintf(stdout,
+                 "MEASURED draw2d_texture_parity_test.three_patch_regions_checked_srgb_%s=%d\n",
+                 c.mode, matched);
+}
+
+// NP3 (P-21): the top edge is tiled with two colours. The rule is CSS Backgrounds 3
+// (border-image-repeat), written here and not read from the library. The edge is 2 texels, each
+// 2 world units (width 2 over cut 1), so one tile is 4 units; the box is 19 units wide.
+// Class: 0 red, 1 green, 2 nothing (the gap of space). Modes: 0 stretch, 1 repeat, 2 rounded, 3
+// space.
+int np3_class(int mode, double u) {
+    constexpr double tile = 4.0;
+    constexpr double box = 19.0;
+    if (mode == 0) {
+        // stretch: the two texels cover the box, each half of it.
+        return u < box / 2.0 ? 0 : 1;
+    }
+    if (mode == 1) {
+        // repeat: one tile centred in the box (nine_patch.hpp:112-113). The box centre is 9.5, so a
+        // tile starts at 9.5 - 2 = 7.5 and the others every 4 units; each one starts with red.
+        double p = std::fmod(u - 7.5, tile);
+        if (p < 0.0) {
+            p += tile;
+        }
+        return p < 2.0 ? 0 : 1;
+    }
+    if (mode == 2) {
+        // rounded: round(19 / 4) = 5 tiles, each stretched to 19 / 5 = 3.8 units.
+        const double n = std::floor(box / tile + 0.5);
+        const double t = box / n;
+        const double p = std::fmod(u, t);
+        return p < t / 2.0 ? 0 : 1;
+    }
+    // space: floor(19 / 4) = 4 tiles; the leftover 19 - 16 = 3 is split into 5 gaps of 0.6, before,
+    // between and after the tiles (nine_patch_tiles_test.cpp:24-25). Period 4.6, first tile at 0.6.
+    constexpr double first = 0.6;
+    constexpr double period = 4.6;
+    const double k = std::floor((u - first) / period);
+    if (k < 0.0 || k >= 4.0) {
+        return 2;
+    }
+    const double p = u - first - period * k;
+    if (p >= tile) {
+        return 2;
+    }
+    return p < 2.0 ? 0 : 1;
+}
+
+void cell_np3_repeat_modes(const cells_context &c) {
+    const std::vector<rgba> texels{k_px_red, k_px_green, k_px_blue, k_px_blue};
+    const auto texture = make_texture(c, 2, 2, texels, glintfx::gltfx_texture_filter::nearest);
+    if (!texture.has_value()) {
+        return;
+    }
+    const std::array<glintfx::gltfx_nine_patch_repeat, 4> modes{
+        glintfx::gltfx_nine_patch_repeat::stretch, glintfx::gltfx_nine_patch_repeat::repeat,
+        glintfx::gltfx_nine_patch_repeat::rounded, glintfx::gltfx_nine_patch_repeat::space};
+    const std::array<const char *, 4> names{"stretch", "repeat", "rounded", "space"};
+    int modes_ok = 0;
+    for (std::size_t m = 0; m < modes.size(); ++m) {
+        const int mode = static_cast<int>(m);
+        const auto patch = make_patch(cuts(1, 0, 0, 0), widths(2, 0, 0, 0), false, modes[m]);
+        const auto drawn =
+            frame_alone(c, *texture, nine_paint(2, 2, patch), rect(k_np_x0, k_np_y0, 19, 20));
+        int checked = 0;
+        int bad = 0;
+        for (int x = k_np_x0; x < k_np_x0 + 19; ++x) {
+            const double u = x + 0.5 - k_np_x0;
+            // A pixel centre whose class changes within a tenth of a unit sits on a boundary: not
+            // counted.
+            if (np3_class(mode, u - 0.1) != np3_class(mode, u + 0.1)) {
+                continue;
+            }
+            ++checked;
+            const pixel got = read_at(c, x, k_np_y0);
+            const int want = np3_class(mode, u);
+            const bool red = is_exact(got, 255, 0, 0);
+            const bool green = is_exact(got, 0, 255, 0);
+            const bool ok = want == 0 ? red : (want == 1 ? green : (!red && !green));
+            bad += ok ? 0 : 1;
+            report(c, "NP3 modos de repeticao: pixel conforme a regra do CSS", ok,
+                   std::string(names[m]) + " x=" + std::to_string(x) + " " + text_of(got));
+        }
+        const bool mode_ok = drawn.has_value() && checked > 0 && bad == 0;
+        modes_ok += mode_ok ? 1 : 0;
+        report(c, "NP3 modos de repeticao: modo conferido", mode_ok,
+               std::string(names[m]) + " pixels_checked=" + std::to_string(checked));
+    }
+    report(c, "NP3 modos de repeticao: os quatro modos conferidos", modes_ok == 4,
+           "modes_checked=" + std::to_string(modes_ok));
+    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.modes_checked_srgb_%s=%d\n", c.mode,
+                 modes_ok);
+}
+
+// NP4 (P-05): a 10 x 30 box, cuts of 3 texels in an 8 x 8 texture, widths of 10 on every side. The
+// horizontal pair (10 + 10) is wider than the box, so f = min(10 / 20, 30 / 20) = 0.5 shrinks all
+// four widths to 5: the left edge is 5 wide and 20 tall, the right edge starts at x = 105, and the
+// top and bottom edges are zero long. Every one of the 300 pixels has the colour of its own part
+// (the vertical rows at y = 107 belong to the left edge, which proves f on the vertical axis too).
+// None is grey.
+void cell_np4_shrunk_corners(const cells_context &c) {
+    std::vector<rgba> texels(64, k_px_white);
+    for (int y = 0; y < 8; ++y) {
+        for (int x = 0; x < 8; ++x) {
+            rgba &texel = texels[static_cast<std::size_t>(y * 8 + x)];
+            if (x < 3 && y < 3) {
+                texel = k_px_red;
+            } else if (x >= 5 && y < 3) {
+                texel = k_px_green;
+            } else if (x < 3 && y >= 5) {
+                texel = k_px_blue;
+            } else if (x >= 5 && y >= 5) {
+                texel = k_px_white;
+            } else if (y < 3) {
+                texel = k_px_yellow;
+            } else if (y >= 5) {
+                texel = k_px_magenta;
+            } else if (x < 3) {
+                texel = k_px_cyan;
+            } else if (x >= 5) {
+                texel = k_px_black;
+            }
+        }
+    }
+    const auto texture = make_texture(c, 8, 8, texels, glintfx::gltfx_texture_filter::nearest);
+    if (!texture.has_value()) {
+        return;
+    }
+    const auto patch = make_patch(cuts(3, 3, 3, 3), widths(10, 10, 10, 10), false);
+    const auto drawn = frame_alone(c, *texture, nine_paint(8, 8, patch), rect(100, 100, 10, 30),
+                                   glintfx::gltfx_rgba{static_cast<float>(k_np_grey),
+                                                       static_cast<float>(k_np_grey),
+                                                       static_cast<float>(k_np_grey), 1.0F});
+    report(c, "NP4 cantos encolhidos: a moldura termina com valor", drawn.has_value());
+    int matched = 0;
+    for (int y = 100; y < 130; ++y) {
+        for (int x = 100; x < 110; ++x) {
+            rgba want = k_px_white;
+            if (y < 105) {
+                want = x < 105 ? k_px_red : k_px_green;
+            } else if (y >= 125) {
+                want = x < 105 ? k_px_blue : k_px_white;
+            } else {
+                want = x < 105 ? k_px_cyan : k_px_black;
+            }
+            const pixel got = read_at(c, x, y);
+            const bool ok = is_rgb(got, want);
+            matched += ok ? 1 : 0;
+            report(c, "NP4 cantos encolhidos: pixel da parte = cor da parte", ok,
+                   "x=" + std::to_string(x) + " y=" + std::to_string(y) + " " + text_of(got));
+        }
+    }
+    report(c, "NP4 cantos encolhidos: trezentos pixels conferidos", matched == 300,
+           "nine_patch_f_pixels_checked=" + std::to_string(matched));
+    std::fprintf(stdout,
+                 "MEASURED draw2d_texture_parity_test.nine_patch_f_pixels_checked_srgb_%s=%d\n",
+                 c.mode, matched);
+}
+
+// NP5 (P-07): a fractional rectangle, nine parts of one opaque white over black. Every pixel that
+// lies wholly inside the rectangle must be white: a crack would show black. The left boundary falls
+// 0.02 from a pixel centre, so any gap in it would show.
+void cell_np5_no_crack(const cells_context &c) {
+    const auto texture = make_texture(c, 4, 4, std::vector<rgba>(16, k_px_white),
+                                      glintfx::gltfx_texture_filter::nearest);
+    if (!texture.has_value()) {
+        return;
+    }
+    constexpr double x0 = 20.3;
+    constexpr double y0 = 30.7;
+    constexpr double w = 50.6;
+    constexpr double h = 40.1;
+    const auto patch = make_patch(cuts(1, 1, 1, 1), widths(7.3, 9.6, 6.9, 10.22), true);
+    const auto drawn = frame_alone(c, *texture, nine_paint(4, 4, patch), rect(x0, y0, w, h));
+    report(c, "NP5 sem fresta: a moldura termina com valor", drawn.has_value());
+    // The distance from the closest boundary to a pixel centre, for the record of the test.
+    const double boundary = x0 + 10.22;
+    const double to_centre = std::fabs(boundary - (std::floor(boundary) + 0.5));
+    report(c, "NP5 sem fresta: fronteira a menos de 0,05 de um centro de pixel", to_centre < 0.05,
+           "distancia " + std::to_string(to_centre));
+    const int first_x = static_cast<int>(std::ceil(x0));
+    const int last_x = static_cast<int>(std::floor(x0 + w)) - 1;
+    const int first_y = static_cast<int>(std::ceil(y0));
+    const int last_y = static_cast<int>(std::floor(y0 + h)) - 1;
+    int checked = 0;
+    int cracks = 0;
+    for (int y = first_y; y <= last_y; ++y) {
+        for (int x = first_x; x <= last_x; ++x) {
+            ++checked;
+            if (!is_exact(read_at(c, x, y), 255, 255, 255)) {
+                ++cracks;
+            }
+        }
+    }
+    report(c, "NP5 sem fresta: nenhum pixel inteiro dentro sem cor", cracks == 0 && checked > 0,
+           "crack_pixels_checked=" + std::to_string(checked) + " fresta=" + std::to_string(cracks));
+    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.crack_pixels_checked_srgb_%s=%d\n",
+                 c.mode, checked);
+}
+
+// NP6 (P-10): under each mirror the nine parts take the colours of the mirrored source parts. The
+// source is the NP1 texture; the widths are symmetric so the boxes sit where the table says.
+void cell_np6_mirrors(const cells_context &c) {
+    const auto texture =
+        make_texture(c, 10, 10, np1_texels(), glintfx::gltfx_texture_filter::nearest);
+    if (!texture.has_value()) {
+        return;
+    }
+    const auto patch = make_patch(cuts(1, 2, 3, 4), widths(8, 10, 8, 10), true);
+    const std::array<glintfx::gltfx_texture_mirror, 4> mirrors{
+        glintfx::gltfx_texture_mirror::none, glintfx::gltfx_texture_mirror::flip_left_right,
+        glintfx::gltfx_texture_mirror::flip_top_bottom,
+        glintfx::gltfx_texture_mirror::flip_left_right_and_top_bottom};
+    const std::array<int, 3> xs{25, 50, 75};
+    const std::array<int, 3> ys{24, 40, 56};
+    int matched = 0;
+    for (const auto mirror : mirrors) {
+        const bool flip_lr =
+            mirror == glintfx::gltfx_texture_mirror::flip_left_right ||
+            mirror == glintfx::gltfx_texture_mirror::flip_left_right_and_top_bottom;
+        const bool flip_tb =
+            mirror == glintfx::gltfx_texture_mirror::flip_top_bottom ||
+            mirror == glintfx::gltfx_texture_mirror::flip_left_right_and_top_bottom;
+        const auto drawn = frame_alone(c, *texture, nine_paint(10, 10, patch, mirror),
+                                       rect(k_np_x0, k_np_y0, 60, 40));
+        report(c, "NP6 espelhos: a moldura termina com valor", drawn.has_value());
+        for (std::size_t row = 0; row < 3; ++row) {
+            for (std::size_t column = 0; column < 3; ++column) {
+                if (row == 1 && column == 1) {
+                    // The middle is two stripes over a width of 40 (30 to 70): the source middle
+                    // runs from texel 4 to 8, red below texel 6, cyan from it; the mirror reverses
+                    // it.
+                    const std::array<int, 2> px{40, 60};
+                    bool stripes_ok = true;
+                    for (const int x : px) {
+                        const double u = (x + 0.5 - k_np_x0 - 10.0) / 40.0;
+                        const double source_u = flip_lr ? 1.0 - u : u;
+                        const int texel = 4 + static_cast<int>(std::floor(source_u * 4.0));
+                        const pixel got = read_at(c, x, 40);
+                        stripes_ok = stripes_ok && is_rgb(got, texel < 6 ? k_px_red : k_px_cyan);
+                    }
+                    matched += stripes_ok ? 1 : 0;
+                    report(c, "NP6 espelhos: meio com faixas espelhadas", stripes_ok);
+                    continue;
+                }
+                const std::size_t source_row = flip_tb ? 2 - row : row;
+                const std::size_t source_column = flip_lr ? 2 - column : column;
+                const pixel got = read_at(c, xs[column], ys[row]);
+                const bool ok = is_rgb(got, k_np_regions[source_row][source_column]);
+                matched += ok ? 1 : 0;
+                report(c, "NP6 espelhos: parte espelhada = cor da origem", ok, text_of(got));
+            }
+        }
+    }
+    report(c, "NP6 espelhos: trinta e seis regioes conferidas", matched == 36,
+           "mirror_regions_checked=" + std::to_string(matched));
+    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.mirror_regions_checked_srgb_%s=%d\n",
+                 c.mode, matched);
+}
+
+// NP7 (P-12; plan :271-273, dor 5): a tiled edge of one solid colour, between corners of another
+// colour, magnified four times with the linear filter. Each pixel next to an inner tile boundary
+// must have the colour of its own tile: the sampling is limited to the tile, never the whole
+// texture.
+void cell_np7_linear_seam(const cells_context &c) {
+    std::vector<rgba> texels;
+    for (int y = 0; y < 3; ++y) {
+        for (int x = 0; x < 3; ++x) {
+            texels.push_back(x == 1 ? k_px_green : k_px_red);
+        }
+    }
+    const auto texture = make_texture(c, 3, 3, texels, glintfx::gltfx_texture_filter::linear);
+    if (!texture.has_value()) {
+        return;
+    }
+    const auto patch = make_patch(cuts(1, 1, 1, 1), widths(4, 4, 4, 4), false,
+                                  glintfx::gltfx_nine_patch_repeat::repeat);
+    const auto drawn = frame_alone(c, *texture, nine_paint(3, 3, patch), rect(20, 60, 32, 12));
+    report(c, "NP7 costura: a moldura termina com valor", drawn.has_value());
+    int matched = 0;
+    int total = 0;
+    const auto green_at = [&](int x) {
+        const pixel got = read_at(c, x, 62);
+        ++total;
+        const bool ok =
+            within(got.red, 0, 1.0) && within(got.green, 255, 1.0) && within(got.blue, 0, 1.0);
+        matched += ok ? 1 : 0;
+        report(c, "NP7 costura: pixel do ladrilho = cor do ladrilho", ok,
+               "x=" + std::to_string(x) + " " + text_of(got));
+    };
+    for (const int boundary : {28, 32, 36, 40, 44}) {
+        green_at(boundary - 1);
+        green_at(boundary);
+    }
+    green_at(24);
+    green_at(47);
+    const pixel corner = read_at(c, 21, 62);
+    ++total;
+    const bool corner_ok = is_exact(corner, 255, 0, 0);
+    matched += corner_ok ? 1 : 0;
+    report(c, "NP7 costura: canto e vermelho", corner_ok, text_of(corner));
+    report(c, "NP7 costura: pixels de borda conferidos", matched == total,
+           "seam_pixels_checked=" + std::to_string(matched) + "/" + std::to_string(total));
+}
+
+// NP8 (P-21; plan :274-275): red, then a blue frame over part of it, then a green texture over the
+// frame. Each overlap shows the colour of whoever was drawn last.
+void cell_np8_paint_order(const cells_context &c) {
+    const auto red = make_texture(c, 1, 1, {k_px_red}, glintfx::gltfx_texture_filter::nearest);
+    const auto blue = make_texture(c, 1, 1, {k_px_blue}, glintfx::gltfx_texture_filter::nearest);
+    const auto green = make_texture(c, 1, 1, {k_px_green}, glintfx::gltfx_texture_filter::nearest);
+    if (!red.has_value() || !blue.has_value() || !green.has_value()) {
+        return;
+    }
+    const auto patch = make_patch(cuts(0, 0, 0, 0), widths(0, 0, 0, 0), true);
+    c.renderer.begin_frame(
+        glintfx::gltfx_frame_2d_desc{.clear_color = glintfx::gltfx_rgba{0.0F, 0.0F, 0.0F, 1.0F}});
+    c.renderer.draw_texture(*red, whole(1, 1), rect(20, 20, 80, 60));
+    c.renderer.draw_nine_patch(*blue, nine_paint(1, 1, patch), rect(60, 40, 80, 60));
+    c.renderer.draw_texture(*green, whole(1, 1), rect(100, 70, 80, 60));
+    const auto finished = c.renderer.finish_frame();
+    c.gl.finish();
+    report(c, "NP8 ordem de pintura: o quadro termina com valor", finished.has_value());
+    const pixel only_red = read_at(c, 30, 30);
+    const pixel frame_over_red = read_at(c, 70, 50);
+    const pixel green_over_frame = read_at(c, 110, 80);
+    const pixel green_alone = read_at(c, 150, 110);
+    report(c, "NP8 ordem de pintura: so a textura vermelha", is_exact(only_red, 255, 0, 0),
+           text_of(only_red));
+    report(c, "NP8 ordem de pintura: a moldura azul sobre o vermelho",
+           is_exact(frame_over_red, 0, 0, 255), text_of(frame_over_red));
+    report(c, "NP8 ordem de pintura: o verde sobre a moldura",
+           is_exact(green_over_frame, 0, 255, 0), text_of(green_over_frame));
+    report(c, "NP8 ordem de pintura: o verde sozinho", is_exact(green_alone, 0, 255, 0),
+           text_of(green_alone));
+}
+
+// NP9 (DIV-8; document :402): pixel_art at 2.5. (a) the centres of the blocks of a 4 x 4 texture
+// have the colour of their texel; (b) a tiled edge of two texels at 2.5 has no pixel of a blend
+// colour: each pixel is red or blue, the one of its own texel. Boundaries sit at 0.25 off a pixel
+// centre, so no pixel straddles one by construction.
+void cell_np9_pixel_art(const cells_context &c) {
+    const std::vector<rgba> checker = pixel_art_checker();
+    const auto block_texture =
+        make_texture(c, 4, 4, checker, glintfx::gltfx_texture_filter::pixel_art);
+    int blocks = 0;
+    if (block_texture.has_value()) {
+        const auto patch = make_patch(cuts(0, 0, 0, 0), widths(0, 0, 0, 0), true);
+        frame_alone(c, *block_texture, nine_paint(4, 4, patch), rect(20, 150, 10, 10));
+        for (int row = 0; row < 4; ++row) {
+            for (int column = 0; column < 4; ++column) {
+                const int x = static_cast<int>(std::floor(20.0 + 2.5 * (column + 0.5)));
+                const int y = static_cast<int>(std::floor(150.0 + 2.5 * (row + 0.5)));
+                const rgba want = checker[static_cast<std::size_t>(row * 4 + column)];
+                const pixel got = read_at(c, x, y);
+                const bool ok = is_rgb(got, want);
+                blocks += ok ? 1 : 0;
+                report(c, "NP9 pixel art: centro do bloco = cor do texel", ok, text_of(got));
+            }
+        }
+    }
+    const std::vector<rgba> pair_texels{k_px_red, k_px_blue, k_px_green, k_px_green};
+    const auto edge_texture =
+        make_texture(c, 2, 2, pair_texels, glintfx::gltfx_texture_filter::pixel_art);
+    int edge_checked = 0;
+    int edge_bad = 0;
+    if (edge_texture.has_value()) {
+        const auto patch = make_patch(cuts(1, 0, 0, 0), widths(2.5, 0, 0, 0), false,
+                                      glintfx::gltfx_nine_patch_repeat::repeat);
+        frame_alone(c, *edge_texture, nine_paint(2, 2, patch), rect(20.25, 180.25, 20, 10));
+        for (int x = 20; x < 40; ++x) {
+            // The seams BETWEEN TEXELS of one part lie at 20.25 + 5 m (m = 0..3): a pixel [x, x+1]
+            // that holds one may mix only the two colours of its part, green 0, and at most a band
+            // of one pixel (texture_2d_desc.hpp:32-34), so red or blue above 0. The seams BETWEEN
+            // TILES lie at 22.75 + 5 m and are not in this list: nine_patch.hpp:82-84 says a tile
+            // never blends with the tile next to it, so those pixels are exact.
+            bool holds_seam = false;
+            for (int m = 0; m <= 3; ++m) {
+                const double seam = 20.25 + 5.0 * m;
+                holds_seam = holds_seam || (seam > x && seam < x + 1);
+            }
+            const pixel got = read_at(c, x, 181);
+            if (holds_seam) {
+                const bool mixes = got.green == 0 && (got.red > 0 || got.blue > 0);
+                edge_bad += mixes ? 0 : 1;
+                report(c, "NP9 pixel art: pixel com costura so mistura as cores da parte", mixes,
+                       "x=" + std::to_string(x) + " " + text_of(got));
+                continue;
+            }
+            // Centred tiles (nine_patch.hpp:112-113): a tile starts at 7.5 of the box, red first.
+            double p = std::fmod(x + 0.5 - 20.25 - 7.5, 5.0);
+            if (p < 0.0) {
+                p += 5.0;
+            }
+            ++edge_checked;
+            const bool ok = p < 2.5 ? is_exact(got, 255, 0, 0) : is_exact(got, 0, 0, 255);
+            edge_bad += ok ? 0 : 1;
+            report(c, "NP9 pixel art: pixel da borda ladrilhada e so a cor do seu texel", ok,
+                   "x=" + std::to_string(x) + " " + text_of(got));
+        }
+    }
+    report(c, "NP9 pixel art: centros de bloco conferidos", blocks == 16,
+           "pixel_art_blocks_checked=" + std::to_string(blocks));
+    report(c, "NP9 pixel art: borda ladrilhada sem cor mista", edge_checked > 0 && edge_bad == 0,
+           "pixel_art_edge_checked=" + std::to_string(edge_checked));
+    std::fprintf(stdout,
+                 "MEASURED draw2d_texture_parity_test.pixel_art_blocks_checked_srgb_%s=%d\n",
+                 c.mode, blocks);
+}
+
+// NP10 (P-17): a frame at its defaults, with the middle drawn, paints the same pixels, byte for
+// byte, as draw_texture() with the same region, rectangle and tint.
+void cell_np10_defaults_equal_texture(const cells_context &c) {
+    const std::vector<rgba> texels{k_px_red,     k_px_green, k_px_blue, k_px_yellow, k_px_cyan,
+                                   k_px_magenta, k_px_white, k_px_red,  k_px_green};
+    const auto texture = make_texture(c, 3, 3, texels, glintfx::gltfx_texture_filter::nearest);
+    if (!texture.has_value()) {
+        return;
+    }
+    const auto patch = make_patch(cuts(0, 0, 0, 0), widths(0, 0, 0, 0), true);
+    frame_alone(c, *texture, nine_paint(3, 3, patch), rect(20, 100, 40, 30));
+    const std::vector<pixel> as_frame = read_block(c, 20, 100, 40, 30);
+    draw_alone(c, *texture, whole(3, 3), rect(20, 100, 40, 30));
+    const std::vector<pixel> as_texture = read_block(c, 20, 100, 40, 30);
+    const bool equal =
+        as_frame.size() == 1200 && as_frame.size() == as_texture.size() &&
+        std::equal(as_frame.begin(), as_frame.end(), as_texture.begin(),
+                   [](const pixel &a, const pixel &b) {
+                       return a.red == b.red && a.green == b.green && a.blue == b.blue;
+                   });
+    report(c, "NP10 padrao: a moldura igual ao draw_texture() pixel a pixel", equal,
+           "pixels_compared=" + std::to_string(as_frame.size()));
+}
+
+// NP11 (P-21): a white opaque texel under a tint (1, 0.5, 0.25, 1). Each channel is the tint,
+// encoded as the context encodes it: 255 times the value, or sRGB of it with srgb_framebuffer on.
+void cell_np11_tint(const cells_context &c) {
+    const auto texture =
+        make_texture(c, 1, 1, {k_px_white}, glintfx::gltfx_texture_filter::nearest);
+    if (!texture.has_value()) {
+        return;
+    }
+    glintfx::gltfx_nine_patch_paint paint =
+        nine_paint(1, 1, make_patch(cuts(0, 0, 0, 0), widths(0, 0, 0, 0), true));
+    paint.tint = glintfx::gltfx_rgba{1.0F, 0.5F, 0.25F, 1.0F};
+    // The tint is multiplied in linear light and the colour encoded to sRGB before the mix
+    // (renderer_2d.hpp:91-93): both modes read 255 * srgb(v). 255 * srgb(0.5) = 187.5 and
+    // 255 * srgb(0.25) = 137.0.
+    const double green_want = 255.0 * srgb_encode(0.5);
+    const double blue_want = 255.0 * srgb_encode(0.25);
+    const auto fits = [&](const pixel &p) {
+        return within(p.red, 255.0, 2.0) && within(p.green, green_want, 2.0) &&
+               within(p.blue, blue_want, 2.0);
+    };
+    const auto drawn = frame_alone(c, *texture, paint, rect(20, 20, 20, 20));
+    const pixel got = read_at(c, 30, 30);
+    const bool ok = drawn.has_value() && fits(got);
+    report(c, "NP11 tinta: a moldura com tinta de cor = 255 x srgb(valor)", ok,
+           text_of(got) + " esperado verde " + std::to_string(green_want) + " azul " +
+               std::to_string(blue_want));
+    // The same tint on draw_texture(): the frame and the texture must agree.
+    draw_alone(c, *texture,
+               whole(1, 1, glintfx::gltfx_texture_mirror::none,
+                     glintfx::gltfx_rgba{1.0F, 0.5F, 0.25F, 1.0F}),
+               rect(20, 20, 20, 20));
+    const pixel as_texture = read_at(c, 30, 30);
+    report(c, "NP11 tinta: draw_texture() com a mesma tinta concorda", fits(as_texture),
+           text_of(as_texture));
+}
+
+// NP12 (P-21): a frame whose top cut is NaN is refused as one piece. It paints nothing: the green
+// texture drawn first under it stays intact, and the report counts one refusal, not_a_number.
+void cell_np12_refused_frame_paints_nothing(const cells_context &c) {
+    const auto green = make_texture(c, 1, 1, {k_px_green}, glintfx::gltfx_texture_filter::nearest);
+    const auto blue = make_texture(c, 1, 1, {k_px_blue}, glintfx::gltfx_texture_filter::nearest);
+    if (!green.has_value() || !blue.has_value()) {
+        return;
+    }
+    glintfx::gltfx_nine_patch patch = make_patch(cuts(0, 0, 0, 0), widths(0, 0, 0, 0), true);
+    patch.slices.top = k_np_nan;
+    c.renderer.begin_frame(
+        glintfx::gltfx_frame_2d_desc{.clear_color = glintfx::gltfx_rgba{0.0F, 0.0F, 0.0F, 1.0F}});
+    c.renderer.draw_texture(*green, whole(1, 1), rect(20, 20, 40, 40));
+    c.renderer.draw_nine_patch(*blue, nine_paint(1, 1, patch), rect(20, 20, 40, 40));
+    const auto finished = c.renderer.finish_frame();
+    c.gl.finish();
+    const pixel got = read_at(c, 40, 40);
+    const bool refused =
+        finished.has_value() && finished.value().pieces_refused == 1 &&
+        finished.value().first_refusal == glintfx::gltfx_draw_2d_refusal::not_a_number;
+    report(c, "NP12 recusa: a moldura com corte NaN conta uma recusa not_a_number", refused);
+    report(c, "NP12 recusa: a textura de baixo fica intacta", is_exact(got, 0, 255, 0),
+           text_of(got));
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // A4 (R2D-TEXTURE, ordem-atlas-a4.md section 2): the atlas drawing, read pixel by pixel on the real
 // context: Q7 (the quad), T10 (the triangles at the edges), A3-E1 (the triangles by hand), Q1-c (a
 // moved atlas), Q5/T8 (the kept pieces). Each cell prints what it read; zero is a failure (GL-40).
@@ -2224,6 +2891,18 @@ void run_cells(const cells_context &cells) {
     cell_a4_atlas_triangles_equal_textured_by_hand(cells);
     cell_a4_moved_atlas_four_calls(cells);
     cell_a4_kept_pieces_show_the_cell_at_the_flush(cells);
+    cell_np1_nine_parts(cells);
+    cell_np2_three_part_frames(cells);
+    cell_np3_repeat_modes(cells);
+    cell_np4_shrunk_corners(cells);
+    cell_np5_no_crack(cells);
+    cell_np6_mirrors(cells);
+    cell_np7_linear_seam(cells);
+    cell_np8_paint_order(cells);
+    cell_np9_pixel_art(cells);
+    cell_np10_defaults_equal_texture(cells);
+    cell_np11_tint(cells);
+    cell_np12_refused_frame_paints_nothing(cells);
 }
 
 mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {

@@ -13400,3 +13400,38 @@ Linhas 30 a 49 da ordem, sem reescrever:
 - **Porta de mão única:** não. Só muda comentário de cabeçalho público: nenhuma linha de código, nenhum valor do enum e nenhum contador.
 - **Custo de reverter:** barato: um commit de comentário.
 - **O que esta entrada não faz:** não ratifica nada no lugar do líder e não autoriza mesclar o PR nem criar a marca `v0.12.0.1` (GL-11).
+
+## 09/12/2026 - 09:34 | Ratificação do líder das decisões D-WP1-0392 a 0397 e decisão do CTO D-WP1-0398, ratificada pelo líder às 10:24 (moldura N6)
+
+Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as decisões 0392 a 0396 e §2 para a 0397) e a mensagem do líder de 09/12/2026. A hora acima é a do registro, não a da ratificação, que o líder não informou.
+
+### D-WP1-0392 a 0397 - Ratificação do líder: partes, prosa, paridade e N7 (09/12/2026)
+
+- **Quem decidiu:** o líder, em 09/12/2026, com a frase verbatim: *"confirmo decisoes D-WP1-0392 a 0397"*. O CTO propôs as seis. As entradas provisórias de 0392 e 0393 estão acima neste arquivo; esta seção as ratifica e não as reescreve.
+- **O que cada uma decide:**
+  - **0392:** três partes, cada uma num ramo (prosa em `w9b-ninepatch-prosa`, N6 em `w9b-ninepatch-n6`, N7 em `w9b-ninepatch-n7`), com executores e versões previstas 0.12.0.1, 0.12.0.2 (ou 0.12.1.0) e 0.13.0.0.
+  - **0393:** a prosa do relatório do quadro leva o polígono e o terceiro gatilho de `too_many_vertices`.
+  - **0394:** as células da N6 vivem em `draw2d_texture_parity_test`, e não num binário novo.
+  - **0395:** a N7 se divide em N7-0 (texto), N7a (corpo em átomos, sem mudança de comportamento) e N7b (API), e ganha uma célula em pixel.
+  - **0396:** a revisão pesada da N7 cobre a moldura inteira, da N1 à N7.
+  - **0397:** a NP1 só tem 8 cores com canais 0 ou 255; o fundo é cinza 128, e o meio tem duas faixas verticais de cores diferentes.
+- **Porta de mão única:** não. Os números só se fixam nas marcas, e cada marca segue a GL-11.
+- **Custo de reverter:** barato antes de cada marca; depois de uma marca publicada, o número dela fica.
+
+### D-WP1-0398 - Régua da paridade da N6 corrigida: as 6 células que saíram vermelhas (NP2, NP3, NP4, NP7, NP9 e NP11) eram erro do teste, não defeito do produto (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano) propôs; o líder ratificou em 09/12/2026, às 10:24, com a frase verbatim: *"Ratificar (Recomendado)"*.
+- **A decisão:** as 6 células que saíram vermelhas na primeira rodada da N6 (NP2, NP3, NP4, NP7, NP9 e NP11) eram erro da régua do teste, não defeito do produto. Cada régua foi corrigida para a promessa já escrita no cabeçalho público:
+  - o modo `repeat` centra um ladrilho (`include/glintfx/draw2d/nine_patch.hpp:112-113`);
+  - o modo `space` distribui a sobra antes, entre e depois dos ladrilhos (`nine_patch.hpp:120-122`);
+  - o `pixel_art` admite uma faixa de até 1 px por costura (`include/glintfx/draw2d/texture_2d_desc.hpp:34-35`);
+  - os ladrilhos nunca se misturam com os vizinhos (`nine_patch.hpp:82-84`);
+  - o canto se mistura através do corte (`nine_patch.hpp:85-87`);
+  - com `srgb_framebuffer` desligado, a cor é codificada em sRGB antes da mistura (`include/glintfx/draw2d/renderer_2d.hpp:91-93`).
+- **Primeira rodada, com as réguas antigas:** rc 1, 85 falhas, nas células NP2, NP3, NP4, NP7, NP9 e NP11 (`.trabalho/w9b/n6-logs/run-plain.log`).
+- **Resultado:** com a régua corrigida, a rodada final da N6 passou: rc 0, 2414 ok, 0 FAIL, nos dois modos de sRGB; a perna asan também passou.
+- **Tempos (regra 5):** o tempo antes das células não foi medido. O depois dá 3 s (plain) e 4 s (asan), então o crescimento é de no máximo 4 s por perna, bem abaixo de 60 s e da metade do TIMEOUT.
+- **Evidência:** `.trabalho/w9b/n6-logs/run-final.log` (rc 0) e `.trabalho/w9b/n6-logs/run-asan.log` (rc 0).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, porque só mexe em régua de teste.
+- **O que esta entrada não faz:** não muda nenhuma célula do produto.

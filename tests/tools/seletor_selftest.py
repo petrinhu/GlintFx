@@ -836,6 +836,147 @@ def caso_mudancas_inexistente(scratch):
           rc == 2 and "nao-existe.json" in text, f"rc={rc} {text.strip()}")
 
 
+# --- Casos 9d a 9k (ordem de servico do CTO, decisao-cto.md secao 4): citacao de texto normativo ------------
+# GODS_LAWS.md e CLAUDE.md so contam como leitura quando o nome aparece em forma de caminho; prosa nao conta.
+
+
+def _leitores(data, caminho):
+    for entrada in (data or {}).get("por_caminho", []):
+        if entrada["caminho"] == caminho:
+            return entrada.get("leitores", [])
+    return []
+
+
+def _testes(data, caminho):
+    for entrada in (data or {}).get("por_caminho", []):
+        if entrada["caminho"] == caminho:
+            return entrada.get("testes", [])
+    return []
+
+
+def _motivo(data):
+    return (data or {}).get("motivo", "")
+
+
+def _leis_mudanca(scratch, name, extra, mudar=("GODS_LAWS.md",)):
+    files = dict(BASE_FILES)
+    files.update({"GODS_LAWS.md": "# leis\n", "CLAUDE.md": "# claude\n"})
+    files.update(extra)
+    repo = make_repo(scratch, name, files)
+    base = head_of(repo)
+    for arq in mudar:
+        with open(os.path.join(repo, arq), "a", encoding="utf-8") as handle:
+            handle.write("mudou\n")
+    head = commit_all(repo)
+    return repo, base, head
+
+
+CMAKE_LEIS = (
+    "add_test(NAME lendo_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/lendo.py)\n"
+)
+
+
+def caso_leis_9d(scratch):
+    # prosa num literal de .cpp (mensagem de falha) nao abre a lei: nao e leitor, modo nao e completo
+    repo, base, head = _leis_mudanca(scratch, "leis_9d", {
+        "tests/prosa_test.cpp": 'const char *doc = "tamanho 16, GODS_LAWS.md GL-26";\nint main() { return 0; }\n',
+    })
+    rc, data, text = classificar(repo, scratch, "leis_9d", "--base", base, "--head", head)
+    ok = (rc == 0 and data is not None and data["modo"] != "completo"
+          and "tests/prosa_test.cpp" not in _leitores(data, "GODS_LAWS.md"))
+    check("9d prosa de .cpp: nao completo, o .cpp fora dos leitores",
+          ok, f"rc={rc} modo={(data or {}).get('modo')} leitores={_leitores(data, 'GODS_LAWS.md')} {text.strip()}")
+
+
+def caso_leis_9e(scratch):
+    # leitor real num .cpp (caminho da lei num literal): continua completo, com o .cpp no motivo
+    repo, base, head = _leis_mudanca(scratch, "leis_9e", {
+        "tests/leitor_real_test.cpp": 'const char *law = "/GODS_LAWS.md";\nint main() { return 0; }\n',
+    })
+    rc, data, text = classificar(repo, scratch, "leis_9e", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and data["modo"] == "completo" and "tests/leitor_real_test.cpp" in _motivo(data)
+    check("9e leitor real em .cpp (/GODS_LAWS.md): completo, com o .cpp no motivo",
+          ok, f"rc={rc} modo={(data or {}).get('modo')} {text.strip()}")
+
+
+def caso_leis_9f(scratch):
+    # script que abre a lei por caminho puxa o seu teste; script que so imprime prosa nao puxa o dele
+    repo, base, head = _leis_mudanca(scratch, "leis_9f", {
+        "tests/tools/leis.py": 'import os\nraiz = "."\nopen(os.path.join(raiz, "GODS_LAWS.md"))\n',
+        "tests/tools/prosa.py": 'print("falhou, GODS_LAWS.md GL-40")\n',
+        "tests/CMakeLists.txt": CMAKE_LEIS
+        + "add_test(NAME leis_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/leis.py)\n"
+        + "add_test(NAME prosa_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/prosa.py)\n",
+    })
+    rc, data, text = classificar(repo, scratch, "leis_9f", "--base", base, "--head", head)
+    ok = (rc == 0 and data is not None and data["modo"] == "subconjunto"
+          and _testes(data, "GODS_LAWS.md") == ["leis_test"])
+    check("9f script que abre a lei por caminho: subconjunto, testes == [leis_test]",
+          ok, f"rc={rc} modo={(data or {}).get('modo')} testes={_testes(data, 'GODS_LAWS.md')} {text.strip()}")
+
+
+def caso_leis_9g(scratch):
+    # dado com a lei em prosa, sem consumidor: nao puxa completo
+    repo, base, head = _leis_mudanca(scratch, "leis_9g", {
+        "tests/fixtures/x.txt": "# dado\n# ... (GODS_LAWS.md GL-09).\n",
+    })
+    rc, data, text = classificar(repo, scratch, "leis_9g", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and data["modo"] != "completo"
+    check("9g dado com a lei em prosa e sem consumidor: nao completo",
+          ok, f"rc={rc} modo={(data or {}).get('modo')} {text.strip()}")
+
+
+def caso_leis_9h(scratch):
+    # dado em que a lei aparece como caminho (linha so com o nome) e sem consumidor: completo
+    repo, base, head = _leis_mudanca(scratch, "leis_9h", {
+        "tests/fixtures/y.txt": "GODS_LAWS.md\n",
+    })
+    rc, data, text = classificar(repo, scratch, "leis_9h", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and data["modo"] == "completo" and "tests/fixtures/y.txt" in _motivo(data)
+    check("9h dado com a lei como caminho (linha sozinha) e sem consumidor: completo",
+          ok, f"rc={rc} modo={(data or {}).get('modo')} {text.strip()}")
+
+
+def caso_leis_9i(scratch):
+    # prosa do 9d, mas citando docs/a.md (fora da lista de normativos): continua completo
+    repo, base, head = _leis_mudanca(scratch, "leis_9i", {
+        "tests/prosa_docs_test.cpp": 'const char *doc = "docs/a.md";\nint main() { return 0; }\n',
+    }, mudar=("docs/a.md",))
+    rc, data, text = classificar(repo, scratch, "leis_9i", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and data["modo"] == "completo"
+    check("9i prosa citando docs/a.md (fora da lista): completo, prova o escopo",
+          ok, f"rc={rc} modo={(data or {}).get('modo')} {text.strip()}")
+
+
+def caso_leis_9j(scratch):
+    # shell que abre a lei por caminho ("$raiz"/GODS_LAWS.md) seleciona o seu teste
+    repo, base, head = _leis_mudanca(scratch, "leis_9j", {
+        "tests/tools/cat_leis.sh": 'cat "$raiz"/GODS_LAWS.md | head\n',
+        "tests/CMakeLists.txt": CMAKE_LEIS
+        + "add_test(NAME cat_leis_test COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tools/cat_leis.sh)\n",
+    })
+    rc, data, text = classificar(repo, scratch, "leis_9j", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and "cat_leis_test" in _testes(data, "GODS_LAWS.md")
+    check("9j shell que abre a lei por caminho: seleciona cat_leis_test",
+          ok, f"rc={rc} testes={_testes(data, 'GODS_LAWS.md')} {text.strip()}")
+
+
+def caso_leis_9k(scratch):
+    # forma da PR #50: GODS_LAWS.md e CLAUDE.md mudados, teste de estado do CLAUDE.md e prosa num .cpp
+    repo, base, head = _leis_mudanca(scratch, "leis_9k", {
+        "tests/tools/check_claude_md_state_numbers.py": 'import os\nraiz = "."\nopen(os.path.join(raiz, "CLAUDE.md"))\n',
+        "tests/prosa_test.cpp": 'const char *doc = "tamanho 16, GODS_LAWS.md GL-26";\nint main() { return 0; }\n',
+        "tests/CMakeLists.txt": CMAKE_LEIS
+        + "add_test(NAME claude_md_state_numbers_test COMMAND python3 "
+          "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_claude_md_state_numbers.py)\n",
+    }, mudar=("GODS_LAWS.md", "CLAUDE.md"))
+    rc, data, text = classificar(repo, scratch, "leis_9k", "--base", base, "--head", head)
+    ok = rc == 0 and data is not None and data["modo"] == "subconjunto"
+    check("9k forma da PR #50 (lei e CLAUDE.md): subconjunto, nunca completo",
+          ok, f"rc={rc} modo={(data or {}).get('modo')} testes_claude={_testes(data, 'CLAUDE.md')} {text.strip()}")
+
+
+
 def main():
     scratch = make_fenced_scratch_dir("seletor-selftest-", parent=os.environ.get("TMPDIR") or None)
     try:
@@ -847,7 +988,9 @@ def main():
                      caso_base_invalida, caso_raiz_errada, caso_raiz_por_flag, caso_unidade_ausente,
                      caso_ausentes_c4, caso_ausentes_sem_alvo, caso_mudancas_inexistente,
                      caso_leitor_do_build_liga_build, caso_leitor_sem_build_nao_liga,
-                     caso_inventario_vazio_reprova):
+                     caso_inventario_vazio_reprova,
+                     caso_leis_9d, caso_leis_9e, caso_leis_9f, caso_leis_9g, caso_leis_9h,
+                     caso_leis_9i, caso_leis_9j, caso_leis_9k):
             sub = tempfile.mkdtemp(prefix=caso.__name__ + "-", dir=scratch)
             try:
                 caso(sub)

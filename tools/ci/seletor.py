@@ -63,6 +63,29 @@ CLASSES = (
 )
 COMPLETA = {classe for classe, _nome, completo in CLASSES if completo}
 
+# Textos normativos da raiz (decisao do CTO sobre a mudanca so' de lei, decisao-cto.md secao 1). So' para estes,
+# citacao em prosa nao conta como leitura: o nome tem de aparecer em forma de caminho. Limite declarado: um script
+# que passe o nome nu numa lista de argumentos (`for f in GODS_LAWS.md CLAUDE.md`) nao e' pego; o leitor real
+# recebe o caminho pelo add_test (`${...}/GODS_LAWS.md`), que e' pego, e o varredor da arvore tem linha na lista.
+NORMATIVOS = ("GODS_LAWS.md", "CLAUDE.md")
+
+
+def _forma_de_caminho(texto, nome):
+    """O nome aparece em forma de caminho? Vem precedido de aspas, '/', '=', espaco ou inicio de linha, e seguido de
+    aspas, crase, ')', ']', fim de linha, ou espaco seguido de '|', ';', '&', '>', '<' ou '\\'. Prosa como
+    `GODS_LAWS.md GL-26` nao casa."""
+    padrao = (r"(?:^|(?<=[\"'`/=\s]))" + re.escape(nome)
+              + r"(?=[\"'`)\]]|[ \t]*$|[ \t]+[|;&<>\\])")
+    return re.search(padrao, texto, re.MULTILINE) is not None
+
+
+def _cita_do_nome(caminho, nome, texto):
+    """O texto cita o caminho (ou o nome)? Para os normativos da raiz, so' em forma de caminho; para os demais, a
+    substring de sempre."""
+    if caminho in NORMATIVOS:
+        return _forma_de_caminho(texto, nome)
+    return (caminho in texto) or (nome in texto)
+
 
 class Guarda(Exception):
     """Falha de guarda: sai com 2, com a mensagem, sem classificar."""
@@ -245,8 +268,7 @@ def _cita_util(leitor, caminho, nome, ctx):
     comentario). Os outros: no texto que sobra. Citacao so' em comentario nao e' leitor (decisao do CTO, N1)."""
     if papel_de(leitor) == PAPEL_CMAKE:
         return any(_cita_chamada(c, caminho, nome) for c in ctx["cmake"][leitor]["chamadas"])
-    texto = _texto_util(leitor, ctx)
-    return (caminho in texto) or (nome in texto)
+    return _cita_do_nome(caminho, nome, _texto_util(leitor, ctx))
 
 
 def leitores_de(caminho, classe, textos, varreduras, ctx):
@@ -465,7 +487,7 @@ def _soma(a, b):
 
 
 def _cita_chamada(chamada, p, nome):
-    return any((p in a) or (nome and nome in a) for a in chamada["args"])
+    return any(_cita_do_nome(p, nome, a) for a in chamada["args"])
 
 
 def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, profundo=False):
@@ -473,7 +495,7 @@ def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, profundo=False):
     target_compile_definitions, message, option (texto de ajuda), set (com e sem CACHE). Qualquer outra: completo."""
     cmd = c["name"].lower()
     args, kinds = c["args"], c["kinds"]
-    idx = [i for i, a in enumerate(args) if (p in a) or (nome and nome in a)]
+    idx = [i for i, a in enumerate(args) if _cita_do_nome(p, nome, a)]
     local = f"{arquivo}:{c['line']} {c['name']}"
     if cmd == "message":
         return _vazio()
@@ -617,7 +639,7 @@ def _efeito_dado(d, ctx):
 def _efeito_compilado(bruto, p, nome, leitor):
     """Compilado: citacao que sobra fora de comentario (literal ou codigo): completo. Comentario nao executa nada."""
     limpo = _sem_comentarios_cpp(bruto.decode("utf-8", "replace"))
-    if (p in limpo) or (nome and nome in limpo):
+    if _cita_do_nome(p, nome, limpo):
         return _completo(f"{leitor}: citacao de {p} em literal ou codigo do compilado")
     return _vazio()
 

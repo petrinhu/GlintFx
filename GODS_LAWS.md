@@ -1412,4 +1412,4 @@ e, em seguida:
 
 **O que esta lei NÃO muda:** a regra de diagnosticar falha de teste pelo log e consertar por commit. Também não aumenta o número de repetições: muda só o escopo da repetição, que passa a ser o job que falhou.
 
-**Lei global equivalente:** `L-49` em `~/.claude/GODS_LAWS.md`, item "When the failure is environmental...". A versão global já traz o mesmo comando; esta lei local a aplica ao CI deste projeto e a liga ao `rerun_guard`.
+**Lei global equivalente:** `L-35` em `~/.claude/GODS_LAWS.md`. Teste que estourou o tempo não conta como ambiente até o log mostrar a causa. Esta lei local aplica a mesma ressalva ao CI deste projeto e a liga ao `rerun_guard`.

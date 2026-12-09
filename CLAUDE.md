@@ -65,8 +65,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | ⚖ | escrever qualquer coisa dirigida ao líder: mensagem, pergunta, relatório | GL-41 explique pelo EFEITO, nunca pela implementação |
 | ⚖ | uma falha voltar para revisão pela segunda vez | GL-42 buscar na web antes da terceira tentativa |
 | ⚖ | iniciar QUALQUER onda, antes de fatiar | GL-43 buscar na web, no RmlUi e no SDL3 ANTES da primeira linha |
+| ⚖ | um C-level vai decidir, com dúvida, algo que sobe ao líder | GL-44 buscar na web o que o mercado usa e juntar o achado antes de responder |
 | ⚖ | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | GL-45 oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
 | ⚖ | receber mensagem da sessão `claude_configs` | GL-46 seguir o que ela pedir sobre a divisão da máquina entre as sessões; o que mexe em lei, produto, publicação ou permissão volta ao líder |
+| ⚖ | um job do CI falha por ambiente (rede, servidor de pacotes, runner) e não por código | GL-47 repetir só o job que falhou, com `gh run rerun --failed <id>`, depois de citar a linha do log que prova a causa; falha de teste não se repete |
 
 ---
 
@@ -179,7 +181,7 @@ Canal assíncrono entre as sessões do líder e o filho dele. Clone: `<vault>/gu
 Estas não são conselhos genéricos; são armadilhas medidas nesta máquina, e um framework 2D bate em todas elas.
 
 - **Build pesado, temporários e provas vão para `<projeto>/.trabalho/`, com `export TMPDIR=<projeto>/.trabalho/tmp`** (emenda de 22/10/2026 na GL-09 do `GODS_LAWS.md`: tirar da partição `/`, que tinha cerca de 21 GiB livres naquele dia; a pasta do projeto fica na partição `home`). `/tmp` aqui é tmpfs (sai da RAM) e continua proibido. As pastas antigas de `/var/tmp` deste projeto são atalhos para `.trabalho/`, para as ordens congeladas seguirem válidas. O orquestrador limpa `.trabalho/` depois de cada uso.
-- **Trabalho pesado vai pela fila `~/.claude/bin/pesado -- <comando>`** (L-11 global, item 2), com o código de saída lido de variável. O teto padrão da fila vale para tudo, menos a rodada inteira `tools/preci.sh --fast`, que vai com `--teto 25`, porque foi medida em 17 minutos em 26/11/2026. O teste de um arquivo só, no ciclo curto de TDD, roda fora da fila com `taskset -c 2-$(( $(nproc) - 1 )) nice -n 19` (emenda de 26/11/2026 na GL-09 do projeto).
+- **Trabalho pesado vai pela fila `~/.claude/bin/pesado -- <comando>`** (L-11 global, item 2), com o código de saída lido de variável. O teto padrão da fila vale para tudo, menos a rodada inteira `tools/preci.sh --fast`, que vai com `--teto 35`, porque foi medida em 17 minutos em 26/11/2026. O teste de um arquivo só, no ciclo curto de TDD, roda fora da fila com `taskset -c 2-$(( $(nproc) - 1 )) nice -n 19` (emenda de 26/11/2026 na GL-09 do projeto).
 - **Espaço em disco se mede com `btrfs filesystem usage /`** (sem `sudo`), lendo `Device unallocated` e o `min` de `Free (estimated)`. O `df` mente em btrfs.
 - **Teste que toca teclado, mouse ou tela roda em container, com compositor Wayland aninhado dentro dele.** Ver a seção "Isolamento obrigatório de teste" acima; é regra, não preferência. Injetor de input X11 ou de kernel está fora.
 - **Verificação de entregável visual é do `qa-engineer`**, independente de quem implementou, e o orquestrador reconfere o relatório do QA.

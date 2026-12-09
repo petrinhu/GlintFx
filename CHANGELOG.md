@@ -8,6 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.13.0.0] - 2026-12-09
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: a new public function draws a nine-part frame from an atlas image, a new public feature. `find_package(glintfx 0.13)` finds this release. This section covers what changed after `v0.12.0.2`.
+
+### Added
+
+- **`draw_atlas_nine_patch()`**: draws a nine-part frame from one image of a texture atlas. You pass the image's cell receipt and the frame description; the frame is cut and painted the same way `draw_nine_patch()` paints it, over the region of that image. Before this release, no call drew a frame from an atlas image by its cell receipt.
+- **`gltfx_atlas_nine_patch_paint`**: the plain value that `draw_atlas_nine_patch()` takes. It holds the cell receipt, the mirror, the nine-part description and the tint.
+- **Reasons for a frame that paints nothing**: a receipt that is no longer valid paints nothing and is counted in the frame report, so you can see why. `stale_region` is a released or outdated receipt, `region_other_atlas` is a receipt from another atlas, and `texture_not_open` is an atlas that was already moved from.
+
+### Known limitations
+
+- The limit on frames drawn from atlas images, listed in `v0.12.0.2`, is closed by this release.
+- The check that the frame clamps to the limits before the `pixel_art` arithmetic is not yet a pixel test; it is checked by reading the program.
+- A frame drawn smaller than its size, from a texture with reduced levels (mipmaps), can show a faint line at a cut, because a reduced texel can already mix the two sides of the cut.
+- [MARCADOR: só fica como está depois do merge da PR #46 e da medição da G9 no Windows. Hoje o ramo ainda não tem o diagnóstico, e a causa não está confirmada. Trocar por "corrigido" se a correção entrar na N7.] On Windows, with sRGB off, a few pixels of a stretched or repeated frame differ in colour from Linux: in the G9 test, 4 of 384 pixels when stretched and 19 of 640 when repeated.
+
 ## [0.12.0.2] - 2026-12-09
 
 This release is a `TWEAK` bump: no line of the library's code changes. It proves the nine-part frame at the pixel level, on a real graphics context, which the previous release listed as a known limitation.
@@ -476,7 +493,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.2...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.13.0.0...HEAD
+[0.13.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.2...v0.13.0.0
 [0.12.0.2]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.1...v0.12.0.2
 [0.12.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.0...v0.12.0.1
 [0.12.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.11.0.0...v0.12.0.0

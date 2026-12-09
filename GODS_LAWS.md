@@ -133,6 +133,8 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo (`timeout-minutes`) dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml`, e o valor dessa classe no portão `tests/tools/check_ci_timeouts.py`. Não troca imagem e não troca ferramenta; a regra de ferramentas fixas da onda, acima, segue valendo.
 
+**EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
+
 ## GL-05
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->
@@ -1017,6 +1019,8 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 - Com isto, as exceções de processo à decisão acima são três, todas da troca de onda: a renomeação das leis (GL-RENAME, 20/11/2026); o congelamento dos pacotes do CI, que a D-W8-1200 (21/11/2026, verbatim *"Agora só o pequeno (Recomendado)"*) mandou para a troca de onda e que não tinha entrado neste texto; e este lote.
 
 **EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo dos trabalhos da classe `compilacao`, sem troca de imagem e sem troca de ferramenta. Ela não abre frente nova e não muda o teto de implementação desta lei.
+
+**EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
 
 ## GL-33
 

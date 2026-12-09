@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.12.0.1] - 2026-12-09
+
+This release is a `TWEAK` bump: no public change. `SOVERSION` stays 0, and `find_package(glintfx 0.12)` finds it. No line of the library's code changed: only comments in one public header did, and with its comments removed, that header is the same as in `0.12.0.0`. The continuous integration passed on the last commit of the pull request that brought this change, pull request #38 (run `48200442050`, on commit `d9fc3819`): 31 jobs passed, and the other 3 were skipped by their own conditions, since one runs only when a tag is pushed and two run only when started by hand. The commit that merged it into the main branch, `880364d7`, holds the same files, with the same content, as `d9fc3819`.
+
+This section covers what changed after `v0.12.0.0`.
+
+### Changed
+
+- **The comments of the frame report now cover polygons and nine-part frames** (`include/glintfx/draw2d/frame_2d_report.hpp`). The list of the drawing calls that count as one piece now includes `fill_polygon()` and `draw_nine_patch()`, and it says that a frame with a hundred tiles is one piece, as a triangle call with a hundred triangles is. The refusal reason `too_many_vertices` now has a comment that names its three causes: more than 2^32 vertices in a triangle call, more than 2^32 - 1 points in a polygon, and more than 65536 tiles in a frame. The comment on `pieces_refused` now also names a frame with a negative cut or width, a frame with too many tiles, and a polygon whose outline list is malformed or whose crossings are more than the library handles in one call. Text only: no enumeration value, no counter and no type changed, and `gltfx_frame_2d_report` keeps the size it had in `0.12.0.0`.
+
 ## [0.12.0.0] - 2026-12-08
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the 2D renderer can now draw a nine-part frame from a region of a texture, and a texture can now say how many bytes it keeps in the library's memory, two new public features. `find_package(glintfx 0.12)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.11)` against it (`SameMinorVersion`), so a consumer asks for `0.12`. No public declaration was removed or changed in a way that stops a program from compiling: the drawing call `draw_nine_patch()`, the types of the new header `nine_patch.hpp` and `gltfx_texture_2d::kept_bytes()` are new, and a frame is refused and counted with the reasons and the counters of the frame report that already exist, so no enumeration value and no counter was added, and `gltfx_frame_2d_report` keeps the size it had in `0.11.0.0`. The continuous integration passed on the last commit of pull request #36, the last one of this release (run `48134999851`, on commit `3b3e7ad3`), and the history of that commit holds the other pull requests of this release: 31 jobs passed, and the other 3 were skipped by their own conditions, since one runs only when a tag is pushed and two run only when started by hand. The run passed on its second attempt: in the first, one job failed while it installed its packages from the Fedora mirror, before it built or tested anything, and only that job was run again. The commit that merged pull request #36 into the main branch, `9b71e8d7`, holds the same files, with the same content, as `3b3e7ad3`. See "Added" for the new calls.
@@ -452,7 +462,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.1...HEAD
+[0.12.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.0...v0.12.0.1
 [0.12.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.11.0.0...v0.12.0.0
 [0.11.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.10.0.0...v0.11.0.0
 [0.10.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.9.0.0...v0.10.0.0

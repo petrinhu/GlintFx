@@ -63,6 +63,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Ler a onda, a base e o sha do Dockerfile
         id: entrada
@@ -112,18 +114,39 @@ jobs:
             echo "CONTROLE positivo: FALHOU (rc $rc)"; falhas=1
           fi
 
-          # Negativo: um pacote a mais na linha de instalacao, numa copia da arvore.
-          # A guarda de conteudo (sem download) tem de sair diferente de 0 com a mensagem.
+          # Copia da arvore com um pacote a mais na linha de instalacao (htop). O sed
+          # tem de mudar o arquivo: se nao mudou, nenhum negativo foi exercido (GL-40).
           rm -rf neg && mkdir neg && cp -r tools tests neg/
-          sed -i 's/libegl-dev python3$/libegl-dev python3 htop/' neg/tools/ci/env/ubuntu.sh
+          sed -i 's/libegl-dev python3 \\$/libegl-dev python3 htop \\/' neg/tools/ci/env/ubuntu.sh
+          if cmp -s tools/ci/env/ubuntu.sh neg/tools/ci/env/ubuntu.sh; then
+            echo "CONTROLE negativo: FALHOU (o sed nao mudou o ubuntu.sh; nenhum negativo foi exercido)"; falhas=1
+          fi
+
+          # Negativo (marca): o ubuntu.sh muda sem reconstruir a imagem. A marca da
+          # imagem nao confere com o checkout, e a guarda 1 tem de reprovar.
           rc=0
           docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD/neg":/repo:ro -w /repo candidata:local \
+            bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/ubuntu.sh' > negativo-marca.log 2>&1 || rc=$?
+          cat negativo-marca.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: imagem velha: a marca nao bate' negativo-marca.log; then
+            echo "CONTROLE negativo (marca): OK (rc $rc, a marca reprovou o ubuntu.sh alterado)"
+          else
+            echo "CONTROLE negativo (marca): FALHOU (rc $rc, a marca nao reprovou o ubuntu.sh alterado)"; falhas=1
+          fi
+
+          # Negativo (conteudo): a marca da imagem recebe o sha do ubuntu.sh alterado,
+          # para a guarda 1 passar e a guarda de conteudo (sem download) reprovar.
+          docker run --rm candidata:local cat /etc/glintfx-ci/ubuntu-pronta.env > marca-real.env
+          sed "s/^UBUNTU_SH_SHA=.*/UBUNTU_SH_SHA=$(sha256sum neg/tools/ci/env/ubuntu.sh | cut -c1-64)/" marca-real.env > marca-neg.env
+          rc=0
+          docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD/neg":/repo:ro -v "$PWD/marca-neg.env":/etc/glintfx-ci/ubuntu-pronta.env:ro \
+            -w /repo candidata:local \
             bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/ubuntu.sh' > negativo.log 2>&1 || rc=$?
           cat negativo.log
           if [ "$rc" -ne 0 ] && grep -q 'FALHOU: guarda de conteudo' negativo.log; then
-            echo "CONTROLE negativo: OK (rc $rc, guarda de conteudo reprovou)"
+            echo "CONTROLE negativo (conteudo): OK (rc $rc, guarda de conteudo reprovou)"
           else
-            echo "CONTROLE negativo: FALHOU (rc $rc, a guarda de conteudo nao reprovou)"; falhas=1
+            echo "CONTROLE negativo (conteudo): FALHOU (rc $rc, a guarda de conteudo nao reprovou)"; falhas=1
           fi
 
           # Vazio: uma marca com valores vazios tem de sair diferente de 0 com a mensagem.
@@ -178,6 +201,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Rodar o caminho de instalacao de hoje e listar os pacotes
         run: |
@@ -225,6 +250,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Baixar as duas listas
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0

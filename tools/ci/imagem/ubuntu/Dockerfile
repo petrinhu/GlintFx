@@ -7,7 +7,9 @@
 # tools/ci/env/ubuntu.sh, no caminho de instalacao de hoje (fonte unica da lista
 # de pacotes: a lista nao e' repetida aqui), e grava a marca que o script le na
 # rodada seguinte:
-#   /etc/glintfx-ci/ubuntu-pronta.env  ONDA_STAMP, BASE e DOCKERFILE_SHA
+#   /etc/glintfx-ci/ubuntu-pronta.env  ONDA_STAMP, BASE, DOCKERFILE_SHA, UBUNTU_SH_SHA
+#                                      e MANIFESTO_SHA (os dois ultimos: sha256 do
+#                                      ubuntu.sh e do manifesto da onda, como foram COPIADOS)
 #   /etc/glintfx-ci/dpkg-ubuntu.txt    a lista inteira instalada (dpkg-query)
 #
 # A base e fixada por digest. O sha256 deste arquivo nao cabe nele mesmo, por
@@ -45,7 +47,10 @@ RUN set -eu; \
     test -n "${DOCKERFILE_SHA}" || { echo "FALHOU: DOCKERFILE_SHA vazio (GL-40)" >&2; exit 1; }; \
     . /opt/glintfx-ci/tools/ci/wave-stamp.env; \
     mkdir -p /etc/glintfx-ci; \
-    printf 'ONDA_STAMP=%s\nBASE=%s\nDOCKERFILE_SHA=%s\n' "$ONDA_STAMP" "$BASE" "$DOCKERFILE_SHA" > /etc/glintfx-ci/ubuntu-pronta.env; \
+    sh_sha="$(sha256sum /opt/glintfx-ci/tools/ci/env/ubuntu.sh | cut -c1-64)"; \
+    manifesto_sha="$(sha256sum /opt/glintfx-ci/tools/ci/wave-manifest/ubuntu.txt | cut -c1-64)"; \
+    test -n "$sh_sha" && test -n "$manifesto_sha" || { echo "FALHOU: sha vazio do ubuntu.sh ou do manifesto (GL-40)" >&2; exit 1; }; \
+    printf 'ONDA_STAMP=%s\nBASE=%s\nDOCKERFILE_SHA=%s\nUBUNTU_SH_SHA=%s\nMANIFESTO_SHA=%s\n' "$ONDA_STAMP" "$BASE" "$DOCKERFILE_SHA" "$sh_sha" "$manifesto_sha" > /etc/glintfx-ci/ubuntu-pronta.env; \
     dpkg-query -W -f='${binary:Package} ${Version}\n' | sort > /etc/glintfx-ci/dpkg-ubuntu.txt; \
     test -s /etc/glintfx-ci/dpkg-ubuntu.txt; \
     rm -rf /opt/glintfx-ci

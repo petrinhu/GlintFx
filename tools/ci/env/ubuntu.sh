@@ -54,20 +54,27 @@ marca_valor() {
 
 if [ "$MODO_IMAGEM" -eq 1 ]; then
     echo "modo: imagem pronta"
-    # Guarda 1: a marca tem de ser desta onda, desta base e deste Dockerfile.
-    # Nenhum dos tres pode estar vazio (GL-40: varredura vazia reprova).
+    # Guarda 1: a marca tem de ser desta onda, desta base, deste Dockerfile,
+    # deste ubuntu.sh e deste manifesto da onda. Os dois ultimos sao conferidos
+    # aqui e na construcao (Dockerfile), pelo sha256 dos arquivos do checkout.
+    # Nenhum dos cinco campos pode estar vazio (GL-40: varredura vazia reprova).
     marca_onda="$(marca_valor ONDA_STAMP)"
     marca_base="$(marca_valor BASE)"
     marca_sha="$(marca_valor DOCKERFILE_SHA)"
+    marca_sh="$(marca_valor UBUNTU_SH_SHA)"
+    marca_manifesto="$(marca_valor MANIFESTO_SHA)"
     dockerfile_co="$(dirname "$0")/../imagem/ubuntu/Dockerfile"
+    manifesto_co="$(dirname "$0")/../wave-manifest/ubuntu.txt"
     base_co="$(sed -n 's/^ARG BASE=//p' "$dockerfile_co" | head -n 1)"
     sha_co="$(sha256sum "$dockerfile_co" | cut -c1-64)"
-    if [ -z "$marca_onda" ] || [ -z "$marca_base" ] || [ -z "$marca_sha" ]; then
-        echo "FALHOU: imagem velha ou vazia: a marca $MARCA_IMAGEM nao traz ONDA_STAMP, BASE e DOCKERFILE_SHA (GL-40)" >&2
+    sh_co="$(sha256sum "$0" | cut -c1-64)"
+    manifesto_sha_co="$(sha256sum "$manifesto_co" | cut -c1-64)"
+    if [ -z "$marca_onda" ] || [ -z "$marca_base" ] || [ -z "$marca_sha" ] || [ -z "$marca_sh" ] || [ -z "$marca_manifesto" ]; then
+        echo "FALHOU: imagem velha ou vazia: a marca $MARCA_IMAGEM nao traz os cinco campos ONDA_STAMP, BASE, DOCKERFILE_SHA, UBUNTU_SH_SHA e MANIFESTO_SHA (GL-40)" >&2
         exit 1
     fi
-    if [ "$marca_onda" != "$ONDA_STAMP" ] || [ "$marca_base" != "$base_co" ] || [ "$marca_sha" != "$sha_co" ]; then
-        echo "FALHOU: imagem velha: a marca nao bate com a onda, a base ou o Dockerfile deste checkout (marca: onda=$marca_onda, esperada: onda=$ONDA_STAMP). Rode o workflow ci-imagem-ubuntu e troque o digest no ci.yml" >&2
+    if [ "$marca_onda" != "$ONDA_STAMP" ] || [ "$marca_base" != "$base_co" ] || [ "$marca_sha" != "$sha_co" ] || [ "$marca_sh" != "$sh_co" ] || [ "$marca_manifesto" != "$manifesto_sha_co" ]; then
+        echo "FALHOU: imagem velha: a marca nao bate com a onda, a base, o Dockerfile, o ubuntu.sh ou o manifesto deste checkout (marca: onda=$marca_onda, esperada: onda=$ONDA_STAMP). Rode o workflow ci-imagem-ubuntu e troque o digest no ci.yml" >&2
         exit 1
     fi
 fi
@@ -217,7 +224,10 @@ cmake --version
 
 # Guarda 3 (integridade), so' na imagem pronta: a lista gravada na imagem
 # (/etc/glintfx-ci/dpkg-ubuntu.txt) e a instalada agora batem nos dois sentidos,
-# pelo mesmo portao de manifesto. Pega imagem adulterada ou trocada.
+# pelo mesmo portao de manifesto. Pega pacote instalado, removido ou trocado de
+# versao DEPOIS do build, numa imagem ja construida. NAO pega uma imagem adulterada
+# de ponta a ponta, que traga a lista e o dpkg coerentes entre si: a identidade da
+# imagem so existe pelo digest fixado no ci.yml (F2).
 if [ "$MODO_IMAGEM" -eq 1 ]; then
     lista_gravada=/etc/glintfx-ci/dpkg-ubuntu.txt
     lista_viva="$(mktemp)"

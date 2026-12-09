@@ -1036,6 +1036,175 @@ def caso_leis_1e(scratch):
 
 
 
+# --- Fatia 3 (decisao-cto-D.md): saida so_texto no classificar e trava no resolver --------------------------
+
+
+def _so_texto_de(data):
+    return (data or {}).get("so_texto")
+
+
+def _cmake_lendo(extra_cmd=""):
+    # lendo_test (add_test literal, script de texto) com um argumento extra opcional
+    return ("add_test(NAME lendo_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/lendo.py"
+            + extra_cmd + ")\n")
+
+
+def caso_so_texto_d1(scratch):
+    # D1: prosa de docs/a.md lida por um add_test literal de texto -> so_texto verdadeiro
+    files = dict(BASE_FILES)
+    repo = make_repo(scratch, "so_texto_d1", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "a.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "so_texto_d1", "--base", base, "--head", head)
+    check("D1 texto lido por add_test literal: so_texto verdadeiro",
+          rc == 0 and _so_texto_de(data) is True, f"rc={rc} so_texto={_so_texto_de(data)} {text.strip()}")
+
+
+def caso_so_texto_d2(scratch):
+    # D2: o mesmo teste, com $<TARGET_FILE> nos argumentos -> so_texto falso
+    files = dict(BASE_FILES)
+    files["tests/CMakeLists.txt"] = _cmake_lendo(' "$<TARGET_FILE:x_test>"')
+    repo = make_repo(scratch, "so_texto_d2", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "a.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "so_texto_d2", "--base", base, "--head", head)
+    check("D2 teste com $<TARGET_FILE> nos argumentos: so_texto falso",
+          rc == 0 and _so_texto_de(data) is False, f"rc={rc} so_texto={_so_texto_de(data)} {text.strip()}")
+
+
+def caso_so_texto_d3(scratch):
+    # D3: um .cpp de teste mudou (C3) -> so_texto falso
+    repo = make_repo(scratch, "so_texto_d3", BASE_FILES)
+    base = head_of(repo)
+    with open(os.path.join(repo, "tests", "x_test.cpp"), "a", encoding="utf-8") as handle:
+        handle.write("// mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "so_texto_d3", "--base", base, "--head", head)
+    check("D3 um .cpp de teste mudou: so_texto falso",
+          rc == 0 and _so_texto_de(data) is False, f"rc={rc} so_texto={_so_texto_de(data)} {text.strip()}")
+
+
+def caso_so_texto_d4(scratch):
+    # D4: um script de texto (C4) mudou -> so_texto falso
+    repo = make_repo(scratch, "so_texto_d4", BASE_FILES)
+    base = head_of(repo)
+    with open(os.path.join(repo, "tests", "tools", "lendo.py"), "a", encoding="utf-8") as handle:
+        handle.write("# mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "so_texto_d4", "--base", base, "--head", head)
+    check("D4 um script C4 mudou: so_texto falso",
+          rc == 0 and _so_texto_de(data) is False, f"rc={rc} so_texto={_so_texto_de(data)} {text.strip()}")
+
+
+def caso_so_texto_d5(scratch):
+    # D5: modo completo (CMakeLists mudou) ou texto-sem-leitor -> so_texto falso
+    repo = make_repo(scratch, "so_texto_d5a", BASE_FILES)
+    base = head_of(repo)
+    with open(os.path.join(repo, "CMakeLists.txt"), "a", encoding="utf-8") as handle:
+        handle.write("# mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "so_texto_d5a", "--base", base, "--head", head)
+    check("D5 modo completo: so_texto falso",
+          rc == 0 and data is not None and data["modo"] == "completo" and _so_texto_de(data) is False,
+          f"rc={rc} modo={(data or {}).get('modo')} so_texto={_so_texto_de(data)} {text.strip()}")
+    repo2 = make_repo(scratch, "so_texto_d5b", BASE_FILES)
+    base2 = head_of(repo2)
+    with open(os.path.join(repo2, "docs", "b.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head2 = commit_all(repo2)
+    rc2, data2, text2 = classificar(repo2, scratch, "so_texto_d5b", "--base", base2, "--head", head2)
+    check("D5 texto sem leitor: so_texto falso",
+          rc2 == 0 and data2 is not None and data2["modo"] == "texto-sem-leitor" and _so_texto_de(data2) is False,
+          f"rc={rc2} modo={(data2 or {}).get('modo')} so_texto={_so_texto_de(data2)} {text2.strip()}")
+
+
+def caso_so_texto_d6(scratch):
+    # D6: resolver com so_texto verdadeiro e um teste compilado selecionado -> sai com 2 (so_texto contradito)
+    repo = make_repo(scratch, "so_texto_d6", BASE_FILES)
+    mudancas = {"modo": "subconjunto", "raiz": repo, "so_texto": True, "motivo_so_texto": "teste",
+                "por_caminho": [{"caminho": "docs/a.md", "classe": "C5", "leitores": [],
+                                 "testes": ["x_test"], "alvos": []}]}
+    mudancas_path = os.path.join(scratch, "so_texto_d6.json")
+    with open(mudancas_path, "w", encoding="utf-8") as handle:
+        json.dump(mudancas, handle)
+    build = make_build(scratch, TARGETS_FIXTURE)
+    ctest = write_ctest(scratch)
+    rc, tests, text = resolver(scratch, "so_texto_d6", mudancas_path, build, ctest)
+    check("D6 so_texto verdadeiro com teste compilado no codemodel: resolver sai com 2",
+          rc == 2 and "so_texto contradito" in text, f"rc={rc} testes={tests} {text.strip()}")
+
+
+def caso_so_texto_d9(scratch):
+    # D9 (decisao do CTO, opcao i): so_texto verdadeiro e um teste que le o build (inventario) -> rc 0, precisa de
+    # build sim, e o aviso de so_texto desligado na saida
+    repo = make_repo(scratch, "so_texto_d9", BASE_FILES)
+    mudancas = {"modo": "subconjunto", "raiz": repo, "so_texto": True, "motivo_so_texto": "teste",
+                "por_caminho": [{"caminho": "docs/a.md", "classe": "C5", "leitores": ["tests/tools/lendo.py"],
+                                 "testes": ["lendo_build_test"], "alvos": []}]}
+    mudancas_path = os.path.join(scratch, "so_texto_d9.json")
+    with open(mudancas_path, "w", encoding="utf-8") as handle:
+        json.dump(mudancas, handle)
+    build = make_build(scratch, TARGETS_FIXTURE)
+    ctest = write_ctest(scratch, _ctest_com_leitor_de_build(build))
+    rc, tests, text = resolver(scratch, "so_texto_d9", mudancas_path, build, ctest)
+    check("D9 so_texto verdadeiro e teste que le o build: rc 0, precisa de build sim, aviso de so_texto desligado",
+          rc == 0 and tests == ["lendo_build_test"] and "so_texto desligado" in text
+          and "precisa de build: sim" in text, f"rc={rc} testes={tests} {text.strip()}")
+
+
+def caso_so_texto_d6b(scratch):
+    # D6b (guarda): so_texto verdadeiro com teste de texto selecionado -> resolver sai com 0
+    repo = make_repo(scratch, "so_texto_d6b", BASE_FILES)
+    mudancas = {"modo": "subconjunto", "raiz": repo, "so_texto": True, "motivo_so_texto": "teste",
+                "por_caminho": [{"caminho": "docs/a.md", "classe": "C5", "leitores": ["tests/tools/lendo.py"],
+                                 "testes": ["lendo_test"], "alvos": []}]}
+    mudancas_path = os.path.join(scratch, "so_texto_d6b.json")
+    with open(mudancas_path, "w", encoding="utf-8") as handle:
+        json.dump(mudancas, handle)
+    build = make_build(scratch, TARGETS_FIXTURE)
+    ctest = write_ctest(scratch)
+    rc, tests, text = resolver(scratch, "so_texto_d6b", mudancas_path, build, ctest)
+    check("D6b so_texto verdadeiro com teste de texto: resolver sai com 0 e seleciona lendo_test",
+          rc == 0 and tests == ["lendo_test"], f"rc={rc} testes={tests} {text.strip()}")
+
+
+def caso_so_texto_d7(scratch):
+    # D7: add_test com nome em ${} (nome nao literal) -> so_texto falso
+    files = dict(BASE_FILES)
+    files["tests/CMakeLists.txt"] = ('add_test(NAME "${NOME}_test" COMMAND python3 '
+                                     '${CMAKE_CURRENT_SOURCE_DIR}/tools/lendo.py)\n')
+    repo = make_repo(scratch, "so_texto_d7", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "a.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "so_texto_d7", "--base", base, "--head", head)
+    check("D7 add_test com nome em ${}: so_texto falso",
+          rc == 0 and _so_texto_de(data) is False, f"rc={rc} so_texto={_so_texto_de(data)} {text.strip()}")
+
+
+def caso_so_texto_d8(scratch):
+    # D8: teste de texto com o invólucro expect_exit_and_line (${CMAKE_COMMAND} -P ...) -> so_texto verdadeiro
+    files = dict(BASE_FILES)
+    files["tests/CMakeLists.txt"] = (
+        "add_test(NAME lendo_test COMMAND \"${CMAKE_COMMAND}\" \"-DEXPECT_EXIT=0\" "
+        "-P \"${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake\" -- "
+        "python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/lendo.py)\n")
+    repo = make_repo(scratch, "so_texto_d8", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "a.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "so_texto_d8", "--base", base, "--head", head)
+    check("D8 texto com o invólucro expect_exit_and_line: so_texto verdadeiro",
+          rc == 0 and _so_texto_de(data) is True, f"rc={rc} so_texto={_so_texto_de(data)} {text.strip()}")
+
+
+
 def main():
     scratch = make_fenced_scratch_dir("seletor-selftest-", parent=os.environ.get("TMPDIR") or None)
     try:
@@ -1050,7 +1219,10 @@ def main():
                      caso_inventario_vazio_reprova,
                      caso_leis_9d, caso_leis_9e, caso_leis_9f, caso_leis_9g, caso_leis_9h,
                      caso_leis_9i, caso_leis_9j, caso_leis_9k,
-                     caso_leis_1a, caso_leis_1b, caso_leis_1c, caso_leis_1d, caso_leis_1e):
+                     caso_leis_1a, caso_leis_1b, caso_leis_1c, caso_leis_1d, caso_leis_1e,
+                     caso_so_texto_d1, caso_so_texto_d2, caso_so_texto_d3, caso_so_texto_d4, caso_so_texto_d5,
+                     caso_so_texto_d6, caso_so_texto_d6b, caso_so_texto_d7, caso_so_texto_d8,
+                     caso_so_texto_d9):
             sub = tempfile.mkdtemp(prefix=caso.__name__ + "-", dir=scratch)
             try:
                 caso(sub)

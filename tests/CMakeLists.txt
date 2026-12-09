@@ -5164,6 +5164,24 @@ add_test(
 )
 set_tests_properties(dup_laws_selftest PROPERTIES LABELS selftest)
 
+# LAW-PREFIX-GUARD (D-W8-2070, decisao do lider de 09/12/2026, 14:18): reprova
+# citacao nova de L-NN quando o numero existe nas leis do projeto e a linha nao
+# traz a marca "global"; os arquivos congelados ficam na lista de
+# tests/tools/check_law_prefix_frozen.txt. Ver o cabecalho de check_law_prefix.py.
+add_test(
+    NAME law_prefix_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(law_prefix_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME law_prefix_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" --selftest
+)
+set_tests_properties(law_prefix_selftest PROPERTIES LABELS selftest)
+
 # Sibling-list gate (TODO.md item GATE-SIBLING-LIST, GODS_LAWS.md
 # L-36/GL-40, 09/09/2026): generalizes dup_laws_test's own anchor-pair
 # idea (right above) from a hardcoded two-file byte-for-byte compare to

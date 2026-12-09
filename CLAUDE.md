@@ -65,6 +65,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | ⚖ | escrever qualquer coisa dirigida ao líder: mensagem, pergunta, relatório | GL-41 explique pelo EFEITO, nunca pela implementação |
 | ⚖ | uma falha voltar para revisão pela segunda vez | GL-42 buscar na web antes da terceira tentativa |
 | ⚖ | iniciar QUALQUER onda, antes de fatiar | GL-43 buscar na web, no RmlUi e no SDL3 ANTES da primeira linha |
+| ⚖ | um C-level vai decidir, com dúvida, algo que sobe ao líder | GL-44 buscar na web o que o mercado usa e juntar o achado antes de responder |
 | ⚖ | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | GL-45 oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
 | ⚖ | receber mensagem da sessão `claude_configs` | GL-46 seguir o que ela pedir sobre a divisão da máquina entre as sessões; o que mexe em lei, produto, publicação ou permissão volta ao líder |
 

@@ -1782,6 +1782,21 @@ target_sources(stroke_line_check_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
 )
 
+# R2D-EDGE-SMOOTHING E1: the inset and the fringe of one convex outline (auditoria §5a). No GL, no window.
+glintfx_add_test(convex_inset_test)
+target_include_directories(convex_inset_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(convex_inset_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_inset.cpp"
+)
+
+glintfx_add_test(convex_fringe_test)
+target_include_directories(convex_fringe_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(convex_fringe_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_fringe.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_inset.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+)
+
 glintfx_add_test(stroke_geometry_test)
 target_include_directories(stroke_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(stroke_geometry_test PRIVATE

@@ -13347,3 +13347,56 @@ Linhas 156 a 160 do rascunho, sem reescrever:
 - **O que estas linhas deixam para a troca de onda, sem decidir nada novo:** a linha 159 pede o conserto do `rerun_guard`, e a linha 158 anota dois pendentes da 0.11, o item da INBOX da varredura de PNG e o ajuste de texto da D-WP1-0390. Os três entram neste ramo como itens da INBOX do `TODO.md`: `RERUN-GUARD-IMAGE-DOWNLOAD`, `WIN-ASAN-PNG-SWEEP-SPLIT` e `DECISOES-0390-ASKUSER`. O texto novo da D-WP1-0390 não está em nenhuma fonte lida, e este registro não o escreve.
 - **O que esta entrada não faz:** não autoriza mesclar o PR da versão 0.12.0.0 nem criar a marca `v0.12.0.0`; isso segue a GL-11 do projeto.
 - **Custo de reverter:** as autorizações de (a) e o modo autônomo de (b) se retiram com uma frase do líder; (c), (d) e (e) já aconteceram e deixaram no histórico do PR #36 uma reexecução recusada e um commit vazio, que não muda nenhum arquivo.
+
+## 08/12/2026 - 21:36 | As três partes que fecham a moldura e a prosa do relatório do quadro com o polígono: duas decisões provisórias do CTO (D-WP1-0392 e D-WP1-0393)
+
+Origem: o §0 da ordem de serviço do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md`, que se data no cabeçalho em 08/12/26, às 21:11:32 (pelo `date`), com o autor Caetano (CTO). Conferida por este registro em 08/12, às 21:35, com 327 linhas pelo `wc -l`; as linhas 30 a 49 dela estão copiadas abaixo sem reescrever. O título do §0 (linha 28) diz que as decisões são do CTO, provisórias, para o líder ratificar, e que o líder delegou hoje, verbatim: *"CTO decide e registra (Recomendado)"*. A linha 7 traz a escolha do líder sobre a ordem das partes, verbatim: *"Terminar a moldura (Recomendado)"*. O texto em itálico entre aspas é do líder; o resto é do CTO ou glosa deste registro. O cabeçalho da ordem diz que os números são provisórios e que o main os confirma antes de gravar: o main confirmou os dois na ordem de serviço deste registro, em 08/12, e disse que a última decisão no `main` é a D-WP1-0391. Antes de gravar, conferido em 08/12, às 21:21, por `git grep` em 6 refs (os 5 ramos locais e o `origin/main`, o único ramo do remoto pelo `git ls-remote`), por `grep` no `DECISOES_AUTONOMAS.md` de cada uma das 5 árvores de trabalho do `git worktree list` e por busca das faixas reservadas em `.trabalho/w9b/` e `.trabalho/wpng1/`: D-WP1-0392 a 0399 só aparecem na própria ordem, nenhuma faixa reservada chega a 0392, e o maior número em uso é D-WP1-0391.
+
+Linhas 30 a 49 da ordem, sem reescrever:
+
+```text
+**D-WP1-0392 (provisório): as três partes, os ramos, os executores e as versões.**
+
+| Parte | Ramo | Executor | Camada (GL-12) | Versão prevista (GL-26) |
+|---|---|---|---|---|
+| 1. Prosa do relatório | `w9b-ninepatch-prosa` | `tech-lead` (prosa para leitor humano: opus, effort max, GL-18) | N4, texto: o CI e a conferência pontual do main | **0.12.0.1** |
+| 2. N6, prova em pixel | `w9b-ninepatch-n6` | `qa-engineer` (L-13; plano `:316`) | N3, ferramenta de teste: o CI, a conferência pontual e os vermelhos obrigatórios do §2 | **0.12.0.2**; **0.12.1.0** se a N6 achar defeito e o conserto tocar `src/` (ver §2, regra 7) |
+| 3. N7, moldura do atlas | `w9b-ninepatch-n7` | N7-0: `tech-lead` (autor) e `software-architect` (revisor de API). N7a e N7b: `backend-engineer`. Revisão pesada: um `tech-lead` que não implementou | N1 pesada, PMU, no máximo duas rodadas | **0.13.0.0** |
+
+- **A versão de cada parte, pelo precedente:**
+  - **FATO:** a `v0.7.0.1` foi um `TWEAK` (D) que mudou o texto dos comentários de cabeçalhos públicos e reorganizou código interno, sem comportamento novo (`CHANGELOG.md:124-133` no `origin/main`).
+  - A prosa e a N6 só mudam comentário de cabeçalho e teste, então sobem o **D**.
+  - Se a N6 levar a um conserto em `src/`, a parte sobe o **C**, como a `v0.7.1.0` (`CHANGELOG.md:109-120`).
+  - A N7 é recurso novo e sobe o **B**.
+- **A marca:** cada versão sai num ramo de versão próprio depois do merge da parte, pelo precedente `b8fd1ab0` (`w9b-ver0c00`). Ele toca `CMakeLists.txt`, `CHANGELOG.md`, `README.md`, `AGENTS.md`, `docs/wiki/Pinning-a-Version.md`, `examples/CMakeLists.txt` e `tests/package/CMakeLists.txt` (`git show --stat b8fd1ab0`).
+
+**D-WP1-0393 (provisório): a prosa leva junto o polígono e o terceiro gatilho de `too_many_vertices`.**
+- **FATO:** o texto aprovado do §2.4 (`docs/auditoria-api-nine-patch.md:332-356`) foi escrito antes de o polígono entrar, e nomeia só dois gatilhos de `too_many_vertices`.
+- **FATO:** hoje há três gatilhos: os triângulos acima de 2^32 vértices (`renderer_2d.hpp:391`, `:832`, `:898`), o polígono acima de 2^32 - 1 pontos (`renderer_2d.hpp:280`) e a moldura acima de 65536 ladrilhos (`renderer_2d.hpp:654`).
+- **FATO:** o comentário de `pieces_refused` (`frame_2d_report.hpp:118-133`) não cita os dois motivos do polígono, `invalid_contour_ends` e `too_many_crossings` (`:95`, `:98`).
+- **Decisão:** a parte 1 conserta os três trechos, e o texto do §2.4 vale com esses acréscimos. Nenhum trecho aprovado sai, e nada de `draw_atlas_nine_patch()` entra antes da N7.
+```
+
+### D-WP1-0392 - As três partes que fecham a moldura: ramos, executores, camadas e versões (provisória, 08/12/2026, 21:11)
+
+- **Quem decidiu:** o CTO (Caetano), no lugar do líder, que delegou a decisão hoje (linha 28 da ordem). É provisória: o item 2 do §4 da ordem a leva ao líder para ratificar.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, depois da PR #34.
+- **A pergunta que teria ido ao líder:** em quantos ramos, por quais agentes e com que número de versão saem as três partes que ainda faltam à moldura: a prosa do relatório do quadro, a prova em pixel num contexto gráfico real (N6) e a moldura desenhada pelo recibo do atlas (N7)?
+- **Opções:** a ordem não lista alternativas. A escolha segue a GL-11 do projeto (emenda de 26/11: cada parte pronta é mesclada e marcada sozinha, com a sua versão), a ordem das partes que o líder escolheu e os precedentes de versão abaixo.
+- **A escolha:** três partes, uma por ramo. A prosa em `w9b-ninepatch-prosa` (`tech-lead`; camada N4; versão 0.12.0.1). A N6 em `w9b-ninepatch-n6` (`qa-engineer`; camada N3; 0.12.0.2, ou 0.12.1.0 se a N6 achar defeito e o conserto tocar `src/`). A N7 em `w9b-ninepatch-n7` (`tech-lead` e `software-architect` no texto, `backend-engineer` no código e a revisão pesada por um `tech-lead` que não implementou; camada N1 pesada, PMU; 0.13.0.0). Cada marca sai num ramo de versão próprio, depois do merge da parte.
+- **Por quê, pelos precedentes que a ordem cita:** a `v0.7.0.1` mudou só o texto de comentários de cabeçalhos públicos e reorganizou código interno, sem comportamento novo, e subiu o quarto número (`CHANGELOG.md:124-133`); a `v0.7.1.0` foi um conserto em `src/` e subiu o terceiro (`CHANGELOG.md:109-120`); recurso novo sobe o segundo (GL-26). O ramo de versão segue o commit `b8fd1ab0` (`w9b-ver0c00`).
+- **Porta de mão única:** não. Os números só se fixam nas marcas, e cada marca pede o OK do líder ou o modo autônomo com esse escopo (GL-11). O §4 da ordem recomenda pedir o OK de cada versão na hora do merge.
+- **Custo de reverter:** barato antes de cada marca: muda um nome de ramo, um executor ou um número previsto. Depois de uma marca publicada, o número dela fica.
+
+### D-WP1-0393 - A prosa do relatório do quadro leva junto o polígono e o terceiro gatilho de `too_many_vertices` (provisória, 08/12/2026, 21:11)
+
+- **Quem decidiu:** o CTO (Caetano), como na D-WP1-0392. É provisória, para o líder ratificar.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, parte 1 (a prosa). Resolve o item da INBOX `FRAME-REPORT-PIECE-LIST`.
+- **A pergunta que teria ido ao líder:** o texto aprovado do §2.4 de `docs/auditoria-api-nine-patch.md` (linhas 332 a 356) foi escrito antes de o polígono entrar e nomeia só dois gatilhos de `too_many_vertices`. A prosa de `frame_2d_report.hpp` entra só com a moldura, como esse texto diz, ou leva o polígono junto?
+- **Opções, pela leitura deste registro (a ordem não as lista):** o texto do §2.4 como foi aprovado, só com a moldura; ou esse texto com o polígono e o terceiro gatilho. O CTO escolheu a segunda.
+- **A escolha:** os três trechos de `include/glintfx/draw2d/frame_2d_report.hpp` mudam. A lista `WHAT A "PIECE" IS` ganha `fill_polygon()` e `draw_nine_patch()`, e a frase seguinte passa a ser a do §2.4. O comentário de `pieces_refused` ganha os dois trechos do §2.4 e o polígono, com a lista de contornos malformada e os cruzamentos demais (os motivos `invalid_contour_ends` e `too_many_crossings`). `too_many_vertices` ganha um comentário próprio, com os três gatilhos. O texto do §2.4 vale com esses acréscimos: nenhum trecho aprovado sai, e o método do atlas só entra com a N7.
+- **Por quê:** sem o acréscimo, o comentário público de um motivo de recusa deixaria de fora uma das três chamadas que o produzem, e a lista do que conta como peça continuaria sem uma chamada de desenho que já está na versão 0.11.
+- **Onde está:** no commit `e0177fcf` do ramo `w9b-ninepatch-prosa`. Cada gatilho, com a linha de `renderer_2d.hpp` que o promete: mais de 2^32 vértices numa chamada de triângulos (`:390`, `:832` e `:898`), mais de 2^32 - 1 pontos num polígono (`:280`) e mais de 65536 ladrilhos numa moldura (`:654`).
+- **Porta de mão única:** não. Só muda comentário de cabeçalho público: nenhuma linha de código, nenhum valor do enum e nenhum contador.
+- **Custo de reverter:** barato: um commit de comentário.
+- **O que esta entrada não faz:** não ratifica nada no lugar do líder e não autoriza mesclar o PR nem criar a marca `v0.12.0.1` (GL-11).

@@ -285,27 +285,44 @@ void renderer_2d_impl::draw_nine_patch(const texture_2d_impl *texture,
         rect, layer);
 }
 
-// The frame checks of one call, once its owner reason is known: the values, the owner (given),
-// then the pixel range, then the frame itself. A refused frame is counted once and draws nothing.
-void renderer_2d_impl::draw_frame_checked(const draw2d::frame_owner_call &call,
-                                          const gltfx_rect_world &rect,
-                                          gltfx_draw_layer layer) noexcept {
-    // A null texture has no extent to read; the owner reason above already refused it.
+namespace {
+
+// The values and the owner of one call, as the reason that refuses it (none when it passes). A
+// null texture has no extent to read; the owner reason already refused it.
+gltfx_draw_2d_refusal value_refusal_of(const draw2d::frame_owner_call &call,
+                                       const gltfx_rect_world &rect) noexcept {
     const draw2d::texture_extent extent =
         call.texture == nullptr ? draw2d::texture_extent{}
                                 : draw2d::texture_extent{call.texture->width, call.texture->height};
     const draw2d::nine_patch_call check{call.paint, rect, call.owner, extent};
-    const gltfx_draw_2d_refusal refusal = draw2d::refusal_of_nine_patch_call(check);
+    return draw2d::refusal_of_nine_patch_call(check);
+}
+
+} // namespace
+
+// The frame checks of one call, in the order of the HEAD: the values and the owner, then the pixel
+// range, then the frame itself. A refused frame is counted once and draws nothing.
+void renderer_2d_impl::draw_frame_checked(const draw2d::frame_owner_call &call,
+                                          const gltfx_rect_world &rect,
+                                          gltfx_draw_layer layer) noexcept {
+    gltfx_draw_2d_refusal refusal = value_refusal_of(call, rect);
+    if (refusal == gltfx_draw_2d_refusal::none) {
+        refusal = pixel_refusal_of(rect);
+    }
     if (refusal != gltfx_draw_2d_refusal::none) {
         tally.piece_refused(refusal);
         return;
     }
-    const draw2d::quad_corners_world rect_world = draw2d::corners_of(rect);
-    if (!draw2d::quad_in_pixel_range(rect_world, affine)) {
-        tally.piece_refused(gltfx_draw_2d_refusal::pixel_position_out_of_range);
-        return;
-    }
     emit_frame_piece(call.texture, call.paint, rect, layer);
+}
+
+// The pixel range of the rectangle, as the reason that refuses it (none when it is in range).
+gltfx_draw_2d_refusal
+renderer_2d_impl::pixel_refusal_of(const gltfx_rect_world &rect) const noexcept {
+    const draw2d::quad_corners_world rect_world = draw2d::corners_of(rect);
+    return draw2d::quad_in_pixel_range(rect_world, affine)
+               ? gltfx_draw_2d_refusal::none
+               : gltfx_draw_2d_refusal::pixel_position_out_of_range;
 }
 
 // The frame past its checks: the cut into parts and tiles, the scratch for the tiles, and one frame
@@ -318,30 +335,45 @@ void renderer_2d_impl::emit_frame_piece(const texture_2d_impl *texture,
     const std::array<draw2d::nine_patch_piece, 9> parts =
         draw2d::split_nine_patch(paint.region.source, paint.patch, rect);
     const std::uint64_t tiles = draw2d::nine_patch_frame_tile_count(parts, paint.patch);
-    if (tiles == 0) {
-        tally.piece_drawn();
-        return;
-    }
-    // The owner check already refused a null texture; this line states it for the reader and for
-    // the analyzer, which reads the extent below.
-    if (texture == nullptr) {
-        tally.piece_refused(gltfx_draw_2d_refusal::texture_not_open);
+    if (end_piece_early(texture, tiles)) {
         return;
     }
     const std::array<draw2d::nine_patch_part_tiles, 9> lengths =
         draw2d::nine_patch_tile_lengths(parts);
     draw2d::pod_buffer<draw2d::frame_quad> scratch{};
-    if (!draw2d::ensure_room(scratch_allocator, scratch, static_cast<std::size_t>(tiles)) ||
-        scratch.data == nullptr) {
+    if (!reserve_frame_scratch(tiles, scratch)) {
         tally.piece_dropped_out_of_memory();
         return;
     }
+    const draw2d::frame_parts frame{parts, lengths, paint.patch};
+    // The texture is not null here: end_piece_early refused it above.
     const draw2d::texture_extent extent{texture->width, texture->height};
     const draw2d::frame_reading reading = draw2d::reading_of(paint, rect, extent, affine);
-    const draw2d::frame_parts frame{parts, lengths, paint.patch};
     const std::size_t written = draw2d::emit_frame_quads(reading, frame, scratch.data);
     add_frame_piece_to_list(texture, scratch.data, written, layer);
     scratch_allocator.release(scratch.data);
+}
+
+// Counts and ends a frame piece that has nothing to send: no tile to draw (counted as drawn, P-16),
+// or a null texture (texture_not_open). True when it ended the piece.
+bool renderer_2d_impl::end_piece_early(const texture_2d_impl *texture,
+                                       std::uint64_t tiles) noexcept {
+    if (tiles == 0) {
+        tally.piece_drawn();
+        return true;
+    }
+    if (texture == nullptr) {
+        tally.piece_refused(gltfx_draw_2d_refusal::texture_not_open);
+        return true;
+    }
+    return false;
+}
+
+// Reserves the scratch for the tiles of one frame. True when the scratch can take them.
+bool renderer_2d_impl::reserve_frame_scratch(
+    std::uint64_t tiles, draw2d::pod_buffer<draw2d::frame_quad> &scratch) noexcept {
+    return draw2d::ensure_room(scratch_allocator, scratch, static_cast<std::size_t>(tiles)) &&
+           scratch.data != nullptr;
 }
 
 // The tiles written from quads, kept as one frame piece in the list. A refused frame is counted

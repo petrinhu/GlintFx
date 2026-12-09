@@ -208,6 +208,17 @@ struct renderer_2d_impl {
     // The frame past its checks: the cut into tiles, and one frame piece in the list.
     void emit_frame_piece(const texture_2d_impl *texture, const gltfx_nine_patch_paint &paint,
                           const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
+    // The pixel range of the rectangle, as the reason that refuses it (none when it is in range).
+    [[nodiscard]] gltfx_draw_2d_refusal
+    pixel_refusal_of(const gltfx_rect_world &rect) const noexcept;
+    // Counts and ends a frame piece with nothing to send (no tile, or a null texture); true if it
+    // did.
+    [[nodiscard]] bool end_piece_early(const texture_2d_impl *texture,
+                                       std::uint64_t tiles) noexcept;
+    // Reserves the scratch for the tiles of one frame; true when it can take them.
+    [[nodiscard]] bool
+    reserve_frame_scratch(std::uint64_t tiles,
+                          draw2d::pod_buffer<draw2d::frame_quad> &scratch) noexcept;
     // The tiles written from quads, kept as one frame piece in the list
     // (renderer_2d_impl_nine_patch.cpp).
     void add_frame_piece_to_list(const texture_2d_impl *texture, draw2d::frame_quad *quads,

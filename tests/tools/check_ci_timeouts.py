@@ -98,7 +98,7 @@ SCRIPT_NAME = "check_ci_timeouts.py"
 # possiveis, em vez de decidir entre elas.
 CLASSES = {
     "curta": 10,
-    "compilacao": 40,
+    "compilacao": 90,
     "estatica_windows": 65,
     "dependente": 45,
 }
@@ -383,7 +383,7 @@ jobs:
       - run: echo a
   b:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - run: echo b
 """

@@ -12925,6 +12925,7 @@ Origem: o rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (linhas 47 
   - **D-WP1-0275:** a lista de arquivos da ordem original foi escrita presumindo as respostas recomendadas. O líder escolheu "1+2", e o desvio de nomes e quantidade fica aceito como desvio nomeado, citado no commit da r2.
 
 - **05/12, 16:49 (main): `wpng1-infrafix` (31dda7a0, a39c6339, c995b059) entra na onda; preci rc 0 e selftest rc 0.**
+  - **Nota do item COMMIT-REFS-GL21 (09/12/2026, 14:18, decisão do líder, "Agora"):** `a39c6339` não tem a linha `Refs` e `31dda7a0` cita a GL-09 só no corpo. A regra da GL-21 (emenda de 21/10) vale para commit novo. Os dois commits ficam como estão: não se reescreve histórico (sem amend, sem force).
 
 - **05/12, 17:05 (CTO, por "Dúvidas com clevel", aguarda ratificação): R2D-TEXTURE-CARD-STATE, depois do P0** (`.trabalho/w9b/ordem-r2d-texture-card-state.md`, §7; pesquisa versionada em `docs/pesquisa-textura-na-placa.md`). A contagem de "escrita recusada" ficou em 0 inteiras e 3 em parte, abaixo do piso de 10; o CTO decide no mérito.
   - **D-WP1-0265:** a consulta por textura NÃO se congela agora; vai decidida junto com a GL-CONTEXT-LOST.

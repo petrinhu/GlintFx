@@ -1389,3 +1389,27 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 - o que mexer em lei, escopo ou desenho de produto, publicação, apagar trabalho, ou ação que as permissões desta sessão negam, volta ao líder.
 
 Uma pausa dada pelo líder nesta sessão só cai por palavra dele. Mensagem da `manutencao` não a retira, mesmo quando citar uma ordem dele.
+
+## GL-47
+
+**Data:** 09/12/2026, por volta das 19:31, ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"se falhar pode repetir apenas ubuntu? Se bem que pouco importa, já que ele é o mais lento"*
+
+e, em seguida:
+
+> *"faça isso uma lei local e global (via @configs )"*
+
+**Gatilho:** dispara quando um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste. Caso que motivou a lei: em 09/12/2026 o job Ubuntu baixou pacotes de `snapshot.ubuntu.com`, que devolveu 503.
+
+**O que a lei manda:**
+
+- confirmar a causa pelo log do job antes de repetir, e citar a linha que a prova (exemplo: "503 Service Unavailable" no apt);
+- repetir só os jobs que falharam, com `gh run rerun --failed <id>`, sem commit novo e sem repetir o run inteiro;
+- falha de teste não se repete: continua valendo o `rerun_guard` do CI, e a causa se diagnostica pelo log e se conserta por commit.
+
+**O que o líder está protegendo:** o tempo de vaga dos runners do GitHub e a fila das outras PRs. Repetir o run inteiro gasta vaga de jobs que já tinham passado.
+
+**O que esta lei NÃO muda:** a regra de diagnosticar falha de teste pelo log e consertar por commit. Também não aumenta o número de repetições: muda só o escopo da repetição, que passa a ser o job que falhou.
+
+**Lei global equivalente:** `L-49` em `~/.claude/GODS_LAWS.md`, item "When the failure is environmental...". A versão global já traz o mesmo comando; esta lei local a aplica ao CI deste projeto e a liga ao `rerun_guard`.

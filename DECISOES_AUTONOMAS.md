@@ -13572,3 +13572,24 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Alternativa recusada:** responder 0 quando o sistema não informa, o que confundiria "sem mouse" com "não sei".
 - **Reverter:** barato.
 - **Fato, não decisão:** a moldura (G9) foi decidida no mesmo trecho do líder, mas é registrada pela sessão da #46, não aqui.
+
+## 10/12/2026 - SONDA W0 | Medidas da sonda do Windows no plano da entrada: roda com foco e mouse, e WIN-INPUT fecha por varredura sem máquina virtual (D-WP1-0426 e 0427)
+
+### D-WP1-0426 - A roda só é prometida com foco do teclado e mouse sobre a janela
+
+- **Quem decidiu:** o CTO, no plano (seção 10, I13), com a medida da sonda W0 (execução 48555899693) como fato. Registrado pelo main.
+- **Escolha:** a roda só é prometida com o foco do teclado E com o mouse sobre a janela, nos dois sistemas. Fora disso a biblioteca entrega o que chegar e o sistema decide.
+- **Fato da W0:** no Windows do CI, com a janela X em foco e o mouse sobre Y, a roda foi para Y, e X não recebeu nada. O foco sozinho não garante a roda.
+- **Alternativa recusada:** prometer a roda só pelo foco, como diz a documentação da Microsoft ("Sent to the focus window"), sem considerar o ajuste do usuário que escolhe entre os dois.
+- **Reverter:** barato, porque é só a promessa escrita; o comportamento já é o do sistema.
+
+### D-WP1-0427 - WIN-INPUT se testa no CI por código de varredura e fecha sem a máquina virtual do líder
+
+- **Quem decidiu:** o CTO, no plano (seções 11.3 e 7, pergunta condicional 2), com a medida da sonda W0. Registrado pelo main.
+- **Escolha:** nos testes, a identidade da tecla se injeta por `KEYEVENTF_SCANCODE`, com `KEYEVENTF_EXTENDEDKEY` nas teclas de bit estendido. O adaptador traduz tecla virtual para código de varredura com `MapVirtualKeyW` e `MAPVK_VK_TO_VSC_EX`; código 0 é caso real e vira `unknown` com `native_code` (0x200 mais a tecla virtual). O clique de ativação recebe `MA_ACTIVATE` na área da janela. Ao ganhar o foco, o adaptador ignora toda descida de tecla já abaixada, com ou sem o bit 30, até ela subir. `WIN-INPUT` fecha sem a máquina virtual do líder, e a pergunta condicional 2 da seção 7 está encerrada.
+- **Prova:** execução 48555899693 (`windows-2025-vs2026`), fluxo de sonda num ramo temporário, log fora do repositório. Mede: canal por `SendInput`, injeção por varredura, D1 (tecla já abaixada no ganho de foco), D2 (Alt que sobe antes da perda de foco), clique de ativação, roda sem foco e movimento sem foco.
+- **Alternativa recusada:** provar na máquina virtual do líder, o que exigiria o aparelho dele dentro do teste.
+- **Não medido nesta rodada, e fica declarado:**
+  - no Windows: teclado físico com a repetição do aparelho; Alt segurado no Alt+Tab; troca de foco com a janela de outro programa (na sonda, X e Y são do mesmo); AltGr; demais teclas de bit estendido por `SendInput`; botões 4 e 5 e roda horizontal; arraste para fora da janela; roda com o ajuste do usuário desligado; Windows 11 (o CI é Windows Server 2025).
+  - no Wayland: tudo o que depende da K0, inclusive clique de ativação e roda sem foco no KWin. Nos outros compositores, nada é exercitado.
+- **Reverter:** barato.

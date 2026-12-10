@@ -145,7 +145,8 @@ story:
   library artifact are really there. A relative value in any of those
   resolves against `glintfx.pc`'s OWN directory (`pcfiledir`, pkg-config's
   own built-in for "the directory this file is actually in" - CMake's
-  native parser does not resolve this one on its own, so glintfx
+  native parser resolves this one on its own only from CMake 4.5.0 on,
+  not in 4.1 to 4.4, so on every version glintfx
   substitutes it into a private scratch copy first, never the installed
   `glintfx.pc` itself), never against the working directory
   `cmake --install` happened to be invoked from - closing, for the
@@ -346,7 +347,7 @@ in a fixed order:
    the literal `${pcfiledir}` token - pkg-config's own built-in for "the
    directory this `.pc` file is actually in", which `glintfx.pc.in`'s
    relocatable-prefix design depends on, and a variable CMake's native
-   parser does not resolve on its own, measured - with that directory's
+   parser resolves on its own only from CMake 4.5.0 on - with that directory's
    real, already-absolute path, in a **private scratch copy**, never
    the installed `glintfx.pc` itself. Every path this check resolves is
    anchored to `glintfx.pc`'s own real directory, never to whatever
@@ -641,8 +642,8 @@ automated regression test, not just prose:
   the fixture is genuinely good does not rest on this project's own
   code agreeing with itself; the DELIBERATE narrowing from real
   pkg-config, proven as its own case: a `glintfx.pc` defining the same
-  variable twice is REFUSED, closed, by CMake's native parser under
-  `STRICTNESS STRICT`; an ORDINARY `cmake --install <build> --prefix
+  variable twice is REFUSED, closed, by glintfx itself, before CMake's
+  native parser runs; an ORDINARY `cmake --install <build> --prefix
   ./stage`, a relative prefix, no `DESTDIR`, no attacker directory,
   nothing adversarial - it must PASS, and the validator's own success
   message must name the correctly-resolved, single-occurrence staged

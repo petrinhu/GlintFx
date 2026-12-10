@@ -2,20 +2,26 @@
 #include "draw2d/convex_inset.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <numbers>
 
 #include "draw2d/convex_inset_core.hpp"
 
 // draw2d/convex_inset.cpp - R2D-EDGE-SMOOTHING, fatia E1: the inset by intersection of half planes
 // (convex_inset.hpp). The arithmetic is in convex_inset_core.hpp. The corners of the inset are the
-// intersections of consecutive kept edges. O(n^2) in time and O(1) in storage: the outline is never
-// copied, so the deque of half-plane intersection (which needs a scratch array) is not used. That
-// is a deviation from the order, declared in the report.
+// intersections of consecutive kept edges. O(n^2) in time: each edge is tested once (O(n) each),
+// and the corners are then read from the marked bits in O(1) each. No allocation: the per-edge
+// data sit on the stack (k_max_outline entries).
 namespace glintfx::draw2d {
 namespace {
 
 using point = pixel_position_wide;
 using inset_core::span_polygon;
+
+// Steps of the bisection of convex_inscribed_radius. The interval is at most sqrt(A / pi), about
+// 1.2e6 px for a 2e6 px square, and 80 halvings reach a gap of 1e-18 px: the count is fixed, so the
+// search always ends (parecer-cto.md, F1).
+constexpr std::size_t k_radius_steps = 80;
 
 [[nodiscard]] double twice_area(const span_polygon &poly) noexcept {
     double sum = 0.0;
@@ -38,16 +44,33 @@ std::size_t write_convex_inset(std::span<const point> outline, double distance,
         return 0;
     }
     const double sign = area2 > 0.0 ? 1.0 : -1.0;
-    const std::size_t m = inset_core::kept_count(poly, sign, distance);
+    inset_core::edge_cache cache;
+    if (!inset_core::fill(poly, sign, cache)) {
+        return 0;
+    }
+    inset_core::kept_bits kept{};
+    const std::size_t m = inset_core::mark_kept(poly, cache, distance, kept);
     if (m < 3) {
         return 0;
     }
+    // One pass over the edges: the corner between each kept edge and the kept edge before it, and
+    // the closing corner between the last kept edge and the first one.
+    const std::size_t n = poly.size();
     std::size_t written = 0;
-    for (std::size_t s = 0; s < m; ++s) {
-        const std::size_t i = inset_core::kept_edge(poly, sign, s, distance);
-        const std::size_t next = inset_core::kept_edge(poly, sign, (s + 1) % m, distance);
-        out[written++] = inset_core::recessed_corner(poly, sign, i, next, distance);
+    std::size_t first = n;
+    std::size_t prev = n;
+    for (std::size_t i = 0; i < n; ++i) {
+        if (!kept.test(i)) {
+            continue;
+        }
+        if (prev == n) {
+            first = i;
+        } else {
+            out[written++] = inset_core::recessed(poly, cache, prev, i, distance);
+        }
+        prev = i;
     }
+    out[written++] = inset_core::recessed(poly, cache, prev, first, distance);
     const double inset_area2 = twice_area(span_polygon{out.first(written)});
     return inset_area2 != 0.0 ? written : 0;
 }
@@ -59,17 +82,13 @@ double convex_inscribed_radius(std::span<const point> outline) noexcept {
         return 0.0;
     }
     const double sign = area2 > 0.0 ? 1.0 : -1.0;
-    double lo = 0.0;
-    double hi = std::sqrt(std::abs(area2) / (2.0 * std::numbers::pi));
-    while (hi - lo > 1e-14) {
-        const double mid = 0.5 * (lo + hi);
-        if (inset_core::kept_count(poly, sign, mid) >= 3) {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
+    inset_core::edge_cache cache;
+    if (!inset_core::fill(poly, sign, cache)) {
+        return 0.0;
     }
-    return lo;
+    // The inscribed circle has area at most the area of the outline, so r <= sqrt(A / pi).
+    const double upper = std::sqrt(std::abs(area2) / (2.0 * std::numbers::pi));
+    return inset_core::bisect_radius(poly, cache, upper, k_radius_steps);
 }
 
 } // namespace glintfx::draw2d

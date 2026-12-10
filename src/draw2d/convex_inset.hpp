@@ -18,14 +18,17 @@ namespace glintfx::draw2d {
 
 // The inset of `outline` (closed, convex, in either order) at `distance`. Writes its vertices into
 // `out` and returns how many it wrote. Writes nothing and returns 0 when the region has no area
-// (empty, a point, a segment), when the outline has no area, or when `out` is smaller than the
-// number of vertices of `outline`.
+// (empty, a point, a segment), when the outline has no area, when `out` is smaller than the
+// number of vertices of `outline`, or when the outline has more than 1024 vertices (the per-edge
+// data are kept on the stack, so the outline is never copied and nothing is allocated).
 [[nodiscard]] std::size_t write_convex_inset(std::span<const pixel_position_wide> outline,
                                              double distance,
                                              std::span<pixel_position_wide> out) noexcept;
 
-// The inscribed radius of `outline`: the largest distance at which its inset still has area,
-// found by bisection to 1e-14. Returns 0 for an outline of zero area.
+// The inscribed radius of `outline`: the largest distance at which its inset still has area. It is
+// found by 80 bisections on [0, sqrt(A / pi)], a fixed count, so it returns for every outline (no
+// stopping test on a double, parecer-cto.md F1). Returns 0 for an outline of zero area, and also
+// for one of more than 1024 vertices, as write_convex_inset does.
 [[nodiscard]] double convex_inscribed_radius(std::span<const pixel_position_wide> outline) noexcept;
 
 } // namespace glintfx::draw2d

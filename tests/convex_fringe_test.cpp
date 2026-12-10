@@ -478,3 +478,18 @@ GLINTFX_TEST(fringe_of_the_thin_rectangle_is_faint_and_never_turned_inside_out) 
     GLINTFX_CHECK(near(total_twice_area(got), 2.0 * 22.8));
     std::println("convex_fringe case thin: 6 vertices, 6 triangles, faint and area checked");
 }
+
+// R2D-EDGE-SMOOTHING E1, round 2 (parecer-cto.md, F1 and F2): the 200 px square used to hang the
+// fringe (the bisection ran on every shape). RED (timeout) before the fix. A square of this size is
+// not a fine shape, so its band is the inset at half a pixel and the outer square at half a pixel.
+GLINTFX_TEST(fringe_of_the_200_square_is_eight_vertices_and_terminates) {
+    const std::vector<point> square = {{0.0, 0.0}, {200.0, 0.0}, {200.0, 200.0}, {0.0, 200.0}};
+    const written w = run(square);
+    GLINTFX_CHECK(w.counts.vertices == 8);
+    GLINTFX_CHECK(w.counts.indices == 30);
+    GLINTFX_CHECK(
+        same_vertices(w, {vtx{0.5, 0.5, 1.0}, vtx{199.5, 0.5, 1.0}, vtx{199.5, 199.5, 1.0},
+                          vtx{0.5, 199.5, 1.0}, vtx{-0.5, -0.5, 0.0}, vtx{200.5, -0.5, 0.0},
+                          vtx{200.5, 200.5, 0.0}, vtx{-0.5, 200.5, 0.0}}));
+    std::println("convex_fringe: 200 px square terminates with 8 vertices");
+}

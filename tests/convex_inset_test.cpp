@@ -116,3 +116,36 @@ GLINTFX_TEST(inset_of_an_outline_of_zero_area_writes_nothing) {
     GLINTFX_CHECK(near(convex_inscribed_radius(flat), 0.0));
     std::println("convex_inset: zero-area outline checked");
 }
+
+namespace {
+
+// The axis-aligned square of side `side` from the origin, counter-clockwise.
+[[nodiscard]] std::vector<point> square_of_side(double side) {
+    return {{0.0, 0.0}, {side, 0.0}, {side, side}, {0.0, side}};
+}
+
+} // namespace
+
+// R2D-EDGE-SMOOTHING E1, round 2 (parecer-cto.md, F1 and L6): the bisection used to stop on an
+// absolute 1e-14, which is below the spacing of doubles above 64 px, so it never ended. These
+// cases were RED (timeout) before the fix.
+GLINTFX_TEST(inscribed_radius_of_the_200_square_is_100_and_it_terminates) {
+    const double r = convex_inscribed_radius(square_of_side(200.0));
+    GLINTFX_CHECK(std::abs(r - 100.0) <= 1e-12);
+    std::println("convex_inset: 200 px square terminates with radius {}", r);
+}
+
+GLINTFX_TEST(inscribed_radius_of_the_2e6_square_is_1e6_to_relative_1e_12) {
+    const double r = convex_inscribed_radius(square_of_side(2.0e6));
+    GLINTFX_CHECK(std::abs(r - 1.0e6) <= 1.0e6 * 1e-12);
+    std::println("convex_inset: 2e6 px square terminates with radius {}", r);
+}
+
+GLINTFX_TEST(inscribed_radius_terminates_for_large_radii_and_is_exact_for_squares) {
+    // Radii 64, 100, 1000: each is half the side, to a relative 1e-12.
+    for (const double side : {128.0, 200.0, 2000.0}) {
+        const double r = convex_inscribed_radius(square_of_side(side));
+        GLINTFX_CHECK(std::abs(r - 0.5 * side) <= 0.5 * side * 1e-12);
+    }
+    std::println("convex_inset: radii 64, 100 and 1000 terminate and match");
+}

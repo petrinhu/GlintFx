@@ -13682,7 +13682,7 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 
 ### D-WP1-0434 - Joy-Con: reconhecimento pelo jeito de segurar, com exceção fechada à GL-36.3
 
-- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 13:24, em três respostas. A primeira, "Juntos ou separados, dependendo de como", foi cortada; esclarecida por "O jogador, pelo jeito de segurar"; e a exceção, "Só para os Joy-Cons (Recomendado)".
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 13:24, em três respostas. A primeira, "Juntos ou separados, dependendo de como", chegou incompleta; esclarecida por "O jogador, pelo jeito de segurar"; e a exceção, "Só para os Joy-Cons (Recomendado)".
 - **Escolha:** a biblioteca reconhece os dois modelos de Joy-Con e nada mais. Juntos (L e R num mesmo jogador, o par) ou separados pelo jeito de segurar (SL e SR num só, deitado). Qualquer outro modelo volta ao líder.
 - **Exceção:** fechada à GL-36.3 (gamepad sem banco de mapeamento). A exceção vale só para os dois modelos de Joy-Con.
 - **GL-36:** emenda de 10/12/2026 no `GODS_LAWS.md`, logo depois da decisão 3.

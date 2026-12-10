@@ -46,7 +46,7 @@ bool window_input::route_handle(void *context, const win32_window_message &messa
     const bool consumed = self->m_keyboard.handle(message, gltfx_now());
     if (message.msg == WM_KILLFOCUS) {
         // After the focus-lost fact: the held buttons are canceled, then the capture is given back.
-        self->m_mouse.focus_lost(message.hwnd);
+        self->m_mouse.focus_lost(message.hwnd, gltfx_now());
     }
     if (consumed) {
         out_result = 0;

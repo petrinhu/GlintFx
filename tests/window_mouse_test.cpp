@@ -162,7 +162,7 @@ GLINTFX_TEST(losing_the_focus_with_a_button_down_cancels_it_before_focus_lost) {
     window_mouse mouse(step);
     route_guard route(mouse);
     static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
-    mouse.focus_lost(window.handle);
+    mouse.focus_lost(window.handle, gltfx_time_point{});
     input_fact focus{};
     focus.kind = input_fact_kind::focus_lost;
     focus.received_at = gltfx_time_point{};
@@ -250,7 +250,7 @@ GLINTFX_TEST(losing_the_focus_with_a_button_down_gives_the_capture_back) {
     focus.kind = input_fact_kind::focus_lost;
     focus.received_at = gltfx_time_point{};
     step.apply(focus);
-    mouse.focus_lost(window.handle);
+    mouse.focus_lost(window.handle, gltfx_time_point{});
     GLINTFX_CHECK(GetCapture() != window.handle);
 }
 
@@ -388,4 +388,26 @@ GLINTFX_TEST(a_mouse_move_sent_to_the_window_reaches_the_step) {
     GLINTFX_CHECK(count_of(input.step(), glintfx::gltfx_input_event_kind::mouse_entered) == 1);
     g_input_route = glintfx::platform::win32_input_route{};
     static_cast<void>(DestroyWindow(window));
+}
+
+GLINTFX_TEST(the_exit_after_losing_the_focus_carries_its_time) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    static_cast<void>(SendMessageW(window.handle, WM_MOUSEMOVE, 0, at(-50, -50)));
+    const gltfx_time_point when{4242};
+    mouse.focus_lost(window.handle, when);
+    step.close(gltfx_time_point{});
+    bool found_exit = false;
+    for (const auto &event : step.events()) {
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_left) {
+            found_exit = true;
+            GLINTFX_CHECK(event.received_at.ticks == 4242);
+        }
+    }
+    GLINTFX_CHECK(found_exit);
+    static_cast<void>(ReleaseCapture());
 }

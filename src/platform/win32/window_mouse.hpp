@@ -38,7 +38,7 @@ class window_mouse {
     // The window lost the focus. Call it AFTER the input step has the focus-lost fact: the held
     // buttons are canceled by that fact, and mouse_left (pointer outside, last button) follows it.
     // Releases the capture if a button was holding it.
-    void focus_lost(HWND window) noexcept;
+    void focus_lost(HWND window, gltfx_time_point now) noexcept;
 
   private:
     void deliver(input_fact_kind kind, gltfx_mouse_button button,

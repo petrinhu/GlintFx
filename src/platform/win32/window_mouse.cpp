@@ -114,7 +114,7 @@ bool window_mouse::handle(const win32_window_message &message, LRESULT &out,
     }
 }
 
-void window_mouse::focus_lost(HWND window) noexcept {
+void window_mouse::focus_lost(HWND window, gltfx_time_point now) noexcept {
     // Called after the focus-lost fact: the input step has canceled the held buttons already.
     if (!m_capture.cancel_all()) {
         return;
@@ -127,7 +127,7 @@ void window_mouse::focus_lost(HWND window) noexcept {
     message.dpi = m_last_dpi;
     if (m_presence.last_button_released(inside_client(window, m_last_point))) {
         deliver(input_fact_kind::mouse_left, gltfx_mouse_button::none, message,
-                pixel_position_of(m_last_point), gltfx_time_point{});
+                pixel_position_of(m_last_point), now);
     }
 }
 

@@ -3272,6 +3272,16 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
     )
     target_link_libraries(two_displays_test PRIVATE user32)
+
+    # WIN-INPUT atom 13, section 5: the window class of this program carries the system arrow.
+    glintfx_add_test(window_class_arrow_test)
+    target_include_directories(window_class_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_class_arrow_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+    )
+    target_link_libraries(window_class_arrow_test PRIVATE user32)
 endif()
 
 # Y-1 (docs/plano-w6a-janela.md fatia 13, TODO.md WIN-SEAT): the Win32

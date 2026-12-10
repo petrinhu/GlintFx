@@ -199,6 +199,9 @@ gltfx_rslt<void> win32_display_adapter::open() noexcept {
     wc.lpfnWndProc = &window_proc;
     wc.hInstance = ::GetModuleHandleW(nullptr);
     wc.lpszClassName = class_name.data();
+    // The system arrow (WIN-INPUT atom 13, section 5): a window of this program never shows a blank
+    // pointer. OCR_NORMAL as a wide resource id (IDC_ARROW is the narrow form here).
+    wc.hCursor = ::LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
 
     ::SetLastError(0);
     const ATOM atom = ::RegisterClassExW(&wc);

@@ -3,7 +3,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <numbers>
 
 #include "draw2d/convex_inset_core.hpp"
 

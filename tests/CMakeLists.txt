@@ -3221,6 +3221,11 @@ if(UNIX)
     target_include_directories(wayland_mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(wayland_mouse_button_count_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp")
+
+    glintfx_add_test(wayland_drawn_arrow_test)
+    target_include_directories(wayland_drawn_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_drawn_arrow_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp")
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows

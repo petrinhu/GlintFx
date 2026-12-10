@@ -77,6 +77,7 @@ target_sources(glintfx_library PRIVATE
     wheel_frame.cpp
     pointer_frame.cpp
     mouse_button_count.cpp
+    drawn_arrow.cpp
     frame_callback_sequence.cpp
     connection_failure.cpp
     bounded_output_wait.cpp

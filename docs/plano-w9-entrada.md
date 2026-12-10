@@ -420,7 +420,7 @@ Armadilha do registro: cinco testes existentes compilam `display_adapter.cpp` so
 
 ### 5.7 O que vem depois
 
-A W11a não depende de nada público daqui para começar: `MAP-MODEL` e `MAP-COLLIDE-GRID` são núcleo puro. Só o exemplo "anda e para na parede" precisa das duas. Os itens restantes da W9 (`WL-SCALE`, `WIN-SCALE`, `WL-RELAY-FAULTS`, `CI-WIN-VSGEN`, `WIN-LAB-*`) não bloqueiam esta entrega.
+**[EMENDA 10/12/2026, 11:59, D-WP1-0431]** A ordem é: 0.13, as cinco fatias de entrada, o controle (`GP-EVDEV`, `GP-MAP` e `WIN-GAMEPAD`), e só então a W11a. A W11a não depende de nada público daqui para começar: `MAP-MODEL` e `MAP-COLLIDE-GRID` são núcleo puro. Só o exemplo "anda e para na parede" precisa das duas. Os itens restantes da W9 (`WL-SCALE`, `WIN-SCALE`, `WL-RELAY-FAULTS`, `CI-WIN-VSGEN`, `WIN-LAB-*`) não bloqueiam esta entrega.
 
 ---
 

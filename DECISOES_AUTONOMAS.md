@@ -13634,3 +13634,23 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Alternativas recusadas:** um commit à parte antes do WIN-INPUT, que separaria a costura do foco da ligação que a usa, e deixaria um estado sem teste.
 - **Porta de mão única:** não.
 - **Reverter:** barato, porque é uma linha no tratador e um teste.
+
+## 10/12/2026 - 11:59 | Controle sem lista pronta, e a ordem: controle antes do mapa (D-WP1-0430 e 0431)
+
+### D-WP1-0430 - Lista pronta de controles: não entra; a GL-36.3 e a GL-07 ficam como estão
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 11:59. Registrado pelo main, por ordem do líder (`.trabalho/wpng1/decisoes-lider-0904b.md`).
+- **Pergunta, verbatim (chat, 11:58):** "Mudo de ideia: pode usar lista pronta de controles". Ela muda a GL-36.3 (23/08, gamepad sem banco de mapeamento) e toca a GL-07 e a GL-29.
+- **Opções:** o registro do líder guarda só a resposta, não o texto das três opções da pergunta.
+- **Resposta:** "Manter sem lista". A ideia das 11:58 não vale: a GL-36.3 e a GL-07 ficam como estão, e não há exceção nº 2.
+- **Porta de mão única:** não.
+
+### D-WP1-0431 - Ordem nova: 0.13, as cinco fatias de entrada, o controle (GP-EVDEV, GP-MAP e WIN-GAMEPAD), e só então a W11a
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 11:59, com a resposta "Antes do mapa" (registrada em `.trabalho/wpng1/decisoes-lider-0904b.md`). Registrado pelo main.
+- **Escolha:** 0.13, depois as cinco fatias de entrada (INPUT-SEQUENCE-CORE, WL-KEYBOARD, WL-POINTER, WIN-INPUT e INPUT-EVENTS), depois o controle (GP-EVDEV, GP-MAP e WIN-GAMEPAD), e só então a W11a (mapa e colisão). O controle vem logo depois do teclado e do mouse.
+- **Emenda:** esta resposta emenda a das 07:50 só na ordem: o mapa, que vinha "depois", passa a vir depois do controle. As demais respostas das 07:50 valem como estão.
+- **TODO:** as três linhas foram para antes de `MAP-MODEL`, com a origem escrita na descrição. A coluna `Onda` delas continua `W11c`; isso fica para o líder dizer se quer outro rótulo.
+- **Pré-requisitos conferidos:** GP-EVDEV pede ARCH-PORTS e CORE-ERROR, ambos ✅. GP-MAP pede GP-EVDEV, e WIN-GAMEPAD pede GP-MAP: os dois vão junto. Nenhum depende de item que continua na W11c.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é ordem de linhas e uma frase.

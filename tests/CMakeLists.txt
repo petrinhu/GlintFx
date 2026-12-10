@@ -3525,6 +3525,20 @@ if(WIN32)
     target_link_libraries(win32_keyboard_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_keyboard_sendinput_test PROPERTIES RUN_SERIAL TRUE)
 
+    # WIN-INPUT atoms 9 and 12 (PR 3, commit 7): the pointer message reader and the mouse button count.
+    glintfx_add_test(pointer_message_test)
+    target_include_directories(pointer_message_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(pointer_message_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+    )
+    target_link_libraries(pointer_message_test PRIVATE user32)
+
+    glintfx_add_test(mouse_button_count_test)
+    target_include_directories(mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(mouse_button_count_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+    )
+
     # Sec. 5 risk 6 of the plan ("WM_CLOSE devolvido a DefWindowProc"):
     # a REAL window (windows-latest runner, the same interactive window
     # station win32_display_connect_test.cpp already proves), a REAL

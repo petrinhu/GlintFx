@@ -3,19 +3,24 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 
 // platform/input/input_target_table.hpp - atom 11 of INPUT-SEQUENCE-CORE: which window receives the
-// input of a surface. The surface is an opaque identifier that the adapter supplies; the adapter
-// finds the window, and only then the fact enters that window's book.
-// A fixed table of 64 surfaces: a window has a handful. A 65th surface is refused, declared here,
-// and gets no target; bind() has no way to report it, since its signature is void noexcept.
+// input of a surface. The surface is an opaque identifier the adapter supplies; the adapter finds
+// the window. The table grows on demand; bind() answers false only when memory is refused, and then
+// the table keeps what it had.
 
 namespace glintfx {
 
 class input_target_table {
   public:
-    void bind(std::uintptr_t surface, std::uint32_t window) noexcept;
+    using reserve_probe = bool (*)(void *context, std::size_t wanted) noexcept;
+
+    input_target_table() noexcept = default;
+    explicit input_target_table(reserve_probe probe, void *context) noexcept;
+
+    [[nodiscard]] bool bind(std::uintptr_t surface, std::uint32_t window) noexcept;
     void unbind(std::uintptr_t surface) noexcept;
     [[nodiscard]] std::optional<std::uint32_t> target_of(std::uintptr_t surface) const noexcept;
 
@@ -26,11 +31,14 @@ class input_target_table {
         bool used = false;
     };
 
-    static constexpr std::size_t kCapacity = 64;
+    [[nodiscard]] bool grow() noexcept;
     [[nodiscard]] entry *find(std::uintptr_t surface) noexcept;
     [[nodiscard]] const entry *find(std::uintptr_t surface) const noexcept;
 
-    entry m_entries[kCapacity]{};
+    reserve_probe m_probe = nullptr;
+    void *m_context = nullptr;
+    std::size_t m_capacity = 0;
+    std::unique_ptr<entry[]> m_entries;
 };
 
 } // namespace glintfx

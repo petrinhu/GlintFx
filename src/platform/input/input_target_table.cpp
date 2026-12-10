@@ -1,41 +1,59 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "platform/input/input_target_table.hpp"
 
-// platform/input/input_target_table.cpp - atom 11 of INPUT-SEQUENCE-CORE. Linear scan over a fixed
-// table: no allocation, no exception, and a few entries at most in practice.
+#include <new>
+
+// platform/input/input_target_table.cpp - atom 11 of INPUT-SEQUENCE-CORE. Storage doubles from 64
+// with nothrow allocations, so no exception crosses the public API (GL-22).
 
 namespace glintfx {
 
+namespace {
+
+constexpr std::size_t kStartCapacity = 64;
+
+} // namespace
+
+input_target_table::input_target_table(reserve_probe probe, void *context) noexcept
+    : m_probe(probe), m_context(context) {}
+
 input_target_table::entry *input_target_table::find(std::uintptr_t surface) noexcept {
-    for (entry &candidate : m_entries) {
-        if (candidate.used && candidate.surface == surface) {
-            return &candidate;
+    for (std::size_t i = 0; i < m_capacity; ++i) {
+        if (m_entries[i].used && m_entries[i].surface == surface) {
+            return &m_entries[i];
         }
     }
     return nullptr;
 }
 
 const input_target_table::entry *input_target_table::find(std::uintptr_t surface) const noexcept {
-    for (const entry &candidate : m_entries) {
-        if (candidate.used && candidate.surface == surface) {
-            return &candidate;
+    for (std::size_t i = 0; i < m_capacity; ++i) {
+        if (m_entries[i].used && m_entries[i].surface == surface) {
+            return &m_entries[i];
         }
     }
     return nullptr;
 }
 
-// A surface already bound is rebound in place; a new one takes the first free entry.
-void input_target_table::bind(std::uintptr_t surface, std::uint32_t window) noexcept {
+// A surface already bound is rebound in place; a new one takes the first free entry, growing the
+// table when none is free. A refused growth answers false and leaves the table as it was.
+bool input_target_table::bind(std::uintptr_t surface, std::uint32_t window) noexcept {
     if (entry *existing = find(surface)) {
         existing->window = window;
-        return;
+        return true;
     }
-    for (entry &candidate : m_entries) {
-        if (!candidate.used) {
-            candidate = entry{surface, window, true};
-            return;
+    for (std::size_t attempt = 0; attempt < 2; ++attempt) {
+        for (std::size_t i = 0; i < m_capacity; ++i) {
+            if (!m_entries[i].used) {
+                m_entries[i] = entry{surface, window, true};
+                return true;
+            }
+        }
+        if (!grow()) {
+            return false;
         }
     }
+    return false;
 }
 
 void input_target_table::unbind(std::uintptr_t surface) noexcept {
@@ -50,6 +68,24 @@ std::optional<std::uint32_t> input_target_table::target_of(std::uintptr_t surfac
         return std::nullopt;
     }
     return existing->window;
+}
+
+// Doubles the table, asking the probe first when there is one. Old entries are copied across.
+bool input_target_table::grow() noexcept {
+    const std::size_t wanted = m_capacity == 0 ? kStartCapacity : 2 * m_capacity;
+    if (m_probe != nullptr && !m_probe(m_context, wanted)) {
+        return false;
+    }
+    std::unique_ptr<entry[]> fresh(new (std::nothrow) entry[wanted]{});
+    if (!fresh) {
+        return false;
+    }
+    for (std::size_t i = 0; i < m_capacity; ++i) {
+        fresh[i] = m_entries[i];
+    }
+    m_entries = std::move(fresh);
+    m_capacity = wanted;
+    return true;
 }
 
 } // namespace glintfx

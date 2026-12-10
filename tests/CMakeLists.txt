@@ -3458,8 +3458,9 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
     )
-    foreach(input_atom_test IN ITEMS keys_down_before_focus_test)
+    foreach(input_atom_test IN ITEMS keys_down_before_focus_test missed_key_release_test)
         glintfx_add_test(${input_atom_test})
         target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
         target_sources(${input_atom_test} PRIVATE ${input_window_sources})

@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include <cstdint>
+
+#include "harness/check.hpp"
+#include "harness/test_registry.hpp"
+#include "platform/input/input_step.hpp"
+#include "platform/win32/window_mouse.hpp"
+
+// Proof level: M. Each test makes real hidden windows and sends the messages through the window
+// procedure, which hands them to window_mouse::handle. Capture and leave are the system's own.
+// The window is hidden and the test takes no focus, so no key or pointer of the live session is
+// touched. These tests run in CI only (GL-09): here they are compiled and linked with /WX.
+
+using glintfx::gltfx_mouse_button;
+using glintfx::gltfx_time_point;
+using glintfx::input_fact;
+using glintfx::input_fact_kind;
+using glintfx::input_step;
+using glintfx::platform::window_mouse;
+
+namespace {
+
+window_mouse *g_mouse = nullptr;
+
+LRESULT CALLBACK route_proc(HWND window, UINT msg, WPARAM wparam, LPARAM lparam) {
+    if (g_mouse != nullptr) {
+        glintfx::platform::win32_window_message message;
+        message.hwnd = window;
+        message.msg = msg;
+        message.wparam = wparam;
+        message.lparam = lparam;
+        message.dpi = 96;
+        LRESULT out = 0;
+        if (g_mouse->handle(message, out, gltfx_time_point{})) {
+            return out;
+        }
+    }
+    return DefWindowProcW(window, msg, wparam, lparam);
+}
+
+const wchar_t *const k_class_name = L"GlintFxWindowMouseTest";
+
+bool register_class() noexcept {
+    WNDCLASSEXW cls{};
+    cls.cbSize = sizeof(cls);
+    cls.lpfnWndProc = &route_proc;
+    cls.hInstance = GetModuleHandleW(nullptr);
+    cls.lpszClassName = k_class_name;
+    return RegisterClassExW(&cls) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
+}
+
+// A hidden window: never shown, never activated, so no focus of the session moves to it.
+struct hidden_window {
+    HWND handle = nullptr;
+    hidden_window() {
+        if (register_class()) {
+            handle = CreateWindowExW(0, k_class_name, L"", WS_OVERLAPPEDWINDOW, 0, 0, 200, 200,
+                                     nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+        }
+    }
+    ~hidden_window() {
+        if (handle != nullptr) {
+            static_cast<void>(DestroyWindow(handle));
+        }
+    }
+    hidden_window(const hidden_window &) = delete;
+    hidden_window &operator=(const hidden_window &) = delete;
+};
+
+// Routes the window procedure to one window_mouse for the life of the guard.
+struct route_guard {
+    explicit route_guard(window_mouse &mouse) noexcept { g_mouse = &mouse; }
+    ~route_guard() { g_mouse = nullptr; }
+    route_guard(const route_guard &) = delete;
+    route_guard &operator=(const route_guard &) = delete;
+};
+
+LPARAM at(int x, int y) noexcept {
+    return MAKELPARAM(static_cast<WORD>(static_cast<short>(x)),
+                      static_cast<WORD>(static_cast<short>(y)));
+}
+
+} // namespace
+
+GLINTFX_TEST(capture_is_taken_on_the_first_button_and_given_back_on_the_last) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    GLINTFX_CHECK(GetCapture() == window.handle);
+    static_cast<void>(SendMessageW(window.handle, WM_RBUTTONDOWN, 0, at(10, 10)));
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONUP, 0, at(10, 10)));
+    GLINTFX_CHECK(GetCapture() == window.handle);
+    static_cast<void>(SendMessageW(window.handle, WM_RBUTTONUP, 0, at(10, 10)));
+    GLINTFX_CHECK(GetCapture() != window.handle);
+}
+
+GLINTFX_TEST(a_side_button_answers_true) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    const WPARAM side = static_cast<WPARAM>(XBUTTON1) << 16U;
+    GLINTFX_CHECK(SendMessageW(window.handle, WM_XBUTTONDOWN, side, at(10, 10)) == TRUE);
+    GLINTFX_CHECK(SendMessageW(window.handle, WM_XBUTTONUP, side, at(10, 10)) == TRUE);
+}
+
+GLINTFX_TEST(a_click_on_the_title_bar_keeps_the_system_answer) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    glintfx::platform::win32_window_message message;
+    message.hwnd = window.handle;
+    message.msg = WM_NCLBUTTONDOWN;
+    message.wparam = HTCAPTION;
+    message.lparam = at(10, 10);
+    LRESULT out = 123;
+    GLINTFX_CHECK(!mouse.handle(message, out, gltfx_time_point{}));
+    GLINTFX_CHECK(out == 123);
+    GLINTFX_CHECK(GetCapture() != window.handle);
+}
+
+GLINTFX_TEST(losing_the_capture_to_another_window_cancels_the_buttons) {
+    hidden_window window;
+    hidden_window other;
+    GLINTFX_CHECK(window.handle != nullptr && other.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    GLINTFX_CHECK(GetCapture() == window.handle);
+    // Another window of this thread takes the capture: the system sends WM_CAPTURECHANGED here.
+    static_cast<void>(SetCapture(other.handle));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK(step.button_canceled_releases(gltfx_mouse_button::left) == 1);
+    GLINTFX_CHECK(!step.button_is_down(gltfx_mouse_button::left));
+    static_cast<void>(ReleaseCapture());
+}
+
+GLINTFX_TEST(our_own_release_of_the_capture_cancels_nothing) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    // Our own release gives the capture back: WM_CAPTURECHANGED arrives with no button down.
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONUP, 0, at(10, 10)));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK(step.button_canceled_releases(gltfx_mouse_button::left) == 0);
+}
+
+GLINTFX_TEST(losing_the_focus_with_a_button_down_cancels_it_before_focus_lost) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    mouse.focus_lost(window.handle);
+    input_fact focus{};
+    focus.kind = input_fact_kind::focus_lost;
+    focus.received_at = gltfx_time_point{};
+    step.apply(focus);
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK(step.button_canceled_releases(gltfx_mouse_button::left) == 1);
+    GLINTFX_CHECK(!step.button_is_down(gltfx_mouse_button::left));
+    static_cast<void>(ReleaseCapture());
+}
+
+GLINTFX_TEST(cancelling_a_drag_outside_the_window_delivers_mouse_left) {
+    hidden_window window;
+    hidden_window other;
+    GLINTFX_CHECK(window.handle != nullptr && other.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    // The drag leaves the client area; the capture still reports the moves.
+    static_cast<void>(SendMessageW(window.handle, WM_MOUSEMOVE, 0, at(-50, -50)));
+    static_cast<void>(SetCapture(other.handle));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK(!step.mouse_is_inside_window());
+    GLINTFX_CHECK(!step.button_is_down(gltfx_mouse_button::left));
+    static_cast<void>(ReleaseCapture());
+}
+
+GLINTFX_TEST(mouse_entered_carries_the_position_of_the_entry) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_MOUSEMOVE, 0, at(10, 10)));
+    static_cast<void>(SendMessageW(window.handle, WM_MOUSELEAVE, 0, 0));
+    // Back at the same position: moved_to drops it, so the entry must carry the position itself.
+    static_cast<void>(SendMessageW(window.handle, WM_MOUSEMOVE, 0, at(10, 10)));
+    step.close(gltfx_time_point{});
+    bool found_entry = false;
+    for (const auto &event : step.events()) {
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_entered) {
+            found_entry = true;
+            GLINTFX_CHECK(event.mouse_pixel_position.x == 10.0F);
+            GLINTFX_CHECK(event.mouse_pixel_position.y == 10.0F);
+        }
+    }
+    GLINTFX_CHECK(found_entry);
+}

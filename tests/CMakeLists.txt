@@ -3552,6 +3552,22 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
     )
 
+    # WIN-INPUT atom 13 (PR 3, commit 9): the window mouse, with the step and the pure seams.
+    glintfx_add_test(window_mouse_test)
+    target_include_directories(window_mouse_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_mouse_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+    )
+
     # Sec. 5 risk 6 of the plan ("WM_CLOSE devolvido a DefWindowProc"):
     # a REAL window (windows-latest runner, the same interactive window
     # station win32_display_connect_test.cpp already proves), a REAL

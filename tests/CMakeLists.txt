@@ -3184,6 +3184,18 @@ if(UNIX)
     target_link_libraries(wayland_seat_route_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
     target_compile_options(wayland_seat_route_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
 
+    # WL-KEYBOARD atom 2: a header-only pair of function pointers.
+    glintfx_add_test(wayland_fact_sink_test)
+    target_include_directories(wayland_fact_sink_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+    # WL-KEYBOARD atom 3 (ordem-wl-entrada.md section 2.1): modifiers from
+    # the wl_keyboard.enter key list, through the evdev table of the core.
+    glintfx_add_test(wayland_entered_modifiers_test)
+    target_include_directories(wayland_entered_modifiers_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_entered_modifiers_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+    )
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows

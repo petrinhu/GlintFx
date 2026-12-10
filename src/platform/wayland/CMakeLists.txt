@@ -73,6 +73,7 @@ target_sources(glintfx_library PRIVATE
     window_adapter.cpp
     selected_window_adapter_check.cpp
     seat_adapter.cpp
+    entered_modifiers.cpp
     frame_callback_sequence.cpp
     connection_failure.cpp
     bounded_output_wait.cpp

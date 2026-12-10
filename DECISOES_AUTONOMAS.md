@@ -12925,6 +12925,7 @@ Origem: o rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (linhas 47 
   - **D-WP1-0275:** a lista de arquivos da ordem original foi escrita presumindo as respostas recomendadas. O líder escolheu "1+2", e o desvio de nomes e quantidade fica aceito como desvio nomeado, citado no commit da r2.
 
 - **05/12, 16:49 (main): `wpng1-infrafix` (31dda7a0, a39c6339, c995b059) entra na onda; preci rc 0 e selftest rc 0.**
+  - **Nota do item COMMIT-REFS-GL21 (09/12/2026, 14:18, decisão do líder, "Agora"):** `a39c6339` não tem a linha `Refs` e `31dda7a0` cita a GL-09 só no corpo. A regra da GL-21 (emenda de 21/10) vale para commit novo. Os dois commits ficam como estão: não se reescreve histórico (sem amend, sem force).
 
 - **05/12, 17:05 (CTO, por "Dúvidas com clevel", aguarda ratificação): R2D-TEXTURE-CARD-STATE, depois do P0** (`.trabalho/w9b/ordem-r2d-texture-card-state.md`, §7; pesquisa versionada em `docs/pesquisa-textura-na-placa.md`). A contagem de "escrita recusada" ficou em 0 inteiras e 3 em parte, abaixo do piso de 10; o CTO decide no mérito.
   - **D-WP1-0265:** a consulta por textura NÃO se congela agora; vai decidida junto com a GL-CONTEXT-LOST.
@@ -13308,7 +13309,7 @@ Linha 157 do rascunho, sem reescrever:
 
 ### D-WP1-0390 - Ratificação do líder: 210 s no TIMEOUT do refusal e o Windows ASan resto acima da guarda de 26 min até a troca de onda (08/12/2026, 07:46)
 
-- **Quem decidiu:** o líder, às 07:46 de 08/12/2026, verbatim: *"Aceito as recomendações"*. As duas recomendações são do CTO. Não é decisão autônoma; o número existe para rastreio. A hora é a da linha 157 do rascunho e da ordem do coordenador; o registro do `AskUserQuestion` não está neste ramo.
+- **Quem decidiu:** o líder, às 07:46 de 08/12/2026, verbatim: *"Aceito as recomendações"*. As duas recomendações são do CTO. Não é decisão autônoma; o número existe para rastreio. A hora é a da linha 157 do rascunho e da ordem do coordenador; A linha 157 do rascunho diz só que o líder respondeu, sem dizer por qual canal; este registro não afirma que foi por `AskUserQuestion`. (Correção de 09/12/2026, item DECISOES-0390-ASKUSER, decisão do líder de 09/12, 14:18.)
 - **(a) O `TIMEOUT` do `renderer_2d_impl_polygon_refusal_test` fica em 210 s nos modos lentos (Debug e sanitizer) e em 30 s no modo normal, com `RESOURCE_LOCK glintfx_nested_build`.** É a opção 1, a recomendada, da Emenda 38 do CTO (07/12/2026, 23:35:19; D-WP1-0341; linha 3082 de `.trabalho/w9b/ordem-fill-polygon-p4-custo.md`). A conta é a regra 4 sobre a pior medida do run 47968458398, 62,14 s no Windows ASan: 3 x 62,14 = 186,42 s, arredondado para cima em degraus de 30 s, dá 210 s. A regra que recalcula o número quando a medida passa de 50 s é a decisão do líder de 07/12/2026, às 22:42 (D-WP1-0339). O valor está em `tests/CMakeLists.txt:9191` (`set(glintfx_refusal_timeout 210)`, com `GLINTFX_SANITIZE` ligado) e na linha 9193 (210 s em Debug, 30 s no normal), no `main` desde a mescla do PR #31 (`c7fb82d1`). Esta entrada registra a ratificação do número; o arquivo não muda.
 - **(b) O trabalho do CI "Windows - Sanitizer (ASan)", o resto sem os polígonos, fica aceito acima da guarda de 26 min até a troca de onda, e a varredura de PNG hostil (`png_hostile_sweep`) sai dele nessa troca.** É a opção 2, a recomendada, da Emenda 39 do CTO (08/12/2026, 02:31:20; linha 3126 da mesma ordem), que deixou o número para o main e não tinha entrada neste arquivo até aqui. O texto da opção, na ordem: "aceitar o job acima da guarda até a troca de onda, com um item na INBOX para a opção 1". A opção 1 é dividir o trabalho e levar os pedaços do `png_hostile_sweep` a um trabalho próprio, no molde do `windows-debug-varredura` e da Emenda 35. A medida que levou a escolha ao líder: 26,5 min no job 147219242257 da rodada limpa 47989833185 (`48e5b2dc`), contra 31,7 min no `main` `99ae3fa9` (run 47842793433, job 146710717061); os seis pedaços do `png_hostile_sweep` somam cerca de 82% do tempo dos testes desse trabalho. A guarda de 26 min é 2/3 dos 40 min da classe `compilacao` (Emendas 20 e 31).
 - **Medido por este registro, em 08/12, pela API do GitHub (início e fim de cada job), e não citado na Emenda 39:** o mesmo trabalho levou 24,17 min na run final do PR #31 (47998406623, `e1a2c4d0`) e 34,93 min na primeira run do `main` depois da mescla (48042555005, `c7fb82d1`, job 147395490187), com 13,58 min de compilação e 20,43 min de testes. O teto do trabalho é 40 min (`timeout-minutes` da classe `compilacao`). Esses números não estavam diante do líder na ratificação. Os 34,93 min passam dos 26,5 min da linha 157 e vão ao coordenador; este registro não decide nada sobre eles.
@@ -13400,3 +13401,51 @@ Linhas 30 a 49 da ordem, sem reescrever:
 - **Porta de mão única:** não. Só muda comentário de cabeçalho público: nenhuma linha de código, nenhum valor do enum e nenhum contador.
 - **Custo de reverter:** barato: um commit de comentário.
 - **O que esta entrada não faz:** não ratifica nada no lugar do líder e não autoriza mesclar o PR nem criar a marca `v0.12.0.1` (GL-11).
+
+## 09/12/2026 - 09:34 | Ratificação do líder das decisões D-WP1-0392 a 0397 e decisão do CTO D-WP1-0398, ratificada pelo líder às 10:24 (moldura N6)
+
+Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as decisões 0392 a 0396 e §2 para a 0397) e a mensagem do líder de 09/12/2026. A hora acima é a do registro, não a da ratificação, que o líder não informou.
+
+### D-WP1-0392 a 0397 - Ratificação do líder: partes, prosa, paridade e N7 (09/12/2026)
+
+- **Quem decidiu:** o líder, em 09/12/2026, com a frase verbatim: *"confirmo decisoes D-WP1-0392 a 0397"*. O CTO propôs as seis. As entradas provisórias de 0392 e 0393 estão acima neste arquivo; esta seção as ratifica e não as reescreve.
+- **O que cada uma decide:**
+  - **0392:** três partes, cada uma num ramo (prosa em `w9b-ninepatch-prosa`, N6 em `w9b-ninepatch-n6`, N7 em `w9b-ninepatch-n7`), com executores e versões previstas 0.12.0.1, 0.12.0.2 (ou 0.12.1.0) e 0.13.0.0.
+  - **0393:** a prosa do relatório do quadro leva o polígono e o terceiro gatilho de `too_many_vertices`.
+  - **0394:** as células da N6 vivem em `draw2d_texture_parity_test`, e não num binário novo.
+  - **0395:** a N7 se divide em N7-0 (texto), N7a (corpo em átomos, sem mudança de comportamento) e N7b (API), e ganha uma célula em pixel.
+  - **0396:** a revisão pesada da N7 cobre a moldura inteira, da N1 à N7.
+  - **0397:** a NP1 só tem 8 cores com canais 0 ou 255; o fundo é cinza 128, e o meio tem duas faixas verticais de cores diferentes.
+- **Porta de mão única:** não. Os números só se fixam nas marcas, e cada marca segue a GL-11.
+- **Custo de reverter:** barato antes de cada marca; depois de uma marca publicada, o número dela fica.
+
+### D-WP1-0398 - Régua da paridade da N6 corrigida: as 6 células que saíram vermelhas (NP2, NP3, NP4, NP7, NP9 e NP11) eram erro do teste, não defeito do produto (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano) propôs; o líder ratificou em 09/12/2026, às 10:24, com a frase verbatim: *"Ratificar (Recomendado)"*.
+- **A decisão:** as 6 células que saíram vermelhas na primeira rodada da N6 (NP2, NP3, NP4, NP7, NP9 e NP11) eram erro da régua do teste, não defeito do produto. Cada régua foi corrigida para a promessa já escrita no cabeçalho público:
+  - o modo `repeat` centra um ladrilho (`include/glintfx/draw2d/nine_patch.hpp:112-113`);
+  - o modo `space` distribui a sobra antes, entre e depois dos ladrilhos (`nine_patch.hpp:120-122`);
+  - o `pixel_art` admite uma faixa de até 1 px por costura (`include/glintfx/draw2d/texture_2d_desc.hpp:34-35`);
+  - os ladrilhos nunca se misturam com os vizinhos (`nine_patch.hpp:82-84`);
+  - o canto se mistura através do corte (`nine_patch.hpp:85-87`);
+  - com `srgb_framebuffer` desligado, a cor é codificada em sRGB antes da mistura (`include/glintfx/draw2d/renderer_2d.hpp:91-93`).
+- **Primeira rodada, com as réguas antigas:** rc 1, 85 falhas, nas células NP2, NP3, NP4, NP7, NP9 e NP11 (`.trabalho/w9b/n6-logs/run-plain.log`).
+- **Resultado:** com a régua corrigida, a rodada final da N6 passou: rc 0, 2414 ok, 0 FAIL, nos dois modos de sRGB; a perna asan também passou.
+- **Tempos (regra 5):** o tempo antes das células não foi medido. O depois dá 3 s (plain) e 4 s (asan), então o crescimento é de no máximo 4 s por perna, bem abaixo de 60 s e da metade do TIMEOUT.
+- **Evidência:** `.trabalho/w9b/n6-logs/run-final.log` (rc 0) e `.trabalho/w9b/n6-logs/run-asan.log` (rc 0).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, porque só mexe em régua de teste.
+- **O que esta entrada não faz:** não muda nenhuma célula do produto.
+
+## 09/12/2026 - 19:28 | Lint do Windows em subconjunto: flag --sem-inventario no passo de lint (decisão do CTO, modo autônomo)
+
+### D-WP1-0406 - O passo de lint do Windows não passa mais um inventário de testes inventado (09/12/2026, 19:28)
+
+- **Contexto:** o lint do Windows reprovava toda PR em subconjunto. O passo `Selecao de lint (E3)` passava ao resolver um inventário vazio (`{"tests": []}`), e a guarda do GL-40 (commit `abe5b062`, 06/12) mordia nele, com rc 2. Os PRs #40 e #45 passaram só porque o passo ficou `skipped`; o PR #47 foi o primeiro a chegar a ele.
+- **A decisão:** o resolver ganha a flag `--sem-inventario`, que não lê o inventário, seleciona zero testes e escreve só a lista de lint. A flag não se combina com `--ctest-json` (sai com 2), e só o passo de lint a usa.
+- **Por que assim:** a guarda do estágio de testes continua igual, e a prova disso é o caso F2 "varredura vazia" do `seletor_selftest.py`, que não mudou. A opção 2 (mover a guarda para o estágio que consome a lista) foi recusada por espalhar o portão em dois lugares.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato: uma flag no seletor e uma linha no passo de lint.
+- **O que esta entrada não faz:** não muda o estágio de testes, o `tools/preci.sh`, o texto da guarda nem o rc 1 (SemAlvo). Não afrouxa o GL-40: o zero continua visível, e a linha do resumo diz que o inventário não foi lido.
+- **Evidência:** `tests/tools/seletor_selftest.py` com `caso_lint_sem_inventario` (vermelho antes, com `unrecognized arguments: --sem-inventario`) e `caso_sem_inventario_com_ctest_json`, mais o F2 inalterado.
+- **Origem:** lint do PR #47, run 48386289441 (job 148597971530). Proposta em `.trabalho/w9b/todo-sync-logs/lint-47-proposta.md`.

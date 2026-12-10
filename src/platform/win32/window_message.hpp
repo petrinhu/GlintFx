@@ -37,7 +37,30 @@ struct win32_window_message {
 
 // The messages the input route consumes: keyboard, focus, the window menu key
 // (WM_SYSCOMMAND), and the size-loop notifications whose release handling the
-// keyboard needs (I14). Mouse messages join in the mouse commits.
+// keyboard needs (I14), and the mouse messages of the window mouse (atom 13).
+// The mouse messages the input route takes (WIN-INPUT atom 13): the window mouse decides each one.
+constexpr bool is_pointer_message(UINT msg) noexcept {
+    switch (msg) {
+    case WM_MOUSEMOVE:
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONUP:
+    case WM_XBUTTONDOWN:
+    case WM_XBUTTONUP:
+    case WM_MOUSEWHEEL:
+    case WM_MOUSEHWHEEL:
+    case WM_MOUSELEAVE:
+    case WM_CAPTURECHANGED:
+    case WM_MOUSEACTIVATE:
+        return true;
+    default:
+        return false;
+    }
+}
+
 constexpr bool is_input_message(UINT msg) noexcept {
     switch (msg) {
     case WM_KEYDOWN:
@@ -52,7 +75,7 @@ constexpr bool is_input_message(UINT msg) noexcept {
     case WM_EXITMENULOOP:
         return true;
     default:
-        return false;
+        return is_pointer_message(msg);
     }
 }
 

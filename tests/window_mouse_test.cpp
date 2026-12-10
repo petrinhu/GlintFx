@@ -4,6 +4,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/input/input_step.hpp"
+#include "platform/win32/window_input.hpp"
 #include "platform/win32/window_mouse.hpp"
 
 // Proof level: M. Each test makes real hidden windows and sends the messages through the window
@@ -339,4 +340,52 @@ GLINTFX_TEST(a_click_that_enters_the_window_gives_no_code_to_the_entry) {
             GLINTFX_CHECK(event.native_code == static_cast<std::uint32_t>(VK_LBUTTON));
         }
     }
+}
+
+namespace {
+
+// A window whose procedure hands every message to the window input's route, as the adapter does.
+glintfx::platform::win32_input_route g_input_route{};
+
+LRESULT CALLBACK input_route_proc(HWND window, UINT msg, WPARAM wparam, LPARAM lparam) {
+    if (g_input_route.handle != nullptr) {
+        glintfx::platform::win32_window_message message;
+        message.hwnd = window;
+        message.msg = msg;
+        message.wparam = wparam;
+        message.lparam = lparam;
+        message.dpi = 96;
+        LRESULT out = 0;
+        if (g_input_route.handle(g_input_route.context, message, out)) {
+            return out;
+        }
+    }
+    return DefWindowProcW(window, msg, wparam, lparam);
+}
+
+const wchar_t *const k_input_class_name = L"GlintFxWindowInputRouteTest";
+
+} // namespace
+
+GLINTFX_TEST(a_mouse_move_sent_to_the_window_reaches_the_step) {
+    WNDCLASSEXW cls{};
+    cls.cbSize = sizeof(cls);
+    cls.lpfnWndProc = &input_route_proc;
+    cls.hInstance = GetModuleHandleW(nullptr);
+    cls.lpszClassName = k_input_class_name;
+    static_cast<void>(RegisterClassExW(&cls));
+    HWND window = CreateWindowExW(0, k_input_class_name, L"", WS_OVERLAPPEDWINDOW, 0, 0, 200, 200,
+                                  nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    GLINTFX_CHECK(window != nullptr);
+    if (window == nullptr) {
+        return;
+    }
+    glintfx::platform::keyboard_sources sources{};
+    glintfx::platform::window_input input(sources);
+    g_input_route = input.route();
+    static_cast<void>(SendMessageW(window, WM_MOUSEMOVE, 0, at(10, 10)));
+    input.close_step(gltfx_time_point{});
+    GLINTFX_CHECK(count_of(input.step(), glintfx::gltfx_input_event_kind::mouse_entered) == 1);
+    g_input_route = glintfx::platform::win32_input_route{};
+    static_cast<void>(DestroyWindow(window));
 }

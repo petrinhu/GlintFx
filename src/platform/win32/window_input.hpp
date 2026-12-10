@@ -14,6 +14,7 @@
 #include "platform/input/input_step.hpp"
 #include "platform/win32/window_keyboard.hpp"
 #include "platform/win32/window_message.hpp"
+#include "platform/win32/window_mouse.hpp"
 
 // platform/win32/window_input.hpp - WIN-INPUT atom 8. One window's input: it owns the input
 // step, hands its route to the window adapter, and decides what the system gets back.
@@ -46,6 +47,7 @@ class window_input {
 
     input_step m_step;
     window_keyboard m_keyboard;
+    window_mouse m_mouse;
     bool m_has_focus = false;
 };
 

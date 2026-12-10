@@ -124,8 +124,10 @@ jobs:
           docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD":/repo:ro -w /repo candidata:local \
             bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/ubuntu.sh' > positivo.log 2>&1 || rc=$?
           cat positivo.log
-          if [ "$rc" -eq 0 ] && grep -q 'modo: imagem pronta' positivo.log; then
-            echo "CONTROLE positivo: OK (rc 0, modo: imagem pronta)"
+          if [ "$rc" -eq 0 ] && grep -q 'modo: imagem pronta' positivo.log \
+            && grep -Eq 'guarda de conteudo: [0-9]+ de [0-9]+ pacotes' positivo.log \
+            && grep -Eq 'guarda de integridade: lista gravada \([0-9]+ linhas\) e instalada \([0-9]+ linhas\)' positivo.log; then
+            echo "CONTROLE positivo: OK (rc 0, as tres guardas imprimiram o sucesso)"
           else
             echo "CONTROLE positivo: FALHOU (rc $rc)"; falhas=1
           fi

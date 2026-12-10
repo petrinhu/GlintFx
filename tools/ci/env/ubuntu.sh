@@ -212,6 +212,26 @@ while :; do
     sleep "$espera_instalacao"
 done
 
+# Guarda 2, sucesso (so' na imagem pronta): N de M pacotes da linha de instalacao
+# estao instalados. M sai da propria linha (sem repetir nomes); N conta os que o
+# dpkg lista como instalados. N == M > 0, senao reprova (GL-40).
+if [ "$MODO_IMAGEM" -eq 1 ]; then
+    pacotes_pedidos="$(awk '/rc_install=0/{f=1;next} f && /DEBIAN_FRONTEND/{next} f && /rc_install=/{exit} f' "$0" \
+        | tr -d '\\' | tr -s ' \t' '\n\n' | grep -v '^$' || true)"
+    M_pedidos=$(printf '%s\n' "$pacotes_pedidos" | awk 'NF{n++} END{print n+0}')
+    N_instalados=0
+    for pacote in $pacotes_pedidos; do
+        if dpkg-query -W -f='${Status}' "$pacote" 2>/dev/null | grep -qx 'install ok installed'; then
+            N_instalados=$((N_instalados + 1))
+        fi
+    done
+    if [ "$M_pedidos" -eq 0 ] || [ "$N_instalados" -ne "$M_pedidos" ]; then
+        echo "FALHOU: guarda de conteudo: $N_instalados de $M_pedidos pacotes da linha de instalacao estao instalados (GL-40: N tem de ser igual a M e maior que zero)" >&2
+        exit 1
+    fi
+    echo "guarda de conteudo: $N_instalados de $M_pedidos pacotes da linha de instalacao instalados, sem download"
+fi
+
 {
     echo "CC=${CC_BIN}"
     echo "CXX=${CXX_BIN}"
@@ -240,7 +260,9 @@ if [ "$MODO_IMAGEM" -eq 1 ]; then
         --manifesto "$lista_gravada" --instalado-fixture "$lista_viva"
     python3 "$(dirname "$0")/../../../tests/tools/check_wave_manifest.py" --slug ubuntu \
         --manifesto "$lista_viva" --instalado-fixture "$lista_gravada"
-    echo "guarda de integridade: lista gravada e instalada conferidas nos dois sentidos"
+    n_gravada=$(awk 'NF{n++} END{print n+0}' "$lista_gravada")
+    n_viva=$(awk 'NF{n++} END{print n+0}' "$lista_viva")
+    echo "guarda de integridade: lista gravada ($n_gravada linhas) e instalada ($n_viva linhas) conferidas nos dois sentidos"
 fi
 
 # Portao de manifesto (CI-PIN-PKG-A): o instalado tem de bater com

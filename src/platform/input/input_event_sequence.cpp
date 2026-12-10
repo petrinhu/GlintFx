@@ -32,11 +32,16 @@ gltfx_input_event make_event(std::uint64_t sequence, const event_draft &draft) n
     return event;
 }
 
-gltfx_input_event lost_event(std::uint64_t sequence, gltfx_time_point first_lost_at) noexcept {
+// The state is the one after the last lost event, so the lost event and the queries agree.
+gltfx_input_event lost_event(std::uint64_t sequence, gltfx_time_point first_lost_at,
+                             const event_draft &last_lost) noexcept {
     gltfx_input_event lost{};
     lost.sequence = sequence;
     lost.received_at = first_lost_at;
     lost.kind = gltfx_input_event_kind::events_lost;
+    lost.held_modifier_keys = last_lost.held_modifier_keys;
+    lost.mouse_pixel_position = last_lost.mouse_pixel_position;
+    lost.mouse_logical_position = last_lost.mouse_logical_position;
     return lost;
 }
 
@@ -61,11 +66,13 @@ input_event_sequence::input_event_sequence(reserve_probe probe, void *context) n
 void input_event_sequence::append(const event_draft &draft) noexcept {
     const std::uint64_t sequence = m_next_sequence++;
     if (m_denied) {
+        m_last_lost = draft;
         return;
     }
     if (m_open.count == m_open.capacity && !grow_open()) {
         m_denied = true;
         m_first_lost_at = draft.received_at;
+        m_last_lost = draft;
         return;
     }
     m_open.slots[m_open.count++] = make_event(sequence, draft);
@@ -76,7 +83,7 @@ void input_event_sequence::append(const event_draft &draft) noexcept {
 void input_event_sequence::close_step(gltfx_time_point) noexcept {
     m_closed_has_lost = m_denied;
     if (m_denied) {
-        m_lost_event = lost_event(m_next_sequence++, m_first_lost_at);
+        m_lost_event = lost_event(m_next_sequence++, m_first_lost_at, m_last_lost);
         if (m_open.slots) {
             m_open.slots[m_open.count] = m_lost_event;
         }

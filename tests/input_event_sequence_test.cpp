@@ -111,6 +111,33 @@ GLINTFX_TEST(events_lost_carries_the_number_after_the_last_lost_one) {
     GLINTFX_CHECK(listed.size() == 257 && listed[256].sequence == 301);
 }
 
+GLINTFX_TEST(events_lost_carries_the_state_after_the_last_one_lost) {
+    probe_state probe;
+    input_event_sequence sequence(&probe_answer, &probe);
+    probe.allow = false;
+    probe.calls = 0;
+    for (std::size_t i = 0; i < 300; ++i) {
+        event_draft draft = draft_of(gltfx_input_event_kind::mouse_moved);
+        if (i == 299) {
+            draft.held_modifier_keys = 0x05;
+            draft.mouse_pixel_position.x = 60.0F;
+            draft.mouse_pixel_position.y = 40.0F;
+            draft.mouse_logical_position.x = 60.0F;
+            draft.mouse_logical_position.y = 40.0F;
+        }
+        sequence.append(draft);
+    }
+    sequence.close_step(gltfx_time_point{1});
+    const std::span<const gltfx_input_event> listed = sequence.events();
+    GLINTFX_CHECK(listed.size() == 257);
+    GLINTFX_CHECK(listed.size() == 257 && listed[256].kind == gltfx_input_event_kind::events_lost);
+    GLINTFX_CHECK(listed.size() == 257 && listed[256].held_modifier_keys == 0x05);
+    GLINTFX_CHECK(listed.size() == 257 && listed[256].mouse_pixel_position.x == 60.0F);
+    GLINTFX_CHECK(listed.size() == 257 && listed[256].mouse_pixel_position.y == 40.0F);
+    GLINTFX_CHECK(listed.size() == 257 && listed[256].mouse_logical_position.x == 60.0F);
+    GLINTFX_CHECK(listed.size() == 257 && listed[256].mouse_logical_position.y == 40.0F);
+}
+
 GLINTFX_TEST(events_lost_count_is_its_number_minus_last_listed_minus_one) {
     probe_state probe;
     input_event_sequence sequence(&probe_answer, &probe);

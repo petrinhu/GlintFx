@@ -9,6 +9,14 @@
 
 namespace glintfx {
 
+// The PLACE of a key on the keyboard, never the letter printed on it.
+// letter_z is the key that has Z on a United States keyboard. On a French one that place prints W:
+// Ctrl+letter_z there is the user pressing Ctrl+W. Use this type for movement and for actions the
+// player can rebind. Shortcuts that mean a letter (undo, copy) need the layout, which this library
+// does not read yet.
+// The value is the HID usage of the key (page 0x07): the same on every system, safe to save.
+// A key this library has no name for arrives as `unknown`, with native_code. It may get a name in a
+// later version, so a screen that rebinds keys must refuse `unknown`.
 enum class gltfx_physical_key : std::uint16_t {
     unknown = 0,
     letter_a = 0x04,

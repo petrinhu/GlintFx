@@ -75,3 +75,23 @@ GLINTFX_TEST(is_down_reports_what_is_held) {
     GLINTFX_CHECK(held.press(seventh));
     GLINTFX_CHECK(held.is_down(seventh));
 }
+
+GLINTFX_TEST(out_of_range_known_key_is_never_down_and_changes_nothing) {
+    held_inputs held;
+    const key_slot beyond{static_cast<gltfx_physical_key>(256), 0};
+    GLINTFX_CHECK(!held.press(beyond));
+    GLINTFX_CHECK(!held.is_down(beyond));
+    GLINTFX_CHECK(held.modifier_bits() == 0);
+    GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::letter_a, 0}));
+    GLINTFX_CHECK(held.is_down(key_slot{gltfx_physical_key::letter_a, 0}));
+}
+
+GLINTFX_TEST(out_of_range_button_is_never_down_and_changes_nothing) {
+    held_inputs held;
+    const button_slot beyond{static_cast<gltfx_mouse_button>(65), 0x200};
+    GLINTFX_CHECK(!held.press(beyond));
+    GLINTFX_CHECK(!held.is_down(beyond));
+    GLINTFX_CHECK(held.press(button_slot{gltfx_mouse_button::left, 0x110}));
+    GLINTFX_CHECK(!held.is_down(beyond));
+    GLINTFX_CHECK(held.is_down(button_slot{gltfx_mouse_button::left, 0x110}));
+}

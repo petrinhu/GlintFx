@@ -16,6 +16,10 @@ namespace glintfx {
 namespace {
 
 constexpr std::uint32_t kTrackedNativeLimit = 1024;
+// The known sets are bit fields of 4 words (256 keys) and 1 word (64 buttons). A value past them is
+// refused: it is never down and changes nothing (I12), and no shift is ever past 63.
+constexpr std::uint32_t kKnownKeyLimit = 256;
+constexpr std::uint32_t kKnownButtonLimit = 64;
 
 // Sets or clears one bit of one word; answers whether the bit changed.
 bool set_bit(std::uint64_t &word, std::uint32_t bit, bool on) noexcept {
@@ -51,7 +55,8 @@ bool held_inputs::release(button_slot slot) noexcept { return change_button(slot
 
 bool held_inputs::is_down(key_slot slot) const noexcept {
     if (slot.key != gltfx_physical_key::unknown) {
-        return bit_of(m_known_keys, static_cast<std::uint32_t>(slot.key));
+        const auto index = static_cast<std::uint32_t>(slot.key);
+        return index < kKnownKeyLimit && bit_of(m_known_keys, index);
     }
     if (slot.native_code >= kTrackedNativeLimit) {
         return false;
@@ -61,7 +66,8 @@ bool held_inputs::is_down(key_slot slot) const noexcept {
 
 bool held_inputs::is_down(button_slot slot) const noexcept {
     if (slot.button != gltfx_mouse_button::none) {
-        return ((m_known_buttons >> static_cast<std::uint32_t>(slot.button)) & 1U) != 0U;
+        const auto index = static_cast<std::uint32_t>(slot.button);
+        return index < kKnownButtonLimit && ((m_known_buttons >> index) & 1U) != 0U;
     }
     if (slot.native_code >= kTrackedNativeLimit) {
         return false;
@@ -82,6 +88,9 @@ bool held_inputs::change_key(key_slot slot, bool on) noexcept {
 }
 
 bool held_inputs::change_known_key(gltfx_physical_key key, bool on) noexcept {
+    if (static_cast<std::uint32_t>(key) >= kKnownKeyLimit) {
+        return false;
+    }
     const bool changed = set_in(m_known_keys, static_cast<std::uint32_t>(key), on);
     const std::optional<std::uint8_t> bit = modifier_bit(key);
     if (changed && bit.has_value()) {
@@ -97,7 +106,8 @@ bool held_inputs::change_known_key(gltfx_physical_key key, bool on) noexcept {
 
 bool held_inputs::change_button(button_slot slot, bool on) noexcept {
     if (slot.button != gltfx_mouse_button::none) {
-        return set_bit(m_known_buttons, static_cast<std::uint32_t>(slot.button), on);
+        const auto index = static_cast<std::uint32_t>(slot.button);
+        return index < kKnownButtonLimit && set_bit(m_known_buttons, index, on);
     }
     if (slot.native_code >= kTrackedNativeLimit) {
         return false;

@@ -61,6 +61,8 @@ struct gltfx_held_modifiers {
 //   mouse_button_released                           mouse_button, native_code, canceled
 //   wheel_scrolled                                  wheel_notches
 // A field its kind does not list is zero.
+// A release with canceled = true has native_code only when the key is `unknown` or the button is
+// `none`; with a named key or a numbered button it is zero.
 // The size may change before version 1.0.
 struct gltfx_input_event {
     std::uint64_t sequence = 0;     // grows along one window; never repeats, never goes back

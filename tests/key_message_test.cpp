@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#if defined(_WIN32)
+
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
+#include "harness/check.hpp"
+#include "harness/test_registry.hpp"
+#include "platform/input/physical_key.hpp"
+#include "platform/win32/key_message.hpp"
+#include "platform/win32/window_message.hpp"
+
+// key_message_test.cpp - WIN-INPUT commit 2, atom 4 (P, pure). The virtual-key
+// map is injected, so every case runs with a fake keyboard layout and no system call.
+
+namespace {
+
+using glintfx::platform::key_message;
+using glintfx::platform::win32_window_message;
+
+// Zero scan code: the map resolves 'A' (0x41) to scan 0x1E, and only that way.
+UINT fake_vk_to_vsc(UINT code, UINT map_type) {
+    if (code == 0x41 && map_type == MAPVK_VK_TO_VSC_EX) {
+        return 0x1E;
+    }
+    return 0;
+}
+
+// Input-method key (VK_PROCESSKEY, 0xE5): the real key is found from its scan code.
+UINT fake_vsc_to_vk(UINT code, UINT map_type) {
+    if (code == 0x1E && map_type == MAPVK_VSC_TO_VK_EX) {
+        return 0x41;
+    }
+    return 0;
+}
+
+// lParam of a key message: scan code in bits 16-23, extended in bit 24,
+// previous-state (repeat) in bit 30, transition in bit 31.
+LPARAM key_lparam(UINT scan, bool extended, bool repeat) {
+    LPARAM value = static_cast<LPARAM>(scan) << 16;
+    if (extended) {
+        value |= static_cast<LPARAM>(1) << 24;
+    }
+    if (repeat) {
+        value |= static_cast<LPARAM>(1) << 30;
+    }
+    return value;
+}
+
+win32_window_message keydown(UINT msg, WPARAM vk, LPARAM lparam) {
+    return win32_window_message{nullptr, msg, vk, lparam, 96};
+}
+
+} // namespace
+
+GLINTFX_TEST(key_down_is_a_press_and_key_up_is_a_release) {
+    const key_message down = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, 0x41, key_lparam(0x1E, false, false)), &fake_vk_to_vsc);
+    GLINTFX_CHECK(!down.released);
+    GLINTFX_CHECK(down.key == glintfx::gltfx_physical_key::letter_a);
+
+    const key_message up = glintfx::platform::read_key_message(
+        keydown(WM_KEYUP, 0x41, key_lparam(0x1E, false, false)), &fake_vk_to_vsc);
+    GLINTFX_CHECK(up.released);
+}
+
+GLINTFX_TEST(the_repeat_bit_marks_a_repeat_and_is_not_a_press_of_its_own) {
+    const key_message again = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, 0x41, key_lparam(0x1E, false, true)), &fake_vk_to_vsc);
+    GLINTFX_CHECK(again.repeated);
+    GLINTFX_CHECK(!again.released);
+}
+
+GLINTFX_TEST(a_zero_scan_code_is_translated_from_the_virtual_key) {
+    const key_message translated = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, 0x41, key_lparam(0, false, false)), &fake_vk_to_vsc);
+    GLINTFX_CHECK(translated.key == glintfx::gltfx_physical_key::letter_a);
+}
+
+GLINTFX_TEST(an_input_method_key_gets_the_real_virtual_key_from_its_scan_code) {
+    const key_message method = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, 0xE5, key_lparam(0x1E, false, false)), &fake_vsc_to_vk);
+    GLINTFX_CHECK_EQ(method.virtual_key, 0x41);
+}
+
+GLINTFX_TEST(an_extended_key_keeps_the_extended_bit_in_its_native_code) {
+    const key_message arrow = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, 0x25, key_lparam(0x4B, true, false)), &fake_vk_to_vsc);
+    GLINTFX_CHECK((arrow.native_code & 0x100) != 0);
+    GLINTFX_CHECK((arrow.native_code & 0xFF) == 0x4B);
+}
+
+GLINTFX_TEST(print_screen_and_the_language_keys_tell_only_the_release) {
+    using glintfx::gltfx_physical_key;
+    using glintfx::platform::tells_only_the_release;
+    GLINTFX_CHECK(tells_only_the_release(gltfx_physical_key::print_screen_key));
+    GLINTFX_CHECK(tells_only_the_release(gltfx_physical_key::language_1));
+    GLINTFX_CHECK(tells_only_the_release(gltfx_physical_key::language_2));
+    GLINTFX_CHECK(!tells_only_the_release(gltfx_physical_key::letter_a));
+}
+
+GLINTFX_TEST(alt_alone_opens_the_window_menu_and_the_route_swallows_it) {
+    const win32_window_message alt_menu{nullptr, WM_SYSCOMMAND, SC_KEYMENU, 0, 96};
+    GLINTFX_CHECK(glintfx::platform::opens_the_window_menu(alt_menu));
+}
+
+GLINTFX_TEST(alt_space_still_opens_the_system_menu) {
+    // lParam is the space character: the route lets this one through.
+    const win32_window_message alt_space{nullptr, WM_SYSCOMMAND, SC_KEYMENU,
+                                         static_cast<LPARAM>(' '), 96};
+    GLINTFX_CHECK(!glintfx::platform::opens_the_window_menu(alt_space));
+}
+
+GLINTFX_TEST(alt_gr_does_not_press_left_control) {
+    // A fake left Control (scan 0x1D, not extended) followed by the right Alt
+    // at the same instant is AltGr: the Control must not be a press.
+    const win32_window_message fake_control =
+        keydown(WM_KEYDOWN, VK_CONTROL, key_lparam(0x1D, false, false));
+    MSG right_alt{};
+    right_alt.message = WM_SYSKEYDOWN;
+    right_alt.wParam = VK_MENU;
+    right_alt.lParam = key_lparam(0x38, true, false);
+    right_alt.time = 5000;
+    GLINTFX_CHECK(glintfx::platform::is_alt_gr_control(fake_control, 5000, &right_alt));
+}
+
+GLINTFX_TEST(a_real_left_control_before_right_alt_is_delivered) {
+    // The same pair at DIFFERENT instants is two real keys, not AltGr.
+    const win32_window_message left_control =
+        keydown(WM_KEYDOWN, VK_CONTROL, key_lparam(0x1D, false, false));
+    MSG right_alt{};
+    right_alt.message = WM_SYSKEYDOWN;
+    right_alt.wParam = VK_MENU;
+    right_alt.lParam = key_lparam(0x38, true, false);
+    right_alt.time = 5001;
+    GLINTFX_CHECK(!glintfx::platform::is_alt_gr_control(left_control, 5000, &right_alt));
+}
+
+#endif // defined(_WIN32)

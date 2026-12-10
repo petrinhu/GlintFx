@@ -3431,6 +3431,20 @@ if(WIN32)
     target_link_libraries(win32_input_route_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_input_route_window_test PROPERTIES RUN_SERIAL TRUE)
 
+    # WIN-INPUT commit 2 (ordem-win-input.md §1.1 atoms 2-3, §1.2 atom 4): pure
+    # tests with injected fakes; they need no window, so no RUN_SERIAL.
+    foreach(input_atom_test IN ITEMS key_state_reader_test modifier_virtual_key_test key_message_test)
+        glintfx_add_test(${input_atom_test})
+        target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+        target_sources(${input_atom_test} PRIVATE
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        )
+        target_link_libraries(${input_atom_test} PRIVATE user32)
+    endforeach()
+
     # Sec. 5 risk 6 of the plan ("WM_CLOSE devolvido a DefWindowProc"):
     # a REAL window (windows-latest runner, the same interactive window
     # station win32_display_connect_test.cpp already proves), a REAL

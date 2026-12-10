@@ -1381,6 +1381,7 @@ target_sources(input_step_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
 )
 
 # C-OPT (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md GL-17/

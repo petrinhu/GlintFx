@@ -153,3 +153,25 @@ GLINTFX_TEST(without_both_nothing_is_sent_and_nothing_breaks) {
     cursor.close();
     cursor.close(); // closing twice is safe
 }
+
+GLINTFX_TEST(opening_twice_replaces_the_arrow_without_a_leak) {
+    wl_fake::fake_config config;
+    config.seat = true;
+    config.cursor_shape = false;
+    config.shm = true;
+    glintfx_test::fake_session session(config);
+    wayland_display_adapter display;
+    GLINTFX_CHECK(!display.open().has_error());
+    wl_compositor *compositor = compositor_from_globals(display);
+    GLINTFX_CHECK(compositor != nullptr);
+
+    default_cursor cursor;
+    cursor.open(display, compositor);
+    cursor.open(display, compositor); // the first arrow is released, a second one is made
+    wl_display_roundtrip(display.native_display());
+
+    // One pool per arrow made: two opens, two pools, and the first one's memory released
+    // before the second was mapped (checked by the sanitizer leg of the CI).
+    GLINTFX_CHECK(session.counts().shm_pool_created == 2);
+    cursor.close();
+}

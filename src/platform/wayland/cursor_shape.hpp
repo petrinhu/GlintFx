@@ -20,7 +20,8 @@ class wayland_display_adapter;
 class cursor_shape {
   public:
     cursor_shape() noexcept = default;
-    ~cursor_shape();
+    // Releases the device and the manager; both variants define close().
+    ~cursor_shape() { close(); }
 
     // Pinned: the device object is tied to one pointer and to this manager.
     cursor_shape(const cursor_shape &) = delete;
@@ -34,6 +35,10 @@ class cursor_shape {
 
     // Asks for the default shape of `pointer`, for the enter with this serial.
     [[nodiscard]] bool show_default(wl_pointer *pointer, std::uint32_t serial) noexcept;
+
+    // Destroys the device made for the pointer it was asked about, so the next show asks for a new
+    // one.
+    void forget_pointer() noexcept;
 
     // Idempotent-safe: destroys what it owns and leaves the object closed.
     void close() noexcept;

@@ -46,6 +46,7 @@ void pointer_adapter::close() noexcept {
         return;
     }
     m_router.close();
+    m_cursor.forget_pointer(); // before the pointer goes: its address may come back
     if (m_version >= k_release_version) {
         wl_pointer_release(m_pointer);
     } else {

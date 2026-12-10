@@ -82,3 +82,27 @@ GLINTFX_TEST(without_the_manager_the_shape_is_refused_and_nothing_is_sent) {
     GLINTFX_CHECK(session.counts().set_shape_serials.empty());
     shape.close();
 }
+
+GLINTFX_TEST(after_forget_the_same_pointer_address_asks_for_a_new_device) {
+    wl_fake::fake_config config;
+    config.seat = true;
+    config.cursor_shape = true;
+    glintfx_test::fake_session session(config);
+    wayland_display_adapter display;
+    GLINTFX_CHECK(!display.open().has_error());
+    wl_pointer *pointer = pointer_from_seat(display);
+    GLINTFX_CHECK(pointer != nullptr);
+
+    cursor_shape shape;
+    if (!shape.open(display)) {
+        return; // the absent variant never asks for a device; nothing to forget
+    }
+    GLINTFX_CHECK(shape.show_default(pointer, 1));
+    shape.forget_pointer();
+    GLINTFX_CHECK(shape.show_default(pointer, 2));
+    wl_display_roundtrip(display.native_display());
+
+    // A pointer released and granted again at the same address must get a fresh device.
+    GLINTFX_CHECK(session.counts().cursor_device_created == 2);
+    shape.close();
+}

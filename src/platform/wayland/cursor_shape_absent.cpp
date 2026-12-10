@@ -9,8 +9,6 @@
 
 namespace glintfx::platform {
 
-cursor_shape::~cursor_shape() = default;
-
 bool cursor_shape::open(wayland_display_adapter & /*display*/) noexcept { return false; }
 
 bool cursor_shape::show_default(wl_pointer * /*pointer*/, std::uint32_t /*serial*/) noexcept {
@@ -18,5 +16,7 @@ bool cursor_shape::show_default(wl_pointer * /*pointer*/, std::uint32_t /*serial
 }
 
 void cursor_shape::close() noexcept {}
+
+void cursor_shape::forget_pointer() noexcept {}
 
 } // namespace glintfx::platform

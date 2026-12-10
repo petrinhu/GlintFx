@@ -42,6 +42,10 @@ class default_cursor {
     // Called on every enter of `pointer`, with that enter's serial.
     void show(wl_pointer *pointer, std::uint32_t serial) noexcept;
 
+    // Forgets the device made for `pointer`. Call it before the wl_pointer is released: the
+    // compositor may later hand a new pointer the same address, and the old device is inert.
+    void forget_pointer() noexcept;
+
     // Destroys what open() made, in reverse order. Safe to call more than once.
     void close() noexcept;
 

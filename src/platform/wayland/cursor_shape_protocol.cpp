@@ -21,8 +21,6 @@ constexpr std::uint32_t k_manager_version = 1;
 
 } // namespace
 
-cursor_shape::~cursor_shape() { close(); }
-
 bool cursor_shape::open(wayland_display_adapter &display) noexcept {
     if (m_manager != nullptr) {
         return true;
@@ -54,6 +52,14 @@ bool cursor_shape::show_default(wl_pointer *pointer, std::uint32_t serial) noexc
     }
     wp_cursor_shape_device_v1_set_shape(m_device, serial, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT);
     return true;
+}
+
+void cursor_shape::forget_pointer() noexcept {
+    if (m_device != nullptr) {
+        wp_cursor_shape_device_v1_destroy(m_device);
+        m_device = nullptr;
+    }
+    m_device_pointer = nullptr;
 }
 
 void cursor_shape::close() noexcept {

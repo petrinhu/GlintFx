@@ -557,7 +557,7 @@ Responde à ordem do núcleo (documento interno). A lista de lá tem 13 contradi
 
 ## 10. API final (10/12/2026)
 
-**Fonte única** para o cabeçalho e para o núcleo. Substitui 4.2 e 4.3. Responde a a revisão do consumidor (documento interno) (seção 11.1) e a a ordem do núcleo (documento interno) §3 (seção 11.2).
+**Fonte única** para o cabeçalho e para o núcleo. Substitui 4.2 e 4.3. Responde à revisão do consumidor (documento interno) (seção 11.1) e à ordem do núcleo (documento interno) §3 (seção 11.2).
 
 **Conferido:** só a sintaxe, com `g++` e `clang++` em modo de leitura (`-fsyntax-only`, avisos ligados), contra os cabeçalhos de `835c107e` e com um `export.hpp` postiço. As formas de ligar o laço, com dois e com três métodos, resolvem sem ambiguidade, e o evento ocupa 56 bytes. Nada foi compilado, ligado ou executado. Os 130 nomes de tecla não colidem com macro de `/usr/include` desta máquina. **NÃO SEI** para o SDK do Windows: o portão de colisão responde.
 
@@ -786,6 +786,8 @@ struct gltfx_held_modifiers {
 //   mouse_button_released                           mouse_button, native_code, canceled
 //   wheel_scrolled                                  wheel_notches
 // A field its kind does not list is zero.
+// A release with canceled = true has native_code only when the key is `unknown` or the button is
+// `none`; with a named key or a numbered button it is zero.
 // The size may change before version 1.0.
 struct gltfx_input_event {
     std::uint64_t sequence = 0;     // grows along one window; never repeats, never goes back
@@ -1107,7 +1109,7 @@ Aceitos 16 como pedidos, 4 com mudança (M1, M6, M10 e M21), nenhum recusado int
 
 Entram três medidas baratas: clique na janela sem foco (chega? antes ou depois do foco?), roda com o mouse sobre a janela sem foco, e uma **segunda** descida de `A` depois da troca de foco, que imita a repetição do teclado (INFERÊNCIA) e mostra o bit 30.
 
-#### W0 medida (10/12/2026, execução 48555899693, `windows-2025-vs2026`, log em (log fora do repositório))
+#### W0 medida (10/12/2026, execução 48555899693, `windows-2025-vs2026`, log fora do repositório)
 
 | O quê | FATO do log |
 |---|---|

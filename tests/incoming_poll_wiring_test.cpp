@@ -15,6 +15,7 @@
 #include "harness/test_registry.hpp"
 #include "platform/wayland/display_adapter.hpp"
 #include "platform/wayland/egl_incoming_poll_step.hpp"
+#include "platform/wayland/flush_retry_policy.hpp"
 #include "platform/wayland/incoming_poll_reaction.hpp"
 #include "platform/wayland/incoming_poll_syscall.hpp"
 
@@ -713,4 +714,169 @@ GLINTFX_TEST(wait_events_with_one_event_pending_reports_true) {
     GLINTFX_CHECK(!waited.has_error());
     GLINTFX_CHECK(waited.value());
     GLINTFX_CHECK(probe.deliveries == 1);
+}
+
+namespace {
+
+// Evento `error` do display (objeto 1, opcode 0): o objeto com erro, o
+// código e uma mensagem curta. Escrito na ponta do par, sem compositor.
+bool write_display_error(int fd, std::uint32_t object_id) {
+    std::uint32_t words[6] = {1, 24u << 16, object_id, 1, 2, 0};
+    std::memcpy(&words[5], "x\0\0\0", 4);
+    return ::write(fd, words, sizeof words) == static_cast<ssize_t>(sizeof words);
+}
+
+// Enche o buffer de envio do socket com bytes crus, sem criar objeto do
+// protocolo: send() sem espera até EAGAIN. A ponta falsa nunca lê. O teto
+// de rodadas só segura o teste se o socket não encher.
+constexpr int kMaxFillRounds = 4096;
+
+void fill_send_buffer(int fd) {
+    std::uint8_t junk[4096];
+    std::memset(junk, 0xAB, sizeof junk);
+    for (int round = 0; round < kMaxFillRounds; ++round) {
+        const ssize_t sent = ::send(fd, junk, sizeof junk, MSG_DONTWAIT | MSG_NOSIGNAL);
+        if (sent <= 0) {
+            return;
+        }
+    }
+}
+
+// O registro criado pelo teste é liberado antes da desconexão do display.
+void release_registry(wl_registry *registry) {
+    wl_proxy_destroy(reinterpret_cast<wl_proxy *>(registry));
+}
+
+} // namespace
+
+// QUEDA-MOTIVO 1 (adaptador): a ponta manda erro de protocolo sobre o
+// registro e fecha. A escrita pendente (o get_registry) falha com EPIPE,
+// mas o motivo está no socket: tem que sair EPROTO com o nome da interface,
+// e a chamada seguinte repete o mesmo erro.
+GLINTFX_TEST(a_write_to_a_closed_connection_still_reports_the_protocol_error) {
+    fake_display fd;
+    GLINTFX_CHECK(fd.display != nullptr);
+    wayland_display_adapter adapter;
+    incoming_poll_wiring_test_access::attach(adapter, fd.display);
+    wl_registry *registry = wl_display_get_registry(fd.display);
+    GLINTFX_CHECK(registry != nullptr);
+    const auto registry_id = wl_proxy_get_id(reinterpret_cast<wl_proxy *>(registry));
+    GLINTFX_CHECK(write_display_error(fd.peer_fd, registry_id));
+    ::close(fd.peer_fd);
+    fd.peer_fd = -1;
+
+    const auto first = adapter.pump_events();
+    GLINTFX_CHECK(first.has_error());
+    GLINTFX_CHECK(first.err().os_error_code() == EPROTO);
+    GLINTFX_CHECK(first.err().rejected_value() == "wl_registry");
+    const auto second = adapter.pump_events();
+    GLINTFX_CHECK(second.has_error());
+    GLINTFX_CHECK(second.err().os_error_code() == EPROTO);
+    release_registry(registry);
+}
+
+// QUEDA-MOTIVO 2 (adaptador): só a ponta fecha, sem erro nenhum. A escrita
+// falha com EPIPE e a leitura confirma; não há nome de interface.
+GLINTFX_TEST(a_write_to_a_peer_that_only_closed_reports_epipe) {
+    fake_display fd;
+    GLINTFX_CHECK(fd.display != nullptr);
+    wayland_display_adapter adapter;
+    incoming_poll_wiring_test_access::attach(adapter, fd.display);
+    wl_registry *registry = wl_display_get_registry(fd.display);
+    GLINTFX_CHECK(registry != nullptr);
+    ::close(fd.peer_fd);
+    fd.peer_fd = -1;
+
+    const auto result = adapter.pump_events();
+
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(result.err().os_error_code() == EPIPE);
+    GLINTFX_CHECK(result.err().rejected_value().empty());
+    release_registry(registry);
+}
+
+// QUEDA-MOTIVO 3 (adaptador): o buffer de envio cheio, e a ponta manda erro
+// de protocolo e fecha. O código tem que ser EPROTO ou ECONNRESET, nunca 0;
+// com EPROTO, sai o nome da interface. Vale com os casos 1 e 2 já vermelhos.
+GLINTFX_TEST(a_full_send_buffer_and_a_closed_peer_never_reports_code_zero) {
+    fake_display fd;
+    GLINTFX_CHECK(fd.display != nullptr);
+    wayland_display_adapter adapter;
+    incoming_poll_wiring_test_access::attach(adapter, fd.display);
+    wl_registry *registry = wl_display_get_registry(fd.display);
+    GLINTFX_CHECK(registry != nullptr);
+    const auto registry_id = wl_proxy_get_id(reinterpret_cast<wl_proxy *>(registry));
+    fill_send_buffer(wl_display_get_fd(fd.display));
+    GLINTFX_CHECK(write_display_error(fd.peer_fd, registry_id));
+    ::close(fd.peer_fd);
+    fd.peer_fd = -1;
+
+    const auto result = adapter.pump_events();
+
+    GLINTFX_CHECK(result.has_error());
+    const auto code = result.err().os_error_code();
+    GLINTFX_CHECK(code == EPROTO || code == ECONNRESET);
+    if (code == EPROTO) {
+        GLINTFX_CHECK(result.err().rejected_value() == "wl_registry");
+    }
+    release_registry(registry);
+}
+
+// QUEDA-MOTIVO 4: a regra única. Só EPIPE na escrita e poll_failed na espera
+// deixam a leitura decidir; EAGAIN, erro de protocolo, reset, tempo esgotado
+// e pronto não. Depois do fechamento a escrita já responde EPIPE antes de
+// esperar, então o ramo de espera fica coberto só por esta regra.
+GLINTFX_TEST(the_one_flush_rule_lets_the_read_decide_only_for_epipe_and_hangup) {
+    GLINTFX_CHECK(glintfx::platform::flush_errno_lets_read_decide(EPIPE));
+    GLINTFX_CHECK(!glintfx::platform::flush_errno_lets_read_decide(EAGAIN));
+    GLINTFX_CHECK(!glintfx::platform::flush_errno_lets_read_decide(EPROTO));
+    GLINTFX_CHECK(!glintfx::platform::flush_errno_lets_read_decide(ECONNRESET));
+    GLINTFX_CHECK(glintfx::platform::flush_wait_lets_read_decide(
+        glintfx::platform::bounded_wait_outcome::poll_failed));
+    GLINTFX_CHECK(!glintfx::platform::flush_wait_lets_read_decide(
+        glintfx::platform::bounded_wait_outcome::timed_out));
+    GLINTFX_CHECK(!glintfx::platform::flush_wait_lets_read_decide(
+        glintfx::platform::bounded_wait_outcome::ready));
+}
+
+// QUEDA-MOTIVO 1 (EGL): o mesmo caso 1, pela função livre do EGL, que é
+// alcançável por teste como o display: só devolve false, e o motivo sai no
+// próprio display, via wl_display_get_error().
+GLINTFX_TEST(egl_poll_a_write_to_a_closed_connection_reports_the_protocol_error) {
+    egl_fake_display fd;
+    GLINTFX_CHECK(fd.display != nullptr);
+    wl_registry *registry = wl_display_get_registry(fd.display);
+    GLINTFX_CHECK(registry != nullptr);
+    const auto registry_id = wl_proxy_get_id(reinterpret_cast<wl_proxy *>(registry));
+    GLINTFX_CHECK(write_display_error(fd.peer_fd, registry_id));
+    ::close(fd.peer_fd);
+    fd.peer_fd = -1;
+
+    const bool result = poll_and_dispatch_with_budget(fd.display, 0);
+
+    GLINTFX_CHECK(result == false);
+    GLINTFX_CHECK(wl_display_get_error(fd.display) == EPROTO);
+    const wl_interface *interface = nullptr;
+    std::uint32_t object_id = 0;
+    wl_display_get_protocol_error(fd.display, &interface, &object_id);
+    GLINTFX_CHECK(interface != nullptr);
+    GLINTFX_CHECK(std::string_view(interface->name) == "wl_registry");
+    release_registry(registry);
+}
+
+// QUEDA-MOTIVO 2 (EGL): só a ponta fecha; a função livre devolve false e o
+// motivo no display é EPIPE.
+GLINTFX_TEST(egl_poll_a_write_to_a_peer_that_only_closed_reports_epipe) {
+    egl_fake_display fd;
+    GLINTFX_CHECK(fd.display != nullptr);
+    wl_registry *registry = wl_display_get_registry(fd.display);
+    GLINTFX_CHECK(registry != nullptr);
+    ::close(fd.peer_fd);
+    fd.peer_fd = -1;
+
+    const bool result = poll_and_dispatch_with_budget(fd.display, 0);
+
+    GLINTFX_CHECK(result == false);
+    GLINTFX_CHECK(wl_display_get_error(fd.display) == EPIPE);
+    release_registry(registry);
 }

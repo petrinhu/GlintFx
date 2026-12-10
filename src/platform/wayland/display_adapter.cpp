@@ -266,6 +266,10 @@ gltfx_rslt<void> wayland_display_adapter::drain_pending_and_prepare_read() noexc
 wayland_display_adapter::flush_with_retry(std::chrono::steady_clock::time_point deadline) noexcept {
     while (wl_display_flush(m_display) == -1) {
         if (errno != EAGAIN) {
+            if (flush_errno_lets_read_decide(errno)) {
+                // QUEDA-MOTIVO: a leitura, não a escrita, dá o motivo.
+                return gltfx_rslt<bool>::ok(true);
+            }
             wl_display_cancel_read(m_display);
             m_fatal = true;
             return gltfx_rslt<bool>::err(build_connection_failure(m_display));
@@ -273,6 +277,9 @@ wayland_display_adapter::flush_with_retry(std::chrono::steady_clock::time_point 
         const bounded_wait_outcome outcome =
             wait_for_writable_until(wl_display_get_fd(m_display), deadline);
         if (outcome != bounded_wait_outcome::ready) {
+            if (flush_wait_lets_read_decide(outcome)) {
+                return gltfx_rslt<bool>::ok(true);
+            }
             // Budget exhausted (or the socket itself failed) and the
             // kernel send buffer is still not writable - flush_write_
             // wait_is_fatal() (flush_retry_policy.hpp) is the ONE place

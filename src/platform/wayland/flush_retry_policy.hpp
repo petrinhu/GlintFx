@@ -62,4 +62,12 @@ namespace glintfx::platform {
 
 [[nodiscard]] bool flush_write_wait_is_fatal(bounded_wait_outcome outcome) noexcept;
 
+// QUEDA-MOTIVO (ordem de 10/12/2026): uma escrita que falha com EPIPE, e
+// uma espera de escrita que acha a conexão quebrada (poll_failed), não
+// cancelam a leitura nem marcam a conexão como morta: é a leitura que
+// decide qual motivo sai. Esta é a única regra disso, usada pelo adaptador
+// e pelo gêmeo do EGL.
+[[nodiscard]] bool flush_errno_lets_read_decide(int errno_value) noexcept;
+[[nodiscard]] bool flush_wait_lets_read_decide(bounded_wait_outcome outcome) noexcept;
+
 } // namespace glintfx::platform

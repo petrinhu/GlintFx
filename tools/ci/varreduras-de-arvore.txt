@@ -113,6 +113,8 @@ tools/ci/check-no-target-collision-win.ps1 *
 tools/ci/check-output-name-win.ps1 *
 tools/ci/check-pkgconfig-installed.ps1 *
 tools/ci/check-port-privacy-win.ps1 *
+tools/ci/imagem/ubuntu/resolve_fontes.py *
+tools/ci/imagem/ubuntu/confere_fonte.py *
 tools/ci/diagnose-win-runtime.ps1 *
 tools/ci/env/lock/gerar_cachyos_repo.sh *
 tools/ci/fase.ps1 *

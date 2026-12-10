@@ -1,47 +1,304 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# tools/ci/imagem/ubuntu/resolve_fontes.py - condicao C5(b) do parecer do CLO: o passo de
-# publicacao so' segue se o fonte de 100% dos pares (pacote-fonte, versao) da imagem se
-# resolve pelo procedimento do SOURCES.md. Zero ou menos de 100% reprova (GL-40).
+# tools/ci/imagem/ubuntu/resolve_fontes.py - condicao C1 e C5(b) do parecer do CLO, e a
+# copia privada das fontes (decisao do CTO em .trabalho/w9b/ci-ubuntu-img/decisao-cto-c1.md).
 #
-#   resolve_fontes.py --onda <ONDA_STAMP> [--pares <arquivo>] [--destino <dir>]
-#       Sem --pares, le os pares da propria imagem (dpkg-query, ${source:...}).
-#       Grava o deb-src da onda (SOURCES.md, passo 2), roda apt-get update e
-#       apt-get source --download-only para cada par. Imprime "fontes resolvidas: N de M".
-#   --selftest
-#       Fixtures com um apt falso: tudo resolve (positivo), um par falha (negativo),
-#       lista vazia (varredura vazia).
+# Para cada par (pacote-fonte, versao) da imagem, baixa o fonte pelo SOURCES.md. Passadas:
+#   A   snapshot da onda (--onda);
+#   B1  snapshot do instante do build (--carimbo-build);
+#   B2  snapshot da data de criacao da base (--carimbo-base).
+# Cada par tem ate --tentativas por passada. Grava MANIFESTO.txt em --destino com uma
+# linha por arquivo: "<par> <carimbo> <sha256> <arquivo>". Imprime os totais.
+#
+#   --onda <ONDA>  [--carimbo-build <C>] [--carimbo-base <C>] [--pares <arq>]
+#                  [--destino <dir>] [--sources-dir <dir>] [--apt <cmd>] [--espera <s>]
+#                  [--tentativas <n>]           medir e guardar a copia (rc 0 so se N == M > 0)
+#   --conferir <dir> [--pares <arq>]            confere MANIFESTO e arquivos de uma copia
+#   --converter-iso <texto>                     "2026-11-20T12:00:00.1Z" -> "20261120T120000Z"
+#   --selftest                                  fixtures com um apt falso
+#
+# Sem --pares, os pares sao os da propria imagem (dpkg-query, ${source:...}).
 
+import hashlib
+import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
+NOME_SRC = "glintfx-snapshot-src.sources"
 DEB_SRC = """Types: deb-src
-URIs: https://snapshot.ubuntu.com/ubuntu/{onda}/
+URIs: https://snapshot.ubuntu.com/ubuntu/{carimbo}/
 Suites: resolute resolute-updates resolute-security
 Components: main universe
 """
+MANIFESTO = "MANIFESTO.txt"
 
 
-def pares_da_imagem():
-    saida = subprocess.run(
-        ["dpkg-query", "-W", "-f=${source:Package}=${source:Version}\n"],
-        check=True, capture_output=True, text=True,
-    ).stdout
-    return saida.splitlines()
+def carimbo_de_iso(texto):
+    """Devolve AAAAMMDDTHHMMSSZ, ou None se o texto nao for um instante ISO valido."""
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?Z$", texto or "")
+    if not m:
+        return None
+    return "".join(m.group(i) for i in range(1, 4)) + "T" + "".join(m.group(i) for i in range(4, 7)) + "Z"
 
 
-def resolver(pares, apt, destino):
-    """Devolve (resolvidos, falhas). Funcao com o apt injetado, para o autoteste."""
+def _sha256(caminho):
+    h = hashlib.sha256()
+    with open(caminho, "rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def _preparar(sources_dir, carimbo, apt, espera, tentativas):
+    """Grava o deb-src do carimbo e roda apt update, com novas tentativas. True se fechou."""
+    (Path(sources_dir) / NOME_SRC).write_text(DEB_SRC.format(carimbo=carimbo), encoding="utf-8")
+    for t in range(tentativas):
+        if subprocess.run([apt, "-o", "Acquire::Retries=5", "update"]).returncode == 0:
+            return True
+        if t < tentativas - 1:
+            time.sleep(espera)
+    return False
+
+
+def _arquivos_do_par(par, destino):
+    """Arquivos de fonte do par na copia: nome_versao(.|-)*, com a versao sem epoca."""
+    nome, versao = par.split("=", 1)
+    sem_epoca = versao.split(":", 1)[-1]
+    prefixo = f"{nome}_{sem_epoca}"
+    return sorted(f for f in os.listdir(destino)
+                  if f.startswith(prefixo) and len(f) > len(prefixo) and f[len(prefixo)] in ".-")
+
+
+def _baixar(par, apt, destino, tentativas, espera):
+    """Baixa o fonte de um par. Devolve a lista de arquivos, ou None se nenhuma tentativa serviu."""
+    for t in range(tentativas):
+        rc = subprocess.run([apt, "-o", "Acquire::Retries=5", "source", "--download-only", par], cwd=destino).returncode
+        if rc == 0:
+            arquivos = _arquivos_do_par(par, destino)
+            return arquivos or None
+        if t < tentativas - 1:
+            time.sleep(espera)
+    return None
+
+
+def _escrever_manifesto(destino, resolvidos):
+    linhas = ["# par carimbo sha256 arquivo (gerado por resolve_fontes.py)"]
+    for par in sorted(resolvidos):
+        _, carimbo, arquivos = resolvidos[par]
+        for arq in arquivos:
+            linhas.append(f"{par} {carimbo} {_sha256(os.path.join(destino, arq))} {arq}")
+    (Path(destino) / MANIFESTO).write_text("\n".join(linhas) + "\n", encoding="utf-8")
+
+
+def resolver_c1(pares, apt, destino, sources_dir, onda, build=None, base=None, espera=30, tentativas=3):
+    """Baixa o fonte de cada par pelas passadas (A, B1, B2), grava MANIFESTO.txt em destino.
+    Devolve {resolvidos: {par: (passada, carimbo, [arquivos])}, falhas: [par], total: M}."""
     unicos = sorted({p.strip() for p in pares if p.strip()})
-    resolvidos, falhas = [], []
-    for par in unicos:
-        rc = subprocess.run([apt, "source", "--download-only", par], cwd=destino).returncode
-        (resolvidos if rc == 0 else falhas).append(par)
-    return resolvidos, falhas, len(unicos)
+    resolvidos = {}
+    pendentes = list(unicos)
+    passadas = [("A", onda)]
+    if build:
+        passadas.append(("B1", build))
+    if base:
+        passadas.append(("B2", base))
+    for passada, carimbo in passadas:
+        if not pendentes:
+            break
+        if not _preparar(sources_dir, carimbo, apt, espera, tentativas):
+            continue
+        faltaram = []
+        for par in pendentes:
+            arquivos = _baixar(par, apt, destino, tentativas, espera)
+            if arquivos is None:
+                faltaram.append(par)
+            else:
+                resolvidos[par] = (passada, carimbo, arquivos)
+        pendentes = faltaram
+    _escrever_manifesto(destino, resolvidos)
+    return {"resolvidos": resolvidos, "falhas": sorted(pendentes), "total": len(unicos)}
+
+
+def conferir_copia(pares, destino):
+    """Devolve a lista de erros da copia em `destino` frente aos `pares` (GL-40: zero reprova)."""
+    erros = []
+    mf = Path(destino) / MANIFESTO
+    if not mf.is_file():
+        return [f"{MANIFESTO} ausente"]
+    linhas = [l.split() for l in mf.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
+    if not linhas:
+        erros.append(f"{MANIFESTO} sem nenhuma linha (GL-40)")
+    por_par = {}
+    for l in linhas:
+        if len(l) != 4:
+            erros.append(f"linha malformada no {MANIFESTO}: {' '.join(l)}")
+            continue
+        par, _carimbo, sha, arq = l
+        por_par.setdefault(par, []).append((sha, arq))
+        arquivo = Path(destino) / arq
+        if not arquivo.is_file():
+            erros.append(f"arquivo ausente na copia: {arq}")
+        elif _sha256(arquivo) != sha:
+            erros.append(f"sha256 diverge: {arq}")
+    for par in sorted({p.strip() for p in pares if p.strip()}):
+        if par not in por_par:
+            erros.append(f"par sem entrada no {MANIFESTO}: {par}")
+        elif not any(arq.endswith(".dsc") for _, arq in por_par[par]):
+            erros.append(f"par sem .dsc na copia: {par}")
+    return erros
+
+
+def _autoteste():
+    falhas_st = 0
+    ONDA, BUILD, BASE = "20261127T000000Z", "20261209T210000Z", "20261120T120000Z"
+
+    def controle(nome, fn):
+        nonlocal falhas_st
+        try:
+            ok = bool(fn())
+        except Exception as exc:  # o vermelho aparece como FALHOU, com o motivo
+            print(f"selftest {nome}: FALHOU ({type(exc).__name__}: {exc})")
+            falhas_st += 1
+            return
+        print(f"selftest {nome}: {'ok' if ok else 'FALHOU'}")
+        if not ok:
+            falhas_st += 1
+
+    def ambiente(tmp, mapa, falha_uma_vez=()):
+        """Apt falso: resolve o par so' se o carimbo ativo (o da URIs do deb-src) estiver em mapa."""
+        raiz = Path(tmp)
+        apt = raiz / "apt-falso"
+        cfg = raiz / "cfg.json"
+        sources = raiz / "src"
+        sources.mkdir(exist_ok=True)
+        dest = raiz / "copia"
+        dest.mkdir(exist_ok=True)
+        apt.write_text(
+            "#!" + sys.executable + "\n"
+            "import json, os, sys\n"
+            "cfg = json.load(open(os.environ['FAKE_CFG']))\n"
+            "args = sys.argv[1:]\n"
+            "if 'update' in args:\n"
+            "    sys.exit(0)\n"
+            "par = args[args.index('source') + 2]\n"
+            "nome, versao = par.split('=')\n"
+            "c = os.path.join(cfg['dir'], 't-' + nome)\n"
+            "n = int(open(c).read()) + 1 if os.path.exists(c) else 1\n"
+            "open(c, 'w').write(str(n))\n"
+            "if nome in cfg['falha_uma_vez'] and n == 1:\n"
+            "    sys.exit(1)\n"
+            "ativo = ''\n"
+            "for linha in open(cfg['sources']):\n"
+            "    if linha.startswith('URIs:'):\n"
+            "        ativo = linha.split('/ubuntu/')[1].strip().strip('/')\n"
+            "if ativo not in cfg['mapa'].get(nome, []):\n"
+            "    sys.exit(1)\n"
+            "open(nome + '_' + versao + '.dsc', 'w').write('dsc ' + nome)\n"
+            "open(nome + '_' + versao + '.orig.tar.xz', 'w').write('tar ' + nome)\n"
+            "sys.exit(0)\n",
+            encoding="utf-8",
+        )
+        apt.chmod(0o755)
+        cfg.write_text(json.dumps({"dir": str(raiz), "sources": str(sources / NOME_SRC),
+                                   "mapa": mapa, "falha_uma_vez": list(falha_uma_vez)}), encoding="utf-8")
+        os.environ["FAKE_CFG"] = str(cfg)
+        return str(apt), str(sources), str(dest)
+
+    def t_positivo():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA], "b": [ONDA]})
+            r = resolver_c1(["a=1.0", "b=2.0"], apt, dest, src, ONDA, espera=0)
+            return not r["falhas"] and len(r["resolvidos"]) == r["total"] == 2 \
+                and all(v[0] == "A" for v in r["resolvidos"].values())
+
+    def t_retry():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA]}, falha_uma_vez=["a"])
+            r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0, tentativas=3)
+            tent = int(open(os.path.join(tmp, "t-a")).read())
+            return not r["falhas"] and tent == 2
+
+    def t_passada_build():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"b": [BUILD]})
+            r = resolver_c1(["b=2.0"], apt, dest, src, ONDA, build=BUILD, espera=0)
+            return not r["falhas"] and r["resolvidos"]["b=2.0"][0] == "B1" and r["resolvidos"]["b=2.0"][1] == BUILD
+
+    def t_passada_base():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"c": [BASE]})
+            r = resolver_c1(["c=3.0"], apt, dest, src, ONDA, build=BUILD, base=BASE, espera=0)
+            return not r["falhas"] and r["resolvidos"]["c=3.0"][0] == "B2" and r["resolvidos"]["c=3.0"][1] == BASE
+
+    def t_tres_passadas_falham():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"d": []})
+            r = resolver_c1(["d=4.0"], apt, dest, src, ONDA, build=BUILD, base=BASE, espera=0)
+            return r["falhas"] == ["d=4.0"] and not r["resolvidos"] and r["total"] == 1
+
+    def t_manifesto_e_conferencia():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA], "b": [BUILD]})
+            r = resolver_c1(["a=1.0", "b=2.0"], apt, dest, src, ONDA, build=BUILD, espera=0)
+            linhas = [l.split() for l in open(os.path.join(dest, MANIFESTO), encoding="utf-8")
+                      if l.strip() and not l.startswith("#")]
+            ok_linhas = {l[0] for l in linhas} == {"a=1.0", "b=2.0"} and all(len(l) == 4 for l in linhas)
+            ok_carimbo = any(l[0] == "b=2.0" and l[1] == BUILD for l in linhas)
+            return ok_linhas and ok_carimbo and conferir_copia(["a=1.0", "b=2.0"], dest) == []
+
+    def t_conferir_sem_dsc():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA]})
+            resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0)
+            os.remove(os.path.join(dest, "a_1.0.dsc"))
+            return bool(conferir_copia(["a=1.0"], dest))
+
+    def t_conferir_sha_adulterado():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA]})
+            resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0)
+            with open(os.path.join(dest, "a_1.0.orig.tar.xz"), "w", encoding="utf-8") as f:
+                f.write("adulterado")
+            return bool(conferir_copia(["a=1.0"], dest))
+
+    def t_conferir_par_fora_do_manifesto():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA]})
+            resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0)
+            return bool(conferir_copia(["a=1.0", "x=9.0"], dest))
+
+    def t_zero_pares():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {})
+            r = resolver_c1([], apt, dest, src, ONDA, espera=0)
+            return r["total"] == 0
+
+    def t_carimbo_iso():
+        return carimbo_de_iso("2026-11-20T12:00:00.123456789Z") == "20261120T120000Z" \
+            and carimbo_de_iso("") is None and carimbo_de_iso("lixo") is None
+
+    controle("positivo: 100% dos pares resolvem na onda", t_positivo)
+    controle("retry: um erro transitorio e resolvido na nova tentativa", t_retry)
+    controle("passada B1: par fora da onda resolve pelo snapshot do build", t_passada_build)
+    controle("passada B2: par que falta nas duas primeiras resolve pela base", t_passada_base)
+    controle("tres passadas falham: o par fica em falhas", t_tres_passadas_falham)
+    controle("MANIFESTO com carimbo por par, e conferencia integra passa", t_manifesto_e_conferencia)
+    controle("conferir reprova o .dsc ausente", t_conferir_sem_dsc)
+    controle("conferir reprova sha256 adulterado", t_conferir_sha_adulterado)
+    controle("conferir reprova par da imagem sem entrada no MANIFESTO", t_conferir_par_fora_do_manifesto)
+    controle("zero pares: total 0 (reprova no CLI, GL-40)", t_zero_pares)
+    controle("carimbo: converte ISO e recusa texto invalido", t_carimbo_iso)
+
+    if falhas_st:
+        print(f"resolve_fontes: {falhas_st} controle(s) falharam")
+        return 1
+    print("resolve_fontes: selftest verde")
+    return 0
 
 
 def _valor(argv, flag, padrao=""):
@@ -52,56 +309,79 @@ def _valor(argv, flag, padrao=""):
     return padrao
 
 
-def _autoteste():
-    falhas_st = 0
+def _pares_de(argv):
+    arq = _valor(argv, "--pares")
+    if arq:
+        return Path(arq).read_text(encoding="utf-8").splitlines()
+    return pares_da_imagem()
 
-    def controle(nome, ok):
-        nonlocal falhas_st
-        print(f"selftest {nome}: {'ok' if ok else 'FALHOU'}")
-        if not ok:
-            falhas_st += 1
 
-    with tempfile.TemporaryDirectory() as tmp:
-        apt = Path(tmp) / "apt-falso"
-        apt.write_text("#!/bin/sh\ncase \"$*\" in\n  *falha*) exit 1 ;;\nesac\nexit 0\n", encoding="utf-8")
-        apt.chmod(0o755)
-        destino = str(tmp)
-        r, f, m = resolver(["ok=1.0", "ok2=2.0"], str(apt), destino)
-        controle("positivo: 100% dos pares resolvem", not f and len(r) == m == 2)
-        r, f, m = resolver(["ok=1.0", "falha=2.0"], str(apt), destino)
-        controle("negativo: um par que nao resolve reprova (menos de 100%)", bool(f) and len(r) == 1 and m == 2)
-        r, f, m = resolver([], str(apt), destino)
-        controle("varredura vazia (zero pares) reprova", m == 0)
-
-    if falhas_st:
-        print(f"resolve_fontes: {falhas_st} controle(s) falharam")
-        return 1
-    print("resolve_fontes: selftest verde")
-    return 0
+def pares_da_imagem():
+    saida = subprocess.run(
+        ["dpkg-query", "-W", "-f=${source:Package}=${source:Version}\n"],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    return saida.splitlines()
 
 
 def main(argv):
     if argv == ["--selftest"]:
         return _autoteste()
+    if argv[:1] == ["--converter-iso"] and len(argv) == 2:
+        carimbo = carimbo_de_iso(argv[1])
+        if not carimbo:
+            print(f"FALHOU: data de criacao ilegivel: {argv[1]!r} (GL-40)", file=sys.stderr)
+            return 1
+        print(carimbo)
+        return 0
+    if argv[:1] == ["--conferir"] and len(argv) >= 2:
+        pares = [p for p in _pares_de(argv) if p.strip()]
+        if not pares:
+            print("FALHOU: zero pares na imagem (GL-40)", file=sys.stderr)
+            return 1
+        erros = conferir_copia(pares, argv[1])
+        print(f"copia conferida: {len(pares)} pares pela lista da imagem")
+        if erros:
+            print("FALHOU: " + "; ".join(erros), file=sys.stderr)
+            return 1
+        return 0
     onda = _valor(argv, "--onda")
     if not onda:
-        print("uso: resolve_fontes.py --onda <ONDA_STAMP> [--pares <arquivo>] [--destino <dir>] [--sem-preparo]", file=sys.stderr)
+        print("uso: resolve_fontes.py --onda <ONDA> [--carimbo-build C] [--carimbo-base C] [--pares A] "
+              "[--destino D] [--sources-dir S] [--apt X] [--espera N] [--tentativas N] | --conferir D | "
+              "--converter-iso T | --selftest", file=sys.stderr)
         return 2
-    pares_arq = _valor(argv, "--pares")
-    pares = Path(pares_arq).read_text(encoding="utf-8").splitlines() if pares_arq else pares_da_imagem()
-    if not [p for p in pares if p.strip()]:
+    pares = [p for p in _pares_de(argv) if p.strip()]
+    if not pares:
         print("FALHOU: zero pares (pacote-fonte, versao): nada a resolver (GL-40)", file=sys.stderr)
         return 1
+    build = _valor(argv, "--carimbo-build") or None
+    base = _valor(argv, "--carimbo-base") or None
+    r = resolver_c1(
+        pares, _valor(argv, "--apt", "apt-get"), _valor(argv, "--destino", os.getcwd()),
+        _valor(argv, "--sources-dir", "/etc/apt/sources.list.d"), onda, build=build, base=base,
+        espera=int(_valor(argv, "--espera", "30")), tentativas=int(_valor(argv, "--tentativas", "3")),
+    )
+    res = r["resolvidos"]
+
+    def lista(passada):
+        return ", ".join(sorted(p for p, v in res.items() if v[0] == passada)) or "nenhum"
+
     destino = _valor(argv, "--destino", os.getcwd())
-    apt = _valor(argv, "--apt", "apt-get")
-    if "--sem-preparo" not in argv:
-        sources_dir = Path(_valor(argv, "--sources-dir", "/etc/apt/sources.list.d"))
-        (sources_dir / "glintfx-snapshot-src.sources").write_text(DEB_SRC.format(onda=onda), encoding="utf-8")
-        subprocess.run([apt, "update"], check=True)
-    resolvidos, falhas, total = resolver(pares, apt, destino)
-    print(f"fontes resolvidas: {len(resolvidos)} de {total}")
-    if falhas:
-        print("FALHOU: pares sem fonte: " + ", ".join(falhas), file=sys.stderr)
+    total_bytes = sum(f.stat().st_size for f in Path(destino).iterdir() if f.is_file())
+    n_a = sum(1 for v in res.values() if v[0] == "A")
+    n_b1 = sum(1 for v in res.values() if v[0] == "B1")
+    n_b2 = sum(1 for v in res.values() if v[0] == "B2")
+    print(f"fontes resolvidas: {len(res)} de {r['total']}")
+    print(f"pelo snapshot da onda: {n_a}")
+    print(f"pelo snapshot do build ({build or 'sem carimbo'}): {n_b1} ({lista('B1')})")
+    print(f"pelo snapshot da base ({base or 'sem carimbo'}): {n_b2} ({lista('B2')})")
+    print(f"bytes: {total_bytes}")
+    if r["falhas"]:
+        print("FALHOU: pares sem fonte nas passadas: " + ", ".join(r["falhas"]), file=sys.stderr)
+        return 1
+    if len(res) != r["total"] or r["total"] == 0:
+        print(f"FALHOU: resolvidos {len(res)} de {r['total']} (exige N == M > 0, GL-40)", file=sys.stderr)
         return 1
     return 0
 

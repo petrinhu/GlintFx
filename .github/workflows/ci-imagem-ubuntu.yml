@@ -77,10 +77,16 @@ jobs:
             echo "FALHOU: onda, base ou sha do Dockerfile vazio (GL-40)" >&2
             exit 1
           fi
+          carimbo_build="$(date -u +%Y%m%dT%H%M%SZ)"
+          docker pull "$base" >/dev/null
+          criado="$(docker image inspect --format '{{.Created}}' "$base")"
+          carimbo_base="$(python3 tools/ci/imagem/ubuntu/resolve_fontes.py --converter-iso "$criado")"
           {
             echo "onda=$onda"
             echo "base=$base"
             echo "sha=$sha"
+            echo "carimbo_build=$carimbo_build"
+            echo "carimbo_base=$carimbo_base"
           } >> "$GITHUB_OUTPUT"
           echo "onda=$onda base=$base dockerfile_sha=$sha"
 
@@ -185,6 +191,37 @@ jobs:
         with:
           name: dpkg-imagem
           path: dpkg-imagem.txt
+          if-no-files-found: error
+
+      - name: Medir o C1 e guardar a copia das fontes (todo evento; N == M > 0 ou reprova)
+        env:
+          ONDA: ${{ steps.entrada.outputs.onda }}
+          CARIMBO_BUILD: ${{ steps.entrada.outputs.carimbo_build }}
+          CARIMBO_BASE: ${{ steps.entrada.outputs.carimbo_base }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/fontes-copia"
+          docker run --rm -e ONDA -e CARIMBO_BUILD -e CARIMBO_BASE \
+            -v "$GITHUB_WORKSPACE/fontes-copia:/copia" \
+            -v "$PWD/tools/ci/imagem/ubuntu:/t:ro" \
+            candidata:local \
+            sh -c 'python3 /t/resolve_fontes.py --onda "$ONDA" --carimbo-build "$CARIMBO_BUILD" --carimbo-base "$CARIMBO_BASE" --destino /copia'
+
+      - name: Subir o MANIFESTO das fontes (todo evento, para a leitura do C1)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fontes-manifesto
+          path: fontes-copia/MANIFESTO.txt
+          if-no-files-found: warn
+
+      - name: Subir a copia das fontes para o job de publicacao (so em push, 3 dias)
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fontes-copia
+          path: fontes-copia/
+          retention-days: 3
           if-no-files-found: error
 
       - name: Gravar a imagem para o job de publicacao (so em push)
@@ -315,7 +352,7 @@ jobs:
           PY
 
   publicar:
-    name: Publicar a imagem por digest (so em push)
+    name: Publicar a imagem e a copia das fontes por digest (so em push)
     needs: [construir, comparar]
     if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.comparar.result == 'success' }}
     runs-on: ubuntu-24.04
@@ -324,6 +361,17 @@ jobs:
       contents: read
       packages: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar a copia das fontes gravada pela construcao
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: fontes-copia
+          path: fontes-copia
+
       - name: Baixar a imagem gravada pela construcao
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -343,20 +391,55 @@ jobs:
           set -euo pipefail
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$ATOR" --password-stdin
 
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Resolver o fonte de 100% dos pares da imagem (zero reprova, condicao C5)
-        env:
-          ONDA: ${{ needs.construir.outputs.onda }}
+      - name: Conferir a copia das fontes antes de qualquer envio (zero reprova)
         run: |
           set -euo pipefail
-          docker run --rm -e ONDA="$ONDA" -v "$PWD/tools/ci/imagem/ubuntu:/t:ro" candidata:local \
-            sh -c 'python3 /t/resolve_fontes.py --onda "$ONDA"'
+          docker run --rm -v "$PWD/fontes-copia:/copia:ro" -v "$PWD/tools/ci/imagem/ubuntu:/t:ro" \
+            candidata:local sh -c 'python3 /t/resolve_fontes.py --conferir /copia'
 
-      - name: Publicar e ler o digest
+      - name: Montar a imagem de fontes (FROM scratch, so os arquivos da copia)
+        env:
+          ONDA: ${{ needs.construir.outputs.onda }}
+          FONTES: ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes
+        run: |
+          set -euo pipefail
+          printf 'FROM scratch\nCOPY . /fontes/\n' > "$RUNNER_TEMP/Dockerfile.fontes"
+          rotulo_id="$(docker image inspect candidata:local --format '{{.Id}}')"
+          tag="onda-$ONDA-${GITHUB_SHA:0:12}"
+          docker build --provenance=false --sbom=false -f "$RUNNER_TEMP/Dockerfile.fontes" \
+            --label "glintfx.source.of.tag=$tag" \
+            --label "glintfx.source.of.image-id=$rotulo_id" \
+            --label "glintfx.source.onda=$ONDA" \
+            --label "org.opencontainers.image.source=https://github.com/petrinhu/GlintFx" \
+            -t "$FONTES:$tag" fontes-copia
+          docker push "$FONTES:$tag"
+          repodigest="$(docker inspect --format '{{index .RepoDigests 0}}' "$FONTES:$tag")"
+          digest_fontes="${repodigest##*@}"
+          if ! printf '%s' "$digest_fontes" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "FALHOU: digest ilegivel da copia das fontes: $repodigest (GL-40)" >&2
+            exit 1
+          fi
+          echo "DIGEST_FONTES=$digest_fontes" >> "$GITHUB_ENV"
+          docker image rm -f "$FONTES:$tag" >/dev/null 2>&1 || true
+
+      - name: Ler a copia das fontes de volta pelo digest e comparar o MANIFESTO
+        env:
+          FONTES: ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes
+        run: |
+          set -euo pipefail
+          docker pull "$FONTES@$DIGEST_FONTES" >/dev/null
+          cid="$(docker create "$FONTES@$DIGEST_FONTES")"
+          docker cp "$cid:/fontes/MANIFESTO.txt" "$RUNNER_TEMP/manifesto-lido.txt"
+          docker rm "$cid" >/dev/null
+          lido="$(sha256sum "$RUNNER_TEMP/manifesto-lido.txt" | cut -c1-64)"
+          local_sha="$(sha256sum fontes-copia/MANIFESTO.txt | cut -c1-64)"
+          if [ -z "$lido" ] || [ "$lido" != "$local_sha" ]; then
+            echo "FALHOU: o MANIFESTO lido do envio ($lido) nao e o da copia ($local_sha) (GL-40)" >&2
+            exit 1
+          fi
+          echo "copia de fontes conferida pelo digest $DIGEST_FONTES"
+
+      - name: Publicar a imagem principal e ler o digest
         env:
           ONDA: ${{ needs.construir.outputs.onda }}
         run: |
@@ -370,6 +453,35 @@ jobs:
             echo "FALHOU: digest ilegivel: $repodigest (GL-40)" >&2
             exit 1
           fi
-          linha="imagem: $tag@$digest"
-          echo "$linha"
-          echo "- imagem pronta do Ubuntu (F1, para a F2 no ci.yml): \`$linha\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "DIGEST_PRINCIPAL=$digest" >> "$GITHUB_ENV"
+
+      - name: Marcar a copia das fontes com a tag sha256-<digest da imagem> e conferir que o digest nao mudou
+        env:
+          FONTES: ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes
+        run: |
+          set -euo pipefail
+          hex="${DIGEST_PRINCIPAL#sha256:}"
+          id_fontes="$(docker image inspect --format '{{.Id}}' "$FONTES@$DIGEST_FONTES")"
+          docker tag "$id_fontes" "$FONTES:sha256-$hex"
+          docker push "$FONTES:sha256-$hex"
+          lido="$(docker inspect --format '{{index .RepoDigests 0}}' "$FONTES:sha256-$hex")"
+          if [ "${lido##*@}" != "$DIGEST_FONTES" ]; then
+            echo "FALHOU: o digest da tag sha256-$hex (${lido##*@}) nao e o da copia ($DIGEST_FONTES) (GL-40)" >&2
+            exit 1
+          fi
+          echo "FONTES_TAG_SHA256=sha256-$hex" >> "$GITHUB_ENV"
+
+      - name: Escrever as duas linhas de digest no resumo
+        env:
+          IMAGEM: ghcr.io/petrinhu/glintfx-ci-ubuntu
+          FONTES: ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes
+          ONDA: ${{ needs.construir.outputs.onda }}
+        run: |
+          set -euo pipefail
+          bytes="$(du -sb fontes-copia | cut -f1)"
+          echo "imagem: $IMAGEM:onda-$ONDA-${GITHUB_SHA:0:12}@$DIGEST_PRINCIPAL"
+          echo "fontes: $FONTES:$FONTES_TAG_SHA256@$DIGEST_FONTES (bytes: $bytes)"
+          {
+            echo "- imagem pronta do Ubuntu (F1, para a F2 no ci.yml): \`imagem: $IMAGEM:onda-$ONDA-${GITHUB_SHA:0:12}@$DIGEST_PRINCIPAL\`"
+            echo "- copia privada das fontes: \`fontes: $FONTES:$FONTES_TAG_SHA256@$DIGEST_FONTES\` (bytes: $bytes)"
+          } >> "$GITHUB_STEP_SUMMARY"

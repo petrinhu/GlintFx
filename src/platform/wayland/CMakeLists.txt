@@ -84,6 +84,8 @@ target_sources(glintfx_library PRIVATE
     mouse_button_count.cpp
     drawn_arrow.cpp
     default_cursor.cpp
+    pointer_event_router.cpp
+    pointer_adapter.cpp
     frame_callback_sequence.cpp
     connection_failure.cpp
     bounded_output_wait.cpp

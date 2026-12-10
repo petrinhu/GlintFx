@@ -9306,6 +9306,22 @@ target_sources(renderer_2d_facade_atlas_test PRIVATE
 )
 target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
+# Selftests of the Ubuntu image scripts (C1 and copy of the sources, CLO conditions C2-C5). Each
+# selftest runs with a fake apt and a fake copy in a temporary directory; no network, no image.
+add_test(
+    NAME resolve_fontes_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
+)
+set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+
+add_test(
+    NAME confere_fonte_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/confere_fonte.py" --selftest
+)
+set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -9342,19 +9358,3 @@ endforeach()
 if(GLINTFX_FUZZ)
     add_subdirectory(fuzz)
 endif()
-
-# Selftests of the Ubuntu image scripts (C1 and copy of the sources, CLO conditions C2-C5). Each
-# selftest runs with a fake apt and a fake copy in a temporary directory; no network, no image.
-add_test(
-    NAME resolve_fontes_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
-)
-set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
-
-add_test(
-    NAME confere_fonte_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/confere_fonte.py" --selftest
-)
-set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)

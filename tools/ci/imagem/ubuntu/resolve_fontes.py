@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 NOME_SRC = "glintfx-snapshot-src.sources"
@@ -55,12 +56,15 @@ def _sha256(caminho):
     return h.hexdigest()
 
 
-def _preparar(sources_dir, carimbo, apt, espera, tentativas):
-    """Grava o deb-src do carimbo e roda apt update, com novas tentativas. True se fechou."""
+def _preparar(sources_dir, carimbo, apt, espera, tentativas, tempo_limite=600):
+    """Grava o deb-src do carimbo e roda apt update, com novas tentativas e limite de tempo. True se fechou."""
     (Path(sources_dir) / NOME_SRC).write_text(DEB_SRC.format(carimbo=carimbo), encoding="utf-8")
     for t in range(tentativas):
-        if subprocess.run([apt, "-o", "Acquire::Retries=5", "update"]).returncode == 0:
-            return True
+        try:
+            if subprocess.run([apt, "-o", "Acquire::Retries=5", "update"], timeout=tempo_limite).returncode == 0:
+                return True
+        except subprocess.TimeoutExpired:
+            pass
         if t < tentativas - 1:
             time.sleep(espera)
     return False
@@ -75,16 +79,31 @@ def _arquivos_do_par(par, destino):
                   if f.startswith(prefixo) and len(f) > len(prefixo) and f[len(prefixo)] in ".-")
 
 
-def _baixar(par, apt, destino, tentativas, espera):
-    """Baixa o fonte de um par. Devolve a lista de arquivos, ou None se nenhuma tentativa serviu."""
+def _tentar_par(par, apt, destino, tentativas, espera, tempo_limite, prazo):
+    """Baixa o fonte de um par. Devolve (arquivos, motivo): arquivos None se nenhuma tentativa serviu.
+    Cada tentativa tem tempo limite; o prazo total (instante monotonic) corta as tentativas restantes."""
+    motivo = "sem tentativa"
     for t in range(tentativas):
-        rc = subprocess.run([apt, "-o", "Acquire::Retries=5", "source", "--download-only", par], cwd=destino).returncode
-        if rc == 0:
-            arquivos = _arquivos_do_par(par, destino)
-            return arquivos or None
+        if time.monotonic() >= prazo:
+            return None, "prazo total esgotado antes desta tentativa"
+        try:
+            rc = subprocess.run(
+                [apt, "-o", "Acquire::Retries=5", "source", "--download-only", par],
+                cwd=destino, timeout=tempo_limite,
+            ).returncode
+        except subprocess.TimeoutExpired:
+            rc, motivo = None, f"tempo limite de {tempo_limite}s na tentativa {t + 1}"
+        else:
+            if rc == 0:
+                arquivos = _arquivos_do_par(par, destino)
+                if arquivos:
+                    return arquivos, ""
+                motivo = "apt terminou sem arquivo de fonte"
+            else:
+                motivo = f"apt source saiu com rc {rc} na tentativa {t + 1}"
         if t < tentativas - 1:
             time.sleep(espera)
-    return None
+    return None, motivo
 
 
 def _escrever_manifesto(destino, resolvidos):
@@ -96,11 +115,15 @@ def _escrever_manifesto(destino, resolvidos):
     (Path(destino) / MANIFESTO).write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
 
-def resolver_c1(pares, apt, destino, sources_dir, onda, build=None, base=None, espera=30, tentativas=3):
-    """Baixa o fonte de cada par pelas passadas (A, B1, B2), grava MANIFESTO.txt em destino.
-    Devolve {resolvidos: {par: (passada, carimbo, [arquivos])}, falhas: [par], total: M}."""
+def resolver_c1(pares, apt, destino, sources_dir, onda, build=None, base=None, espera=30, tentativas=3,
+                tempo_limite=240, paralelo=4, prazo=3600, saida=None):
+    """Baixa o fonte de cada par pelas passadas (A, B1, B2), em paralelo, grava MANIFESTO.txt em destino.
+    tempo_limite: segundos por tentativa de um par. prazo: segundos para a rodada inteira (depois disso,
+    o que faltar reprova com motivo). saida: funcao que recebe cada linha de progresso (None: silencioso).
+    Devolve {resolvidos: {par: (passada, carimbo, [arquivos])}, falhas: [par], motivos: {par: motivo}, total: M}."""
     unicos = sorted({p.strip() for p in pares if p.strip()})
-    resolvidos = {}
+    limite = time.monotonic() + prazo
+    resolvidos, motivos = {}, {}
     pendentes = list(unicos)
     passadas = [("A", onda)]
     if build:
@@ -111,17 +134,30 @@ def resolver_c1(pares, apt, destino, sources_dir, onda, build=None, base=None, e
         if not pendentes:
             break
         if not _preparar(sources_dir, carimbo, apt, espera, tentativas):
+            for par in pendentes:
+                motivos[par] = f"apt update do snapshot {carimbo} falhou"
             continue
         faltaram = []
-        for par in pendentes:
-            arquivos = _baixar(par, apt, destino, tentativas, espera)
-            if arquivos is None:
-                faltaram.append(par)
-            else:
-                resolvidos[par] = (passada, carimbo, arquivos)
-        pendentes = faltaram
+        with ThreadPoolExecutor(max_workers=max(1, paralelo)) as pool:
+            feitos = {pool.submit(_tentar_par, par, apt, destino, tentativas, espera, tempo_limite, limite): par
+                      for par in pendentes}
+            for k, futuro in enumerate(as_completed(feitos), start=1):
+                par = feitos[futuro]
+                arquivos, motivo = futuro.result()
+                if arquivos is None:
+                    faltaram.append(par)
+                    motivos[par] = motivo
+                    estado = f"falhou: {motivo}"
+                else:
+                    resolvidos[par] = (passada, carimbo, arquivos)
+                    motivos.pop(par, None)
+                    estado = "ok"
+                if saida:
+                    saida(f"fonte {k} de {len(pendentes)} na passada {passada}: {par} {estado}")
+        pendentes = sorted(faltaram)
     _escrever_manifesto(destino, resolvidos)
-    return {"resolvidos": resolvidos, "falhas": sorted(pendentes), "total": len(unicos)}
+    return {"resolvidos": resolvidos, "falhas": sorted(pendentes),
+            "motivos": {p: motivos.get(p, "") for p in pendentes}, "total": len(unicos)}
 
 
 def conferir_copia(pares, destino):
@@ -151,6 +187,71 @@ def conferir_copia(pares, destino):
         elif not any(arq.endswith(".dsc") for _, arq in por_par[par]):
             erros.append(f"par sem .dsc na copia: {par}")
     return erros
+
+
+APT_REDE = """#!PYEXE
+import json, os, sys, urllib.request
+cfg = json.load(open(os.environ["FAKE_CFG"]))
+args = sys.argv[1:]
+if "update" in args:
+    sys.exit(0)
+par = args[args.index("source") + 2]
+nome, versao = par.split("=")
+modo = cfg["modos"].get(nome, "ok")
+try:
+    urllib.request.urlopen(cfg["base"] + "/" + modo + "/" + nome, timeout=60).read()
+except Exception as exc:
+    print("rede: " + str(exc), file=sys.stderr)
+    sys.exit(1)
+open(nome + "_" + versao + ".dsc", "w").write("dsc " + nome)
+open(nome + "_" + versao + ".orig.tar.xz", "w").write("tar " + nome)
+sys.exit(0)
+"""
+
+
+def _servidor_falso():
+    """Servidor HTTP local: /pendura/* nao responde a tempo, /503/* devolve 503, o resto 200."""
+    import http.server
+    import threading
+
+    class Manipulador(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path.startswith("/pendura/"):
+                time.sleep(5)
+                self.send_response(200)
+                self.end_headers()
+                return
+            if self.path.startswith("/503/"):
+                self.send_response(503)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"fonte")
+
+        def log_message(self, *args):
+            pass
+
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Manipulador)
+    httpd.daemon_threads = True
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
+
+
+def _ambiente_rede(tmp, base, modos):
+    """Apt de rede falso apontado para o servidor local. Devolve (apt, sources, destino)."""
+    raiz = Path(tmp)
+    apt = raiz / "apt-rede"
+    cfg = raiz / "cfg-rede.json"
+    sources = raiz / "src"
+    sources.mkdir(exist_ok=True)
+    dest = raiz / "copia-rede"
+    dest.mkdir(exist_ok=True)
+    apt.write_text(APT_REDE.replace("PYEXE", sys.executable), encoding="utf-8")
+    apt.chmod(0o755)
+    cfg.write_text(json.dumps({"base": base, "modos": modos}), encoding="utf-8")
+    os.environ["FAKE_CFG"] = str(cfg)
+    return str(apt), str(sources), str(dest)
 
 
 def _autoteste():
@@ -282,6 +383,50 @@ def _autoteste():
         return carimbo_de_iso("2026-11-20T12:00:00.123456789Z") == "20261120T120000Z" \
             and carimbo_de_iso("") is None and carimbo_de_iso("lixo") is None
 
+    def t_pendura_respeita_tempo_limite():
+        with tempfile.TemporaryDirectory() as tmp:
+            httpd, base = _servidor_falso()
+            try:
+                apt, src, dest = _ambiente_rede(tmp, base, {"lento": "pendura"})
+                ini = time.monotonic()
+                r = resolver_c1(["lento=1.0"], apt, dest, src, ONDA, espera=0, tentativas=2, tempo_limite=1)
+                dur = time.monotonic() - ini
+            finally:
+                httpd.shutdown()
+            return r["falhas"] == ["lento=1.0"] and dur < 15 and "tempo" in r["motivos"]["lento=1.0"]
+
+    def t_503_reprova_com_motivo():
+        with tempfile.TemporaryDirectory() as tmp:
+            httpd, base = _servidor_falso()
+            try:
+                apt, src, dest = _ambiente_rede(tmp, base, {"quebrado": "503"})
+                r = resolver_c1(["quebrado=1.0"], apt, dest, src, ONDA, espera=0, tentativas=2, tempo_limite=10)
+            finally:
+                httpd.shutdown()
+            return r["falhas"] == ["quebrado=1.0"] and bool(r["motivos"].get("quebrado=1.0"))
+
+    def t_paralelo_e_progresso():
+        with tempfile.TemporaryDirectory() as tmp:
+            httpd, base = _servidor_falso()
+            try:
+                apt, src, dest = _ambiente_rede(tmp, base, {})
+                linhas = []
+                r = resolver_c1(["a=1.0", "b=2.0", "c=3.0"], apt, dest, src, ONDA, espera=0, tentativas=1,
+                                tempo_limite=10, paralelo=3, saida=linhas.append)
+            finally:
+                httpd.shutdown()
+            return not r["falhas"] and len(r["resolvidos"]) == 3 and sum(1 for l in linhas if " de 3" in l) == 3
+
+    def t_prazo_total_reprova_com_motivo():
+        with tempfile.TemporaryDirectory() as tmp:
+            httpd, base = _servidor_falso()
+            try:
+                apt, src, dest = _ambiente_rede(tmp, base, {})
+                r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0, tentativas=1, tempo_limite=10, prazo=0)
+            finally:
+                httpd.shutdown()
+            return r["falhas"] == ["a=1.0"] and "prazo" in r["motivos"]["a=1.0"]
+
     controle("positivo: 100% dos pares resolvem na onda", t_positivo)
     controle("retry: um erro transitorio e resolvido na nova tentativa", t_retry)
     controle("passada B1: par fora da onda resolve pelo snapshot do build", t_passada_build)
@@ -293,6 +438,10 @@ def _autoteste():
     controle("conferir reprova par da imagem sem entrada no MANIFESTO", t_conferir_par_fora_do_manifesto)
     controle("zero pares: total 0 (reprova no CLI, GL-40)", t_zero_pares)
     controle("carimbo: converte ISO e recusa texto invalido", t_carimbo_iso)
+    controle("tempo limite: uma tentativa que pendura nao trava o passo", t_pendura_respeita_tempo_limite)
+    controle("503 do snapshot: reprova o par com motivo, sem travar", t_503_reprova_com_motivo)
+    controle("paralelo: tres pares em paralelo, um progresso por par", t_paralelo_e_progresso)
+    controle("prazo total: esgotado, reprova cada par pendente com o motivo", t_prazo_total_reprova_com_motivo)
 
     if falhas_st:
         print(f"resolve_fontes: {falhas_st} controle(s) falharam")
@@ -348,7 +497,8 @@ def main(argv):
     onda = _valor(argv, "--onda")
     if not onda:
         print("uso: resolve_fontes.py --onda <ONDA> [--carimbo-build C] [--carimbo-base C] [--pares A] "
-              "[--destino D] [--sources-dir S] [--apt X] [--espera N] [--tentativas N] | --conferir D | "
+              "[--destino D] [--sources-dir S] [--apt X] [--espera N] [--tentativas N] "
+              "[--tempo-limite S] [--paralelo N] [--prazo S] | --conferir D | "
               "--converter-iso T | --selftest", file=sys.stderr)
         return 2
     pares = [p for p in _pares_de(argv) if p.strip()]
@@ -361,6 +511,9 @@ def main(argv):
         pares, _valor(argv, "--apt", "apt-get"), _valor(argv, "--destino", os.getcwd()),
         _valor(argv, "--sources-dir", "/etc/apt/sources.list.d"), onda, build=build, base=base,
         espera=int(_valor(argv, "--espera", "30")), tentativas=int(_valor(argv, "--tentativas", "3")),
+        tempo_limite=int(_valor(argv, "--tempo-limite", "240")), paralelo=int(_valor(argv, "--paralelo", "4")),
+        prazo=int(_valor(argv, "--prazo", "3600")),
+        saida=lambda linha: print(linha, flush=True),
     )
     res = r["resolvidos"]
 
@@ -378,7 +531,8 @@ def main(argv):
     print(f"pelo snapshot da base ({base or 'sem carimbo'}): {n_b2} ({lista('B2')})")
     print(f"bytes: {total_bytes}")
     if r["falhas"]:
-        print("FALHOU: pares sem fonte nas passadas: " + ", ".join(r["falhas"]), file=sys.stderr)
+        detalhe = "; ".join(f"{p} ({r['motivos'].get(p) or 'sem motivo'})" for p in r["falhas"])
+        print("FALHOU: pares sem fonte nas passadas: " + detalhe, file=sys.stderr, flush=True)
         return 1
     if len(res) != r["total"] or r["total"] == 0:
         print(f"FALHOU: resolvidos {len(res)} de {r['total']} (exige N == M > 0, GL-40)", file=sys.stderr)

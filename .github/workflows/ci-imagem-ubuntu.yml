@@ -205,7 +205,7 @@ jobs:
             -v "$GITHUB_WORKSPACE/fontes-copia:/copia" \
             -v "$PWD/tools/ci/imagem/ubuntu:/t:ro" \
             candidata:local \
-            sh -c 'python3 /t/resolve_fontes.py --onda "$ONDA" --carimbo-build "$CARIMBO_BUILD" --carimbo-base "$CARIMBO_BASE" --destino /copia'
+            sh -c 'python3 /t/resolve_fontes.py --onda "$ONDA" --carimbo-build "$CARIMBO_BUILD" --carimbo-base "$CARIMBO_BASE" --destino /copia --paralelo 4 --tempo-limite 240 --prazo 3600'
 
       - name: Subir o MANIFESTO das fontes (todo evento, para a leitura do C1)
         if: ${{ always() }}

@@ -261,6 +261,18 @@ Antes da 1.0 ainda se pode romper (GL-26), mas com custo para quem já escreveu 
 
 **[EMENDA 10/12/2026, revisão do consumidor]** **Precedência:** nome, campo, promessa ou vermelho antigo daqui até a seção 9 se lê pela seção 10 (`gltfx_key` é `gltfx_physical_key`; `synthesized` é `canceled`; `pointer_*` é `mouse_*`; `*_count` por passo é `*_this_step`). A 10.5 diz qual fatia prova cada promessa nova ou mudada.
 
+### 5.0 Tabela das cinco fatias (esquema v1 de PLAN-SCOPE-COLUMNS)
+
+Cada linha reúne só o que as subseções 5.2 a 5.6 e a seção 10.2 já dizem da fatia: os arquivos que ela cria ou muda, e os testes que ela promete. O que ainda não existe na árvore é ausência declarada em `tests/parity_absences.txt`, com o ID da fatia no TODO; a fatia que o cria a tira quando o caminho nasce. Onde a fatia não nomeia um teste par, a célula diz `—`.
+
+| # | Fatia | Nasce / muda | Prova | Par no portão |
+|---|---|---|---|---|
+| 1 | `INPUT-SEQUENCE-CORE` | `src/platform/input/CMakeLists.txt`, `tests/CMakeLists.txt` | `input_step_test` | — |
+| 2 | `WL-KEYBOARD` | `tests/container/keyboard_test.cpp`, `src/platform/wayland/CMakeLists.txt`, `tests/container/Containerfile`, `.github/workflows/ci.yml` | `keyboard_test` | — |
+| 3 | `WL-POINTER` | `src/platform/wayland/pointer_adapter.hpp`, `src/platform/wayland/pointer_adapter.cpp`, `tests/container/pointer_test.cpp` | `pointer_test` | — |
+| 4 | `WIN-INPUT` | `src/platform/win32/key_message.hpp`, `src/platform/win32/key_message.cpp`, `src/platform/win32/window_message_route.hpp`, `src/platform/win32/window_message_route.cpp`, `src/platform/win32/missed_key_release.hpp`, `src/platform/win32/missed_key_release.cpp`, `src/platform/win32/keys_down_before_focus.hpp`, `src/platform/win32/keys_down_before_focus.cpp`, `src/platform/win32/pointer_capture.hpp`, `src/platform/win32/pointer_capture.cpp` | — | — |
+| 5 | `INPUT-EVENTS` | `include/glintfx/platform/input/input_event.hpp`, `src/platform/input/input_facade.cpp`, `tests/parity/input_parity_test.cpp` | `input_parity_test` | — |
+
 ### 5.1 Ordem e paralelismo
 
 **[EMENDA 10/12/2026, ordem de WIN-INPUT]** Onde este plano diz `tests/input/**`, `add_subdirectory(input)` ou `CMakeLists.txt` de teste por trilho, leia: os testes ficam direto em `tests/`, e cada fatia tem o seu bloco contíguo em `tests/CMakeLists.txt`, o único registro de testes (`check_single_test_registry.py` reprova qualquer outro). Vale para núcleo, Wayland, Windows e API pública. Os arquivos e átomos de `WIN-INPUT` são os de `ordem-win-input.md`, que vence a 5.5.

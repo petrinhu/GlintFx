@@ -13655,3 +13655,16 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Pré-requisitos conferidos:** GP-EVDEV pede ARCH-PORTS e CORE-ERROR, ambos ✅. GP-MAP pede GP-EVDEV, e WIN-GAMEPAD pede GP-MAP: os dois vão junto. Nenhum depende de item que continua na W11c.
 - **Porta de mão única:** não.
 - **Reverter:** barato, porque é ordem de linhas e uma frase.
+
+## 10/12/2026 - 12:20 | Segunda revisão do CTO no núcleo de entrada, e aceite final com o main (D-WP1-0432)
+
+### D-WP1-0432 - Átomos 9, 11 e 12 consertados, tabela de janelas sem teto, e aceite com o main
+
+- **Quem decidiu:** o CTO, na segunda revisão do núcleo (`b16f0266`); o aceite final com o main, por ordem do líder em 10/12/2026, porque as duas rodadas acabaram. O conserto está descrito na seção 6 de `.trabalho/w9/ordem-nucleo.md`.
+- **Revisão:** os átomos 9 (`input_step`), 11 (`input_event_sequence`) e 12 (`motion_coalescer`) reprovados em `b16f0266`. O átomo 10 (`key_repeat_schedule`) aprovado. A fonte do 10 é a mensagem do líder; a seção 6 não o cita.
+- **Escolha:** `input_event_sequence` com duas listas do mesmo tamanho (a aberta e a fechada); `input_step` como único funil, dono de `held_inputs`, `motion_coalescer` e `input_event_sequence`; `input_target_table` cresce sem lançar, dobrando a partir de 64, e recusa só quando falta memória.
+- **Tabela de janelas sem teto:** não existe teto de 64 janelas. Um teto seria um limite público que ninguém decidiu. Quando falta memória, `bind` devolve `false` e a janela não abre com `out_of_memory`.
+- **Alternativas recusadas:** teto fixo de 64 janelas na tabela (limite público sem decisão do líder); deixar `events()` mostrar o estado vivo em vez do último `close` (quebra a I1 e o §10.3).
+- **Prova:** a regra e os casos vermelhos estão na seção 6.4 de `ordem-nucleo.md`. O aceite final é o que o líder registrou; a execução que o sustenta não foi conferida por mim nesta entrada.
+- **Porta de mão única:** não. A forma pública de `events()` e de `out_of_memory` já está no plano; a troca interna é barata.
+- **Reverter:** barato, porque cada átomo consertado é um commit separado, como manda a seção 6.5.

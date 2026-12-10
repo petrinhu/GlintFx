@@ -1374,6 +1374,14 @@ target_include_directories(input_target_table_test PRIVATE "${PROJECT_SOURCE_DIR
 target_sources(input_target_table_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
 )
+glintfx_add_test(input_step_test)
+target_include_directories(input_step_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_step_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+)
 
 # C-OPT (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md GL-17/
 # GL-19/GL-20/GL-26/GL-40): the append-only graphics-option registry

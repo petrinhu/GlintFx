@@ -63,3 +63,15 @@ GLINTFX_TEST(unknown_key_beyond_1024_is_listed_but_not_tracked) {
     GLINTFX_CHECK(!held.press(key_slot{gltfx_physical_key::unknown, 1024}));
     GLINTFX_CHECK(!held.release(key_slot{gltfx_physical_key::unknown, 1024}));
 }
+
+GLINTFX_TEST(is_down_reports_what_is_held) {
+    held_inputs held;
+    GLINTFX_CHECK(!held.is_down(key_slot{gltfx_physical_key::letter_a, 0}));
+    GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::letter_a, 0}));
+    GLINTFX_CHECK(held.is_down(key_slot{gltfx_physical_key::letter_a, 0}));
+    GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::unknown, 0x10}));
+    GLINTFX_CHECK(held.is_down(key_slot{gltfx_physical_key::unknown, 0x10}));
+    const button_slot seventh{static_cast<gltfx_mouse_button>(7), 0x116};
+    GLINTFX_CHECK(held.press(seventh));
+    GLINTFX_CHECK(held.is_down(seventh));
+}

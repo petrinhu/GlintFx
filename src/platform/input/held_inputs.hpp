@@ -21,6 +21,10 @@ class held_inputs {
     [[nodiscard]] bool press(button_slot slot) noexcept;
     [[nodiscard]] bool release(button_slot slot) noexcept;
 
+    // Whether the key or the button is held at this moment.
+    [[nodiscard]] bool is_down(key_slot slot) const noexcept;
+    [[nodiscard]] bool is_down(button_slot slot) const noexcept;
+
     // The modifiers held now, one bit each, as held_modifier_keys of gltfx_input_event.
     [[nodiscard]] std::uint8_t modifier_bits() const noexcept;
 

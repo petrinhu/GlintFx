@@ -34,6 +34,11 @@ bool set_in(std::array<std::uint64_t, Words> &bits, std::uint32_t index, bool on
     return set_bit(bits[index / 64U], index % 64U, on);
 }
 
+template <std::size_t Words>
+bool bit_of(const std::array<std::uint64_t, Words> &bits, std::uint32_t index) noexcept {
+    return ((bits[index / 64U] >> (index % 64U)) & 1U) != 0U;
+}
+
 } // namespace
 
 bool held_inputs::press(key_slot slot) noexcept { return change_key(slot, true); }
@@ -43,6 +48,26 @@ bool held_inputs::release(key_slot slot) noexcept { return change_key(slot, fals
 bool held_inputs::press(button_slot slot) noexcept { return change_button(slot, true); }
 
 bool held_inputs::release(button_slot slot) noexcept { return change_button(slot, false); }
+
+bool held_inputs::is_down(key_slot slot) const noexcept {
+    if (slot.key != gltfx_physical_key::unknown) {
+        return bit_of(m_known_keys, static_cast<std::uint32_t>(slot.key));
+    }
+    if (slot.native_code >= kTrackedNativeLimit) {
+        return false;
+    }
+    return bit_of(m_unknown_keys, slot.native_code);
+}
+
+bool held_inputs::is_down(button_slot slot) const noexcept {
+    if (slot.button != gltfx_mouse_button::none) {
+        return ((m_known_buttons >> static_cast<std::uint32_t>(slot.button)) & 1U) != 0U;
+    }
+    if (slot.native_code >= kTrackedNativeLimit) {
+        return false;
+    }
+    return bit_of(m_unknown_buttons, slot.native_code);
+}
 
 std::uint8_t held_inputs::modifier_bits() const noexcept { return m_modifier_bits; }
 

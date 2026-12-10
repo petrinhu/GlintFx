@@ -3248,6 +3248,31 @@ if(UNIX)
     target_link_directories(wayland_cursor_shape_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
     target_link_libraries(wayland_cursor_shape_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
     target_compile_options(wayland_cursor_shape_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-POINTER atom 10 (ordem-wl-entrada.md section 2.2): the default cursor against the
+    # protocol fake, in its own private socket. Same sources as the cursor-shape test, plus
+    # default_cursor and the drawn arrow it paints.
+    glintfx_add_test(wayland_default_cursor_test)
+    target_include_directories(wayland_default_cursor_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    glintfx_select_cursor_shape(wayland_default_cursor_test)
+    target_sources(wayland_default_cursor_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+    )
+    target_link_directories(wayland_default_cursor_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_default_cursor_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_default_cursor_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows

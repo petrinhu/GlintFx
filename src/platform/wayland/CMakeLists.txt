@@ -63,7 +63,12 @@
 
 glintfx_add_wayland_xdg_shell_binding(glintfx_library)
 
+# WL-POINTER atom 11: the cursor-shape variant is chosen here by the XML on this machine
+# (GlintfxWaylandProtocols.cmake); the library never checks it with #if.
+glintfx_select_cursor_shape(glintfx_library)
+
 target_sources(glintfx_library PRIVATE
+    ${GLINTFX_CURSOR_SHAPE_SOURCE}
     display_adapter.cpp
     global_catalog.cpp
     selected_display_adapter_check.cpp
@@ -78,6 +83,7 @@ target_sources(glintfx_library PRIVATE
     pointer_frame.cpp
     mouse_button_count.cpp
     drawn_arrow.cpp
+    default_cursor.cpp
     frame_callback_sequence.cpp
     connection_failure.cpp
     bounded_output_wait.cpp

@@ -9308,12 +9308,20 @@ target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY
 
 # Selftests of the Ubuntu image scripts (C1 and copy of the sources, CLO conditions C2-C5). Each
 # selftest runs with a fake apt and a fake copy in a temporary directory; no network, no image.
-add_test(
-    NAME resolve_fontes_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
-)
-set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+# resolve_fontes_selftest is Linux-only by design: its fake apt is a script with a shebang
+# (Windows does not run it) and resolve_fontes.py uses os.killpg (POSIX only). The ubuntu image
+# is the only place where apt exists. Declared absence on Windows, same pattern as
+# win32_runner_probe_test above; the configure log says so, and the Linux legs of ci.yml run it.
+if(UNIX)
+    add_test(
+        NAME resolve_fontes_selftest
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
+    )
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+else()
+    message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
+endif()
 
 add_test(
     NAME confere_fonte_selftest

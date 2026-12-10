@@ -439,6 +439,25 @@ void run_cells(std::span<const check_cell> cells, table_count &count) {
 
 } // namespace
 
+// R11 (docs/api-conventions.md): gltfx_light_tint() reads the vertices and the lights only during
+// the call. The consumer overwrites both buffers after the call returns; a later call with its own
+// input must answer for that input, never for what the earlier call read.
+GLINTFX_TEST(light_tint_a_later_call_does_not_reread_the_spans_of_an_earlier_one) {
+    std::array<gltfx_vec2_world, 1> first_vertices{gltfx_vec2_world{.x = 5.0, .y = 0.0}};
+    std::array<gltfx_light_source_2d, 1> first_lights{lamp(0.0, 0.0, gltfx_light_falloff::linear)};
+    std::array<gltfx_rgba, 1> first_tints{k_untouched};
+    GLINTFX_CHECK(gltfx_light_tint(first_vertices, first_lights, k_dark, first_tints).has_value());
+    expect_rgba(first_tints[0], grey(0.5F));
+    first_vertices[0] = {.x = 90.0, .y = 90.0};
+    first_lights[0] = lamp(-50.0, 50.0, gltfx_light_falloff::smooth);
+    const std::array<gltfx_vec2_world, 1> later_vertices{gltfx_vec2_world{.x = 0.0, .y = 0.0}};
+    const std::array<gltfx_light_source_2d, 1> later_lights{
+        lamp(0.0, 0.0, gltfx_light_falloff::linear)};
+    std::array<gltfx_rgba, 1> later_tints{k_untouched};
+    GLINTFX_CHECK(gltfx_light_tint(later_vertices, later_lights, k_dark, later_tints).has_value());
+    expect_rgba(later_tints[0], grey(1.0F));
+}
+
 GLINTFX_TEST(light_tint_closed_table_of_the_input_check) {
     table_count count;
     run_cells(room_and_vertex_cells(), count);

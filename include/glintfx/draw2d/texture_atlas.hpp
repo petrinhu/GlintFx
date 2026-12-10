@@ -8,6 +8,7 @@
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/image_view.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/texture_2d.hpp>
 #include <glintfx/draw2d/texture_2d_desc.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
@@ -172,6 +173,17 @@ struct gltfx_texture_atlas_desc {
 struct gltfx_atlas_paint {
     gltfx_atlas_slot slot{};
     gltfx_texture_mirror mirror = gltfx_texture_mirror::none;
+    gltfx_rgba tint{1.0F, 1.0F, 1.0F, 1.0F};
+};
+
+// What draw_atlas_nine_patch() (renderer_2d.hpp) paints with: the receipt of the image, the
+// mirroring, the nine-patch frame (the same gltfx_nine_patch that draw_nine_patch() takes) and the
+// tint. The region is not here: it is read from the receipt at the call. Trivial value, 120 bytes;
+// its layout is tested (texture_atlas_facade_test, G6).
+struct gltfx_atlas_nine_patch_paint {
+    gltfx_atlas_slot slot{};
+    gltfx_texture_mirror mirror = gltfx_texture_mirror::none;
+    gltfx_nine_patch patch{};
     gltfx_rgba tint{1.0F, 1.0F, 1.0F, 1.0F};
 };
 

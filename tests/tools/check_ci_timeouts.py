@@ -101,6 +101,11 @@ CLASSES = {
     "compilacao": 150,
     "estatica_windows": 65,
     "dependente": 45,
+    # CI-IMAGEM-UBUNTU F1 (plano do CTO, secao 2; ordem do lider de 09/12/2026):
+    # construir e publicar a imagem pronta do preparo Ubuntu. A instalacao pelo
+    # snapshot leva ate' 79 min e o snapshot devolve 503; a classe compilacao nao
+    # serve, porque o teto dela volta a cair na F3.
+    "imagem": 150,
 }
 
 # Classe sentinela: trabalho com `uses:` de nivel de trabalho (reusable
@@ -112,6 +117,12 @@ REUSABLE_MARK = "reutilizavel"
 # aparecer aqui e' tratado como "nao classificado" e reprova - nunca
 # como "fora de escopo, ignorar".
 EXPECTED = {
+    "ci-imagem-ubuntu.yml": {
+        "construir": "imagem",
+        "referencia": "imagem",
+        "comparar": "curta",
+        "publicar": "imagem",
+    },
     "ci.yml": {
         "mudancas": "curta",
         "linux": "compilacao",
@@ -661,7 +672,8 @@ def selftest_arvore_real(dir_path):
     literal e' o mesmo tipo de numero que apodrece a cada job novo, e a
     unica forma honesta de o manter e' atualiza-lo NO MESMO commit que
     muda a contagem real, nunca depois. 21 em wpng1-windebug-split: o job
-    `windows-debug-varredura` (a varredura hostil sai do `windows-debug`)."""
+    `windows-debug-varredura` (a varredura hostil sai do `windows-debug`).
+    27 em CI-IMAGEM-UBUNTU F1: quatro jobs do workflow ci-imagem-ubuntu.yml."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
         return True
@@ -669,7 +681,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "23 job(s), 23 com teto declarado" not in saida:
+    if "27 job(s), 27 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

@@ -13594,6 +13594,115 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
   - no Wayland: tudo o que depende da K0, inclusive clique de ativação e roda sem foco no KWin. Nos outros compositores, nada é exercitado.
 - **Reverter:** barato.
 
+## 09/12/2026 - 10:24 | Ratificação do líder das decisões D-WP1-0399 a 0404 (N7b, moldura do atlas), e a escolha do líder de hoje, D-WP1-0405, das duas pontas da G2
+
+Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CTO de 09/12/2026, das 09:24:11 em diante). Ratificação: o líder, às 10:24 de 09/12/2026, com a frase verbatim *"Ratificar os seis (Recomendado)"*. Esta entrada é o registro da ratificação; o texto das decisões é o da ordem, reproduzido sem reescrita. Fato e inferência estão separados em cada item.
+
+### D-WP1-0399 - A regra de lote da moldura do atlas é a de `draw_nine_patch()` (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano), em modo autônomo (GL-34); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b (API, fachada e caminho).
+- **A pergunta:** a moldura do atlas segue a regra de lote de `draw_atlas_quad()` (peça que compartilha a chamada de desenho da sua imagem) ou a de `draw_nine_patch()` (só divide a chamada com outra moldura)?
+- **A escolha:** a de `draw_nine_patch()`. A moldura do atlas passa pelo mesmo corpo, sob o programa da moldura, e nunca divide a chamada de desenho com uma imagem do atlas.
+- **FATO:** a moldura vai ao lote sob `batch_state{frame_program.program, ...}` (`src/draw2d/gl_frame_output.cpp:87-92`), e as peças comuns sob `batch_state{program.program, ...}` (`:94-100`). Programa diferente abre outra chamada de desenho.
+- **FATO:** a regra de `draw_atlas_quad()` (`renderer_2d.hpp:787-789`, "shares that piece's draw call") seria falsa para a moldura.
+- **Porta de mão única:** não. É um texto de comentário e a ordem de um lote, e a implementação segue a mesma.
+- **Custo de reverter:** barato antes da N7b; depois, a regra de lote vira promessa pública.
+- **O que esta entrada não faz:** não muda o programa de nenhuma peça; a forma do parágrafo (recibo lido na chamada) segue a de `draw_atlas_quad()`.
+
+### D-WP1-0400 - A lista de arquivos da N7b cresce, só para comentário (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b.
+- **A pergunta:** a varredura dos irmãos de `draw_atlas_nine_patch()` (§3.1 da ordem) entra na N7b ou fica só escrita?
+- **A escolha:** entra. Dois arquivos ganham comentário com o texto exato do documento:
+  - `include/glintfx/draw2d/texture_atlas.hpp`: a inclusão de `nine_patch.hpp`, o tipo `gltfx_atlas_nine_patch_paint` depois de `gltfx_atlas_paint`, e os comentários de `:21-23`, `:58-60` e `:218-219`, com o texto do §2.3;
+  - `include/glintfx/draw2d/nine_patch.hpp`: só o comentário de `:13-14`, com o texto do §2.5. Nenhuma declaração.
+- **FATO:** as quatro edições só acrescentam nomes; nenhuma tira ou muda frase publicada (`docs/auditoria-api-nine-patch.md`, §2.3 e §2.5).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, um commit de comentário.
+- **O que esta entrada não faz:** não cria nenhuma declaração nova em `nine_patch.hpp`.
+
+### D-WP1-0401 - Os dois casos de lote entram no critério, como G11 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério de pronto.
+- **A escolha:** dois casos de lote entram no `renderer_2d_impl_test`, no molde dos de `draw_nine_patch()` (`tests/renderer_2d_impl_test.cpp:4511` e `:4537`), como a linha G11 do critério.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são casos de teste.
+
+### D-WP1-0402 - O caso do atlas de outro desenhador, movido, entra no critério, como G12 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério de pronto.
+- **A escolha:** um caso no molde do B3 (`tests/renderer_2d_impl_test.cpp:4615`) para o par `texture_not_open` × `texture_other_renderer`, cruzado no atlas.
+- **FATO:** sem esse caso, a linha `Proved by:` do `renderer_2d_impl_test`, que diz "except two", fica falsa.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, é caso de teste.
+
+### D-WP1-0403 - Errata da G3: a célula da fixtura sai da origem do atlas (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, G3.
+- **A escolha:** onde a G3 diz "célula em (x0, y0)", lê-se "imagem em (x0, y0), o canto que `region_of()` dá, que fica `margin_pixels` para dentro do canto da célula". A fórmula não muda: `((x0 + a + 0,5) / W; (x0 + b − 0,5) / W)`, com x0 o da imagem. A fixtura tem `margin_pixels` de pelo menos 1, e a célula não começa na origem. Soma-se a sabotagem (ii), com os limites calculados com o x0 da célula, sem a margem.
+- **FATO:** a margem da imagem no atlas está em `include/glintfx/draw2d/texture_atlas.hpp:27-29`, e o documento a cita em §7.
+- **Porta de mão única:** não. É mais exigente que a G3 original.
+- **Custo de reverter:** barato antes da N7b.
+
+### D-WP1-0404 - As chamadas de triângulos do atlas entram em `texture_atlas.hpp`, fechando a DIV-11 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, PR-8; fecha a DIV-11 da INBOX.
+- **A escolha:** as chamadas de triângulos do atlas entram nos comentários de `include/glintfx/draw2d/texture_atlas.hpp:58-60` e `:218-219`, na mesma edição da D-WP1-0400.
+- **FATO:** elas conferem o recibo (`renderer_2d.hpp:891-906`) e leem o interior do atlas (`src/draw2d/renderer_2d_facade_atlas.cpp:55-56` e `:70-71`).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, só comentário.
+- **O que esta entrada não faz:** não promete nada novo; só acrescenta nomes ao que já é feito.
+
+---
+
+**Gravação:** esta entrada, com as seis decisões acima, vai ao `DECISOES_AUTONOMAS.md` no commit da N7b, no fim do arquivo, depois de D-WP1-0398. O commit da N7b é a única escrita dela; este arquivo é só o rascunho.
+
+### D-WP1-0405 - A prova do atlas nine-patch vai em duas pontas: fachada (região e espelho) e impl (bytes) (decidida pelo líder em 09/12/2026, com a frase verbatim *"Em duas pontas (Recomendado)"*)
+
+- **Quem decidiu:** o líder, na pergunta de G2 do DEVE 4.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério G2 e G3.
+- **A escolha:** a ponta 1 fica em `tests/renderer_2d_facade_atlas_test.cpp` e prova que
+  `draw_atlas_nine_patch` entrega ao quadro a região de `region_of(slot)` (com x0 == 22, fora da
+  origem) e o espelho recebido, para os quatro espelhos; a ponta 2 fica em
+  `tests/renderer_2d_impl_test.cpp` e prova que os bytes são os de `draw_nine_patch` sobre a
+  mesma região. A G3 fica no impl com os valores decididos.
+- **FATO:** as sabotagens (i) "retângulo da célula no lugar de `region_of`" e (ii) "espelho
+  ignorado" reprovam o caso da fachada (`n7-logs/n7b/sab/run_facade.out`).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são casos de teste.
+
+### D-WP1-0407 - A Parte B do G9: a cena com empate é comparada com `atlas.texture()`, e a cena sem empate com a textura avulsa, com igualdade exata (decidida pelo líder em 09/12/2026, com a frase verbatim *"Referência certa (Recomendado)"*)
+
+- **Quem decidiu:** o líder, na pergunta de 09/12/2026, às 23:12, sobre a opção 1 do parecer do CTO para o G9 vermelho no Windows (PR #46, `5501eb7c`).
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, G9 da N7, ramo `w9b-ninepatch-n7`.
+- **Condição cumprida:** a Parte A deu zero nas três contagens do Windows, no run `48443865555`: (a) 0 de 384 e 0 de 640, (b) 0 de 468 e 0 de 720, (c) 0 de 384. A comparação com a textura avulsa nas cenas com empate continuava com 4 de 384 e 19 de 640 pixels diferentes.
+- **A escolha:** as cenas 24x16 (esticada) e 40x16 (repetida) são comparadas com `draw_nine_patch()` sobre `atlas.texture()` com `region_of()`; as cenas 26x18 e 40x18 com a textura avulsa; a igualdade é exata em todas; o vazamento conta `red > 0` em todas; nenhuma tolerância. Os blocos `G9 diag` saem.
+- **FATO:** no run `48443865555`, a diferença de 4 e 19 pixels aparece só contra a textura avulsa nas cenas com empate. Contra o atlas, zero.
+- **Limite declarado:** `srgb_framebuffer=on` é ausência declarada no Windows, então só o modo off foi medido lá. O cabeçalho público e a auditoria dizem isso.
+- **Porta de mão única:** não. Reverter é trocar o texto do cabeçalho e a comparação de volta, sem mexer no produto.
+- **Numeração:** D-WP1-0406 existe no ramo `w9b-lint-sem-inv`; D-WP1-0407 não aparece em nenhum ramo nem no `.trabalho`.
+- **Emenda (D-WP1-0425, 10/12/2026, registrada às 10:03):** com `srgb_framebuffer=on`, as cenas 26x18 e 18x10 não são comparadas com a textura avulsa; a comparação sai como ausência declarada impressa. A igualdade exata vale para as cenas listadas em D-WP1-0425.
+- **Fora desta decisão:** o rótulo "llvmpipe" em `tools/ci/install-mesa-opengl32.ps1` segue como pendência à parte, segundo o parecer.
+
+### D-WP1-0425 - G9 com sRGB ligado: a cena 18x10 sai dos dois modos, e a moldura do atlas, com sRGB ligado, é comparada só com `atlas.texture()` (escolha do líder, registrada em 10/12/2026 às 10:03, com a frase verbatim *"Exata, contra o atlas (Recomendado)"*)
+
+- **Quem decidiu:** o líder, por AskUserQuestion, registrado às 10:03 de 10/12/2026, sobre a opção 2 do parecer do CTO (`.trabalho/w9b/n7-logs/parecer-g9-srgb.md`, seção 2). Emenda a D-WP1-0407.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, G9 da N7, ramo `w9b-ninepatch-n7`.
+- **Por que:** FATO. A calibração no `9ce5a0f2`, sem mudança, perna plain, deu `[srgb=on] G9 stretched-26x18 ... differing 3 of 468`, nos pixels (8,7), (8,10) e (8,15), o mesmo resultado do CI (`.trabalho/w9b/n7-logs/g9-srgb/calib-passo-zero/`). A D-WP1-0407 supôs que o zero contra a textura avulsa valia nos dois modos; valia só com sRGB desligado.
+- **Medido com a cena 18x10:** FATO. Contra a textura avulsa, com sRGB ligado, 4 de 180 pixels diferem em 1 nível, nas duas pernas (`.trabalho/w9b/n7-logs/g9-srgb/rodada-1-regra-antiga/` e `rodada-2-com-18x10/`). Por isso a 18x10 sai dos dois modos.
+- **A escolha, executada:** `against_atlas` (24x16, 40x16 e 26x18, nos dois modos) e `against_standalone` (40x18 nos dois modos; 26x18 só com sRGB desligado). Com sRGB ligado, a 26x18 contra a textura avulsa sai como linha de ausência impressa, nunca contada.
+- **Resultado final:** FATO. Perna plain com rc 0 e perna asan com rc 0. Com sRGB desligado, 5 linhas "pixels equal", todas com `differing 0`; com sRGB ligado, 4 linhas, todas com `differing 0`, e a linha de ausência; nenhuma linha 18x10. Logs em `.trabalho/w9b/n7-logs/g9-srgb/run-n7-g9-plain-green.log` e `run-n7-g9-asan-green.log`.
+- **Causa:** INFERÊNCIA, não medida. A cor sai de uma mistura de quatro texels, com coordenada em `float` que depende do tamanho da textura, e da conversão sRGB do llvmpipe. Não se provou a causa.
+- **Limite declarado:** no Windows, `srgb_framebuffer=on` segue como ausência declarada do teste. A 26x18 contra `atlas.texture()` nunca rodou no Windows, e a 18x10 nunca rodou em Windows: saiu da prova.
+- **Risco residual, apontado pelo CTO:** com sRGB ligado, a `repeat-40x18` é a única prova contra a textura avulsa. O zero dela é medido, não garantido: um Mesa mais novo pode deixá-la vermelha. Se isso acontecer, a decisão volta ao líder, e nenhuma tolerância é aceita sem ele.
+- **Porta de mão única:** não. Reverter é trocar as duas listas de cenas e o texto do cabeçalho de volta.
+- **Numeração:** D-WP1-0425 dado pelo líder, com a série confirmada pela todo-sync2 (ramo `w9b-ordem-entrada`, que usa a série a partir de D-WP1-0418).
 ## 09/12/2026 - 19:28 | Lint do Windows em subconjunto: flag --sem-inventario no passo de lint (decisão do CTO, modo autônomo)
 
 ### D-WP1-0406 - O passo de lint do Windows não passa mais um inventário de testes inventado (09/12/2026, 19:28)
@@ -13703,3 +13812,25 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **TODO:** `INPUT-OPPOSITE-DIRECTIONS`, `INPUT-BUFFERED-PRESS`, `POINTER-LOCK`, `POINTER-CURSOR-CHOICE`.
 - **Porta de mão única:** não.
 - **Reverter:** barato, são as duas linhas novas e as frases acrescentadas.
+
+## 10/12/2026 - 14:53 | Cópia das fontes da imagem do Ubuntu fica pública (D-WP1-0436), e exceção de `tests/tools/**` para a INPUT-EVENTS (D-WP1-0437)
+
+### D-WP1-0436 - A cópia das fontes da imagem do Ubuntu fica pública, porque o pacote nasceu público (decisão do líder, 10/12/2026, 14:53)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 14:53 de 10/12/2026, com a frase verbatim *"Deixar pública (Recomendado)"*.
+- **Muda:** a decisão de 09/12/2026, 21:11 (*"Cópia privada completa (Recomendado)"*), que pedia uma cópia privada do fonte de todos os pacotes da imagem.
+- **Por que:** FATO. A primeira publicação (run `48598521301`, 14:50 de 10/12) saiu pública. A leitura do manifesto sem login devolveu HTTP 200 nos dois pacotes, contra a documentação do GitHub, que diz que pacote novo nasce privado. A cópia das fontes, portanto, já está pública.
+- **O que continua:** a guarda de pelo menos 3 anos da cópia das fontes segue como está. Só muda a visibilidade, não a retenção.
+- **Onde se aplica:** `.github/workflows/ci-imagem-ubuntu.yml`, `tools/ci/imagem/ubuntu/resolve_fontes.py` e `SOURCES.md`. Os textos que ainda dizem "privada" saem em fatia separada (`CI-IMAGEM-FONTES-TEXTO`), para não disparar a reconstrução de uma hora da imagem.
+- **Porta de mão única:** não. Reverter é trocar a visibilidade de volta, e o texto da decisão.
+- **Custo de reverter:** barato no pacote; o que já foi lido sem login fica lido.
+- **Conferência:** HTTP 200 sem login, medido em 10/12/2026.
+
+### D-WP1-0437 - Exceção de `tests/tools/**` só para `loop_mark_fixture.cpp` e `check_loop_mark_precondition.py`, na INPUT-EVENTS (decisão do main, 10/12/2026)
+
+- **Quem decidiu:** o main, por ser o orquestrador do ramo; não é decisão do líder.
+- **Escolha:** a regra de não tocar `tests/tools/**` ganha exceção, só para dois arquivos, `loop_mark_fixture.cpp` e `check_loop_mark_precondition.py`, para que a INPUT-EVENTS acrescente o caso `event`.
+- **Por que:** a INPUT-EVENTS precisa do caso `event` nesses dois arquivos, e não há outro lugar para ele hoje.
+- **Escopo:** só esses dois arquivos. Os demais de `tests/tools/**` seguem fora de alcance.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são dois arquivos.

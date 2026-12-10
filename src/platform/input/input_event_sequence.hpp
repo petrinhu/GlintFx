@@ -11,14 +11,14 @@
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/vec2.hpp>
 
-// platform/input/input_event_sequence.hpp - atom 9 of INPUT-SEQUENCE-CORE (promises I2 and I10).
-// It numbers, lists and keeps the events of one window, one step at a time. The list starts with
-// 256 places, and grows only by asking the probe; the probe answers false when memory is refused.
-// After the first refusal, the rest of that step is numbered but not listed, and close_step()
-// lists one events_lost in a place reserved outside the 256 (its number follows the last lost
-// one; its received_at is the first lost one's). The probe is never called again in that step.
-// A declared limit: if the constructor cannot even allocate the first list, the list stays empty
-// and events_lost is not listed either.
+// platform/input/input_event_sequence.hpp - atom 9 of INPUT-SEQUENCE-CORE (promises I1, I2, I10).
+// Two lists per window: the open one takes events as they arrive, and close_step() swaps it with
+// the closed one, which events() shows until the next close. Events that arrive between two closes
+// wait for the next one. The lists start with 256 places each, and grow only by asking the probe;
+// the constructor asks it once, for the first lists. When memory is refused, the rest of that step
+// is numbered but not listed, and close_step() lists one events_lost after the last listed event,
+// numbered right after the last lost one. Its place is reserved past the 256 of each list, and it
+// is also kept in the object, so events() still shows it when no list could be allocated at all.
 
 namespace glintfx {
 
@@ -42,7 +42,6 @@ class input_event_sequence {
 
     explicit input_event_sequence(reserve_probe probe, void *context) noexcept;
 
-    void start_step() noexcept;
     void append(const event_draft &draft) noexcept;
     // The frame time is not needed here: events_lost carries the first lost event's time.
     void close_step(gltfx_time_point) noexcept;
@@ -51,18 +50,23 @@ class input_event_sequence {
   private:
     static constexpr std::size_t kStartCapacity = 256;
 
-    [[nodiscard]] bool grow() noexcept;
+    struct event_list {
+        std::unique_ptr<gltfx_input_event[]> slots;
+        std::size_t capacity = 0;
+        std::size_t count = 0;
+    };
+
+    [[nodiscard]] bool grow_open() noexcept;
 
     reserve_probe m_probe;
     void *m_context;
-    // kStartCapacity places for listed events, then one reserved place for events_lost.
-    std::unique_ptr<gltfx_input_event[]> m_slots;
-    std::size_t m_normal_capacity = kStartCapacity;
-    std::size_t m_listed = 0;
-    std::size_t m_shown = 0;
+    event_list m_open;
+    event_list m_closed;
     std::uint64_t m_next_sequence = 1;
     bool m_denied = false;
     gltfx_time_point m_first_lost_at{};
+    bool m_closed_has_lost = false;
+    gltfx_input_event m_lost_event{};
 };
 
 } // namespace glintfx

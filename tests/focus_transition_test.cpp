@@ -99,7 +99,7 @@ GLINTFX_TEST(shift_held_at_gain_is_down_and_its_release_counts_as_release_only) 
 
 GLINTFX_TEST(ctrl_alt_super_held_at_gain_behave_like_shift) {
     held_inputs held;
-    gain_focus(held, 0x01 | 0x04 | 0x08);
+    gain_focus(held, 0x01U | 0x04U | 0x08U);
     GLINTFX_CHECK(held.modifier_bits() == 0x0D);
     GLINTFX_CHECK(held.release(key_slot{gltfx_physical_key::left_control, 0}));
     GLINTFX_CHECK(held.release(key_slot{gltfx_physical_key::left_alt, 0}));

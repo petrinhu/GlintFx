@@ -113,7 +113,8 @@ bool fake_input_injector::bind_globals() {
     wl_registry *registry = wl_display_get_registry(m_display);
     wl_registry_add_listener(registry, &k_registry_listener, this);
     round_trip();
-    round_trip(); // the output mode arrives after its bind
+    round_trip();                  // the output mode arrives after its bind
+    wl_registry_destroy(registry); // the globals bound above stay valid without it
     if (m_fake == nullptr) {
         m_refusal = "recusado: o compositor não oferece org_kde_kwin_fake_input";
         disconnect();

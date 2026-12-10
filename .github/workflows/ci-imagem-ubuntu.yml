@@ -348,7 +348,8 @@ jobs:
           faltam = []
           for caminho in (imagem, referencia):
               with open(caminho, encoding="utf-8") as handle:
-                  nomes = {linha.split()[0] for linha in handle if linha.strip()}
+                  # O dpkg grava nome:arquitetura (libwayland-dev:amd64); o piso compara so o nome.
+                  nomes = {linha.split()[0].split(":")[0] for linha in handle if linha.strip()}
               faltam += [f"{caminho}: {p}" for p in pacotes if p not in nomes]
           print(f"piso: {len(pacotes)} pacote(s) da linha de instalacao, conferidos nas duas listas")
           if faltam:

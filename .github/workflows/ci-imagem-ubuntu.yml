@@ -317,7 +317,7 @@ jobs:
         run: |
           set -euo pipefail
           imagem=listas/dpkg-imagem/dpkg-imagem.txt
-          referencia=listas/dpkg-referencia/ref-saida/dpkg-referencia.txt
+          referencia=listas/dpkg-referencia/dpkg-referencia.txt
           test -s "$imagem"
           test -s "$referencia"
           python3 tests/tools/check_wave_manifest.py --slug ubuntu \
@@ -328,7 +328,7 @@ jobs:
       - name: Piso, os pacotes da linha de instalacao de ubuntu.sh estao nas duas listas
         run: |
           set -euo pipefail
-          python3 - tools/ci/env/ubuntu.sh listas/dpkg-imagem/dpkg-imagem.txt listas/dpkg-referencia/ref-saida/dpkg-referencia.txt <<'PY'
+          python3 - tools/ci/env/ubuntu.sh listas/dpkg-imagem/dpkg-imagem.txt listas/dpkg-referencia/dpkg-referencia.txt <<'PY'
           import importlib.util
           import re
           import sys
@@ -441,7 +441,8 @@ jobs:
         run: |
           set -euo pipefail
           docker pull "$FONTES@$DIGEST_FONTES" >/dev/null
-          cid="$(docker create "$FONTES@$DIGEST_FONTES")"
+          # FROM scratch nao tem comando; docker create exige um, e o contentor nunca roda.
+          cid="$(docker create "$FONTES@$DIGEST_FONTES" /nunca-roda)"
           docker cp "$cid:/fontes/MANIFESTO.txt" "$RUNNER_TEMP/manifesto-lido.txt"
           docker rm "$cid" >/dev/null
           lido="$(sha256sum "$RUNNER_TEMP/manifesto-lido.txt" | cut -c1-64)"

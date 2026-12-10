@@ -3204,6 +3204,23 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src"
         "${PROJECT_SOURCE_DIR}/tests"
     )
+
+    # WL-POINTER (ordem-wl-entrada.md section 2.2): the pure pieces of the pointer. Each
+    # test links only the one source it proves; none needs a compositor.
+    glintfx_add_test(wayland_wheel_frame_test)
+    target_include_directories(wayland_wheel_frame_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_wheel_frame_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp")
+
+    glintfx_add_test(wayland_pointer_frame_test)
+    target_include_directories(wayland_pointer_frame_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_pointer_frame_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp")
+
+    glintfx_add_test(wayland_mouse_button_count_test)
+    target_include_directories(wayland_mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_mouse_button_count_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp")
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows

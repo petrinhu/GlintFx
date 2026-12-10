@@ -74,6 +74,9 @@ target_sources(glintfx_library PRIVATE
     selected_window_adapter_check.cpp
     seat_adapter.cpp
     entered_modifiers.cpp
+    wheel_frame.cpp
+    pointer_frame.cpp
+    mouse_button_count.cpp
     frame_callback_sequence.cpp
     connection_failure.cpp
     bounded_output_wait.cpp

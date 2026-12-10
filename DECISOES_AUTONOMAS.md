@@ -13508,3 +13508,15 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 
 - **Porta de mão única:** só D-WP1-0410, depois de publicada (o formato do evento fica congelado pela E5). As outras são reversíveis; D-WP1-0414 muda comportamento prometido, mas se reverte.
 - **Conferência:** o número 0409 a 0416 estava livre em todos os ramos locais e remotos, na árvore `.trabalho/` e nas citações anteriores; a série D-WP1 continua em 0408 até esta entrada.
+
+## 10/12/2026 - 08:51 | Ordem do líder: Caps Lock ligado pode valer como Shift segurado, por opção do jogo (D-WP1-0417)
+
+### D-WP1-0417 - Caps Lock como Shift por opção do jogo: "O jogo escolhe" (10/12/2026, 08:51)
+
+- **Quem decidiu:** o líder, com a frase verbatim *"O jogo escolhe"*, dita depois de *"caps lock pode ser shift segurado"*. A ordem chegou pelo orquestrador (team-lead) e foi registrada na linha `INPUT-CAPS-AS-SHIFT` de `TODO.md`.
+- **Escolha:** Caps Lock e Shift seguem separados por padrão. A biblioteca ganha uma opção para o jogo tratar o Caps Lock LIGADO como Shift segurado, para correr sem manter a tecla pressionada (acessibilidade motora). Quem liga a opção é o jogo.
+- **Pré-requisitos:** `INPUT-EVENTS` e `INPUT-KEY-LOGICAL`. É em `INPUT-KEY-LOGICAL` que a biblioteca passa a saber se a trava está ligada.
+- **Alternativa recusada:** tratar Caps Lock como Shift sempre, sem opção. Recusada porque mudaria o comportamento padrão de todo consumidor, sem que ele tenha pedido.
+- **Inferência do todo-sync2, não do líder (GL-27):** Prioridade Média e Dificuldade Baixa, pela régua do arquivo. A ordem do líder não trouxe números. A Dificuldade assume que o estado da trava já sai de `INPUT-KEY-LOGICAL`.
+- **Porta de mão única:** não. A opção é reversível: o custo de tirar é apagar a linha e a opção.
+- **Conferência:** uma linha nova em `TODO.md`, com dez células, depois de `INPUT-KEY-LOGICAL`. O ID não existia em nenhum ramo local ou remoto, e `D-WP1-0417` não aparecia em nenhum `DECISOES_AUTONOMAS.md` dos ramos.

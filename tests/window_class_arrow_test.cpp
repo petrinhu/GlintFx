@@ -9,8 +9,6 @@
 #endif
 #include <windows.h>
 
-#include <cstdint>
-
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/win32/display_adapter.hpp"
@@ -26,10 +24,14 @@ GLINTFX_TEST(the_window_class_has_the_system_arrow) {
     if (!adapter.is_open()) {
         return;
     }
-    const auto cursor = reinterpret_cast<HCURSOR>(
-        static_cast<std::uintptr_t>(GetClassLongPtrW(adapter.native_handle(), GCLP_HCURSOR)));
+    // The class by its registered name: the cursor it was registered with.
+    WNDCLASSEXW info{};
+    info.cbSize = sizeof(info);
+    const BOOL found =
+        GetClassInfoExW(GetModuleHandleW(nullptr), adapter.window_class_name(), &info);
+    GLINTFX_CHECK(found != FALSE);
     // OCR_NORMAL, the system arrow (IDC_ARROW as a wide resource id: MAKEINTRESOURCEW).
-    GLINTFX_CHECK(cursor == LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
+    GLINTFX_CHECK(info.hCursor == LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)));
 }
 
 #endif // defined(_WIN32)

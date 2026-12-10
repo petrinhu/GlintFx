@@ -294,7 +294,7 @@ Todas as fatias: TDD com a saída vermelha real no relatório (GL-20); funções
 
 ### 5.2 `INPUT-SEQUENCE-CORE` (N1 **pesada**)
 
-**Entrega:** toda a regra das promessas I2 a I11, pura, sem sistema operacional, compilada e testada igual em todos os alvos. Nada público.
+**Entrega:** toda a regra das promessas I2 a I11, pura, sem sistema operacional, compilada e testada igual em todos os alvos. Nada público. **[EMENDA 10/12/2026, N1]** Os tipos da 10.1 e da 10.2 nascem em `src/platform/input/physical_key.hpp` e `input_event.hpp`, já com o nome e a forma finais, e a entrega 4 os **move** para `include/` (`git mv`). Um tipo só, sem cópia e sem teste de igualdade, e nada instalado antes da hora. `gltfx_physical_key_name` fica para a entrega 4.
 
 **Arquivos (novos, em `src/platform/input/`):**
 - `physical_key.hpp`: uso HID interno.
@@ -529,7 +529,7 @@ Responde à ordem do núcleo (documento interno). A lista de lá tem 13 contradi
 - **`focus_transition`:** `release_all` e `release_buttons` sobre o livro de uma janela, e `gain_focus` com os bits de modificadores, e não com a lista de teclas.
 - **`key_repeat_schedule`:** intervalo e espera em `gltfx_duration`. Só o trilho Wayland o liga.
 - **`input_event_sequence`:** `append` marca a perda do passo; ao fechar, escreve o `events_lost` no lugar guardado. O teste que nega memória continua pela função recebida de fora.
-- **Tipo do evento:** no núcleo é uma struct interna com os campos da seção 4.2. Na entrega 4 ela passa ao cabeçalho público, e o nome interno vira sinônimo dela: um tipo só, sem conversão.
+- **Tipo do evento:** é o da 10.2, com o nome final desde o núcleo, interno em `src/` até a entrega 4 o mover para `include/` (5.2, N1): um tipo só, sem sinônimo e sem conversão.
 - **`input_target_table`** fica como está: é o adaptador que descobre a janela, e só depois o fato entra no livro dela.
 
 ### 9.4 Trocas nos testes da ordem do núcleo (documento interno) §3
@@ -950,13 +950,13 @@ gltfx_adopt_loop_callbacks(Object *heap_object) noexcept {
 | I2 | **Ordem.** `sequence` cresce ao longo da janela, sem repetir e sem voltar (GL-35). `run()` entrega todos os eventos do passo ao `on_event`, e só depois chama o `on_frame`. |
 | I3 | **Um funil.** Estado e contagens saem dos mesmos eventos que `events()` e `on_event` mostram. Estado e posição são os do **fim** do passo; o que valia na hora de um clique está no evento dele. |
 | I4 | **Toque curto.** Descer e subir no mesmo passo dá uma descida e uma soltura, mesmo com `key_is_down` falso. |
-| I5 | **Soltura cancelada.** Perder o teclado (foco, aparelho desligado) ou o mouse com botão abaixado (o sistema toma o ponteiro) solta tudo o que estava abaixado, com `canceled = true`, antes do `focus_lost` ou do `mouse_left`. Ordem fixa: teclas pelo valor, desconhecidas pelo código nativo, botões pelo número. A soltura real que chegar depois é ignorada. Uma soltura que o usuário fez e o sistema não avisou sai como comum, com `canceled = false`. |
+| I5 | **Soltura cancelada.** Perder o teclado (foco, aparelho desligado) ou o mouse com botão abaixado (o sistema toma o ponteiro) solta tudo o que estava abaixado, com `canceled = true`, antes do `focus_lost` ou do `mouse_left`. Ordem fixa: teclas pelo valor, desconhecidas pelo código nativo, botões pelo número, e por último os botões `none` pelo código nativo. A soltura real que chegar depois é ignorada. Uma soltura que o usuário fez e o sistema não avisou sai como comum, com `canceled = false`. |
 | I6 | **Ganho de foco.** Shift, Ctrl, Alt e Super já abaixados aparecem abaixados, anunciados pelo `focus_gained`, sem `key_pressed` e sem contagem de descida; a soltura deles é normal e **conta**. Logo, descidas e solturas podem não emparelhar. As outras teclas já abaixadas são ignoradas até serem soltas e apertadas de novo. |
 | I7 | **Repetição.** No máximo uma por tecla por passo, no ritmo do sistema, nunca para modificador, e nunca conta como descida. O ritmo não é prometido em número, nem o que um modificador apertado no meio faz a ela. |
 | I8 | **Movimento.** Movimentos seguidos **podem** virar um só. A última posição é exata, e a junção nunca atravessa outro evento nem o fim do passo. |
 | I9 | **Arraste.** Com um botão apertado dentro da janela, a posição continua chegando fora dela e pode ser negativa. `mouse_is_inside_window()` continua verdadeiro, e o `mouse_left` só vem depois da última soltura. |
 | I10 | **Nada se perde em uso normal.** Só a falta de memória tira eventos da **lista**, e aí o passo termina com `events_lost`. O estado e as contagens continuam certos. |
-| I11 | **Desconhecida.** Tecla sem nome chega como `unknown`, e botão sem número como `none`, os dois com `native_code`. A biblioteca distingue uma da outra pelo código nativo abaixo de 1024; dali em diante entrega, sem soltura cancelada e sem proteção contra descida repetida. |
+| I11 | **Desconhecida.** Tecla sem nome chega como `unknown`, e botão sem número como `none`, os dois com `native_code`. Os botões 6 a 32 **têm** número e chegam com ele, sem nome no tipo: o estado e as contagens também respondem por eles. A biblioteca distingue uma da outra pelo código nativo abaixo de 1024; dali em diante entrega, sem soltura cancelada e sem proteção contra descida repetida. |
 | I12 | **Sem teclado ou sem mouse** a janela abre do mesmo jeito, e valor fora da lista responde falso ou zero. |
 | I13 | **A biblioteca não descarta o clique que traz a janela para a frente.** Se o sistema o entrega, é dele: o KDE, por exemplo, tem um ajuste do usuário para isso. O mouse (posição, entrada, saída, botões) não depende do foco do teclado. A ordem entre esse clique e o `focus_gained` não é prometida, e sem foco nenhum modificador aparece abaixado. **A roda só é prometida com foco:** a página do [WM_MOUSEWHEEL](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel) diz *"Sent to the focus window"*, e o Windows 10 tem um ajuste do usuário que a manda à janela sob o mouse ([resposta da Microsoft](https://learn.microsoft.com/en-us/answers/questions/383673/how-to-enable-disable-inactive-window-scrolling-by), lida só pelo resumo da busca). Sem foco, a biblioteca entrega o que chegar. |
 | I14 | **Mover ou redimensionar a janela não deixa tecla presa.** No Windows, o laço pode parar enquanto isso dura. |
@@ -971,7 +971,7 @@ Não há I15: ela foi juntada à I5. Prometidos só os botões de 1 a 5; o núme
 |---|---|---|
 | I1 | `INPUT-EVENTS` | `a_window_with_a_loop_closes_only_on_its_own_step`, `a_window_without_a_loop_closes_once_per_foreign_step`, `two_windows_without_loops_close_once_per_pump` |
 | I5 | núcleo | `canceled_release_is_counted_in_both_counts`, `recovered_release_is_not_canceled` |
-| I6 | núcleo e `WIN-INPUT` | `shift_held_at_gain_is_down_and_its_release_counts_as_release_only`; os três de 11.3, D1 |
+| I6 | núcleo e `WIN-INPUT` | `shift_held_at_gain_is_down_and_its_release_counts_as_release_only`; os quatro de 11.3, D1 |
 | I8 | núcleo | os do `motion_coalescer` |
 | I9 | `WIN-INPUT` (mensagem postada) e `WL-POINTER` (arraste no container) | `mouse_left_waits_for_the_last_release`, `mouse_stays_inside_during_a_drag_out_of_the_window` |
 | I10 | núcleo | `events_lost_fits_even_when_memory_is_denied` |
@@ -1104,7 +1104,13 @@ Aceitos 16 como pedidos, 4 com mudança (M1, M6, M10 e M21), nenhum recusado int
 
 Entram três medidas baratas: clique na janela sem foco (chega? antes ou depois do foco?), roda com o mouse sobre a janela sem foco, e uma **segunda** descida de `A` depois da troca de foco, que imita a repetição do teclado (INFERÊNCIA) e mostra o bit 30.
 
-**D1, tecla já abaixada no ganho de foco: `WIN-INPUT` fecha sem ela, e sem a máquina virtual.** A regra deixa de depender da marca do Windows. Ao ganhar o foco, o adaptador lê quais teclas estão abaixadas (`GetAsyncKeyState`) e ignora **toda** descida delas, com ou sem o bit 30, até subirem. A lista é de **teclas virtuais**, porque é isso que o leitor recebe e é isso que a mensagem de descida traz em `wParam`: nenhuma conversão de código de varredura entra aqui. Teclas que dividem a mesma tecla virtual (Enter e Enter do numérico) ficam caladas juntas até a soltura de uma delas. Para conferir teclas já entregues (M17), o adaptador guarda, ao lado de cada tecla abaixada, a tecla virtual da descida. A cada passo, as que o sistema já diz soltas saem da lista, para uma soltura perdida não calar a tecla. Vermelhos, com leitor recebido de fora: `key_down_before_focus_is_ignored_with_and_without_the_repeat_bit`, `it_works_again_after_release` e `a_lost_release_does_not_mute_the_key`. **Limite:** uma tecla apertada no exato instante da troca pode ser ignorada uma vez.
+**D1, tecla já abaixada no ganho de foco: `WIN-INPUT` fecha sem ela, e sem a máquina virtual.** A regra deixa de depender da marca do Windows. Ao ganhar o foco, o adaptador lê quais teclas estão abaixadas (`GetAsyncKeyState`) e ignora **toda** descida delas, com ou sem o bit 30, até subirem. **Como se lê (N4).** O leitor só aceita tecla virtual, e o Enter e o Enter do numérico dividem uma; então a tecla virtual serve só para **perguntar**, e a identidade vem sempre do código de varredura com o bit estendido:
+1. No ganho, anota-se cada tecla virtual abaixada, sem dono. Modificador fica fora da lista: segue a I6, lido pelas constantes que separam esquerdo e direito (`VK_LSHIFT`, `VK_RSHIFT` e as outras quatro, [Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate); o Win já tem duas).
+2. A primeira descida com aquela tecla virtual dá dono à anotação (varredura e bit da mensagem) e é ignorada.
+3. Daí em diante só as descidas **do dono** são ignoradas. A outra tecla com a mesma tecla virtual é entregue.
+4. A soltura do dono, ou qualquer soltura se ainda não há dono, apaga a anotação e não é entregue.
+
+Para conferir teclas já entregues (M17), o adaptador guarda a tecla virtual da descida ao lado de cada tecla; nos modificadores usa a constante do lado certo. A cada passo, as que o sistema já diz soltas saem da lista, para uma soltura perdida não calar a tecla. Vermelhos, com leitor recebido de fora: `key_down_before_focus_is_ignored_with_and_without_the_repeat_bit`, `it_works_again_after_release`, `a_lost_release_does_not_mute_the_key` e `the_other_key_with_the_same_virtual_key_is_delivered`. **Limite:** uma tecla apertada no exato instante da troca pode ser ignorada uma vez; e, entre duas com a mesma tecla virtual, a segunda também, se for apertada antes da primeira repetição da que já estava abaixada. Nunca chega uma tecla no lugar da outra (I16).
 
 **D2, Alt+Tab:** também não bloqueia. Se o Windows ainda disser "Alt abaixado" no ganho de foco, a conferência de cada passo o solta. O pior caso é um Alt visível por um passo; W0 mede se acontece.
 

@@ -13822,8 +13822,8 @@ Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CT
 - **Por que:** FATO. A primeira publicação (run `48598521301`, 14:50 de 10/12) saiu pública. A leitura do manifesto sem login devolveu HTTP 200 nos dois pacotes, contra a documentação do GitHub, que diz que pacote novo nasce privado. A cópia das fontes, portanto, já está pública.
 - **O que continua:** a guarda de pelo menos 3 anos da cópia das fontes segue como está. Só muda a visibilidade, não a retenção.
 - **Onde se aplica:** `.github/workflows/ci-imagem-ubuntu.yml`, `tools/ci/imagem/ubuntu/resolve_fontes.py` e `SOURCES.md`. Os textos que ainda dizem "privada" saem em fatia separada (`CI-IMAGEM-FONTES-TEXTO`), para não disparar a reconstrução de uma hora da imagem.
-- **Porta de mão única:** não. Reverter é trocar a visibilidade de volta, e o texto da decisão.
-- **Custo de reverter:** barato no pacote; o que já foi lido sem login fica lido.
+- **Porta de mão única:** sim, quanto à visibilidade. Fonte: docs.github.com, *Configuring a package's access control and visibility*: "Once you make a package public, you cannot make it private again." A única volta é apagar o pacote e guardar a cópia em outro lugar. A exclusão se desfaz só em até 30 dias (fonte: docs.github.com, *Deleting and restoring a package*: "You restore the package within 30 days of its deletion."). O que já foi baixado fica baixado.
+- **Custo de reverter:** alto. Não há como tornar o pacote privado de volta; a única saída é apagar, com a restauração limitada a 30 dias, e a cópia guardada fora. O que já foi lido sem login fica lido.
 - **Conferência:** HTTP 200 sem login, medido em 10/12/2026.
 
 ### D-WP1-0437 - Exceção de `tests/tools/**` só para `loop_mark_fixture.cpp` e `check_loop_mark_precondition.py`, na INPUT-EVENTS (decisão do main, 10/12/2026)

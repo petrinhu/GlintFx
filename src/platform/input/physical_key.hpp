@@ -17,7 +17,10 @@ namespace glintfx {
 // The value is the HID usage of the key (page 0x07): the same on every system, safe to save.
 // A key this library has no name for arrives as `unknown`, with native_code. It may get a name in a
 // later version, so a screen that rebinds keys must refuse `unknown`.
-enum class gltfx_physical_key : std::uint16_t {
+// 16 bits: gltfx_input_event carries this type, and its layout is public;
+// a narrower type would change that layout.
+enum class gltfx_physical_key : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
+                                                // paragraph above
     unknown = 0,
     letter_a = 0x04,
     letter_b = 0x05,

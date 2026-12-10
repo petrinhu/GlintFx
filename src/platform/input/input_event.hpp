@@ -15,7 +15,10 @@ namespace glintfx {
 
 // 1 to 5 mean the same on every system. side_1 and side_2 are usually "back" and "forward". Higher
 // numbers arrive as their own value of this type, where the system reports them.
-enum class gltfx_mouse_button : std::uint16_t {
+// 16 bits: gltfx_input_event carries this type, and its layout is public;
+// a narrower type would change that layout.
+enum class gltfx_mouse_button : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
+                                                // paragraph above
     none = 0,
     left = 1,
     middle = 2,
@@ -25,7 +28,10 @@ enum class gltfx_mouse_button : std::uint16_t {
 };
 
 // A list that only grows: ignore a kind you do not know.
-enum class gltfx_input_event_kind : std::uint16_t {
+// 16 bits: gltfx_input_event carries this type, and its layout is public;
+// a narrower type would change that layout.
+enum class gltfx_input_event_kind : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
+                                                    // paragraph above
     unknown = 0,
     key_pressed = 1,
     key_released = 2,

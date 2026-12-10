@@ -28,9 +28,15 @@ bool probe_answer(void *context, std::size_t) noexcept {
 GLINTFX_TEST(bound_surface_resolves_to_its_window) {
     input_target_table table;
     GLINTFX_CHECK(table.bind(7, 3));
-    GLINTFX_CHECK(table.target_of(7).has_value() && *table.target_of(7) == 3);
+    {
+        const auto got = table.target_of(7);
+        GLINTFX_CHECK(got.has_value() && *got == 3);
+    }
     GLINTFX_CHECK(table.bind(7, 4));
-    GLINTFX_CHECK(table.target_of(7).has_value() && *table.target_of(7) == 4);
+    {
+        const auto got = table.target_of(7);
+        GLINTFX_CHECK(got.has_value() && *got == 4);
+    }
 }
 
 GLINTFX_TEST(unbound_surface_resolves_to_nothing) {
@@ -46,8 +52,14 @@ GLINTFX_TEST(the_65th_surface_resolves_to_its_window) {
     for (std::uintptr_t surface = 1; surface <= 65; ++surface) {
         GLINTFX_CHECK(table.bind(surface, static_cast<std::uint32_t>(surface) + 100));
     }
-    GLINTFX_CHECK(table.target_of(65).has_value() && *table.target_of(65) == 165);
-    GLINTFX_CHECK(table.target_of(1).has_value() && *table.target_of(1) == 101);
+    {
+        const auto got = table.target_of(65);
+        GLINTFX_CHECK(got.has_value() && *got == 165);
+    }
+    {
+        const auto got = table.target_of(1);
+        GLINTFX_CHECK(got.has_value() && *got == 101);
+    }
 }
 
 GLINTFX_TEST(refused_bind_changes_nothing_and_says_so) {
@@ -60,5 +72,8 @@ GLINTFX_TEST(refused_bind_changes_nothing_and_says_so) {
     probe.allow = false;
     GLINTFX_CHECK(!table.bind(100, 9));
     GLINTFX_CHECK(!table.target_of(100).has_value());
-    GLINTFX_CHECK(table.target_of(7).has_value() && *table.target_of(7) == 3);
+    {
+        const auto got = table.target_of(7);
+        GLINTFX_CHECK(got.has_value() && *got == 3);
+    }
 }

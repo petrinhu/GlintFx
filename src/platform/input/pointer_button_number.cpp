@@ -30,9 +30,11 @@ gltfx_mouse_button named_button(std::uint16_t code) noexcept {
 
 gltfx_mouse_button numbered_button(std::uint16_t code) noexcept {
     if (code >= 0x115 && code <= 0x11F) {
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: range checked above
         return static_cast<gltfx_mouse_button>(6 + (code - 0x115));
     }
     if (code >= 0x100 && code <= 0x10F) {
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: range checked above
         return static_cast<gltfx_mouse_button>(17 + (code - 0x100));
     }
     return gltfx_mouse_button::none;

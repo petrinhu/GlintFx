@@ -77,6 +77,7 @@ std::size_t release_known_keys(held_inputs &held, gltfx_time_point when,
                                std::span<input_fact> out) noexcept {
     std::size_t written = 0;
     for (std::uint32_t value = 0; value < kKnownKeySpace && written < out.size(); ++value) {
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: every value
         const key_slot slot{static_cast<gltfx_physical_key>(value), 0};
         written += release_key(held, slot, when, out.subspan(written));
     }
@@ -129,8 +130,9 @@ std::size_t cancel_buttons(held_inputs &held, gltfx_time_point when,
 }
 
 void gain_focus(held_inputs &held, std::uint8_t modifier_bits) noexcept {
+    const auto bits = static_cast<std::uint32_t>(modifier_bits);
     for (std::size_t bit = 0; bit < kModifierKeys.size(); ++bit) {
-        if (((modifier_bits >> bit) & 1U) != 0U) {
+        if (((bits >> bit) & 1U) != 0U) {
             // Answers false when the key was already down: the bits are the same either way.
             static_cast<void>(held.press(key_slot{kModifierKeys[bit], 0}));
         }

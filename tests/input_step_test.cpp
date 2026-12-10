@@ -24,6 +24,11 @@ using glintfx::key_slot;
 
 namespace {
 
+template <typename Enum> Enum raw_enum(std::uint16_t value) noexcept {
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: unnamed numbers
+    return static_cast<Enum>(value);
+}
+
 input_fact key(input_fact_kind kind, gltfx_physical_key which, std::uint32_t native = 0) {
     input_fact result{};
     result.kind = kind;
@@ -35,7 +40,7 @@ input_fact key(input_fact_kind kind, gltfx_physical_key which, std::uint32_t nat
 input_fact button(input_fact_kind kind, std::uint16_t number, std::uint32_t native = 0) {
     input_fact result{};
     result.kind = kind;
-    result.button = static_cast<gltfx_mouse_button>(number);
+    result.button = raw_enum<gltfx_mouse_button>(number);
     result.native_code = native;
     return result;
 }
@@ -333,10 +338,10 @@ GLINTFX_TEST(button_7_is_counted_and_down_until_released) {
     input_step step;
     step.apply(button(input_fact_kind::mouse_button_pressed, 7, 0x116));
     step.close(gltfx_time_point{1});
-    GLINTFX_CHECK(step.button_presses(static_cast<gltfx_mouse_button>(7)) == 1);
-    GLINTFX_CHECK(step.button_is_down(static_cast<gltfx_mouse_button>(7)));
+    GLINTFX_CHECK(step.button_presses(raw_enum<gltfx_mouse_button>(7)) == 1);
+    GLINTFX_CHECK(step.button_is_down(raw_enum<gltfx_mouse_button>(7)));
     step.apply(button(input_fact_kind::mouse_button_released, 7, 0x116));
     step.close(gltfx_time_point{2});
-    GLINTFX_CHECK(step.button_releases(static_cast<gltfx_mouse_button>(7)) == 1);
-    GLINTFX_CHECK(!step.button_is_down(static_cast<gltfx_mouse_button>(7)));
+    GLINTFX_CHECK(step.button_releases(raw_enum<gltfx_mouse_button>(7)) == 1);
+    GLINTFX_CHECK(!step.button_is_down(raw_enum<gltfx_mouse_button>(7)));
 }

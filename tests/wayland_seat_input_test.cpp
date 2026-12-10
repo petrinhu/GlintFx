@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include <cstdint>
+
+#include <wayland-client.h>
+
+#include "harness/check.hpp"
+#include "harness/test_registry.hpp"
+#include "platform/input/seat_capabilities.hpp"
+#include "platform/wayland/display_adapter.hpp"
+#include "platform/wayland/input_fact_sink.hpp"
+#include "platform/wayland/seat_input.hpp"
+#include "wayland_cursor_fixture.hpp"
+
+// wayland_seat_input_test.cpp - WL-KEYBOARD atom 5 (ordem-wl-entrada.md section 2.1 and the
+// test table of section 3). The seat layer opens and closes the keyboard and the pointer as the
+// capabilities say, against the protocol fake in its private socket; and the window table
+// refuses the 65th surface, reading the refusal back since bind() cannot report it.
+
+namespace {
+
+using glintfx::platform::seat_capabilities;
+using glintfx::platform::seat_capability;
+using glintfx::platform::seat_input;
+using glintfx::platform::wayland_display_adapter;
+
+constexpr std::uint32_t k_seat_version = 4;
+constexpr std::uint32_t k_table_capacity = 64;
+
+void ignore_fact(void *, std::uint32_t, const glintfx::input_fact &) noexcept {}
+void ignore_repeat(void *, std::uint32_t, glintfx::gltfx_duration) noexcept {}
+
+wl_seat *seat_from_globals(wayland_display_adapter &display) {
+    const auto *global = display.globals().find_by_interface("wl_seat");
+    if (global == nullptr) {
+        return nullptr;
+    }
+    auto bound = display.bind(*global, wl_seat_interface, k_seat_version);
+    if (bound.has_error()) {
+        return nullptr;
+    }
+    return static_cast<wl_seat *>(bound.value());
+}
+
+wl_surface *fake_surface(std::uintptr_t index) {
+    return reinterpret_cast<wl_surface *>(index << 4U);
+}
+
+} // namespace
+
+GLINTFX_TEST(capabilities_open_and_close_the_keyboard_and_the_pointer) {
+    wl_fake::fake_config config;
+    config.seat = true;
+    config.keyboard = true;
+    glintfx_test::fake_session session(config);
+    wayland_display_adapter display;
+    GLINTFX_CHECK(!display.open().has_error());
+    wl_seat *seat = seat_from_globals(display);
+    GLINTFX_CHECK(seat != nullptr);
+
+    seat_input input(glintfx::platform::input_fact_sink{nullptr, &ignore_fact, &ignore_repeat});
+    input.attach(seat);
+    seat_capabilities both;
+    both.set_capability(seat_capability::keyboard, true);
+    both.set_capability(seat_capability::pointer, true);
+    input.capabilities_changed(both);
+    GLINTFX_CHECK(input.keyboard_open());
+    GLINTFX_CHECK(input.pointer_open());
+    wl_display_roundtrip(display.native_display());
+    GLINTFX_CHECK(session.counts().keyboard_created == 1);
+    GLINTFX_CHECK(session.counts().pointer_created == 1);
+
+    seat_capabilities pointer_only;
+    pointer_only.set_capability(seat_capability::pointer, true);
+    input.capabilities_changed(pointer_only);
+    GLINTFX_CHECK(!input.keyboard_open());
+    GLINTFX_CHECK(input.pointer_open());
+    input.close();
+    GLINTFX_CHECK(!input.pointer_open());
+}
+
+GLINTFX_TEST(the_table_refuses_the_surface_after_its_64_places) {
+    seat_input input(glintfx::platform::input_fact_sink{nullptr, &ignore_fact, &ignore_repeat});
+    for (std::uintptr_t i = 1; i <= k_table_capacity; ++i) {
+        GLINTFX_CHECK(input.add_window(fake_surface(i), 1));
+    }
+    GLINTFX_CHECK(!input.add_window(fake_surface(k_table_capacity + 1), 1));
+}

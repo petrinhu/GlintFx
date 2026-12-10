@@ -3356,6 +3356,42 @@ if(UNIX)
     target_link_libraries(wayland_keyboard_adapter_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
     target_compile_options(wayland_keyboard_adapter_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
 
+    # WL-KEYBOARD atom 5: the seat layer, against the protocol fake. Same source set as the
+    # keyboard adapter test, plus the seat layer itself and the capabilities type.
+    glintfx_add_test(wayland_seat_input_test)
+    target_include_directories(wayland_seat_input_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    glintfx_select_cursor_shape(wayland_seat_input_test)
+    target_sources(wayland_seat_input_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+    )
+    target_link_directories(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows

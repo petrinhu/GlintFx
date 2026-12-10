@@ -76,14 +76,12 @@ void pointer_event_router::motion(std::int32_t x_24_8, std::int32_t y_24_8) noex
 }
 
 void pointer_event_router::button(std::uint32_t evdev_code, bool pressed) noexcept {
-    if (evdev_code > 0xFFFFU) {
-        return;
-    }
-    const gltfx_mouse_button number = evdev_button_to_mouse(static_cast<std::uint16_t>(evdev_code));
-    if (number == gltfx_mouse_button::none) {
-        return;
-    }
+    // A code with no button number (or above 16 bits) still arrives: as none, with its code (I11).
+    const gltfx_mouse_button number =
+        evdev_code > 0xFFFFU ? gltfx_mouse_button::none
+                             : evdev_button_to_mouse(static_cast<std::uint16_t>(evdev_code));
     input_fact fact{};
+    fact.native_code = evdev_code;
     fact.kind =
         pressed ? input_fact_kind::mouse_button_pressed : input_fact_kind::mouse_button_released;
     fact.button = number;
@@ -114,6 +112,16 @@ void pointer_event_router::frame() noexcept {
         add(fact);
     }
     flush();
+}
+
+void pointer_event_router::forget_window(std::uint32_t window) noexcept {
+    if (m_targets.target_of(m_surface) != window) {
+        return;
+    }
+    m_frame.clear();
+    (void)m_wheel.take();
+    m_inside = false;
+    m_surface = 0;
 }
 
 void pointer_event_router::close() noexcept {

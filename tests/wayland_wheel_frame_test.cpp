@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <cmath>
+#include <cstdint>
+#include <limits>
 #include <optional>
 
 #include "harness/check.hpp"
@@ -57,4 +60,37 @@ GLINTFX_TEST(a_group_with_no_wheel_gives_nothing_and_take_resets) {
     frame.add_discrete(glintfx::platform::k_wheel_vertical, 1);
     GLINTFX_CHECK(frame.take().has_value());
     GLINTFX_CHECK(!frame.take().has_value());
+}
+
+// A frame may carry more than one message of the same kind for an axis: the protocol says the
+// motion vector is the combined motion of all events (wayland.xml, wl_pointer.frame). These
+// cases pin the sum, and that the sum does not overflow a 32-bit integer.
+
+GLINTFX_TEST(two_continuous_events_in_one_frame_are_added) {
+    glintfx::platform::wheel_frame frame;
+    frame.add_continuous(glintfx::platform::k_wheel_vertical, 5 * 256);
+    frame.add_continuous(glintfx::platform::k_wheel_vertical, 5 * 256);
+    // 2560 units of 1/256: 10 units per notch, so one notch away from the user.
+    GLINTFX_CHECK(frame.take()->y == -1.0f);
+}
+
+GLINTFX_TEST(two_high_resolution_events_in_one_frame_are_added) {
+    glintfx::platform::wheel_frame frame;
+    frame.add_high_resolution(glintfx::platform::k_wheel_vertical, 30);
+    frame.add_high_resolution(glintfx::platform::k_wheel_vertical, 90);
+    GLINTFX_CHECK(frame.take()->y == -1.0f); // 30 + 90 = 120 = one notch
+}
+
+GLINTFX_TEST(extreme_wheel_values_do_not_overflow) {
+    glintfx::platform::wheel_frame frame;
+    const std::int32_t largest = std::numeric_limits<std::int32_t>::max();
+    frame.add_high_resolution(glintfx::platform::k_wheel_vertical, largest);
+    frame.add_high_resolution(glintfx::platform::k_wheel_vertical, largest);
+    const auto notches = frame.take();
+    // The exact sum over 120, in double: about 35791394 notches, negative (away from the user).
+    // The result is a float, so the bound is relative to its precision (about 6e-8), not absolute.
+    const double expected = -(2.0 * static_cast<double>(largest)) / 120.0;
+    GLINTFX_CHECK(notches.has_value());
+    GLINTFX_CHECK(notches.has_value() && std::fabs(static_cast<double>(notches->y) - expected) <=
+                                             std::fabs(expected) * 1e-6);
 }

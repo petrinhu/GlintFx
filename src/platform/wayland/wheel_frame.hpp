@@ -33,11 +33,12 @@ class wheel_frame {
   private:
     struct axis_wheel {
         bool has_high_resolution = false;
-        std::int32_t high_resolution = 0;
+        // Sums of the group's messages of this kind; 64 bits so two extreme values cannot overflow.
+        std::int64_t high_resolution = 0;
         bool has_discrete = false;
         std::int32_t discrete = 0;
         bool has_continuous = false;
-        std::int32_t continuous = 0;
+        std::int64_t continuous = 0;
     };
 
     [[nodiscard]] static float notches_of(const axis_wheel &wheel) noexcept;

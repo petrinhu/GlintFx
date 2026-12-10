@@ -34,12 +34,16 @@ constexpr std::size_t k_full_frame_extra = 17;
 struct recorder {
     std::vector<std::uint32_t> windows;
     std::vector<input_fact_kind> kinds;
+    std::vector<glintfx::gltfx_mouse_button> buttons;
+    std::vector<std::uint32_t> native_codes;
 };
 
 void record(void *context, std::uint32_t window, const glintfx::input_fact &fact) noexcept {
     auto *seen = static_cast<recorder *>(context);
     seen->windows.push_back(window);
     seen->kinds.push_back(fact.kind);
+    seen->buttons.push_back(fact.button);
+    seen->native_codes.push_back(fact.native_code);
 }
 
 void repeat_ignored(void *, std::uint32_t, glintfx::gltfx_duration) noexcept {}
@@ -52,7 +56,7 @@ input_fact_sink sink_for(recorder &seen) {
 
 GLINTFX_TEST(enter_and_frame_deliver_to_the_surfaces_window) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 5 * k_one, 6 * k_one);
@@ -64,7 +68,7 @@ GLINTFX_TEST(enter_and_frame_deliver_to_the_surfaces_window) {
 
 GLINTFX_TEST(motion_then_wheel_arrive_in_order_with_the_wheel_last) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);
@@ -89,7 +93,7 @@ GLINTFX_TEST(a_surface_with_no_window_gets_nothing) {
 
 GLINTFX_TEST(a_full_frame_is_flushed_and_nothing_is_lost) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);
@@ -105,7 +109,7 @@ GLINTFX_TEST(a_full_frame_is_flushed_and_nothing_is_lost) {
 
 GLINTFX_TEST(leave_delivers_mouse_left_and_close_after_it_adds_nothing) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);
@@ -119,7 +123,7 @@ GLINTFX_TEST(leave_delivers_mouse_left_and_close_after_it_adds_nothing) {
 
 GLINTFX_TEST(close_with_the_mouse_inside_delivers_mouse_left) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);
@@ -129,24 +133,54 @@ GLINTFX_TEST(close_with_the_mouse_inside_delivers_mouse_left) {
     GLINTFX_CHECK(seen.kinds.size() == 2 && seen.kinds[1] == input_fact_kind::mouse_left);
 }
 
-GLINTFX_TEST(an_unknown_button_code_is_ignored) {
+GLINTFX_TEST(an_unknown_button_arrives_as_none_with_its_native_code) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);
     router.frame();
-    router.button(k_button_unknown, true);
+    router.button(k_button_unknown, true); // no button number: it still arrives (I11)
     router.button(k_button_left, true);
     router.frame();
-    GLINTFX_CHECK(seen.kinds.size() ==
-                  2); // entered, then the left button; the unknown code adds nothing
-    GLINTFX_CHECK(seen.kinds.size() == 2 && seen.kinds[1] == input_fact_kind::mouse_button_pressed);
+    GLINTFX_CHECK(seen.kinds.size() == 3);
+    GLINTFX_CHECK(seen.kinds.size() == 3 && seen.buttons[1] == glintfx::gltfx_mouse_button::none);
+    GLINTFX_CHECK(seen.native_codes.size() == 3 && seen.native_codes[1] == k_button_unknown);
+    GLINTFX_CHECK(seen.kinds.size() == 3 && seen.buttons[2] == glintfx::gltfx_mouse_button::left);
+}
+
+GLINTFX_TEST(a_button_code_above_16_bits_arrives_as_none_with_its_whole_code) {
+    input_target_table table;
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
+    recorder seen;
+    pointer_event_router router(table, sink_for(seen));
+    router.enter(k_surface, 0, 0);
+    router.frame();
+    router.button(0x10110, true); // truncated to 16 bits it would be BTN_LEFT: it must not be
+    router.frame();
+    GLINTFX_CHECK(seen.kinds.size() == 2);
+    GLINTFX_CHECK(seen.kinds.size() == 2 && seen.buttons[1] == glintfx::gltfx_mouse_button::none);
+    GLINTFX_CHECK(seen.native_codes.size() == 2 && seen.native_codes[1] == 0x10110U);
+}
+
+GLINTFX_TEST(forget_window_drops_the_mouse_and_its_group_without_delivering) {
+    input_target_table table;
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
+    recorder seen;
+    pointer_event_router router(table, sink_for(seen));
+    router.enter(k_surface, 0, 0);
+    router.frame();              // entered
+    router.motion(k_one, k_one); // pending
+    router.axis_value120(k_axis_vertical, 120);
+    router.forget_window(k_window); // the window is removed: nothing is said, nothing kept
+    router.close();                 // the mouse is no longer inside: no mouse_left either
+    router.frame();
+    GLINTFX_CHECK(seen.kinds.size() == 1);
 }
 
 GLINTFX_TEST(a_leave_without_a_surface_reaches_the_window_that_had_the_mouse) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);
@@ -158,21 +192,9 @@ GLINTFX_TEST(a_leave_without_a_surface_reaches_the_window_that_had_the_mouse) {
     GLINTFX_CHECK(seen.windows.size() == 2 && seen.windows[1] == k_window);
 }
 
-GLINTFX_TEST(a_button_code_above_16_bits_is_ignored) {
-    input_target_table table;
-    table.bind(k_surface, k_window);
-    recorder seen;
-    pointer_event_router router(table, sink_for(seen));
-    router.enter(k_surface, 0, 0);
-    router.frame();
-    router.button(0x10110, true); // 0x0110 once truncated to 16 bits: must not become BTN_LEFT
-    router.frame();
-    GLINTFX_CHECK(seen.kinds.size() == 1);
-}
-
 GLINTFX_TEST(closing_drops_a_half_group) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);
@@ -190,7 +212,7 @@ GLINTFX_TEST(closing_drops_a_half_group) {
 
 GLINTFX_TEST(closing_outside_drops_the_wheel_too) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);

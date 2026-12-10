@@ -23,6 +23,10 @@ seat_input::~seat_input() { close(); }
 
 void seat_input::attach(wl_seat *seat) noexcept { m_seat = seat; }
 
+void seat_input::open_cursor(wayland_display_adapter &display, wl_compositor *compositor) noexcept {
+    m_cursor.open(display, compositor);
+}
+
 void seat_input::capabilities_changed(const seat_capabilities &capabilities) noexcept {
     if (m_seat == nullptr) {
         return;
@@ -48,6 +52,7 @@ void seat_input::remove_window(wl_surface *surface) noexcept {
     const std::uintptr_t key = key_of(surface);
     if (const auto window = m_targets.target_of(key); window.has_value()) {
         m_keyboard.forget_window(*window);
+        m_pointer.forget_window(*window);
     }
     m_targets.unbind(key);
 }

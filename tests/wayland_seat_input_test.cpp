@@ -41,6 +41,18 @@ wl_seat *seat_from_globals(wayland_display_adapter &display) {
     return static_cast<wl_seat *>(bound.value());
 }
 
+wl_compositor *compositor_from_globals(wayland_display_adapter &display) {
+    const auto *global = display.globals().find_by_interface("wl_compositor");
+    if (global == nullptr) {
+        return nullptr;
+    }
+    auto bound = display.bind(*global, wl_compositor_interface, 4);
+    if (bound.has_error()) {
+        return nullptr;
+    }
+    return static_cast<wl_compositor *>(bound.value());
+}
+
 wl_surface *fake_surface(std::uintptr_t index) {
     return reinterpret_cast<wl_surface *>(index << 4U);
 }
@@ -85,4 +97,33 @@ GLINTFX_TEST(the_table_takes_more_surfaces_than_its_first_64_places) {
     for (std::uintptr_t i = 1; i <= k_surfaces; ++i) {
         GLINTFX_CHECK(input.add_window(fake_surface(i), 1));
     }
+}
+
+GLINTFX_TEST(the_first_enter_after_open_cursor_sets_a_cursor) {
+    wl_fake::fake_config config;
+    config.seat = true;
+    config.shm = true; // our arrow is the one that goes out: cursor-shape is off
+    config.cursor_shape = false;
+    glintfx_test::fake_session session(config);
+    wayland_display_adapter display;
+    GLINTFX_CHECK(!display.open().has_error());
+    wl_seat *seat = seat_from_globals(display);
+    wl_compositor *compositor = compositor_from_globals(display);
+    GLINTFX_CHECK(seat != nullptr && compositor != nullptr);
+
+    seat_input input(glintfx::platform::input_fact_sink{nullptr, &ignore_fact, &ignore_repeat});
+    input.attach(seat);
+    seat_capabilities pointer;
+    pointer.set_capability(seat_capability::pointer, true);
+    input.capabilities_changed(pointer);
+    input.open_cursor(display, compositor);
+    wl_display_roundtrip(display.native_display()); // the surface of the arrow exists now
+    session.send_pointer_enter(77);
+    wl_display_roundtrip(display.native_display());
+
+    // The enter carried serial 77; the seat layer's pointer asked for the arrow with it.
+    const auto seen = session.counts();
+    GLINTFX_CHECK(seen.set_cursor_serials.size() == 1);
+    GLINTFX_CHECK(seen.set_cursor_serials.size() == 1 && seen.set_cursor_serials[0] == 77);
+    input.close();
 }

@@ -30,6 +30,9 @@ class pointer_event_router {
     void axis_discrete(std::uint32_t axis, std::int32_t steps) noexcept;
     void axis_value120(std::uint32_t axis, std::int32_t value120) noexcept;
     void frame() noexcept;
+    // The window is being removed: its pending group and wheel are dropped with no delivery (rule
+    // 5).
+    void forget_window(std::uint32_t window) noexcept;
     // Delivers mouse_left when the pointer is still inside a window, then stops.
     void close() noexcept;
 

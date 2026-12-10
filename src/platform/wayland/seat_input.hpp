@@ -16,10 +16,13 @@
 // share that table; a surface is added when its window is opened and removed before the
 // surface is destroyed (rule 5).
 
+struct wl_compositor;
 struct wl_seat;
 struct wl_surface;
 
 namespace glintfx::platform {
+
+class wayland_display_adapter;
 
 class seat_input {
   public:
@@ -33,12 +36,17 @@ class seat_input {
     seat_input &operator=(seat_input &&) = delete;
 
     void attach(wl_seat *seat) noexcept;
+
+    // Opens the default cursor's arrow. Called by the display backend once the window is up; the
+    // arrow is a no-op when the compositor has neither cursor-shape nor wl_shm.
+    void open_cursor(wayland_display_adapter &display, wl_compositor *compositor) noexcept;
     void capabilities_changed(const seat_capabilities &capabilities) noexcept;
 
     // False only when memory is refused for the surface; the table itself grows on demand.
     [[nodiscard]] bool add_window(wl_surface *surface, std::uint32_t window) noexcept;
 
-    // A window with the focus loses it here, without a delivery.
+    // The surface must be destroyed only after this call (rule 5). A window with the focus, or
+    // with the mouse inside, loses it here without a delivery; its table entry goes last.
     void remove_window(wl_surface *surface) noexcept;
 
     void close() noexcept;

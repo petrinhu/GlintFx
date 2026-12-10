@@ -55,17 +55,23 @@ void keyboard_event_router::leave() noexcept {
 }
 
 void keyboard_event_router::key(std::uint32_t evdev_code, bool pressed) noexcept {
-    if (!m_window.has_value() || evdev_code > k_max_evdev_code) {
+    if (!m_window.has_value()) {
         return;
     }
+    // A code above 16 bits has no physical key: it arrives as unknown, with its whole code (I11).
+    const bool in_range = evdev_code <= k_max_evdev_code;
     const gltfx_physical_key physical =
-        evdev_key_to_physical(static_cast<std::uint16_t>(evdev_code));
-    if (const auto bit = modifier_bit(physical); bit.has_value()) {
-        // Unsigned arithmetic only: the mask is a plain bit set and clearing it is a bitwise and.
-        const auto mask = static_cast<unsigned int>(*bit);
-        const auto bits = static_cast<unsigned int>(m_modifier_bits);
-        const unsigned int next = pressed ? (bits | mask) : (bits & ~mask);
-        m_modifier_bits = static_cast<std::uint8_t>(next);
+        in_range ? evdev_key_to_physical(static_cast<std::uint16_t>(evdev_code))
+                 : gltfx_physical_key::unknown;
+    if (in_range) {
+        if (const auto bit = modifier_bit(physical); bit.has_value()) {
+            // Unsigned arithmetic only: the mask is a plain bit set and clearing it is a bitwise
+            // and.
+            const auto mask = static_cast<unsigned int>(*bit);
+            const auto bits = static_cast<unsigned int>(m_modifier_bits);
+            const unsigned int next = pressed ? (bits | mask) : (bits & ~mask);
+            m_modifier_bits = static_cast<std::uint8_t>(next);
+        }
     }
     input_fact fact = make_fact(
         pressed ? input_fact_kind::key_pressed : input_fact_kind::key_released, m_modifier_bits);

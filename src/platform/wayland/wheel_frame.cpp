@@ -28,7 +28,7 @@ void wheel_frame::add_high_resolution(std::uint32_t axis, std::int32_t value120)
     }
     axis_wheel &wheel = wheel_for(axis);
     wheel.has_high_resolution = true;
-    wheel.high_resolution = value120;
+    wheel.high_resolution += value120; // the frame's motion is the sum of its events
 }
 
 void wheel_frame::add_discrete(std::uint32_t axis, std::int32_t steps) noexcept {
@@ -46,7 +46,7 @@ void wheel_frame::add_continuous(std::uint32_t axis, std::int32_t units) noexcep
     }
     axis_wheel &wheel = wheel_for(axis);
     wheel.has_continuous = true;
-    wheel.continuous = units;
+    wheel.continuous += units; // the frame's motion is the sum of its events
 }
 
 float wheel_frame::notches_of(const axis_wheel &wheel) noexcept {

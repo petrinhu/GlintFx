@@ -35,6 +35,9 @@ class fake_session {
     // What the fake has seen so far. Waits until the serving thread has built the fake.
     [[nodiscard]] wl_fake::fake_counts counts();
 
+    // Sends the pointer's enter with this serial. Waits until the fake exists.
+    void send_pointer_enter(std::uint32_t serial);
+
   private:
     void serve(wl_fake::fake_config config);
 

@@ -36,6 +36,7 @@ struct recorder {
     std::vector<input_fact_kind> kinds;
     std::vector<std::uint8_t> bits;
     std::vector<std::uint32_t> native_codes;
+    std::vector<glintfx::gltfx_physical_key> keys;
     std::uint32_t repeat_rate = 0;
     std::int64_t repeat_delay_ns = -1;
     int repeat_calls = 0;
@@ -47,6 +48,7 @@ void record(void *context, std::uint32_t window, const glintfx::input_fact &fact
     seen->kinds.push_back(fact.kind);
     seen->bits.push_back(fact.modifier_bits);
     seen->native_codes.push_back(fact.native_code);
+    seen->keys.push_back(fact.key);
 }
 
 void record_repeat(void *context, std::uint32_t rate, glintfx::gltfx_duration delay) noexcept {
@@ -62,7 +64,7 @@ input_fact_sink sink_for(recorder &seen) { return input_fact_sink{&seen, &record
 
 GLINTFX_TEST(enter_gives_focus_and_the_modifiers_of_its_list) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     keyboard_event_router router(table, sink_for(seen));
     const std::uint32_t keys[] = {k_key_left_shift};
@@ -75,7 +77,7 @@ GLINTFX_TEST(enter_gives_focus_and_the_modifiers_of_its_list) {
 
 GLINTFX_TEST(the_other_keys_of_the_enter_list_generate_nothing) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     keyboard_event_router router(table, sink_for(seen));
     const std::uint32_t keys[] = {k_key_a, k_key_left_shift};
@@ -95,7 +97,7 @@ GLINTFX_TEST(a_surface_with_no_window_gets_no_focus_and_its_keys_are_ignored) {
 
 GLINTFX_TEST(a_key_keeps_the_kernel_code_and_the_current_modifiers) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     keyboard_event_router router(table, sink_for(seen));
     router.enter(k_surface, {});
@@ -109,7 +111,7 @@ GLINTFX_TEST(a_key_keeps_the_kernel_code_and_the_current_modifiers) {
 
 GLINTFX_TEST(a_null_leave_still_loses_the_focus_of_the_window_that_had_it) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     keyboard_event_router router(table, sink_for(seen));
     router.enter(k_surface, {});
@@ -122,7 +124,7 @@ GLINTFX_TEST(a_null_leave_still_loses_the_focus_of_the_window_that_had_it) {
 
 GLINTFX_TEST(keys_after_a_leave_are_ignored) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     keyboard_event_router router(table, sink_for(seen));
     router.enter(k_surface, {});
@@ -133,7 +135,7 @@ GLINTFX_TEST(keys_after_a_leave_are_ignored) {
 
 GLINTFX_TEST(close_with_focus_delivers_focus_lost_once) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     keyboard_event_router router(table, sink_for(seen));
     router.enter(k_surface, {});
@@ -155,7 +157,7 @@ GLINTFX_TEST(repeat_info_reaches_the_sink_with_the_delay_in_nanoseconds) {
 
 GLINTFX_TEST(forget_window_clears_focus_without_delivering) {
     input_target_table table;
-    table.bind(k_surface, k_window);
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
     recorder seen;
     keyboard_event_router router(table, sink_for(seen));
     router.enter(k_surface, {});
@@ -163,4 +165,17 @@ GLINTFX_TEST(forget_window_clears_focus_without_delivering) {
     GLINTFX_CHECK(!router.has_focus());
     router.key(k_key_a, true);
     GLINTFX_CHECK(seen.kinds.size() == 1); // only the focus_gained of the enter
+}
+
+GLINTFX_TEST(a_key_code_above_16_bits_arrives_as_unknown_with_its_whole_code) {
+    input_target_table table;
+    GLINTFX_CHECK(table.bind(k_surface, k_window));
+    recorder seen;
+    keyboard_event_router router(table, sink_for(seen));
+    router.enter(k_surface, {});
+    router.key(0x1002AU, true); // 42 with a high bit: not left shift, and not truncated to it
+    GLINTFX_CHECK(seen.kinds.size() == 2);
+    GLINTFX_CHECK(seen.kinds.size() == 2 && seen.keys[1] == glintfx::gltfx_physical_key::unknown);
+    GLINTFX_CHECK(seen.native_codes.size() == 2 && seen.native_codes[1] == 0x1002AU);
+    GLINTFX_CHECK(seen.bits.size() == 2 && seen.bits[1] == 0);
 }

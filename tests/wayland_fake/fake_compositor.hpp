@@ -150,6 +150,10 @@ class fake_compositor {
 
     [[nodiscard]] fake_counts counts() const noexcept;
 
+    // Sends wl_pointer.enter to the client's pointer, naming the last surface the client created
+    // and the point (0, 0). Nothing is sent when there is no pointer.
+    void send_pointer_enter(std::uint32_t serial) noexcept;
+
     // Changes the frame policy from now on (R2, E5: hold, then answer once released).
     void set_frames(frame_policy policy) noexcept;
 

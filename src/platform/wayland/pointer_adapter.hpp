@@ -40,6 +40,9 @@ class pointer_adapter {
 
     [[nodiscard]] bool is_open() const noexcept { return m_pointer != nullptr; }
 
+    // The window is being removed: the pointer forgets its state without a delivery (rule 5).
+    void forget_window(std::uint32_t window) noexcept { m_router.forget_window(window); }
+
   private:
     // The ten events of a version-8 wl_pointer, each forwarding to the router. Static because
     // libwayland calls them with the user data, which is this object.

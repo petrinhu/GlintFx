@@ -61,6 +61,7 @@ constexpr std::uint32_t k_capability_pointer = 1;   // wl_seat.capability enum
 constexpr std::uint32_t k_capability_keyboard = 2;  // wl_seat.capability enum
 constexpr std::uint32_t k_op_seat_get_keyboard = 1;
 constexpr std::uint32_t k_op_pointer_set_cursor = 0;
+constexpr std::uint32_t k_op_pointer_enter = 0; // wl_pointer.enter event
 constexpr std::uint32_t k_op_manager_get_pointer = 1;
 constexpr std::uint32_t k_op_device_set_shape = 1;
 constexpr std::uint32_t k_op_shm_format = 0;
@@ -957,6 +958,22 @@ void fake_compositor::release_held() noexcept {
     }
     impl_->held.clear();
     impl_->counts.held_at_last_frame = 0;
+}
+
+void fake_compositor::send_pointer_enter(std::uint32_t serial) noexcept {
+    const std::lock_guard lock(impl_->mutex);
+    for (const object_entry &entry : impl_->objects) {
+        if (entry.kind != object_kind::pointer) {
+            continue;
+        }
+        std::string payload;
+        put_u32(payload, serial);
+        put_u32(payload, impl_->counts.surface_id);
+        put_u32(payload, 0); // surface x, 24.8 fixed
+        put_u32(payload, 0); // surface y, 24.8 fixed
+        impl_->send_locked(make_event(entry.id, k_op_pointer_enter, payload));
+        return;
+    }
 }
 
 void fake_compositor::set_frames(frame_policy policy) noexcept {

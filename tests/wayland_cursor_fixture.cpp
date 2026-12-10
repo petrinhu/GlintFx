@@ -96,6 +96,13 @@ wl_fake::fake_counts fake_session::counts() {
     return m_fake ? m_fake->counts() : wl_fake::fake_counts{};
 }
 
+void fake_session::send_pointer_enter(std::uint32_t serial) {
+    m_built_future.wait();
+    if (m_fake) {
+        m_fake->send_pointer_enter(serial);
+    }
+}
+
 fake_session::~fake_session() {
     m_stop.store(true);
     if (m_thread.joinable()) {

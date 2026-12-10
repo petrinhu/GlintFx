@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  Written by the GlintFx project for probe K0. NOT a copy of any upstream file.
+  It records only the interface name, the version, the request order (which
+  fixes the wire opcodes) and the argument types of the requests, as observed
+  from the public protocol description (LGPL-2.1-or-later, KDE plasma-wayland-
+  protocols, fake-input.xml, read on the web in 10/12/2026). Nothing else from
+  that file is here: no descriptions, no comments, no enums.
+  Slots 4 to 8 are touch requests the probe never calls; they stay only so that
+  the opcodes of the requests the probe calls are the same as on the wire.
+-->
+<protocol name="org_kde_kwin_fake_input_min">
+  <interface name="org_kde_kwin_fake_input" version="6">
+    <request name="authenticate">
+      <arg name="application" type="string"/>
+      <arg name="reason" type="string"/>
+    </request>
+    <request name="pointer_motion">
+      <arg name="delta_x" type="fixed"/>
+      <arg name="delta_y" type="fixed"/>
+    </request>
+    <request name="button">
+      <arg name="button" type="uint"/>
+      <arg name="state" type="uint"/>
+    </request>
+    <request name="axis">
+      <arg name="axis" type="uint"/>
+      <arg name="value" type="fixed"/>
+    </request>
+    <request name="touch_down" since="2">
+      <arg name="id" type="uint"/>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+    </request>
+    <request name="touch_motion" since="2">
+      <arg name="id" type="uint"/>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+    </request>
+    <request name="touch_up" since="2">
+      <arg name="id" type="uint"/>
+    </request>
+    <request name="touch_cancel" since="2"/>
+    <request name="touch_frame" since="2"/>
+    <request name="pointer_motion_absolute" since="3">
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+    </request>
+    <request name="keyboard_key" since="4">
+      <arg name="button" type="uint"/>
+      <arg name="state" type="uint"/>
+    </request>
+    <request name="destroy" type="destructor" since="5"/>
+  </interface>
+</protocol>

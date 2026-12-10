@@ -3196,6 +3196,14 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
     )
+
+    # WL-KEYBOARD section 4 (ordem-wl-entrada.md): the injector's pure guard. Needs no
+    # compositor and no wayland library; it lives beside the container fixtures.
+    glintfx_add_test(container_injection_guard_test)
+    target_include_directories(container_injection_guard_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src"
+        "${PROJECT_SOURCE_DIR}/tests"
+    )
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows

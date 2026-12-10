@@ -70,78 +70,67 @@ function(glintfx_locate_xdg_shell_protocol_xml out_var)
     set("${out_var}" "${xml_path}" PARENT_SCOPE)
 endfunction()
 
-# Runs wayland-scanner twice over the located XML: client-header (the
-# public-shaped C declarations, incl. `extern const struct wl_interface
-# xdg_wm_base_interface;`) and private-code (the C definitions, meant
-# to be compiled once and kept internal - GODS_LAWS.md GL-07's own
-# scanner strongly recommends private-code over public-code for
-# exactly that reason). Idempotent: safe to call more than once, the
-# custom commands/target are only declared the first time.
-function(glintfx_generate_xdg_shell_binding)
-    if(TARGET glintfx_wayland_xdg_shell_binding)
+# GENERAL: runs wayland-scanner twice over ANY protocol XML - client-header (the
+# C declarations) and private-code (the C definitions, kept internal, as GL-07's own
+# scanner recommends). base_name is the file stem with hyphens, as in "xdg-shell"
+# or "fake-input"; the outputs are <base_name>-client-protocol.h and
+# <base_name>-protocol.c in GLINTFX_GENERATED_WAYLAND_DIR, and the target is
+# glintfx_wayland_<base_name with underscores>_binding. Idempotent per base_name:
+# the commands and the target are declared only the first time.
+function(glintfx_generate_wayland_protocol base_name protocol_xml)
+    string(REPLACE "-" "_" target_stem "${base_name}")
+    set(binding_target "glintfx_wayland_${target_stem}_binding")
+    if(TARGET ${binding_target})
         return()
     endif()
 
-    glintfx_locate_xdg_shell_protocol_xml(xdg_shell_xml)
     file(MAKE_DIRECTORY "${GLINTFX_GENERATED_WAYLAND_DIR}")
-
-    set(generated_header "${GLINTFX_GENERATED_WAYLAND_DIR}/xdg-shell-client-protocol.h")
-    set(generated_source "${GLINTFX_GENERATED_WAYLAND_DIR}/xdg-shell-protocol.c")
+    set(generated_header "${GLINTFX_GENERATED_WAYLAND_DIR}/${base_name}-client-protocol.h")
+    set(generated_source "${GLINTFX_GENERATED_WAYLAND_DIR}/${base_name}-protocol.c")
 
     add_custom_command(
         OUTPUT "${generated_header}"
-        COMMAND "${GLINTFX_WAYLAND_SCANNER_EXE}" client-header "${xdg_shell_xml}" "${generated_header}"
-        DEPENDS "${xdg_shell_xml}"
-        COMMENT "wayland-scanner: xdg-shell client-header"
+        COMMAND "${GLINTFX_WAYLAND_SCANNER_EXE}" client-header "${protocol_xml}" "${generated_header}"
+        DEPENDS "${protocol_xml}"
+        COMMENT "wayland-scanner: ${base_name} client-header"
         VERBATIM
     )
     add_custom_command(
         OUTPUT "${generated_source}"
-        COMMAND "${GLINTFX_WAYLAND_SCANNER_EXE}" private-code "${xdg_shell_xml}" "${generated_source}"
-        DEPENDS "${xdg_shell_xml}"
-        COMMENT "wayland-scanner: xdg-shell private-code"
+        COMMAND "${GLINTFX_WAYLAND_SCANNER_EXE}" private-code "${protocol_xml}" "${generated_source}"
+        DEPENDS "${protocol_xml}"
+        COMMENT "wayland-scanner: ${base_name} private-code"
         VERBATIM
     )
 
-    # LANGUAGE C: the generated .c is fed to the C compiler, never the
-    # C++ one (GODS_LAWS.md GL-03 is C++23 for glintfx's own code; this
-    # file is 100% generated, not glintfx's code - GODS_LAWS.md GL-20
-    # excludes generated code from TDD for exactly this reason).
+    # LANGUAGE C: the generated .c is fed to the C compiler, never the C++ one
+    # (GODS_LAWS.md GL-03). It is generated, not glintfx code, so GL-20 does not apply.
     set_source_files_properties("${generated_source}" PROPERTIES
         LANGUAGE C
         GENERATED ON
     )
     set_source_files_properties("${generated_header}" PROPERTIES GENERATED ON)
 
-    # Named custom target (not just the two add_custom_command()
-    # OUTPUTs) so any target that needs the binding to exist before it
-    # compiles - the library that carries the .c source below, AND a
-    # test TU that only #includes the header without owning the source
-    # itself - can add_dependencies() on one name, instead of one
-    # target depending on files it never lists as its own sources.
-    add_custom_target(glintfx_wayland_xdg_shell_binding
+    # A named target, so any target that needs the binding to exist before it compiles
+    # can add_dependencies() on one name.
+    add_custom_target(${binding_target}
         DEPENDS "${generated_header}" "${generated_source}"
     )
 
-    set(GLINTFX_XDG_SHELL_GENERATED_SOURCE "${generated_source}" CACHE INTERNAL
-        "Path of the generated xdg-shell private-code .c file")
+    set(GLINTFX_WAYLAND_PROTOCOL_SOURCE_${target_stem} "${generated_source}" CACHE INTERNAL
+        "Path of the generated private-code .c file for ${base_name}")
 endfunction()
 
-# Attaches the xdg-shell binding to `target` as PRIVATE: the generated
-# .c becomes one of target's own sources (so it links straight into
-# the library's object set, no separate static archive to manage), the
-# generated header's directory is a PRIVATE include dir (GODS_LAWS.md
-# GL-19: never PUBLIC, the public surface does not move), and
-# wayland-client (wayland-client.h, pulled in by the generated
-# client-header, plus the real libwayland-client symbols a later
-# fatia's connection code will call) is linked PRIVATE via the plain
-# pkg-config variables, not an imported target - see the comment above
-# pkg_check_modules() for why.
-function(glintfx_add_wayland_xdg_shell_binding target)
-    glintfx_generate_xdg_shell_binding()
+# GENERAL attach: generates the binding for protocol_xml and wires it PRIVATE into
+# `target` - the generated .c is one of its sources, the generated directory is a
+# PRIVATE include dir, and wayland-client is linked PRIVATE through the plain
+# pkg-config variables (see the comment above pkg_check_modules()).
+function(glintfx_add_wayland_protocol target base_name protocol_xml)
+    glintfx_generate_wayland_protocol("${base_name}" "${protocol_xml}")
 
-    add_dependencies(${target} glintfx_wayland_xdg_shell_binding)
-    target_sources(${target} PRIVATE "${GLINTFX_XDG_SHELL_GENERATED_SOURCE}")
+    string(REPLACE "-" "_" target_stem "${base_name}")
+    add_dependencies(${target} glintfx_wayland_${target_stem}_binding)
+    target_sources(${target} PRIVATE "${GLINTFX_WAYLAND_PROTOCOL_SOURCE_${target_stem}}")
     target_include_directories(${target} PRIVATE
         "${GLINTFX_GENERATED_WAYLAND_DIR}"
         ${GlintfxWaylandClient_INCLUDE_DIRS}
@@ -149,4 +138,19 @@ function(glintfx_add_wayland_xdg_shell_binding target)
     target_link_directories(${target} PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
     target_link_libraries(${target} PRIVATE ${GlintfxWaylandClient_LIBRARIES})
     target_compile_options(${target} PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+endfunction()
+
+# The xdg-shell binding: the same outputs and target as before this module grew the
+# general functions above (checked byte for byte against the previous generation).
+function(glintfx_generate_xdg_shell_binding)
+    glintfx_locate_xdg_shell_protocol_xml(xdg_shell_xml)
+    glintfx_generate_wayland_protocol(xdg-shell "${xdg_shell_xml}")
+    set(GLINTFX_XDG_SHELL_GENERATED_SOURCE "${GLINTFX_WAYLAND_PROTOCOL_SOURCE_xdg_shell}" CACHE INTERNAL
+        "Path of the generated xdg-shell private-code .c file")
+endfunction()
+
+# Attaches the xdg-shell binding to `target` as PRIVATE. Same wiring as before.
+function(glintfx_add_wayland_xdg_shell_binding target)
+    glintfx_locate_xdg_shell_protocol_xml(xdg_shell_xml)
+    glintfx_add_wayland_protocol(${target} xdg-shell "${xdg_shell_xml}")
 endfunction()

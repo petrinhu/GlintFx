@@ -31,7 +31,9 @@ def conferir_copyright(lista_texto, raiz):
         return ["lista de pacotes vazia (GL-40: varredura vazia reprova)"], 0, 0
     faltando = []
     for nome in nomes:
-        arquivo = Path(raiz) / "usr" / "share" / "doc" / nome / "copyright"
+        # dpkg lista "libc6:amd64"; o doc fica em usr/share/doc/libc6/, sem a arquitetura.
+        pacote = nome.split(":", 1)[0]
+        arquivo = Path(raiz) / "usr" / "share" / "doc" / pacote / "copyright"
         if not arquivo.is_file():
             faltando.append(nome)
     erros = [f"sem copyright: {f}" for f in faltando]
@@ -81,6 +83,18 @@ def _autoteste():
         controle("copyright negativo: um pacote sem copyright reprova", erros, True)
         erros, _, _ = conferir_copyright("", raiz)
         controle("copyright varredura vazia reprova", erros, True)
+        # Multiarch: dpkg lista "libc6:amd64", mas o doc fica em usr/share/doc/libc6/ (sem a arquitetura).
+        d = raiz / "usr" / "share" / "doc" / "libc6"
+        d.mkdir(parents=True)
+        (d / "copyright").write_text("licenca\n", encoding="utf-8")
+        erros, _, _ = conferir_copyright("libc6:amd64 2.0\n", raiz)
+        controle("copyright multiarch: libc6:amd64 com copyright em libc6/ passa", erros, False)
+        erros, _, _ = conferir_copyright("ausente:amd64 1.0\n", raiz)
+        controle("copyright multiarch: ausente:amd64 sem doc reprova", erros, True)
+        # Link simbolico: o doc de um pacote aponta para o doc de outro do mesmo fonte; conta como presente.
+        (raiz / "usr" / "share" / "doc" / "ligado").symlink_to(d)
+        erros, _, _ = conferir_copyright("ligado:amd64 1.0\n", raiz)
+        controle("copyright link simbolico para doc de outro pacote conta como presente", erros, False)
 
     onda = "20261127T000000Z"
     snap = f"https://snapshot.ubuntu.com/ubuntu/{onda}/"

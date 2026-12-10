@@ -50,7 +50,11 @@ constexpr std::uint32_t k_window_id = 1;
 constexpr std::uint32_t k_window_width = 320;
 constexpr std::uint32_t k_window_height = 240;
 constexpr std::uint32_t k_shm_version = 1;
-constexpr std::uint32_t k_evdev_key_a = 30; // KEY_A in linux/input-event-codes.h
+constexpr std::uint32_t k_evdev_key_a = 30;      // KEY_A in linux/input-event-codes.h
+constexpr std::uint32_t k_evdev_key_s = 31;      // KEY_S
+constexpr std::uint32_t k_evdev_key_lshift = 42; // KEY_LEFTSHIFT
+constexpr std::uint32_t k_evdev_key_rshift = 54; // KEY_RIGHTSHIFT
+constexpr std::uint32_t k_window_id_2 = 2;
 constexpr int k_wait_seconds = 5;
 constexpr int k_wait_slice_ms = 20;
 
@@ -165,10 +169,18 @@ void route_seat_change(void *context,
 
 // Closes the step of one edge, then checks what that step alone says about A: one press and
 // nothing else with the key down, or one release and nothing else with the key up.
+bool check_key_edge(glintfx::platform::wayland_window_input &input, glintfx::gltfx_physical_key key,
+                    bool pressed);
+
 bool check_edge(glintfx::platform::wayland_window_input &input, bool pressed) {
+    return check_key_edge(input, glintfx::gltfx_physical_key::letter_a, pressed);
+}
+
+// Checks one key's edge on its own step: one press (down) or one release (up), nothing else.
+bool check_key_edge(glintfx::platform::wayland_window_input &input, glintfx::gltfx_physical_key key,
+                    bool pressed) {
     input.close_step(glintfx::gltfx_now());
     const glintfx::input_step &step = input.step();
-    const glintfx::gltfx_physical_key key = glintfx::gltfx_physical_key::letter_a;
     const std::uint32_t want_presses = pressed ? 1U : 0U;
     const std::uint32_t want_releases = pressed ? 0U : 1U;
     const bool down = step.key_is_down(key);
@@ -177,12 +189,37 @@ bool check_edge(glintfx::platform::wayland_window_input &input, bool pressed) {
     if (!ok) {
         glintfx::container_fixture::checked_fprintf(
             stderr,
-            "wl_keyboard_test: FAIL - passo da borda %s: presses=%u releases=%u down=%d "
-            "(esperado %u, %u, %d)\n",
-            pressed ? "de descida" : "de subida", step.key_presses(key), step.key_releases(key),
-            down ? 1 : 0, want_presses, want_releases, pressed ? 1 : 0);
+            "wl_keyboard_test: FAIL - passo da borda %s da tecla %u: presses=%u releases=%u "
+            "down=%d (esperado %u, %u, %d)\n",
+            pressed ? "de descida" : "de subida", static_cast<unsigned>(key), step.key_presses(key),
+            step.key_releases(key), down ? 1 : 0, want_presses, want_releases, pressed ? 1 : 0);
     }
     return ok;
+}
+
+// One key down, then up: each edge is waited for by its own fact and checked on its own step.
+bool tap_key(glintfx::platform::wayland_display_adapter &display,
+             glintfx::container::fake_input_injector &injector, keyboard_harness &harness,
+             glintfx::platform::wayland_window_input &input, std::uint32_t code,
+             glintfx::gltfx_physical_key key) {
+    harness.count = 0;
+    injector.key(code, true);
+    if (!pump_until(display,
+                    [&] { return saw(harness, glintfx::input_fact_kind::key_pressed, key); })) {
+        fail("uma tecla apertada nao chegou como key_pressed");
+        return false;
+    }
+    if (!check_key_edge(input, key, true)) {
+        return false;
+    }
+    harness.count = 0;
+    injector.key(code, false);
+    if (!pump_until(display,
+                    [&] { return saw(harness, glintfx::input_fact_kind::key_released, key); })) {
+        fail("uma tecla solta nao chegou como key_released");
+        return false;
+    }
+    return check_key_edge(input, key, false);
 }
 
 } // namespace
@@ -285,10 +322,115 @@ int main() {
             exit_code = EXIT_FAILURE;
         }
     }
+    // Two keys down at the same time: each one gets its own press, and both stay down until
+    // released.
+    bool held_s = false;
+    if (exit_code == EXIT_SUCCESS) {
+        harness.count = 0;
+        held = true;
+        held_s = true;
+        injector.key(k_evdev_key_a, true);
+        injector.key(k_evdev_key_s, true);
+        const glintfx::gltfx_physical_key key_s = glintfx::gltfx_physical_key::letter_s;
+        if (!pump_until(display, [&] {
+                return saw(harness, glintfx::input_fact_kind::key_pressed, key_a) &&
+                       saw(harness, glintfx::input_fact_kind::key_pressed, key_s);
+            })) {
+            fail("duas teclas apertadas: nao chegaram os dois key_pressed");
+            exit_code = EXIT_FAILURE;
+        } else {
+            window_input.close_step(glintfx::gltfx_now());
+            const glintfx::input_step &step = window_input.step();
+            if (step.key_presses(key_a) != 1 || step.key_presses(key_s) != 1 ||
+                !step.key_is_down(key_a) || !step.key_is_down(key_s)) {
+                fail("duas teclas: passo sem um press cada e as duas abaixadas");
+                exit_code = EXIT_FAILURE;
+            }
+        }
+        harness.count = 0;
+        held = false;
+        held_s = false;
+        injector.key(k_evdev_key_a, false);
+        injector.key(k_evdev_key_s, false);
+        if (exit_code == EXIT_SUCCESS && !pump_until(display, [&] {
+                return saw(harness, glintfx::input_fact_kind::key_released, key_a) &&
+                       saw(harness, glintfx::input_fact_kind::key_released, key_s);
+            })) {
+            fail("duas teclas soltas: nao chegaram os dois key_released");
+            exit_code = EXIT_FAILURE;
+        }
+        if (exit_code == EXIT_SUCCESS) {
+            window_input.close_step(glintfx::gltfx_now());
+            const glintfx::input_step &step = window_input.step();
+            if (step.key_releases(key_a) != 1 || step.key_releases(key_s) != 1 ||
+                step.key_is_down(key_a) || step.key_is_down(key_s)) {
+                fail("duas teclas soltas: passo sem um release cada e nenhuma abaixada");
+                exit_code = EXIT_FAILURE;
+            }
+        }
+    }
+    // Shift left and Shift right are two physical keys with their own names.
+    if (exit_code == EXIT_SUCCESS &&
+        !tap_key(display, injector, harness, window_input, k_evdev_key_lshift,
+                 glintfx::gltfx_physical_key::left_shift)) {
+        exit_code = EXIT_FAILURE;
+    }
+    if (exit_code == EXIT_SUCCESS &&
+        !tap_key(display, injector, harness, window_input, k_evdev_key_rshift,
+                 glintfx::gltfx_physical_key::right_shift)) {
+        exit_code = EXIT_FAILURE;
+    }
+    // Focus taken by another window while A is held (I5): the held key is cancelled on the step,
+    // and the focus loss is delivered; the key up that follows goes to the other window.
+    if (exit_code == EXIT_SUCCESS) {
+        harness.count = 0;
+        held = true;
+        injector.key(k_evdev_key_a, true);
+        if (!pump_until(display, [&] {
+                return saw(harness, glintfx::input_fact_kind::key_pressed, key_a);
+            })) {
+            fail("foco: A baixou e nenhum key_pressed(letter_a) chegou");
+            exit_code = EXIT_FAILURE;
+        } else if (!check_edge(window_input, true)) {
+            exit_code = EXIT_FAILURE;
+        }
+    }
+    if (exit_code == EXIT_SUCCESS) {
+        harness.count = 0;
+        glintfx::platform::wayland_window_adapter other;
+        const glintfx::platform::wayland_window_desc other_desc{
+            .logical_width = k_window_width,
+            .logical_height = k_window_height,
+            .title = "wl_keyboard_test (outra janela)",
+            .application_id = "org.glintfx.wl_keyboard_test",
+        };
+        if (other.open(display, shell, other_desc).has_error() ||
+            !map_window(display, other.surface()) ||
+            !seats.add_window(other.surface(), k_window_id_2)) {
+            fail("foco: a outra janela nao abriu, nao mapeou ou nao entrou no seat");
+            exit_code = EXIT_FAILURE;
+        } else {
+            if (!pump_until(display, [&] {
+                    return saw(harness, glintfx::input_fact_kind::focus_lost,
+                               glintfx::gltfx_physical_key::unknown);
+                })) {
+                fail("foco: a janela nao perdeu o foco para a outra janela");
+                exit_code = EXIT_FAILURE;
+            } else if (!check_key_edge(window_input, key_a, false)) {
+                exit_code = EXIT_FAILURE;
+            }
+            held = false;
+            injector.key(k_evdev_key_a, false);
+        }
+        other.close();
+    }
     // Released on every path, but only if our own press is still held: no second release on the
     // good path.
     if (held) {
         injector.key(k_evdev_key_a, false);
+    }
+    if (held_s) {
+        injector.key(k_evdev_key_s, false);
     }
     injector.disconnect();
     seat.set_change_route(glintfx::platform::seat_change_route{});

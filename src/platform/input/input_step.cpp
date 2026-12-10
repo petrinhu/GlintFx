@@ -81,7 +81,7 @@ gltfx_input_event_kind event_kind_of(input_fact_kind kind) noexcept {
     case input_fact_kind::mouse_entered:
         return gltfx_input_event_kind::mouse_entered;
     case input_fact_kind::mouse_left:
-        return gltfx_input_event_kind::mouse_left;
+        return gltfx_input_event_kind::mouse_exited;
     case input_fact_kind::mouse_moved:
         return gltfx_input_event_kind::mouse_moved;
     case input_fact_kind::mouse_button_pressed:

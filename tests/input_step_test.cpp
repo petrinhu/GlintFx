@@ -232,7 +232,7 @@ GLINTFX_TEST(losing_the_pointer_with_a_button_down_cancels_it_before_mouse_left)
     const std::span<const gltfx_input_event> listed = step.events();
     GLINTFX_CHECK(listed.size() == 3);
     GLINTFX_CHECK(listed.size() == 3 && listed[1].canceled);
-    GLINTFX_CHECK(listed.size() == 3 && listed[2].kind == gltfx_input_event_kind::mouse_left);
+    GLINTFX_CHECK(listed.size() == 3 && listed[2].kind == gltfx_input_event_kind::mouse_exited);
     GLINTFX_CHECK(step.button_canceled_releases(static_cast<gltfx_mouse_button>(1)) == 1);
 }
 
@@ -245,7 +245,7 @@ GLINTFX_TEST(motion_never_merges_across_pointer_entered_or_pointer_left) {
     const std::span<const gltfx_input_event> listed = step.events();
     GLINTFX_CHECK(listed.size() == 3);
     GLINTFX_CHECK(listed.size() == 3 && listed[0].mouse_pixel_position.x == 1.0F);
-    GLINTFX_CHECK(listed.size() == 3 && listed[1].kind == gltfx_input_event_kind::mouse_left);
+    GLINTFX_CHECK(listed.size() == 3 && listed[1].kind == gltfx_input_event_kind::mouse_exited);
     GLINTFX_CHECK(listed.size() == 3 && listed[2].mouse_pixel_position.x == 2.0F);
 }
 

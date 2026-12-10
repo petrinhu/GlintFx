@@ -116,6 +116,7 @@ struct renderer_2d_impl;
 // The calls that draw from an atlas take these; <glintfx/draw2d/texture_atlas.hpp> declares them.
 class gltfx_texture_atlas;
 struct gltfx_atlas_paint;
+struct gltfx_atlas_nine_patch_paint;
 struct gltfx_atlas_triangles;
 
 // Internal access to the private layout, for the library's own code
@@ -681,6 +682,74 @@ class gltfx_renderer_2d {
     // nothing, and the report counts it).
     GLINTFX_API void draw_nine_patch(const gltfx_texture_2d &texture, gltfx_nine_patch_paint paint,
                                      gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
+
+    // Draws the frame `paint.patch`, cut from the image of the receipt `paint.slot`
+    // (texture_atlas.hpp), into the axis-aligned rectangle `rect` (world space, like fill_rect),
+    // multiplied by `paint.tint`: the pixels draw_nine_patch() gives from atlas.texture(), with
+    // atlas.region_of(paint.slot) as the region and the same mirror, frame and tint. The frame
+    // reads only its own image: where a sample reaches past an edge of the image, it reads the
+    // margin of the image's cell, made of copies of the image's edge texels (texture_atlas.hpp,
+    // THE CELL), never another image of the atlas, not at a reduced level either (MARGIN AND
+    // REDUCED LEVELS). Against the same image in a standalone texture the pixels are not promised
+    // equal: the two textures differ in size, so the same texel has another coordinate, and the
+    // filtered color may round to another value. Include <glintfx/draw2d/texture_atlas.hpp> to call
+    // it. The whole frame is ONE piece, whatever the number of its parts and tiles. Refused as one
+    // piece, counted in the report, never an exception, for the first of these reasons, in this
+    // order:
+    //   - not_a_number, then infinite: a value of the rectangle, of the tint, of a cut or of a
+    //     width that is not a finite number;
+    //   - negative_size: the rectangle with a negative width or height, or a negative cut or
+    //     width;
+    //   - unknown_option: the mirror or a repeat mode is a value outside its enumeration;
+    //   - texture_not_open: the atlas was moved from;
+    //   - texture_other_renderer: the atlas was opened on another renderer;
+    //   - region_other_atlas: another atlas handed the receipt out (its owner is not 0 and not
+    //     the atlas's), as draw_atlas_image() says in full;
+    //   - stale_region: the receipt is not current (its owner is 0, or its rect, id and
+    //     generation are not those of a cell in use now), as draw_atlas_image() says in full;
+    //   - too_many_vertices: the frame would need more than 65536 tiles, counted as for
+    //     draw_nine_patch();
+    //   - pixel_position_out_of_range: the batch transform takes a corner of the rectangle
+    //     outside the range the drawing program can scale, as for fill_rect.
+    // A refused frame draws nothing, not even the parts that alone would have been valid. The
+    // receipt is read at this call. Nothing reads it again: a frame accepted before
+    // release_slot() waits with the other pieces until the batch is sent, and shows what the
+    // texture holds then (texture_atlas.hpp, NOT A BARRIER). An accepted frame is painted,
+    // counted and sent as a frame of draw_nine_patch() on atlas.texture() is: frames of one atlas
+    // painted one after the other, with nothing between them, share the draw call and the texture
+    // switch of the first of them, and a frame never shares a draw call with a piece that is not
+    // a frame, not even an image of the same atlas.
+    // D-W8-354: four parameters at most.
+    // Proved by: renderer_2d_impl_test (over a fake GL: each reason in this order, counted once
+    // in its own counter, sending nothing; each pair of neighboring reasons crossed, except two:
+    // region_other_atlas with stale_region, which the atlas decides when it reads the receipt,
+    // as draw_atlas_image() says, and stale_region with too_many_vertices, which no call can
+    // hold: a receipt that is not current gives the frame no image to cut, so no tile; the
+    // vertices sent, byte for byte, those of draw_nine_patch() over atlas.texture() and
+    // region_of() for each of the four mirrors, in a cell that does not start at the origin, with
+    // a repeat edge; the limits each tile of that cell sends, against values decided in the test;
+    // a frame accepted before release_slot() sent at the flush; a call counted as one piece,
+    // drawn, refused or dropped for lack of memory; two frames of one atlas in one draw call with
+    // one switch; an image of the atlas, a frame and another image, in three draw calls in that
+    // order).
+    // Proved by: atlas_receipt_check_test (the check of the receipt this call shares with
+    // draw_atlas_image(): one case per reason, and the owner's reasons before the receipt's).
+    // Proved by: draw2d_texture_parity_test (on a real context, in both values of
+    // srgb_framebuffer: a frame of an image whose cell sits beside a cell of another color, drawn
+    // larger with the linear filter, stretched at 24x16 and 26x18 and with repeat at 40x16, its
+    // pixels equal, byte for byte, to those of draw_nine_patch() over atlas.texture() and
+    // atlas.region_of() for the same region, with no pixel of the neighbor's color; the same frame
+    // with repeat at 40x18 and, only with srgb_framebuffer off, stretched at 26x18, equal, byte for
+    // byte, to those of draw_nine_patch() over the same image in a standalone texture; a stale
+    // receipt paints nothing). The equality with the standalone texture is what was measured at
+    // those sizes, not a promise. It was measured different on Windows (WARP), srgb_framebuffer
+    // off: 4 of 384 pixels at 24x16 and 19 of 640 at 40x16, by up to 13 levels of 255; and on Linux
+    // (llvmpipe), srgb_framebuffer on: 3 of 468 at 26x18 and 4 of 180 at 18x10, by 1 level. On
+    // Windows srgb_framebuffer=on is a declared absence of the test.
+    GLINTFX_API void draw_atlas_nine_patch(const gltfx_texture_atlas &atlas,
+                                           gltfx_atlas_nine_patch_paint paint,
+                                           gltfx_rect_world rect,
+                                           gltfx_draw_layer layer = {}) noexcept;
 
     // Draws the region of `paint.region` from `texture` into a free
     // quadrilateral, with PROJECTIVE interpolation: a straight line of the

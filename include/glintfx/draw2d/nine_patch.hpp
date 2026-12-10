@@ -11,7 +11,8 @@
 // repeat to fill a rectangle of any size, the way dialog boxes, inventory panels and speech
 // bubbles are drawn. The words are those of CSS border-image (CSS Backgrounds and Borders Level
 // 3, section 5), so a reader who knows CSS knows this header. draw_nine_patch()
-// (renderer_2d.hpp) draws it.
+// (renderer_2d.hpp) draws it, and draw_atlas_nine_patch() (renderer_2d.hpp) draws the same frame
+// from one image of a texture atlas (texture_atlas.hpp).
 //
 // THE NINE PARTS. Four cuts (`slices`, in texels) split the source region into nine parts: four
 // corners, four edges and the middle. Four widths (`border_widths`, in world units) split the

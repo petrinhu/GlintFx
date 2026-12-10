@@ -411,3 +411,21 @@ GLINTFX_TEST(wheel_notches_this_step_sum_and_reset_at_close) {
     step.close(gltfx_time_point{2});
     GLINTFX_CHECK(step.wheel_notches_this_step().y == 0.0F);
 }
+
+GLINTFX_TEST(unknown_is_never_down_even_with_native_code_zero) {
+    input_step step;
+    step.apply(key(input_fact_kind::key_pressed, gltfx_physical_key::unknown, 0));
+    step.close(gltfx_time_point{1});
+    GLINTFX_CHECK(!step.key_is_down(gltfx_physical_key::unknown));
+    step.apply(button(input_fact_kind::mouse_button_pressed, 0, 0));
+    step.close(gltfx_time_point{2});
+    GLINTFX_CHECK(!step.button_is_down(raw_enum<gltfx_mouse_button>(0)));
+}
+
+GLINTFX_TEST(a_button_above_32_is_neither_down_nor_counted) {
+    input_step step;
+    step.apply(button(input_fact_kind::mouse_button_pressed, 40, 0x200));
+    step.close(gltfx_time_point{1});
+    GLINTFX_CHECK(!step.button_is_down(raw_enum<gltfx_mouse_button>(40)));
+    GLINTFX_CHECK(step.button_presses(raw_enum<gltfx_mouse_button>(40)) == 0);
+}

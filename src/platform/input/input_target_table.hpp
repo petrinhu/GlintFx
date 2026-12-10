@@ -32,6 +32,7 @@ class input_target_table {
     };
 
     [[nodiscard]] bool grow() noexcept;
+    [[nodiscard]] bool place_in_free_entry(std::uintptr_t surface, std::uint32_t window) noexcept;
     [[nodiscard]] entry *find(std::uintptr_t surface) noexcept;
     [[nodiscard]] const entry *find(std::uintptr_t surface) const noexcept;
 

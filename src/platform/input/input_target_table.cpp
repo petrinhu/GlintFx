@@ -35,25 +35,29 @@ const input_target_table::entry *input_target_table::find(std::uintptr_t surface
     return nullptr;
 }
 
-// A surface already bound is rebound in place; a new one takes the first free entry, growing the
-// table when none is free. A refused growth answers false and leaves the table as it was.
+// Takes the first free entry for the surface; answers false when every entry is in use.
+bool input_target_table::place_in_free_entry(std::uintptr_t surface,
+                                             std::uint32_t window) noexcept {
+    for (std::size_t i = 0; i < m_capacity; ++i) {
+        if (!m_entries[i].used) {
+            m_entries[i] = entry{surface, window, true};
+            return true;
+        }
+    }
+    return false;
+}
+
+// A surface already bound is rebound in place; a new one takes a free entry, growing the table when
+// none is free. A refused growth answers false and leaves the table as it was.
 bool input_target_table::bind(std::uintptr_t surface, std::uint32_t window) noexcept {
     if (entry *existing = find(surface)) {
         existing->window = window;
         return true;
     }
-    for (std::size_t attempt = 0; attempt < 2; ++attempt) {
-        for (std::size_t i = 0; i < m_capacity; ++i) {
-            if (!m_entries[i].used) {
-                m_entries[i] = entry{surface, window, true};
-                return true;
-            }
-        }
-        if (!grow()) {
-            return false;
-        }
+    if (place_in_free_entry(surface, window)) {
+        return true;
     }
-    return false;
+    return grow() && place_in_free_entry(surface, window);
 }
 
 void input_target_table::unbind(std::uintptr_t surface) noexcept {

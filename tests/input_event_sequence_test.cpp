@@ -8,12 +8,14 @@
 #include "platform/input/input_event.hpp"
 #include "platform/input/input_event_sequence.hpp"
 
-// input_event_sequence_test.cpp - atom 9 of INPUT-SEQUENCE-CORE: promises I2 and I10. The memory
-// probe is a fake that counts its calls and answers what the case asks for.
+// input_event_sequence_test.cpp - atom 9 of INPUT-SEQUENCE-CORE, promises I1, I2 and I10
+// (section 6 of ordem-nucleo.md). The probe is asked once by the constructor (for the first lists);
+// each case that needs a refusal after construction sets allow = false and resets calls there.
 
 using glintfx::event_draft;
 using glintfx::gltfx_input_event;
 using glintfx::gltfx_input_event_kind;
+using glintfx::gltfx_time_point;
 using glintfx::input_event_sequence;
 
 namespace {
@@ -21,19 +23,18 @@ namespace {
 struct probe_state {
     bool allow = true;
     std::size_t calls = 0;
-    std::size_t last_wanted = 0;
 };
 
-bool probe_answer(void *context, std::size_t wanted) noexcept {
+bool probe_answer(void *context, std::size_t) noexcept {
     auto *state = static_cast<probe_state *>(context);
     ++state->calls;
-    state->last_wanted = wanted;
     return state->allow;
 }
 
-event_draft key_draft(gltfx_input_event_kind kind) {
+event_draft draft_of(gltfx_input_event_kind kind, std::int64_t received_ticks = 1) {
     event_draft draft{};
     draft.kind = kind;
+    draft.received_at = gltfx_time_point{received_ticks};
     return draft;
 }
 
@@ -42,13 +43,11 @@ event_draft key_draft(gltfx_input_event_kind kind) {
 GLINTFX_TEST(numbers_are_contiguous_from_one_per_window) {
     probe_state probe;
     input_event_sequence sequence(&probe_answer, &probe);
-    sequence.start_step();
-    sequence.append(key_draft(gltfx_input_event_kind::key_pressed));
-    sequence.append(key_draft(gltfx_input_event_kind::key_released));
-    sequence.close_step(glintfx::gltfx_time_point{1});
-    sequence.start_step();
-    sequence.append(key_draft(gltfx_input_event_kind::focus_lost));
-    sequence.close_step(glintfx::gltfx_time_point{2});
+    sequence.append(draft_of(gltfx_input_event_kind::key_pressed));
+    sequence.append(draft_of(gltfx_input_event_kind::key_released));
+    sequence.close_step(gltfx_time_point{1});
+    sequence.append(draft_of(gltfx_input_event_kind::focus_lost));
+    sequence.close_step(gltfx_time_point{2});
     const std::span<const gltfx_input_event> listed = sequence.events();
     GLINTFX_CHECK(listed.size() == 1);
     GLINTFX_CHECK(listed.size() == 1 && listed[0].sequence == 3);
@@ -57,12 +56,11 @@ GLINTFX_TEST(numbers_are_contiguous_from_one_per_window) {
 GLINTFX_TEST(keyboard_and_pointer_events_keep_their_arrival_order) {
     probe_state probe;
     input_event_sequence sequence(&probe_answer, &probe);
-    sequence.start_step();
-    sequence.append(key_draft(gltfx_input_event_kind::key_pressed));
-    sequence.append(key_draft(gltfx_input_event_kind::mouse_moved));
-    sequence.append(key_draft(gltfx_input_event_kind::key_released));
-    sequence.append(key_draft(gltfx_input_event_kind::mouse_button_pressed));
-    sequence.close_step(glintfx::gltfx_time_point{1});
+    sequence.append(draft_of(gltfx_input_event_kind::key_pressed));
+    sequence.append(draft_of(gltfx_input_event_kind::mouse_moved));
+    sequence.append(draft_of(gltfx_input_event_kind::key_released));
+    sequence.append(draft_of(gltfx_input_event_kind::mouse_button_pressed));
+    sequence.close_step(gltfx_time_point{1});
     const std::span<const gltfx_input_event> listed = sequence.events();
     GLINTFX_CHECK(listed.size() == 4);
     GLINTFX_CHECK(listed.size() == 4 && listed[0].kind == gltfx_input_event_kind::key_pressed);
@@ -72,28 +70,41 @@ GLINTFX_TEST(keyboard_and_pointer_events_keep_their_arrival_order) {
                   listed[3].kind == gltfx_input_event_kind::mouse_button_pressed);
 }
 
+GLINTFX_TEST(an_event_between_two_closes_comes_out_in_the_next_step_and_the_closed_list_stays) {
+    probe_state probe;
+    input_event_sequence sequence(&probe_answer, &probe);
+    sequence.append(draft_of(gltfx_input_event_kind::key_pressed));
+    sequence.close_step(gltfx_time_point{1});
+    GLINTFX_CHECK(sequence.events().size() == 1);
+    sequence.append(draft_of(gltfx_input_event_kind::key_released));
+    GLINTFX_CHECK(sequence.events().size() == 1);
+    GLINTFX_CHECK(sequence.events().size() == 1 && sequence.events()[0].sequence == 1);
+    sequence.close_step(gltfx_time_point{2});
+    GLINTFX_CHECK(sequence.events().size() == 1 && sequence.events()[0].sequence == 2);
+}
+
 GLINTFX_TEST(reserve_denied_lists_nothing_after_the_first_denial_in_that_step) {
     probe_state probe;
-    probe.allow = false;
     input_event_sequence sequence(&probe_answer, &probe);
-    sequence.start_step();
+    probe.allow = false;
+    probe.calls = 0;
     for (std::size_t i = 0; i < 300; ++i) {
-        sequence.append(key_draft(gltfx_input_event_kind::mouse_moved));
+        sequence.append(draft_of(gltfx_input_event_kind::mouse_moved));
     }
-    sequence.close_step(glintfx::gltfx_time_point{1});
+    sequence.close_step(gltfx_time_point{1});
     GLINTFX_CHECK(probe.calls == 1);
     GLINTFX_CHECK(sequence.events().size() == 257);
 }
 
 GLINTFX_TEST(events_lost_carries_the_number_after_the_last_lost_one) {
     probe_state probe;
-    probe.allow = false;
     input_event_sequence sequence(&probe_answer, &probe);
-    sequence.start_step();
+    probe.allow = false;
+    probe.calls = 0;
     for (std::size_t i = 0; i < 300; ++i) {
-        sequence.append(key_draft(gltfx_input_event_kind::mouse_moved));
+        sequence.append(draft_of(gltfx_input_event_kind::mouse_moved));
     }
-    sequence.close_step(glintfx::gltfx_time_point{1});
+    sequence.close_step(gltfx_time_point{1});
     const std::span<const gltfx_input_event> listed = sequence.events();
     GLINTFX_CHECK(listed.size() == 257);
     GLINTFX_CHECK(listed.size() == 257 && listed[256].kind == gltfx_input_event_kind::events_lost);
@@ -102,13 +113,13 @@ GLINTFX_TEST(events_lost_carries_the_number_after_the_last_lost_one) {
 
 GLINTFX_TEST(events_lost_count_is_its_number_minus_last_listed_minus_one) {
     probe_state probe;
-    probe.allow = false;
     input_event_sequence sequence(&probe_answer, &probe);
-    sequence.start_step();
+    probe.allow = false;
+    probe.calls = 0;
     for (std::size_t i = 0; i < 300; ++i) {
-        sequence.append(key_draft(gltfx_input_event_kind::mouse_moved));
+        sequence.append(draft_of(gltfx_input_event_kind::mouse_moved));
     }
-    sequence.close_step(glintfx::gltfx_time_point{1});
+    sequence.close_step(gltfx_time_point{1});
     const std::span<const gltfx_input_event> listed = sequence.events();
     GLINTFX_CHECK(listed.size() == 257);
     if (listed.size() == 257) {
@@ -120,26 +131,40 @@ GLINTFX_TEST(events_lost_count_is_its_number_minus_last_listed_minus_one) {
 
 GLINTFX_TEST(events_lost_fits_even_when_memory_is_denied) {
     probe_state probe;
+    input_event_sequence sequence(&probe_answer, &probe);
+    probe.allow = false;
+    probe.calls = 0;
+    for (std::size_t i = 0; i < 1000; ++i) {
+        sequence.append(draft_of(gltfx_input_event_kind::key_pressed));
+    }
+    sequence.close_step(gltfx_time_point{1});
+    const std::span<const gltfx_input_event> listed = sequence.events();
+    GLINTFX_CHECK(listed.size() == 257);
+    GLINTFX_CHECK(!listed.empty() && listed.back().kind == gltfx_input_event_kind::events_lost);
+}
+
+GLINTFX_TEST(events_lost_is_listed_even_when_the_first_list_is_refused) {
+    probe_state probe;
     probe.allow = false;
     input_event_sequence sequence(&probe_answer, &probe);
-    sequence.start_step();
-    for (std::size_t i = 0; i < 1000; ++i) {
-        sequence.append(key_draft(gltfx_input_event_kind::key_pressed));
-    }
-    sequence.close_step(glintfx::gltfx_time_point{1});
+    sequence.append(draft_of(gltfx_input_event_kind::key_pressed, 7));
+    sequence.append(draft_of(gltfx_input_event_kind::key_released, 8));
+    sequence.close_step(gltfx_time_point{9});
     const std::span<const gltfx_input_event> listed = sequence.events();
-    GLINTFX_CHECK(!listed.empty());
-    GLINTFX_CHECK(!listed.empty() && listed.back().kind == gltfx_input_event_kind::events_lost);
+    GLINTFX_CHECK(listed.size() == 1);
+    GLINTFX_CHECK(listed.size() == 1 && listed[0].kind == gltfx_input_event_kind::events_lost);
+    GLINTFX_CHECK(listed.size() == 1 && listed[0].sequence == 3);
+    GLINTFX_CHECK(listed.size() == 1 && listed[0].received_at.ticks == 7);
 }
 
 GLINTFX_TEST(normal_use_never_asks_for_memory_beyond_the_initial_256) {
     probe_state probe;
     input_event_sequence sequence(&probe_answer, &probe);
-    sequence.start_step();
+    probe.calls = 0;
     for (std::size_t i = 0; i < 256; ++i) {
-        sequence.append(key_draft(gltfx_input_event_kind::key_pressed));
+        sequence.append(draft_of(gltfx_input_event_kind::key_pressed));
     }
-    sequence.close_step(glintfx::gltfx_time_point{1});
+    sequence.close_step(gltfx_time_point{1});
     GLINTFX_CHECK(probe.calls == 0);
     GLINTFX_CHECK(sequence.events().size() == 256);
 }
@@ -147,11 +172,10 @@ GLINTFX_TEST(normal_use_never_asks_for_memory_beyond_the_initial_256) {
 GLINTFX_TEST(ten_thousand_edges_in_one_step_all_come_out_in_order) {
     probe_state probe;
     input_event_sequence sequence(&probe_answer, &probe);
-    sequence.start_step();
     for (std::size_t i = 0; i < 10000; ++i) {
-        sequence.append(key_draft(gltfx_input_event_kind::key_pressed));
+        sequence.append(draft_of(gltfx_input_event_kind::key_pressed));
     }
-    sequence.close_step(glintfx::gltfx_time_point{1});
+    sequence.close_step(gltfx_time_point{1});
     const std::span<const gltfx_input_event> listed = sequence.events();
     GLINTFX_CHECK(listed.size() == 10000);
     if (listed.size() == 10000) {

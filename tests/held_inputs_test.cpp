@@ -15,6 +15,15 @@ using glintfx::gltfx_physical_key;
 using glintfx::held_inputs;
 using glintfx::key_slot;
 
+namespace {
+
+template <typename Enum> Enum raw_enum(std::uint16_t value) noexcept {
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: unnamed numbers
+    return static_cast<Enum>(value);
+}
+
+} // namespace
+
 GLINTFX_TEST(second_press_without_release_is_not_a_change) {
     held_inputs held;
     GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::letter_a, 0}));
@@ -38,7 +47,7 @@ GLINTFX_TEST(modifier_bits_reflect_held_modifiers_only) {
 
 GLINTFX_TEST(button_7_is_down_until_released) {
     held_inputs held;
-    const button_slot seventh{static_cast<gltfx_mouse_button>(7), 0x116};
+    const button_slot seventh{raw_enum<gltfx_mouse_button>(7), 0x116};
     GLINTFX_CHECK(held.press(seventh));
     GLINTFX_CHECK(!held.press(seventh));
     GLINTFX_CHECK(held.release(seventh));
@@ -71,14 +80,14 @@ GLINTFX_TEST(is_down_reports_what_is_held) {
     GLINTFX_CHECK(held.is_down(key_slot{gltfx_physical_key::letter_a, 0}));
     GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::unknown, 0x10}));
     GLINTFX_CHECK(held.is_down(key_slot{gltfx_physical_key::unknown, 0x10}));
-    const button_slot seventh{static_cast<gltfx_mouse_button>(7), 0x116};
+    const button_slot seventh{raw_enum<gltfx_mouse_button>(7), 0x116};
     GLINTFX_CHECK(held.press(seventh));
     GLINTFX_CHECK(held.is_down(seventh));
 }
 
 GLINTFX_TEST(out_of_range_known_key_is_never_down_and_changes_nothing) {
     held_inputs held;
-    const key_slot beyond{static_cast<gltfx_physical_key>(256), 0};
+    const key_slot beyond{raw_enum<gltfx_physical_key>(256), 0};
     GLINTFX_CHECK(!held.press(beyond));
     GLINTFX_CHECK(!held.is_down(beyond));
     GLINTFX_CHECK(held.modifier_bits() == 0);
@@ -88,7 +97,7 @@ GLINTFX_TEST(out_of_range_known_key_is_never_down_and_changes_nothing) {
 
 GLINTFX_TEST(out_of_range_button_is_never_down_and_changes_nothing) {
     held_inputs held;
-    const button_slot beyond{static_cast<gltfx_mouse_button>(65), 0x200};
+    const button_slot beyond{raw_enum<gltfx_mouse_button>(65), 0x200};
     GLINTFX_CHECK(!held.press(beyond));
     GLINTFX_CHECK(!held.is_down(beyond));
     GLINTFX_CHECK(held.press(button_slot{gltfx_mouse_button::left, 0x110}));

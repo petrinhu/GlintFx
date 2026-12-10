@@ -13,6 +13,15 @@
 using glintfx::evdev_button_to_mouse;
 using glintfx::gltfx_mouse_button;
 
+namespace {
+
+template <typename Enum> Enum raw_enum(std::uint16_t value) noexcept {
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: unnamed numbers
+    return static_cast<Enum>(value);
+}
+
+} // namespace
+
 GLINTFX_TEST(left_middle_right_are_1_2_3) {
     GLINTFX_CHECK(evdev_button_to_mouse(0x110) == gltfx_mouse_button::left);
     GLINTFX_CHECK(evdev_button_to_mouse(0x112) == gltfx_mouse_button::middle);
@@ -26,11 +35,13 @@ GLINTFX_TEST(side_and_extra_are_4_and_5) {
 
 GLINTFX_TEST(codes_0x115_to_0x11f_are_6_to_16_and_0x100_to_0x10f_are_17_to_32) {
     for (std::uint16_t code = 0x115; code <= 0x11F; ++code) {
-        const auto expected = static_cast<gltfx_mouse_button>(6 + (code - 0x115));
+        const auto expected =
+            raw_enum<gltfx_mouse_button>(static_cast<std::uint16_t>(6 + (code - 0x115)));
         GLINTFX_CHECK(evdev_button_to_mouse(code) == expected);
     }
     for (std::uint16_t code = 0x100; code <= 0x10F; ++code) {
-        const auto expected = static_cast<gltfx_mouse_button>(17 + (code - 0x100));
+        const auto expected =
+            raw_enum<gltfx_mouse_button>(static_cast<std::uint16_t>(17 + (code - 0x100)));
         GLINTFX_CHECK(evdev_button_to_mouse(code) == expected);
     }
 }

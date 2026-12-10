@@ -329,9 +329,9 @@ Todas as fatias: TDD com a saída vermelha real no relatório (GL-20); funções
 
 ### 5.3 `WL-KEYBOARD` (N1 leve)
 
-**Primeiro passo, K0 (N3), sonda do injetor:** programa de teste `tests/container/input_injector.cpp`, que fala `fake_input` com as chamadas descritas por nós. Pergunta: o KWin da imagem aceita tecla, botão, movimento e eixo, e eles chegam a uma janela nossa?
-- **Plano B, se o KWin recusar:** arquivo `.desktop` dentro da imagem de teste, que é a via documentada de autorização.
-- **Plano C:** o relé de protocolo da casa (`tests/container/wire_relay/`) passa a inserir eventos de teclado e ponteiro entre o compositor e o programa. Hoje ele só insere erro. Prova o nosso lado inteiro, e não prova o compositor: o relatório chama de seam, nunca de ponta a ponta.
+**Primeiro passo, K0 (N3), sonda do injetor:** programa de diagnóstico, fora do repositório, que fala `fake_input` com as chamadas descritas por nós. Pergunta: o KWin da imagem aceita tecla, botão, movimento e eixo, e eles chegam a uma janela nossa? **[EMENDA 10/12/2026: K0 fechada, 10 de 10 rodadas, ver 11.3. O teste do produto é outra coisa: uma peça compilada dentro de cada teste, numa segunda conexão pelo socket de fora, com trava obrigatória antes de qualquer conexão (`XDG_RUNTIME_DIR` igual a `/run/glintfx-test`, `WAYLAND_DISPLAY` igual a `glintfx-test` e a marca `ready` existente).]**
+- ~~**Plano B, se o KWin recusar:**~~ **não usado: a K0 passou (10/12/2026).** Era o arquivo `.desktop` dentro da imagem de teste, a via documentada de autorização.
+- ~~**Plano C:**~~ **não usado: a K0 passou (10/12/2026).** Era o relé de protocolo da casa (`tests/container/wire_relay/`) inserindo eventos de teclado e ponteiro entre o compositor e o programa. Hoje ele só insere erro. Prova o nosso lado inteiro, e não prova o compositor: o relatório chama de seam, nunca de ponta a ponta.
 
 **Arquivos:**
 - `src/platform/wayland/seat_adapter.{hpp,cpp}`: liga o assento na versão **8** (D-ENT-03) e avisa quando a capacidade muda.
@@ -444,7 +444,7 @@ A ordem de 10/12/2026 (07:50) entra no topo da W9 com o texto do líder. Os WSJF
 
 **Nenhuma agora.** Duas condicionais, que só vão a ele se a sonda correspondente falhar:
 
-1. **Se o KWin do container recusar a entrada falsa e os planos B e C não bastarem.** Pergunta: trocar a imagem de teste no meio da onda para ter o injetor? Efeito: sem isso, a prova do Linux mostra que a biblioteca entende os avisos do sistema, mas não que uma tecla apertada de verdade chega até ela. **Recomendado:** não trocar, declarar a lacuna e resolver na troca de onda (GL-04). O `docs/plano-w7d.md` §10.4 prometia declarar a ele o pacote de entrada falsa: pelo plano atual o pacote **não é necessário**, e é isso que se declara.
+1. **[ENCERRADA em 10/12/2026: a K0 passou 10 de 10, ver 11.3; não vai ao líder]** **Se o KWin do container recusar a entrada falsa e os planos B e C não bastarem.** Pergunta: trocar a imagem de teste no meio da onda para ter o injetor? Efeito: sem isso, a prova do Linux mostra que a biblioteca entende os avisos do sistema, mas não que uma tecla apertada de verdade chega até ela. **Recomendado:** não trocar, declarar a lacuna e resolver na troca de onda (GL-04). O `docs/plano-w7d.md` §10.4 prometia declarar a ele o pacote de entrada falsa: pelo plano atual o pacote **não é necessário**, e é isso que se declara.
 2. **[ENCERRADA em 10/12/2026: chegou, ver 11.3; não vai ao líder]** **Se `SendInput` não chegar à janela no GitHub.** Pergunta: autorizar agora a recriação da máquina Windows local (`WIN-LAB-LOST`)? Ele já decidiu recriá-la depois da W8, em subpasta de `~/opt/`; falta a autorização de baixar e instalar (L-51). Efeito: sem ela, ninguém viu uma tecla de verdade mover o personagem no Windows antes da publicação. **Recomendado:** sim, antes de fechar `INPUT-EVENTS`.
 
 A biblioteca de cursor do Wayland não entra, então a fronteira da GL-07 não é tocada.

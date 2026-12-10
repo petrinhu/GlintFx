@@ -13609,18 +13609,21 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 
 ## 10/12/2026 - 11:01 | K0 fechada (10 de 10) e conserto do foco em WM_ACTIVATE no primeiro commit do WIN-INPUT (D-WP1-0428 e 0429)
 
-### D-WP1-0428 - O teste do Wayland injeta tecla e ponteiro pelo fake_input do KWin, dentro do container, com XML mínimo nosso
+### D-WP1-0428 - A K0 fechou: o fake_input do KWin entrega tecla e ponteiro a um cliente nosso no container; o teste do produto terá trava obrigatória
 
 - **Quem decidiu:** o CTO, com a sonda K0 (quarta rodada, seção 3 do diagnóstico da K0). Registrado pelo main.
-- **Escolha:** a sonda K0 fecha. Um programa que fala `org_kde_kwin_fake_input` (versão 6) injeta tecla 30 e botão 272, movimento absoluto e relativo, e roda, e o cliente nosso (janela de 400 x 300, `wl_keyboard`, `wl_pointer`) recebe tudo com o código e o deslocamento enviados. O XML do protocolo é mínimo e nosso (`protocols/fake-input-min.xml`), sem pacote novo na imagem (GL-04). A injeção é feita no socket interno do compositor, sem o relé, e dentro do container `ci_udmabuf`, com `check_isolation.sh` provado antes de qualquer interação. O programa de teste não tem trava própria que recuse rodar fora do container: a trava é o portão de isolamento, rodado antes da sonda (GL-09), e fica registrada assim.
-- **Prova:** 10 de 10 rodadas (rodadas 5 a 14, mesmo container, sem `WAYLAND_DEBUG`): `key=YES`, `pointer=YES` no centro (512,384) de uma tela de 1024 x 768, e `seen=YES`. A diferença entre os dois movimentos absolutos é (10, 5), e o relativo dá o mesmo. A ordem na rodada 4: `pointer_enter`, `keyboard_enter`, botão e eixo por último. A ressalva das capacidades antes do `authenticate` ficou explicada como defeito da sonda, que imprimia depois de uma só ida e volta. Logs fora do repositório, em `.trabalho/w9/sondas/k0-log/rodada-4-14/`.
+- **Escolha, em duas partes que não se misturam:**
+  - **Sonda K0 (diagnóstico, fora do repositório):** fechou. Um programa que fala `org_kde_kwin_fake_input` (versão 6) injeta tecla 30, botão 272, movimento absoluto e relativo e eixo, e um cliente nosso (janela de 400 x 300) recebe tudo com o código e o deslocamento enviados. XML mínimo nosso, sem pacote novo na imagem (GL-04). A sonda rodou no socket interno do compositor, dentro do container `ci_udmabuf`, com `check_isolation.sh` provado antes de qualquer interação. A sonda não tem trava própria: a proteção dela é o portão de isolamento e o fato de rodar só dentro do container.
+  - **Teste do produto (ainda não escrito):** a forma é uma peça compilada dentro de cada teste, que abre uma segunda conexão pelo socket de fora, o que passa pelo relé. A trava é obrigatória e roda antes de qualquer conexão: recusa se `XDG_RUNTIME_DIR` não for `/run/glintfx-test`, se `WAYLAND_DISPLAY` não for `glintfx-test`, ou se a marca `ready` não existir. Sem a trava, o teste rodado fora do container digitaria na sessão viva do líder (ordem WL, seção 4).
+- **Prova (sonda):** 10 de 10 rodadas (rodadas 5 a 14, mesmo container, sem `WAYLAND_DEBUG`): `key=YES`, `pointer=YES` no centro (512,384) de uma tela de 1024 x 768, e `seen=YES`. A diferença entre os dois movimentos absolutos é (10, 5), e o relativo dá o mesmo. Na rodada 4: `pointer_enter`, `keyboard_enter`, botão e eixo, nessa ordem. A ressalva das capacidades antes do `authenticate` é defeito da sonda, que imprimia depois de uma só ida e volta. Logs fora do repositório, em `.trabalho/w9/sondas/k0-log/rodada-4-14/`.
 - **Não medido, e fica declarado:**
+  - tecla através do relé: a sonda não passou por ele; a primeira rodada local do teste do produto mostra;
   - teclado que aparece depois da abertura: no container ele nasce com o assento, então esse caso se prova no tratador e fica como ausência declarada;
   - o KWin das outras imagens (5.27 do Ubuntu 24.04 e do Rocky 9, 6.3 do Debian 13): cada imagem nova repete a K0 antes de contar como prova;
-  - o relé com a injeção ligada: a K0 não passou por ele; o relé continua sendo do lado de cá, e o plano C não é usado.
-- **Alternativas recusadas:** o plano B (arquivo `.desktop` dentro da imagem), que só entraria se a K0 falhasse; o plano C (inserir eventos pelo relé), que daria só um seam.
+  - a trava do produto ainda não tem teste vermelho: ele entra com o teste, no computador, antes de qualquer conexão.
+- **Alternativas recusadas:** o plano B (arquivo `.desktop` dentro da imagem) e o plano C (inserir eventos pelo relé), que só entrariam se a K0 falhasse.
 - **Porta de mão única:** não.
-- **Reverter:** barato, porque é um teste; o protocolo é o do KWin 6, e o XML mínimo pode voltar a ser só lido.
+- **Reverter:** barato, porque é um teste; o XML mínimo pode voltar a ser só lido.
 
 ### D-WP1-0429 - O conserto do foco em WM_ACTIVATE entra no primeiro commit do WIN-INPUT, marcado como inferência até o CI confirmar
 

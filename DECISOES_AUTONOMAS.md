@@ -13451,3 +13451,60 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **O que esta entrada não faz:** não fecha as PRs abertas, não marca a 0.13 e não avisa o GusWorld. Essas três coisas são passos separados da mesma resposta do líder, e continuam pendentes.
 - **Porta de mão única:** não. Custo de reverter: barato, só ordem de linhas e documento.
 - **Conferência:** 875 linhas de dados antes e depois, as mesmas linhas byte a byte, nenhuma quebra de pré-requisito, e o portão de fechamento de onda passa.
+
+## 10/12/2026 - 08:14 | Plano da entrada W9 (docs/plano-w9-entrada.md): oito decisões D-ENT-01 a D-ENT-08 no lugar do líder
+
+- **Quem decidiu:** o CTO (Caetano), no modo autônomo (GL-34), no lugar do líder, conforme a seção "Decisões tomadas no lugar do líder" do plano. Os rótulos D-ENT-nn do plano correspondem aos números desta série, na ordem: D-ENT-01 = D-WP1-0409, D-ENT-02 = D-WP1-0410, D-ENT-03 = D-WP1-0411, D-ENT-04 = D-WP1-0412, D-ENT-05 = D-WP1-0413, D-ENT-06 = D-WP1-0414, D-ENT-07 = D-WP1-0415, D-ENT-08 = D-WP1-0416.
+- **Origem:** `docs/plano-w9-entrada.md` (cópia versionada do plano de 10/12/2026, base `origin/main` em `835c107e`).
+- **O que muda no `TODO.md`:** as cinco linhas da entrada (`INPUT-SEQUENCE-CORE`, `WIN-INPUT`, `WL-KEYBOARD`, `WL-POINTER`, `INPUT-EVENTS`) ficam com os pré-requisitos e as notas do plano (seção 6); `WL-DISPLAY-BACKEND-SEAT` sobe para Alta, vira parte A de `INPUT-EVENTS` e sobe para junto delas; a linha nova `POINTER-CURSOR-CHOICE` entra na W11c com `(pontuar)` no WSJF.
+
+### D-WP1-0409 - D-ENT-01: entrada lida por `gltfx_window::input()`
+
+- **Escolha:** a entrada é lida por `gltfx_window::input()`, no laço.
+- **Alternativa recusada:** objeto separado, ou leitura fora do laço.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0410 - D-ENT-02: evento de tamanho fixo, que cresce por etiqueta e por consulta nova
+
+- **Escolha:** evento de tamanho fixo; cresce por etiqueta e por consulta nova, sem mexer no campo existente (aplica a E5).
+- **Alternativa recusada:** campo novo no fim do evento, que contraria a E5.
+- **Reverter:** caro depois de publicado.
+
+### D-WP1-0411 - D-ENT-03: assento na versão 8
+
+- **Escolha:** o assento Wayland é ligado na versão 8 do protocolo.
+- **Alternativa recusada:** a mais nova disponível.
+- **Reverter:** barato.
+
+### D-WP1-0412 - D-ENT-04: `cursor-shape` com seta própria de reserva
+
+- **Escolha:** `cursor-shape`, com seta própria de reserva.
+- **Alternativa recusada:** `libwayland-cursor`, ou ler o tema já.
+- **Reverter:** barato. Compositor sem `cursor-shape` mostra seta simples, declarado em `POINTER-CURSOR-CHOICE`.
+
+### D-WP1-0413 - D-ENT-05: `WIN-INPUT` numa linha só, com duas metades
+
+- **Escolha:** `WIN-INPUT` fica numa linha com duas metades, cada uma entregue no PR do par (`WL-KEYBOARD` com a metade de teclado, `WL-POINTER` com a de mouse).
+- **Alternativa recusada:** criar duas linhas novas.
+- **Reverter:** barato. Apagou-se a nota ATOMIZA de 02/09/2026 e a emenda de 12/10/2026 que a cobrava, em `TODO.md`.
+
+### D-WP1-0414 - D-ENT-06: juntar movimentos seguidos sempre
+
+- **Escolha:** movimentos de ponteiro seguidos são juntados sempre.
+- **Alternativa recusada:** entregar todos.
+- **Reverter:** médio, porque muda o comportamento prometido.
+
+### D-WP1-0415 - D-ENT-07: fila que cresce sem lançar
+
+- **Escolha:** a fila cresce sem lançar, com aviso só se a memória for negada.
+- **Alternativa recusada:** fila de tamanho fixo, que perderia evento com o consumidor parado.
+- **Reverter:** barato, porque o tamanho não é prometido.
+
+### D-WP1-0416 - D-ENT-08: escolha de cursor sai desta entrega
+
+- **Escolha:** a escolha de cursor pelo consumidor sai desta entrega e vai para a linha `POINTER-CURSOR-CHOICE`.
+- **Alternativa recusada:** fazer já em `WL-POINTER`.
+- **Reverter:** barato.
+
+- **Porta de mão única:** só D-WP1-0410, depois de publicada (o formato do evento fica congelado pela E5). As outras são reversíveis; D-WP1-0414 muda comportamento prometido, mas se reverte.
+- **Conferência:** o número 0409 a 0416 estava livre em todos os ramos locais e remotos, na árvore `.trabalho/` e nas citações anteriores; a série D-WP1 continua em 0408 até esta entrada.

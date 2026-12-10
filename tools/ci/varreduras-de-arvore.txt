@@ -117,6 +117,8 @@ tools/ci/check-port-privacy-win.ps1 build*/*
 tools/ci/diagnose-win-runtime.ps1 *
 tools/ci/env/lock/gerar_cachyos_repo.sh *
 tools/ci/fase.ps1 *
+tools/ci/imagem/ubuntu/confere_fonte.py *
+tools/ci/imagem/ubuntu/resolve_fontes.py *
 tools/ci/install-mesa-opengl32.ps1 -
 tools/ci/seletor.py */CMakeLists.txt
 tools/ci/seletor.py .github/*

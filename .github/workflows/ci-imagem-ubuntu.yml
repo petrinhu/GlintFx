@@ -124,8 +124,10 @@ jobs:
           docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD":/repo:ro -w /repo candidata:local \
             bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/ubuntu.sh' > positivo.log 2>&1 || rc=$?
           cat positivo.log
-          if [ "$rc" -eq 0 ] && grep -q 'modo: imagem pronta' positivo.log; then
-            echo "CONTROLE positivo: OK (rc 0, modo: imagem pronta)"
+          if [ "$rc" -eq 0 ] && grep -q 'modo: imagem pronta' positivo.log \
+            && grep -Eq 'guarda de conteudo: [0-9]+ de [0-9]+ pacotes' positivo.log \
+            && grep -Eq 'guarda de integridade: lista gravada \([0-9]+ linhas\) e instalada \([0-9]+ linhas\)' positivo.log; then
+            echo "CONTROLE positivo: OK (rc 0, as tres guardas imprimiram o sucesso)"
           else
             echo "CONTROLE positivo: FALHOU (rc $rc)"; falhas=1
           fi
@@ -420,7 +422,14 @@ jobs:
             exit 1
           fi
           echo "DIGEST_FONTES=$digest_fontes" >> "$GITHUB_ENV"
+          # Apaga a tag e o ID locais: a leitura de volta tem de vir do registro, nao do cache local.
+          id_local="$(docker image inspect --format '{{.Id}}' "$FONTES:$tag")"
           docker image rm -f "$FONTES:$tag" >/dev/null 2>&1 || true
+          docker image rm -f "$id_local" >/dev/null 2>&1 || true
+          if docker image inspect "$id_local" >/dev/null 2>&1; then
+            echo "FALHOU: a imagem de fontes local ainda existe depois de apagar a tag e o ID (a leitura de volta compararia local com local, GL-40)" >&2
+            exit 1
+          fi
 
       - name: Ler a copia das fontes de volta pelo digest e comparar o MANIFESTO
         env:

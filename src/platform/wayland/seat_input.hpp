@@ -35,7 +35,7 @@ class seat_input {
     void attach(wl_seat *seat) noexcept;
     void capabilities_changed(const seat_capabilities &capabilities) noexcept;
 
-    // False when the surface could not be recorded: the table is full (64 surfaces).
+    // False only when memory is refused for the surface; the table itself grows on demand.
     [[nodiscard]] bool add_window(wl_surface *surface, std::uint32_t window) noexcept;
 
     // A window with the focus loses it here, without a delivery.

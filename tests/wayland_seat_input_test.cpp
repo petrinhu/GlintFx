@@ -78,10 +78,11 @@ GLINTFX_TEST(capabilities_open_and_close_the_keyboard_and_the_pointer) {
     GLINTFX_CHECK(!input.pointer_open());
 }
 
-GLINTFX_TEST(the_table_refuses_the_surface_after_its_64_places) {
+GLINTFX_TEST(the_table_takes_more_surfaces_than_its_first_64_places) {
+    // The merged core's table grows on demand (input_target_table.hpp): no fixed refusal at 64.
     seat_input input(glintfx::platform::input_fact_sink{nullptr, &ignore_fact, &ignore_repeat});
-    for (std::uintptr_t i = 1; i <= k_table_capacity; ++i) {
+    constexpr std::uintptr_t k_surfaces = k_table_capacity + 6;
+    for (std::uintptr_t i = 1; i <= k_surfaces; ++i) {
         GLINTFX_CHECK(input.add_window(fake_surface(i), 1));
     }
-    GLINTFX_CHECK(!input.add_window(fake_surface(k_table_capacity + 1), 1));
 }

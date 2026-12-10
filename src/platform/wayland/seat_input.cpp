@@ -41,10 +41,7 @@ void seat_input::capabilities_changed(const seat_capabilities &capabilities) noe
 
 bool seat_input::add_window(wl_surface *surface, std::uint32_t window) noexcept {
     const std::uintptr_t key = key_of(surface);
-    m_targets.bind(key, window);
-    // bind() cannot report a refusal, so the answer is read back: a full table gives no target.
-    const auto bound = m_targets.target_of(key);
-    return bound.has_value() && *bound == window;
+    return m_targets.bind(key, window); // false only when memory is refused
 }
 
 void seat_input::remove_window(wl_surface *surface) noexcept {

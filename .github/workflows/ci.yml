@@ -382,6 +382,12 @@ jobs:
             builddir: build-static
             shared_flag: "-DBUILD_SHARED_LIBS=OFF"
             oracle_flag: ""
+          # F2 da imagem pronta (CI-IMAGEM-UBUNTU, plano.md secao 2 passo 4): as duas
+          # pernas Ubuntu passam a puxar a imagem por digest. O marcador
+          # PENDENTE-DIGEST-F2 reprova de proposito no R4 de check_cachyos_nao_republica.py
+          # ate o digest existir (pacote publico e execucao de main verde). Sem
+          # imagem na matriz, o job cai no caminho de hoje (sem marca), que segue
+          # com a guarda do preparo de tools/ci/env/ubuntu.sh.
           # Ubuntu deixou de precisar de instalacao manual de CMake em
           # 27/08/2026: a imagem passou de ubuntu:24.04 (pinada) para
           # ubuntu:latest, por ordem do lider (ESCOPO.md S1, PKG-NATIVE
@@ -405,14 +411,14 @@ jobs:
           # CI a partir desta fatia.
           - nome: Ubuntu - compartilhado
             slug: ubuntu
-            imagem: ubuntu:latest@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@PENDENTE-DIGEST-F2
             modo: compartilhado
             builddir: build-shared
             shared_flag: ""
             oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
           - nome: Ubuntu - estatico
             slug: ubuntu
-            imagem: ubuntu:latest@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@PENDENTE-DIGEST-F2
             modo: estatico
             builddir: build-static
             shared_flag: "-DBUILD_SHARED_LIBS=OFF"

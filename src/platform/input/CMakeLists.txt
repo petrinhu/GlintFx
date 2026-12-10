@@ -25,3 +25,4 @@
 # comment on add_subdirectory(input) for why the Linux job did not
 # catch the same gap.
 target_sources(glintfx_library PRIVATE seat_capabilities.cpp)
+target_sources(glintfx_library PRIVATE evdev_key_usage.cpp)

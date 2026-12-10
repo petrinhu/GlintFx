@@ -3393,6 +3393,24 @@ if(UNIX)
     target_link_directories(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
     target_link_libraries(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
     target_compile_options(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-KEYBOARD atom 6: the window's input step and repeat, with no protocol. Built from the
+    # input core sources the step uses, which the library also compiles.
+    glintfx_add_test(wayland_window_input_test)
+    target_include_directories(wayland_window_input_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_window_input_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+    )
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows

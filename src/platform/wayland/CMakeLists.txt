@@ -89,6 +89,7 @@ target_sources(glintfx_library PRIVATE
     keyboard_event_router.cpp
     keyboard_adapter.cpp
     seat_input.cpp
+    window_input.cpp
     frame_callback_sequence.cpp
     connection_failure.cpp
     bounded_output_wait.cpp

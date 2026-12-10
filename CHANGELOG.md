@@ -18,6 +18,10 @@ This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` sta
 - **`gltfx_atlas_nine_patch_paint`**: the plain value that `draw_atlas_nine_patch()` takes. It holds the cell receipt, the mirror, the nine-part description and the tint.
 - **Reasons for a frame that paints nothing**: a receipt that is no longer valid paints nothing and is counted in the frame report, so you can see why. `stale_region` is a released or outdated receipt, `region_other_atlas` is a receipt from another atlas, and `texture_not_open` is an atlas that was already moved from.
 
+### Changed
+
+- **The comment of the light tint says that `vertices` and `lights` are read only during the call** (`include/glintfx/core/light_tint.hpp`). The behaviour does not change; the header now states the lifetime the call already has.
+
 ### Known limitations
 
 - The limit on frames drawn from atlas images, listed in `v0.12.0.2`, is closed by this release.

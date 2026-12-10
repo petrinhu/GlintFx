@@ -50,6 +50,7 @@ GLINTFX_TEST(is_input_message_lists_keyboard_focus_and_menu_messages) {
     GLINTFX_CHECK(is_input_message(WM_SYSCOMMAND));
     GLINTFX_CHECK(is_input_message(WM_ENTERSIZEMOVE));
     GLINTFX_CHECK(is_input_message(WM_EXITSIZEMOVE));
+    GLINTFX_CHECK(is_input_message(WM_EXITMENULOOP));
 }
 
 GLINTFX_TEST(other_window_messages_are_not_input) {

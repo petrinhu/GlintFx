@@ -49,6 +49,7 @@ constexpr bool is_input_message(UINT msg) noexcept {
     case WM_SYSCOMMAND:
     case WM_ENTERSIZEMOVE:
     case WM_EXITSIZEMOVE:
+    case WM_EXITMENULOOP:
         return true;
     default:
         return false;

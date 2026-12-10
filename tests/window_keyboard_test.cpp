@@ -137,6 +137,27 @@ GLINTFX_TEST(a_lost_release_of_an_ordinary_key_waits_for_the_size_loop_end) {
     GLINTFX_CHECK_EQ(step.key_canceled_releases(gltfx_physical_key::letter_a), 0U);
 }
 
+GLINTFX_TEST(a_key_released_with_the_window_menu_open_is_released_when_it_closes) {
+    // The system menu (Alt+Space) runs its own loop: a release that arrives while it is open is
+    // only seen when the loop ends (WM_EXITMENULOOP), the same recovery as the size loop.
+    fake_keyboard keyboard{};
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    input_step step;
+    window_keyboard handler{step, sources_for(keys)};
+
+    GLINTFX_CHECK(handler.handle(message(WM_KEYDOWN, 0x41, key_lparam(0x1E, false, false)),
+                                 gltfx_time_point{}));
+    handler.before_step_close(gltfx_time_point{});
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::letter_a), 0U);
+
+    keyboard.down[0x41] = false;
+    GLINTFX_CHECK(handler.handle(message(WM_EXITMENULOOP, 0, 0), gltfx_time_point{}));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::letter_a), 1U);
+    GLINTFX_CHECK(!step.key_is_down(gltfx_physical_key::letter_a));
+}
+
 GLINTFX_TEST(print_screen_release_alone_gives_press_and_release) {
     fake_keyboard keyboard{};
     const key_state_reader keys{&keyboard, &fake_is_down};

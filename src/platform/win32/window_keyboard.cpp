@@ -48,6 +48,11 @@ bool window_keyboard::handle(const win32_window_message &message, gltfx_time_poi
         // A release sent during the move can come late: every key is checked here (I14).
         deliver_recovered(missed_key_scope::every_key, now);
         return true;
+    case WM_EXITMENULOOP:
+        // The system menu closed: a release sent while it was open is checked now, as the size loop
+        // end does (I14).
+        deliver_recovered(missed_key_scope::every_key, now);
+        return true;
     case WM_ENTERSIZEMOVE:
         return true;
     case WM_SYSCOMMAND:

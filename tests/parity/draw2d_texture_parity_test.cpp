@@ -2607,13 +2607,17 @@ void report_nine_patch_block(const cells_context &c, const nine_patch_case &kase
            "red above zero in " + std::to_string(leaked) + " pixels");
 }
 
-// G9: an atlas nine-patch, pixel by pixel. Two scenes that tie on a triangle junction are compared
-// with draw_nine_patch() over atlas.texture() and region_of(), the reference the header promises.
-// Two scenes with no tie are compared with draw_nine_patch() over the standalone texture. The frame
-// image sits outside the atlas origin (margin >= 1) beside a red neighbour that must never show,
-// and a stale receipt (a released slot) must paint nothing.
-// Measured on the Windows CI (WARP), run 48443865555, 09/12/2026: zero differing pixels in the four
-// scenes. srgb_framebuffer=on is a declared absence there, so only the off mode was measured.
+// G9: an atlas nine-patch, pixel by pixel, in two comparisons, both exact.
+// Against draw_nine_patch() over atlas.texture() and region_of(), the reference the header
+// promises: 24x16, 40x16 and 26x18, in both modes of srgb_framebuffer.
+// Against the standalone texture of the same image, which the header does not promise: 40x18 in
+// both modes, and 26x18 only with srgb_framebuffer off. With it on, llvmpipe gives 3 of 468 pixels
+// one level apart at 26x18 (run 48443865555): the color of those pixels falls next to the limit
+// between two levels, and the texture size changes the last bits of the computation. 24x16 and
+// 40x16 are left out because a sample falls on a triangle diagonal, at a texel center, and WARP
+// gives other pixels there.
+// The frame image sits outside the atlas origin (margin >= 1) beside a red neighbour that must
+// never show, and a stale receipt (a released slot) must paint nothing.
 void cell_atlas_nine_patch_pixels(const cells_context &c) {
     auto atlas = make_atlas(c, 64, 2, 0);
     if (!atlas.has_value()) {
@@ -2642,12 +2646,13 @@ void cell_atlas_nine_patch_pixels(const cells_context &c) {
                                      glintfx::gltfx_nine_patch_repeat::repeat,
                                      glintfx::gltfx_nine_patch_repeat::stretch);
 
-    // Tied scenes: the reference is atlas.texture() with region_of(), as Q7 and AB1 use.
-    const nine_patch_case tied[] = {
+    // Against atlas.texture() with region_of(), in both modes, as Q7 and AB1 use.
+    const nine_patch_case against_atlas[] = {
         {stretch, rect(20, 20, 24, 16), "stretched"},
         {repeat_x, rect(60, 20, 40, 16), "repeat"},
+        {stretch, rect(20, 20, 26, 18), "stretched-26x18-atlas"},
     };
-    for (const nine_patch_case &kase : tied) {
+    for (const nine_patch_case &kase : against_atlas) {
         const glintfx::gltfx_nine_patch_paint via_texture{
             glintfx::gltfx_texture_region{region.value(), glintfx::gltfx_texture_mirror::none},
             kase.patch, glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
@@ -2658,18 +2663,30 @@ void cell_atlas_nine_patch_pixels(const cells_context &c) {
         report_nine_patch_block(c, kase, got, want, "draw_nine_patch() over atlas.texture()");
     }
 
-    // Untied scenes: the reference is the standalone texture of the same image.
-    const nine_patch_case untied[] = {
-        {stretch, rect(20, 20, 26, 18), "stretched-26x18"},
-        {repeat_x, rect(60, 20, 40, 18), "repeat-40x18"},
-    };
-    for (const nine_patch_case &kase : untied) {
+    // Against the standalone texture of the same image, which the header does not promise: 40x18 in
+    // both modes, 26x18 only with srgb_framebuffer off.
+    const auto check_standalone = [&](const nine_patch_case &kase) {
         const std::vector<pixel> want =
             draw_nine_patch_block(c, *reference, nine_paint(4, 4, kase.patch), kase.where);
         const std::vector<pixel> got =
             draw_atlas_nine_patch_block(c, *atlas, *frame_slot, kase.patch, kase.where);
         report_nine_patch_block(c, kase, got, want,
                                 "draw_nine_patch() over the standalone texture");
+    };
+    const nine_patch_case against_standalone[] = {
+        {repeat_x, rect(60, 20, 40, 18), "repeat-40x18"},
+    };
+    for (const nine_patch_case &kase : against_standalone) {
+        check_standalone(kase);
+    }
+    // 26x18 stretched: with srgb_framebuffer on, 3 of 468 pixels differ from the standalone texture
+    // (run 48443865555, Linux container job). Not compared under that mode: the absence is printed,
+    // never counted.
+    if (!c.srgb) {
+        check_standalone({stretch, rect(20, 20, 26, 18), "stretched-26x18"});
+    } else {
+        std::fprintf(stdout, "G9 stretched-26x18: AUSENCIA DECLARADA contra a textura avulsa "
+                             "com srgb_framebuffer=on\n");
     }
 
     // A stale receipt paints nothing: release the slot, draw again, the block stays black.

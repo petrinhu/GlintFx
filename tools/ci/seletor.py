@@ -63,6 +63,33 @@ CLASSES = (
 )
 COMPLETA = {classe for classe, _nome, completo in CLASSES if completo}
 
+# Textos normativos da raiz (decisao do CTO sobre a mudanca so' de lei, decisao-cto.md secao 1). So' para estes,
+# citacao em prosa nao conta como leitura: o nome tem de aparecer em forma de caminho. Limite declarado: um script
+# que passe o nome nu numa lista de argumentos (`for f in GODS_LAWS.md CLAUDE.md`) nao e' pego; o leitor real
+# recebe o caminho pelo add_test (`${...}/GODS_LAWS.md`), que e' pego, e o varredor da arvore tem linha na lista.
+NORMATIVOS = ("GODS_LAWS.md", "CLAUDE.md")
+
+
+def _forma_de_caminho(texto, nome):
+    """O nome aparece em forma de caminho? Duas formas: (1) o nome fecha a linha, depois de '/' ou '=' ou no
+    inicio da linha, sem espaco antes (`"$R"/GODS_LAWS.md`); (2) vem precedido de aspas, '/', '=', espaco ou inicio
+    de linha, e seguido de aspas, crase, ')', ']', de um apostrofo que nao e' possessivo (`'` sem letra depois),
+    ou de espaco seguido de '|', ';', '&', '>', '<' ou '\\'. Prosa como `GODS_LAWS.md GL-26`, `(GODS_LAWS.md` no
+    fim da linha, e `CLAUDE.md's own` nao casam."""
+    nome_re = re.escape(nome)
+    padrao = (r"(?:(?<=[/=])|^)" + nome_re + r"[ \t]*$"
+              + r"|(?:(?<=[\"'`/=\s])|^)" + nome_re
+              + r"(?=[\"`)\]]|'(?![A-Za-z])|[ \t]+[|;&<>\\])")
+    return re.search(padrao, texto, re.MULTILINE) is not None
+
+
+def _cita_do_nome(caminho, nome, texto):
+    """O texto cita o caminho (ou o nome)? Para os normativos da raiz, so' em forma de caminho; para os demais, a
+    substring de sempre."""
+    if caminho in NORMATIVOS:
+        return _forma_de_caminho(texto, nome)
+    return (caminho in texto) or (nome in texto)
+
 
 class Guarda(Exception):
     """Falha de guarda: sai com 2, com a mensagem, sem classificar."""
@@ -245,8 +272,7 @@ def _cita_util(leitor, caminho, nome, ctx):
     comentario). Os outros: no texto que sobra. Citacao so' em comentario nao e' leitor (decisao do CTO, N1)."""
     if papel_de(leitor) == PAPEL_CMAKE:
         return any(_cita_chamada(c, caminho, nome) for c in ctx["cmake"][leitor]["chamadas"])
-    texto = _texto_util(leitor, ctx)
-    return (caminho in texto) or (nome in texto)
+    return _cita_do_nome(caminho, nome, _texto_util(leitor, ctx))
 
 
 def leitores_de(caminho, classe, textos, varreduras, ctx):
@@ -465,7 +491,7 @@ def _soma(a, b):
 
 
 def _cita_chamada(chamada, p, nome):
-    return any((p in a) or (nome and nome in a) for a in chamada["args"])
+    return any(_cita_do_nome(p, nome, a) for a in chamada["args"])
 
 
 def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, profundo=False):
@@ -473,7 +499,7 @@ def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, profundo=False):
     target_compile_definitions, message, option (texto de ajuda), set (com e sem CACHE). Qualquer outra: completo."""
     cmd = c["name"].lower()
     args, kinds = c["args"], c["kinds"]
-    idx = [i for i, a in enumerate(args) if (p in a) or (nome and nome in a)]
+    idx = [i for i, a in enumerate(args) if _cita_do_nome(p, nome, a)]
     local = f"{arquivo}:{c['line']} {c['name']}"
     if cmd == "message":
         return _vazio()
@@ -617,7 +643,7 @@ def _efeito_dado(d, ctx):
 def _efeito_compilado(bruto, p, nome, leitor):
     """Compilado: citacao que sobra fora de comentario (literal ou codigo): completo. Comentario nao executa nada."""
     limpo = _sem_comentarios_cpp(bruto.decode("utf-8", "replace"))
-    if (p in limpo) or (nome and nome in limpo):
+    if _cita_do_nome(p, nome, limpo):
         return _completo(f"{leitor}: citacao de {p} em literal ou codigo do compilado")
     return _vazio()
 
@@ -675,6 +701,48 @@ def _entrada_c5_ou_c4(caminho, classe, ctx, textos, varreduras):
         registros.append({"leitor": leitor, "papel": papel_de(leitor), "efeito": _resumo(e1)})
     return ef, registros
 
+
+
+# so_texto (decisao-cto-D.md): so' texto, sem build. Um add_test de texto nao cita build, alvo ou gerador ($<), e
+# ${CMAKE_COMMAND} so' entra no invólucro -P .../expect_exit_and_line.cmake.
+PROIBIDOS_NO_TEXTO = ("TARGET_FILE", "_BINARY_DIR", "$<")
+INVOLUCRO_TEXTO = "expect_exit_and_line.cmake"
+
+
+def _add_test_de_texto(args):
+    if any(p in a for a in args for p in PROIBIDOS_NO_TEXTO):
+        return False
+    if any("CMAKE_COMMAND" in a for a in args):
+        return any(args[i] == "-P" and i + 1 < len(args) and args[i + 1].endswith(INVOLUCRO_TEXTO)
+                   for i in range(len(args)))
+    return True
+
+
+def _so_texto(modo, por_caminho, cmake):
+    """(verdadeiro, motivo). Verdadeiro so' se o modo e' subconjunto, todo caminho e' texto (C5), nenhum alvo foi
+    selecionado, e cada teste selecionado e' um add_test de nome literal cujos argumentos sao de texto."""
+    if modo != "subconjunto":
+        return False, f"modo {modo}: nao e' subconjunto"
+    if any(e["classe"] != "C5" for e in por_caminho):
+        return False, "ha caminho que nao e' texto (C1 a C4b ou C6)"
+    if any(e["alvos"] for e in por_caminho):
+        return False, "ha alvo do codemodel selecionado"
+    nomes = sorted({t for e in por_caminho for t in e["testes"]})
+    if not nomes:
+        return False, "nenhum teste selecionado"
+    literais = {}
+    for info in cmake.values():
+        for c in info["chamadas"]:
+            if c["name"].lower() == "add_test" and "NAME" in c["args"]:
+                i = c["args"].index("NAME")
+                if i + 1 < len(c["args"]):
+                    literais.setdefault(c["args"][i + 1], []).append(c["args"])
+    for nome in nomes:
+        if "${" in nome or nome not in literais:
+            return False, f"{nome}: nome que nao e' add_test literal"
+        if not all(_add_test_de_texto(args) for args in literais[nome]):
+            return False, f"{nome}: add_test com build ou gerador nos argumentos"
+    return True, f"{len(nomes)} teste(s) de texto, todos add_test literal, sem build"
 
 
 def classificar(raiz, base, head, arvore):
@@ -740,9 +808,12 @@ def classificar(raiz, base, head, arvore):
             sem_leitor = sum(1 for e in por_caminho if e["classe"] == "C5" and not e["leitores"])
             motivo = f"{len(por_caminho)} caminhos; {sem_leitor} de texto sem leitor (nao selecionam teste)"
 
+    so_texto, motivo_so_texto = _so_texto(modo, por_caminho, ctx["cmake"])
     return {
         "modo": modo,
         "motivo": motivo,
+        "so_texto": so_texto,
+        "motivo_so_texto": motivo_so_texto,
         "base": origem,
         "head": head_usado,
         "raiz": os.path.abspath(raiz),
@@ -963,6 +1034,13 @@ def resolver(mudancas, build, ctest_json, raiz):
     leitores = [t["name"] for t in escolhidos if _le_a_build(t, alvos, os.path.abspath(build))]
     if leitores:
         precisa_build = True  # F2: teste selecionado que le a arvore de build liga o build, compilado ou nao
+    if mudancas.get("so_texto") is True:
+        # Decisao do CTO (opcao i): teste compilado selecionado contradiz o so_texto e sai com 2 (GL-40, item 2).
+        # Teste que so' le o build desliga o so_texto: precisa_build ja' esta' ligado acima, e o cmd_resolver avisa.
+        compilados = sorted(t["name"] for t in escolhidos if _alvo_do_teste(t) in alvos)
+        if compilados:
+            raise Guarda(f"so_texto contradito: o classificar disse so' texto, mas o inventario tem teste compilado "
+                         f"({compilados}) (GL-40, item 2)")
     lista_testes = sorted(selecionados)
     lista_lint = sorted(lint)
     return lista_testes, lista_lint, len(nomes), precisa_build, sorted(ausentes), geradas_fora, leitores, len(escolhidos)
@@ -995,6 +1073,10 @@ def cmd_resolver(args):
           f"precisa de build: {'sim' if precisa_build else 'nao'}")
     print(f"seletor: leitores do build: {len(leitores)} de {escolhidos} testes selecionados; "
           f"inventario examinado: {total} testes")
+    if mudancas.get("so_texto") is True and leitores:
+        print(f"seletor: so_texto desligado: teste(s) que leem o build {leitores}; o build roda (precisa de build: sim)")
+    so_texto_efetivo = mudancas.get("so_texto") is True and not leitores
+    print(f"seletor: so_texto efetivo: {'sim' if so_texto_efetivo else 'nao'}")
     for linha in _linhas_contagem(ausentes, geradas_fora):
         print(linha)
     return 0

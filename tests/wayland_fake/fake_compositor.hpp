@@ -63,6 +63,9 @@ struct fake_config {
     // device, and set_shape is counted). Both default off, so the R1 and R2 cases are unchanged.
     bool seat = false;
     bool cursor_shape = false;
+    // WL-KEYBOARD atom 4, appended: wl_seat also announces the keyboard capability, and
+    // get_keyboard creates a wl_keyboard. Default off.
+    bool keyboard = false;
 };
 
 // One commit that carried a buffer: its geometry, and the serials on each side of the commit (E10).
@@ -122,6 +125,7 @@ struct fake_counts {
     // serials with their shape values, in arrival order.
     std::size_t pointer_created = 0;
     std::size_t cursor_device_created = 0;
+    std::size_t keyboard_created = 0;
     std::vector<std::uint32_t> set_cursor_serials;
     std::vector<std::uint32_t> set_shape_serials;
     std::vector<std::uint32_t> set_shape_values;

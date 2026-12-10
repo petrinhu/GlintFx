@@ -58,6 +58,8 @@ constexpr std::uint32_t k_op_callback_done = 0;
 constexpr std::uint32_t k_op_seat_get_pointer = 0;
 constexpr std::uint32_t k_op_seat_capabilities = 0; // event
 constexpr std::uint32_t k_capability_pointer = 1;   // wl_seat.capability enum
+constexpr std::uint32_t k_capability_keyboard = 2;  // wl_seat.capability enum
+constexpr std::uint32_t k_op_seat_get_keyboard = 1;
 constexpr std::uint32_t k_op_pointer_set_cursor = 0;
 constexpr std::uint32_t k_op_manager_get_pointer = 1;
 constexpr std::uint32_t k_op_device_set_shape = 1;
@@ -95,6 +97,7 @@ enum class object_kind : std::uint8_t {
     toplevel,
     seat,
     pointer,
+    keyboard,
     cursor_manager,
     cursor_device,
     other
@@ -432,7 +435,8 @@ struct fake_compositor::impl {
         } else if (interface == "wl_seat" && config.seat) {
             remember(new_id, object_kind::seat, "wl_seat");
             std::string capabilities;
-            put_u32(capabilities, k_capability_pointer);
+            put_u32(capabilities,
+                    k_capability_pointer | (config.keyboard ? k_capability_keyboard : 0U));
             send_locked(make_event(new_id, k_op_seat_capabilities, capabilities));
         } else if (interface == "wp_cursor_shape_manager_v1" && config.cursor_shape) {
             remember(new_id, object_kind::cursor_manager, "wp_cursor_shape_manager_v1");
@@ -735,6 +739,11 @@ struct fake_compositor::impl {
                 ++counts.pointer_created;
                 return;
             }
+            if (opcode == k_op_seat_get_keyboard && body.size() >= 4) {
+                remember(read_u32(body, 0), object_kind::keyboard, "wl_keyboard");
+                ++counts.keyboard_created;
+                return;
+            }
             break;
         case object_kind::pointer:
             if (opcode == k_op_pointer_set_cursor && body.size() >= 4) {
@@ -785,6 +794,7 @@ struct fake_compositor::impl {
             dispatch_xdg_locked(entry.kind, entry.id, opcode, body, entry.iface);
             return;
         case object_kind::callback:
+        case object_kind::keyboard: // WL-KEYBOARD: its requests are counted as unknown, as before
         case object_kind::other:
             break;
         }

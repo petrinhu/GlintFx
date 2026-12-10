@@ -86,6 +86,8 @@ target_sources(glintfx_library PRIVATE
     default_cursor.cpp
     pointer_event_router.cpp
     pointer_adapter.cpp
+    keyboard_event_router.cpp
+    keyboard_adapter.cpp
     frame_callback_sequence.cpp
     connection_failure.cpp
     bounded_output_wait.cpp

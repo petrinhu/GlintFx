@@ -98,6 +98,16 @@ jobs:
             -t candidata:local \
             -f tools/ci/imagem/ubuntu/Dockerfile .
 
+      - name: Conferir os rotulos de fonte da imagem contra o ONDA_STAMP (condicao C4)
+        env:
+          ONDA_STAMP: ${{ steps.entrada.outputs.onda }}
+        run: |
+          set -euo pipefail
+          rotulo_snap="$(docker image inspect candidata:local --format '{{index .Config.Labels "glintfx.source.snapshot"}}')"
+          rotulo_lista="$(docker image inspect candidata:local --format '{{index .Config.Labels "glintfx.source.list"}}')"
+          python3 tools/ci/imagem/ubuntu/confere_fonte.py rotulos --onda "$ONDA_STAMP" \
+            --snapshot "$rotulo_snap" --lista "$rotulo_lista"
+
       - name: Controles da guarda (positivo, negativo, vazio), cada um com rc e mensagem
         run: |
           set -uo pipefail
@@ -332,6 +342,19 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$ATOR" --password-stdin
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolver o fonte de 100% dos pares da imagem (zero reprova, condicao C5)
+        env:
+          ONDA: ${{ needs.construir.outputs.onda }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e ONDA="$ONDA" -v "$PWD/tools/ci/imagem/ubuntu:/t:ro" candidata:local \
+            sh -c 'python3 /t/resolve_fontes.py --onda "$ONDA"'
 
       - name: Publicar e ler o digest
         env:

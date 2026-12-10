@@ -4,16 +4,21 @@
 # tools/ci/imagem/ubuntu/resolve_fontes.py - condicao C1 e C5(b) do parecer do CLO, e a
 # copia privada das fontes (decisao do CTO em .trabalho/w9b/ci-ubuntu-img/decisao-cto-c1.md).
 #
-# Para cada par (pacote-fonte, versao) da imagem, baixa o fonte pelo SOURCES.md. Passadas:
+# Para cada par (pacote-fonte, versao) da imagem, baixa o fonte pelas passadas, nesta ordem:
+#   V   arquivo oficial (archive.ubuntu.com e security.ubuntu.com), pelo proprio apt;
 #   A   snapshot da onda (--onda);
 #   B1  snapshot do instante do build (--carimbo-build);
 #   B2  snapshot da data de criacao da base (--carimbo-base).
-# Cada par tem ate --tentativas por passada. Grava MANIFESTO.txt em --destino com uma
-# linha por arquivo: "<par> <carimbo> <sha256> <arquivo>". Imprime os totais.
+# Antes de baixar, cada passada consulta o indice (apt-get source --print-uris, sem rede): par
+# fora do indice vai a' proxima passada sem tentativa nem espera. Par no indice tem --tentativas.
+# O apt roda isolado (fontes da imagem fora, listas numa pasta do programa) e cada .sources leva
+# Snapshot: no, para que o snapshot da onda gravado em 50snapshot nao troque o arquivo oficial.
+# Grava MANIFESTO.txt em --destino com uma linha por arquivo: "<par> <carimbo> <sha256> <arquivo>".
 #
 #   --onda <ONDA>  [--carimbo-build <C>] [--carimbo-base <C>] [--pares <arq>]
 #                  [--destino <dir>] [--sources-dir <dir>] [--apt <cmd>] [--espera <s>]
-#                  [--tentativas <n>]           medir e guardar a copia (rc 0 so se N == M > 0)
+#                  [--tentativas <n>] [--tempo-limite <s>] [--paralelo <n>] [--prazo <s>]
+#                                               medir e guardar a copia (rc 0 so se N == M > 0)
 #   --conferir <dir> [--pares <arq>]            confere MANIFESTO e arquivos de uma copia
 #   --converter-iso <texto>                     "2026-11-20T12:00:00.1Z" -> "20261120T120000Z"
 #   --selftest                                  fixtures com um apt falso
@@ -34,20 +39,36 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 NOME_SRC = "glintfx-snapshot-src.sources"
-DEB_SRC = """Types: deb-src
-URIs: https://snapshot.ubuntu.com/ubuntu/{carimbo}/
-Suites: resolute resolute-updates resolute-security
-Components: main universe
-"""
 MANIFESTO = "MANIFESTO.txt"
+ARQUIVO_OFICIAL = "arquivo-oficial"
+CHAVE = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
+PASSADAS_OFICIAIS = (
+    ("http://archive.ubuntu.com/ubuntu/", "resolute resolute-updates"),
+    ("http://security.ubuntu.com/ubuntu/", "resolute-security"),
+)
+ISOLAMENTO = ("Dir::Etc::sourcelist=/dev/null", "Dir::Etc::sourceparts={sources}", "Dir::State::lists={lists}")
 
 
 def carimbo_de_iso(texto):
-    """Devolve AAAAMMDDTHHMMSSZ, ou None se o texto nao for um instante ISO valido."""
-    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?Z$", texto or "")
-    if not m:
+    """Devolve AAAAMMDDTHHMMSSZ, ou None se o texto nao for um instante ISO valido.
+    Aceita 'Z' ou '+00:00' e recusa ano anterior a 2004 (rotulo de imagem sem data real)."""
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|\+00:00)$", texto or "")
+    if not m or int(m.group(1)) < 2004:
         return None
     return "".join(m.group(i) for i in range(1, 4)) + "T" + "".join(m.group(i) for i in range(4, 7)) + "Z"
+
+
+def texto_de_fontes(passada, carimbo):
+    """Conteudo do .sources de uma passada. Toda passada leva Snapshot: no e Signed-By."""
+    if passada == "V":
+        alvos = PASSADAS_OFICIAIS
+    else:
+        alvos = ((f"https://snapshot.ubuntu.com/ubuntu/{carimbo}/", "resolute resolute-updates resolute-security"),)
+    blocos = []
+    for uri, suites in alvos:
+        blocos.append(f"Types: deb-src\nURIs: {uri}\nSuites: {suites}\nComponents: main universe\n"
+                      f"Signed-By: {CHAVE}\nSnapshot: no\n")
+    return "\n".join(blocos)
 
 
 def _sha256(caminho):
@@ -73,18 +94,12 @@ def _executar(cmd, cwd, tempo_limite):
         raise
 
 
-def _preparar(sources_dir, carimbo, apt, espera, tentativas, tempo_limite=600):
-    """Grava o deb-src do carimbo e roda apt update, com novas tentativas e limite de tempo. True se fechou."""
-    (Path(sources_dir) / NOME_SRC).write_text(DEB_SRC.format(carimbo=carimbo), encoding="utf-8")
-    for t in range(tentativas):
-        try:
-            if _executar([apt, "-o", "Acquire::Retries=5", "update"], None, tempo_limite) == 0:
-                return True
-        except subprocess.TimeoutExpired:
-            pass
-        if t < tentativas - 1:
-            time.sleep(espera)
-    return False
+def _comando_apt(apt, sources_dir, lists_dir, *argumentos):
+    """Linha do apt com o isolamento obrigatorio: nada das fontes da imagem, listas na pasta do programa."""
+    opcoes = []
+    for item in ISOLAMENTO:
+        opcoes += ["-o", item.format(sources=sources_dir, lists=lists_dir)]
+    return [apt, *opcoes, "-o", "Acquire::Retries=5", *argumentos]
 
 
 def _campos_dsc(texto):
@@ -133,34 +148,6 @@ def _arquivos_verificados(par, pasta):
     return arquivos, ""
 
 
-def _tentar_par(par, apt, trabalho, tentativas, espera, tempo_limite, prazo):
-    """Baixa o fonte de um par numa pasta so' dele, limpa antes de cada tentativa.
-    Devolve (arquivos, motivo): arquivos None se nenhuma tentativa serviu. Cada tentativa tem tempo limite;
-    o prazo total (instante monotonic) corta as tentativas restantes."""
-    motivo = "sem tentativa"
-    pasta = Path(trabalho) / hashlib.sha256(par.encode("utf-8")).hexdigest()
-    for t in range(tentativas):
-        if time.monotonic() >= prazo:
-            return None, "prazo total esgotado antes desta tentativa"
-        shutil.rmtree(pasta, ignore_errors=True)
-        pasta.mkdir(parents=True)
-        try:
-            rc = _executar([apt, "-o", "Acquire::Retries=5", "source", "--download-only", par], str(pasta), tempo_limite)
-        except subprocess.TimeoutExpired:
-            motivo = f"tempo limite de {tempo_limite}s na tentativa {t + 1} (grupo de processos morto)"
-        else:
-            if rc == 0:
-                arquivos, erro = _arquivos_verificados(par, pasta)
-                if arquivos is not None:
-                    return arquivos, ""
-                motivo = f"tentativa {t + 1}: {erro}"
-            else:
-                motivo = f"apt source saiu com rc {rc} na tentativa {t + 1}"
-        if t < tentativas - 1:
-            time.sleep(espera)
-    return None, motivo
-
-
 def _copiar_par(arquivos, destino):
     """Junta os arquivos do par na copia. Nome ja presente com o mesmo sha256 e aceito; com sha256 diferente
     reprova o par inteiro, sem copiar nada dele. Devolve "" ou o motivo."""
@@ -184,64 +171,189 @@ def _escrever_manifesto(destino, resolvidos):
     (Path(destino) / MANIFESTO).write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
 
+class _Rodada:
+    """Estado de uma rodada: as passadas V, A, B1 e B2 em ordem, cada uma com o indice dela."""
+
+    def __init__(self, cfg, pares, saida):
+        self.cfg = cfg
+        self.pares = pares
+        self.saida = saida
+        self.resolvidos = {}
+        self.motivos = {}
+        self.recusados = []
+        self.tempos = {}
+        self.medida = None
+
+    def _log(self, linha):
+        if self.saida:
+            self.saida(linha)
+
+    def _motivo(self, par, texto):
+        self.motivos.setdefault(par, []).append(texto)
+
+    def _pasta_listas(self, nome):
+        pasta = Path(tempfile.mkdtemp(dir=self.cfg["listas"], prefix=nome + "-"))
+        (pasta / "partial").mkdir()
+        return str(pasta)
+
+    def _atualizar(self, nome, carimbo):
+        """Grava os .sources da passada e roda apt update isolado. Devolve (motivo_ou_vazio, pasta_de_listas)."""
+        Path(self.cfg["sources"], NOME_SRC).write_text(texto_de_fontes(nome, carimbo), encoding="utf-8")
+        lists = self._pasta_listas(nome)
+        cmd = _comando_apt(self.cfg["apt"], self.cfg["sources"], lists, "update", "--error-on=any")
+        motivo = "sem tentativa"
+        for t in range(self.cfg["tentativas"]):
+            try:
+                rc = _executar(cmd, None, self.cfg["tempo_limite"])
+            except subprocess.TimeoutExpired:
+                motivo = f"tempo limite de {self.cfg['tempo_limite']}s"
+            else:
+                if rc == 0:
+                    return "", lists
+                motivo = f"apt update saiu com rc {rc}"
+            if t < self.cfg["tentativas"] - 1:
+                time.sleep(self.cfg["espera"])
+        return f"apt update falhou na passada {nome}: {motivo}", lists
+
+    def _no_indice(self, par, lists):
+        """apt-get source --print-uris, sem rede: rc 0 so' se o par esta no indice desta passada."""
+        cmd = _comando_apt(self.cfg["apt"], self.cfg["sources"], lists, "source", "--only-source", "--print-uris", par)
+        try:
+            return _executar(cmd, None, self.cfg["tempo_limite"]) == 0
+        except subprocess.TimeoutExpired:
+            return False
+
+    def _medir_onda(self, lists):
+        fora = [p for p in self.pares if not self._no_indice(p, lists)]
+        dentro = len(self.pares) - len(fora)
+        self.medida = (dentro, len(self.pares))
+        self._log(f"no indice da onda: {dentro} de {len(self.pares)} (fora: {', '.join(fora) or 'nenhum'})")
+
+    def _tentar_par(self, par, lists):
+        """Baixa o fonte de um par numa pasta so' dele, limpa antes de cada tentativa.
+        Devolve (arquivos, motivo): arquivos None se nenhuma tentativa serviu."""
+        motivo = "sem tentativa"
+        pasta = Path(self.cfg["trabalho"]) / hashlib.sha256(par.encode("utf-8")).hexdigest()
+        for t in range(self.cfg["tentativas"]):
+            if time.monotonic() >= self.cfg["limite"]:
+                return None, "prazo total esgotado antes desta tentativa"
+            shutil.rmtree(pasta, ignore_errors=True)
+            pasta.mkdir(parents=True)
+            cmd = _comando_apt(self.cfg["apt"], self.cfg["sources"], lists, "source", "--only-source", "--download-only", par)
+            try:
+                rc = _executar(cmd, str(pasta), self.cfg["tempo_limite"])
+            except subprocess.TimeoutExpired:
+                motivo = f"tempo limite de {self.cfg['tempo_limite']}s na tentativa {t + 1} (grupo de processos morto)"
+            else:
+                if rc == 0:
+                    arquivos, erro = _arquivos_verificados(par, pasta)
+                    if arquivos is not None:
+                        return arquivos, ""
+                    motivo = f"tentativa {t + 1}: {erro}"
+                else:
+                    motivo = f"apt source saiu com rc {rc} na tentativa {t + 1}"
+            if t < self.cfg["tentativas"] - 1:
+                time.sleep(self.cfg["espera"])
+        return None, motivo
+
+    def _fechar_par(self, nome, carimbo, par, arquivos, motivo):
+        if arquivos is None:
+            self._motivo(par, f"{nome}: {motivo}")
+            return f"falhou: {motivo}"
+        erro = _copiar_par(arquivos, self.cfg["destino"])
+        if erro:
+            self.recusados.append(par)
+            self._motivo(par, f"{nome}: {erro}")
+            return f"falhou: {erro}"
+        self.resolvidos[par] = (nome, ARQUIVO_OFICIAL if nome == "V" else carimbo, arquivos)
+        self.motivos.pop(par, None)
+        return "ok"
+
+    def _baixar(self, nome, carimbo, pares, lists):
+        faltaram = []
+        if not pares:
+            return faltaram
+        with ThreadPoolExecutor(max_workers=max(1, self.cfg["paralelo"])) as pool:
+            feitos = {pool.submit(self._tentar_par, par, lists): par for par in pares}
+            for k, futuro in enumerate(as_completed(feitos), start=1):
+                par = feitos[futuro]
+                arquivos, motivo = futuro.result()
+                estado = self._fechar_par(nome, carimbo, par, arquivos, motivo)
+                if arquivos is None:
+                    faltaram.append(par)
+                self._log(f"fonte {k} de {len(pares)} na passada {nome}: {par} {estado}")
+        return faltaram
+
+    def rodar(self, nome, carimbo, pendentes, medir):
+        """Uma passada. Devolve os pares que ela deixa pendentes. A passada A mede o indice da onda
+        mesmo sem pendentes: essa medida nao reprova nada."""
+        if not pendentes and not medir:
+            return []
+        ini = time.monotonic()
+        if ini >= self.cfg["limite"]:
+            for par in pendentes:
+                self._motivo(par, f"{nome}: prazo total esgotado antes desta passada")
+            if medir:
+                self._log("no indice da onda: nao medido (prazo total esgotado)")
+            return list(pendentes)
+        erro, lists = self._atualizar(nome, carimbo)
+        if erro:
+            if medir:
+                self._log("no indice da onda: nao medido")
+            for par in pendentes:
+                self._motivo(par, f"{nome}: {erro}")
+            self.tempos[nome] = time.monotonic() - ini
+            return list(pendentes)
+        if medir:
+            self._medir_onda(lists)
+        dentro, faltaram = [], []
+        for par in pendentes:
+            if self._no_indice(par, lists):
+                dentro.append(par)
+            else:
+                self._motivo(par, f"{nome}: fora do indice")
+                faltaram.append(par)
+        faltaram += self._baixar(nome, carimbo, dentro, lists)
+        self.tempos[nome] = time.monotonic() - ini
+        return sorted(faltaram)
+
+
+def _passadas(onda, build, base):
+    """Ordem fixa: V (arquivo oficial), A (onda), B1 (build), B2 (base). Sem carimbo, a passada nao roda."""
+    lista = [("V", ""), ("A", onda)]
+    if build:
+        lista.append(("B1", build))
+    if base:
+        lista.append(("B2", base))
+    return lista
+
+
 def resolver_c1(pares, apt, destino, sources_dir, onda, build=None, base=None, espera=30, tentativas=3,
                 tempo_limite=240, paralelo=4, prazo=3600, saida=None):
-    """Baixa o fonte de cada par pelas passadas (A, B1, B2), em paralelo, grava MANIFESTO.txt em destino.
+    """Resolve cada par pelas passadas V, A, B1, B2 e grava MANIFESTO.txt em destino.
     Cada par baixa numa pasta propria e so' entra na copia o que o proprio .dsc lista, com o sha256 certo.
-    tempo_limite: segundos por tentativa de um par. prazo: segundos para a rodada inteira (depois disso,
-    o que faltar reprova com motivo). saida: funcao que recebe cada linha de progresso (None: silencioso).
-    Devolve {resolvidos: {par: (passada, carimbo, [(arquivo, sha, caminho)])}, falhas: [par],
-    motivos: {par: motivo}, total: M}."""
+    tempo_limite: segundos por chamada do apt. prazo: segundos para a rodada inteira; esgotado, nenhuma
+    passada nova e nenhum update, e o que faltar reprova com motivo. saida: funcao que recebe cada linha
+    de progresso (None: silencioso). Devolve {resolvidos, falhas, motivos, total, tempos, medida}."""
     unicos = sorted({p.strip() for p in pares if p.strip()})
-    limite = time.monotonic() + prazo
-    resolvidos, motivos, recusados = {}, {}, []
-    pendentes = list(unicos)
-    passadas = [("A", onda)]
-    if build:
-        passadas.append(("B1", build))
-    if base:
-        passadas.append(("B2", base))
     trabalho = tempfile.mkdtemp(prefix="fontes-trabalho-")
+    listas = tempfile.mkdtemp(prefix="fontes-listas-")
+    cfg = {"apt": apt, "destino": destino, "sources": sources_dir, "listas": listas, "trabalho": trabalho,
+           "espera": espera, "tentativas": tentativas, "tempo_limite": tempo_limite, "paralelo": paralelo,
+           "limite": time.monotonic() + prazo}
+    rodada = _Rodada(cfg, unicos, saida)
+    pendentes = list(unicos)
     try:
-        for passada, carimbo in passadas:
-            if not pendentes:
-                break
-            if not _preparar(sources_dir, carimbo, apt, espera, tentativas):
-                for par in pendentes:
-                    motivos[par] = f"apt update do snapshot {carimbo} falhou"
-                continue
-            faltaram = []
-            with ThreadPoolExecutor(max_workers=max(1, paralelo)) as pool:
-                feitos = {pool.submit(_tentar_par, par, apt, trabalho, tentativas, espera, tempo_limite, limite): par
-                          for par in pendentes}
-                for k, futuro in enumerate(as_completed(feitos), start=1):
-                    par = feitos[futuro]
-                    arquivos, motivo = futuro.result()
-                    if arquivos is None:
-                        faltaram.append(par)
-                        motivos[par] = motivo
-                        estado = f"falhou: {motivo}"
-                    else:
-                        erro = _copiar_par(arquivos, destino)
-                        if erro:
-                            recusados.append(par)
-                            motivos[par] = erro
-                            estado = f"falhou: {erro}"
-                        else:
-                            resolvidos[par] = (passada, carimbo, arquivos)
-                            motivos.pop(par, None)
-                            estado = "ok"
-                    if saida:
-                        saida(f"fonte {k} de {len(pendentes)} na passada {passada}: {par} {estado}")
-            pendentes = sorted(faltaram)
+        for nome, carimbo in _passadas(onda, build, base):
+            pendentes = rodada.rodar(nome, carimbo, pendentes, medir=(nome == "A"))
     finally:
         shutil.rmtree(trabalho, ignore_errors=True)
-    _escrever_manifesto(destino, resolvidos)
-    falhas = sorted(set(pendentes) | set(recusados))
-    return {"resolvidos": resolvidos, "falhas": falhas,
-            "motivos": {p: motivos.get(p, "") for p in falhas}, "total": len(unicos)}
-
-
+        shutil.rmtree(listas, ignore_errors=True)
+    _escrever_manifesto(destino, rodada.resolvidos)
+    falhas = sorted(set(pendentes) | set(rodada.recusados))
+    return {"resolvidos": rodada.resolvidos, "falhas": falhas,
+            "motivos": {p: "; ".join(rodada.motivos.get(p, [])) for p in falhas},
+            "total": len(unicos), "tempos": rodada.tempos, "medida": rodada.medida}
 def conferir_copia(pares, destino):
     """Devolve a lista de erros da copia em `destino` frente aos `pares` (GL-40: zero reprova)."""
     erros = []
@@ -277,7 +389,9 @@ cfg = json.load(open(os.environ["FAKE_CFG"]))
 args = sys.argv[1:]
 if "update" in args:
     sys.exit(0)
-par = args[args.index("source") + 2]
+par = args[-1]
+if "--print-uris" in args:
+    sys.exit(0)
 nome, versao = par.split("=")
 sfx = versao.split(":")[-1]
 modo = cfg["modos"].get(nome, "ok")
@@ -299,20 +413,34 @@ APT_FALSO = """#!PYEXE
 import hashlib, json, os, subprocess, sys, time
 cfg = json.load(open(os.environ["FAKE_CFG"]))
 args = sys.argv[1:]
+
+
+def opcao(chave):
+    for i, a in enumerate(args):
+        if a == "-o" and i + 1 < len(args) and args[i + 1].startswith(chave + "="):
+            return args[i + 1].split("=", 1)[1]
+    return ""
+
+
+pasta_fontes = opcao("Dir::Etc::sourceparts")
+texto = open(os.path.join(pasta_fontes, "glintfx-snapshot-src.sources")).read() if pasta_fontes else ""
+ativo = "V" if ("archive.ubuntu.com" in texto or "security.ubuntu.com" in texto) else ""
+for linha in texto.splitlines():
+    if linha.startswith("URIs:") and not ativo:
+        ativo = linha.split("/ubuntu/")[1].strip().strip("/")
+open(cfg["log"], "a").write(json.dumps({"args": args, "ativo": ativo, "sources": texto}) + "\\n")
 if "update" in args:
-    sys.exit(0)
-par = args[args.index("source") + 2]
+    sys.exit(100 if ativo in cfg.get("update_falha", []) else 0)
+par = args[-1]
 nome, versao = par.split("=")
+if "--print-uris" in args:
+    sys.exit(0 if ativo in cfg["mapa"].get(nome, []) else 1)
 sem = versao.split(":")[-1]
 contador = os.path.join(cfg["dir"], "t-" + nome)
 n = int(open(contador).read()) + 1 if os.path.exists(contador) else 1
 open(contador, "w").write(str(n))
 if nome in cfg["falha_uma_vez"] and n == 1:
     sys.exit(1)
-ativo = ""
-for linha in open(cfg["sources"]):
-    if linha.startswith("URIs:"):
-        ativo = linha.split("/ubuntu/")[1].strip().strip("/")
 if ativo not in cfg["mapa"].get(nome, []):
     sys.exit(1)
 defeito = cfg.get("defeito", {}).get(nome, "normal")
@@ -336,13 +464,12 @@ if extra:
 for nome_arq, corpo, digest, escreve in lista:
     if escreve:
         open(nome_arq, "wb").write(corpo)
-linhas = ["Format: 3.0 (quilt)", "Source: " + nome, "Version: " + ver, "Checksums-Sha256:"]
+fonte_dsc = nome + "-from" if (nome in cfg.get("trocar", []) and "--only-source" not in args) else nome
+linhas = ["Format: 3.0 (quilt)", "Source: " + fonte_dsc, "Version: " + ver, "Checksums-Sha256:"]
 linhas += [" %s %d %s" % (digest, len(corpo), nome_arq) for nome_arq, corpo, digest, _ in lista]
 open(nome + "_" + sfx + ".dsc", "w").write("\\n".join(linhas) + "\\n")
 sys.exit(0)
 """
-
-
 def _servidor_falso():
     """Servidor HTTP local: /pendura/* nao responde a tempo, /503/* devolve 503, o resto 200."""
     import http.server
@@ -388,6 +515,17 @@ def _ambiente_rede(tmp, base, modos):
     return str(apt), str(sources), str(dest)
 
 
+
+
+def _log_apt(cfg_dir):
+    registros = []
+    caminho = os.path.join(cfg_dir, "apt.log")
+    if os.path.exists(caminho):
+        for linha in open(caminho, encoding="utf-8"):
+            registros.append(json.loads(linha))
+    return registros
+
+
 def _autoteste():
     falhas_st = 0
     ONDA, BUILD, BASE = "20261127T000000Z", "20261209T210000Z", "20261120T120000Z"
@@ -404,8 +542,8 @@ def _autoteste():
         if not ok:
             falhas_st += 1
 
-    def ambiente(tmp, mapa, falha_uma_vez=(), defeito=None, extra=None):
-        """Apt falso: resolve o par so' se o carimbo ativo (o da URIs do deb-src) estiver em mapa."""
+    def ambiente(tmp, mapa, falha_uma_vez=(), defeito=None, extra=None, update_falha=(), trocar=()):
+        """Apt falso: resolve o par so' se a passada ativa (V, ou o carimbo da URIs) estiver em mapa."""
         raiz = Path(tmp)
         apt = raiz / "apt-falso"
         cfg = raiz / "cfg.json"
@@ -415,9 +553,10 @@ def _autoteste():
         dest.mkdir(exist_ok=True)
         apt.write_text(APT_FALSO.replace("PYEXE", sys.executable), encoding="utf-8")
         apt.chmod(0o755)
-        cfg.write_text(json.dumps({"dir": str(raiz), "sources": str(sources / NOME_SRC),
+        cfg.write_text(json.dumps({"dir": str(raiz), "log": str(raiz / "apt.log"),
                                    "mapa": mapa, "falha_uma_vez": list(falha_uma_vez),
-                                   "defeito": defeito or {}, "extra": extra or {}}), encoding="utf-8")
+                                   "defeito": defeito or {}, "extra": extra or {},
+                                   "update_falha": list(update_falha), "trocar": list(trocar)}), encoding="utf-8")
         os.environ["FAKE_CFG"] = str(cfg)
         return str(apt), str(sources), str(dest)
 
@@ -432,7 +571,7 @@ def _autoteste():
         with tempfile.TemporaryDirectory() as tmp:
             apt, src, dest = ambiente(tmp, {"a": [ONDA]}, falha_uma_vez=["a"])
             r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0, tentativas=3)
-            tent = int(open(os.path.join(tmp, "t-a")).read())
+            tent = sum(1 for reg in _log_apt(tmp) if "--download-only" in reg["args"])
             return not r["falhas"] and tent == 2
 
     def t_passada_build():
@@ -494,6 +633,12 @@ def _autoteste():
         return carimbo_de_iso("2026-11-20T12:00:00.123456789Z") == "20261120T120000Z" \
             and carimbo_de_iso("") is None and carimbo_de_iso("lixo") is None
 
+    def t_converter_iso_recusa_1970():
+        return carimbo_de_iso("1970-01-01T00:00:00Z") is None
+
+    def t_converter_iso_mais_zero():
+        return carimbo_de_iso("2026-11-06T10:28:50.132595+00:00") == "20261106T102850Z"
+
     def t_pendura_respeita_tempo_limite():
         with tempfile.TemporaryDirectory() as tmp:
             httpd, base = _servidor_falso()
@@ -526,7 +671,8 @@ def _autoteste():
                                 tempo_limite=10, paralelo=3, saida=linhas.append)
             finally:
                 httpd.shutdown()
-            return not r["falhas"] and len(r["resolvidos"]) == 3 and sum(1 for l in linhas if " de 3" in l) == 3
+            progresso = [l for l in linhas if l.startswith("fonte ")]
+            return not r["falhas"] and len(r["resolvidos"]) == 3 and sum(1 for l in progresso if " de 3 " in l) == 3
 
     def t_prazo_total_reprova_com_motivo():
         with tempfile.TemporaryDirectory() as tmp:
@@ -587,6 +733,83 @@ def _autoteste():
             time.sleep(3)
             return r["falhas"] == ["n=1.0"] and not os.path.exists(os.path.join(tmp, "marca-neto"))
 
+    def t_so_no_arquivo_oficial():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": ["V"]})
+            r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0)
+            linhas = open(os.path.join(dest, MANIFESTO), encoding="utf-8").read().splitlines()
+            return not r["falhas"] and r["resolvidos"]["a=1.0"][0] == "V" \
+                and any(l.startswith("a=1.0 " + ARQUIVO_OFICIAL + " ") for l in linhas)
+
+    def t_fora_de_v_nao_baixa_em_v():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA]})
+            r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0)
+            baixou_em_v = any(reg["ativo"] == "V" and "--download-only" in reg["args"] for reg in _log_apt(tmp))
+            return r["resolvidos"]["a=1.0"][0] == "A" and not baixou_em_v
+
+    def t_fora_de_todos_reprova_sem_espera():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"d": []})
+            ini = time.monotonic()
+            r = resolver_c1(["d=4.0"], apt, dest, src, ONDA, build=BUILD, base=BASE, espera=30)
+            dur = time.monotonic() - ini
+            motivo = r["motivos"]["d=4.0"]
+            return dur < 10 and all(p in motivo for p in ("V:", "A:", "B1:", "B2:"))
+
+    def t_sources_com_snapshot_no_e_signed_by():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA]})
+            resolver_c1(["a=1.0"], apt, dest, src, ONDA, build=BUILD, espera=0)
+            updates = [reg for reg in _log_apt(tmp) if "update" in reg["args"]]
+            return updates and all("Snapshot: no" in reg["sources"] and f"Signed-By: {CHAVE}" in reg["sources"]
+                                   for reg in updates)
+
+    def t_apt_isolado_em_toda_chamada():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA]})
+            resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0)
+            registros = _log_apt(tmp)
+            ok_opcoes = all("Dir::Etc::sourcelist=/dev/null" in reg["args"]
+                            and any(a.startswith("Dir::Etc::sourceparts=") for a in reg["args"])
+                            and any(a.startswith("Dir::State::lists=") for a in reg["args"])
+                            for reg in registros)
+            ok_update = all("--error-on=any" in reg["args"] for reg in registros if "update" in reg["args"])
+            return registros and ok_opcoes and ok_update
+
+    def t_update_que_falha_nao_e_fora_do_indice():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": []}, update_falha=["V"])
+            r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0, tentativas=1)
+            motivo = r["motivos"].get("a=1.0", "")
+            return r["falhas"] == ["a=1.0"] and "apt update" in motivo and "V: fora do indice" not in motivo
+
+    def t_prazo_sem_update_depois():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": [ONDA]})
+            resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0, prazo=0)
+            return not any("update" in reg["args"] for reg in _log_apt(tmp))
+
+    def t_no_indice_da_onda_conta_os_de_v():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": ["V", ONDA], "b": [ONDA]})
+            linhas = []
+            resolver_c1(["a=1.0", "b=2.0"], apt, dest, src, ONDA, espera=0, saida=linhas.append)
+            return any(l == "no indice da onda: 2 de 2 (fora: nenhum)" for l in linhas)
+
+    def t_only_source_nao_troca_o_nome():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"coreutils": [ONDA]}, trocar=["coreutils"])
+            r = resolver_c1(["coreutils=9.7-3"], apt, dest, src, ONDA, espera=0, tentativas=1)
+            return not r["falhas"] and r["resolvidos"]["coreutils=9.7-3"][2][0][0] == "coreutils_9.7-3.dsc"
+
+    def t_no_indice_nao_medido_nao_reprova():
+        with tempfile.TemporaryDirectory() as tmp:
+            apt, src, dest = ambiente(tmp, {"a": ["V"]}, update_falha=[ONDA])
+            linhas = []
+            r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0, saida=linhas.append)
+            return not r["falhas"] and "no indice da onda: nao medido" in linhas
+
     controle("positivo: 100% dos pares resolvem na onda", t_positivo)
     controle("retry: um erro transitorio e resolvido na nova tentativa", t_retry)
     controle("passada B1: par fora da onda resolve pelo snapshot do build", t_passada_build)
@@ -598,6 +821,8 @@ def _autoteste():
     controle("conferir reprova par da imagem sem entrada no MANIFESTO", t_conferir_par_fora_do_manifesto)
     controle("zero pares: total 0 (reprova no CLI, GL-40)", t_zero_pares)
     controle("carimbo: converte ISO e recusa texto invalido", t_carimbo_iso)
+    controle("data 1970 recusada na conversao do rotulo", t_converter_iso_recusa_1970)
+    controle("+00:00 aceito e convertido como Z", t_converter_iso_mais_zero)
     controle("tempo limite: uma tentativa que pendura nao trava o passo", t_pendura_respeita_tempo_limite)
     controle("503 do snapshot: reprova o par com motivo, sem travar", t_503_reprova_com_motivo)
     controle("paralelo: tres pares em paralelo, um progresso por par", t_paralelo_e_progresso)
@@ -609,6 +834,16 @@ def _autoteste():
     controle("colisao de nome com hash diferente reprova o segundo par", t_colisao_hash_diferente_reprova)
     controle("colisao de nome com o mesmo hash e aceita", t_colisao_mesmo_hash_aceita)
     controle("neto vivo depois do limite: o grupo inteiro morre", t_neto_morto_no_limite)
+    controle("V: par so' no arquivo oficial resolve em V, com arquivo-oficial no MANIFESTO", t_so_no_arquivo_oficial)
+    controle("V: par fora de V nao e baixado em V; resolve em A", t_fora_de_v_nao_baixa_em_v)
+    controle("fora de todos os indices: reprova sem espera, com o motivo de cada passada", t_fora_de_todos_reprova_sem_espera)
+    controle("toda passada: .sources com Snapshot: no e Signed-By", t_sources_com_snapshot_no_e_signed_by)
+    controle("toda chamada do apt leva o isolamento, e o update leva --error-on=any", t_apt_isolado_em_toda_chamada)
+    controle("update que falha nao e lido como fora do indice", t_update_que_falha_nao_e_fora_do_indice)
+    controle("prazo esgotado: nenhum update depois dele", t_prazo_sem_update_depois)
+    controle("no indice da onda conta os pares que V ja resolveu", t_no_indice_da_onda_conta_os_de_v)
+    controle("no indice da onda nao medido nao reprova", t_no_indice_nao_medido_nao_reprova)
+    controle("apt com --only-source: o nome do fonte nao vira o do binario", t_only_source_nao_troca_o_nome)
 
     if falhas_st:
         print(f"resolve_fontes: {falhas_st} controle(s) falharam")
@@ -638,6 +873,27 @@ def pares_da_imagem():
         check=True, capture_output=True, text=True,
     ).stdout
     return saida.splitlines()
+
+
+def _resumo(r, argv, destino):
+    res = r["resolvidos"]
+    build = _valor(argv, "--carimbo-build") or None
+    base = _valor(argv, "--carimbo-base") or None
+
+    def lista(passada):
+        return ", ".join(sorted(p for p, v in res.items() if v[0] == passada)) or "nenhum"
+
+    cont = {k: sum(1 for v in res.values() if v[0] == k) for k in ("V", "A", "B1", "B2")}
+    total_bytes = sum(f.stat().st_size for f in Path(destino).iterdir() if f.is_file())
+    print(f"fontes resolvidas: {len(res)} de {r['total']}")
+    print(f"pelo arquivo oficial: {cont['V']} ({lista('V')})")
+    print(f"pelo snapshot da onda: {cont['A']} ({lista('A')})")
+    print(f"pelo snapshot do build ({build or 'sem carimbo'}): {cont['B1']} ({lista('B1')})")
+    print(f"pelo snapshot da base ({base or 'sem carimbo'}): {cont['B2']} ({lista('B2')})")
+    tempos = ", ".join(f"{k}={v:.1f}s" for k, v in r["tempos"].items())
+    print(f"segundos por passada: {tempos or 'nenhuma'}")
+    print(f"bytes: {total_bytes}")
+    return sum(cont.values()) == len(res)
 
 
 def main(argv):
@@ -674,35 +930,25 @@ def main(argv):
         return 1
     build = _valor(argv, "--carimbo-build") or None
     base = _valor(argv, "--carimbo-base") or None
+    destino = _valor(argv, "--destino", os.getcwd())
+    sources = _valor(argv, "--sources-dir") or tempfile.mkdtemp(prefix="fontes-sources-")
     r = resolver_c1(
-        pares, _valor(argv, "--apt", "apt-get"), _valor(argv, "--destino", os.getcwd()),
-        _valor(argv, "--sources-dir", "/etc/apt/sources.list.d"), onda, build=build, base=base,
+        pares, _valor(argv, "--apt", "apt-get"), destino, sources, onda, build=build, base=base,
         espera=int(_valor(argv, "--espera", "30")), tentativas=int(_valor(argv, "--tentativas", "3")),
         tempo_limite=int(_valor(argv, "--tempo-limite", "240")), paralelo=int(_valor(argv, "--paralelo", "4")),
         prazo=int(_valor(argv, "--prazo", "3600")),
         saida=lambda linha: print(linha, flush=True),
     )
-    res = r["resolvidos"]
-
-    def lista(passada):
-        return ", ".join(sorted(p for p, v in res.items() if v[0] == passada)) or "nenhum"
-
-    destino = _valor(argv, "--destino", os.getcwd())
-    total_bytes = sum(f.stat().st_size for f in Path(destino).iterdir() if f.is_file())
-    n_a = sum(1 for v in res.values() if v[0] == "A")
-    n_b1 = sum(1 for v in res.values() if v[0] == "B1")
-    n_b2 = sum(1 for v in res.values() if v[0] == "B2")
-    print(f"fontes resolvidas: {len(res)} de {r['total']}")
-    print(f"pelo snapshot da onda: {n_a}")
-    print(f"pelo snapshot do build ({build or 'sem carimbo'}): {n_b1} ({lista('B1')})")
-    print(f"pelo snapshot da base ({base or 'sem carimbo'}): {n_b2} ({lista('B2')})")
-    print(f"bytes: {total_bytes}")
+    soma_bate = _resumo(r, argv, destino)
     if r["falhas"]:
         detalhe = "; ".join(f"{p} ({r['motivos'].get(p) or 'sem motivo'})" for p in r["falhas"])
         print("FALHOU: pares sem fonte nas passadas: " + detalhe, file=sys.stderr, flush=True)
         return 1
-    if len(res) != r["total"] or r["total"] == 0:
-        print(f"FALHOU: resolvidos {len(res)} de {r['total']} (exige N == M > 0, GL-40)", file=sys.stderr)
+    if not soma_bate:
+        print("FALHOU: V + A + B1 + B2 difere do total resolvido (GL-40)", file=sys.stderr)
+        return 1
+    if len(r["resolvidos"]) != r["total"] or r["total"] == 0:
+        print(f"FALHOU: resolvidos {len(r['resolvidos'])} de {r['total']} (exige N == M > 0, GL-40)", file=sys.stderr)
         return 1
     return 0
 

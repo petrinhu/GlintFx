@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include <cstdint>
+
+#include "harness/check.hpp"
+#include "harness/test_registry.hpp"
+#include "platform/input/held_inputs.hpp"
+
+// held_inputs_test.cpp - atom 6 of INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 2.1), with the
+// three I11 cases that depend on this state: unknown keys and buttons are told apart by native
+// code, and an unknown key past 1024 is not tracked.
+
+using glintfx::button_slot;
+using glintfx::gltfx_mouse_button;
+using glintfx::gltfx_physical_key;
+using glintfx::held_inputs;
+using glintfx::key_slot;
+
+GLINTFX_TEST(second_press_without_release_is_not_a_change) {
+    held_inputs held;
+    GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::letter_a, 0}));
+    GLINTFX_CHECK(!held.press(key_slot{gltfx_physical_key::letter_a, 0}));
+}
+
+GLINTFX_TEST(release_without_a_press_is_not_a_change) {
+    held_inputs held;
+    GLINTFX_CHECK(!held.release(key_slot{gltfx_physical_key::letter_a, 0}));
+}
+
+GLINTFX_TEST(modifier_bits_reflect_held_modifiers_only) {
+    held_inputs held;
+    GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::left_shift, 0}));
+    GLINTFX_CHECK(held.modifier_bits() == 0x02);
+    GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::letter_a, 0}));
+    GLINTFX_CHECK(held.modifier_bits() == 0x02);
+    GLINTFX_CHECK(held.release(key_slot{gltfx_physical_key::left_shift, 0}));
+    GLINTFX_CHECK(held.modifier_bits() == 0x00);
+}
+
+GLINTFX_TEST(button_7_is_down_until_released) {
+    held_inputs held;
+    const button_slot seventh{static_cast<gltfx_mouse_button>(7), 0x116};
+    GLINTFX_CHECK(held.press(seventh));
+    GLINTFX_CHECK(!held.press(seventh));
+    GLINTFX_CHECK(held.release(seventh));
+}
+
+GLINTFX_TEST(two_unknown_keys_are_told_apart_by_native_code) {
+    held_inputs held;
+    GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::unknown, 0x10}));
+    GLINTFX_CHECK(held.press(key_slot{gltfx_physical_key::unknown, 0x11}));
+    GLINTFX_CHECK(held.release(key_slot{gltfx_physical_key::unknown, 0x10}));
+    GLINTFX_CHECK(held.release(key_slot{gltfx_physical_key::unknown, 0x11}));
+}
+
+GLINTFX_TEST(two_unknown_buttons_are_told_apart_by_native_code) {
+    held_inputs held;
+    GLINTFX_CHECK(held.press(button_slot{gltfx_mouse_button::none, 0x200}));
+    GLINTFX_CHECK(held.press(button_slot{gltfx_mouse_button::none, 0x201}));
+}
+
+GLINTFX_TEST(unknown_key_beyond_1024_is_listed_but_not_tracked) {
+    held_inputs held;
+    GLINTFX_CHECK(!held.press(key_slot{gltfx_physical_key::unknown, 1024}));
+    GLINTFX_CHECK(!held.release(key_slot{gltfx_physical_key::unknown, 1024}));
+}

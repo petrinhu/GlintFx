@@ -185,7 +185,9 @@ event_draft input_step::stamp(const input_fact &fact) const noexcept {
     draft.kind = event_kind_of(fact.kind);
     draft.physical_key = fact.key;
     draft.mouse_button = fact.button;
-    draft.held_modifier_keys = m_held.modifier_bits();
+    // A canceled release keeps the bits the fact carries: the state at its own moment in the batch,
+    // not the state at the end of the step.
+    draft.held_modifier_keys = fact.canceled ? fact.modifier_bits : m_held.modifier_bits();
     draft.canceled = fact.canceled;
     draft.native_code = fact.native_code;
     draft.mouse_pixel_position = m_mouse_pixel;

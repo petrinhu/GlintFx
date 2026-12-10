@@ -1,6 +1,6 @@
 # Plano da entrega de teclado e mouse (onda W9)
 
-Autor: Caetano (CTO). Data: 10/12/2026. Base lida: `origin/main` em `835c107e` (por `git show` e `git grep`, nunca pelo checkout da raiz).
+Autor: CTO. Data: 10/12/2026. Base lida: `origin/main` em `835c107e` (por `git show` e `git grep`, nunca pelo checkout da raiz).
 Nada foi compilado, testado ou posto em container para escrever este plano.
 
 Marcas usadas (GL-27): **FATO** (lido no repositório ou medido nesta máquina), **FONTE** (terceiro, com link), **DECISÃO** (minha, no modo autônomo, rótulos `D-ENT-nn`; o main troca pelo número da série em uso no `DECISOES_AUTONOMAS.md`), **NÃO SEI** (falta medir).
@@ -30,7 +30,7 @@ Marcas usadas (GL-27): **FATO** (lido no repositório ou medido nesta máquina),
 | A quina é da biblioteca, e mora no mapa (`MAP-STEP-RESOLVE`, W11a) | D-091201 e D-W7D-02 |
 | Nenhum sistema fecha sem o outro | GL-04 |
 
-**Fonte perdida, declarada:** o plano parcial `entrada-teclado-ponteiro.md` (decisões D1 a D10), que o `docs/plano-w7d.md` diz continuar valendo, não existe mais. Procurei pelo nome em `.trabalho/` (até 4 níveis), nas pastas `/var/tmp/glintfx*`, na pasta do usuário sem sair da partição dela, e nos nomes de arquivo de toda a história do git (`git log --all --name-only`). Uso só o que o `plano-w7d.md` reproduz dele e refiz a pesquisa do resto. Não cito D1 a D10.
+**Fonte perdida, declarada:** o plano parcial `entrada-teclado-ponteiro.md` (decisões D1 a D10), que o `docs/plano-w7d.md` diz continuar valendo, não existe mais. Procurei o arquivo no repositório, nas pastas de trabalho locais e nos nomes de arquivo de toda a história do git (`git log --all --name-only`). Uso só o que o `plano-w7d.md` reproduz dele e refiz a pesquisa do resto. Não cito D1 a D10.
 
 ### Estado do código (FATO)
 
@@ -138,6 +138,8 @@ Fonte oficial sobre `SendInput` no executor do GitHub; confirmação da chave de
 
 ### 4.2 Assinaturas propostas
 
+**[EMENDA 10/12/2026, revisão do consumidor] SUBSTITUÍDA pela seção 10, "API final".** Fica só como registro: não copie daqui.
+
 `include/glintfx/platform/input/key.hpp`
 ```cpp
 // O valor É o uso HID (página 0x07). O nome é o da posição no teclado americano.
@@ -225,27 +227,29 @@ bool on_frame(const gltfx_frame_tick &tick) noexcept {
 
 ### 4.3 O que se promete, igual nos dois sistemas
 
+**[EMENDA 10/12/2026, revisão do consumidor] SUBSTITUÍDA pela tabela da seção 10.5.** Onde as duas divergirem, vale a 10.5.
+
 | # | Promessa |
 |---|---|
 | I1 | **Passo.** Um `gltfx_loop::step()` fecha um passo. Sem laço aberto sobre a janela, cada `gltfx_display::pump_events()` fecha um. Com laço aberto, o bombeio manual só acumula, e o próximo `step()` fecha. O retrato vale o passo inteiro. **Limite declarado:** sem laço, quem bombeia duas vezes por quadro precisa ler a entrada depois de cada bombeio, senão perde as contagens do primeiro. |
 | I2 | **Ordem e número.** `sequence` cresce de um em um por janela, sem duplicar e sem reordenar (GL-35). O único salto possível é o anunciado pela I10. `run()` entrega todos os eventos do passo antes do `on_frame`. |
-| I3 | **Um funil.** O estado e as contagens são calculados dos mesmos eventos que `event(i)` e `on_event` mostram. |
+| I3 | **Um funil.** O estado e as contagens são calculados dos mesmos eventos que `event(i)` e `on_event` mostram. **[EMENDA 10/12/2026, A1 e A6]** O estado muda quando o fato **chega**; a fila só decide se o evento aparece na lista. A soltura sintetizada entra em `key_release_count` como qualquer outra. `held_modifier_keys` é o estado **depois** do evento. |
 | I4 | **Toque curto.** Descer e subir dentro de um passo dá contagem 1 e 1, mesmo com `key_is_down` falso. |
-| I5 | **Perda de foco.** Toda tecla e todo botão abaixados recebem uma soltura com `synthesized = true`, antes do `focus_lost`. A soltura real que chegar depois é ignorada. |
-| I6 | **Ganho de foco.** Tecla que já estava abaixada não conta até ser solta e apertada de novo. Vale também para Shift e Ctrl. |
-| I7 | **Repetição.** No máximo uma por tecla por passo, no ritmo configurado no sistema, só para a última tecla apertada e nunca para modificador. Não altera contagem. O ritmo não é prometido em número. |
-| I8 | **Movimento.** Movimentos seguidos, sem outro evento no meio, viram um com a última posição, **antes de receber número**, logo sem deixar salto. Cada sistema entrega movimentos numa cadência própria (INFERÊNCIA); juntar sempre torna os dois iguais. Quem desenha traço à mão livre perde pontos intermediários: limite declarado. |
+| I5 | **Perda de foco.** Toda tecla e todo botão abaixados recebem uma soltura com `synthesized = true`, antes do `focus_lost`. A soltura real que chegar depois é ignorada. **[EMENDA 10/12/2026, A1 a A3]** As solturas saem em ordem fixa: teclas pelo valor HID, depois as desconhecidas pelo código nativo, depois os botões pelo número. A regra vale também quando a janela **perde o ponteiro com botão abaixado** (o compositor tira o ponteiro no meio do arraste; no Windows, a captura é tomada): os botões recebem soltura sintetizada antes do `pointer_left`. Soltura sem descida pendente é descartada, e descida repetida sem soltura também. Exceção a "toda tecla": a da I11, para código nativo de 1024 em diante. |
+| I6 | **Ganho de foco.** Tecla que já estava abaixada não conta até ser solta e apertada de novo. Vale também para Shift e Ctrl. **[EMENDA 10/12/2026, A6]** Muda para Shift, Ctrl, Alt e Super. **Motivo:** quem volta à janela segurando Shift e clica espera Shift+clique; é o que o SDL preserva. O `focus_gained` traz em `held_modifier_keys` os modificadores já abaixados, e `key_is_down` deles passa a verdadeiro ali. Não há `key_pressed` nem contagem, porque o protocolo do Wayland manda não emular descidas. A soltura deles é um `key_released` normal. As outras teclas seguem a regra original: não aparecem abaixadas, e a soltura delas é ignorada. |
+| I7 | **Repetição.** No máximo uma por tecla por passo, no ritmo configurado no sistema, só para a última tecla apertada e nunca para modificador. Não altera contagem. O ritmo não é prometido em número. **[EMENDA 10/12/2026, A4 e A5]** A fonte é a de cada sistema: o temporizador nosso no Wayland, a repetição do próprio Windows no Windows; nunca as duas. Intervalos que passaram com o programa parado são descartados, e o ritmo se mantém (a próxima é o primeiro múltiplo do intervalo depois de agora). `received_at` é o instante em que a biblioteca a gerou ou recebeu. O que um modificador apertado no meio faz à repetição da outra tecla é o de cada sistema, e não é prometido. O cabeçalho público declara essa diferença; se um teste a imprimir como medida, a chave dela entra em `tests/measured_exceptions.txt`. |
+| I8 | **Movimento.** Movimentos seguidos, sem outro evento no meio, viram um com a última posição, **antes de receber número**, logo sem deixar salto. Cada sistema entrega movimentos numa cadência própria (INFERÊNCIA); juntar sempre torna os dois iguais. Quem desenha traço à mão livre perde pontos intermediários: limite declarado. **[EMENDA 10/12/2026, A8]** A junção não atravessa o fim do passo, nem nenhum outro evento, inclusive tecla, roda, `pointer_entered` e `pointer_left`. |
 | I9 | **Arraste.** Com botão abaixado, a posição continua chegando fora da janela, e pode ser negativa. |
-| I10 | **Nenhuma borda se perde por fila cheia.** A fila começa com 256 lugares por janela, reservados na abertura, e cresce quando preciso, pedindo memória sem lançar exceção. Só se o sistema **negar** memória um evento deixa de ser listado. Nesse caso o estado e as contagens do passo continuam certos, porque são somados na chegada; cada evento não listado consome o seu número; e o passo termina com um `events_lost`, também numerado. O salto em `sequence` é exatamente o que faltou. |
-| I11 | **Desconhecida.** Tecla sem uso HID chega como `unknown` com `native_code`. Nunca é descartada. |
-| I12 | **Sem teclado ou sem mouse.** A janela abre do mesmo jeito. Consulta de valor desconhecido devolve falso ou zero, e `event()` fora da faixa devolve um evento `unknown` (R4 das convenções). |
+| I10 | **Nenhuma borda se perde por fila cheia.** A fila começa com 256 lugares por janela, reservados na abertura, e cresce quando preciso, pedindo memória sem lançar exceção. Só se o sistema **negar** memória um evento deixa de ser listado. Nesse caso o estado e as contagens do passo continuam certos, porque são somados na chegada; cada evento não listado consome o seu número; e o passo termina com um `events_lost`, também numerado. O salto em `sequence` é exatamente o que faltou. **[EMENDA 10/12/2026, A7]** Depois da primeira negação, nenhum outro evento daquele passo é listado, então só há um buraco por passo. O `events_lost` recebe o número **seguinte** ao último perdido. Quantos faltaram, já no próprio passo: número do `events_lost` menos o número do último evento recebido antes dele, menos 1. Um lugar da fila fica sempre guardado para ele, para o aviso nunca depender de memória. O `received_at` dele é o do primeiro perdido. |
+| I11 | **Desconhecida.** Tecla sem uso HID chega como `unknown` com `native_code`. Nunca é descartada. **[EMENDA 10/12/2026, novo, achado ao responder A2]** Várias teclas desconhecidas podem estar abaixadas juntas, e todas valem `unknown`. Por isso elas são distinguidas pelo `native_code`: repetição, soltura e perda de foco funcionam para cada uma. Código nativo de 1024 em diante (só teclado virtual com mapa próprio) é entregue, mas sem proteção contra duplicata e sem soltura sintetizada. O mesmo vale para botão: código fora das faixas conhecidas chega com `pointer_button = 0` e o `native_code`. |
+| I12 | **Sem teclado ou sem mouse.** A janela abre do mesmo jeito. Consulta de valor desconhecido devolve falso ou zero, e `event()` fora da faixa devolve um evento `unknown` (R4 das convenções). **[EMENDA 10/12/2026, A12]** O evento devolvido fora da faixa é um objeto constante da biblioteca, com vida do programa, todo em zero. Sem teclado ligado, `has_focus()` é falso no Wayland, porque lá o foco é do teclado. |
 
 ### 4.4 Portas de mão única
 
-1. O valor numérico de `gltfx_key` ser o uso HID, e os nomes das teclas.
+1. O valor numérico de `gltfx_key` ser o uso HID, e os nomes das teclas. **[EMENDA 10/12/2026]** São 130 teclas na primeira versão (`docs/tabela-teclas.md`, seção "Fechamento"). Os nomes esperam a revisão do consumidor; os valores estão fechados. **[EMENDA 10/12/2026, revisão do consumidor]** Nomes fechados na 10.1.
 2. Os valores de `gltfx_input_event_kind` (lista que só cresce).
-3. Os campos, a ordem e o **tamanho** de `gltfx_input_event`, congelados por `static_assert` como já é o `gltfx_frame_tick` (E5, ratificada). **Como cresce (D-ENT-02):** informação nova entra por etiqueta nova em `kind` ou por função de consulta nova, nunca por campo novo. O evento pode ser copiado e guardado; a referência de `event(i)` vale até o passo seguinte.
-4. A numeração dos botões.
+3. Os campos, a ordem e o **tamanho** de `gltfx_input_event`, congelados por `static_assert` como já é o `gltfx_frame_tick` (E5, ratificada). **[EMENDA 10/12/2026, revisão do consumidor]** O tamanho pode mudar antes da 1.0, e o cabeçalho diz isso; o `static_assert` é o alarme. **Como cresce (D-ENT-02):** informação nova entra por etiqueta nova em `kind` ou por função de consulta nova, nunca por campo novo. O evento pode ser copiado e guardado; a referência de `event(i)` vale até o passo seguinte.
+4. A numeração dos botões. **[EMENDA 10/12/2026, A9]** 1 a 5 têm o mesmo sentido nos dois sistemas. De 6 a 32 só existem onde o sistema os entrega, e hoje é só o Linux: o Windows registra cinco botões pelo caminho normal. `pointer_button_count() == 0` quer dizer "o sistema não diz", nunca "não há mais botões". **[EMENDA 10/12/2026, revisão do consumidor]** Trocado: `mouse_button_count()` recusa com `unsupported` quando o sistema não diz, e 0 é só "sem mouse". Prometidos só os botões de 1 a 5.
 5. `gltfx_window::input()` e os nomes de `gltfx_input`.
 6. O comportamento de I1 a I12.
 
@@ -255,19 +259,21 @@ Antes da 1.0 ainda se pode romper (GL-26), mas com custo para quem já escreveu 
 
 ## 5. Fatias
 
+**[EMENDA 10/12/2026, revisão do consumidor]** **Precedência:** nome, campo, promessa ou vermelho antigo daqui até a seção 9 se lê pela seção 10 (`gltfx_key` é `gltfx_physical_key`; `synthesized` é `canceled`; `pointer_*` é `mouse_*`; `*_count` por passo é `*_this_step`). A 10.5 diz qual fatia prova cada promessa nova ou mudada.
+
 ### 5.1 Ordem e paralelismo
 
 ```
-           trilho Linux (agente L)       trilho Windows (agente W)       núcleo e API
-Tempo 0    (espera)                      (espera)                        trilhos de teste (agente N)
+           trilho Linux (L)       trilho Windows (W)       núcleo e API
+Tempo 0    (espera)                      (espera)                        trilhos de teste (N)
 Tempo 1    sonda do injetor (K0)         sonda do SendInput (W0)         INPUT-SEQUENCE-CORE (N) -> PR 1
                                                                          + revisão de API, só texto
 Tempo 2    WL-KEYBOARD                   WIN-INPUT, metade teclado       -> PR 2
 Tempo 3    WL-POINTER                    WIN-INPUT, metade mouse         -> PR 3
-Tempo 4    INPUT-EVENTS, um agente só                                    -> PR 4, marca nova
+Tempo 4    INPUT-EVENTS, uma entrega só                                    -> PR 4, marca nova
 ```
 
-- **Tempo 0:** o agente N cria as pastas `tests/input/*` com os `CMakeLists.txt` vazios e o registro único em `tests/CMakeLists.txt`. É pouco, e só depois disso as sondas começam; cada uma nasce no ramo do PR 2, já sobre os trilhos. W0 é um teste comum do CTest, que o job Windows já roda: **não toca `ci.yml`**. Só K0 toca.
+- **Tempo 0:** a entrega N cria as pastas `tests/input/*` com os `CMakeLists.txt` vazios e o registro único em `tests/CMakeLists.txt`. É pouco, e só depois disso as sondas começam; cada uma nasce no ramo do PR 2, já sobre os trilhos. W0 é um teste comum do CTest, que o job Windows já roda: **não toca `ci.yml`**. **[EMENDA 10/12/2026]** W0 mede antes num fluxo próprio, num ramo temporário (ver 11.3); só a prova que ficar vira teste do CTest. Só K0 toca.
 
 - **Entregas:** PR 1 = núcleo. PR 2 = teclado dos dois lados. PR 3 = mouse dos dois lados. PR 4 = API pública. `WL-KEYBOARD` só fecha com a metade de teclado do `WIN-INPUT` provada (GL-04); `WL-POINTER` e `WIN-INPUT` fecham juntos no PR 3.
 - **A GL-32 permite:** o teto de uma trilha caiu com a `DEMO-1` em ✅ (FATO, `TODO.md`). É uma entrega só, em dois trilhos; se a máquina estiver cheia, o trilho Windows espera, porque o pesado passa pela fila, um por vez.
@@ -282,7 +288,7 @@ Tempo 4    INPUT-EVENTS, um agente só                                    -> PR 
 | `src/platform/input/CMakeLists.txt` | `INPUT-SEQUENCE-CORE` |
 | `tests/container/Containerfile`, `prepare_arch_ports_fixture.sh`, `.github/workflows/ci.yml` | trilho Linux; depois `INPUT-EVENTS` |
 | `tests/parity_*.txt`, `tests/measured_exceptions.txt` | trilho Linux; o trilho Windows entrega as linhas no relatório |
-| `TODO.md`, `CHANGELOG.md` | só `INPUT-EVENTS`, ou o agente de registro do main |
+| `TODO.md`, `CHANGELOG.md` | só `INPUT-EVENTS`, ou quem registra o main |
 
 Todas as fatias: TDD com a saída vermelha real no relatório (GL-20); funções de até 40 linhas, 4 parâmetros e 3 níveis (GL-17); nada de `#if` de sistema dentro de função (GL-19); teste de janela ou entrada só em container com o KWin aninhado, nunca `/dev/uinput` (GL-09). O critério de pronto comum (GL-12) vale em todas: funciona, os portões passam, sem risco de segurança. Abaixo está só o que cada uma acrescenta.
 
@@ -296,22 +302,27 @@ Todas as fatias: TDD com a saída vermelha real no relatório (GL-20); funções
 - `pointer_button_number.{hpp,cpp}`: código do Linux para número. Esquerdo 1, meio 2, direito 3, lateral 4, extra 5, os demais de `0x110` a `0x11F` em 6 a 16, e `0x100` a `0x10F` em 17 a 32.
 - `input_fact.hpp`: o que um adaptador informa (tecla, botão, posição, roda, foco), sem nada do sistema.
 - `held_inputs.{hpp,cpp}`: o que está abaixado.
+- **[EMENDA 10/12/2026, A8, A11]** `focus_transition.{hpp,cpp}`: as solturas sintetizadas da perda de foco e de ponteiro, e os modificadores do ganho (I5, I6).
+- **[EMENDA 10/12/2026, A8, A11]** `motion_coalescer.{hpp,cpp}`: a junção de movimentos (I8).
 - `input_event_sequence.{hpp,cpp}`: numera, filtra e guarda (fila que cresce, I10).
 - `key_repeat_schedule.{hpp,cpp}`: quando a repetição vence, com relógio recebido de fora.
 - `input_step.{hpp,cpp}`: fecha o passo e calcula estado e contagens.
 - `input_target_table.{hpp,cpp}`: qual janela recebe, por identificador opaco da superfície.
 - Registro em `src/platform/input/CMakeLists.txt`, `tests/CMakeLists.txt` e `tests/input/**`.
+- **[EMENDA 10/12/2026]** As assinaturas internas são as de a ordem do núcleo (documento interno) §2, com as correções da seção 9.3 deste plano.
 
 **Vermelhos (um arquivo de teste por átomo):**
 - sequência: série contígua; descida duplicada ignorada; subida sem descida ignorada; ordem preservada entre teclado e ponteiro;
 - foco: três teclas e um botão abaixados geram quatro solturas sintetizadas antes do `focus_lost`; a soltura real tardia não gera evento; tecla abaixada no ganho de foco não conta até nova descida;
 - passo: toque curto dá 1 e 1; `WD` juntos dão os dois abaixados; duas confirmações rápidas dão contagem 2, nunca 3 (o caso do Gus Dragon, GL-35);
 - repetição: depois de 5 segundos parado sai uma, não uma rajada; modificador não repete; soltar a última tecla para; taxa zero desliga;
+- **[EMENDA 10/12/2026]** os vermelhos completos são os de a ordem do núcleo (documento interno) §3, com as trocas da seção 9.4 deste plano;
 - movimento: juntado entre bordas, nunca através de uma borda;
 - fila: 10 mil bordas num passo saem todas, em ordem; com memória negada, estado e contagens certos, salto igual ao que faltou e um `events_lost` no fim; uso normal não pede memória (contador de alocação já existente na casa);
 - tabelas: ida de cada uso HID pelos dois códigos chega ao mesmo uso, com piso de contagem (GL-40); as exceções nomeadas (barra invertida e cerquilha dividem um código no Windows).
+- **[EMENDA 10/12/2026, A10]** a ida e volta vale só para teclas com código único. Nada sobra como exceção no Linux, porque a cerquilha saiu da lista. No Windows a exceção é uma: `lang5` divide o código com `f24`, e chega como `f24`.
 
-**Pronto quando:** os testes acima rodam verdes em todas as pernas Linux e Windows, e a tabela de pares é a mesma nos dois sentidos.
+**Pronto quando:** os testes acima rodam verdes em todas as pernas Linux e Windows, e a tabela de pares é a mesma nos dois sentidos. **[EMENDA 10/12/2026, A10]** "Nos dois sentidos" vale com a exceção `lang5`/`f24` acima.
 **Por que pesada:** é onde a promessa pública da GL-35 é cumprida; um erro aqui vira contrato errado nos dois sistemas.
 
 ### 5.3 `WL-KEYBOARD` (N1 leve)
@@ -362,9 +373,10 @@ Armadilha: o código gerado do `cursor-shape-v1` cita o protocolo de caneta, que
 - `src/platform/win32/window_message_route.{hpp,cpp}`: o encaminhamento novo e o argumento de segurança refeito. Deixa de ser só argumento: mensagem de teclado postada à janela interna de mensagens não pode alcançar o adaptador de janela, e um teste prova.
 - `src/platform/win32/key_message.{hpp,cpp}` e `pointer_message.{hpp,cpp}`: tradução pura de mensagem para `input_fact`.
 - `src/platform/win32/missed_key_release.{hpp,cpp}`: confere Shift e Win a cada passo, com o leitor de estado recebido de fora.
+- **[EMENDA 10/12/2026]** `src/platform/win32/keys_down_before_focus.{hpp,cpp}`: as teclas que já estavam abaixadas no ganho de foco, ignoradas até soltarem (ver 11.3, D1).
 - `src/platform/win32/pointer_capture.{hpp,cpp}`, `window_adapter.hpp`, `CMakeLists.txt`, `tests/input/win32/**`.
 
-**Metade teclado, vermelhos:** código de varredura e bit estendido viram o uso certo (Ctrl direito, Enter numérico, setas); repetição do sistema não vira descida; tecla já abaixada antes do foco é ignorada; `WM_KILLFOCUS` solta tudo; AltGr não gera Ctrl esquerdo; os dois Shift; Win+V; PrintScreen gera descida e subida; código zero; Alt sozinho não abre menu, e Alt+F4 continua chegando ao sistema.
+**Metade teclado, vermelhos:** **[EMENDA 10/12/2026, A5, A6 e tabela]** acrescentam-se: mensagem repetida (bit 30) vira pedido de repetição, nunca descida; no `WM_SETFOCUS` os oito modificadores são lidos por [`GetAsyncKeyState`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate), que dá o estado da tecla **no momento da chamada**, e vão no ganho de foco. **Nunca por `GetKeyState`**, que só muda quando a nossa thread lê mensagens de tecla: a soltura do Alt num Alt+Tab vai para outra janela, e o Alt voltaria preso. Vermelho com leitor recebido de fora: `returning_by_alt_tab_does_not_bring_alt_down` (nem em `key_is_down`, nem em `held_modifier_keys`). `missed_key_release` passa a conferir, do mesmo jeito, os modificadores herdados do ganho de foco; `0x145` é Num Lock e `0x45` é Pause (ver `docs/tabela-teclas.md`); Alt+PrintScreen (`0x54`), Ctrl+Pause (`0x146`) e Shift direito com bit estendido (`0x136`) caem na tecla certa; PrintScreen, `lang1` e `lang2`, que só avisam a soltura, viram descida e soltura juntas. Os originais continuam: código de varredura e bit estendido viram o uso certo (Ctrl direito, Enter numérico, setas); repetição do sistema não vira descida; tecla já abaixada antes do foco é ignorada; `WM_KILLFOCUS` solta tudo; AltGr não gera Ctrl esquerdo; os dois Shift; Win+V; PrintScreen gera descida e subida; código zero; Alt sozinho não abre menu, e Alt+F4 continua chegando ao sistema.
 **Metade mouse, vermelhos:** coordenada negativa com sinal; pixel e lógica pela escala da janela; botões 4 e 5; captura no primeiro botão e soltura no último; captura perdida solta os botões; movimento sem mudança de posição ignorado; roda nos dois eixos, com a posição convertida da tela para a janela; saída do ponteiro.
 
 Armadilha do teste: mensagem postada à mão não deve alterar o estado de teclado que o Windows guarda (INFERÊNCIA; a [página de `GetKeyState`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getkeystate) só diz que ele muda conforme a thread lê mensagens de tecla). Sem o leitor recebido de fora, `missed_key_release` soltaria na hora o Shift do próprio teste.
@@ -372,7 +384,7 @@ Armadilha do registro: cinco testes existentes compilam `display_adapter.cpp` so
 
 **Por que não entrada crua:** a Microsoft desaconselha em biblioteca. O Windows entrega **cinco** botões pelo caminho normal ([WM_XBUTTONDOWN](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-xbuttondown)); é o máximo que o sistema registra, e o cabeçalho diz.
 
-**Quantos botões há (`pointer_button_count`):** esta fatia é a dona. No Windows, a resposta é medida por `GetSystemMetrics(SM_CMOUSEBUTTONS)` (*"The number of buttons on a mouse, or zero if no mouse is installed"*, [Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics)), relida quando um aparelho é ligado ou desligado. Vermelho: com leitor falso, 0, 3 e 5 chegam ao consumidor. No Wayland o protocolo não diz, e a resposta é sempre 0, "não sei" (E4): **ausência declarada**, com teste em `WL-POINTER`. O zero do Windows quer dizer "sem mouse"; o cabeçalho avisa que zero nunca prova que há mouse nem que não há. O limite dele não vale para o evento: botão de número maior que a contagem, se chegar, é entregue.
+**Quantos botões há (`mouse_button_count`):** **[EMENDA 10/12/2026, revisão do consumidor]** No Wayland a resposta é a recusa `unsupported`, nunca 0, com teste em `WL-POINTER`; no Windows, 0 é "sem mouse". O resto deste parágrafo vale onde não contradiz isso. esta fatia é a dona. No Windows, a resposta é medida por `GetSystemMetrics(SM_CMOUSEBUTTONS)` (*"The number of buttons on a mouse, or zero if no mouse is installed"*, [Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics)), relida quando um aparelho é ligado ou desligado. Vermelho: com leitor falso, 0, 3 e 5 chegam ao consumidor. No Wayland o protocolo não diz, e a resposta é sempre 0, "não sei" (E4): **ausência declarada**, com teste em `WL-POINTER`. O zero do Windows quer dizer "sem mouse"; o cabeçalho avisa que zero nunca prova que há mouse nem que não há. O limite dele não vale para o evento: botão de número maior que a contagem, se chegar, é entregue.
 
 **O que o CI do Windows prova:**
 
@@ -450,7 +462,7 @@ A biblioteca de cursor do Wayland não entra, então a fronteira da GL-07 não �
 | Compositor sem `cursor-shape` | seta simples em vez da do tema | declarado; `POINTER-CURSOR-CHOICE` |
 | Só o KWin é exercitado | GNOME e outros sem prova | declarado, como já é para a janela |
 | Distros futuras no CI trazem KWin 5.27 (Ubuntu 24.04, Rocky 9) e 6.3 (Debian 13), segundo `docs/plano-ci-split-per-os.md` | a autorização do injetor pode diferir em cada uma | cada imagem nova repete a sonda K0 antes de contar como prova |
-| Regra I6 surpreende quem entra na janela segurando Shift | precisa soltar e apertar de novo | escolhida por ser a única igual nos dois sistemas; está no cabeçalho |
+| Regra I6 surpreende quem entra na janela segurando Shift | precisa soltar e apertar de novo | escolhida por ser a única igual nos dois sistemas; está no cabeçalho **[EMENDA 10/12/2026, A6]** Risco retirado para os quatro modificadores; continua para as outras teclas. |
 | Imagem do CI travada | nenhum pacote novo nesta onda | o plano não precisa de nenhum |
 
 ### Decisões tomadas no lugar do líder
@@ -465,7 +477,655 @@ A biblioteca de cursor do Wayland não entra, então a fronteira da GL-07 não �
 | D-ENT-06 | juntar movimentos seguidos sempre | entregar todos | médio: muda comportamento prometido |
 | D-ENT-07 | fila que cresce sem lançar, com aviso só se a memória for negada | fila de tamanho fixo, que perderia evento com o consumidor parado | barato: o tamanho não é prometido |
 | D-ENT-08 | escolha de cursor sai desta entrega | fazer já em `WL-POINTER` | barato |
+| D-ENT-09 | **[EMENDA 10/12/2026]** as nove respostas da seção 9.1 | a alternativa de cada uma está lá | barato até a entrega 4 |
+| D-ENT-10 | **[EMENDA 10/12/2026]** 130 teclas na primeira versão; `nonus_hash` e os parênteses do numérico fora (`docs/tabela-teclas.md`) | manter nomes que nunca chegam, ou que só um sistema entrega sem aviso | barato: tecla nova entra depois sem quebrar |
 
 ### O que eu não medi
 
 Se o KWin aceita o injetor no container; se `SendInput` chega no CI; a versão de Wayland dentro das imagens de distro que ainda não estão no CI (as daqui vêm do índice de pacotes na web); se algum nome proposto colide com macro (o portão responde na entrega 4).
+
+---
+
+## 9. Respostas ao ataque do núcleo (10/12/2026)
+
+Responde à ordem do núcleo (documento interno). A lista de lá tem 13 contradições (A1 a A13), e não 8; respondo todas. **Nada sobe ao líder:** nenhuma resposta muda o que ele decidiu que a biblioteca entrega (evento e estado, uso HID, o máximo de botões que o sistema registra, sem duplicar nem reordenar).
+
+### 9.1 As nove perguntas
+
+| # | Escolha | Motivo e fonte |
+|---|---|---|
+| 1. Dono do botão com duas janelas | **A janela que recebeu a descida, mas sem campo de dono no núcleo.** Cada janela tem o seu próprio livro (número, estado e fila). | Nos dois sistemas a soltura já volta à janela da descida: no Wayland pelo arraste implícito do compositor, e no Windows porque o plano já captura o ponteiro no primeiro botão (seção 2.1). A lacuna real era outra: perder o ponteiro no meio do arraste. O SDL solta todos os botões nessa hora ([eventos Wayland](https://raw.githubusercontent.com/libsdl-org/SDL/main/src/video/wayland/SDL_waylandevents.c)), e o GTK encerra o arraste no `wl_pointer.leave` com botão abaixado ([commit](https://lists.gnome.org/archives/commits-list/2021-June/msg00680.html), lido só pelo título na busca). No Windows o aviso é o [WM_CAPTURECHANGED](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-capturechanged). Virou regra na I5. |
+| 2. Repetição com o passo parado | **Sem recuperar o atraso, e mantendo o ritmo.** A próxima é o primeiro múltiplo do intervalo depois de agora. | "Agora + intervalo", a recomendação, atrasa a cada passo: a 25 por segundo e 60 quadros por segundo, 40 ms viram 48. O SDL emite todas as atrasadas em laço, o que deve ser a origem das rajadas da seção 2.2 (INFERÊNCIA). |
+| 3. Repetição no Windows | **Recusada a recomendação.** O Windows repete, e o núcleo só filtra: uma por tecla por passo, só de tecla abaixada, nunca de modificador. | Refazer a repetição pediria ler o ritmo do sistema, e a Microsoft avisa que ele *"may vary from a linear scale by as much as 20%"* ([SystemParametersInfo](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow)); também perderia o ajuste de acessibilidade [FilterKeys](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-filterkeys) (lido só pelo resumo da busca; que ele muda a repetição que chega à janela é INFERÊNCIA). Não há repetição dupla: no Windows o temporizador do núcleo nunca é ligado. |
+| 4. Tecla abaixada no ganho de foco | **Só os modificadores aparecem abaixados**, informados pelo próprio `focus_gained`. As outras teclas, não. | O `wayland.xml` diz: *"Clients should not use the list of pressed keys to emulate key-press events"*. O SDL reaproveita da lista só os modificadores. Mostrar as outras faria o Enter que abriu o programa confirmar o primeiro menu. |
+| 5. Número do `events_lost` | **O seguinte ao último perdido**, e não o primeiro perdido. | O consumidor sabe quantos faltaram no mesmo passo, sem esperar o próximo evento. A série fica crescente e cada número pertence a um evento só. |
+| 6. Junção entre passos | **Não atravessa**, como recomendado. | O consumidor já leu o passo anterior. Decisão minha: não muda o que se entrega, só onde a junção para. |
+| 7. Botões 6 a 32 | **Só onde o sistema os entrega**, como recomendado. | É a ordem do líder de 06/09/2026 (*"o máximo possível de botoes que o SO registrar nativamente"*), aplicada a cada sistema. A Microsoft diz *"mice with up to five buttons"* ([WM_XBUTTONDOWN](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-xbuttondown)). |
+| 8. Códigos com prefixo | **Pause e PrintScreen entram na tabela comum.** O prefixo `E1` nunca aparece nas mensagens que usamos. | A tabela da Microsoft dá para as mensagens de teclado `0x45` no Pause e `0xE045` no Num Lock (nota 3). Detalhe em `docs/tabela-teclas.md`. |
+| 9. Dois átomos novos | **Aprovados**, como recomendado. | GL-17: são dois assuntos que não cabem no fechamento do passo. |
+
+### 9.2 As treze contradições
+
+| # | Resposta |
+|---|---|
+| A1 | Procede. Estado e contagem mudam na chegada (I3 emendada). |
+| A2 | Procede em parte. Soltura sem descida pendente é descartada. O caso da soltura antiga que derruba uma descida nova não deve ocorrer (INFERÊNCIA): sem foco a janela não recebe teclas, e cada sistema entrega a de uma tecla em ordem. |
+| A3 | Pergunta 1. |
+| A4 | Pergunta 2. A taxa e a espera vêm de `wl_keyboard.repeat_info`; antes dele, o temporizador está desligado. |
+| A5 | Pergunta 3. |
+| A6 | Pergunta 4. |
+| A7 | Pergunta 5. |
+| A8 | Pergunta 6, com as bordas nomeadas na I8. |
+| A9 | Pergunta 7. |
+| A10 | Pergunta 8. A exceção da cerquilha some, e aparece a de `lang5` com `f24`. |
+| A11 | Pergunta 9. |
+| A12 | Procede. O evento vazio é uma constante da fachada (entrega 4); o teste dele é de lá. O da tecla desconhecida é do núcleo. |
+| A13 | Aceita: o núcleo prova o fim do passo em `input_step_test`; laço e bombeio são provados na entrega 4. |
+
+### 9.3 Correções às assinaturas de a ordem do núcleo (documento interno) §2
+
+- **`input_fact`:** posição em pixel, posição lógica e roda são `gltfx_vec2_screen` (fração), e não inteiros. O Wayland entrega posição com fração, e um quarto de dente viraria zero. O instante é `gltfx_time_point`, e não microssegundos soltos. `input_fact_kind` ganha `key_repeat_requested` e `pointer_capture_lost`; o ganho de foco leva os oito bits de modificadores.
+- **`held_inputs`:** sai o dono do botão e o `window_slot`. As teclas conhecidas são guardadas pelo uso HID; as desconhecidas, pelo código nativo abaixo de 1024.
+- **`focus_transition`:** `release_all` e `release_buttons` sobre o livro de uma janela, e `gain_focus` com os bits de modificadores, e não com a lista de teclas.
+- **`key_repeat_schedule`:** intervalo e espera em `gltfx_duration`. Só o trilho Wayland o liga.
+- **`input_event_sequence`:** `append` marca a perda do passo; ao fechar, escreve o `events_lost` no lugar guardado. O teste que nega memória continua pela função recebida de fora.
+- **Tipo do evento:** no núcleo é uma struct interna com os campos da seção 4.2. Na entrega 4 ela passa ao cabeçalho público, e o nome interno vira sinônimo dela: um tipo só, sem conversão.
+- **`input_target_table`** fica como está: é o adaptador que descobre a janela, e só depois o fato entra no livro dela.
+
+### 9.4 Trocas nos testes de a ordem do núcleo (documento interno) §3
+
+| Sai ou muda | Entra |
+|---|---|
+| `button_owner_is_the_window_that_got_the_press` e `button_owner_is_forgotten_on_release` | `two_unknown_keys_are_told_apart_by_native_code` e `release_without_a_press_is_not_a_change` |
+| `release_for_a_button_owned_by_another_window_is_not_synthesized` | `losing_the_pointer_with_a_button_down_releases_it_before_pointer_left` |
+| `shift_held_at_gain_is_down_but_not_counted` | fica, e ganha o par `letter_held_at_gain_is_not_down_and_its_release_is_ignored` |
+| `next_due_is_now_plus_interval_not_previous_plus_interval` | `next_due_is_the_first_multiple_of_the_interval_after_now` |
+| `events_lost_carries_the_first_lost_number` | `events_lost_carries_the_number_after_the_last_lost_one` e `after_a_denied_reserve_nothing_else_is_listed_in_that_step` |
+| `pause_and_print_screen_are_not_single_scan_codes` | `num_lock_and_pause_are_told_apart_by_the_extended_bit` e `alt_print_screen_and_control_pause_give_their_own_keys` |
+| `backslash_and_hash_share_one_scan_code_as_the_declared_exception` | `lang5_and_f24_share_one_scan_code_and_give_f24` |
+| `windows_never_produces_a_button_above_5` | vai para `WIN-INPUT`: o átomo do núcleo só conhece códigos do Linux |
+| (novo) | `synthesized_releases_come_out_in_a_fixed_order`, `repeat_request_for_a_key_that_is_not_down_is_dropped`, `two_repeat_requests_in_one_step_give_one_repeat`, `a_quarter_notch_stays_a_quarter` |
+
+### 9.5 O que continua sem medir
+
+- **[EMENDA 10/12/2026] Resolvido por desenho, sem depender da medida: ver 11.3, D1.** Se o Windows marca como repetição (bit 30) a tecla que já estava abaixada quando a janela ganhou o foco. A documentação só garante a marca para a repetição. Se não marcar, ela chegaria como descida nova e quebraria a I6: `WIN-INPUT` mede na sonda W0 ou no laboratório antes de fechar.
+- Se, ao voltar por Alt+Tab, `GetAsyncKeyState` já diz que o Alt subiu quando o `WM_SETFOCUS` chega. O teste com leitor falso prova a nossa regra, não o Windows: a medida é da sonda W0 ou do laboratório.
+- Como cada compositor se comporta quando toma o ponteiro no meio do arraste. A regra da I5 cobre o efeito; só o KWin é exercitado.
+
+---
+
+## 10. API final (10/12/2026)
+
+**Fonte única** para o cabeçalho e para o núcleo. Substitui 4.2 e 4.3. Responde a a revisão do consumidor (documento interno) (seção 11.1) e a a ordem do núcleo (documento interno) §3 (seção 11.2).
+
+**Conferido:** só a sintaxe, com `g++` e `clang++` em modo de leitura (`-fsyntax-only`, avisos ligados), contra os cabeçalhos de `835c107e` e com um `export.hpp` postiço. As formas de ligar o laço, com dois e com três métodos, resolvem sem ambiguidade, e o evento ocupa 56 bytes. Nada foi compilado, ligado ou executado. Os 130 nomes de tecla não colidem com macro de `/usr/include` desta máquina. **NÃO SEI** para o SDK do Windows: o portão de colisão responde.
+
+### 10.1 `include/glintfx/platform/input/physical_key.hpp`
+
+```cpp
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+
+#include <glintfx/export.hpp>
+
+namespace glintfx {
+
+// The PLACE of a key on the keyboard, never the letter printed on it.
+// letter_z is the key that has Z on a United States keyboard. On a French one that place prints W:
+// Ctrl+letter_z there is the user pressing Ctrl+W. Use this type for movement and for actions the
+// player can rebind. Shortcuts that mean a letter (undo, copy) need the layout, which this library
+// does not read yet.
+// The value is the HID usage of the key (page 0x07): the same on every system, safe to save.
+// A key this library has no name for arrives as `unknown`, with native_code. It may get a name in a
+// later version, so a screen that rebinds keys must refuse `unknown`.
+enum class gltfx_physical_key : std::uint16_t {
+    unknown = 0,
+    letter_a = 0x04,
+    letter_b = 0x05,
+    letter_c = 0x06,
+    letter_d = 0x07,
+    letter_e = 0x08,
+    letter_f = 0x09,
+    letter_g = 0x0A,
+    letter_h = 0x0B,
+    letter_i = 0x0C,
+    letter_j = 0x0D,
+    letter_k = 0x0E,
+    letter_l = 0x0F,
+    letter_m = 0x10,
+    letter_n = 0x11,
+    letter_o = 0x12,
+    letter_p = 0x13,
+    letter_q = 0x14,
+    letter_r = 0x15,
+    letter_s = 0x16,
+    letter_t = 0x17,
+    letter_u = 0x18,
+    letter_v = 0x19,
+    letter_w = 0x1A,
+    letter_x = 0x1B,
+    letter_y = 0x1C,
+    letter_z = 0x1D,
+    digit_1 = 0x1E,
+    digit_2 = 0x1F,
+    digit_3 = 0x20,
+    digit_4 = 0x21,
+    digit_5 = 0x22,
+    digit_6 = 0x23,
+    digit_7 = 0x24,
+    digit_8 = 0x25,
+    digit_9 = 0x26,
+    digit_0 = 0x27,
+    enter_key = 0x28,
+    escape_key = 0x29,
+    backspace_key = 0x2A,
+    tab_key = 0x2B,
+    space_key = 0x2C,
+    minus_key = 0x2D,
+    equals_key = 0x2E,
+    left_bracket_key = 0x2F,
+    right_bracket_key = 0x30,
+    backslash_key = 0x31, // also the # key of many European keyboards
+    semicolon_key = 0x33,
+    apostrophe_key = 0x34,
+    grave_accent_key = 0x35,
+    comma_key = 0x36,
+    period_key = 0x37,
+    slash_key = 0x38,
+    caps_lock_key = 0x39,
+    f1 = 0x3A,
+    f2 = 0x3B,
+    f3 = 0x3C,
+    f4 = 0x3D,
+    f5 = 0x3E,
+    f6 = 0x3F,
+    f7 = 0x40,
+    f8 = 0x41,
+    f9 = 0x42,
+    f10 = 0x43,
+    f11 = 0x44,
+    f12 = 0x45,
+    f13 = 0x68,
+    f14 = 0x69,
+    f15 = 0x6A,
+    f16 = 0x6B,
+    f17 = 0x6C,
+    f18 = 0x6D,
+    f19 = 0x6E,
+    f20 = 0x6F,
+    f21 = 0x70,
+    f22 = 0x71,
+    f23 = 0x72,
+    f24 = 0x73,
+    print_screen_key = 0x46, // Windows reports only its release: press and release arrive together
+    scroll_lock_key = 0x47,
+    pause_key = 0x48,
+    insert_key = 0x49,
+    home_key = 0x4A,
+    page_up_key = 0x4B,
+    delete_key = 0x4C, // the forward one; backspace_key is the other
+    end_key = 0x4D,
+    page_down_key = 0x4E,
+    arrow_right = 0x4F,
+    arrow_left = 0x50,
+    arrow_down = 0x51,
+    arrow_up = 0x52,
+    num_lock_key = 0x53,
+    keypad_divide = 0x54,
+    keypad_multiply = 0x55,
+    keypad_minus = 0x56,
+    keypad_plus = 0x57,
+    keypad_enter = 0x58,
+    keypad_1 = 0x59,
+    keypad_2 = 0x5A,
+    keypad_3 = 0x5B,
+    keypad_4 = 0x5C,
+    keypad_5 = 0x5D,
+    keypad_6 = 0x5E,
+    keypad_7 = 0x5F,
+    keypad_8 = 0x60,
+    keypad_9 = 0x61,
+    keypad_0 = 0x62,
+    keypad_decimal = 0x63,
+    keypad_equals = 0x67,
+    keypad_comma = 0x85,
+    non_us_backslash_key = 0x64, // between left_shift and the Z position, on keyboards that have it
+    context_menu_key = 0x65,     // opens the context menu
+    international_1 = 0x87,      // "/ ?" on Brazilian keyboards, backslash on Japanese ones
+    international_2 = 0x88,
+    international_3 = 0x89,
+    international_4 = 0x8A,
+    international_5 = 0x8B,
+    international_6 = 0x8C,
+    language_1 = 0x90, // Windows reports only its release: press and release arrive together
+    language_2 = 0x91, // same as language_1
+    language_3 = 0x92,
+    language_4 = 0x93,
+    language_5 = 0x94, // never arrives on Windows, where it shares a code with f24
+    left_control = 0xE0,
+    left_shift = 0xE1,
+    left_alt = 0xE2,
+    left_super = 0xE3,
+    right_control = 0xE4,
+    right_shift = 0xE5,
+    right_alt = 0xE6,
+    right_super = 0xE7,
+};
+
+// The enumerator's own name ("letter_a", "enter_key"), in English, for logs and settings files. It
+// is NOT what is printed on the key. "unknown" for a value outside the list.
+[[nodiscard]] GLINTFX_API std::string_view gltfx_physical_key_name(gltfx_physical_key key) noexcept;
+
+} // namespace glintfx
+```
+
+### 10.2 `include/glintfx/platform/input/input_event.hpp`
+
+```cpp
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include <cstdint>
+#include <type_traits>
+
+#include <glintfx/core/time.hpp>
+#include <glintfx/core/vec2.hpp>
+#include <glintfx/platform/input/physical_key.hpp>
+
+namespace glintfx {
+
+// 1 to 5 mean the same on every system. side_1 and side_2 are usually "back" and "forward". Higher
+// numbers arrive as their own value of this type, where the system reports them.
+enum class gltfx_mouse_button : std::uint16_t {
+    none = 0,
+    left = 1,
+    middle = 2,
+    right = 3,
+    side_1 = 4,
+    side_2 = 5,
+};
+
+// A list that only grows: ignore a kind you do not know.
+enum class gltfx_input_event_kind : std::uint16_t {
+    unknown = 0,
+    key_pressed = 1,
+    key_released = 2,
+    key_repeated = 3,
+    focus_gained = 4,
+    focus_lost = 5,
+    mouse_entered = 6,
+    mouse_left = 7,
+    mouse_moved = 8,
+    mouse_button_pressed = 9,
+    mouse_button_released = 10,
+    wheel_scrolled = 11,
+    events_lost = 12,
+};
+
+// Modifiers by the PLACE of the key, left and right together, never by the layout, and never the
+// state of Caps Lock. Compare the whole value to ask for "only Ctrl".
+struct gltfx_held_modifiers {
+    bool shift = false;
+    bool control = false;
+    bool alt = false;
+    bool super = false;
+
+    friend constexpr bool operator==(const gltfx_held_modifiers &,
+                                     const gltfx_held_modifiers &) noexcept = default;
+};
+
+// Every event carries sequence, received_at, kind, held_modifier_keys and the two mouse positions.
+// Beyond those:
+//   key_pressed, key_repeated                       physical_key, native_code
+//   key_released                                    physical_key, native_code, canceled
+//   mouse_button_pressed                            mouse_button, native_code
+//   mouse_button_released                           mouse_button, native_code, canceled
+//   wheel_scrolled                                  wheel_notches
+// A field its kind does not list is zero.
+// The size may change before version 1.0.
+struct gltfx_input_event {
+    std::uint64_t sequence = 0;     // grows along one window; never repeats, never goes back
+    gltfx_time_point received_at{}; // when this library received it
+    gltfx_input_event_kind kind = gltfx_input_event_kind::unknown;
+    gltfx_physical_key physical_key = gltfx_physical_key::unknown;
+    gltfx_mouse_button mouse_button = gltfx_mouse_button::none;
+    // One bit per key, after this event: left_control 0x01, left_shift 0x02, left_alt 0x04,
+    // left_super 0x08, then the right ones, 0x10 to 0x80. gltfx_held_modifiers_of() reads it.
+    std::uint8_t held_modifier_keys = 0;
+    // The user did NOT let go: the window lost the keyboard or the mouse, or the device is gone.
+    bool canceled = false;
+    std::uint32_t native_code = 0; // the system's own code; differs between systems
+    // Where the mouse was at this event, or last was. (0, 0) is the upper left corner of the
+    // window's area, y grows DOWN.
+    gltfx_vec2_screen mouse_pixel_position{};   // the unit of pixel_size() and of drawing
+    gltfx_vec2_screen mouse_logical_position{}; // the unit of logical_size()
+    // 1.0 is one notch. +y is AWAY from the user, the opposite sense of the positions; +x is right.
+    gltfx_vec2_screen wheel_notches{};
+};
+
+static_assert(std::is_standard_layout_v<gltfx_input_event>);
+static_assert(std::is_trivially_copyable_v<gltfx_input_event>);
+static_assert(sizeof(gltfx_input_event) == 56);
+
+[[nodiscard]] constexpr gltfx_held_modifiers
+gltfx_held_modifiers_of(const gltfx_input_event &event) noexcept {
+    const unsigned keys = event.held_modifier_keys;
+    return gltfx_held_modifiers{.shift = (keys & 0x22U) != 0U,
+                                .control = (keys & 0x11U) != 0U,
+                                .alt = (keys & 0x44U) != 0U,
+                                .super = (keys & 0x88U) != 0U};
+}
+
+} // namespace glintfx
+```
+
+### 10.3 `include/glintfx/platform/input/input.hpp`
+
+```cpp
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include <cstdint>
+#include <span>
+
+#include <glintfx/core/err.hpp>
+#include <glintfx/core/vec2.hpp>
+#include <glintfx/export.hpp>
+#include <glintfx/platform/input/input_event.hpp>
+#include <glintfx/platform/input/physical_key.hpp>
+
+namespace glintfx {
+
+struct input_impl;
+struct input_internal_access;
+
+// The keyboard and the mouse of one window, as they were when its last step closed. Owned by the
+// window: the reference stays good while the window lives, and when the window is moved.
+// `unknown`, `none` and values outside the lists answer false or zero.
+class gltfx_input {
+  public:
+    gltfx_input(const gltfx_input &) = delete;
+    gltfx_input &operator=(const gltfx_input &) = delete;
+
+    // Whether keys come to this window. gltfx_window::state(active) is another question: whether
+    // the system shows the window as the one in use.
+    [[nodiscard]] GLINTFX_API bool has_focus() const noexcept;
+
+    // The state at the END of the step. A key pressed and released inside one step is not down, and
+    // its press is still counted: ask for both when a short tap must not be missed.
+    [[nodiscard]] GLINTFX_API bool key_is_down(gltfx_physical_key key) const noexcept;
+    [[nodiscard]] GLINTFX_API std::uint32_t
+    key_presses_this_step(gltfx_physical_key key) const noexcept;
+    // Every release, canceled ones included. The second answers how many of them were canceled.
+    [[nodiscard]] GLINTFX_API std::uint32_t
+    key_releases_this_step(gltfx_physical_key key) const noexcept;
+    [[nodiscard]] GLINTFX_API std::uint32_t
+    key_canceled_releases_this_step(gltfx_physical_key key) const noexcept;
+    [[nodiscard]] GLINTFX_API gltfx_held_modifiers held_modifiers() const noexcept;
+
+    [[nodiscard]] GLINTFX_API bool mouse_button_is_down(gltfx_mouse_button button) const noexcept;
+    [[nodiscard]] GLINTFX_API std::uint32_t
+    mouse_button_presses_this_step(gltfx_mouse_button button) const noexcept;
+    [[nodiscard]] GLINTFX_API std::uint32_t
+    mouse_button_releases_this_step(gltfx_mouse_button button) const noexcept;
+    [[nodiscard]] GLINTFX_API std::uint32_t
+    mouse_button_canceled_releases_this_step(gltfx_mouse_button button) const noexcept;
+    // How many buttons the mouse has; 0 is "no mouse". Refused with `unsupported` where the system
+    // does not say, which is every Wayland system: that is not "no mouse".
+    [[nodiscard]] GLINTFX_API gltfx_rslt<std::uint32_t> mouse_button_count() const noexcept;
+
+    // Stays true while a button pressed inside is held, even with the mouse outside.
+    [[nodiscard]] GLINTFX_API bool mouse_is_inside_window() const noexcept;
+    // The last position known, at the END of the step. The place of a click is in its event.
+    [[nodiscard]] GLINTFX_API gltfx_vec2_screen mouse_pixel_position() const noexcept;
+    [[nodiscard]] GLINTFX_API gltfx_vec2_screen mouse_logical_position() const noexcept;
+    [[nodiscard]] GLINTFX_API gltfx_vec2_screen wheel_notches_this_step() const noexcept; // the sum
+
+    // The events of the step, in order. Good until the next step closes: copy what you keep.
+    [[nodiscard]] GLINTFX_API std::span<const gltfx_input_event> events() const noexcept;
+
+  private:
+    friend struct input_internal_access;
+    explicit gltfx_input(input_impl *impl) noexcept : m_impl(impl) {}
+
+    input_impl *m_impl = nullptr;
+};
+
+} // namespace glintfx
+```
+
+### 10.4 Acréscimos ao que já existe
+
+`window.hpp`, em `gltfx_window`:
+
+```cpp
+    [[nodiscard]] GLINTFX_API const gltfx_input &input() const noexcept;
+```
+
+`loop.hpp`: nenhuma assinatura muda. `on_event` passa a ser aceito, a recusa por `"on_event"` sai da P9, e a P3 perde o "reserved". `loop_bind.hpp`:
+
+```cpp
+namespace detail {
+
+template <auto OnEvent, class Object>
+concept gltfx_loop_event_bindable =
+    std::is_nothrow_invocable_v<decltype(OnEvent), Object &, const gltfx_input_event &>;
+
+template <class Object, auto Method>
+void gltfx_loop_event_thunk(void *context, const gltfx_input_event &event) noexcept; // o corpo é o de gltfx_loop_render_thunk
+
+} // namespace detail
+
+template <auto OnFrame, auto OnRender, auto OnEvent, class Object>
+    requires detail::gltfx_loop_bindable<OnFrame, OnRender, Object> &&
+             detail::gltfx_loop_event_bindable<OnEvent, Object>
+[[nodiscard]] constexpr gltfx_loop_callbacks gltfx_bind_loop_callbacks(Object &object) noexcept {
+    gltfx_loop_callbacks callbacks = gltfx_bind_loop_callbacks<OnFrame, OnRender>(object);
+    callbacks.on_event = &detail::gltfx_loop_event_thunk<Object, OnEvent>;
+    return callbacks;
+}
+
+template <auto OnFrame, auto OnRender, auto OnEvent, class Object>
+gltfx_loop_callbacks gltfx_bind_loop_callbacks(Object &&) = delete;
+
+template <auto OnFrame, auto OnRender, auto OnEvent, class Object>
+    requires detail::gltfx_loop_bindable<OnFrame, OnRender, Object> &&
+             detail::gltfx_loop_event_bindable<OnEvent, Object>
+[[nodiscard]] constexpr gltfx_loop_callbacks
+gltfx_adopt_loop_callbacks(Object *heap_object) noexcept {
+    gltfx_loop_callbacks callbacks = gltfx_adopt_loop_callbacks<OnFrame, OnRender>(heap_object);
+    callbacks.on_event = &detail::gltfx_loop_event_thunk<Object, OnEvent>;
+    return callbacks;
+}
+```
+
+### 10.5 Promessas, iguais nos dois sistemas
+
+| # | Promessa |
+|---|---|
+| I1 | **Passo.** Janela com laço aberto fecha o passo só no **próprio** `step()`, uma vez, no fim dele. Janela sem laço fecha uma vez por `step()` de outra janela e uma vez por `gltfx_display::pump_events()` chamado pelo consumidor, nunca a cada bombeio interno do laço. O que chega entre dois fechamentos espera o próximo. **Limite:** sem laço, quem bombeia duas vezes por quadro lê a entrada depois de cada bombeio. |
+| I2 | **Ordem.** `sequence` cresce ao longo da janela, sem repetir e sem voltar (GL-35). `run()` entrega todos os eventos do passo ao `on_event`, e só depois chama o `on_frame`. |
+| I3 | **Um funil.** Estado e contagens saem dos mesmos eventos que `events()` e `on_event` mostram. Estado e posição são os do **fim** do passo; o que valia na hora de um clique está no evento dele. |
+| I4 | **Toque curto.** Descer e subir no mesmo passo dá uma descida e uma soltura, mesmo com `key_is_down` falso. |
+| I5 | **Soltura cancelada.** Perder o teclado (foco, aparelho desligado) ou o mouse com botão abaixado (o sistema toma o ponteiro) solta tudo o que estava abaixado, com `canceled = true`, antes do `focus_lost` ou do `mouse_left`. Ordem fixa: teclas pelo valor, desconhecidas pelo código nativo, botões pelo número. A soltura real que chegar depois é ignorada. Uma soltura que o usuário fez e o sistema não avisou sai como comum, com `canceled = false`. |
+| I6 | **Ganho de foco.** Shift, Ctrl, Alt e Super já abaixados aparecem abaixados, anunciados pelo `focus_gained`, sem `key_pressed` e sem contagem de descida; a soltura deles é normal e **conta**. Logo, descidas e solturas podem não emparelhar. As outras teclas já abaixadas são ignoradas até serem soltas e apertadas de novo. |
+| I7 | **Repetição.** No máximo uma por tecla por passo, no ritmo do sistema, nunca para modificador, e nunca conta como descida. O ritmo não é prometido em número, nem o que um modificador apertado no meio faz a ela. |
+| I8 | **Movimento.** Movimentos seguidos **podem** virar um só. A última posição é exata, e a junção nunca atravessa outro evento nem o fim do passo. |
+| I9 | **Arraste.** Com um botão apertado dentro da janela, a posição continua chegando fora dela e pode ser negativa. `mouse_is_inside_window()` continua verdadeiro, e o `mouse_left` só vem depois da última soltura. |
+| I10 | **Nada se perde em uso normal.** Só a falta de memória tira eventos da **lista**, e aí o passo termina com `events_lost`. O estado e as contagens continuam certos. |
+| I11 | **Desconhecida.** Tecla sem nome chega como `unknown`, e botão sem número como `none`, os dois com `native_code`. A biblioteca distingue uma da outra pelo código nativo abaixo de 1024; dali em diante entrega, sem soltura cancelada e sem proteção contra descida repetida. |
+| I12 | **Sem teclado ou sem mouse** a janela abre do mesmo jeito, e valor fora da lista responde falso ou zero. |
+| I13 | **A biblioteca não descarta o clique que traz a janela para a frente.** Se o sistema o entrega, é dele: o KDE, por exemplo, tem um ajuste do usuário para isso. O mouse (posição, entrada, saída, botões) não depende do foco do teclado. A ordem entre esse clique e o `focus_gained` não é prometida, e sem foco nenhum modificador aparece abaixado. **A roda só é prometida com foco:** a página do [WM_MOUSEWHEEL](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel) diz *"Sent to the focus window"*, e o Windows 10 tem um ajuste do usuário que a manda à janela sob o mouse ([resposta da Microsoft](https://learn.microsoft.com/en-us/answers/questions/383673/how-to-enable-disable-inactive-window-scrolling-by), lida só pelo resumo da busca). Sem foco, a biblioteca entrega o que chegar. |
+| I14 | **Mover ou redimensionar a janela não deixa tecla presa.** No Windows, o laço pode parar enquanto isso dura. |
+| I16 | **A tecla é o lugar, nunca a letra.** |
+| I17 | **Sentido.** (0, 0) é o canto superior esquerdo da área da janela, com y para baixo. A roda tem +y para longe do usuário, o contrário. Antes de o mouse entrar pela primeira vez, a posição é (0, 0). |
+
+Não há I15: ela foi juntada à I5. Prometidos só os botões de 1 a 5; o número dos demais é o que o sistema der.
+
+**Quem prova cada promessa nova ou mudada.** Sem o vermelho verde, a promessa sai do cabeçalho.
+
+| # | Fatia dona | Vermelho |
+|---|---|---|
+| I1 | `INPUT-EVENTS` | `a_window_with_a_loop_closes_only_on_its_own_step`, `a_window_without_a_loop_closes_once_per_foreign_step`, `two_windows_without_loops_close_once_per_pump` |
+| I5 | núcleo | `canceled_release_is_counted_in_both_counts`, `recovered_release_is_not_canceled` |
+| I6 | núcleo e `WIN-INPUT` | `shift_held_at_gain_is_down_and_its_release_counts_as_release_only`; os três de 11.3, D1 |
+| I8 | núcleo | os do `motion_coalescer` |
+| I9 | `WIN-INPUT` (mensagem postada) e `WL-POINTER` (arraste no container) | `mouse_left_waits_for_the_last_release`, `mouse_stays_inside_during_a_drag_out_of_the_window` |
+| I10 | núcleo | `events_lost_fits_even_when_memory_is_denied` |
+| I13 | `WIN-INPUT` e `WL-POINTER` | `a_click_without_focus_is_listed`, com o fato entregue pelo tratador |
+| I14 | `WIN-INPUT` | `a_key_released_during_a_window_move_is_released_when_the_move_ends`, com leitor recebido de fora |
+| I17 | núcleo; `WL-POINTER` e `WIN-INPUT` para o sinal da roda | `mouse_position_is_zero_before_the_first_entry`, `wheel_away_from_the_user_is_positive` |
+| botões | `WL-POINTER` e `WIN-INPUT` | `button_count_is_refused_on_wayland`, `button_count_zero_is_no_mouse` |
+
+### 10.6 Texto obrigatório no cabeçalho e exemplo `walk`
+
+1. `input.hpp` abre com a I4. O texto de arrasto: `mouse_button_releases_this_step(left) > mouse_button_canceled_releases_this_step(left)` é "o usuário largou"; botão não abaixado sem isso é "cancelado, devolva o objeto".
+2. **Passo fixo:** leia as contagens uma vez em `on_frame`, guarde, e deixe o primeiro passo fixo consumir. Lidas dentro do passo fixo, elas somem com zero passos e dobram com dois:
+
+```cpp
+if (input.key_presses_this_step(gltfx_physical_key::space_key) > 0) { jump_asked = true; }
+const gltfx_fixed_step_result fixed = gltfx_fixed_step_accumulate(step, tick.elapsed);
+for (std::uint32_t i = 0; i < fixed.steps; ++i) {
+    if (jump_asked) { jump(); jump_asked = false; }
+    simulate();
+}
+```
+
+3. O exemplo `examples/walk/`:
+
+```cpp
+// A short tap counts: "down now" OR "pressed in this step".
+bool wants(const gltfx_input &input, gltfx_physical_key key) noexcept {
+    return input.key_is_down(key) || input.key_presses_this_step(key) > 0;
+}
+
+bool on_frame(const gltfx_frame_tick &tick) noexcept {
+    using enum gltfx_physical_key;
+    const gltfx_input &input = window.input();
+    double right = double(wants(input, letter_d) || wants(input, arrow_right)) -
+                   double(wants(input, letter_a) || wants(input, arrow_left));
+    double down = double(wants(input, letter_s) || wants(input, arrow_down)) -
+                  double(wants(input, letter_w) || wants(input, arrow_up));
+    if (right != 0.0 && down != 0.0) { // two directions are not faster than one
+        right *= std::numbers::sqrt2 / 2.0;
+        down *= std::numbers::sqrt2 / 2.0;
+    }
+    walk(right, down, tick.elapsed);
+    return input.key_presses_this_step(escape_key) == 0;
+}
+```
+
+### 10.7 Onde cabem texto, composição, travas e controle (porta de mão única)
+
+O tamanho do evento pode mudar antes da 1.0, e o `static_assert` é o alarme. Mesmo assim, nada do que está planejado pede campo novo:
+
+| Vem depois | Forma | Por que cabe |
+|---|---|---|
+| Texto (`INPUT-TEXT`) | etiqueta nova `text_entered`, que marca a **ordem**, e uma consulta nova `gltfx_input::text_of(evento)` que devolve `std::string_view`, boa até o próximo passo | o compositor e o Windows podem entregar vários caracteres de uma vez: nenhum campo de tamanho fixo serviria |
+| Composição em andamento | etiqueta nova, com a mesma consulta | idem |
+| Travas e símbolo pelo leiaute (`INPUT-KEY-LOGICAL`) | consultas novas, e uma etiqueta para "a trava mudou" | é o que a E3 ratificada já diz |
+| Controle | tipo próprio, fora deste evento | ele não pertence a uma janela |
+
+Os nomes dessa tabela são esboço, não promessa.
+
+---
+
+## 11. Respostas à segunda rodada (10/12/2026)
+
+### 11.1 Os 20 achados do consumidor
+
+Aceitos 16 como pedidos, 4 com mudança (M1, M6, M10 e M21), nenhum recusado inteiro.
+
+| # | Resposta e motivo |
+|---|---|
+| M1 | **Aceito, com outra forma no estado.** O campo vira `canceled`, só para a soltura que o usuário não fez. No estado, em vez de uma pergunta de sim ou não, uma contagem: no mesmo passo pode haver uma soltura real e outra cancelada. **Recusei** criar um evento "cancelado" separado: quem só trata o `released` ficaria com a tecla presa, que é a pior das duas falhas. |
+| M2 | Aceito. O tipo é `gltfx_physical_key`, e `gltfx_key` fica livre para a letra. |
+| M3 | Aceito, com os nomes pedidos. Substitui a forma "inteiro" da E4, e mantém a numeração dela. Só muda `back` e `forward` para `side_1` e `side_2`, pelo motivo que o CPO mediu. |
+| M4 | Aceito: I1. Os vermelhos, em `INPUT-EVENTS`: as duas janelas com laço, uma só com laço, e nenhuma. |
+| M6 | **Aceito no cabeçalho, recusado no exemplo.** A regra e o trecho entram em `input.hpp`. O `walk` não tem física, e passo fixo nele ensinaria duas coisas de uma vez. |
+| M7 | Aceito: 10.6, item 3. |
+| M8 | Aceito. Some também o evento constante da I12 (A12). |
+| M9 | Aceito. Todo evento leva posição e modificadores; a tabela de campos por tipo está no tipo. |
+| M10 | **Aceito em parte.** Prometemos não descartar o clique; entregá-lo ou não é do sistema, e há ajuste de usuário para isso. A roda sem foco não é prometida, pelo mesmo motivo. |
+| M11 | Aceito. O campo cru fica, e há a leitura por evento e por estado. |
+| M12 | Aceito: `gltfx_physical_key_name`. |
+| M13 | Aceito, no comentário do tipo. |
+| M14 | Aceito, a tabela 3.1 inteira. Os campos do evento levam os mesmos nomes dos métodos. |
+| M15 | Aceito. |
+| M16 | Aceito. `unsupported` no Wayland; 0 só para "sem mouse". |
+| M17 | Aceito: I14. Em `WIN-INPUT`, ao fim do arraste (`WM_EXITSIZEMOVE`) todas as teclas abaixadas são conferidas com o sistema, e não só Shift e Win. Vermelho com leitor recebido de fora. |
+| M18 | Aceito: I17. |
+| M19 | Aceito. A conta exata fica nos testes do núcleo. |
+| M20 | Aceito: "podem". Por dentro, continua juntando sempre. |
+| M21 | **Aceito, com a resposta em 10.7.** O `static_assert` continua no cabeçalho, porque a E5 ratificada o pede, com a frase de que o tamanho pode mudar antes da 1.0. |
+
+**Nomes de tecla (3.2 de lá): aceitos todos.** A regra vira: letra, dígito, seta, F, modificador, numérico, internacional e idioma dizem a família; as demais levam `_key`. Fecha `tab_key`, `print_screen_key` e `keypad_`. **Regra para tecla nova (seção 6 de lá): aceita.** Só ganha nome a que os dois sistemas entregam distinguível; a exceção única é `language_5`. E1 a E8 esperam, como ele propõe; a frase da E8 já entrou.
+
+### 11.2 K1 a K11 do núcleo
+
+| # | Resposta |
+|---|---|
+| K1 | Aceito, e só no Wayland. Os instantes são descida + espera + k × intervalo. Ritmo trocado com a tecla abaixada: mesma origem, intervalo novo. |
+| K2 | Aceito: "último **listado**". Agora é regra interna e de teste (M19). |
+| K3 | Aceito: botões sem número se distinguem pelo código nativo abaixo de 1024, num conjunto separado do das teclas. |
+| K4 | Aceito: escrito na I6. |
+| K5 | Confirmado. |
+| K6 | Aceito: a lista fica no teste, com o motivo. |
+| K7 | Aceito como está: o núcleo prova a regra, não o sistema. No Windows dá para provar sem teclado nem foco, porque outra janela do próprio teste pode tomar a captura. No Wayland fica como limite declarado. |
+| K8 | **Confirmado:** o filtro mora em `input_step`, o único que conhece o passo e o que está abaixado. |
+| K9 | Deixa de depender da medida: 11.3, D1. |
+| K10, K11 | Confirmados. |
+
+**O que muda no núcleo, além dos nomes:**
+- `synthesized` vira `canceled`; `input_step` ganha `canceled_release_count` para tecla e botão, e `release_count` continua contando todas.
+- `input_step` guarda a última posição do mouse e a carimba, com os modificadores, em **todo** evento, inclusive nos de tecla e de foco.
+- Botão é `gltfx_mouse_button`; `pointer_*` vira `mouse_*` nos fatos e nos testes.
+- `mouse_left` com botão abaixado sai depois das solturas. Se a saída é adiada (I9), quem adia é o adaptador; o núcleo não muda.
+- Vermelhos novos: `recovered_release_is_not_canceled`, `canceled_release_is_counted_in_both_counts`, `key_event_carries_the_last_mouse_position`, `two_unknown_buttons_are_told_apart_by_native_code`, `changing_the_rate_keeps_the_origin`.
+- `focus_lost` com teclado desligado segue o mesmo caminho do foco perdido.
+
+### 11.3 As sondas
+
+**K0: aprovada com cinco correções.**
+1. O protocolo **não tem resposta** a `authenticate` ([fake-input.xml](https://invent.kde.org/libraries/plasma-wayland-protocols/-/raw/master/src/protocols/fake-input.xml), nenhum evento declarado). "Aceito ou negado" só se lê pelo efeito: global anunciado, erro de protocolo, evento que chega ou não.
+2. O cliente Wayland não sabe onde a janela dele está na tela, e o arquivo não diz em que espaço é o movimento absoluto. O teste certo é a **diferença**: um ponto absoluto, ler a posição na superfície, outro ponto a +10 e +5, e conferir o deslocamento.
+3. Imprimir as capacidades do assento antes e depois do injetor. Se o KWin virtual só anunciar teclado depois dele, é o caso "teclado que aparece depois da abertura".
+4. O controle "programa sem `.desktop`" só **registra** o que o KWin faz. Quem ele autoriza é regra do KWin num container nosso, não falha de segurança deste projeto: não vai ao líder.
+5. A sonda roda no container local. Só o teste que ficar entra no `ci.yml`.
+
+**W0: aprovada, com job próprio.** Sim: um fluxo novo, `.github/workflows/probe-w0.yml`, que existe **só** num ramo temporário e dispara no envio a esse ramo. O `ci.yml` não dispara junto, porque só reage ao `main`, a PR e ao disparo manual (FATO, `835c107e`). Condições:
+- a imagem é a do nosso CI, `windows-2025-vs2026`, e não `windows-latest`;
+- `permissions: contents: read`, teto de 10 minutos, nenhum segredo, nenhuma ação além das que o `ci.yml` já usa;
+- o ramo nunca vira PR; o envio e a remoção dele são do main (GL-11), depois de guardar o log fora do repositório;
+- saem o controle de integridade e o `AttachThreadInput` como caminho da biblioteca: na sonda ele pode ficar, no produto não entra.
+
+Entram três medidas baratas: clique na janela sem foco (chega? antes ou depois do foco?), roda com o mouse sobre a janela sem foco, e uma **segunda** descida de `A` depois da troca de foco, que imita a repetição do teclado (INFERÊNCIA) e mostra o bit 30.
+
+**D1, tecla já abaixada no ganho de foco: `WIN-INPUT` fecha sem ela, e sem a máquina virtual.** A regra deixa de depender da marca do Windows. Ao ganhar o foco, o adaptador lê quais teclas estão abaixadas (`GetAsyncKeyState`) e ignora **toda** descida delas, com ou sem o bit 30, até subirem. A lista é de **teclas virtuais**, porque é isso que o leitor recebe e é isso que a mensagem de descida traz em `wParam`: nenhuma conversão de código de varredura entra aqui. Teclas que dividem a mesma tecla virtual (Enter e Enter do numérico) ficam caladas juntas até a soltura de uma delas. Para conferir teclas já entregues (M17), o adaptador guarda, ao lado de cada tecla abaixada, a tecla virtual da descida. A cada passo, as que o sistema já diz soltas saem da lista, para uma soltura perdida não calar a tecla. Vermelhos, com leitor recebido de fora: `key_down_before_focus_is_ignored_with_and_without_the_repeat_bit`, `it_works_again_after_release` e `a_lost_release_does_not_mute_the_key`. **Limite:** uma tecla apertada no exato instante da troca pode ser ignorada uma vez.
+
+**D2, Alt+Tab:** também não bloqueia. Se o Windows ainda disser "Alt abaixado" no ganho de foco, a conferência de cada passo o solta. O pior caso é um Alt visível por um passo; W0 mede se acontece.
+
+**A máquina virtual do líder** só volta à conversa pela pergunta condicional 2 da seção 7: se a W0 mostrar que `SendInput` não chega.
+
+### 11.4 Caps Lock como Shift (líder, 10/12/2026, 08:51, *"O jogo escolhe"*, `INPUT-CAPS-AS-SHIFT`, W11c)
+
+**Entra depois sem quebrar a API.** A tecla `caps_lock_key` já sai na primeira versão. A trava ligada é outra informação, e chega por consulta e por etiqueta novas (10.7). Duas regras fixam isso agora:
+- `held_modifier_keys`, `gltfx_held_modifiers_of()` e `held_modifiers()` falam só das teclas seguradas, e **nunca** mudam por causa da opção. Os oito bits já estão ocupados, então a trava nem caberia ali;
+- a opção, quando vier, aparece numa consulta própria ("Shift segurado ou travado").
+
+### 11.5 O que sobe ao líder
+
+**Nada que peça resposta.** Duas respostas mudam a **letra** da E4, ratificada em bloco em 24/09, e não o que se entrega: o botão deixa de ser inteiro solto e vira um tipo com a mesma numeração (M3), e o "não sei quantos botões há" vira a recusa `unsupported` (M16). O main registra isso no `DECISOES_AUTONOMAS.md`. O aviso proposto pelo CPO sobre atalhos de letra (Ctrl+Z num teclado francês) vai na entrega, sem pedir resposta.
+
+### 11.6 Não medido nesta rodada
+
+Colisão de nomes com o SDK do Windows; se o clique de ativação chega à nossa janela (a Microsoft diz que depende da resposta a [`WM_MOUSEACTIVATE`](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mouseactivate); W0 mede); o que cada compositor faz com a roda sem foco; se a janela do Windows prende mesmo a tecla durante o arraste.
+
+| # | Decisão | Alternativa recusada | Reverter |
+|---|---|---|---|
+| D-ENT-11 | a API final da seção 10, com as respostas de 11.1 e 11.2 | a de cada linha | barato até a entrega 4 |
+| D-ENT-12 | tecla já abaixada no Windows é ignorada pelo estado lido no ganho de foco, e não pela marca de repetição | esperar a medida ou a máquina virtual | barato |
+| D-ENT-13 | W0 em fluxo próprio, num ramo temporário | o CI inteiro por uma sonda | barato |

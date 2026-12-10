@@ -477,6 +477,20 @@ GLINTFX_TEST(losing_the_focus_lists_the_canceled_release_before_focus_lost_and_t
     }
     GLINTFX_CHECK(released >= 0 && lost > released);
     GLINTFX_CHECK(exited > lost);
+    // The exit carries the same clock reading as the focus loss: one read per message (route).
+    glintfx::gltfx_time_point lost_at{};
+    glintfx::gltfx_time_point exited_at{};
+    index = 0;
+    for (const auto &event : input.step().events()) {
+        if (index == lost) {
+            lost_at = event.received_at;
+        }
+        if (index == exited) {
+            exited_at = event.received_at;
+        }
+        ++index;
+    }
+    GLINTFX_CHECK(exited_at.ticks == lost_at.ticks);
     g_input_route = glintfx::platform::win32_input_route{};
     static_cast<void>(DestroyWindow(window));
 }

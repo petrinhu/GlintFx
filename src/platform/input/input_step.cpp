@@ -45,6 +45,11 @@ bool kind_lists_wheel(input_fact_kind kind) noexcept {
     return kind == input_fact_kind::wheel_scrolled;
 }
 
+// Only a release can be canceled; a canceled flag on any other kind is not listed.
+bool kind_is_release(input_fact_kind kind) noexcept {
+    return kind == input_fact_kind::key_released || kind == input_fact_kind::mouse_button_released;
+}
+
 bool is_tracked_key(const input_fact &fact) noexcept {
     return fact.key != gltfx_physical_key::unknown || fact.native_code < kTrackedNativeLimit;
 }
@@ -202,8 +207,9 @@ event_draft input_step::stamp(const input_fact &fact) const noexcept {
     draft.mouse_button = kind_lists_button(fact.kind) ? fact.button : gltfx_mouse_button::none;
     // A canceled release keeps the bits the fact carries: the state at its own moment in the batch,
     // not the state at the end of the step.
-    draft.held_modifier_keys = fact.canceled ? fact.modifier_bits : m_held.modifier_bits();
-    draft.canceled = fact.canceled;
+    const bool canceled = kind_is_release(fact.kind) && fact.canceled;
+    draft.held_modifier_keys = canceled ? fact.modifier_bits : m_held.modifier_bits();
+    draft.canceled = canceled;
     draft.native_code =
         (kind_lists_key(fact.kind) || kind_lists_button(fact.kind)) ? fact.native_code : 0;
     draft.mouse_pixel_position = m_mouse_pixel;

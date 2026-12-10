@@ -464,6 +464,7 @@ GLINTFX_TEST(a_field_its_kind_does_not_list_is_zero) {
     move.native_code = 77;
     move.wheel_notches.x = 1.0F;
     move.received_at = gltfx_time_point{1};
+    move.canceled = true;
     input_fact press = move;
     press.kind = glintfx::input_fact_kind::key_pressed;
     input_fact wheel = move;
@@ -479,15 +480,18 @@ GLINTFX_TEST(a_field_its_kind_does_not_list_is_zero) {
         GLINTFX_CHECK(moved_event.native_code == 0);
         GLINTFX_CHECK(moved_event.mouse_button == gltfx_mouse_button::none);
         GLINTFX_CHECK(moved_event.wheel_notches.x == 0.0F);
+        GLINTFX_CHECK(!moved_event.canceled);
         const gltfx_input_event &pressed_event = step.events()[1];
         GLINTFX_CHECK(pressed_event.physical_key == gltfx_physical_key::letter_a);
         GLINTFX_CHECK(pressed_event.native_code == 77);
         GLINTFX_CHECK(pressed_event.mouse_button == gltfx_mouse_button::none);
         GLINTFX_CHECK(pressed_event.wheel_notches.x == 0.0F);
+        GLINTFX_CHECK(!pressed_event.canceled);
         const gltfx_input_event &wheel_event = step.events()[2];
         GLINTFX_CHECK(wheel_event.physical_key == gltfx_physical_key::unknown);
         GLINTFX_CHECK(wheel_event.native_code == 0);
         GLINTFX_CHECK(wheel_event.mouse_button == gltfx_mouse_button::none);
         GLINTFX_CHECK(wheel_event.wheel_notches.x == 1.0F);
+        GLINTFX_CHECK(!wheel_event.canceled);
     }
 }

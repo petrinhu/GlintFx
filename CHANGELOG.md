@@ -8,6 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.12.0.2] - 2026-12-09
+
+This release is a `TWEAK` bump: no line of the library's code changes. It proves the nine-part frame at the pixel level, on a real graphics context, which the previous release listed as a known limitation.
+
+### Changed
+
+- **The nine-part frame is now checked on pixels.** `draw2d_texture_parity_test` draws frames with `draw_nine_patch()` on a real OpenGL 3.3 context, with the Wayland compositor isolated in a container, and reads the pixels of the frame back. It covers the nine regions with asymmetric cuts, the three-part frame, a destination smaller than the corners, the four repeat modes, the seam under the linear filter, mirrors, the paint order between a texture and a frame, the `pixel_art` filter, a frame at its defaults, the tint, and a refused frame, which paints nothing. The test runs in both sRGB modes and in the sanitizer build, on Linux. The same test is also part of the Windows job of the continuous integration of this release. Its first version failed six cells (NP2, NP3, NP4, NP7, NP9 e NP11) because the checks themselves were wrong; the checks now follow the promises already written in the public headers.
+
+### Known limitations
+
+- The check that the frame clamps to the limits before the `pixel_art` arithmetic is not yet a pixel test; it is checked by reading the program.
+- No call draws a frame from an atlas the way `draw_atlas_image()` draws an image from one, by the receipt of its cell (`gltfx_atlas_slot`): `draw_nine_patch()` takes a texture and a region of it.
+- A frame drawn smaller than its size, from a texture with reduced levels (mipmaps), can show a faint line at a cut, because a reduced texel can already mix the two sides of the cut.
+
 ## [0.12.0.1] - 2026-12-09
 
 This release is a `TWEAK` bump: no public change. `SOVERSION` stays 0, and `find_package(glintfx 0.12)` finds it. No line of the library's code changed: only comments in one public header did, and with its comments removed, that header is the same as in `0.12.0.0`. The continuous integration passed on the last commit of the pull request that brought this change, pull request #38 (run `48200442050`, on commit `d9fc3819`): 31 jobs passed, and the other 3 were skipped by their own conditions, since one runs only when a tag is pushed and two run only when started by hand. The commit that merged it into the main branch, `880364d7`, holds the same files, with the same content, as `d9fc3819`.
@@ -462,7 +476,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.1...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.2...HEAD
+[0.12.0.2]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.1...v0.12.0.2
 [0.12.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.0...v0.12.0.1
 [0.12.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.11.0.0...v0.12.0.0
 [0.11.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.10.0.0...v0.11.0.0

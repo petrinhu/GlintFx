@@ -4,15 +4,16 @@
 #include <new>
 #include <utility>
 
-// platform/input/input_event_sequence.cpp - atom 9 of INPUT-SEQUENCE-CORE. Storage comes from a
-// nothrow allocation, so nothing crosses the public API as an exception (GL-22).
+// platform/input/input_event_sequence.cpp - atom 9 of INPUT-SEQUENCE-CORE, section 6.1. Storage
+// comes from nothrow allocations, so no exception crosses the public API (GL-22).
 
 namespace glintfx {
 
 namespace {
 
-std::unique_ptr<gltfx_input_event[]> allocate_slots(std::size_t count) noexcept {
-    return std::unique_ptr<gltfx_input_event[]>(new (std::nothrow) gltfx_input_event[count]{});
+// A list with room for `wanted` events plus one reserved place for events_lost.
+std::unique_ptr<gltfx_input_event[]> allocate_slots(std::size_t wanted) noexcept {
+    return std::unique_ptr<gltfx_input_event[]>(new (std::nothrow) gltfx_input_event[wanted + 1]{});
 }
 
 gltfx_input_event make_event(std::uint64_t sequence, const event_draft &draft) noexcept {
@@ -31,19 +32,29 @@ gltfx_input_event make_event(std::uint64_t sequence, const event_draft &draft) n
     return event;
 }
 
-} // namespace
-
-input_event_sequence::input_event_sequence(reserve_probe probe, void *context) noexcept
-    : m_probe(probe), m_context(context), m_slots(allocate_slots(kStartCapacity + 1)) {
-    if (!m_slots) {
-        m_normal_capacity = 0;
-    }
+gltfx_input_event lost_event(std::uint64_t sequence, gltfx_time_point first_lost_at) noexcept {
+    gltfx_input_event lost{};
+    lost.sequence = sequence;
+    lost.received_at = first_lost_at;
+    lost.kind = gltfx_input_event_kind::events_lost;
+    return lost;
 }
 
-void input_event_sequence::start_step() noexcept {
-    m_listed = 0;
-    m_shown = 0;
-    m_denied = false;
+} // namespace
+
+// Both lists are allocated together, or neither is: a list alone would break the swap in
+// close_step.
+input_event_sequence::input_event_sequence(reserve_probe probe, void *context) noexcept
+    : m_probe(probe), m_context(context) {
+    if (!m_probe(m_context, kStartCapacity)) {
+        return;
+    }
+    std::unique_ptr<gltfx_input_event[]> open = allocate_slots(kStartCapacity);
+    std::unique_ptr<gltfx_input_event[]> closed = allocate_slots(kStartCapacity);
+    if (open && closed) {
+        m_open = event_list{std::move(open), kStartCapacity, 0};
+        m_closed = event_list{std::move(closed), kStartCapacity, 0};
+    }
 }
 
 // Every event takes a number, listed or not. Once memory is refused, the step only numbers.
@@ -52,46 +63,56 @@ void input_event_sequence::append(const event_draft &draft) noexcept {
     if (m_denied) {
         return;
     }
-    if (m_listed == m_normal_capacity && !grow()) {
+    if (m_open.count == m_open.capacity && !grow_open()) {
         m_denied = true;
         m_first_lost_at = draft.received_at;
         return;
     }
-    m_slots[m_listed++] = make_event(sequence, draft);
+    m_open.slots[m_open.count++] = make_event(sequence, draft);
 }
 
+// The open list becomes the closed one, which events() shows; the old closed storage is reused as
+// the next open list, so no step allocates once the first two lists exist.
 void input_event_sequence::close_step(gltfx_time_point) noexcept {
-    m_shown = m_listed;
-    if (!m_denied || !m_slots) {
-        return;
+    m_closed_has_lost = m_denied;
+    if (m_denied) {
+        m_lost_event = lost_event(m_next_sequence++, m_first_lost_at);
+        if (m_open.slots) {
+            m_open.slots[m_open.count] = m_lost_event;
+        }
     }
-    gltfx_input_event lost{};
-    lost.sequence = m_next_sequence++;
-    lost.received_at = m_first_lost_at;
-    lost.kind = gltfx_input_event_kind::events_lost;
-    m_slots[m_listed] = lost;
-    m_shown = m_listed + 1;
+    std::swap(m_open, m_closed);
+    if (m_closed_has_lost && m_closed.slots) {
+        ++m_closed.count;
+    }
+    m_open.count = 0;
+    m_denied = false;
 }
 
 std::span<const gltfx_input_event> input_event_sequence::events() const noexcept {
-    return {m_slots.get(), m_shown};
+    if (m_closed.slots) {
+        return {m_closed.slots.get(), m_closed.count};
+    }
+    if (m_closed_has_lost) {
+        return {&m_lost_event, 1};
+    }
+    return {};
 }
 
-// Doubles the list, asking the probe first. A refusal, or a failed allocation, answers false.
-bool input_event_sequence::grow() noexcept {
-    const std::size_t wanted = m_normal_capacity == 0 ? kStartCapacity : 2 * m_normal_capacity;
+// Doubles the open list, asking the probe first. A refusal, or a failed allocation, answers false.
+bool input_event_sequence::grow_open() noexcept {
+    const std::size_t wanted = m_open.capacity == 0 ? kStartCapacity : 2 * m_open.capacity;
     if (!m_probe(m_context, wanted)) {
         return false;
     }
-    std::unique_ptr<gltfx_input_event[]> bigger = allocate_slots(wanted + 1);
-    if (!bigger) {
+    std::unique_ptr<gltfx_input_event[]> slots = allocate_slots(wanted);
+    if (!slots) {
         return false;
     }
-    for (std::size_t i = 0; i < m_listed; ++i) {
-        bigger[i] = m_slots[i];
+    for (std::size_t i = 0; i < m_open.count; ++i) {
+        slots[i] = m_open.slots[i];
     }
-    m_slots = std::move(bigger);
-    m_normal_capacity = wanted;
+    m_open = event_list{std::move(slots), wanted, m_open.count};
     return true;
 }
 

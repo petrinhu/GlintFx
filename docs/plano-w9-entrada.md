@@ -309,14 +309,14 @@ Todas as fatias: TDD com a saída vermelha real no relatório (GL-20); funções
 - `input_step.{hpp,cpp}`: fecha o passo e calcula estado e contagens.
 - `input_target_table.{hpp,cpp}`: qual janela recebe, por identificador opaco da superfície.
 - Registro em `src/platform/input/CMakeLists.txt`, `tests/CMakeLists.txt` e `tests/input/**`.
-- **[EMENDA 10/12/2026]** As assinaturas internas são as de a ordem do núcleo (documento interno) §2, com as correções da seção 9.3 deste plano.
+- **[EMENDA 10/12/2026]** As assinaturas internas são as da ordem do núcleo (documento interno) §2, com as correções da seção 9.3 deste plano.
 
 **Vermelhos (um arquivo de teste por átomo):**
 - sequência: série contígua; descida duplicada ignorada; subida sem descida ignorada; ordem preservada entre teclado e ponteiro;
 - foco: três teclas e um botão abaixados geram quatro solturas sintetizadas antes do `focus_lost`; a soltura real tardia não gera evento; tecla abaixada no ganho de foco não conta até nova descida;
 - passo: toque curto dá 1 e 1; `WD` juntos dão os dois abaixados; duas confirmações rápidas dão contagem 2, nunca 3 (o caso do Gus Dragon, GL-35);
 - repetição: depois de 5 segundos parado sai uma, não uma rajada; modificador não repete; soltar a última tecla para; taxa zero desliga;
-- **[EMENDA 10/12/2026]** os vermelhos completos são os de a ordem do núcleo (documento interno) §3, com as trocas da seção 9.4 deste plano;
+- **[EMENDA 10/12/2026]** os vermelhos completos são os da ordem do núcleo (documento interno) §3, com as trocas da seção 9.4 deste plano;
 - movimento: juntado entre bordas, nunca através de uma borda;
 - fila: 10 mil bordas num passo saem todas, em ordem; com memória negada, estado e contagens certos, salto igual ao que faltou e um `events_lost` no fim; uso normal não pede memória (contador de alocação já existente na casa);
 - tabelas: ida de cada uso HID pelos dois códigos chega ao mesmo uso, com piso de contagem (GL-40); as exceções nomeadas (barra invertida e cerquilha dividem um código no Windows).
@@ -522,7 +522,7 @@ Responde à ordem do núcleo (documento interno). A lista de lá tem 13 contradi
 | A12 | Procede. O evento vazio é uma constante da fachada (entrega 4); o teste dele é de lá. O da tecla desconhecida é do núcleo. |
 | A13 | Aceita: o núcleo prova o fim do passo em `input_step_test`; laço e bombeio são provados na entrega 4. |
 
-### 9.3 Correções às assinaturas de a ordem do núcleo (documento interno) §2
+### 9.3 Correções às assinaturas da ordem do núcleo (documento interno) §2
 
 - **`input_fact`:** posição em pixel, posição lógica e roda são `gltfx_vec2_screen` (fração), e não inteiros. O Wayland entrega posição com fração, e um quarto de dente viraria zero. O instante é `gltfx_time_point`, e não microssegundos soltos. `input_fact_kind` ganha `key_repeat_requested` e `pointer_capture_lost`; o ganho de foco leva os oito bits de modificadores.
 - **`held_inputs`:** sai o dono do botão e o `window_slot`. As teclas conhecidas são guardadas pelo uso HID; as desconhecidas, pelo código nativo abaixo de 1024.
@@ -532,7 +532,7 @@ Responde à ordem do núcleo (documento interno). A lista de lá tem 13 contradi
 - **Tipo do evento:** no núcleo é uma struct interna com os campos da seção 4.2. Na entrega 4 ela passa ao cabeçalho público, e o nome interno vira sinônimo dela: um tipo só, sem conversão.
 - **`input_target_table`** fica como está: é o adaptador que descobre a janela, e só depois o fato entra no livro dela.
 
-### 9.4 Trocas nos testes de a ordem do núcleo (documento interno) §3
+### 9.4 Trocas nos testes da ordem do núcleo (documento interno) §3
 
 | Sai ou muda | Entra |
 |---|---|

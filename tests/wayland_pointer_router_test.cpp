@@ -110,7 +110,7 @@ GLINTFX_TEST(leave_delivers_mouse_left_and_close_after_it_adds_nothing) {
     pointer_event_router router(table, sink_for(seen));
     router.enter(k_surface, 0, 0);
     router.frame();
-    router.leave(k_surface);
+    router.leave();
     router.frame();
     router.close();
     GLINTFX_CHECK(seen.kinds.size() == 2);
@@ -142,4 +142,65 @@ GLINTFX_TEST(an_unknown_button_code_is_ignored) {
     GLINTFX_CHECK(seen.kinds.size() ==
                   2); // entered, then the left button; the unknown code adds nothing
     GLINTFX_CHECK(seen.kinds.size() == 2 && seen.kinds[1] == input_fact_kind::mouse_button_pressed);
+}
+
+GLINTFX_TEST(a_leave_without_a_surface_reaches_the_window_that_had_the_mouse) {
+    input_target_table table;
+    table.bind(k_surface, k_window);
+    recorder seen;
+    pointer_event_router router(table, sink_for(seen));
+    router.enter(k_surface, 0, 0);
+    router.frame();
+    router.leave(); // the surface may be gone: the window that had the mouse is the one told
+    router.frame();
+    GLINTFX_CHECK(seen.kinds.size() == 2);
+    GLINTFX_CHECK(seen.kinds.size() == 2 && seen.kinds[1] == input_fact_kind::mouse_left);
+    GLINTFX_CHECK(seen.windows.size() == 2 && seen.windows[1] == k_window);
+}
+
+GLINTFX_TEST(a_button_code_above_16_bits_is_ignored) {
+    input_target_table table;
+    table.bind(k_surface, k_window);
+    recorder seen;
+    pointer_event_router router(table, sink_for(seen));
+    router.enter(k_surface, 0, 0);
+    router.frame();
+    router.button(0x10110, true); // 0x0110 once truncated to 16 bits: must not become BTN_LEFT
+    router.frame();
+    GLINTFX_CHECK(seen.kinds.size() == 1);
+}
+
+GLINTFX_TEST(closing_drops_a_half_group) {
+    input_target_table table;
+    table.bind(k_surface, k_window);
+    recorder seen;
+    pointer_event_router router(table, sink_for(seen));
+    router.enter(k_surface, 0, 0);
+    router.frame();              // entered
+    router.motion(k_one, k_one); // pending, the frame has not come
+    router.axis_value120(k_axis_vertical, 120);
+    router.close(); // inside: mouse_left, and the pending group is dropped
+    GLINTFX_CHECK(seen.kinds.size() == 2);
+    GLINTFX_CHECK(seen.kinds.size() == 2 && seen.kinds[1] == input_fact_kind::mouse_left);
+    router.enter(k_surface, 0, 0);
+    router.frame(); // no wheel from the dropped group comes back
+    GLINTFX_CHECK(seen.kinds.size() == 3);
+    GLINTFX_CHECK(seen.kinds.size() == 3 && seen.kinds[2] == input_fact_kind::mouse_entered);
+}
+
+GLINTFX_TEST(closing_outside_drops_the_wheel_too) {
+    input_target_table table;
+    table.bind(k_surface, k_window);
+    recorder seen;
+    pointer_event_router router(table, sink_for(seen));
+    router.enter(k_surface, 0, 0);
+    router.frame();
+    router.leave();
+    router.frame(); // entered, left
+    router.axis_value120(k_axis_vertical, 120);
+    router.close(); // outside: nothing to say, and the wheel is dropped
+    router.enter(k_surface, 0, 0);
+    router.frame();
+    GLINTFX_CHECK(seen.kinds.size() == 3);
+    GLINTFX_CHECK(seen.kinds.size() == 3 && seen.kinds[2] == input_fact_kind::mouse_entered);
 }

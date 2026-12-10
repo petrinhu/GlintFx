@@ -22,7 +22,8 @@ class pointer_event_router {
     pointer_event_router(const input_target_table &targets, input_fact_sink sink) noexcept;
 
     void enter(std::uintptr_t surface, std::int32_t x_24_8, std::int32_t y_24_8) noexcept;
-    void leave(std::uintptr_t surface) noexcept;
+    // The window is the one that had the mouse; the surface named by the event may be null.
+    void leave() noexcept;
     void motion(std::int32_t x_24_8, std::int32_t y_24_8) noexcept;
     void button(std::uint32_t evdev_code, bool pressed) noexcept;
     void axis(std::uint32_t axis, std::int32_t value_24_8) noexcept;

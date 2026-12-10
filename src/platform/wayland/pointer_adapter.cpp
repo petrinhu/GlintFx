@@ -71,9 +71,9 @@ void pointer_adapter::on_enter(void *data, wl_pointer *pointer, std::uint32_t se
 }
 
 void pointer_adapter::on_leave(void *data, wl_pointer * /*pointer*/, std::uint32_t /*serial*/,
-                               wl_surface *surface) noexcept {
+                               wl_surface * /*surface*/) noexcept {
     auto *self = static_cast<pointer_adapter *>(data);
-    self->m_router.leave(key_of(surface));
+    self->m_router.leave();
     self->after_event();
 }
 

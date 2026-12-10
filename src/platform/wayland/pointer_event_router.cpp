@@ -57,13 +57,12 @@ void pointer_event_router::enter(std::uintptr_t surface, std::int32_t x_24_8,
     add(fact);
 }
 
-void pointer_event_router::leave(std::uintptr_t surface) noexcept {
+void pointer_event_router::leave() noexcept {
     input_fact fact{};
     fact.kind = input_fact_kind::mouse_left;
     fact.logical_position = m_position;
     fact.received_at = gltfx_now();
-    m_surface = surface; // kept until the next enter: the frame still goes to this window
-    m_inside = false;
+    m_inside = false; // m_surface stays: the frame still goes to the window that had the mouse
     add(fact);
 }
 
@@ -77,6 +76,9 @@ void pointer_event_router::motion(std::int32_t x_24_8, std::int32_t y_24_8) noex
 }
 
 void pointer_event_router::button(std::uint32_t evdev_code, bool pressed) noexcept {
+    if (evdev_code > 0xFFFFU) {
+        return;
+    }
     const gltfx_mouse_button number = evdev_button_to_mouse(static_cast<std::uint16_t>(evdev_code));
     if (number == gltfx_mouse_button::none) {
         return;
@@ -115,6 +117,8 @@ void pointer_event_router::frame() noexcept {
 }
 
 void pointer_event_router::close() noexcept {
+    m_frame.clear();
+    (void)m_wheel.take();
     if (m_inside) {
         input_fact fact{};
         fact.kind = input_fact_kind::mouse_left;

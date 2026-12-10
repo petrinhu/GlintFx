@@ -2551,9 +2551,73 @@ void print_nine_patch_diff(const char *name, const std::vector<pixel> &got,
                  name, off_by_one, off_by_more, max_abs);
 }
 
-// G9: an atlas nine-patch, pixel by pixel, against draw_nine_patch() over the same region. The
-// frame image sits outside the atlas origin (margin >= 1) beside a red neighbour that must never
-// show, and a stale receipt (a released slot) must paint nothing.
+// Draws one nine-patch over a texture and reads back the block it covered.
+std::vector<pixel> draw_nine_patch_block(const cells_context &c,
+                                         const glintfx::gltfx_texture_2d &texture,
+                                         const glintfx::gltfx_nine_patch_paint &paint,
+                                         const glintfx::gltfx_rect_world &where) {
+    c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
+    c.renderer.draw_nine_patch(texture, paint, where);
+    static_cast<void>(c.renderer.finish_frame());
+    c.gl.finish();
+    return read_block(c, static_cast<int>(where.corner.x), static_cast<int>(where.corner.y),
+                      where.size.x, where.size.y);
+}
+
+// Draws one nine-patch of an atlas receipt, no mirror and white tint, and reads back the block.
+std::vector<pixel> draw_atlas_nine_patch_block(const cells_context &c,
+                                               const glintfx::gltfx_texture_atlas &atlas,
+                                               const glintfx::gltfx_atlas_slot &slot,
+                                               const glintfx::gltfx_nine_patch &patch,
+                                               const glintfx::gltfx_rect_world &where) {
+    c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
+    const glintfx::gltfx_atlas_nine_patch_paint paint{
+        .slot = slot,
+        .mirror = glintfx::gltfx_texture_mirror::none,
+        .patch = patch,
+        .tint = glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
+    c.renderer.draw_atlas_nine_patch(atlas, paint, where);
+    static_cast<void>(c.renderer.finish_frame());
+    c.gl.finish();
+    return read_block(c, static_cast<int>(where.corner.x), static_cast<int>(where.corner.y),
+                      where.size.x, where.size.y);
+}
+
+// One scene: the atlas block equal, byte for byte, to the reference block, and no pixel with any
+// red. The frame texels have no red and the neighbour is pure red, so any red is a leak.
+void report_nine_patch_block(const cells_context &c, const nine_patch_case &kase,
+                             const std::vector<pixel> &got, const std::vector<pixel> &want,
+                             const char *against) {
+    int differ = 0;
+    int leaked = 0;
+    for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
+        const bool same = got[i].red == want[i].red && got[i].green == want[i].green &&
+                          got[i].blue == want[i].blue;
+        differ += same ? 0 : 1;
+        leaked += got[i].red > 0 ? 1 : 0;
+    }
+    report(c, (std::string("G9 ") + kase.name + ": pixels equal " + against).c_str(),
+           !got.empty() && got.size() == want.size() && differ == 0,
+           "differing " + std::to_string(differ) + " of " + std::to_string(got.size()));
+    if (differ != 0) {
+        print_nine_patch_diff(kase.name, got, want, static_cast<int>(kase.where.size.x),
+                              static_cast<int>(kase.where.size.y), 1);
+    }
+    report(c, (std::string("G9 ") + kase.name + ": no pixel with red > 0").c_str(), leaked == 0,
+           "red above zero in " + std::to_string(leaked) + " pixels");
+}
+
+// G9: an atlas nine-patch, pixel by pixel, in two comparisons, both exact.
+// Against draw_nine_patch() over atlas.texture() and region_of(), the reference the header
+// promises: 24x16, 40x16 and 26x18, in both modes of srgb_framebuffer.
+// Against the standalone texture of the same image, which the header does not promise: 40x18 in
+// both modes, and 26x18 only with srgb_framebuffer off. With it on, llvmpipe gives 3 of 468 pixels
+// one level apart at 26x18 (run 48443865555): the color of those pixels falls next to the limit
+// between two levels, and the texture size changes the last bits of the computation. 24x16 and
+// 40x16 are left out because a sample falls on a triangle diagonal, at a texel center, and WARP
+// gives other pixels there.
+// The frame image sits outside the atlas origin (margin >= 1) beside a red neighbour that must
+// never show, and a stale receipt (a released slot) must paint nothing.
 void cell_atlas_nine_patch_pixels(const cells_context &c) {
     auto atlas = make_atlas(c, 64, 2, 0);
     if (!atlas.has_value()) {
@@ -2581,55 +2645,48 @@ void cell_atlas_nine_patch_pixels(const cells_context &c) {
     const auto repeat_x = make_patch(cuts(1, 1, 1, 1), widths(1, 1, 1, 1), true,
                                      glintfx::gltfx_nine_patch_repeat::repeat,
                                      glintfx::gltfx_nine_patch_repeat::stretch);
-    const nine_patch_case cases[] = {
+
+    // Against atlas.texture() with region_of(), in both modes, as Q7 and AB1 use.
+    const nine_patch_case against_atlas[] = {
         {stretch, rect(20, 20, 24, 16), "stretched"},
         {repeat_x, rect(60, 20, 40, 16), "repeat"},
+        {stretch, rect(20, 20, 26, 18), "stretched-26x18-atlas"},
     };
-
-    for (const nine_patch_case &kase : cases) {
-        // Reference: draw_nine_patch() over the standalone texture, same region.
-        c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
-        c.renderer.draw_nine_patch(*reference, nine_paint(4, 4, kase.patch), kase.where);
-        static_cast<void>(c.renderer.finish_frame());
-        c.gl.finish();
+    for (const nine_patch_case &kase : against_atlas) {
+        const glintfx::gltfx_nine_patch_paint via_texture{
+            glintfx::gltfx_texture_region{region.value(), glintfx::gltfx_texture_mirror::none},
+            kase.patch, glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
         const std::vector<pixel> want =
-            read_block(c, static_cast<int>(kase.where.corner.x),
-                       static_cast<int>(kase.where.corner.y), kase.where.size.x, kase.where.size.y);
-
-        // Atlas: draw_atlas_nine_patch() with the frame's receipt, no mirror, white tint.
-        c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
-        const glintfx::gltfx_atlas_nine_patch_paint paint{
-            .slot = *frame_slot,
-            .mirror = glintfx::gltfx_texture_mirror::none,
-            .patch = kase.patch,
-            .tint = glintfx::gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}};
-        c.renderer.draw_atlas_nine_patch(*atlas, paint, kase.where);
-        static_cast<void>(c.renderer.finish_frame());
-        c.gl.finish();
+            draw_nine_patch_block(c, atlas->texture(), via_texture, kase.where);
         const std::vector<pixel> got =
-            read_block(c, static_cast<int>(kase.where.corner.x),
-                       static_cast<int>(kase.where.corner.y), kase.where.size.x, kase.where.size.y);
+            draw_atlas_nine_patch_block(c, *atlas, *frame_slot, kase.patch, kase.where);
+        report_nine_patch_block(c, kase, got, want, "draw_nine_patch() over atlas.texture()");
+    }
 
-        // Byte for byte: the equality is the promise of the header, not a value read from the code.
-        int differ = 0;
-        int leaked = 0;
-        for (std::size_t i = 0; i < got.size() && i < want.size(); ++i) {
-            const bool same = got[i].red == want[i].red && got[i].green == want[i].green &&
-                              got[i].blue == want[i].blue;
-            differ += same ? 0 : 1;
-            leaked += is_exact(got[i], 255, 0, 0) ? 1 : 0;
-        }
-        report(c, (std::string("G9 ") + kase.name + ": pixels equal draw_nine_patch()").c_str(),
-               !got.empty() && got.size() == want.size() && differ == 0,
-               "differing " + std::to_string(differ) + " of " + std::to_string(got.size()));
-        if (differ != 0) {
-            // Border width of both cases is widths(1, 1, 1, 1): the junctions are 1 px from each
-            // edge.
-            print_nine_patch_diff(kase.name, got, want, static_cast<int>(kase.where.size.x),
-                                  static_cast<int>(kase.where.size.y), 1);
-        }
-        report(c, (std::string("G9 ") + kase.name + ": no pixel of the neighbour's colour").c_str(),
-               leaked == 0, "leaked " + std::to_string(leaked));
+    // Against the standalone texture of the same image, which the header does not promise: 40x18 in
+    // both modes, 26x18 only with srgb_framebuffer off.
+    const auto check_standalone = [&](const nine_patch_case &kase) {
+        const std::vector<pixel> want =
+            draw_nine_patch_block(c, *reference, nine_paint(4, 4, kase.patch), kase.where);
+        const std::vector<pixel> got =
+            draw_atlas_nine_patch_block(c, *atlas, *frame_slot, kase.patch, kase.where);
+        report_nine_patch_block(c, kase, got, want,
+                                "draw_nine_patch() over the standalone texture");
+    };
+    const nine_patch_case against_standalone[] = {
+        {repeat_x, rect(60, 20, 40, 18), "repeat-40x18"},
+    };
+    for (const nine_patch_case &kase : against_standalone) {
+        check_standalone(kase);
+    }
+    // 26x18 stretched: with srgb_framebuffer on, 3 of 468 pixels differ from the standalone texture
+    // (run 48443865555, Linux container job). Not compared under that mode: the absence is printed,
+    // never counted.
+    if (!c.srgb) {
+        check_standalone({stretch, rect(20, 20, 26, 18), "stretched-26x18"});
+    } else {
+        std::fprintf(stdout, "G9 stretched-26x18: AUSENCIA DECLARADA contra a textura avulsa "
+                             "com srgb_framebuffer=on\n");
     }
 
     // A stale receipt paints nothing: release the slot, draw again, the block stays black.

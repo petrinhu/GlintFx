@@ -353,9 +353,12 @@ O comentário do `friend`, `:218-219` (idem, PR-8):
     // reads only its own image: where a sample reaches past an edge of the image, it reads the
     // margin of the image's cell, made of copies of the image's edge texels (texture_atlas.hpp,
     // THE CELL), never another image of the atlas, not at a reduced level either (MARGIN AND
-    // REDUCED LEVELS). Include <glintfx/draw2d/texture_atlas.hpp> to call it. The whole frame is
-    // ONE piece, whatever the number of its parts and tiles. Refused as one piece, counted in the
-    // report, never an exception, for the first of these reasons, in this order:
+    // REDUCED LEVELS). Against the same image in a standalone texture the pixels are not promised
+    // equal: the two textures differ in size, so the same texel has another coordinate, and the
+    // filtered color may round to another value. Include <glintfx/draw2d/texture_atlas.hpp> to call
+    // it. The whole frame is ONE piece, whatever the number of its parts and tiles. Refused as one
+    // piece, counted in the report, never an exception, for the first of these reasons, in this
+    // order:
     //   - not_a_number, then infinite: a value of the rectangle, of the tint, of a cut or of a
     //     width that is not a finite number;
     //   - negative_size: the rectangle with a negative width or height, or a negative cut or
@@ -396,9 +399,16 @@ O comentário do `friend`, `:218-219` (idem, PR-8):
     // draw_atlas_image(): one case per reason, and the owner's reasons before the receipt's).
     // Proved by: draw2d_texture_parity_test (on a real context, in both values of
     // srgb_framebuffer: a frame of an image whose cell sits beside a cell of another color, drawn
-    // four times larger with the linear filter, stretched and with repeat, its pixels equal, byte
-    // for byte, to those of draw_nine_patch() over the same region, with no pixel of the
-    // neighbor's color; a stale receipt paints nothing).
+    // larger with the linear filter, stretched at 24x16 and 26x18 and with repeat at 40x16, its
+    // pixels equal, byte for byte, to those of draw_nine_patch() over atlas.texture() and
+    // atlas.region_of() for the same region, with no pixel of the neighbor's color; the same frame
+    // with repeat at 40x18 and, only with srgb_framebuffer off, stretched at 26x18, equal, byte for
+    // byte, to those of draw_nine_patch() over the same image in a standalone texture; a stale
+    // receipt paints nothing). The equality with the standalone texture is what was measured at
+    // those sizes, not a promise. It was measured different on Windows (WARP), srgb_framebuffer
+    // off: 4 of 384 pixels at 24x16 and 19 of 640 at 40x16, by up to 13 levels of 255; and on Linux
+    // (llvmpipe), srgb_framebuffer on: 3 of 468 at 26x18 and 4 of 180 at 18x10, by 1 level. On
+    // Windows srgb_framebuffer=on is a declared absence of the test.
     GLINTFX_API void draw_atlas_nine_patch(const gltfx_texture_atlas &atlas,
                                            gltfx_atlas_nine_patch_paint paint,
                                            gltfx_rect_world rect,

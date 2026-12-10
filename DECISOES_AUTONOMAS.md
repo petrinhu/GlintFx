@@ -13520,3 +13520,47 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Inferência do todo-sync2, não do líder (GL-27):** Prioridade Média e Dificuldade Baixa, pela régua do arquivo. A ordem do líder não trouxe números. A Dificuldade assume que o estado da trava já sai de `INPUT-KEY-LOGICAL`.
 - **Porta de mão única:** não. A opção é reversível: o custo de tirar é apagar a linha e a opção.
 - **Conferência:** uma linha nova em `TODO.md`, com dez células, depois de `INPUT-KEY-LOGICAL`. O ID não existia em nenhum ramo local ou remoto, e `D-WP1-0417` não aparecia em nenhum `DECISOES_AUTONOMAS.md` dos ramos.
+
+## 10/12/2026 - 09:13 | Plano da entrada, seções 9 a 11: D-ENT-09 a D-ENT-13 gravadas; M3 e M16 esperam o líder (D-WP1-0418 a 0422)
+
+### D-WP1-0418 - D-ENT-09: as nove respostas da seção 9.1 do plano
+
+- **Quem decidiu:** o CTO, no plano (`docs/plano-w9-entrada.md`, seção 9.1), no lugar do líder, conforme a seção "Decisões tomadas no lugar do líder". Registrado pelo main.
+- **Escolha:** as nove respostas ao ataque do núcleo: dono do botão pela janela da descida; repetição sem recuperar o atraso; repetição do Windows filtrada pelo núcleo, não refeita; só modificadores abaixados no ganho de foco; `events_lost` com o número seguinte ao último perdido; junção que não atravessa passos; botões 6 a 32 só onde o sistema os entrega; Pause e PrintScreen na tabela comum; dois átomos novos aprovados.
+- **Alternativa recusada:** a de cada linha, conforme o plano, seção 9.1.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0419 - D-ENT-10: 130 teclas na primeira versão
+
+- **Quem decidiu:** o CTO, no plano (seção "Fechamento" de `docs/tabela-teclas.md`).
+- **Escolha:** `gltfx_key` com 130 teclas na primeira versão. `nonus_hash` e os parênteses do numérico ficam fora. Os nomes esperam a revisão do consumidor; os valores estão fechados.
+- **Alternativa recusada:** manter nomes que nunca chegam, ou que só um sistema entrega sem aviso.
+- **Reverter:** barato, porque tecla nova entra depois sem quebrar.
+
+### D-WP1-0420 - D-ENT-11: a API final da seção 10, com as respostas de 11.1 e 11.2
+
+- **Quem decidiu:** o CTO, no plano (seções 10 e 11.1 e 11.2), no lugar do líder.
+- **Escolha:** a API final da seção 10 substitui 4.2 e 4.3, com as respostas dos 20 achados do consumidor (11.1) e dos K1 a K11 do núcleo (11.2).
+- **Alternativa recusada:** a API de cada linha, como estava antes da revisão.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0421 - D-ENT-12: tecla já abaixada no Windows é ignorada pelo estado do ganho de foco
+
+- **Quem decidiu:** o CTO, no plano (seção 11.3, D1), no lugar do líder.
+- **Escolha:** no Windows, tecla que já estava abaixada quando a janela ganha o foco é ignorada, pelo estado lido no ganho de foco, e não pela marca de repetição do sistema.
+- **Alternativa recusada:** esperar a medida ou a máquina virtual.
+- **Reverter:** barato.
+
+### D-WP1-0422 - D-ENT-13: W0 em fluxo próprio, num ramo temporário
+
+- **Quem decidiu:** o CTO, no plano (seção 11.3), no lugar do líder.
+- **Escolha:** a sonda W0 é medida num fluxo próprio, num ramo temporário. Só a prova que ficar vira teste do CTest. Não toca `ci.yml`.
+- **Alternativa recusada:** rodar o CI inteiro por uma sonda.
+- **Reverter:** barato.
+
+### Espera o líder: M3 e M16 (não registradas como decididas)
+
+- **Estado:** pendente. Nenhum número D-WP1 foi dado a elas.
+- **Motivo:** mudam a letra da E4, que o líder ratificou em bloco em 24/09/2026. M3 troca o botão "inteiro" por um tipo com a mesma numeração (com `side_1` e `side_2` no lugar de `back` e `forward`). M16 troca "não sei quantos botões há" pela recusa `unsupported` no Wayland.
+- **Plano, seção 11.5:** o plano diz que o main registra isso sozinho. Aqui não: a resposta é do líder.
+- **Próximo passo:** o líder responde M3 e M16; a resposta vira decisão com número próprio.

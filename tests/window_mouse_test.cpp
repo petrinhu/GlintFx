@@ -404,7 +404,7 @@ GLINTFX_TEST(the_exit_after_losing_the_focus_carries_its_time) {
     step.close(gltfx_time_point{});
     bool found_exit = false;
     for (const auto &event : step.events()) {
-        if (event.kind == glintfx::gltfx_input_event_kind::mouse_left) {
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_exited) {
             found_exit = true;
             GLINTFX_CHECK(event.received_at.ticks == 4242);
         }
@@ -470,7 +470,7 @@ GLINTFX_TEST(losing_the_focus_lists_the_canceled_release_before_focus_lost_and_t
         if (event.kind == glintfx::gltfx_input_event_kind::focus_lost) {
             lost = index;
         }
-        if (event.kind == glintfx::gltfx_input_event_kind::mouse_left) {
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_exited) {
             exited = index;
         }
         ++index;

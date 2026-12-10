@@ -35,9 +35,6 @@ struct win32_window_message {
     std::uint32_t dpi = 96;
 };
 
-// The messages the input route consumes: keyboard, focus, the window menu key
-// (WM_SYSCOMMAND), and the size-loop notifications whose release handling the
-// keyboard needs (I14), and the mouse messages of the window mouse (atom 13).
 // The mouse messages the input route takes (WIN-INPUT atom 13): the window mouse decides each one.
 constexpr bool is_pointer_message(UINT msg) noexcept {
     switch (msg) {
@@ -61,6 +58,9 @@ constexpr bool is_pointer_message(UINT msg) noexcept {
     }
 }
 
+// The messages the input route consumes: keyboard, focus, the window menu key
+// (WM_SYSCOMMAND), and the size-loop notifications whose release handling the
+// keyboard needs (I14), and the mouse messages of the window mouse (atom 13).
 constexpr bool is_input_message(UINT msg) noexcept {
     switch (msg) {
     case WM_KEYDOWN:

@@ -23,13 +23,21 @@ using inset_core::span_polygon;
 // search always ends (parecer-cto.md, F1).
 constexpr std::size_t k_radius_steps = 80;
 
+// Twice the signed area, the shoelace sum measured from the first vertex: the same area, but the
+// terms stay small when the outline lies far from the origin (at 4e6 px the origin-based terms
+// cancel to zero in double precision). O(n).
 [[nodiscard]] double twice_area(const span_polygon &poly) noexcept {
     double sum = 0.0;
     const std::size_t n = poly.size();
+    const point o = poly.vertex(0);
     for (std::size_t i = 0; i < n; ++i) {
         const point a = poly.vertex(i);
         const point b = poly.vertex((i + 1) % n);
-        sum += a.x * b.y - b.x * a.y;
+        const double ax = a.x - o.x;
+        const double ay = a.y - o.y;
+        const double bx = b.x - o.x;
+        const double by = b.y - o.y;
+        sum += ax * by - bx * ay;
     }
     return sum;
 }
@@ -56,6 +64,7 @@ std::size_t write_convex_inset(std::span<const point> outline, double distance,
     // One pass over the edges: the corner between each kept edge and the kept edge before it, and
     // the closing corner between the last kept edge and the first one.
     const std::size_t n = poly.size();
+    const inset_core::recessed_outline at_distance{poly, cache, distance};
     std::size_t written = 0;
     std::size_t first = n;
     std::size_t prev = n;
@@ -66,11 +75,11 @@ std::size_t write_convex_inset(std::span<const point> outline, double distance,
         if (prev == n) {
             first = i;
         } else {
-            out[written++] = inset_core::recessed(poly, cache, prev, i, distance);
+            out[written++] = inset_core::recessed(at_distance, prev, i);
         }
         prev = i;
     }
-    out[written++] = inset_core::recessed(poly, cache, prev, first, distance);
+    out[written++] = inset_core::recessed(at_distance, prev, first);
     const double inset_area2 = twice_area(span_polygon{out.first(written)});
     return inset_area2 != 0.0 ? written : 0;
 }

@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 
 #include "draw2d/convex_inset_core.hpp"
 
@@ -32,7 +33,6 @@ using inset_core::kept_bits;
 
 constexpr double k_h = 0.5;
 constexpr double k_same = 1e-9;
-constexpr double k_fine_margin = 1e-13;
 // Bisections of the radius of a thin shape, on [0, h]: 48 halvings reach 2e-15 px.
 constexpr std::size_t k_fine_steps = 48;
 
@@ -157,41 +157,88 @@ struct band {
                : point{sum.x / static_cast<double>(count), sum.y / static_cast<double>(count)};
 }
 
-void write_triangle(std::span<std::uint32_t> indices, std::size_t &at, std::size_t a, std::size_t b,
-                    std::size_t c) noexcept {
-    indices[at] = static_cast<std::uint32_t>(a);
-    indices[at + 1] = static_cast<std::uint32_t>(b);
-    indices[at + 2] = static_cast<std::uint32_t>(c);
+// The three cluster ids of one triangle, in counter-clockwise order.
+struct triangle_index {
+    std::size_t a;
+    std::size_t b;
+    std::size_t c;
+};
+
+void write_triangle(std::span<std::uint32_t> indices, std::size_t &at,
+                    const triangle_index &t) noexcept {
+    indices[at] = static_cast<std::uint32_t>(t.a);
+    indices[at + 1] = static_cast<std::uint32_t>(t.b);
+    indices[at + 2] = static_cast<std::uint32_t>(t.c);
     at += 3;
 }
 
 // Chooses the interior and fills the per-edge data and the kept bits. A shape whose inset at h
-// keeps three edges is not thin: its band is at h. Only a thin shape (r < h) is searched, on [0,
-// h]. False when the interior has fewer than three edges.
+// keeps three edges is not thin: its band is at h, with the kept edges of the inset at h. Only a
+// thin shape (r < h) is searched, on [0, h]; its interior is the inset at the exact radius found by
+// the bisection, and the kept edges are the lines left in the deque by the sweep at that radius, so
+// the bisection and the band use one criterion. False when the interior has fewer than three edges.
 [[nodiscard]] bool prepare(band &b) noexcept {
     if (!inset_core::fill(b.poly, 1.0, *b.cache)) {
         return false;
     }
     // The decision and the bisection each cost O(n) per step (has_area); the one O(n^2) pass that
-    // marks the kept edges is the last one, at the final distance (parecer-cto.md, adendo L5).
+    // marks the kept edges of a non-thin shape is the last one (parecer-cto.md, adendo L5).
     inset_core::deque_storage dq{};
-    const bool fine = !inset_core::has_area(b.poly, *b.cache, k_h, dq);
-    double radius = k_h;
-    if (fine) {
-        radius = inset_core::bisect_radius(b.poly, *b.cache, k_h, k_fine_steps);
-    }
-    b.t = fine ? radius - k_fine_margin : k_h;
-    b.growth = fine ? k_h - radius : 0.0;
-    b.coverage = fine ? radius / k_h : 1.0;
-    b.merge = fine;
+    const bool fine = !inset_core::has_area(b.poly, *b.cache, k_h, dq).area;
     b.base = b.poly.copied ? b.poly.size() : 0;
-    b.m = inset_core::mark_kept(b.poly, *b.cache, b.t, b.kept);
+    b.merge = fine;
+    if (!fine) {
+        b.t = k_h;
+        b.growth = 0.0;
+        b.coverage = 1.0;
+        b.m = inset_core::mark_kept(b.poly, *b.cache, b.t, b.kept);
+        return b.m >= 3;
+    }
+    const double radius = inset_core::bisect_radius(b.poly, *b.cache, k_h, k_fine_steps);
+    const inset_core::sweep_result at_radius = inset_core::has_area(b.poly, *b.cache, radius, dq);
+    b.t = radius;
+    b.growth = k_h - radius;
+    b.coverage = radius / k_h;
+    b.m = at_radius.area ? inset_core::mark_deque(dq, at_radius, b.poly.size(), b.kept) : 0;
     return b.m >= 3;
 }
 
 // The raw interior: slot base + j holds the corner between kept edge j and kept edge j + 1. O(n).
+// One raw interior vertex, the corner of the kept lines a and c. Its coverage is 1 when that corner
+// exists and 0 when the lines are parallel; assign_clusters overwrites the field afterwards.
+void write_corner(const inset_core::recessed_outline<ring> &at_distance, const band &b,
+                  std::span<fringe_vertex> v, std::size_t slot, std::size_t a,
+                  std::size_t c) noexcept {
+    const bool exists = inset_core::corner_exists(*b.cache, a, c);
+    v[slot] = fringe_vertex{inset_core::recessed(at_distance, a, c), exists ? 1.0 : 0.0};
+}
+
+// A parallel pair of kept lines has no corner. It happens only where the region is a point or a
+// segment (the radius of a thin shape), and that corner takes the nearest existing one before it,
+// or the first existing one when none comes before. O(m).
+void repair_parallel_corners(std::span<fringe_vertex> interior) noexcept {
+    std::size_t first_valid = interior.size();
+    for (std::size_t k = 0; k < interior.size() && first_valid == interior.size(); ++k) {
+        if (interior[k].coverage == 1.0) {
+            first_valid = k;
+        }
+    }
+    if (first_valid == interior.size()) {
+        return;
+    }
+    std::size_t last = first_valid;
+    for (std::size_t k = 0; k < interior.size(); ++k) {
+        if (interior[k].coverage == 1.0) {
+            last = k;
+        } else {
+            interior[k].position = interior[last].position;
+        }
+    }
+}
+
 void write_raw_interior(const band &b, std::span<fringe_vertex> v) noexcept {
     const std::size_t n = b.poly.size();
+    const inset_core::recessed_outline at_distance{b.poly, *b.cache, b.t};
     std::size_t kept = 0;
     std::size_t first = n;
     std::size_t prev = n;
@@ -202,14 +249,15 @@ void write_raw_interior(const band &b, std::span<fringe_vertex> v) noexcept {
         if (prev == n) {
             first = i;
         } else {
-            v[b.base + kept - 1] =
-                fringe_vertex{inset_core::recessed(b.poly, *b.cache, prev, i, b.t), 0.0};
+            write_corner(at_distance, b, v, b.base + kept - 1, prev, i);
         }
         prev = i;
         ++kept;
     }
-    v[b.base + kept - 1] =
-        fringe_vertex{inset_core::recessed(b.poly, *b.cache, prev, first, b.t), 0.0};
+    write_corner(at_distance, b, v, b.base + kept - 1, prev, first);
+    if (b.merge) {
+        repair_parallel_corners(v.subspan(b.base, kept));
+    }
 }
 
 // Gives every raw interior vertex its cluster id, kept in its coverage field. A thin shape's vertex
@@ -279,7 +327,8 @@ void write_fan(const band &b, std::span<const fringe_vertex> v, std::span<std::u
         }
     }
     for (std::size_t j = 1; j + 1 < b.clusters; ++j) {
-        write_triangle(indices, at, start, (start + j) % b.clusters, (start + j + 1) % b.clusters);
+        write_triangle(indices, at,
+                       {start, (start + j) % b.clusters, (start + j + 1) % b.clusters});
     }
 }
 
@@ -303,10 +352,10 @@ void write_edges(const band &b, std::span<const fringe_vertex> v, std::span<std:
         const std::size_t next_offset = offset + (mitre ? 1U : 2U);
         const std::size_t end_ext = e + 1 < n ? clusters + next_offset : clusters;
         if (cs == ce) {
-            write_triangle(indices, at, cs, start_ext, end_ext);
+            write_triangle(indices, at, {cs, start_ext, end_ext});
         } else {
-            write_triangle(indices, at, cs, end_ext, ce);
-            write_triangle(indices, at, cs, start_ext, end_ext);
+            write_triangle(indices, at, {cs, end_ext, ce});
+            write_triangle(indices, at, {cs, start_ext, end_ext});
         }
         offset = next_offset;
         kept_before += keep ? 1U : 0U;
@@ -326,7 +375,7 @@ void write_chamfers(const band &b, std::span<const fringe_vertex> v,
         if (!mitre) {
             const std::size_t start_int = (kept_before + m - 1) % m;
             const std::size_t base = b.clusters + offset;
-            write_triangle(indices, at, cluster_id(v, b, start_int), base, base + 1U);
+            write_triangle(indices, at, {cluster_id(v, b, start_int), base, base + 1U});
         }
         offset += mitre ? 1U : 2U;
         kept_before += keep ? 1U : 0U;
@@ -350,13 +399,20 @@ void compact(const band &b, std::span<fringe_vertex> v, std::size_t exterior) no
     }
 }
 
+// Twice the signed area, measured from the first vertex, as in convex_inset.cpp: the origin-based
+// shoelace sum cancels to zero far from the origin. O(n).
 [[nodiscard]] double twice_area_of(std::span<const point> outline) noexcept {
     double sum = 0.0;
     const std::size_t n = outline.size();
+    const point o = outline[0];
     for (std::size_t i = 0; i < n; ++i) {
         const point a = outline[i];
         const point b = outline[(i + 1) % n];
-        sum += a.x * b.y - b.x * a.y;
+        const double ax = a.x - o.x;
+        const double ay = a.y - o.y;
+        const double bx = b.x - o.x;
+        const double by = b.y - o.y;
+        sum += ax * by - bx * ay;
     }
     return sum;
 }

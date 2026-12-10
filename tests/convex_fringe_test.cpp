@@ -493,3 +493,65 @@ GLINTFX_TEST(fringe_of_the_200_square_is_eight_vertices_and_terminates) {
                           vtx{200.5, 200.5, 0.0}, vtx{-0.5, 200.5, 0.0}}));
     std::println("convex_fringe: 200 px square terminates with 8 vertices");
 }
+
+// R2D-EDGE-SMOOTHING E1, round 3 (parecer-cto.md, D1): a regular polygon of radius 0.3 px has area,
+// so its band must write vertices. In round 2 it wrote nothing for n = 8 and for n = 64. RED before
+// the fix. The interior collapses to a point of coverage r / h, where r = R cos(pi / n) is the
+// inscribed radius of the regular polygon (a closed formula, written here).
+GLINTFX_TEST(fringe_of_a_small_regular_polygon_is_not_lost) {
+    constexpr double radius = 0.3;
+    // Centred at the origin and far from it: the far centres are where the margin below the
+    // inscribed radius is lost in rounding, so they are the cases that must not disappear.
+    const std::array<point, 3> centres{point{0.0, 0.0}, point{100.0, 50.0}, point{1000.0, -700.0}};
+    for (const point &c : centres) {
+        for (const std::size_t n : {std::size_t{8}, std::size_t{64}}) {
+            std::vector<point> poly;
+            for (std::size_t k = 0; k < n; ++k) {
+                const double angle =
+                    2.0 * std::numbers::pi * static_cast<double>(k) / static_cast<double>(n);
+                poly.push_back(
+                    point{c.x + radius * std::cos(angle), c.y + radius * std::sin(angle)});
+            }
+            const written w = run(poly);
+            GLINTFX_CHECK(w.counts.vertices > 0);
+            GLINTFX_CHECK(w.counts.indices > 0);
+            if (w.counts.indices == 0) {
+                continue;
+            }
+            GLINTFX_CHECK(all_counter_clockwise(triangles_of(w)));
+            const double inscribed = radius * std::cos(std::numbers::pi / static_cast<double>(n));
+            const double expected_coverage = inscribed / k_h;
+            const bool has_interior = std::ranges::any_of(w.vertices, [&](const fringe_vertex &f) {
+                return std::abs(f.coverage - expected_coverage) <= 1e-9;
+            });
+            GLINTFX_CHECK(has_interior);
+        }
+    }
+    std::println("convex_fringe: regular polygons of radius 0.3 px keep their band, checked");
+}
+
+// R2D-EDGE-SMOOTHING E1, round 3 (parecer-cto.md, adendo 21:58): the far cell that the margin fix
+// left empty. A square of radius 0.02 px centred at (4e6; 2.8e6) has area, so its band must write a
+// point of coverage r / h, with r = R cos(pi / 4) (a closed formula). The tolerance is 1e-6 because
+// the coordinates are 4e6 px, whose rounding is about 1e-9 px. RED before the fix.
+GLINTFX_TEST(fringe_of_a_regular_quad_four_million_px_away_is_not_lost) {
+    constexpr double radius = 0.02;
+    const point centre{4.0e6, 2.8e6};
+    std::vector<point> quad;
+    for (std::size_t k = 0; k < 4; ++k) {
+        const double angle = 2.0 * std::numbers::pi * static_cast<double>(k) / 4.0;
+        quad.push_back(
+            point{centre.x + radius * std::cos(angle), centre.y + radius * std::sin(angle)});
+    }
+    const written w = run(quad);
+    GLINTFX_CHECK(w.counts.vertices > 0);
+    GLINTFX_CHECK(w.counts.indices > 0);
+    if (w.counts.indices > 0) {
+        const double expected_coverage = radius * std::cos(std::numbers::pi / 4.0) / k_h;
+        const bool has_interior = std::ranges::any_of(w.vertices, [&](const fringe_vertex &f) {
+            return std::abs(f.coverage - expected_coverage) <= 1e-6;
+        });
+        GLINTFX_CHECK(has_interior);
+    }
+    std::println("convex_fringe: regular quad 4e6 px from the origin keeps its band, checked");
+}

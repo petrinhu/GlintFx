@@ -30,6 +30,21 @@ bool is_counted_button(gltfx_mouse_button button) noexcept {
            static_cast<std::uint32_t>(button) < kButtonCountLimit;
 }
 
+// The fields each kind lists (input_event.hpp); an event keeps only those, the rest stay zero.
+bool kind_lists_key(input_fact_kind kind) noexcept {
+    return kind == input_fact_kind::key_pressed || kind == input_fact_kind::key_released ||
+           kind == input_fact_kind::key_repeat_requested;
+}
+
+bool kind_lists_button(input_fact_kind kind) noexcept {
+    return kind == input_fact_kind::mouse_button_pressed ||
+           kind == input_fact_kind::mouse_button_released;
+}
+
+bool kind_lists_wheel(input_fact_kind kind) noexcept {
+    return kind == input_fact_kind::wheel_scrolled;
+}
+
 bool is_tracked_key(const input_fact &fact) noexcept {
     return fact.key != gltfx_physical_key::unknown || fact.native_code < kTrackedNativeLimit;
 }
@@ -183,16 +198,17 @@ event_draft input_step::stamp(const input_fact &fact) const noexcept {
     event_draft draft{};
     draft.received_at = fact.received_at;
     draft.kind = event_kind_of(fact.kind);
-    draft.physical_key = fact.key;
-    draft.mouse_button = fact.button;
+    draft.physical_key = kind_lists_key(fact.kind) ? fact.key : gltfx_physical_key::unknown;
+    draft.mouse_button = kind_lists_button(fact.kind) ? fact.button : gltfx_mouse_button::none;
     // A canceled release keeps the bits the fact carries: the state at its own moment in the batch,
     // not the state at the end of the step.
     draft.held_modifier_keys = fact.canceled ? fact.modifier_bits : m_held.modifier_bits();
     draft.canceled = fact.canceled;
-    draft.native_code = fact.native_code;
+    draft.native_code =
+        (kind_lists_key(fact.kind) || kind_lists_button(fact.kind)) ? fact.native_code : 0;
     draft.mouse_pixel_position = m_mouse_pixel;
     draft.mouse_logical_position = m_mouse_logical;
-    draft.wheel_notches = fact.wheel_notches;
+    draft.wheel_notches = kind_lists_wheel(fact.kind) ? fact.wheel_notches : gltfx_vec2_screen{};
     return draft;
 }
 

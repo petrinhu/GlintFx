@@ -452,3 +452,42 @@ GLINTFX_TEST(a_canceled_release_carries_the_modifiers_still_held) {
     GLINTFX_CHECK(letter_a_bits == 0x02);
     GLINTFX_CHECK(shift_bits == 0x00);
 }
+
+GLINTFX_TEST(a_field_its_kind_does_not_list_is_zero) {
+    // Every fact carries every field; each event keeps only the fields its kind lists
+    // (input_event.hpp).
+    input_step step;
+    input_fact move{};
+    move.kind = glintfx::input_fact_kind::mouse_moved;
+    move.key = gltfx_physical_key::letter_a;
+    move.button = gltfx_mouse_button::left;
+    move.native_code = 77;
+    move.wheel_notches.x = 1.0F;
+    move.received_at = gltfx_time_point{1};
+    input_fact press = move;
+    press.kind = glintfx::input_fact_kind::key_pressed;
+    input_fact wheel = move;
+    wheel.kind = glintfx::input_fact_kind::wheel_scrolled;
+    step.apply(move);
+    step.apply(press);
+    step.apply(wheel);
+    step.close(gltfx_time_point{2});
+    GLINTFX_CHECK(step.events().size() == 3);
+    if (step.events().size() == 3) {
+        const gltfx_input_event &moved_event = step.events()[0];
+        GLINTFX_CHECK(moved_event.physical_key == gltfx_physical_key::unknown);
+        GLINTFX_CHECK(moved_event.native_code == 0);
+        GLINTFX_CHECK(moved_event.mouse_button == gltfx_mouse_button::none);
+        GLINTFX_CHECK(moved_event.wheel_notches.x == 0.0F);
+        const gltfx_input_event &pressed_event = step.events()[1];
+        GLINTFX_CHECK(pressed_event.physical_key == gltfx_physical_key::letter_a);
+        GLINTFX_CHECK(pressed_event.native_code == 77);
+        GLINTFX_CHECK(pressed_event.mouse_button == gltfx_mouse_button::none);
+        GLINTFX_CHECK(pressed_event.wheel_notches.x == 0.0F);
+        const gltfx_input_event &wheel_event = step.events()[2];
+        GLINTFX_CHECK(wheel_event.physical_key == gltfx_physical_key::unknown);
+        GLINTFX_CHECK(wheel_event.native_code == 0);
+        GLINTFX_CHECK(wheel_event.mouse_button == gltfx_mouse_button::none);
+        GLINTFX_CHECK(wheel_event.wheel_notches.x == 1.0F);
+    }
+}

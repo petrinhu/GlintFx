@@ -42,6 +42,31 @@ constexpr std::size_t k_radius_steps = 80;
     return sum;
 }
 
+// One pass over the kept edges: the corner between each kept edge and the kept edge before it, and
+// the closing corner between the last kept edge and the first one. Returns how many corners it
+// wrote.
+[[nodiscard]] std::size_t
+write_inset_corners(const inset_core::recessed_outline<span_polygon> &at_distance,
+                    const inset_core::kept_bits &kept, std::span<point> out) noexcept {
+    const std::size_t n = at_distance.poly.size();
+    std::size_t written = 0;
+    std::size_t first = n;
+    std::size_t prev = n;
+    for (std::size_t i = 0; i < n; ++i) {
+        if (!kept.test(i)) {
+            continue;
+        }
+        if (prev == n) {
+            first = i;
+        } else {
+            out[written++] = inset_core::recessed(at_distance, prev, i);
+        }
+        prev = i;
+    }
+    out[written++] = inset_core::recessed(at_distance, prev, first);
+    return written;
+}
+
 } // namespace
 
 std::size_t write_convex_inset(std::span<const point> outline, double distance,
@@ -64,25 +89,8 @@ std::size_t write_convex_inset(std::span<const point> outline, double distance,
     if (m < 3) {
         return 0;
     }
-    // One pass over the edges: the corner between each kept edge and the kept edge before it, and
-    // the closing corner between the last kept edge and the first one.
-    const std::size_t n = poly.size();
     const inset_core::recessed_outline at_distance{poly, cache, distance};
-    std::size_t written = 0;
-    std::size_t first = n;
-    std::size_t prev = n;
-    for (std::size_t i = 0; i < n; ++i) {
-        if (!kept.test(i)) {
-            continue;
-        }
-        if (prev == n) {
-            first = i;
-        } else {
-            out[written++] = inset_core::recessed(at_distance, prev, i);
-        }
-        prev = i;
-    }
-    out[written++] = inset_core::recessed(at_distance, prev, first);
+    const std::size_t written = write_inset_corners(at_distance, kept, out);
     const double inset_area2 = twice_area(span_polygon{out.first(written)});
     return inset_area2 != 0.0 ? written : 0;
 }

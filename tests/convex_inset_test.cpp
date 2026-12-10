@@ -163,3 +163,21 @@ GLINTFX_TEST(empty_outline_gives_the_same_as_a_short_one) {
     GLINTFX_CHECK(convex_inscribed_radius(none) == 0.0);
     std::println("convex_inset: empty outline gives the short-outline result, checked");
 }
+
+// R2D-EDGE-SMOOTHING E1, round 3 (parecer-cto-r3.md, N1): the area of an outline is measured from
+// its first vertex. A square of radius 0.02 px centred at (4e6; 2.8e6) has the inscribed radius R
+// cos(pi / 4), a closed formula. A sum measured from the origin cancels to zero there, and the
+// radius comes back as 0. Tolerance 1e-6 px: the coordinates are 4e6 px, rounded to about 1e-9 px.
+GLINTFX_TEST(inscribed_radius_of_a_square_four_million_px_away_is_not_lost) {
+    constexpr double radius = 0.02;
+    const point centre{4.0e6, 2.8e6};
+    std::vector<point> square;
+    for (std::size_t k = 0; k < 4; ++k) {
+        const double angle = 2.0 * std::numbers::pi * static_cast<double>(k) / 4.0;
+        square.push_back(
+            point{centre.x + radius * std::cos(angle), centre.y + radius * std::sin(angle)});
+    }
+    const double expected = radius * std::cos(std::numbers::pi / 4.0);
+    GLINTFX_CHECK(std::abs(convex_inscribed_radius(square) - expected) <= 1e-6);
+    std::println("convex_inset: inscribed radius of the far square is kept, checked");
+}

@@ -203,14 +203,12 @@ void write_triangle(std::span<std::uint32_t> indices, std::size_t &at,
     return b.m >= 3;
 }
 
-// The raw interior: slot base + j holds the corner between kept edge j and kept edge j + 1. O(n).
 // One raw interior vertex, the corner of the kept lines a and c. Its coverage is 1 when that corner
 // exists and 0 when the lines are parallel; assign_clusters overwrites the field afterwards.
-void write_corner(const inset_core::recessed_outline<ring> &at_distance, const band &b,
-                  std::span<fringe_vertex> v, std::size_t slot, std::size_t a,
-                  std::size_t c) noexcept {
-    const bool exists = inset_core::corner_exists(*b.cache, a, c);
-    v[slot] = fringe_vertex{inset_core::recessed(at_distance, a, c), exists ? 1.0 : 0.0};
+void write_corner(const inset_core::recessed_outline<ring> &at_distance, fringe_vertex &out,
+                  std::size_t a, std::size_t c) noexcept {
+    const bool exists = inset_core::corner_exists(at_distance.edges, a, c);
+    out = fringe_vertex{inset_core::recessed(at_distance, a, c), exists ? 1.0 : 0.0};
 }
 
 // A parallel pair of kept lines has no corner. It happens only where the region is a point or a
@@ -236,6 +234,7 @@ void repair_parallel_corners(std::span<fringe_vertex> interior) noexcept {
     }
 }
 
+// The raw interior: slot base + j holds the corner between kept edge j and kept edge j + 1. O(n).
 void write_raw_interior(const band &b, std::span<fringe_vertex> v) noexcept {
     const std::size_t n = b.poly.size();
     const inset_core::recessed_outline at_distance{b.poly, *b.cache, b.t};
@@ -249,15 +248,27 @@ void write_raw_interior(const band &b, std::span<fringe_vertex> v) noexcept {
         if (prev == n) {
             first = i;
         } else {
-            write_corner(at_distance, b, v, b.base + kept - 1, prev, i);
+            write_corner(at_distance, v[b.base + kept - 1], prev, i);
         }
         prev = i;
         ++kept;
     }
-    write_corner(at_distance, b, v, b.base + kept - 1, prev, first);
+    write_corner(at_distance, v[b.base + kept - 1], prev, first);
     if (b.merge) {
         repair_parallel_corners(v.subspan(b.base, kept));
     }
+}
+
+// The first interior vertex before j that coincides with j, in a thin shape. O(j).
+[[nodiscard]] bool coincident_earlier(const band &b, std::span<const fringe_vertex> v,
+                                      std::size_t j, std::size_t &earlier) noexcept {
+    for (std::size_t i = 0; i < j; ++i) {
+        if (same_point(v[b.base + i].position, v[b.base + j].position)) {
+            earlier = i;
+            return true;
+        }
+    }
+    return false;
 }
 
 // Gives every raw interior vertex its cluster id, kept in its coverage field. A thin shape's vertex
@@ -266,17 +277,11 @@ void write_raw_interior(const band &b, std::span<fringe_vertex> v) noexcept {
 [[nodiscard]] std::size_t assign_clusters(const band &b, std::span<fringe_vertex> v) noexcept {
     std::size_t clusters = 0;
     for (std::size_t j = 0; j < b.m; ++j) {
+        std::size_t earlier = 0;
         std::size_t id = clusters;
-        bool found = false;
-        if (b.merge) {
-            for (std::size_t i = 0; i < j && !found; ++i) {
-                if (same_point(v[b.base + i].position, v[b.base + j].position)) {
-                    id = cluster_id(v, b, i);
-                    found = true;
-                }
-            }
-        }
-        if (!found) {
+        if (b.merge && coincident_earlier(b, v, j, earlier)) {
+            id = cluster_id(v, b, earlier);
+        } else {
             ++clusters;
         }
         v[b.base + j].coverage = static_cast<double>(id);

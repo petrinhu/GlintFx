@@ -573,3 +573,24 @@ GLINTFX_TEST(empty_outline_writes_nothing_as_a_short_one_does) {
     GLINTFX_CHECK(empty.indices == short_one.indices);
     std::println("convex_fringe: empty outline writes nothing, checked");
 }
+
+// R2D-EDGE-SMOOTHING E1, round 3 (parecer-cto-r3.md, N2): the repair of a parallel corner. The
+// square of radius 0.02 px at (4e6; 2.8e6) has one interior vertex and five vertices in all (four
+// exterior, one interior). Without the repair it has two interior vertices and six in all. RED
+// without the repair.
+GLINTFX_TEST(fringe_of_the_far_square_has_one_interior_vertex) {
+    constexpr double radius = 0.02;
+    const point centre{4.0e6, 2.8e6};
+    std::vector<point> square;
+    for (std::size_t k = 0; k < 4; ++k) {
+        const double angle = 2.0 * std::numbers::pi * static_cast<double>(k) / 4.0;
+        square.push_back(
+            point{centre.x + radius * std::cos(angle), centre.y + radius * std::sin(angle)});
+    }
+    const written w = run(square);
+    GLINTFX_CHECK(w.counts.vertices == 5);
+    const auto interior =
+        std::ranges::count_if(w.vertices, [](const fringe_vertex &f) { return f.coverage > 0.0; });
+    GLINTFX_CHECK(interior == 1);
+    std::println("convex_fringe: far square has one interior vertex, checked");
+}

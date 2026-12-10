@@ -39,7 +39,7 @@ enum class gltfx_input_event_kind : std::uint16_t { // NOLINT(performance-enum-s
     focus_gained = 4,
     focus_lost = 5,
     mouse_entered = 6,
-    mouse_left = 7,
+    mouse_exited = 7,
     mouse_moved = 8,
     mouse_button_pressed = 9,
     mouse_button_released = 10,

@@ -65,6 +65,7 @@ class input_event_sequence {
     std::uint64_t m_next_sequence = 1;
     bool m_denied = false;
     gltfx_time_point m_first_lost_at{};
+    event_draft m_last_lost{};
     bool m_closed_has_lost = false;
     gltfx_input_event m_lost_event{};
 };

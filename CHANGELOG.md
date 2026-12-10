@@ -14,7 +14,7 @@ This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` sta
 
 ### Added
 
-- **`draw_atlas_nine_patch()`**: draws a nine-part frame from one image of a texture atlas. You pass the image's cell receipt and the frame description; the frame is cut and painted the same way `draw_nine_patch()` paints it, over the region of that image. Before this release, no call drew a frame from an atlas image by its cell receipt.
+- **`draw_atlas_nine_patch()`**: draws a nine-part frame from one image of a texture atlas. You pass a `gltfx_atlas_nine_patch_paint`, which holds the image's cell receipt and the frame description; the frame is cut and painted the same way `draw_nine_patch()` paints it, over the region of that image. Before this release, no call drew a frame from an atlas image by its cell receipt.
 - **`gltfx_atlas_nine_patch_paint`**: the plain value that `draw_atlas_nine_patch()` takes. It holds the cell receipt, the mirror, the nine-part description and the tint.
 - **Reasons for a frame that paints nothing**: a receipt that is no longer valid paints nothing and is counted in the frame report, so you can see why. `stale_region` is a released or outdated receipt, `region_other_atlas` is a receipt from another atlas, and `texture_not_open` is an atlas that was already moved from.
 
@@ -23,7 +23,7 @@ This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` sta
 - The limit on frames drawn from atlas images, listed in `v0.12.0.2`, is closed by this release.
 - The check that the frame clamps to the limits before the `pixel_art` arithmetic is not yet a pixel test; it is checked by reading the program.
 - A frame drawn smaller than its size, from a texture with reduced levels (mipmaps), can show a faint line at a cut, because a reduced texel can already mix the two sides of the cut.
-- [MARCADOR: só fica como está depois do merge da PR #46 e da medição da G9 no Windows. Hoje o ramo ainda não tem o diagnóstico, e a causa não está confirmada. Trocar por "corrigido" se a correção entrar na N7.] On Windows, with sRGB off, a few pixels of a stretched or repeated frame differ in colour from Linux: in the G9 test, 4 of 384 pixels when stretched and 19 of 640 when repeated.
+- On Windows (WARP), with `srgb_framebuffer` off, a sample on the diagonal between two triangles, at a texel center, came out differently from the standalone texture for a frame of 24x16 (stretched) and of 40x16 (repeat): 4 of 384 and 19 of 640 pixels. The frames drawn over the atlas matched their reference with zero differing pixels in the four scenes of the Windows CI run 48443865555 (09/12/2026). The cause is not established here. With `srgb_framebuffer` on, the test is a declared absence on Windows.
 
 ## [0.12.0.2] - 2026-12-09
 

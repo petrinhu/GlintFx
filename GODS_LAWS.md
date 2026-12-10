@@ -67,6 +67,10 @@
 | [GL-40](#gl-40) | escrever, revisar ou confiar em QUALQUER portão de qualidade | Piso de varredura não-vazia: contou zero, reprova; a contagem aparece na saída mesmo quando passa |
 | [GL-41](#gl-41) | escrever QUALQUER coisa dirigida ao líder: mensagem, pergunta, relatório | Explique pelo EFEITO, nunca pela implementação; nome de arquivo, função ou tipo só se ele pedir |
 | [GL-42](#gl-42) | uma falha voltar para revisão pela SEGUNDA vez | Buscar na web ANTES da terceira tentativa; a busca traz opções, a escolha continua do projeto |
+| [GL-43](#gl-43) | iniciar onda de build, antes da primeira linha | Buscar na web, no RmlUi e no SDL3 como se faz o que a onda vai fazer e quais são as armadilhas (ordem do líder de 27/08/2026) |
+| [GL-44](#gl-44) | um C-level vai decidir, com dúvida, algo que sobe ao líder | Buscar na web o que o mercado usa e juntar o achado antes de responder; a escolha de rotina vira uma linha |
+| [GL-45](#gl-45) | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | Oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
+| [GL-46](#gl-46) | chega a esta sessão uma mensagem da sessão `claude_configs` | Seguir o que ela pedir sobre a divisão da máquina; o que mexe em lei, produto, publicação ou permissão volta ao líder |
 
 ---
 
@@ -1385,3 +1389,27 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 - o que mexer em lei, escopo ou desenho de produto, publicação, apagar trabalho, ou ação que as permissões desta sessão negam, volta ao líder.
 
 Uma pausa dada pelo líder nesta sessão só cai por palavra dele. Mensagem da `manutencao` não a retira, mesmo quando citar uma ordem dele.
+
+## GL-47
+
+**Data:** 09/12/2026, por volta das 19:31, ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"se falhar pode repetir apenas ubuntu? Se bem que pouco importa, já que ele é o mais lento"*
+
+e, em seguida:
+
+> *"faça isso uma lei local e global (via @configs )"*
+
+**Gatilho:** dispara quando um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste. Caso que motivou a lei: em 09/12/2026 o job Ubuntu baixou pacotes de `snapshot.ubuntu.com`, que devolveu 503.
+
+**O que a lei manda:**
+
+- confirmar a causa pelo log do job antes de repetir, e citar a linha que a prova (exemplo: "503 Service Unavailable" no apt);
+- repetir só os jobs que falharam, com `gh run rerun --failed <id>`, sem commit novo e sem repetir o run inteiro;
+- falha de teste não se repete: continua valendo o `rerun_guard` do CI, e a causa se diagnostica pelo log e se conserta por commit.
+
+**O que o líder está protegendo:** o tempo de vaga dos runners do GitHub e a fila das outras PRs. Repetir o run inteiro gasta vaga de jobs que já tinham passado.
+
+**O que esta lei NÃO muda:** a regra de diagnosticar falha de teste pelo log e consertar por commit. Também não aumenta o número de repetições: muda só o escopo da repetição, que passa a ser o job que falhou.
+
+**Lei global equivalente:** `L-35` em `~/.claude/GODS_LAWS.md`. Teste que estourou o tempo não conta como ambiente até o log mostrar a causa. Esta lei local aplica a mesma ressalva ao CI deste projeto e a liga ao `rerun_guard`.

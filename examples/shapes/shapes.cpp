@@ -247,8 +247,9 @@ void example_state::on_render(const glintfx::gltfx_frame_tick & /*tick*/) noexce
 
 // ---- Opening and running ----
 
-// The two renderers over the same context, then the loop. Each renderer keeps the curve distance it
-// was opened with; the second one is opened with a large one on purpose (L).
+// run_with_context orchestrates the two drawers over the context the caller opened (display,
+// window and context come in already open), then the loop of the frames. Each renderer keeps the
+// curve distance it was opened with; the second one is opened with a large one on purpose (L).
 int run_with_context(glintfx::gltfx_display &display, glintfx::gltfx_window &window,
                      glintfx::gltfx_gl_context &context,
                      std::optional<std::uint64_t> frames_to_draw) {

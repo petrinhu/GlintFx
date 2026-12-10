@@ -518,6 +518,8 @@ void example_state::on_render(const glintfx::gltfx_frame_tick & /*tick*/) noexce
 
 // ---- Opening and running ----
 
+// run_with_context orchestrates the renderer over the context the caller opened (display, window
+// and context come in already open), the textures, then the loop of the frames.
 // The renderer, the textures (made once, before the loop, and destroyed before the renderer:
 // a texture does not outlive its renderer, texture_2d.hpp), then the loop.
 int run_with_context(glintfx::gltfx_display &display, glintfx::gltfx_window &window,

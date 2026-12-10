@@ -166,6 +166,7 @@ jobs:
     outputs:
       modo: ${{ steps.decidir.outputs.modo }}
       base: ${{ steps.decidir.outputs.base }}
+      so_texto: ${{ steps.decidir.outputs.so_texto }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -202,6 +203,7 @@ jobs:
             echo "modo: completo - $1"
             echo "modo=completo" >> "$GITHUB_OUTPUT"
             echo "base=" >> "$GITHUB_OUTPUT"
+            echo "so_texto=false" >> "$GITHUB_OUTPUT"
             {
               echo "### Modo do CI (E3)"
               echo "- modo: **completo** - $1"
@@ -257,6 +259,10 @@ jobs:
           echo "modo: $modo (base $base)"
           echo "modo=$modo" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
+          # so_texto: ausente no JSON conta como falso (o CI fica completo, nunca menos).
+          so_texto="$(python3 -c 'import json,sys; print("true" if json.load(open(sys.argv[1], encoding="utf-8")).get("so_texto") is True else "false")' "$saida")"
+          echo "so_texto=$so_texto" >> "$GITHUB_OUTPUT"
+          echo "- so_texto: **$so_texto**" >> "$GITHUB_STEP_SUMMARY"
           echo "- modo: **$modo**, base \`$base\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar a decisao de modo (mudancas)
@@ -612,7 +618,7 @@ jobs:
       # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
       # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
       - name: Modo desta perna (E3, D6)
-        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           echo "- modo desta perna: completo, declarado (D6: alimenta MEASURED e o parity)" >> "$GITHUB_STEP_SUMMARY"
 
@@ -733,15 +739,73 @@ jobs:
       # SNAPSHOT continua atomico dentro do passo "Testes" (o unico que
       # roda ctest - "Build" nao gera LastTest.log nenhum, entao nao ha'
       # nada pra ele anexar antes do ctest rodar).
-      - name: Build (${{ matrix.modo }})
-        id: build
+      # SO-TEXTO (fatia 4, decisao do CTO): a perna le a decisao de modo para saber se o so_texto
+      # vale e se o build e' preciso. Mesmo artefato e mesmo caminho do job clang.
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: .ci-mudancas
+
+      # SO-TEXTO (fatia 4): configurar e compilar sao passos separados. O compilar roda quando
+      # o so_texto nao vale OU o resolver pede o build (precisa_build).
+      - name: Consulta da File API (${{ matrix.modo }})
+        run: |
+          mkdir -p "${{ matrix.builddir }}/.cmake/api/v1/query"
+          touch "${{ matrix.builddir }}/.cmake/api/v1/query/codemodel-v2"
+
+      - name: Configurar (${{ matrix.modo }})
+        id: configurar
         run: |
           set -eux
           cmake -S . -B ${{ matrix.builddir }} -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_C_COMPILER="$CC" ${{ matrix.shared_flag }} -DGLINTFX_WERROR=ON ${{ matrix.oracle_flag }}
+
+      - name: Selecao para so_texto (${{ matrix.modo }})
+        id: selecao
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && needs.mudancas.outputs.so_texto == 'true' }}
+        run: |
+          set -eu
+          raiz="$GITHUB_WORKSPACE"
+          mud="$raiz/.ci-mudancas/mudancas.json"
+          sel="$RUNNER_TEMP/ci-selecao"
+          mkdir -p "$sel"
+          test -f "$mud" || { echo "FALHOU: mudancas.json ausente em $mud" >&2; exit 1; }
+          ctest --version | head -n 1
+          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 > "$sel/inventario.json"
+          rc=0
+          python3 tools/ci/seletor.py resolver --mudancas "$mud" --build "$raiz/${{ matrix.builddir }}" --saida-testes "$sel/lista.txt" --saida-lint "$sel/lint.txt" --ctest-json "$sel/inventario.json" --raiz "$raiz" > "$sel/resolver.log" 2>&1 || rc=$?
+          cat "$sel/resolver.log"
+          case "$rc" in
+            0) ;;
+            1) : > "$sel/lista.txt"; : > "$sel/lint.txt"; echo "resolver: sem alvo de teste nem de lint (rc 1, SemAlvo): lista vazia" ;;
+            *) echo "FALHOU: resolver rc=$rc (so_texto contradito ou erro do seletor)" >&2; exit 1 ;;
+          esac
+          if [ "$rc" = 1 ]; then
+            pb=nao; se=sim
+          else
+            pb="$(grep -oE 'precisa de build: (sim|nao)$' "$sel/resolver.log" | sed 's/.*: //' || true)"
+            se="$(grep -oE 'so_texto efetivo: (sim|nao)$' "$sel/resolver.log" | sed 's/.*: //' || true)"
+            case "$pb" in sim|nao) ;; *) echo "FALHOU: linha 'precisa de build' ausente no resolver" >&2; exit 1 ;; esac
+            case "$se" in sim|nao) ;; *) echo "FALHOU: linha 'so_texto efetivo' ausente no resolver" >&2; exit 1 ;; esac
+          fi
+          if [ "$pb" = sim ]; then echo "precisa_build=true" >> "$GITHUB_OUTPUT"; else echo "precisa_build=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$se" = sim ]; then echo "so_texto_efetivo=true" >> "$GITHUB_OUTPUT"; else echo "so_texto_efetivo=false" >> "$GITHUB_OUTPUT"; fi
+          echo "- resolver (${{ matrix.modo }}): precisa de build $pb, so_texto efetivo $se" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$se" = sim ]; then
+            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file "$sel/lista.txt" > "$sel/selecao.json"
+            python3 tools/ci/conferir_lista.py --lista "$sel/lista.txt" --inventario "$sel/inventario.json" --universo "$sel/inventario.json" --selecao "$sel/selecao.json" --saida-veredito "$sel/veredito.txt"
+            echo "- selecao de testes so_texto (${{ matrix.modo }}): veredito $(cat "$sel/veredito.txt"); compilar pulado; o agregado confere a lista (--lista)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Compilar (${{ matrix.modo }})
+        id: build
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (needs.mudancas.outputs.so_texto != 'true' || steps.selecao.outputs.precisa_build == 'true') }}
+        run: |
+          set -eux
           cmake --build ${{ matrix.builddir }}
 
       - name: Testes (${{ matrix.modo }})
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (steps.build.outcome == 'success' || (steps.build.outcome == 'skipped' && steps.selecao.outcome == 'success')) }}
         env:
           CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
@@ -754,7 +818,16 @@ jobs:
           echo "paralelismo: $paralelismo (input ctest_paralelo='${CTEST_PARALELO}', nproc=$(nproc))"
           case "$paralelismo" in ''|0|*[!0-9]*) echo "ctest_paralelo invalido: '$paralelismo'" >&2; exit 1 ;; esac
           echo "GLINTFX_PARALELISMO=$paralelismo" >> "$GITHUB_ENV"
-          ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel "$paralelismo"
+          if [ "${{ steps.build.outcome }}" = "skipped" ]; then
+            veredito="$(cat "$RUNNER_TEMP/ci-selecao/veredito.txt" 2>/dev/null || echo ausente)"
+            case "$veredito" in
+              rodar) ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel "$paralelismo" --tests-from-file "$RUNNER_TEMP/ci-selecao/lista.txt" --no-tests=error ;;
+              pular) echo "ctest PULADO neste passo (veredito pular: a linha de conferencia esta acima)"; true ;;
+              *) echo "FALHOU: veredito '$veredito' (o passo de selecao nao concluiu)" >&2; exit 1 ;;
+            esac
+          else
+            ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel "$paralelismo"
+          fi
           ctest_ec=$?
           set -e
           cp "${{ matrix.builddir }}/Testing/Temporary/LastTest.log" "${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
@@ -810,9 +883,25 @@ jobs:
         if: ${{ !cancelled() }}
         run: ctest --test-dir ${{ matrix.builddir }} --show-only=json-v1 > ctest-show.json
 
+      # SO-TEXTO (fatia 4): com o build pulado, o agregado confere a lista da selecao (--lista)
+      # contra o inventario filtrado por ela. Com build, usa o inventario completo, como antes.
+      - name: Inventario do agregado (${{ matrix.modo }})
+        id: agregado
+        if: ${{ !cancelled() }}
+        run: |
+          set -eu
+          if [ "${{ steps.build.outcome }}" = "skipped" ]; then
+            ctest --test-dir ${{ matrix.builddir }} -N --no-tests=error --tests-from-file "$RUNNER_TEMP/ci-selecao/lista.txt" > ci-selecao-inventario.txt
+            echo "inventario=ci-selecao-inventario.txt" >> "$GITHUB_OUTPUT"
+            echo "lista=--lista $RUNNER_TEMP/ci-selecao/lista.txt" >> "$GITHUB_OUTPUT"
+          else
+            echo "inventario=parity_inventory.txt" >> "$GITHUB_OUTPUT"
+            echo "lista=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Resultado agregado (${{ matrix.modo }})
         if: ${{ !cancelled() }}
-        run: python3 tests/tools/ctest_aggregate.py --builddir ${{ matrix.builddir }} --inventory parity_inventory.txt --tests-json ctest-show.json
+        run: python3 tests/tools/ctest_aggregate.py --builddir ${{ matrix.builddir }} --inventory "${{ steps.agregado.outputs.inventario }}" --tests-json ctest-show.json ${{ steps.agregado.outputs.lista }}
 
       - name: Publicar inventario de paridade (${{ matrix.modo }})
         if: ${{ !cancelled() }}
@@ -861,6 +950,10 @@ jobs:
       # custo do Windows e' da leitura de disco ou de outra fase.
       - name: Fases do portao de colisao de nome (${{ matrix.modo }})
         run: |
+          if [ "${{ steps.build.outcome }}" = "skipped" ] && [ -f "$RUNNER_TEMP/ci-selecao/lista.txt" ] && ! grep -q 'public_name_collision_test' "$RUNNER_TEMP/ci-selecao/lista.txt"; then
+            echo "Fases do portao de colisao de nome: pulado - so_texto sem build e public_name_collision_test fora da selecao desta perna"
+            exit 0
+          fi
           set -eu
           log="${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
           if [ ! -f "$log" ]; then
@@ -883,7 +976,7 @@ jobs:
       # (collect_measured.py's proprio header comment explica o token
       # MEASURED e por que zero linha reprova, GODS_LAWS.md GL-40).
       - name: Coleta MEASURED (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true') }}
         run: |
           set -eu
           log="${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
@@ -898,7 +991,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar MEASURED (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: measured-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1082,7 +1175,7 @@ jobs:
       # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
       # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
       - name: Modo desta perna (E3, D6)
-        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: alimenta MEASURED e o parity; gemeo do linux)"
 
@@ -1185,12 +1278,85 @@ jobs:
       # versao seguinte. O caminho provado e o de linha de comando
       # (Ninja) com o ambiente do compilador preparado antes
       # (vcvarsall x64, via CI-WIN-ENV acima).
-      - name: Build (${{ matrix.modo }})
-        id: build
+      # SO-TEXTO (fatia 4, decisao do CTO): a perna le a decisao de modo para saber se o so_texto
+      # vale e se o build e' preciso. Mesmo artefato e mesmo caminho do job clang.
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: .ci-mudancas
+
+      - name: Consulta da File API (${{ matrix.modo }})
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ matrix.builddir }}/.cmake/api/v1/query" | Out-Null
+          New-Item -ItemType File -Force -Path "${{ matrix.builddir }}/.cmake/api/v1/query/codemodel-v2" | Out-Null
+
+      # SO-TEXTO (fatia 4): configurar e compilar sao passos separados (ver o comentario do linux).
+      - name: Configurar (${{ matrix.modo }})
+        id: configurar
         shell: pwsh
         run: |
           cmake -S . -B ${{ matrix.builddir }} -G Ninja -DCMAKE_BUILD_TYPE=Release ${{ matrix.shared_flag }} -DGLINTFX_WERROR=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Selecao para so_texto (${{ matrix.modo }})
+        id: selecao
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && needs.mudancas.outputs.so_texto == 'true' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $raiz = $env:GITHUB_WORKSPACE
+          $mud = Join-Path $raiz '.ci-mudancas\mudancas.json'
+          if (-not (Test-Path -LiteralPath $mud)) { Write-Error "FALHOU: mudancas.json ausente em $mud"; exit 1 }
+          $sel = Join-Path $env:RUNNER_TEMP 'ci-selecao'
+          New-Item -ItemType Directory -Force -Path $sel | Out-Null
+          $inv = Join-Path $sel 'inventario.json'
+          $lista = Join-Path $sel 'lista.txt'
+          $lint = Join-Path $sel 'lint.txt'
+          $log = Join-Path $sel 'resolver.log'
+          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 > $inv
+          if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: ctest --show-only rc=$LASTEXITCODE"; exit 1 }
+          & python tools/ci/seletor.py resolver --mudancas $mud --build (Join-Path $raiz "${{ matrix.builddir }}") --saida-testes $lista --saida-lint $lint --ctest-json $inv --raiz $raiz > $log
+          $rc = $LASTEXITCODE
+          Get-Content -LiteralPath $log
+          $pb = ''
+          $se = ''
+          if ($rc -eq 1) {
+            $pb = 'nao'
+            $se = 'sim'
+            New-Item -ItemType File -Force -Path $lista | Out-Null
+            New-Item -ItemType File -Force -Path $lint | Out-Null
+            Write-Host 'resolver: sem alvo de teste nem de lint (rc 1, SemAlvo): lista vazia'
+          } elseif ($rc -ne 0) {
+            Write-Error "FALHOU: resolver rc=$rc (so_texto contradito ou erro do seletor)"; exit 1
+          } else {
+            $texto = Get-Content -Raw -LiteralPath $log
+            $mpb = [regex]::Match($texto, '(?m)precisa de build: (sim|nao)\s*$')
+            $mse = [regex]::Match($texto, '(?m)so_texto efetivo: (sim|nao)\s*$')
+            if (-not $mpb.Success) { Write-Error "FALHOU: linha 'precisa de build' ausente no resolver"; exit 1 }
+            if (-not $mse.Success) { Write-Error "FALHOU: linha 'so_texto efetivo' ausente no resolver"; exit 1 }
+            $pb = $mpb.Groups[1].Value
+            $se = $mse.Groups[1].Value
+          }
+          if ($pb -eq 'sim') { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'precisa_build=true' } else { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'precisa_build=false' }
+          if ($se -eq 'sim') { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'so_texto_efetivo=true' } else { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'so_texto_efetivo=false' }
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- resolver (${{ matrix.modo }}): precisa de build $pb, so_texto efetivo $se"
+          if ($se -eq 'sim') {
+            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file $lista > (Join-Path $sel 'selecao.json')
+            if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: ctest --tests-from-file rc=$LASTEXITCODE"; exit 1 }
+            & python tools/ci/conferir_lista.py --lista $lista --inventario $inv --universo $inv --selecao (Join-Path $sel 'selecao.json') --saida-veredito (Join-Path $sel 'veredito.txt')
+            if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: conferir_lista rc=$LASTEXITCODE"; exit 1 }
+            $v = (Get-Content -Raw -LiteralPath (Join-Path $sel 'veredito.txt')).Trim()
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- selecao de testes so_texto (${{ matrix.modo }}): veredito $v; compilar pulado; o agregado confere a lista (--lista)"
+          }
+          exit 0
+
+      - name: Compilar (${{ matrix.modo }})
+        id: build
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (needs.mudancas.outputs.so_texto != 'true' || steps.selecao.outputs.precisa_build == 'true') }}
+        shell: pwsh
+        run: |
           cmake --build ${{ matrix.builddir }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -1254,7 +1420,7 @@ jobs:
       # porque ordem entre steps e' convencao que ninguem ve e um passo
       # novo inserido no meio no futuro reintroduziria o apagao.
       - name: Testes (${{ matrix.modo }})
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (steps.build.outcome == 'success' || (steps.build.outcome == 'skipped' && steps.selecao.outcome == 'success')) }}
         shell: pwsh
         env:
           CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
@@ -1267,7 +1433,17 @@ jobs:
           if (-not $paralelismo) { Write-Error "grau vazio (NUMBER_OF_PROCESSORS e ctest_paralelo vazios) - nao se chama ctest --parallel sem numero"; exit 1 }
           if ($paralelismo -notmatch '^[1-9][0-9]*$') { Write-Error "ctest_paralelo invalido: '$paralelismo'"; exit 1 }
           Add-Content -Path $env:GITHUB_ENV -Value "GLINTFX_PARALELISMO=$paralelismo"
-          ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel $paralelismo
+          if ("${{ steps.build.outcome }}" -eq 'skipped') {
+            $vArq = Join-Path $env:RUNNER_TEMP 'ci-selecao\veredito.txt'
+            $v = if (Test-Path -LiteralPath $vArq) { (Get-Content -Raw -LiteralPath $vArq).Trim() } else { 'ausente' }
+            switch ($v) {
+              'rodar' { ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel $paralelismo --tests-from-file (Join-Path $env:RUNNER_TEMP 'ci-selecao\lista.txt') --no-tests=error }
+              'pular' { Write-Host 'ctest PULADO neste passo (veredito pular: a linha de conferencia esta acima)'; $global:LASTEXITCODE = 0 }
+              default { Write-Error "FALHOU: veredito '$v' (o passo de selecao nao concluiu)"; exit 1 }
+            }
+          } else {
+            ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel $paralelismo
+          }
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log") (Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -1298,12 +1474,30 @@ jobs:
         shell: pwsh
         run: ctest --test-dir ${{ matrix.builddir }} --show-only=json-v1 > ctest-show.json
 
+      # SO-TEXTO (fatia 4): com o build pulado, o agregado confere a lista da selecao (--lista)
+      # contra o inventario filtrado por ela. Com build, usa o inventario completo, como antes.
+      - name: Inventario do agregado (${{ matrix.modo }})
+        id: agregado
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          if ("${{ steps.build.outcome }}" -eq 'skipped') {
+            $listaArq = Join-Path $env:RUNNER_TEMP 'ci-selecao\lista.txt'
+            ctest --test-dir "${{ matrix.builddir }}" -N --no-tests=error --tests-from-file $listaArq > 'ci-selecao-inventario.txt'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'inventario=ci-selecao-inventario.txt'
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "lista=--lista $listaArq"
+          } else {
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'inventario=parity_inventory.txt'
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'lista='
+          }
+
       - name: Resultado agregado (${{ matrix.modo }})
         if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $py = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
-          & $py tests/tools/ctest_aggregate.py --builddir "${{ matrix.builddir }}" --inventory parity_inventory.txt --tests-json ctest-show.json
+          & $py tests/tools/ctest_aggregate.py --builddir "${{ matrix.builddir }}" --inventory "${{ steps.agregado.outputs.inventario }}" --tests-json ctest-show.json ${{ steps.agregado.outputs.lista }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Publicar inventario de paridade (${{ matrix.modo }})
@@ -1346,6 +1540,12 @@ jobs:
       - name: Fases do portao de colisao de nome (${{ matrix.modo }})
         shell: pwsh
         run: |
+          $listaFases = Join-Path $env:RUNNER_TEMP 'ci-selecao\lista.txt'
+          $fora = (Test-Path -LiteralPath $listaFases) -and -not (Select-String -LiteralPath $listaFases -Pattern 'public_name_collision_test' -Quiet)
+          if ("${{ steps.build.outcome }}" -eq 'skipped' -and $fora) {
+            Write-Host 'Fases do portao de colisao de nome: pulado - so_texto sem build e public_name_collision_test fora da selecao desta perna'
+            exit 0
+          }
           $log = Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log.pnc-fases-snapshot"
           if (-not (Test-Path $log)) {
             Write-Error "snapshot de log preservado nao encontrado: $log"
@@ -1385,6 +1585,7 @@ jobs:
       # comment explica o token MEASURED e por que zero linha reprova,
       # GODS_LAWS.md GL-40).
       - name: Coleta MEASURED (${{ matrix.modo }})
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         shell: pwsh
         run: |
           $log = Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log.pnc-fases-snapshot"
@@ -1415,7 +1616,7 @@ jobs:
           $linhas | ForEach-Object { Write-Host $_.Line }
 
       - name: Publicar MEASURED (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: measured-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1427,7 +1628,7 @@ jobs:
       # PNGs). A saida de TEXTO do driver, com a linha `veredito:`, vai no log do ctest acima. Roda mesmo com o
       # passo de testes vermelho: o quadro e para olhar quando falha.
       - name: Publicar a captura no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1437,7 +1638,7 @@ jobs:
 
       # DEMO-1 D6-red (D-W8-90): as capturas do exemplo first_window, irmas das da fumaca acima.
       - name: Publicar a captura do exemplo first_window no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-first-window-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1447,7 +1648,7 @@ jobs:
 
       # R2D-SHAPES S6 (D-W8-1084): as capturas do exemplo shapes, irmas das do first_window acima.
       - name: Publicar a captura do exemplo shapes no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-shapes-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1457,7 +1658,7 @@ jobs:
 
       # R2D-TEXTURE T7: as capturas do exemplo textures, irmas das do shapes acima.
       - name: Publicar a captura do exemplo textures no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-textures-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1467,7 +1668,7 @@ jobs:
 
       # R2D-SPRITE-SHADE H5: as capturas do exemplo sprite_shadows, irmas das do textures acima.
       - name: Publicar a captura do exemplo sprite_shadows no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-sprite_shadows-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1603,7 +1804,7 @@ jobs:
     # `ci-completo`) o parity so roda com as pernas todas verdes (`success()`); no
     # fechamento (push ao main, dispatch, PR com o rotulo, ou evento sem PR) roda com
     # `!cancelled()`, para reportar mesmo com perna vermelha. M = o predicado do meio.
-    if: ${{ github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && ((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && success()) || (!(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo')) && !cancelled())) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (needs.mudancas.outputs.so_texto == 'true' && !cancelled() && needs.linux.result == 'success' && needs.windows.result == 'success') || (needs.mudancas.outputs.so_texto != 'true' && (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && ((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && success()) || (!(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo')) && !cancelled())))) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     runs-on: ubuntu-24.04
     timeout-minutes: 45  # classe `dependente` - ver o bloco de classes logo abaixo de `jobs:`
     steps:
@@ -1770,6 +1971,7 @@ jobs:
       # escreve os dois arquivos legados (para o `--compare` que
       # continua igual).
       - name: Baixar MEASURED (todos os sistemas)
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: measured-*
@@ -1782,6 +1984,7 @@ jobs:
       # chamava family-of a cada iteracao - GODS_LAWS.md GL-45 do
       # projeto).
       - name: Separar MEASURED por sistema
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         run: |
           set -eu
           mkdir -p /tmp/measured_persystem
@@ -1805,6 +2008,7 @@ jobs:
       # resumo do trabalho (item 5 da fatia, "espelho local" tem a
       # mesma extracao, so' que localmente).
       - name: check_measured_parity.py --compare
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         run: |
           python3 tests/tools/check_measured_parity.py --compare \
             --linux /tmp/measured_linux_legado.txt --windows /tmp/measured_windows_legado.txt \
@@ -1826,6 +2030,7 @@ jobs:
       # `ci_systems.py --tool args-per-system`, nunca um laco bash
       # proprio (nem `while IFS='|' read`, nem `for slug in <lista>`).
       - name: check_measured_parity.py --per-system
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         run: |
           set -eu
           args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/measured_persystem)
@@ -1867,7 +2072,7 @@ jobs:
     name: Container Wayland isolado (TEST-WLCONT, GL-09) - ${{ matrix.perna }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
@@ -3424,7 +3629,7 @@ jobs:
     name: Lint (Fedora - clang-format, clang-tidy, cppcheck)
     runs-on: ubuntu-24.04
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -3630,7 +3835,7 @@ jobs:
     name: Sintaxe PowerShell (GATE-PS-SYNTAX, container pwsh)
     runs-on: ubuntu-24.04
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3703,7 +3908,7 @@ jobs:
     name: Windows - Lint (clang-tidy sobre src/)
     runs-on: windows-2025-vs2026
     timeout-minutes: 65  # classe `estatica_windows` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3937,8 +4142,8 @@ jobs:
           Write-Host "gerado: $gerado"
 
       # EFIC-CI-SELETIVO (E3, D2, D6): so' em subconjunto. O resolver le o codemodel desta
-      # configuracao e grava a lista de lint. A lista de testes nao e' usada aqui: entra um
-      # inventario vazio, e os testes ficam para o clang. Em completo este passo nao roda.
+      # configuracao e grava a lista de lint. A lista de testes nao e' usada aqui: o resolver roda com
+      # --sem-inventario (D-WP1-0406), sem ler inventario, e os testes ficam para o clang. Em completo este passo nao roda.
       - name: Selecao de lint (E3)
         if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
         run: |
@@ -3948,9 +4153,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $mud)) { Write-Error "FALHOU: mudancas.json ausente em $mud"; exit 1 }
           $sel = Join-Path $env:RUNNER_TEMP 'ci-selecao'
           New-Item -ItemType Directory -Force -Path $sel | Out-Null
-          $invVazio = Join-Path $sel 'inventario-vazio.json'
-          [System.IO.File]::WriteAllText($invVazio, '{"tests": []}')
-          & python tools/ci/seletor.py resolver --mudancas $mud --build build-lint --saida-testes (Join-Path $sel 'lista.txt') --saida-lint (Join-Path $sel 'lint.txt') --ctest-json $invVazio --raiz $raiz
+          & python tools/ci/seletor.py resolver --mudancas $mud --build build-lint --saida-testes (Join-Path $sel 'lista.txt') --saida-lint (Join-Path $sel 'lint.txt') --sem-inventario --raiz $raiz
           $rc = $LASTEXITCODE
           if ($rc -eq 1) {
             New-Item -ItemType File -Force -Path (Join-Path $sel 'lint.txt') | Out-Null
@@ -4267,7 +4470,7 @@ jobs:
     name: Sanitizer (Fedora - ASan/UBSan)
     runs-on: ubuntu-24.04
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -4399,7 +4602,7 @@ jobs:
     name: GL-CODEGEN-HOST-TOOL (Fedora - construcao cruzada MinGW, 4 vias)
     runs-on: ubuntu-24.04
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -4507,7 +4710,7 @@ jobs:
     name: Windows - Sanitizer (ASan)
     runs-on: windows-2025-vs2026
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -4723,7 +4926,7 @@ jobs:
     name: Windows - Sanitizer (ASan), poligonos
     runs-on: windows-2025-vs2026
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -4887,7 +5090,7 @@ jobs:
     name: Debug (Fedora - assert() de produto ligado, GATE-DEBUG)
     runs-on: ubuntu-24.04
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -5034,7 +5237,7 @@ jobs:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG)
     runs-on: windows-2025-vs2026
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
@@ -5350,7 +5553,7 @@ jobs:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG), poligonos
     runs-on: windows-2025-vs2026
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
@@ -5588,7 +5791,7 @@ jobs:
             filtro: '^(png_hostile_sweep_test_shard_3|png_hostile_sweep_test_shard_4|png_hostile_sweep_test_shard_5)$'
             esperados: 3
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
@@ -5746,7 +5949,7 @@ jobs:
     name: Clang (Fedora - segundo compilador, ${{ matrix.modo }})
     runs-on: ubuntu-24.04
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -6010,7 +6213,7 @@ jobs:
     name: Fuzz (Fedora - libFuzzer, PNG e inflate)
     runs-on: ubuntu-24.04
     timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     env:

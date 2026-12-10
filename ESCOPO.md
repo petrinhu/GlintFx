@@ -907,6 +907,8 @@ O compositor entrega o keymap em texto XKB por file descriptor. **Nós escrevemo
    - O contexto: o líder perguntou se o controle devia passar pelo compositor. Pela pesquisa do main, não existe protocolo Wayland de controle aceito nem suportado; existe só a proposta `game-controller-v1`, no merge request 244 do `wayland-protocols`, ainda aberta. O sistema dá ao usuário sentado na máquina acesso ao controle pelo `uaccess` do systemd, o mesmo caminho do SDL e do Steam, e nega o acesso direto ao teclado.
    - A prova do descarte sem foco é critério de pronto do `GP-EVDEV`, num teste de seam com foco simulado: o teste de ponta a ponta exigiria injetar evento pelo kernel, o que a GL-09 proíbe.
 
+   **Exceção de 10/12/2026, 13:24, decisão do líder por `AskUserQuestion` (D-WP1-0434), fechada à decisão 3:** o reconhecimento do controle pelo modelo vale só para os dois modelos de Joy-Con e nada mais; qualquer outro modelo volta ao líder. Verbatim: *"Só para os Joy-Cons (Recomendado)"*. Os Joy-Cons juntos ou separados pelo jeito de segurar, verbatim: *"O jogador, pelo jeito de segurar"*. A primeira resposta, *"Juntos ou separados, dependendo de como"*, foi cortada pelo próprio líder e esclarecida pela segunda. A mesma exceção está na GL-36 do `GODS_LAWS.md`, na emenda de 10/12/2026.
+
 4. **Compose e tecla morta (`KEYMAP-COMPOSE`): ler o arquivo de dados do sistema.** A tabela padrão vive em pasta cujo nome carrega "X11" por história, e o líder decidiu que **ler um arquivo de texto não é usar X11** — a **GL-05** proíbe o protocolo, a biblioteca e o backend, não um arquivo de dados.
 
 ---

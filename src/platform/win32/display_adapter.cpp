@@ -11,6 +11,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
+#include "platform/win32/window_message.hpp"
 #include "platform/win32/window_message_route.hpp"
 
 // display_adapter.cpp - see display_adapter.hpp's own header comment
@@ -120,7 +121,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) 
     // permanent sentinel in the measured-parity table (tests/parity_
     // exceptions.txt), reproving itself the moment a future run ever
     // reports a nonzero value here.
-    if (msg == WM_SIZE || msg == WM_CLOSE || msg == WM_ACTIVATE || msg == WM_DPICHANGED) {
+    if (msg == WM_SIZE || msg == WM_CLOSE || msg == WM_ACTIVATE || msg == WM_DPICHANGED ||
+        is_input_message(msg)) {
         // GetWindowLongPtrW returns the GWLP_USERDATA slot as a LONG_PTR
         // by Win32's own design (learn.microsoft.com/windows/win32/api/
         // winuser/nf-winuser-getwindowlongptrw) - it holds a genuine
@@ -191,6 +193,9 @@ gltfx_rslt<void> win32_display_adapter::open() noexcept {
     // (display_adapter.hpp), never has to re-register a second class
     // just to add this bit later.
     wc.style = CS_OWNDC;
+    // WIN-INPUT: one pointer-sized extra slot per window carries the input mark
+    // (window_message.hpp); open() writes it only for windows it creates.
+    wc.cbWndExtra = sizeof(LONG_PTR);
     wc.lpfnWndProc = &window_proc;
     wc.hInstance = ::GetModuleHandleW(nullptr);
     wc.lpszClassName = class_name.data();

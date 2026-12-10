@@ -91,6 +91,24 @@ struct atlas_quad_call {
     gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
 };
 
+// What the frame path of one call receives once its owner is read: the texture, the paint, and the
+// reason the owner gave (none when it is open). The entry that reads the owner passes it on, so the
+// frame body never reads one itself (N7a; the atlas entry of N7b passes the reason of its receipt).
+struct frame_owner_call {
+    const texture_2d_impl *texture = nullptr;
+    gltfx_nine_patch_paint paint{};
+    gltfx_draw_2d_refusal owner = gltfx_draw_2d_refusal::none;
+};
+
+// What one draw_atlas_nine_patch() call submits (N7b): the atlas already read by the facade, in the
+// shape of atlas_image_call: the texture of the atlas (null for a moved-from atlas), the nine-patch
+// paint with the region of the image, and the reason the receipt gave (none when it is current).
+struct atlas_nine_patch_call {
+    const texture_2d_impl *texture = nullptr;
+    gltfx_nine_patch_paint paint{};
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+};
+
 // What one fill_atlas_triangles() or fill_indexed_atlas_triangles() call submits (A3): the atlas
 // texture, the receipt the facade read at the call (none when it is current), the image's cell in
 // texels of the atlas (its top-left corner is added to each texel coordinate, its size is the
@@ -190,9 +208,34 @@ struct renderer_2d_impl {
     // source outside it), then the shape (degenerate_quad, the quadrilateral only), then the pixel
     // range; refused whole and counted once, or kept as one textured quad. The rectangle reads the
     // texture affinely (q = 1); the quadrilateral projectively (projective_quad.hpp).
-    // N5b-1 (stub, neutral body until the frame path is implemented).
+    // The frame path (N5b-1, renderer_2d_impl_nine_patch.cpp): the checks, then emit_frame_piece().
     void draw_nine_patch(const texture_2d_impl *texture, const gltfx_nine_patch_paint &paint,
                          const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
+    // The frame of an atlas image (N7b): the owner and the receipt, read by
+    // refusal_of_atlas_reading(), then the same frame checks and emission as draw_nine_patch().
+    void draw_atlas_nine_patch(const draw2d::atlas_nine_patch_call &call,
+                               const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
+    // The frame past its owner check: the checks of the call, then emit_frame_piece().
+    void draw_frame_checked(const draw2d::frame_owner_call &call, const gltfx_rect_world &rect,
+                            gltfx_draw_layer layer) noexcept;
+    // The frame past its checks: the cut into tiles, and one frame piece in the list.
+    void emit_frame_piece(const texture_2d_impl *texture, const gltfx_nine_patch_paint &paint,
+                          const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
+    // The pixel range of the rectangle, as the reason that refuses it (none when it is in range).
+    [[nodiscard]] gltfx_draw_2d_refusal
+    pixel_refusal_of(const gltfx_rect_world &rect) const noexcept;
+    // Counts and ends a frame piece with nothing to send (no tile, or a null texture); true if it
+    // did.
+    [[nodiscard]] bool end_piece_early(const texture_2d_impl *texture,
+                                       std::uint64_t tiles) noexcept;
+    // Reserves the scratch for the tiles of one frame; true when it can take them.
+    [[nodiscard]] bool
+    reserve_frame_scratch(std::uint64_t tiles,
+                          draw2d::pod_buffer<draw2d::frame_quad> &scratch) noexcept;
+    // The tiles written from quads, kept as one frame piece in the list
+    // (renderer_2d_impl_nine_patch.cpp).
+    void add_frame_piece_to_list(const texture_2d_impl *texture, draw2d::frame_quad *quads,
+                                 std::size_t count, gltfx_draw_layer layer) noexcept;
     void draw_texture(const texture_2d_impl *texture, const gltfx_texture_paint &paint,
                       const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
     void draw_texture_quad(const texture_2d_impl *texture, const gltfx_texture_paint &paint,

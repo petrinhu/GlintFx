@@ -149,3 +149,17 @@ GLINTFX_TEST(inscribed_radius_terminates_for_large_radii_and_is_exact_for_square
     }
     std::println("convex_inset: radii 64, 100 and 1000 terminate and match");
 }
+
+// R2D-EDGE-SMOOTHING E1, round 3 fix (review of commit d7efd342): the area was measured before the
+// size guard, so an empty outline read vertex(0) out of bounds. An empty outline must give the same
+// result as one with fewer than three points. RED before the fix (read out of bounds, or a crash).
+GLINTFX_TEST(empty_outline_gives_the_same_as_a_short_one) {
+    const std::vector<point> none;
+    const std::vector<point> two = {{0.0, 0.0}, {1.0, 0.0}};
+    std::vector<point> out(8);
+    GLINTFX_CHECK(write_convex_inset(none, 0.5, out) == write_convex_inset(two, 0.5, out));
+    GLINTFX_CHECK(write_convex_inset(none, 0.5, out) == 0);
+    GLINTFX_CHECK(convex_inscribed_radius(none) == convex_inscribed_radius(two));
+    GLINTFX_CHECK(convex_inscribed_radius(none) == 0.0);
+    std::println("convex_inset: empty outline gives the short-outline result, checked");
+}

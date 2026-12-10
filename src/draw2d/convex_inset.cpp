@@ -46,9 +46,12 @@ constexpr std::size_t k_radius_steps = 80;
 
 std::size_t write_convex_inset(std::span<const point> outline, double distance,
                                std::span<point> out) noexcept {
+    if (outline.size() < 3 || out.size() < outline.size()) {
+        return 0;
+    }
     const span_polygon poly{outline};
     const double area2 = twice_area(poly);
-    if (outline.size() < 3 || !(area2 != 0.0) || out.size() < outline.size()) {
+    if (!(area2 != 0.0)) {
         return 0;
     }
     const double sign = area2 > 0.0 ? 1.0 : -1.0;
@@ -85,9 +88,12 @@ std::size_t write_convex_inset(std::span<const point> outline, double distance,
 }
 
 double convex_inscribed_radius(std::span<const point> outline) noexcept {
+    if (outline.size() < 3) {
+        return 0.0;
+    }
     const span_polygon poly{outline};
     const double area2 = twice_area(poly);
-    if (outline.size() < 3 || !(area2 != 0.0)) {
+    if (!(area2 != 0.0)) {
         return 0.0;
     }
     const double sign = area2 > 0.0 ? 1.0 : -1.0;

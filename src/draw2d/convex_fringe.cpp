@@ -426,9 +426,12 @@ fringe_counts convex_fringe_capacity(std::size_t point_count) noexcept {
 fringe_counts write_convex_fringe(std::span<const point> outline, std::span<fringe_vertex> vertices,
                                   std::span<std::uint32_t> indices) noexcept {
     const fringe_counts cap = convex_fringe_capacity(outline.size());
-    const double area2 = twice_area_of(outline);
-    if (outline.size() < 3 || outline.size() > inset_core::k_max_outline || !(area2 != 0.0) ||
+    if (outline.size() < 3 || outline.size() > inset_core::k_max_outline ||
         vertices.size() < cap.vertices || indices.size() < cap.indices) {
+        return fringe_counts{0, 0};
+    }
+    const double area2 = twice_area_of(outline);
+    if (!(area2 != 0.0)) {
         return fringe_counts{0, 0};
     }
     edge_cache cache;

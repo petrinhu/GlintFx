@@ -555,3 +555,21 @@ GLINTFX_TEST(fringe_of_a_regular_quad_four_million_px_away_is_not_lost) {
     }
     std::println("convex_fringe: regular quad 4e6 px from the origin keeps its band, checked");
 }
+
+// R2D-EDGE-SMOOTHING E1, round 3 fix (review of commit d7efd342): the area was measured before the
+// size guard, so an empty outline read outline[0] out of bounds. An empty outline must write
+// nothing, as an outline with fewer than three points does. RED before the fix (read out of bounds,
+// or a crash).
+GLINTFX_TEST(empty_outline_writes_nothing_as_a_short_one_does) {
+    const std::vector<point> none;
+    const std::vector<point> two = {{0.0, 0.0}, {1.0, 0.0}};
+    std::vector<fringe_vertex> vertices(64);
+    std::vector<std::uint32_t> indices(64, 7U);
+    const fringe_counts empty = write_convex_fringe(none, vertices, indices);
+    const fringe_counts short_one = write_convex_fringe(two, vertices, indices);
+    GLINTFX_CHECK(empty.vertices == 0);
+    GLINTFX_CHECK(empty.indices == 0);
+    GLINTFX_CHECK(empty.vertices == short_one.vertices);
+    GLINTFX_CHECK(empty.indices == short_one.indices);
+    std::println("convex_fringe: empty outline writes nothing, checked");
+}

@@ -83,7 +83,7 @@ O `cursor-shape-v1` deixa o compositor desenhar o ponteiro do próprio tema, sem
 - **KWin:** existe `org_kde_kwin_fake_input` (versão 6), com tecla, botão, movimento e eixo. O evento nasce **no compositor**, dentro do container, e não no kernel. O próprio [arquivo do protocolo](https://invent.kde.org/libraries/plasma-wayland-protocols/-/raw/master/src/protocols/fake-input.xml) avisa que pode mudar sem aviso.
 - **Autorização:** há relato de que o KWin 6.5 a 6.7 só o oferece a programa declarado num arquivo `.desktop` ([tide#316](https://github.com/mikelward/tide/pull/316)), e de que o 6.8 afrouxou isso ([KWin-Type](https://www.phoronix.com/news/KDE-KWin-Type), lido só pelo resumo da busca: a página devolveu 403). FATO local: o KWin 6.8.4 desta máquina contém o protocolo e não contém os nomes das duas chaves de autorização conhecidas. **NÃO SEI** se ele aceita o nosso programa no container: é a primeira coisa a medir.
 - **Pacote:** `plasma-wayland-protocols-devel` não está na trava da imagem. Não é preciso: o programa de teste descreve só as chamadas que usa, escritas por nós. Assim a imagem travada não muda (GL-04) e nada se instala (GL-14).
-- **Windows no GitHub:** há relatos de que o executor hospedado tem área de trabalho interativa ([Dolphin](https://dolphinsoft.pl/ci/github-actions/), [win-uia#3](https://github.com/JelleBuning/win-uia/issues/3)), e nenhuma fonte oficial confirma que `SendInput` chega à janela. **NÃO SEI**; a sonda mede.
+- **Windows no GitHub:** há relatos de que o executor hospedado tem área de trabalho interativa ([Dolphin](https://dolphinsoft.pl/ci/github-actions/), [win-uia#3](https://github.com/JelleBuning/win-uia/issues/3)), e nenhuma fonte oficial confirma que `SendInput` chega à janela. **[MEDIDO 10/12/2026, W0]** Chega, com a janela em foco (11.3).
 - **Laboratório Windows local:** indisponível. O disco da máquina virtual foi apagado (`WIN-LAB-LOST`, pendente).
 
 ### 2.5 O que procurei e não achei
@@ -366,7 +366,7 @@ Armadilha: o código gerado do `cursor-shape-v1` cita o protocolo de caneta, que
 
 ### 5.5 `WIN-INPUT` (N1 leve, duas metades)
 
-**Primeiro passo, W0 (N3):** teste que imprime, no executor do GitHub, se a janela consegue o primeiro plano e se uma tecla e um movimento por `SendInput` chegam. **Só mede e imprime.** Se chegar, vira prova; se não, vira ausência declarada.
+**Primeiro passo, W0 (N3):** teste que imprime, no executor do GitHub, se a janela consegue o primeiro plano e se uma tecla e um movimento por `SendInput` chegam. **Só mede e imprime.** Se chegar, vira prova; se não, vira ausência declarada. **[MEDIDO 10/12/2026, W0]** Chegou: as provas com `SendInput` entram no CTest, pelas regras de 11.3.
 
 **Arquivos:**
 - `src/platform/win32/display_adapter.cpp`: `hCursor` com a seta do sistema, e a lista de mensagens encaminhadas.
@@ -392,8 +392,8 @@ Armadilha do registro: cinco testes existentes compilam `display_adapter.cpp` so
 |---|---|
 | Tabelas e traduções puras | provado |
 | Mensagem postada à nossa janela real, pela bomba real, até o passo fechado | provado **do nosso lado** (seam): não passa pelo teclado nem pelo foco do sistema, e o relatório não a chama de ponta a ponta |
-| Tecla e mouse por `SendInput`, com foco de verdade | só se a sonda W0 confirmar |
-| Teclado físico, AltGr num leiaute europeu, alternância real por Alt+Tab | **ausência declarada** até o laboratório Windows voltar (`WIN-LAB-LOST`; pergunta condicional 2) |
+| Tecla, clique e roda por `SendInput`, com foco de verdade | **provado pelo canal** (W0): passa pela fila de entrada do sistema; os testes são de `WIN-INPUT`, pelas regras de 11.3 |
+| Teclado físico, AltGr num leiaute europeu, Alt+Tab com o Alt segurado por mais tempo | **ausência declarada** até o laboratório Windows voltar (`WIN-LAB-LOST`). Não bloqueia `WIN-INPUT` |
 
 ### 5.6 `INPUT-EVENTS` (N1 **pesada**, PMU)
 
@@ -443,7 +443,7 @@ A ordem de 10/12/2026 (07:50) entra no topo da W9 com o texto do líder. Os WSJF
 **Nenhuma agora.** Duas condicionais, que só vão a ele se a sonda correspondente falhar:
 
 1. **Se o KWin do container recusar a entrada falsa e os planos B e C não bastarem.** Pergunta: trocar a imagem de teste no meio da onda para ter o injetor? Efeito: sem isso, a prova do Linux mostra que a biblioteca entende os avisos do sistema, mas não que uma tecla apertada de verdade chega até ela. **Recomendado:** não trocar, declarar a lacuna e resolver na troca de onda (GL-04). O `docs/plano-w7d.md` §10.4 prometia declarar a ele o pacote de entrada falsa: pelo plano atual o pacote **não é necessário**, e é isso que se declara.
-2. **Se `SendInput` não chegar à janela no GitHub.** Pergunta: autorizar agora a recriação da máquina Windows local (`WIN-LAB-LOST`)? Ele já decidiu recriá-la depois da W8, em subpasta de `~/opt/`; falta a autorização de baixar e instalar (L-51). Efeito: sem ela, ninguém viu uma tecla de verdade mover o personagem no Windows antes da publicação. **Recomendado:** sim, antes de fechar `INPUT-EVENTS`.
+2. **[ENCERRADA em 10/12/2026: chegou, ver 11.3; não vai ao líder]** **Se `SendInput` não chegar à janela no GitHub.** Pergunta: autorizar agora a recriação da máquina Windows local (`WIN-LAB-LOST`)? Ele já decidiu recriá-la depois da W8, em subpasta de `~/opt/`; falta a autorização de baixar e instalar (L-51). Efeito: sem ela, ninguém viu uma tecla de verdade mover o personagem no Windows antes da publicação. **Recomendado:** sim, antes de fechar `INPUT-EVENTS`.
 
 A biblioteca de cursor do Wayland não entra, então a fronteira da GL-07 não é tocada.
 
@@ -456,7 +456,7 @@ A biblioteca de cursor do Wayland não entra, então a fronteira da GL-07 não �
 | Risco | Efeito | Resposta |
 |---|---|---|
 | O KWin da imagem recusa a entrada falsa | sem prova de ponta a ponta no Linux | K0 vem primeiro; planos B e C |
-| `SendInput` não chega no executor do GitHub | foco e teclado reais sem prova no Windows | mensagem postada prova o nosso lado; o resto é declarado |
+| ~~`SendInput` não chega no executor do GitHub~~ **não aconteceu (W0)** | | |
 | Containerfile com lista de fontes à mão | a construção da imagem quebra tarde | a fachada só é ligada na parte A da última entrega, por um agente; o portão de ligação local roda antes do envio |
 | Teclado virtual ou remoto com mapa arbitrário | tecla física errada no Wayland | limite declarado no cabeçalho; resolve-se com o parser, na W11c |
 | Compositor sem `cursor-shape` | seta simples em vez da do tema | declarado; `POINTER-CURSOR-CHOICE` |
@@ -482,7 +482,7 @@ A biblioteca de cursor do Wayland não entra, então a fronteira da GL-07 não �
 
 ### O que eu não medi
 
-Se o KWin aceita o injetor no container; se `SendInput` chega no CI; a versão de Wayland dentro das imagens de distro que ainda não estão no CI (as daqui vêm do índice de pacotes na web); se algum nome proposto colide com macro (o portão responde na entrega 4).
+Se o KWin aceita o injetor no container; a versão de Wayland dentro das imagens de distro que ainda não estão no CI (as daqui vêm do índice de pacotes na web); se algum nome proposto colide com macro (o portão responde na entrega 4).
 
 ---
 
@@ -548,8 +548,7 @@ Responde à ordem do núcleo (documento interno). A lista de lá tem 13 contradi
 
 ### 9.5 O que continua sem medir
 
-- **[EMENDA 10/12/2026] Resolvido por desenho, sem depender da medida: ver 11.3, D1.** Se o Windows marca como repetição (bit 30) a tecla que já estava abaixada quando a janela ganhou o foco. A documentação só garante a marca para a repetição. Se não marcar, ela chegaria como descida nova e quebraria a I6: `WIN-INPUT` mede na sonda W0 ou no laboratório antes de fechar.
-- Se, ao voltar por Alt+Tab, `GetAsyncKeyState` já diz que o Alt subiu quando o `WM_SETFOCUS` chega. O teste com leitor falso prova a nossa regra, não o Windows: a medida é da sonda W0 ou do laboratório.
+- **[MEDIDO 10/12/2026, W0]** O bit 30 e o Alt na volta do foco foram medidos no Windows do CI: ver 11.3. A repetição do teclado físico e o Alt segurado por mais tempo continuam sem medida (11.6).
 - Como cada compositor se comporta quando toma o ponteiro no meio do arraste. A regra da I5 cobre o efeito; só o KWin é exercitado.
 
 ---
@@ -882,7 +881,9 @@ class gltfx_input {
     // The last position known, at the END of the step. The place of a click is in its event.
     [[nodiscard]] GLINTFX_API gltfx_vec2_screen mouse_pixel_position() const noexcept;
     [[nodiscard]] GLINTFX_API gltfx_vec2_screen mouse_logical_position() const noexcept;
-    [[nodiscard]] GLINTFX_API gltfx_vec2_screen wheel_notches_this_step() const noexcept; // the sum
+    // The sum of the step. Promised only while the window has the keyboard focus and the mouse is
+    // over it; in any other case the system decides whether the wheel comes here.
+    [[nodiscard]] GLINTFX_API gltfx_vec2_screen wheel_notches_this_step() const noexcept;
 
     // The events of the step, in order. Good until the next step closes: copy what you keep.
     [[nodiscard]] GLINTFX_API std::span<const gltfx_input_event> events() const noexcept;
@@ -958,7 +959,7 @@ gltfx_adopt_loop_callbacks(Object *heap_object) noexcept {
 | I10 | **Nada se perde em uso normal.** Só a falta de memória tira eventos da **lista**, e aí o passo termina com `events_lost`. O estado e as contagens continuam certos. |
 | I11 | **Desconhecida.** Tecla sem nome chega como `unknown`, e botão sem número como `none`, os dois com `native_code`. Os botões 6 a 32 **têm** número e chegam com ele, sem nome no tipo: o estado e as contagens também respondem por eles. A biblioteca distingue uma da outra pelo código nativo abaixo de 1024; dali em diante entrega, sem soltura cancelada e sem proteção contra descida repetida. |
 | I12 | **Sem teclado ou sem mouse** a janela abre do mesmo jeito, e valor fora da lista responde falso ou zero. |
-| I13 | **A biblioteca não descarta o clique que traz a janela para a frente.** Se o sistema o entrega, é dele: o KDE, por exemplo, tem um ajuste do usuário para isso. O mouse (posição, entrada, saída, botões) não depende do foco do teclado. A ordem entre esse clique e o `focus_gained` não é prometida, e sem foco nenhum modificador aparece abaixado. **A roda só é prometida com foco:** a página do [WM_MOUSEWHEEL](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel) diz *"Sent to the focus window"*, e o Windows 10 tem um ajuste do usuário que a manda à janela sob o mouse ([resposta da Microsoft](https://learn.microsoft.com/en-us/answers/questions/383673/how-to-enable-disable-inactive-window-scrolling-by), lida só pelo resumo da busca). Sem foco, a biblioteca entrega o que chegar. |
+| I13 | **A biblioteca não descarta o clique que traz a janela para a frente.** Se o sistema o entrega, é dele: o KDE, por exemplo, tem um ajuste do usuário para isso. O mouse (posição, entrada, saída, botões) não depende do foco do teclado. A ordem entre esse clique e o `focus_gained` não é prometida, e sem foco nenhum modificador aparece abaixado. **A roda só é prometida com o foco do teclado E com o mouse sobre a janela.** Fora disso a biblioteca entrega o que chegar, e o sistema decide. FATO (W0): no Windows do CI, com X em foco e o mouse sobre Y, a roda foi para Y, e X não recebeu nada; o foco sozinho, portanto, não garante a roda. A página do [WM_MOUSEWHEEL](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel) diz *"Sent to the focus window"*, e um ajuste do usuário escolhe entre os dois ([resposta da Microsoft](https://learn.microsoft.com/en-us/answers/questions/383673/how-to-enable-disable-inactive-window-scrolling-by), lida só pelo resumo da busca). No Wayland, botão e roda são do `wl_pointer`, cujo foco é o do ponteiro, e a página dele não os liga ao foco do teclado ([protocolo](https://wayland.app/protocols/wayland)). A promessa é a parte que vale nos dois (GL-04). |
 | I14 | **Mover ou redimensionar a janela não deixa tecla presa.** No Windows, o laço pode parar enquanto isso dura. |
 | I16 | **A tecla é o lugar, nunca a letra.** |
 | I17 | **Sentido.** (0, 0) é o canto superior esquerdo da área da janela, com y para baixo. A roda tem +y para longe do usuário, o contrário. Antes de o mouse entrar pela primeira vez, a posição é (0, 0). |
@@ -975,7 +976,7 @@ Não há I15: ela foi juntada à I5. Prometidos só os botões de 1 a 5; o núme
 | I8 | núcleo | os do `motion_coalescer` |
 | I9 | `WIN-INPUT` (mensagem postada) e `WL-POINTER` (arraste no container) | `mouse_left_waits_for_the_last_release`, `mouse_stays_inside_during_a_drag_out_of_the_window` |
 | I10 | núcleo | `events_lost_fits_even_when_memory_is_denied` |
-| I13 | `WIN-INPUT` e `WL-POINTER` | `a_click_without_focus_is_listed`, com o fato entregue pelo tratador |
+| I13 | `WIN-INPUT` (com `SendInput`) e `WL-POINTER` (com o injetor, se a K0 confirmar; senão, com o fato entregue pelo tratador) | `a_click_without_focus_is_listed`, `the_wheel_with_focus_and_the_mouse_over_the_window_is_listed` |
 | I14 | `WIN-INPUT` | `a_key_released_during_a_window_move_is_released_when_the_move_ends`, com leitor recebido de fora |
 | I17 | núcleo; `WL-POINTER` e `WIN-INPUT` para o sinal da roda | `mouse_position_is_zero_before_the_first_entry`, `wheel_away_from_the_user_is_positive` |
 | botões | `WL-POINTER` e `WIN-INPUT` | `button_count_is_refused_on_wayland`, `button_count_zero_is_no_mouse` |
@@ -1049,7 +1050,7 @@ Aceitos 16 como pedidos, 4 com mudança (M1, M6, M10 e M21), nenhum recusado int
 | M7 | Aceito: 10.6, item 3. |
 | M8 | Aceito. Some também o evento constante da I12 (A12). |
 | M9 | Aceito. Todo evento leva posição e modificadores; a tabela de campos por tipo está no tipo. |
-| M10 | **Aceito em parte.** Prometemos não descartar o clique; entregá-lo ou não é do sistema, e há ajuste de usuário para isso. A roda sem foco não é prometida, pelo mesmo motivo. |
+| M10 | **Aceito em parte.** Prometemos não descartar o clique; entregá-lo ou não é do sistema, e há ajuste de usuário para isso. A roda sem foco não é prometida, pelo mesmo motivo. **Depois da W0:** nem com foco, se o mouse não estiver sobre a janela (I13). |
 | M11 | Aceito. O campo cru fica, e há a leitura por evento e por estado. |
 | M12 | Aceito: `gltfx_physical_key_name`. |
 | M13 | Aceito, no comentário do tipo. |
@@ -1104,7 +1105,29 @@ Aceitos 16 como pedidos, 4 com mudança (M1, M6, M10 e M21), nenhum recusado int
 
 Entram três medidas baratas: clique na janela sem foco (chega? antes ou depois do foco?), roda com o mouse sobre a janela sem foco, e uma **segunda** descida de `A` depois da troca de foco, que imita a repetição do teclado (INFERÊNCIA) e mostra o bit 30.
 
-**D1, tecla já abaixada no ganho de foco: `WIN-INPUT` fecha sem ela, e sem a máquina virtual.** A regra deixa de depender da marca do Windows. Ao ganhar o foco, o adaptador lê quais teclas estão abaixadas (`GetAsyncKeyState`) e ignora **toda** descida delas, com ou sem o bit 30, até subirem. **Como se lê (N4).** O leitor só aceita tecla virtual, e o Enter e o Enter do numérico dividem uma; então a tecla virtual serve só para **perguntar**, e a identidade vem sempre do código de varredura com o bit estendido:
+#### W0 medida (10/12/2026, execução 48555899693, `windows-2025-vs2026`, log em (log fora do repositório))
+
+| O quê | FATO do log |
+|---|---|
+| Canal | tecla, clique e roda por `SendInput` chegam à janela. Na W0a o foco saiu de X porque o próprio clique do teste caiu fora dela, e não por falha do canal (INFERÊNCIA pela ordem das linhas) |
+| Injeção por código de varredura | Enter e Enter do numérico: mesma tecla virtual 13 e mesmo `0x1C`, separados só pelo bit 24. Shift esquerdo e direito: mesma 16 genérica, separados por `0x2A` e `0x36`. Com o Enter **do numérico** abaixado, o leitor de `VK_RETURN` diz "abaixada": confirma a N4 |
+| Injeção por tecla virtual | o código de varredura chega **0** |
+| D1 | no `WM_SETFOCUS` de Y, o leitor já diz `A` abaixada; a soltura chega a Y sem descida |
+| Segunda descida depois da troca | chega a Y com o bit 30 ligado (uma vez, com descida injetada, não a repetição do teclado) |
+| D2 | 20 de 20: o Alt sobe em X antes de X perder o foco, e o leitor diz "solto" no ganho de Y. A **subida** do Tab chega a X, e a descida nunca |
+| Clique de ativação | chega a Y, na ordem `WM_MOUSEACTIVATE`, perda em X, ganho em Y, descida, subida. A sonda respondia `MA_ACTIVATE` |
+| Roda sem foco | chega à janela sob o mouse, com +120 para longe do usuário, e não à janela em foco |
+| Movimento sem foco | chega. Depois da troca de foco vem um `WM_MOUSEMOVE` na mesma posição: o vermelho "movimento sem mudança é ignorado" tem caso real |
+
+**O que isso fixa em `WIN-INPUT`:**
+1. **Nos testes, a identidade se injeta por `KEYEVENTF_SCANCODE`**, com `KEYEVENTF_EXTENDEDKEY` nas teclas de bit estendido. Por tecla virtual, só o teste do item 2.
+2. **Código de varredura 0 é caso real**, de programas que injetam por tecla virtual e das teclas de mídia ([GLFW](https://raw.githubusercontent.com/glfw/glfw/master/src/win32_window.c)). O adaptador traduz com `MapVirtualKeyW` e `MAPVK_VK_TO_VSC_EX`, que devolve o prefixo `0xE0` ([Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-mapvirtualkeyw)); sem o `_EX`, a seta esquerda viraria o 4 do numérico. Bit 24 já ligado na mensagem é mantido. Sem tradução: `unknown`, com `native_code` = `0x200` + tecla virtual, para duas desconhecidas não virarem uma só (I11). **Limite:** Shift, Ctrl e Alt injetados assim saem como os da esquerda. Vermelhos: `a_zero_scan_code_is_translated_from_the_virtual_key`, `an_arrow_with_a_zero_scan_code_is_the_arrow_and_not_the_keypad`, `two_untranslated_keys_are_told_apart`.
+3. **Clique de ativação:** o adaptador responde `MA_ACTIVATE` quando o clique é na área da janela, que é o que foi medido; a Microsoft não escreve qual é a resposta padrão. Nas bordas e no título, segue `DefWindowProcW`.
+4. **Higiene do teste com entrada real:** esperar o `WM_SETFOCUS` antes de injetar, pôr o mouse dentro da janela antes de clicar, soltar tudo no fim, e rodar em série (`RUN_SERIAL`), porque foco, teclado e mouse são um só no executor. Se o foco não vier, o teste reprova com essa causa escrita; nunca pula calado.
+
+**`WIN-INPUT` fecha sem a máquina virtual do líder.** A pergunta condicional 2 da seção 7 está encerrada.
+
+**D1, tecla já abaixada no ganho de foco: `WIN-INPUT` fecha sem ela, e sem a máquina virtual.** A regra não depende da marca do Windows; a W0 confirmou que o leitor já a vê no ganho de foco. Ao ganhar o foco, o adaptador lê quais teclas estão abaixadas (`GetAsyncKeyState`) e ignora **toda** descida delas, com ou sem o bit 30, até subirem. **Como se lê (N4).** O leitor só aceita tecla virtual, e o Enter e o Enter do numérico dividem uma; então a tecla virtual serve só para **perguntar**, e a identidade vem sempre do código de varredura com o bit estendido:
 1. No ganho, anota-se cada tecla virtual abaixada, sem dono. Modificador fica fora da lista: segue a I6, lido pelas constantes que separam esquerdo e direito (`VK_LSHIFT`, `VK_RSHIFT` e as outras quatro, [Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate); o Win já tem duas).
 2. A primeira descida com aquela tecla virtual dá dono à anotação (varredura e bit da mensagem) e é ignorada.
 3. Daí em diante só as descidas **do dono** são ignoradas. A outra tecla com a mesma tecla virtual é entregue.
@@ -1112,9 +1135,7 @@ Entram três medidas baratas: clique na janela sem foco (chega? antes ou depois 
 
 Para conferir teclas já entregues (M17), o adaptador guarda a tecla virtual da descida ao lado de cada tecla; nos modificadores usa a constante do lado certo. A cada passo, as que o sistema já diz soltas saem da lista, para uma soltura perdida não calar a tecla. Vermelhos, com leitor recebido de fora: `key_down_before_focus_is_ignored_with_and_without_the_repeat_bit`, `it_works_again_after_release`, `a_lost_release_does_not_mute_the_key` e `the_other_key_with_the_same_virtual_key_is_delivered`. **Limite:** uma tecla apertada no exato instante da troca pode ser ignorada uma vez; e, entre duas com a mesma tecla virtual, a segunda também, se for apertada antes da primeira repetição da que já estava abaixada. Nunca chega uma tecla no lugar da outra (I16).
 
-**D2, Alt+Tab:** também não bloqueia. Se o Windows ainda disser "Alt abaixado" no ganho de foco, a conferência de cada passo o solta. O pior caso é um Alt visível por um passo; W0 mede se acontece.
-
-**A máquina virtual do líder** só volta à conversa pela pergunta condicional 2 da seção 7: se a W0 mostrar que `SendInput` não chega.
+**D2, Alt+Tab:** medido com a troca rápida, 20 de 20 sem Alt preso. Nessa troca a soltura do Alt é **comum**, e não cancelada, porque chega antes da perda do foco. Com o Alt segurado enquanto o seletor aparece, o foco pode sair primeiro, e aí vale a I5 (soltura cancelada); **não medido**. O consumidor não deve contar com um dos dois. A conferência a cada passo continua, como rede. A subida do Tab sem descida é descartada (`release_without_a_press_is_not_a_change`).
 
 ### 11.4 Caps Lock como Shift (líder, 10/12/2026, 08:51, *"O jogo escolhe"*, `INPUT-CAPS-AS-SHIFT`, W11c)
 
@@ -1128,10 +1149,16 @@ Para conferir teclas já entregues (M17), o adaptador guarda a tecla virtual da 
 
 ### 11.6 Não medido nesta rodada
 
-Colisão de nomes com o SDK do Windows; se o clique de ativação chega à nossa janela (a Microsoft diz que depende da resposta a [`WM_MOUSEACTIVATE`](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mouseactivate); W0 mede); o que cada compositor faz com a roda sem foco; se a janela do Windows prende mesmo a tecla durante o arraste.
+Colisão de nomes com o SDK do Windows; se a janela do Windows prende mesmo a tecla durante o arraste.
+
+**Depois da W0, continuam sem medida:**
+- no Windows: teclado físico, com a repetição do próprio aparelho; Alt segurado no Alt+Tab; troca de foco com a janela de **outro programa** (na sonda, X e Y são do mesmo); AltGr; as demais teclas de bit estendido por `SendInput`; botões 4 e 5 e roda horizontal; arraste para fora da janela; a roda com o ajuste do usuário desligado; e o Windows 11, porque o CI é Windows Server 2025;
+- no Wayland: tudo o que depende da K0, inclusive clique de ativação e roda sem foco no KWin. Nos outros compositores, nada é exercitado.
 
 | # | Decisão | Alternativa recusada | Reverter |
 |---|---|---|---|
 | D-ENT-11 | a API final da seção 10, com as respostas de 11.1 e 11.2 | a de cada linha | barato até a entrega 4 |
 | D-ENT-12 | tecla já abaixada no Windows é ignorada pelo estado lido no ganho de foco, e não pela marca de repetição | esperar a medida ou a máquina virtual | barato |
 | D-ENT-13 | W0 em fluxo próprio, num ramo temporário | o CI inteiro por uma sonda | barato |
+| D-ENT-14 | a roda só é prometida com foco **e** mouse sobre a janela | prometer só com foco, que a W0 desmentiu | barato até a entrega 4 |
+| D-ENT-15 | código de varredura 0 se traduz por `MAPVK_VK_TO_VSC_EX`; clique na área da janela responde `MA_ACTIVATE` | entregar `unknown`; confiar na resposta padrão | barato |

@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
-## [0.13.0.0] - 2026-12-09
+## [0.13.0.0] - 2026-12-10
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: a new public function draws a nine-part frame from an atlas image, a new public feature. `find_package(glintfx 0.13)` finds this release. This section covers what changed after `v0.12.0.2`.
 
@@ -23,7 +23,7 @@ This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` sta
 - The limit on frames drawn from atlas images, listed in `v0.12.0.2`, is closed by this release.
 - The check that the frame clamps to the limits before the `pixel_art` arithmetic is not yet a pixel test; it is checked by reading the program.
 - A frame drawn smaller than its size, from a texture with reduced levels (mipmaps), can show a faint line at a cut, because a reduced texel can already mix the two sides of the cut.
-- On Windows (WARP), with `srgb_framebuffer` off, a sample on the diagonal between two triangles, at a texel center, came out differently from the standalone texture for a frame of 24x16 (stretched) and of 40x16 (repeat): 4 of 384 and 19 of 640 pixels. The Linux CI run 48443865555 (09/12/2026) measured two things. The frames drawn over the atlas matched their reference with zero differing pixels in its two atlas scenes, 24x16 and 40x16. With `srgb_framebuffer` on, 3 of 468 pixels came out one level apart at 26x18 against the standalone texture, a value the test prints without counting it. The equality is promised only against the atlas texture: against a standalone image of the same pixels, the rounding can differ. The cause is not established here. With `srgb_framebuffer` on, the stretched frame at 26x18 against the standalone image is a declared absence on both systems: the test prints it and does not count it.
+- On Windows (WARP), with `srgb_framebuffer` off, run 48443865555 (09/12/2026) measured the standalone texture against the frames of 24x16 (stretched) and 40x16 (repeat): a sample on the diagonal between two triangles, at a texel center, came out differently, 4 of 384 and 19 of 640 pixels. The test no longer makes that comparison for those two sizes: `draw2d_texture_parity_test` compares them only against `atlas.texture()`, and in the same run the Windows atlas counts were zero of 384 and zero of 640. The Linux CI run 48443865555 measured the frames over the atlas with zero differing pixels in the atlas scenes, and with `srgb_framebuffer` on, 3 of 468 pixels came out one level apart at 26x18 against the standalone texture, a value the test prints without counting it. The equality is promised only against the atlas texture. The cause is not established here. With `srgb_framebuffer` on, the stretched frame at 26x18 against the standalone image is a printed declared absence, not counted; on Windows the mode itself is a declared absence, so only the off mode runs there.
 
 ## [0.12.0.2] - 2026-12-09
 

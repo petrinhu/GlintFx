@@ -55,6 +55,7 @@ class fake_input_injector {
     int m_width = 0;
     int m_height = 0;
     bool m_mode_seen = false;
+    std::uint32_t m_fake_version = 0; // the version the compositor advertised
     std::string m_refusal;
 
     friend struct injector_listeners;

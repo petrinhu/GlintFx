@@ -63,6 +63,7 @@ void injector_listeners::on_global(void *data, wl_registry *registry, std::uint3
     auto *self = static_cast<fake_input_injector *>(data);
     if (std::strcmp(interface, org_kde_kwin_fake_input_interface.name) == 0 &&
         self->m_fake == nullptr) {
+        self->m_fake_version = version;
         const std::uint32_t bound =
             version < k_fake_input_max_version ? version : k_fake_input_max_version;
         self->m_fake = static_cast<org_kde_kwin_fake_input *>(
@@ -93,8 +94,11 @@ bool fake_input_injector::connect() {
     const std::string runtime_dir = runtime != nullptr ? runtime : "";
     const std::string socket_name = socket != nullptr ? socket : "";
     const bool marker = std::filesystem::exists(std::filesystem::path(runtime_dir) / "ready");
-    if (!inside_the_test_container(runtime_dir, socket_name, marker)) {
-        m_refusal = "recusado: fora do container de teste (diretório, soquete ou marca ready)";
+    const bool inherited = std::getenv("WAYLAND_SOCKET") != nullptr;
+    if (!inside_the_test_container(runtime_dir, socket_name, marker, inherited)) {
+        m_refusal =
+            inherited ? "recusado: WAYLAND_SOCKET definido; a conexão iria a outro lugar"
+                      : "recusado: fora do container de teste (diretório, soquete ou marca ready)";
         return false;
     }
     return open_display(socket_name) && bind_globals();
@@ -117,6 +121,12 @@ bool fake_input_injector::bind_globals() {
     wl_registry_destroy(registry); // the globals bound above stay valid without it
     if (m_fake == nullptr) {
         m_refusal = "recusado: o compositor não oferece org_kde_kwin_fake_input";
+        disconnect();
+        return false;
+    }
+    if (!fake_input_version_is_enough(m_fake_version)) {
+        m_refusal = "recusado: org_kde_kwin_fake_input na versão " +
+                    std::to_string(m_fake_version) + "; precisa da 5 (key é da 4, destroy é da 5)";
         disconnect();
         return false;
     }

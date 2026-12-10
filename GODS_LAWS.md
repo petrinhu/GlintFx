@@ -1169,6 +1169,7 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 **Emendas de 06/12/2026, decisões do líder. O texto inteiro, com todos os verbatim, está no `ESCOPO.md` §7, nas decisões 2 e 3:**
 - **Decisão 2, áudio no Linux: revogada e trocada.** Ordem das 08:50, verbatim: *"A onda de audio no GlintFx será apenas ligada ao pipewire"*. Foi argumentada contra e confirmada por `AskUserQuestion` às 08:56 (LEI DAS LEIS), verbatim: *"Confirmo"*. A biblioteca fala só com o PipeWire, sem caminho ALSA direto, e sem PipeWire rodando não toca som.
 - **Decisão 3, gamepad: complementada.** Por `AskUserQuestion` às 09:05, verbatim: *"Direto, com foco, compositor depois (Recomendado)"*. O controle é lido direto do kernel só enquanto a janela do jogo tem foco, e o protocolo de controle do compositor, quando existir e for suportado, vira o caminho principal.
+- **Emenda de 10/12/2026, 13:24, decisão do líder por `AskUserQuestion` (D-WP1-0434), exceção fechada à decisão 3 (GL-36.3, gamepad sem banco de mapeamento):** o reconhecimento do controle pelo modelo vale só para os dois modelos de Joy-Con e nada mais; qualquer outro modelo volta ao líder. Verbatim: *"Só para os Joy-Cons (Recomendado)"*. Os Joy-Cons juntos ou separados pelo jeito de segurar, verbatim: *"O jogador, pelo jeito de segurar"*. A primeira resposta, *"Juntos ou separados, dependendo de como"*, foi cortada pelo próprio líder e esclarecida pela segunda.
 
 ## GL-37
 

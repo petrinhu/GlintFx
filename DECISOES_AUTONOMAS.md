@@ -13668,3 +13668,24 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Prova:** a regra e os casos vermelhos estão na seção 6.4 de `ordem-nucleo.md`. O aceite final é o que o líder registrou; a execução que o sustenta não foi conferida por mim nesta entrada.
 - **Porta de mão única:** não. A forma pública de `events()` e de `out_of_memory` já está no plano; a troca interna é barata.
 - **Reverter:** barato, porque cada átomo consertado é um commit separado, como manda a seção 6.5.
+
+## 10/12/2026 - 13:24 | Decisões do líder: 0.13 sai sem o VALIDADOR-PC-45, e Joy-Con pelo jeito de segurar (D-WP1-0433 e 0434)
+
+### D-WP1-0433 - 0.13 sai sem o VALIDADOR-PC-45; o conserto vira condição da 0.14
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 13:24, com a resposta "Sai já, conserto na 0.14 (Recomendado)". Registrado pelo main, por ordem do líder (`.trabalho/wpng1/decisoes-lider-0904b.md`).
+- **Escolha:** a 0.13 sai sem o conserto do verificador do pacote (VALIDADOR-PC-45). O conserto passa a ser condição da 0.14, que não se marca sem ele.
+- **Descumprimento declarado:** a ordem de 09/12/2026, 14:18 ("item único antes da marca") foi descumprida nas marcas v0.12.0.1 (18:38) e v0.12.0.2 (20:55). Fato declarado ao líder.
+- **TODO:** o prazo do VALIDADOR-PC-45 passa de "antes da próxima marca de versão" para "antes da v0.14.0.0".
+- **Porta de mão única:** não.
+- **Reverter:** barato, é um prazo na tabela e a condição de marca.
+
+### D-WP1-0434 - Joy-Con: reconhecimento pelo jeito de segurar, com exceção fechada à GL-36.3
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 13:24, em três respostas. A primeira, "Juntos ou separados, dependendo de como", foi cortada; esclarecida por "O jogador, pelo jeito de segurar"; e a exceção, "Só para os Joy-Cons (Recomendado)".
+- **Escolha:** a biblioteca reconhece os dois modelos de Joy-Con e nada mais. Juntos (L e R num mesmo jogador, o par) ou separados pelo jeito de segurar (SL e SR num só, deitado). Qualquer outro modelo volta ao líder.
+- **Exceção:** fechada à GL-36.3 (gamepad sem banco de mapeamento). A exceção vale só para os dois modelos de Joy-Con.
+- **GL-36:** emenda de 10/12/2026 no `GODS_LAWS.md`, logo depois da decisão 3.
+- **TODO:** citada em GP-EVDEV e GP-MAP.
+- **Porta de mão única:** não.
+- **Reverter:** barato, é uma frase de exceção na GL-36 e nas duas linhas.

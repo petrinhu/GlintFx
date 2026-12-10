@@ -22,6 +22,12 @@ namespace glintfx::platform {
 // wparam: XBUTTON1 is side_1 (button 4), XBUTTON2 is side_2 (button 5). Other messages: none.
 [[nodiscard]] gltfx_mouse_button mouse_button_of(const win32_window_message &message) noexcept;
 
+// The system's own code for the button, in the key-code space the input step records: the
+// virtual-key code of the button (VK_LBUTTON 1, VK_RBUTTON 2, VK_MBUTTON 4, VK_XBUTTON1 5,
+// VK_XBUTTON2 6). An undocumented X button id keeps one code for its press and its release:
+// 0x100 plus the id. Other messages: zero.
+[[nodiscard]] std::uint32_t native_button_code_of(const win32_window_message &message) noexcept;
+
 // Wheel notches on each axis: the signed delta divided by WHEEL_DELTA (120), in fractions.
 // WM_MOUSEWHEEL is vertical (y), WM_MOUSEHWHEEL is horizontal (x). Other messages: zero.
 [[nodiscard]] gltfx_vec2_screen wheel_notches_of(const win32_window_message &message) noexcept;

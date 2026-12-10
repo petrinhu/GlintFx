@@ -117,4 +117,27 @@ GLINTFX_TEST(wheel_right_is_positive) {
     GLINTFX_CHECK(notches.y == 0.0F);
 }
 
+GLINTFX_TEST(each_button_carries_its_virtual_key_code) {
+    GLINTFX_CHECK(glintfx::platform::native_button_code_of(message(WM_LBUTTONDOWN, 0)) ==
+                  VK_LBUTTON);
+    GLINTFX_CHECK(glintfx::platform::native_button_code_of(message(WM_LBUTTONUP, 0)) == VK_LBUTTON);
+    GLINTFX_CHECK(glintfx::platform::native_button_code_of(message(WM_RBUTTONDOWN, 0)) ==
+                  VK_RBUTTON);
+    GLINTFX_CHECK(glintfx::platform::native_button_code_of(message(WM_MBUTTONUP, 0)) == VK_MBUTTON);
+    GLINTFX_CHECK(glintfx::platform::native_button_code_of(
+                      message(WM_XBUTTONDOWN, XBUTTON1 << 16U)) == VK_XBUTTON1);
+    GLINTFX_CHECK(glintfx::platform::native_button_code_of(
+                      message(WM_XBUTTONUP, XBUTTON2 << 16U)) == VK_XBUTTON2);
+    GLINTFX_CHECK(glintfx::platform::native_button_code_of(message(WM_MOUSEMOVE, 0)) == 0U);
+}
+
+GLINTFX_TEST(an_undocumented_side_button_keeps_one_code_for_press_and_release) {
+    // XBUTTON id 3 is not documented: the code is 0x100 plus the id, the same on press and release.
+    const auto down = glintfx::platform::native_button_code_of(message(WM_XBUTTONDOWN, 3U << 16U));
+    const auto up = glintfx::platform::native_button_code_of(message(WM_XBUTTONUP, 3U << 16U));
+    GLINTFX_CHECK(down == 0x103U);
+    GLINTFX_CHECK(down == up);
+    GLINTFX_CHECK(mouse_button_of(message(WM_XBUTTONDOWN, 3U << 16U)) == gltfx_mouse_button::none);
+}
+
 #endif // defined(_WIN32)

@@ -56,6 +56,33 @@ gltfx_mouse_button mouse_button_of(const win32_window_message &message) noexcept
     }
 }
 
+std::uint32_t native_button_code_of(const win32_window_message &message) noexcept {
+    switch (message.msg) {
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+        return VK_LBUTTON;
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+        return VK_RBUTTON;
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONUP:
+        return VK_MBUTTON;
+    case WM_XBUTTONDOWN:
+    case WM_XBUTTONUP: {
+        const auto which = (static_cast<std::uint32_t>(message.wparam) >> 16U) & 0xFFFFU;
+        if (which == XBUTTON1) {
+            return VK_XBUTTON1;
+        }
+        if (which == XBUTTON2) {
+            return VK_XBUTTON2;
+        }
+        return 0x100U + which;
+    }
+    default:
+        return 0;
+    }
+}
+
 gltfx_vec2_screen wheel_notches_of(const win32_window_message &message) noexcept {
     const float notches = static_cast<float>(high_word_signed(message.wparam)) / k_wheel_delta;
     switch (message.msg) {

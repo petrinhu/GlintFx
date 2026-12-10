@@ -43,24 +43,21 @@
 // outro lado morreu - o mesmo raciocinio que o read-side ja aplicava.
 // O QUE SE PERDE, DECLARADO (a propria linha da TODO.md): deixamos de
 // detectar, por tempo de escrita, um compositor vivo mas travado -
-// deteccao de conexao morta continua saindo por poll_failed
-// (POLLERR/POLLHUP/POLLNVAL reais), nunca por um relogio de espera de
-// escrita.
+// deteccao de conexao morta sai pela leitura, que ve POLLERR/POLLHUP/
+// POLLNVAL reais, nunca por um relogio de espera de escrita.
 //
-// bounded_wait_outcome::poll_failed continua fatal SEMPRE, sem
-// excecao: significa que o SOCKET em si quebrou (POLLERR/POLLHUP/
-// POLLNVAL, ou poll() devolvendo erro real - bounded_output_wait.hpp's
-// own header comment), categoria diferente de "o buffer so' ainda nao
-// drenou", e nenhum orcamento perdoava isso antes nem perdoa agora.
+// bounded_wait_outcome::poll_failed (o socket em si quebrou: POLLERR/
+// POLLHUP/POLLNVAL, ou poll() devolvendo erro real - bounded_output_
+// wait.hpp's own header comment) deixa a leitura decidir (QUEDA-MOTIVO,
+// abaixo): nao cancela a leitura e nao marca a conexao como morta.
 //
 // PRECONDITION (not checked - the same "caller already knows" contract
-// wait_for_writable_until() itself documents for `fd`): call this ONLY
-// with an `outcome` that is NOT bounded_wait_outcome::ready - the
-// caller's own retry loop already keeps flushing whenever it is.
+// wait_for_writable_until() itself documents for `fd`): the caller only
+// asks flush_wait_lets_read_decide() about an `outcome` that is NOT
+// bounded_wait_outcome::ready - the caller's own retry loop already keeps
+// flushing whenever it is.
 
 namespace glintfx::platform {
-
-[[nodiscard]] bool flush_write_wait_is_fatal(bounded_wait_outcome outcome) noexcept;
 
 // QUEDA-MOTIVO (ordem de 10/12/2026): uma escrita que falha com EPIPE, e
 // uma espera de escrita que acha a conexão quebrada (poll_failed), não

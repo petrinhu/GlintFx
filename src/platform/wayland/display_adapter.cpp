@@ -252,16 +252,14 @@ gltfx_rslt<void> wayland_display_adapter::drain_pending_and_prepare_read() noexc
 // (zero perdoado, qualquer outro fatal) era ela mesma o defeito - ver
 // flush_retry_policy.hpp's own header comment para a pesquisa externa e
 // os dois defeitos que a decisao nova conserta. WHETHER A TIMEOUT IS
-// FATAL continua sendo flush_retry_policy.hpp's own decision (flush_
-// write_wait_is_fatal()), nunca o julgamento embutido desta funcao, mas
-// agora ela nao recebe mais `budget_ms`: bounded_wait_outcome::timed_out
-// NUNCA e' fatal, para nenhum orcamento - a espera de escrita esgotada e'
-// backpressure normal, transiente, sob carga, perdoada aqui - ok(false),
-// a leitura preparada ja cancelada, o dado nao enviado continuando na
-// fila DENTRO da libwayland (wl_display_flush()'s own manpage contract
-// for EAGAIN: nothing is lost) para a PROXIMA chamada de pump_events()/
-// wait_events() tentar de novo. So' o socket tendo quebrado de verdade
-// (poll_failed) continua fatal.
+// FATAL: nunca e' (flush_retry_policy.hpp), e agora ela nao recebe mais
+// `budget_ms`: bounded_wait_outcome::timed_out NUNCA e' fatal, para
+// nenhum orcamento - a espera de escrita esgotada e' backpressure normal,
+// transiente, sob carga, perdoada aqui - ok(false), a leitura preparada
+// ja cancelada, o dado nao enviado continuando na fila DENTRO da
+// libwayland (wl_display_flush()'s own manpage contract for EAGAIN:
+// nothing is lost) para a PROXIMA chamada de pump_events()/wait_events()
+// tentar de novo. poll_failed nao cancela a leitura (QUEDA-MOTIVO, acima).
 [[nodiscard]] gltfx_rslt<bool>
 wayland_display_adapter::flush_with_retry(std::chrono::steady_clock::time_point deadline) noexcept {
     while (wl_display_flush(m_display) == -1) {
@@ -280,16 +278,11 @@ wayland_display_adapter::flush_with_retry(std::chrono::steady_clock::time_point 
             if (flush_wait_lets_read_decide(outcome)) {
                 return gltfx_rslt<bool>::ok(true);
             }
-            // Budget exhausted (or the socket itself failed) and the
-            // kernel send buffer is still not writable - flush_write_
-            // wait_is_fatal() (flush_retry_policy.hpp) is the ONE place
-            // that now decides whether that means "compositor is not
-            // draining, connection dead" or "transient, try next call".
+            // Budget exhausted and the kernel send buffer is still not
+            // writable: transient backpressure, never fatal by itself
+            // (flush_retry_policy.hpp). The prepared read is canceled and
+            // the unsent data stays queued for the next call.
             wl_display_cancel_read(m_display);
-            if (flush_write_wait_is_fatal(outcome)) {
-                m_fatal = true;
-                return gltfx_rslt<bool>::err(build_connection_failure(m_display));
-            }
             return gltfx_rslt<bool>::ok(false);
         }
     }
@@ -471,7 +464,7 @@ gltfx_rslt<void> wayland_display_adapter::read_queued_incoming() noexcept {
 // flush that used up part of the budget leaves only what remains for
 // the read-side wait - never `timeout_ms` twice over. WL-WRITE-TIMEOUT-
 // NAO-FATAL (TODO.md, 08/09/2026): flush_with_retry no longer needs the
-// RAW `timeout_ms`, only `deadline` - flush_write_wait_is_fatal()
+// RAW `timeout_ms`, only `deadline` - the write-wait policy
 // (flush_retry_policy.hpp) stopped distinguishing a zero-budget call
 // (pump_events()) from a real wait (wait_events()) entirely, so there is
 // nothing left here for the raw budget to answer.

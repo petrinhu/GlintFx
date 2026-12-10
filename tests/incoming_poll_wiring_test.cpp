@@ -669,6 +669,7 @@ GLINTFX_TEST(one_pump_takes_what_arrives_while_it_delivers) {
 
     GLINTFX_CHECK(!pumped.has_error());
     GLINTFX_CHECK(probe.deliveries == 4);
+    wl_proxy_destroy(reinterpret_cast<wl_proxy *>(registry));
 }
 
 // Um servidor que nunca para de mandar não pode segurar o bombeio: o
@@ -693,6 +694,7 @@ GLINTFX_TEST(a_server_that_never_stops_does_not_hold_the_pump) {
 
     GLINTFX_CHECK(!pumped.has_error());
     GLINTFX_CHECK(probe.deliveries == 64);
+    wl_proxy_destroy(reinterpret_cast<wl_proxy *>(registry));
 }
 
 // wait_events() com um evento só responde true e entrega o evento.
@@ -714,6 +716,7 @@ GLINTFX_TEST(wait_events_with_one_event_pending_reports_true) {
     GLINTFX_CHECK(!waited.has_error());
     GLINTFX_CHECK(waited.value());
     GLINTFX_CHECK(probe.deliveries == 1);
+    wl_proxy_destroy(reinterpret_cast<wl_proxy *>(registry));
 }
 
 namespace {

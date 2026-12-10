@@ -245,7 +245,7 @@ pkgconfig_test|windows|nenhum|SEM-PENDENCIA
 bounded_output_wait_test|windows|nenhum|SEM-PENDENCIA
 
 # flush_retry_policy_test (tests/flush_retry_policy_test.cpp, tests/
-# CMakeLists.txt, if(UNIX)) prova flush_write_wait_is_fatal() (src/
+# CMakeLists.txt, if(UNIX)) prova flush_wait_lets_read_decide() (src/
 # platform/wayland/flush_retry_policy.hpp) - o atomo puro que decide,
 # a partir de um bounded_wait_outcome, se um write-wait que NAO
 # resolveu `ready` derruba a conexao (LOOP-RUN fatia 7, conserto pos-

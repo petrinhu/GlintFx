@@ -13606,3 +13606,28 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **O que esta entrada não faz:** não muda o estágio de testes, o `tools/preci.sh`, o texto da guarda nem o rc 1 (SemAlvo). Não afrouxa o GL-40: o zero continua visível, e a linha do resumo diz que o inventário não foi lido.
 - **Evidência:** `tests/tools/seletor_selftest.py` com `caso_lint_sem_inventario` (vermelho antes, com `unrecognized arguments: --sem-inventario`) e `caso_sem_inventario_com_ctest_json`, mais o F2 inalterado.
 - **Origem:** lint do PR #47, run 48386289441 (job 148597971530). Proposta em `.trabalho/w9b/todo-sync-logs/lint-47-proposta.md`.
+
+## 10/12/2026 - 11:01 | K0 fechada (10 de 10) e conserto do foco em WM_ACTIVATE no primeiro commit do WIN-INPUT (D-WP1-0428 e 0429)
+
+### D-WP1-0428 - O teste do Wayland injeta tecla e ponteiro pelo fake_input do KWin, dentro do container, com XML mínimo nosso
+
+- **Quem decidiu:** o CTO, com a sonda K0 (quarta rodada, seção 3 do diagnóstico da K0). Registrado pelo main.
+- **Escolha:** a sonda K0 fecha. Um programa que fala `org_kde_kwin_fake_input` (versão 6) injeta tecla 30 e botão 272, movimento absoluto e relativo, e roda, e o cliente nosso (janela de 400 x 300, `wl_keyboard`, `wl_pointer`) recebe tudo com o código e o deslocamento enviados. O XML do protocolo é mínimo e nosso (`protocols/fake-input-min.xml`), sem pacote novo na imagem (GL-04). A injeção é feita no socket interno do compositor, sem o relé, e dentro do container `ci_udmabuf`, com `check_isolation.sh` provado antes de qualquer interação. O programa de teste não tem trava própria que recuse rodar fora do container: a trava é o portão de isolamento, rodado antes da sonda (GL-09), e fica registrada assim.
+- **Prova:** 10 de 10 rodadas (rodadas 5 a 14, mesmo container, sem `WAYLAND_DEBUG`): `key=YES`, `pointer=YES` no centro (512,384) de uma tela de 1024 x 768, e `seen=YES`. A diferença entre os dois movimentos absolutos é (10, 5), e o relativo dá o mesmo. A ordem na rodada 4: `pointer_enter`, `keyboard_enter`, botão e eixo por último. A ressalva das capacidades antes do `authenticate` ficou explicada como defeito da sonda, que imprimia depois de uma só ida e volta. Logs fora do repositório, em `.trabalho/w9/sondas/k0-log/rodada-4-14/`.
+- **Não medido, e fica declarado:**
+  - teclado que aparece depois da abertura: no container ele nasce com o assento, então esse caso se prova no tratador e fica como ausência declarada;
+  - o KWin das outras imagens (5.27 do Ubuntu 24.04 e do Rocky 9, 6.3 do Debian 13): cada imagem nova repete a K0 antes de contar como prova;
+  - o relé com a injeção ligada: a K0 não passou por ele; o relé continua sendo do lado de cá, e o plano C não é usado.
+- **Alternativas recusadas:** o plano B (arquivo `.desktop` dentro da imagem), que só entraria se a K0 falhasse; o plano C (inserir eventos pelo relé), que daria só um seam.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é um teste; o protocolo é o do KWin 6, e o XML mínimo pode voltar a ser só lido.
+
+### D-WP1-0429 - O conserto do foco em WM_ACTIVATE entra no primeiro commit do WIN-INPUT, marcado como inferência até o CI confirmar
+
+- **Quem decidiu:** o CTO, na ordem do WIN-INPUT (`.trabalho/w9/ordem-win-input.md`, seção 1.1). Registrado pelo main.
+- **Escolha:** o conserto do foco entra no commit 1 do WIN-INPUT, e não num commit à parte: em `WM_ACTIVATE`, quando a janela ativa, não está minimizada e o `hwnd` está vivo, chamar `SetFocus(hwnd)`. O teste vermelho é `an_activated_window_gets_the_keyboard_focus`. Os testes atuais passam `hwnd` nulo e não mudam.
+- **Fato lido:** `window_message_route.cpp` trata `WM_ACTIVATE` e não deixa a mensagem chegar ao `DefWindowProcW`. A Microsoft diz que o `DefWindowProc`, numa ativação sem minimizar, põe o foco do teclado na janela ([WM_ACTIVATE](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-activate)).
+- **Inferência, não medida:** por isso a janela de hoje não deve receber o teclado, e nenhuma tecla chegaria. A W0 não viu isso porque a janela da sonda deixava a mensagem passar. Isto é inferência até o CI confirmar: a marca "confirmado" só vai ao registro depois da execução verde do commit 1 no Windows.
+- **Alternativas recusadas:** um commit à parte antes do WIN-INPUT, que separaria a costura do foco da ligação que a usa, e deixaria um estado sem teste.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é uma linha no tratador e um teste.

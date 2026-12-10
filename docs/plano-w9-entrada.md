@@ -457,7 +457,7 @@ A biblioteca de cursor do Wayland não entra, então a fronteira da GL-07 não �
 
 | Risco | Efeito | Resposta |
 |---|---|---|
-| O KWin da imagem recusa a entrada falsa | sem prova de ponta a ponta no Linux | K0 vem primeiro; planos B e C |
+| ~~O KWin da imagem recusa a entrada falsa~~ **não aconteceu (K0, 10/12/2026: 10 de 10 rodadas, tecla e ponteiro no centro)** | | |
 | ~~`SendInput` não chega no executor do GitHub~~ **não aconteceu (W0)** | | |
 | Containerfile com lista de fontes à mão | a construção da imagem quebra tarde | a fachada só é ligada na parte A da última entrega, por um agente; o portão de ligação local roda antes do envio |
 | Teclado virtual ou remoto com mapa arbitrário | tecla física errada no Wayland | limite declarado no cabeçalho; resolve-se com o parser, na W11c |

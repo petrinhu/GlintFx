@@ -429,3 +429,26 @@ GLINTFX_TEST(a_button_above_32_is_neither_down_nor_counted) {
     GLINTFX_CHECK(!step.button_is_down(raw_enum<gltfx_mouse_button>(40)));
     GLINTFX_CHECK(step.button_presses(raw_enum<gltfx_mouse_button>(40)) == 0);
 }
+
+GLINTFX_TEST(a_canceled_release_carries_the_modifiers_still_held) {
+    input_step step;
+    step.apply(key(input_fact_kind::key_pressed, gltfx_physical_key::left_shift));
+    step.apply(key(input_fact_kind::key_pressed, gltfx_physical_key::letter_a));
+    step.apply(plain(input_fact_kind::focus_lost));
+    step.close(gltfx_time_point{1});
+    std::uint8_t letter_a_bits = 0xFF;
+    std::uint8_t shift_bits = 0xFF;
+    for (const gltfx_input_event &event : step.events()) {
+        if (event.kind != gltfx_input_event_kind::key_released) {
+            continue;
+        }
+        if (event.physical_key == gltfx_physical_key::letter_a) {
+            letter_a_bits = event.held_modifier_keys;
+        }
+        if (event.physical_key == gltfx_physical_key::left_shift) {
+            shift_bits = event.held_modifier_keys;
+        }
+    }
+    GLINTFX_CHECK(letter_a_bits == 0x02);
+    GLINTFX_CHECK(shift_bits == 0x00);
+}

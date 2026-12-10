@@ -113,3 +113,25 @@ GLINTFX_TEST(a_focus_loss_stops_the_repeat) {
     window.close_step(gltfx_time_point{700 * k_millisecond});
     GLINTFX_CHECK(window.step().key_repeats(glintfx::evdev_key_to_physical(k_evdev_a)) == 0);
 }
+
+GLINTFX_TEST(releasing_another_unnamed_key_does_not_stop_the_repeat) {
+    // Codes 500 and 501 have no physical key: both are unknown, and only their native codes
+    // tell them apart. The repeat is for the last pressed (501); releasing 500 leaves it alone.
+    constexpr std::uint32_t k_unnamed_a = 500;
+    constexpr std::uint32_t k_unnamed_b = 501;
+    window_state state;
+    wayland_window_input window(state);
+    window.configure_repeat(k_rate, gltfx_duration{k_delay_ms * k_millisecond});
+    window.apply(key_fact(input_fact_kind::key_pressed, k_unnamed_a, 0));
+    window.apply(key_fact(input_fact_kind::key_pressed, k_unnamed_b, 10));
+    window.apply(key_fact(input_fact_kind::key_released, k_unnamed_a, 20));
+    window.close_step(gltfx_time_point{700 * k_millisecond});
+    bool repeated_b = false;
+    for (const auto &event : window.step().events()) {
+        if (event.kind == glintfx::gltfx_input_event_kind::key_repeated &&
+            event.native_code == k_unnamed_b) {
+            repeated_b = true;
+        }
+    }
+    GLINTFX_CHECK(repeated_b);
+}

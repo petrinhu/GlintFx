@@ -3,8 +3,6 @@
 
 #include <cstdint>
 
-#include "platform/input/physical_key_modifiers.hpp"
-
 // platform/wayland/window_input.cpp - see the header. The size ratio is computed in float from
 // the two window sizes; a zero logical size gives the identity, so a window that has not been
 // configured yet reports logical positions as pixel positions.
@@ -36,9 +34,7 @@ void wayland_window_input::feed_repeat(const input_fact &fact) noexcept {
     if (fact.kind != input_fact_kind::key_pressed) {
         return;
     }
-    if (modifier_bit(fact.key).has_value()) {
-        return; // the repeat schedule ignores modifiers too; this keeps the intent explicit
-    }
+    // The schedule ignores modifiers and tells keys apart by their whole code (same_key).
     m_repeat.key_pressed(slot_of(fact), fact.received_at);
     m_repeating = slot_of(fact);
 }
@@ -53,9 +49,9 @@ void wayland_window_input::stop_repeat() noexcept {
 void wayland_window_input::apply(const input_fact &fact) noexcept {
     input_fact placed = fact;
     placed.pixel_position = pixel_of(fact.logical_position);
-    if (fact.kind == input_fact_kind::key_released && m_repeating.has_value() &&
-        m_repeating->key == fact.key) {
-        stop_repeat();
+    if (fact.kind == input_fact_kind::key_released) {
+        m_repeat.key_released(
+            slot_of(fact)); // compares the whole key: another key leaves it running
     }
     if (fact.kind == input_fact_kind::focus_lost) {
         stop_repeat();

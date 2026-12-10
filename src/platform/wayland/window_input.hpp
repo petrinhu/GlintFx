@@ -39,7 +39,7 @@ class wayland_window_input {
     const window_state &m_state;
     input_step m_step;
     key_repeat_schedule m_repeat;
-    std::optional<key_slot> m_repeating; // the non-modifier key the repeat is for, if any
+    std::optional<key_slot> m_repeating; // the last key pressed: what a focus loss stops
 };
 
 } // namespace glintfx::platform

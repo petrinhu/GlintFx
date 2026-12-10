@@ -13521,7 +13521,7 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Porta de mão única:** não. A opção é reversível: o custo de tirar é apagar a linha e a opção.
 - **Conferência:** uma linha nova em `TODO.md`, com dez células, depois de `INPUT-KEY-LOGICAL`. O ID não existia em nenhum ramo local ou remoto, e `D-WP1-0417` não aparecia em nenhum `DECISOES_AUTONOMAS.md` dos ramos.
 
-## 10/12/2026 - 09:13 | Plano da entrada, seções 9 a 11: D-ENT-09 a D-ENT-13 gravadas; M3 e M16 esperam o líder (D-WP1-0418 a 0422)
+## 10/12/2026 - 09:13 | Plano da entrada, seções 9 a 11: D-ENT-09 a D-ENT-13 gravadas (D-WP1-0418 a 0422); M3 e M16 registradas em 10/12/2026, 10:03 (D-WP1-0423 e 0424)
 
 ### D-WP1-0418 - D-ENT-09: as nove respostas da seção 9.1 do plano
 
@@ -13558,9 +13558,17 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Alternativa recusada:** rodar o CI inteiro por uma sonda.
 - **Reverter:** barato.
 
-### Espera o líder: M3 e M16 (não registradas como decididas)
+### D-WP1-0423 - M3: os cinco primeiros botões do mouse ganham nome, com a mesma numeração
 
-- **Estado:** pendente. Nenhum número D-WP1 foi dado a elas.
-- **Motivo:** mudam a letra da E4, que o líder ratificou em bloco em 24/09/2026. M3 troca o botão "inteiro" por um tipo com a mesma numeração (com `side_1` e `side_2` no lugar de `back` e `forward`). M16 troca "não sei quantos botões há" pela recusa `unsupported` no Wayland.
-- **Plano, seção 11.5:** o plano diz que o main registra isso sozinho. Aqui não: a resposta é do líder.
-- **Próximo passo:** o líder responde M3 e M16; a resposta vira decisão com número próprio.
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 10:03, com a frase verbatim *"Pode mudar (Recomendado)"*. Ratifica a emenda à E4 (ratificada em 24/09/2026).
+- **Escolha:** os cinco primeiros botões do mouse ganham nome, com a mesma numeração. Substitui a forma "inteiro" da E4. Mesmo sentido nos dois sistemas: 1 a 5. `back` e `forward` viram `side_1` e `side_2`.
+- **Alternativa recusada:** manter o botão como inteiro solto, sem nome.
+- **Reverter:** barato, porque é só a letra do tipo; a numeração não muda.
+
+### D-WP1-0424 - M16: "quantos botões há" responde unsupported onde o sistema não informa
+
+- **Quem decidiu:** o líder, na mesma pergunta de 10/12/2026, 10:03, com a mesma frase verbatim *"Pode mudar (Recomendado)"*. Emenda à E4 (ratificada em 24/09/2026).
+- **Escolha:** a pergunta "quantos botões há" responde `unsupported` onde o sistema não informa, como no Linux. No Windows, 0 segue sendo "sem mouse".
+- **Alternativa recusada:** responder 0 quando o sistema não informa, o que confundiria "sem mouse" com "não sei".
+- **Reverter:** barato.
+- **Fato, não decisão:** a moldura (G9) foi decidida no mesmo trecho do líder, mas é registrada pela sessão da #46, não aqui.

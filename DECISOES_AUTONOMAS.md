@@ -13689,3 +13689,17 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **TODO:** citada em GP-EVDEV e GP-MAP.
 - **Porta de mão única:** não.
 - **Reverter:** barato, é uma frase de exceção na GL-36 e nas duas linhas.
+
+### D-WP1-0435 - Entrada: duas opções de jogo na W11c, a trava de ponteiro no KDE e as recusas do filtro de aparelho
+
+- **Quem decidiu:** o líder, em 10/12/2026, às 13:57, por mensagem, verbatim: "Anote esses dois na lista". As recusas abaixo são recomendação do main, que o líder não contestou; não são ordem dele.
+- **Escolha:** dois itens novos na W11c, `INPUT-OPPOSITE-DIRECTIONS` e `INPUT-BUFFERED-PRESS`, ambos com pré-requisito `INPUT-ACTIONS`, opções do jogo e desligadas por padrão. Nenhuma das duas fatias se abre agora. `POINTER-LOCK` e `POINTER-CURSOR-CHOICE` ganham a prova do caso "sacudir" no KDE.
+- **Recusado como filtro da biblioteca (recomendação do main, não contestada pelo líder):**
+  - descartar no Windows o aparelho nulo: a Microsoft documenta que touchpad de precisão chega assim;
+  - ignorar aparelho virtual no Linux: prejudica acessibilidade, e o exemplo oficial do kernel já se declara USB;
+  - aceitar só o primeiro aperto por passo: contraria a GL-35;
+  - intervalo mínimo entre descer e subir: perde toque curto (I4);
+  - punir ritmo regular: pode atingir quem usa controle adaptado.
+- **TODO:** `INPUT-OPPOSITE-DIRECTIONS`, `INPUT-BUFFERED-PRESS`, `POINTER-LOCK`, `POINTER-CURSOR-CHOICE`.
+- **Porta de mão única:** não.
+- **Reverter:** barato, são as duas linhas novas e as frases acrescentadas.

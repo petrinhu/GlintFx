@@ -15,7 +15,8 @@
 #   R3  o job cachyos-repo-gerar tem exatamente um upload-artifact, e ele sobe
 #       so' a pasta publicar/;
 #   R4  nenhum passo publica imagem ou release (docker push, docker commit,
-#       docker save, ghcr.io, gh release, action-gh-release);
+#       docker save, gh release, action-gh-release). ghcr.io so' aparece na
+#       chave `imagem:` da matriz, por digest do projeto (recorte da F2);
 #   R5  piso (GL-40): ha job gerador, ha upload-artifact varrido, e cada passo
 #       varrido e' contado na saida. Zero varredura reprova.
 #
@@ -30,8 +31,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 CI_YML = REPO / ".github" / "workflows" / "ci.yml"
 JOB_GERADOR = "cachyos-repo-gerar"
-PROIBIDOS_IMAGEM = ("docker push", "docker commit", "docker save", "ghcr.io",
+PROIBIDOS_IMAGEM = ("docker push", "docker commit", "docker save",
                     "gh release", "action-gh-release")
+# R4, recorte (F2 da imagem pronta): o ghcr.io so' aparece na chave `imagem:` da matriz,
+# com 12 espacos de recuo (como as outras chaves `imagem:` do ci.yml), e so' por digest
+# do proprio projeto. Puxar a imagem pelo digest nao e' publicar; tag, outro dono e
+# ghcr.io num passo continuam reprovados.
+IMAGEM_PULL_PERMITIDA = re.compile(
+    r"^ {12}imagem: ghcr\.io/petrinhu/glintfx-ci-ubuntu@sha256:[0-9a-f]{64}\s*$")
 PROIBIDOS_CACHE = ("pacman", "/var/cache", "glintfx-onda", "cachyos")
 PROIBIDOS_UPLOAD = ("pacman", "/var/cache", "trabalho/", "/ala", "/pkgs", "/cache/", "glintfx-onda")
 
@@ -106,6 +113,9 @@ def varrer(texto):
         for i, l in enumerate(linhas):
             if p in l.lower() and not l.lstrip().startswith("#"):
                 erros.append(f"R4 linha {i + 1}: '{p}' publica imagem ou release (parecer CLO 7.2)")
+    for i, l in enumerate(linhas):
+        if "ghcr.io" in l.lower() and not l.lstrip().startswith("#") and not IMAGEM_PULL_PERMITIDA.match(l):
+            erros.append(f"R4 linha {i + 1}: 'ghcr.io' fora da chave imagem: da matriz por digest do projeto (parecer CLO 7.2)")
 
     if n_upload == 0:
         erros.append("R5: nenhum upload-artifact varrido (piso, GL-40)")
@@ -158,6 +168,22 @@ def _autoteste():
     controle("negativo R3: gerador sobe a pasta inteira", base.replace("saida/publicar/", "saida/"), True)
     controle("negativo R4: docker push no ci", base + "      - run: docker push ghcr.io/x/y\n", True)
     controle("negativo R4: gh release", base + "      - run: gh release create v1\n", True)
+    # R4 (recorte, D-WP1-0406 nao; ver o commit): a chave imagem: da matriz pode apontar
+    # para a imagem do proprio projeto, SO' por digest. Tag, outro dono e ghcr.io num passo
+    # continuam reprovados.
+    img_ok = "ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:" + "a" * 64
+    controle("positivo R4: imagem da matriz por digest do proprio projeto passa",
+             base + "            imagem: " + img_ok + "\n", False)
+    controle("negativo R4: imagem da matriz com tag e digest",
+             base + "            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu:onda-x@sha256:" + "a" * 64 + "\n", True)
+    controle("negativo R4: imagem da matriz so' por tag",
+             base + "            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu:latest\n", True)
+    controle("negativo R4: imagem da matriz de outro dono",
+             base + "            imagem: ghcr.io/outro/x@sha256:" + "a" * 64 + "\n", True)
+    controle("negativo R4: digest com 63 digitos",
+             base + "            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:" + "a" * 63 + "\n", True)
+    controle("negativo R4: ghcr.io num passo run, mesmo com digest do projeto",
+             base + "      - run: docker pull " + img_ok + "\n", True)
     controle("negativo R5: sem nenhum upload", base.replace("uses: actions/upload-artifact@v7", "uses: actions/checkout@v4"), True)
     controle("negativo R3: sem job gerador", base.replace("  cachyos-repo-gerar:", "  outro:"), True)
 

@@ -41,11 +41,16 @@ COPY tests/tools/check_wave_manifest.py /opt/glintfx-ci/tests/tools/check_wave_m
 # a construcao falha alto, e nao a rodada de PR.
 RUN GITHUB_ENV=/dev/null bash /opt/glintfx-ci/tools/ci/env/ubuntu.sh
 
+# SOURCES.md: onde esta a fonte de cada pacote (snapshot da mesma data). A RUN
+# final confere que ele cita a onda desta imagem.
+COPY tools/ci/imagem/ubuntu/SOURCES.md /usr/share/doc/glintfx-ci/SOURCES.md
+
 # A marca e a lista da imagem. O apt continua com os indices de
 # /var/lib/apt/lists, que a guarda de conteudo da imagem pronta precisa.
 RUN set -eu; \
     test -n "${DOCKERFILE_SHA}" || { echo "FALHOU: DOCKERFILE_SHA vazio (GL-40)" >&2; exit 1; }; \
     . /opt/glintfx-ci/tools/ci/wave-stamp.env; \
+    grep -q "$ONDA_STAMP" /usr/share/doc/glintfx-ci/SOURCES.md || { echo "FALHOU: SOURCES.md nao cita a onda $ONDA_STAMP (GL-40)" >&2; exit 1; }; \
     mkdir -p /etc/glintfx-ci; \
     sh_sha="$(sha256sum /opt/glintfx-ci/tools/ci/env/ubuntu.sh | cut -c1-64)"; \
     manifesto_sha="$(sha256sum /opt/glintfx-ci/tools/ci/wave-manifest/ubuntu.txt | cut -c1-64)"; \

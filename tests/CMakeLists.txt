@@ -3448,7 +3448,30 @@ if(WIN32)
 
     # WIN-INPUT atoms 5-8 (ordem-win-input.md §1.2): the pure tests run anywhere with no
     # window; the window-level M case needs a display and runs serially.
-    set(input_window_sources
+    foreach(input_atom_test IN ITEMS keys_down_before_focus_test missed_key_release_test window_keyboard_test window_input_test)
+        glintfx_add_test(${input_atom_test})
+        target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+        target_sources(${input_atom_test} PRIVATE
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        )
+        target_link_libraries(${input_atom_test} PRIVATE user32)
+    endforeach()
+
+    glintfx_add_test(window_input_window_test)
+    target_include_directories(window_input_window_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_input_window_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
@@ -3462,18 +3485,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
-    )
-    foreach(input_atom_test IN ITEMS keys_down_before_focus_test missed_key_release_test window_keyboard_test window_input_test)
-        glintfx_add_test(${input_atom_test})
-        target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
-        target_sources(${input_atom_test} PRIVATE ${input_window_sources})
-        target_link_libraries(${input_atom_test} PRIVATE user32)
-    endforeach()
-
-    glintfx_add_test(window_input_window_test)
-    target_include_directories(window_input_window_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(window_input_window_test PRIVATE
-        ${input_window_sources}
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
@@ -3490,7 +3501,19 @@ if(WIN32)
     glintfx_add_test(win32_keyboard_sendinput_test)
     target_include_directories(win32_keyboard_sendinput_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_keyboard_sendinput_test PRIVATE
-        ${input_window_sources}
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"

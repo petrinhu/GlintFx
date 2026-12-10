@@ -133,7 +133,7 @@ std::uint32_t input_step::key_repeats(gltfx_physical_key key) const noexcept {
 }
 
 bool input_step::key_is_down(gltfx_physical_key key) const noexcept {
-    return m_published_held.is_down(key_slot{key, 0});
+    return is_counted_key(key) && m_published_held.is_down(key_slot{key, 0});
 }
 
 std::uint32_t input_step::button_presses(gltfx_mouse_button button) const noexcept {
@@ -152,7 +152,7 @@ std::uint32_t input_step::button_canceled_releases(gltfx_mouse_button button) co
 }
 
 bool input_step::button_is_down(gltfx_mouse_button button) const noexcept {
-    return m_published_held.is_down(button_slot{button, 0});
+    return is_counted_button(button) && m_published_held.is_down(button_slot{button, 0});
 }
 
 gltfx_vec2_screen input_step::mouse_pixel_position() const noexcept { return m_published_pixel; }
@@ -185,7 +185,9 @@ event_draft input_step::stamp(const input_fact &fact) const noexcept {
     draft.kind = event_kind_of(fact.kind);
     draft.physical_key = fact.key;
     draft.mouse_button = fact.button;
-    draft.held_modifier_keys = m_held.modifier_bits();
+    // A canceled release keeps the bits the fact carries: the state at its own moment in the batch,
+    // not the state at the end of the step.
+    draft.held_modifier_keys = fact.canceled ? fact.modifier_bits : m_held.modifier_bits();
     draft.canceled = fact.canceled;
     draft.native_code = fact.native_code;
     draft.mouse_pixel_position = m_mouse_pixel;

@@ -110,7 +110,6 @@ void window_keyboard::deliver(input_fact_kind kind, key_slot slot, gltfx_time_po
     fact.kind = kind;
     fact.key = slot.key;
     fact.native_code = slot.native_code;
-    fact.modifier_bits = held_modifier_bits(m_sources.keys);
     fact.received_at = now;
     fact.canceled = false;
     m_step.apply(fact);

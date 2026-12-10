@@ -46,7 +46,14 @@ class missed_key_release {
         int virtual_key = 0;
         std::uint32_t native_code = 0;
     };
-    std::array<entry, 256> m_entries{};
+
+    // A named key is found by its physical key. A key the layout does not name is found by its
+    // native code (0 to 0x2FF), as held_inputs does: two unnamed keys must not share one slot.
+    [[nodiscard]] const entry *find(key_slot slot) const noexcept;
+    [[nodiscard]] entry *find_mutable(key_slot slot) noexcept;
+
+    std::array<entry, 256> m_named{};
+    std::array<entry, 0x300> m_unnamed{};
 };
 
 } // namespace glintfx::platform

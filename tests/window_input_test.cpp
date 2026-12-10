@@ -107,4 +107,19 @@ GLINTFX_TEST(alt_alone_is_consumed_and_alt_space_is_not) {
     GLINTFX_CHECK(!route.handle(route.context, message(WM_SYSCOMMAND, SC_KEYMENU, ' '), out));
 }
 
+GLINTFX_TEST(a_focus_loss_without_a_gain_is_no_fact) {
+    // WM_KILLFOCUS with no focus gained before it (the window never had the focus) is no fact.
+    fake_keyboard keyboard{};
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    window_input input{sources_for(keys)};
+    const win32_input_route route = input.route();
+
+    LRESULT out = 1;
+    GLINTFX_CHECK(route.handle(route.context, message(WM_KILLFOCUS, 0, 0), out));
+    input.close_step(gltfx_time_point{});
+    for (const auto &event : input.step().events()) {
+        GLINTFX_CHECK(event.kind != glintfx::gltfx_input_event_kind::focus_lost);
+    }
+}
+
 #endif // defined(_WIN32)

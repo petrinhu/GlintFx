@@ -27,6 +27,11 @@ bool window_input::route_handle(void *context, const win32_window_message &messa
         return true;
     }
     if (message.msg == WM_KILLFOCUS) {
+        // A focus loss with no focus gained before it is no fact (the window never had it).
+        if (!self->m_has_focus) {
+            out_result = 0;
+            return true;
+        }
         self->m_has_focus = false;
     }
     const bool consumed = self->m_keyboard.handle(message, gltfx_now());

@@ -105,4 +105,21 @@ GLINTFX_TEST(silent_scope_leaves_an_ordinary_key_alone) {
     GLINTFX_CHECK(missed.is_held(slot(gltfx_physical_key::letter_a, 0x1E)));
 }
 
+GLINTFX_TEST(two_unnamed_keys_held_together_both_come_up) {
+    // Two keys the layout does not name: they must not share one slot. Each is told apart by
+    // its native code (0 to 0x2FF), as held_inputs does.
+    missed_key_release missed;
+    missed.key_pressed(slot(gltfx_physical_key::unknown, 0x241), 0x41);
+    missed.key_pressed(slot(gltfx_physical_key::unknown, 0x242), 0x42);
+    GLINTFX_CHECK(missed.is_held(slot(gltfx_physical_key::unknown, 0x241)));
+    GLINTFX_CHECK(missed.is_held(slot(gltfx_physical_key::unknown, 0x242)));
+
+    fake_keyboard keyboard{}; // both are up now
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    std::array<key_slot, 8> out{};
+    GLINTFX_CHECK_EQ(missed.take(keys, missed_key_scope::every_key, out), 2U);
+    GLINTFX_CHECK(!missed.is_held(slot(gltfx_physical_key::unknown, 0x241)));
+    GLINTFX_CHECK(!missed.is_held(slot(gltfx_physical_key::unknown, 0x242)));
+}
+
 #endif // defined(_WIN32)

@@ -150,4 +150,67 @@ GLINTFX_TEST(print_screen_release_alone_gives_press_and_release) {
     GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::print_screen_key), 1U);
 }
 
+GLINTFX_TEST(both_shifts_released_give_two_releases) {
+    fake_keyboard keyboard{};
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    input_step step;
+    window_keyboard handler{step, sources_for(keys)};
+
+    GLINTFX_CHECK(handler.handle(message(WM_KEYDOWN, VK_LSHIFT, key_lparam(0x2A, false, false)),
+                                 gltfx_time_point{}));
+    GLINTFX_CHECK(handler.handle(message(WM_KEYDOWN, VK_RSHIFT, key_lparam(0x36, false, false)),
+                                 gltfx_time_point{}));
+    GLINTFX_CHECK(handler.handle(message(WM_KEYUP, VK_LSHIFT, key_lparam(0x2A, false, false)),
+                                 gltfx_time_point{}));
+    GLINTFX_CHECK(handler.handle(message(WM_KEYUP, VK_RSHIFT, key_lparam(0x36, false, false)),
+                                 gltfx_time_point{}));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::left_shift), 1U);
+    GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::right_shift), 1U);
+}
+
+GLINTFX_TEST(a_super_release_taken_by_the_system_is_recovered) {
+    // The Win key's release went to another window: the step close recovers it (silent key).
+    fake_keyboard keyboard{};
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    input_step step;
+    window_keyboard handler{step, sources_for(keys)};
+
+    GLINTFX_CHECK(handler.handle(message(WM_KEYDOWN, VK_LWIN, key_lparam(0x5B, true, false)),
+                                 gltfx_time_point{}));
+    keyboard.down[VK_LWIN] = false;
+    handler.before_step_close(gltfx_time_point{});
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::left_super), 1U);
+}
+
+GLINTFX_TEST(print_screen_with_both_messages_gives_one_press) {
+    // When the system sends both the press and the release, the press is counted once.
+    fake_keyboard keyboard{};
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    input_step step;
+    window_keyboard handler{step, sources_for(keys)};
+
+    GLINTFX_CHECK(handler.handle(message(WM_KEYDOWN, VK_SNAPSHOT, key_lparam(0x37, true, false)),
+                                 gltfx_time_point{}));
+    GLINTFX_CHECK(handler.handle(message(WM_KEYUP, VK_SNAPSHOT, key_lparam(0x37, true, false)),
+                                 gltfx_time_point{}));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK_EQ(step.key_presses(gltfx_physical_key::print_screen_key), 1U);
+    GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::print_screen_key), 1U);
+}
+
+GLINTFX_TEST(language_keys_release_alone_gives_press_and_release) {
+    fake_keyboard keyboard{};
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    input_step step;
+    window_keyboard handler{step, sources_for(keys)};
+
+    GLINTFX_CHECK(handler.handle(message(WM_KEYUP, VK_KANA, key_lparam(0xF2, false, false)),
+                                 gltfx_time_point{}));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK_EQ(step.key_presses(gltfx_physical_key::language_1), 1U);
+    GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::language_1), 1U);
+}
+
 #endif // defined(_WIN32)

@@ -160,4 +160,49 @@ GLINTFX_TEST(a_release_is_never_a_repeat) {
     GLINTFX_CHECK(!up.repeated);
 }
 
+static UINT fake_arrow_map(UINT code, UINT map_type) noexcept {
+    // The zero scan code of the left arrow: MAPVK_VK_TO_VSC_EX gives the extended 0xE04B.
+    if (code == VK_LEFT && map_type == 4) {
+        return 0xE04B;
+    }
+    return 0;
+}
+
+static UINT no_map(UINT, UINT) noexcept { return 0; }
+
+GLINTFX_TEST(an_arrow_with_a_zero_scan_code_is_the_arrow_and_not_the_keypad) {
+    const key_message arrow = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, VK_LEFT, key_lparam(0, false, false)), &fake_arrow_map);
+    GLINTFX_CHECK(arrow.key == glintfx::gltfx_physical_key::arrow_left);
+}
+
+GLINTFX_TEST(two_untranslated_keys_are_told_apart) {
+    // No map translates them: each is unknown, with its own native code (0x200 + virtual key).
+    const key_message first = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, 0x41, key_lparam(0, false, false)), &no_map);
+    const key_message second = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, 0x42, key_lparam(0, false, false)), &no_map);
+    GLINTFX_CHECK(first.key == glintfx::gltfx_physical_key::unknown);
+    GLINTFX_CHECK(second.key == glintfx::gltfx_physical_key::unknown);
+    GLINTFX_CHECK(first.native_code != second.native_code);
+}
+
+GLINTFX_TEST(enter_and_keypad_enter_are_different_keys) {
+    const key_message enter = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, VK_RETURN, key_lparam(0x1C, false, false)), &no_map);
+    const key_message keypad = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, VK_RETURN, key_lparam(0x1C, true, false)), &no_map);
+    GLINTFX_CHECK(enter.key == glintfx::gltfx_physical_key::enter_key);
+    GLINTFX_CHECK(keypad.key == glintfx::gltfx_physical_key::keypad_enter);
+}
+
+GLINTFX_TEST(left_and_right_shift_are_different_keys) {
+    const key_message left = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, VK_SHIFT, key_lparam(0x2A, false, false)), &no_map);
+    const key_message right = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, VK_SHIFT, key_lparam(0x36, false, false)), &no_map);
+    GLINTFX_CHECK(left.key == glintfx::gltfx_physical_key::left_shift);
+    GLINTFX_CHECK(right.key == glintfx::gltfx_physical_key::right_shift);
+}
+
 #endif // defined(_WIN32)

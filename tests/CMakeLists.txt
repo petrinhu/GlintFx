@@ -3485,6 +3485,23 @@ if(WIN32)
     target_link_libraries(window_input_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(window_input_window_test PROPERTIES RUN_SERIAL TRUE)
 
+    # WIN-INPUT commit 6: the SendInput keyboard test. Rule 5 of the order (RUN_SERIAL): focus,
+    # keyboard and mouse are one thing on the runner. Only the Windows CI runs it.
+    glintfx_add_test(win32_keyboard_sendinput_test)
+    target_include_directories(win32_keyboard_sendinput_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_keyboard_sendinput_test PRIVATE
+        ${input_window_sources}
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_keyboard_sendinput_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_keyboard_sendinput_test PROPERTIES RUN_SERIAL TRUE)
+
     # Sec. 5 risk 6 of the plan ("WM_CLOSE devolvido a DefWindowProc"):
     # a REAL window (windows-latest runner, the same interactive window
     # station win32_display_connect_test.cpp already proves), a REAL

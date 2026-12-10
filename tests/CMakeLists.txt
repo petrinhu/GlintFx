@@ -3160,6 +3160,30 @@ if(UNIX)
     target_link_directories(seat_adapter_listener_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
     target_link_libraries(seat_adapter_listener_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
     target_compile_options(seat_adapter_listener_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-KEYBOARD atom 1 (ordem-wl-entrada.md section 2.1): the seat's
+    # version 8 bind and its change route. Same link set as
+    # seat_adapter_listener_test above, which it shares a .cpp with.
+    glintfx_add_test(wayland_seat_route_test)
+    target_include_directories(wayland_seat_route_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src"
+        ${GlintfxWaylandClient_INCLUDE_DIRS}
+    )
+    target_sources(wayland_seat_route_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+    )
+    target_link_directories(wayland_seat_route_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_seat_route_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_seat_route_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows

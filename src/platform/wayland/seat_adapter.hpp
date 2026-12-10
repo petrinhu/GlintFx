@@ -38,6 +38,15 @@ namespace glintfx::platform {
 
 class wayland_display_adapter;
 
+// The one function a seat tells when its capabilities change (WL-KEYBOARD atom
+// 1). Empty by default: a seat with no route reports nothing, and the adapter
+// still keeps its own capabilities() up to date. The function is noexcept
+// because it runs from libwayland's C dispatch (GL-22).
+struct seat_change_route {
+    void *context = nullptr;
+    void (*changed)(void *context, const seat_capabilities &capabilities) noexcept = nullptr;
+};
+
 // GODS_LAWS.md GL-19 armadilha 2 ("porta gorda"), same reasoning
 // wayland_shell_adapter/wayland_window_adapter already document: this
 // class takes a wayland_display_adapter& directly, not the
@@ -45,6 +54,11 @@ class wayland_display_adapter;
 // (D-W5-10) is W-D', a slice this fatia does not depend on.
 class wayland_seat_adapter {
   public:
+    // The wl_seat version this adapter asks for. Version 8 carries
+    // wl_pointer.axis_value120; a compositor offering less is served at its own
+    // version, through the bind clamp (see open()).
+    static constexpr std::uint32_t k_seat_version = 8;
+
     // Starts CLOSED (m_seat null) - is_open() reports false until
     // open() succeeds, same shape every other adapter in this
     // directory already has.
@@ -109,6 +123,13 @@ class wayland_seat_adapter {
 
     [[nodiscard]] bool is_open() const noexcept { return m_seat != nullptr; }
 
+    // The raw wl_seat proxy for the adapters that build on it (keyboard, pointer).
+    // Null while closed. It stays owned by this adapter: never destroy it.
+    [[nodiscard]] wl_seat *native_seat() const noexcept { return m_seat; }
+
+    // Replaces the change route. Setting an empty route turns notices off.
+    void set_change_route(seat_change_route route) noexcept { m_route = route; }
+
     // D-W5-2's own shape, applied to the seat the same way window_
     // state.hpp already applies it to the window: consultable state,
     // never an event queue. Survives close() unlike m_seat itself -
@@ -158,6 +179,7 @@ class wayland_seat_adapter {
     seat_capabilities m_capabilities;
     std::string m_name;
     std::uint64_t m_last_change = 0;
+    seat_change_route m_route;
 };
 
 } // namespace glintfx::platform

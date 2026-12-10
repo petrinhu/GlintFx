@@ -5,6 +5,13 @@
 
 #include <new>
 
+// The seat asks for protocol version 8 (wl_pointer.axis_value120), which the
+// Wayland 1.21 headers define. Older headers would build a seat that silently
+// lacks the high-resolution wheel, so they stop the build here.
+#ifndef WL_POINTER_AXIS_VALUE120_SINCE_VERSION
+#error "glintfx requer Wayland 1.21 ou mais nova (wl_pointer v8)"
+#endif
+
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
@@ -58,6 +65,9 @@ void wayland_seat_adapter::wl_seat_capabilities(void *data, wl_seat * /*seat*/,
     self->m_capabilities.set_capability(seat_capability::touch,
                                         (capabilities & WL_SEAT_CAPABILITY_TOUCH) != 0);
     ++self->m_last_change;
+    if (self->m_route.changed != nullptr) {
+        self->m_route.changed(self->m_route.context, self->m_capabilities);
+    }
 }
 
 void wayland_seat_adapter::wl_seat_name(void *data, wl_seat * /*seat*/, const char *name) noexcept {
@@ -83,7 +93,8 @@ gltfx_rslt<void> wayland_seat_adapter::open(wayland_display_adapter &connection)
             gltfx_err(gltfx_err_code::not_found).with_rejected_value("wl_seat"));
     }
 
-    gltfx_rslt<void *> seat_proxy = connection.bind(*seat_global, wl_seat_interface, 5);
+    gltfx_rslt<void *> seat_proxy =
+        connection.bind(*seat_global, wl_seat_interface, k_seat_version);
     if (seat_proxy.has_error()) {
         return gltfx_rslt<void>::err(seat_proxy.err());
     }

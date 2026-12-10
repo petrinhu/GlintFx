@@ -11,6 +11,8 @@
 #endif
 #include <windows.h>
 
+#include <cstdint>
+
 #include "platform/input/input_step.hpp"
 #include "platform/win32/mouse_presence.hpp"
 #include "platform/win32/pointer_capture.hpp"
@@ -33,8 +35,9 @@ class window_mouse {
     [[nodiscard]] bool handle(const win32_window_message &message, LRESULT &out,
                               gltfx_time_point now) noexcept;
 
-    // The window lost the focus: the capture is no longer ours to track. The held buttons are
-    // canceled by the input step's focus fact, which the window input delivers.
+    // The window lost the focus. Call it AFTER the input step has the focus-lost fact: the held
+    // buttons are canceled by that fact, and mouse_left (pointer outside, last button) follows it.
+    // Releases the capture if a button was holding it.
     void focus_lost(HWND window) noexcept;
 
   private:
@@ -43,6 +46,8 @@ class window_mouse {
                  gltfx_time_point now) noexcept;
     void enter_if_outside(const win32_window_message &message, gltfx_vec2_screen pixel,
                           gltfx_time_point now) noexcept;
+    void deliver_move_if_new(const win32_window_message &message, gltfx_vec2_screen pixel,
+                             gltfx_time_point now) noexcept;
     [[nodiscard]] bool handle_button(const win32_window_message &message, LRESULT &out,
                                      gltfx_time_point now) noexcept;
     [[nodiscard]] bool handle_button_up(const win32_window_message &message, LRESULT &out,
@@ -52,6 +57,7 @@ class window_mouse {
     pointer_capture m_capture;
     mouse_presence m_presence;
     POINT m_last_point{};
+    std::uint32_t m_last_dpi = 96;
 };
 
 } // namespace glintfx::platform

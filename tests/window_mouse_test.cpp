@@ -210,3 +210,133 @@ GLINTFX_TEST(mouse_entered_carries_the_position_of_the_entry) {
     }
     GLINTFX_CHECK(found_entry);
 }
+
+namespace {
+
+// Position of the first event of the kind in the closed step, or -1.
+int position_of(const input_step &step, glintfx::gltfx_input_event_kind kind) noexcept {
+    int index = 0;
+    for (const auto &event : step.events()) {
+        if (event.kind == kind) {
+            return index;
+        }
+        ++index;
+    }
+    return -1;
+}
+
+int count_of(const input_step &step, glintfx::gltfx_input_event_kind kind) noexcept {
+    int count = 0;
+    for (const auto &event : step.events()) {
+        if (event.kind == kind) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+} // namespace
+
+GLINTFX_TEST(losing_the_focus_with_a_button_down_gives_the_capture_back) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    GLINTFX_CHECK(GetCapture() == window.handle);
+    input_fact focus{};
+    focus.kind = input_fact_kind::focus_lost;
+    focus.received_at = gltfx_time_point{};
+    step.apply(focus);
+    mouse.focus_lost(window.handle);
+    GLINTFX_CHECK(GetCapture() != window.handle);
+}
+
+GLINTFX_TEST(a_last_release_inside_rearms_the_leave_notice) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONUP, 0, at(10, 10)));
+    // The leave notice is armed: the query reports TME_LEAVE pending for this window.
+    TRACKMOUSEEVENT query{};
+    query.cbSize = sizeof(query);
+    query.dwFlags = TME_QUERY;
+    query.hwndTrack = window.handle;
+    static_cast<void>(TrackMouseEvent(&query));
+    GLINTFX_CHECK((query.dwFlags & TME_LEAVE) != 0U);
+}
+
+GLINTFX_TEST(a_click_at_a_new_place_moves_there_first) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_MOUSEMOVE, 0, at(10, 10)));
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(50, 60)));
+    step.close(gltfx_time_point{});
+    const int moved = position_of(step, glintfx::gltfx_input_event_kind::mouse_moved);
+    const int pressed = position_of(step, glintfx::gltfx_input_event_kind::mouse_button_pressed);
+    GLINTFX_CHECK(moved >= 0 && pressed > moved);
+    for (const auto &event : step.events()) {
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_moved) {
+            GLINTFX_CHECK(event.mouse_pixel_position.x == 50.0F);
+            GLINTFX_CHECK(event.mouse_pixel_position.y == 60.0F);
+        }
+    }
+}
+
+GLINTFX_TEST(entering_delivers_no_move_for_the_same_place) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_MOUSEMOVE, 0, at(10, 10)));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK(count_of(step, glintfx::gltfx_input_event_kind::mouse_entered) == 1);
+    GLINTFX_CHECK(count_of(step, glintfx::gltfx_input_event_kind::mouse_moved) == 0);
+}
+
+GLINTFX_TEST(mouse_activate_on_the_client_answers_ma_activate) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    const LPARAM client = MAKELPARAM(HTCLIENT, WM_LBUTTONDOWN);
+    GLINTFX_CHECK(SendMessageW(window.handle, WM_MOUSEACTIVATE,
+                               reinterpret_cast<WPARAM>(window.handle), client) == MA_ACTIVATE);
+    const LPARAM frame = MAKELPARAM(HTCAPTION, WM_LBUTTONDOWN);
+    glintfx::platform::win32_window_message message;
+    message.hwnd = window.handle;
+    message.msg = WM_MOUSEACTIVATE;
+    message.lparam = frame;
+    LRESULT out = 77;
+    GLINTFX_CHECK(!mouse.handle(message, out, gltfx_time_point{}));
+    GLINTFX_CHECK(out == 77);
+}
+
+GLINTFX_TEST(a_click_that_enters_the_window_gives_no_code_to_the_entry) {
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    step.close(gltfx_time_point{});
+    const int entered = position_of(step, glintfx::gltfx_input_event_kind::mouse_entered);
+    GLINTFX_CHECK(entered == 0);
+    for (const auto &event : step.events()) {
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_entered) {
+            GLINTFX_CHECK(event.native_code == 0U);
+        }
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_button_pressed) {
+            GLINTFX_CHECK(event.native_code == static_cast<std::uint32_t>(VK_LBUTTON));
+        }
+    }
+}

@@ -30,7 +30,9 @@ bool inside_client(HWND window, POINT point) noexcept {
     return point.x >= 0 && point.y >= 0 && point.x < client.right && point.y < client.bottom;
 }
 
-void track_leave(HWND window) noexcept {
+// Asks the system to report the next WM_MOUSELEAVE for this window. The request is one-shot:
+// the system sends the notice once, so it is armed again whenever the pointer is inside.
+void arm_leave_notice(HWND window) noexcept {
     TRACKMOUSEEVENT request{};
     request.cbSize = sizeof(request);
     request.dwFlags = TME_LEAVE;
@@ -44,14 +46,21 @@ window_mouse::window_mouse(input_step &step) noexcept : m_step(step) {}
 
 bool window_mouse::handle(const win32_window_message &message, LRESULT &out,
                           gltfx_time_point now) noexcept {
+    m_last_dpi = message.dpi;
     switch (message.msg) {
+    case WM_MOUSEACTIVATE:
+        // A click on the client area activates the window and is delivered to it. The frame, the
+        // title bar and the rest keep the system's answer.
+        if (LOWORD(message.lparam) != HTCLIENT) {
+            return false;
+        }
+        out = MA_ACTIVATE;
+        return true;
     case WM_MOUSEMOVE: {
         m_last_point = point_of_lparam(message.lparam);
         const auto pixel = pixel_position_of(m_last_point);
         enter_if_outside(message, pixel, now);
-        if (m_presence.moved_to(pixel)) {
-            deliver(input_fact_kind::mouse_moved, gltfx_mouse_button::none, message, pixel, now);
-        }
+        deliver_move_if_new(message, pixel, now);
         out = 0;
         return true;
     }
@@ -106,21 +115,34 @@ bool window_mouse::handle(const win32_window_message &message, LRESULT &out,
 }
 
 void window_mouse::focus_lost(HWND window) noexcept {
-    static_cast<void>(window);
-    // The capture is gone with the focus: the buttons are no longer ours to track. The input
-    // step cancels the held buttons itself, on the focus fact the window input delivers.
-    static_cast<void>(m_capture.cancel_all());
+    // Called after the focus-lost fact: the input step has canceled the held buttons already.
+    if (!m_capture.cancel_all()) {
+        return;
+    }
+    // A button was holding the capture: give it back, so no other window of the program stays
+    // without the mouse until the next click (rule 13).
+    static_cast<void>(ReleaseCapture());
+    win32_window_message message;
+    message.hwnd = window;
+    message.dpi = m_last_dpi;
+    if (m_presence.last_button_released(inside_client(window, m_last_point))) {
+        deliver(input_fact_kind::mouse_left, gltfx_mouse_button::none, message,
+                pixel_position_of(m_last_point), gltfx_time_point{});
+    }
 }
 
 void window_mouse::deliver(input_fact_kind kind, gltfx_mouse_button button,
                            const win32_window_message &message, gltfx_vec2_screen pixel,
                            gltfx_time_point now) noexcept {
     // No modifier bits on mouse facts: the held modifiers belong to the keyboard path. The
-    // system's own button code goes with the fact, from the same message.
+    // system's own button code goes only with the button facts, from the same message.
     input_fact fact;
     fact.kind = kind;
     fact.button = button;
-    fact.native_code = native_button_code_of(message);
+    if (kind == input_fact_kind::mouse_button_pressed ||
+        kind == input_fact_kind::mouse_button_released) {
+        fact.native_code = native_button_code_of(message);
+    }
     fact.pixel_position = pixel;
     fact.logical_position = logical_position_of(pixel, message.dpi);
     fact.received_at = now;
@@ -130,13 +152,21 @@ void window_mouse::deliver(input_fact_kind kind, gltfx_mouse_button button,
     m_step.apply(fact);
 }
 
+void window_mouse::deliver_move_if_new(const win32_window_message &message, gltfx_vec2_screen pixel,
+                                       gltfx_time_point now) noexcept {
+    if (m_presence.moved_to(pixel)) {
+        deliver(input_fact_kind::mouse_moved, gltfx_mouse_button::none, message, pixel, now);
+    }
+}
+
 void window_mouse::enter_if_outside(const win32_window_message &message, gltfx_vec2_screen pixel,
                                     gltfx_time_point now) noexcept {
-    // mouse_entered carries the position of the entry: moved_to drops a move to the same
-    // position, so the entry cannot rely on it.
     if (m_presence.enter()) {
-        track_leave(message.hwnd);
+        arm_leave_notice(message.hwnd);
         deliver(input_fact_kind::mouse_entered, gltfx_mouse_button::none, message, pixel, now);
+        // The entry records the position it came from: a move to the same place, right after the
+        // entry, is no move (as in Wayland, where entering sends no motion). The answer is dropped.
+        static_cast<void>(m_presence.moved_to(pixel));
     }
 }
 
@@ -146,6 +176,7 @@ bool window_mouse::handle_button(const win32_window_message &message, LRESULT &o
     m_last_point = point_of_lparam(message.lparam);
     const auto pixel = pixel_position_of(m_last_point);
     enter_if_outside(message, pixel, now);
+    deliver_move_if_new(message, pixel, now);
     deliver(input_fact_kind::mouse_button_pressed, button, message, pixel, now);
     if (m_capture.button_pressed(button) == capture_request::take) {
         static_cast<void>(SetCapture(message.hwnd));
@@ -159,14 +190,20 @@ bool window_mouse::handle_button_up(const win32_window_message &message, LRESULT
     const auto button = mouse_button_of(message);
     m_last_point = point_of_lparam(message.lparam);
     const auto pixel = pixel_position_of(m_last_point);
+    deliver_move_if_new(message, pixel, now);
     // The fact goes out first; the capture is given back after it, as the capture rule says.
     deliver(input_fact_kind::mouse_button_released, button, message, pixel, now);
     if (m_capture.button_released(button) == capture_request::give_back) {
         static_cast<void>(ReleaseCapture());
     }
-    if (!m_capture.any_button_down() &&
-        m_presence.last_button_released(inside_client(message.hwnd, m_last_point))) {
-        deliver(input_fact_kind::mouse_left, gltfx_mouse_button::none, message, pixel, now);
+    if (!m_capture.any_button_down()) {
+        const bool inside = inside_client(message.hwnd, m_last_point);
+        if (m_presence.last_button_released(inside)) {
+            deliver(input_fact_kind::mouse_left, gltfx_mouse_button::none, message, pixel, now);
+        } else if (inside) {
+            // The last release inside: the leave notice may have been spent during the drag.
+            arm_leave_notice(message.hwnd);
+        }
     }
     out = is_side_button(button) ? TRUE : 0;
     return true;

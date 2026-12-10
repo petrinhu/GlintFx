@@ -13518,3 +13518,15 @@ Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CT
   ignorado" reprovam o caso da fachada (`n7-logs/n7b/sab/run_facade.out`).
 - **Porta de mão única:** não.
 - **Custo de reverter:** barato, são casos de teste.
+
+### D-WP1-0407 - A Parte B do G9: a cena com empate é comparada com `atlas.texture()`, e a cena sem empate com a textura avulsa, com igualdade exata (decidida pelo líder em 09/12/2026, com a frase verbatim *"Referência certa (Recomendado)"*)
+
+- **Quem decidiu:** o líder, na pergunta de 09/12/2026, às 23:12, sobre a opção 1 do parecer do CTO para o G9 vermelho no Windows (PR #46, `5501eb7c`).
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, G9 da N7, ramo `w9b-ninepatch-n7`.
+- **Condição cumprida:** a Parte A deu zero nas três contagens do Windows, no run `48443865555`: (a) 0 de 384 e 0 de 640, (b) 0 de 468 e 0 de 720, (c) 0 de 384. A comparação com a textura avulsa nas cenas com empate continuava com 4 de 384 e 19 de 640 pixels diferentes.
+- **A escolha:** as cenas 24x16 (esticada) e 40x16 (repetida) são comparadas com `draw_nine_patch()` sobre `atlas.texture()` com `region_of()`; as cenas 26x18 e 40x18 com a textura avulsa; a igualdade é exata em todas; o vazamento conta `red > 0` em todas; nenhuma tolerância. Os blocos `G9 diag` saem.
+- **FATO:** no run `48443865555`, a diferença de 4 e 19 pixels aparece só contra a textura avulsa nas cenas com empate. Contra o atlas, zero.
+- **Limite declarado:** `srgb_framebuffer=on` é ausência declarada no Windows, então só o modo off foi medido lá. O cabeçalho público e a auditoria dizem isso.
+- **Porta de mão única:** não. Reverter é trocar o texto do cabeçalho e a comparação de volta, sem mexer no produto.
+- **Numeração:** D-WP1-0406 existe no ramo `w9b-lint-sem-inv`; D-WP1-0407 não aparece em nenhum ramo nem no `.trabalho`.
+- **Fora desta decisão:** o rótulo "llvmpipe" em `tools/ci/install-mesa-opengl32.ps1` segue como pendência à parte, segundo o parecer.

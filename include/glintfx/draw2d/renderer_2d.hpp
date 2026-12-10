@@ -734,8 +734,15 @@ class gltfx_renderer_2d {
     // Proved by: draw2d_texture_parity_test (on a real context, in both values of
     // srgb_framebuffer: a frame of an image whose cell sits beside a cell of another color, drawn
     // four times larger with the linear filter, stretched and with repeat, its pixels equal, byte
-    // for byte, to those of draw_nine_patch() over the same region, with no pixel of the
-    // neighbor's color; a stale receipt paints nothing).
+    // for byte, to those of draw_nine_patch() over atlas.texture() and atlas.region_of() for the
+    // same region, with no pixel of the neighbor's color; the same frame drawn at two other sizes,
+    // chosen so that no sample lies on the diagonal between two triangles, equal, byte for byte,
+    // to those of draw_nine_patch() over the same image in a standalone texture; a stale receipt
+    // paints nothing). The sizes 24x16 and 40x16 are compared with atlas.texture() and not with the
+    // standalone texture: on Windows (WARP) a sample on that diagonal, at a texel center, came out
+    // differently from the standalone texture (4 of 384 and 19 of 640 pixels). Measured on the
+    // Windows CI, run 48443865555 (09/12/2026): zero differing pixels in the four scenes; with
+    // srgb_framebuffer=on the test is a declared absence there, so only the off mode was measured.
     GLINTFX_API void draw_atlas_nine_patch(const gltfx_texture_atlas &atlas,
                                            gltfx_atlas_nine_patch_paint paint,
                                            gltfx_rect_world rect,

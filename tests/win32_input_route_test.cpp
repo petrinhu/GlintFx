@@ -51,6 +51,21 @@ GLINTFX_TEST(is_input_message_lists_keyboard_focus_and_menu_messages) {
     GLINTFX_CHECK(is_input_message(WM_ENTERSIZEMOVE));
     GLINTFX_CHECK(is_input_message(WM_EXITSIZEMOVE));
     GLINTFX_CHECK(is_input_message(WM_EXITMENULOOP));
+    // The window mouse messages (WIN-INPUT atom 13). No WM_*DBLCLK: the class has no CS_DBLCLKS.
+    GLINTFX_CHECK(is_input_message(WM_MOUSEMOVE));
+    GLINTFX_CHECK(is_input_message(WM_LBUTTONDOWN));
+    GLINTFX_CHECK(is_input_message(WM_LBUTTONUP));
+    GLINTFX_CHECK(is_input_message(WM_RBUTTONDOWN));
+    GLINTFX_CHECK(is_input_message(WM_RBUTTONUP));
+    GLINTFX_CHECK(is_input_message(WM_MBUTTONDOWN));
+    GLINTFX_CHECK(is_input_message(WM_MBUTTONUP));
+    GLINTFX_CHECK(is_input_message(WM_XBUTTONDOWN));
+    GLINTFX_CHECK(is_input_message(WM_XBUTTONUP));
+    GLINTFX_CHECK(is_input_message(WM_MOUSEWHEEL));
+    GLINTFX_CHECK(is_input_message(WM_MOUSEHWHEEL));
+    GLINTFX_CHECK(is_input_message(WM_MOUSELEAVE));
+    GLINTFX_CHECK(is_input_message(WM_CAPTURECHANGED));
+    GLINTFX_CHECK(is_input_message(WM_MOUSEACTIVATE));
 }
 
 GLINTFX_TEST(other_window_messages_are_not_input) {

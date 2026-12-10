@@ -367,7 +367,7 @@ const wchar_t *const k_input_class_name = L"GlintFxWindowInputRouteTest";
 
 } // namespace
 
-GLINTFX_TEST(a_mouse_move_sent_to_the_window_reaches_the_step) {
+GLINTFX_TEST(a_mouse_move_reaches_the_step) {
     WNDCLASSEXW cls{};
     cls.cbSize = sizeof(cls);
     cls.lpfnWndProc = &input_route_proc;
@@ -381,6 +381,7 @@ GLINTFX_TEST(a_mouse_move_sent_to_the_window_reaches_the_step) {
         return;
     }
     glintfx::platform::keyboard_sources sources{};
+    sources.keys = glintfx::platform::system_key_state_reader();
     glintfx::platform::window_input input(sources);
     g_input_route = input.route();
     static_cast<void>(SendMessageW(window, WM_MOUSEMOVE, 0, at(10, 10)));
@@ -410,4 +411,72 @@ GLINTFX_TEST(the_exit_after_losing_the_focus_carries_its_time) {
     }
     GLINTFX_CHECK(found_exit);
     static_cast<void>(ReleaseCapture());
+}
+
+GLINTFX_TEST(a_side_button_through_the_window_answers_true) {
+    WNDCLASSEXW cls{};
+    cls.cbSize = sizeof(cls);
+    cls.lpfnWndProc = &input_route_proc;
+    cls.hInstance = GetModuleHandleW(nullptr);
+    cls.lpszClassName = k_input_class_name;
+    static_cast<void>(RegisterClassExW(&cls));
+    HWND window = CreateWindowExW(0, k_input_class_name, L"", WS_OVERLAPPEDWINDOW, 0, 0, 200, 200,
+                                  nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    GLINTFX_CHECK(window != nullptr);
+    if (window == nullptr) {
+        return;
+    }
+    glintfx::platform::keyboard_sources sources{};
+    sources.keys = glintfx::platform::system_key_state_reader();
+    glintfx::platform::window_input input(sources);
+    g_input_route = input.route();
+    const WPARAM side = static_cast<WPARAM>(XBUTTON2) << 16U;
+    GLINTFX_CHECK(SendMessageW(window, WM_XBUTTONDOWN, side, at(10, 10)) == TRUE);
+    GLINTFX_CHECK(SendMessageW(window, WM_XBUTTONUP, side, at(10, 10)) == TRUE);
+    g_input_route = glintfx::platform::win32_input_route{};
+    static_cast<void>(DestroyWindow(window));
+}
+
+GLINTFX_TEST(losing_the_focus_lists_the_canceled_release_before_focus_lost_and_the_exit) {
+    WNDCLASSEXW cls{};
+    cls.cbSize = sizeof(cls);
+    cls.lpfnWndProc = &input_route_proc;
+    cls.hInstance = GetModuleHandleW(nullptr);
+    cls.lpszClassName = k_input_class_name;
+    static_cast<void>(RegisterClassExW(&cls));
+    HWND window = CreateWindowExW(0, k_input_class_name, L"", WS_OVERLAPPEDWINDOW, 0, 0, 200, 200,
+                                  nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    GLINTFX_CHECK(window != nullptr);
+    if (window == nullptr) {
+        return;
+    }
+    glintfx::platform::keyboard_sources sources{};
+    sources.keys = glintfx::platform::system_key_state_reader();
+    glintfx::platform::window_input input(sources);
+    g_input_route = input.route();
+    static_cast<void>(SendMessageW(window, WM_SETFOCUS, 0, 0));
+    static_cast<void>(SendMessageW(window, WM_LBUTTONDOWN, 0, at(10, 10)));
+    static_cast<void>(SendMessageW(window, WM_MOUSEMOVE, 0, at(-50, -50)));
+    static_cast<void>(SendMessageW(window, WM_KILLFOCUS, 0, 0));
+    input.close_step(gltfx_time_point{});
+    int released = -1;
+    int lost = -1;
+    int exited = -1;
+    int index = 0;
+    for (const auto &event : input.step().events()) {
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_button_released && released < 0) {
+            released = index;
+        }
+        if (event.kind == glintfx::gltfx_input_event_kind::focus_lost) {
+            lost = index;
+        }
+        if (event.kind == glintfx::gltfx_input_event_kind::mouse_left) {
+            exited = index;
+        }
+        ++index;
+    }
+    GLINTFX_CHECK(released >= 0 && lost > released);
+    GLINTFX_CHECK(exited > lost);
+    g_input_route = glintfx::platform::win32_input_route{};
+    static_cast<void>(DestroyWindow(window));
 }

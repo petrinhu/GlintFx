@@ -17,15 +17,6 @@ win32_input_route window_input::route() noexcept {
 bool window_input::route_handle(void *context, const win32_window_message &message,
                                 LRESULT &out_result) noexcept {
     auto *self = static_cast<window_input *>(context);
-    // The mouse messages go to the window mouse alone: the keyboard never sees them.
-    if (is_pointer_message(message.msg)) {
-        LRESULT answer = 0;
-        const bool taken = self->m_mouse.handle(message, answer, gltfx_now());
-        if (taken) {
-            out_result = answer;
-        }
-        return taken;
-    }
     // The focus messages are delivered once per focus: a repeat WM_SETFOCUS is not a second gain.
     if (message.msg == WM_SETFOCUS) {
         if (!self->m_has_focus) {
@@ -43,6 +34,7 @@ bool window_input::route_handle(void *context, const win32_window_message &messa
         }
         self->m_has_focus = false;
     }
+    // Keyboard and focus first. The keyboard answer is set here and never reset afterwards.
     const bool consumed = self->m_keyboard.handle(message, gltfx_now());
     if (message.msg == WM_KILLFOCUS) {
         // After the focus-lost fact: the held buttons are canceled, then the capture is given back.
@@ -50,8 +42,18 @@ bool window_input::route_handle(void *context, const win32_window_message &messa
     }
     if (consumed) {
         out_result = 0;
+        return true;
     }
-    return consumed;
+    // What the keyboard did not take goes to the window mouse; its answer is the route's answer.
+    if (is_pointer_message(message.msg)) {
+        LRESULT answer = 0;
+        const bool taken = self->m_mouse.handle(message, answer, gltfx_now());
+        if (taken) {
+            out_result = answer;
+        }
+        return taken;
+    }
+    return false;
 }
 
 void window_input::attach(HWND hwnd, gltfx_time_point now) noexcept {

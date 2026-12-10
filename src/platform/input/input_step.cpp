@@ -103,6 +103,12 @@ void input_step::close(gltfx_time_point now) noexcept {
     m_current = step_counts{};
     m_published_held = m_held;
     m_published_pixel = m_mouse_pixel;
+    m_published_focused = m_focused;
+    m_published_inside = m_inside;
+    m_published_modifiers = m_held.modifier_bits();
+    m_published_logical = m_mouse_logical;
+    m_published_wheel = m_wheel_current;
+    m_wheel_current = gltfx_vec2_screen{};
     m_repeated = held_inputs{};
 }
 
@@ -150,6 +156,18 @@ bool input_step::button_is_down(gltfx_mouse_button button) const noexcept {
 }
 
 gltfx_vec2_screen input_step::mouse_pixel_position() const noexcept { return m_published_pixel; }
+
+bool input_step::has_focus() const noexcept { return m_published_focused; }
+
+std::uint8_t input_step::held_modifiers() const noexcept { return m_published_modifiers; }
+
+bool input_step::mouse_is_inside_window() const noexcept { return m_published_inside; }
+
+gltfx_vec2_screen input_step::mouse_logical_position() const noexcept {
+    return m_published_logical;
+}
+
+gltfx_vec2_screen input_step::wheel_notches_this_step() const noexcept { return m_published_wheel; }
 
 void input_step::flush_motion() noexcept {
     const std::optional<input_fact> pending = m_motion.take_pending();
@@ -203,6 +221,7 @@ void input_step::apply_non_motion(const input_fact &fact) noexcept {
 void input_step::apply_window_fact(const input_fact &fact) noexcept {
     switch (fact.kind) {
     case input_fact_kind::focus_gained:
+        m_focused = true;
         gain_focus(m_held, fact.modifier_bits);
         list(fact);
         break;
@@ -210,15 +229,19 @@ void input_step::apply_window_fact(const input_fact &fact) noexcept {
         apply_focus_lost(fact);
         break;
     case input_fact_kind::mouse_entered:
+        m_inside = true;
         m_mouse_pixel = fact.pixel_position;
         m_mouse_logical = fact.logical_position;
         list(fact);
         break;
     case input_fact_kind::mouse_left:
+        m_inside = false;
         release_held_buttons(fact.received_at);
         list(fact);
         break;
     case input_fact_kind::wheel_scrolled:
+        m_wheel_current.x += fact.wheel_notches.x;
+        m_wheel_current.y += fact.wheel_notches.y;
         list(fact);
         break;
     case input_fact_kind::mouse_capture_lost:
@@ -289,6 +312,7 @@ void input_step::apply_button(const input_fact &fact, bool pressed) noexcept {
 }
 
 void input_step::apply_focus_lost(const input_fact &fact) noexcept {
+    m_focused = false;
     release_held_keys(fact.received_at);
     release_held_buttons(fact.received_at);
     list(fact);

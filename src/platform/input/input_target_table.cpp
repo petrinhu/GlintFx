@@ -2,6 +2,7 @@
 #include "platform/input/input_target_table.hpp"
 
 #include <new>
+#include <utility>
 
 // platform/input/input_target_table.cpp - atom 11 of INPUT-SEQUENCE-CORE. Storage doubles from 64
 // with nothrow allocations, so no exception crosses the public API (GL-22).

@@ -74,6 +74,20 @@ std::size_t count_of(std::span<const gltfx_input_event> listed, gltfx_input_even
     return total;
 }
 
+input_fact with_wheel(float x, float y) {
+    input_fact result{};
+    result.kind = input_fact_kind::wheel_scrolled;
+    result.wheel_notches = {x, y};
+    return result;
+}
+
+input_fact with_logical(input_fact_kind kind, float x, float y) {
+    input_fact result{};
+    result.kind = kind;
+    result.logical_position = {x, y};
+    return result;
+}
+
 } // namespace
 
 GLINTFX_TEST(two_quick_confirmations_give_count_two_never_three) {
@@ -344,4 +358,56 @@ GLINTFX_TEST(button_7_is_counted_and_down_until_released) {
     step.close(gltfx_time_point{2});
     GLINTFX_CHECK(step.button_releases(raw_enum<gltfx_mouse_button>(7)) == 1);
     GLINTFX_CHECK(!step.button_is_down(raw_enum<gltfx_mouse_button>(7)));
+}
+
+GLINTFX_TEST(has_focus_turns_on_at_focus_gained_and_off_at_focus_lost) {
+    input_step step;
+    step.apply(plain(input_fact_kind::focus_gained));
+    GLINTFX_CHECK(!step.has_focus());
+    step.close(gltfx_time_point{1});
+    GLINTFX_CHECK(step.has_focus());
+    step.apply(plain(input_fact_kind::focus_lost));
+    GLINTFX_CHECK(step.has_focus());
+    step.close(gltfx_time_point{2});
+    GLINTFX_CHECK(!step.has_focus());
+}
+
+GLINTFX_TEST(held_modifiers_show_the_state_at_close) {
+    input_step step;
+    step.apply(key(input_fact_kind::key_pressed, gltfx_physical_key::left_shift));
+    GLINTFX_CHECK(step.held_modifiers() == 0);
+    step.close(gltfx_time_point{1});
+    GLINTFX_CHECK(step.held_modifiers() == 0x02);
+}
+
+GLINTFX_TEST(mouse_is_inside_window_turns_on_at_entered_and_off_at_left) {
+    input_step step;
+    step.apply(plain(input_fact_kind::mouse_entered));
+    GLINTFX_CHECK(!step.mouse_is_inside_window());
+    step.close(gltfx_time_point{1});
+    GLINTFX_CHECK(step.mouse_is_inside_window());
+    step.apply(plain(input_fact_kind::mouse_left));
+    GLINTFX_CHECK(step.mouse_is_inside_window());
+    step.close(gltfx_time_point{2});
+    GLINTFX_CHECK(!step.mouse_is_inside_window());
+}
+
+GLINTFX_TEST(mouse_logical_position_is_published_at_close) {
+    input_step step;
+    step.apply(with_logical(input_fact_kind::mouse_moved, 10.0F, 20.0F));
+    GLINTFX_CHECK(step.mouse_logical_position().x == 0.0F);
+    step.close(gltfx_time_point{1});
+    GLINTFX_CHECK(step.mouse_logical_position().x == 10.0F);
+    GLINTFX_CHECK(step.mouse_logical_position().y == 20.0F);
+}
+
+GLINTFX_TEST(wheel_notches_this_step_sum_and_reset_at_close) {
+    input_step step;
+    step.apply(with_wheel(0.0F, 1.0F));
+    step.apply(with_wheel(0.0F, 2.0F));
+    GLINTFX_CHECK(step.wheel_notches_this_step().y == 0.0F);
+    step.close(gltfx_time_point{1});
+    GLINTFX_CHECK(step.wheel_notches_this_step().y == 3.0F);
+    step.close(gltfx_time_point{2});
+    GLINTFX_CHECK(step.wheel_notches_this_step().y == 0.0F);
 }

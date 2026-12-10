@@ -72,7 +72,7 @@ void input_event_sequence::append(const event_draft &draft) noexcept {
 }
 
 // The open list becomes the closed one, which events() shows; the old closed storage is reused as
-// the next open list, so no step allocates once the first two lists exist.
+// the next open list. A step allocates only past 256 events, since each list grows on its own.
 void input_event_sequence::close_step(gltfx_time_point) noexcept {
     m_closed_has_lost = m_denied;
     if (m_denied) {

@@ -43,6 +43,11 @@ class input_step {
     [[nodiscard]] std::uint32_t button_canceled_releases(gltfx_mouse_button button) const noexcept;
     [[nodiscard]] bool button_is_down(gltfx_mouse_button button) const noexcept;
     [[nodiscard]] gltfx_vec2_screen mouse_pixel_position() const noexcept;
+    [[nodiscard]] bool has_focus() const noexcept;
+    [[nodiscard]] std::uint8_t held_modifiers() const noexcept;
+    [[nodiscard]] bool mouse_is_inside_window() const noexcept;
+    [[nodiscard]] gltfx_vec2_screen mouse_logical_position() const noexcept;
+    [[nodiscard]] gltfx_vec2_screen wheel_notches_this_step() const noexcept;
 
   private:
     void flush_motion() noexcept;
@@ -79,6 +84,14 @@ class input_step {
     gltfx_vec2_screen m_mouse_pixel{};
     gltfx_vec2_screen m_mouse_logical{};
     gltfx_vec2_screen m_published_pixel{};
+    bool m_focused = false;
+    bool m_inside = false;
+    gltfx_vec2_screen m_wheel_current{};
+    bool m_published_focused = false;
+    bool m_published_inside = false;
+    std::uint8_t m_published_modifiers = 0;
+    gltfx_vec2_screen m_published_logical{};
+    gltfx_vec2_screen m_published_wheel{};
 };
 
 } // namespace glintfx

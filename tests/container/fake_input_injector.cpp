@@ -88,20 +88,28 @@ void injector_listeners::on_mode(void *data, wl_output *, std::uint32_t flags, s
 
 fake_input_injector::~fake_input_injector() { disconnect(); }
 
-bool fake_input_injector::connect() {
+bool test_container_facts_ok(std::string &refusal) {
     const char *runtime = std::getenv("XDG_RUNTIME_DIR");
     const char *socket = std::getenv("WAYLAND_DISPLAY");
     const std::string runtime_dir = runtime != nullptr ? runtime : "";
     const std::string socket_name = socket != nullptr ? socket : "";
     const bool marker = std::filesystem::exists(std::filesystem::path(runtime_dir) / "ready");
     const bool inherited = std::getenv("WAYLAND_SOCKET") != nullptr;
-    if (!inside_the_test_container(runtime_dir, socket_name, marker, inherited)) {
-        m_refusal =
-            inherited ? "recusado: WAYLAND_SOCKET definido; a conexão iria a outro lugar"
-                      : "recusado: fora do container de teste (diretório, soquete ou marca ready)";
+    if (inside_the_test_container(runtime_dir, socket_name, marker, inherited)) {
+        return true;
+    }
+    refusal = inherited
+                  ? "recusado: WAYLAND_SOCKET definido; a conexão iria a outro lugar"
+                  : "recusado: fora do container de teste (diretório, soquete ou marca ready)";
+    return false;
+}
+
+bool fake_input_injector::connect() {
+    if (!test_container_facts_ok(m_refusal)) {
         return false;
     }
-    return open_display(socket_name) && bind_globals();
+    const char *socket = std::getenv("WAYLAND_DISPLAY");
+    return open_display(socket != nullptr ? socket : "") && bind_globals();
 }
 
 bool fake_input_injector::open_display(std::string_view socket_name) {
@@ -182,7 +190,12 @@ void fake_input_injector::wheel(std::uint32_t axis, double value) {
 
 void fake_input_injector::disconnect() {
     if (m_fake != nullptr) {
-        org_kde_kwin_fake_input_destroy(m_fake);
+        // destroy is a request of version 5 and later only; an older proxy is released locally.
+        if (fake_input_version_is_enough(m_fake_version)) {
+            org_kde_kwin_fake_input_destroy(m_fake);
+        } else {
+            wl_proxy_destroy(reinterpret_cast<wl_proxy *>(m_fake));
+        }
         m_fake = nullptr;
     }
     if (m_output != nullptr) {

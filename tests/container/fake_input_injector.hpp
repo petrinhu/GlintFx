@@ -18,6 +18,12 @@ struct org_kde_kwin_fake_input;
 
 namespace glintfx::container {
 
+// The container facts, read in one place: the runtime directory, the socket name, the ready
+// marker and the absence of an inherited WAYLAND_SOCKET. Every test that injects input calls it
+// FIRST in main(), before it opens a display or a window: outside the container it refuses and
+// nothing is opened. connect() calls the same function. refusal gets the reason when it is false.
+[[nodiscard]] bool test_container_facts_ok(std::string &refusal);
+
 class fake_input_injector {
   public:
     fake_input_injector() noexcept = default;

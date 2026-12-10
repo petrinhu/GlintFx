@@ -13593,3 +13593,16 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
   - no Windows: teclado físico com a repetição do aparelho; Alt segurado no Alt+Tab; troca de foco com a janela de outro programa (na sonda, X e Y são do mesmo); AltGr; demais teclas de bit estendido por `SendInput`; botões 4 e 5 e roda horizontal; arraste para fora da janela; roda com o ajuste do usuário desligado; Windows 11 (o CI é Windows Server 2025).
   - no Wayland: tudo o que depende da K0, inclusive clique de ativação e roda sem foco no KWin. Nos outros compositores, nada é exercitado.
 - **Reverter:** barato.
+
+## 09/12/2026 - 19:28 | Lint do Windows em subconjunto: flag --sem-inventario no passo de lint (decisão do CTO, modo autônomo)
+
+### D-WP1-0406 - O passo de lint do Windows não passa mais um inventário de testes inventado (09/12/2026, 19:28)
+
+- **Contexto:** o lint do Windows reprovava toda PR em subconjunto. O passo `Selecao de lint (E3)` passava ao resolver um inventário vazio (`{"tests": []}`), e a guarda do GL-40 (commit `abe5b062`, 06/12) mordia nele, com rc 2. Os PRs #40 e #45 passaram só porque o passo ficou `skipped`; o PR #47 foi o primeiro a chegar a ele.
+- **A decisão:** o resolver ganha a flag `--sem-inventario`, que não lê o inventário, seleciona zero testes e escreve só a lista de lint. A flag não se combina com `--ctest-json` (sai com 2), e só o passo de lint a usa.
+- **Por que assim:** a guarda do estágio de testes continua igual, e a prova disso é o caso F2 "varredura vazia" do `seletor_selftest.py`, que não mudou. A opção 2 (mover a guarda para o estágio que consome a lista) foi recusada por espalhar o portão em dois lugares.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato: uma flag no seletor e uma linha no passo de lint.
+- **O que esta entrada não faz:** não muda o estágio de testes, o `tools/preci.sh`, o texto da guarda nem o rc 1 (SemAlvo). Não afrouxa o GL-40: o zero continua visível, e a linha do resumo diz que o inventário não foi lido.
+- **Evidência:** `tests/tools/seletor_selftest.py` com `caso_lint_sem_inventario` (vermelho antes, com `unrecognized arguments: --sem-inventario`) e `caso_sem_inventario_com_ctest_json`, mais o F2 inalterado.
+- **Origem:** lint do PR #47, run 48386289441 (job 148597971530). Proposta em `.trabalho/w9b/todo-sync-logs/lint-47-proposta.md`.

@@ -4142,8 +4142,8 @@ jobs:
           Write-Host "gerado: $gerado"
 
       # EFIC-CI-SELETIVO (E3, D2, D6): so' em subconjunto. O resolver le o codemodel desta
-      # configuracao e grava a lista de lint. A lista de testes nao e' usada aqui: entra um
-      # inventario vazio, e os testes ficam para o clang. Em completo este passo nao roda.
+      # configuracao e grava a lista de lint. A lista de testes nao e' usada aqui: o resolver roda com
+      # --sem-inventario (D-WP1-0406), sem ler inventario, e os testes ficam para o clang. Em completo este passo nao roda.
       - name: Selecao de lint (E3)
         if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
         run: |
@@ -4153,9 +4153,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $mud)) { Write-Error "FALHOU: mudancas.json ausente em $mud"; exit 1 }
           $sel = Join-Path $env:RUNNER_TEMP 'ci-selecao'
           New-Item -ItemType Directory -Force -Path $sel | Out-Null
-          $invVazio = Join-Path $sel 'inventario-vazio.json'
-          [System.IO.File]::WriteAllText($invVazio, '{"tests": []}')
-          & python tools/ci/seletor.py resolver --mudancas $mud --build build-lint --saida-testes (Join-Path $sel 'lista.txt') --saida-lint (Join-Path $sel 'lint.txt') --ctest-json $invVazio --raiz $raiz
+          & python tools/ci/seletor.py resolver --mudancas $mud --build build-lint --saida-testes (Join-Path $sel 'lista.txt') --saida-lint (Join-Path $sel 'lint.txt') --sem-inventario --raiz $raiz
           $rc = $LASTEXITCODE
           if ($rc -eq 1) {
             New-Item -ItemType File -Force -Path (Join-Path $sel 'lint.txt') | Out-Null

@@ -413,6 +413,41 @@ gltfx_rslt<void> wayland_display_adapter::read_and_dispatch_incoming() noexcept 
     return gltfx_rslt<void>::ok();
 }
 
+namespace {
+
+// Teto de leituras por bombeio (a primeira conta). Um servidor que nunca
+// para de mandar prenderia pump_events() para sempre sem ele.
+constexpr std::uint32_t kMaxIncomingReadsPerPump = 64;
+
+} // namespace
+
+// PUMP-DRAIN: uma leitura por chamada deixava para o próximo bombeio o que
+// chegou enquanto a entrega acontecia. Esta repetição só pega o que já está
+// no socket: cada volta prepara, olha sem esperar e lê. Não escreve: a
+// escrita que falha marca a conexão como morta antes de ler o resto da fila,
+// e o motivo da queda se perde; o que a entrega gerar sai no próximo bombeio.
+// "Nada a ler" não é erro; erro numa volta depois da primeira sai como erro.
+gltfx_rslt<void> wayland_display_adapter::read_queued_incoming() noexcept {
+    for (std::uint32_t pass = 1; pass < kMaxIncomingReadsPerPump; ++pass) {
+        const gltfx_rslt<void> prepared = drain_pending_and_prepare_read();
+        if (prepared.has_error()) {
+            return prepared;
+        }
+        const gltfx_rslt<bool> ready = wait_for_incoming_data(0);
+        if (ready.has_error()) {
+            return gltfx_rslt<void>::err(ready.err());
+        }
+        if (!ready.value()) {
+            return gltfx_rslt<void>::ok();
+        }
+        const gltfx_rslt<void> dispatched = read_and_dispatch_incoming();
+        if (dispatched.has_error()) {
+            return dispatched;
+        }
+    }
+    return gltfx_rslt<void>::ok();
+}
+
 // dispatch_ready_events() - LOOP-RUN fatia 7 (D-W6b-50; D-W6b-57's own
 // conserto pos-revisao, 07/09/2026): the ONE place the four documented
 // steps (this class's own header comment on pump_events()) now run in
@@ -467,6 +502,9 @@ gltfx_rslt<bool> wayland_display_adapter::dispatch_ready_events(std::uint32_t ti
     }
     if (const gltfx_rslt<void> dispatched = read_and_dispatch_incoming(); dispatched.has_error()) {
         return gltfx_rslt<bool>::err(dispatched.err());
+    }
+    if (const gltfx_rslt<void> more = read_queued_incoming(); more.has_error()) {
+        return gltfx_rslt<bool>::err(more.err());
     }
     return gltfx_rslt<bool>::ok(true);
 }

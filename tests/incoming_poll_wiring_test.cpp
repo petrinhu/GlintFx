@@ -613,3 +613,104 @@ GLINTFX_TEST(poll_and_dispatch_with_budget_ready_to_read_with_real_protocol_erro
     GLINTFX_CHECK(result == false);
     GLINTFX_CHECK(wl_display_get_error(fd.display) == EPROTO);
 }
+
+namespace {
+
+// Escreve na ponta do par um evento `global` do protocolo: id do objeto
+// (o registro), tamanho 24 com opcode 0, nome 7, interface "x" (nome
+// desconhecido, o registro só repassa), versão 1.
+bool write_registry_global(int fd, std::uint32_t registry_id) {
+    std::uint32_t words[6] = {registry_id, 24u << 16, 7, 2, 0, 1};
+    std::memcpy(&words[4], "x\0\0\0", 4);
+    return ::write(fd, words, sizeof words) == static_cast<ssize_t>(sizeof words);
+}
+
+struct delivery_probe {
+    int peer_fd = -1;
+    std::uint32_t registry_id = 0;
+    int deliveries = 0;
+    // o tratador manda outro evento enquanto deliveries < send_more_until
+    int send_more_until = 0;
+};
+
+void on_global(void *data, wl_registry *, std::uint32_t, const char *, std::uint32_t) {
+    auto *probe = static_cast<delivery_probe *>(data);
+    probe->deliveries++;
+    if (probe->deliveries < probe->send_more_until) {
+        (void)write_registry_global(probe->peer_fd, probe->registry_id);
+    }
+}
+
+void on_global_remove(void *, wl_registry *, std::uint32_t) {}
+
+const wl_registry_listener kProbeListener = {&on_global, &on_global_remove};
+
+} // namespace
+
+// Um bombeio precisa entregar o que chega enquanto ele entrega: o
+// tratador do primeiro evento manda mais tres, e um pump_events() so'
+// tem que entregar os quatro. Hoje ele faz uma leitura e entrega 1.
+GLINTFX_TEST(one_pump_takes_what_arrives_while_it_delivers) {
+    const fake_display fd;
+    GLINTFX_CHECK(fd.display != nullptr);
+    wayland_display_adapter adapter;
+    incoming_poll_wiring_test_access::attach(adapter, fd.display);
+    wl_registry *registry = wl_display_get_registry(fd.display);
+    GLINTFX_CHECK(registry != nullptr);
+    delivery_probe probe;
+    probe.peer_fd = fd.peer_fd;
+    probe.registry_id = wl_proxy_get_id(reinterpret_cast<wl_proxy *>(registry));
+    probe.send_more_until = 4;
+    GLINTFX_CHECK(wl_registry_add_listener(registry, &kProbeListener, &probe) == 0);
+    GLINTFX_CHECK(write_registry_global(fd.peer_fd, probe.registry_id));
+
+    const auto pumped = adapter.pump_events();
+
+    GLINTFX_CHECK(!pumped.has_error());
+    GLINTFX_CHECK(probe.deliveries == 4);
+}
+
+// Um servidor que nunca para de mandar não pode segurar o bombeio: o
+// tratador manda sempre, e o bombeio tem que voltar com 64 entregas
+// (teto nomeado). O 1000 abaixo é só o freio do teste: sem ele, um
+// conserto sem teto travaria o próprio teste.
+GLINTFX_TEST(a_server_that_never_stops_does_not_hold_the_pump) {
+    const fake_display fd;
+    GLINTFX_CHECK(fd.display != nullptr);
+    wayland_display_adapter adapter;
+    incoming_poll_wiring_test_access::attach(adapter, fd.display);
+    wl_registry *registry = wl_display_get_registry(fd.display);
+    GLINTFX_CHECK(registry != nullptr);
+    delivery_probe probe;
+    probe.peer_fd = fd.peer_fd;
+    probe.registry_id = wl_proxy_get_id(reinterpret_cast<wl_proxy *>(registry));
+    probe.send_more_until = 1000;
+    GLINTFX_CHECK(wl_registry_add_listener(registry, &kProbeListener, &probe) == 0);
+    GLINTFX_CHECK(write_registry_global(fd.peer_fd, probe.registry_id));
+
+    const auto pumped = adapter.pump_events();
+
+    GLINTFX_CHECK(!pumped.has_error());
+    GLINTFX_CHECK(probe.deliveries == 64);
+}
+
+// wait_events() com um evento só responde true e entrega o evento.
+GLINTFX_TEST(wait_events_with_one_event_pending_reports_true) {
+    const fake_display fd;
+    GLINTFX_CHECK(fd.display != nullptr);
+    wayland_display_adapter adapter;
+    incoming_poll_wiring_test_access::attach(adapter, fd.display);
+    wl_registry *registry = wl_display_get_registry(fd.display);
+    GLINTFX_CHECK(registry != nullptr);
+    delivery_probe probe;
+    probe.peer_fd = fd.peer_fd;
+    probe.registry_id = wl_proxy_get_id(reinterpret_cast<wl_proxy *>(registry));
+    GLINTFX_CHECK(wl_registry_add_listener(registry, &kProbeListener, &probe) == 0);
+    GLINTFX_CHECK(write_registry_global(fd.peer_fd, probe.registry_id));
+
+    const auto waited = adapter.wait_events(0);
+
+    GLINTFX_CHECK(!waited.has_error());
+    GLINTFX_CHECK(waited.value());
+    GLINTFX_CHECK(probe.deliveries == 1);
+}

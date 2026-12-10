@@ -58,6 +58,11 @@ struct fake_config {
     // WL-SINGLE-FRAME-CALLBACK, appended: when set, xdg_toplevel.set_minimized switches the frame
     // policy to hold (the KWin behaviour measured in logs-par/medir-1.log, F5). Default false.
     bool hold_on_minimize = false;
+    // WL-POINTER atoms 10 and 11, appended: announce wl_seat (its capabilities event says pointer,
+    // and get_pointer creates a wl_pointer) and wp_cursor_shape_manager_v1 (get_pointer creates a
+    // device, and set_shape is counted). Both default off, so the R1 and R2 cases are unchanged.
+    bool seat = false;
+    bool cursor_shape = false;
 };
 
 // One commit that carried a buffer: its geometry, and the serials on each side of the commit (E10).
@@ -113,6 +118,13 @@ struct fake_counts {
     std::vector<commit_record> buffer_commits;
     // WL-SINGLE-FRAME-CALLBACK, appended: the largest number of frame callbacks held at once.
     std::size_t held_max = 0;
+    // WL-POINTER, appended: wl_pointer.set_cursor serials, and wp_cursor_shape_device_v1.set_shape
+    // serials with their shape values, in arrival order.
+    std::size_t pointer_created = 0;
+    std::size_t cursor_device_created = 0;
+    std::vector<std::uint32_t> set_cursor_serials;
+    std::vector<std::uint32_t> set_shape_serials;
+    std::vector<std::uint32_t> set_shape_values;
 };
 
 class fake_compositor {

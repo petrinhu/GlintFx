@@ -154,3 +154,48 @@ function(glintfx_add_wayland_xdg_shell_binding target)
     glintfx_locate_xdg_shell_protocol_xml(xdg_shell_xml)
     glintfx_add_wayland_protocol(${target} xdg-shell "${xdg_shell_xml}")
 endfunction()
+
+# WL-POINTER atom 11 (ordem-wl-entrada.md section 2.2): the cursor-shape variant is chosen by
+# the XML this build machine has. With cursor-shape-v1.xml and a tablet XML (stable
+# tablet-v2.xml, else unstable tablet-unstable-v2.xml: both define zwp_tablet_tool_v2, which
+# the cursor-shape binding refers to), both bindings are generated and attached, and the
+# protocol variant is compiled. Without them, or with GLINTFX_FORCE_CURSOR_SHAPE_ABSENT, the
+# absent variant is compiled and nothing is generated. This function never looks at a
+# compile-time #if: the choice is made here, once, per target.
+option(GLINTFX_FORCE_CURSOR_SHAPE_ABSENT
+    "Compile the cursor-shape absent variant even when the protocol XML exists" OFF)
+
+# Sets, in the caller's scope, GLINTFX_CURSOR_SHAPE_SOURCE (the .cpp to add to the target)
+# and GLINTFX_CURSOR_SHAPE_COMPILED (1 or 0), and defines the latter on `target`.
+function(glintfx_select_cursor_shape target)
+    execute_process(
+        COMMAND "${PKG_CONFIG_EXECUTABLE}" --variable=pkgdatadir wayland-protocols
+        OUTPUT_VARIABLE wayland_protocols_pkgdatadir
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE pkg_config_result
+    )
+    if(NOT pkg_config_result EQUAL 0)
+        message(FATAL_ERROR
+            "GlintfxWaylandProtocols: pkg-config could not resolve wayland-protocols' pkgdatadir")
+    endif()
+
+    set(cursor_xml "${wayland_protocols_pkgdatadir}/staging/cursor-shape/cursor-shape-v1.xml")
+    set(tablet_xml "${wayland_protocols_pkgdatadir}/stable/tablet/tablet-v2.xml")
+    if(NOT EXISTS "${tablet_xml}")
+        set(tablet_xml "${wayland_protocols_pkgdatadir}/unstable/tablet/tablet-unstable-v2.xml")
+    endif()
+
+    if(GLINTFX_FORCE_CURSOR_SHAPE_ABSENT OR NOT EXISTS "${cursor_xml}" OR NOT EXISTS "${tablet_xml}")
+        set(compiled 0)
+        set(source "${PROJECT_SOURCE_DIR}/src/platform/wayland/cursor_shape_absent.cpp")
+    else()
+        glintfx_add_wayland_protocol(${target} tablet-v2 "${tablet_xml}")
+        glintfx_add_wayland_protocol(${target} cursor-shape-v1 "${cursor_xml}")
+        set(compiled 1)
+        set(source "${PROJECT_SOURCE_DIR}/src/platform/wayland/cursor_shape_protocol.cpp")
+    endif()
+
+    target_compile_definitions(${target} PRIVATE GLINTFX_CURSOR_SHAPE_COMPILED=${compiled})
+    set(GLINTFX_CURSOR_SHAPE_SOURCE "${source}" PARENT_SCOPE)
+    set(GLINTFX_CURSOR_SHAPE_COMPILED "${compiled}" PARENT_SCOPE)
+endfunction()

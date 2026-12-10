@@ -54,6 +54,13 @@ constexpr std::uint32_t k_op_xdg_surface_ack_configure = 4;
 constexpr std::uint32_t k_op_toplevel_configure = 0;
 constexpr std::uint32_t k_op_toplevel_set_minimized = 13; // xdg-shell xdg_toplevel request order
 constexpr std::uint32_t k_op_callback_done = 0;
+// WL-POINTER (wayland.xml and cursor-shape-v1.xml, request order read from the installed XML):
+constexpr std::uint32_t k_op_seat_get_pointer = 0;
+constexpr std::uint32_t k_op_seat_capabilities = 0; // event
+constexpr std::uint32_t k_capability_pointer = 1;   // wl_seat.capability enum
+constexpr std::uint32_t k_op_pointer_set_cursor = 0;
+constexpr std::uint32_t k_op_manager_get_pointer = 1;
+constexpr std::uint32_t k_op_device_set_shape = 1;
 constexpr std::uint32_t k_op_shm_format = 0;
 // wl_display.error code 1 is invalid_method (wayland.xml, wl_display enum error).
 constexpr std::uint32_t k_error_invalid_method = 1;
@@ -86,6 +93,10 @@ enum class object_kind : std::uint8_t {
     wm_base,
     xdg_surface,
     toplevel,
+    seat,
+    pointer,
+    cursor_manager,
+    cursor_device,
     other
 };
 
@@ -373,7 +384,13 @@ struct fake_compositor::impl {
             announce_one_locked(registry, name++, "wl_shm");
         }
         if (config.xdg) {
-            announce_one_locked(registry, name, "xdg_wm_base");
+            announce_one_locked(registry, name++, "xdg_wm_base");
+        }
+        if (config.seat) {
+            announce_one_locked(registry, name++, "wl_seat");
+        }
+        if (config.cursor_shape) {
+            announce_one_locked(registry, name, "wp_cursor_shape_manager_v1");
         }
     }
 
@@ -412,6 +429,13 @@ struct fake_compositor::impl {
             send_shm_formats_locked(new_id);
         } else if (interface == "xdg_wm_base" && config.xdg) {
             remember(new_id, object_kind::wm_base, "xdg_wm_base");
+        } else if (interface == "wl_seat" && config.seat) {
+            remember(new_id, object_kind::seat, "wl_seat");
+            std::string capabilities;
+            put_u32(capabilities, k_capability_pointer);
+            send_locked(make_event(new_id, k_op_seat_capabilities, capabilities));
+        } else if (interface == "wp_cursor_shape_manager_v1" && config.cursor_shape) {
+            remember(new_id, object_kind::cursor_manager, "wp_cursor_shape_manager_v1");
         } else {
             remember(new_id, object_kind::other, interface);
         }
@@ -705,6 +729,34 @@ struct fake_compositor::impl {
         case object_kind::surface:
             dispatch_surface_locked(entry.id, opcode, body);
             return;
+        case object_kind::seat:
+            if (opcode == k_op_seat_get_pointer && body.size() >= 4) {
+                remember(read_u32(body, 0), object_kind::pointer, "wl_pointer");
+                ++counts.pointer_created;
+                return;
+            }
+            break;
+        case object_kind::pointer:
+            if (opcode == k_op_pointer_set_cursor && body.size() >= 4) {
+                counts.set_cursor_serials.push_back(read_u32(body, 0));
+                return;
+            }
+            break;
+        case object_kind::cursor_manager:
+            if (opcode == k_op_manager_get_pointer && body.size() >= 4) {
+                remember(read_u32(body, 0), object_kind::cursor_device,
+                         "wp_cursor_shape_device_v1");
+                ++counts.cursor_device_created;
+                return;
+            }
+            break;
+        case object_kind::cursor_device:
+            if (opcode == k_op_device_set_shape && body.size() >= 8) {
+                counts.set_shape_serials.push_back(read_u32(body, 0));
+                counts.set_shape_values.push_back(read_u32(body, 4));
+                return;
+            }
+            break;
         case object_kind::shm:
             if (opcode == k_op_shm_create_pool) {
                 create_pool_locked(body);

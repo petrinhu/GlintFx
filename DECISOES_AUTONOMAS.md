@@ -13436,3 +13436,18 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Porta de mão única:** não.
 - **Custo de reverter:** barato, porque só mexe em régua de teste.
 - **O que esta entrada não faz:** não muda nenhuma célula do produto.
+
+## 10/12/2026 - 07:50 | Ordem do líder: as cinco fatias de entrada passam para antes da W9-B restante, e a onda de mapa vem logo depois delas (D-WP1-0408)
+
+### D-WP1-0408 - Ordem do líder: INPUT-SEQUENCE-CORE, WIN-INPUT, WL-KEYBOARD, WL-POINTER e INPUT-EVENTS sobem, e a W11a vem logo depois (10/12/2026, 07:50)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 07:50, com três respostas verbatim:
+  - Teclado e mouse: *"Logo, e a W9-B espera (Recomendado)"*.
+  - Depois: *"Mapa e colisão (Recomendado)"*.
+  - Aviso ao GusWorld: *"Avisar agora (Recomendado)"*.
+- **Origem:** `.trabalho/wpng1/decisoes-lider-0904b.md`, seção "Prioridade para o GusWorld".
+- **O que muda no `TODO.md`:** só a posição de linhas. As cinco fatias `INPUT-SEQUENCE-CORE`, `WIN-INPUT`, `WL-KEYBOARD`, `WL-POINTER` e `INPUT-EVENTS` saem da faixa W9 e vêm logo depois de `S5C-OPEN-NOTHING-MADE`, a última linha da W9-B com trabalho aberto ou em verificação. A onda `W11a` (16 linhas, 14 fatias e a linha de fecho) vem logo depois delas. ID, Status, Onda e Pré-requisito não mudaram, e nenhum pré-requisito fica depois do item que o usa.
+- **Desvio declarado:** onze fatias da W9-B ainda não começadas continuam acima das cinco, porque estão intercaladas com as de trabalho aberto. Movê-las não estava na ordem do líder. Fica para ele decidir.
+- **O que esta entrada não faz:** não fecha as PRs abertas, não marca a 0.13 e não avisa o GusWorld. Essas três coisas são passos separados da mesma resposta do líder, e continuam pendentes.
+- **Porta de mão única:** não. Custo de reverter: barato, só ordem de linhas e documento.
+- **Conferência:** 875 linhas de dados antes e depois, as mesmas linhas byte a byte, nenhuma quebra de pré-requisito, e o portão de fechamento de onda passa.

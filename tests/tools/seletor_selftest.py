@@ -597,6 +597,61 @@ def caso_inventario_vazio_reprova(scratch):
           rc_r != 0 and "inventario vazio" in text_r and tests == [], f"rc={rc_r} testes={tests} {text_r.strip()}")
 
 
+def caso_lint_sem_inventario(scratch):
+    # D-WP1-0406 (CTO): o lint do Windows nao le inventario de testes. Com --sem-inventario, o resolver
+    # nao le o inventario, seleciona zero testes e escreve so a lista de lint: o .cpp tocado entra nela.
+    repo = make_repo(scratch, "lint_sem_inv", BASE_FILES)
+    base = head_of(repo)
+    with open(os.path.join(repo, "tests", "x_test.cpp"), "a", encoding="utf-8") as handle:
+        handle.write("// mudou\n")
+    head = commit_all(repo)
+    classificar(repo, scratch, "lint_sem_inv", "--base", base, "--head", head)
+    build = make_build(scratch, TARGETS_FIXTURE)
+    testes = os.path.join(scratch, "lint_sem_inv-testes.txt")
+    lint = os.path.join(scratch, "lint_sem_inv-lint.txt")
+    rc, out, err = run_seletor(
+        "resolver", "--mudancas", os.path.join(scratch, "lint_sem_inv.json"), "--build", build,
+        "--sem-inventario", "--saida-testes", testes, "--saida-lint", lint,
+    )
+    tests = []
+    if os.path.exists(testes):
+        with open(testes, encoding="utf-8") as handle:
+            tests = [line.strip() for line in handle if line.strip()]
+    lint_lista = []
+    if os.path.exists(lint):
+        with open(lint, encoding="utf-8") as handle:
+            lint_lista = [line.strip() for line in handle if line.strip()]
+    texto = out + err
+    check("lint sem inventario: rc 0 com a flag",
+          rc == 0, f"rc={rc} {texto.strip()}")
+    check("lint sem inventario: imprime que o inventario nao foi lido (modo lint)",
+          "seletor: inventario de testes: nao lido (modo lint)" in texto, texto.strip())
+    check("lint sem inventario: nenhum teste selecionado",
+          tests == [], f"testes={tests}")
+    check("lint sem inventario: o .cpp tocado entra na lista de lint",
+          "tests/x_test.cpp" in lint_lista, f"lint={lint_lista}")
+
+
+def caso_sem_inventario_com_ctest_json(scratch):
+    # D-WP1-0406 (CTO): --sem-inventario nao se combina com --ctest-json: a combinacao sai com 2.
+    repo = make_repo(scratch, "sem_inv_ctest", BASE_FILES)
+    base = head_of(repo)
+    with open(os.path.join(repo, "tests", "x_test.cpp"), "a", encoding="utf-8") as handle:
+        handle.write("// mudou\n")
+    head = commit_all(repo)
+    classificar(repo, scratch, "sem_inv_ctest", "--base", base, "--head", head)
+    build = make_build(scratch, TARGETS_FIXTURE)
+    ctest = write_ctest(scratch)
+    rc, out, err = run_seletor(
+        "resolver", "--mudancas", os.path.join(scratch, "sem_inv_ctest.json"), "--build", build,
+        "--sem-inventario", "--ctest-json", ctest,
+        "--saida-testes", os.path.join(scratch, "sem_inv_ctest-testes.txt"),
+        "--saida-lint", os.path.join(scratch, "sem_inv_ctest-lint.txt"),
+    )
+    check("sem-inventario com --ctest-json: sai com 2",
+          rc == 2, f"rc={rc} {(out + err).strip()}")
+
+
 def caso_texto_sem_leitor(scratch):
     repo = make_repo(scratch, "sem_leitor", BASE_FILES)
     base = head_of(repo)
@@ -1216,7 +1271,8 @@ def main():
                      caso_base_invalida, caso_raiz_errada, caso_raiz_por_flag, caso_unidade_ausente,
                      caso_ausentes_c4, caso_ausentes_sem_alvo, caso_mudancas_inexistente,
                      caso_leitor_do_build_liga_build, caso_leitor_sem_build_nao_liga,
-                     caso_inventario_vazio_reprova,
+                     caso_inventario_vazio_reprova, caso_lint_sem_inventario,
+                     caso_sem_inventario_com_ctest_json,
                      caso_leis_9d, caso_leis_9e, caso_leis_9f, caso_leis_9g, caso_leis_9h,
                      caso_leis_9i, caso_leis_9j, caso_leis_9k,
                      caso_leis_1a, caso_leis_1b, caso_leis_1c, caso_leis_1d, caso_leis_1e,

@@ -13651,7 +13651,7 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Escolha:** 0.13, depois as cinco fatias de entrada (INPUT-SEQUENCE-CORE, WL-KEYBOARD, WL-POINTER, WIN-INPUT e INPUT-EVENTS), depois o controle (GP-EVDEV, GP-MAP e WIN-GAMEPAD), e só então a W11a (mapa e colisão). O controle vem logo depois do teclado e do mouse.
 - **Emenda:** esta resposta emenda a das 07:50 só na ordem: o mapa, que vinha "depois", passa a vir depois do controle. As demais respostas das 07:50 valem como estão.
 - **TODO:** as três linhas foram para antes de `MAP-MODEL`, com a origem escrita na descrição. A coluna `Onda` delas passa a `W9`, a onda de entrada, porque agora vêm logo depois das fatias de entrada. `INPUT-ACTIONS` continua na `W11c`: o líder não falou dele.
-- **Notas do líder (10/12/2026, 12:00):** só há controles do Nintendo Switch 1. O teste real de `GP-EVDEV` é no Linux, com o módulo `hid-nintendo`; cada Joy-Con aparece como aparelho separado. Em `WIN-GAMEPAD`, sem controle do tipo Xbox, a prova real no Windows é lacuna declarada.
+- **Notas do líder (10/12/2026, 12:00):** só há controles do Nintendo Switch 1. O teste real de `GP-EVDEV` é no Linux, com o módulo `hid-nintendo`; cada Joy-Con aparece como aparelho separado. Acréscimo do líder, no mesmo dia: ele tem os dois, Joy-Cons e Pro Controller. Em `WIN-GAMEPAD`, sem controle do tipo Xbox, a prova real no Windows é lacuna declarada.
 - **Pré-requisitos conferidos:** GP-EVDEV pede ARCH-PORTS e CORE-ERROR, ambos ✅. GP-MAP pede GP-EVDEV, e WIN-GAMEPAD pede GP-MAP: os dois vão junto. Nenhum depende de item que continua na W11c.
 - **Porta de mão única:** não.
 - **Reverter:** barato, porque é ordem de linhas e uma frase.

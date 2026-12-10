@@ -495,3 +495,18 @@ GLINTFX_TEST(a_field_its_kind_does_not_list_is_zero) {
         GLINTFX_CHECK(!wheel_event.canceled);
     }
 }
+
+GLINTFX_TEST(a_mouse_event_without_focus_has_no_modifiers) {
+    // The window has no focus, so no key is held: a fact that carries modifier bits must not
+    // give the event any. Born green: the step already reads the held state, this case pins it.
+    input_step step;
+    input_fact pressed{};
+    pressed.kind = glintfx::input_fact_kind::mouse_button_pressed;
+    pressed.button = gltfx_mouse_button::left;
+    pressed.modifier_bits = 0x05;
+    pressed.received_at = gltfx_time_point{1};
+    step.apply(pressed);
+    step.close(gltfx_time_point{2});
+    GLINTFX_CHECK(step.events().size() == 1);
+    GLINTFX_CHECK(step.events().size() == 1 && step.events()[0].held_modifier_keys == 0);
+}

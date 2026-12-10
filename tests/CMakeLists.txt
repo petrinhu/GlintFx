@@ -1353,6 +1353,11 @@ target_sources(focus_transition_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
 )
+glintfx_add_test(motion_coalescer_test)
+target_include_directories(motion_coalescer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(motion_coalescer_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+)
 
 # C-OPT (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md GL-17/
 # GL-19/GL-20/GL-26/GL-40): the append-only graphics-option registry

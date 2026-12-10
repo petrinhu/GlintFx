@@ -263,6 +263,8 @@ Antes da 1.0 ainda se pode romper (GL-26), mas com custo para quem já escreveu 
 
 ### 5.1 Ordem e paralelismo
 
+**[EMENDA 10/12/2026, ordem de WIN-INPUT]** Onde este plano diz `tests/input/**`, `add_subdirectory(input)` ou `CMakeLists.txt` de teste por trilho, leia: os testes ficam direto em `tests/`, e cada fatia tem o seu bloco contíguo em `tests/CMakeLists.txt`, o único registro de testes (`check_single_test_registry.py` reprova qualquer outro). Vale para núcleo, Wayland, Windows e API pública. Os arquivos e átomos de `WIN-INPUT` são os de `ordem-win-input.md`, que vence a 5.5.
+
 ```
            trilho Linux (L)       trilho Windows (W)       núcleo e API
 Tempo 0    (espera)                      (espera)                        trilhos de teste (N)

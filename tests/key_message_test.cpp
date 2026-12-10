@@ -9,6 +9,8 @@
 #endif
 #include <windows.h>
 
+#include <cstdint>
+
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/input/physical_key.hpp"
@@ -24,7 +26,7 @@ using glintfx::platform::key_message;
 using glintfx::platform::win32_window_message;
 
 // Zero scan code: the map resolves 'A' (0x41) to scan 0x1E, and only that way.
-UINT fake_vk_to_vsc(UINT code, UINT map_type) {
+UINT fake_vk_to_vsc(UINT code, UINT map_type) noexcept {
     if (code == 0x41 && map_type == MAPVK_VK_TO_VSC_EX) {
         return 0x1E;
     }
@@ -32,7 +34,7 @@ UINT fake_vk_to_vsc(UINT code, UINT map_type) {
 }
 
 // Input-method key (VK_PROCESSKEY, 0xE5): the real key is found from its scan code.
-UINT fake_vsc_to_vk(UINT code, UINT map_type) {
+UINT fake_vsc_to_vk(UINT code, UINT map_type) noexcept {
     if (code == 0x1E && map_type == MAPVK_VSC_TO_VK_EX) {
         return 0x41;
     }
@@ -42,14 +44,14 @@ UINT fake_vsc_to_vk(UINT code, UINT map_type) {
 // lParam of a key message: scan code in bits 16-23, extended in bit 24,
 // previous-state (repeat) in bit 30, transition in bit 31.
 LPARAM key_lparam(UINT scan, bool extended, bool repeat) {
-    LPARAM value = static_cast<LPARAM>(scan) << 16;
+    std::uint64_t bits = static_cast<std::uint64_t>(scan) << 16U;
     if (extended) {
-        value |= static_cast<LPARAM>(1) << 24;
+        bits |= std::uint64_t{1} << 24U;
     }
     if (repeat) {
-        value |= static_cast<LPARAM>(1) << 30;
+        bits |= std::uint64_t{1} << 30U;
     }
-    return value;
+    return static_cast<LPARAM>(bits);
 }
 
 win32_window_message keydown(UINT msg, WPARAM vk, LPARAM lparam) {
@@ -104,16 +106,16 @@ GLINTFX_TEST(print_screen_and_the_language_keys_tell_only_the_release) {
     GLINTFX_CHECK(!tells_only_the_release(gltfx_physical_key::letter_a));
 }
 
-GLINTFX_TEST(alt_alone_opens_the_window_menu_and_the_route_swallows_it) {
+GLINTFX_TEST(alt_alone_menu_command_is_swallowed) {
     const win32_window_message alt_menu{nullptr, WM_SYSCOMMAND, SC_KEYMENU, 0, 96};
-    GLINTFX_CHECK(glintfx::platform::opens_the_window_menu(alt_menu));
+    GLINTFX_CHECK(glintfx::platform::swallows_the_menu_command(alt_menu));
 }
 
-GLINTFX_TEST(alt_space_still_opens_the_system_menu) {
+GLINTFX_TEST(alt_space_menu_command_is_not_swallowed) {
     // lParam is the space character: the route lets this one through.
     const win32_window_message alt_space{nullptr, WM_SYSCOMMAND, SC_KEYMENU,
                                          static_cast<LPARAM>(' '), 96};
-    GLINTFX_CHECK(!glintfx::platform::opens_the_window_menu(alt_space));
+    GLINTFX_CHECK(!glintfx::platform::swallows_the_menu_command(alt_space));
 }
 
 GLINTFX_TEST(alt_gr_does_not_press_left_control) {
@@ -139,6 +141,23 @@ GLINTFX_TEST(a_real_left_control_before_right_alt_is_delivered) {
     right_alt.lParam = key_lparam(0x38, true, false);
     right_alt.time = 5001;
     GLINTFX_CHECK(!glintfx::platform::is_alt_gr_control(left_control, 5000, &right_alt));
+}
+
+GLINTFX_TEST(the_right_shift_asks_for_the_right_shift) {
+    // WIN-INPUT §1.2 atom 4: a modifier carries the constant of ITS side, not the
+    // generic VK_SHIFT, so atoms 5 and 6 ask the system about the right key.
+    const key_message right = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, VK_SHIFT, key_lparam(0x36, false, false)), &fake_vk_to_vsc);
+    GLINTFX_CHECK(right.key == glintfx::gltfx_physical_key::right_shift);
+    GLINTFX_CHECK_EQ(right.virtual_key, 0xA1);
+}
+
+GLINTFX_TEST(a_release_is_never_a_repeat) {
+    // The repeat bit (30) is set on every WM_KEYUP: it means a repeat only on a press.
+    const key_message up = glintfx::platform::read_key_message(
+        keydown(WM_KEYUP, 0x41, key_lparam(0x1E, false, true)), &fake_vk_to_vsc);
+    GLINTFX_CHECK(up.released);
+    GLINTFX_CHECK(!up.repeated);
 }
 
 #endif // defined(_WIN32)

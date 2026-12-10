@@ -33,7 +33,7 @@ struct key_counter {
     UINT last_msg = 0;
 };
 
-bool count_key(void *context, const win32_window_message &message, LRESULT &out) {
+bool count_key(void *context, const win32_window_message &message, LRESULT &out) noexcept {
     auto *counter = static_cast<key_counter *>(context);
     counter->calls += 1;
     counter->last_msg = message.msg;

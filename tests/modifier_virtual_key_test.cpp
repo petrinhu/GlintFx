@@ -15,7 +15,7 @@ struct held_keys {
     int down_virtual_key = -1;
 };
 
-bool only_this_is_down(void *context, int virtual_key) {
+bool only_this_is_down(void *context, int virtual_key) noexcept {
     return virtual_key == static_cast<held_keys *>(context)->down_virtual_key;
 }
 
@@ -47,11 +47,15 @@ GLINTFX_TEST(held_modifier_bits_reads_the_right_shift_and_not_the_left) {
     using glintfx::platform::key_state_reader;
 
     held_keys keys{0xA1}; // VK_RSHIFT only
-    key_state_reader reader{&keys, &only_this_is_down};
+    const key_state_reader reader{&keys, &only_this_is_down};
     const std::uint8_t bits = held_modifier_bits(reader);
 
-    GLINTFX_CHECK_EQ(bits, modifier_bit(gltfx_physical_key::right_shift).value());
-    GLINTFX_CHECK((bits & modifier_bit(gltfx_physical_key::left_shift).value()) == 0);
+    const auto right = modifier_bit(gltfx_physical_key::right_shift);
+    const auto left = modifier_bit(gltfx_physical_key::left_shift);
+    GLINTFX_CHECK(right.has_value());
+    GLINTFX_CHECK(left.has_value());
+    GLINTFX_CHECK_EQ(bits, right.value_or(0));
+    GLINTFX_CHECK((bits & left.value_or(0)) == 0);
 }
 
 GLINTFX_TEST(held_modifier_bits_is_zero_with_no_modifier_down) {
@@ -59,6 +63,6 @@ GLINTFX_TEST(held_modifier_bits_is_zero_with_no_modifier_down) {
     using glintfx::platform::key_state_reader;
 
     held_keys keys{0x41}; // a letter, not a modifier
-    key_state_reader reader{&keys, &only_this_is_down};
+    const key_state_reader reader{&keys, &only_this_is_down};
     GLINTFX_CHECK_EQ(held_modifier_bits(reader), 0);
 }

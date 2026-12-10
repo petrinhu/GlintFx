@@ -48,9 +48,9 @@ using virtual_key_map = UINT (*)(UINT code, UINT map_type);
 [[nodiscard]] bool tells_only_the_release(gltfx_physical_key key) noexcept;
 
 // WM_SYSCOMMAND with SC_KEYMENU (Alt alone, F10, Alt+letter): true means the
-// route SWALLOWS it so the game does not stop. Alt+Space (lParam is the space
-// character) returns false and still opens the system menu.
-[[nodiscard]] bool opens_the_window_menu(const win32_window_message &message) noexcept;
+// route SWALLOWS this command so the game does not stop. Alt+Space (lParam is
+// the space character) returns false: the command passes and the system menu opens.
+[[nodiscard]] bool swallows_the_menu_command(const win32_window_message &message) noexcept;
 
 } // namespace glintfx::platform
 

@@ -31,7 +31,7 @@ struct call_counter {
     int calls = 0;
 };
 
-bool count_the_call(void *context, const win32_window_message &, LRESULT &out) {
+bool count_the_call(void *context, const win32_window_message &, LRESULT &out) noexcept {
     static_cast<call_counter *>(context)->calls += 1;
     out = 0;
     return true;

@@ -59,8 +59,9 @@ constexpr bool is_input_message(UINT msg) noexcept {
 // allocation, and a route with no handler (nullptr) consumes nothing.
 struct win32_input_route {
     void *context = nullptr;
+    // noexcept: handle runs inside the C window procedure (GL-22).
     bool (*handle)(void *context, const win32_window_message &message,
-                   LRESULT &out_result) = nullptr;
+                   LRESULT &out_result) noexcept = nullptr;
 };
 
 // The extra slot index reserved per window by win32_display_adapter::open(),

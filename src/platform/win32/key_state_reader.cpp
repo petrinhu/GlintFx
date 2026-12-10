@@ -15,10 +15,11 @@ namespace glintfx::platform {
 
 namespace {
 
-bool async_is_down(void * /*context*/, int virtual_key) {
+bool async_is_down(void * /*context*/, int virtual_key) noexcept {
 #if defined(_WIN32)
     // The high bit of GetAsyncKeyState is set while the key is down now.
-    return (::GetAsyncKeyState(virtual_key) & 0x8000) != 0;
+    const auto state = static_cast<unsigned short>(::GetAsyncKeyState(virtual_key));
+    return (state & 0x8000U) != 0;
 #else
     (void)virtual_key;
     return false;

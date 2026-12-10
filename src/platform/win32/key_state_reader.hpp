@@ -11,7 +11,8 @@ namespace glintfx::platform {
 
 struct key_state_reader {
     void *context = nullptr;
-    bool (*is_down_fn)(void *context, int virtual_key) = nullptr;
+    // noexcept: called from the window procedure (GL-22).
+    bool (*is_down_fn)(void *context, int virtual_key) noexcept = nullptr;
 
     // false when no function is set: an unset reader reports every key up.
     [[nodiscard]] bool is_down(int virtual_key) const {

@@ -4,6 +4,7 @@
 #if defined(_WIN32)
 
 #include "platform/input/scan_code_key_usage.hpp"
+#include "platform/win32/modifier_virtual_key.hpp"
 
 namespace glintfx::platform {
 
@@ -21,45 +22,67 @@ bool is_key_down(UINT msg) noexcept { return msg == WM_KEYDOWN || msg == WM_SYSK
 
 bool is_key_up(UINT msg) noexcept { return msg == WM_KEYUP || msg == WM_SYSKEYUP; }
 
+// A scan code and its extended bit, after the zero-scan fallback.
+struct resolved_scan {
+    std::uint32_t scan = 0;
+    bool extended = false;
+};
+
+// Scan code 0 means the system did not send one: the map finds it from the
+// virtual key, and returns 0xE0xx for an extended key.
+resolved_scan resolve_scan(UINT virtual_key, std::uint32_t scan, bool extended,
+                           virtual_key_map map_virtual_key) noexcept {
+    if (scan != 0) {
+        return resolved_scan{scan, extended};
+    }
+    const UINT found = map_virtual_key(virtual_key, k_map_vk_to_vsc_ex);
+    if (found == 0) {
+        return resolved_scan{0, extended};
+    }
+    const bool found_extended = (found & 0xFF00U) == 0xE000U;
+    return resolved_scan{found & 0xFFU, extended || found_extended};
+}
+
+// The input-method key (0xE5) hides the real key: the real one is found from the scan code.
+UINT real_virtual_key(UINT virtual_key, const resolved_scan &at,
+                      virtual_key_map map_virtual_key) noexcept {
+    if (virtual_key != k_input_method_key) {
+        return virtual_key;
+    }
+    const UINT code = at.extended ? (0xE000U | at.scan) : at.scan;
+    const UINT real = map_virtual_key(code, k_map_vsc_to_vk_ex);
+    return real != 0 ? real : virtual_key;
+}
+
 } // namespace
 
 key_message read_key_message(const win32_window_message &message,
                              virtual_key_map map_virtual_key) noexcept {
     key_message out{};
     const UINT virtual_key = static_cast<UINT>(message.wparam);
-    std::uint32_t scan = (static_cast<std::uint32_t>(message.lparam) >> 16) & 0xFFU;
-    bool extended = is_extended(message.lparam);
+    const auto bits = static_cast<std::uint64_t>(message.lparam);
     out.released = is_key_up(message.msg);
-    out.repeated = (static_cast<std::uint64_t>(message.lparam) >> 30) & 1U;
+    // The repeat bit (30) is set on every WM_KEYUP too: a repeat exists only on a press.
+    out.repeated = is_key_down(message.msg) && ((bits >> 30U) & 1U) != 0;
     out.virtual_key = static_cast<int>(virtual_key);
 
-    if (scan == 0) {
-        // No scan code from the system: find it from the virtual key. The map
-        // returns 0xE0xx for an extended key, so the high byte says which.
-        const UINT found = map_virtual_key(virtual_key, k_map_vk_to_vsc_ex);
-        if (found != 0) {
-            scan = found & 0xFFU;
-            extended = ((found & 0xFF00U) == 0xE000U) || extended;
-        }
-    }
-
-    if (scan == 0) {
+    const auto scan_from_message = static_cast<std::uint32_t>((bits >> 16U) & 0xFFU);
+    const bool extended_from_message = ((bits >> 24U) & 1U) != 0;
+    const resolved_scan at =
+        resolve_scan(virtual_key, scan_from_message, extended_from_message, map_virtual_key);
+    if (at.scan == 0) {
         out.key = gltfx_physical_key::unknown;
         out.native_code = 0x200U + virtual_key;
         return out;
     }
 
-    out.native_code = scan | (extended ? 0x100U : 0U);
-    out.key = scan_code_to_physical(static_cast<std::uint8_t>(scan), extended);
-
-    if (virtual_key == k_input_method_key) {
-        // The input-method key hides the real one: look it up from the scan code
-        // (extended codes are passed as 0xE0xx), so atoms 5 and 6 ask about the right key.
-        const UINT code = extended ? (0xE000U | scan) : scan;
-        const UINT real = map_virtual_key(code, k_map_vsc_to_vk_ex);
-        if (real != 0) {
-            out.virtual_key = static_cast<int>(real);
-        }
+    out.native_code = at.scan | (at.extended ? 0x100U : 0U);
+    out.key = scan_code_to_physical(static_cast<std::uint8_t>(at.scan), at.extended);
+    out.virtual_key = static_cast<int>(real_virtual_key(virtual_key, at, map_virtual_key));
+    // A modifier carries the constant of ITS side (VK_LSHIFT, VK_RSHIFT...), not the generic one:
+    // atoms 5 and 6 ask the system about this key, and a generic code asks about the wrong one.
+    if (const int side = virtual_key_of(out.key); side != 0) {
+        out.virtual_key = side;
     }
     return out;
 }
@@ -83,11 +106,11 @@ bool tells_only_the_release(gltfx_physical_key key) noexcept {
            key == gltfx_physical_key::language_2;
 }
 
-bool opens_the_window_menu(const win32_window_message &message) noexcept {
+bool swallows_the_menu_command(const win32_window_message &message) noexcept {
     if (message.msg != WM_SYSCOMMAND || (message.wparam & 0xFFF0U) != SC_KEYMENU) {
         return false;
     }
-    // Alt+Space: lParam is the space character, so the system menu keeps working.
+    // Alt+Space: lParam is the space character, so the command is NOT swallowed.
     return message.lparam != static_cast<LPARAM>(' ');
 }
 

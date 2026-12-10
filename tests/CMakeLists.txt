@@ -3539,6 +3539,19 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
     )
 
+    # WIN-INPUT atoms 10 and 11 (PR 3, commit 8): the capture rule and the pointer presence rule.
+    glintfx_add_test(pointer_capture_test)
+    target_include_directories(pointer_capture_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(pointer_capture_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+    )
+
+    glintfx_add_test(mouse_presence_test)
+    target_include_directories(mouse_presence_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(mouse_presence_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+    )
+
     # Sec. 5 risk 6 of the plan ("WM_CLOSE devolvido a DefWindowProc"):
     # a REAL window (windows-latest runner, the same interactive window
     # station win32_display_connect_test.cpp already proves), a REAL

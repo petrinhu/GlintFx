@@ -1335,6 +1335,11 @@ target_include_directories(scan_code_key_usage_test PRIVATE "${PROJECT_SOURCE_DI
 target_sources(scan_code_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
 )
+glintfx_add_test(pointer_button_number_test)
+target_include_directories(pointer_button_number_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(pointer_button_number_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+)
 
 # C-OPT (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md GL-17/
 # GL-19/GL-20/GL-26/GL-40): the append-only graphics-option registry

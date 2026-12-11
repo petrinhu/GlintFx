@@ -628,6 +628,14 @@ dependency on `libwayland-client.so`). Linking `libglintfx.a` without
 actually exercises the Wayland-backed parts of glintfx, with undefined
 references that have nothing obviously to do with glintfx itself.
 
+## Wayland version required on Linux
+
+On Linux, glintfx needs the Wayland protocol headers of version 1.21 or
+newer. It asks for `wl_seat` version 8 and reads `wl_pointer.axis_value120`,
+which those headers define. Older headers stop the build with an `#error` in
+`src/platform/wayland/seat_adapter.cpp`. A compositor that offers an older
+seat version is still served: the seat is bound at the lower of the two.
+
 ## Where this is tested
 
 Four scripts in the glintfx source tree back the layout,

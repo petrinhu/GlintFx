@@ -510,3 +510,40 @@ GLINTFX_TEST(a_mouse_event_without_focus_has_no_modifiers) {
     GLINTFX_CHECK(step.events().size() == 1);
     GLINTFX_CHECK(step.events().size() == 1 && step.events()[0].held_modifier_keys == 0);
 }
+
+GLINTFX_TEST(a_click_without_focus_is_listed) {
+    // I13 (plan, sec. 2.1): a click that the system delivers while the window has no keyboard
+    // focus is the library's to list, not to drop. The press and the release both come, in that
+    // order, neither canceled, and the button stays down between them. On the KWin of this image
+    // focus_gained arrives before the press, so the container case cannot show a click with no
+    // focus; this unit case, with the fact delivered by the handler, is what proves the discard
+    // does not happen.
+    input_step step;
+    input_fact pressed{};
+    pressed.kind = input_fact_kind::mouse_button_pressed;
+    pressed.button = gltfx_mouse_button::left;
+    pressed.received_at = gltfx_time_point{1};
+    step.apply(pressed);
+    step.close(gltfx_time_point{2});
+    GLINTFX_CHECK(!step.has_focus());
+    GLINTFX_CHECK(step.events().size() == 1);
+    GLINTFX_CHECK(step.events()[0].kind == gltfx_input_event_kind::mouse_button_pressed);
+    GLINTFX_CHECK(step.events()[0].mouse_button == gltfx_mouse_button::left);
+    GLINTFX_CHECK(!step.events()[0].canceled);
+    GLINTFX_CHECK(step.button_presses(gltfx_mouse_button::left) == 1);
+    GLINTFX_CHECK(step.button_is_down(gltfx_mouse_button::left));
+
+    input_fact released{};
+    released.kind = input_fact_kind::mouse_button_released;
+    released.button = gltfx_mouse_button::left;
+    released.received_at = gltfx_time_point{3};
+    step.apply(released);
+    step.close(gltfx_time_point{4});
+    GLINTFX_CHECK(step.events().size() == 1);
+    GLINTFX_CHECK(step.events()[0].kind == gltfx_input_event_kind::mouse_button_released);
+    GLINTFX_CHECK(step.events()[0].mouse_button == gltfx_mouse_button::left);
+    GLINTFX_CHECK(!step.events()[0].canceled);
+    GLINTFX_CHECK(step.button_releases(gltfx_mouse_button::left) == 1);
+    GLINTFX_CHECK(step.button_canceled_releases(gltfx_mouse_button::left) == 0);
+    GLINTFX_CHECK(!step.button_is_down(gltfx_mouse_button::left));
+}

@@ -43,7 +43,7 @@ struct window_attachment {
                                        const window_attachment &attachment) noexcept;
 
 // Unlinks the window. Must run before the window's surface is destroyed.
-void detach_window_input(seat_input &seats, selected_window_adapter &adapter) noexcept;
+void detach_window_input(seat_input &seats, const selected_window_adapter &adapter) noexcept;
 
 // The same two, taking the display the window belongs to: the display holds the seat and the fact
 // delivery (display_impl, Wayland: connection, roster, delivery, backend). These are the forms the

@@ -193,6 +193,8 @@ def _casos_ci_yml():
     ]
 
 
+NOME_REAL_TRABALHO_TEXTO = "Texto (pedido so de documento, Fedora estatico, sem compilar)"  # `name:` do job texto (copiado do ci.yml, 11/12/2026)
+CHAVE_JOB_TEXTO = "texto"
 NOME_REAL_TRABALHO_SO_EM_DISPARO = "Gera o lock Fedora da onda (CI-PIN-PKG-B)"  # `name:` do job fedora-lock (copiado do ci.yml)
 NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS = "Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)"  # `name:` do job cachyos-repo-gerar (copiado do ci.yml)
 
@@ -217,6 +219,15 @@ def _casos_evento():
          "completo", "push", 1, "pulado (skipped)"),
         ("quase_nome_pulado_em_dispatch_reprova", base + [_job(NOME_REAL_TRABALHO_SO_EM_DISPARO + " extra", "skipped")],
          "completo", "workflow_dispatch", 1, "pulado (skipped)"),
+        # trabalho texto (pedido so de documento): so' pode sair skipped num run completo (GL-04, 11/12/2026)
+        ("texto_pulado_em_completo_verde", base + [_job(NOME_REAL_TRABALHO_TEXTO, "skipped")],
+         "completo", "push", 0, "modo: completo"),
+        ("texto_success_em_completo_reprova", base + [_job(NOME_REAL_TRABALHO_TEXTO, "success")],
+         "completo", "push", 1, "pedido so de documento"),
+        ("texto_failure_em_completo_reprova", base + [_job(NOME_REAL_TRABALHO_TEXTO, "failure")],
+         "completo", "push", 1, "pedido so de documento"),
+        ("texto_vazio_em_completo_reprova", base + [_job(NOME_REAL_TRABALHO_TEXTO, "")],
+         "completo", "push", 1, "sem conclusao"),
     ]
 
 
@@ -291,6 +302,7 @@ def ci_yml_main(caminho):
         (alvo.TRABALHO_SO_EM_TAG, CHAVE_JOB_SO_EM_TAG),
         (alvo.TRABALHO_SO_EM_DISPARO, CHAVE_JOB_DISPARO),
         (alvo.TRABALHO_SO_EM_DISPARO_CACHYOS, CHAVE_JOB_DISPARO_CACHYOS),
+        (alvo.TRABALHO_TEXTO, CHAVE_JOB_TEXTO),
     ):
         problemas = _conferir_nome_no_yml(texto, nome, chave)
         if problemas:

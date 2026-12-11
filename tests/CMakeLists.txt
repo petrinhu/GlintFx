@@ -6000,7 +6000,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(consume_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(consume_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 endif()
 
 # Embedding gate (FIX-CONSUMO, achado A7; FIX-CONSUMO-2, achado QA-2):
@@ -6028,7 +6028,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(embed_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 93.84 s ("Arch - compartilhado",
@@ -6196,7 +6196,7 @@ add_test(
         --work "${CMAKE_CURRENT_BINARY_DIR}/examples_consume_check"
         --config "$<CONFIG>"
 )
-set_tests_properties(examples_consume_installed_test PROPERTIES LABELS consume
+set_tests_properties(examples_consume_installed_test PROPERTIES LABELS "consume;compila_biblioteca"
     RESOURCE_LOCK "glintfx_build_dir;glintfx_nested_build")
 
 # DEMO-1 D7: the selftest of check_examples_consume.py. Builds trees in a temp dir and answers the cmake steps with a
@@ -6250,7 +6250,7 @@ if(UNIX)
             "${PROJECT_SOURCE_DIR}"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_includedir_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
@@ -6269,7 +6269,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_packager_layout_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.68 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 67.19 s ("Clang (Fedora -
@@ -6294,7 +6294,7 @@ add_test(
         "${CMAKE_CXX_COMPILER}"
         "${CMAKE_GENERATOR}"
 )
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304, a
 # killed process, not used as a time); worst completed time 72.61 s ("Windows - Debug", run
@@ -6348,7 +6348,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(no_target_collision_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # pkg-config gate (PKG-DIST): proves the INSTALLED glintfx.pc, not just
@@ -6385,7 +6385,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(pkgconfig_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # E2c (TMPDIR-NA-ARVORE): o shell chama source_snapshot.py pelo interpretador que o configure achou.
     set_tests_properties(pkgconfig_test PROPERTIES ENVIRONMENT "GLINTFX_PYTHON3=${GLINTFX_PYTHON3_EXECUTABLE}")
 
@@ -6502,7 +6502,7 @@ add_test(
         "${PROJECT_SOURCE_DIR}"
         "${CMAKE_CXX_COMPILER}"
 )
-set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): worst completed time 116.84 s ("Windows - estatico", run
 # 38672501272), 97% of the 120 s default; rule 4: 3 x 116.84 = 350.52 -> 360 s.
@@ -8058,7 +8058,7 @@ if(WIN32)
             -BuildDir "${PROJECT_BINARY_DIR}"
             -PackageSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/package"
     )
-    set_tests_properties(consume_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(consume_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 
     # CI-CONSUME (Concluido): par de embed_test (if(UNIX) acima,
     # tools/check_embed.sh) - ver tests/parity_aliases.txt.
@@ -8070,7 +8070,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -EmbedSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed"
     )
-    set_tests_properties(embed_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-525; the same precedent as
     # public_name_collision_test and pkgconfig_test above, GODS_LAWS.md L-44): this test inherited
     # the SUITE-WIDE 120 s default until it timed out on "Windows - Debug" (run 38659724788,
@@ -8136,7 +8136,7 @@ if(WIN32)
             "${PROJECT_SOURCE_DIR}/tools/ci/check-install-includedir-win.ps1"
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
     )
-    set_tests_properties(install_includedir_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 60.11 s ("Windows - Debug", run
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
@@ -8151,7 +8151,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -FixtureSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
     )
-    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 61.04 s ("Windows - Debug", run
     # 38533813188); rule 4: 3 x 61.04 = 183.12 -> 210 s.
@@ -8166,7 +8166,7 @@ if(WIN32)
             -BuildDir "${PROJECT_BINARY_DIR}"
             -ConsumerSrcFile "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
     )
-    set_tests_properties(output_name_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(output_name_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 
     # Declarado NAO APLICAVEL de proposito (ver o cabecalho do script) -
     # nao recebe argumento nenhum, e nunca reprova nesta maquina.

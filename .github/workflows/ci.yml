@@ -167,6 +167,7 @@ jobs:
       modo: ${{ steps.decidir.outputs.modo }}
       base: ${{ steps.decidir.outputs.base }}
       so_texto: ${{ steps.decidir.outputs.so_texto }}
+      so_documento: ${{ steps.decidir.outputs.so_documento }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -204,6 +205,7 @@ jobs:
             echo "modo=completo" >> "$GITHUB_OUTPUT"
             echo "base=" >> "$GITHUB_OUTPUT"
             echo "so_texto=false" >> "$GITHUB_OUTPUT"
+            echo "so_documento=false" >> "$GITHUB_OUTPUT"
             {
               echo "### Modo do CI (E3)"
               echo "- modo: **completo** - $1"
@@ -263,6 +265,10 @@ jobs:
           so_texto="$(python3 -c 'import json,sys; print("true" if json.load(open(sys.argv[1], encoding="utf-8")).get("so_texto") is True else "false")' "$saida")"
           echo "so_texto=$so_texto" >> "$GITHUB_OUTPUT"
           echo "- so_texto: **$so_texto**" >> "$GITHUB_STEP_SUMMARY"
+          # so_documento (CI-TEXTO-LEVE, GL-04 do projeto, 11/12/2026): ausente conta como falso. Vale so' com so_texto.
+          so_documento="$(python3 -c 'import json,sys; print("true" if json.load(open(sys.argv[1], encoding="utf-8")).get("so_documento") is True else "false")' "$saida")"
+          echo "so_documento=$so_documento" >> "$GITHUB_OUTPUT"
+          echo "- so_documento: **$so_documento**" >> "$GITHUB_STEP_SUMMARY"
           echo "- modo: **$modo**, base \`$base\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar a decisao de modo (mudancas)
@@ -276,7 +282,7 @@ jobs:
     name: ${{ matrix.nome }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
     needs: mudancas
     container: ${{ matrix.imagem }}
     strategy:
@@ -1045,7 +1051,7 @@ jobs:
     name: Windows - ${{ matrix.modo }}
     runs-on: windows-2025-vs2026
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
     needs: mudancas
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
@@ -6394,6 +6400,172 @@ jobs:
             ${{ runner.temp }}/fuzz-work-planted/
           if-no-files-found: ignore
           retention-days: 7
+  # CI-TEXTO-LEVE (GL-04 do projeto, emenda de 11/12/2026; plano .trabalho/w9/framework/plano-ci-texto.md, parte B):
+  # pedido que muda so' documento (`so_documento`, decidido pelo seletor) roda este trabalho no lugar da matriz.
+  # Ele configura o build ESTATICO sem compilar a biblioteca e roda so' os testes que nao compilam (rotulo
+  # `compila_biblioteca` fora da lista). Qualquer teste escolhido que leia o build reprova: pede o rotulo `ci-completo`.
+  # A rodada completa segue no envio ao `main`. Imagem fixa, a mesma das linhas do `debug` (GL-04).
+  texto:
+    name: Texto (pedido so de documento, Fedora estatico, sem compilar)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag') && (needs.mudancas.outputs.so_documento == 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
+    container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    steps:
+      # CI-PIN-PKG-B: o lock Fedora da onda vem do checkout de bootstrap, antes do checkout real (molde do job `debug`).
+      - name: Checkout de bootstrap (so' o lock e o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+
+      - name: Instalar toolchain
+        run: >-
+          dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
+          wayland-devel wayland-protocols-devel libglvnd-devel python3
+
+      - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
+        run: rm -rf _bootstrap
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      # G2: o checkout tem de ser um clone git real (fonte unica tools/ci/prova_checkout.sh).
+      - name: Checkout e' repositorio git
+        run: tools/ci/prova_checkout.sh
+
+      # D-A14 (item 2): piso de ferramentas, antes do marco `id: prep` (G5 confere).
+      - name: Piso de ferramentas
+        run: tools/ci/floor.sh
+
+      # rerun_guard: sem `needs:` alem de `mudancas`, entao RERUN_DERIVADO nao entra no env (I1).
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep`, exatamente um (G3).
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: .ci-mudancas
+
+      - name: Consulta da File API (estatico)
+        run: |
+          mkdir -p build-static/.cmake/api/v1/query
+          touch build-static/.cmake/api/v1/query/codemodel-v2
+
+      # Configura, NAO compila: o resolver precisa do inventario do ctest e do codemodel.
+      - name: Configurar (estatico, sem compilar)
+        id: configurar
+        run: |
+          set -eux
+          cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_WERROR=ON -DBUILD_SHARED_LIBS=OFF
+
+      # Selecao (GL-40, mais dura que a do `linux`): o resolver tem de sair com rc 0, nunca pedir build, e a
+      # lista do trabalho leve nao pode ficar vazia nem ser reprovada pelo conferir_lista.
+      - name: Selecao do trabalho leve (texto)
+        id: selecao
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' }}
+        run: |
+          set -eu
+          raiz="$GITHUB_WORKSPACE"
+          mud="$raiz/.ci-mudancas/mudancas.json"
+          sel="$RUNNER_TEMP/ci-selecao"
+          mkdir -p "$sel"
+          test -f "$mud" || { echo "FALHOU: mudancas.json ausente em $mud" >&2; exit 1; }
+          ctest --version | head -n 1
+          ctest --test-dir build-static --show-only=json-v1 > "$sel/inventario.json"
+          rc=0
+          python3 tools/ci/seletor.py resolver --mudancas "$mud" --build "$raiz/build-static" --saida-testes "$sel/lista.txt" --saida-lint "$sel/lint.txt" --ctest-json "$sel/inventario.json" --raiz "$raiz" > "$sel/resolver.log" 2>&1 || rc=$?
+          cat "$sel/resolver.log"
+          if [ "$rc" != 0 ]; then
+            echo "FALHOU: resolver rc=$rc no trabalho leve (rc 1 = SemAlvo e' reprovacao aqui, GL-40)" >&2
+            exit 1
+          fi
+          pb="$(grep -oE 'precisa de build: (sim|nao)$' "$sel/resolver.log" | sed 's/.*: //' || true)"
+          se="$(grep -oE 'so_texto efetivo: (sim|nao)$' "$sel/resolver.log" | sed 's/.*: //' || true)"
+          case "$pb" in sim|nao) ;; *) echo "FALHOU: linha 'precisa de build' ausente no resolver" >&2; exit 1 ;; esac
+          case "$se" in sim|nao) ;; *) echo "FALHOU: linha 'so_texto efetivo' ausente no resolver" >&2; exit 1 ;; esac
+          if [ "$pb" = sim ] || [ "$se" != sim ]; then
+            echo "FALHOU: um teste escolhido le o build (precisa de build $pb, so_texto efetivo $se): ponha o rotulo ci-completo" >&2
+            exit 1
+          fi
+          # Lista leve: os testes da selecao sem o rotulo compila_biblioteca. Nomes saem do json-v1 do proprio ctest.
+          ctest --test-dir build-static --show-only=json-v1 --tests-from-file "$sel/lista.txt" -LE compila_biblioteca > "$sel/leve.json"
+          ctest --test-dir build-static --show-only=json-v1 --tests-from-file "$sel/lista.txt" > "$sel/selecao-toda.json"
+          python3 - "$sel" <<'PY'
+          import json, sys
+          sel = sys.argv[1]
+          leve = [t["name"] for t in json.load(open(sel + "/leve.json", encoding="utf-8")).get("tests", [])]
+          toda = [t["name"] for t in json.load(open(sel + "/selecao-toda.json", encoding="utf-8")).get("tests", [])]
+          fora = [n for n in toda if n not in set(leve)]
+          with open(sel + "/lista-leve.txt", "w", encoding="utf-8") as fh:
+              fh.write("".join(n + "\n" for n in leve))
+          print(f"lista leve: {len(leve)} de {len(toda)} testes; fora (compila_biblioteca): {len(fora)}")
+          for n in fora:
+              print(f"  fora da lista leve: {n}")
+          PY
+          if [ ! -s "$sel/lista-leve.txt" ]; then
+            echo "FALHOU: lista leve vazia (GL-40: contou zero, reprova)" >&2
+            exit 1
+          fi
+          ctest --test-dir build-static --show-only=json-v1 --tests-from-file "$sel/lista-leve.txt" > "$sel/selecao.json"
+          python3 tools/ci/conferir_lista.py --lista "$sel/lista-leve.txt" --inventario "$sel/inventario.json" --universo "$sel/inventario.json" --selecao "$sel/selecao.json" --saida-veredito "$sel/veredito.txt"
+          veredito="$(cat "$sel/veredito.txt")"
+          echo "- trabalho leve (texto): veredito $veredito; compilar pulado; o agregado confere a lista-leve (--lista)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$veredito" != rodar ]; then
+            echo "FALHOU: veredito '$veredito' do conferir_lista no trabalho leve" >&2
+            exit 1
+          fi
+
+      # Testes: so a lista leve, uma vez (sem --repeat). Nenhum passo de compilacao neste trabalho.
+      - name: Testes (texto, estatico)
+        if: ${{ !cancelled() && steps.selecao.outcome == 'success' }}
+        env:
+          CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
+        run: |
+          set -eu
+          paralelismo="${CTEST_PARALELO:-$(nproc)}"
+          echo "paralelismo: $paralelismo (input ctest_paralelo='${CTEST_PARALELO}', nproc=$(nproc))"
+          case "$paralelismo" in ''|0|*[!0-9]*) echo "ctest_paralelo invalido: '$paralelismo'" >&2; exit 1 ;; esac
+          echo "GLINTFX_PARALELISMO=$paralelismo" >> "$GITHUB_ENV"
+          ctest --test-dir build-static --output-on-failure --output-junit ctest-results-junit.xml --parallel "$paralelismo" --tests-from-file "$RUNNER_TEMP/ci-selecao/lista-leve.txt" --no-tests=error
+
+      - name: Propriedades dos testes (json-v1, texto)
+        if: ${{ !cancelled() }}
+        run: ctest --test-dir build-static --show-only=json-v1 > ctest-show.json
+
+      - name: Inventario do agregado (texto)
+        if: ${{ !cancelled() }}
+        run: ctest --test-dir build-static -N --no-tests=error --tests-from-file "$RUNNER_TEMP/ci-selecao/lista-leve.txt" > ci-selecao-inventario.txt
+
+      - name: Resultado agregado (texto)
+        if: ${{ !cancelled() }}
+        run: python3 tests/tools/ctest_aggregate.py --builddir build-static --inventory ci-selecao-inventario.txt --tests-json ctest-show.json --lista "$RUNNER_TEMP/ci-selecao/lista-leve.txt"
+
+      - name: Publicar JUnit do ctest (texto)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ctest-junit-texto
+          path: ctest-results-junit.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
   gitleaks:
     name: Gitleaks (scan de segredo)
     runs-on: ubuntu-24.04

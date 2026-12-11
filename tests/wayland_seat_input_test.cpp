@@ -143,6 +143,8 @@ namespace attach_seam {
 using glintfx::platform::input_fact_sink;
 using glintfx::platform::seat_input;
 
+namespace {
+
 void drop_fact(void *, std::uint32_t, const glintfx::input_fact &) noexcept {}
 void drop_rate(void *, std::uint32_t, glintfx::gltfx_duration) noexcept {}
 
@@ -153,6 +155,8 @@ bool grant_every_growth(void *, std::size_t) noexcept { return true; }
 input_fact_sink dropping_sink() noexcept {
     return input_fact_sink{.context = nullptr, .deliver = &drop_fact, .repeat_changed = &drop_rate};
 }
+
+} // namespace
 
 } // namespace attach_seam
 using attach_seam::dropping_sink;

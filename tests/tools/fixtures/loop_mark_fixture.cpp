@@ -86,7 +86,7 @@ void suppress_core_dump_for_intentional_crash() {
 
 } // namespace
 
-int main(int argc, char **argv) {
+int main(int argc, char *const *argv) {
     suppress_core_dump_for_intentional_crash();
 
     const bool is_frame_case = argc == 2 && std::strcmp(argv[1], "frame") == 0;
@@ -94,7 +94,7 @@ int main(int argc, char **argv) {
     const bool is_event_case = argc == 2 && std::strcmp(argv[1], "event") == 0;
     const bool is_event_live_case = argc == 2 && std::strcmp(argv[1], "event-live") == 0;
     if (!is_frame_case && !is_render_case && !is_event_case && !is_event_live_case) {
-        std::fprintf(stderr, "usage: loop_mark_fixture <frame|render|event|event-live>\n");
+        (void)std::fprintf(stderr, "usage: loop_mark_fixture <frame|render|event|event-live>\n");
         return 2;
     }
 

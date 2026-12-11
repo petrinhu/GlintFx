@@ -81,14 +81,14 @@ FORBIDDEN_CHAR = "—"  # em dash
 EXEMPT_EXACT = frozenset(
     {
         "GODS_LAWS.md",
-        "CONTRACT.md",
-        "TESTES.md",
-        "AUDITORIAS.md",
+        "docs/manuals/CONTRACT.md",
+        "docs/manuals/TESTES.md",
+        "docs/manuals/AUDITORIAS.md",
         "TODO.md",
-        "DECISOES_AUTONOMAS.md",
+        "docs/decisions/DECISOES_AUTONOMAS.md",
         "CLAUDE.md",
-        "DEPLOY_CHECKLIST.md",
-        "ESCOPO.md",
+        "docs/manuals/DEPLOY_CHECKLIST.md",
+        "docs/manuals/ESCOPO.md",
         # GAP measured against docs/decisoes-inbox-tres.md's own closed
         # enumeration (SS3.6): that decision names three docs/ PREFIXES
         # (plano-, decisoes-, auditoria-), but its own SS3.2 fact table

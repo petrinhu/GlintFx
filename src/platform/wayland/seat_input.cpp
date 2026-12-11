@@ -16,8 +16,12 @@ std::uintptr_t key_of(const wl_surface *surface) noexcept {
 
 } // namespace
 
-seat_input::seat_input(input_fact_sink sink) noexcept
-    : m_keyboard(m_targets, sink), m_pointer(m_targets, sink, m_cursor) {}
+seat_input::seat_input(input_fact_sink sink) noexcept : seat_input(sink, nullptr, nullptr) {}
+
+seat_input::seat_input(input_fact_sink sink, input_target_table::reserve_probe probe,
+                       void *probe_context) noexcept
+    : m_targets(probe, probe_context), m_keyboard(m_targets, sink),
+      m_pointer(m_targets, sink, m_cursor) {}
 
 seat_input::~seat_input() { close(); }
 

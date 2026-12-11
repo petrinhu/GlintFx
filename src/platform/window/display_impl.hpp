@@ -6,8 +6,10 @@
 #if defined(_WIN32)
 #include "platform/win32/selected_display_adapter.hpp"
 #else
+#include "platform/input/input_step_roster.hpp"
+#include "platform/wayland/display_backend.hpp"
 #include "platform/wayland/selected_display_adapter.hpp"
-#include "platform/wayland/shell_adapter.hpp"
+#include "platform/wayland/window_fact_delivery.hpp"
 #endif
 
 // display_impl.hpp - WL-WINDOW-HANDLE (docs/plano-w6a-janela.md): the
@@ -55,9 +57,14 @@ struct display_impl {
 
 #else
 
+// Declaration order is the open order, and the reverse is the teardown: the backend (which closes
+// the seat and the shell) goes first, then delivery, then the roster, then the connection. The
+// roster is the window system's list of input steps; delivery carries each seat fact to its window.
 struct display_impl {
     platform::display_connection<platform::selected_display_adapter> connection;
-    platform::wayland_shell_adapter shell;
+    input_step_roster roster;
+    platform::window_fact_delivery delivery{roster};
+    platform::wayland_display_backend backend;
 };
 
 #endif

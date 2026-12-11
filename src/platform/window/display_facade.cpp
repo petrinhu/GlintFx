@@ -75,20 +75,13 @@ gltfx_rslt<gltfx_display> gltfx_display::open() noexcept {
     }
 
 #if !defined(_WIN32)
-    // WL-WINDOW-HANDLE: gltfx_window::open() (window_facade.cpp) needs
-    // an already-open wayland_shell_adapter to build a window on top of
-    // (window_smoke.cpp's own composition, tests/container/, is the
-    // measured proof this ordering - connection, then shell, then
-    // window - is real) - opened here, once, right after the
-    // connection, so a consumer that never opens a gltfx_window never
-    // even notices the extra Wayland-only step (display_impl.hpp's own
-    // header comment). Torn down before returning on failure, same
-    // "whatever this call already created is destroyed" contract every
-    // open() in this project already documents.
-    if (const gltfx_rslt<void> shell_opened = impl->shell.open(impl->connection.adapter());
-        shell_opened.has_error()) {
+    // The Wayland backend opens the shell (for windows) and the seat (for input) in one step, and
+    // hands the seat's facts to delivery. Whatever it already opened is closed on failure.
+    if (const gltfx_rslt<void> backend_opened =
+            impl->backend.open(impl->connection.adapter(), impl->delivery.sink());
+        backend_opened.has_error()) {
         delete impl;
-        return gltfx_rslt<gltfx_display>::err(shell_opened.err());
+        return gltfx_rslt<gltfx_display>::err(backend_opened.err());
     }
 #endif
 

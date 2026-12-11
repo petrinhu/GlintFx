@@ -3254,6 +3254,165 @@ if(UNIX)
     target_sources(wayland_drawn_arrow_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp")
 
+    # INPUT-EVENTS atom 5 (display backend).
+    glintfx_add_test(wayland_display_backend_test)
+    target_include_directories(wayland_display_backend_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    glintfx_select_cursor_shape(wayland_display_backend_test)
+    target_sources(wayland_display_backend_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_backend.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_requirements.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_configure_sequence.cpp"
+    )
+    glintfx_add_wayland_xdg_shell_binding(wayland_display_backend_test)
+    target_compile_definitions(wayland_display_backend_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # INPUT-EVENTS atom 6 (fact delivery).
+    glintfx_add_test(wayland_window_fact_delivery_test)
+    target_include_directories(wayland_window_fact_delivery_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    target_sources(wayland_window_fact_delivery_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+    )
+    target_compile_definitions(wayland_window_fact_delivery_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # INPUT-EVENTS atom 7, Wayland half.
+    glintfx_add_test(wayland_window_input_attachment_test)
+    target_include_directories(wayland_window_input_attachment_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    glintfx_select_cursor_shape(wayland_window_input_attachment_test)
+    target_sources(wayland_window_input_attachment_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_backend.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_requirements.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_configure_sequence.cpp"
+    )
+    glintfx_add_wayland_xdg_shell_binding(wayland_window_input_attachment_test)
+    target_compile_definitions(wayland_window_input_attachment_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
     # WL-POINTER atom 11 (ordem-wl-entrada.md section 2.2): the cursor-shape choice, proven
     # against the protocol fake. The same source list as the seat test, plus the fixture.
     glintfx_add_test(wayland_cursor_shape_test)
@@ -3789,6 +3948,42 @@ if(WIN32)
     )
     target_link_libraries(window_input_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(window_input_window_test PROPERTIES RUN_SERIAL TRUE)
+
+    # INPUT-EVENTS atom 7 (Windows half): the keyboard sources, the system's button count and the
+    # link of a real window to its input. Same source set as window_input_window_test, plus the
+    # two new files of this atom. Runs only on the Windows CI (a real window, RUN_SERIAL).
+    glintfx_add_test(win32_window_input_attachment_test)
+    target_include_directories(win32_window_input_attachment_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_window_input_attachment_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_window_input_attachment_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_window_input_attachment_test PROPERTIES RUN_SERIAL TRUE)
 
     # WIN-INPUT commit 6: the SendInput keyboard test. Rule 5 of the order (RUN_SERIAL): focus,
     # keyboard and mouse are one thing on the runner. Only the Windows CI runs it.

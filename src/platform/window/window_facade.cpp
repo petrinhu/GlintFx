@@ -180,8 +180,8 @@ gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,
         .title = desc.title,
         .application_id = desc.application_id,
     };
-    const gltfx_rslt<void> opened = impl->adapter.open(display_impl_ptr->connection.adapter(),
-                                                       display_impl_ptr->shell, native_desc);
+    const gltfx_rslt<void> opened = impl->adapter.open(
+        display_impl_ptr->connection.adapter(), display_impl_ptr->backend.shell(), native_desc);
 #endif
 
     if (opened.has_error()) {

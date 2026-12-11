@@ -436,11 +436,9 @@ endfunction()
 # never resolve a value: reading the file is still cmake_pkg_config()'s
 # job (ESCOPO.md, decision 7).
 #
-# DECLARED, NOT HANDLED: quotes and backslashes inside Cflags:/Libs:
-# (4.5 splits them the way a shell does, 4.1-4.4 by blanks only); a
-# "LIBS:" on its own, which no CMake version reads as "Libs:"; and a
-# ";", "[", "]", "*" or "?" inside the install directory, which CMake
-# lists and file(GLOB) read as syntax (not measured).
+# DECLARED, NOT HANDLED: a "LIBS:" on its own, which no CMake version
+# reads as "Libs:"; and a ";", "[", "]", "*" or "?" inside the install
+# directory, which CMake lists and file(GLOB) read as syntax (not measured).
 
 # The grammar of a declaration line, kept in ONE place: CMAKE_MATCH_1 is
 # the name, CMAKE_MATCH_2 the separator ("=" variable, ":" field) and
@@ -660,6 +658,28 @@ function(glintfx_pkgconfig_claim_declaration_name pc_file separator name seen_va
     set(${seen_var} "${_glintfx_seen}" PARENT_SCOPE)
 endfunction()
 
+# Quotes and backslashes in a variable or in a flags field: CMake 4.5 and
+# pkgconf split them like a shell, CMake 4.1-4.4 by blanks only. "\#" is
+# already "%23" here, and free text (Description:, URL:) is left alone.
+function(glintfx_pkgconfig_refuse_shell_quoting pc_file separator name value_var)
+    string(TOLOWER "${name}" _glintfx_lower)
+    if(separator STREQUAL ":" AND NOT _glintfx_lower MATCHES "^(libs|cflags)([.]private)?$")
+        return()
+    endif()
+    if("${${value_var}}" MATCHES "[\"'\\\\]")
+        message(FATAL_ERROR
+            "glintfx: glintfx.pc uses a quote or a backslash in '${name}' "
+            "(pc file: '${pc_file}'). CMake 4.5 and real pkgconf read it "
+            "like a shell, CMake up to 4.4 reads it as plain text; glintfx "
+            "refuses it on every CMake version. Write paths with / and "
+            "without quotes: a blank in the install directory itself needs "
+            "none. Skip this check with GLINTFX_SKIP_PKGCONFIG_VALIDATION=1 "
+            "in the environment of this `cmake --install` invocation, then "
+            "verify the install by hand."
+        )
+    endif()
+endfunction()
+
 # Rewrites ONE declaration line as "name=value" (a variable) or
 # "name: value" (a field). A variable's references are checked against
 # the names declared BEFORE this line, and only then is its name
@@ -672,6 +692,7 @@ function(glintfx_pkgconfig_canonical_declaration pc_file line_var seen_var)
     set(_glintfx_value "${CMAKE_MATCH_3}")
     set(_glintfx_seen "${${seen_var}}")
     glintfx_pkgconfig_canonical_value("${pc_file}" "${_glintfx_name}" _glintfx_value)
+    glintfx_pkgconfig_refuse_shell_quoting("${pc_file}" "${_glintfx_separator}" "${_glintfx_name}" _glintfx_value)
     set(_glintfx_line "${_glintfx_name}: ${_glintfx_value}")
     if(_glintfx_separator STREQUAL "=")
         glintfx_pkgconfig_refuse_undeclared_reference("${pc_file}" "${_glintfx_name}" _glintfx_value _glintfx_seen)

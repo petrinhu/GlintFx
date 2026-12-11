@@ -155,6 +155,8 @@
 #      lone backslash is REJECTED by glintfx's own check (RED).
 #  30. run_field_repeated_in_another_case_rejected_scenario - "Libs:"
 #      repeated as "LIBS:" is REJECTED by glintfx's own check (RED).
+#  31. run_shell_quoting_rejected_scenario - a quote or a backslash in a
+#      variable, Libs: or Cflags: is REJECTED by glintfx's own check (RED).
 #
 # What this script does NOT test, declared (GODS_LAWS.md GL-27):
 # component-scoped installs (`cmake --install --component X`) and
@@ -241,7 +243,7 @@ SCRIPT_NAME = "check_pkgconfig_validate.py"
 # real_main()'s own scenario-floor summary at the end): a mismatch
 # between this constant and how many actually ran is a broken floor,
 # never a detail to shrug off.
-SCENARIO_COUNT = 30
+SCENARIO_COUNT = 31
 
 # See this file's own header, "LIBRARY_ARTIFACT_PATTERNS" - DUPLICATED,
 # not imported, from cmake/GlintfxPkgConfigValidateInstalled.cmake.in's
@@ -1999,6 +2001,24 @@ def run_field_repeated_in_another_case_rejected_scenario(build_dir, scratch, rea
     print("ok: field-other-case RED - 'Libs' repeated as 'LIBS' is REFUSED by glintfx's own check.")
 
 
+def run_shell_quoting_rejected_scenario(build_dir, scratch, real_libdir):
+    # CMake 4.5 and pkgconf split these fields like a shell, CMake 4.1-4.4 by
+    # blanks only: the same file would pass on one machine and fail on another.
+    cases = (
+        ("quoted-libs", {"libs": '-L"${libdir}" -lglintfx'}, "Libs"),
+        ("escaped-blank", {"libs": "-L${libdir} -L/opt/a\\ b -lglintfx"}, "Libs"),
+        ("quoted-variable", {"extra_variables": "extra='/opt/x'\n"}, "extra"),
+    )
+    for label, changes, name in cases:
+        fixture_prefix = write_pc_fixture(scratch, label, real_libdir, basic_pc_text(real_libdir, label, **changes))
+        expect_refused_by_glintfx(
+            build_dir, fixture_prefix,
+            f"glintfx.pc uses a quote or a backslash in '{name}'",
+            f"shell quoting ({label})",
+        )
+    print(f"ok: shell-quoting RED - {len(cases)} spellings are REFUSED by glintfx's own check.")
+
+
 # --- scenario 17 -------------------------------------------------------
 
 
@@ -2708,6 +2728,8 @@ def real_main(args):
         record(29, "trailing-backslash-rejected")
         run_field_repeated_in_another_case_rejected_scenario(build_dir, scratch, real_libdir)
         record(30, "field-repeated-in-another-case-rejected")
+        run_shell_quoting_rejected_scenario(build_dir, scratch, real_libdir)
+        record(31, "shell-quoting-rejected")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

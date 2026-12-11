@@ -472,6 +472,19 @@ disk, one that exists but has no `glintfx/` subdirectory or no
 `libglintfx.so*`/`libglintfx.a` artifact in it, or a `--cflags`/`--libs`
 query that emitted no `-I`/`-L` token to check in the first place.
 
+**If you edit `glintfx.pc`:** these rules hold on every CMake version and
+every supported system. They may still change before 1.0; a change is
+listed in `CHANGELOG.md`.
+
+| Accepted | Refused, with a message that names the problem |
+|---|---|
+| blanks before a name and around `=` or `:` | a line that is not a declaration, a comment or a blank line |
+| a `#` comment at the end of a line | a variable or a field declared twice; field names ignore case |
+| a line continued with a final `\` | a variable that uses another one declared later, or never |
+| LF or CRLF line endings | a lone `$` (write `$$`) |
+| `\#` as a literal `#` | a value that ends in a lone `\` |
+| an install directory with a blank, `#`, `$`, `%` or `'` in its name | a quote or a backslash in a variable, `Libs:` or `Cflags:` |
+
 **If you need to skip it:** the same setting works two ways, both
 named `GLINTFX_SKIP_PKGCONFIG_VALIDATION`. Pass
 `-DGLINTFX_SKIP_PKGCONFIG_VALIDATION=ON` at configure time to turn it

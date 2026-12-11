@@ -4049,6 +4049,7 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"

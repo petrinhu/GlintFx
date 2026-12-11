@@ -111,6 +111,18 @@ target_sources(glintfx_library PRIVATE
     power_status_rule.cpp
     power_source_adapter.cpp
     selected_power_source_adapter_check.cpp
+    key_state_reader.cpp
+    modifier_virtual_key.cpp
+    key_message.cpp
+    keys_down_before_focus.cpp
+    missed_key_release.cpp
+    window_keyboard.cpp
+    window_input.cpp
+    window_mouse.cpp
+    mouse_presence.cpp
+    pointer_capture.cpp
+    pointer_message.cpp
+    mouse_button_count.cpp
 )
 
 # GEMEO (L-17): cmake/GlintfxInstall.cmake's own

@@ -314,6 +314,7 @@ COPY fake_input_injector.hpp /build/fake_input_injector.hpp
 COPY fake_input_injector.cpp /build/fake_input_injector.cpp
 COPY injection_guard.hpp /build/injection_guard.hpp
 COPY wl_keyboard_test.cpp /build/wl_keyboard_test.cpp
+COPY wl_pointer_test.cpp /build/wl_pointer_test.cpp
 RUN wayland-scanner client-header \
         "$(pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml" \
         /build/xdg-shell-client-protocol.h \
@@ -630,6 +631,57 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/core/err.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/wl_keyboard_test.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --libs wayland-client) \
+    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/wl_pointer_test \
+        /build/_arch_ports_src/src/platform/wayland/seat_input.cpp \
+        /build/_arch_ports_src/src/platform/wayland/keyboard_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/keyboard_event_router.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_event_router.cpp \
+        /build/_arch_ports_src/src/platform/wayland/wheel_frame.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_frame.cpp \
+        /build/_arch_ports_src/src/platform/wayland/entered_modifiers.cpp \
+        /build/_arch_ports_src/src/platform/wayland/default_cursor.cpp \
+        /build/_arch_ports_src/src/platform/wayland/drawn_arrow.cpp \
+        /build/_arch_ports_src/src/platform/wayland/cursor_shape_absent.cpp \
+        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
+        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
+        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
+        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
+        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
+        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
+        /build/_arch_ports_src/src/platform/wayland/seat_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_input.cpp \
+        /build/_arch_ports_src/src/platform/input/input_target_table.cpp \
+        /build/_arch_ports_src/src/platform/input/evdev_key_usage.cpp \
+        /build/_arch_ports_src/src/platform/input/pointer_button_number.cpp \
+        /build/_arch_ports_src/src/platform/input/seat_capabilities.cpp \
+        /build/_arch_ports_src/src/platform/input/input_step.cpp \
+        /build/_arch_ports_src/src/platform/input/input_event_sequence.cpp \
+        /build/_arch_ports_src/src/platform/input/held_inputs.cpp \
+        /build/_arch_ports_src/src/platform/input/focus_transition.cpp \
+        /build/_arch_ports_src/src/platform/input/motion_coalescer.cpp \
+        /build/_arch_ports_src/src/platform/input/key_repeat_schedule.cpp \
+        /build/_arch_ports_src/src/platform/window/window_state.cpp \
+        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
+        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/time.cpp \
+        /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/err_code.cpp \
+        /build/wl_pointer_test.cpp \
         /build/fake_input_injector.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
@@ -1383,6 +1435,7 @@ COPY --from=arch-ports-builder /build/window_smoke /usr/local/bin/window_smoke
 COPY --from=arch-ports-builder /build/egl_probe_smoke /usr/local/bin/egl_probe_smoke
 COPY --from=arch-ports-builder /build/seat_test /usr/local/bin/seat_test
 COPY --from=arch-ports-builder /build/wl_keyboard_test /usr/local/bin/wl_keyboard_test
+COPY --from=arch-ports-builder /build/wl_pointer_test /usr/local/bin/wl_pointer_test
 COPY --from=arch-ports-builder /build/two_seats_test /usr/local/bin/two_seats_test
 COPY --from=arch-ports-builder /build/window_parity_test /usr/local/bin/window_parity_test
 COPY --from=arch-ports-builder /build/gl_context_parity_test /usr/local/bin/gl_context_parity_test
@@ -1414,7 +1467,7 @@ RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/wait_events_smoke \
         /usr/local/bin/shell_smoke /usr/local/bin/window_smoke /usr/local/bin/egl_probe_smoke \
         /usr/local/bin/seat_test /usr/local/bin/two_seats_test /usr/local/bin/window_parity_test \
-        /usr/local/bin/wl_keyboard_test \
+        /usr/local/bin/wl_keyboard_test /usr/local/bin/wl_pointer_test \
         /usr/local/bin/gl_context_parity_test /usr/local/bin/draw2d_parity_test /usr/local/bin/egl_protocol_error_smoke \
         /usr/local/bin/draw2d_shapes_parity_test \
         /usr/local/bin/draw2d_shadow_parity_test \

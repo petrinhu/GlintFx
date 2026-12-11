@@ -43,10 +43,6 @@ src/platform/wayland/display_backend.cpp|mesmo motivo do .hpp irmao acima, mesmo
 input_step_test|teste do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
 keyboard_test|teste de teclado do contentor, nasce com WL-KEYBOARD (plano 5.3)|WL-KEYBOARD
 tests/container/keyboard_test.cpp|arquivo do teste de teclado, nasce com WL-KEYBOARD (plano 5.3)|WL-KEYBOARD
-pointer_test|teste de ponteiro do contentor, nasce com WL-POINTER (plano 5.4)|WL-POINTER
-tests/container/pointer_test.cpp|arquivo do teste de ponteiro, nasce com WL-POINTER (plano 5.4)|WL-POINTER
-src/platform/wayland/pointer_adapter.hpp|adaptador de ponteiro, nasce com WL-POINTER (plano 5.4)|WL-POINTER
-src/platform/wayland/pointer_adapter.cpp|adaptador de ponteiro, nasce com WL-POINTER (plano 5.4)|WL-POINTER
 src/platform/win32/key_message.hpp|traducao de mensagem de tecla do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
 src/platform/win32/key_message.cpp|traducao de mensagem de tecla do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
 src/platform/win32/missed_key_release.hpp|tecla solta fora do foco no Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT

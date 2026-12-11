@@ -28,6 +28,28 @@ struct resolved_scan {
     bool extended = false;
 };
 
+// The navigation keys (arrows, Home, End, Page Up and Down, Insert, Delete). Windows 11 shares
+// their scan codes with the keypad, so the map may return them WITHOUT the E0 prefix. Only the
+// zero-scan path asks for this: a keypad 4 with its own scan code and no extended bit is the
+// keypad.
+bool is_navigation_key(UINT virtual_key) noexcept {
+    switch (virtual_key) {
+    case VK_LEFT:
+    case VK_UP:
+    case VK_RIGHT:
+    case VK_DOWN:
+    case VK_HOME:
+    case VK_END:
+    case VK_PRIOR:
+    case VK_NEXT:
+    case VK_INSERT:
+    case VK_DELETE:
+        return true;
+    default:
+        return false;
+    }
+}
+
 // Scan code 0 means the system did not send one: the map finds it from the
 // virtual key, and returns 0xE0xx for an extended key.
 resolved_scan resolve_scan(UINT virtual_key, std::uint32_t scan, bool extended,
@@ -40,7 +62,8 @@ resolved_scan resolve_scan(UINT virtual_key, std::uint32_t scan, bool extended,
         return resolved_scan{0, extended};
     }
     const bool found_extended = (found & 0xFF00U) == 0xE000U;
-    return resolved_scan{found & 0xFFU, extended || found_extended};
+    return resolved_scan{found & 0xFFU,
+                         extended || found_extended || is_navigation_key(virtual_key)};
 }
 
 // The input-method key (0xE5) hides the real key: the real one is found from the scan code.

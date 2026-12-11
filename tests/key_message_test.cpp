@@ -176,6 +176,59 @@ GLINTFX_TEST(an_arrow_with_a_zero_scan_code_is_the_arrow_and_not_the_keypad) {
     GLINTFX_CHECK(arrow.key == glintfx::gltfx_physical_key::arrow_left);
 }
 
+// Windows 11 (report: github.com/PinWright/pinwright-ue/issues/485): the navigation group shares
+// its scan codes with the keypad, so MAPVK_VK_TO_VSC_EX gives the scan WITHOUT the E0 prefix. The
+// product must take these ten virtual keys as extended whatever the map says.
+struct navigation_row {
+    UINT virtual_key;
+    UINT scan;
+    glintfx::gltfx_physical_key key;
+};
+
+constexpr navigation_row k_navigation_rows[] = {
+    {VK_LEFT, 0x4B, glintfx::gltfx_physical_key::arrow_left},
+    {VK_UP, 0x48, glintfx::gltfx_physical_key::arrow_up},
+    {VK_RIGHT, 0x4D, glintfx::gltfx_physical_key::arrow_right},
+    {VK_DOWN, 0x50, glintfx::gltfx_physical_key::arrow_down},
+    {VK_HOME, 0x47, glintfx::gltfx_physical_key::home_key},
+    {VK_END, 0x4F, glintfx::gltfx_physical_key::end_key},
+    {VK_PRIOR, 0x49, glintfx::gltfx_physical_key::page_up_key},
+    {VK_NEXT, 0x51, glintfx::gltfx_physical_key::page_down_key},
+    {VK_INSERT, 0x52, glintfx::gltfx_physical_key::insert_key},
+    {VK_DELETE, 0x53, glintfx::gltfx_physical_key::delete_key},
+};
+
+UINT navigation_without_prefix_map(UINT code, UINT map_type) noexcept {
+    if (map_type != 4) {
+        return 0;
+    }
+    for (const navigation_row &row : k_navigation_rows) {
+        if (code == row.virtual_key) {
+            return row.scan;
+        }
+    }
+    return 0;
+}
+
+GLINTFX_TEST(
+    a_navigation_key_with_a_zero_scan_code_is_extended_even_when_the_map_drops_the_prefix) {
+    for (const navigation_row &row : k_navigation_rows) {
+        const key_message translated = glintfx::platform::read_key_message(
+            keydown(WM_KEYDOWN, row.virtual_key, key_lparam(0, false, false)),
+            &navigation_without_prefix_map);
+        GLINTFX_CHECK(translated.key == row.key);
+    }
+}
+
+GLINTFX_TEST(a_keypad_four_with_a_scan_code_stays_the_keypad_when_it_says_left) {
+    // NumLock off: the keypad 4 sends VK_LEFT with scan 0x4B and no extended bit. That is the
+    // keypad, not the arrow, and only a zero scan code is translated.
+    const key_message keypad = glintfx::platform::read_key_message(
+        keydown(WM_KEYDOWN, VK_LEFT, key_lparam(0x4B, false, false)),
+        &navigation_without_prefix_map);
+    GLINTFX_CHECK(keypad.key == glintfx::gltfx_physical_key::keypad_4);
+}
+
 GLINTFX_TEST(two_untranslated_keys_are_told_apart) {
     // No map translates them: each is unknown, with its own native code (0x200 + virtual key).
     const key_message first = glintfx::platform::read_key_message(

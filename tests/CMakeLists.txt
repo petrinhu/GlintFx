@@ -1321,6 +1321,69 @@ target_sources(seat_capabilities_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
 )
 
+# INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 3 and E4): one contiguous block for the input
+# atoms, right after seat_capabilities_test and outside any system conditional.
+glintfx_add_test(physical_key_test)
+target_include_directories(physical_key_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+glintfx_add_test(evdev_key_usage_test)
+target_include_directories(evdev_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(evdev_key_usage_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+)
+glintfx_add_test(scan_code_key_usage_test)
+target_include_directories(scan_code_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(scan_code_key_usage_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+)
+glintfx_add_test(pointer_button_number_test)
+target_include_directories(pointer_button_number_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(pointer_button_number_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+)
+glintfx_add_test(input_fact_test)
+target_include_directories(input_fact_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+glintfx_add_test(held_inputs_test)
+target_include_directories(held_inputs_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(held_inputs_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+)
+glintfx_add_test(focus_transition_test)
+target_include_directories(focus_transition_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(focus_transition_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+)
+glintfx_add_test(motion_coalescer_test)
+target_include_directories(motion_coalescer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(motion_coalescer_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+)
+glintfx_add_test(input_event_sequence_test)
+target_include_directories(input_event_sequence_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_event_sequence_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+)
+glintfx_add_test(key_repeat_schedule_test)
+target_include_directories(key_repeat_schedule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(key_repeat_schedule_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_modifiers.hpp"
+)
+glintfx_add_test(input_target_table_test)
+target_include_directories(input_target_table_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_target_table_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+)
+glintfx_add_test(input_step_test)
+target_include_directories(input_step_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_step_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+)
+
 # C-OPT (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md GL-17/
 # GL-19/GL-20/GL-26/GL-40): the append-only graphics-option registry
 # (include/glintfx/platform/gl/gfx_option.hpp, gltfx_gfx_option and its

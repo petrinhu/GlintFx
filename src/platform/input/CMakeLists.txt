@@ -25,3 +25,13 @@
 # comment on add_subdirectory(input) for why the Linux job did not
 # catch the same gap.
 target_sources(glintfx_library PRIVATE seat_capabilities.cpp)
+target_sources(glintfx_library PRIVATE evdev_key_usage.cpp)
+target_sources(glintfx_library PRIVATE scan_code_key_usage.cpp)
+target_sources(glintfx_library PRIVATE pointer_button_number.cpp)
+target_sources(glintfx_library PRIVATE held_inputs.cpp)
+target_sources(glintfx_library PRIVATE focus_transition.cpp)
+target_sources(glintfx_library PRIVATE motion_coalescer.cpp)
+target_sources(glintfx_library PRIVATE input_event_sequence.cpp)
+target_sources(glintfx_library PRIVATE key_repeat_schedule.cpp)
+target_sources(glintfx_library PRIVATE input_target_table.cpp)
+target_sources(glintfx_library PRIVATE input_step.cpp)

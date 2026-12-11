@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Fixed
+
+- **`cmake --install` no longer refuses a good install in a directory whose name holds a blank or a `#`.** The check of the installed `glintfx.pc` read part of the directory name as syntax.
+- **`cmake --install` no longer refuses a good install when `PKG_CONFIG_SYSROOT_DIR` is set in the environment of `cmake --install`.**
+- **A value in `glintfx.pc` that ends in a lone `\`, at the end of the file or before a comment on the same line, is now refused.** The check accepted it, and pkgconf could then drop the whole field or keep the backslash inside the path (measured with pkgconf 2.5.1). This only affects a file edited by hand.
+- **A field repeated in another letter case (`Libs:` and `LIBS:`) is now refused**, as a repeated field already was. This only affects a file edited by hand.
+- **A quote or a backslash in `Libs:`, `Cflags:` or a variable of `glintfx.pc` is now refused on every system.** It used to pass or fail depending on the CMake version. This only affects a file edited by hand.
+
 ## [0.13.0.0] - 2026-12-10
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: a new public function draws a nine-part frame from an atlas image, a new public feature. `find_package(glintfx 0.13)` finds this release. This section covers what changed after `v0.12.0.2`.

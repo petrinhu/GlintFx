@@ -252,20 +252,22 @@ gltfx_rslt<void> wayland_display_adapter::drain_pending_and_prepare_read() noexc
 // (zero perdoado, qualquer outro fatal) era ela mesma o defeito - ver
 // flush_retry_policy.hpp's own header comment para a pesquisa externa e
 // os dois defeitos que a decisao nova conserta. WHETHER A TIMEOUT IS
-// FATAL continua sendo flush_retry_policy.hpp's own decision (flush_
-// write_wait_is_fatal()), nunca o julgamento embutido desta funcao, mas
-// agora ela nao recebe mais `budget_ms`: bounded_wait_outcome::timed_out
-// NUNCA e' fatal, para nenhum orcamento - a espera de escrita esgotada e'
-// backpressure normal, transiente, sob carga, perdoada aqui - ok(false),
-// a leitura preparada ja cancelada, o dado nao enviado continuando na
-// fila DENTRO da libwayland (wl_display_flush()'s own manpage contract
-// for EAGAIN: nothing is lost) para a PROXIMA chamada de pump_events()/
-// wait_events() tentar de novo. So' o socket tendo quebrado de verdade
-// (poll_failed) continua fatal.
+// FATAL: nunca e' (flush_retry_policy.hpp), e agora ela nao recebe mais
+// `budget_ms`: bounded_wait_outcome::timed_out NUNCA e' fatal, para
+// nenhum orcamento - a espera de escrita esgotada e' backpressure normal,
+// transiente, sob carga, perdoada aqui - ok(false), a leitura preparada
+// ja cancelada, o dado nao enviado continuando na fila DENTRO da
+// libwayland (wl_display_flush()'s own manpage contract for EAGAIN:
+// nothing is lost) para a PROXIMA chamada de pump_events()/wait_events()
+// tentar de novo. poll_failed nao cancela a leitura (QUEDA-MOTIVO, acima).
 [[nodiscard]] gltfx_rslt<bool>
 wayland_display_adapter::flush_with_retry(std::chrono::steady_clock::time_point deadline) noexcept {
     while (wl_display_flush(m_display) == -1) {
         if (errno != EAGAIN) {
+            if (flush_errno_lets_read_decide(errno)) {
+                // QUEDA-MOTIVO: a leitura, não a escrita, dá o motivo.
+                return gltfx_rslt<bool>::ok(true);
+            }
             wl_display_cancel_read(m_display);
             m_fatal = true;
             return gltfx_rslt<bool>::err(build_connection_failure(m_display));
@@ -273,16 +275,14 @@ wayland_display_adapter::flush_with_retry(std::chrono::steady_clock::time_point 
         const bounded_wait_outcome outcome =
             wait_for_writable_until(wl_display_get_fd(m_display), deadline);
         if (outcome != bounded_wait_outcome::ready) {
-            // Budget exhausted (or the socket itself failed) and the
-            // kernel send buffer is still not writable - flush_write_
-            // wait_is_fatal() (flush_retry_policy.hpp) is the ONE place
-            // that now decides whether that means "compositor is not
-            // draining, connection dead" or "transient, try next call".
-            wl_display_cancel_read(m_display);
-            if (flush_write_wait_is_fatal(outcome)) {
-                m_fatal = true;
-                return gltfx_rslt<bool>::err(build_connection_failure(m_display));
+            if (flush_wait_lets_read_decide(outcome)) {
+                return gltfx_rslt<bool>::ok(true);
             }
+            // Budget exhausted and the kernel send buffer is still not
+            // writable: transient backpressure, never fatal by itself
+            // (flush_retry_policy.hpp). The prepared read is canceled and
+            // the unsent data stays queued for the next call.
+            wl_display_cancel_read(m_display);
             return gltfx_rslt<bool>::ok(false);
         }
     }
@@ -413,6 +413,41 @@ gltfx_rslt<void> wayland_display_adapter::read_and_dispatch_incoming() noexcept 
     return gltfx_rslt<void>::ok();
 }
 
+namespace {
+
+// Teto de leituras por bombeio (a primeira conta). Um servidor que nunca
+// para de mandar prenderia pump_events() para sempre sem ele.
+constexpr std::uint32_t kMaxIncomingReadsPerPump = 64;
+
+} // namespace
+
+// PUMP-DRAIN: uma leitura por chamada deixava para o próximo bombeio o que
+// chegou enquanto a entrega acontecia. Esta repetição só pega o que já está
+// no socket: cada volta prepara, olha sem esperar e lê. Não escreve: a
+// escrita que falha marca a conexão como morta antes de ler o resto da fila,
+// e o motivo da queda se perde; o que a entrega gerar sai no próximo bombeio.
+// "Nada a ler" não é erro; erro numa volta depois da primeira sai como erro.
+gltfx_rslt<void> wayland_display_adapter::read_queued_incoming() noexcept {
+    for (std::uint32_t pass = 1; pass < kMaxIncomingReadsPerPump; ++pass) {
+        gltfx_rslt<void> prepared = drain_pending_and_prepare_read();
+        if (prepared.has_error()) {
+            return prepared;
+        }
+        const gltfx_rslt<bool> ready = wait_for_incoming_data(0);
+        if (ready.has_error()) {
+            return gltfx_rslt<void>::err(ready.err());
+        }
+        if (!ready.value()) {
+            return gltfx_rslt<void>::ok();
+        }
+        gltfx_rslt<void> dispatched = read_and_dispatch_incoming();
+        if (dispatched.has_error()) {
+            return dispatched;
+        }
+    }
+    return gltfx_rslt<void>::ok();
+}
+
 // dispatch_ready_events() - LOOP-RUN fatia 7 (D-W6b-50; D-W6b-57's own
 // conserto pos-revisao, 07/09/2026): the ONE place the four documented
 // steps (this class's own header comment on pump_events()) now run in
@@ -429,7 +464,7 @@ gltfx_rslt<void> wayland_display_adapter::read_and_dispatch_incoming() noexcept 
 // flush that used up part of the budget leaves only what remains for
 // the read-side wait - never `timeout_ms` twice over. WL-WRITE-TIMEOUT-
 // NAO-FATAL (TODO.md, 08/09/2026): flush_with_retry no longer needs the
-// RAW `timeout_ms`, only `deadline` - flush_write_wait_is_fatal()
+// RAW `timeout_ms`, only `deadline` - the write-wait policy
 // (flush_retry_policy.hpp) stopped distinguishing a zero-budget call
 // (pump_events()) from a real wait (wait_events()) entirely, so there is
 // nothing left here for the raw budget to answer.
@@ -467,6 +502,9 @@ gltfx_rslt<bool> wayland_display_adapter::dispatch_ready_events(std::uint32_t ti
     }
     if (const gltfx_rslt<void> dispatched = read_and_dispatch_incoming(); dispatched.has_error()) {
         return gltfx_rslt<bool>::err(dispatched.err());
+    }
+    if (const gltfx_rslt<void> more = read_queued_incoming(); more.has_error()) {
+        return gltfx_rslt<bool>::err(more.err());
     }
     return gltfx_rslt<bool>::ok(true);
 }

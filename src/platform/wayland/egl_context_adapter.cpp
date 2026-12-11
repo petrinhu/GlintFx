@@ -46,6 +46,7 @@
 #include "platform/wayland/egl_incoming_poll_step.hpp"
 #include "platform/wayland/egl_present_wire.hpp"
 #include "platform/wayland/egl_srgb_surface.hpp"
+#include "platform/wayland/flush_retry_policy.hpp"
 #include "platform/wayland/frame_callback_wait.hpp"
 #include "platform/wayland/frame_request_present.hpp"
 #include "platform/wayland/incoming_poll_outcome.hpp"
@@ -306,11 +307,18 @@ read_format_requests(std::span<const gltfx_gfx_option_entry> options) noexcept {
         std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms);
     while (wl_display_flush(display) == -1) {
         if (errno != EAGAIN) {
+            if (flush_errno_lets_read_decide(errno)) {
+                break; // QUEDA-MOTIVO: a leitura, não a escrita, dá o motivo.
+            }
             wl_display_cancel_read(display);
             return false;
         }
-        if (wait_for_writable_until(wl_display_get_fd(display), write_deadline) !=
-            bounded_wait_outcome::ready) {
+        const bounded_wait_outcome waited =
+            wait_for_writable_until(wl_display_get_fd(display), write_deadline);
+        if (waited != bounded_wait_outcome::ready) {
+            if (flush_wait_lets_read_decide(waited)) {
+                break;
+            }
             // Budget exhausted (or the socket itself failed) and the
             // kernel send buffer is still not writable - the
             // compositor is not draining. Treated exactly like any

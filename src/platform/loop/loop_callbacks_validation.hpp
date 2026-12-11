@@ -14,8 +14,10 @@
 //
 // THE ORDER IS THE CONTRACT (D-W6b-43, docs/plano-w6b-fatias-6-8.md
 // sec. 3.2, P9): on_frame empty is checked FIRST, then on_render
-// empty, then on_event non-empty, then destroy_context non-empty WITH
-// context null (LOOP-CALLBACK-THROW's own S1a appended this check
+// empty, then destroy_context non-empty WITH context null. on_event
+// is optional and never refused (a filled one is called once per event
+// of the step). destroy_context non-empty
+// WITH a context null is the last check (LOOP-CALLBACK-THROW's own S1a appended this check
 // last, after the three that already shipped, so a caller upgrading
 // from a version without this field never sees its own violation
 // reordered ahead of one it already knew about; LOOP-CONTEXT-

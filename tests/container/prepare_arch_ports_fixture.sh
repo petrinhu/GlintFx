@@ -181,6 +181,20 @@ copy_real_sources() {
     total_found=$((total_found + found))
     total_copied=$((total_copied + copied))
 
+    # INPUT-EVENTS (c7): the Wayland input driver lives in tests/container/, which is not a staged root.
+    # The Containerfile COPYs it to _arch_ports_src/tests/container/ and compiles it into input_parity_test,
+    # so this one file is staged explicitly. Counted at both ends (GODS_LAWS.md L-36/GL-40).
+    driver_src="$repo_root/tests/container/input_driver_wayland.cpp"
+    [ -f "$driver_src" ] || fail "tests/container/input_driver_wayland.cpp nao existe no repositorio"
+    mkdir -p "$target/tests/container"
+    cp "$driver_src" "$target/tests/container/input_driver_wayland.cpp" ||
+        fail "input_driver_wayland.cpp nao pode ser estagiado"
+    [ -f "$target/tests/container/input_driver_wayland.cpp" ] ||
+        fail "input_driver_wayland.cpp nao apareceu no estagio"
+    total_found=$((total_found + 1))
+    total_copied=$((total_copied + 1))
+    echo "prepare_arch_ports_fixture.sh: tests/container - 1 encontrado(s) / 1 copiado(s)"
+
     echo "prepare_arch_ports_fixture.sh: total - $total_found encontrado(s) / $total_copied copiado(s)"
 }
 

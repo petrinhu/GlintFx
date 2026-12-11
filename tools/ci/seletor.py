@@ -83,12 +83,39 @@ def _forma_de_caminho(texto, nome):
     return re.search(padrao, texto, re.MULTILINE) is not None
 
 
-def _cita_do_nome(caminho, nome, texto):
-    """O texto cita o caminho (ou o nome)? Para os normativos da raiz, so' em forma de caminho; para os demais, a
-    substring de sempre."""
+# Caracteres de um caminho no texto (CI-TEXTO-LEVE, conserto A1 do plano-ci-texto.md).
+TOKEN_CAMINHO = re.compile(r"[A-Za-z0-9_.\-/]")
+
+
+def _cita_por_token(caminho, nome, texto, rastreados):
+    """Nao normativo: cada ocorrencia do nome conta, salvo se o token que ela termina escreve um diretorio e nomeia
+    OUTRO arquivo rastreado. O token e' a sequencia de [A-Za-z0-9_.-/] que termina no nome, sem './' e '/' do comeco. O caractere
+    depois do nome tem de ficar fora do token, ou ser '.' (fim de frase). Nome solto continua contando."""
+    i = texto.find(nome)
+    while i >= 0:
+        a = i
+        while a > 0 and TOKEN_CAMINHO.match(texto[a - 1]):
+            a -= 1
+        fim = i + len(nome)
+        depois_ok = fim >= len(texto) or not TOKEN_CAMINHO.match(texto[fim]) or texto[fim] == "."
+        token = texto[a:fim]
+        while token.startswith("./"):
+            token = token[2:]
+        token = token.lstrip("/")
+        # So' deixa de contar o token que escreve um diretorio (tem '/') e nomeia OUTRO arquivo rastreado.
+        outro = "/" in token and token != caminho and token in rastreados
+        if depois_ok and not outro:
+            return True
+        i = texto.find(nome, i + 1)
+    return False
+
+
+def _cita_do_nome(caminho, nome, texto, rastreados):
+    """O texto cita o caminho (ou o nome)? Para os normativos da raiz, so' em forma de caminho; para os demais, pelo
+    token de caminho (_cita_por_token). `rastreados` e' o conjunto de arquivos rastreados do repositorio."""
     if caminho in NORMATIVOS:
         return _forma_de_caminho(texto, nome)
-    return (caminho in texto) or (nome in texto)
+    return _cita_por_token(caminho, nome, texto, rastreados)
 
 
 class Guarda(Exception):
@@ -174,6 +201,9 @@ def mudancas_base(raiz, base, head):
 def classe_de(caminho):
     """Primeira regra que casa vence. Tabela fechada: nova classe ou regra nova muda este arquivo, e so ele."""
     nome = caminho.rsplit("/", 1)[-1]
+    if (caminho.startswith(".github/") and caminho.endswith(".md")
+            and not caminho.startswith((".github/workflows/", ".github/actions/"))):
+        return "C5", "C5: documento sob .github/ (.md fora de workflows e actions; CI-TEXTO-LEVE)"
     if (nome == "CMakeLists.txt" or caminho.endswith(".cmake")
             or caminho.startswith(("cmake/", ".github/", "tools/ci/", "tests/harness/", "tests/container/",
                                    "third_party/"))
@@ -271,8 +301,8 @@ def _cita_util(leitor, caminho, nome, ctx):
     """Um leitor cita o caminho (ou o nome) de forma que conta? CMake: so' numa invocacao (o lexer ja separou
     comentario). Os outros: no texto que sobra. Citacao so' em comentario nao e' leitor (decisao do CTO, N1)."""
     if papel_de(leitor) == PAPEL_CMAKE:
-        return any(_cita_chamada(c, caminho, nome) for c in ctx["cmake"][leitor]["chamadas"])
-    return _cita_do_nome(caminho, nome, _texto_util(leitor, ctx))
+        return any(_cita_chamada(c, caminho, nome, ctx["rastreados"]) for c in ctx["cmake"][leitor]["chamadas"])
+    return _cita_do_nome(caminho, nome, _texto_util(leitor, ctx), ctx["rastreados"])
 
 
 def leitores_de(caminho, classe, textos, varreduras, ctx):
@@ -490,16 +520,16 @@ def _soma(a, b):
     return a
 
 
-def _cita_chamada(chamada, p, nome):
-    return any(_cita_do_nome(p, nome, a) for a in chamada["args"])
+def _cita_chamada(chamada, p, nome, rastreados):
+    return any(_cita_do_nome(p, nome, a, rastreados) for a in chamada["args"])
 
 
-def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, profundo=False):
+def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, rastreados, profundo=False):
     """Efeito de UMA invocacao de comando que cita p. Tabela do CTO: add_test, set_tests_properties, set_property(TEST),
     target_compile_definitions, message, option (texto de ajuda), set (com e sem CACHE). Qualquer outra: completo."""
     cmd = c["name"].lower()
     args, kinds = c["args"], c["kinds"]
-    idx = [i for i, a in enumerate(args) if _cita_do_nome(p, nome, a)]
+    idx = [i for i, a in enumerate(args) if _cita_do_nome(p, nome, a, rastreados)]
     local = f"{arquivo}:{c['line']} {c['name']}"
     if cmd == "message":
         return _vazio()
@@ -552,11 +582,11 @@ def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, profundo=False):
             return _completo(f"{local}: citacao em set CACHE fora do texto de ajuda")
         if profundo:
             return _completo(f"{local}: segundo nivel de set (so um nivel e' seguido)")
-        return _segue_variavel(args[0], c, arquivo, chamadas, outros)
+        return _segue_variavel(args[0], c, arquivo, chamadas, outros, rastreados)
     return _completo(f"{local}: outra invocacao ({c['name']}) com a citacao de {p}")
 
 
-def _segue_variavel(var, origem, arquivo, chamadas, outros):
+def _segue_variavel(var, origem, arquivo, chamadas, outros, rastreados):
     """set(var ...) com a citacao no valor: segue cada ${var} do arquivo, um nivel. Completo se var aparece pelo nome
     sem ${} em outra invocacao, se aparece em outro arquivo CMake, ou se nao tem uso."""
     marca = "${" + var + "}"
@@ -574,28 +604,28 @@ def _segue_variavel(var, origem, arquivo, chamadas, outros):
         return _completo(f"{local}: {marca} sem uso")
     e = _vazio()
     for u in usos:
-        _soma(e, _efeito_chamada(u, marca, marca, arquivo, chamadas, outros, profundo=True))
+        _soma(e, _efeito_chamada(u, marca, marca, arquivo, chamadas, outros, rastreados, profundo=True))
     return e
 
 
-def _efeito_arquivo_cmake(p, nome, arquivo, chamadas, outros):
+def _efeito_arquivo_cmake(p, nome, arquivo, chamadas, outros, rastreados):
     """Efeito das invocacoes de um arquivo CMake que citam p (ou o nome). Comentario nao aparece aqui: nada."""
     e = _vazio()
     for c in chamadas:
-        if _cita_chamada(c, p, nome):
-            _soma(e, _efeito_chamada(c, p, nome, arquivo, chamadas, outros))
+        if _cita_chamada(c, p, nome, rastreados):
+            _soma(e, _efeito_chamada(c, p, nome, arquivo, chamadas, outros, rastreados))
     return e
 
 
 def _cita_em_cmake(p, nome, ctx):
-    return any(_cita_chamada(c, p, nome) for info in ctx["cmake"].values() for c in info["chamadas"])
+    return any(_cita_chamada(c, p, nome, ctx["rastreados"]) for info in ctx["cmake"].values() for c in info["chamadas"])
 
 
 def _efeito_cmake_todos(p, nome, ctx):
     e = _vazio()
     outros = {a: info["texto"] for a, info in ctx["cmake"].items()}
     for arquivo, info in ctx["cmake"].items():
-        _soma(e, _efeito_arquivo_cmake(p, nome, arquivo, info["chamadas"], outros))
+        _soma(e, _efeito_arquivo_cmake(p, nome, arquivo, info["chamadas"], outros, ctx["rastreados"]))
     return e
 
 
@@ -627,7 +657,7 @@ def _efeito_dado(d, ctx):
     e = _vazio()
     achou = False
     for arquivo, info in ctx["cmake"].items():
-        if _cita_em_cmake(d, nome, {"cmake": {arquivo: info}}):
+        if _cita_em_cmake(d, nome, {"cmake": {arquivo: info}, "rastreados": ctx["rastreados"]}):
             achou = True
     if achou:
         _soma(e, _efeito_cmake_todos(d, nome, ctx))
@@ -640,10 +670,10 @@ def _efeito_dado(d, ctx):
     return e
 
 
-def _efeito_compilado(bruto, p, nome, leitor):
+def _efeito_compilado(bruto, p, nome, leitor, rastreados):
     """Compilado: citacao que sobra fora de comentario (literal ou codigo): completo. Comentario nao executa nada."""
     limpo = _sem_comentarios_cpp(bruto.decode("utf-8", "replace"))
-    if _cita_do_nome(p, nome, limpo):
+    if _cita_do_nome(p, nome, limpo, rastreados):
         return _completo(f"{leitor}: citacao de {p} em literal ou codigo do compilado")
     return _vazio()
 
@@ -653,11 +683,12 @@ def efeito_do_leitor(p, nome, leitor, ctx):
     papel = papel_de(leitor)
     if papel == PAPEL_CMAKE:
         info = ctx["cmake"][leitor]
-        return _efeito_arquivo_cmake(p, nome, leitor, info["chamadas"], {a: i["texto"] for a, i in ctx["cmake"].items()})
+        return _efeito_arquivo_cmake(p, nome, leitor, info["chamadas"], {a: i["texto"] for a, i in ctx["cmake"].items()},
+                                     ctx["rastreados"])
     if papel == PAPEL_SCRIPT:
         return _efeito_script(leitor, ctx)
     if papel == PAPEL_COMPILADO:
-        return _efeito_compilado(ctx["bruto"][leitor], p, nome, leitor)
+        return _efeito_compilado(ctx["bruto"][leitor], p, nome, leitor, ctx["rastreados"])
     if papel == PAPEL_DADO:
         return _efeito_dado(leitor, ctx)
     if papel == PAPEL_FORA:
@@ -745,6 +776,15 @@ def _so_texto(modo, por_caminho, cmake):
     return True, f"{len(nomes)} teste(s) de texto, todos add_test literal, sem build"
 
 
+def _e_documento_do_lider(caminho):
+    """Lista fechada do lider (GL-04, emenda de 11/12/2026): docs/**, CHANGELOG.md e README.md da raiz, e .md de
+    .github fora de workflows e actions. Ampliar esta lista e' decisao do lider, nunca de agente."""
+    if caminho.startswith("docs/") or caminho in ("CHANGELOG.md", "README.md"):
+        return True
+    return (caminho.startswith(".github/") and caminho.endswith(".md")
+            and not caminho.startswith((".github/workflows/", ".github/actions/")))
+
+
 def classificar(raiz, base, head, arvore):
     rastreados = tracked(raiz)
     varreduras = ler_varreduras(raiz, set(rastreados))
@@ -772,6 +812,7 @@ def classificar(raiz, base, head, arvore):
     por_caminho = []
     contagem = {classe: 0 for classe, _n, _c in CLASSES}
     ctx = contexto_de_leitura(textos)
+    ctx["rastreados"] = frozenset(rastreados)
     for caminho in caminhos:
         classe, regra = classe_de(caminho)
         if classe in ("C4", "C5"):
@@ -814,6 +855,7 @@ def classificar(raiz, base, head, arvore):
         "motivo": motivo,
         "so_texto": so_texto,
         "motivo_so_texto": motivo_so_texto,
+        "so_documento": bool(so_texto and all(_e_documento_do_lider(c) for c in caminhos)),
         "base": origem,
         "head": head_usado,
         "raiz": os.path.abspath(raiz),

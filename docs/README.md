@@ -18,7 +18,7 @@ These documents are for the people who build against GlintFx. Their paths are st
 ## For contributors
 
 - [`manuals/`](manuals/): the normative manuals. `CONTRACT.md` (code), `TESTES.md` (tests), `AUDITORIAS.md` (audits), `DEPLOY_CHECKLIST.md` (irreversible operations) and `ESCOPO.md` (what the product is).
-- [`decisions/`](decisions/): the decision records. `DECISOES_AUTONOMAS.md` is the register of decisions made in the leader's absence.
+- [`decisions/`](decisions/): the decision records. `DECISOES_AUTONOMAS.md` is the index of the decisions made in the leader's absence; each month has its own `decisoes-autonomas-<year>-<month>.md`.
 
 Still in this folder, waiting for the next move: the design plans (`plano-*.md`), the audit reports (`auditoria-*.md`), and the contributor notes (`isolamento-de-teste.md`, `ferramentas-de-apoio-aos-testes.md`, `bus-entre-projetos.md`, and the decision notes `decisoes-*.md`). Until they move, their paths are the ones shown by `ls docs/`.
 

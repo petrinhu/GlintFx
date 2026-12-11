@@ -147,7 +147,7 @@ Comandos provados verdes em 21/08/2026 (FUND-3), na forma exata usada pelo job `
 - Compilar: `cmake --build build`
 - Suíte completa: `ctest --test-dir build --output-on-failure`
 - Um único teste: `ctest --test-dir build -R <nome> --output-on-failure` (ex.: `-R version_test`)
-- Lint / análise estática: `<a definir>`
+- Lint / análise estática: `tools/preci.sh --lint-only` (espelha o job `lint` do CI: clang-format, clang-tidy, cppcheck)
 
 Sempre com `export TMPDIR=<projeto>/.trabalho/tmp` antes de configurar/linkar nesta máquina (`/tmp` é tmpfs; emenda de 22/10/2026 na GL-09: fora da partição `/`). **Número de casos por modo não é fixo aqui:** meça com `ctest --test-dir build -N` (shared) e `ctest --test-dir build-static -N` (estático); os dois modos diferem só por `visibility_test`, que exige `BUILD_SHARED_LIBS=ON` em Unix (é `nm -D` numa `.a`, não faz sentido no modo estático). Esta linha já gravou "3/2" e depois "9/8" como se fossem constantes, e as duas versões apodreceram em dias: não repita o erro.
 

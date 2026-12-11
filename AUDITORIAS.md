@@ -21,8 +21,8 @@ relatório de agente não é prova.
 comando reproduzível) não entra no dossiê. 🔴 nunca fica sem plano de remediação.
 
 **Estado do repositório em 22/08/2026, para calibrar o que segue:** existe fundação de build
-(CMake, `src/core/version.hpp`/`.cpp`, harness de teste, e os gates de `tests/tools/`), mas
-**nenhum backend de janela, mapa ou RCSS existe ainda**. Vários capítulos abaixo auditam código que
+(CMake, `include/glintfx/core/version.hpp` e `src/core/version.cpp`, harness de teste, e os gates de `tests/tools/`), mas
+**nenhum backend de mapa existe ainda** (janela, em `src/platform/`, e RCSS, em `src/gfss/` e `src/gfui/`, já existem). Os capítulos sobre mapa auditam código que
 ainda não nasceu; eles ficam **pré-registrados** com o critério fixado agora (GL-27: critério antes
 do dado), para aplicar no primeiro commit da fatia correspondente, não depois.
 
@@ -300,9 +300,7 @@ para quando a GL-05/GL-09 tiverem código a testar.
 
 🟠 **IMPORTANTE**
 
-- `gitleaks` (instalado, ✓ no catálogo de ferramentas da organização) ainda não roda no CI deste projeto (ver capítulo 9).
-  Cobre a árvore por padrão, não o histórico, e não pega nome de projeto — não é substituto do
-  item anterior.
+- `gitleaks` (instalado, ✓ no catálogo de ferramentas da organização) roda no job `gitleaks` do CI (ver capítulo 9), com `fetch-depth: 0`, e varre o histórico inteiro por padrão. Não pega nome de projeto: não substitui o item anterior.
 
 ---
 

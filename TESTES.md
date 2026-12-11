@@ -52,7 +52,7 @@
 
 **Ferramentas:** `cppcheck` + `clang-tidy`.
 
-> **Estado real (22/08/2026):** nenhuma das duas roda no CI ainda. Medido no `.github/workflows/ci.yml` pela sessão que escreveu `AUDITORIAS.md`; nenhuma das duas strings aparece lá. Entra pelo item `FUND-4` do `TODO.md` (`preci.sh` espelho do CI + job de sanitizer), hoje ⏳ Pendente.
+> **Estado medido em 22/08/2026:** naquela data nenhuma das duas roda no CI. Hoje `cppcheck` e `clang-tidy` rodam no job `lint` do `.github/workflows/ci.yml`; o item `FUND-4` do `TODO.md` segue com o status que estiver lá.
 
 ---
 
@@ -82,7 +82,7 @@
 
 **Ferramentas:** AddressSanitizer (ASan) + UndefinedBehaviorSanitizer (UBSan).
 
-> **Estado real (22/08/2026):** o job de sanitizer ainda não existe no `.github/workflows/ci.yml`. Mesma medição e mesma dependência do T2: item `FUND-4` do `TODO.md`, hoje ⏳ Pendente.
+> **Estado medido em 22/08/2026:** naquela data o job de sanitizer não existia no `.github/workflows/ci.yml`. Hoje existe, como job `sanitizer`. Mesma medição e mesma dependência do T2: item `FUND-4` do `TODO.md`, com o status que estiver lá.
 
 ---
 
@@ -92,7 +92,7 @@
 
 **Ferramentas:** `gitleaks` + `trufflehog`.
 
-> **Estado real (22/08/2026):** nenhuma das duas roda no CI ainda (mesma medição do T2/T4 contra `.github/workflows/ci.yml`). `GODS_LAWS.md` GL-23 já adota `gitleaks` como portão do CI; falta implementar. Depende do item `FUND-4` do `TODO.md`, hoje ⏳ Pendente. Lembrete da própria GL-23: `gitleaks` não pega nome de projeto e, por padrão, olha a árvore e não o histórico. Para dado sensível em repo público a verificação é `git log --all -p | grep -ci <termo>`, nunca `git grep`.
+> **Estado medido em 22/08/2026:** naquela data nenhuma das duas roda no CI. Hoje o job `gitleaks` roda no `.github/workflows/ci.yml`, com `fetch-depth: 0` (histórico inteiro); `trufflehog` não roda no CI. `GODS_LAWS.md` GL-23 adota `gitleaks` como portão do CI. Lembrete da própria GL-23: `gitleaks` não pega nome de projeto. Para dado sensível em repo público a verificação é `git log --all -p | grep -ci <termo>`, nunca `git grep`.
 
 ---
 

@@ -13,6 +13,7 @@
 #include "platform/wayland/window_adapter.hpp"
 #include "platform/wayland/window_fact_delivery.hpp"
 #include "wayland_cursor_fixture.hpp"
+#include "wayland_proxy_owners.hpp"
 
 // wayland_display_backend_test.cpp - INPUT-EVENTS atom 5 (ordem section 3.1, the I12 rule of
 // section 3.2). The compositor is the fake one, served on a private socket: no real session is
@@ -32,8 +33,10 @@ wl_fake::fake_config without_a_seat() {
     return config;
 }
 
-// Attaches a blank ARGB buffer, so the fake compositor maps the surface.
-bool map_blank(glintfx::platform::wayland_display_adapter &display, wl_surface *surface) {
+// Attaches a blank ARGB buffer, so the fake compositor maps the surface. The buffer goes to keep:
+// the surface uses it after this returns, so the caller declares keep AFTER the display.
+bool map_blank(glintfx::platform::wayland_display_adapter &display, wl_surface *surface,
+               glintfx_test::buffer_owner &keep) {
     const glintfx::platform::wayland_global *global = display.globals().find_by_interface("wl_shm");
     if (global == nullptr) {
         return false;
@@ -60,6 +63,7 @@ bool map_blank(glintfx::platform::wayland_display_adapter &display, wl_surface *
     if (buffer == nullptr) {
         return false;
     }
+    keep.reset(buffer);
     wl_surface_attach(surface, buffer, 0, 0);
     wl_surface_commit(surface);
     return true;
@@ -74,6 +78,7 @@ GLINTFX_TEST(a_display_without_a_seat_opens_a_window) {
     GLINTFX_CHECK(session.ready());
 
     glintfx::platform::wayland_display_adapter display;
+    glintfx_test::buffer_owner blank;
     GLINTFX_CHECK(!display.open().has_error());
 
     glintfx::input_step_roster roster;
@@ -91,10 +96,12 @@ GLINTFX_TEST(a_display_without_a_seat_opens_a_window) {
         .application_id = "org.glintfx.wayland_display_backend_test",
     };
     GLINTFX_CHECK(!window.open(display, backend.shell(), desc).has_error());
-    GLINTFX_CHECK(map_blank(display, window.surface()));
+    GLINTFX_CHECK(map_blank(display, window.surface(), blank));
 
     window.close();
     backend.close();
+    // The buffer belongs to the connection: it is released while the connection is still open.
+    blank.reset();
     display.close();
 }
 
@@ -128,6 +135,7 @@ GLINTFX_TEST(the_window_shows_the_arrow_on_the_first_enter_without_a_container) 
     GLINTFX_CHECK(session.ready());
 
     glintfx::platform::wayland_display_adapter display;
+    glintfx_test::buffer_owner blank;
     GLINTFX_CHECK(!display.open().has_error());
 
     glintfx::input_step_roster roster;
@@ -143,7 +151,7 @@ GLINTFX_TEST(the_window_shows_the_arrow_on_the_first_enter_without_a_container) 
         .application_id = "org.glintfx.wayland_display_backend_test",
     };
     GLINTFX_CHECK(!window.open(display, backend.shell(), desc).has_error());
-    GLINTFX_CHECK(map_blank(display, window.surface()));
+    GLINTFX_CHECK(map_blank(display, window.surface(), blank));
     wl_display_roundtrip(display.native_display());
 
     // Precondition, stated before the enter: the seat's pointer is open, so the enter can reach it.

@@ -69,7 +69,7 @@ this page under "In progress", not with the finished areas.
   a move. It still exists, but it holds nothing.
 - **Thread**: one path of work inside a program. Two threads can run at the
   same time. An object used from two threads at once can be damaged.
-- **Continuous integration (CI)**: a server that builds the library and runs
+- **Continuous integration (CI)**: a server that builds glintfx and runs
   its tests after every change, on each supported system.
 
 ## Where to read the exact rules
@@ -157,7 +157,7 @@ the cell that holds the picture. The atlas gives the picture a **cell**: its
 own place, big enough for the picture and its margin. Each side of a cell is
 rounded up to a multiple of 2^k, so every cell starts on a multiple of 2^k.
 
-The library reads your pixels only during the call. You may free your bytes
+glintfx reads your pixels only during the call. You may free your bytes
 right after `add_image()` returns.
 
 `add_image()` is not a flush. It writes the picture into the texture at once,
@@ -205,7 +205,7 @@ renderer.draw_atlas_image(
 ```
 
 The example above is built by continuous integration, and it does not call
-`draw_atlas_image()` yet. The first snippet has the form the library's own
+`draw_atlas_image()` yet. The first snippet has the form glintfx's own
 tests use for this call. The second one names the mirror and the tint. Their
 fields are declared in `gltfx_atlas_paint`, in
 [`texture_atlas.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/texture_atlas.hpp).
@@ -309,14 +309,14 @@ and counts the refusal in the frame report (see [step 4](#4-draw-the-picture)).
 |---|---|---|---|
 | `open` | `invalid_argument` | `width`, `height`, `filter`, `mipmap_levels`, `margin_pixels` | A descriptor value breaks one of the rules above. Change that value. |
 | `open` | `unsupported` | `width` or `height` | The card cannot hold a texture of this size. Use a smaller atlas. |
-| `open` | `out_of_memory` | `atlas_open` | The library ran out of memory. |
+| `open` | `out_of_memory` | `atlas_open` | glintfx ran out of memory. |
 | `open` | `out_of_memory` or `platform_failure` | `texture_create` | The card could not make the texture. Use a smaller atlas, or free memory. |
 | `add_image` | `invalid_argument` | `atlas` | The atlas was moved from, and holds nothing. |
 | `add_image` | `invalid_argument` | `width` or `height` | The picture has no size, or its cell is bigger than the whole atlas. No release can make a cell that big fit, so use a bigger atlas. |
 | `add_image` | `invalid_argument` | `pixel_format`, `bytes_per_row` or `pixels` | The picture's bytes or format are not valid. |
 | `add_image` | `no_free_space` | `atlas_full` | No free place of that size is left now. Release pictures you no longer need, or open a second atlas. |
-| `add_image` | `out_of_memory` | `atlas_add_image` | The library ran out of memory. |
-| `add_image` | `out_of_memory` | `atlas_allocate` | The library ran out of memory, or no number is left for a new cell. All 4294967295 cell numbers are in use or retired, and a number is retired once its generation reaches 4294967295. Release cells, or open a second atlas. |
+| `add_image` | `out_of_memory` | `atlas_add_image` | glintfx ran out of memory. |
+| `add_image` | `out_of_memory` | `atlas_allocate` | glintfx ran out of memory, or no number is left for a new cell. All 4294967295 cell numbers are in use or retired, and a number is retired once its generation reaches 4294967295. Release cells, or open a second atlas. |
 | `add_image` | the errors of writing a texture | as they come | The card refused the picture's texels. The errors are named in [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp) under `update_texture()`. |
 | `region_of`, `release_slot` | `invalid_argument` | `atlas` | The atlas was moved from, and holds nothing. |
 | `region_of`, `release_slot` | `invalid_argument` | `stale_slot` | The slot was already released, or was never given out. Use the slot `add_image()` returned, until you release it. |
@@ -324,7 +324,7 @@ and counts the refusal in the frame report (see [step 4](#4-draw-the-picture)).
 
 A refused `open()` leaves nothing behind. A refused `add_image()` takes no
 cell. A refusal that comes before `out_of_memory` with `atlas_add_image`
-changes nothing. A refusal from that point on may leave the memory the library
+changes nothing. A refusal from that point on may leave the memory that glintfx
 keeps between calls grown. If the card refuses the picture's data after its
 cell was taken, the cell is given back, and what the card holds there is not
 defined. Do not draw from that place until another picture is written there.
@@ -349,7 +349,7 @@ generation, so an old slot is refused rather than reused.
 
 ## Cost
 
-With no reduced levels, the library keeps no copy of the texels in its own
+With no reduced levels, glintfx keeps no copy of the texels in its own
 memory. With k reduced levels, it keeps one copy of every level. That is at
 least `width` x `height` x 4 bytes, and less than twice that. Opening an atlas writes the
 texture from one temporary block of zeros of at most 65536 bytes, whatever the size of the

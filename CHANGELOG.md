@@ -8,6 +8,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Changed
+
+- The README, the wiki and `AGENTS.md` now describe glintfx as a 2D framework, not a library: glintfx runs the main loop and calls your code. Before it hands control to `run()`, a program still opens the display, the window, the graphics context, the 2D renderer and the loop itself. `step()` and `present()` stay available as the advanced path, for a program that has its own main loop.
+
+### Fixed
+
+- The build commands in the README, in `.github/CONTRIBUTING.md` and on the wiki now say how to configure on Ubuntu when the compiler is the package `g++-14`: CMake does not find that compiler on its own, and the configure step stopped there.
+
+### Added
+
+- The wiki's Getting Started page lists the packages to install on Fedora, Ubuntu 26.04, Arch Linux and CachyOS.
+
 ## [0.13.1.0] - 2026-12-11
 
 This release is a `PATCH` bump: no new feature, and no public declaration changed. `find_package(glintfx 0.13)` keeps finding it, so a build that asks for `0.13` gets these fixes without any change; a build that pins a tag with `GIT_TAG` moves the pin to `v0.13.1.0`. `SOVERSION` stays 0. One thing to check if you edit `glintfx.pc` by hand: `cmake --install` now refuses, on every CMake version, three forms that it used to accept on at least some of them, listed below. This section covers what changed after `v0.13.0.0`.

@@ -3,10 +3,10 @@
 
 #include <cstdint>
 
-#include "platform/input/input_event.hpp"
-#include "platform/input/physical_key.hpp"
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/vec2.hpp>
+#include <glintfx/platform/input/input_event.hpp>
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/input_fact.hpp - atom 5 of INPUT-SEQUENCE-CORE: the message from the system
 // adapter to the core. It names no system type; the adapter fills it and the core reads it.

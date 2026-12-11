@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-#include "platform/input/physical_key.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/scan_code_key_usage.hpp - atom 3 of INPUT-SEQUENCE-CORE: the Windows scan code
 // (the byte, and the extended bit that the E0 prefix sets) to the place of the key.

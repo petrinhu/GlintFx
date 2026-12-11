@@ -11,11 +11,11 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/display_adapter.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/window_adapter.hpp"
 #include "platform/win32/window_input.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // window_input_window_test.cpp - WIN-INPUT atom 8, the M case. It needs a real window, so
 // only the Windows CI proves it; a local run is never claimed.

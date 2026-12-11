@@ -3,8 +3,8 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/input_event.hpp"
 #include "platform/input/pointer_button_number.hpp"
+#include <glintfx/platform/input/input_event.hpp>
 
 // pointer_button_number_test.cpp - atom 4 of INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 2.1).
 // Linux button codes: BTN_LEFT 0x110, BTN_RIGHT 0x111, BTN_MIDDLE 0x112, BTN_SIDE 0x113,

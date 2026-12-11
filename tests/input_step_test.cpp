@@ -5,9 +5,9 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/input_event.hpp"
 #include "platform/input/input_fact.hpp"
 #include "platform/input/input_step.hpp"
+#include <glintfx/platform/input/input_event.hpp>
 
 // input_step_test.cpp - atom 12 of INPUT-SEQUENCE-CORE, section 6.4 of ordem-nucleo.md, and the
 // section 2.1 cases. The queries read the last close(); the list is events() at that close.

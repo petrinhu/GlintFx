@@ -6,12 +6,12 @@
 #include <span>
 
 #include "platform/input/held_inputs.hpp"
-#include "platform/input/input_event.hpp"
 #include "platform/input/input_event_sequence.hpp"
 #include "platform/input/input_fact.hpp"
 #include "platform/input/motion_coalescer.hpp"
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/vec2.hpp>
+#include <glintfx/platform/input/input_event.hpp>
 
 // platform/input/input_step.hpp - atom 12 of INPUT-SEQUENCE-CORE, section 6.3 of ordem-nucleo.md.
 // The one funnel of a window: it owns the held state, the counts, the pending move and the event

@@ -2,23 +2,29 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
-// platform/input/physical_key.hpp - atom 0 of INPUT-SEQUENCE-CORE (ordem-nucleo.md, N1 and E2):
-// the key type of plano-entrada.md section 10.1, born internal in src/ and moved to include/
-// by PR 4. No export macro: nothing here crosses the library boundary yet.
+#include <glintfx/export.hpp>
+
+// platform/input/physical_key.hpp - which key of the keyboard was pressed, by its place
+// (docs/auditoria-api-input.md).
 
 namespace glintfx {
 
 // The PLACE of a key on the keyboard, never the letter printed on it.
 // letter_z is the key that has Z on a United States keyboard. On a French one that place prints W:
 // Ctrl+letter_z there is the user pressing Ctrl+W. Use this type for movement and for actions the
-// player can rebind. Shortcuts that mean a letter (undo, copy) need the layout, which this library
-// does not read yet.
-// The value is the HID usage of the key (page 0x07): the same on every system, safe to save.
+// player can rebind. It does not say what was typed (a name, a chat line), nor which key prints a
+// given letter (the shortcuts undo and copy): both need the layout, which this library does not
+// read yet.
+// The value is the HID usage of the key (page 0x07), the same on every system: save this value, and
+// never native_code. Append-only: a value is never renumbered and never reused.
 // A key this library has no name for arrives as `unknown`, with native_code. It may get a name in a
 // later version, so a screen that rebinds keys must refuse `unknown`.
 // 16 bits: gltfx_input_event carries this type, and its layout is public;
 // a narrower type would change that layout.
+// Proved by: evdev_key_usage_test (the key of each Linux code) and scan_code_key_usage_test (the
+// key of each Windows code).
 enum class gltfx_physical_key : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
                                                 // paragraph above
     unknown = 0,
@@ -153,5 +159,11 @@ enum class gltfx_physical_key : std::uint16_t { // NOLINT(performance-enum-size)
     right_alt = 0xE6,
     right_super = 0xE7,
 };
+
+// The enumerator's own name ("letter_a", "enter_key"), in English, for logs. It is NOT what is
+// printed on the key. "unknown" for a value outside the list. No function reads the name back: in a
+// settings file, save the number.
+// Proved by: `every_key_has_its_own_enumerator_as_name`, `a_value_outside_the_list_is_unknown`.
+[[nodiscard]] GLINTFX_API std::string_view gltfx_physical_key_name(gltfx_physical_key key) noexcept;
 
 } // namespace glintfx

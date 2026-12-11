@@ -5,8 +5,8 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/input/physical_key_modifiers.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // physical_key_test.cpp - atom 1 of INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 2.1).
 // The 130 named keys are listed here, in the order of the key table (tabela-teclas.md);

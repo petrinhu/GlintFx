@@ -46,7 +46,6 @@ pointer_test|teste de ponteiro do contentor, nasce com WL-POINTER (plano 5.4)|WL
 tests/container/pointer_test.cpp|arquivo do teste de ponteiro, nasce com WL-POINTER (plano 5.4)|WL-POINTER
 src/platform/wayland/pointer_adapter.hpp|adaptador de ponteiro, nasce com WL-POINTER (plano 5.4)|WL-POINTER
 src/platform/wayland/pointer_adapter.cpp|adaptador de ponteiro, nasce com WL-POINTER (plano 5.4)|WL-POINTER
-include/glintfx/platform/input/input_event.hpp|evento publico de entrada, nasce com INPUT-EVENTS (plano 10.2)|INPUT-EVENTS
 src/platform/input/input_facade.cpp|fachada de entrada, nasce com INPUT-EVENTS (plano 5.6)|INPUT-EVENTS
 input_parity_test|teste de paridade de entrada, nasce com INPUT-EVENTS (plano 5.6)|INPUT-EVENTS
 tests/parity/input_parity_test.cpp|arquivo do teste de paridade de entrada, nasce com INPUT-EVENTS (plano 5.6)|INPUT-EVENTS

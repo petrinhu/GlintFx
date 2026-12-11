@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-#include "platform/input/input_event.hpp"
+#include <glintfx/platform/input/input_event.hpp>
 
 namespace glintfx::platform {
 

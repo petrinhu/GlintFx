@@ -3252,6 +3252,18 @@ jobs:
           printf 'alloc_cycle_growth_smoke\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
+      # INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1): input_parity_test, o binario unico da paridade de entrada,
+      # no mesmo container e depois do compositor vivo, como as fixtures acima.
+      - name: INPUT-EVENTS - paridade de entrada dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "input_parity_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} input_parity_test || codigo=$?
+          printf 'input_parity_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
       # WL-DISPLAY fatia C, TDD case C: fatal_error_smoke.cpp mata o
       # kwin_wayland DESTE MESMO container (pkill -x kwin_wayland de
       # DENTRO dele, nunca do host - GODS_LAWS.md GL-09) e prova que o
@@ -3279,18 +3291,6 @@ jobs:
           codigo=0
           tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} fatal_error_smoke || codigo=$?
           printf 'fatal_error_smoke\t%s\n' "$codigo" >> results.tsv
-          exit "$codigo"
-
-      # INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1): input_parity_test, o binario unico da paridade de entrada,
-      # no mesmo container e depois do compositor vivo, como as fixtures acima.
-      - name: INPUT-EVENTS - paridade de entrada dentro do container
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
-        run: |
-          set -eu -o pipefail
-          echo "input_parity_test" >> parity_inventory.txt
-          codigo=0
-          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} input_parity_test || codigo=$?
-          printf 'input_parity_test\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
       # CI-SPLIT-PER-OS A2 (docs/plano-ci-split-per-os.md secao 4.2):

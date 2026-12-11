@@ -268,7 +268,7 @@ Cada linha reúne só o que as subseções 5.2 a 5.6 e a seção 10.2 já dizem 
 | # | Fatia | Nasce / muda | Prova | Par no portão |
 |---|---|---|---|---|
 | 1 | `INPUT-SEQUENCE-CORE` | `src/platform/input/input_step.hpp`, `src/platform/input/input_step.cpp`, `src/platform/input/input_event_sequence.hpp`, `src/platform/input/input_event_sequence.cpp`, `src/platform/input/held_inputs.hpp`, `src/platform/input/held_inputs.cpp`, `src/platform/input/focus_transition.hpp`, `src/platform/input/focus_transition.cpp`, `src/platform/input/evdev_key_usage.hpp`, `src/platform/input/evdev_key_usage.cpp`, `src/platform/input/scan_code_key_usage.hpp`, `src/platform/input/scan_code_key_usage.cpp`, `src/platform/input/physical_key.hpp`, `src/platform/input/input_event.hpp`, `src/platform/input/CMakeLists.txt`, `tests/CMakeLists.txt` | `input_step_test`, `input_event_sequence_test`, `held_inputs_test`, `evdev_key_usage_test`, `scan_code_key_usage_test` | — |
-| 2 | `WL-KEYBOARD` | `tests/container/keyboard_test.cpp`, `src/platform/wayland/CMakeLists.txt`, `tests/container/Containerfile`, `.github/workflows/ci.yml` | `keyboard_test` | — |
+| 2 | `WL-KEYBOARD` | `tests/container/wl_keyboard_test.cpp`, `src/platform/wayland/CMakeLists.txt`, `tests/container/Containerfile`, `.github/workflows/ci.yml` | `wl_keyboard_test` | — |
 | 3 | `WL-POINTER` | `src/platform/wayland/pointer_adapter.hpp`, `src/platform/wayland/pointer_adapter.cpp`, `tests/container/wl_pointer_test.cpp` | `wl_pointer_test` | — |
 | 4 | `WIN-INPUT` | `src/platform/win32/window_input.hpp`, `src/platform/win32/window_input.cpp`, `src/platform/win32/window_keyboard.hpp`, `src/platform/win32/window_keyboard.cpp`, `src/platform/win32/window_mouse.hpp`, `src/platform/win32/window_mouse.cpp`, `src/platform/win32/pointer_message.hpp`, `src/platform/win32/pointer_message.cpp`, `src/platform/win32/key_message.hpp`, `src/platform/win32/key_message.cpp`, `src/platform/win32/window_message_route.hpp`, `src/platform/win32/window_message_route.cpp`, `src/platform/win32/missed_key_release.hpp`, `src/platform/win32/missed_key_release.cpp`, `src/platform/win32/keys_down_before_focus.hpp`, `src/platform/win32/keys_down_before_focus.cpp`, `src/platform/win32/pointer_capture.hpp`, `src/platform/win32/pointer_capture.cpp` | `key_message_test`, `win32_input_route_window_test`, `win32_keyboard_sendinput_test`, `win32_mouse_sendinput_test` | — |
 | 5 | `INPUT-EVENTS` | `include/glintfx/platform/input/input_event.hpp`, `src/platform/input/input_facade.cpp`, `tests/parity/input_parity_test.cpp` | `input_parity_test` | — |
@@ -349,7 +349,7 @@ Todas as fatias: TDD com a saída vermelha real no relatório (GL-20); funções
 - `src/platform/wayland/seat_adapter.{hpp,cpp}`: liga o assento na versão **8** (D-ENT-03) e avisa quando a capacidade muda.
 - `src/platform/wayland/keyboard_adapter.{hpp,cpp}`: recebe os eventos e entrega `input_fact`.
 - `src/platform/wayland/seat_input.{hpp,cpp}`: abre e fecha os aparelhos conforme a capacidade.
-- `src/platform/wayland/CMakeLists.txt`, `tests/input/wayland/**`, `tests/container/keyboard_test.cpp`, Containerfile, `ci.yml`.
+- `src/platform/wayland/CMakeLists.txt`, `tests/input/wayland/**`, `tests/container/wl_keyboard_test.cpp`, Containerfile, `ci.yml`.
 
 **Por que a versão 8 e não a mais nova:** a 8 traz a roda de alta resolução e existe desde o Wayland 1.21, que é o do Rocky 9 ([espelho](https://mirror.seas.harvard.edu/rocky/9/devel/i686/os/Packages/w)). **Medido contra os alvos:** o mais antigo da lista de doze Linux do projeto (`docs/plano-ci-split-per-os.md` §3.1) é o Rocky 9, com 1.21; Ubuntu 24.04, Mint 22 e Zorin 18 partem do [1.22](https://packages.ubuntu.com/km/source/noble/wayland), Pop!_OS tem 1.23, e os que o CI roda hoje têm 1.24 e 1.26 (`tools/ci/wave-manifest/`). O [Ubuntu 22.04](https://packages.ubuntu.com/jammy/libwayland-dev), com 1.20, não é alvo. Um portão de compilação barra cabeçalho sem a versão 8, com mensagem que diz a versão mínima, e `PACKAGING.md` passa a declará-la. Compositor que só ofereça versão menor continua servido em tempo de execução: usa-se a menor das duas. A 9 (sentido físico da roda), a 10 (repetição pelo compositor) e a 11 (salto do ponteiro) pedem tratadores que cabeçalhos antigos não têm, e evento sem tratador derruba o processo.
 
@@ -357,7 +357,7 @@ Todas as fatias: TDD com a saída vermelha real no relatório (GL-20); funções
 
 **Vermelhos:** tratadores chamados à mão (molde do `seat_adapter_listener_test`): `enter` com teclas na lista não gera descida; `leave` gera solturas; descritor fechado; taxa trocada em uso. No container: tecla injetada chega com o uso certo; duas ao mesmo tempo; tirar o foco com tecla abaixada solta; teclado que aparece depois da abertura funciona.
 
-**Pronto quando:** `keyboard_test` verde nas duas pernas do container (normal e sanitizador) **e** a metade de teclado do `WIN-INPUT` verde.
+**Pronto quando:** `wl_keyboard_test` verde nas duas pernas do container (normal e sanitizador) **e** a metade de teclado do `WIN-INPUT` verde.
 **Por que leve:** traduz chamada do sistema para o núcleo já revisado; não lê o conteúdo do mapa de teclas.
 
 ### 5.4 `WL-POINTER` (N1 leve)

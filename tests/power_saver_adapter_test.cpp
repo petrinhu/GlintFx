@@ -4,8 +4,11 @@
 #include <cstring>
 #include <print>
 #include <string>
+
+#if !defined(_WIN32)
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 #include "platform/port/power_saver.hpp"
 

@@ -12701,20 +12701,20 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
 - **Situação em 05/12, por volta de 10:10 (FATO, não é decisão):** só a primeira etapa, o P0 (o documento da API, `docs/auditoria-api-fill-polygon.md`), foi feita, e a revisão de API dedicada a aprovou na rodada 2, em `51be3caf` (ramo `w9b-fill-polygon`). O código, do P1 em diante, espera o líder ratificar estas decisões, e o ramo não se mescla antes disso. As decisões do §2 da ordem foram escritas entre 05:07 e 05:21, as do Adendo 1 às 05:46 e o Adendo 2 às 06:11. As marcadas "sobe ao líder" são as que teriam ido a ele por AskUserQuestion (GL-10); as outras são escolha de rotina.
 - **Leitura de alcance de lei, sem número (INFERÊNCIA do main, a ratificar; §5.11 da ordem):** a quebra D-WP1-0117 da GL-32, que permite mais trilhas de produto em paralelo, deixa abrir esta linha antes das 13 linhas de produto (mais o fecho `CI-VERDE-W9B`) que estão acima dela na W9-B. O CTO não faz leitura de lei. O main despachou só o P0, que é documento e barato de desfazer, e segurou o P1.
 
-- **D-WP1-0207: a biblioteca triangula o polígono por uma varredura que divide as arestas nos cruzamentos e conta o número de voltas de cada região, seguida da triangulação em peças monótonas.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0207: a biblioteca triangula o polígono por uma varredura que divide as arestas nos cruzamentos e conta o número de voltas de cada região, seguida da triangulação em peças monótonas.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** um mecanismo só desenha certo o polígono côncavo, com furo e que cruza a si mesmo, nas duas regras de preenchimento, com custo O((n + k) log n) para n pontos e k cruzamentos.
   - **Pergunta que teria ido ao líder:** "Qual algoritmo a biblioteca usa para triangular o polígono?"
   - **Opções:** (a) a varredura com número de voltas; (b) o corte de orelhas com tabela de dispersão, do earcut, que é rápido mas erra a auto-interseção em silêncio e deixa junção em T; (c) a partição monótona sem tratar cruzamento, que resolve furo e não resolve auto-interseção; (d) o estêncil na placa de vídeo, fora do pedido (o item manda a biblioteca triangular) e impossível em superfície sem estêncil, que já existe.
   - **Escolhida, (a):** é a única que cobre ao mesmo tempo as queixas da comunidade sobre côncavo, auto-interseção, buraco indesejado, furo que encosta, costura no translúcido e custo, e é o caminho dos tesseladores completos (Skia, libtess2). A (b) é o caminho mais fácil e reproduz as queixas. As decisões de orientação usam os predicados exatos que a biblioteca já tem (`exact_cross` e `filtered_cross`), com o mesmo resultado em todo sistema (GL-04), e são sempre tomadas sobre a coordenada já guardada.
   - **Porta de mão única:** não pelo algoritmo, que é interno, mas pelas promessas que ele permite (D-WP1-0210 e D-WP1-0217). **Se o líder reverter:** caro, porque o núcleo da fatia é refeito; nada foi publicado.
 
-- **D-WP1-0208: o polígono com furo, ou com várias regiões, é desenhado numa chamada só, com vários contornos, e a regra de preenchimento decide o que é furo.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0208: o polígono com furo, ou com várias regiões, é desenhado numa chamada só, com vários contornos, e a regra de preenchimento decide o que é furo.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** furo, furo dentro de furo, regiões separadas e furo que encosta no contorno saem sem um segundo mecanismo. Com a regra par-ímpar o sentido dos pontos não importa; com a não-zero, o furo vai no sentido oposto ao do contorno de fora, e o cabeçalho diz isso numa frase.
   - **Pergunta que teria ido ao líder:** "Como o consumidor desenha um polígono com furo?"
   - **Opções:** (a) vários contornos, com a regra decidindo (SVG, Canvas, Cairo, Skia, Blend2D); (b) contorno marcado como furo pelo sentido (NanoVG); (c) índice de furo (earcut); (d) sem furo (Dear ImGui). **Escolhida, (a).** A (d) seria recusar a queixa de quem pede furo.
   - **Porta de mão única. Se o líder reverter:** barato antes da mescla, caro depois de publicado.
 
-- **D-WP1-0209: a biblioteca oferece as duas regras de preenchimento, não-zero e par-ímpar, com a não-zero como padrão. Emendada pela D-WP1-0224.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0209: a biblioteca oferece as duas regras de preenchimento, não-zero e par-ímpar, com a não-zero como padrão. Emendada pela D-WP1-0224.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** quem vem do SVG tem o mesmo desenho sem ler nada; quem vem do NanoVG, ou quer a estrela vazada, escolhe a par-ímpar.
   - **Pergunta que teria ido ao líder:** "Par-ímpar, não-zero, ou as duas? Qual por padrão?"
   - **Opções:** (a) as duas, padrão não-zero; (b) as duas, padrão par-ímpar; (c) só não-zero; (d) só par-ímpar; (e) as cinco regras do libtess2.
@@ -12722,13 +12722,13 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **Emenda da D-WP1-0224:** "padrão" passou a querer dizer o valor zero da enumeração (`gltfx_fill_rule{}` é `nonzero`), e não um argumento padrão na chamada.
   - **Porta de mão única. Se o líder reverter o padrão:** caro depois de publicado, porque muda o desenho de quem não passou a regra.
 
-- **D-WP1-0210: o polígono que cruza a si mesmo é desenhado exatamente pela regra escolhida, e nunca recusado.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0210: o polígono que cruza a si mesmo é desenhado exatamente pela regra escolhida, e nunca recusado.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** a estrela e a figura em oito saem certas, cheias ou vazadas conforme a regra, sem triângulo sobreposto e sem buraco inesperado.
   - **Pergunta que teria ido ao líder:** "Polígono que cruza a si mesmo: recusa, desenha sem garantia, ou desenha certo?"
   - **Opções:** (a) desenhar exatamente pela regra; (b) recusar com motivo; (c) desenhar sem garantia, como o earcut e o Dear ImGui. **Escolhida, (a):** a (c) é a própria queixa da comunidade, e a (b) troca a queixa por uma recusa que o consumidor teria de contornar sozinho. O custo dos cruzamentos tem teto (D-WP1-0215).
   - **Porta de mão única. Se o líder reverter para (b):** barato antes da mescla, caro depois.
 
-- **D-WP1-0211: a chamada pública é uma só, `fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule, gltfx_rgba color, gltfx_draw_layer layer = {})`, e o polígono é um tipo de valor do núcleo. Emendada pela D-WP1-0224.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0211: a chamada pública é uma só, `fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule, gltfx_rgba color, gltfx_draw_layer layer = {})`, e o polígono é um tipo de valor do núcleo. Emendada pela D-WP1-0224.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** o consumidor acha um nome só. O polígono é `struct gltfx_polygon_world { std::span<const gltfx_vec2_world> points; std::span<const std::uint32_t> contour_ends; }`, em `include/glintfx/core/polygon.hpp`, como os outros tipos de forma (segmento, quadrilátero, elipse). São quatro parâmetros, na forma de `stroke_line`: a forma, o estilo, a cor e a camada.
   - **Pergunta que teria ido ao líder:** "Qual a assinatura pública?"
   - **Opções:** (a) um tipo de valor e um método, a acima; (b) dois métodos, como `fill_triangles` e `fill_indexed_triangles`, com uma struct de preenchimento que junta cor e regra; (c) um método com cinco parâmetros, acima do teto de quatro (CONTRACT.md §6.2, GL-17).
@@ -12736,19 +12736,19 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **Emenda da D-WP1-0224:** a regra fica sem argumento padrão.
   - **Porta de mão única. Se o líder reverter para (b):** barato antes da mescla, porque o núcleo puro não muda, só a fachada e o tipo.
 
-- **D-WP1-0212: a convenção da lista de pontos, que vale também para o futuro contorno de polilinha (`R2D-STROKE-PATH`).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0212: a convenção da lista de pontos, que vale também para o futuro contorno de polilinha (`R2D-STROKE-PATH`).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **A regra:** cada contorno fecha sozinho, com o último ponto ligado ao primeiro, como em todas as bibliotecas lidas; repetir o primeiro ponto no fim é aceito e não muda nada. `contour_ends` diz onde cada contorno termina, com fim exclusivo, em índice de `points`. Vazio quer dizer um contorno só, com todos os pontos. Não vazio, ele não decresce e o último é igual a `points.size()`; dois fins iguais seguidos são um contorno vazio, aceito e sem efeito. Contorno com menos de três pontos, ou de área zero, não cobre pixel e não é recusado. Pontos repetidos, pontos colineares e arestas sobrepostas são aceitos. O sentido é livre; com a não-zero, o furo vai no sentido oposto (D-WP1-0208).
   - **Alternativas:** fim inclusivo; uma contagem por contorno em vez do fim; exigir o fechamento explícito; exigir `contour_ends` sempre.
   - **Por quê:** o fim exclusivo é o par natural de `std::span` e de `subspan`, e o vazio para um contorno tira atrito do caso mais comum. **Consequência registrada:** a `R2D-STROKE-PATH` recebe a lista na mesma forma, mudando só o que o contorno aberto exige.
   - **Porta de mão única.**
 
-- **D-WP1-0213: nesta primeira versão, o polígono tem uma cor só por chamada; cor por ponto fica fora.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0213: nesta primeira versão, o polígono tem uma cor só por chamada; cor por ponto fica fora.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Pergunta que teria ido ao líder:** "O polígono tem uma cor só, ou uma cor por ponto?"
   - **Opções:** (a) cor única; (b) cor por ponto, como o `draw_polygon` do Godot, interpolada também nos pontos de cruzamento.
   - **Escolhida, (a):** cor por ponto num polígono que cruza a si mesmo obriga a inventar a cor do ponto de cruzamento, uma promessa a mais sem pedido medido. Gradiente e textura são assunto das linhas de pintura. Se a cor por ponto vier, entra como método novo (adição compatível), nunca como campo.
   - **Porta de mão única. Se o líder reverter:** barato antes da mescla; depois de publicado, só se acrescenta.
 
-- **D-WP1-0214: a chamada inválida é recusada inteira, uma vez, com um motivo que diz o que houve, numa ordem fixa, e o relatório do quadro ganha dois motivos novos. Emendada pela D-WP1-0225.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0214: a chamada inválida é recusada inteira, uma vez, com um motivo que diz o que houve, numa ordem fixa, e o relatório do quadro ganha dois motivos novos. Emendada pela D-WP1-0225.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** atende à queixa de falha sem diagnóstico (nada é desenhado e nada diz por quê).
   - **Pergunta que teria ido ao líder:** "O que a chamada recusa, em que ordem, e com que nome no relatório?"
   - **A ordem (o primeiro motivo que se aplica é o que vale):** (0) `points` vazio não é peça e não conta, como nos triângulos; (1) mais de 2^32 - 1 pontos: `too_many_vertices`; (2) `contour_ends` que decresce, ou cujo último é diferente de `points.size()`: `invalid_contour_ends`, novo, valor 16; (3) NaN num ponto ou na cor: `not_a_number`, e depois infinito: `infinite`; (4) regra fora da enumeração: `unknown_option`; (5) cruzamentos acima do teto (D-WP1-0215): `too_many_crossings`, novo, valor 17; (6) ponto que a transformação do lote leva para além da faixa de pixel: `pixel_position_out_of_range`. A falta de memória vai a `pieces_dropped_out_of_memory`, que não é recusa.
@@ -12757,7 +12757,7 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **Emenda da D-WP1-0225:** a recusa (6) passou a vir antes da (5).
   - **Porta de mão única. Se o líder reverter:** barato antes da mescla; depois de publicado, um valor da enumeração nunca é renumerado nem reusado, então o custo é permanente.
 
-- **D-WP1-0215: um teto de trabalho por chamada: até 65536 cruzamentos são sempre aceitos, e isso fica escrito no cabeçalho. Precisada pelos adendos 1 e 2 da ordem.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0215: um teto de trabalho por chamada: até 65536 cruzamentos são sempre aceitos, e isso fica escrito no cabeçalho. Precisada pelos adendos 1 e 2 da ordem.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** um polígono hostil, como uma estrela de cem mil pontas com bilhões de cruzamentos, não trava o quadro do consumidor: acima do teto, a chamada é recusada com `too_many_crossings`.
   - **Pergunta que teria ido ao líder:** "Uma estrela de cem mil pontas tem bilhões de cruzamentos. O que a biblioteca faz?"
   - **Opções:** (a) teto fixo e documentado, com recusa própria, no precedente do teto de segmentos da elipse; (b) um campo novo no descritor do desenhador; (c) sem teto, só a memória. **Escolhida, (a), com 2^16 = 65536:** a (c) trava o quadro com entrada hostil, e a (b) pode entrar depois como adição. **O valor 65536 é INFERÊNCIA do CTO:** nenhuma fonte publica um número, e o líder ratifica o valor.
@@ -12768,32 +12768,32 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
 
 - **D-WP1-0216 (rotina; REVOGADA pela D-WP1-0225 às 05:46 do mesmo dia): a triangulação rodaria em coordenada de mundo, em double, e só os triângulos prontos passariam pela transformação do lote.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; PROVISÓRIA; pendente de ratificação do líder.)
 
-- **D-WP1-0217: a biblioteca promete que os triângulos de um polígono não se sobrepõem e não têm junção em T, para que o polígono meio-transparente não ganhe costura mais escura. Condição precisada pela D-WP1-0225.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0217: a biblioteca promete que os triângulos de um polígono não se sobrepõem e não têm junção em T, para que o polígono meio-transparente não ganhe costura mais escura. Condição precisada pela D-WP1-0225.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** atende à queixa contra o earcut (saída com junção em T) e contra o NanoVG (transparente sobreposto clareia).
   - **Pergunta que teria ido ao líder:** "A biblioteca promete que um polígono meio-transparente não escurece em costura nenhuma?"
   - **Opções:** (a) prometer: os triângulos não se sobrepõem e não têm junção em T, porque cada ponto de cruzamento entra nas duas arestas que ele divide; (b) não prometer, como o earcut. **Escolhida, (a).**
   - **A condição no texto público, desde a D-WP1-0225:** "sem sobreposição e sem junção em T nos triângulos que a biblioteca entrega à placa, nas posições float que ela entrega". O arredondamento de subpixel da própria placa fica fora, porque nenhuma biblioteca o controla. Na rodada 2 da revisão de API, o texto passou a dizer que a promessa vale por chamada, e que pintar cada pixel uma vez só depende da placa e não é promessa.
   - **Porta de mão única. Se o líder reverter:** barato antes da mescla; depois, tirar a promessa é quebra de contrato de comportamento.
 
-- **D-WP1-0218 (rotina): uma chamada é uma peça do relatório do quadro, e `points` vazio não é peça, como nos triângulos (D-W8-287).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0218 (rotina): uma chamada é uma peça do relatório do quadro, e `points` vazio não é peça, como nos triângulos (D-W8-287).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
 
-- **D-WP1-0219 (rotina): sem borda suave nesta linha, que é assunto da `R2D-EDGE-SMOOTHING`; a opção de multiamostragem vale como para as outras formas. Uma função pública de triangulação para o consumidor, como a do Godot, fica fora; a ordem a propõe como item novo, e a proposta espera o líder (§5.12 da ordem).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0219 (rotina): sem borda suave nesta linha, que é assunto da `R2D-EDGE-SMOOTHING`; a opção de multiamostragem vale como para as outras formas. Uma função pública de triangulação para o consumidor, como a do Godot, fica fora; a ordem a propõe como item novo, e a proposta espera o líder (§5.12 da ordem).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
 
-- **D-WP1-0220 (rotina): a extração do leque convexo (`STROKE-FAN-ATOM`) não dispara com este item, porque a triangulação escolhida não usa o leque. Ao fechar este item, o main reescreve o pré-requisito daquela linha para "segundo usuário real do leque convexo", com o motivo na linha (GL-32).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0220 (rotina): a extração do leque convexo (`STROKE-FAN-ATOM`) não dispara com este item, porque a triangulação escolhida não usa o leque. Ao fechar este item, o main reescreve o pré-requisito daquela linha para "segundo usuário real do leque convexo", com o motivo na linha (GL-32).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
 
-- **D-WP1-0221 (rotina): revisão N1 pesada pelo `tech-lead`, porque a chamada lê dado do consumidor e congela promessa pública; revisão de API dedicada pelo `software-architect`, em `docs/auditoria-api-fill-polygon.md`, contra as regras R1 a R10 de `docs/api-conventions.md`; o pixel é conferido pelo `qa-engineer`.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0221 (rotina): revisão N1 pesada pelo `tech-lead`, porque a chamada lê dado do consumidor e congela promessa pública; revisão de API dedicada pelo `software-architect`, em `docs/auditoria-api-fill-polygon.md`, contra as regras R1 a R10 de `docs/api-conventions.md`; o pixel é conferido pelo `qa-engineer`.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
 
-- **D-WP1-0222 (rotina): o trabalho corre no ramo `w9b-fill-polygon`, aberto do `origin/main` em `f54eb01f`, numa árvore própria (a real é `.trabalho/w9b/fill/tree`, corrigida no Adendo 1); o ramo não se mescla antes da ratificação, e o registro vai ao ramo da onda viva, `onda-wpng1-png`, por despacho do main, nunca pelo ramo do polígono.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0222 (rotina): o trabalho corre no ramo `w9b-fill-polygon`, aberto do `origin/main` em `f54eb01f`, numa árvore própria (a real é `.trabalho/w9b/fill/tree`, corrigida no Adendo 1); o ramo não se mescla antes da ratificação, e o registro vai ao ramo da onda viva, `onda-wpng1-png`, por despacho do main, nunca pelo ramo do polígono.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
 
-- **D-WP1-0223 (rotina): a prova em pixel cresce dentro do teste de paridade que já existe, `tests/parity/draw2d_shapes_parity_test.cpp`, sem binário novo de contêiner; assim nem o `Containerfile` nem o `ci.yml` mudam no meio da onda (GL-04).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0223 (rotina): a prova em pixel cresce dentro do teste de paridade que já existe, `tests/parity/draw2d_shapes_parity_test.cpp`, sem binário novo de contêiner; assim nem o `Containerfile` nem o `ci.yml` mudam no meio da onda (GL-04).** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 por volta de 05:07; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
 
-- **D-WP1-0224: a regra de preenchimento fica sem argumento padrão na chamada; o "padrão não-zero" passa a ser o valor zero da enumeração.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 às 05:46, Adendo 1 da ordem; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0224: a regra de preenchimento fica sem argumento padrão na chamada; o "padrão não-zero" passa a ser o valor zero da enumeração.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 às 05:46, Adendo 1 da ordem; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** o consumidor escreve a regra em toda chamada, e `gltfx_fill_rule{}` é `nonzero`.
   - **Por quê (FATO de linguagem):** em C++, o argumento padrão só pode vir no fim da lista. Na assinatura da D-WP1-0211, dar padrão à regra exigiria dar padrão à cor também, ou reordenar os parâmetros, e as duas coisas fogem da forma de `stroke_line`. E um padrão calado decide o desenho de quem não leu a regra.
   - **Alternativa recusada:** `(polygon, color, rule = nonzero, layer = {})`, que obriga a escrever a regra para passar a camada.
   - **Emenda a D-WP1-0209 e a D-WP1-0211. Porta de mão única. Se o líder reverter:** barato antes da mescla.
 
-- **D-WP1-0225: a triangulação roda nas posições de pixel já estreitadas para float, e não no mundo em double; revoga a D-WP1-0216.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 às 05:46, Adendo 1 da ordem; sobe ao líder; PROVISÓRIA; pendente de ratificação do líder.)
+- **D-WP1-0225: a triangulação roda nas posições de pixel já estreitadas para float, e não no mundo em double; revoga a D-WP1-0216.** (CTO, em modo autônomo, com o líder dormindo, sob a ordem "Dúvidas com clevel" de 05/12 00:01; decidida em 05/12 às 05:46, Adendo 1 da ordem; sobe ao líder; RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026 ("Confirmar (Recomendado)").)
   - **Efeito:** a promessa de não sobrepor (D-WP1-0217) vale exatamente no que vai para a placa, sem furo por arredondamento.
   - **O furo, achado pelo autor do P0:** o argumento da D-WP1-0217 cobria só os vértices compartilhados. Um vértice não compartilhado, num triângulo fino, pode cruzar a aresta vizinha quando é arredondado para float depois da triangulação.
   - **O conserto:** cada ponto de entrada é levado pela transformação do lote em double e estreitado uma vez para float, na forma que o cabeçalho público já congela (PRECISION, em `renderer_2d.hpp`), e a recusa `pixel_position_out_of_range` se aplica a esses pontos. A varredura decide tudo sobre essas coordenadas (todo float é um double exato), e o ponto de cruzamento é arredondado para float antes de entrar nela. Assim nenhum arredondamento acontece depois da decisão. O ponto de cruzamento fica dentro do envoltório dos pontos de entrada, então não sai da faixa de pixel.
@@ -12911,8 +12911,8 @@ Origem: o rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (linhas 47 
   - **D-WP1-0259 [rotina]:** átomos só de cabeçalho, para nenhum `.cpp` novo entrar na lista do `Containerfile`, que fica intocado. Uma linha em `tests/measured_exceptions.txt`, só se o CI mostrar a diferença.
 
 - **05/12, ~16:32 (CTO, aguarda ratificação): R2D-TEXTURE-FILTER-PIXELART** (`.trabalho/w9b/ordem-r2d-texture-filter-pixelart.md`, §2).
-  - **D-WP1-0260 [aguarda ratificação, PMU]:** nome `pixel_art`, valor 2. Descartados: `pixelated`, que fica reservado à palavra de folha da R2D-IMAGE-RENDERING, e `sharp_bilinear`.
-  - **D-WP1-0261 [aguarda ratificação, PMU]:** comportamento prometido: ampliado, cada texel vira um bloco da sua cor, e só numa faixa de até um pixel de tela a cor passa ao vizinho, misturada em luz linear. Com fator inteiro e imagem alinhada ao pixel, igual a `nearest`. "Byte a byte" só entra no texto com prova do P0. O alcance é só desenho alinhado aos eixos.
+  - **D-WP1-0260 [RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026, "Confirmar (Recomendado)"; PMU]:** nome `pixel_art`, valor 2. Descartados: `pixelated`, que fica reservado à palavra de folha da R2D-IMAGE-RENDERING, e `sharp_bilinear`.
+  - **D-WP1-0261 [RATIFICADA pelo líder entre 08:16 e 08:28 de 11/12/2026, "Confirmar (Recomendado)"; PMU]:** comportamento prometido: ampliado, cada texel vira um bloco da sua cor, e só numa faixa de até um pixel de tela a cor passa ao vizinho, misturada em luz linear. Com fator inteiro e imagem alinhada ao pixel, igual a `nearest`. "Byte a byte" só entra no texto com prova do P0. O alcance é só desenho alinhado aos eixos.
   - **D-WP1-0262 [rotina]:** o atlas aceita o valor pela mesma lista; a borda estendida vale para `pixel_art` como para `linear`.
   - **D-WP1-0263 [rotina]:** a silhueta segue o modo. `u_textured` ganha 3 (textura `pixel_art`) e 4 (silhueta `pixel_art`); os valores 1 e 2 não mudam.
   - **D-WP1-0264 [rotina]:** camada N1 pesada. O modo chega ao lote por campo novo em `textured_quad_paint`, `textured_triangle_piece` e `batch_state`.
@@ -13788,6 +13788,7 @@ Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CT
 - **TODO:** o prazo do VALIDADOR-PC-45 passa de "antes da próxima marca de versão" para "antes da v0.14.0.0".
 - **Porta de mão única:** não.
 - **Reverter:** barato, é um prazo na tabela e a condição de marca.
+- **Atualização, 11/12/2026 08:47 (D-WP1-0448):** o número da entrega mudou de 0.14.0.0 para 0.13.1.0, por decisão do líder. A condição continua: o conserto sai antes da 0.14, e a 0.14 fica para teclado e mouse.
 
 ### D-WP1-0434 - Joy-Con: reconhecimento pelo jeito de segurar, com exceção fechada à GL-36.3
 
@@ -13925,3 +13926,44 @@ Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CT
 - **Porta de mão única:** não.
 - **Custo de reverter:** baixo. Mudar uma linha passa a exigir aviso no registro de mudanças.
 - **Fonte:** `.trabalho/w9b/plano-validador-pc-45.md`, seção 5, pergunta 3.
+
+## 11/12/2026 - 07:43 | Dois avisos: `connection_lost` e `context_lost` no fim de `gltfx_err_code` (D-WP1-0447)
+
+### D-WP1-0447 - Dois valores novos para a perda de conexão e a perda de contexto gráfico (decisão do líder)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, por volta das 07:43. Resposta verbatim: *"Dois avisos (Recomendado)"*.
+- **Escolha:** dois valores novos no fim de `gltfx_err_code` (`include/glintfx/core/err_code.hpp`), sem mexer nos existentes. `connection_lost`: a janela acabou; o jogo salva e fecha, ou abre tudo de novo. `context_lost`: a janela continua; o jogo recria o desenho.
+- **Alternativas consideradas:** "Só o da conexão" (`connection_lost` agora; a perda da placa ficaria para uma revisão própria) e "Manter o genérico" (nada muda; o texto do erro continuaria a única pista). Pesquisa mostrada na pergunta: Vulkan separa placa perdida de superfície perdida; SDL3 separa "recrie as texturas" de "recrie tudo"; Qt tem reconexão opcional; GTK encerra o programa; no winit há quem procure "Broken pipe" no texto do erro.
+- **Por que:** o TODO.md já dizia que um código dedicado depois da 1.0 quebraria quem testa `platform_failure` hoje; antes da 1.0, acrescentar valor ao fim do enum é compatível pelo contrato APPEND-ONLY do próprio arquivo. As duas perdas são da mesma família de erro, por isso foram decididas juntas.
+- **Porta de mão única:** não para a ABI: um valor novo no fim do enum não quebra ABI, antes nem depois da 1.0. Sim para o comportamento: depois da 1.0, quem testa `platform_failure` nesses dois casos deixaria de reconhecê-los.
+- **Custo de reverter:** antes da 1.0, tirar os dois valores antes de sair uma versão com eles não custa nada; depois que saírem, quem já os trata deixa de compilar.
+- **Onda:** W9-H, sem atrasar a 0.14.
+- **Fonte:** `TODO.md`, linhas `CONNLOST-ERROR-CODE-PRE1` e `GL-CONTEXT-LOST`; pedido de decisão ao líder em 11/12/2026.
+
+## 11/12/2026 - 08:16 a 08:28 | Ratificações do líder: pixel_art (D-WP1-0260 e 0261) e lote de polígono (D-WP1-0207 a 0225)
+
+### D-WP1-0260 e D-WP1-0261 - ratificação do líder (pixel_art)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, entre 08:16 e 08:28 de 11/12/2026. Resposta verbatim: *"Confirmar (Recomendado)"*.
+- **O que foi ratificado:** o nome `pixel_art`, valor 2 de `gltfx_texture_filter` (D-WP1-0260), e o comportamento prometido ao ampliar (D-WP1-0261), com as restrições de `docs/auditoria-api-texture-pixel-art.md`.
+- **Estado:** entregue na v0.9.0.0. O main em `a2e197ee` fechou verde na execução `48765922575` (conferida com `gh run view`: `success`).
+- **Número:** nenhum número novo. Este registro só confirma decisões que já existiam.
+- **Fonte:** `TODO.md`, linha `R2D-TEXTURE-FILTER-PIXELART`; esta seção.
+
+### D-WP1-0207 a D-WP1-0225 - ratificação do líder (preenchimento de polígono)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, na mesma rodada, entre 08:16 e 08:28 de 11/12/2026. Resposta verbatim: *"Confirmar (Recomendado)"*.
+- **O que foi ratificado:** o lote D-WP1-0207 a D-WP1-0225, com as emendas que ele já traz (D-WP1-0209, 0211, 0214, 0224 e 0225). A D-WP1-0216 fica de fora: a D-WP1-0225 a revogou às 05:46 de 05/12/2026.
+- **Fato que foi dito ao líder antes da resposta:** a função `fill_polygon` já estava publicada na v0.11.0.0 (tag `04475c59`, conferida com `git show v0.11.0.0:include/glintfx/draw2d/renderer_2d.hpp`) quando ele confirmou. A D-WP1-0222 dizia que o ramo `w9b-fill-polygon` não se mesclava antes da ratificação. A confirmação não desfaz a publicação; ela só registra que o líder a aceitou com essa informação.
+- **Fonte:** os registros D-WP1-0207 a D-WP1-0225 acima, marcados *RATIFICADA*.
+
+## 11/12/2026 - 08:47 | Número da próxima versão: 0.13.1.0 (D-WP1-0448)
+
+### D-WP1-0448 - a versão que leva os consertos do validador e do bombeio é 0.13.1.0
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 08:47. Resposta verbatim: *"0.13.1.0 (Recomendado)"*.
+- **Escolha:** a entrega sai como `PATCH`, 0.13.1.0 (componente C, GL-26 e precedente da 0.7.1.0). Não há função pública nova nem mudada: `include/` não muda desde a `v0.13.0.0`.
+- **Argumento contra, dito ao líder:** a instalação passa a recusar alguns `glintfx.pc` editados à mão. A abertura do CHANGELOG avisa isso.
+- **Efeito:** substitui o número da D-WP1-0433 ("conserto na 0.14"). A condição continua: o conserto sai antes da 0.14. A 0.14 fica para teclado e mouse.
+- **Não muda:** os `find_package(glintfx 0.13)` de `examples/` e `tests/package/` já pedem 0.13 e seguem iguais.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco de 11/12/2026 08:47.

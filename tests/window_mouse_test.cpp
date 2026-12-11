@@ -506,3 +506,31 @@ GLINTFX_TEST(losing_the_focus_lists_the_canceled_release_before_focus_lost_and_t
     g_input_route = glintfx::platform::win32_input_route{};
     static_cast<void>(DestroyWindow(window));
 }
+
+GLINTFX_TEST(a_drag_pressed_inside_and_moved_to_negative_stays_inside_until_release) {
+    // T3 (I9): the button goes down inside, the mouse moves to (-50, -50) with the button held.
+    // The window still owns the drag: the mouse stays inside, the button is down, the position is
+    // negative, and no exit is listed until the release.
+    hidden_window window;
+    GLINTFX_CHECK(window.handle != nullptr);
+    input_step step;
+    window_mouse mouse(step);
+    route_guard route(mouse);
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    static_cast<void>(SendMessageW(window.handle, WM_MOUSEMOVE, 0, at(-50, -50)));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK(step.mouse_is_inside_window());
+    GLINTFX_CHECK(step.button_is_down(gltfx_mouse_button::left));
+    GLINTFX_CHECK_EQ(step.mouse_pixel_position().x, -50.0F);
+    GLINTFX_CHECK_EQ(step.mouse_pixel_position().y, -50.0F);
+    GLINTFX_CHECK_EQ(count_of(step, glintfx::gltfx_input_event_kind::mouse_exited), 0);
+
+    static_cast<void>(SendMessageW(window.handle, WM_LBUTTONUP, 0, at(-50, -50)));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK(!step.button_is_down(gltfx_mouse_button::left));
+    GLINTFX_CHECK_EQ(step.button_releases(gltfx_mouse_button::left), 1U);
+    const int released = position_of(step, glintfx::gltfx_input_event_kind::mouse_button_released);
+    const int exited = position_of(step, glintfx::gltfx_input_event_kind::mouse_exited);
+    GLINTFX_CHECK(released >= 0);
+    GLINTFX_CHECK(exited < 0 || exited > released);
+}

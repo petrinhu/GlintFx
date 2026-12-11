@@ -399,3 +399,11 @@ wayland_keyboard_router_test|keys_down_before_focus_test
 wayland_keyboard_router_test|key_message_test
 # A janela mostra a seta do sistema: pedida a cada entrada no Wayland, guardada na classe no Windows.
 wayland_default_cursor_test|window_class_arrow_test
+
+# Os quatro pares abaixo entraram junto com os casos que faltavam no Windows: a repetição da tecla
+# segurada e o modificador já apertado no ganho de foco (window_keyboard_test), e o arraste para fora
+# da janela (window_mouse_test).
+wayland_keyboard_router_test|window_keyboard_test
+wayland_window_input_test|window_keyboard_test
+wayland_pointer_router_test|window_mouse_test
+wl_pointer_test|window_mouse_test

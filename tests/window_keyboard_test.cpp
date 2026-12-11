@@ -13,6 +13,7 @@
 #include "harness/test_registry.hpp"
 #include "platform/input/input_step.hpp"
 #include "platform/input/physical_key.hpp"
+#include "platform/input/physical_key_modifiers.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/window_keyboard.hpp"
 #include "platform/win32/window_message.hpp"
@@ -232,6 +233,45 @@ GLINTFX_TEST(language_keys_release_alone_gives_press_and_release) {
     step.close(gltfx_time_point{});
     GLINTFX_CHECK_EQ(step.key_presses(gltfx_physical_key::language_1), 1U);
     GLINTFX_CHECK_EQ(step.key_releases(gltfx_physical_key::language_1), 1U);
+}
+
+GLINTFX_TEST(a_held_key_repeat_is_one_repeat_and_no_second_press) {
+    // T1 (I7): the first message is the press; the second carries the repeat bit (bit 30), which
+    // the system sends while the key stays down. It is one repeat, never a second press.
+    fake_keyboard keyboard{};
+    keyboard.down[0x41] = true;
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    input_step step;
+    window_keyboard handler{step, sources_for(keys)};
+
+    GLINTFX_CHECK(handler.handle(message(WM_KEYDOWN, 0x41, key_lparam(0x1E, false, false)),
+                                 gltfx_time_point{}));
+    GLINTFX_CHECK(handler.handle(message(WM_KEYDOWN, 0x41, key_lparam(0x1E, false, true)),
+                                 gltfx_time_point{}));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK_EQ(step.key_presses(gltfx_physical_key::letter_a), 1U);
+    GLINTFX_CHECK_EQ(step.key_repeats(gltfx_physical_key::letter_a), 1U);
+}
+
+GLINTFX_TEST(a_right_shift_held_at_focus_is_down_on_its_own_side_with_no_press) {
+    // T2 (I6): Shift on the right was already held when the window gained focus. It shows as
+    // down, on the right side only, and no press is listed for it.
+    fake_keyboard keyboard{};
+    keyboard.down[VK_RSHIFT] = true;
+    const key_state_reader keys{&keyboard, &fake_is_down};
+    input_step step;
+    window_keyboard handler{step, sources_for(keys)};
+
+    GLINTFX_CHECK(handler.handle(message(WM_SETFOCUS, 0, 0), gltfx_time_point{}));
+    step.close(gltfx_time_point{});
+    GLINTFX_CHECK(step.key_is_down(gltfx_physical_key::right_shift));
+    GLINTFX_CHECK(!step.key_is_down(gltfx_physical_key::left_shift));
+    const auto right_bit = glintfx::modifier_bit(gltfx_physical_key::right_shift);
+    const auto left_bit = glintfx::modifier_bit(gltfx_physical_key::left_shift);
+    GLINTFX_CHECK(right_bit.has_value() && left_bit.has_value());
+    GLINTFX_CHECK_EQ(step.held_modifiers() & *right_bit, *right_bit);
+    GLINTFX_CHECK_EQ(step.held_modifiers() & *left_bit, 0U);
+    GLINTFX_CHECK_EQ(step.key_presses(gltfx_physical_key::right_shift), 0U);
 }
 
 #endif // defined(_WIN32)

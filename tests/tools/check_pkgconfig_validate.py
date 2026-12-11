@@ -153,6 +153,8 @@
 #      directory named with "#", a blank, "$", "%" and "'" (GREEN).
 #  29. run_trailing_backslash_rejected_scenario - a value ending in a
 #      lone backslash is REJECTED by glintfx's own check (RED).
+#  30. run_field_repeated_in_another_case_rejected_scenario - "Libs:"
+#      repeated as "LIBS:" is REJECTED by glintfx's own check (RED).
 #
 # What this script does NOT test, declared (GODS_LAWS.md GL-27):
 # component-scoped installs (`cmake --install --component X`) and
@@ -239,7 +241,7 @@ SCRIPT_NAME = "check_pkgconfig_validate.py"
 # real_main()'s own scenario-floor summary at the end): a mismatch
 # between this constant and how many actually ran is a broken floor,
 # never a detail to shrug off.
-SCENARIO_COUNT = 29
+SCENARIO_COUNT = 30
 
 # See this file's own header, "LIBRARY_ARTIFACT_PATTERNS" - DUPLICATED,
 # not imported, from cmake/GlintfxPkgConfigValidateInstalled.cmake.in's
@@ -1983,6 +1985,20 @@ def run_trailing_backslash_rejected_scenario(build_dir, scratch, real_libdir):
     print("ok: trailing-backslash RED - a value ending in a lone backslash is REFUSED by glintfx's own check.")
 
 
+def run_field_repeated_in_another_case_rejected_scenario(build_dir, scratch, real_libdir):
+    # Real pkgconf compares field names without case, so it joins these two.
+    fixture_prefix = write_pc_fixture(
+        scratch, "field-other-case", real_libdir,
+        basic_pc_text(real_libdir, "field-other-case", extra_fields="LIBS: -L/glintfx-no-such-directory\n"),
+    )
+    expect_refused_by_glintfx(
+        build_dir, fixture_prefix,
+        "glintfx.pc declares the field 'LIBS' more than once",
+        "the 'Libs' field repeated as 'LIBS'",
+    )
+    print("ok: field-other-case RED - 'Libs' repeated as 'LIBS' is REFUSED by glintfx's own check.")
+
+
 # --- scenario 17 -------------------------------------------------------
 
 
@@ -2690,6 +2706,8 @@ def real_main(args):
         record(28, "special-characters-in-pcfiledir")
         run_trailing_backslash_rejected_scenario(build_dir, scratch, real_libdir)
         record(29, "trailing-backslash-rejected")
+        run_field_repeated_in_another_case_rejected_scenario(build_dir, scratch, real_libdir)
+        record(30, "field-repeated-in-another-case-rejected")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

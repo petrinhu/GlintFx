@@ -177,14 +177,21 @@ GLINTFX_TEST(opening_twice_replaces_the_arrow_without_a_leak) {
     wl_compositor *compositor = compositor_owned.get();
     GLINTFX_CHECK(compositor != nullptr);
 
+    const auto pointer_owned = pointer_from_seat(display);
+    wl_pointer *pointer = pointer_owned.get();
+    GLINTFX_CHECK(pointer != nullptr);
+
     default_cursor cursor;
     cursor.open(display, compositor);
-    cursor.open(display, compositor); // the first arrow is released, a second one is made
+    cursor.open(display, compositor); // opening draws nothing, so a second open leaks nothing
+    cursor.show(pointer, k_serial_first);
     wl_display_roundtrip(display.native_display());
 
-    // One pool per arrow made: two opens, two pools, and the first one's memory released
-    // before the second was mapped (checked by the sanitizer leg of the CI).
-    GLINTFX_CHECK(session.counts().shm_pool_created == 2);
+    // One pool for the one arrow the first show needed: two opens made none, and the show made
+    // exactly one, which the second show reuses rather than building another.
+    cursor.show(pointer, k_serial_second);
+    wl_display_roundtrip(display.native_display());
+    GLINTFX_CHECK(session.counts().shm_pool_created == 1);
     cursor.close();
 }
 

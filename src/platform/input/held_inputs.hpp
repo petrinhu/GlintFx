@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include "platform/input/input_slot.hpp"
-#include "platform/input/physical_key.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/held_inputs.hpp - atom 6 of INPUT-SEQUENCE-CORE: what is held down right now.
 // Known keys, unknown keys (by native code below 1024), known buttons and unknown buttons live in

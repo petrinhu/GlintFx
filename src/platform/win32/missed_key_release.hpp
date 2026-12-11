@@ -9,8 +9,8 @@
 #include <span>
 
 #include "platform/input/input_slot.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/key_state_reader.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/win32/missed_key_release.hpp - WIN-INPUT atom 6. Keeps the keys the window has
 // delivered as pressed, and finds the release the system did not announce (the release went to

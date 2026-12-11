@@ -13,8 +13,8 @@
 
 #include <cstdint>
 
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/window_message.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/win32/key_message.hpp - WIN-INPUT commit 2, atom 4. Reads one
 // keyboard window message into a key, a press or release, and a repeat flag.

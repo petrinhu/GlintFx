@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "platform/input/physical_key.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/focus_transition.cpp - atom 7 of INPUT-SEQUENCE-CORE. The scans run in the fixed
 // order of the header; a slot is released only when there is room in out for its fact.

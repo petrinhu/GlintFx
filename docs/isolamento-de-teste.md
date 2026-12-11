@@ -1,6 +1,6 @@
 # Isolamento de teste: alcance, incidentes e ferramental
 
-**Para que serve.** Explica o que sustenta a seção "Isolamento obrigatório de teste" do [`CLAUDE.md`](../CLAUDE.md): o que a ordem do líder cobre, os incidentes que a motivaram, o ferramental desta máquina e a história da etiqueta SELinux nas montagens de contêiner. As regras de execução, numeradas de 1 a 7, ficam no `CLAUDE.md`, e a lei inteira é a [GL-09 do `GODS_LAWS.md`](../GODS_LAWS.md#gl-09).
+**Para que serve.** Explica o que sustenta a seção "Isolamento obrigatório de teste" do [`CLAUDE.md`](../CLAUDE.md): o que a ordem do líder cobre, os incidentes que a motivaram, o ferramental desta máquina e a história da etiqueta SELinux nas montagens de contêiner. As regras de execução, numeradas de 1 a 7, ficam em resumo no `CLAUDE.md`, com o detalhe no fim deste arquivo, e a lei inteira é a [GL-09 do `GODS_LAWS.md`](../GODS_LAWS.md#gl-09).
 
 **Quem lê.** Agentes e mantenedores deste projeto, antes de escrever ou rodar teste que abre janela, injeta entrada ou captura tela, e antes de montar pasta do hospedeiro num contêiner.
 

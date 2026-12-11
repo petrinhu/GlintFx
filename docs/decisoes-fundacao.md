@@ -1,6 +1,6 @@
 # Decisões de fundação: o detalhe que o `CLAUDE.md` não carrega
 
-**Para que serve.** O [`CLAUDE.md`](../CLAUDE.md) resume as decisões de fundação que o líder tomou em 21/08/2026 numa tabela e em quatro proibições de ação. O registro de produto dessas decisões é o [`ESCOPO.md` §1](manuals/ESCOPO.md#1--identidade-e-distribuição). Este arquivo guarda só o que nenhum dos dois diz, e aponta para o resto em vez de copiar.
+**Para que serve.** O [`CLAUDE.md`](../CLAUDE.md) resume as decisões de fundação que o líder tomou em 21/08/2026 em quatro proibições de ação; a tabela das decisões está abaixo. O registro de produto dessas decisões é o [`ESCOPO.md` §1](manuals/ESCOPO.md#1--identidade-e-distribuição). Este arquivo guarda só o que nenhum dos dois diz, e aponta para o resto em vez de copiar.
 
 **Quem lê.** Agentes e mantenedores deste projeto, antes de escrever código de plataforma, mexer na matriz de CI ou trazer qualquer coisa de fora.
 

@@ -17,7 +17,6 @@
 #include "harness/test_registry.hpp"
 #include "platform/input/input_event.hpp"
 #include "platform/input/input_slot.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/display_adapter.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/window_adapter.hpp"
@@ -40,17 +39,16 @@
 //   7. it runs only on the CI executor.
 //
 // SendInput returns before the message reaches the queue, so no test sleeps for a fixed time:
-// after each press or release the test pumps the queue and waits for the live state to show it
-// (button_is_down). A wheel step has no live state, so it is followed by a keyboard sentinel: the
-// queue is in order, so the sentinel's arrival means the wheel was already handled.
+// each press, release or wheel step is awaited by its own event. On every turn the test pumps the
+// queue, closes a step and looks for the event in the step it just closed. A button's state is
+// read from that same closed step (button_is_down there), never from the live state of an earlier
+// step, so a change the queue did not deliver cannot pass for one it did.
 
 namespace {
 
 using glintfx::gltfx_input_event_kind;
 using glintfx::gltfx_mouse_button;
-using glintfx::gltfx_physical_key;
 using glintfx::gltfx_time_point;
-using glintfx::key_slot;
 using glintfx::platform::key_state_reader;
 using glintfx::platform::keyboard_sources;
 using glintfx::platform::system_key_state_reader;
@@ -148,6 +146,48 @@ template <typename Predicate> bool wait_until(Predicate done, const char *cause)
     return false;
 }
 
+// What the closed step that carried the awaited event says: how many events of that kind it lists,
+// whether the button is down in that same step, and whether a wheel step in it goes away from
+// the user. The fields are read at the moment the event is found, never later.
+struct step_outcome {
+    std::size_t matching = 0;
+    bool held = false;
+    bool positive_notch = false;
+};
+
+// Waits on the event itself, not on a state: each turn pumps the queue, closes a step, and looks
+// for the events the closed step lists. The first step that lists one ends the wait. On timeout
+// the cause and the messages received go to stderr, and the outcome keeps matching at zero.
+template <typename Matcher>
+step_outcome wait_for_event(window_input &input, Matcher matches, gltfx_mouse_button button,
+                            const char *cause) {
+    const auto deadline = clock_type::now() + k_deadline;
+    for (;;) {
+        pump_messages();
+        input.close_step(gltfx_time_point{});
+        step_outcome outcome{};
+        for (const auto &event : input.step().events()) {
+            if (matches(event)) {
+                ++outcome.matching;
+                if (event.kind == gltfx_input_event_kind::wheel_scrolled &&
+                    event.wheel_notches.y > 0.0F) {
+                    outcome.positive_notch = true;
+                }
+            }
+        }
+        if (outcome.matching > 0) {
+            outcome.held = input.step().button_is_down(button);
+            return outcome;
+        }
+        if (clock_type::now() >= deadline) {
+            break;
+        }
+        static_cast<void>(::MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT));
+    }
+    report_pointer_cause(cause);
+    return step_outcome{};
+}
+
 // One mouse event from the system: a button change or a wheel step, with no position of its own
 // (the pointer is placed first with place_pointer).
 bool send_mouse(DWORD flags, DWORD data) noexcept {
@@ -155,18 +195,6 @@ bool send_mouse(DWORD flags, DWORD data) noexcept {
     input.type = INPUT_MOUSE;
     input.mi.dwFlags = flags;
     input.mi.mouseData = data;
-    return ::SendInput(1, &input, sizeof(INPUT)) == 1;
-}
-
-// One key by scan code, the sentinel's key only; it is released by the destructor if a test fails.
-bool send_key(WORD scan, bool release) noexcept {
-    INPUT input{};
-    input.type = INPUT_KEYBOARD;
-    input.ki.wScan = scan;
-    input.ki.dwFlags = KEYEVENTF_SCANCODE;
-    if (release) {
-        input.ki.dwFlags |= KEYEVENTF_KEYUP;
-    }
     return ::SendInput(1, &input, sizeof(INPUT)) == 1;
 }
 
@@ -222,7 +250,6 @@ struct fixture {
     // Rule 4: whatever this file pressed is released here, pass or fail.
     ~fixture() {
         static_cast<void>(send_mouse(MOUSEEVENTF_LEFTUP, 0));
-        static_cast<void>(send_key(0x30, true));
         pump_messages();
         other.close();
         window.close();
@@ -254,47 +281,51 @@ struct fixture {
             "(SetForegroundWindow was refused or WM_SETFOCUS never came); the test is refused");
     }
 
-    // A button press that must reach the live step as down.
+    // A left press: exactly one press event must be listed in the step that waits for it, and the
+    // button must be down in that same step. Zero and two both refuse.
     bool press_left() {
         if (!send_mouse(MOUSEEVENTF_LEFTDOWN, 0)) {
             static_cast<void>(
                 std::fputs("win32_mouse_sendinput_test: SendInput refused a press\n", stderr));
             return false;
         }
-        return wait_until(
-            [&] { return input.step().button_is_down(gltfx_mouse_button::left); },
+        const step_outcome seen = wait_for_event(
+            input,
+            [](const auto &event) {
+                return event.kind == gltfx_input_event_kind::mouse_button_pressed &&
+                       event.mouse_button == gltfx_mouse_button::left;
+            },
+            gltfx_mouse_button::left,
             "win32_mouse_sendinput_test: the press did not reach the window within 5 s");
+        if (seen.matching != 1U) {
+            std::fprintf(stderr, "win32_mouse_sendinput_test: expected 1 press event, got %zu\n",
+                         seen.matching);
+            return false;
+        }
+        return seen.held;
     }
 
-    // A button release that must reach the live step as up.
+    // A left release: exactly one release event, with the button up in that same step.
     bool release_left() {
         if (!send_mouse(MOUSEEVENTF_LEFTUP, 0)) {
             static_cast<void>(
                 std::fputs("win32_mouse_sendinput_test: SendInput refused a release\n", stderr));
             return false;
         }
-        return wait_until(
-            [&] { return !input.step().button_is_down(gltfx_mouse_button::left); },
+        const step_outcome seen = wait_for_event(
+            input,
+            [](const auto &event) {
+                return event.kind == gltfx_input_event_kind::mouse_button_released &&
+                       event.mouse_button == gltfx_mouse_button::left;
+            },
+            gltfx_mouse_button::left,
             "win32_mouse_sendinput_test: the release did not reach the window within 5 s");
-    }
-
-    // The sentinel: a press and a release of a key nobody else uses. Once it arrives, every
-    // message sent before it has been handled, so the wheel step can be read after it.
-    bool sentinel() {
-        if (!send_key(0x30, false)) {
+        if (seen.matching != 1U) {
+            std::fprintf(stderr, "win32_mouse_sendinput_test: expected 1 release event, got %zu\n",
+                         seen.matching);
             return false;
         }
-        if (!wait_until(
-                [&] { return input.step().is_held_now(key_slot{gltfx_physical_key::letter_b, 0}); },
-                "win32_mouse_sendinput_test: the sentinel did not reach the window within 5 s")) {
-            return false;
-        }
-        if (!send_key(0x30, true)) {
-            return false;
-        }
-        return wait_until(
-            [&] { return !input.step().is_held_now(key_slot{gltfx_physical_key::letter_b, 0}); },
-            "win32_mouse_sendinput_test: the sentinel release did not reach the window within 5 s");
+        return !seen.held;
     }
 
     bool ready = false;
@@ -305,9 +336,11 @@ struct fixture {
     window_input input{keyboard_sources{reader, &system_map, &next_message, &message_time}};
 };
 
-// A click, or a wheel step, of the window that was given the focus or the pointer. Rule 3 is
-// applied here: the pointer is placed inside the window before the event is sent.
-bool wheel_over_focused_window(fixture &f, DWORD delta) {
+// A wheel step of the window that was given the focus and the pointer. Rule 3 is applied here: the
+// pointer is placed inside the window before the event is sent. The wheel is awaited by its own
+// event, in the step that lists it; there is no sentinel, because nothing orders the wheel
+// against a key, so the test must not assume that it does.
+bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
     if (!f.show_inactive(f.window) || !f.focus(f.window)) {
         return false;
     }
@@ -317,36 +350,13 @@ bool wheel_over_focused_window(fixture &f, DWORD delta) {
     if (!send_mouse(MOUSEEVENTF_WHEEL, delta)) {
         return false;
     }
-    return f.sentinel();
-}
-
-bool button_event_listed(const window_input &input, gltfx_input_event_kind kind,
-                         gltfx_mouse_button button) {
-    for (const auto &event : input.step().events()) {
-        if (event.kind == kind && event.mouse_button == button) {
-            return true;
-        }
-    }
-    return false;
-}
-
-std::size_t wheel_event_count(const window_input &input) {
-    std::size_t count = 0;
-    for (const auto &event : input.step().events()) {
-        if (event.kind == gltfx_input_event_kind::wheel_scrolled) {
-            ++count;
-        }
-    }
-    return count;
-}
-
-bool wheel_away_listed(const window_input &input) {
-    for (const auto &event : input.step().events()) {
-        if (event.kind == gltfx_input_event_kind::wheel_scrolled && event.wheel_notches.y > 0.0F) {
-            return true;
-        }
-    }
-    return false;
+    seen = wait_for_event(
+        f.input,
+        [](const auto &event) { return event.kind == gltfx_input_event_kind::wheel_scrolled; },
+        gltfx_mouse_button::left,
+        "win32_mouse_sendinput_test: the wheel step did not reach the window within 5 s "
+        "(no WM_MOUSEWHEEL message, or the system or the library dropped it)");
+    return true;
 }
 
 GLINTFX_TEST(a_click_without_focus_is_listed) {
@@ -362,27 +372,23 @@ GLINTFX_TEST(a_click_without_focus_is_listed) {
     }
     GLINTFX_CHECK(f.press_left());
     GLINTFX_CHECK(f.release_left());
-    f.input.close_step(gltfx_time_point{});
-    GLINTFX_CHECK(button_event_listed(f.input, gltfx_input_event_kind::mouse_button_pressed,
-                                      gltfx_mouse_button::left));
-    GLINTFX_CHECK(button_event_listed(f.input, gltfx_input_event_kind::mouse_button_released,
-                                      gltfx_mouse_button::left));
 }
 
 GLINTFX_TEST(the_wheel_with_focus_and_the_mouse_over_the_window_is_listed) {
     fixture f;
     GLINTFX_CHECK(f.ready);
-    GLINTFX_CHECK(wheel_over_focused_window(f, static_cast<DWORD>(WHEEL_DELTA)));
-    f.input.close_step(gltfx_time_point{});
-    GLINTFX_CHECK_EQ(wheel_event_count(f.input), 1U);
+    step_outcome seen{};
+    GLINTFX_CHECK(wheel_over_focused_window(f, static_cast<DWORD>(WHEEL_DELTA), seen));
+    GLINTFX_CHECK_EQ(seen.matching, 1U);
 }
 
 GLINTFX_TEST(wheel_away_from_the_user_is_positive) {
     fixture f;
     GLINTFX_CHECK(f.ready);
-    GLINTFX_CHECK(wheel_over_focused_window(f, static_cast<DWORD>(WHEEL_DELTA)));
-    f.input.close_step(gltfx_time_point{});
-    GLINTFX_CHECK(wheel_away_listed(f.input));
+    step_outcome seen{};
+    GLINTFX_CHECK(wheel_over_focused_window(f, static_cast<DWORD>(WHEEL_DELTA), seen));
+    GLINTFX_CHECK_EQ(seen.matching, 1U);
+    GLINTFX_CHECK(seen.positive_notch);
 }
 
 } // namespace

@@ -1715,6 +1715,7 @@ jobs:
       # ver tests/parity_exceptions.txt, secao "Achado a parte", para
       # o relato completo.
       - name: Consumo instalado (${{ matrix.modo }})
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (needs.mudancas.outputs.so_texto != 'true' || steps.selecao.outputs.precisa_build == 'true') }}
         id: consumo_instalado
         shell: pwsh
         run: tools/ci/check-consume.ps1 -BuildDir ${{ matrix.builddir }} -PackageSrcDir tests/package
@@ -1728,6 +1729,7 @@ jobs:
       # installed into (its `prefix` output), instead of installing a
       # second one - this is the whole reason that step now exposes it.
       - name: Com pkg-config no prefixo Windows (${{ matrix.modo }})
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (needs.mudancas.outputs.so_texto != 'true' || steps.selecao.outputs.precisa_build == 'true') }}
         shell: pwsh
         run: tools/ci/check-pkgconfig-installed.ps1 -InstalledPrefix "${{ steps.consumo_instalado.outputs.prefix }}"
 

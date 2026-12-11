@@ -145,7 +145,8 @@ story:
   library artifact are really there. A relative value in any of those
   resolves against `glintfx.pc`'s OWN directory (`pcfiledir`, pkg-config's
   own built-in for "the directory this file is actually in" - CMake's
-  native parser does not resolve this one on its own, so glintfx
+  native parser resolves this one on its own only from CMake 4.5.0 on,
+  not in 4.1 to 4.4, so on every version glintfx
   substitutes it into a private scratch copy first, never the installed
   `glintfx.pc` itself), never against the working directory
   `cmake --install` happened to be invoked from - closing, for the
@@ -346,7 +347,7 @@ in a fixed order:
    the literal `${pcfiledir}` token - pkg-config's own built-in for "the
    directory this `.pc` file is actually in", which `glintfx.pc.in`'s
    relocatable-prefix design depends on, and a variable CMake's native
-   parser does not resolve on its own, measured - with that directory's
+   parser resolves on its own only from CMake 4.5.0 on - with that directory's
    real, already-absolute path, in a **private scratch copy**, never
    the installed `glintfx.pc` itself. Every path this check resolves is
    anchored to `glintfx.pc`'s own real directory, never to whatever
@@ -470,6 +471,33 @@ path and what was wrong with it: a directory that does not exist on
 disk, one that exists but has no `glintfx/` subdirectory or no
 `libglintfx.so*`/`libglintfx.a` artifact in it, or a `--cflags`/`--libs`
 query that emitted no `-I`/`-L` token to check in the first place.
+
+**If you edit `glintfx.pc`:** these rules hold on every CMake version and
+every supported system. They may still change before 1.0; a change is
+listed in `CHANGELOG.md`.
+
+| Accepted | Refused, with a message that names the problem |
+|---|---|
+| blanks before a name and around `=` or `:` | a line that is not a declaration, a comment or a blank line |
+| a `#` comment at the end of a line | a variable or a field declared twice; field names ignore case |
+| a line continued with a final `\`, when the joined value passes the checks below | a variable that uses another one declared later, or never |
+| LF or CRLF line endings | a lone `$` (write `$$`) |
+| `\#` as a literal `#` | a value that ends in a lone `\` at the end of the file, or before a comment on the same line (a `\` before another line joins the two lines: see the note below the table) |
+| an install directory with a blank, `#`, `$`, `%` or `'` in its name | a quote or a backslash in a variable, `Libs:` or `Cflags:` |
+
+**A `\` at the end of a line** joins that line with the next one, as
+pkgconf does. glintfx then checks the joined value like any other: a
+joined `libdir` that names a path which is not there is refused by the
+install check, and its message names the path the join produced.
+
+**Install directories this check does not support:** the directory
+the package is installed in should not have `;`, `[`, `]`, `*` or `?`
+in its name. Measured with CMake 4.3.0:
+
+- With `;`, `[` or `]` in the name, a good install is refused.
+- With `*` or `?` in the name, a missing `libglintfx` library passes
+  without a warning when a sibling directory whose name matches the
+  pattern holds a library file.
 
 **If you need to skip it:** the same setting works two ways, both
 named `GLINTFX_SKIP_PKGCONFIG_VALIDATION`. Pass
@@ -641,8 +669,8 @@ automated regression test, not just prose:
   the fixture is genuinely good does not rest on this project's own
   code agreeing with itself; the DELIBERATE narrowing from real
   pkg-config, proven as its own case: a `glintfx.pc` defining the same
-  variable twice is REFUSED, closed, by CMake's native parser under
-  `STRICTNESS STRICT`; an ORDINARY `cmake --install <build> --prefix
+  variable twice is REFUSED, closed, by glintfx itself, before CMake's
+  native parser runs; an ORDINARY `cmake --install <build> --prefix
   ./stage`, a relative prefix, no `DESTDIR`, no attacker directory,
   nothing adversarial - it must PASS, and the validator's own success
   message must name the correctly-resolved, single-occurrence staged

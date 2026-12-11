@@ -52,7 +52,7 @@
 
 **Ferramentas:** `cppcheck` + `clang-tidy`.
 
-> **Estado real (22/08/2026):** nenhuma das duas roda no CI ainda. Medido no `.github/workflows/ci.yml` pela sessão que escreveu `AUDITORIAS.md`; nenhuma das duas strings aparece lá. Entra pelo item `FUND-4` do `TODO.md` (`preci.sh` espelho do CI + job de sanitizer), hoje ⏳ Pendente.
+> **Estado atual:** `cppcheck` e `clang-tidy` rodam no job `lint` do `.github/workflows/ci.yml`.
 
 ---
 
@@ -82,7 +82,7 @@
 
 **Ferramentas:** AddressSanitizer (ASan) + UndefinedBehaviorSanitizer (UBSan).
 
-> **Estado real (22/08/2026):** o job de sanitizer ainda não existe no `.github/workflows/ci.yml`. Mesma medição e mesma dependência do T2: item `FUND-4` do `TODO.md`, hoje ⏳ Pendente.
+> **Estado atual:** o job `sanitizer` (ASan/UBSan) roda no `.github/workflows/ci.yml`.
 
 ---
 
@@ -92,7 +92,7 @@
 
 **Ferramentas:** `gitleaks` + `trufflehog`.
 
-> **Estado real (22/08/2026):** nenhuma das duas roda no CI ainda (mesma medição do T2/T4 contra `.github/workflows/ci.yml`). `GODS_LAWS.md` GL-23 já adota `gitleaks` como portão do CI; falta implementar. Depende do item `FUND-4` do `TODO.md`, hoje ⏳ Pendente. Lembrete da própria GL-23: `gitleaks` não pega nome de projeto e, por padrão, olha a árvore e não o histórico. Para dado sensível em repo público a verificação é `git log --all -p | grep -ci <termo>`, nunca `git grep`.
+> **Estado atual:** o job `gitleaks` roda no `.github/workflows/ci.yml`, com `fetch-depth: 0` (histórico inteiro); `trufflehog` não roda no CI. `GODS_LAWS.md` GL-23 adota `gitleaks` como portão do CI. Lembrete da própria GL-23: `gitleaks` não pega nome de projeto. Para dado sensível em repo público a verificação é `git log --all -p | grep -ci <termo>`, nunca `git grep`.
 
 ---
 
@@ -177,7 +177,7 @@ sudo apt install docker.io
 
 ### T15.1  Python (uv + pyproject)
 
-Crie `scripts/preci.sh` na raiz do repo, modelo abaixo. Rode `./scripts/preci.sh` antes de `git push`.
+Use `tools/preci.sh`, que existe na raiz do repo; o modelo abaixo é a referência do que ele faz. Rode `./tools/preci.sh` antes de `git push`.
 
 ```bash
 #!/usr/bin/env bash
@@ -215,7 +215,7 @@ docker run --rm -v "$PWD":/work:z -w /work \
   curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null
   export PATH="$HOME/.local/bin:$PATH"
   uv sync --extra dev
-  bash scripts/preci.sh
+  bash tools/preci.sh
 '
 ```
 
@@ -223,7 +223,7 @@ docker run --rm -v "$PWD":/work:z -w /work \
 
 ### T15.2  C++ (CMake + Ninja)
 
-`scripts/preci.sh`:
+`tools/preci.sh`:
 
 ```bash
 #!/usr/bin/env bash
@@ -293,7 +293,7 @@ Adicionar `.git/hooks/pre-push`:
 
 ```bash
 #!/usr/bin/env bash
-exec scripts/preci.sh
+exec tools/preci.sh
 ```
 
 `chmod +x .git/hooks/pre-push`. Falha local bloqueia push, evitando viajar até o CI.

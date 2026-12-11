@@ -189,7 +189,7 @@ story:
 
 **More gates protect Windows consumption on every push**,
 independent of pkg-config, mirroring what
-`tests/tools/check_pkgconfig.sh`/`check_pkgconfig_validate.sh` prove
+`tests/tools/check_pkgconfig.sh`/`check_pkgconfig_validate.py` prove
 for the pkg-config path on Unix (see "Where this is tested" below):
 `tools/ci/check-consume.ps1` installs glintfx and builds a consumer
 against the installed package purely through `find_package`, and
@@ -640,7 +640,7 @@ automated regression test, not just prose:
   "Static linking" above, end-to-end: install, then resolve purely
   through `pkg-config` (no CMake, no `find_package`, no hand-written
   `-I`/`-L`/`-l` involved at all).
-- `tests/tools/check_pkgconfig_validate.sh` exercises the automatic
+- `tests/tools/check_pkgconfig_validate.py` exercises the automatic
   install-time check described under "glintfx already runs this check
   for you, at install time, on your own machine" above: a real install
   with the library artifact deleted afterward, a real install with

@@ -257,9 +257,21 @@ def check_confira_com_commands(flat_text, repo_root):
 # --- orchestration --------------------------------------------------------
 
 
+def _find_repo_root(auditorias_md_path):
+    """Sobe a partir do arquivo ate a pasta que tem .github/workflows/ci.yml.
+    Desde a reestruturacao da raiz o AUDITORIAS.md mora em docs/manuals/, e a raiz
+    do repositorio nao e mais a pasta dele. Sem ci.yml acima, devolve a pasta do
+    arquivo, e a leitura do ci.yml falha com mensagem: nunca passa em silencio."""
+    here = auditorias_md_path.resolve().parent
+    for candidate in (here, *here.parents):
+        if (candidate / CI_YML_RELATIVE_PATH).is_file():
+            return candidate
+    return here
+
+
 def check_auditorias_cap9_freshness(auditorias_md_path):
     auditorias_md_path = Path(auditorias_md_path)
-    repo_root = auditorias_md_path.resolve().parent
+    repo_root = _find_repo_root(auditorias_md_path)
     try:
         text = auditorias_md_path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -497,7 +509,7 @@ def selftest_real_tree_passes(auditorias_md_path):
 
 
 def selftest_main():
-    real_auditorias_md = Path(__file__).resolve().parents[2] / "AUDITORIAS.md"
+    real_auditorias_md = Path(__file__).resolve().parents[2] / "docs" / "manuals" / "AUDITORIAS.md"
     controls = [
         selftest_clean_chapter_passes(),
         selftest_stale_job_name_fails(),

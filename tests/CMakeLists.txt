@@ -6326,7 +6326,7 @@ add_test(
     NAME audcap9_freshness_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_auditorias_cap9_freshness.py"
-        "${PROJECT_SOURCE_DIR}/AUDITORIAS.md"
+        "${PROJECT_SOURCE_DIR}/docs/manuals/AUDITORIAS.md"
 )
 set_tests_properties(audcap9_freshness_test PROPERTIES LABELS consume)
 

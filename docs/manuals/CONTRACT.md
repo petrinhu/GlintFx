@@ -314,7 +314,7 @@ public:
 
 ## 5. Arquitetura de Camadas
 
-> A arquitetura de camadas deste projeto está fixada em [`GODS_LAWS.md` GL-19](GODS_LAWS.md#gl-19), que vence esta seção em qualquer conflito. O modelo genérico de Frontend/Middleware/Backend/Infra do template original **não se aplica**: GlintFx não é aplicação com UI, casos de uso e banco de dados, é biblioteca com núcleo puro e uma única camada de sistema operacional. Resumo operacional abaixo; a lei é a fonte de verdade.
+> A arquitetura de camadas deste projeto está fixada em [`GODS_LAWS.md` GL-19](../../GODS_LAWS.md#gl-19), que vence esta seção em qualquer conflito. O modelo genérico de Frontend/Middleware/Backend/Infra do template original **não se aplica**: GlintFx não é aplicação com UI, casos de uso e banco de dados, é biblioteca com núcleo puro e uma única camada de sistema operacional. Resumo operacional abaixo; a lei é a fonte de verdade.
 
 ### 5.1 As duas camadas
 
@@ -871,7 +871,7 @@ A function, method, or API MUST behave exactly as its name and signature lead th
 
 ## 13. API Design  -  Contratos de API, ABI e Dado
 
-> GlintFx não expõe REST nem HTTP  -  o template genérico não se aplica. Esta seção é o resumo operacional de [`GODS_LAWS.md` GL-22](GODS_LAWS.md#gl-22) e [GL-26](GODS_LAWS.md#gl-26), que são a fonte de verdade em qualquer conflito.
+> GlintFx não expõe REST nem HTTP  -  o template genérico não se aplica. Esta seção é o resumo operacional de [`GODS_LAWS.md` GL-22](../../GODS_LAWS.md#gl-22) e [GL-26](../../GODS_LAWS.md#gl-26), que são a fonte de verdade em qualquer conflito.
 
 ### 13.1 Nenhuma exceção cruza a fronteira pública
 
@@ -896,7 +896,7 @@ Toda mudança na superfície pública quebra um destes três contratos, e cada u
 
 ### 13.3 Nomenclatura da API pública
 
-Ver §6.1 para o resto de clean code; a nomenclatura de código deste projeto segue [`GODS_LAWS.md` GL-21](GODS_LAWS.md#gl-21), que **substitui** §6.1 para nomes de código: inglês, `snake_case`, sem prefixo `m_`. Exemplo: `runtime_version`, `frame_buffer`, `is_valid`. Mensagem de commit continua em pt-br (§9.2).
+Ver §6.1 para o resto de clean code; a nomenclatura de código deste projeto segue [`GODS_LAWS.md` GL-21](../../GODS_LAWS.md#gl-21), que **substitui** §6.1 para nomes de código: inglês, `snake_case`, sem prefixo `m_`. Exemplo: `runtime_version`, `frame_buffer`, `is_valid`. Mensagem de commit continua em pt-br (§9.2).
 
 ---
 *This contract is the authoritative reference for all code written in this project.*

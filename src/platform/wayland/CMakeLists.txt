@@ -67,8 +67,14 @@ glintfx_add_wayland_xdg_shell_binding(glintfx_library)
 # (GlintfxWaylandProtocols.cmake); the library never checks it with #if.
 glintfx_select_cursor_shape(glintfx_library)
 
+# The two cursor-shape variants are listed by name, one per branch: the gate reads literal names.
+if(GLINTFX_CURSOR_SHAPE_COMPILED)
+    target_sources(glintfx_library PRIVATE cursor_shape_protocol.cpp)
+else()
+    target_sources(glintfx_library PRIVATE cursor_shape_absent.cpp)
+endif()
+
 target_sources(glintfx_library PRIVATE
-    ${GLINTFX_CURSOR_SHAPE_SOURCE}
     display_adapter.cpp
     global_catalog.cpp
     selected_display_adapter_check.cpp

@@ -1133,3 +1133,7 @@ wayland_display_backend_test|windows|nenhum|SEM-PENDENCIA
 # No Wayland o ritmo da repetição vem do assento, e nós o repassamos a cada janela. No Windows a repetição
 # já chega pronta em cada mensagem de tecla.
 wayland_window_fact_delivery_test|windows|nenhum|SEM-PENDENCIA
+# APP-API, criterion 11 (plan): the Windows entry proof is a program with a plain main() built as a window program.
+# Linux has no subsystem and no /ENTRY to prove, so the window build exists only on Windows. The proof itself runs
+# on the windows job, and the PE subsystem check reads the executable header there.
+app_entry_probe_test|linux|nenhum|APP-API

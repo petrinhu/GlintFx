@@ -43,6 +43,9 @@ if(UNIX)
     )
     list(REMOVE_ITEM GLINTFX_CONTAINER_SMOKE_SOURCES
         "${CMAKE_CURRENT_SOURCE_DIR}/alloc_counter_classify.cpp"
+        # INPUT-EVENTS (c7): a driver, not a smoke. The Containerfile compiles it into
+        # input_parity_test, and it includes the test harness this target does not have.
+        "${CMAKE_CURRENT_SOURCE_DIR}/input_driver_wayland.cpp"
     )
 
     # WL-ACK-SMOKE-BLUNT A0/A3 (docs/plano-w7c-adendo-revalidacao.md

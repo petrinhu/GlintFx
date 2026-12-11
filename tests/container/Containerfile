@@ -1003,7 +1003,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp
 
 # DEMO-1 D6-red (D-W8-74, D-W8-86, D-W8-186, D-W8-187): the examples (first_window; shapes since R2D-SHAPES S6;
-# textures since R2D-TEXTURE T7; sprite_shadows since R2D-SPRITE-SHADE H5),
+# textures since R2D-TEXTURE T7; sprite_shadows since R2D-SPRITE-SHADE H5; walk since W9 (input events, commit 8)),
 # each built by ITS OWN CMakeLists.txt
 # (examples/ configured on its own: the find_package branch) against the library installed above, the way a consumer
 # builds it. The test allocation counter reaches it through CMAKE_PROJECT_INCLUDE (inject_alloc_counter.cmake), never
@@ -1016,20 +1016,21 @@ RUN cmake -S /build/_arch_ports_examples -B /build/examples-build -G Ninja -DCMA
         "-DCMAKE_CXX_FLAGS=-g -Wall -Wextra -Werror $GLINTFX_FIXTURE_SANITIZE" \
     && cmake --build /build/examples-build
 
-# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test, ONE binary that links the four
-# input parity sources (keyboard, windows, events, mouse) with the Wayland driver, the fake-input injector and the harness
+# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test, ONE binary that links the five
+# input parity sources (keyboard, windows, events, mouse, walk) with the Wayland driver, the fake-input injector and the harness
 # that supplies main(). The public API comes from the INSTALLED library through glintfx.pc, the same recipe as
 # draw2d_parity_test; the injector and its protocol objects are our test instrument, linked the way wl_keyboard_test
 # links them. Runs only inside this test image, against the nested compositor. It sits after the examples build, at the
 # end of this stage, so a change to these sources rebuilds only this layer.
 RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
-        -I /build -I /build/_arch_ports_src/tests \
+        -I /build -I /build/_arch_ports_src/tests -I /build/_arch_ports_examples \
         $(pkg-config --cflags wayland-client) \
         -o /build/input_parity_test \
         /build/_arch_ports_src/tests/parity/input_keyboard_test.cpp \
         /build/_arch_ports_src/tests/parity/input_windows_test.cpp \
         /build/_arch_ports_src/tests/parity/input_events_test.cpp \
         /build/_arch_ports_src/tests/parity/input_mouse_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_walk_test.cpp \
         /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
         /build/_arch_ports_src/tests/harness/harness_main.cpp \
         /build/_arch_ports_src/tests/harness/check.cpp \
@@ -1136,6 +1137,7 @@ COPY --from=arch-ports-builder /build/examples-build/first_window/first_window /
 COPY --from=arch-ports-builder /build/examples-build/shapes/shapes /usr/local/bin/shapes
 COPY --from=arch-ports-builder /build/examples-build/textures/textures /usr/local/bin/textures
 COPY --from=arch-ports-builder /build/examples-build/sprite_shadows/sprite_shadows /usr/local/bin/sprite_shadows
+COPY --from=arch-ports-builder /build/examples-build/walk/walk /usr/local/bin/walk
 RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/arch_ports_connect_smoke /usr/local/bin/registry_smoke \
         /usr/local/bin/two_displays_test \

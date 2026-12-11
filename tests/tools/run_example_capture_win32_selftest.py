@@ -302,21 +302,23 @@ def selftest_process_level():
     old_form = subprocess.run([sys.executable, script, "T", "E", "O"], capture_output=True, text=True, check=False)
     check("processo: um exemplo fora da tabela, ou a forma antiga de tres argumentos, sai 2 com a lista dos exemplos",
           unknown.returncode == 2 and old_form.returncode == 2
-          and "(examples: first_window, shapes, textures, sprite_shadows)" in unknown.stderr)
+          and "(examples: first_window, shapes, textures, sprite_shadows, walk)" in unknown.stderr)
 
 
 def selftest_decided_scene_constants():
     check("a tabela decidida: first_window com 12 sondas estaticas (D-W8-72), shapes com 80 (D-W8-1083, S6-fix1), "
           "textures com 89 (R2D-TEXTURE T7), sprite_shadows com 17 (R2D-SPRITE-SHADE H5), os quatro arquivos em "
           "tests/fixtures/, e captura de 640x480",
-          sorted(EXAMPLES) == ["first_window", "shapes", "sprite_shadows", "textures"] and CAPTURE_SIZE == (640, 480)
+          sorted(EXAMPLES) == ["first_window", "shapes", "sprite_shadows", "textures", "walk"]
+          and CAPTURE_SIZE == (640, 480) and EXAMPLES["walk"].probe_count == 2
           and EXAMPLES["first_window"].probe_count == 12 and EXAMPLES["shapes"].probe_count == 80
           and EXAMPLES["textures"].probe_count == 89 and EXAMPLES["sprite_shadows"].probe_count == 17
           and EXAMPLES["first_window"].probes_file == REPO_ROOT / "tests" / "fixtures" / "first_window_probes.txt"
           and EXAMPLES["shapes"].probes_file == REPO_ROOT / "tests" / "fixtures" / "shapes_probes.txt"
           and EXAMPLES["textures"].probes_file == REPO_ROOT / "tests" / "fixtures" / "textures_probes.txt"
           and EXAMPLES["sprite_shadows"].probes_file
-          == REPO_ROOT / "tests" / "fixtures" / "sprite_shadows_probes.txt")
+          == REPO_ROOT / "tests" / "fixtures" / "sprite_shadows_probes.txt"
+          and EXAMPLES["walk"].probes_file == REPO_ROOT / "tests" / "fixtures" / "walk_probes.txt")
 
 
 def probes_in(path):

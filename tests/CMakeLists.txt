@@ -1,4 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# walk: the Windows side of the example walk, registered exactly as walk above (the same
+# driver, the same reasons for every line), judged with its static probes (tests/fixtures/walk_probes.txt;
+# the count is the driver's table). The SAME name as the Linux capture in the container inventory.
+if(WIN32 AND TARGET walk)
+    add_test(
+        NAME walk
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" walk "$<TARGET_FILE:walk>"
+            "${CMAKE_CURRENT_BINARY_DIR}/walk_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:walk>"
+    )
+    set_tests_properties(walk PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
 #
 # tests/CMakeLists.txt
 #
@@ -1366,6 +1381,28 @@ target_sources(input_facade_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
 )
 target_compile_definitions(input_facade_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# INPUT-EVENTS commit 8 (c8): the walker's update test. It reaches the internal input layer, so it
+# compiles the same input sources as input_facade_test. The walk itself is an example (examples/walk).
+glintfx_add_test(walker_update_test)
+target_include_directories(walker_update_test PRIVATE "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/examples")
+target_sources(walker_update_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+)
+target_compile_definitions(walker_update_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 glintfx_add_test(window_input_link_test)
 target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -4355,7 +4392,7 @@ if(WIN32)
 endif()
 
 # INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test is ONE binary, the shared
-# input parity. Its sources (keyboard, windows, events, mouse) and the SendInput driver are linked together;
+# input parity. Its sources (keyboard, windows, events, mouse, walk) and the SendInput driver are linked together;
 # GLINTFX_TEST supplies main() through glintfx_test_harness. Windows side only: the Linux side is the container
 # fixture in tests/container/Containerfile, never a second ctest registration here.
 if(WIN32)
@@ -4364,8 +4401,9 @@ if(WIN32)
         "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_windows_test.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_events_test.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_mouse_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_walk_test.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
-    target_include_directories(input_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_include_directories(input_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(input_parity_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
     glintfx_apply_compile_options(input_parity_test)
     glintfx_copy_runtime_dlls_after_build(input_parity_test)

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# walk_probes.txt - the probes of the example walk, read on both systems. The square is 32 by 32 pixels, its centre
+# at (320, 240) (examples/walk/walk.cpp). The capture sends no keys, so the square stays where it starts. Format:
+# tests/tools/image_probe.py ("<x> <y> <RRGGBBAA> [<tol>]", origin top-left, alpha included).
+#
+# (320, 240) is the centre of the green square: 16 pixels from its edge, a pure colour from one opaque piece, so
+# tolerance 0. (250, 200) is the background, cleared by the CPU to 0.2 (0x33), 70 pixels from the square.
+320 240 00FF00FF 0
+250 200 333333FF 0

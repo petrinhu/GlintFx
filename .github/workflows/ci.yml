@@ -128,13 +128,13 @@ jobs:
   #
   # Classes:
   #   curta             = 10 min  (portao que nao compila nada)
-  #   compilacao        = 150 min (configura, compila, testa, ou sobe container)
+  #   compilacao        = 120 min (configura, compila, testa, ou sobe container)
   #   estatica_windows  = 65 min  (checagem estatica paralela do Windows)
   #   dependente        = 45 min  (trabalho com `needs:` - hoje so `parity`.
   #                                Desde a E3 (EFIC-CI-SELETIVO) os demais
   #                                trabalhos tambem tem `needs: mudancas`,
   #                                e ficam na classe da sua funcao (teto
-  #                                de 150 ou 65 min). A espera por
+  #                                de 120 ou 65 min). A espera por
   #                                `mudancas` e curta (classe curta).
   #                                A espera pela dependencia pode ou nao
   #                                contar contra o relogio do teto; isto
@@ -275,7 +275,7 @@ jobs:
   linux:
     name: ${{ matrix.nome }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     container: ${{ matrix.imagem }}
@@ -1044,7 +1044,7 @@ jobs:
   windows:
     name: Windows - ${{ matrix.modo }}
     runs-on: windows-2025-vs2026
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     strategy:
@@ -2075,7 +2075,7 @@ jobs:
   wayland-container:
     name: Container Wayland isolado (TEST-WLCONT, GL-09) - ${{ matrix.perna }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     strategy:
@@ -3632,7 +3632,7 @@ jobs:
   lint:
     name: Lint (Fedora - clang-format, clang-tidy, cppcheck)
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
@@ -4473,7 +4473,7 @@ jobs:
   sanitizer:
     name: Sanitizer (Fedora - ASan/UBSan)
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
@@ -4605,7 +4605,7 @@ jobs:
   gl-codegen-host-cross:
     name: GL-CODEGEN-HOST-TOOL (Fedora - construcao cruzada MinGW, 4 vias)
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
@@ -4713,7 +4713,7 @@ jobs:
   windows-sanitizer:
     name: Windows - Sanitizer (ASan)
     runs-on: windows-2025-vs2026
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
@@ -4929,7 +4929,7 @@ jobs:
   windows-sanitizer-poligono:
     name: Windows - Sanitizer (ASan), poligonos
     runs-on: windows-2025-vs2026
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
@@ -5093,7 +5093,7 @@ jobs:
   debug:
     name: Debug (Fedora - assert() de produto ligado, GATE-DEBUG)
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
@@ -5240,7 +5240,7 @@ jobs:
   windows-debug:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG)
     runs-on: windows-2025-vs2026
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
@@ -5556,7 +5556,7 @@ jobs:
   windows-debug-poligono:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG), poligonos
     runs-on: windows-2025-vs2026
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
@@ -5794,7 +5794,7 @@ jobs:
           - grupo: shards-3-5
             filtro: '^(png_hostile_sweep_test_shard_3|png_hostile_sweep_test_shard_4|png_hostile_sweep_test_shard_5)$'
             esperados: 3
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
@@ -5952,7 +5952,7 @@ jobs:
   clang:
     name: Clang (Fedora - segundo compilador, ${{ matrix.modo }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
@@ -6216,7 +6216,7 @@ jobs:
   fuzz:
     name: Fuzz (Fedora - libFuzzer, PNG e inflate)
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -6574,7 +6574,7 @@ jobs:
   fedora-lock:
     name: Gera o lock Fedora da onda (CI-PIN-PKG-B)
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -6625,7 +6625,7 @@ jobs:
   cachyos-repo-gerar:
     name: Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)
     runs-on: ubuntu-24.04
-    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

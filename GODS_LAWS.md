@@ -139,6 +139,8 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
 
+**EXCEÇÃO de 09/12/2026, ordem do líder (data da decisão registrada na linha `CI-IMAGEM-UBUNTU-F3` do `TODO.md`, sem hora registrada): o teto de tempo da classe `compilacao` do CI volta de 150 para 120 min, nesta onda.** Verbatim: *"120 nesta onda"*. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. Medido antes: o maior trabalho da classe levou 39 min na rodada completa 3 de 3 (run 48765922575, main `a2e197ee`). **O limite volta a cair na troca de onda.**
+
 ## GL-05
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->

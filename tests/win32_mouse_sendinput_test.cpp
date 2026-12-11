@@ -336,6 +336,37 @@ struct fixture {
     window_input input{keyboard_sources{reader, &system_map, &next_message, &message_time}};
 };
 
+// DwmFlush waits for the next frame the compositor presents. Measured by a third party on this same
+// runner (code-yeongyu/oh-my-openagent PR 9098; not reproduced here yet): after a window is raised,
+// the compositor takes its new order for the wheel only at that frame, so a wheel sent sooner can
+// reach no window. Their numbers: 0 of 6 wheels after 5 ms, 3 of 6 after 16 ms, 6 of 6 after one
+// DwmFlush. It is a wait on the compositor, never a sleep. dwmapi.dll is not linked: the function
+// is resolved at run time, the way win32_window_capture.cpp does it, so no new import reaches the
+// link.
+using dwm_flush_function = HRESULT(WINAPI *)();
+
+// Returns false (the test refuses, with the cause on stderr) when DwmFlush cannot be found. A
+// failing HRESULT is only printed: then the window order is what the window manager already has.
+bool wait_for_next_frame() {
+    const HMODULE dwmapi = ::LoadLibraryW(L"dwmapi.dll");
+    const FARPROC raw = dwmapi == nullptr ? nullptr : ::GetProcAddress(dwmapi, "DwmFlush");
+    if (raw == nullptr) {
+        std::fprintf(stderr,
+                     "win32_mouse_sendinput_test: DwmFlush is not available (dwmapi.dll %s); "
+                     "the wheel would race the window raise, so the test refuses\n",
+                     dwmapi == nullptr ? "did not load" : "has no DwmFlush export");
+        return false;
+    }
+    const auto dwm_flush = reinterpret_cast<dwm_flush_function>(reinterpret_cast<void *>(raw));
+    const auto started = clock_type::now();
+    const HRESULT result = dwm_flush();
+    const std::chrono::duration<double, std::milli> took = clock_type::now() - started;
+    std::fprintf(
+        stderr, "win32_mouse_sendinput_test: DwmFlush before the wheel: hresult=0x%08lX, %.3f ms\n",
+        static_cast<unsigned long>(result), took.count());
+    return true;
+}
+
 // A wheel step of the window that was given the focus and the pointer. Rule 3 is applied here: the
 // pointer is placed inside the window before the event is sent. The wheel is awaited by its own
 // event, in the step that lists it; there is no sentinel, because nothing orders the wheel
@@ -347,15 +378,32 @@ bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
     if (!place_pointer(f.window.native_handle(), 10, 10)) {
         return false;
     }
+    if (!wait_for_next_frame()) {
+        return false;
+    }
     if (!send_mouse(MOUSEEVENTF_WHEEL, delta)) {
         return false;
     }
+    const auto is_wheel = [](const auto &event) {
+        return event.kind == gltfx_input_event_kind::wheel_scrolled;
+    };
     seen = wait_for_event(
-        f.input,
-        [](const auto &event) { return event.kind == gltfx_input_event_kind::wheel_scrolled; },
-        gltfx_mouse_button::left,
+        f.input, is_wheel, gltfx_mouse_button::left,
         "win32_mouse_sendinput_test: the wheel step did not reach the window within 5 s "
         "(no WM_MOUSEWHEEL message, or the system or the library dropped it)");
+    if (seen.matching == 0) {
+        // Diagnostic only, never a retry: one more wheel step tells a timing miss (it arrives)
+        // from a runner that delivers no wheel at all (it does not). The case stays red either way,
+        // because `seen` is the outcome of the first step.
+        const bool sent_again = send_mouse(MOUSEEVENTF_WHEEL, delta);
+        const step_outcome again = wait_for_event(
+            f.input, is_wheel, gltfx_mouse_button::left,
+            "win32_mouse_sendinput_test: second wheel step (diagnostic) did not reach the window");
+        std::fprintf(stderr,
+                     "win32_mouse_sendinput_test: second wheel step (diagnostic, not a retry): "
+                     "sent=%d arrived=%d\n",
+                     sent_again ? 1 : 0, again.matching > 0 ? 1 : 0);
+    }
     return true;
 }
 

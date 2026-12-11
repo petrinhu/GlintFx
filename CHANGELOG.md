@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 - `gltfx_input::mouse_button_count()` is refused with `unsupported` on every Wayland system, because the system does not say how many buttons the mouse has.
 - On Windows, AltGr already held when the window gets the keyboard may show `left_control` down too, until AltGr is let go. Shift held while a number of the keypad is pressed, with Num Lock on, may give a release of Shift, and then a press, that the user did not make.
 - In every automated test, a program sends the input. No test has used a keyboard or a mouse in a real hand.
+- On Linux, some desktops (KDE Plasma is one) do not report a key released while the user moves the window, so `key_is_down()` stays true until that key is pressed and released again or the window loses the keyboard, and that first press may not arrive. The library cannot tell and does not guess.
 
 ## [0.13.1.0] - 2026-12-11
 

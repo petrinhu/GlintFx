@@ -68,6 +68,11 @@ struct vertex_stream {
     std::uint32_t index_buffer = 0;
     std::size_t vertex_capacity_bytes = 0;
     std::size_t index_capacity_bytes = 0;
+    // The SECOND array and buffer (N5a): the frame vertices, 52 bytes each, with the index buffer
+    // above shared (the element binding is state of each array). Zero until create_frame_array().
+    std::uint32_t frame_vertex_array = 0;
+    std::uint32_t frame_vertex_buffer = 0;
+    std::size_t frame_vertex_capacity_bytes = 0;
 };
 
 // Creates the three objects and describes the layout. Leaves the array, the buffers bound to
@@ -75,7 +80,13 @@ struct vertex_stream {
 [[nodiscard]] glintfx::gltfx_rslt<vertex_stream>
 create_vertex_stream(const render::gl_function_table &gl) noexcept;
 
-// Deletes the three objects (harmless on an empty stream) and empties it.
+// Makes the SECOND array (the frame one, N5a) over the index buffer of `stream`, with the five
+// attributes of frame_vertex. Nothing is sent to it. On failure nothing is left alive.
+[[nodiscard]] glintfx::gltfx_rslt<void> create_frame_array(const render::gl_function_table &gl,
+                                                           vertex_stream &stream) noexcept;
+
+// Deletes the three objects, and the frame array and buffer when there are (harmless on an empty
+// stream), and empties it.
 void destroy_vertex_stream(const render::gl_function_table &gl, vertex_stream &stream) noexcept;
 
 // Sends the vertices and indices of `batch` to the buffers. An empty batch sends nothing and calls
@@ -92,6 +103,14 @@ void destroy_vertex_stream(const render::gl_function_table &gl, vertex_stream &s
 struct batch_uniforms {
     std::int32_t textured_location = -1;
     std::int32_t stencil_discard_location = -1;
+    // The frame program's two uniforms and the objects a frame run binds (N5a). A run of the
+    // common buffer binds the common array and program; a frame run binds these.
+    std::int32_t frame_textured_location = -1;
+    std::int32_t frame_stencil_discard_location = -1;
+    std::uint32_t common_program = 0;
+    std::uint32_t frame_program = 0;
+    std::uint32_t common_vertex_array = 0;
+    std::uint32_t frame_vertex_array = 0;
 };
 
 // What one draw_batch() did (T4b-B1, D-W8-471): the draw calls it issued and how many times it

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstring>
@@ -162,6 +163,13 @@ struct fake_gl {
     int stencil_clears = 0;
     int stencil_calls = 0;
     std::vector<pass_seen> seen;
+    // N5a: the program bound by glUseProgram, every program bound in order, the program and the
+    // array each draw saw, and the bytes each buffer was sent by glBufferSubData.
+    GLuint bound_program = 0;
+    std::vector<GLuint> program_binds;
+    std::vector<GLuint> programs_at_draw;
+    std::vector<GLuint> arrays_at_draw;
+    std::array<GLsizeiptr, 32> sub_bytes{};
 };
 
 fake_gl gl_state;
@@ -236,6 +244,7 @@ void GLINTFX_GL_APIENTRY fake_buffer_data(GLenum target, GLsizeiptr size, const 
 void GLINTFX_GL_APIENTRY fake_buffer_sub_data(GLenum target, GLintptr offset, GLsizeiptr size,
                                               const void *data) {
     ++gl_state.gl_calls;
+    gl_state.sub_bytes[bound(target)] += size;
     auto &store = gl_state.storage[bound(target)];
     if (static_cast<std::size_t>(offset + size) <= store.size()) {
         std::memcpy(store.data() + offset, data, static_cast<std::size_t>(size));
@@ -279,6 +288,8 @@ void GLINTFX_GL_APIENTRY fake_draw_elements(GLenum mode, GLsizei count, GLenum t
         gl_state.error_queue.push_back(gl_state.error_from_draw);
     }
     gl_state.draws.push_back({mode, count, type, reinterpret_cast<std::uintptr_t>(indices)});
+    gl_state.programs_at_draw.push_back(gl_state.bound_program);
+    gl_state.arrays_at_draw.push_back(gl_state.bound_vertex_array);
     gl_state.sequence.push_back({'D', 0, 0});
     gl_state.seen.push_back({gl_state.stencil_test, gl_state.color, gl_state.stencil_function,
                              gl_state.stencil_on_pass, gl_state.stencil_discard,
@@ -353,8 +364,15 @@ GLenum GLINTFX_GL_APIENTRY fake_get_error() {
     return error;
 }
 
+void GLINTFX_GL_APIENTRY fake_use_program(GLuint program) {
+    ++gl_state.gl_calls;
+    gl_state.bound_program = program;
+    gl_state.program_binds.push_back(program);
+}
+
 gl_function_table fake_table() {
     gl_function_table table;
+    table.glUseProgram = &fake_use_program;
     table.glGenVertexArrays = &fake_gen_vertex_arrays;
     table.glGenBuffers = &fake_gen_buffers;
     table.glDeleteVertexArrays = &fake_delete_vertex_arrays;
@@ -1052,6 +1070,79 @@ GLINTFX_TEST(vertex_stream_a_silhouette_sets_its_value_and_is_not_a_texture_swit
     GLINTFX_CHECK((values == std::vector<std::int64_t>{1, 2, 1}));
 }
 
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0263): a pixel_art texture is its own run from a linear one
+// of the same texture, binds nothing new (same texture), and sets u_textured 3; its silhouette sets
+// 4. Order: linear, pixel_art, pixel_art silhouette, so the value goes 1, 3, 4.
+GLINTFX_TEST(vertex_stream_a_pixel_art_run_is_its_own_run_with_values_3_and_4) {
+    reset();
+    const gl_function_table table = fake_table();
+    triangle_batch batch;
+    const batch_state linear{1, 5, 0};
+    const batch_state pixel_art{1, 5, 0, glintfx::draw2d::stencil_role::ordinary, true};
+    const batch_state pixel_art_silhouette{1, 5, 0, glintfx::draw2d::stencil_role::shadow, true};
+    GLINTFX_CHECK(batch.add_quad(square_at(0, 0, 1), k_red, linear));
+    GLINTFX_CHECK(batch.add_quad(square_at(1, 0, 1), k_red, pixel_art));
+    GLINTFX_CHECK(batch.add_quad(square_at(2, 0, 1), k_shade, pixel_art_silhouette));
+    const auto counts = draw_batch(table, batch, k_uniforms);
+    GLINTFX_CHECK(counts.has_value() && counts.value().calls == 3U);
+    GLINTFX_CHECK_EQ(counts.value().texture_switches, std::uint64_t{1});
+    std::string kinds;
+    std::vector<std::int64_t> values;
+    for (const texture_event &event : gl_state.sequence) {
+        kinds.push_back(event.kind);
+        if (event.kind == 'U') {
+            values.push_back(event.second);
+        }
+    }
+    GLINTFX_CHECK_EQ(kinds, std::string("BUDUDUD"));
+    GLINTFX_CHECK((values == std::vector<std::int64_t>{1, 3, 4}));
+}
+
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0263): two pixel_art quads of the same texture are ONE run,
+// with u_textured 3.
+GLINTFX_TEST(vertex_stream_two_pixel_art_quads_of_one_texture_are_one_run) {
+    reset();
+    const gl_function_table table = fake_table();
+    triangle_batch batch;
+    const batch_state pixel_art{1, 5, 0, glintfx::draw2d::stencil_role::ordinary, true};
+    GLINTFX_CHECK(batch.add_quad(square_at(0, 0, 1), k_red, pixel_art));
+    GLINTFX_CHECK(batch.add_quad(square_at(1, 0, 1), k_red, pixel_art));
+    const auto counts = draw_batch(table, batch, k_uniforms);
+    GLINTFX_CHECK(counts.has_value() && counts.value().calls == 1U);
+    GLINTFX_CHECK_EQ(counts.value().texture_switches, std::uint64_t{1});
+    std::vector<std::int64_t> values;
+    for (const texture_event &event : gl_state.sequence) {
+        if (event.kind == 'U') {
+            values.push_back(event.second);
+        }
+    }
+    GLINTFX_CHECK((values == std::vector<std::int64_t>{3}));
+}
+
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0263): a pixel_art TRIANGLE piece sets u_textured 3. The hop
+// from the piece to the batch (gl_frame_output.cpp) is proved only by the pixel cells.
+GLINTFX_TEST(vertex_stream_a_pixel_art_triangle_piece_sets_value_3) {
+    reset();
+    const gl_function_table table = fake_table();
+    triangle_batch batch;
+    const std::array<glintfx::draw2d::colored_pixel_vertex, 3> vertices{
+        {{{0.0F, 0.0F}, k_red}, {{1.0F, 0.0F}, k_red}, {{0.0F, 1.0F}, k_red}}};
+    const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{
+        {{0.0F, 0.0F}, {1.0F, 0.0F}, {0.0F, 1.0F}}};
+    const batch_state pixel_art{1, 5, 0, glintfx::draw2d::stencil_role::ordinary, true};
+    GLINTFX_CHECK(batch.add_textured_triangles(
+        glintfx::draw2d::textured_triangles{vertices, reads, {}}, pixel_art));
+    const auto counts = draw_batch(table, batch, k_uniforms);
+    GLINTFX_CHECK(counts.has_value() && counts.value().calls == 1U);
+    std::vector<std::int64_t> values;
+    for (const texture_event &event : gl_state.sequence) {
+        if (event.kind == 'U') {
+            values.push_back(event.second);
+        }
+    }
+    GLINTFX_CHECK((values == std::vector<std::int64_t>{3}));
+}
+
 // R2D-SPRITE-SHADE H3b: every draw_batch() call starts a new segment, with no shadow come: two
 // shadow runs in a row (two textures) clear the stencil once, and the same batch drawn again (the
 // next flush; the caller sets the state and u_stencil_discard back first) clears it again.
@@ -1073,4 +1164,169 @@ GLINTFX_TEST(vertex_stream_every_draw_batch_starts_a_new_segment) {
     const pass_seen again{true, true, k_equal, k_incr, 1, 2};
     GLINTFX_CHECK_EQ(matching(gl_state.seen, std::vector<pass_seen>{first, first, again, again}),
                      4);
+}
+
+// ---- N5a: the second array and buffer of the stream, and the draw of each buffer's runs ---------
+
+namespace {
+using glintfx::draw2d::frame_limits;
+using glintfx::draw2d::frame_quad;
+using glintfx::draw2d::triangle_batch;
+
+constexpr batch_state k_common_state{10, 1, 1};
+constexpr batch_state k_frame_state{20, 1, 1};
+
+[[nodiscard]] frame_quad frame_tile_at(float x) {
+    frame_quad quad;
+    quad.corners =
+        quad_corners_pixel{gltfx_vec2_screen{x, 0.0F}, gltfx_vec2_screen{x + 2.0F, 0.0F},
+                           gltfx_vec2_screen{x + 2.0F, 2.0F}, gltfx_vec2_screen{x, 2.0F}};
+    quad.color = gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F};
+    quad.limits = frame_limits{0.0F, 0.0F, 1.0F, 1.0F};
+    return quad;
+}
+
+[[nodiscard]] quad_corners_pixel common_square(float x) {
+    return quad_corners_pixel{gltfx_vec2_screen{x, 0.0F}, gltfx_vec2_screen{x + 2.0F, 0.0F},
+                              gltfx_vec2_screen{x + 2.0F, 2.0F}, gltfx_vec2_screen{x, 2.0F}};
+}
+} // namespace
+
+// A1 and A2 (GL): the common array keeps its four attributes at stride 36; the frame array has the
+// same four at stride 52 and the fifth, the limits, with 4 components at offset 36.
+GLINTFX_TEST(vertex_stream_frame_array_describes_52_bytes_and_the_limits_at_36) {
+    reset();
+    const gl_function_table table = fake_table();
+    auto made = create_vertex_stream(table);
+    GLINTFX_CHECK(made.has_value());
+    vertex_stream stream = made.value();
+    GLINTFX_CHECK_EQ(gl_state.attribs.size(), std::size_t{4});
+    for (const attrib_call &call : gl_state.attribs) {
+        GLINTFX_CHECK_EQ(call.stride, GLsizei{36});
+    }
+    GLINTFX_CHECK(create_frame_array(table, stream).has_value());
+    GLINTFX_CHECK(stream.frame_vertex_array != 0);
+    GLINTFX_CHECK(stream.frame_vertex_buffer != 0);
+    std::size_t at_52 = 0;
+    for (std::size_t i = 4; i < gl_state.attribs.size(); ++i) {
+        const attrib_call &call = gl_state.attribs[i];
+        GLINTFX_CHECK_EQ(call.stride, GLsizei{52});
+        ++at_52;
+        if (call.index == 4) {
+            GLINTFX_CHECK_EQ(call.size, GLint{4});
+            GLINTFX_CHECK(call.offset == 36U);
+        }
+        if (call.index == 3) {
+            GLINTFX_CHECK(call.offset == 32U);
+        }
+    }
+    GLINTFX_CHECK_EQ(at_52, std::size_t{5});
+    GLINTFX_CHECK(std::find(gl_state.enabled_attribs.begin(), gl_state.enabled_attribs.end(), 4U) !=
+                  gl_state.enabled_attribs.end());
+    destroy_vertex_stream(table, stream);
+}
+
+// A11 (GL): a batch with no frame sends nothing to the frame buffer, and maps nothing there.
+GLINTFX_TEST(vertex_stream_a_batch_with_no_frame_sends_nothing_to_the_second_buffer) {
+    reset();
+    const gl_function_table table = fake_table();
+    vertex_stream stream = create_vertex_stream(table).value();
+    GLINTFX_CHECK(create_frame_array(table, stream).has_value());
+    triangle_batch batch;
+    GLINTFX_CHECK(
+        batch.add_quad(common_square(0.0F), gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}, k_common_state));
+    GLINTFX_CHECK(upload_batch(table, stream, vertex_upload_technique::orphan_and_sub_data, batch)
+                      .has_value());
+    GLINTFX_CHECK_EQ(gl_state.sub_bytes[stream.frame_vertex_buffer], GLsizeiptr{0});
+    GLINTFX_CHECK_EQ(gl_state.map_calls[stream.frame_vertex_buffer], 0);
+    GLINTFX_CHECK_EQ(gl_state.orphan_calls[stream.frame_vertex_buffer], 0);
+    GLINTFX_CHECK_EQ(gl_state.sub_bytes[stream.vertex_buffer], 4 * GLsizeiptr{36});
+    destroy_vertex_stream(table, stream);
+}
+
+// A12 (GL): two frames of three tiles, with the batch cleared between them, send the same 624 bytes
+// (3 tiles x 4 vertices x 52) to the frame buffer each time. Without the clear the second send is
+// 1248 bytes (the mutant that keeps the second buffer on clear()).
+GLINTFX_TEST(vertex_stream_two_frames_of_three_tiles_send_624_bytes_each_time) {
+    reset();
+    const gl_function_table table = fake_table();
+    vertex_stream stream = create_vertex_stream(table).value();
+    GLINTFX_CHECK(create_frame_array(table, stream).has_value());
+    const std::array<frame_quad, 3> tiles{frame_tile_at(0.0F), frame_tile_at(3.0F),
+                                          frame_tile_at(6.0F)};
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_frame_quads(tiles, k_frame_state));
+    GLINTFX_CHECK(upload_batch(table, stream, vertex_upload_technique::orphan_and_sub_data, batch)
+                      .has_value());
+    const GLsizeiptr first = gl_state.sub_bytes[stream.frame_vertex_buffer];
+    GLINTFX_CHECK_EQ(first, GLsizeiptr{624});
+    batch.clear();
+    GLINTFX_CHECK(batch.add_frame_quads(tiles, k_frame_state));
+    GLINTFX_CHECK(upload_batch(table, stream, vertex_upload_technique::orphan_and_sub_data, batch)
+                      .has_value());
+    GLINTFX_CHECK_EQ(gl_state.sub_bytes[stream.frame_vertex_buffer] - first, GLsizeiptr{624});
+    destroy_vertex_stream(table, stream);
+}
+
+// A5 and A3 (GL): a common run draws with the common program and array, a frame run with the frame
+// program and array, and the common run after it with the common ones again. Mutant (i) binds the
+// frame program on the common runs and fails the first and last checks.
+GLINTFX_TEST(vertex_stream_each_run_draws_with_the_program_and_array_of_its_buffer) {
+    reset();
+    const gl_function_table table = fake_table();
+    vertex_stream stream = create_vertex_stream(table).value();
+    GLINTFX_CHECK(create_frame_array(table, stream).has_value());
+    triangle_batch batch;
+    GLINTFX_CHECK(
+        batch.add_quad(common_square(0.0F), gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}, k_common_state));
+    const std::array<frame_quad, 1> tile{frame_tile_at(4.0F)};
+    GLINTFX_CHECK(batch.add_frame_quads(tile, k_frame_state));
+    GLINTFX_CHECK(
+        batch.add_quad(common_square(8.0F), gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}, k_common_state));
+    GLINTFX_CHECK(upload_batch(table, stream, vertex_upload_technique::orphan_and_sub_data, batch)
+                      .has_value());
+    gl_state.bound_program = k_common_state.program;   // what set_gl_state_for_drawing() leaves
+    gl_state.bound_vertex_array = stream.vertex_array; // the caller binds the common array first
+    gl_state.program_binds.clear();
+    gl_state.programs_at_draw.clear();
+    gl_state.arrays_at_draw.clear();
+    const glintfx::draw2d::batch_uniforms uniforms{-1,
+                                                   -1,
+                                                   -1,
+                                                   -1,
+                                                   k_common_state.program,
+                                                   k_frame_state.program,
+                                                   stream.vertex_array,
+                                                   stream.frame_vertex_array};
+    GLINTFX_CHECK(draw_batch(table, batch, uniforms).has_value());
+    GLINTFX_CHECK_EQ(gl_state.programs_at_draw.size(), std::size_t{3});
+    GLINTFX_CHECK(gl_state.programs_at_draw[0] == k_common_state.program);
+    GLINTFX_CHECK(gl_state.programs_at_draw[1] == k_frame_state.program);
+    GLINTFX_CHECK(gl_state.programs_at_draw[2] == k_common_state.program);
+    GLINTFX_CHECK(gl_state.arrays_at_draw[0] == stream.vertex_array);
+    GLINTFX_CHECK(gl_state.arrays_at_draw[1] == stream.frame_vertex_array);
+    GLINTFX_CHECK(gl_state.arrays_at_draw[2] == stream.vertex_array);
+    destroy_vertex_stream(table, stream);
+}
+
+// A13 (GL): the frame array and buffer go with the stream, and a frame array refused at its buffer
+// leaves no object alive.
+GLINTFX_TEST(vertex_stream_frame_objects_are_deleted_with_the_stream_and_refusal_leaves_none) {
+    reset();
+    const gl_function_table table = fake_table();
+    vertex_stream stream = create_vertex_stream(table).value();
+    GLINTFX_CHECK(create_frame_array(table, stream).has_value());
+    destroy_vertex_stream(table, stream);
+    GLINTFX_CHECK_EQ(gl_state.vertex_arrays_created, gl_state.vertex_arrays_deleted);
+    GLINTFX_CHECK_EQ(gl_state.buffers_created, gl_state.buffers_deleted);
+
+    reset();
+    vertex_stream refused = create_vertex_stream(table).value();
+    gl_state.gen_buffers_fail = true;
+    GLINTFX_CHECK(!create_frame_array(table, refused).has_value());
+    gl_state.gen_buffers_fail = false;
+    GLINTFX_CHECK_EQ(refused.frame_vertex_array, GLuint{0});
+    destroy_vertex_stream(table, refused);
+    GLINTFX_CHECK_EQ(gl_state.vertex_arrays_created, gl_state.vertex_arrays_deleted);
+    GLINTFX_CHECK_EQ(gl_state.buffers_created, gl_state.buffers_deleted);
 }

@@ -8,6 +8,131 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.13.0.0] - 2026-12-10
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: a new public function draws a nine-part frame from an atlas image, a new public feature. `find_package(glintfx 0.13)` finds this release. This section covers what changed after `v0.12.0.2`.
+
+### Added
+
+- **`draw_atlas_nine_patch()`**: draws a nine-part frame from one image of a texture atlas. You pass a `gltfx_atlas_nine_patch_paint`, which holds the image's cell receipt and the frame description; the frame is cut and painted the same way `draw_nine_patch()` paints it, over the region of that image. Before this release, no call drew a frame from an atlas image by its cell receipt.
+- **`gltfx_atlas_nine_patch_paint`**: the plain value that `draw_atlas_nine_patch()` takes. It holds the cell receipt, the mirror, the nine-part description and the tint.
+- **Reasons for a frame that paints nothing**: a receipt that is no longer valid paints nothing and is counted in the frame report, so you can see why. `stale_region` is a released or outdated receipt, `region_other_atlas` is a receipt from another atlas, and `texture_not_open` is an atlas that was already moved from.
+
+### Changed
+
+- **The comment of the light tint says that `vertices` and `lights` are read only during the call** (`include/glintfx/core/light_tint.hpp`). The behaviour does not change; the header now states the lifetime the call already has.
+
+### Known limitations
+
+- The limit on frames drawn from atlas images, listed in `v0.12.0.2`, is closed by this release.
+- The check that the frame clamps to the limits before the `pixel_art` arithmetic is not yet a pixel test; it is checked by reading the program.
+- A frame drawn smaller than its size, from a texture with reduced levels (mipmaps), can show a faint line at a cut, because a reduced texel can already mix the two sides of the cut.
+- A frame drawn from an atlas image is promised to equal, pixel by pixel, the same frame drawn over `atlas.texture()`. Against a separate texture that holds the same image, a few pixels can differ, because the rounding is not the same. Run 48443865555 (09/12/2026) measured 4 of 384 pixels at 24x16 (stretched) and 19 of 640 at 40x16 (repeat) on Windows (WARP) with `srgb_framebuffer` off, and 3 of 468 pixels, one level apart, at 26x18 (stretched) on Linux with `srgb_framebuffer` on. The cause is not established here. The tests do not compare these three combinations with the separate texture.
+
+## [0.12.0.2] - 2026-12-09
+
+This release is a `TWEAK` bump: no line of the library's code changes. It proves the nine-part frame at the pixel level, on a real graphics context, which the previous release listed as a known limitation.
+
+### Changed
+
+- **The nine-part frame is now checked on pixels.** `draw2d_texture_parity_test` draws frames with `draw_nine_patch()` on a real OpenGL 3.3 context, with the Wayland compositor isolated in a container, and reads the pixels of the frame back. It covers the nine regions with asymmetric cuts, the three-part frame, a destination smaller than the corners, the four repeat modes, the seam under the linear filter, mirrors, the paint order between a texture and a frame, the `pixel_art` filter, a frame at its defaults, the tint, and a refused frame, which paints nothing. The test runs in both sRGB modes and in the sanitizer build, on Linux. The same test is also part of the Windows job of the continuous integration of this release. Its first version failed six cells (NP2, NP3, NP4, NP7, NP9 e NP11) because the checks themselves were wrong; the checks now follow the promises already written in the public headers.
+
+### Known limitations
+
+- The check that the frame clamps to the limits before the `pixel_art` arithmetic is not yet a pixel test; it is checked by reading the program.
+- No call draws a frame from an atlas the way `draw_atlas_image()` draws an image from one, by the receipt of its cell (`gltfx_atlas_slot`): `draw_nine_patch()` takes a texture and a region of it.
+- A frame drawn smaller than its size, from a texture with reduced levels (mipmaps), can show a faint line at a cut, because a reduced texel can already mix the two sides of the cut.
+
+## [0.12.0.1] - 2026-12-09
+
+This release is a `TWEAK` bump: no public change. `SOVERSION` stays 0, and `find_package(glintfx 0.12)` finds it. No line of the library's code changed: only comments in one public header did, and with its comments removed, that header is the same as in `0.12.0.0`. The continuous integration passed on the last commit of the pull request that brought this change, pull request #38 (run `48200442050`, on commit `d9fc3819`): 31 jobs passed, and the other 3 were skipped by their own conditions, since one runs only when a tag is pushed and two run only when started by hand. The commit that merged it into the main branch, `880364d7`, holds the same files, with the same content, as `d9fc3819`.
+
+This section covers what changed after `v0.12.0.0`.
+
+### Changed
+
+- **The comments of the frame report now cover polygons and nine-part frames** (`include/glintfx/draw2d/frame_2d_report.hpp`). The list of the drawing calls that count as one piece now includes `fill_polygon()` and `draw_nine_patch()`, and it says that a frame with a hundred tiles is one piece, as a triangle call with a hundred triangles is. The refusal reason `too_many_vertices` now has a comment that names its three causes: more than 2^32 vertices in a triangle call, more than 2^32 - 1 points in a polygon, and more than 65536 tiles in a frame. The comment on `pieces_refused` now also names a frame with a negative cut or width, a frame with too many tiles, and a polygon whose outline list is malformed or whose crossings are more than the library handles in one call. Text only: no enumeration value, no counter and no type changed, and `gltfx_frame_2d_report` keeps the size it had in `0.12.0.0`.
+
+## [0.12.0.0] - 2026-12-08
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the 2D renderer can now draw a nine-part frame from a region of a texture, and a texture can now say how many bytes it keeps in the library's memory, two new public features. `find_package(glintfx 0.12)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.11)` against it (`SameMinorVersion`), so a consumer asks for `0.12`. No public declaration was removed or changed in a way that stops a program from compiling: the drawing call `draw_nine_patch()`, the types of the new header `nine_patch.hpp` and `gltfx_texture_2d::kept_bytes()` are new, and a frame is refused and counted with the reasons and the counters of the frame report that already exist, so no enumeration value and no counter was added, and `gltfx_frame_2d_report` keeps the size it had in `0.11.0.0`. The continuous integration passed on the last commit of pull request #36, the last one of this release (run `48134999851`, on commit `3b3e7ad3`), and the history of that commit holds the other pull requests of this release: 31 jobs passed, and the other 3 were skipped by their own conditions, since one runs only when a tag is pushed and two run only when started by hand. The run passed on its second attempt: in the first, one job failed while it installed its packages from the Fedora mirror, before it built or tested anything, and only that job was run again. The commit that merged pull request #36 into the main branch, `9b71e8d7`, holds the same files, with the same content, as `3b3e7ad3`. See "Added" for the new calls.
+
+This section covers what changed after `v0.11.0.0`.
+
+### Added
+
+- **Nine-part frames** (`include/glintfx/draw2d/renderer_2d.hpp`: `gltfx_renderer_2d::draw_nine_patch()`; its types are in the new header `include/glintfx/draw2d/nine_patch.hpp`). A frame is drawn from one region of a texture into an axis-aligned rectangle of any size: its four corners are kept whole, and its four edges and its middle stretch or repeat to fill the rest, the way dialog boxes, inventory panels and speech bubbles are drawn. The words are those of CSS `border-image`. Four cuts in texels (`gltfx_nine_patch_slices`) split the region into nine parts, and four widths in world units (`gltfx_nine_patch_border_widths`) split the rectangle the same way, so the widths choose how large the corners are drawn. Along each axis, the edges that run along it and the middle follow one of the four modes of `gltfx_nine_patch_repeat` (`repeat_horizontal` and `repeat_vertical`): `stretch`, `repeat`, `rounded` and `space`. `rounded` is the mode that CSS calls `round`, a name the C library already uses for a macro; it does not round any corner. The middle is drawn only when `fill_center` is set, as in CSS, so it is not drawn by default. The call takes the texture, a `gltfx_nine_patch_paint` (the region with its mirror, the frame as a `gltfx_nine_patch`, and a tint, which is opaque white unless you choose one), the rectangle and an optional layer.
+- **What a frame does when it does not fit, and where its parts meet.** A cut larger than the region counts as the region's size on its axis. When the widths do not fit the rectangle, all four are shrunk by one factor, so the frame keeps its shape and no two parts overlap. With zero top and bottom cuts and widths, a frame has three parts: a left cap, a right cap and, with `fill_center` set, the middle between them. Neighbouring parts, and neighbouring tiles of one part, share their edges, so no crack and no overlap opens between them at any position, size or batch transform; the gaps of `space` are the only room left between tiles. The batch transform moves the finished frame, and a mirror reflects it inside the rectangle. Along an axis that repeats (`repeat`, `rounded` or `space`), each tile is read as if its part were a texture of its own with held edges, so a tile never blends its end texels with the corner or the tile beside it. Along a `stretch` axis, the region is read as one image, so a stretched edge flows into its corner. Both hold at the full-size level of the texture: see "Known limitations" for a frame drawn smaller from a texture with reduced levels.
+- **A frame is one piece in the frame report.** It is drawn or refused whole, and counted once, whatever the number of its parts and tiles. A refused frame draws none of its parts, and the refusal is counted, never thrown as an exception. The reason is the first of these, in this order, and all of them already exist: `not_a_number`, then `infinite`, for a value that is not a finite number; `negative_size`; `unknown_option`, for a mirror or a repeat mode outside its enumeration; `texture_not_open`; `texture_other_renderer`; `region_out_of_range`; `too_many_vertices`, for a frame that would need more than 65536 tiles; and `pixel_position_out_of_range`. Frames of one texture drawn one after the other, with nothing between them, share one draw call. A frame never shares a draw call with a piece that is not a frame, not even one of the same texture.
+- **The bytes a texture keeps in the library's memory** (`include/glintfx/draw2d/texture_2d.hpp`: `gltfx_texture_2d::kept_bytes()`). A texture made updatable with reduced levels keeps 4 bytes for each texel of its levels, so the count is exact and fixed when the texture is made: it does not change with an update, and a handle that is not open gives 0. The formula and examples are in the comment on `gltfx_texture_2d_desc::updatable` (`texture_2d_desc.hpp`).
+
+The parts of a frame, its tiles, the checks of its call and the layout of its types are proved by tests that need no graphics card (`nine_patch_geometry_test`, `nine_patch_tiles_test`, `nine_patch_check_test` and `nine_patch_layout_test`), and what the renderer sends for a frame is proved over a fake graphics driver (`renderer_2d_impl_test`); see "Known limitations". The pixel tests that already existed (`tests/parity/`) kept every expected pixel value they had in `0.11.0.0`, and the two that draw textures and shapes (`draw2d_texture_parity_test` and `draw2d_shapes_parity_test`) passed in the run cited above, inside the isolated Linux container and on Windows.
+
+### Fixed
+
+- **Inside the library, `update_texture()` now asks for memory through the renderer's own allocator, as the rest of the renderer does** (`include/glintfx/draw2d/renderer_2d.hpp`: `update_texture()`). Before, it asked the library's default allocator directly. This is not reachable through the public API: no public header lets a program give the renderer an allocator, and a renderer opened through the public API uses that same default allocator, so a program sees no difference. With the fix, the library's tests can make memory run out for `update_texture()` the same way as for the rest of the renderer, and a new test proves that the call then returns `out_of_memory` and sends nothing to the graphics card.
+
+### Known limitations
+
+- No call draws a frame from an atlas the way `draw_atlas_image()` draws an image from one, by the receipt of its cell (`gltfx_atlas_slot`): `draw_nine_patch()` takes a texture and a region of it.
+- The tests of the frame check its parts, its tiles, the checks of its call and what the renderer sends to a fake graphics driver. No test reads the pixels of a frame on a real OpenGL context, on Linux or on Windows.
+- A frame drawn smaller than its size, from a texture with reduced levels (mipmaps), can show a faint line at a cut, because a reduced texel can already mix the two sides of the cut.
+
+## [0.11.0.0] - 2026-12-08
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the 2D renderer can now fill a polygon given by its outlines, concave or with holes, without the caller splitting it into triangles, a new public feature. `find_package(glintfx 0.11)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.10)` against it (`SameMinorVersion`), so a consumer asks for `0.11`. No public declaration was removed or changed in a way that stops a program from compiling: the drawing call `fill_polygon()` and the types `gltfx_polygon_world` and `gltfx_fill_rule` are new, the two new refusal reasons, `invalid_contour_ends` and `too_many_crossings`, come after the last value of `gltfx_draw_2d_refusal`, and their two counters come at the end of `gltfx_frame_2d_report`, so nothing that already existed was renumbered, moved or given a new meaning. A program built against `0.10` must still be rebuilt: see "Changed". The continuous integration passed on the last commit of the pull request that brought this feature, pull request #31 (run `47998406623`, on commit `e1a2c4d0`): 31 jobs passed, and the other 3 were skipped by their own conditions, since one runs only when a tag is pushed and two run only when started by hand. The commit that merged it into the main branch, `c7fb82d1`, holds the same files, with the same content, as `e1a2c4d0`. See "Added" for the new call.
+
+This section covers what changed after `v0.10.0.0`.
+
+### Added
+
+- **Filled polygons** (`include/glintfx/draw2d/renderer_2d.hpp`: `gltfx_renderer_2d::fill_polygon()`). A 2D drawing can fill a polygon described by its outlines: one or more contours, each a closed list of points, the outer edge and any holes. The library splits the polygon into triangles itself, so a concave polygon and a polygon with a hole are filled without the caller triangulating. The call takes two new public types: `gltfx_polygon_world` (`include/glintfx/core/polygon.hpp`), the points and the contour ends, and `gltfx_fill_rule` (`include/glintfx/draw2d/fill_rule.hpp`), with `nonzero` (the zero value, named `gltfx_fill_rule{}`) and `even_odd`. The rule is always written in the call, never defaulted.
+- **Two refusal reasons for polygons, each with its own counter in the frame report.** A call whose contour ends are not valid is refused with `invalid_contour_ends`, counted in `pieces_refused_invalid_contour_ends`. A call with more crossings between its input edges than the library handles in one call is refused with `too_many_crossings`, counted in `pieces_refused_too_many_crossings`. A point outside the surface is not a refusal: its triangles are drawn and cover no pixel of it.
+- **An outline of one or two points is accepted.** It encloses no area, adds nothing to the fill, and does not change the other outlines of the same call.
+
+### Changed
+
+- **A program built against `0.10` must be rebuilt.** `gltfx_frame_2d_report` (`include/glintfx/draw2d/frame_2d_report.hpp`) gained two counters at its end, so its size changed, and `finish_frame()` and `last_frame_report()` return it by value. Before 1.0 the ABI can change in any release, which is what `SOVERSION` 0 means (see "Versioning and compatibility" in `README.md`). No public declaration was removed or renamed.
+
+## [0.10.0.0] - 2026-12-07
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the renderer can now draw an image of a texture atlas into a free quadrilateral, and as textured triangles, from the receipt the atlas gave for that image, a new public feature. `find_package(glintfx 0.10)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.9)` against it (`SameMinorVersion`), so a consumer asks for `0.10`. No public declaration was removed or changed in a way that stops a program from compiling: the three drawing calls and the type `gltfx_atlas_triangles` are new, and they report a refusal with the reasons and the counters of the frame report that already exist, so no enumeration value and no counter was added. See "Added" for the new calls.
+
+This section covers what changed after `v0.9.0.0`.
+
+### Added
+
+- **An atlas image drawn into a free quadrilateral** (`include/glintfx/draw2d/renderer_2d.hpp`: `draw_atlas_quad()`). It takes the atlas, a `gltfx_atlas_paint` (the receipt that `add_image()` returned, a mirror and a tint), the four corners of a `gltfx_quad_world` and an optional layer. It draws the whole image of the receipt and nothing around it, with the projective interpolation of `draw_texture_quad()`: the pixels are those that `draw_texture_quad()` gives from `atlas.texture()` and `atlas.region_of()` of the same receipt, with the same mirror and tint. The mirror is applied inside the image, not to the corners, wherever in the atlas its cell is. It is the sibling of `draw_atlas_image()`, which draws an atlas image into an axis-aligned rectangle. On a real OpenGL context, the quad of an atlas equals `draw_texture_quad()` over the same region, pixel by pixel (`draw2d_texture_parity_test`); over a fake graphics driver, each refusal comes in its order and with its own counter, and the vertices sent are, byte for byte, those of `draw_texture_quad()` for each of the four mirrors and a tint (`renderer_2d_impl_test`).
+- **Triangles textured from an atlas image** (`renderer_2d.hpp`: `fill_atlas_triangles()` and `fill_indexed_atlas_triangles()`; `include/glintfx/draw2d/texture_atlas.hpp`: `gltfx_atlas_triangles`, which holds the receipt and the vertices, so that a call reads `renderer.fill_atlas_triangles(atlas, {slot, vertices})`). Each vertex has its own position, tint and texel coordinate, as for `fill_textured_triangles()`, but the texel coordinate is in texels of the image, not of the atlas: (0, 0) is the top-left corner of the image, and its width and height are its bottom-right corner, wherever in the atlas its cell is. The library moves each coordinate into the cell, so your code never needs to know where the cell is. A coordinate outside the image is refused as `region_out_of_range`, even when it is inside the atlas texture, and it is never clamped nor repeated, so a triangle reads only its own image. There is no mirror field: to mirror the image, write the texel coordinates mirrored. The vertices and the indices are read only during the call. As with `fill_textured_triangles()` and `fill_indexed_textured_triangles()`, the two names differ only by the list of indices. On a real OpenGL context, triangles inside a cell read no colour of the neighbouring cell (`draw2d_texture_parity_test`); `fill_atlas_triangles()` refuses a bad list for the same first reason as `fill_textured_triangles()` (`renderer_2d_impl_test`, and `triangle_list_check_test` for the checks of the list).
+- **The receipt is checked at each of these calls: a receipt that is no longer current is refused and counted, never drawn.** Each call reads the receipt when you make it, as `draw_atlas_image()` does, and refuses the call for the reasons that `draw_atlas_image()` already uses: `stale_region` for a receipt that is not current (one never handed out, the default `gltfx_atlas_slot` among them, or one whose cell was released), `region_other_atlas` for a receipt that another atlas handed out, `texture_not_open` for a moved-from atlas and `texture_other_renderer` for an atlas opened on another renderer. A refused call paints nothing: it is refused whole, as one piece, and counted once in the frame report (`frame_2d_report.hpp`), never thrown as an exception. A triangle call with no vertices, or no indices, paints and sends nothing, and checks only the atlas and the receipt, not the renderer the atlas was opened on: a moved-from atlas, a receipt from another atlas or a receipt that is not current counts one refused piece for that reason, and a current receipt counts nothing. Nothing reads the receipt again after the call: a piece kept before `release_slot()` stays in the frame and shows what the texture holds when the batch is sent. Right after a textured piece of the same atlas, a piece of these calls is drawn in the same draw call. On a real OpenGL context, a stale receipt paints nothing, in the quad and in the triangles (`draw2d_texture_parity_test`).
+
+`draw2d_texture_parity_test`, which holds these pixel proofs, passed inside the isolated Linux container of the continuous integration (run `47822563177`, job "Container Wayland isolado (TEST-WLCONT, GL-09) - plain") and on the Windows leg of the same run (job "Windows - compartilhado": passed in 56.82 s; job "Windows - estatico": passed in 60.81 s); the Linux x Windows parity check passed in the same run. The audit that records the design and its limits is `docs/auditoria-api-atlas-draw.md`.
+
+### Known limitations
+
+- Repeating (tiling) an atlas image inside one call is not possible: a texel coordinate outside the image is refused, never repeated. To tile, draw one piece per repetition.
+- Unlike `draw_atlas_image()`, the new calls do not promise that reading the receipt asks for no memory.
+
+## [0.9.0.0] - 2026-12-06
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the texture filter gains a new value, `pixel_art`, a new public feature. `find_package(glintfx 0.9)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.8)` against it (`SameMinorVersion`), so a consumer asks for `0.9`. No public declaration was removed or changed in a way that stops a program from compiling; the new value is appended to `gltfx_texture_filter`, and the existing values `nearest` and `linear` keep their numbers and their meaning. See "Added" for the new filter.
+
+This section covers what changed after `v0.8.0.0`.
+
+### Added
+
+- **The `pixel_art` texture filter** (`include/glintfx/draw2d/texture_2d_desc.hpp`: `gltfx_texture_filter::pixel_art`, value `2`). A texture or an atlas may ask for it by name, and the same list accepts it on both. Drawn aligned to the screen axes (not rotated, not projected), each texel is a sharp block of its own colour, and only a band at most one screen pixel wide at each seam between two texels blends one into the other. At a whole multiple of the texel size, on the screen pixel grid, it equals `nearest`; at its size or smaller, it is sampled as `linear` is. It keeps the same promise with and without reduced levels. Nothing is promised for a rotated or a projected drawing. The seam band is built so that the edge between two texels sits away from the centre of a screen pixel, so the result does not depend on the precision of the graphics card's derivatives. The filter is proved by the parity test (block centres and seam bands of a 4 x 4 checkerboard, whole factors 1, 2, 3, 4, 5 and 8 against `nearest`, and scales 1 and 0.5 against `linear`), and by the texture and atlas tests. The parity test passed on the Windows leg of the continuous integration as well (run `47704433039`, job "Windows - compartilhado": `draw2d_texture_parity_test`, passed in 9.08 s); the static Windows job and the Linux x Windows parity check passed in the same run. The audit that records the promise and its limits is `docs/auditoria-api-texture-pixel-art.md`.
+
+### Known limitations
+
+- Nothing is promised for a rotated or a projected texture drawn with `pixel_art`.
+
+## [0.8.0.0] - 2026-12-05
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: the library now reads PNG files, a new public feature. `find_package(glintfx 0.8)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.7)` against it (`SameMinorVersion`), so a consumer asks for `0.8`. No public declaration was removed or changed in a way that stops a program from compiling; the one new enum value is appended, and the other changes to the public headers are comments. See "Added" for the PNG reader.
+
+This section covers what changed after `v0.7.1.0`.
+
 ### Added
 
 - **Reading PNG files** (`include/glintfx/image/`: `png_decode.hpp`, `png_decode_owned.hpp`, `png_info.hpp`, `png_color.hpp` and `png_text.hpp`). glintfx now decodes PNG files with its own decoder, decompression included, so it still depends on nothing beyond the standard library and the operating system. The decoder reads a file that is already in memory and writes into memory you give it: `gltfx_png_decode_sizes()` says how many bytes the pixels and a working area need, and `gltfx_png_decode()` writes the image, row by row from the top, at a row length you may make longer than the smallest. No call of `png_decode.hpp` asks for memory when it succeeds. `gltfx_png_decode_owned()`, header-only, asks for that memory on your side of the library and decodes in one call, and `gltfx_png_texture_view()` turns the result into the `gltfx_image_view` that `create_texture()` reads, without a copy. Every colour type and bit depth that PNG allows comes out as 8-bit RGBA with straight alpha (`gltfx_png_output_format::rgba8`): a 16-bit value is rounded to 8 bits, and a palette, the transparency of a `tRNS` chunk and 1-, 2- and 4-bit values are expanded. The colour is never converted: no gamma and no colour profile is applied, and the pixels are labelled sRGB or linear light by what the file declares. `gltfx_png_read_color()` says what the file declares about colour and which of its colour chunks decides, so you can convert the pixels yourself or refuse the file; `gltfx_png_read_info()` reads the size, bit depth, colour type, interlacing, animation, background colour and pixel size without decoding a pixel; `gltfx_png_read_text()` hands over the text chunks as the file stores them. Every call takes a `gltfx_png_read_options`: by default, an image wider or taller than 2^24 pixels, or with more than 2^28 pixels in all (16384 x 16384), is refused before any memory is asked for, and every checksum is checked; you can change both. Whatever the file holds, each call ends in a success or in a refusal that names what is wrong; the headers say exactly what that covers and how it is tested. The calls keep no state, so several may run at the same time on different threads, on the same file too, as long as no two of them write into memory that overlaps. The `0.7.0.0` notes below say that glintfx does not open or decode image files: for PNG files, that no longer holds.
@@ -372,7 +497,15 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.7.1.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.13.0.0...HEAD
+[0.13.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.2...v0.13.0.0
+[0.12.0.2]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.1...v0.12.0.2
+[0.12.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.0...v0.12.0.1
+[0.12.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.11.0.0...v0.12.0.0
+[0.11.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.10.0.0...v0.11.0.0
+[0.10.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.9.0.0...v0.10.0.0
+[0.9.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.8.0.0...v0.9.0.0
+[0.8.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.1.0...v0.8.0.0
 [0.7.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.1...v0.7.1.0
 [0.7.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.7.0.0...v0.7.0.1
 [0.7.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.6.1.0...v0.7.0.0

@@ -45,8 +45,10 @@ constexpr std::size_t k_default_reserve_pieces = 1024;
 renderer_2d_impl::renderer_2d_impl(const renderer_2d_host &host_in,
                                    const render::gl_function_table &gl_in,
                                    const renderer_2d_options &options) noexcept
-    : host(host_in), output(gl_in, options.allocator, options.srgb_framebuffer),
-      pieces(options.allocator), shapes(options.allocator, options.curve_max_error_pixels) {}
+    : host(host_in), allocator(options.allocator),
+      output(gl_in, options.allocator, options.srgb_framebuffer), pieces(options.allocator),
+      scratch_allocator(options.allocator),
+      shapes(options.allocator, options.curve_max_error_pixels) {}
 
 gltfx_rslt<renderer_2d_impl *>
 renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function_table &gl,
@@ -113,8 +115,7 @@ gltfx_rslt<void> renderer_2d_impl::update_texture(texture_2d_impl *texture, std:
     if (!rect.value().has_value()) {
         return gltfx_rslt<void>::ok(); // T3: an update with no width or no height writes nothing
     }
-    return draw2d::update_texture_object(*texture, *rect.value(), image,
-                                         draw2d::default_batch_allocator());
+    return draw2d::update_texture_object(*texture, *rect.value(), image, allocator);
 }
 
 bool renderer_2d_impl::context_current() noexcept {

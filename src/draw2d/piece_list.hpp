@@ -39,11 +39,15 @@ struct textured_quad_paint {
     // A shadow with a texture, a silhouette (R2D-SPRITE-SHADE H3b-3): its run marks what it
     // darkens.
     stencil_role stencil = stencil_role::ordinary;
+    // Sampled as pixel art (R2D-TEXTURE-FILTER-PIXELART): the texture's filter, read at submission.
+    bool pixel_art = false;
 };
 
 // What the piece is: a quadrilateral (`corners`, one `color`) or a TRIANGLE piece (S2a), whose
 // vertices and local indices sit in the piece_list's own stores, at the offsets below.
-enum class piece_kind : std::uint8_t { quad, triangles };
+// `frame` is one nine-patch frame (N5a): its tiles sit in the list's own frame store, at the
+// offsets of pending_piece, and it is painted as one piece in paint order.
+enum class piece_kind : std::uint8_t { quad, triangles, frame };
 
 struct pending_piece {
     quad_corners_pixel corners{};
@@ -67,9 +71,23 @@ struct pending_piece {
     // What the piece is to the stencil (shadow_group.hpp; R2D-SPRITE-SHADE H3b): a shadow, or an
     // ordinary piece. Carried through the sort with the rest, so the batch keys the run by it.
     stencil_role stencil = stencil_role::ordinary;
+    // Sampled as pixel art (R2D-TEXTURE-FILTER-PIXELART). Textured pieces only, false otherwise.
+    bool pixel_art = false;
+    // Frames only (N5a): where its tiles start in the frame store, and how many there are.
+    std::size_t first_frame_quad = 0;
+    std::size_t frame_quad_count = 0;
 };
 static_assert(std::is_trivially_copyable_v<pending_piece>,
               "a pending piece is copied by value through the sort (D-B4-2)");
+
+// One nine-patch FRAME for the list (N5a): its tiles (copied into the frame store), the GL name of
+// its texture, and whether it is sampled as pixel art. Grouped so add_frame() stays within four
+// parameters.
+struct frame_piece_input {
+    std::span<const frame_quad> quads;
+    std::uint32_t texture = 0;
+    bool pixel_art = false;
+};
 
 // One TEXTURED triangle piece for the list (R2D-TEXTURE T5): its geometry (pixel vertices, one read
 // per vertex, local indices) and the GL name of its texture (not zero). Grouped so
@@ -79,6 +97,7 @@ static_assert(std::is_trivially_copyable_v<pending_piece>,
 struct textured_triangle_piece {
     textured_triangles geometry;
     std::uint32_t texture = 0;
+    bool pixel_art = false; // R2D-TEXTURE-FILTER-PIXELART
 };
 
 class piece_list {
@@ -113,6 +132,15 @@ class piece_list {
                                   std::int32_t layer) noexcept;
 
     [[nodiscard]] std::size_t size() const noexcept;
+
+    // Adds one nine-patch FRAME (N5a): its tiles are COPIED into the frame store, one piece for the
+    // whole frame. False, list unchanged, when memory ran out or the list is at its bound (the
+    // caller counts the frame as dropped).
+    [[nodiscard]] bool add_frame(const frame_piece_input &frame, std::int32_t layer) noexcept;
+
+    // The tiles of a FRAME piece of THIS list (empty for any other kind).
+    [[nodiscard]] std::span<const frame_quad>
+    frame_quads(const pending_piece &piece) const noexcept;
 
     // Adds one TRIANGLE piece (S2a): its vertices and its local indices are COPIED into the list
     // (the caller's arrays may change after the call). `local_indices` empty means 0..n-1. False,
@@ -167,6 +195,8 @@ class piece_list {
     // The vertices and the local indices of the triangle pieces (S2b-0, D-W8-367): the list keeps
     // the order, the store keeps the data.
     triangle_store triangles;
+    // The tiles of the frame pieces (N5a), in order of submission; a frame piece names its run.
+    pod_buffer<frame_quad> frame_store;
 };
 
 } // namespace glintfx::draw2d

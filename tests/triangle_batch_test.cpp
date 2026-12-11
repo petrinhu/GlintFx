@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <limits>
 #include <print>
+#include <span>
 
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/vec2.hpp>
@@ -697,4 +698,174 @@ GLINTFX_TEST(triangle_batch_a_shadow_starts_its_own_run_and_shadows_in_a_row_sha
     GLINTFX_CHECK(runs[0].first_index == 0U && runs[0].index_count == 6U);
     GLINTFX_CHECK(runs[1].first_index == 6U && runs[1].index_count == 12U);
     GLINTFX_CHECK(runs[2].first_index == 18U && runs[2].index_count == 6U);
+}
+
+// ---- N5a: the second buffer of the batch, the frame tiles and the runs of each buffer ----------
+//
+// A frame is a set of quads in a SECOND buffer (52-byte vertices). Each run reads one buffer, and a
+// run never mixes the two. The cells below are the pure part of the N5a criteria (A1 to A4, A7,
+// A8 and A12); the GL part is in vertex_stream_test.cpp.
+
+namespace {
+using glintfx::draw2d::draw_buffer;
+using glintfx::draw2d::frame_limits;
+using glintfx::draw2d::frame_quad;
+using glintfx::draw2d::frame_vertex;
+
+constexpr frame_limits k_limits_inset{0.25F, 0.25F, 0.75F, 0.75F};
+constexpr frame_limits k_limits_full{0.0F, 0.0F, 1.0F, 1.0F};
+
+[[nodiscard]] frame_quad tile_at(float x, float y, float size, frame_limits limits) {
+    frame_quad quad;
+    quad.corners = square_at(x, y, size);
+    quad.color = k_white;
+    quad.limits = limits;
+    return quad;
+}
+
+constexpr batch_state k_state_frame_a{1, 1, 1};
+constexpr batch_state k_state_frame_other{1, 2, 1};
+
+// The frame vertex, field by field, at the offsets of the N5a amendment (A2): the nine floats of
+// batch_vertex first, then the four limits. Checked at run time, so a mutant of the layout is a
+// red of this test and not a silent change.
+[[nodiscard]] bool frame_vertex_offsets_are_the_amended_ones() {
+    const std::array<std::size_t, 13> offsets{
+        offsetof(frame_vertex, x),     offsetof(frame_vertex, y),     offsetof(frame_vertex, u),
+        offsetof(frame_vertex, v),     offsetof(frame_vertex, r),     offsetof(frame_vertex, g),
+        offsetof(frame_vertex, b),     offsetof(frame_vertex, a),     offsetof(frame_vertex, q),
+        offsetof(frame_vertex, u_min), offsetof(frame_vertex, v_min), offsetof(frame_vertex, u_max),
+        offsetof(frame_vertex, v_max)};
+    const std::array<std::size_t, 13> expected{0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48};
+    return offsets == expected && sizeof(frame_vertex) == 52;
+}
+} // namespace
+
+// A1 and A2 (pure): the common vertex is still 36 bytes, the frame vertex is 52 with the common
+// nine floats in their offsets, and the four limits follow them at 36, 40, 44 and 48.
+GLINTFX_TEST(triangle_batch_frame_vertex_is_52_bytes_with_the_common_nine_floats_first) {
+    GLINTFX_CHECK_EQ(sizeof(batch_vertex), std::size_t{36});
+    GLINTFX_CHECK_EQ(offsetof(batch_vertex, q), std::size_t{32});
+    GLINTFX_CHECK(frame_vertex_offsets_are_the_amended_ones());
+}
+
+// A3 and idx: textured, frame, textured, all with one texture, give THREE runs in paint order, each
+// with its buffer; the frame tiles index the frame buffer from 0, and the second common quad
+// indexes the common buffer after the first one's four vertices (4). Mutant (iv) counts the frame's
+// indices on the common base and fails the second check.
+GLINTFX_TEST(triangle_batch_frame_between_two_textured_quads_gives_three_runs_in_order) {
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_textured_quad(
+        square_at(0.0F, 0.0F, 4.0F), glintfx::draw2d::k_role_texture_corners, k_white, k_state_a));
+    const std::array<frame_quad, 3> tiles{tile_at(10.0F, 0.0F, 2.0F, k_limits_inset),
+                                          tile_at(20.0F, 0.0F, 2.0F, k_limits_inset),
+                                          tile_at(30.0F, 0.0F, 2.0F, k_limits_inset)};
+    GLINTFX_CHECK(batch.add_frame_quads(tiles, k_state_a));
+    GLINTFX_CHECK(batch.add_textured_quad(
+        square_at(40.0F, 0.0F, 4.0F), glintfx::draw2d::k_role_texture_corners, k_white, k_state_a));
+    const auto runs = batch.runs();
+    GLINTFX_CHECK_EQ(runs.size(), std::size_t{3});
+    GLINTFX_CHECK(runs[0].buffer == draw_buffer::common);
+    GLINTFX_CHECK(runs[1].buffer == draw_buffer::frame);
+    GLINTFX_CHECK(runs[2].buffer == draw_buffer::common);
+    GLINTFX_CHECK_EQ(runs[1].index_count, std::size_t{18});
+    const auto index_values = batch.indices();
+    // The first frame tile reads the frame buffer from 0 (indices 6 to 11 of the store).
+    GLINTFX_CHECK_EQ(index_values[6], std::uint32_t{0});
+    GLINTFX_CHECK_EQ(index_values[7], std::uint32_t{1});
+    GLINTFX_CHECK_EQ(index_values[8], std::uint32_t{2});
+    GLINTFX_CHECK_EQ(index_values[9], std::uint32_t{0});
+    GLINTFX_CHECK_EQ(index_values[11], std::uint32_t{3});
+    // The second common quad starts at the common vertex 4 (after the first quad's four).
+    GLINTFX_CHECK_EQ(index_values[24], std::uint32_t{4});
+    GLINTFX_CHECK_EQ(index_values[25], std::uint32_t{5});
+    GLINTFX_CHECK_EQ(index_values[27], std::uint32_t{4});
+}
+
+// A4: two frames of one texture share one run; two of different textures do not; two common quads
+// followed by a frame give two runs. A frame never joins a common run (mutant: merge the kinds).
+GLINTFX_TEST(triangle_batch_frames_share_a_run_only_with_frames_of_the_same_state) {
+    const std::array<frame_quad, 2> one{tile_at(0.0F, 0.0F, 2.0F, k_limits_full),
+                                        tile_at(4.0F, 0.0F, 2.0F, k_limits_full)};
+    {
+        triangle_batch batch;
+        GLINTFX_CHECK(batch.add_frame_quads(one, k_state_frame_a));
+        GLINTFX_CHECK(batch.add_frame_quads(one, k_state_frame_a));
+        GLINTFX_CHECK_EQ(batch.runs().size(), std::size_t{1}); // f-f
+    }
+    {
+        triangle_batch batch;
+        GLINTFX_CHECK(batch.add_frame_quads(one, k_state_frame_a));
+        GLINTFX_CHECK(batch.add_frame_quads(one, k_state_frame_other));
+        GLINTFX_CHECK_EQ(batch.runs().size(), std::size_t{2}); // f-f-outra
+    }
+    {
+        triangle_batch batch;
+        GLINTFX_CHECK(batch.add_quad(square_at(0.0F, 0.0F, 2.0F), k_white, k_state_frame_a));
+        GLINTFX_CHECK(batch.add_quad(square_at(3.0F, 0.0F, 2.0F), k_white, k_state_frame_a));
+        GLINTFX_CHECK(batch.add_frame_quads(one, k_state_frame_a));
+        GLINTFX_CHECK_EQ(batch.runs().size(), std::size_t{2}); // c-c-f: the two quads share one run
+    }
+}
+
+// A7 (batch): with the allocator failing at each of the three growths a frame needs (the frame
+// vertices, the indices, the run), the frame is refused as a whole: nothing is written, and the
+// refusal is counted ONCE.
+GLINTFX_TEST(triangle_batch_frame_out_of_memory_adds_nothing_and_counts_once) {
+    const std::array<frame_quad, 3> tiles{tile_at(0.0F, 0.0F, 2.0F, k_limits_inset),
+                                          tile_at(3.0F, 0.0F, 2.0F, k_limits_inset),
+                                          tile_at(6.0F, 0.0F, 2.0F, k_limits_inset)};
+    for (int failing_call = 1; failing_call <= 3; ++failing_call) {
+        g_armed = armed_state{};
+        g_armed.fail_at = failing_call;
+        triangle_batch batch(armed());
+        GLINTFX_CHECK(!batch.add_frame_quads(tiles, k_state_frame_a));
+        GLINTFX_CHECK_EQ(batch.frame_vertices().size(), std::size_t{0});
+        GLINTFX_CHECK_EQ(batch.indices().size(), std::size_t{0});
+        GLINTFX_CHECK_EQ(batch.runs().size(), std::size_t{0});
+        GLINTFX_CHECK_EQ(batch.pieces_dropped_out_of_memory(), std::size_t{1});
+    }
+}
+
+// A8: the limits are stored as they were given, on the four vertices of each tile. Two tiles with
+// different limits: the second one's limits are not the first one's (mutant: the first tile's
+// limits on every tile).
+GLINTFX_TEST(triangle_batch_frame_limits_are_stored_per_tile_on_its_four_corners) {
+    const std::array<frame_quad, 2> tiles{tile_at(0.0F, 0.0F, 2.0F, k_limits_inset),
+                                          tile_at(3.0F, 0.0F, 2.0F, k_limits_full)};
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_frame_quads(tiles, k_state_frame_a));
+    const auto frame_corners = batch.frame_vertices();
+    GLINTFX_CHECK_EQ(frame_corners.size(), std::size_t{8});
+    for (std::size_t corner = 0; corner < 4; ++corner) {
+        GLINTFX_CHECK(frame_corners[corner].u_min == k_limits_inset.u_min);
+        GLINTFX_CHECK(frame_corners[corner].u_max == k_limits_inset.u_max);
+        GLINTFX_CHECK(frame_corners[4 + corner].u_min == k_limits_full.u_min);
+        GLINTFX_CHECK(frame_corners[4 + corner].v_max == k_limits_full.v_max);
+    }
+}
+
+// A12 (pure): clear() empties the second buffer and its runs, and the next frame fills it again
+// from the start.
+GLINTFX_TEST(triangle_batch_frame_clear_empties_the_second_buffer_and_keeps_working) {
+    const std::array<frame_quad, 3> tiles{tile_at(0.0F, 0.0F, 2.0F, k_limits_inset),
+                                          tile_at(3.0F, 0.0F, 2.0F, k_limits_inset),
+                                          tile_at(6.0F, 0.0F, 2.0F, k_limits_inset)};
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_frame_quads(tiles, k_state_frame_a));
+    GLINTFX_CHECK_EQ(batch.frame_vertices().size(), std::size_t{12});
+    batch.clear();
+    GLINTFX_CHECK_EQ(batch.frame_vertices().size(), std::size_t{0});
+    GLINTFX_CHECK_EQ(batch.runs().size(), std::size_t{0});
+    GLINTFX_CHECK(batch.add_frame_quads(tiles, k_state_frame_a));
+    GLINTFX_CHECK_EQ(batch.frame_vertices().size(), std::size_t{12});
+    GLINTFX_CHECK_EQ(batch.indices()[0], std::uint32_t{0});
+}
+
+// An empty frame adds nothing, is not dropped, and changes no run.
+GLINTFX_TEST(triangle_batch_frame_with_no_tiles_adds_nothing_and_is_not_dropped) {
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_frame_quads(std::span<const frame_quad>{}, k_state_frame_a));
+    GLINTFX_CHECK_EQ(batch.runs().size(), std::size_t{0});
+    GLINTFX_CHECK_EQ(batch.pieces_dropped_out_of_memory(), std::size_t{0});
 }

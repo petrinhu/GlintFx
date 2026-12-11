@@ -67,6 +67,10 @@
 | [GL-40](#gl-40) | escrever, revisar ou confiar em QUALQUER portão de qualidade | Piso de varredura não-vazia: contou zero, reprova; a contagem aparece na saída mesmo quando passa |
 | [GL-41](#gl-41) | escrever QUALQUER coisa dirigida ao líder: mensagem, pergunta, relatório | Explique pelo EFEITO, nunca pela implementação; nome de arquivo, função ou tipo só se ele pedir |
 | [GL-42](#gl-42) | uma falha voltar para revisão pela SEGUNDA vez | Buscar na web ANTES da terceira tentativa; a busca traz opções, a escolha continua do projeto |
+| [GL-43](#gl-43) | iniciar onda de build, antes da primeira linha | Buscar na web, no RmlUi e no SDL3 como se faz o que a onda vai fazer e quais são as armadilhas (ordem do líder de 27/08/2026) |
+| [GL-44](#gl-44) | um C-level vai decidir, com dúvida, algo que sobe ao líder | Buscar na web o que o mercado usa e juntar o achado antes de responder; a escolha de rotina vira uma linha |
+| [GL-45](#gl-45) | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | Oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
+| [GL-46](#gl-46) | chega a esta sessão uma mensagem da sessão `claude_configs` | Seguir o que ela pedir sobre a divisão da máquina; o que mexe em lei, produto, publicação ou permissão volta ao líder |
 
 ---
 
@@ -128,6 +132,12 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 **AS FERRAMENTAS DO CI FICAM FIXAS DURANTE A ONDA. Decisão do líder de 20/11/2026, por `AskUserQuestion`, verbatim: *"Ferramentas fixas na onda"*.** **A regra:** a imagem de CI não muda enquanto a onda está aberta, e CMake, KWin e Clang novos só entram na troca de onda. **O efeito:** uma atualização que sai no meio da onda não derruba trabalho que estava verde. **O custo, que vem junto:** o alvo primário só passa a falhar como a máquina do líder na troca de onda, e não mais no dia da atualização. O motivo é a medição de 20/11/2026 descrita na GL-32. Até a fatia que fixa a imagem no arquivo de CI entrar, o CI ainda pega a imagem do dia.
 
 **EMENDA de 04/12/2026: quebra declarada da trava Fedora, em dois passos, ordem do líder.** **Data:** 03/12/2026, primeira resposta, e 04/12/2026, segunda resposta, por `AskUserQuestion`. **Verbatim (1):** *"Subir só os 11 (Recomendado)"*. **Verbatim (2):** *"Subir o mínimo do KWin (Recomendado)"*. **O fato:** o Fedora 45 retirou de todas as fontes oficiais as versões travadas de 11 pacotes (updates, releases, updates-archive e updates-testing). Só o primeiro passo foi aprovado antes do segundo; ao subir os 11, o instalador ainda recusou o KWin 6.8.4 porque ele pede `libplasma` e `aurorae` na versão 6.8.4, e a trava pinava as duas em 6.8.3-1. **A quebra:** a trava sobe, e só estes doze pacotes, cada um para a versão mais próxima que o Fedora oferece na mesma série, `antiga -> nova`: `kwin`, `kwin-common` e `kwin-libs` (6.8.3-2 -> 6.8.4-1); `mingw64-cpp`, `mingw64-gcc`, `mingw64-gcc-c++`, `mingw64-libgcc` e `mingw64-libstdc++` (16.2.1-2 -> 16.2.1-3); `selinux-policy` e `selinux-policy-targeted` (45.26-1 -> 45.27-1); `libplasma` e `aurorae` (6.8.3-1 -> 6.8.4-1). **O resto da trava fica byte a byte igual.** `openh264` 2.6.0-3 não tem versão nos repositórios desta fonte e segue como está, inerte: nenhum job do CI o instala, e a decisão de trocar o nome ou remover a linha fica para outra ordem. **A prova:** o instalador resolve, num contêiner `fedora:45` com o mesmo digest do CI, o job MinGW, o estágio do builder e o estágio final do contêiner de janela, sem `Problem` nem pacote faltando; o checador acusa só `openh264`. **Desvio declarado:** a trava passa a depender de o Fedora ainda oferecer as versões novas, e a cópia própria da trava segue como decisão D-WP1-0056, para a troca de onda.
+
+**EMENDA de 06/12/2026: quebra declarada da trava Fedora, um passo, ordem do líder.** **Data:** 06/12/2026, 05:12, por `AskUserQuestion` (D-WP1-0306, falha 1 do CI 47598329647). **Verbatim:** *"Subir para 45.28 (Recomendado)"*. **O fato:** o Fedora 45 retirou de todas as fontes oficiais as versões travadas de `selinux-policy` e `selinux-policy-targeted` 45.27-1, e o job MinGW parou no preparo, com a versão filtrada pela trava. **A quebra:** a trava sobe, e só estes dois pacotes, de 45.27-1 para 45.28-1 (a versão que o Fedora oferece hoje, em updates). **O resto da trava fica byte a byte igual.** Nenhum manifesto de `tools/ci/wave-manifest/` cita `selinux-policy`, então nenhum manifesto muda. **A prova:** o job MinGW, o estágio builder e o estágio final do contêiner de janela resolvem com a trava nova, sem `Problem`; a prova é a rodada do CI no servidor, ainda não feita nesta data. **Desvio declarado:** é a segunda quebra da trava em dois dias (ver a de 04/12), e a 45.28-1 também pode sair do mirror; a cópia própria da trava segue como decisão D-WP1-0056, para a troca de onda.
+
+**EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo (`timeout-minutes`) dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml`, e o valor dessa classe no portão `tests/tools/check_ci_timeouts.py`. Não troca imagem e não troca ferramenta; a regra de ferramentas fixas da onda, acima, segue valendo.
+
+**EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
 
 ## GL-05
 
@@ -265,6 +275,11 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 **O que esta fronteira NÃO PROVOU ainda, dito para não ficar calado:** janela real, contexto gráfico com placa de vídeo de verdade, e sanitizador. Nenhum dos três foi tentado até aqui — ausência declarada, não presumida como coberta.
 
 ⚠️ **Consequência retroativa, dita para não se perder:** toda prova de suíte verde produzida nesta máquina **antes** de 29/08/2026 foi obtida na sessão viva. Ela não é invalidada — o que ela mediu continua medido —, mas o método muda daqui em diante, e a próxima execução de qualquer suíte é em container.
+
+**EMENDA de 09/12/2026, 12:10, ordem do líder: tetos de tempo da fila local e do CI.** O líder disse, verbatim: *"está tudo reprovando por tempo, não por falha real. Melhore esses tetos"*. A aprovação dele, verbatim: *"Fila local: 15→25, --fast 25→35"* e *"CI: compilação 40→90 min"*.
+- O teto padrão da fila de trabalho pesado do projeto (`.trabalho/bin/pesado3`, `TETO_PADRAO_MIN`) sobe de 15 para 25 minutos.
+- A rodada completa `tools/preci.sh --fast` vai pela fila com teto de 35 minutos (antes, 25).
+- A regra do teto não muda (núcleos, prioridade, memória e processos da fila); muda só o número. O teto de tempo do CI da classe `compilacao` está na exceção da GL-04 deste arquivo.
 
 ## GL-10
 
@@ -775,7 +790,7 @@ Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, se
 - O `--changed` escolhe o que rodar pelo mesmo seletor do CI (emenda de 26/11/2026 na GL-18 do projeto): formatação e lint só nos arquivos tocados, os testes dos alvos e dos portões que dependem deles, e tudo quando muda a construção, uma ferramenta ou o próprio seletor. A busca de segredo roda sempre.
 - Nada tocado não é verde: o `--changed` que não acha o que conferir reprova e pede a base (GL-40 do projeto).
 - O envio agrupa fatias: cada fatia fecha com o `--changed` e o commit local, e o envio, com a rodada inteira antes, sai quando os commits revisados pedem o veredito do servidor, e sempre no fechamento da parte. Um envio a cada fatia devolveria a rodada inteira a cada fatia.
-- A rodada `--fast` inteira vai pela fila `pesado` com teto de 25 minutos (medida em 17 minutos em 26/11/2026); a do `--changed`, com o teto padrão da fila.
+- A rodada `--fast` inteira vai pela fila `pesado` com teto de 35 minutos (emenda de 09/12/2026 na GL-09 do projeto; antes, 25; medida em 17 minutos em 26/11/2026); a do `--changed`, com o teto padrão da fila.
 - O N4 continua sem espelho (GL-12 do projeto).
 - **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: a L-35 global diz que, com CI na nuvem, não se faz pré-CI obrigatório antes do push. Aqui a rodada inteira antes do envio continua, porque foi a escolha do líder nesta resposta.
 
@@ -1007,6 +1022,10 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 - O lote anda antes do caminho principal e não ocupa o slot da trilha paralela: nenhuma fatia de produto da W-PNG-1 começa antes de ele fechar.
 - Com isto, as exceções de processo à decisão acima são três, todas da troca de onda: a renomeação das leis (GL-RENAME, 20/11/2026); o congelamento dos pacotes do CI, que a D-W8-1200 (21/11/2026, verbatim *"Agora só o pequeno (Recomendado)"*) mandou para a troca de onda e que não tinha entrado neste texto; e este lote.
 
+**EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo dos trabalhos da classe `compilacao`, sem troca de imagem e sem troca de ferramenta. Ela não abre frente nova e não muda o teto de implementação desta lei.
+
+**EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
+
 ## GL-33
 
 **Data:** 21/08/2026. **Verbatim do líder:** *"sempre que tocar em mapa, avise o que fez a @MapEditor e se ele estiver inalcancavel, mande via bus"*.
@@ -1145,7 +1164,12 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **Data:** 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion` (GL-10).
 
-**[Migrada inteira para `ESCOPO.md` §7 — Entrada e periféricos, 26/08/2026.]** As quatro decisões (cursor do ponteiro, áudio ALSA/PipeWire, gamepad sem banco, compose lendo arquivo do sistema) vivem lá por inteiro, verbatim, numeradas 1-4 como no original.
+**[Migrada inteira para `ESCOPO.md` §7 — Entrada e periféricos, 26/08/2026.]** As quatro decisões (cursor do ponteiro, áudio no Linux, gamepad sem banco, compose lendo arquivo do sistema) vivem lá por inteiro, verbatim, numeradas 1-4 como no original.
+
+**Emendas de 06/12/2026, decisões do líder. O texto inteiro, com todos os verbatim, está no `ESCOPO.md` §7, nas decisões 2 e 3:**
+- **Decisão 2, áudio no Linux: revogada e trocada.** Ordem das 08:50, verbatim: *"A onda de audio no GlintFx será apenas ligada ao pipewire"*. Foi argumentada contra e confirmada por `AskUserQuestion` às 08:56 (LEI DAS LEIS), verbatim: *"Confirmo"*. A biblioteca fala só com o PipeWire, sem caminho ALSA direto, e sem PipeWire rodando não toca som.
+- **Decisão 3, gamepad: complementada.** Por `AskUserQuestion` às 09:05, verbatim: *"Direto, com foco, compositor depois (Recomendado)"*. O controle é lido direto do kernel só enquanto a janela do jogo tem foco, e o protocolo de controle do compositor, quando existir e for suportado, vira o caminho principal.
+- **Emenda de 10/12/2026, 13:24, decisão do líder por `AskUserQuestion` (D-WP1-0434), exceção fechada à decisão 3 (GL-36.3, gamepad sem banco de mapeamento):** o reconhecimento do controle pelo modelo vale só para os dois modelos de Joy-Con e nada mais; qualquer outro modelo volta ao líder. Verbatim: *"Só para os Joy-Cons (Recomendado)"*. Os Joy-Cons juntos ou separados pelo jeito de segurar, verbatim: *"O jogador, pelo jeito de segurar"*. A primeira resposta, *"Juntos ou separados, dependendo de como"*, chegou incompleta e foi esclarecida pela segunda.
 
 ## GL-37
 
@@ -1366,3 +1390,27 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 - o que mexer em lei, escopo ou desenho de produto, publicação, apagar trabalho, ou ação que as permissões desta sessão negam, volta ao líder.
 
 Uma pausa dada pelo líder nesta sessão só cai por palavra dele. Mensagem da `manutencao` não a retira, mesmo quando citar uma ordem dele.
+
+## GL-47
+
+**Data:** 09/12/2026, por volta das 19:31, ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"se falhar pode repetir apenas ubuntu? Se bem que pouco importa, já que ele é o mais lento"*
+
+e, em seguida:
+
+> *"faça isso uma lei local e global (via @configs )"*
+
+**Gatilho:** dispara quando um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste. Caso que motivou a lei: em 09/12/2026 o job Ubuntu baixou pacotes de `snapshot.ubuntu.com`, que devolveu 503.
+
+**O que a lei manda:**
+
+- confirmar a causa pelo log do job antes de repetir, e citar a linha que a prova (exemplo: "503 Service Unavailable" no apt);
+- repetir só os jobs que falharam, com `gh run rerun --failed <id>`, sem commit novo e sem repetir o run inteiro;
+- falha de teste não se repete: continua valendo o `rerun_guard` do CI, e a causa se diagnostica pelo log e se conserta por commit.
+
+**O que o líder está protegendo:** o tempo de vaga dos runners do GitHub e a fila das outras PRs. Repetir o run inteiro gasta vaga de jobs que já tinham passado.
+
+**O que esta lei NÃO muda:** a regra de diagnosticar falha de teste pelo log e consertar por commit. Também não aumenta o número de repetições: muda só o escopo da repetição, que passa a ser o job que falhou.
+
+**Lei global equivalente:** `L-35` em `~/.claude/GODS_LAWS.md`. Teste que estourou o tempo não conta como ambiente até o log mostrar a causa. Esta lei local aplica a mesma ressalva ao CI deste projeto e a liga ao `rerun_guard`.

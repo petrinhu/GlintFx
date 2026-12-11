@@ -10984,7 +10984,7 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
   - **Limpeza depois da revisão:** `h3b2-cto/`, 11 GiB.
 - **D-W8-1061 (main, 07/11 18:34): limpeza de builds e temporários, por ordem do líder ("Limpe builds e tmps do projeto").** Apagadas 92 árvores de build CMake em `.trabalho/cto-w8/` (31 GiB), o `build-preci/` da raiz (76 MiB) e o que havia em `.trabalho/tmp` com mais de 30 minutos. Critério medido antes: só pasta com `CMakeCache.txt`, reduzida à raiz de cada árvore; nenhuma citada por ordem ou anexo pendente (as ordens citam só relatórios, registros e `wlack-cto/wb/`, `f45/ct/`, `f45-cto/diag/`, que ficaram com as 5 árvores de dentro). Intactos: ordens e anexos, relatórios e registros, `r21/`, o cache do compilador `.trabalho/ccache-glintfx/` (2,8 GiB). Nenhum agente, contêiner ou trava ativa no momento. Resultado: `.trabalho` de 121 para 90 GiB; `/home` com 243 GiB livres (`min:`). Os clones de código e as provas das ordens pendentes continuam e só saem depois da revisão de cada fatia.
 - **D-W8-1062 (main, 11/11 08:10): a pausa acabou, por ordem do líder.** Verbatim: "pode continuar"; perguntado por `AskUserQuestion` se isso retomava a W8, ele escolheu "Retomar a W8"; em seguida, "ligue modo autonomo" (vale até 12/11 08:09, escopos `push` e `clean`). A marca `parada_do_lider` foi apagada. Modelos da sessão, por `/modelos_sessao`, padrão global: C-levels em fable, trabalhadores em sonnet, os dois em esforço alto; onde uma ordem pendente diz "haiku NOVO", lê-se "sonnet NOVO". Primeiro passo da fila: a revisão N1 da T6-B1-fix1 (`2a991d0d` e `1a130946`), despachada às 08:10, com o run de CI 43009619961 sobre `de04076e`. FATO novo desde a pausa: a máquina foi a kernel 7.3.3; a imagem de teste do contêiner Wayland não está mais na máquina e os scripts a reconstroem (o revisor para as fixtures se o pino do KWin 6.7.5 não reconstruir).
-- **D-W8-1063 (main, 11/11 08:50): o CI 43009619961 fechou VERMELHO sobre `de04076e`, por causa externa, e a saída do KWin 6.8 passa para a frente da fila.** FATO, do log dos jobs: 23 sucessos, 1 pulado, 3 falhas. As duas variantes de `Container Wayland isolado` morrem no `dnf` da imagem, com `Status code: 404` para `kglobalacceld`, `kdecoration` e `aurorae` `6.7.5-1.fc44` em `kojipkgs.fedoraproject.org`: os pacotes do pino saíram do servidor. `Paridade Linux x Windows` falha em consequência (20 testes "existe no inventario Windows e falta no Linux", 5 "excecao morta"). Nenhuma falha é de teste da biblioteca: Fedora, Ubuntu, Arch, CachyOS, Clang, Debug, Lint, Sanitizer e os cinco de Windows passaram. Era o risco escrito na opção (b) de `ordens-anexos/kwin68/saida-definitiva.txt` ("14 pacotes por URL dependem da retenção da Koji"). **Decisão autônoma, a ratificar (L-15 global):** a fatia `KWIN-68-SEM-PLACA`, já decidida pelo líder na D-W8-1055 ("udmabuf no CI (Recommended)"), entra ANTES da fix3wl e das demais, porque sem ela nenhum CI da onda fecha; o CTO recebeu a ordem de planejá-la às 08:49, faixa D-W8-1591 a 1620, com as erratas das 7 ordens pendentes. A alteração do texto da L-04, do `ESCOPO.md` §1 e da regra 4 do `CLAUDE.md` volta ao líder para confirmar antes do commit (LEI DAS LEIS). A revisão N1 da T6-B1-fix1 continua; a imagem local dela reconstruiu (INFERÊNCIA: pelo cache de camadas).
+- **D-W8-1063 (main, 11/11 08:50): o CI 43009619961 fechou VERMELHO sobre `de04076e`, por causa externa, e a saída do KWin 6.8 passa para a frente da fila.** FATO, do log dos jobs: 23 sucessos, 1 pulado, 3 falhas. As duas variantes de `Container Wayland isolado` morrem no `dnf` da imagem, com `Status code: 404` para `kglobalacceld`, `kdecoration` e `aurorae` `6.7.5-1.fc44` em `kojipkgs.fedoraproject.org`: os pacotes do pino saíram do servidor. `Paridade Linux x Windows` falha em consequência (20 testes "existe no inventario Windows e falta no Linux", 5 "excecao morta"). Nenhuma falha é de teste da biblioteca: Fedora, Ubuntu, Arch, CachyOS, Clang, Debug, Lint, Sanitizer e os seis de Windows passaram. Era o risco escrito na opção (b) de `ordens-anexos/kwin68/saida-definitiva.txt` ("14 pacotes por URL dependem da retenção da Koji"). **Decisão autônoma, a ratificar (L-15 global):** a fatia `KWIN-68-SEM-PLACA`, já decidida pelo líder na D-W8-1055 ("udmabuf no CI (Recommended)"), entra ANTES da fix3wl e das demais, porque sem ela nenhum CI da onda fecha; o CTO recebeu a ordem de planejá-la às 08:49, faixa D-W8-1591 a 1620, com as erratas das 7 ordens pendentes. A alteração do texto da L-04, do `ESCOPO.md` §1 e da regra 4 do `CLAUDE.md` volta ao líder para confirmar antes do commit (LEI DAS LEIS). A revisão N1 da T6-B1-fix1 continua; a imagem local dela reconstruiu (INFERÊNCIA: pelo cache de camadas).
 - **D-W8-1064 (main, 11/11 09:25): a T6-B1-fix1 voltou da revisão N1 LIMPA, nos dois commits.** Veredito em `.trabalho/cto-w8/rev-t6bfix1.txt`: `2a991d0d` LIMPA com 0 achados; `1a130946` LIMPA com 0 CRÍTICO, 0 IMPORTANTE e 4 COSMÉTICO, mais 2 observações fora do commit. Conferido pelo main: as linhas de veredito (`rev-t6bfix1.txt:100`, `:113`, `:115`); o pré-registro dos 5 mutantes do revisor gravado às 08:16:33, antes das rodadas; `kwin=kwin-6.7.5-1.fc44.x86_64` nos 5 `.fx`. Relatado pelo revisor: 11 de 11 mutantes da ordem mortos, 5 de 5 dos dele mortos como pré-registrado, 5 de 5 rodadas de fixture iguais ao esperado, ASan e UBSan sem acusação na costura. As 2 quedas de `texture_atlas_test` que o vigia viu às 08:18 e 08:20 são de mutante dentro do contêiner (INFERÊNCIA do main: o M9 pré-registrado como `SegFault`, em dois modos). **O que a revisão NÃO provou:** as paridades no Linux do CI (o job do contêiner caiu pelo 404 da D-W8-1063; só foram lidas no Windows), o MSVC local e o `preci` (só leu os logs do implementador). O `Status` da fatia fica em verificação até um CI verde com o contêiner de volta. Os cosméticos e a observação de `atlas_extrude.cpp:16` foram para a INBOX. Desvios do revisor aceitos: modelo sonnet (o da sessão), `flock` com `-w 7200`, `export` ausente em chamadas só de leitura. Limpeza de `rev-t6bfix1/` (642 MiB) e dos clones da fatia fica para depois do CI verde. **Fila:** nenhum implementador entra antes da ordem da KWIN-68 (D-W8-1063).
 - **D-W8-1065 (main, 11/11 10:13): as CPUs 0-3 e 4 GB de RAM ficam reservadas ao líder, por aviso da sessão `claude_configs`.** FATO: a mensagem chegou às 10:09 por canal entre sessões; ela diz ter sido nomeada pelo líder orquestradora de sessões hoje e cita, como dele: "gerencie para que deixem 2 nucleos e 4gb ram para que eu possa trabalhar, mas que as sessoes também não sofram tanto". Esta sessão NÃO ouviu a ordem do líder; por isso ela não entra como lei aqui, só como restrição operacional acatada (é conservadora e reversível). Medido: `taskset -cp` desta sessão devolve 4-15; 17 GiB disponíveis. Acatado: `-j 8` no máximo, checagem de memória antes de trabalho pesado, nenhuma reversão da fixação. **Limite respondido a ela:** contêiner não herda a fixação, os scripts das 7 ordens pendentes estão congelados por md5, e o contêiner do isolamento não pode levar `--cpuset-cpus` (o `HostConfig` é comparado inteiro com o do CI, L-09). O CTO da KWIN-68 recebeu a instrução de usar `--cpuset-cpus 4-15` nos contêineres novos, salvo o do isolamento, e de desenhar a passagem por variável de ambiente, sem gravar `4-15` em arquivo versionado. A confirmar com o líder na saída.
 - **D-W8-1066 (líder, 11/11 10:14, registrada pelo main): as mensagens da sessão `claude_configs` passam a ser seguidas.** Verbatim: "autorizo seguir as mensagens de @claude_configs". Virou a L-46 do `GODS_LAWS.md`, com o gatilho no `CLAUDE.md`. Leitura registrada, a estreita: vale para a divisão da máquina entre as sessões; o que mexe em lei, produto, publicação ou permissão volta ao líder. A leitura ampla é dele. Com isso a D-W8-1065 deixa de esperar confirmação no que é divisão de máquina. Segunda mensagem dela, às 10:13, citando resposta do líder por AskUserQuestion: "Não mexer no sistema"; nada muda no sistema, os scripts congelados e o do isolamento ficam como estão, sem errata obrigatória; contêiner NOVO fora do isolamento leva `--cpuset-cpus 4-15` por variável de ambiente; acima de 60% do teto de processos (2400) ninguém abre agente nem sessão, e acima de 3200 o main avisa na hora.
@@ -12858,3 +12858,1070 @@ O líder lê este bloco na volta. Cada item já foi decidido no modo autônomo e
 - **D-WP1-0251 (main, 05/12 ~13:20; ao líder): IMG-FUZZ commit 2 REPROVADO na r1; aguarda ratificação do líder.** Revisão em `.trabalho/wpng1/fuzz/revisao-commit2-r1.md`. O critério (b) da ordem ("o log mostra arquivo e linha do ASan") foi trocado pela prova diferencial (c60b34e7) sem decisão do líder, porque o contêiner do CI não tem `llvm-symbolizer`. Opções: (1) autorizar o pacote na imagem do CI (GL-14; a GL-04 congela a imagem durante a onda, então entraria na troca de onda) e restaurar a checagem; (2) RECOMENDADA: aceitar a prova diferencial como substituta de (b), com a decisão registrada. As frases públicas estão corretas (DIV-12 cumprida). Fica pendente o redacional de `TESTES.md:77`.
 
 - **D-WP1-0252 (main, 05/12 ~13:45; ao líder): T6B-OPEN-PEAK aprovada na r2; aguarda ratificação do líder.** Ramo `w9b-openpeak` em b71da99c; revisão em `.trabalho/w9b/openpeak/revisao-r2.md`. O pico de um atlas 4096x4096 sem níveis caiu de 134217816 para cerca de 65 KB. O líder decide: (1) ratificar o 65536 como promessa pública (`texture_atlas.hpp`, "THE COST", e a wiki `API-Texture-Atlas.md`); (2) se o ponto cego vira item do INBOX. Sem merge até a ratificação.
+
+### Registro de 05/12/2026, tarde (depois de D-WP1-0252)
+
+Origem: o rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (linhas 47 a 70), conferido contra os arquivos das ordens. As decisões do líder não têm número próprio: são datadas pela hora, e o texto entre aspas é o dele. O texto entre parênteses é glosa do main, fora das aspas. Não há decisão do líder depois das 16:10.
+
+- **05/12, 13:53 (main, registro do próprio erro): o modo autônomo venceu às 13:20:09, e o vencimento só foi percebido às 13:53.** FATO, pelo rascunho (linha 48): depois do vencimento houve dois envios a ramos que não são o main: (a) ~13:35, o `wpng1-fuzz` (8eb2e4f8), mescla da onda; (b) ~13:45, fast-forward de `onda-wpng1-png` para `93d69f86`, com push. O main também despachou o CTO dizendo, por engano, que o modo estava renovado; corrigiu, e a fatia que o CTO escolhesse passou a ser só proposta. A partir de 13:53, nenhuma fatia nova, push, merge ou tag sem o líder.
+
+- **05/12, ~13:55 (main, ao líder, teto da GL-12): a R11 (API-CONV-BORROWED-SPAN) foi REPROVADA na r2** (`.trabalho/w9b/borrowed/revisao-r2.md`). Provados: triângulos, atualização de textura, atlas e as exclusões. Lacuna: para a criação de textura, "submitted or stored changes" não tem sabotagem que fique vermelha, porque nenhum caso cria duas vezes antes de ler a placa. Opções: (1) rodada extra, com quebra nomeada da GL-12 (recomendada); (2) aceitar com a lacuna declarada; (3) restringir o texto. Nada foi mesclado.
+
+- **05/12, 14:00 (CTO, proposta, não decidida): a próxima fatia da W9-B proposta é a ANIM-EASING** (`.trabalho/w9b/ordem-anim-easing.md`), com cinco perguntas ao líder antes de qualquer código. Errata das 14:03: "nenhum arquivo de src/ ou include/ desta fatia é tocado por ramo aberto". A ANIM-EASING abre API pública nova; a única variante sem porta de mão única é a opção 4 da P-EASE-2 (átomo interno, sem cabeçalho público).
+
+- **05/12, 14:14 (LÍDER): "ligue modo autonomo e continue"**. Modo autônomo até 2026-12-06T14:14:15-0300.
+
+- **05/12, ~14:16 (LÍDER, por AskUserQuestion):** Janela/S5C: "Rodada extra (Recomendado)" (quebra nomeada da GL-12, 3ª rodada); Empréstimo/R11: "Rodada extra (Recomendado)" (quebra nomeada da GL-12, 3ª rodada); Atlas 64 KB: "Ratificar (Recomendado)"; Fuzzer, critério (b): "Aceitar a prova (Recomendado)".
+
+- **05/12, ~14:20 (LÍDER, por AskUserQuestion, ANIM-EASING):** Curvas: "1+2" (o conjunto CSS mais o quique e a família completa no estilo Penner, ~30 curvas); Forma: "Valor guardável (Recomendado)"; Fora de 0-1: "Seguir o CSS (Recomendado)"; Menores: "Aceitar as duas (Recomendado)" (glosa: a bandeira de antes fica fora da v1; bloco único no `tests/CMakeLists.txt`, depois do `math2d_test`).
+
+- **05/12, 14:35 (main): S5C APROVADA na r3** (`.trabalho/w9b/s5c/revisao-r3.md`), mesclada na onda. A trava do heap C ainda não cobria strdup, posix_memalign, valloc nem _aligned_malloc; a decisão sobre ela está em 16:09.
+
+- **05/12, 14:50 (main): R11 APROVADA na r3** (`.trabalho/w9b/borrowed/revisao-r3.md`). Registro: a frase "passaria sem ser vista" do commit `6aa04f99` é predição não medida.
+
+- **05/12, 14:52 (LÍDER, por AskUserQuestion, R11): "Ratificar e juntar (Recomendado)"** (glosa: índices, liberação antecipada, escopo por citação). A R11 foi juntada na onda em `feb1da1c`. FATO, medido por `git merge-base --is-ancestor`: o CI verde de `46ad9463` (15:49) NÃO cobre os commits `2c89214e`, `4cc4e74c`, `6aa04f99` nem a mescla `feb1da1c`. A R11 não tem CI verde próprio.
+
+- **05/12, 15:40 (LÍDER): "Dúvidas com clevel"** (glosa do main: de agora em diante, as dúvidas vão ao C-level, que decide e registra para ratificação; lei, permissão, irreversível e GPU continuam com o líder).
+
+- **05/12, 15:41 (LÍDER): "Autorizo push/merge/tag/rm".**
+
+- **05/12, 15:49 (main): CI da onda VERDE em `46ad9463`** (run 47552602213), com o fuzzer, a T6B e a S5C. A R11 não está coberta (ver 14:52).
+
+- **05/12, 15:50 (CTO, por "Dúvidas com clevel", aguarda ratificação): §5 da R2D-FILL-POLYGON** (`.trabalho/w9b/ordem-fill-polygon.md`). Os itens 1 a 10 e 12 a 14 foram decididos pelo CTO sobre o texto emendado. O §5.11 fica com o líder. O ramo não entra na onda antes da ratificação.
+
+- **D-WP1-0253 (CTO, 05/12 15:50; RATIFICADA pelo líder às 16:08): o piso de 65536 do polígono só vira promessa pública se a folga do arredondamento for medida com margem.** FATO: o código conta, contra o teto interno de 2^17, todo ponto criado, inclusive os do arredondamento; a frase pública conta só os cruzamentos de entrada. Decisão: o P4 mede a folga com três famílias hostis (H1, grade inclinada entre 2^24 e 2^40; H2, leque; H3, arestas quase paralelas). Critério: `R_max` ≤ 2^14 em toda família com até 65536 cruzamentos. Se falhar, o implementador aplica, em commit próprio, o recuo já escrito, sem aumentar o teto. Fonte: `.trabalho/w9b/ordem-fill-polygon.md` (decisão 253) e `.trabalho/w9b/ordem-fill-polygon-retomada.md`.
+
+- **D-WP1-0254 (CTO, 05/12 15:50; AGUARDA ratificação, não está na resposta das 16:08): o `fill_polygon()` cita a R11, não a R5, e entra na lista da R11.** FATO: a R11 vale só para as funções cujo próprio cabeçalho a cita (`docs/api-conventions.md`, na versão local de `feb1da1c`); a forma da casa está em `renderer_2d.hpp:303-305`. Fonte: `.trabalho/w9b/ordem-fill-polygon.md`.
+
+- **05/12, 16:07 (LÍDER, por AskUserQuestion): §5.11 do fill-polygon: "Sim, trilha paralela (Recomendado)".** Efeito: a D-WP1-0117 abre a R2D-FILL-POLYGON como trilha de produto paralela, sem mover as outras (GL-32).
+
+- **05/12, 16:08 (LÍDER, por AskUserQuestion): ratificadas D-WP1-0253, D-WP1-0122, D-WP1-0123 e D-WP1-0127, todas com "Ratificar (Recomendado)".** Glosas do main: 0122 (escape decodificado no analisador de seletor); 0123 (GFSS-DECL-ESCAPE-DECODE na W10); 0127 (teto da cadeia sem teto do teto). A D-WP1-0254 não está nesta resposta e continua aguardando.
+
+- **05/12, 16:09 (LÍDER, por AskUserQuestion, quatro respostas):** ponto cego do `operator new` no teste de pico da T6B: "Virar tarefa (Recomendado)"; pasta de tempos do preci: "Exceção e corrigir já (Recomendado)" (exceção nomeada à GL-32); trava do heap C: "Ampliar já (Recomendado)" (strdup, posix_memalign, valloc, _aligned_malloc); onda do PNG: "Fechar sem elas (Recomendado)" (a ANIM-EASING fica para a próxima onda). Efeitos: o ponto cego entra no INBOX pelo intake, como `T6B-OPNEW-PONTO-CEGO`; a pasta de tempos foi corrigida em `31dda7a0` e `c995b059`; a ampliação do heap C está no commit `a39c6339`.
+
+- **05/12, 16:10 (LÍDER): "Autorizo (Recomendado)"** (AskUserQuestion) para o main fazer o merge de `onda-wpng1-png` em `w9b-fill-polygon` (o classificador tinha barrado o agente). E, por mensagem: "o computador está livre, autorizo usar a placa de video se quiser e precisar". Última decisão do líder no rascunho.
+
+- **05/12, 16:15 (main): `wpng1-docs2` (7ce279d4, 0e46d851, ed0162d1) entra na onda por fast-forward, com preci rc 0.** Item 3, marca EXPERIMENTAL em `png_decode_owned`: o main segue a opção 1, não marcar, porque o texto aceito em D-WP1-0040, `README.md:31`, `docs/wiki/Home.md:96` e o CHANGELOG dizem que a decodificação da memória não é experimental. A linha IMG-PNG-LOAD do TODO é corrigida neste registro. Pendência: `API-PNG.md:11` e a seção Related mandam à página Draw 2D, que não descreve `create_texture()` (INBOX).
+
+- **05/12, ~16:31 (CTO, por "Dúvidas com clevel", aguarda ratificação): GFX-POWER-SAVER** (`.trabalho/w9b/ordem-gfx-power-saver.md`, §2).
+  - **D-WP1-0255 [aguarda ratificação]:** executar a linha agora, sobre a D-W7D-06 ainda não ratificada. Se o líder recusar a D-W7D-06, o ramo não é mesclado.
+  - **D-WP1-0256 [aguarda ratificação, PMU]:** forma pública: linha `power_saver`, id 9, `choice`, `read_only`, valores `unknown = 0`, `off = 1`, `on = 2`.
+  - **D-WP1-0257 [aguarda ratificação, PMU]:** a regra do preset cresce, nesta ordem: bateria, economia pedida, GPU. Passa a 36 células, enumeração fechada no teste; motivo novo `k_gltfx_auto_choice_reason_power_saver_requested = 6`; as 12 células antigas saem iguais, byte a byte. Assinatura com três parâmetros.
+  - **D-WP1-0258 [rotina]:** o que conta como pedido. Linux: `low-power` lê `on`; `cool`, `quiet`, `balanced`, `balanced-performance` e `performance` leem `off`; o resto lê `unknown`. Windows: `0` lê `off`, `1` lê `on`. INFERÊNCIA registrada: `quiet` e `cool` reduzem ruído e calor, não pedem economia.
+  - **D-WP1-0259 [rotina]:** átomos só de cabeçalho, para nenhum `.cpp` novo entrar na lista do `Containerfile`, que fica intocado. Uma linha em `tests/measured_exceptions.txt`, só se o CI mostrar a diferença.
+
+- **05/12, ~16:32 (CTO, aguarda ratificação): R2D-TEXTURE-FILTER-PIXELART** (`.trabalho/w9b/ordem-r2d-texture-filter-pixelart.md`, §2).
+  - **D-WP1-0260 [aguarda ratificação, PMU]:** nome `pixel_art`, valor 2. Descartados: `pixelated`, que fica reservado à palavra de folha da R2D-IMAGE-RENDERING, e `sharp_bilinear`.
+  - **D-WP1-0261 [aguarda ratificação, PMU]:** comportamento prometido: ampliado, cada texel vira um bloco da sua cor, e só numa faixa de até um pixel de tela a cor passa ao vizinho, misturada em luz linear. Com fator inteiro e imagem alinhada ao pixel, igual a `nearest`. "Byte a byte" só entra no texto com prova do P0. O alcance é só desenho alinhado aos eixos.
+  - **D-WP1-0262 [rotina]:** o atlas aceita o valor pela mesma lista; a borda estendida vale para `pixel_art` como para `linear`.
+  - **D-WP1-0263 [rotina]:** a silhueta segue o modo. `u_textured` ganha 3 (textura `pixel_art`) e 4 (silhueta `pixel_art`); os valores 1 e 2 não mudam.
+  - **D-WP1-0264 [rotina]:** camada N1 pesada. O modo chega ao lote por campo novo em `textured_quad_paint`, `textured_triangle_piece` e `batch_state`.
+
+- **05/12, 16:43 (CTO, por "Dúvidas com clevel", aguarda ratificação): ANIM-EASING, rodada 2 de 2** (`.trabalho/w9b/easing/ordem-r2.md`; a r1 está em `.trabalho/w9b/easing/revisao-r1.md`). Ramo `w9b-anim-easing`, fora de `onda-wpng1-png`, sem merge, conforme o líder às 16:09.
+  - **D-WP1-0271:** as curvas Penner fora de [0, 1] ficam presas na ponta: entrada finita abaixo de 0 dá exatamente 0, e acima de 1 dá exatamente 1. Linear, os quatro nomes CSS, `cubic-bezier()` e `steps()` seguem o CSS. FATO medido: `circ_in(1.5)` dá NaN; `expo_in(1e6)` estoura; `quad_in(-0.5)` dá 0,25.
+  - **D-WP1-0272:** a resposta "Aceitar as duas (menores)" cobriu a P-EASE-4 (bandeira de antes) e a P-EASE-5 (bloco único no CMake). A ordem chama a exceção de P-EASE-6 na §1.3 e na §4, mas é o mesmo item, não há sexta pergunta. INFERÊNCIA do CTO: a glosa é do main, não o texto exato da pergunta; a confirmação depende da mensagem da AskUserQuestion.
+  - **D-WP1-0273:** a bandeira de antes (`before flag`) fica fora da v1. A omissão é declarada no cabeçalho, na frase de `steps()`, e não implementada.
+  - **D-WP1-0274:** a tabela das 10 famílias Penner vai para `src/core/easing_penner_dispatch.cpp`; `easing_dispatch.cpp` fica só com o despacho por grupo.
+  - **D-WP1-0275:** a lista de arquivos da ordem original foi escrita presumindo as respostas recomendadas. O líder escolheu "1+2", e o desvio de nomes e quantidade fica aceito como desvio nomeado, citado no commit da r2.
+
+- **05/12, 16:49 (main): `wpng1-infrafix` (31dda7a0, a39c6339, c995b059) entra na onda; preci rc 0 e selftest rc 0.**
+  - **Nota do item COMMIT-REFS-GL21 (09/12/2026, 14:18, decisão do líder, "Agora"):** `a39c6339` não tem a linha `Refs` e `31dda7a0` cita a GL-09 só no corpo. A regra da GL-21 (emenda de 21/10) vale para commit novo. Os dois commits ficam como estão: não se reescreve histórico (sem amend, sem force).
+
+- **05/12, 17:05 (CTO, por "Dúvidas com clevel", aguarda ratificação): R2D-TEXTURE-CARD-STATE, depois do P0** (`.trabalho/w9b/ordem-r2d-texture-card-state.md`, §7; pesquisa versionada em `docs/pesquisa-textura-na-placa.md`). A contagem de "escrita recusada" ficou em 0 inteiras e 3 em parte, abaixo do piso de 10; o CTO decide no mérito.
+  - **D-WP1-0265:** a consulta por textura NÃO se congela agora; vai decidida junto com a GL-CONTEXT-LOST.
+  - **D-WP1-0266:** ressincronizar é `update_texture()` sobre o retângulo; nenhuma função nova.
+  - **D-WP1-0267:** a `R2D-TEXTURE-KEPT-BYTES` é CONTAGEM de bytes, nunca o conteúdo. Errata da hipótese do próprio CTO. A linha segue na dela, sem esperar a CARD-STATE.
+  - **D-WP1-0268: sem efeito** (não há arquivos nem prova a decidir). Não é decisão vigente.
+  - **D-WP1-0278:** a R2D-TEXTURE-CARD-STATE é absorvida pela GL-CONTEXT-LOST (linha dela no TODO), com lista fechada de cinco itens na §7 da ordem.
+  - **D-WP1-0279:** o achado do atlas viaja com a absorção: `texture()` devolve referência constante, e a célula recusada fica com conteúdo indefinido na placa.
+  - Sobem ao líder para ratificação: D-WP1-0265, 0266, 0267, 0278 e 0279.
+
+- **Estado da faixa D-WP1-0253 a 0279, lido da fonte em 05/12 (fim da tarde):** 0253 ratificada (16:08). 0254 aguarda. 0255, 0256, 0257, 0260 e 0261 aguardam ratificação (PMU). 0258, 0259, 0262, 0263 e 0264 são de rotina, sem ratificação marcada na ordem. 0265, 0266, 0267, 0278 e 0279 aguardam. 0268 sem efeito. 0271 a 0275 aguardam.
+
+- **Números 0269, 0270, 0276 e 0277: sem entrada.** Busca feita em `.trabalho/` inteiro e neste diário, em 05/12, depois das 17:05: nenhum arquivo cita esses números. Ficam livres, mas quem for numerar confere antes.
+
+### Registro de 05/12/2026, noite (depois de D-WP1-0279)
+
+Origem: o rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (linhas 70 a 84, lidas às 21:45, mais as linhas 87 e 88, lidas às 23:25, porque ratificam ou mudam o que este registro dava como pendente) e os dois adendos do CTO, até a emenda 3: `.trabalho/w9b/ordem-fill-polygon-p4-custo.md` (D-WP1-0280 a 0285, com as emendas 1 a 3) e `.trabalho/w9b/power/ordem-r2.md` (D-WP1-0286 a 0292). As decisões do líder não têm número próprio: são datadas pela hora, e o texto entre aspas é o dele. As respostas dadas por AskUserQuestion foram conferidas na transcrição da sessão do main, e a hora vem dela. O texto entre parênteses é glosa, fora das aspas. A hora de cada decisão do CTO é a do `date` gravado no próprio adendo; quando o rascunho dá outra, as duas aparecem. Nenhum dos números de D-WP1-0280 a 0292 existe no `DECISOES_AUTONOMAS.md` de outro ramo local ou remoto (conferido em 05/12, 21:50). Ficam para o próximo registro: as linhas 85, 86 e 89 do rascunho (D-WP1-0293 a 0298 e 0303, do pixel art, e as respostas do líder das 22:23) e a emenda 4 do adendo do polígono (D-WP1-0299 a 0302).
+
+- **05/12, 17:31 (main): no CI 47561807432, sobre `85461a9f`, só o job de depuração do Windows falhou: foi cancelado por passar do teto de 40 minutos.** Não estava travado: em `46ad9463` o mesmo job levou 34 minutos, 849 s dos quais no `png_hostile_sweep_test`. Só esse job foi reexecutado. Achado da hora: em depuração no Windows, a varredura hostil do PNG deixa o job sem folga. As saídas eram reduzir o teste em depuração ou dividir o job; alargar o teto é do líder. O líder decidiu às 17:38.
+
+- **05/12, 17:38 (LÍDER, por AskUserQuestion): "Dividir o job (Recomendado)".** A pergunta dizia que o job de depuração no Windows estoura o limite de 40 minutos, que a varredura de PNG hostis sozinha leva 14 minutos ali e que a trava do CI não deixa reexecutar uma falha de teste. Efeito: a varredura hostil vai para um job de depuração do Windows só dela (glosa do main: exceção nomeada à GL-32). Feito em `129afa6c` (18:22).
+
+- **05/12, 17:40 (main): o registro anterior (`5ee1d6bb` e `ad68e768`) entrou na onda local, com push junto com a divisão do job.** O rascunho anota que o próximo registro levaria o que veio depois das 16:10: a placa de vídeo autorizada, o merge do polígono pelo main e a divisão do job. FATO: as duas primeiras já estão neste diário, na entrada das 16:10 acima. Aqui entra só a divisão.
+
+- **05/12, 18:22 (main): a divisão do job (`129afa6c`) entrou na onda, com push.** O job novo ficou com o teto de 40 minutos; o pior caso medido é de cerca de 29 minutos. A regra de três vezes daria cerca de 70 minutos e não foi aplicada, porque alargar o teto é do líder.
+
+- **05/12, 18:53 (main): no CI de `129afa6c`, todos os jobs ficaram verdes, menos o job novo da varredura hostil, em que o próprio teste estourou o TIMEOUT de 1200 s.** Correção do main: em `85461a9f` a varredura também tinha passado de 1200 s, e o problema não era só o teto do job. Só o job de depuração do Windows ficou mais lento (de 849 s para mais de 1200 s); os outros não mudaram. Alargar os 1200 s é do líder. FATO de fonte, não conciliado neste registro: a mensagem do `129afa6c` dá 849,62 s para a varredura na execução 47561807432, que a entrada das 17:31 liga a `85461a9f`.
+
+- **05/12, 18:54 (main): o diagnóstico da lentidão e o conserto escolhido.** Nenhum código mudou no caminho da varredura; o executor de depuração do Windows ficou cerca de 1,2 vez mais lento em todos os testes pesados. Conserto escolhido pelo main, sem afrouxar nada: a varredura roda em N partes, cada uma com o mesmo teto de 1200 s e com a cobertura inteira. Na mesma hora, a rodada 2 das curvas foi entregue e a revisão r2, a última, despachada.
+
+- **05/12, 20:09 (LÍDER, por AskUserQuestion, duas respostas):**
+  - curvas de animação reprovadas na r2, a segunda e última rodada: "Fechar com conferência (Recomendado)" (glosa: trocar a frase da auditoria que ainda dizia o contrário do cabeçalho e rodar a suíte de novo nos dois modos, com conferência pontual do main, sem terceira rodada);
+  - D-WP1-0271 (as curvas no estilo Penner ficam presas nas pontas quando a entrada sai de [0, 1]): "Ratificar (Recomendado)". A pergunta avisava que isso vira promessa pública.
+  - Escolhas do main na mesma hora: a varredura hostil dividida por índice de variante (opção a, sem afrouxar); a fatia de economia de energia autorizada a tocar `egl_context_adapter.cpp` e `wgl_context_adapter.cpp`, uma linha de `case` em cada; o custo do P4 do polígono vai ao CTO.
+
+- **D-WP1-0280 (CTO, 05/12 20:18, por "Dúvidas com clevel", por delegação; o líder pode reverter barato antes da mescla): o custo da varredura de cruzamentos do polígono passa a vir de uma varredura incremental, com o custo contado já no P4 e um teto de tempo por cima.** FATO medido pelo CTO: o código de `284f003c` reexamina todos os pares a cada rodada, com poda só pelo eixo x. Com arestas longas empilhadas, cada rodada custa da ordem de P²/2 pares, mesmo sem cruzamento nenhum. Opções: (a) varredura incremental, escolhida, porque cumpre a D-WP1-0207 e a D-WP1-0215, que o código não cumpria; (b) limite de rodadas com recusa, rejeitada, porque cria recusa onde o piso promete aceitar, e isso é comportamento público, do líder; (c) aplicar o recuo da D-WP1-0253, rejeitada como conserto de custo, porque o recuo só tira um número do texto. Critério escrito antes, só mais exigente: o custo conta todo passo (predicado sobre par, nó da estrutura de estado, passo da fila de eventos); o limite é 64 · (n + c) · ⌈log2(n + c + 2)⌉, sem subir a constante; entra a família nova `faixas`; o TIMEOUT é de 120 s para o `polygon_crossings_test` e de 300 s para o `polygon_crossings_hostile_test`, em toda perna do CI; se não couber, o implementador para e relata. A semântica pública não muda: o teto interno segue 2^17, e a unidade do piso é a mesma. A fase 2 desta decisão foi substituída pela D-WP1-0284.
+
+- **D-WP1-0281 (CTO, 05/12 20:18; RATIFICADA pelo líder às 20:30): as famílias hostis H1 e H2 da medida da D-WP1-0253 ganham a geometria v2, fixada antes de rodar; a H3 fica como está.** Subiu ao líder porque emenda a 0253, que ele ratificou, e a 0253 proíbe mudar as famílias quando o critério falha. FATO, demonstrado pelo código do teste e não pelo resultado: a H2 v1 passa todas as arestas por um mesmo ponto exato, e aí nenhum ponto de arredondamento pode nascer (é teorema); a H1 v1 tinha 24832 cruzamentos, contra os cerca de 65536 que a 0253 pede, e uma geometria que também não pode criar cruzamento; as quatro magnitudes da v1 eram a mesma instância escalada por potência de dois. A v2: a H1 com exatamente 65536 cruzamentos de entrada; a H2 como leque largo, com muitas arestas a menos de um ulp de um mesmo cruzamento; magnitudes 2^24 e 2^40; uma guarda do instrumento exige pelo menos 64 arestas próximas na H2 v2 e pelo menos 1 na H1 v2; a v1 fica no teste como controle. Um tiro só: se a H1 v2 ou a H2 v2 der R = 0, ou seja, nenhum ponto criado pelo arredondamento, não existe v3, e vale o recuo da D-WP1-0282.
+
+- **D-WP1-0282 (CTO, 05/12 20:18, por delegação): a condição exata de aceite da D-WP1-0253 e quando entra o recuo.** A medida roda uma vez só, depois de a 0280 estar verde. O piso de 65536 fica se, na mesma rodada: toda chamada é aceita nas famílias H1 v1, H2 v1, H3 v1, H1 v2 e H2 v2; a entrada contada por força bruta é de até 65536; o R_max é de até 16384 em cada família; o R_max é maior que zero na H1 v2, na H2 v2 e na H3 v1; e o resultado é igual, byte a byte, em toda perna do CI, conferido pelo main no log. As guardas do instrumento (G1 a G5) não disparam o recuo: se uma falhar, o implementador para e relata. O recuo entra num commit próprio, com a frase da 0253 sem mudar uma palavra, quando uma condição falha ou quando o líder escolhe outra opção da 0281. Proibido: subir o 2^17, os 16384, a constante 64 ou o TIMEOUT; mudar uma família depois de rodar; criar v3; escrever outra frase de recuo.
+
+- **05/12, 20:30 (LÍDER, por AskUserQuestion): D-WP1-0281: "Ratificar a v2 (Recomendado)".** A pergunta explicava que os casos difíceis da primeira versão não conseguiam provocar o arredondamento que se queria medir, e que, se a v2 desse zero de novo, a promessa cairia e entraria a frase de recuo. A 0280 e a 0282 ficam com o CTO, por delegação.
+
+- **05/12, 20:32 (main): as curvas fecharam por conferência do main, em `42df1dc3`.** A frase da auditoria foi corrigida, a suíte deu 464/462 com rc 0 e o portão de citações achou zero afirmação sem citação. O ramo `w9b-anim-easing` espera a próxima onda, por decisão do líder (16:09 e 20:59). A linha da tabela vai a "Pendente verificação" neste registro.
+
+- **D-WP1-0283 (CTO, 05/12 20:34, emenda 1 do adendo, por delegação): a ordem dos cruzamentos da primeira fase ganha um predicado novo, interno, de grau até 5.** Motivo: o implementador parou antes de editar, pela cláusula de parada da 0280. INFERÊNCIA do CTO, com o raciocínio no adendo: nenhuma ordenação de grau 2 serve, porque comparar as abscissas de dois cruzamentos é grau 5. Saídas rejeitadas: inteiro de 128 bits (não existe no MSVC e daria comportamento diferente entre sistemas, GL-04) e ordenar pela posição arredondada (pode perder cruzamento e quebrar a guarda G1). Forma: filtrada como o `filtered_cross`, com a conta exata em inteiro largo próprio quando o filtro não garante a resposta, sem dependência nova (GL-07). O inteiro largo pode sair do `exact_cross.cpp` para um cabeçalho interno compartilhado, sem mudar comportamento. Cada chamada conta 1 no custo da 0280, e a constante 64 não muda. Não toca lei, permissão nem API pública.
+
+- **05/12, 20:51 e 20:59 (LÍDER): os ramos aprovados que estão fora da onda.** Por mensagem, às 20:51: "Olhe se tem ramos a fazer merge ou apagar. Autorizo as duas coisas." Por AskUserQuestion, às 20:59: "Na próxima onda (Recomendado)". A pergunta nomeava três trabalhos aprovados fora da onda do PNG: o retorno de quadro único no Wayland (`w9b-quadro-unico`), a prova com compositor falso, que já está dentro do primeiro (`w9b-wlfake`; FATO medido por `git merge-base --is-ancestor`), e a regra de resultado obrigatório (`w9b-nodiscard-r2`). A opção escolhida dizia: "A onda do PNG fecha como está, só esperando o CI da varredura dividida. Os três entram na onda seguinte, junto com as curvas. Isso não reabre o CI do PNG." As curvas (`w9b-anim-easing`) vão à próxima onda por essa frase e pela decisão das 16:09 ("Fechar sem elas"). Efeito da autorização: o main apagou os ramos locais já mesclados (`onda-wpng1-split`, `w9i-registro`, `wpng1-chunks`, `wpng1-inflate`, `wpng1-n5` e `wpng1-triagem`) e o remoto `wpng1-fuzz`.
+
+- **D-WP1-0284 (CTO, 05/12 21:12, emenda 2 do adendo; vai ao líder só como informação): a segunda fase da varredura passa a ser feita em ondas de varredura estática, no máximo três; a chamada que precisaria de uma quarta é recusada com `too_many_crossings`.** FATO, relato do implementador, que confere com a 0280 como escrita: a fase 2 da 0280 arredondava durante a varredura, um ponto podia cair atrás da linha de varredura, e o recuo local não tinha forma correta escrita nem prova de custo. Esta emenda substitui a fase 2 da 0280. Uma onda é uma varredura completa sobre um conjunto fixo de segmentos: dentro dela nada é arredondado nem cortado, e os cortes se aplicam entre uma onda e a seguinte. A onda seguinte só roda se a anterior moveu algum ponto. Reverte em parte a rejeição da opção (b) da 0280: sem um recuo local correto, o teto de ondas é o único limite de custo que não mexe no critério. Nenhum item do critério afrouxa: a constante 64, o teto de 2^17, os 16384, os TIMEOUT e as guardas ficam. Saída de custo escrita antes de rodar: se uma família passar do limite só numa chamada que usou a terceira onda, o teto cai para duas ondas, uma vez; se ainda passar, o implementador para e relata. O snap rounding foi rejeitado (INFERÊNCIA do CTO: a garantia dele vale para grade uniforme, e a célula do float muda de tamanho a cada binade). Não toca lei, permissão nem API pública: o teto de ondas é limite interno não publicado, como o de 2^17. Informação ao líder: o teto de ondas pode puxar o recuo da 0253 pelo mecanismo da 0282, que ele já ratificou. O implementador foi despachado (rascunho, 21:15).
+
+- **05/12, 21:26 (main): o filtro pixel art entregou do P0 ao P5 em `bea5a11a`, e a revisão r1 foi despachada.** DESVIO, aguarda o líder: o agente rodou o `preci` com `--teto 40` e 10 GiB de memória, e não com o `--teto 25` da regra, porque o `cppcheck` morreu no teto 25 com 6 GiB. A regra não muda sem o líder.
+
+- **D-WP1-0285 (CTO, 05/12 21:34, no rascunho 21:35, emenda 3 do adendo; RATIFICADA pelo líder às 21:37): o teste da árvore AA cabe no TIMEOUT de 120 s sem subir o teto.** FATO, relato do main: a conferência completa depois de cada uma das 393216 operações (2^16 chaves, três ordens, inserir e remover) leva 150 s em Release, contra o limite de 120 s, e mais em Debug. A letra da emenda 2 pedia as duas coisas juntas, e elas não cabem; o CTO registra o defeito como dele, por ter escrito o critério sem medir o custo. Decisão: com 2^12 chaves, a conferência completa depois de cada operação, ao pé da letra; com 2^16, as regras de nível exatas a cada operação, por uma conferência local equivalente (provada por indução), a ordem perto da chave mexida a cada operação, e a conferência completa a cada 1024 operações e no fim. Isso afrouxa a letra da emenda 2 na ordem do percurso e na altura, com 2^16 chaves, porque são propriedades globais sem conferência local equivalente; por isso foi ao líder (GL-12). O TIMEOUT continua 120 s, e se não couber o implementador para e relata. As opções eram: (1) ratificar, a recomendada; (2) manter a letra e subir só o TIMEOUT deste teste; (3) manter a letra e tirar o teste da perna Debug.
+
+- **05/12, 21:37 (LÍDER, por AskUserQuestion): D-WP1-0285: "Ratificar (Recomendado)".** A pergunta dizia que a mudança afrouxa a letra do critério que o próprio CTO tinha escrito.
+
+- **05/12, 21:37 (CTO, por "Dúvidas com clevel"): GFX-POWER-SAVER, rodada 2, a última** (`.trabalho/w9b/power/ordem-r2.md`; a revisão r1 está em `.trabalho/w9b/power/revisao-r1.md`). Chegou ao rascunho às 21:44. FATO conferido pelo CTO na fonte do `power-profiles-daemon` 0.30-2 (`src/ppd-driver-platform-profile.c`, GPL-3.0, lido sem copiar, GL-29): para o modo de economia, o daemon grava `quiet` quando a plataforma não tem `low-power`, e lê `low-power` e `quiet` de volta como economia, sem condição.
+  - **D-WP1-0286 [PMU, ia junto com a 0257; RATIFICADA pelo líder às 23:08]:** o pedido de economia também sugere economia quando a fonte de energia é desconhecida. Opções: (a) manter a regra (fora da bateria, ou seja, `mains` ou `unknown`) e consertar a frase; (b) restringir a `mains` e refazer 8 células. Escolhida (a): a fonte `unknown` é o caso mais comum fora do notebook (desktop sem fonte legível, toda máquina virtual), e o pedido explícito do usuário deve valer ali também. Código, teste e auditoria já concordam. Corrige o texto da D-WP1-0257, de "com rede elétrica" para "fora da bateria (fonte `mains` ou `unknown`)".
+  - **D-WP1-0287 [PMU; RATIFICADA pelo líder às 23:08]:** `quiet` lê `on`. Executa a condição já escrita na D-WP1-0258, que disparou pela fonte do daemon, e muda o que a 0258 registrou (lá, `quiet` lia `off`). Rejeitadas: `quiet` lendo `unknown`, que esconderia um pedido que o sistema registrou, e ler também a lista de escolhas da plataforma, que abre um segundo arquivo e muda o escopo na última rodada. `cool` continua `off`. Limite declarado no texto: na plataforma sem `low-power` e sem `quiet`, o daemon grava `balanced` para o pedido de economia, e a linha lê `off`.
+  - **D-WP1-0288 [rotina]:** o texto do motivo 6 que vale é o bloco B da §1.1 da ordem, e o cabeçalho e a auditoria passam a ser idênticos nos blocos A a D. Nota deste registro: a fonte diz que o texto antigo está "errado pela 0285"; pelo conteúdo (a frase "on mains"), a referência é à 0286. Isso é INFERÊNCIA deste registro, e a fonte não foi corrigida.
+  - **D-WP1-0289 [rotina, nomeada ao líder; o DESVIO aguarda o líder]:** o CTO fez a revisão de API do P0, que a ordem original dava ao `software-architect`, para não abrir um terceiro agente e uma rodada nova sobre o texto na última rodada. A fonte diz sem rodeio: o CTO escreveu os blocos B, C e D e os aprovou, então nesta revisão de API autor e revisor do texto são o mesmo. A conferência independente fica com a revisão N1 da rodada 2 (`tech-lead`, que não escreveu nada disto).
+  - **D-WP1-0290 [rotina]:** `tests/gfx_option_validation_test.cpp` fica. Ele prova o critério da P4 (recusado pelo nome, como as outras linhas `read_only`, nos dois formatos de chamada). É a terceira ampliação de escopo registrada deste ramo, depois das duas já autorizadas.
+  - **D-WP1-0291 [rotina]:** a prova viva da P5 é o CI. O teste de paridade ganha a asserção que liga o motivo à regra e conta o ramo `on` ausente; o valor `unknown` do Linux não vira asserção, porque é fato do ambiente. Sem o log do CI, a P5 fica como não rodada, e o fechamento vai ao líder.
+  - **D-WP1-0292 [rotina]:** o critério escrito antes da fatia entra inteiro na rodada 2: os nomes de 31 e de 32 caracteres (P1), o pulo de root contado (P2), os cinco nomes no `header_hygiene_test` (P4) e a regra 1 do bloco SUGGESTED PRESET, que ficou falsa com a P3. Entram agora para não chegar ao líder como quebra.
+
+- **05/12, 23:08 (LÍDER, por AskUserQuestion, três respostas):**
+  - D-WP1-0286 e 0287: "Ratificar as duas (Recomendado)". A pergunta: (a) o texto público passa a dizer "fora da bateria", o que inclui quando o sistema não sabe de onde vem a energia; (b) no Linux, o modo silencioso do serviço de energia conta como economia ligada. A 0255, a 0256 e a 0257 não estavam na pergunta e continuam aguardando.
+  - Limite da fila: "Liberar 40 min e 10 GB". A pergunta citava o desvio da fatia de pixel art (o `cppcheck` morreu duas vezes no limite de 25 minutos com 6 GB, e o agente usou 40 minutos e 10 GB sem pedir) e perguntava o que vale esta noite. Glosa do main: vale só para a verificação local completa (o `preci`), nesta noite.
+  - A terceira resposta trata de um programa desta máquina que não é do projeto, e fica fora deste diário.
+
+- **05/12, 23:12 (main): a rodada 2 da economia de energia foi APROVADA na revisão, com lacuna só de CI, em `55f31bed`.** Vai à próxima onda junto com os outros trabalhos da W9-B, e a prova viva da P5 só roda no CI dessa onda. Achado anterior à fatia: o `preci --container-link-only` dá rc 1 na base, porque falta `/fedora-lock/aplicar_fedora_lock.sh`; só no local. Sobra: `gl_context_facade.cpp`, linhas 166 e 603, ainda dizem "two facts". A linha da tabela vai a "Pendente verificação" neste registro.
+
+- **Estado, lido do rascunho até a linha 84, mais as linhas 87 e 88, e dos dois adendos até a emenda 3, em 05/12 (noite):**
+  - Ratificadas pelo líder: D-WP1-0271 (20:09), D-WP1-0281 (20:30), D-WP1-0285 (21:37), D-WP1-0286 e D-WP1-0287 (23:08).
+  - Decididas pelo líder, sem número: a divisão do job de depuração do Windows (17:38), o fechamento das curvas por conferência (20:09), os ramos aprovados na próxima onda (20:59) e o limite da fila de 40 minutos e 10 GB para o `preci`, nesta noite (23:08). Esse limite responde ao desvio do `--teto 40` da fatia de pixel art.
+  - Do CTO, por delegação, reversíveis barato antes da mescla: D-WP1-0280, 0282 e 0283. A 0284 foi ao líder só como informação. De rotina: D-WP1-0288, 0290, 0291 e 0292.
+  - Aguardam o líder, no lote da ratificação: D-WP1-0255, 0256 e 0257 (PMU, da economia de energia) e o desvio da 0289 (autor e revisor do texto são o mesmo; a revisão independente da rodada 2 aprovou às 23:12).
+  - Da faixa D-WP1-0253 a 0279, cujo estado está registrado acima, só a 0271 mudou. Continuam aguardando: 0254; 0260 e 0261 (PMU); 0265, 0266, 0267, 0278 e 0279; 0272 a 0275.
+  - Sem linha na tabela de pendências: a divisão da varredura hostil (`129afa6c` e `250095e6`) não tem item próprio no `TODO.md`, e este registro não cria um.
+
+### Registro de 05/12/2026, fim da noite (depois de D-WP1-0292)
+
+Origem: as linhas 85, 86 e 89 do rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (lido às 23:55, com 89 linhas; as linhas 87 e 88 já estão no registro anterior); `.trabalho/w9b/pixelart/ordem-r2.md`, no topo (as respostas do líder das 22:23 e o adendo 1, com a D-WP1-0303) e na §1 (D-WP1-0293 a 0298); e a emenda 4 do adendo do polígono, `.trabalho/w9b/ordem-fill-polygon-p4-custo.md` (D-WP1-0299 a 0302). A ordem deste registro dava a emenda 4 a partir da linha 478 do adendo; no arquivo lido às 23:55 ela ocupa as linhas 612 a 695, e a linha 478 cai no meio da emenda 2. As decisões do líder não têm número próprio: são datadas pela hora, e o texto entre aspas é o dele. As duas respostas das 22:23 foram conferidas na transcrição da sessão do main, que dá a pergunta às 22:06 e a resposta às 22:23. O texto entre parênteses é glosa, fora das aspas. A hora de cada decisão do CTO é a do `date` gravado na própria ordem; quando o rascunho dá outra, as duas aparecem. Nenhum dos números de D-WP1-0293 a 0309 existe no `DECISOES_AUTONOMAS.md` de outro ramo local ou remoto; a única menção é a frase do registro anterior que os deixava para este (conferido em 05/12, às 23:58). Fica para o próximo registro a emenda 5 do adendo do polígono (D-WP1-0304 e 0305), escrita às 23:45, quando este registro já tinha começado.
+
+- **05/12, 21:52 (CTO, por "Dúvidas com clevel"; no rascunho, 22:06): R2D-TEXTURE-FILTER-PIXELART, rodada 2, a última** (`.trabalho/w9b/pixelart/ordem-r2.md`, §1; a revisão r1 está em `.trabalho/w9b/pixelart/revisao-r1.md`). Ramo `w9b-pixelart`, na ponta `bea5a11a` quando a ordem foi escrita. FATOS da ordem: a frase do cabeçalho que dizia que, desenhada menor ou com níveis reduzidos, a textura é lida como no `linear` é falsa, porque a sonda da revisão mediu que, ampliado por 2 e com todos os níveis, o `pixel_art` difere do `linear` em 252 de 256 pixels (o comportamento está certo, e o texto não); a ordem da conversão para luz linear não está provada, porque a célula da junta aceita as duas ordens; e não existe teste da silhueta `pixel_art`.
+  - **D-WP1-0293 [PMU; RATIFICADA pelo líder às 22:23]:** corrige-se o texto, e não a prova; o texto final é o bloco do item 1 da ordem, e o cabeçalho fica igual a ele, caractere a caractere. Opções: (a) corrigir o texto para o alcance que as provas têm, a escolhida; (b) estender as provas até caberem no texto atual, impossível para a frase falsa; (c) voltar ao texto candidato do P0, que traz de volta a luz linear e a frase da rotação, as duas sem prova. Saem, com a citação de cada uma (GL-27): a frase 6 (silhueta) e a frase da rotação, pela regra de 05/12 de que frase sem teste sai do texto, e a frase 7 (luz linear), porque a ordem da conversão não está provada e a linha 7 do critério manda tirá-la nesse caso. O alcance "alinhado aos eixos" entra como limite, e não como promessa. A silhueta continua no código (valor 4 de `u_textured`), sem promessa pública; se o líder quiser a frase 6 de volta, ela volta numa fatia com o teste dela. Mais exigente: as frases do bloco, da junta e do fator inteiro passam a ser provadas também com todos os níveis reduzidos.
+  - **D-WP1-0294 [desvio; RATIFICADO pelo líder às 22:23]:** a revisão de API do P0 é feita pelo CTO, e não pelo `software-architect`. Opções: (a) o CTO faz a revisão nesta ordem, a escolhida; (b) despachar o `software-architect` antes da r2. Motivo: o texto em revisão é o da 0293, que o CTO fechou, e um revisor a mais só repetiria a decisão. Os dois desvios ficam registrados por extenso: a revisão veio depois do código, quando a ordem original a pedia antes, e quem escreve o texto final é quem o aprova. Mitigação: na revisão r2, o `tech-lead` confere o cabeçalho caractere a caractere contra o bloco do item 1. A ordem dava ao líder também a ratificação da D-WP1-0260 e da 0261; a pergunta das 22:23 não as trazia, e as duas continuam aguardando.
+  - **D-WP1-0295 [foi ao líder pela GL-29; DECIDIDA por ele às 22:23, opção 1]:** os dois limites da linha `clamp(fwidth(t), vec2(1e-5), vec2(1.0))` do sombreador. O CTO decidiu o que era dele: o teto `1.0` é dedução nossa, forçada pela restrição 5 da auditoria, e o `textureGrad` com as derivadas originais é técnica aprendida da leitura, o que a GL-29 permite. Não decidiu o piso `1e-5`: nada do que estava escrito antes do sombreador leva a esse número, o autor do P0 leu um resumo da função do SDL3 antes de escrever a linha, e a linha saiu com os mesmos dois limites dela. Pela GL-29, saída igual à da biblioteca lida quer dizer que não aprendemos nada ou que copiamos, e essa leitura de lei é do líder. Opções: (1) escrever antes do número um critério nosso (o piso só precisa manter `(d - 0.5) / w` finito e não pode mudar pixel que a biblioteca desenhe), do qual sai `1.0 / 65536.0`, exato em binary32 e sem mudar pixel nenhum dos testes, a recomendada; (2) manter `1e-5` como épsilon convencional, com a coincidência declarada; (3) outra forma, dita pelo líder. Em qualquer opção, o sombreador ganha o comentário que declara a leitura (GL-29), e a auditoria ganha a dedução de cada limite. FATO medido neste registro: o commit `33c73d9b` do ramo `w9b-pixelart` (C3, 22:55) tem o título "o piso da largura do pixel_art passa a 1/65536, critério escrito antes (C3)".
+  - **D-WP1-0296 [rotina]:** o vermelho que a GL-20 exige de teste escrito depois do código roda contra o commit de antes do comportamento, numa cópia descartável em subpasta (L-55), e nunca por mutação do código pronto (L-27): o item 3 contra `ed0162d1`, os itens 8, 9 e 10 contra `a1b96c54` com os campos do P2 declarados, e os itens 4 e 5 contra `29e6bc82`.
+  - **D-WP1-0297 [rotina]:** a prova em pixel roda num contêiner igual ao do CI, com o isolamento provado antes por `check_isolation.sh` num contêiner sem montagem; só com rc 0 sobe um segundo contêiner, igual ao primeiro mais o teto de processos desta máquina, que recebe o fixture por `docker cp`. O `run-pixel.sh` sai de uso, porque nunca passaria no `check_isolation.sh`.
+  - **D-WP1-0298 [rotina]:** `tests/atlas_cell_test.cpp` entra na lista de arquivos da r2, porque o descritor do atlas é conferido em `check_atlas_desc` e o teste dele mora ali; nenhum ramo em voo toca esse arquivo.
+
+- **05/12, 22:23 (LÍDER, por AskUserQuestion, duas respostas):**
+  - D-WP1-0295: "Trocar por 1/65536 (Recomendado)". A pergunta dizia que o filtro de pixel art usa um piso de segurança de 0,00001, o mesmo número da SDL3 que o agente leu para estudar, que a regra permite estudar e proíbe copiar, e que nada do que estava escrito antes leva sozinho a esse número. A opção escolhida dizia que o CTO escreve antes o critério que leva ao número, que o número passa a ser 1/65536 e que nenhum pixel testado muda.
+  - D-WP1-0293 e 0294: "Ratificar as duas (Recomendado)". A pergunta: (1) o texto público passa a prometer menos, só para desenho alinhado aos eixos, e saem as frases sem prova (glosa: a sombra da pergunta é a frase 6, da silhueta); (2) a revisão da interface do primeiro passo foi feita pelo próprio CTO, depois do código, e a conferência independente fica com o revisor da última rodada.
+
+- **05/12, 23:19 (CTO, por "Dúvidas com clevel"; o líder tinha ido dormir às 23:07): R2D-FILL-POLYGON, emenda 4 do adendo, o fechamento do P4 depois do recuo** (`.trabalho/w9b/ordem-fill-polygon-p4-custo.md`, linhas 612 a 695). Ramo `w9b-fill-polygon`, na ponta `d58b645b`. FATOS da emenda: o commit `f54626f4` aplicou o recuo da D-WP1-0253, pela regra (a) da D-WP1-0282, com as guardas G3, G4 e G5 verdes (pelo título do commit, o piso de 65536 sai da regra 6, com a tabela de R_max medida); o R_max medido foi de 114854 na H3 v1 e de 98432 na H2 v2, acima do limite de 16384, e de 0 na H1 v1, na H2 v1 e na H1 v2; nenhuma chamada passou da constante 64, e a terceira onda foi usada sem estourar; e o `preci --changed` dava rc 1 pelo clang-tidy (`.trabalho/logs-p4/preci-final4.log`).
+  - **D-WP1-0299:** os achados do clang-tidy, um por um. Conserto real, sem NOLINT, nos dois achados de `clang-analyzer-security.ArrayBound` (`push_split`, em `polygon_pair.cpp:27`, e o laço de `cut_pair`, em `sweep_wave_pairs.cpp:70`): uma guarda de tamanho, inalcançável em entrada válida, porque este código lê dado hostil e a segurança de memória não pode depender só do raciocínio de que há no máximo dois cortes. `NOLINTNEXTLINE` com motivo, no molde que a casa já usa, nos três `misc-const-correctness` (falso positivo: a função escreve pelo ponteiro guardado no `pod_buffer`) e nos `misc-no-recursion` da árvore AA e de `collect_from`, com a constante `k_aa_max_depth = 68` documentada no topo de `sweep_status_tree.hpp` (profundidade de no máximo 2·⌈log2(N+1)⌉, com N < 2^33 pedaços). Nenhum comportamento muda, e nenhum teste muda de asserção. Proibido: NOLINT em outra linha, mudar o `.clang-tidy` e mexer em `tests/*_exceptions.txt`.
+  - **D-WP1-0300:** o que o teste hostil afirma depois do recuo. Asserção, em toda perna do CI: as guardas G1 a G6; status só `ok` ou `too_many_crossings` em toda chamada; toda chamada recusada imprime o motivo interno, que não pode ser vazio; e R > 0 na H3 v1 e na H2 v2, uma desigualdade contra zero que prende que as famílias continuam exercitando o arredondamento. Só impressos, sem asserção: as condições 1, 3 e 4 da 0282 e a tabela de R_max. Congelar os valores medidos (114854 e 98432) como asserção seria teste copiado da implementação, e fica proibido. A condição 5 da 0282 (linhas iguais byte a byte entre as pernas do CI, GL-04) continua com o main. Não afrouxa: o critério que a 0282 escreveu antes previa exatamente isto. Commit próprio, com vermelho e verde: a sabotagem que troca a guarda G2 por R > 0 na H1 v1 fica vermelha.
+  - **D-WP1-0301 (vai ao líder só como informação):** os sorteios da H3 v1 passam a ser avaliados na ordem do texto (`y0`, `y1`, `x0`, `x1`), e isso não muda o que o líder ratificou. FATO: a v1 chamava `next()` duas vezes dentro dos argumentos de uma mesma chamada; em C++ a ordem de avaliação dos argumentos não é especificada, e GCC e MSVC podiam gerar geometrias diferentes, contra a GL-04. Não é troca de família: semente, gerador, faixas e número de arestas são os mesmos; a H3 v1 nunca tinha terminado uma medição antes do conserto; e o recuo não depende dela, porque a H2 v2 e a H1 v2 já o disparam sozinhas.
+  - **D-WP1-0302 (vai ao líder se a medição estourar):** o TIMEOUT em Debug é medido uma vez, sem subir teto nenhum: build Debug local pela fila `pesado`, os testes do polígono pelo `ctest`, e depois os mesmos tempos no log do CI do ramo, nas pernas Debug e `windows`, que são a prova (GL-04). Passa se cada teste ficar no seu TIMEOUT (120 s, e 300 s para o hostil). Se passar de algum, o implementador para e relata, sem subir teto, otimizar por compilação, dividir o teste ou tirar família. Opções já preparadas para o líder, a recomendada primeiro: (1) compilar com otimização, na perna Debug, só os alvos de teste da varredura; (2) subir o TIMEOUT só em Debug; (3) rodar o hostil só nas pernas Release. INFERÊNCIA do CTO: o hostil leva cerca de 110 s em Release e deve passar de 300 s em Debug.
+  - O que a emenda leva ao líder: para decidir, a D-WP1-0302, se a medição estourar, e a D-WP1-0285, que ela dá como pendente; só como informação, o recuo da 0253, a 0301 e o teto de ondas da 0284. Divergência de fonte, sem efeito: a D-WP1-0285 já tinha sido ratificada pelo líder às 21:37 (registro anterior).
+
+- **D-WP1-0303 (CTO, 05/12 23:22, adendo 1 da ordem r2 do pixel art, depois do C1 `fe977868`, do C2 `1570e672` e do C3 `33c73d9b`) [rotina]:** o `preci` do C4 roda com `--changed --since onda-wpng1-png`, a forma que a revisão r1 usou, e exige rc 0 com a varredura não-vazia sobre os arquivos do ramo, porque o seletor escolheu só `tests/parity/draw2d_texture_parity_test.cpp`, que fica fora do banco de compilação do Linux (o alvo só existe sob `if(WIN32)`), e a GL-40 recusou certo; a lacuna é anterior à fatia, fica declarada no relato do C4 e vira o item `TIDY-TEXTURE-PARITY` da tabela, porque um alvo Linux novo em `tests/CMakeLists.txt` seria escopo novo na última rodada, colidiria com o ramo do polígono e mudaria o que o `ctest` roda no hospedeiro (GL-09).
+
+- **05/12, 23:22 (CTO, mesmo adendo): o vermelho do PA5 em `29e6bc82` era esperado.** Nesse commit o sombreador ainda não tinha ramo para o valor 3 de `u_textured`, e a peça `pixel_art` saía sem textura; a célula que compara `pixel_art` com `linear` tinha de reprovar, e isso mostra que ela lê de fato a textura `pixel_art`. Só a previsão da ordem errou. O verde do ramo fecha o C4 (0 de 1468, com `blocks=96`, `seams=144`, `pure=448` e `strict=64`). Nota do main no rascunho: o CTO não sabia que o líder já tinha decidido a 0295.
+
+- **Estado, lido do rascunho até a linha 89 e das duas ordens, em 05/12, às 23:59:**
+  - Pelo líder, às 22:23: a D-WP1-0293 e a 0294 foram ratificadas, e a 0295 foi decidida pela opção 1, o piso de 1/65536 com o critério escrito antes.
+  - Do CTO, por "Dúvidas com clevel": D-WP1-0299 e 0300; a 0301 vai ao líder só como informação; a 0302 vai a ele se a medição em Debug estourar. De rotina: D-WP1-0296, 0297, 0298 e 0303.
+  - O recuo da D-WP1-0253, que ela já previa quando o líder a ratificou às 16:08, entrou em `f54626f4` pela regra (a) da D-WP1-0282 e vai ao líder como informação, junto com o teto de ondas da 0284.
+  - Continua aguardando o líder o que o registro anterior lista; entre essas decisões estão a D-WP1-0260 e a 0261 (PMU), que a ordem r2 também dava à ratificação e que a pergunta das 22:23 não trazia.
+  - Linha nova na tabela de pendências: `TIDY-TEXTURE-PARITY`, com a situação Pendente, para a lacuna da D-WP1-0303.
+
+### Registro de 06/12/2026, madrugada (depois de D-WP1-0303)
+
+Origem: as emendas 5 a 9 do adendo do polígono, `.trabalho/w9b/ordem-fill-polygon-p4-custo.md`, linhas 699 a 927 (D-WP1-0304 e 0305 na emenda 5, e D-WP1-0307 a 0310 nas emendas 6 a 9); a decisão do CTO sobre o CI 47598329647, `.trabalho/wpng1/ci-47598329647-decisao.md` (D-WP1-0306); e as linhas 90 e 91 do rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (lido pela primeira vez entre 01:33 e 01:36, e de novo às 01:42 e às 01:58, sempre com 91 linhas; a última mudança do arquivo é das 01:33). A linha 90 cita o item 9 do pixel art sem dizer o que ele é; para explicá-lo, foi lida também a revisão r2 do pixel art, `.trabalho/w9b/pixelart/revisao-r2.md`. As duas linhas do rascunho aparecem copiadas sem reescrever, entre aspas, dentro da entrada de cada uma (GL-34, emenda de 26/11/2026); o texto fora das aspas é glosa deste registro. A hora de cada decisão do CTO é a do `date` gravado na própria fonte. O que vai marcado como "FATO medido neste registro" saiu do `git log` e do `git show` dos commits citados, em 06/12, entre 01:33 e 01:46. Antes deste registro, o maior número deste diário era D-WP1-0303, e a D-WP1-0304 e a 0305 só apareciam na frase do registro anterior que as deixava para este. Nenhum número de D-WP1-0304 a 0310 existe no `DECISOES_AUTONOMAS.md` de outro ramo local ou de remoto já baixado (19 referências, sem `fetch`; conferido em 06/12, às 01:35).
+
+- **D-WP1-0304 (CTO, 05/12 23:45, emenda 5 do adendo do polígono; o líder dormia desde 23:07) [vai à fila do líder]: o teste hostil do polígono passou do TIMEOUT de 300 s em Debug, e dividi-lo por família não cabe sem afrouxar o critério.** FATOS do relato do main, na emenda: `9904b288` trouxe o lint e as guardas, e `3c56b288` trouxe o hostil da D-WP1-0300, com a sabotagem da G2 vermelha; o hostil levou 61 s em Release, o `polygon_crossings_test` levou 93 s em Debug (o limite é 120 s), e o hostil levou 300,10 s em Debug, acima do TIMEOUT de 300 s; nenhum teto foi subido. Por que não dividir como na varredura do PNG: o critério escrito antes, na D-WP1-0280, item 4, diz *"passou do teto numa perna: PARE e relate. Não aumente o teto, não divida o teste e não tire família."*; o teto de 300 s é do executável inteiro, e partes de 300 s cada multiplicam o orçamento total; no PNG não havia teto para mexer; e a única divisão que não afrouxa, a que reparte os 300 s entre as partes, não resolve, porque o total em Debug já passa de 300 s. Saída sem afrouxar, mandada antes de subir ao líder: medir quanto dos 300 s é conta do próprio teste (a força bruta dos cruzamentos de entrada, a calibração da guarda G4 e a conferência da saída) e, se o peso estivesse ali, otimizar o algoritmo do teste, e só dele; se o Debug coubesse em 300 s, o caso fechava sem o líder. FATO medido neste registro: o `620a7ab1` (05/12 23:50, Refs D-WP1-0304) faz o teste imprimir o tempo de cada fase, e a mensagem dele diz que, em Debug, o próprio teste gasta cerca de 7 s e a varredura do produto gasta o resto. As fontes não dizem se o algoritmo do teste chegou a ser otimizado, e nenhum dos quatro commits seguintes do ramo, até a ponta `ed4db252`, cita a D-WP1-0304; a emenda 9 (01:18) diz que a 0304 continua com o líder, e a linha 91 do rascunho (01:33) a dá como pendente com ele. INFERÊNCIA deste registro, que não está nas fontes: otimizar só a conta do próprio teste ganharia no máximo cerca de 7 s sobre os 300,10 s, e o hostil ficaria perto do teto mesmo na medição local; a prova são os tempos nas pernas do CI (D-WP1-0302), que as fontes não trazem. Opções ao líder, a recomendada primeiro: (1) TIMEOUT de 600 s só para o hostil e só nas pernas Debug, uma linha de CMake, sem perda de prova, com o Release mantido em 300 s e a perna Debug cerca de 5 minutos mais longa; (2) compilar com otimização, na perna Debug, só o alvo do hostil, o que tira desse teste as checagens de Debug do compilador e da biblioteca padrão (no MSVC, é preciso tirar o `/RTC1` desse alvo); (3) rodar o hostil só nas pernas Release, e o modo Debug fica sem as famílias hostis; (4) dividir o hostil por família, 300 s por parte, o que sobe o orçamento total até 5 vezes, em Release e em Debug. A recomendação mudou em relação à D-WP1-0302 (registro anterior), que punha em primeiro lugar compilar com otimização; na 0304, compilar com otimização, agora só no alvo do hostil, é a opção 2, porque enfraquece a prova de Debug. Até a resposta, o ramo segue, porque a regra de mescla já o segura, e o CI do ramo vai mostrar o Debug vermelho no hostil, declarado no relatório, sem exceção em lista nenhuma. **Fila do líder: subir o TIMEOUT em Debug** (a opção 1, recomendada, ou outra das quatro).
+
+- **D-WP1-0305 (CTO, 05/12 23:45, mesma emenda) [não vai ao líder]: a guarda de `push_split` fica sem teste de execução, e o par vermelho e verde dela é o do analisador estático.** FATO da emenda: a guarda é inalcançável por entrada válida, porque `classify_pair` produz no máximo dois cortes por construção; o vermelho que existe é o do `clang-analyzer-security.ArrayBound`, com rc 1 em `.trabalho/logs-p4/preci-final4.log:1128`, e o rc é 0 depois do conserto (`9904b288`). Decisão: aceitar o vermelho estático como o par desta guarda, sem criar seam. Motivos: o que a guarda promete é segurança de memória, e quem a cobra é o portão de análise estática do CI, que roda em toda perna de lint; um seam exigiria tirar `push_split` do espaço de nomes anônimo e expor uma unidade só para exercitar um ramo que nenhuma entrada alcança, o que é mais superfície que prova; e a régua da L-35 diz que uma checagem não pode custar mais que a mudança que ela confere. Condição: a linha da D-WP1-0299 na tabela frase a teste de `docs/auditoria-api-fill-polygon.md` cita como prova o portão (`clang-tidy`, regra `clang-analyzer-security.ArrayBound`) e o caminho do log, e não um teste de execução. A mesma decisão vale para a guarda do laço de `cut_pair` (`sweep_wave_pairs.cpp:70`). **Fila do líder: nada.** A emenda não a põe na lista do que leva a ele.
+
+- **D-WP1-0306 (CTO, 06/12 00:08; o líder dormia, e o modo autônomo do projeto estava ligado até 06/12 14:14, com os escopos `push` e `clean`) [a falha 1 vai à fila do líder]: as três falhas do CI 47598329647, no ramo `onda-wpng1-png`, na ponta `2de78415`.** Nenhuma é reexecutada (decisão do CTO): o `rerun_guard` recusa a falha 3, que cai no build, depois do marco `prep`, e recusa também os jobs cancelados em cascata.
+  - **Falha 1, o job MinGW no Fedora: vai ao líder.** FATOS medidos pelo CTO entre 00:03 e 00:05: a trava de versões pede `selinux-policy` e `selinux-policy-targeted` 45.27-1, e essa versão não existe mais em nenhuma fonte oficial do Fedora 45 (releases, updates e updates-archive); das 842 entradas de `tools/ci/env/lock/fedora.versionlock.toml`, só essas duas e o `openh264` 2.6.0-3 (já conhecido e inerte, tratado na emenda de 04/12) sumiram; hoje existem 45.23-1, 45.24-1 e 45.28-1, esta em updates; o updates-archive foi gerado pela última vez em 19/11/2026, às 21:23 UTC; o Koji ainda serve os dois pacotes da 45.27-1; só o job MinGW quebrou; e o mesmo aconteceu em 04/12, quando a trava subiu de 45.26 para 45.27. INFERÊNCIA do CTO: se o updates-archive continuar parado, esperar não traz a 45.27 de volta, e a falha repete em toda rodada. Conclusão do CTO: com as fontes que o CI usa hoje, nenhum conserto mantém as versões; os dois caminhos que as mantêm mexem no CI no meio da onda, e subir a versão quebra a trava fixa da GL-04, como em 04/12; os três são do líder (LEI DAS LEIS e precedente de 04/12), e a flag autônoma, com os escopos `push` e `clean`, não os cobre. Opções, a recomendada primeiro: (1) subir só as duas travas, de 45.27-1 para 45.28-1, no formato da emenda de 04/12, com o resto da trava igual byte a byte, tocando `tools/ci/env/lock/fedora.versionlock.toml`, a GL-04 do `GODS_LAWS.md` (com o verbatim do líder) e este diário, e com o implementador conferindo `tools/ci/wave-manifest/` antes do envio; contra: é a segunda quebra em dois dias, e a 45.28 também pode sumir; (2) manter a 45.27 buscando os pacotes no Koji, que é fonte de pacote nova no meio da onda (GL-32) e antecipa em parte a D-WP1-0056, e, por inferência do CTO, não medida, o Koji não é espelho de distribuição e pode apagar build antigo; (3) antecipar a D-WP1-0056 inteira, com a trava guardando cópia própria dos pacotes, como a do CachyOS, o que resolve de vez, mas é o maior dos três caminhos e é item de processo que o líder pôs para a troca de onda; (4) esperar, o que, por inferência, não resolve. Prova exigida em qualquer opção: aplicar a trava nova num contêiner `fedora:45` com o mesmo digest do CI e resolver, sem nenhum `Problem`, a lista do job MinGW e os estágios builder e final de `tests/container/Containerfile`, pela fila `pesado`; o CI verde na rodada seguinte fecha. Até a resposta, o job MinGW fica vermelho; ele roda fora das matrizes e não cancela as pernas do Windows nem as do Linux.
+  - **Falha 2, o Arch compartilhado: passageira, e não vai ao líder.** O espelho archive.archlinux.org ficou lento (`Operation too slow`) no preparo. A próxima rodada repete o preparo, e, se a falha voltar, passa a ser tratada como real (GL-04, 24/09).
+  - **Falha 3, o Windows Debug: defeito real do nosso CMake, consertado por decisão técnica do CTO, e não vai ao líder.** FATOS: todos os exemplos vão para a mesma pasta, `<build>/examples/bin`; cada um dos quatro tem um `POST_BUILD` que copia a mesma `glintfx.dll` para lá, sem ordem entre eles, e a cópia do `first_window` falhou com *"Error copying file (if different)"*; é a mesma falha do CI 38171206274, consertada em `cd3d9869` (WIN-DLL-COPY-RACE) só para os testes. Decisão: em `cmake/GlintfxExamples.cmake`, e só nele, cada exemplo passa a depender do anterior por `add_dependencies`, numa ordem fixa; fora da árvore e no Linux, nada muda. Descartados: reaproveitar `glintfx_copy_runtime_dlls_after_build`, que recusa alvo com `RUNTIME_OUTPUT_DIRECTORY` próprio, exige `BUILD_SHARED_LIBS` e só existe com `GLINTFX_BUILD_TESTS` ligado; e mudar os `CMakeLists.txt` dos exemplos, que são código de leitura do consumidor. FATO medido neste registro: o conserto é o `4493f164` (06/12 00:30, Refs D-WP1-0306, WIN-EXAMPLE-DLL-COPY-RACE e CI 47598329647), mesclado em `onda-wpng1-png` por `9d374b89`. O mesmo commit acrescentou ao `TODO.md` a linha `WIN-EXAMPLE-DLL-COPY-RACE`, com a situação "Pendente verificação"; a fonte dava essa linha ao main e proibia o implementador de tocar o `TODO.md`. Este registro não acrescenta linha à tabela. A prova final que a fonte pede, os jobs "Windows - Debug" e "Windows - compartilhado" verdes no servidor, não está nas fontes deste registro.
+  - **Fila do líder: a trava do selinux** (a falha 1: subir as duas travas de 45.27-1 para 45.28-1, a opção recomendada, ou outra das quatro). Das falhas 2 e 3: nada.
+
+- **06/12, 00:17 (main): o item 9 do pixel art ficou pronto num ramo próprio e espera o líder, sem merge.** Linha 90 do rascunho, sem reescrever: *"06/12 00:17: pixel art item 9, opção (a), pronta no ramo w9b-pixelart-item9 625b4bff (só tests/renderer_2d_impl_test.cpp; sabotagem S2: rc=8 com ela, rc=0 sem ela; preci 0). Espera a decisão do líder, sem merge."* O que é o item 9, pela revisão r2, a última (GL-12): ela reprovou o ramo `w9b-pixelart` só por ele. O salto de peça para lote do triângulo com `pixel_art` (`gl_frame_output.cpp:77`) não tinha teste nenhum, e a sabotagem S2, que troca o modo desse salto por `false`, passou verde; fechar o item exige tocar `tests/renderer_2d_impl_test.cpp`, que a ordem proibia, e por isso é escopo novo, que cabe ao líder (GL-10). Opções da revisão, a recomendada primeiro: (1) abrir nesse arquivo um caso que desenhe um triângulo com `pixel_art` e prove que o modo chega ao lote; (2) tirar da promessa pública o triângulo com `pixel_art`, com a frase e a prova ajustadas, o que, pela revisão, só vale se a promessa não cobrir triângulo. A revisão pede também que saia a linha 5 do cabeçalho da auditoria, a ressalva do item 7. FATO medido neste registro: o `625b4bff` (06/12 00:16) muda só `tests/renderer_2d_impl_test.cpp`, com 28 linhas acrescentadas, e a mensagem dele diz que o teste novo desenha só triângulos e confere, na placa de vídeo falsa do teste, que `u_textured` vale 3, sem mudar nenhuma linha da biblioteca. INFERÊNCIA deste registro: a opção (a) do rascunho é a opção 1 da revisão, porque o commit muda só o arquivo que ela nomeia. O rascunho não diz quem mandou preparar o caso antes da decisão do líder. **Fila do líder: o item 9 do pixel art** (aceitar o escopo novo e o caso do `625b4bff`, ou tirar o triângulo da promessa).
+
+- **D-WP1-0307 (CTO, 06/12 00:35, emenda 6 do adendo do polígono) [não vai ao líder]: cada aviso do cppcheck no `preci --changed` do polígono tem um tratamento, e só três linhas ganham supressão.** FATO reproduzido pelo CTO na árvore `.trabalho/w9b/fill/tree`, com as mesmas opções do `run_cppcheck_batch` (`tools/preci.sh:868-874`): `uninitMemberVarNoCtor` em `polygon_crossings.cpp:115`, `sweep_wave_band.hpp:19`, `sweep_wave.cpp:21`, `sweep_status_tree.cpp:17` e `tests/polygon_crossings_hostile_test.cpp:299-301`; `passedByValue` em `crossing_order.cpp:107` e em `tests/crossing_order_test.cpp:74` e `:87`; e `sweep_wave_order.cpp:13`, já consertado na árvore, sem commit. Precedente da casa: membro sem inicializador se conserta com inicializador de membro (`src/core/err_code.cpp:15-18` e `src/core/log/event_data.hpp:24-27`), e `passedByValue` só se suprime em tipo de valor público. Decisão: conserto real em `erase_job::order` (`status_order order{};`), em `fcrossing` (parâmetros por `const fpt &`, numa função interna, sem efeito de ABI), em `sweep_wave_order.cpp:13`, em `tests/crossing_order_test.cpp:74` e `:87` (`const gltfx_vec2_world &`) e no hostil (inicializadores de membro); supressão justificada, uma por membro, só em `wave_chain::allocator`, `band_query::allocator` e `wave_run::allocator`, que são referências ao alocador. O porquê da supressão: nesses membros, um inicializador padrão trocaria um erro de compilação por um defeito calado, porque um ponto de construção que esquecesse o alocador do chamador passaria a compilar com o alocador global, e a falha de memória armada nos testes deixaria de passar por ali sem ninguém ver. Achado novo nos mesmos arquivos recebe o tratamento da classe dele, e classe diferente dessas três faz o implementador parar e relatar. Proibido: supressão em qualquer outra linha, `--suppress` na linha de comando, mudar `tools/preci.sh` e linha nova em `tests/*_exceptions.txt`. FATO medido neste registro: entrou em `c733eeb5` e, nos testes, em `8e011cc9` (Refs D-WP1-0299 e D-WP1-0307); a mensagem do `f73b29e9` diz que ele levou as supressões de `polygon_crossings.cpp` e de `sweep_wave.cpp`. **Fila do líder: nada.** Pela emenda, não toca lei, permissão nem API pública.
+
+- **D-WP1-0308 (CTO, 06/12 00:46, emenda 7) [não vai ao líder]: o portão de alocação em função `noexcept` (estágio 5d do `preci`) acusava `renderer_2d_impl::create()` por causa de um nome, e o conserto é renomear o identificador que o ramo trouxe.** FATO medido pelo CTO na árvore, sem editar nada: `check_noexcept_alloc.py` termina com rc 1 e uma linha só, que acusa `create()` (`renderer_2d_impl.cpp:52`) de ser `noexcept` e alocar sem `try` eficaz, pelo `impl->pieces.reserve(room)` da linha 66; o portão resolve o receptor pelo nome (`receiver_is_project_noexcept`, `check_noexcept_alloc.py:1051`) e só absolve quando todo tipo declarado com o nome `pieces`, na árvore inteira, tem `reserve` `noexcept`; na base `feb1da1c`, esses tipos eram `piece_list`, `draw2d::piece_list` e `std::size_t`, e o ramo acrescentou `pod_buffer<polygon_piece>`, que não tem `reserve`. Diagnóstico: a alocação acusada não existe, nenhuma linha de `create()` mudou, e o defeito vem do nome no ramo. Decisão: renomear para `swept_pieces` todo `pieces` de tipo `pod_buffer<polygon_piece>` (o nome novo não existia: `git grep -w swept_pieces` dava zero linhas), sem mudar lógica nem ABI, porque tudo é interno de `src/draw2d/`, e sem tocar o `pieces` do `renderer_2d_impl` nem os de tipo `std::size_t`. Rejeitados: uma linha em `tests/noexcept_alloc_exceptions.txt`, que a ordem original proíbe, e ensinar o portão a resolver o tipo pelo escopo, que é mudança de ferramenta fora da fatia, porque o portão falha fechado por nome de propósito (D-B4-3). Efeito que dura: no P8, quando o `renderer_2d_impl` chamar a triangulação, o portão continua resolvendo `pieces` só para o `piece_list`. Vermelho: o do portão, em `.trabalho/tmp/nxa-tree.txt`; verde: rc 0 depois do renome. FATO medido neste registro: entrou em `f73b29e9` (Refs D-WP1-0308). **Fila do líder: nada.** Pela emenda, não toca lei, permissão nem API pública.
+
+- **D-WP1-0309 (CTO, 06/12 01:01, emenda 8) [não vai ao líder]: as duas falhas do estágio 6 do `preci`, consertadas na origem.** (a) O `draw2d_include_direction_test` apontava `src/draw2d/polygon_scan.cpp`, um arquivo que já tinha saído do build e ficado sem objeto: FATO, o `polygon_scan.hpp` ainda era incluído por `polygon_rebuild.hpp:6` e por `sweep_wave_result.hpp:8`, e o único tipo dele ainda em uso era o `split_event`. Decisão: mover o `split_event` para `polygon_rebuild.hpp`, que o consome, trocar o `#include` de `sweep_wave_result.hpp` e tirar `polygon_scan.cpp` e `polygon_scan.hpp` com `git rm`; para esses dois arquivos fica revogada a proibição de `rm` em `src/` da retomada, porque é remoção pelo índice e o conteúdo fica no histórico (L-53). (b) O `python_unbuffered_test` acusava 8 testes do ramo sem `PYTHONUNBUFFERED=1`: FATO, o `ENVIRONMENT` vem do laço do fim de `tests/CMakeLists.txt`, que tem de ficar depois do último `add_test()`, e os blocos do ramo tinham sido postos depois dele. Decisão: mover esses blocos para antes do laço, sem escrever o `ENVIRONMENT` à mão em cada teste, o que duplicaria o laço. Pronto quando nenhuma linha de `src`, `tests`, `cmake` e do `CMakeLists.txt` da raiz cita mais o `polygon_scan`, os dois portões ficam verdes, `ctest -N` lista o mesmo número de testes de antes e o laço continua sendo o último bloco que chama `add_test`. Proibido mudar o laço, os dois portões e qualquer lista de exceção. FATO medido neste registro: entrou em `ed4db252` (Refs D-WP1-0309 e D-WP1-0310). **Fila do líder: nada.**
+
+- **D-WP1-0310 (CTO, 06/12 01:18, emenda 9) [não vai ao líder]: o teste hostil do polígono passa a declarar o trinco `RESOURCE_LOCK glintfx_nested_build`, porque passou da régua de 40 s.** FATO: a régua está em `tests/tools/ctest_aggregate.py:58` (`HEAVY_LIMIT_S = 40.0`) e `:175-191`, e todo teste que passa de 40 s tem de declarar esse trinco ou `PROCESSORS` maior que 1; o precedente é o `png_hostile_sweep_test` (`tests/CMakeLists.txt:3928-3930`), outra varredura hostil de uma thread só, com 57,5 s em Release e o trinco declarado; o `polygon_crossings_hostile_test` mediu 59,0 s em Release, sem nenhuma das duas propriedades. Decisão: o trinco, no molde da linha 3930, com um comentário de uma linha que cita a medida. Por que não `PROCESSORS`: o teste roda numa thread só, e reservar núcleos que ele não usa faria a propriedade mentir para passar na régua. Não afrouxa: asserção, família, régua e TIMEOUT ficam como estão (os 300 s ficam, e a D-WP1-0304 continua com o líder), e o `MEASURED_HEAVY` de `tests/tools/check_ctest_parallel_policy.py` não é tocado, como no precedente do PNG. Outro teste do ramo acima de 40 s recebe o mesmo tratamento, sem voltar ao CTO. FATO medido neste registro: entrou em `ed4db252`. **Fila do líder: nada.**
+
+- **06/12, 01:33 (main): o P4 do polígono deu `preci` com rc 0, e falta a D-WP1-0304 com o líder, antes da revisão da fatia.** Linha 91 do rascunho, sem reescrever: *"06/12 01:33: polígono P4 com preci rc 0. Commits 8e011cc9, c733eeb5, f73b29e9 e ed4db252, por cima de 620a7ab1. Decisões do CTO D-WP1-0304 a 0310 (Emendas 5 a 9) ainda não foram ao diário. Falta: a 0304 (TIMEOUT em Debug) com o líder, depois a revisão da fatia."* FATO medido neste registro: os quatro commits estão no ramo `w9b-fill-polygon`, todos de 06/12, entre 01:32 e 01:33, e as linhas de referência deles citam a D-WP1-0299 e a 0307 (`8e011cc9`), a 0307 (`c733eeb5`), a 0308 (`f73b29e9`) e a 0309 e a 0310 (`ed4db252`). As D-WP1-0304 a 0310 entram neste registro. **Fila do líder: a D-WP1-0304, a mesma da entrada dela.**
+
+- **Estado, lido das fontes acima em 06/12, às 01:44:**
+  - Fila do líder, deste registro: subir o TIMEOUT do hostil do polígono em Debug (D-WP1-0304; a recomendada é a opção 1, 600 s só para o hostil, só nas pernas Debug); a trava do selinux (falha 1 da D-WP1-0306; a recomendada é a opção 1, as duas travas de 45.27-1 para 45.28-1); e o item 9 do pixel art (`625b4bff`, no ramo `w9b-pixelart-item9`, sem merge; a revisão recomenda a opção 1, o caso novo no teste).
+  - Ficaram com o CTO, sem ir à fila: D-WP1-0305, 0307, 0308, 0309 e 0310, e as falhas 2 e 3 da D-WP1-0306. As fontes não mostram resposta do líder a nenhuma das sete decisões deste registro, e as que ficaram com o CTO esperam a confirmação retroativa dele, como as dos registros anteriores (GL-34).
+  - Só como informação, a emenda 5 repete o que já está registrado acima: o recuo da D-WP1-0253, a D-WP1-0301 e o teto de ondas da D-WP1-0284.
+  - Continua aguardando o líder o que os registros anteriores listam.
+  - Tabela de pendências: este registro não muda o `TODO.md`. A linha `WIN-EXAMPLE-DLL-COPY-RACE` já tinha entrado pelo `4493f164`.
+
+### Resposta do líder à falha 1 da D-WP1-0306: trava do selinux sobe de 45.27-1 para 45.28-1 (06/12/2026, 05:14)
+
+- **Decisão:** a D-WP1-0306 (CTO, 06/12 00:08), na sua falha 1, o job MinGW no Fedora. O líder respondeu por `AskUserQuestion` às 05:12 de 06/12/2026, verbatim: *"Subir para 45.28 (Recomendado)"*. É a opção recomendada no registro da madrugada (`.trabalho/wpng1/decisoes-lider-0904b.md`, linha 94). A resposta do líder não ganha número novo: é a mesma D-WP1-0306.
+- **Aplicação:** `tools/ci/env/lock/fedora.versionlock.toml`, só as entradas `selinux-policy` e `selinux-policy-targeted`, de `45.27-1.fc45` para `45.28-1.fc45`. O resto da trava fica igual. Emenda na GL-04 do `GODS_LAWS.md`, no molde da emenda de 04/12/2026.
+- **Wave-manifest:** o caminho certo é `tools/ci/wave-manifest/` (o caminho `.trabalho/wpng1/wave-manifest/` que a ordem citava não existe). Conferido: nenhum dos seis manifestos cita `selinux` (`git grep`), então nenhum muda.
+- **Prova:** a resolução no contêiner `fedora:45` com o digest do CI não foi rodada nesta entrega. A prova é a rodada do CI no servidor, com o job MinGW verde.
+- **Fora desta decisão:** a falha 2 (espelho do Arch, passageira) e a falha 3 (`WIN-EXAMPLE-DLL-COPY-RACE`, conserto `4493f164`) não mudam. A cópia própria da trava (D-WP1-0056) segue para a troca de onda.
+- **Risco declarado:** a 45.28-1 pode sair do mirror como a 45.27-1 saiu; se isso acontecer, volta ao líder.
+
+### Resposta do líder à D-WP1-0304: TIMEOUT do teste hostil do polígono em Debug (06/12/2026, 05:12)
+
+- **Decisão:** a D-WP1-0304 (CTO, 05/12 23:45, emenda 5 do adendo do polígono) pediu ao líder a decisão sobre o TIMEOUT do teste hostil em Debug. O líder respondeu por `AskUserQuestion` às 05:12 de 06/12/2026, verbatim: *"600 s só em depuração (Recomendado)"*. É a opção 1 da D-WP1-0304: TIMEOUT de 600 s só para o hostil e só nas pernas Debug, com o Release mantido em 300 s.
+- **Aplicação:** nenhuma neste registro. Este registro não muda `tests/CMakeLists.txt` nem o `TODO.md`; a linha de CMake fica para a fatia que a mexer.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha 95, entrada "06/12 05:12".
+
+### Resposta do líder ao item 9 do pixel art: liberar o teste em `tests/renderer_2d_impl_test.cpp` (06/12/2026, 05:12)
+
+- **Decisão:** o item 9 do pixel art não tem número D-WP1 no diário. É o motivo da revisão r2 do pixel art (`.trabalho/w9b/pixelart/revisao-r2.md`, GL-12), levado ao líder por GL-10. O líder respondeu por `AskUserQuestion` às 05:12 de 06/12/2026, verbatim: *"Liberar o teste (Recomendado)"*. A opção aceita é a 1 da revisão: um caso novo em `tests/renderer_2d_impl_test.cpp` que desenha um triângulo com `pixel_art` e prova que o modo chega ao lote.
+- **Aplicação:** o rascunho do main lê a resposta como ordem de mesclar o `625b4bff` (ramo `w9b-pixelart-item9`), que muda só o arquivo de teste citado. Este registro não faz a mescla.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha 93, entrada "06/12 05:12".
+
+### Resposta do líder às D-WP1-0255, 0256 e 0257 e ao desvio da D-WP1-0289: ratificados (06/12/2026, 05:12)
+
+- **Decisão:** as quatro pendências estavam no lote de ratificação da energia. D-WP1-0255 (executar a linha de power saver sobre a D-W7D-06 ainda não ratificada), D-WP1-0256 (forma pública `power_saver`), D-WP1-0257 (regra do preset) e o desvio da D-WP1-0289 (autor e revisor do texto são o mesmo, o CTO; a revisão independente da rodada 2 aprovou às 23:12). O líder respondeu por `AskUserQuestion` às 05:12 de 06/12/2026, verbatim, para as quatro: *"Ratificar (Recomendado)"*.
+- **Limite:** a 0255 depende da D-W7D-06, que não está no rascunho desta resposta. Este registro não a ratifica.
+- **Aplicação:** nenhuma neste registro.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha 96, entrada "06/12 05:12".
+
+## 06/12/2026 - 09:14 | Duas decisões do líder sobre o Linux: o áudio só pelo PipeWire (D-WP1-0311) e o controle lido direto do kernel, só com a janela em foco (D-WP1-0312)
+
+Origem: as linhas 112 a 115 e a linha 117 do rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (lido em 06/12, antes das 09:14, com 117 linhas), copiadas abaixo sem reescrever, e as duas ordens de serviço que o main passou a este registro em 06/12: a primeira, com os verbatim do áudio e a nota sobre o OBS; a segunda, com o verbatim do controle e o contexto da pergunta. O texto entre aspas é do líder, byte a byte; o resto é glosa deste registro. A linha 116 do rascunho, sobre retomar os sete agentes parados, é outro assunto e não entra aqui. Antes de numerar, a maior marca D-WP1 nos ramos locais, nos remotos (os cinco de `git ls-remote --heads origin`, com as mesmas pontas dos já baixados), nas mensagens de commit desde 26/11 e nos textos de `.trabalho/` era a D-WP1-0310, contando também o fim das faixas do tipo "D-WP1-0304 a 0310". A conferência foi feita duas vezes em 06/12, a segunda logo antes das 09:14.
+
+Linhas 112 a 115 e 117 do rascunho, sem reescrever:
+
+```text
+- 06/12 08:50 a 06/12 08:56, áudio no Linux (emenda à GL-36 decisão 2, ESCOPO §7.2), texto exato do líder:
+  - ordem: "A onda de audio no GlintFx será apenas ligada ao pipewire";
+  - depois de argumentado contra (máquina sem PipeWire fica muda): "Pensei que pipewire fosse camada acima de alsa"; e então "Audio Hardware > alsa > pipeware > glintfx";
+  - confirmação da quebra por AskUserQuestion: "Confirmo". Revoga "ALSA agora, PipeWire depois": a biblioteca fala só com o PipeWire; sem PipeWire rodando, avisa e fica sem som.
+- 06/12 09:05, controle de jogo, texto exato do líder: "Direto, com foco, compositor depois (Recomendado)" (antes: "Entao adicione a camada do compositor" e "Voce que disse que para o wayland o compositor é o único caminho legítimo"; esclarecido que o sistema abre o controle ao usuário sentado e fecha o teclado).
+```
+
+### D-WP1-0311 - Ordem do líder: no Linux, o áudio fala só com o PipeWire; revogada a decisão 2 de 23/08/2026 (06/12/2026, 08:50 a 08:56)
+
+- **Quem decidiu:** o líder. Não é decisão autônoma nem do CTO; o número existe para rastreio.
+- **A ordem, às 08:50, verbatim:** *"A onda de audio no GlintFx será apenas ligada ao pipewire"*.
+- **O argumento contra, do main, pela LEI DAS LEIS:** a ordem quebra a decisão 2 de 23/08/2026 (GL-36.2, "ALSA agora, PipeWire depois"), e numa máquina sem PipeWire rodando o jogo do consumidor fica mudo.
+- **As respostas do líder, verbatim:** *"Pensei que pipewire fosse camada acima de alsa"*; e, depois de explicado, *"Audio Hardware > alsa > pipeware > glintfx"*. "pipeware", no original, é o PipeWire.
+- **A confirmação da quebra, por `AskUserQuestion`, às 08:56, verbatim:** *"Confirmo"*.
+- **O efeito, na redação do main:** no Linux, a biblioteca fala só com o PipeWire, e o PipeWire fala com o ALSA. Não há caminho ALSA direto na biblioteca. Numa máquina sem PipeWire rodando, a abertura do áudio falha com erro claro e a biblioteca não toca som. Isso fica declarado ao consumidor como requisito de sistema.
+- **Divergência de redação entre as fontes, sem efeito na decisão:** a linha 115 do rascunho diz que, sem PipeWire rodando, a biblioteca "avisa e fica sem som"; a ordem de serviço diz que a abertura do áudio falha com erro claro. O cânone segue a ordem de serviço. Como o erro chega ao consumidor fica para o desenho da API.
+- **Onde ficou escrito:** `ESCOPO.md` §7, decisão 2, reescrita no lugar; a GL-36 do `GODS_LAWS.md`, com uma nota de emenda; a frase sobre o áudio no Linux em `docs/decisoes-fundacao.md`; e a célula Descrição Técnica da linha `AUD-BACKEND` do `TODO.md`. Nessa célula entrou também a nota do main sobre o nome da aplicação no fluxo de áudio, para programas de transmissão como o OBS mostrarem o som do jogo separado; ela está marcada como nota do main, a confirmar no desenho da API, e não é ordem do líder.
+- **Desvio da ordem de serviço, declarado:** a ordem pedia manter no `ESCOPO.md` o texto antigo da decisão 2, marcado como revogado. A L-67 global manda apagar o que o líder revoga, sem bloco de histórico, e ordem de agente não afrouxa lei do líder. O texto de 23/08/2026 saiu do `ESCOPO.md` e da linha `AUD-BACKEND`, e ficaram só o título e a data da decisão revogada. Quem precisar dele o lê no `ESCOPO.md` do commit `b0bdb762`, linha 898. Mantê-lo seria quebrar a L-67, o que só o líder pode confirmar.
+- **Custo de reverter, hoje:** só documento. A linha `AUD-BACKEND` está Pendente, e não existe código de áudio em `src/` nem em `include/` (busca por PipeWire e ALSA em 06/12: só um comentário de um cabeçalho de log). Depois de uma versão publicada com áudio, o requisito de sistema vira promessa ao consumidor.
+- **Menções que ficaram como estão, porque nenhuma diz o que a biblioteca faz com o áudio:** `TODO.md`, linha 40 (a história das decisões abertas até 23/08) e linha 120 (as opções levadas ao líder em 23/08); a linha 2758 deste diário (o PipeWire entre as bibliotecas lidas para o registro de log); `docs/ferramentas-de-apoio-aos-testes.md`, linha 223 (captura de tela por PipeWire nos testes); `include/glintfx/core/log/value.hpp`, linha 18 (comentário); e os nomes de pacote da trava do Fedora em `tools/ci/env/lock/fedora.versionlock.toml`. Fica para o main: a linha da GL-36 no índice de gatilhos do `CLAUDE.md` ainda diz "as quatro decisões de escopo de 23/08".
+- **GL-37:** a ideia não é do Gus Dragon, e a linha `AUD-BACKEND` tem prioridade Média e WSJF 5.33; se o aviso a ele cabe é conferência do main. Este registro não manda nada pelo bus.
+
+### D-WP1-0312 - Decisão do líder: no Linux, o controle é lido direto do kernel só com a janela em foco, e o protocolo do compositor entra depois (06/12/2026, 09:05)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 09:05, verbatim: *"Direto, com foco, compositor depois (Recomendado)"*. Não é decisão autônoma; o número existe para rastreio.
+- **A pergunta:** se o controle devia passar pelo compositor. Antes da resposta, pela linha 117 do rascunho, o líder escreveu, verbatim: *"Entao adicione a camada do compositor"* e *"Voce que disse que para o wayland o compositor é o único caminho legítimo"*.
+- **O contexto, pela pesquisa do main, como ele o passou a este registro:** não existe protocolo Wayland de controle aceito nem suportado; existe só a proposta `game-controller-v1`, no merge request 244 do `wayland-protocols`, ainda aberta. O sistema dá ao usuário sentado na máquina acesso ao controle pelo `uaccess` do systemd, o mesmo caminho do SDL e do Steam, e nega o acesso direto ao teclado. FATO conferido por este registro, por busca na web em 06/12: o merge request 244 do `wayland-protocols` existe, com o título "game-controller-v1: new protocol". O estado dele não foi conferido, porque a página pede verificação contra robôs.
+- **O que entra, como complemento da decisão 3, que continua valendo:** o controle é lido direto do kernel só enquanto a janela do jogo tem foco; sem foco, os eventos são descartados e o estado volta a neutro. Quando um protocolo de controle do compositor existir e for suportado pelos compositores dos sistemas da GL-04, ele vira o caminho principal, e a leitura direta fica de reserva.
+- **Onde ficou escrito:** `ESCOPO.md` §7, decisão 3, com o complemento datado; a GL-36 do `GODS_LAWS.md`, com uma nota; e a célula Descrição Técnica da linha `GP-EVDEV` do `TODO.md`. Nela, o descarte sem foco virou critério de pronto, com a prova escrita: um teste de seam com foco simulado, sobre o stream gravado, que confere quatro coisas (com foco, os eventos chegam; ao perder o foco, o estado vira neutro; sem foco, nada chega; com o foco de volta, chegam só os eventos posteriores, nenhum dos descartados). "Neutro" ficou escrito como nenhum botão apertado e eixos em repouso; essa leitura é deste registro.
+- **Nota para o main, INFERÊNCIA deste registro, não decidida:** a GL-04 exige comportamento igual em todo sistema. Se o descarte sem foco e a volta ao neutro valem também no Windows, a linha `WIN-GAMEPAD`, que anda junto da `GP-EVDEV`, pede o mesmo critério de pronto. Este registro não a tocou.
+- **Custo de reverter, hoje:** só documento. A linha `GP-EVDEV` está Pendente, e não existe código de controle em `src/` nem em `include/` (busca em 06/12: só comentários).
+- **GL-37:** como na D-WP1-0311, é conferência do main; a linha `GP-EVDEV` tem prioridade Média e WSJF 5.33.
+
+### D-WP1-0354 - Desvio da GL-20 na N5b-2: casos B3, B4, B5 e B8 verdes na primeira execução (08/12/2026)
+
+- **Fato:** os casos B3 (textura liberada), B4 (canto fora do alcance sob rotação de 45°), B5 (65537 ladrilhos sob a mesma rotação) e B8 (campos comuns de fill_center iguais aos de draw_texture()) passaram na primeira execução. O comportamento já estava no código da N5b-1, então não houve vermelho observado antes do verde desses quatro casos.
+- **Prova substituta, com dois rc:** sabotagens em `src/draw2d/renderer_2d_impl_nine_patch.cpp`, cada uma com o teste reprovando (ctest rc 8): (i) B4 sem a conferência do alcance, com `&& false` (a forma sem `&& false` reprova a compilação sob `-Werror`, rc 1, e foi refeita); (ii) B4 conferindo só o primeiro canto; (iii) B5 com o alcance conferido antes da contagem; (iv) B3 com o dono lido antes do nulo (morte por ponteiro nulo); (v) B8 com o limite de espessura deslocado para 0,999. A cópia restaurada foi conferida com `cmp`: idêntica nas cinco; a suíte voltou verde.
+- **Decisão:** registrado como guarda verde com morte por sabotagem, não como vermelho-primeiro. O caso B4 (ii) foi usado como sabotagem da errata do CTO.
+- **Quem decide:** o coordenador e o CTO.
+- **Referências:** R2D-NINEPATCH N5b-2, D-WP1-0350, GL-20 (`GODS_LAWS.md`).
+
+### D-WP1-0355 - P-16: quadro sem ladrilho saía do relatório; corrigido, com o vermelho observado (08/12/2026)
+
+- **Fato:** o caso do quadro nos padrões (P-16) reprovou antes da correção, com `pieces_submitted` igual a 0 (`renderer_2d_impl_test`, rc 8). O interior retornava antes de contar um quadro sem ladrilho, e a soma de peças do relatório deixava de fechar. O texto aprovado do P-16 diz que ele é contado uma vez como desenhado e não envia nada.
+- **Correção:** o quadro sem ladrilho é contado com `piece_drawn()` e não envia vértice nem desenho. Depois da correção, a suíte do renderer está verde (rc 0).
+- **Decisão:** a correção segue o texto aprovado, não é escolha nova.
+- **Quem decide:** o coordenador e o CTO.
+- **Referências:** R2D-NINEPATCH N5b-2, P-16, D-WP1-0354.
+
+### D-WP1-0356 - Dúvidas levadas ao CTO na N5b-2 (08/12/2026)
+
+- **(a) P-19:** a ordem e o B13 dizem que a linha cita os dois testes (`nine_patch_check_test` e `renderer_2d_impl_test`). A auditoria só traz texto aprovado para o primeiro. Entrou só a linha aprovada; a citação de `renderer_2d_impl_test` espera o CTO.
+- **(b) B3 (x56, liberada e de outro desenhador):** no interior, uma textura liberada chega como ponteiro nulo, e a recusa dela é `texture_not_open` antes de qualquer comparação de dono. A combinação "liberada e de outro" só existe no oráculo puro da N4. Testado: nulo num desenhador dá `texture_not_open`, e textura viva de outro desenhador dá `texture_other_renderer`, no mesmo quadro.
+- **Quem decide:** o CTO.
+- **Referências:** R2D-NINEPATCH N5b-2, B3, B13, P-19.
+
+### D-WP1-0352 - Ratificação do K2-N5a pelo líder (08/12/2026, 07:45)
+
+- **Fato:** o líder ratificou o K2-N5a às 07:45 de 08/12/2026, com a palavra "Ratifico", transmitida pelo coordenador. Os polígonos (fill_polygon) já estão no main (c7fb82d1).
+- **Decisão:** a N5b-2 abre sobre o ramo `w9b-ninepatch` depois do merge do `origin/main` (commit de merge 266e364a), que incorpora os polígonos e a ratificação.
+- **Quem decide:** o líder, por ratificação; coordenador registra.
+- **Referências:** R2D-NINEPATCH, N5a (K2), N5b-2.
+
+### D-WP1-0353 - Desvio do commit 3d49df86 (N5b-1): as linhas Proved by na fachada (08/12/2026)
+
+- **Fato:** o commit 3d49df86 (fachada de draw_nine_patch) contém também as dez linhas `Proved by:` de `nine_patch.hpp` (P-01, P-03, P-04, P-06, P-08, P-09, P-11, P-14, P-15), além da linha de P-20 em `renderer_2d.hpp`. A mensagem do commit descreve só a fachada e não as menciona.
+- **Causa:** o índice ainda tinha `nine_patch.hpp` de uma tentativa anterior, e `git commit -F` commita tudo o que está no índice; o índice não foi limpado antes do commit.
+- **Decisão do coordenador:** opção (a), manter o 3d49df86 como está, sem reset e sem reescrever o ramo. Registro do desvio aqui, no commit da N5b-2. Daqui em diante, `git diff --cached --stat` antes de todo commit.
+- **Quem decide:** o coordenador.
+- **Referências:** R2D-NINEPATCH, N5b-1, D-WP1-0350, D-WP1-0351.
+
+### D-WP1-0350 - Desvio da GL-20 (TDD estrito) na N5a da moldura de nove pedaços: produção antes do vermelho dos casos novos (08/12/2026)
+
+- **Fato:** o código de produção da N5a (vértice de 52 bytes, segundo buffer, variante do programa, armazém de moldura na lista de peças, arranjo de moldura) foi escrito ANTES dos casos novos de teste. O vermelho dos casos novos não foi observado na ordem que a GL-20 exige.
+- **Prova de vermelho feita depois, na árvore descartável `w9b/n5a-red`:**
+  - vermelho 1: com os dez arquivos de produção de `src/draw2d/` devolvidos ao `b648ac52`, o build dos quatro alvos de teste reprova (rc 1, símbolos `draw_buffer`, `frame_limits`, `frame_quad` e `frame_vertex` não declarados).
+  - vermelho 2: com as assinaturas da N5a e corpos neutros, o build passa (rc 0). Dos 19 casos novos, 13 reprovam por asserção (rc 1) e 6 passam (rc 0): `triangle_batch_frame_vertex_is_52_bytes_with_the_common_nine_floats_first` (prova de tipo), `triangle_batch_frame_with_no_tiles_adds_nothing_and_is_not_dropped`, `vertex_stream_a_batch_with_no_frame_sends_nothing_to_the_second_buffer`, `embedded_frame_program_builds_and_release_deletes_it` e `embedded_frame_program_refusal_leaves_no_object_alive` (estes dois com corpo neutro que devolve o programa comum), e `embedded_program_common_sources_are_byte_for_byte_those_of_main` (guarda das fontes comuns). Os seis não observaram vermelho e ficam declarados como tal.
+- **Decisão:** o desvio fica registrado, não reescrito. Não se refaz a ordem da N5a agora. A correção para o futuro é escrever o teste antes do código nas próximas ondas; a N5b segue essa ordem.
+- **Quem decide:** o coordenador e o CTO. Veredito do agente: o vermelho provado contra o corpo neutro não substitui o vermelho de antes do código, e os seis casos verdes são declarados como guardas, não como prova de comportamento novo.
+- **Referências:** R2D-NINEPATCH, N5a, GL-20 (`GODS_LAWS.md`).
+
+### D-WP1-0351 - Prova tardia de vermelho do caso B6 (moldura-base) na N5b-1 (08/12/2026)
+
+- **Fato:** o caso `renderer_2d_impl_nine_patch_a_base_frame_is_eight_quads_in_its_rect_and_one_piece` (B6/B1) passou na primeira execução, com o corpo de `draw_nine_patch` já escrito. Ele não teve vermelho antes do código.
+- **Prova tardia de vermelho:** com o corpo de `draw_nine_patch` neutralizado por um `return` no início, o caso reprova por asserção (rc 1, `renderer_2d_impl_test.cpp:4240`, `pieces_drawn == 1`). Restaurado do cópia salva, `cmp` rc 0, verde rc 0.
+- **Decisão:** o caso morde, mas o vermelho é de sabotagem, não de vermelho-primeiro. Registrado como prova tardia; a ordem da GL-20 continua valendo para os casos seguintes da N5b-1.
+- **Quem decide:** o coordenador e o CTO.
+- **Referências:** R2D-NINEPATCH, N5b-1 (B6, B1), D-WP1-0350, GL-20 (`GODS_LAWS.md`).
+- **Prova tardia de B2, B11 e B12 (mesma técnica):** com `draw_nine_patch` inteiro neutralizado por um `return` no início, cada caso reprova por asserção, rodado sozinho: B2 rc 1 (`renderer_2d_impl_test.cpp:4304`, `pieces_refused`); B11 rc 1 (linha 4325, `texture_at_draw.size()`); B12 rc 1 (linha 4346, `draw_counts.size()`). Restaurado de cópia salva, `cmp` rc 0; verde rc 0 nos três. Vermelho de sabotagem, não de vermelho-primeiro. **B10 (mesma técnica):** rodado sozinho com `draw_nine_patch` neutralizado, reprova por asserção (rc 1, linha 4361, `corner_found`); restaurado, `cmp` rc 0; verde rc 0. **B7 e A5(ii)** têm vermelho de sabotagem (rc 1 nas linhas 4329 e 4378), registrado no relatório.
+## 07/12/2026 - 23:58 | Registro das Emendas 10 a 38 da ordem do R2D-FILL-POLYGON (P5b a P9, N1 e P4 de custo): D-WP1-0313 a D-WP1-0341, com as decisões do líder
+
+- **Numeração:** uma entrada por emenda, na ordem do arquivo `.trabalho/w9b/ordem-fill-polygon-p4-custo.md`, de D-WP1-0313 (Emenda 10) a D-WP1-0341 (Emenda 38). A faixa reservada a este ramo vai até D-WP1-0349; 0342 a 0349 ficam livres. Conferido em 07/12 às 23:58: nenhuma das faixas aparece em `DECISOES_AUTONOMAS.md`, `TODO.md` ou `CHANGELOG.md` antes deste registro.
+- **Decisões do líder dentro destas emendas, com a hora:** a frase de garantia de `fill_polygon` (07/12, 06:13, na Emenda 23); a opção 1 do contorno de 1 ou 2 pontos (Emenda 23, item 6); a divisão dos jobs Windows e o "manter 120 s e medir" do `crossings_test` (07/12, 20:48, na Emenda 35); e os dois `TIMEOUT` do refusal, 150 s e depois 210 s (07/12, 22:42, na Emenda 36, e recalculado na Emenda 38). Todo o resto é do CTO e vai como decisão do CTO, para ratificação.
+- **Estado da D-WP1-0254 (CTO, 05/12, 15:50):** segue aguardando ratificação. Não há resposta do líder registrada para ela neste ramo, então ela não é contada como decidida aqui.
+- **Nota do main sobre a origem:** a opção 1 do contorno degenerado está registrada na §2.3 de `docs/auditoria-api-fill-polygon.md` (nota datada de 07/12/2026, às 11:44, com o verbatim do líder). Os dois `TIMEOUT` aprovados vêm da mensagem de coordenação de 07/12, e não de um registro do AskUserQuestion dentro deste ramo.
+
+### D-WP1-0313 - Emenda 10 (CTO): critério da partição em peças monótonas (P5b e P5c) (06/12/2026, 09:52)
+- **Quem decidiu:** o CTO, para ratificação. Onde está: `ordem-fill-polygon-p4-custo.md`, linha 931.
+
+### D-WP1-0314 - Emenda 11 (CTO): caso de custo e oráculo aleatório da P5b (06/12/2026, 10:16)
+- **Quem decidiu:** o CTO. Onde está: `ordem-fill-polygon-p4-custo.md`, linha 1179.
+
+### D-WP1-0315 - Emenda 12 (CTO): pisos por parcela e tolerância do oráculo da P5b, medidos (06/12/2026, 11:41)
+- **Quem decidiu:** o CTO. Substitui o passo 3 de (a) e a condição de (b) da Emenda 11. Onde está: linha 1254.
+
+### D-WP1-0316 - Emenda 13 (CTO): piso de visitas e sabotagem linear de verdade (06/12/2026, 11:48)
+- **Quem decidiu:** o CTO, após o erro de `tree_visits >= 2m` apontado pelo implementador. Onde está: linha 1329.
+
+### D-WP1-0317 - Emenda 14 (CTO): laço linear que devolve o mesmo id que `find_below` (06/12/2026, 13:21)
+- **Quem decidiu:** o CTO, com o erro do comparador reconhecido na própria emenda. Onde está: linha 1375.
+
+### D-WP1-0318 - Emenda 15 (CTO): cantos do pinçamento na P5c e cópias das unidades internas no teste (06/12/2026, 13:45)
+- **Quem decidiu:** o CTO. A P5b fechou em `88288814`. Onde está: linha 1417.
+
+### D-WP1-0319 - Emenda 16 (CTO): convenção da varredura de de Berg na P5c-2 (06/12/2026, 17:22)
+- **Quem decidiu:** o CTO, tradução própria de estudo de livro, sem cópia. Onde está: linha 1516.
+
+### D-WP1-0320 - Emenda 17 (CTO): ordem dos cantos num mesmo ponto, com as remoções antes das inserções (06/12/2026, 18:22)
+- **Quem decidiu:** o CTO, corrigindo a suposição da Emenda 16. A P5c-2 foi entregue em `169ff808`. Onde está: linha 1638.
+
+### D-WP1-0321 - Emenda 18 (CTO): critério da P6, triangulação de cada região monótona (06/12/2026, 18:24)
+- **Quem decidiu:** o CTO. Base: `169ff808`. Onde está: linha 1657.
+
+### D-WP1-0322 - Emenda 19 (CTO): critério da P7, a sequência inteira (06/12/2026, 20:02)
+- **Quem decidiu:** o CTO. Base: `0e026f84` (P6). Onde está: linha 1835.
+
+### D-WP1-0323 - Emenda 20 (CTO): ratificação da P7 e critério da P8 (06/12/2026, 22:42)
+- **Quem decidiu:** o CTO. Base: `6f0382c6` (P7). Onde está: linha 2026.
+
+### D-WP1-0324 - Emenda 21 (CTO): os três bloqueios da P8 (07/12/2026, 07:18)
+- **Quem decidiu:** o CTO. Base: a árvore da P8 sobre `6f0382c6`, sem commit. Onde está: linha 2147.
+
+### D-WP1-0325 - Emenda 22 (CTO): critério da P9, o polígono em pixel (07/12/2026, 08:10)
+- **Quem decidiu:** o CTO. Base: `1fba31f5` (P8). Onde está: linha 2198.
+
+### D-WP1-0326 - Emenda 23 (CTO, com decisões do líder): correções da rodada 1 da N1 (07/12/2026, 11:40)
+- **Quem decidiu:** o CTO para o conteúdo; o líder para duas decisões, abaixo. Base: `587be162`, com o main `6bf0b4ec` já mesclado. Onde está: linha 2301.
+- **Decisão do líder, 07/12/2026, 06:13, verbatim:** *"For one call, the triangles the library hands to the card are the same on all supported systems."* Ela é a garantia pública de `fill_polygon`. Fica fora do cabeçalho de `renderer_2d.hpp` até o verde da âncora `polygon_triangulation_test` nas pernas Linux e `windows` (Emenda 20, §3.6).
+- **Decisão do líder, sobre o contorno de 1 ou 2 pontos (item 6 da Emenda 23):** opção 1, verbatim *"Aceitar e escrever (Recomendado)"*, às 11:44 de 07/12/2026, como registrado na auditoria. A frase: *"An outline of one or two points encloses no area: it is accepted, adds nothing to the fill, and does not change the other outlines of the call."* 
+
+### D-WP1-0327 - Emenda 24 (CTO): bloco retido no caso (f) e fechamento sem terceira rodada (07/12/2026, 12:59)
+- **Quem decidiu:** o CTO. Base: `04200451`. Onde está: linha 2387.
+
+### D-WP1-0328 - Emenda 25 (CTO): mutação que derruba a (ii), escolha (a) (07/12/2026, 13:21)
+- **Quem decidiu:** o CTO. Base: `df5bc932`. A (ii) morde. Onde está: linha 2438.
+
+### D-WP1-0329 - Emenda 26 (CTO): tempo do job Sanitizer no PR 31 (07/12/2026, 15:02)
+- **Quem decidiu:** o CTO. Base: `02251861`. Onde está: linha 2473.
+
+### D-WP1-0330 - Emenda 27 (CTO): terceira cena obrigatória e limites do recorte (07/12/2026, 15:14)
+- **Quem decidiu:** o CTO, com o tempo medido pelo main: sob ASan, `polygon_crossings_test` levou 155 s e `polygon_crossings_hostile_test` levou 354 s. Onde está: linha 2531.
+
+### D-WP1-0331 - Emenda 28 (CTO): cena do teto em executável próprio (07/12/2026, 15:24)
+- **Quem decidiu:** o CTO. Base: `95306f14`. Onde está: linha 2562.
+
+### D-WP1-0332 - Emenda 29 (CTO): hostil em dois pedaços (07/12/2026, 16:00)
+- **Quem decidiu:** o CTO, com o tempo medido pelo main: sob ASan, o hostil levou 146 s isolado e 150,3 s no preci. Onde está: linha 2602.
+
+### D-WP1-0333 - Emenda 30 (CTO, aprovada na forma do main): hostil em três pedaços (07/12/2026, 16:01)
+- **Quem decidiu:** o CTO, aprovando a forma proposta pelo main. Onde está: linha 2642.
+
+### D-WP1-0334 - Emenda 31 (CTO): lote dos testes apertados sob ASan (07/12/2026, 17:42)
+- **Quem decidiu:** o CTO. Base: `51a5122f`. CI: run 47904276544. Onde está: linha 2669.
+
+### D-WP1-0335 - Emenda 32 (CTO): soma do job sanitizer e Windows no fio (07/12/2026, 19:10)
+- **Quem decidiu:** o CTO. Base: `1ba2e0fa`. CI: run 47923154284. Onde está: linha 2724.
+
+### D-WP1-0336 - Emenda 33 (CTO): SZ2 do recorte por tamanho (07/12/2026, 20:04)
+- **Quem decidiu:** o CTO. Piso de tamanho, e não a guarda proposta, porque o recorte divide o tamanho da cena. Base: `d1d4c9de`. Onde está: linha 2791.
+
+### D-WP1-0337 - Emenda 34 (CTO): terceiro modo lento e Windows que não fecha (07/12/2026, 20:47)
+- **Quem decidiu:** o CTO. Base: `b6b90aeb`, sem push. CI: run 47940714281. Onde está: linha 2823.
+
+### D-WP1-0338 - Emenda 35 (CTO, com decisão do líder): divisão dos dois jobs Windows (07/12/2026, 20:54)
+- **Decisão do líder, 07/12/2026, 20:48, por AskUserQuestion:** "Dividir em dois jobs (Recomendado)"; e, para o `TIMEOUT` do `crossings_test`, "Manter 120 s e medir (Recomendado)".
+- **Quem decidiu:** o líder, nos dois pontos acima; o restante da emenda é do CTO. Onde está: linha 2906.
+
+### D-WP1-0339 - Emenda 36 (CTO, com decisão do líder): dois defeitos reais da rodada 47960287558 (07/12/2026, 22:42)
+- **Decisão do líder, 07/12/2026, 22:42, por AskUserQuestion:** "Aceitar 150 s (Recomendado)" para o `TIMEOUT` do refusal nos modos lentos.
+- **Quem decidiu:** o líder, no `TIMEOUT`; o restante é do CTO. Base: `ac52d7ef`, a sabotagem que sai antes do conserto. A divisão dos jobs funcionou nas sabotagens S1 e S2. Onde está: linha 2998.
+
+### D-WP1-0340 - Emenda 37 (CTO): guarda de 26 min do Windows Debug resto (07/12/2026, 23:09)
+- **Quem decidiu:** o CTO. O `windows-debug` (resto) mediu 27,6 min no run 47960287558. Base: `b7ba5bf6` e `c469dd6f`. Onde está: linha 3050.
+
+### D-WP1-0341 - Emenda 38 (CTO, com a regra aprovada pelo líder): TIMEOUT do refusal pela medida (07/12/2026, 23:35)
+- **Decisão do líder, 07/12/2026, 22:42, a mesma aprovação da D-WP1-0339:** a regra aprovada diz que, se a medida passasse de 50 s, a mesma regra recalcularia o número. A medida do run 47968458398 foi de 62,14 s no Windows ASan e 55,70 s no Windows Debug, e a regra recalculou para **210 s nos modos lentos**, com `RESOURCE_LOCK glintfx_nested_build`. O modo normal segue em 30 s. Commit: `31a4ebb2`.
+- **Quem decidiu:** o CTO aplicou a regra; o líder aprovou a regra. Onde está: linha 3082.
+
+## 08/12/2026 - 09:05 | Duas ratificações do líder no fechamento dos polígonos: o TIMEOUT de 210 s do teste de recusa e o trabalho Windows ASan acima da guarda de 26 min até a troca de onda (D-WP1-0390)
+
+Origem: a linha 157 do rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (lido em 08/12, às 09:05, com 157 linhas), copiada abaixo sem reescrever, e a ordem de serviço do coordenador deste registro, que dá a frase do líder e a hora, "por volta das 07:46". O texto entre aspas é do líder; o resto é glosa deste registro. A recomendação do CTO que a frase responde está resumida na linha 153 do mesmo rascunho. Antes de numerar, conferido em 08/12, antes das 09:05, por `git grep` em cada ramo local e remoto e por `grep` no `DECISOES_AUTONOMAS.md` de cada árvore de trabalho de `.trabalho/w9b/`: D-WP1-0390 não aparece em nenhum deles, o maior número em uso é D-WP1-0356, no ramo `w9b-ninepatch`, e nenhuma faixa citada chega a 0390. A linha 151 do rascunho reserva D-WP1-0313 a 0349 aos polígonos, 0350 a 0379 à moldura e 0380 a 0389 ao kept-bytes; 0390 é o primeiro número depois das três faixas.
+
+Linha 157 do rascunho, sem reescrever:
+
+```text
+- 08/12 07:46: o líder respondeu "Aceito as recomendações". Aceitou o limite de 210 s do teste de recusa de polígonos e aceitou o trabalho de memória do Windows em 26,5 min até a troca de onda (a varredura de PNG sai dele na troca, e o item vai para a INBOX).
+```
+
+### D-WP1-0390 - Ratificação do líder: 210 s no TIMEOUT do refusal e o Windows ASan resto acima da guarda de 26 min até a troca de onda (08/12/2026, 07:46)
+
+- **Quem decidiu:** o líder, às 07:46 de 08/12/2026, verbatim: *"Aceito as recomendações"*. As duas recomendações são do CTO. Não é decisão autônoma; o número existe para rastreio. A hora é a da linha 157 do rascunho e da ordem do coordenador; A linha 157 do rascunho diz só que o líder respondeu, sem dizer por qual canal; este registro não afirma que foi por `AskUserQuestion`. (Correção de 09/12/2026, item DECISOES-0390-ASKUSER, decisão do líder de 09/12, 14:18.)
+- **(a) O `TIMEOUT` do `renderer_2d_impl_polygon_refusal_test` fica em 210 s nos modos lentos (Debug e sanitizer) e em 30 s no modo normal, com `RESOURCE_LOCK glintfx_nested_build`.** É a opção 1, a recomendada, da Emenda 38 do CTO (07/12/2026, 23:35:19; D-WP1-0341; linha 3082 de `.trabalho/w9b/ordem-fill-polygon-p4-custo.md`). A conta é a regra 4 sobre a pior medida do run 47968458398, 62,14 s no Windows ASan: 3 x 62,14 = 186,42 s, arredondado para cima em degraus de 30 s, dá 210 s. A regra que recalcula o número quando a medida passa de 50 s é a decisão do líder de 07/12/2026, às 22:42 (D-WP1-0339). O valor está em `tests/CMakeLists.txt:9191` (`set(glintfx_refusal_timeout 210)`, com `GLINTFX_SANITIZE` ligado) e na linha 9193 (210 s em Debug, 30 s no normal), no `main` desde a mescla do PR #31 (`c7fb82d1`). Esta entrada registra a ratificação do número; o arquivo não muda.
+- **(b) O trabalho do CI "Windows - Sanitizer (ASan)", o resto sem os polígonos, fica aceito acima da guarda de 26 min até a troca de onda, e a varredura de PNG hostil (`png_hostile_sweep`) sai dele nessa troca.** É a opção 2, a recomendada, da Emenda 39 do CTO (08/12/2026, 02:31:20; linha 3126 da mesma ordem), que deixou o número para o main e não tinha entrada neste arquivo até aqui. O texto da opção, na ordem: "aceitar o job acima da guarda até a troca de onda, com um item na INBOX para a opção 1". A opção 1 é dividir o trabalho e levar os pedaços do `png_hostile_sweep` a um trabalho próprio, no molde do `windows-debug-varredura` e da Emenda 35. A medida que levou a escolha ao líder: 26,5 min no job 147219242257 da rodada limpa 47989833185 (`48e5b2dc`), contra 31,7 min no `main` `99ae3fa9` (run 47842793433, job 146710717061); os seis pedaços do `png_hostile_sweep` somam cerca de 82% do tempo dos testes desse trabalho. A guarda de 26 min é 2/3 dos 40 min da classe `compilacao` (Emendas 20 e 31).
+- **Medido por este registro, em 08/12, pela API do GitHub (início e fim de cada job), e não citado na Emenda 39:** o mesmo trabalho levou 24,17 min na run final do PR #31 (47998406623, `e1a2c4d0`) e 34,93 min na primeira run do `main` depois da mescla (48042555005, `c7fb82d1`, job 147395490187), com 13,58 min de compilação e 20,43 min de testes. O teto do trabalho é 40 min (`timeout-minutes` da classe `compilacao`). Esses números não estavam diante do líder na ratificação. Os 34,93 min passam dos 26,5 min da linha 157 e vão ao coordenador; este registro não decide nada sobre eles.
+- **O que falta, e este registro não faz:** o item da INBOX para a opção 1 da Emenda 39 não existe no `TODO.md` de nenhum ramo local ou remoto (busca por `png_hostile_sweep` em 08/12). Este commit não o cria.
+- **Custo de reverter:** (a) é uma linha de `tests/CMakeLists.txt`; (b) é a divisão do trabalho do CI, que a própria decisão já marca para a troca de onda.
+
+## 08/12/2026 - 18:30 | As decisões do líder de 08/12 na publicação da moldura e da contagem de bytes da textura: autorizações, modo autônomo e o CI do PR #36 (D-WP1-0391)
+
+Origem: as linhas 156 a 160 do rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (lido em 08/12, às 18:26, com 160 linhas), copiadas abaixo sem reescrever; o arquivo do modo autônomo, `~/.claude/autonomo/GlintFx.json`, que guarda a frase do líder e a hora em que o modo foi ligado; a ordem de serviço do coordenador da versão 0.12, que dá frases do líder sem hora nem canal; e duas respostas do coordenador a este registro, recebidas em 08/12, por volta das 18:40 e das 18:54: a primeira dá o canal e a hora aproximada de duas delas, e a segunda corrige a hora de uma e a liga a uma reexecução do CI. O texto entre aspas é do líder; o resto é glosa deste registro. Antes de numerar, conferido em 08/12, às 18:28, por `git grep` em cada ramo local e remoto (7 refs) e por `grep` no `DECISOES_AUTONOMAS.md` de cada árvore de trabalho de `.trabalho/w9b/` e nos rascunhos de `.trabalho/wpng1/`: D-WP1-0391 não aparece em nenhum deles, e o maior número em uso é D-WP1-0390.
+
+Linhas 156 a 160 do rascunho, sem reescrever:
+
+```text
+- 08/12 07:45: o líder ratificou o K2-N5a com a palavra "Ratifico". Ordens dele da mesma manhã: "Autorizo merge/push/tag/deploy" e "Autorizo o commit".
+- 08/12 07:46: o líder respondeu "Aceito as recomendações". Aceitou o limite de 210 s do teste de recusa de polígonos e aceitou o trabalho de memória do Windows em 26,5 min até a troca de onda (a varredura de PNG sai dele na troca, e o item vai para a INBOX).
+- 08/12 09:42: o trabalho de memória do Windows mediu 34 min no CI do main (run 48042555005), contra os 26,5 ratificados às 07:46. No mesmo código, o trabalho estático foi de 28 para 37 min: é variação da máquina do servidor. Levar ao líder. Pendentes para um ramo depois da 0.11: o item da INBOX "varredura de PNG sai do ASan do Windows na troca de onda" e o ajuste de texto da D-WP1-0390.
+- 08/12/2026 ~15:40: CI do PR #36 falhou no preparo (lista de pacotes do Fedora corrompida); rerun recusado pelo rerun_guard, que classificou 'Build da imagem' como falha de teste. Líder, por AskUserQuestion: "Commit vazio (Recomendado)". INBOX da troca de onda: rerun_guard deve tratar falha de download de pacote no build da imagem como falha de preparo.
+- 08/12/2026 ~16:00: CI 48134999851 do PR #36 falhou de novo pelo espelho do Fedora (mesmo zchunk a147f8ae... corrompido), agora no passo de instalação do job Sanitizer. Líder: "Esperar 1h e reexecutar (Recomendado)" — reexecutar só o job falho, repetível enquanto a causa for a mesma.
+```
+
+### D-WP1-0391 - As decisões do líder de 08/12/2026 sobre publicar, o modo autônomo e o CI do PR #36
+
+- **Quem decidiu:** o líder, em 08/12/2026. Não é decisão autônoma; o número existe para rastreio. Duas decisões destas linhas já têm número e não se repetem aqui: o "Ratifico" das 07:45 (linha 156) está na D-WP1-0352, e o "Aceito as recomendações" das 07:46 (linha 157) está na D-WP1-0390.
+- **(a) Autorização de publicar.** Linha 156: *"Autorizo merge/push/tag/deploy"* e *"Autorizo o commit"*, ordens "da mesma manhã" de 08/12; o rascunho não dá a hora de cada uma. A ordem do coordenador cita também *"autorizo commit/merge/push/tag/deploy"*. Pela resposta do coordenador, o líder a disse no chat da sessão do coordenador, em 08/12, por volta das 10:20, antes do merge da 0.11; a hora é aproximada, tirada da ordem da conversa.
+- **(b) Modo autônomo.** *"ligue modo autonomo"*. O arquivo do modo autônomo registra a frase (campo `ordem_verbatim`), a hora em que o modo foi ligado, 12:21:23 de 08/12/2026, o vencimento, 12:21:23 de 09/12/2026, e os escopos `push` e `clean`. A ordem do coordenador dá a mesma frase e a hora, 12:21.
+- **(c) Reexecutar o CI do PR #36.** *"Reexecute"*. Pelas respostas do coordenador, o líder a disse no chat da sessão do coordenador, em 08/12, por volta das 15:30, antes do início da tentativa 2 (15:31:48); a hora é aproximada. O coordenador informou também que só reexecutou depois dessa frase e que a tentativa 2 da run 48118121641 é essa reexecução. A linha 159 diz que o rerun foi recusado pelo `rerun_guard`, que classificou o passo "Build da imagem" como falha de teste.
+- **(d) Commit vazio.** Linha 159, "~15:40", por `AskUserQuestion`: *"Commit vazio (Recomendado)"*. O commit vazio é o `3b3e7ad3`, que passou a ser a ponta do PR #36.
+- **(e) Esperar e reexecutar só o trabalho falho.** Linha 160, "~16:00": *"Esperar 1h e reexecutar (Recomendado)"*. O trecho que vem depois da frase, na mesma linha, é glosa do main: reexecutar só o job falho, repetível enquanto a causa for a mesma.
+- **Linha do tempo, medida por este registro em 08/12 pelo git e pela API do GitHub (horas locais, -03), e não dada por nenhuma fonte acima:**
+  - 14:25:50 a 14:26:30: tentativa 1 da run 48118121641 (PR #36, `89fae742`). O trabalho "Container Wayland isolado (TEST-WLCONT, GL-09) - plain" (job 147661138101) cai no passo "Build da imagem" com "Failed to download metadata" no repositório `updates` do Fedora.
+  - 15:31:48: começa a tentativa 2 da mesma run. O mesmo trabalho (job 147707867155, de 15:31:54 a 15:32:17) termina com a recusa do guarda: "rerun_guard.py: falha de TESTE na tentativa 1 (passo 'Build da imagem'): a segunda falha e' tratada como real, e falha de teste nao se reexecuta (D-A4)".
+  - 15:50:18: commit vazio `3b3e7ad3`.
+  - 15:50:55 a 15:51:24: tentativa 1 da run 48134999851. Só o trabalho "Sanitizer (Fedora - ASan/UBSan)" falha (job 147721232169), no passo "Instalar toolchain", antes do checkout e de qualquer teste.
+  - 17:28:56 a 17:59:27: tentativa 2 da run 48134999851, que refaz só esse trabalho (job 147789193317), e ele passa. A run fecha com 31 trabalhos verdes e 3 pulados pelas próprias condições.
+  - 17:59:49: o PR #36 é mesclado no `main` em `9b71e8d7`, cuja árvore é a mesma do `3b3e7ad3` (`c68f94db`).
+- **O que estas linhas deixam para a troca de onda, sem decidir nada novo:** a linha 159 pede o conserto do `rerun_guard`, e a linha 158 anota dois pendentes da 0.11, o item da INBOX da varredura de PNG e o ajuste de texto da D-WP1-0390. Os três entram neste ramo como itens da INBOX do `TODO.md`: `RERUN-GUARD-IMAGE-DOWNLOAD`, `WIN-ASAN-PNG-SWEEP-SPLIT` e `DECISOES-0390-ASKUSER`. O texto novo da D-WP1-0390 não está em nenhuma fonte lida, e este registro não o escreve.
+- **O que esta entrada não faz:** não autoriza mesclar o PR da versão 0.12.0.0 nem criar a marca `v0.12.0.0`; isso segue a GL-11 do projeto.
+- **Custo de reverter:** as autorizações de (a) e o modo autônomo de (b) se retiram com uma frase do líder; (c), (d) e (e) já aconteceram e deixaram no histórico do PR #36 uma reexecução recusada e um commit vazio, que não muda nenhum arquivo.
+
+## 08/12/2026 - 21:36 | As três partes que fecham a moldura e a prosa do relatório do quadro com o polígono: duas decisões provisórias do CTO (D-WP1-0392 e D-WP1-0393)
+
+Origem: o §0 da ordem de serviço do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md`, que se data no cabeçalho em 08/12/26, às 21:11:32 (pelo `date`), com o autor Caetano (CTO). Conferida por este registro em 08/12, às 21:35, com 327 linhas pelo `wc -l`; as linhas 30 a 49 dela estão copiadas abaixo sem reescrever. O título do §0 (linha 28) diz que as decisões são do CTO, provisórias, para o líder ratificar, e que o líder delegou hoje, verbatim: *"CTO decide e registra (Recomendado)"*. A linha 7 traz a escolha do líder sobre a ordem das partes, verbatim: *"Terminar a moldura (Recomendado)"*. O texto em itálico entre aspas é do líder; o resto é do CTO ou glosa deste registro. O cabeçalho da ordem diz que os números são provisórios e que o main os confirma antes de gravar: o main confirmou os dois na ordem de serviço deste registro, em 08/12, e disse que a última decisão no `main` é a D-WP1-0391. Antes de gravar, conferido em 08/12, às 21:21, por `git grep` em 6 refs (os 5 ramos locais e o `origin/main`, o único ramo do remoto pelo `git ls-remote`), por `grep` no `DECISOES_AUTONOMAS.md` de cada uma das 5 árvores de trabalho do `git worktree list` e por busca das faixas reservadas em `.trabalho/w9b/` e `.trabalho/wpng1/`: D-WP1-0392 a 0399 só aparecem na própria ordem, nenhuma faixa reservada chega a 0392, e o maior número em uso é D-WP1-0391.
+
+Linhas 30 a 49 da ordem, sem reescrever:
+
+```text
+**D-WP1-0392 (provisório): as três partes, os ramos, os executores e as versões.**
+
+| Parte | Ramo | Executor | Camada (GL-12) | Versão prevista (GL-26) |
+|---|---|---|---|---|
+| 1. Prosa do relatório | `w9b-ninepatch-prosa` | `tech-lead` (prosa para leitor humano: opus, effort max, GL-18) | N4, texto: o CI e a conferência pontual do main | **0.12.0.1** |
+| 2. N6, prova em pixel | `w9b-ninepatch-n6` | `qa-engineer` (L-13; plano `:316`) | N3, ferramenta de teste: o CI, a conferência pontual e os vermelhos obrigatórios do §2 | **0.12.0.2**; **0.12.1.0** se a N6 achar defeito e o conserto tocar `src/` (ver §2, regra 7) |
+| 3. N7, moldura do atlas | `w9b-ninepatch-n7` | N7-0: `tech-lead` (autor) e `software-architect` (revisor de API). N7a e N7b: `backend-engineer`. Revisão pesada: um `tech-lead` que não implementou | N1 pesada, PMU, no máximo duas rodadas | **0.13.0.0** |
+
+- **A versão de cada parte, pelo precedente:**
+  - **FATO:** a `v0.7.0.1` foi um `TWEAK` (D) que mudou o texto dos comentários de cabeçalhos públicos e reorganizou código interno, sem comportamento novo (`CHANGELOG.md:124-133` no `origin/main`).
+  - A prosa e a N6 só mudam comentário de cabeçalho e teste, então sobem o **D**.
+  - Se a N6 levar a um conserto em `src/`, a parte sobe o **C**, como a `v0.7.1.0` (`CHANGELOG.md:109-120`).
+  - A N7 é recurso novo e sobe o **B**.
+- **A marca:** cada versão sai num ramo de versão próprio depois do merge da parte, pelo precedente `b8fd1ab0` (`w9b-ver0c00`). Ele toca `CMakeLists.txt`, `CHANGELOG.md`, `README.md`, `AGENTS.md`, `docs/wiki/Pinning-a-Version.md`, `examples/CMakeLists.txt` e `tests/package/CMakeLists.txt` (`git show --stat b8fd1ab0`).
+
+**D-WP1-0393 (provisório): a prosa leva junto o polígono e o terceiro gatilho de `too_many_vertices`.**
+- **FATO:** o texto aprovado do §2.4 (`docs/auditoria-api-nine-patch.md:332-356`) foi escrito antes de o polígono entrar, e nomeia só dois gatilhos de `too_many_vertices`.
+- **FATO:** hoje há três gatilhos: os triângulos acima de 2^32 vértices (`renderer_2d.hpp:391`, `:832`, `:898`), o polígono acima de 2^32 - 1 pontos (`renderer_2d.hpp:280`) e a moldura acima de 65536 ladrilhos (`renderer_2d.hpp:654`).
+- **FATO:** o comentário de `pieces_refused` (`frame_2d_report.hpp:118-133`) não cita os dois motivos do polígono, `invalid_contour_ends` e `too_many_crossings` (`:95`, `:98`).
+- **Decisão:** a parte 1 conserta os três trechos, e o texto do §2.4 vale com esses acréscimos. Nenhum trecho aprovado sai, e nada de `draw_atlas_nine_patch()` entra antes da N7.
+```
+
+### D-WP1-0392 - As três partes que fecham a moldura: ramos, executores, camadas e versões (provisória, 08/12/2026, 21:11)
+
+- **Quem decidiu:** o CTO (Caetano), no lugar do líder, que delegou a decisão hoje (linha 28 da ordem). É provisória: o item 2 do §4 da ordem a leva ao líder para ratificar.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, depois da PR #34.
+- **A pergunta que teria ido ao líder:** em quantos ramos, por quais agentes e com que número de versão saem as três partes que ainda faltam à moldura: a prosa do relatório do quadro, a prova em pixel num contexto gráfico real (N6) e a moldura desenhada pelo recibo do atlas (N7)?
+- **Opções:** a ordem não lista alternativas. A escolha segue a GL-11 do projeto (emenda de 26/11: cada parte pronta é mesclada e marcada sozinha, com a sua versão), a ordem das partes que o líder escolheu e os precedentes de versão abaixo.
+- **A escolha:** três partes, uma por ramo. A prosa em `w9b-ninepatch-prosa` (`tech-lead`; camada N4; versão 0.12.0.1). A N6 em `w9b-ninepatch-n6` (`qa-engineer`; camada N3; 0.12.0.2, ou 0.12.1.0 se a N6 achar defeito e o conserto tocar `src/`). A N7 em `w9b-ninepatch-n7` (`tech-lead` e `software-architect` no texto, `backend-engineer` no código e a revisão pesada por um `tech-lead` que não implementou; camada N1 pesada, PMU; 0.13.0.0). Cada marca sai num ramo de versão próprio, depois do merge da parte.
+- **Por quê, pelos precedentes que a ordem cita:** a `v0.7.0.1` mudou só o texto de comentários de cabeçalhos públicos e reorganizou código interno, sem comportamento novo, e subiu o quarto número (`CHANGELOG.md:124-133`); a `v0.7.1.0` foi um conserto em `src/` e subiu o terceiro (`CHANGELOG.md:109-120`); recurso novo sobe o segundo (GL-26). O ramo de versão segue o commit `b8fd1ab0` (`w9b-ver0c00`).
+- **Porta de mão única:** não. Os números só se fixam nas marcas, e cada marca pede o OK do líder ou o modo autônomo com esse escopo (GL-11). O §4 da ordem recomenda pedir o OK de cada versão na hora do merge.
+- **Custo de reverter:** barato antes de cada marca: muda um nome de ramo, um executor ou um número previsto. Depois de uma marca publicada, o número dela fica.
+
+### D-WP1-0393 - A prosa do relatório do quadro leva junto o polígono e o terceiro gatilho de `too_many_vertices` (provisória, 08/12/2026, 21:11)
+
+- **Quem decidiu:** o CTO (Caetano), como na D-WP1-0392. É provisória, para o líder ratificar.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, parte 1 (a prosa). Resolve o item da INBOX `FRAME-REPORT-PIECE-LIST`.
+- **A pergunta que teria ido ao líder:** o texto aprovado do §2.4 de `docs/auditoria-api-nine-patch.md` (linhas 332 a 356) foi escrito antes de o polígono entrar e nomeia só dois gatilhos de `too_many_vertices`. A prosa de `frame_2d_report.hpp` entra só com a moldura, como esse texto diz, ou leva o polígono junto?
+- **Opções, pela leitura deste registro (a ordem não as lista):** o texto do §2.4 como foi aprovado, só com a moldura; ou esse texto com o polígono e o terceiro gatilho. O CTO escolheu a segunda.
+- **A escolha:** os três trechos de `include/glintfx/draw2d/frame_2d_report.hpp` mudam. A lista `WHAT A "PIECE" IS` ganha `fill_polygon()` e `draw_nine_patch()`, e a frase seguinte passa a ser a do §2.4. O comentário de `pieces_refused` ganha os dois trechos do §2.4 e o polígono, com a lista de contornos malformada e os cruzamentos demais (os motivos `invalid_contour_ends` e `too_many_crossings`). `too_many_vertices` ganha um comentário próprio, com os três gatilhos. O texto do §2.4 vale com esses acréscimos: nenhum trecho aprovado sai, e o método do atlas só entra com a N7.
+- **Por quê:** sem o acréscimo, o comentário público de um motivo de recusa deixaria de fora uma das três chamadas que o produzem, e a lista do que conta como peça continuaria sem uma chamada de desenho que já está na versão 0.11.
+- **Onde está:** no commit `e0177fcf` do ramo `w9b-ninepatch-prosa`. Cada gatilho, com a linha de `renderer_2d.hpp` que o promete: mais de 2^32 vértices numa chamada de triângulos (`:390`, `:832` e `:898`), mais de 2^32 - 1 pontos num polígono (`:280`) e mais de 65536 ladrilhos numa moldura (`:654`).
+- **Porta de mão única:** não. Só muda comentário de cabeçalho público: nenhuma linha de código, nenhum valor do enum e nenhum contador.
+- **Custo de reverter:** barato: um commit de comentário.
+- **O que esta entrada não faz:** não ratifica nada no lugar do líder e não autoriza mesclar o PR nem criar a marca `v0.12.0.1` (GL-11).
+
+## 09/12/2026 - 09:34 | Ratificação do líder das decisões D-WP1-0392 a 0397 e decisão do CTO D-WP1-0398, ratificada pelo líder às 10:24 (moldura N6)
+
+Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as decisões 0392 a 0396 e §2 para a 0397) e a mensagem do líder de 09/12/2026. A hora acima é a do registro, não a da ratificação, que o líder não informou.
+
+### D-WP1-0392 a 0397 - Ratificação do líder: partes, prosa, paridade e N7 (09/12/2026)
+
+- **Quem decidiu:** o líder, em 09/12/2026, com a frase verbatim: *"confirmo decisoes D-WP1-0392 a 0397"*. O CTO propôs as seis. As entradas provisórias de 0392 e 0393 estão acima neste arquivo; esta seção as ratifica e não as reescreve.
+- **O que cada uma decide:**
+  - **0392:** três partes, cada uma num ramo (prosa em `w9b-ninepatch-prosa`, N6 em `w9b-ninepatch-n6`, N7 em `w9b-ninepatch-n7`), com executores e versões previstas 0.12.0.1, 0.12.0.2 (ou 0.12.1.0) e 0.13.0.0.
+  - **0393:** a prosa do relatório do quadro leva o polígono e o terceiro gatilho de `too_many_vertices`.
+  - **0394:** as células da N6 vivem em `draw2d_texture_parity_test`, e não num binário novo.
+  - **0395:** a N7 se divide em N7-0 (texto), N7a (corpo em átomos, sem mudança de comportamento) e N7b (API), e ganha uma célula em pixel.
+  - **0396:** a revisão pesada da N7 cobre a moldura inteira, da N1 à N7.
+  - **0397:** a NP1 só tem 8 cores com canais 0 ou 255; o fundo é cinza 128, e o meio tem duas faixas verticais de cores diferentes.
+- **Porta de mão única:** não. Os números só se fixam nas marcas, e cada marca segue a GL-11.
+- **Custo de reverter:** barato antes de cada marca; depois de uma marca publicada, o número dela fica.
+
+### D-WP1-0398 - Régua da paridade da N6 corrigida: as 6 células que saíram vermelhas (NP2, NP3, NP4, NP7, NP9 e NP11) eram erro do teste, não defeito do produto (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano) propôs; o líder ratificou em 09/12/2026, às 10:24, com a frase verbatim: *"Ratificar (Recomendado)"*.
+- **A decisão:** as 6 células que saíram vermelhas na primeira rodada da N6 (NP2, NP3, NP4, NP7, NP9 e NP11) eram erro da régua do teste, não defeito do produto. Cada régua foi corrigida para a promessa já escrita no cabeçalho público:
+  - o modo `repeat` centra um ladrilho (`include/glintfx/draw2d/nine_patch.hpp:112-113`);
+  - o modo `space` distribui a sobra antes, entre e depois dos ladrilhos (`nine_patch.hpp:120-122`);
+  - o `pixel_art` admite uma faixa de até 1 px por costura (`include/glintfx/draw2d/texture_2d_desc.hpp:34-35`);
+  - os ladrilhos nunca se misturam com os vizinhos (`nine_patch.hpp:82-84`);
+  - o canto se mistura através do corte (`nine_patch.hpp:85-87`);
+  - com `srgb_framebuffer` desligado, a cor é codificada em sRGB antes da mistura (`include/glintfx/draw2d/renderer_2d.hpp:91-93`).
+- **Primeira rodada, com as réguas antigas:** rc 1, 85 falhas, nas células NP2, NP3, NP4, NP7, NP9 e NP11 (`.trabalho/w9b/n6-logs/run-plain.log`).
+- **Resultado:** com a régua corrigida, a rodada final da N6 passou: rc 0, 2414 ok, 0 FAIL, nos dois modos de sRGB; a perna asan também passou.
+- **Tempos (regra 5):** o tempo antes das células não foi medido. O depois dá 3 s (plain) e 4 s (asan), então o crescimento é de no máximo 4 s por perna, bem abaixo de 60 s e da metade do TIMEOUT.
+- **Evidência:** `.trabalho/w9b/n6-logs/run-final.log` (rc 0) e `.trabalho/w9b/n6-logs/run-asan.log` (rc 0).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, porque só mexe em régua de teste.
+- **O que esta entrada não faz:** não muda nenhuma célula do produto.
+
+## 10/12/2026 - 07:50 | Ordem do líder: as cinco fatias de entrada passam para antes da W9-B restante, e a onda de mapa vem logo depois delas (D-WP1-0408)
+
+### D-WP1-0408 - Ordem do líder: INPUT-SEQUENCE-CORE, WIN-INPUT, WL-KEYBOARD, WL-POINTER e INPUT-EVENTS sobem, e a W11a vem logo depois (10/12/2026, 07:50)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 07:50, com três respostas verbatim:
+  - Teclado e mouse: *"Logo, e a W9-B espera (Recomendado)"*.
+  - Depois: *"Mapa e colisão (Recomendado)"*.
+  - Aviso ao GusWorld: *"Avisar agora (Recomendado)"*.
+- **Origem:** `.trabalho/wpng1/decisoes-lider-0904b.md`, seção "Prioridade para o GusWorld".
+- **O que muda no `TODO.md`:** só a posição de linhas. As cinco fatias `INPUT-SEQUENCE-CORE`, `WIN-INPUT`, `WL-KEYBOARD`, `WL-POINTER` e `INPUT-EVENTS` saem da faixa W9 e vêm logo depois de `S5C-OPEN-NOTHING-MADE`, a última linha da W9-B com trabalho aberto ou em verificação. A onda `W11a` (16 linhas, 14 fatias e a linha de fecho) vem logo depois delas. ID, Status, Onda e Pré-requisito não mudaram, e nenhum pré-requisito fica depois do item que o usa.
+- **Desvio declarado:** onze fatias da W9-B ainda não começadas continuam acima das cinco, porque estão intercaladas com as de trabalho aberto. Movê-las não estava na ordem do líder. Fica para ele decidir.
+- **O que esta entrada não faz:** não fecha as PRs abertas, não marca a 0.13 e não avisa o GusWorld. Essas três coisas são passos separados da mesma resposta do líder, e continuam pendentes.
+- **Porta de mão única:** não. Custo de reverter: barato, só ordem de linhas e documento.
+- **Conferência:** 875 linhas de dados antes e depois, as mesmas linhas byte a byte, nenhuma quebra de pré-requisito, e o portão de fechamento de onda passa.
+
+## 10/12/2026 - 08:14 | Plano da entrada W9 (docs/plano-w9-entrada.md): oito decisões D-ENT-01 a D-ENT-08 no lugar do líder
+
+- **Quem decidiu:** o CTO (Caetano), no modo autônomo (GL-34), no lugar do líder, conforme a seção "Decisões tomadas no lugar do líder" do plano. Os rótulos D-ENT-nn do plano correspondem aos números desta série, na ordem: D-ENT-01 = D-WP1-0409, D-ENT-02 = D-WP1-0410, D-ENT-03 = D-WP1-0411, D-ENT-04 = D-WP1-0412, D-ENT-05 = D-WP1-0413, D-ENT-06 = D-WP1-0414, D-ENT-07 = D-WP1-0415, D-ENT-08 = D-WP1-0416.
+- **Origem:** `docs/plano-w9-entrada.md` (cópia versionada do plano de 10/12/2026, base `origin/main` em `835c107e`).
+- **O que muda no `TODO.md`:** as cinco linhas da entrada (`INPUT-SEQUENCE-CORE`, `WIN-INPUT`, `WL-KEYBOARD`, `WL-POINTER`, `INPUT-EVENTS`) ficam com os pré-requisitos e as notas do plano (seção 6); `WL-DISPLAY-BACKEND-SEAT` sobe para Alta, vira parte A de `INPUT-EVENTS` e sobe para junto delas; a linha nova `POINTER-CURSOR-CHOICE` entra na W11c com `(pontuar)` no WSJF.
+
+### D-WP1-0409 - D-ENT-01: entrada lida por `gltfx_window::input()`
+
+- **Escolha:** a entrada é lida por `gltfx_window::input()`, no laço.
+- **Alternativa recusada:** objeto separado, ou leitura fora do laço.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0410 - D-ENT-02: evento de tamanho fixo, que cresce por etiqueta e por consulta nova
+
+- **Escolha:** evento de tamanho fixo; cresce por etiqueta e por consulta nova, sem mexer no campo existente (aplica a E5).
+- **Alternativa recusada:** campo novo no fim do evento, que contraria a E5.
+- **Reverter:** caro depois de publicado.
+
+### D-WP1-0411 - D-ENT-03: assento na versão 8
+
+- **Escolha:** o assento Wayland é ligado na versão 8 do protocolo.
+- **Alternativa recusada:** a mais nova disponível.
+- **Reverter:** barato.
+
+### D-WP1-0412 - D-ENT-04: `cursor-shape` com seta própria de reserva
+
+- **Escolha:** `cursor-shape`, com seta própria de reserva.
+- **Alternativa recusada:** `libwayland-cursor`, ou ler o tema já.
+- **Reverter:** barato. Compositor sem `cursor-shape` mostra seta simples, declarado em `POINTER-CURSOR-CHOICE`.
+
+### D-WP1-0413 - D-ENT-05: `WIN-INPUT` numa linha só, com duas metades
+
+- **Escolha:** `WIN-INPUT` fica numa linha com duas metades, cada uma entregue no PR do par (`WL-KEYBOARD` com a metade de teclado, `WL-POINTER` com a de mouse).
+- **Alternativa recusada:** criar duas linhas novas.
+- **Reverter:** barato. Apagou-se a nota ATOMIZA de 02/09/2026 e a emenda de 12/10/2026 que a cobrava, em `TODO.md`.
+
+### D-WP1-0414 - D-ENT-06: juntar movimentos seguidos sempre
+
+- **Escolha:** movimentos de ponteiro seguidos são juntados sempre.
+- **Alternativa recusada:** entregar todos.
+- **Reverter:** médio, porque muda o comportamento prometido.
+
+### D-WP1-0415 - D-ENT-07: fila que cresce sem lançar
+
+- **Escolha:** a fila cresce sem lançar, com aviso só se a memória for negada.
+- **Alternativa recusada:** fila de tamanho fixo, que perderia evento com o consumidor parado.
+- **Reverter:** barato, porque o tamanho não é prometido.
+
+### D-WP1-0416 - D-ENT-08: escolha de cursor sai desta entrega
+
+- **Escolha:** a escolha de cursor pelo consumidor sai desta entrega e vai para a linha `POINTER-CURSOR-CHOICE`.
+- **Alternativa recusada:** fazer já em `WL-POINTER`.
+- **Reverter:** barato.
+
+- **Porta de mão única:** só D-WP1-0410, depois de publicada (o formato do evento fica congelado pela E5). As outras são reversíveis; D-WP1-0414 muda comportamento prometido, mas se reverte.
+- **Conferência:** o número 0409 a 0416 estava livre em todos os ramos locais e remotos, na árvore `.trabalho/` e nas citações anteriores; a série D-WP1 continua em 0408 até esta entrada.
+
+## 10/12/2026 - 08:51 | Ordem do líder: Caps Lock ligado pode valer como Shift segurado, por opção do jogo (D-WP1-0417)
+
+### D-WP1-0417 - Caps Lock como Shift por opção do jogo: "O jogo escolhe" (10/12/2026, 08:51)
+
+- **Quem decidiu:** o líder, com a frase verbatim *"O jogo escolhe"*, dita depois de *"caps lock pode ser shift segurado"*. A ordem chegou pelo orquestrador (team-lead) e foi registrada na linha `INPUT-CAPS-AS-SHIFT` de `TODO.md`.
+- **Escolha:** Caps Lock e Shift seguem separados por padrão. A biblioteca ganha uma opção para o jogo tratar o Caps Lock LIGADO como Shift segurado, para correr sem manter a tecla pressionada (acessibilidade motora). Quem liga a opção é o jogo.
+- **Pré-requisitos:** `INPUT-EVENTS` e `INPUT-KEY-LOGICAL`. É em `INPUT-KEY-LOGICAL` que a biblioteca passa a saber se a trava está ligada.
+- **Alternativa recusada:** tratar Caps Lock como Shift sempre, sem opção. Recusada porque mudaria o comportamento padrão de todo consumidor, sem que ele tenha pedido.
+- **Inferência do todo-sync2, não do líder (GL-27):** Prioridade Média e Dificuldade Baixa, pela régua do arquivo. A ordem do líder não trouxe números. A Dificuldade assume que o estado da trava já sai de `INPUT-KEY-LOGICAL`.
+- **Porta de mão única:** não. A opção é reversível: o custo de tirar é apagar a linha e a opção.
+- **Conferência:** uma linha nova em `TODO.md`, com dez células, depois de `INPUT-KEY-LOGICAL`. O ID não existia em nenhum ramo local ou remoto, e `D-WP1-0417` não aparecia em nenhum `DECISOES_AUTONOMAS.md` dos ramos.
+
+## 10/12/2026 - 09:13 | Plano da entrada, seções 9 a 11: D-ENT-09 a D-ENT-13 gravadas (D-WP1-0418 a 0422); M3 e M16 registradas em 10/12/2026, 10:03 (D-WP1-0423 e 0424)
+
+### D-WP1-0418 - D-ENT-09: as nove respostas da seção 9.1 do plano
+
+- **Quem decidiu:** o CTO, no plano (`docs/plano-w9-entrada.md`, seção 9.1), no lugar do líder, conforme a seção "Decisões tomadas no lugar do líder". Registrado pelo main.
+- **Escolha:** as nove respostas ao ataque do núcleo: dono do botão pela janela da descida; repetição sem recuperar o atraso; repetição do Windows filtrada pelo núcleo, não refeita; só modificadores abaixados no ganho de foco; `events_lost` com o número seguinte ao último perdido; junção que não atravessa passos; botões 6 a 32 só onde o sistema os entrega; Pause e PrintScreen na tabela comum; dois átomos novos aprovados.
+- **Alternativa recusada:** a de cada linha, conforme o plano, seção 9.1.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0419 - D-ENT-10: 130 teclas na primeira versão
+
+- **Quem decidiu:** o CTO, no plano (seção "Fechamento" de `docs/tabela-teclas.md`).
+- **Escolha:** `gltfx_key` com 130 teclas na primeira versão. `nonus_hash` e os parênteses do numérico ficam fora. Os nomes esperam a revisão do consumidor; os valores estão fechados.
+- **Alternativa recusada:** manter nomes que nunca chegam, ou que só um sistema entrega sem aviso.
+- **Reverter:** barato, porque tecla nova entra depois sem quebrar.
+
+### D-WP1-0420 - D-ENT-11: a API final da seção 10, com as respostas de 11.1 e 11.2
+
+- **Quem decidiu:** o CTO, no plano (seções 10 e 11.1 e 11.2), no lugar do líder.
+- **Escolha:** a API final da seção 10 substitui 4.2 e 4.3, com as respostas dos 20 achados do consumidor (11.1) e dos K1 a K11 do núcleo (11.2).
+- **Alternativa recusada:** a API de cada linha, como estava antes da revisão.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0421 - D-ENT-12: tecla já abaixada no Windows é ignorada pelo estado do ganho de foco
+
+- **Quem decidiu:** o CTO, no plano (seção 11.3, D1), no lugar do líder.
+- **Escolha:** no Windows, tecla que já estava abaixada quando a janela ganha o foco é ignorada, pelo estado lido no ganho de foco, e não pela marca de repetição do sistema.
+- **Alternativa recusada:** esperar a medida ou a máquina virtual.
+- **Reverter:** barato.
+
+### D-WP1-0422 - D-ENT-13: W0 em fluxo próprio, num ramo temporário
+
+- **Quem decidiu:** o CTO, no plano (seção 11.3), no lugar do líder.
+- **Escolha:** a sonda W0 é medida num fluxo próprio, num ramo temporário. Só a prova que ficar vira teste do CTest. Não toca `ci.yml`.
+- **Alternativa recusada:** rodar o CI inteiro por uma sonda.
+- **Reverter:** barato.
+
+### D-WP1-0423 - M3: os cinco primeiros botões do mouse ganham nome, com a mesma numeração
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 10:03, com a frase verbatim *"Pode mudar (Recomendado)"*. Ratifica a emenda à E4 (ratificada em 24/09/2026).
+- **Escolha:** os cinco primeiros botões do mouse ganham nome, com a mesma numeração. Substitui a forma "inteiro" da E4. Mesmo sentido nos dois sistemas: 1 a 5. `back` e `forward` viram `side_1` e `side_2`.
+- **Alternativa recusada:** manter o botão como inteiro solto, sem nome.
+- **Reverter:** barato, porque é só a letra do tipo; a numeração não muda.
+
+### D-WP1-0424 - M16: "quantos botões há" responde unsupported onde o sistema não informa
+
+- **Quem decidiu:** o líder, na mesma pergunta de 10/12/2026, 10:03, com a mesma frase verbatim *"Pode mudar (Recomendado)"*. Emenda à E4 (ratificada em 24/09/2026).
+- **Escolha:** a pergunta "quantos botões há" responde `unsupported` onde o sistema não informa, como no Linux. No Windows, 0 segue sendo "sem mouse".
+- **Alternativa recusada:** responder 0 quando o sistema não informa, o que confundiria "sem mouse" com "não sei".
+- **Reverter:** barato.
+- **Fato, não decisão:** a moldura (G9) foi decidida no mesmo trecho do líder, mas é registrada pela sessão da #46, não aqui.
+
+## 10/12/2026 - SONDA W0 | Medidas da sonda do Windows no plano da entrada: roda com foco e mouse, e WIN-INPUT fecha por varredura sem máquina virtual (D-WP1-0426 e 0427)
+
+### D-WP1-0426 - A roda só é prometida com foco do teclado e mouse sobre a janela
+
+- **Quem decidiu:** o CTO, no plano (seção 10, I13), com a medida da sonda W0 (execução 48555899693) como fato. Registrado pelo main.
+- **Escolha:** a roda só é prometida com o foco do teclado E com o mouse sobre a janela, nos dois sistemas. Fora disso a biblioteca entrega o que chegar e o sistema decide.
+- **Fato da W0:** no Windows do CI, com a janela X em foco e o mouse sobre Y, a roda foi para Y, e X não recebeu nada. O foco sozinho não garante a roda.
+- **Alternativa recusada:** prometer a roda só pelo foco, como diz a documentação da Microsoft ("Sent to the focus window"), sem considerar o ajuste do usuário que escolhe entre os dois.
+- **Reverter:** barato, porque é só a promessa escrita; o comportamento já é o do sistema.
+
+### D-WP1-0427 - WIN-INPUT se testa no CI por código de varredura e fecha sem a máquina virtual do líder
+
+- **Quem decidiu:** o CTO, no plano (seções 11.3 e 7, pergunta condicional 2), com a medida da sonda W0. Registrado pelo main.
+- **Escolha:** nos testes, a identidade da tecla se injeta por `KEYEVENTF_SCANCODE`, com `KEYEVENTF_EXTENDEDKEY` nas teclas de bit estendido. O adaptador traduz tecla virtual para código de varredura com `MapVirtualKeyW` e `MAPVK_VK_TO_VSC_EX`; código 0 é caso real e vira `unknown` com `native_code` (0x200 mais a tecla virtual). O clique de ativação recebe `MA_ACTIVATE` na área da janela. Ao ganhar o foco, o adaptador ignora toda descida de tecla já abaixada, com ou sem o bit 30, até ela subir. `WIN-INPUT` fecha sem a máquina virtual do líder, e a pergunta condicional 2 da seção 7 está encerrada.
+- **Prova:** execução 48555899693 (`windows-2025-vs2026`), fluxo de sonda num ramo temporário, log fora do repositório. Mede: canal por `SendInput`, injeção por varredura, D1 (tecla já abaixada no ganho de foco), D2 (Alt que sobe antes da perda de foco), clique de ativação, roda sem foco e movimento sem foco.
+- **Alternativa recusada:** provar na máquina virtual do líder, o que exigiria o aparelho dele dentro do teste.
+- **Não medido nesta rodada, e fica declarado:**
+  - no Windows: teclado físico com a repetição do aparelho; Alt segurado no Alt+Tab; troca de foco com a janela de outro programa (na sonda, X e Y são do mesmo); AltGr; demais teclas de bit estendido por `SendInput`; botões 4 e 5 e roda horizontal; arraste para fora da janela; roda com o ajuste do usuário desligado; Windows 11 (o CI é Windows Server 2025).
+  - no Wayland: tudo o que depende da K0, inclusive clique de ativação e roda sem foco no KWin. Nos outros compositores, nada é exercitado.
+- **Reverter:** barato.
+
+## 09/12/2026 - 10:24 | Ratificação do líder das decisões D-WP1-0399 a 0404 (N7b, moldura do atlas), e a escolha do líder de hoje, D-WP1-0405, das duas pontas da G2
+
+Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CTO de 09/12/2026, das 09:24:11 em diante). Ratificação: o líder, às 10:24 de 09/12/2026, com a frase verbatim *"Ratificar os seis (Recomendado)"*. Esta entrada é o registro da ratificação; o texto das decisões é o da ordem, reproduzido sem reescrita. Fato e inferência estão separados em cada item.
+
+### D-WP1-0399 - A regra de lote da moldura do atlas é a de `draw_nine_patch()` (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano), em modo autônomo (GL-34); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b (API, fachada e caminho).
+- **A pergunta:** a moldura do atlas segue a regra de lote de `draw_atlas_quad()` (peça que compartilha a chamada de desenho da sua imagem) ou a de `draw_nine_patch()` (só divide a chamada com outra moldura)?
+- **A escolha:** a de `draw_nine_patch()`. A moldura do atlas passa pelo mesmo corpo, sob o programa da moldura, e nunca divide a chamada de desenho com uma imagem do atlas.
+- **FATO:** a moldura vai ao lote sob `batch_state{frame_program.program, ...}` (`src/draw2d/gl_frame_output.cpp:87-92`), e as peças comuns sob `batch_state{program.program, ...}` (`:94-100`). Programa diferente abre outra chamada de desenho.
+- **FATO:** a regra de `draw_atlas_quad()` (`renderer_2d.hpp:787-789`, "shares that piece's draw call") seria falsa para a moldura.
+- **Porta de mão única:** não. É um texto de comentário e a ordem de um lote, e a implementação segue a mesma.
+- **Custo de reverter:** barato antes da N7b; depois, a regra de lote vira promessa pública.
+- **O que esta entrada não faz:** não muda o programa de nenhuma peça; a forma do parágrafo (recibo lido na chamada) segue a de `draw_atlas_quad()`.
+
+### D-WP1-0400 - A lista de arquivos da N7b cresce, só para comentário (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b.
+- **A pergunta:** a varredura dos irmãos de `draw_atlas_nine_patch()` (§3.1 da ordem) entra na N7b ou fica só escrita?
+- **A escolha:** entra. Dois arquivos ganham comentário com o texto exato do documento:
+  - `include/glintfx/draw2d/texture_atlas.hpp`: a inclusão de `nine_patch.hpp`, o tipo `gltfx_atlas_nine_patch_paint` depois de `gltfx_atlas_paint`, e os comentários de `:21-23`, `:58-60` e `:218-219`, com o texto do §2.3;
+  - `include/glintfx/draw2d/nine_patch.hpp`: só o comentário de `:13-14`, com o texto do §2.5. Nenhuma declaração.
+- **FATO:** as quatro edições só acrescentam nomes; nenhuma tira ou muda frase publicada (`docs/auditoria-api-nine-patch.md`, §2.3 e §2.5).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, um commit de comentário.
+- **O que esta entrada não faz:** não cria nenhuma declaração nova em `nine_patch.hpp`.
+
+### D-WP1-0401 - Os dois casos de lote entram no critério, como G11 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério de pronto.
+- **A escolha:** dois casos de lote entram no `renderer_2d_impl_test`, no molde dos de `draw_nine_patch()` (`tests/renderer_2d_impl_test.cpp:4511` e `:4537`), como a linha G11 do critério.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são casos de teste.
+
+### D-WP1-0402 - O caso do atlas de outro desenhador, movido, entra no critério, como G12 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério de pronto.
+- **A escolha:** um caso no molde do B3 (`tests/renderer_2d_impl_test.cpp:4615`) para o par `texture_not_open` × `texture_other_renderer`, cruzado no atlas.
+- **FATO:** sem esse caso, a linha `Proved by:` do `renderer_2d_impl_test`, que diz "except two", fica falsa.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, é caso de teste.
+
+### D-WP1-0403 - Errata da G3: a célula da fixtura sai da origem do atlas (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, G3.
+- **A escolha:** onde a G3 diz "célula em (x0, y0)", lê-se "imagem em (x0, y0), o canto que `region_of()` dá, que fica `margin_pixels` para dentro do canto da célula". A fórmula não muda: `((x0 + a + 0,5) / W; (x0 + b − 0,5) / W)`, com x0 o da imagem. A fixtura tem `margin_pixels` de pelo menos 1, e a célula não começa na origem. Soma-se a sabotagem (ii), com os limites calculados com o x0 da célula, sem a margem.
+- **FATO:** a margem da imagem no atlas está em `include/glintfx/draw2d/texture_atlas.hpp:27-29`, e o documento a cita em §7.
+- **Porta de mão única:** não. É mais exigente que a G3 original.
+- **Custo de reverter:** barato antes da N7b.
+
+### D-WP1-0404 - As chamadas de triângulos do atlas entram em `texture_atlas.hpp`, fechando a DIV-11 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, PR-8; fecha a DIV-11 da INBOX.
+- **A escolha:** as chamadas de triângulos do atlas entram nos comentários de `include/glintfx/draw2d/texture_atlas.hpp:58-60` e `:218-219`, na mesma edição da D-WP1-0400.
+- **FATO:** elas conferem o recibo (`renderer_2d.hpp:891-906`) e leem o interior do atlas (`src/draw2d/renderer_2d_facade_atlas.cpp:55-56` e `:70-71`).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, só comentário.
+- **O que esta entrada não faz:** não promete nada novo; só acrescenta nomes ao que já é feito.
+
+---
+
+**Gravação:** esta entrada, com as seis decisões acima, vai ao `DECISOES_AUTONOMAS.md` no commit da N7b, no fim do arquivo, depois de D-WP1-0398. O commit da N7b é a única escrita dela; este arquivo é só o rascunho.
+
+### D-WP1-0405 - A prova do atlas nine-patch vai em duas pontas: fachada (região e espelho) e impl (bytes) (decidida pelo líder em 09/12/2026, com a frase verbatim *"Em duas pontas (Recomendado)"*)
+
+- **Quem decidiu:** o líder, na pergunta de G2 do DEVE 4.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério G2 e G3.
+- **A escolha:** a ponta 1 fica em `tests/renderer_2d_facade_atlas_test.cpp` e prova que
+  `draw_atlas_nine_patch` entrega ao quadro a região de `region_of(slot)` (com x0 == 22, fora da
+  origem) e o espelho recebido, para os quatro espelhos; a ponta 2 fica em
+  `tests/renderer_2d_impl_test.cpp` e prova que os bytes são os de `draw_nine_patch` sobre a
+  mesma região. A G3 fica no impl com os valores decididos.
+- **FATO:** as sabotagens (i) "retângulo da célula no lugar de `region_of`" e (ii) "espelho
+  ignorado" reprovam o caso da fachada (`n7-logs/n7b/sab/run_facade.out`).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são casos de teste.
+
+### D-WP1-0407 - A Parte B do G9: a cena com empate é comparada com `atlas.texture()`, e a cena sem empate com a textura avulsa, com igualdade exata (decidida pelo líder em 09/12/2026, com a frase verbatim *"Referência certa (Recomendado)"*)
+
+- **Quem decidiu:** o líder, na pergunta de 09/12/2026, às 23:12, sobre a opção 1 do parecer do CTO para o G9 vermelho no Windows (PR #46, `5501eb7c`).
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, G9 da N7, ramo `w9b-ninepatch-n7`.
+- **Condição cumprida:** a Parte A deu zero nas três contagens do Windows, no run `48443865555`: (a) 0 de 384 e 0 de 640, (b) 0 de 468 e 0 de 720, (c) 0 de 384. A comparação com a textura avulsa nas cenas com empate continuava com 4 de 384 e 19 de 640 pixels diferentes.
+- **A escolha:** as cenas 24x16 (esticada) e 40x16 (repetida) são comparadas com `draw_nine_patch()` sobre `atlas.texture()` com `region_of()`; as cenas 26x18 e 40x18 com a textura avulsa; a igualdade é exata em todas; o vazamento conta `red > 0` em todas; nenhuma tolerância. Os blocos `G9 diag` saem.
+- **FATO:** no run `48443865555`, a diferença de 4 e 19 pixels aparece só contra a textura avulsa nas cenas com empate. Contra o atlas, zero.
+- **Limite declarado:** `srgb_framebuffer=on` é ausência declarada no Windows, então só o modo off foi medido lá. O cabeçalho público e a auditoria dizem isso.
+- **Porta de mão única:** não. Reverter é trocar o texto do cabeçalho e a comparação de volta, sem mexer no produto.
+- **Numeração:** D-WP1-0406 existe no ramo `w9b-lint-sem-inv`; D-WP1-0407 não aparece em nenhum ramo nem no `.trabalho`.
+- **Emenda (D-WP1-0425, 10/12/2026, registrada às 10:03):** com `srgb_framebuffer=on`, as cenas 26x18 e 18x10 não são comparadas com a textura avulsa; a comparação sai como ausência declarada impressa. A igualdade exata vale para as cenas listadas em D-WP1-0425.
+- **Fora desta decisão:** o rótulo "llvmpipe" em `tools/ci/install-mesa-opengl32.ps1` segue como pendência à parte, segundo o parecer.
+
+### D-WP1-0425 - G9 com sRGB ligado: a cena 18x10 sai dos dois modos, e a moldura do atlas, com sRGB ligado, é comparada só com `atlas.texture()` (escolha do líder, registrada em 10/12/2026 às 10:03, com a frase verbatim *"Exata, contra o atlas (Recomendado)"*)
+
+- **Quem decidiu:** o líder, por AskUserQuestion, registrado às 10:03 de 10/12/2026, sobre a opção 2 do parecer do CTO (`.trabalho/w9b/n7-logs/parecer-g9-srgb.md`, seção 2). Emenda a D-WP1-0407.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, G9 da N7, ramo `w9b-ninepatch-n7`.
+- **Por que:** FATO. A calibração no `9ce5a0f2`, sem mudança, perna plain, deu `[srgb=on] G9 stretched-26x18 ... differing 3 of 468`, nos pixels (8,7), (8,10) e (8,15), o mesmo resultado do CI (`.trabalho/w9b/n7-logs/g9-srgb/calib-passo-zero/`). A D-WP1-0407 supôs que o zero contra a textura avulsa valia nos dois modos; valia só com sRGB desligado.
+- **Medido com a cena 18x10:** FATO. Contra a textura avulsa, com sRGB ligado, 4 de 180 pixels diferem em 1 nível, nas duas pernas (`.trabalho/w9b/n7-logs/g9-srgb/rodada-1-regra-antiga/` e `rodada-2-com-18x10/`). Por isso a 18x10 sai dos dois modos.
+- **A escolha, executada:** `against_atlas` (24x16, 40x16 e 26x18, nos dois modos) e `against_standalone` (40x18 nos dois modos; 26x18 só com sRGB desligado). Com sRGB ligado, a 26x18 contra a textura avulsa sai como linha de ausência impressa, nunca contada.
+- **Resultado final:** FATO. Perna plain com rc 0 e perna asan com rc 0. Com sRGB desligado, 5 linhas "pixels equal", todas com `differing 0`; com sRGB ligado, 4 linhas, todas com `differing 0`, e a linha de ausência; nenhuma linha 18x10. Logs em `.trabalho/w9b/n7-logs/g9-srgb/run-n7-g9-plain-green.log` e `run-n7-g9-asan-green.log`.
+- **Causa:** INFERÊNCIA, não medida. A cor sai de uma mistura de quatro texels, com coordenada em `float` que depende do tamanho da textura, e da conversão sRGB do llvmpipe. Não se provou a causa.
+- **Limite declarado:** no Windows, `srgb_framebuffer=on` segue como ausência declarada do teste. A 26x18 contra `atlas.texture()` nunca rodou no Windows, e a 18x10 nunca rodou em Windows: saiu da prova.
+- **Risco residual, apontado pelo CTO:** com sRGB ligado, a `repeat-40x18` é a única prova contra a textura avulsa. O zero dela é medido, não garantido: um Mesa mais novo pode deixá-la vermelha. Se isso acontecer, a decisão volta ao líder, e nenhuma tolerância é aceita sem ele.
+- **Porta de mão única:** não. Reverter é trocar as duas listas de cenas e o texto do cabeçalho de volta.
+- **Numeração:** D-WP1-0425 dado pelo líder, com a série confirmada pela todo-sync2 (ramo `w9b-ordem-entrada`, que usa a série a partir de D-WP1-0418).
+## 09/12/2026 - 19:28 | Lint do Windows em subconjunto: flag --sem-inventario no passo de lint (decisão do CTO, modo autônomo)
+
+### D-WP1-0406 - O passo de lint do Windows não passa mais um inventário de testes inventado (09/12/2026, 19:28)
+
+- **Contexto:** o lint do Windows reprovava toda PR em subconjunto. O passo `Selecao de lint (E3)` passava ao resolver um inventário vazio (`{"tests": []}`), e a guarda do GL-40 (commit `abe5b062`, 06/12) mordia nele, com rc 2. Os PRs #40 e #45 passaram só porque o passo ficou `skipped`; o PR #47 foi o primeiro a chegar a ele.
+- **A decisão:** o resolver ganha a flag `--sem-inventario`, que não lê o inventário, seleciona zero testes e escreve só a lista de lint. A flag não se combina com `--ctest-json` (sai com 2), e só o passo de lint a usa.
+- **Por que assim:** a guarda do estágio de testes continua igual, e a prova disso é o caso F2 "varredura vazia" do `seletor_selftest.py`, que não mudou. A opção 2 (mover a guarda para o estágio que consome a lista) foi recusada por espalhar o portão em dois lugares.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato: uma flag no seletor e uma linha no passo de lint.
+- **O que esta entrada não faz:** não muda o estágio de testes, o `tools/preci.sh`, o texto da guarda nem o rc 1 (SemAlvo). Não afrouxa o GL-40: o zero continua visível, e a linha do resumo diz que o inventário não foi lido.
+- **Evidência:** `tests/tools/seletor_selftest.py` com `caso_lint_sem_inventario` (vermelho antes, com `unrecognized arguments: --sem-inventario`) e `caso_sem_inventario_com_ctest_json`, mais o F2 inalterado.
+- **Origem:** lint do PR #47, run 48386289441 (job 148597971530). Proposta em `.trabalho/w9b/todo-sync-logs/lint-47-proposta.md`.
+
+## 10/12/2026 - 11:01 | K0 fechada (10 de 10) e conserto do foco em WM_ACTIVATE no primeiro commit do WIN-INPUT (D-WP1-0428 e 0429)
+
+### D-WP1-0428 - A K0 fechou: o fake_input do KWin entrega tecla e ponteiro a um cliente nosso no container; o teste do produto terá trava obrigatória
+
+- **Quem decidiu:** o CTO, com a sonda K0 (quarta rodada, seção 3 do diagnóstico da K0). Registrado pelo main.
+- **Escolha, em duas partes que não se misturam:**
+  - **Sonda K0 (diagnóstico, fora do repositório):** fechou. Um programa que fala `org_kde_kwin_fake_input` (versão 6) injeta tecla 30, botão 272, movimento absoluto e relativo e eixo, e um cliente nosso (janela de 400 x 300) recebe tudo com o código e o deslocamento enviados. XML mínimo nosso, sem pacote novo na imagem (GL-04). A sonda rodou no socket interno do compositor, dentro do container `ci_udmabuf`, com `check_isolation.sh` provado antes de qualquer interação. A sonda não tem trava própria: a proteção dela é o portão de isolamento e o fato de rodar só dentro do container.
+  - **Teste do produto (ainda não escrito):** a forma é uma peça compilada dentro de cada teste, que abre uma segunda conexão pelo socket de fora, o que passa pelo relé. A trava é obrigatória e roda antes de qualquer conexão: recusa se `XDG_RUNTIME_DIR` não for `/run/glintfx-test`, se `WAYLAND_DISPLAY` não for `glintfx-test`, ou se a marca `ready` não existir. Sem a trava, o teste rodado fora do container digitaria na sessão viva do líder (ordem WL, seção 4).
+- **Prova (sonda):** 10 de 10 rodadas (rodadas 5 a 14, mesmo container, sem `WAYLAND_DEBUG`): `key=YES`, `pointer=YES` no centro (512,384) de uma tela de 1024 x 768, e `seen=YES`. A diferença entre os dois movimentos absolutos é (10, 5), e o relativo dá o mesmo. Na rodada 4: `pointer_enter`, `keyboard_enter`, botão e eixo, nessa ordem. A ressalva das capacidades antes do `authenticate` é defeito da sonda, que imprimia depois de uma só ida e volta. Logs fora do repositório, em `.trabalho/w9/sondas/k0-log/rodada-4-14/`.
+- **Não medido, e fica declarado:**
+  - tecla através do relé: a sonda não passou por ele; a primeira rodada local do teste do produto mostra;
+  - teclado que aparece depois da abertura: no container ele nasce com o assento, então esse caso se prova no tratador e fica como ausência declarada;
+  - o KWin das outras imagens (5.27 do Ubuntu 24.04 e do Rocky 9, 6.3 do Debian 13): cada imagem nova repete a K0 antes de contar como prova;
+  - a trava do produto ainda não tem teste vermelho: ele entra com o teste, no computador, antes de qualquer conexão.
+- **Alternativas recusadas:** o plano B (arquivo `.desktop` dentro da imagem) e o plano C (inserir eventos pelo relé), que só entrariam se a K0 falhasse.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é um teste; o XML mínimo pode voltar a ser só lido.
+
+### D-WP1-0429 - O conserto do foco em WM_ACTIVATE entra no primeiro commit do WIN-INPUT, marcado como inferência até o CI confirmar
+
+- **Quem decidiu:** o CTO, na ordem do WIN-INPUT (`.trabalho/w9/ordem-win-input.md`, seção 1.1). Registrado pelo main.
+- **Escolha:** o conserto do foco entra no commit 1 do WIN-INPUT, e não num commit à parte: em `WM_ACTIVATE`, quando a janela ativa, não está minimizada e o `hwnd` está vivo, chamar `SetFocus(hwnd)`. O teste vermelho é `an_activated_window_gets_the_keyboard_focus`. Os testes atuais passam `hwnd` nulo e não mudam.
+- **Fato lido:** `window_message_route.cpp` trata `WM_ACTIVATE` e não deixa a mensagem chegar ao `DefWindowProcW`. A Microsoft diz que o `DefWindowProc`, numa ativação sem minimizar, põe o foco do teclado na janela ([WM_ACTIVATE](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-activate)).
+- **Inferência, não medida:** por isso a janela de hoje não deve receber o teclado, e nenhuma tecla chegaria. A W0 não viu isso porque a janela da sonda deixava a mensagem passar. Isto é inferência até o CI confirmar: a marca "confirmado" só vai ao registro depois da execução verde do commit 1 no Windows.
+- **Alternativas recusadas:** um commit à parte antes do WIN-INPUT, que separaria a costura do foco da ligação que a usa, e deixaria um estado sem teste.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é uma linha no tratador e um teste.
+
+## 10/12/2026 - 11:59 | Controle sem lista pronta, e a ordem: controle antes do mapa (D-WP1-0430 e 0431)
+
+### D-WP1-0430 - Lista pronta de controles: não entra; a GL-36.3 e a GL-07 ficam como estão
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 11:59. Registrado pelo main, por ordem do líder (`.trabalho/wpng1/decisoes-lider-0904b.md`).
+- **Pergunta, verbatim (chat, 11:58):** "Mudo de ideia: pode usar lista pronta de controles". Ela muda a GL-36.3 (23/08, gamepad sem banco de mapeamento) e toca a GL-07 e a GL-29.
+- **Opções, verbatim dos rótulos:** "Dentro da biblioteca (Recomendado)" (dado só do Linux, com licença e origem, exceção nº 2 da GL-07); "O jogo traz a lista" (a biblioteca lê o formato e não traz dado); "Manter sem lista". A lista pesquisada para a primeira opção foi a SDL_GameControllerDB (zlib, cerca de 617 KB).
+- **Resposta:** "Manter sem lista". A ideia das 11:58 não vale: a GL-36.3 e a GL-07 ficam como estão, e não há exceção nº 2.
+- **Porta de mão única:** não.
+
+### D-WP1-0431 - Ordem nova: 0.13, as cinco fatias de entrada, o controle (GP-EVDEV, GP-MAP e WIN-GAMEPAD), e só então a W11a
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 11:59, com a resposta "Antes do mapa" (registrada em `.trabalho/wpng1/decisoes-lider-0904b.md`). Registrado pelo main.
+- **Escolha:** 0.13, depois as cinco fatias de entrada (INPUT-SEQUENCE-CORE, WL-KEYBOARD, WL-POINTER, WIN-INPUT e INPUT-EVENTS), depois o controle (GP-EVDEV, GP-MAP e WIN-GAMEPAD), e só então a W11a (mapa e colisão). O controle vem logo depois do teclado e do mouse.
+- **Emenda:** esta resposta emenda a das 07:50 só na ordem: o mapa, que vinha "depois", passa a vir depois do controle. As demais respostas das 07:50 valem como estão.
+- **TODO:** as três linhas foram para antes de `MAP-MODEL`, com a origem escrita na descrição. A coluna `Onda` delas passa a `W9`, a onda de entrada, porque agora vêm logo depois das fatias de entrada. `INPUT-ACTIONS` continua na `W11c`: o líder não falou dele.
+- **Notas do líder (10/12/2026, 12:00):** só há controles do Nintendo Switch 1. O teste real de `GP-EVDEV` é no Linux, com o módulo `hid-nintendo`; cada Joy-Con aparece como aparelho separado. Acréscimo do líder, no mesmo dia: ele tem os dois, Joy-Cons e Pro Controller. Em `WIN-GAMEPAD`, sem controle do tipo Xbox, a prova real no Windows é lacuna declarada.
+- **Pré-requisitos conferidos:** GP-EVDEV pede ARCH-PORTS e CORE-ERROR, ambos ✅. GP-MAP pede GP-EVDEV, e WIN-GAMEPAD pede GP-MAP: os dois vão junto. Nenhum depende de item que continua na W11c.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é ordem de linhas e uma frase.
+
+## 10/12/2026 - 12:20 | Segunda revisão do CTO no núcleo de entrada, e aceite final com o main (D-WP1-0432)
+
+### D-WP1-0432 - Átomos 9, 11 e 12 consertados, tabela de janelas sem teto, e aceite com o main
+
+- **Quem decidiu:** o CTO, na segunda revisão do núcleo (`b16f0266`); o aceite final com o main, por ordem do líder em 10/12/2026, porque as duas rodadas acabaram. O conserto está descrito na seção 6 de `.trabalho/w9/ordem-nucleo.md`.
+- **Revisão:** os átomos 9 (`input_step`), 11 (`input_event_sequence`) e 12 (`motion_coalescer`) reprovados em `b16f0266`. O átomo 10 (`key_repeat_schedule`) aprovado. A fonte do 10 é a mensagem do líder; a seção 6 não o cita.
+- **Escolha:** `input_event_sequence` com duas listas do mesmo tamanho (a aberta e a fechada); `input_step` como único funil, dono de `held_inputs`, `motion_coalescer` e `input_event_sequence`; `input_target_table` cresce sem lançar, dobrando a partir de 64, e recusa só quando falta memória.
+- **Tabela de janelas sem teto:** não existe teto de 64 janelas. Um teto seria um limite público que ninguém decidiu. Quando falta memória, `bind` devolve `false` e a janela não abre com `out_of_memory`.
+- **Alternativas recusadas:** teto fixo de 64 janelas na tabela (limite público sem decisão do líder); deixar `events()` mostrar o estado vivo em vez do último `close` (quebra a I1 e o §10.3).
+- **Prova:** a regra e os casos vermelhos estão na seção 6.4 de `ordem-nucleo.md`. O aceite final é o que o líder registrou; a execução que o sustenta não foi conferida por mim nesta entrada.
+- **Porta de mão única:** não. A forma pública de `events()` e de `out_of_memory` já está no plano; a troca interna é barata.
+- **Reverter:** barato, porque cada átomo consertado é um commit separado, como manda a seção 6.5.
+
+## 10/12/2026 - 13:24 | Decisões do líder: 0.13 sai sem o VALIDADOR-PC-45, e Joy-Con pelo jeito de segurar (D-WP1-0433 e 0434)
+
+### D-WP1-0433 - 0.13 sai sem o VALIDADOR-PC-45; o conserto vira condição da 0.14
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 13:24, com a resposta "Sai já, conserto na 0.14 (Recomendado)". Registrado pelo main, por ordem do líder (`.trabalho/wpng1/decisoes-lider-0904b.md`).
+- **Escolha:** a 0.13 sai sem o conserto do verificador do pacote (VALIDADOR-PC-45). O conserto passa a ser condição da 0.14, que não se marca sem ele.
+- **Descumprimento declarado:** a ordem de 09/12/2026, 14:18 ("item único antes da marca") foi descumprida nas marcas v0.12.0.1 (18:38) e v0.12.0.2 (20:55). Fato declarado ao líder.
+- **TODO:** o prazo do VALIDADOR-PC-45 passa de "antes da próxima marca de versão" para "antes da v0.14.0.0".
+- **Porta de mão única:** não.
+- **Reverter:** barato, é um prazo na tabela e a condição de marca.
+
+### D-WP1-0434 - Joy-Con: reconhecimento pelo jeito de segurar, com exceção fechada à GL-36.3
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 13:24, em três respostas. A primeira, "Juntos ou separados, dependendo de como", chegou incompleta; esclarecida por "O jogador, pelo jeito de segurar"; e a exceção, "Só para os Joy-Cons (Recomendado)".
+- **Escolha:** a biblioteca reconhece os dois modelos de Joy-Con e nada mais. Juntos (L e R num mesmo jogador, o par) ou separados pelo jeito de segurar (SL e SR num só, deitado). Qualquer outro modelo volta ao líder.
+- **Exceção:** fechada à GL-36.3 (gamepad sem banco de mapeamento). A exceção vale só para os dois modelos de Joy-Con.
+- **GL-36:** emenda de 10/12/2026 no `GODS_LAWS.md`, logo depois da decisão 3.
+- **TODO:** citada em GP-EVDEV e GP-MAP.
+- **Porta de mão única:** não.
+- **Reverter:** barato, é uma frase de exceção na GL-36 e nas duas linhas.
+
+### D-WP1-0435 - Entrada: duas opções de jogo na W11c, a trava de ponteiro no KDE e as recusas do filtro de aparelho
+
+- **Quem decidiu:** o líder, em 10/12/2026, às 13:57, por mensagem, verbatim: "Anote esses dois na lista". As recusas abaixo são recomendação do main, que o líder não contestou; não são ordem dele.
+- **Escolha:** dois itens novos na W11c, `INPUT-OPPOSITE-DIRECTIONS` e `INPUT-BUFFERED-PRESS`, ambos com pré-requisito `INPUT-ACTIONS`, opções do jogo e desligadas por padrão. Nenhuma das duas fatias se abre agora. `POINTER-LOCK` e `POINTER-CURSOR-CHOICE` ganham a prova do caso "sacudir" no KDE.
+- **Recusado como filtro da biblioteca (recomendação do main, não contestada pelo líder):**
+  - descartar no Windows o aparelho nulo: a Microsoft documenta que touchpad de precisão chega assim;
+  - ignorar aparelho virtual no Linux: prejudica acessibilidade, e o exemplo oficial do kernel já se declara USB;
+  - aceitar só o primeiro aperto por passo: contraria a GL-35;
+  - intervalo mínimo entre descer e subir: perde toque curto (I4);
+  - punir ritmo regular: pode atingir quem usa controle adaptado.
+- **TODO:** `INPUT-OPPOSITE-DIRECTIONS`, `INPUT-BUFFERED-PRESS`, `POINTER-LOCK`, `POINTER-CURSOR-CHOICE`.
+- **Porta de mão única:** não.
+- **Reverter:** barato, são as duas linhas novas e as frases acrescentadas.
+
+## 10/12/2026 - 14:53 | Cópia das fontes da imagem do Ubuntu fica pública (D-WP1-0436), e exceção de `tests/tools/**` para a INPUT-EVENTS (D-WP1-0437)
+
+### D-WP1-0436 - A cópia das fontes da imagem do Ubuntu fica pública, porque o pacote nasceu público (decisão do líder, 10/12/2026, 14:53)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 14:53 de 10/12/2026, com a frase verbatim *"Deixar pública (Recomendado)"*.
+- **Muda:** a decisão de 09/12/2026, 21:11 (*"Cópia privada completa (Recomendado)"*), que pedia uma cópia privada do fonte de todos os pacotes da imagem.
+- **Por que:** FATO. A primeira publicação (run `48598521301`, 14:50 de 10/12) saiu pública. A leitura do manifesto sem login devolveu HTTP 200 nos dois pacotes, contra a documentação do GitHub, que diz que pacote novo nasce privado. A cópia das fontes, portanto, já está pública.
+- **O que continua:** a guarda de pelo menos 3 anos da cópia das fontes segue como está. Só muda a visibilidade, não a retenção.
+- **Onde se aplica:** `.github/workflows/ci-imagem-ubuntu.yml`, `tools/ci/imagem/ubuntu/resolve_fontes.py` e `SOURCES.md`. Os textos que ainda dizem "privada" saem em fatia separada (`CI-IMAGEM-FONTES-TEXTO`), para não disparar a reconstrução de uma hora da imagem.
+- **Porta de mão única:** sim, quanto à visibilidade. Fonte: docs.github.com, *Configuring a package's access control and visibility*: "Once you make a package public, you cannot make it private again." A única volta é apagar o pacote e guardar a cópia em outro lugar. A exclusão se desfaz só em até 30 dias (fonte: docs.github.com, *Deleting and restoring a package*: "You restore the package within 30 days of its deletion."). O que já foi baixado fica baixado.
+- **Custo de reverter:** alto. Não há como tornar o pacote privado de volta; a única saída é apagar, com a restauração limitada a 30 dias, e a cópia guardada fora. O que já foi lido sem login fica lido.
+- **Conferência:** HTTP 200 sem login, medido em 10/12/2026.
+
+### D-WP1-0437 - Exceção de `tests/tools/**` só para `loop_mark_fixture.cpp` e `check_loop_mark_precondition.py`, na INPUT-EVENTS (decisão do main, 10/12/2026)
+
+- **Quem decidiu:** o main, por ser o orquestrador do ramo; não é decisão do líder.
+- **Escolha:** a regra de não tocar `tests/tools/**` ganha exceção, só para dois arquivos, `loop_mark_fixture.cpp` e `check_loop_mark_precondition.py`, para que a INPUT-EVENTS acrescente o caso `event`.
+- **Por que:** a INPUT-EVENTS precisa do caso `event` nesses dois arquivos, e não há outro lugar para ele hoje.
+- **Escopo:** só esses dois arquivos. Os demais de `tests/tools/**` seguem fora de alcance.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são dois arquivos.
+
+## 10/12/2026 - 15:17 a 15:20 | Decisões do CTO e do main sobre a entrada e o bombeio do Wayland (D-WP1-0438 a 0443)
+
+### D-WP1-0438 - PUMP-DRAIN: um bombeio lê até esvaziar a fila, com teto de 64 leituras (decisão técnica do CTO)
+
+- **Quem decidiu:** o CTO, na seção 3(e) do segundo leitor da API de entrada, em 10/12/2026, 15:20. Não é decisão do líder.
+- **Escolha:** antes da 0.14, uma PR própria e pequena lê o Wayland até esvaziar a fila de cada bombeio, com teto de 64 leituras por bombeio, contando a primeira. Só a primeira leitura pode esperar. "Nada mais a ler" não é erro.
+- **Por que:** FATO, medido. Na libwayland 1.22 ou mais velha cada leitura traz no máximo 4096 bytes. Com 600 eventos na fila saem bombeios de 170, 170, 170 e 90; na 1.26 saem os 600 de uma vez. O jogo fica para trás quando o mouse manda mais do que isso por quadro.
+- **Onde se aplica:** `src/platform/wayland/display_adapter.cpp`, função `dispatch_ready_events()` (linhas 436 a 472 no momento da medição). Vale para `pump_events()` e `wait_events()`, que já usam a mesma função. Nenhum dos dois muda de assinatura.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo. É comportamento interno do adaptador; a API pública não muda.
+- **Fonte:** `.trabalho/w9b/ordem-pump-drain.md`; `.trabalho/w9/input-api-review/segundo-leitor.md`, seção 3(e); commit `6967746e`.
+
+### D-WP1-0439 - QUEDA-MOTIVO: a queda da conexão na escrita sai com o motivo certo (decisão do main, com o desenho do CTO)
+
+- **Quem decidiu:** o main, em 10/12/2026, 15:46, com o desenho de correção do CTO (15:47). Não é decisão do líder.
+- **Escolha:** segunda fatia do ramo `w9b-pump-drain`, antes da 0.14. Só dois casos deixam a leitura decidir: uma escrita que falha com `EPIPE`, e uma espera de escrita que acha a conexão quebrada (`poll_failed`). Nos dois, a biblioteca não cancela a leitura e não marca a conexão como morta; é a leitura que diz o motivo, e a queda nunca vira sucesso. Qualquer outro erro de escrita continua encerrando a conexão como antes. A regra mora numa função só, em `flush_retry_policy.cpp` (`flush_errno_lets_read_decide` e `flush_wait_lets_read_decide`), usada pelo adaptador e pelo gêmeo do EGL. O commit `5da2435e` tirou `flush_write_wait_is_fatal`, que ficou sem uso depois dessa correção, junto com o ramo morto de `display_adapter.cpp`.
+- **Por que:** FATO, lido e medido. Antes, a escrita com `EPIPE` e a espera que achava a conexão quebrada cancelavam a leitura. O motivo que o servidor mandou antes de fechar (um erro de protocolo) ficava no socket sem ser lido, e o erro saía com código 0 e sem nome de interface. Seguindo para a leitura, sai `EPROTO` com a interface, ou `EPIPE` se o servidor só fecha. `include/glintfx/platform/gl/context.hpp` promete o motivo no erro.
+- **Onde se aplica:** `display_adapter.cpp`, `egl_context_adapter.cpp` e `flush_retry_policy.cpp`, mais os testes `flush_retry_policy_test.cpp` e `incoming_poll_wiring_test.cpp`. Cabeçalho público, não.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo, interno.
+- **Fonte:** `.trabalho/w9b/ordem-queda-motivo.md`; commits `cdca44cc` (a correção) e `5da2435e` (a função sem uso que saiu).
+
+### D-WP1-0440 - `mouse_exited` no lugar de `mouse_left` no tipo público de evento (decisão técnica do CTO, segundo leitor da API)
+
+- **Quem decidiu:** o CTO, no segundo leitor da API de entrada, em 10/12/2026, 15:17. Não é decisão do líder.
+- **Escolha:** o nome público do evento de saída do mouse passa a ser `mouse_exited`, par de `mouse_entered`. O nome interno `input_fact_kind::mouse_left` fica como está.
+- **Por que:** o erro com `mouse_left` é silencioso: ao lado de `gltfx_mouse_button::left` compila e atira quando o mouse sai da janela. Hoje são seis linhas, contadas por busca larga nos três ramos.
+- **Onde se aplica:** `src/platform/input/input_event.hpp` (enum, `mouse_exited = 7`), `src/platform/input/input_step.cpp` (a linha que mapeia `mouse_left` para `mouse_exited`) e os testes `tests/input_step_test.cpp` e `tests/window_mouse_test.cpp`.
+- **Porta de mão única:** não. Mudar depois quebra o código-fonte de quem já usa.
+- **Custo de reverter:** alto se já houver consumidor; hoje, baixo.
+- **Fonte:** `.trabalho/w9/input-api-review/segundo-leitor.md`, seção 5 e item (a).
+
+### D-WP1-0441 - `events_lost` sai com o estado do passo (decisão técnica do CTO, segundo leitor da API)
+
+- **Quem decidiu:** o CTO, no mesmo segundo leitor, 10/12/2026, 15:17.
+- **Escolha:** o evento `events_lost`, que avisa que a memória acabou e o resto do passo se perdeu, preenche os campos de estado (posição do ponteiro e modificadores) como os demais eventos. Não sai mais com posição 0 e sem modificador.
+- **Por que:** tira a única exceção da frase "todo evento traz". Medido: sem o preenchimento, o evento diz posição 0 e nenhum modificador, enquanto as consultas dizem posição 60 e Shift.
+- **Onde se aplica:** o núcleo de entrada (`input_step.cpp`). A linha de `pointer` deixa de ter caso especial.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo; não quebra ninguém, e entra antes do primeiro lançamento da entrada.
+- **Fonte:** `.trabalho/w9/input-api-review/segundo-leitor.md`, item (b).
+
+### D-WP1-0442 - Filtro dos campos no núcleo, com um teste só (decisão técnica do CTO, segundo leitor da API)
+
+- **Quem decidiu:** o CTO, no mesmo segundo leitor, 10/12/2026, 15:17.
+- **Escolha:** o núcleo zera os campos que o tipo de evento não lista. Um só lugar, um só teste, para os dois sistemas e para os que vierem.
+- **Por que:** a promessa "A field its kind does not list is zero" já falhou uma vez no Windows. Hoje nenhum sistema manda campo a mais (FATO, lido), mas o núcleo copiava o que recebia: um `focus_gained` com tecla, botão e roda preenchidos saía com os três.
+- **Onde se aplica:** o núcleo de entrada. Nenhum cabeçalho público muda de forma por causa disso.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato. Até a correção, o defeito pode voltar sem aviso.
+- **Fonte:** `.trabalho/w9/input-api-review/segundo-leitor.md`, item (c).
+
+### D-WP1-0443 - AltGr sem mudança de forma (decisão técnica do CTO, segundo leitor da API)
+
+- **Quem decidiu:** o CTO, no mesmo segundo leitor, 10/12/2026, 15:17.
+- **Escolha:** nenhum campo `alt_gr` é criado. Os bits crus do evento já separam os dois lados do Alt (`0x04` e `0x40`), e a resposta sobre AltGr cabe numa consulta nova, quando houver leiaute.
+- **Por que:** a biblioteca não lê o leiaute do teclado. Sem ele, não dá para saber se `right_alt` é AltGr ou o Alt direito de um teclado americano, e um campo `alt_gr` mentiria em muitos teclados. A SDL3 separa `LALT` e `RALT` e acrescenta um `MODE` para AltGr.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/w9/input-api-review/segundo-leitor.md`, item (d).
+
+## 10/12/2026 - 16:28 | Empacotamento do VALIDADOR-PC-45: três regras do líder com pesquisa (D-WP1-0444 a 0446)
+
+### D-WP1-0444 - Aspas no `glintfx.pc` editado à mão: recusar em todo sistema (decisão do líder)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 10/12/2026, 16:28, com pesquisa anexada. Resposta verbatim: *"Recusar em todo sistema (Recomendado)"*.
+- **Escolha:** um caminho entre aspas no arquivo `.pc` é recusado igual no Arch, no CachyOS, no Fedora, no Ubuntu e no Windows, com mensagem que diz o que trocar.
+- **Alternativas consideradas:** aceitar como o pkgconf, o que exige trocar as variáveis e separar o texto nós mesmos (reabre a decisão 7 do `ESCOPO.md`); ou deixar como está e escrever o limite.
+- **Por que:** a instalação passa no Arch e falha no Fedora quando há aspas. O custo é um arquivo que hoje passa no Arch e no CachyOS deixa de passar.
+- **Porta de mão única:** não. Passar a aceitar depois não quebra ninguém; passar a recusar depois, quebraria.
+- **Custo de reverter:** baixo na direção de aceitar; alto na de recusar.
+- **Fonte:** `.trabalho/w9b/plano-validador-pc-45.md`, seção 5, pergunta 1.
+
+### D-WP1-0445 - Campo repetido com outra caixa (`Libs:` e `LIBS:`): recusar (decisão do líder)
+
+- **Quem decidiu:** o líder, mesma sessão de perguntas, 10/12/2026, 16:28. Resposta verbatim: *"Recusar (Recomendado)"*.
+- **Escolha:** o mesmo campo escrito duas vezes, com maiúsculas diferentes, é recusado, como já é recusado o campo repetido igual.
+- **Por que:** se o arquivo tiver os dois, o verificador lia só o primeiro, e o pkgconf usa os dois; um caminho errado no segundo passaria calado. FATO, lido no CMake 4.5: o CMake procura pelo nome exato e só ignora a caixa para escolher o leitor do valor.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/w9b/plano-validador-pc-45.md`, seção 5, pergunta 2, e o item `LIBS:` da seção 2.
+
+### D-WP1-0446 - Regras de escrita no `PACKAGING.md`: tabela completa do que é aceito e do que é recusado (decisão do líder)
+
+- **Quem decidiu:** o líder, mesma sessão de perguntas, 10/12/2026, 16:28. Resposta verbatim: *"Tabela completa (Recomendado)"*. Essa resposta encerra a de 13/11/2026, *"Escrever depois (Recomendado)"*.
+- **Escolha:** o `PACKAGING.md` ganha uma tabela de tudo o que o verificador aceita e recusa, igual em todo sistema, com aviso de que pode mudar antes da 1.0. Cada linha já tem teste.
+- **Alternativas consideradas:** só a lista do que é recusado; ou não escrever e deixar a mensagem de erro ensinar.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo. Mudar uma linha passa a exigir aviso no registro de mudanças.
+- **Fonte:** `.trabalho/w9b/plano-validador-pc-45.md`, seção 5, pergunta 3.

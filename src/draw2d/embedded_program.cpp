@@ -67,6 +67,22 @@ constexpr char k_fragment_source[] =
     "uniform sampler2D u_texture;\n"
     "uniform int u_stencil_discard;\n"
     "out vec4 frag_color;\n"
+    // pixel_art_texel: the technique (a seam band one screen pixel wide, measured with fwidth on
+    // the texel coordinate) was learned by reading prior art, SDL3's pixel-art scale mode (zlib
+    // licence, read on the web, nothing copied; GODS_LAWS.md GL-29). The formula and each of its
+    // limits are derived in docs/auditoria-api-texture-pixel-art.md, section 2.
+    "vec4 pixel_art_texel(vec3 tc) {\n"
+    "    vec2 uv = tc.xy / tc.z;\n"
+    "    vec2 size = vec2(textureSize(u_texture, 0));\n"
+    "    vec2 t = uv * size;\n"
+    "    vec2 base = floor(t) + 0.5;\n"
+    "    vec2 d = t - base;\n"
+    "    vec2 f = fwidth(t);\n"
+    "    vec2 w = clamp(f - 0.125 * f * (1.0 - f), vec2(1.0 / 65536.0), vec2(1.0));\n"
+    "    vec2 r = clamp((d - 0.5) / w + 0.5, 0.0, 1.0);\n"
+    "    vec2 l = clamp((-d - 0.5) / w + 0.5, 0.0, 1.0);\n"
+    "    return textureGrad(u_texture, (base + r - l) / size, dFdx(uv), dFdy(uv));\n"
+    "}\n"
     "void main() {\n"
     "    vec4 color = v_color;\n"
     "    if (u_textured == 1) {\n"
@@ -74,6 +90,84 @@ constexpr char k_fragment_source[] =
     "    }\n"
     "    if (u_textured == 2) {\n"
     "        color *= textureProj(u_texture, v_texcoord).a;\n"
+    "    }\n"
+    "    if (u_textured == 3) {\n"
+    "        color *= pixel_art_texel(v_texcoord);\n"
+    "    }\n"
+    "    if (u_textured == 4) {\n"
+    "        color *= pixel_art_texel(v_texcoord).a;\n"
+    "    }\n"
+    "    if (u_stencil_discard == 1 && color.a < 0.5 / 255.0) {\n"
+    "        discard;\n"
+    "    }\n"
+    "    if (u_stencil_discard == 2 && color.a < 1.0 - 0.5 / 255.0) {\n"
+    "        discard;\n"
+    "    }\n"
+    "    if (u_encode_srgb != 0 && color.a > 0.0) {\n"
+    "        vec3 straight = color.rgb / color.a;\n"
+    "        vec3 low = straight * 12.92;\n"
+    "        vec3 high = 1.055 * pow(straight, vec3(1.0 / 2.4)) - 0.055;\n"
+    "        color.rgb = mix(low, high, step(vec3(0.0031308), straight)) * color.a;\n"
+    "    }\n"
+    "    frag_color = color;\n"
+    "}\n";
+
+// The frame program (N5a). The vertex stage passes the limits of the read to the fragment, flat:
+// the four corners of one tile carry the same limits.
+constexpr char k_frame_vertex_source[] =
+    "#version 330 core\n"
+    "layout(location = 0) in vec2 a_position;\n"
+    "layout(location = 1) in vec2 a_texcoord;\n"
+    "layout(location = 2) in vec4 a_color;\n"
+    "layout(location = 3) in float a_texcoord_q;\n"
+    "layout(location = 4) in vec4 a_limits;\n"
+    "uniform vec2 u_viewport_pixels;\n"
+    "out vec3 v_texcoord;\n"
+    "out vec4 v_color;\n"
+    "flat out vec4 v_limits;\n"
+    "void main() {\n"
+    "    vec2 clip = vec2(a_position.x / u_viewport_pixels.x * 2.0 - 1.0,\n"
+    "                     1.0 - a_position.y / u_viewport_pixels.y * 2.0);\n"
+    "    gl_Position = vec4(clip, 0.0, 1.0);\n"
+    "    v_texcoord = vec3(a_texcoord, a_texcoord_q);\n"
+    "    v_color = a_color;\n"
+    "    v_limits = a_limits;\n"
+    "}\n";
+
+// The same colour rules as the common fragment, with the coordinate read between the limits. The
+// derivatives are taken from the unclamped coordinate, outside any branch (uniform control flow).
+// The pixel-art cases (u_textured 3 and 4) take the snapped coordinate first, then clamp it.
+constexpr char k_frame_fragment_source[] =
+    "#version 330 core\n"
+    "in vec3 v_texcoord;\n"
+    "in vec4 v_color;\n"
+    "flat in vec4 v_limits;\n"
+    "uniform int u_encode_srgb;\n"
+    "uniform int u_textured;\n"
+    "uniform sampler2D u_texture;\n"
+    "uniform int u_stencil_discard;\n"
+    "out vec4 frag_color;\n"
+    "void main() {\n"
+    "    vec2 uv = v_texcoord.xy / v_texcoord.z;\n"
+    "    vec2 ddx_uv = dFdx(uv);\n"
+    "    vec2 ddy_uv = dFdy(uv);\n"
+    "    vec2 size = vec2(textureSize(u_texture, 0));\n"
+    "    vec2 t = uv * size;\n"
+    "    vec2 base = floor(t) + 0.5;\n"
+    "    vec2 d = t - base;\n"
+    "    vec2 f = fwidth(t);\n"
+    "    vec2 w = clamp(f - 0.125 * f * (1.0 - f), vec2(1.0 / 65536.0), vec2(1.0));\n"
+    "    vec2 r = clamp((d - 0.5) / w + 0.5, 0.0, 1.0);\n"
+    "    vec2 l = clamp((-d - 0.5) / w + 0.5, 0.0, 1.0);\n"
+    "    vec2 snapped = (base + r - l) / size;\n"
+    "    vec2 before_clamp = u_textured >= 3 ? snapped : uv;\n"
+    "    vec2 read_uv = clamp(before_clamp, v_limits.xy, v_limits.zw);\n"
+    "    vec4 color = v_color;\n"
+    "    if (u_textured == 1 || u_textured == 3) {\n"
+    "        color *= textureGrad(u_texture, read_uv, ddx_uv, ddy_uv);\n"
+    "    }\n"
+    "    if (u_textured == 2 || u_textured == 4) {\n"
+    "        color *= textureGrad(u_texture, read_uv, ddx_uv, ddy_uv).a;\n"
     "    }\n"
     "    if (u_stencil_discard == 1 && color.a < 0.5 / 255.0) {\n"
     "        discard;\n"
@@ -170,15 +264,16 @@ struct shader_pair {
 
 // Compiles the vertex and the fragment shader (D-B7-1, Extract Function): when the second fails the
 // first is deleted, so a refusal leaves no shader alive.
-[[nodiscard]] gltfx_rslt<shader_pair>
-compile_both_shaders(const render::gl_function_table &gl) noexcept {
+[[nodiscard]] gltfx_rslt<shader_pair> compile_both_shaders(const render::gl_function_table &gl,
+                                                           const char *vertex_source,
+                                                           const char *fragment_source) noexcept {
     const gltfx_rslt<GLuint> vertex =
-        compile_shader(gl, k_gl_vertex_shader, k_vertex_source, k_reject_vertex_shader);
+        compile_shader(gl, k_gl_vertex_shader, vertex_source, k_reject_vertex_shader);
     if (vertex.has_error()) {
         return gltfx_rslt<shader_pair>::err(vertex.err());
     }
     const gltfx_rslt<GLuint> fragment =
-        compile_shader(gl, k_gl_fragment_shader, k_fragment_source, k_reject_fragment_shader);
+        compile_shader(gl, k_gl_fragment_shader, fragment_source, k_reject_fragment_shader);
     if (fragment.has_error()) {
         gl.glDeleteShader(vertex.value());
         return gltfx_rslt<shader_pair>::err(fragment.err());
@@ -231,8 +326,15 @@ std::string_view embedded_fragment_shader_source() noexcept {
     return std::string_view(k_fragment_source, sizeof(k_fragment_source) - 1);
 }
 
-gltfx_rslt<embedded_program> create_embedded_program(const render::gl_function_table &gl) noexcept {
-    const gltfx_rslt<shader_pair> shaders = compile_both_shaders(gl);
+namespace {
+
+// Compiles and links one pair of sources and looks up the uniforms the draw reads. Both programs
+// go through here, so a refusal of either leaves no object alive.
+gltfx_rslt<embedded_program> create_from_sources(const render::gl_function_table &gl,
+                                                 const char *vertex_source,
+                                                 const char *fragment_source) noexcept {
+    const gltfx_rslt<shader_pair> shaders =
+        compile_both_shaders(gl, vertex_source, fragment_source);
     if (shaders.has_error()) {
         return gltfx_rslt<embedded_program>::err(shaders.err());
     }
@@ -248,6 +350,24 @@ gltfx_rslt<embedded_program> create_embedded_program(const render::gl_function_t
     result.texture_location = gl.glGetUniformLocation(result.program, "u_texture");
     result.stencil_discard_location = gl.glGetUniformLocation(result.program, "u_stencil_discard");
     return gltfx_rslt<embedded_program>::ok(result);
+}
+
+} // namespace
+
+std::string_view frame_vertex_shader_source() noexcept {
+    return std::string_view(k_frame_vertex_source, sizeof(k_frame_vertex_source) - 1);
+}
+
+std::string_view frame_fragment_shader_source() noexcept {
+    return std::string_view(k_frame_fragment_source, sizeof(k_frame_fragment_source) - 1);
+}
+
+gltfx_rslt<embedded_program> create_embedded_program(const render::gl_function_table &gl) noexcept {
+    return create_from_sources(gl, k_vertex_source, k_fragment_source);
+}
+
+gltfx_rslt<embedded_program> create_frame_program(const render::gl_function_table &gl) noexcept {
+    return create_from_sources(gl, k_frame_vertex_source, k_frame_fragment_source);
 }
 
 std::int32_t stencil_discard_of(stencil_pass pass) noexcept {

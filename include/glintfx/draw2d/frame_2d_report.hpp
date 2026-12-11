@@ -15,14 +15,16 @@
 // gltfx_renderer_2d_desc (see that header). New counters are appended
 // at the end, never inserted, never reordered.
 //
-// WHAT A "PIECE" IS: one call of a drawing method (fill_rect(), fill_quad(),
+// WHAT A "PIECE" IS: one call of a drawing method (fill_rect(), fill_quad(), fill_polygon(),
 // fill_triangles(), fill_indexed_triangles(), stroke_line(), stroke_rect(),
 // fill_ellipse(), stroke_ellipse(), draw_texture(), draw_texture_quad(),
-// draw_atlas_image(), fill_textured_triangles(),
-// fill_indexed_textured_triangles(), fill_shadow() or draw_shadow_texture()), whatever the method:
-// a triangle call with a hundred triangles is one piece, and a refusal refuses the whole call,
-// once. A call that does nothing (no vertices, or no indices for the indexed one) is not a piece at
-// all. Every piece submitted while a frame is open ends in exactly one of four places:
+// draw_atlas_image(), draw_atlas_quad(), fill_textured_triangles(),
+// fill_indexed_textured_triangles(), fill_atlas_triangles(), fill_indexed_atlas_triangles(),
+// fill_shadow(), draw_shadow_texture() or draw_nine_patch()), whatever the method:
+// a triangle call with a hundred triangles is one piece, and so is a frame with a hundred tiles;
+// a refusal refuses the whole call, once. A call that does nothing (no vertices, or no indices for
+// the indexed one) is not a piece at all. Every piece submitted while a frame is open ends in
+// exactly one of four places:
 //
 //   pieces_submitted == pieces_drawn + pieces_refused
 //                       + pieces_dropped_out_of_memory
@@ -54,6 +56,9 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     index_out_of_range = 4,
     count_not_multiple_of_three = 5,
     unknown_option = 6,
+    // One call asked for too much: more than 2^32 vertices in a triangle call, which a 32-bit
+    // index cannot address (renderer_2d.hpp); more than 2^32 - 1 points in a polygon
+    // (fill_polygon()); or more than 65536 tiles in a frame (draw_nine_patch()).
     too_many_vertices = 7,
     // Appended by S2b-fix1: every value given was a finite number, but
     // the batch transform made of a position a pixel coordinate larger
@@ -82,12 +87,19 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     // renderer_2d.hpp).
     stencil_unavailable = 13,
     // Appended by R2D-TEXTURE T6-B2, the two reasons of the receipt of
-    // draw_atlas_image() (renderer_2d.hpp), the owner read first: the owner
+    // draw_atlas_image(), draw_atlas_quad() and the atlas triangle calls
+    // (renderer_2d.hpp), the owner read first: the owner
     // is 0 (the receipt was never handed out), or it is the atlas's and the
     // cell was released or the rect, id or generation was changed; the owner
     // is neither 0 nor the atlas's, whatever the other fields say.
     stale_region = 14,
     region_other_atlas = 15,
+    // Appended by R2D-FILL-POLYGON (D-WP1-0214): the outline list of fill_polygon() is malformed:
+    // contour_ends decreases somewhere, or its last value is not points.size().
+    invalid_contour_ends = 16,
+    // Appended by R2D-FILL-POLYGON (D-WP1-0214, D-WP1-0215): the crossings of one fill_polygon()
+    // call are more than the library handles in one call (rule 6 of fill_polygon()).
+    too_many_crossings = 17,
 };
 
 // The token for `reason`: "none", "not_a_number", "infinite",
@@ -95,9 +107,9 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
 // "unknown_option", "too_many_vertices", "pixel_position_out_of_range",
 // "texture_not_open", "texture_other_renderer", "region_out_of_range",
 // "degenerate_quad", "stencil_unavailable", "stale_region" or
-// "region_other_atlas". A value this build does not know (a newer glintfx crossing the library
-// boundary) reads "unknown" (docs/api-conventions.md R4). The returned text lives as long as the
-// program.
+// "region_other_atlas", "invalid_contour_ends" or "too_many_crossings". A value this build does not
+// know (a newer glintfx crossing the library boundary) reads "unknown" (docs/api-conventions.md
+// R4). The returned text lives as long as the program.
 [[nodiscard]] GLINTFX_API std::string_view
 gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexcept;
 
@@ -110,9 +122,11 @@ struct gltfx_frame_2d_report {
     // Pieces refused, one count per refused call: a value that is not a
     // finite number, a rectangle with a negative width or height, a line with
     // a negative thickness, a rectangle outline with a negative thickness, an
-    // ellipse with a negative radius or thickness, an
-    // index out of range, a count that is not a
-    // multiple of three, an unknown option, too many vertices, a position
+    // ellipse with a negative radius or thickness, a frame with a negative
+    // cut or width, an index out of range, a count that is not a multiple
+    // of three, an unknown option, too many vertices (or, for a frame, too
+    // many tiles), a polygon whose outline list is malformed or whose
+    // crossings are more than the library handles in one call, a position
     // whose pixel coordinate is out of the range the vertex program can
     // scale, a texture that is not open or belongs to another renderer, a
     // texel coordinate of a textured triangle outside its texture, a
@@ -187,7 +201,7 @@ struct gltfx_frame_2d_report {
     // costs two.
     std::uint64_t texture_switches = 0;
     // Appended by R2D-TEXTURE T6-B2: the counters of the two reasons of the
-    // receipt of draw_atlas_image().
+    // receipt of draw_atlas_image(), draw_atlas_quad() and the atlas triangle calls.
     std::uint64_t pieces_refused_stale_region = 0;
     std::uint64_t pieces_refused_region_other_atlas = 0;
     // Appended by R2D-SPRITE-SHADE H3b-2 (D-W8-322): the segments that drew at
@@ -199,6 +213,10 @@ struct gltfx_frame_2d_report {
     std::uint64_t shadow_segments = 0;
     // Appended by R2D-SPRITE-SHADE H3b-2 (D-W8-1328), the counter of its reason.
     std::uint64_t pieces_refused_stencil_unavailable = 0;
+    // Appended by R2D-FILL-POLYGON (D-WP1-0214): one counter per reason, as every reason before
+    // them.
+    std::uint64_t pieces_refused_invalid_contour_ends = 0;
+    std::uint64_t pieces_refused_too_many_crossings = 0;
 };
 
 } // namespace glintfx

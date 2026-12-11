@@ -15,6 +15,7 @@
 #include "draw2d/ellipse_frame.hpp"
 #include "draw2d/ellipse_outline.hpp"
 #include "draw2d/ellipse_triangles.hpp"
+#include "draw2d/fan_indices.hpp"
 #include "draw2d/quad_vertices.hpp"
 
 #include "harness/check.hpp"
@@ -49,7 +50,7 @@ using glintfx::draw2d::pixel_position_wide;
 using glintfx::draw2d::plane_point;
 using glintfx::draw2d::principal_ellipse;
 using glintfx::draw2d::uniform_normal_angle_count;
-using glintfx::draw2d::write_fan_indices;
+using glintfx::draw2d::write_rim_fan_indices;
 using glintfx::draw2d::write_ring_indices;
 
 namespace {
@@ -299,7 +300,7 @@ void write_band_triangles(sweep_band &b) {
     const std::size_t n = b.n;
     if (b.band.shape.hole == outline_hole::none) {
         b.indices.assign(3U * n, 0U);
-        b.index_count = write_fan_indices(n, b.indices);
+        b.index_count = write_rim_fan_indices(n, b.indices);
         return;
     }
     fill_ring_points(b);

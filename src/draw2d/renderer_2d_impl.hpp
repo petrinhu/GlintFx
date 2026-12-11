@@ -10,13 +10,16 @@
 #include <glintfx/core/ellipse.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/image_view.hpp>
+#include <glintfx/core/polygon.hpp>
 #include <glintfx/core/quad.hpp>
 #include <glintfx/core/rect.hpp>
 #include <glintfx/core/segment.hpp>
 #include <glintfx/core/transform.hpp>
 #include <glintfx/draw2d/draw_layer.hpp>
+#include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/stroke.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
 #include <glintfx/draw2d/vertex_2d.hpp>
@@ -78,6 +81,46 @@ struct atlas_image_call {
     gltfx_texture_paint paint{};
     gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
 };
+
+// What one draw_atlas_quad() call submits (A2): the same three things as atlas_image_call, read
+// the same way by the facade (renderer_2d_facade_atlas.cpp). The corners travel apart, as they do
+// for draw_texture_quad(), so the call stays within four parameters.
+struct atlas_quad_call {
+    const texture_2d_impl *texture = nullptr;
+    gltfx_texture_paint paint{};
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+};
+
+// What the frame path of one call receives once its owner is read: the texture, the paint, and the
+// reason the owner gave (none when it is open). The entry that reads the owner passes it on, so the
+// frame body never reads one itself (N7a; the atlas entry of N7b passes the reason of its receipt).
+struct frame_owner_call {
+    const texture_2d_impl *texture = nullptr;
+    gltfx_nine_patch_paint paint{};
+    gltfx_draw_2d_refusal owner = gltfx_draw_2d_refusal::none;
+};
+
+// What one draw_atlas_nine_patch() call submits (N7b): the atlas already read by the facade, in the
+// shape of atlas_image_call: the texture of the atlas (null for a moved-from atlas), the nine-patch
+// paint with the region of the image, and the reason the receipt gave (none when it is current).
+struct atlas_nine_patch_call {
+    const texture_2d_impl *texture = nullptr;
+    gltfx_nine_patch_paint paint{};
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+};
+
+// What one fill_atlas_triangles() or fill_indexed_atlas_triangles() call submits (A3): the atlas
+// texture, the receipt the facade read at the call (none when it is current), the image's cell in
+// texels of the atlas (its top-left corner is added to each texel coordinate, its size is the
+// image's), and the vertices and indices, read only during the call.
+struct atlas_triangles_call {
+    const texture_2d_impl *texture = nullptr;
+    gltfx_draw_2d_refusal receipt = gltfx_draw_2d_refusal::none;
+    gltfx_rect_texel source{};
+    std::span<const gltfx_textured_vertex_2d> vertices;
+    std::span<const std::uint32_t> indices;
+    bool indexed = false;
+};
 } // namespace draw2d
 
 // What the renderer asks of its context (D-API-07: it makes ITS OWN context current before it
@@ -134,6 +177,9 @@ struct renderer_2d_impl {
                              const gltfx_quad_world &shadow, gltfx_draw_layer layer) noexcept;
     // The triangle methods (S2b): an empty call is nothing; the rest is checked, and refused whole
     // or kept as one piece (triangle_list_check.hpp).
+    // R2D-FILL-POLYGON P8: one call of a filled polygon (renderer_2d_impl_polygon.cpp).
+    void fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule, gltfx_rgba color,
+                      gltfx_draw_layer layer) noexcept;
     void fill_triangles(std::span<const gltfx_vertex_2d_world> vertices,
                         gltfx_draw_layer layer) noexcept;
     void fill_indexed_triangles(std::span<const gltfx_vertex_2d_world> vertices,
@@ -162,6 +208,34 @@ struct renderer_2d_impl {
     // source outside it), then the shape (degenerate_quad, the quadrilateral only), then the pixel
     // range; refused whole and counted once, or kept as one textured quad. The rectangle reads the
     // texture affinely (q = 1); the quadrilateral projectively (projective_quad.hpp).
+    // The frame path (N5b-1, renderer_2d_impl_nine_patch.cpp): the checks, then emit_frame_piece().
+    void draw_nine_patch(const texture_2d_impl *texture, const gltfx_nine_patch_paint &paint,
+                         const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
+    // The frame of an atlas image (N7b): the owner and the receipt, read by
+    // refusal_of_atlas_reading(), then the same frame checks and emission as draw_nine_patch().
+    void draw_atlas_nine_patch(const draw2d::atlas_nine_patch_call &call,
+                               const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
+    // The frame past its owner check: the checks of the call, then emit_frame_piece().
+    void draw_frame_checked(const draw2d::frame_owner_call &call, const gltfx_rect_world &rect,
+                            gltfx_draw_layer layer) noexcept;
+    // The frame past its checks: the cut into tiles, and one frame piece in the list.
+    void emit_frame_piece(const texture_2d_impl *texture, const gltfx_nine_patch_paint &paint,
+                          const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
+    // The pixel range of the rectangle, as the reason that refuses it (none when it is in range).
+    [[nodiscard]] gltfx_draw_2d_refusal
+    pixel_refusal_of(const gltfx_rect_world &rect) const noexcept;
+    // Counts and ends a frame piece with nothing to send (no tile, or a null texture); true if it
+    // did.
+    [[nodiscard]] bool end_piece_early(const texture_2d_impl *texture,
+                                       std::uint64_t tiles) noexcept;
+    // Reserves the scratch for the tiles of one frame; true when it can take them.
+    [[nodiscard]] bool
+    reserve_frame_scratch(std::uint64_t tiles,
+                          draw2d::pod_buffer<draw2d::frame_quad> &scratch) noexcept;
+    // The tiles written from quads, kept as one frame piece in the list
+    // (renderer_2d_impl_nine_patch.cpp).
+    void add_frame_piece_to_list(const texture_2d_impl *texture, draw2d::frame_quad *quads,
+                                 std::size_t count, gltfx_draw_layer layer) noexcept;
     void draw_texture(const texture_2d_impl *texture, const gltfx_texture_paint &paint,
                       const gltfx_rect_world &rect, gltfx_draw_layer layer) noexcept;
     void draw_texture_quad(const texture_2d_impl *texture, const gltfx_texture_paint &paint,
@@ -170,6 +244,15 @@ struct renderer_2d_impl {
     // receipt between the texture's and the pixel range, and then kept as draw_texture() keeps it.
     void draw_atlas_image(const draw2d::atlas_image_call &call, const gltfx_rect_world &rect,
                           gltfx_draw_layer layer) noexcept;
+    // The quadrilateral of an atlas receipt (A2): the values of draw_texture_quad(), then the owner
+    // and the receipt (the same atom as draw_atlas_image()), then submit_textured(), which asks the
+    // degenerate quad and the pixel range in that order.
+    void draw_atlas_quad(const draw2d::atlas_quad_call &call, const gltfx_quad_world &corners,
+                         gltfx_draw_layer layer) noexcept;
+    // The atlas triangles (A3, renderer_2d_impl_textures.cpp): an empty call checks its receipt
+    // only; any other is checked, moved into the cell and kept as a textured triangle piece.
+    void draw_atlas_triangles(const draw2d::atlas_triangles_call &call,
+                              gltfx_draw_layer layer) noexcept;
     // The textured triangles (T5, renderer_2d_impl_textures.cpp): an empty call is nothing; the
     // rest is checked in the order of triangle_list_check.hpp (the counts, the indices, the values
     // with the texel coordinates), then the texture (not open, another renderer's, a texel
@@ -249,6 +332,10 @@ struct renderer_2d_impl {
     // reads (triangle_pixel_vertices) go into the piece list with the texture's GL name.
     void keep_textured_triangle_call(const draw2d::textured_triangle_call &call,
                                      gltfx_draw_layer layer) noexcept;
+    // The atlas triangles kept as one textured triangle piece, moved into the cell by the
+    // conversion (the origin is added there, not in a copy: triangle_pixel_vertices.hpp).
+    void keep_atlas_triangle_call(const draw2d::atlas_triangles_call &call,
+                                  gltfx_draw_layer layer) noexcept;
     // The one path of both triangle methods: an empty call is nothing; the rest is checked, refused
     // whole and counted once, or kept as one piece in the paint order (S2b).
     void submit_triangles(std::span<const gltfx_vertex_2d_world> vertices,
@@ -256,6 +343,8 @@ struct renderer_2d_impl {
                           gltfx_draw_layer layer) noexcept;
     // One accepted triangle call kept as one piece: its pixel vertices (triangle_pixel_vertices)
     // go into the piece list; what could not be kept is counted (S2b-fix1, I-8).
+    void keep_polygon_triangles(const draw2d::pod_buffer<gltfx_vec2_world> &polygon_triangles,
+                                gltfx_rgba color, gltfx_draw_layer layer) noexcept;
     void keep_triangle_call(std::span<const gltfx_vertex_2d_world> vertices,
                             std::span<const std::uint32_t> indices,
                             gltfx_draw_layer layer) noexcept;
@@ -278,10 +367,16 @@ struct renderer_2d_impl {
     renderer_2d_host host;
     // What the frame writes to the card: the one GL table, the program, the stream and the batch
     // (gl_frame_output.hpp, GL-31).
+    // The allocator of the options: the polygon path takes its blocks from here, never from the
+    // default (R2D-FILL-POLYGON P8, Emenda 21).
+    draw2d::batch_allocator allocator;
     draw2d::gl_frame_output output;
     draw2d::piece_list pieces;
     draw2d::frame_tally tally;
     draw2d::pixel_affine affine;
+    // The allocator of the frame's scratch (N5b-1): the same one as the piece storage, copied here
+    // because piece_list keeps its own copy private.
+    draw2d::batch_allocator scratch_allocator = draw2d::default_batch_allocator();
     std::uint32_t surface_width = 0;
     std::uint32_t surface_height = 0;
     // What surface_has_stencil() answered in create() (D-W8-1328): read once, the surface of a

@@ -2,11 +2,13 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 
 #include <glintfx/core/atlas_allocator.hpp>
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/image_view.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/texture_2d.hpp>
 #include <glintfx/draw2d/texture_2d_desc.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
@@ -18,7 +20,8 @@
 // holds it, and draws the image by that receipt, which the drawing call checks:
 //     renderer.draw_atlas_image(atlas, {slot, mirror, tint}, rect);
 // region_of() says where the image is in texture(), for the other textured calls of renderer_2d.hpp
-// (a part of the image, a free quadrilateral, triangles), for example
+// (a part of the image, triangles), draw_atlas_quad() draws it into a free quadrilateral, and
+// fill_atlas_triangles() draws triangles whose texels are in the image, for example
 //     renderer.draw_texture(atlas.texture(), {{atlas.region_of(slot).value(), mirror}, tint},
 //     rect);
 //
@@ -53,8 +56,9 @@
 // (the cell was released, or one of them was changed) is "stale_slot". A receipt is its four
 // fields: one equal, field by field, to a current receipt of this atlas is that receipt.
 // A region is a value: one taken from region_of() before release_slot() still names the place, and
-// a drawing call reads whatever is there then. A receipt is checked: draw_atlas_image() refuses one
-// that stopped being current, and counts it in the frame report (renderer_2d.hpp).
+// a drawing call reads whatever is there then. A receipt is checked: draw_atlas_image() and
+// draw_atlas_quad() refuse one that stopped being current, and count it in the frame report
+// (renderer_2d.hpp).
 //
 // NOT A BARRIER. add_image() writes into texture() as update_texture() writes (renderer_2d.hpp): it
 // does not send the batch, and the texture is read when the batch is sent. An image added into a
@@ -161,7 +165,8 @@ struct gltfx_texture_atlas_desc {
     std::uint32_t mipmap_levels = 0;
 };
 
-// What draw_atlas_image() (renderer_2d.hpp) paints with, grouped, as gltfx_texture_paint is
+// What draw_atlas_image() and draw_atlas_quad() (renderer_2d.hpp) paint with, grouped, as
+// gltfx_texture_paint is
 // (D-W8-354): the receipt of the image, the mirroring, and the tint. The tint you do not choose is
 // opaque white, which leaves the image as it is (D-W8-464), so {slot} draws the image as added.
 // Trivial value, 48 bytes; its layout is tested (texture_atlas_facade_test).
@@ -169,6 +174,26 @@ struct gltfx_atlas_paint {
     gltfx_atlas_slot slot{};
     gltfx_texture_mirror mirror = gltfx_texture_mirror::none;
     gltfx_rgba tint{1.0F, 1.0F, 1.0F, 1.0F};
+};
+
+// What draw_atlas_nine_patch() (renderer_2d.hpp) paints with: the receipt of the image, the
+// mirroring, the nine-patch frame (the same gltfx_nine_patch that draw_nine_patch() takes) and the
+// tint. The region is not here: it is read from the receipt at the call. Trivial value, 120 bytes;
+// its layout is tested (texture_atlas_facade_test, G6).
+struct gltfx_atlas_nine_patch_paint {
+    gltfx_atlas_slot slot{};
+    gltfx_texture_mirror mirror = gltfx_texture_mirror::none;
+    gltfx_nine_patch patch{};
+    gltfx_rgba tint{1.0F, 1.0F, 1.0F, 1.0F};
+};
+
+// What fill_atlas_triangles() and fill_indexed_atlas_triangles() (renderer_2d.hpp) draw: the
+// receipt of one image of the atlas, and the vertices of the triangles, whose texel coordinates
+// are in texels of THAT image (renderer_2d.hpp says how they are read). The vertices are read
+// only during the call that receives this value, and never kept (docs/api-conventions.md R11).
+struct gltfx_atlas_triangles {
+    gltfx_atlas_slot slot{};
+    std::span<const gltfx_textured_vertex_2d> vertices{};
 };
 
 class gltfx_texture_atlas {
@@ -202,7 +227,8 @@ class gltfx_texture_atlas {
     [[nodiscard]] GLINTFX_API gltfx_rslt<void> release_slot(gltfx_atlas_slot slot) noexcept;
 
   private:
-    // draw_atlas_image() reads a receipt in the interior, as draw_texture() reads a texture.
+    // draw_atlas_image() and draw_atlas_quad() read a receipt in the interior, as draw_texture()
+    // reads a texture.
     friend class gltfx_renderer_2d;
     gltfx_texture_atlas(texture_atlas_impl *interior, texture_2d_impl *made) noexcept
         : impl(interior), atlas_texture(made) {}

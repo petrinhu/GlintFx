@@ -9,6 +9,7 @@
 #include "draw2d/ellipse_frame.hpp"
 #include "draw2d/ellipse_outline.hpp"
 #include "draw2d/ellipse_triangles.hpp"
+#include "draw2d/fan_indices.hpp"
 #include "draw2d/quad_vertices.hpp"
 
 // draw2d/ellipse_pixels.cpp - R2D-SHAPES, fatia S5-B: the builds of ellipse_pixels.hpp.
@@ -157,7 +158,7 @@ ellipse_pixels_outcome ellipse_pixels::build_stroke(const glintfx::gltfx_ellipse
 std::size_t ellipse_pixels::write_band_indices(std::span<const pixel_position_wide> points,
                                                bool ring) noexcept {
     return ring ? write_ring_indices(points, ellipse_indices)
-                : write_fan_indices(points.size() - 1U, ellipse_indices);
+                : write_rim_fan_indices(points.size() - 1U, ellipse_indices);
 }
 
 void ellipse_pixels::write_band_vertices(std::size_t count, glintfx::gltfx_rgba color) noexcept {

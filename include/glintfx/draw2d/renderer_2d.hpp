@@ -8,14 +8,17 @@
 #include <glintfx/core/ellipse.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/image_view.hpp>
+#include <glintfx/core/polygon.hpp>
 #include <glintfx/core/quad.hpp>
 #include <glintfx/core/rect.hpp>
 #include <glintfx/core/segment.hpp>
 #include <glintfx/core/transform.hpp>
 #include <glintfx/draw2d/draw_layer.hpp>
+#include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
 #include <glintfx/draw2d/image_resolver.hpp>
+#include <glintfx/draw2d/nine_patch.hpp>
 #include <glintfx/draw2d/renderer_2d_desc.hpp>
 #include <glintfx/draw2d/stroke.hpp>
 #include <glintfx/draw2d/texture_2d.hpp>
@@ -110,9 +113,11 @@
 namespace glintfx {
 
 struct renderer_2d_impl;
-// draw_atlas_image() takes these two; <glintfx/draw2d/texture_atlas.hpp> declares them.
+// The calls that draw from an atlas take these; <glintfx/draw2d/texture_atlas.hpp> declares them.
 class gltfx_texture_atlas;
 struct gltfx_atlas_paint;
+struct gltfx_atlas_nine_patch_paint;
+struct gltfx_atlas_triangles;
 
 // Internal access to the private layout, for the library's own code
 // only - the same "friend struct" shape gltfx_gl_context uses. Never
@@ -238,6 +243,76 @@ class gltfx_renderer_2d {
     // number.
     GLINTFX_API void fill_quad(gltfx_quad_world corners, gltfx_rgba color,
                                gltfx_draw_layer layer = {}) noexcept;
+    // A filled polygon (D-WP1-0211): the region of `polygon` that `rule` says is inside, painted
+    // with one colour. The colour is the same for the whole call; a colour per point is not in this
+    // version, and if it comes it is a new method, never a field of this one (D-WP1-0213). The
+    // outlines may be concave, may have holes, and may cross each other. A polygon that crosses
+    // itself is painted by `rule` as it is, and is never refused (D-WP1-0210).
+    //
+    // The list of points and its outlines follow D-WP1-0212. Holes and separate regions need no
+    // other argument: every outline of `polygon` belongs to the same drawing, and `rule` decides
+    // what is a hole (D-WP1-0208). With even_odd the direction of an outline does not matter. With
+    // nonzero, a hole runs in the opposite direction to the outline around it.
+    //
+    // The library moves each point of the polygon to pixel coordinates with the batch transform,
+    // rounds it once to single precision, and triangulates those pixel positions. The triangles are
+    // then drawn under the same rules as fill_triangles() (D-WP1-0225). How it triangulates is not
+    // part of this promise (D-WP1-0207). A function that hands the triangles back to the consumer
+    // is not in this version (D-WP1-0219). The edge is not smoothed here; msaa_samples applies as
+    // it does to the other shapes (D-WP1-0219).
+    //
+    // Promise, per call (D-WP1-0217, D-WP1-0225): for the triangles that the library hands to the
+    // card, at the single-precision positions it hands over, no two triangles of one call overlap
+    // in area, and no vertex of one triangle lies in the middle of an edge of another (no
+    // T-junction). The promise does not extend across calls. Every crossing point is rounded to
+    // single precision before any decision is taken on it, so the decisions are taken on the
+    // positions the card receives. Whether the card paints each pixel once along a shared edge
+    // depends on the card, and is not promised: the rounding the card itself does to subpixel
+    // positions is outside this promise. A triangle whose area is zero covers no pixel.
+    // An outline of one or two points encloses no area: it is accepted, adds nothing to the fill,
+    // and does not change the other outlines of the call.
+    //
+    // For one call, the triangles the library hands to the card are the same on all supported
+    // systems.
+    //
+    // One call is one piece (D-W8-287). An empty `points` is nothing, not a piece, and is checked
+    // first (D-WP1-0218). Otherwise a refused call is refused WHOLE, counted once in the report,
+    // and never an exception. The first rule that applies gives the reason (D-WP1-0214):
+    //   1. more than 2^32 - 1 points: too_many_vertices. The last value of contour_ends must fit in
+    //      32 bits and equal points.size(), so the count stops one short of 2^32;
+    //   2. contour_ends not empty and decreasing somewhere, or its last value different from
+    //      points.size(): invalid_contour_ends;
+    //   3. a NaN in a point or in the colour: not_a_number; then an infinity in any of them:
+    //   infinite;
+    //   4. a rule outside gltfx_fill_rule: unknown_option;
+    //   5. a point that the batch transform turns into a pixel coordinate larger in magnitude than
+    //      about 1.7e38, where the vertex program would overflow: pixel_position_out_of_range. This
+    //      comes before rule 6 (D-WP1-0225);
+    //   6. more crossings than the library handles in one call: too_many_crossings. The crossings
+    //       counted
+    //      here are crossings between the input edges of the call, counted on the input positions
+    //      after the batch transform, in single precision (D-WP1-0225): where two input edges
+    //      cross, and where an overlap of two input edges starts or ends inside an edge (each end
+    //      counts once). A point that two input edges already share (outlines that touch at a
+    //      point) does not count. A point made by rounding to single precision does not count here.
+    //      A call with more crossings than the library handles in one call is refused with
+    //      too_many_crossings; that limit is not part of this promise (D-WP1-0215, D-WP1-0214,
+    //      D-WP1-0282).
+    // A point outside the surface is not a refusal: its triangles are drawn and cover no pixel of
+    // the surface. A piece the library cannot store for lack of memory is counted in
+    // pieces_dropped_out_of_memory and is not a refusal. `rule` has no default argument: the zero
+    // value of gltfx_fill_rule is the rule nonzero: gltfx_fill_rule{} names it (its value is 0),
+    // and the rule is always written in the call (D-WP1-0224).
+    // Proved by: polygon_call_check_test (rules 0 to 4)
+    // Proved by: polygon_crossings_test (rule 6)
+    // Proved by: polygon_triangulation_test (the promise per call)
+    // Proved by: renderer_2d_impl_test (one piece, refusals, rule 5, memory, borrowed lists)
+    // Proved by: frame_report_tally_test (the counters)
+    // Proved by: renderer_2d_impl_test (outlines of one and two points)
+    // Proved by: polygon_triangulation_test (the anchor of every seed, on every leg of the CI)
+    // Proved by: draw2d_shapes_parity_test (pixels on both systems)
+    GLINTFX_API void fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule,
+                                  gltfx_rgba color, gltfx_draw_layer layer = {}) noexcept;
 
     // A barrier: everything submitted so far is sent to the graphics
     // card NOW, in its order. Layer order does not cross a barrier: a
@@ -563,6 +638,119 @@ class gltfx_renderer_2d {
     GLINTFX_API void draw_texture(const gltfx_texture_2d &texture, gltfx_texture_paint paint,
                                   gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
 
+    // Draws the frame `paint.patch`, cut from the region `paint.region` of `texture`, into the
+    // axis-aligned rectangle `rect` (world space, like fill_rect), multiplied by `paint.tint` as
+    // texture_region.hpp says; nine_patch.hpp says how the frame is cut, sized, tiled, mirrored
+    // and sampled. The whole frame is ONE piece, whatever the number of its parts and tiles.
+    // Refused as one piece, counted in the report, never an exception, for the first of these
+    // reasons, in this order:
+    //   - not_a_number, then infinite: a value of the rectangle, of the source region, of the
+    //     tint, of a cut or of a width that is not a finite number;
+    //   - negative_size: the rectangle or the source region with a negative width or height, or
+    //     a negative cut or width;
+    //   - unknown_option: the mirror or a repeat mode is a value outside its enumeration;
+    //   - texture_not_open: the texture is released or was never opened;
+    //   - texture_other_renderer: the texture belongs to another renderer;
+    //   - region_out_of_range: the source rectangle is outside the texture;
+    //   - too_many_vertices: the frame would need more than 65536 tiles, each corner, each
+    //     stretched part and each repetition of a tiled part counting as one;
+    //   - pixel_position_out_of_range: the batch transform takes a corner of the rectangle
+    //     outside the range the drawing program can scale, as for fill_rect.
+    // A refused frame draws nothing, not even the parts that alone would have been valid. A
+    // frame that is drawn is counted in the report as a piece of draw_texture() is, and is
+    // painted in the same order as every other piece (layer, then submission). Frames of one
+    // texture painted one after the other, with nothing between them, share the draw call and
+    // the texture switch of the first of them. A frame never shares a draw call with a piece
+    // that is not a frame, not even one of the same texture.
+    // D-W8-354: texture, paint and rect with the layer; four parameters at most.
+    // Proved by: nine_patch_check_test (each reason in this order, each pair of neighbors
+    // crossed; 65536 tiles drawn and 65537 refused).
+    // Proved by: renderer_2d_impl_test (over a fake GL, the crossings the renderer decides
+    // itself: a released texture of another renderer is refused as texture_not_open, not as
+    // texture_other_renderer; a frame of 65537 tiles under a batch transform that takes a
+    // corner out of range is refused as too_many_vertices, not as pixel_position_out_of_range;
+    // and a rotated rectangle with only its bottom-right corner out of range is refused as
+    // pixel_position_out_of_range).
+    //
+    // Proved by: renderer_2d_impl_test (over a fake GL: a frame is one piece, counted
+    // once, drawn or refused; a refused frame sends nothing; the layer; two frames of one
+    // texture in one draw call with one switch; a draw_texture() piece, a frame and
+    // another draw_texture() piece, all of one texture, in three draw calls in that
+    // order).
+    // Proved by: draw2d_texture_parity_test (NP3: the four repeat modes of the top edge; NP8: the
+    // order of paint between a frame and textures; NP11: the tint; NP12: a refused frame paints
+    // nothing, and the report counts it).
+    GLINTFX_API void draw_nine_patch(const gltfx_texture_2d &texture, gltfx_nine_patch_paint paint,
+                                     gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
+
+    // Draws the frame `paint.patch`, cut from the image of the receipt `paint.slot`
+    // (texture_atlas.hpp), into the axis-aligned rectangle `rect` (world space, like fill_rect),
+    // multiplied by `paint.tint`: the pixels draw_nine_patch() gives from atlas.texture(), with
+    // atlas.region_of(paint.slot) as the region and the same mirror, frame and tint. The frame
+    // reads only its own image: where a sample reaches past an edge of the image, it reads the
+    // margin of the image's cell, made of copies of the image's edge texels (texture_atlas.hpp,
+    // THE CELL), never another image of the atlas, not at a reduced level either (MARGIN AND
+    // REDUCED LEVELS). Against the same image in a standalone texture the pixels are not promised
+    // equal: the two textures differ in size, so the same texel has another coordinate, and the
+    // filtered color may round to another value. Include <glintfx/draw2d/texture_atlas.hpp> to call
+    // it. The whole frame is ONE piece, whatever the number of its parts and tiles. Refused as one
+    // piece, counted in the report, never an exception, for the first of these reasons, in this
+    // order:
+    //   - not_a_number, then infinite: a value of the rectangle, of the tint, of a cut or of a
+    //     width that is not a finite number;
+    //   - negative_size: the rectangle with a negative width or height, or a negative cut or
+    //     width;
+    //   - unknown_option: the mirror or a repeat mode is a value outside its enumeration;
+    //   - texture_not_open: the atlas was moved from;
+    //   - texture_other_renderer: the atlas was opened on another renderer;
+    //   - region_other_atlas: another atlas handed the receipt out (its owner is not 0 and not
+    //     the atlas's), as draw_atlas_image() says in full;
+    //   - stale_region: the receipt is not current (its owner is 0, or its rect, id and
+    //     generation are not those of a cell in use now), as draw_atlas_image() says in full;
+    //   - too_many_vertices: the frame would need more than 65536 tiles, counted as for
+    //     draw_nine_patch();
+    //   - pixel_position_out_of_range: the batch transform takes a corner of the rectangle
+    //     outside the range the drawing program can scale, as for fill_rect.
+    // A refused frame draws nothing, not even the parts that alone would have been valid. The
+    // receipt is read at this call. Nothing reads it again: a frame accepted before
+    // release_slot() waits with the other pieces until the batch is sent, and shows what the
+    // texture holds then (texture_atlas.hpp, NOT A BARRIER). An accepted frame is painted,
+    // counted and sent as a frame of draw_nine_patch() on atlas.texture() is: frames of one atlas
+    // painted one after the other, with nothing between them, share the draw call and the texture
+    // switch of the first of them, and a frame never shares a draw call with a piece that is not
+    // a frame, not even an image of the same atlas.
+    // D-W8-354: four parameters at most.
+    // Proved by: renderer_2d_impl_test (over a fake GL: each reason in this order, counted once
+    // in its own counter, sending nothing; each pair of neighboring reasons crossed, except two:
+    // region_other_atlas with stale_region, which the atlas decides when it reads the receipt,
+    // as draw_atlas_image() says, and stale_region with too_many_vertices, which no call can
+    // hold: a receipt that is not current gives the frame no image to cut, so no tile; the
+    // vertices sent, byte for byte, those of draw_nine_patch() over atlas.texture() and
+    // region_of() for each of the four mirrors, in a cell that does not start at the origin, with
+    // a repeat edge; the limits each tile of that cell sends, against values decided in the test;
+    // a frame accepted before release_slot() sent at the flush; a call counted as one piece,
+    // drawn, refused or dropped for lack of memory; two frames of one atlas in one draw call with
+    // one switch; an image of the atlas, a frame and another image, in three draw calls in that
+    // order).
+    // Proved by: atlas_receipt_check_test (the check of the receipt this call shares with
+    // draw_atlas_image(): one case per reason, and the owner's reasons before the receipt's).
+    // Proved by: draw2d_texture_parity_test (on a real context, in both values of
+    // srgb_framebuffer: a frame of an image whose cell sits beside a cell of another color, drawn
+    // larger with the linear filter, stretched at 24x16 and 26x18 and with repeat at 40x16, its
+    // pixels equal, byte for byte, to those of draw_nine_patch() over atlas.texture() and
+    // atlas.region_of() for the same region, with no pixel of the neighbor's color; the same frame
+    // with repeat at 40x18 and, only with srgb_framebuffer off, stretched at 26x18, equal, byte for
+    // byte, to those of draw_nine_patch() over the same image in a standalone texture; a stale
+    // receipt paints nothing). The equality with the standalone texture is what was measured at
+    // those sizes, not a promise. It was measured different on Windows (WARP), srgb_framebuffer
+    // off: 4 of 384 pixels at 24x16 and 19 of 640 at 40x16, by up to 13 levels of 255; and on Linux
+    // (llvmpipe), srgb_framebuffer on: 3 of 468 at 26x18 and 4 of 180 at 18x10, by 1 level. On
+    // Windows srgb_framebuffer=on is a declared absence of the test.
+    GLINTFX_API void draw_atlas_nine_patch(const gltfx_texture_atlas &atlas,
+                                           gltfx_atlas_nine_patch_paint paint,
+                                           gltfx_rect_world rect,
+                                           gltfx_draw_layer layer = {}) noexcept;
+
     // Draws the region of `paint.region` from `texture` into a free
     // quadrilateral, with PROJECTIVE interpolation: a straight line of the
     // texture stays a straight line on the screen, even when the quad is a
@@ -645,6 +833,47 @@ class gltfx_renderer_2d {
     GLINTFX_API void draw_atlas_image(const gltfx_texture_atlas &atlas, gltfx_atlas_paint paint,
                                       gltfx_rect_world rect, gltfx_draw_layer layer = {}) noexcept;
 
+    // Draws the image of the receipt `paint.slot` (texture_atlas.hpp) into a free quadrilateral,
+    // multiplied by `paint.tint`, the whole image and nothing around it, with the PROJECTIVE
+    // interpolation of draw_texture_quad(): the pixels draw_texture_quad() gives from
+    // atlas.texture() and atlas.region_of(paint.slot) with the same mirror and tint. The corner
+    // roles of gltfx_quad_world say where the top-left of the image lands. Mirroring is applied
+    // inside the image, not to the corners, wherever in the atlas its cell is. Include
+    // <glintfx/draw2d/texture_atlas.hpp> to call it. Refused as ONE piece, counted in the
+    // report, never an exception, for the first of these reasons, in this order:
+    //   - not_a_number, then infinite: a value of a corner or of the tint that is not a finite
+    //     number;
+    //   - unknown_option: the mirror is a value outside its enumeration;
+    //   - texture_not_open: the atlas was moved from;
+    //   - texture_other_renderer: the atlas was opened on another renderer;
+    //   - region_other_atlas: another atlas handed the receipt out (its owner is not 0 and not
+    //     the atlas's), as draw_atlas_image() says in full;
+    //   - stale_region: the receipt is not current (its owner is 0, or its rect, id and
+    //     generation are not those of a cell in use now), as draw_atlas_image() says in full;
+    //   - degenerate_quad: the corners do not define a projective mapping, decided as for
+    //     draw_texture_quad();
+    //   - pixel_position_out_of_range: the batch transform takes a corner outside the range the
+    //     drawing program can scale, as for fill_rect.
+    // The receipt is read at this call. Nothing reads it again: a piece kept before
+    // release_slot() stays in the frame, and shows what the texture holds when the batch is sent
+    // (texture_atlas.hpp, NOT A BARRIER). A kept piece is painted, counted and sent as a piece of
+    // draw_texture_quad() on atlas.texture() is: right after a textured piece of the same atlas,
+    // with nothing between them, it shares that piece's draw call and texture switch.
+    // Proved by: renderer_2d_impl_test (each reason in this order, each pair of neighbours
+    // crossed, over a fake GL; each reason's own counter, once, and nothing painted; the vertices
+    // sent, byte for byte, those of draw_texture_quad() over atlas.texture() and region_of() for
+    // each of the four mirrors and a tint, in a cell that does not start at the origin; the
+    // layer; a piece kept before release_slot() sent at the flush; an image and a quad of one
+    // atlas, one after the other, in one draw call with one switch).
+    // Proved by: atlas_receipt_check_test (the check of the receipt this call shares with
+    // draw_atlas_image(): one case per reason, in this order).
+    // Proved by: draw2d_texture_parity_test (on a real context: the quad of an atlas equal,
+    // pixel by pixel, to draw_texture_quad() over the same region; a stale receipt paints
+    // nothing).
+    GLINTFX_API void draw_atlas_quad(const gltfx_texture_atlas &atlas, gltfx_atlas_paint paint,
+                                     gltfx_quad_world corners,
+                                     gltfx_draw_layer layer = {}) noexcept;
+
     // Filled triangles textured from `texture`, each vertex with its own position (world space,
     // like fill_triangles), tint and texel coordinate (gltfx_textured_vertex_2d,
     // texture_region.hpp). `vertices` and `indices` are read only during this call
@@ -710,6 +939,63 @@ class gltfx_renderer_2d {
     GLINTFX_API void fill_indexed_textured_triangles(
         const gltfx_texture_2d &texture, std::span<const gltfx_textured_vertex_2d> vertices,
         std::span<const std::uint32_t> indices, gltfx_draw_layer layer = {}) noexcept;
+
+    // Filled triangles textured from the image of the receipt `atlas_triangles.slot`
+    // (texture_atlas.hpp), each vertex with its own position (world space, like fill_triangles),
+    // tint and texel coordinate (gltfx_textured_vertex_2d, texture_region.hpp). The texel
+    // coordinate is in texels of the IMAGE, not of the atlas: texel (0, 0) is the top-left
+    // corner of the image, as fill_textured_triangles() says with the image in place of the
+    // texture, so the center of its first texel is (0.5, 0.5) and (width, height) of the image
+    // is its bottom-right corner, wherever in the atlas its cell is. The library moves each
+    // coordinate into the cell, adding the top-left corner of
+    // atlas.region_of(atlas_triangles.slot): the vertices sent are those fill_textured_triangles()
+    // sends for atlas.texture() with the coordinates so moved. There is no mirror field: to mirror
+    // the image, write the texel coordinates mirrored. `atlas_triangles.vertices` and `indices` are
+    // read only during this call (docs/api-conventions.md R11). `fill_atlas_triangles` reads the
+    // vertices in order, three at a time; `fill_indexed_atlas_triangles` reads each three indices
+    // as three vertices of the span (two names, as fill_textured_triangles and
+    // fill_indexed_textured_triangles). Include <glintfx/draw2d/texture_atlas.hpp> to call them.
+    // Proved by: renderer_2d_impl_a_bad_list_is_refused_the_same_way_by_both_triangle_calls (the
+    // same invalid list, for each list reason, refused for the same first reason by
+    // fill_textured_triangles() and by fill_atlas_triangles()); triangle_list_check_test (the
+    // checks of the span, the count taken from the span).
+    //
+    // One call is one piece. An empty call (no vertices, or no indices) paints nothing and sends
+    // nothing, and only its receipt is checked, at the call: texture_not_open if the atlas was
+    // moved from, then region_other_atlas, then stale_region, as below, and never the renderer
+    // the atlas was opened on. If one of them applies, the empty call is one piece, refused for
+    // that reason and counted in the counter a call with vertices uses for it; if none applies,
+    // it is not a piece and counts nothing. Any other call is refused WHOLE, counted once in the
+    // report, never an exception, for the first of these reasons, in this order:
+    //   1. more than 2^32 vertices, which a 32-bit index cannot address: too_many_vertices;
+    //   2. a vertex count (no indices) or an index count that is not a multiple of three:
+    //      count_not_multiple_of_three;
+    //   3. an index that is not a vertex of this span: index_out_of_range;
+    //   4. a NaN in any position, tint or texel coordinate: not_a_number; then an infinity in any
+    //      of them: infinite;
+    //   5. texture_not_open (the atlas was moved from), then texture_other_renderer (the atlas
+    //      was opened on another renderer);
+    //   6. region_other_atlas, then stale_region: the receipt, as draw_atlas_image() says;
+    //   7. a texel coordinate outside 0..width by 0..height of the image (its edges are inside):
+    //      region_out_of_range. The coordinate is checked as it was written, before it is moved
+    //      into the cell. A coordinate past an edge is refused, never clamped nor repeated, so a
+    //      triangle reads only the cell of its own image (texture_atlas.hpp, THE CELL);
+    //   8. a position that the batch transform turns into a pixel coordinate larger in magnitude
+    //      than about 1.7e38, where the vertex program would overflow: pixel_position_out_of_range.
+    // The receipt is read at this call. Nothing reads it again: a piece kept before
+    // release_slot() stays in the frame, and shows what the texture holds when the batch is sent
+    // (texture_atlas.hpp, NOT A BARRIER). A piece of these calls is painted, counted and sent as a
+    // piece of fill_textured_triangles() on atlas.texture() is: right after a textured piece of
+    // the same atlas, it is drawn in the same draw call.
+    // Proved by: draw2d_texture_parity_test (on a real context: triangles inside a cell read
+    // no colour of the neighbouring cell; a stale receipt paints nothing).
+    GLINTFX_API void fill_atlas_triangles(const gltfx_texture_atlas &atlas,
+                                          gltfx_atlas_triangles atlas_triangles,
+                                          gltfx_draw_layer layer = {}) noexcept;
+    GLINTFX_API void fill_indexed_atlas_triangles(const gltfx_texture_atlas &atlas,
+                                                  gltfx_atlas_triangles atlas_triangles,
+                                                  std::span<const std::uint32_t> indices,
+                                                  gltfx_draw_layer layer = {}) noexcept;
 
     // A filled ellipse (core/ellipse.hpp; a circle when its two radii are
     // equal): `ellipse.radius_x` and `ellipse.radius_y` turned by

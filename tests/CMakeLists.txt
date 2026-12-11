@@ -16,6 +16,7 @@ target_include_directories(glintfx_test_harness PUBLIC "${CMAKE_CURRENT_SOURCE_D
 glintfx_apply_compile_options(glintfx_test_harness)
 
 glintfx_add_test(version_test)
+glintfx_add_test(fill_polygon_types_test)
 glintfx_add_test(err_code_test)
 glintfx_add_test(err_no_alloc_test)
 glintfx_add_test(err_context_test)
@@ -53,6 +54,34 @@ glintfx_add_test(vertex_2d_layout_test)
 # W8 deep verification C4-1 (D-W8-2008): the resolver packets never change shape (D-W8-1247); the
 # static_asserts of image_resolver_layout_test.cpp stop the build if a field is added or retyped.
 glintfx_add_test(image_resolver_layout_test)
+# N1 of the nine-patch frame (R2D-NINEPATCH): the frozen layout of the public value types of
+# draw2d/nine_patch.hpp. See the static_asserts of nine_patch_layout_test.cpp.
+glintfx_add_test(nine_patch_layout_test)
+# N2 of the nine-patch frame (R2D-NINEPATCH): the pure geometry of the nine parts, the shared edges
+# and the fit of the widths (src/draw2d/nine_patch_geometry.cpp). See nine_patch_geometry_test.cpp.
+glintfx_add_test(nine_patch_geometry_test)
+target_include_directories(nine_patch_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_geometry_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+)
+# N3 of the nine-patch frame (R2D-NINEPATCH): the tile of one axis for the four modes and the
+# tile count of the frame (src/draw2d/nine_patch_tiles.cpp). See nine_patch_tiles_test.cpp.
+glintfx_add_test(nine_patch_tiles_test)
+target_include_directories(nine_patch_tiles_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_tiles_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+)
+# N4 of the nine-patch frame (R2D-NINEPATCH): the pure check of one draw call, in the order of
+# the reasons (src/draw2d/nine_patch_check.cpp). See nine_patch_check_test.cpp.
+glintfx_add_test(nine_patch_check_test)
+target_include_directories(nine_patch_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(nine_patch_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_check.cpp"
+)
 glintfx_add_test(ellipse_test)
 
 # IMG-MODULES (TODO.md, GODS_LAWS.md GL-20): the format constants of the two
@@ -1292,6 +1321,69 @@ target_sources(seat_capabilities_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
 )
 
+# INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 3 and E4): one contiguous block for the input
+# atoms, right after seat_capabilities_test and outside any system conditional.
+glintfx_add_test(physical_key_test)
+target_include_directories(physical_key_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+glintfx_add_test(evdev_key_usage_test)
+target_include_directories(evdev_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(evdev_key_usage_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+)
+glintfx_add_test(scan_code_key_usage_test)
+target_include_directories(scan_code_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(scan_code_key_usage_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+)
+glintfx_add_test(pointer_button_number_test)
+target_include_directories(pointer_button_number_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(pointer_button_number_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+)
+glintfx_add_test(input_fact_test)
+target_include_directories(input_fact_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+glintfx_add_test(held_inputs_test)
+target_include_directories(held_inputs_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(held_inputs_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+)
+glintfx_add_test(focus_transition_test)
+target_include_directories(focus_transition_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(focus_transition_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+)
+glintfx_add_test(motion_coalescer_test)
+target_include_directories(motion_coalescer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(motion_coalescer_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+)
+glintfx_add_test(input_event_sequence_test)
+target_include_directories(input_event_sequence_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_event_sequence_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+)
+glintfx_add_test(key_repeat_schedule_test)
+target_include_directories(key_repeat_schedule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(key_repeat_schedule_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_modifiers.hpp"
+)
+glintfx_add_test(input_target_table_test)
+target_include_directories(input_target_table_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_target_table_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+)
+glintfx_add_test(input_step_test)
+target_include_directories(input_step_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_step_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+)
+
 # C-OPT (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md GL-17/
 # GL-19/GL-20/GL-26/GL-40): the append-only graphics-option registry
 # (include/glintfx/platform/gl/gfx_option.hpp, gltfx_gfx_option and its
@@ -1625,6 +1717,14 @@ target_sources(triangle_store_test PRIVATE
 )
 
 # R2D-SHAPES S2b (docs/plano-fechamento-w8-r19.md, §3 S2b): a validação pura de uma chamada de triângulos.
+glintfx_add_test(polygon_call_check_test)
+target_include_directories(polygon_call_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_call_check_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_call_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+)
+
 glintfx_add_test(triangle_list_check_test)
 target_include_directories(triangle_list_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # frame_2d_report.cpp DEFINES a GLINTFX_API symbol: the standalone build of this target needs the static define (as frame_report_tally_test does).
@@ -1756,12 +1856,35 @@ target_sources(stroke_line_check_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
 )
 
+# R2D-EDGE-SMOOTHING E1: the inset and the fringe of one convex outline (auditoria §5a). No GL, no window.
+glintfx_add_test(convex_inset_test)
+target_include_directories(convex_inset_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(convex_inset_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_inset.cpp"
+)
+
+glintfx_add_test(convex_fringe_test)
+target_include_directories(convex_fringe_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(convex_fringe_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_fringe.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_inset.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+)
+
 glintfx_add_test(stroke_geometry_test)
 target_include_directories(stroke_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(stroke_geometry_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_geometry.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+)
+
+# R2D-SHAPES W9-B STROKE-FAN-ATOM: the two fans (polygon and rim) that the line, the ellipses and their outline share.
+# No GL, no window.
+glintfx_add_test(fan_indices_test)
+target_include_directories(fan_indices_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(fan_indices_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp"
 )
 
 glintfx_add_test(stroke_line_pixels_test)
@@ -1773,6 +1896,8 @@ target_sources(stroke_line_pixels_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
+
+target_sources(stroke_line_pixels_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
 
 # R2D-SHAPES S4, etapa A: the pure atoms of stroke_rect(): the check of one call, the two polygons of the
 # outline and its triangles, and the outline as pixel triangles. No GL, no window.
@@ -1840,6 +1965,8 @@ target_sources(ellipse_outline_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
 
+target_sources(ellipse_outline_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
+
 glintfx_add_test(ellipse_pixels_test)
 target_include_directories(ellipse_pixels_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(ellipse_pixels_test PRIVATE
@@ -1851,6 +1978,7 @@ target_sources(ellipse_pixels_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
+target_sources(ellipse_pixels_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
 
 # R2D-TEXTURE T4b, etapa A: the pure atoms of the textured drawing: the weights that make a quadrilateral projective,
 # where the corners read the texture (with the mirroring), and the checks of one call. No GL, no window.
@@ -2129,6 +2257,10 @@ add_dependencies(renderer_2d_impl_test glintfx_gl_functions_generated)
 target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_image_resolver.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/image_resolution.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_nine_patch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_check.cpp"
 )
 target_include_directories(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src"
@@ -2141,6 +2273,36 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/monotone_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone_regions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
@@ -2192,6 +2354,9 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_geometry.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
 )
+
+# R2D-SHAPES W9-B STROKE-FAN-ATOM: the line and the ellipses reach the two fans of fan_indices.hpp.
+target_sources(renderer_2d_impl_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
 
 # R2D-TEXTURE T3, etapa A: the frame machine holds the textures destroyed while a frame is open and releases
 # them when it ends (D-W8-288), so this target compiles the queue and the release.
@@ -2335,6 +2500,7 @@ target_sources(renderer_2d_impl_test PRIVATE
 # so this target compiles them and the pure atoms they ask (T4b-A).
 target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_textures.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/projective_quad.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/filtered_cross.cpp"
@@ -2882,6 +3048,35 @@ if(UNIX)
     target_sources(egl_present_wiring_test PRIVATE ${_glintfx_egl_wire_sources})
     glintfx_add_wayland_xdg_shell_binding(egl_present_wiring_test)
     glintfx_add_egl(egl_present_wiring_test)
+
+    # WL-REAL-PORTS-UNIT-PROOF R1 (.trabalho/w9b/ordem-wl-real-ports-r1.md): the real_* wire
+    # bodies against the fake compositor of tests/wayland_fake/, over a socketpair() and
+    # wl_display_connect_to_fd(). Same hermetic source tree as incoming_poll_wiring_test, read
+    # from that target (its own test file filtered out). EGL is linked and never called: the
+    # egl_context_adapter.cpp sources drag it in; a case that calls EGL belongs to R2.
+    glintfx_add_test(wl_real_ports_test)
+    target_include_directories(wl_real_ports_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    get_target_property(_glintfx_wl_real_ports_sources incoming_poll_wiring_test SOURCES)
+    list(FILTER _glintfx_wl_real_ports_sources EXCLUDE REGEX "incoming_poll_wiring_test\\.cpp$")
+    target_sources(wl_real_ports_test PRIVATE ${_glintfx_wl_real_ports_sources}
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp")
+    glintfx_add_wayland_xdg_shell_binding(wl_real_ports_test)
+    glintfx_add_egl(wl_real_ports_test)
+
+    # WL-REAL-PORTS-UNIT-PROOF R2: the EGL fixture, run only inside the container B (GL-09). It is an
+    # executable with no add_test: nothing runs on the computer through ctest (GODS_LAWS.md L-50).
+    # Same sources as the R1 test above, read from that target, with its own main.
+    add_executable(wl_real_ports_egl_fixture
+        "${PROJECT_SOURCE_DIR}/tests/wl_real_ports_egl_fixture.cpp")
+    glintfx_apply_compile_options(wl_real_ports_egl_fixture)
+    target_link_libraries(wl_real_ports_egl_fixture PRIVATE glintfx::glintfx)
+    target_include_directories(wl_real_ports_egl_fixture PRIVATE
+        "${PROJECT_SOURCE_DIR}/include" "${GLINTFX_GENERATED_INCLUDE_DIR}"
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    target_sources(wl_real_ports_egl_fixture PRIVATE ${_glintfx_wl_real_ports_sources}
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp")
+    glintfx_add_wayland_xdg_shell_binding(wl_real_ports_egl_fixture)
+    glintfx_add_egl(wl_real_ports_egl_fixture)
 
     glintfx_add_test(connection_failure_test)
     target_include_directories(connection_failure_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -3576,8 +3771,9 @@ if(WIN32)
     target_link_libraries(draw2d_texture_parity_test PRIVATE glintfx::glintfx)
     glintfx_apply_compile_options(draw2d_texture_parity_test)
     glintfx_copy_runtime_dlls_after_build(draw2d_texture_parity_test)
+    # glintfx-nested-build: heavy - medido em 72,7 s no job Windows do PR 29 (run 47812400622), acima da regua de pesados de 40 s; trinco por medicao, o mesmo dos demais pesados deste arquivo.
     add_test(NAME draw2d_texture_parity_test COMMAND draw2d_texture_parity_test)
-    set_tests_properties(draw2d_texture_parity_test PROPERTIES LABELS consume)
+    set_tests_properties(draw2d_texture_parity_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # LOOP-RUN fatia 8, sub-fatia S4 (loop-fix.md sec. S4.6): loop_hidden_
@@ -3921,15 +4117,35 @@ target_sources(png_text_test PRIVATE ${GLINTFX_PNG_UNITS})
 # IMG-PNG-CHUNKS, commit 3: the public readers (image/png_info.hpp). They link the library, not the units.
 glintfx_add_test(png_read_options_test)
 glintfx_add_test(png_info_test)
-glintfx_add_test(png_hostile_sweep_test)
+set(glintfx_png_sweep_shards 6)
+glintfx_add_test(png_hostile_sweep_shard_union_test)
+target_link_libraries(png_hostile_sweep_shard_union_test PRIVATE glintfx_png_decode_kit)
+target_compile_definitions(png_hostile_sweep_shard_union_test PRIVATE GLINTFX_PNG_SWEEP_SHARDS=${glintfx_png_sweep_shards})
+
+# The sweep runs in GLINTFX_PNG_SWEEP_SHARDS ctest entries (png_hostile_sweep_test_shard_<i>). Each one sweeps a
+# contiguous, near-equal share of the VARIANTS of the fixture universe, chosen by --shard=i/N (see
+# harness/png_sweep_shard.hpp). Two Windows Debug jobs run them three by three (ci.yml, windows-debug-varredura);
+# every other job runs all of them.
+glintfx_add_test_executable(png_hostile_sweep_test)
 target_link_libraries(png_hostile_sweep_test PRIVATE glintfx_png_decode_kit)
+target_compile_definitions(png_hostile_sweep_test PRIVATE GLINTFX_PNG_SWEEP_SHARDS=${glintfx_png_sweep_shards})
 # D-WP1-0187 adendo (decision of the CTO, 04/12/2026), rule 4 of the project (precedent seletor_selftest): the
 # sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
 # TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
 # measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
 # glintfx-nested-build: heavy - a varredura hostil de 343 fixtures mediu 57,5 s em Release e 522 s sob ASan+UBSan
 # nesta maquina (regua de 40 s do ctest_aggregate.py, GL-40); trinco por MEDICAO, vira `PROCESSORS n` medido.
-set_tests_properties(png_hostile_sweep_test PROPERTIES TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
+math(EXPR glintfx_png_sweep_last "${glintfx_png_sweep_shards} - 1")
+foreach(glintfx_png_sweep_shard RANGE ${glintfx_png_sweep_last})
+    # glintfx-nested-build: heavy - cada shard da varredura hostil (variantes intercaladas por indice global mod 6)
+    # mediu 11,9 a 16,0 s em Release isolado, na fila (.trabalho/wpng1/shard/release-shards-6.log); trinco por
+    # MEDICAO, vira `PROCESSORS n` medido.
+    add_test(NAME png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
+             COMMAND png_hostile_sweep_test --shard=${glintfx_png_sweep_shard}/${glintfx_png_sweep_shards}
+                     every_cut_and_byte_swap_ends_in_success_or_refusal)
+    set_tests_properties(png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
+                         PROPERTIES LABELS unit TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
+endforeach()
 glintfx_add_test(png_read_no_alloc_test)
 
 # IMG-PNG-LOAD (D-WP1-0202): the one-call forms, written out one by one, not in a foreach (the citation gate
@@ -5036,6 +5252,24 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_dup_laws.py" --selftest
 )
 set_tests_properties(dup_laws_selftest PROPERTIES LABELS selftest)
+
+# LAW-PREFIX-GUARD (D-W8-2070, decisao do lider de 09/12/2026, 14:18): reprova
+# citacao nova de L-NN quando o numero existe nas leis do projeto e a linha nao
+# traz a marca "global"; os arquivos congelados ficam na lista de
+# tests/tools/check_law_prefix_frozen.txt. Ver o cabecalho de check_law_prefix.py.
+add_test(
+    NAME law_prefix_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(law_prefix_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME law_prefix_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" --selftest
+)
+set_tests_properties(law_prefix_selftest PROPERTIES LABELS selftest)
 
 # Sibling-list gate (TODO.md item GATE-SIBLING-LIST, GODS_LAWS.md
 # L-36/GL-40, 09/09/2026): generalizes dup_laws_test's own anchor-pair
@@ -8567,6 +8801,631 @@ if(UNIX)
     # present after.
     set_tests_properties(wire_relay_selftest PROPERTIES LABELS "selftest;unit")
 endif()
+
+# R2D-FILL-POLYGON, P4: a classificação exata de um par de arestas (D-WP1-0215, unidade do piso).
+glintfx_add_test(polygon_pair_test)
+target_include_directories(polygon_pair_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_pair_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_pair_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+
+# R2D-FILL-POLYGON, P4: a varredura com as rodadas de arredondamento e o teto interno (D-WP1-0215, D-WP1-0225).
+# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 118,22 s (Windows compartilhado), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
+glintfx_add_test(polygon_crossings_test)
+target_include_directories(polygon_crossings_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_crossings_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_crossings_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+
+# R2D-FILL-POLYGON, P4: heap de eventos da onda de varredura (D-WP1-0284, E4).
+glintfx_add_test(sweep_event_queue_test)
+target_include_directories(sweep_event_queue_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(sweep_event_queue_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(sweep_event_queue_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+# TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
+set_tests_properties(sweep_event_queue_test PROPERTIES TIMEOUT 120)
+
+# R2D-FILL-POLYGON, P4: árvore AA do estado da onda de varredura (D-WP1-0284, E5).
+glintfx_add_test(sweep_status_tree_test)
+target_include_directories(sweep_status_tree_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(sweep_status_tree_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(sweep_status_tree_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+# TIMEOUT 120 s (D-WP1-0285, Emenda 3): the local check keeps the 2^16 run inside it, in Release and Debug.
+set_tests_properties(sweep_status_tree_test PROPERTIES TIMEOUT 120)
+
+# R2D-FILL-POLYGON, P4: o lado de um ponto da varredura, a ordem dos segmentos e os comparadores da árvore (D-WP1-0284, E6 a E8).
+glintfx_add_test(sweep_side_test)
+target_include_directories(sweep_side_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(sweep_side_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(sweep_side_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+)
+set_tests_properties(sweep_side_test PROPERTIES TIMEOUT 120)
+
+# R2D-FILL-POLYGON, P4: a ordem exata dos cruzamentos (D-WP1-0283), contra um oráculo de inteiros de 64 bits.
+glintfx_add_test(crossing_order_test)
+target_include_directories(crossing_order_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(crossing_order_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(crossing_order_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+)
+# TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
+set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
+
+set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT 120 RESOURCE_LOCK glintfx_nested_build)
+# glintfx-nested-build: heavy - a cena do teto (uma familia de cerca de 2^18 cruzamentos, recusada pelo teto interno), movida do polygon_crossings_test (Emenda 28); mediu 14 s sob ASan sozinha (run local de 07/12/2026), e o trinco vem da regua de 40 s do ctest_aggregate, por medicao, como os demais pesados deste arquivo.
+glintfx_add_test(polygon_crossings_ceiling_test)
+target_include_directories(polygon_crossings_ceiling_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_crossings_ceiling_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_crossings_ceiling_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+# TIMEOUT pela regra 4 do repositorio (Emenda 34), com a pior medida, que e a do CI Windows: as rodadas
+# ASan e Debug do run 47940714281 deram Timeout em 60,01 s, sem duracao final. A pior medida e, portanto,
+# um limite inferior de 60,01 s; 3 x 60,01 = 180,03, arredondado para cima em degraus de 30 s = 210 s.
+# Refazer com a duracao real quando um run terminar com este teste concluido. O TIMEOUT do
+# polygon_crossings_test nao muda.
+set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT 210 RESOURCE_LOCK glintfx_nested_build)
+
+# R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
+# varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
+# comentário junto de set_tests_properties abaixo).
+glintfx_add_test_executable(polygon_crossings_hostile_test)
+target_include_directories(polygon_crossings_hostile_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_crossings_hostile_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_crossings_hostile_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+# RESOURCE_LOCK glintfx_nested_build (D-WP1-0310, Emenda 9): medido em 59,0 s no agregado do ctest, acima da
+# régua de 40 s, no modelo de png_hostile_sweep_test; o lock põe o teste fora da disputa de núcleos.
+# TIMEOUT por configuração (D-WP1-0304, Emenda 5 de ordem-fill-polygon-p4-custo.md; líder, 06/12/2026 05:12,
+# verbatim: "600 s só em depuração (Recomendado)"). Medidas: o hostil em Debug levou 220 s e 300,1 s (o
+# segundo acima do TIMEOUT antigo de 300 s); a varredura da lib levou 213 s. Release continua em 300 s.
+# $<CONFIG:Debug> é o mesmo genex que GlintfxLibrary.cmake usa para separar Debug de Release, e vale tanto
+# em gerador de um config (Ninja) quanto em multi-config (MSVC).
+# Tres pedacos (Emenda 29 e 30, D-WP1-0310): um executavel, tres registros, cada um com um grupo fixo de
+# familias inteiras (o precedente e o png_hostile_sweep_test). Medidas sob ASan, isolado na fila, com a
+# calibracao G4 incluida: _shard_0 (H1 v2) e a medir; ver as medidas no relatorio da Emenda 30. Cada pedaco
+# tem o mesmo TIMEOUT de antes, sem mudanca: $<IF:$<CONFIG:Debug>,600,300>.
+set(glintfx_polygon_hostile_shards 3)
+math(EXPR glintfx_polygon_hostile_last "${glintfx_polygon_hostile_shards} - 1")
+foreach(glintfx_polygon_hostile_shard RANGE ${glintfx_polygon_hostile_last})
+    # glintfx-nested-build: heavy - cada pedaco do hostil de P4 (um grupo de familias inteiras) roda uma
+    # varredura ASan de ate 75 s com a calibracao G4 incluida; trinco por MEDICAO, vira `PROCESSORS n` medido.
+    add_test(NAME polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
+             COMMAND polygon_crossings_hostile_test
+                     --shard=${glintfx_polygon_hostile_shard}/${glintfx_polygon_hostile_shards})
+    set_tests_properties(polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
+                         PROPERTIES LABELS unit TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
+                                    RESOURCE_LOCK glintfx_nested_build)
+endforeach()
+
+# R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
+glintfx_add_test(polygon_edges_test)
+target_include_directories(polygon_edges_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_edges_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_edges_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+
+# R2D-FILL-POLYGON, P5: número de voltas e regra de preenchimento (D-WP1-0209, D-WP1-0224).
+glintfx_add_test(polygon_winding_test)
+target_include_directories(polygon_winding_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_winding_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_winding_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set_tests_properties(polygon_winding_test PROPERTIES TIMEOUT 120)
+
+# R2D-FILL-POLYGON, P5b: a fronteira do conjunto pintado (D-WP1-0207 a D-WP1-0209). Mesmas fontes
+# da P4 e da P5a, mais as unidades de polygon_boundary.
+glintfx_add_test(polygon_boundary_test)
+target_include_directories(polygon_boundary_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_boundary_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_boundary_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set_tests_properties(polygon_boundary_test PROPERTIES TIMEOUT 120)
+
+# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 233,52 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
+glintfx_add_test(polygon_corners_test)
+target_include_directories(polygon_corners_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_corners_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_corners_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240 RESOURCE_LOCK glintfx_nested_build)
+
+# R2D-FILL-POLYGON, P5c-1 (Emenda 31): os quatro casos de custo do corners saem do polygon_corners_test,
+# movidos sem recorte, para tres registros (_shard_0 convexo, _shard_1 pente, _shard_2 espiral e faixas),
+# no molde do hostil. Cada registro segue a regra 4 do repositorio: TIMEOUT de 3 vezes a pior medida sob
+# ASan, arredondado em degraus de 30 s (medidas na linha de cada registro abaixo). O polygon_corners_test
+# mantem TIMEOUT 240 s sem mudanca.
+glintfx_add_test_executable(polygon_corners_cost_test)
+target_include_directories(polygon_corners_cost_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_corners_cost_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_corners_cost_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set(glintfx_corners_cost_shards 3)
+# TIMEOUT por registro, regra 4 do repositorio: 3 vezes a pior medida sob ASan, isolado na fila, em degraus de
+# 30 s. Registro 0 (convexo 2^16) 99,3 s -> 300 s; registro 1 (pente 2^14) 98,3 s -> 300 s; registro 2 (espiral
+# 2^12 e faixas 2^13) 33,3 s -> 120 s.
+set(glintfx_corners_cost_timeouts 300 300 120)
+math(EXPR glintfx_corners_cost_last "${glintfx_corners_cost_shards} - 1")
+foreach(glintfx_corners_cost_shard RANGE ${glintfx_corners_cost_last})
+    # glintfx-nested-build: heavy - registro de custo do corners (Emenda 31): um grupo fixo de familias
+    # inteiras, medido sob ASan isolado; trinco por MEDICAO, vira `PROCESSORS n` medido.
+    add_test(NAME polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
+             COMMAND polygon_corners_cost_test --shard=${glintfx_corners_cost_shard}/${glintfx_corners_cost_shards})
+    set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
+                         PROPERTIES LABELS unit RESOURCE_LOCK glintfx_nested_build)
+    list(GET glintfx_corners_cost_timeouts ${glintfx_corners_cost_shard} glintfx_corners_cost_timeout)
+    set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
+                         PROPERTIES TIMEOUT ${glintfx_corners_cost_timeout})
+endforeach()
+
+glintfx_add_test(polygon_monotone_test)
+target_include_directories(polygon_monotone_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_monotone_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_monotone_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone_regions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set_tests_properties(polygon_monotone_test PROPERTIES TIMEOUT 240)
+
+glintfx_add_test(monotone_triangles_test)
+target_include_directories(monotone_triangles_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(monotone_triangles_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(monotone_triangles_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/monotone_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone_regions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+set_tests_properties(monotone_triangles_test PROPERTIES TIMEOUT 240)
+
+# P7 (Emenda 19, Emenda 20): the pipeline of one call, from the edges to the triangles. Two
+# executables share the sources: the cases and the random oracle, and the scale family. Neither takes
+# a RESOURCE_LOCK, so they run in parallel with the rest of the suite.
+set(GLINTFX_P7_SOURCES
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/monotone_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone_regions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 110,10 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
+glintfx_add_test(polygon_triangulation_test)
+target_include_directories(polygon_triangulation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_triangulation_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_triangulation_test PRIVATE ${GLINTFX_P7_SOURCES})
+set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
+    RESOURCE_LOCK glintfx_nested_build)
+
+# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 52,01 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
+glintfx_add_test(polygon_triangulation_scale_test)
+target_include_directories(polygon_triangulation_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(polygon_triangulation_scale_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(polygon_triangulation_scale_test PRIVATE ${GLINTFX_P7_SOURCES})
+set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
+    RESOURCE_LOCK glintfx_nested_build)
+
+# P8 (Emenda 21): the rule-6 refusal of fill_polygon, one star, in its own executable.
+glintfx_add_test(renderer_2d_impl_polygon_refusal_test)
+add_dependencies(renderer_2d_impl_polygon_refusal_test glintfx_gl_functions_generated)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_image_resolver.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/image_resolution.cpp"
+)
+target_include_directories(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_pixel_vertices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/monotone_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone_regions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_report_tally.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/piece_refusal.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+)
+target_compile_definitions(renderer_2d_impl_polygon_refusal_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_geometry.cpp"
+)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_ellipses.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_outline.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_frame.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/arc_parameters.cpp"
+)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_shadows.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/shadow_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/surface_stencil.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/own_gl_errors.cpp"
+)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
+)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_release_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_release.cpp"
+)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp")
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_chain.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/pixel_premultiply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/kept_texels.cpp"
+)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_textures.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/projective_quad.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/filtered_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_uv.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_check.cpp"
+)
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/textured_quad_corners.cpp")
+target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
+# glintfx-nested-build: heavy - medido no run 47968458398 (Emenda 38): 62,14 s no Windows ASan e 55,70 s
+# no Windows Debug, acima da regua de 40 s; trinco por medicao, como os demais pesados deste arquivo.
+# TIMEOUT pela regra 4 (Emenda 38): 3 x 62,14 s = 186,42 s, arredondado para cima em degraus de 30 s =
+# 210 s nos modos lentos (Debug e sanitizer, GLINTFX_SANITIZE definido); 30 s no normal. A recusa leva
+# a varredura ate o teto de 2^17 pontos, o mesmo caminho do polygon_crossings_ceiling_test.
+if(GLINTFX_SANITIZE)
+  set(glintfx_refusal_timeout 210)
+else()
+  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,210,30>")
+endif()
+set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}" RESOURCE_LOCK glintfx_nested_build)
+
+# R2D-TEXTURE A1 (atlas draw, C1 of docs/auditoria-api-atlas-draw.md): the reasons about who reads an atlas texture,
+# in the order draw_atlas_image() asks them (texture_reader_check.cpp), proved one case per reason.
+glintfx_add_test(atlas_receipt_check_test)
+add_dependencies(atlas_receipt_check_test glintfx_gl_functions_generated)
+target_include_directories(atlas_receipt_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(atlas_receipt_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/kept_texels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+
+# R2D-ATLAS-QUAD A2, Emenda 1 (c1): the public handle hands the receipt of a moved-from atlas on, once, as texture_not_open.
+# The facade and the real read_atlas_receipt() are compiled here; the frame machine is a fake that records its call.
+glintfx_add_test(renderer_2d_facade_atlas_test)
+add_dependencies(renderer_2d_facade_atlas_test glintfx_gl_functions_generated)
+target_include_directories(renderer_2d_facade_atlas_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(renderer_2d_facade_atlas_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade_atlas.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_atlas_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_2d_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_atlas_cells.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_atlas_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/own_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_sampling.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_chain.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_allocator.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_allocator_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/atlas_cell.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/atlas_extrude.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/kept_texels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_request_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/atlas_slots.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_request_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/pixel_premultiply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+)
+target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# Selftests of the Ubuntu image scripts (C1 and copy of the sources, CLO conditions C2-C5). Each
+# selftest runs with a fake apt and a fake copy in a temporary directory; no network, no image.
+# resolve_fontes_selftest is Linux-only by design: its fake apt is a script with a shebang
+# (Windows does not run it) and resolve_fontes.py uses os.killpg (POSIX only). The ubuntu image
+# is the only place where apt exists. Declared absence on Windows, same pattern as
+# win32_runner_probe_test above; the configure log says so, and the Linux legs of ci.yml run it.
+if(UNIX)
+    add_test(
+        NAME resolve_fontes_selftest
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
+    )
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+else()
+    message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
+endif()
+
+add_test(
+    NAME confere_fonte_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/confere_fonte.py" --selftest
+)
+set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio

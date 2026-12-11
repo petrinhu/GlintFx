@@ -3,16 +3,14 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <span>
+
+#include "draw2d/fan_indices.hpp"
 
 // draw2d/ellipse_triangles.cpp - R2D-SHAPES, fatia S5-B: the indices of ellipse_triangles.hpp.
 namespace glintfx::draw2d {
 
 namespace {
-
-constexpr std::size_t k_largest_vertex_count =
-    static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max());
 
 // Twice the signed area of the triangle (a, b, c): positive when it turns counter-clockwise in a
 // plane whose y goes up. Measured from a, so a position far from the origin keeps its digits.
@@ -52,21 +50,10 @@ void write_triangle(std::span<std::uint32_t> out, std::size_t at,
 
 } // namespace
 
-std::size_t write_fan_indices(std::size_t rim_count, std::span<std::uint32_t> out) noexcept {
-    if (rim_count == 0U || rim_count >= k_largest_vertex_count || out.size() / 3U < rim_count) {
-        return 0U;
-    }
-    for (std::size_t k = 0U; k < rim_count; ++k) {
-        const std::size_t next = k + 1U == rim_count ? 1U : k + 2U;
-        write_triangle(out, 3U * k, {0U, k + 1U, next});
-    }
-    return 3U * rim_count;
-}
-
 std::size_t write_ring_indices(std::span<const pixel_position_wide> points,
                                std::span<std::uint32_t> out) noexcept {
     const std::size_t total = points.size();
-    if (total % 2U != 0U || total < 6U || total > k_largest_vertex_count ||
+    if (total % 2U != 0U || total < 6U || total > k_largest_index_vertex_count ||
         out.size() / 3U < total) {
         return 0U;
     }

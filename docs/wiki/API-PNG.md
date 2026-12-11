@@ -10,8 +10,8 @@ decompression included, so reading a PNG adds no dependency to your program.
 The decoder gives you pixels. To draw them, you make a texture from them, as
 for any other picture (see [API Reference: Draw 2D](API-Draw-2D)).
 
-**Status, as of 2026-12-05: new.** The PNG reader is not in `v0.7.1.0` or any
-earlier tag; [`CHANGELOG.md`](https://github.com/petrinhu/GlintFx/blob/main/CHANGELOG.md)
+**Status, as of 2026-12-05: new.** The PNG reader is new in `v0.8.0.0`, and no earlier
+tag has it; [`CHANGELOG.md`](https://github.com/petrinhu/GlintFx/blob/main/CHANGELOG.md)
 says which release brings it. The names on this page are the ones in the
 public headers today. Interlaced PNG files are not decoded yet (see
 [What is not decoded yet](#what-is-not-decoded-yet)).

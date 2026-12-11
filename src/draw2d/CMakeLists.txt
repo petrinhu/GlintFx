@@ -34,7 +34,10 @@ target_sources(glintfx_library PRIVATE
     frame_2d_report.cpp
     gl_frame_output.cpp
     renderer_2d_impl.cpp
+    renderer_2d_impl_polygon.cpp
+    polygon_call_check.cpp
     renderer_2d_impl_textures.cpp
+    texture_reader_check.cpp
     textured_quad_corners.cpp
     renderer_2d_facade.cpp
     image_resolution.cpp
@@ -46,6 +49,7 @@ target_sources(glintfx_library PRIVATE
     texture_release_queue.cpp
     texture_2d_facade.cpp
     renderer_2d_facade_textures.cpp
+    renderer_2d_facade_nine_patch.cpp
     projective_quad.cpp
     exact_cross.cpp
     filtered_cross.cpp
@@ -64,11 +68,41 @@ target_sources(glintfx_library PRIVATE
     texture_atlas_facade.cpp
     renderer_2d_facade_atlas.cpp
     triangle_list_check.cpp
+    polygon_call_check.cpp
+    polygon_edges.cpp
+    polygon_pair.cpp
+    polygon_cross_point.cpp
+    polygon_piece.cpp
+    polygon_rebuild.cpp
+    polygon_crossings.cpp
+    polygon_winding.cpp
+    polygon_boundary.cpp
+    polygon_boundary_state.cpp
+    polygon_boundary_group.cpp
+    polygon_boundary_emit.cpp
+    polygon_corners.cpp
+    polygon_corner_view.cpp
+    polygon_corner_order.cpp
+    polygon_monotone.cpp
+    polygon_monotone_regions.cpp
+    monotone_triangles.cpp
+    polygon_triangulation.cpp
+    crossing_order.cpp
+    sweep_event_queue.cpp
+    sweep_status_tree.cpp
+    sweep_side.cpp
+    sweep_wave.cpp
+    sweep_wave_order.cpp
+    sweep_wave_band.cpp
+    sweep_wave_pairs.cpp
     renderer_2d_facade_shapes.cpp
     triangle_pixel_vertices.cpp
     arc_segments.cpp
     stroke_line_check.cpp
     stroke_geometry.cpp
+    convex_inset.cpp
+    convex_fringe.cpp
+    fan_indices.cpp
     stroke_line_pixels.cpp
     stroke_rect_check.cpp
     stroke_rect_geometry.cpp
@@ -83,6 +117,10 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_impl_shadows.cpp
     renderer_2d_facade_shadows.cpp
     surface_stencil.cpp
+    nine_patch_geometry.cpp
+    nine_patch_tiles.cpp
+    nine_patch_check.cpp
+    renderer_2d_impl_nine_patch.cpp
 )
 
 target_include_directories(glintfx_library PRIVATE "${PROJECT_SOURCE_DIR}/src")

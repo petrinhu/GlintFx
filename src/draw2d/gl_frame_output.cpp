@@ -35,7 +35,23 @@ gltfx_rslt<void> gl_frame_output::build(std::size_t room) noexcept {
         return gltfx_rslt<void>::err(made_stream.err());
     }
     stream = made_stream.value();
+    // The frame program and the frame array (N5a): a refusal of either leaves no object alive.
+    auto made_frame_program = create_frame_program(gl);
+    if (made_frame_program.has_error()) {
+        destroy_vertex_stream(gl, stream);
+        destroy_embedded_program(gl, program);
+        return gltfx_rslt<void>::err(made_frame_program.err());
+    }
+    frame_program = made_frame_program.value();
+    const gltfx_rslt<void> made_frame_array = create_frame_array(gl, stream);
+    if (made_frame_array.has_error()) {
+        destroy_embedded_program(gl, frame_program);
+        destroy_vertex_stream(gl, stream);
+        destroy_embedded_program(gl, program);
+        return gltfx_rslt<void>::err(made_frame_array.err());
+    }
     if (!batch.reserve(room)) {
+        destroy_embedded_program(gl, frame_program);
         destroy_vertex_stream(gl, stream);
         destroy_embedded_program(gl, program);
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::out_of_memory));
@@ -45,6 +61,7 @@ gltfx_rslt<void> gl_frame_output::build(std::size_t room) noexcept {
 
 void gl_frame_output::release() noexcept {
     destroy_vertex_stream(gl, stream);
+    destroy_embedded_program(gl, frame_program);
     destroy_embedded_program(gl, program);
 }
 
@@ -67,20 +84,29 @@ void gl_frame_output::clear_surface(std::uint32_t width, std::uint32_t height,
 }
 
 bool gl_frame_output::add_piece(const piece_list &pieces, const pending_piece &piece) noexcept {
+    if (piece.kind == piece_kind::frame) {
+        // A nine-patch frame (N5a): its tiles go to the frame buffer, under the frame program, and
+        // the frame is added whole or not at all (add_frame_quads counts a refusal once).
+        return batch.add_frame_quads(pieces.frame_quads(piece),
+                                     batch_state{frame_program.program, piece.texture, 0,
+                                                 stencil_role::ordinary, piece.pixel_art});
+    }
     if (piece.kind == piece_kind::triangles) {
         // A triangle piece carries its texture (0 for none) and one read per vertex (T5): a change
         // of texture starts another run, in paint order, as for a quad.
         return batch.add_textured_triangles(textured_triangles{pieces.triangle_vertices(piece),
                                                                pieces.triangle_reads(piece),
                                                                pieces.triangle_indices(piece)},
-                                            batch_state{program.program, piece.texture, 0});
+                                            batch_state{program.program, piece.texture, 0,
+                                                        stencil_role::ordinary, piece.pixel_art});
     }
     // A quad carries its texture (0 for none) and where its corners read it (T4b-B1, D-W8-470):
     // a change of texture between two pieces starts another run, in paint order, never reordered.
     // A shadow carries its stencil role (R2D-SPRITE-SHADE H3b): it never shares a run with an
     // ordinary piece, and draw_batch() gives its run the passes of shadow_group.hpp.
-    return batch.add_textured_quad(piece.corners, piece.texture_corners, piece.color,
-                                   batch_state{program.program, piece.texture, 0, piece.stencil});
+    return batch.add_textured_quad(
+        piece.corners, piece.texture_corners, piece.color,
+        batch_state{program.program, piece.texture, 0, piece.stencil, piece.pixel_art});
 }
 
 std::size_t gl_frame_output::add_pieces_in_paint_order(piece_list &pieces,
@@ -112,6 +138,19 @@ void gl_frame_output::set_draw_uniforms(std::uint32_t width, std::uint32_t heigh
     gl.glUniform1i(program.stencil_discard_location, 0);
 }
 
+void gl_frame_output::set_frame_uniforms(std::uint32_t width, std::uint32_t height) noexcept {
+    // The same values as the common program (set_draw_uniforms), set on the frame program while it
+    // is bound; the common program is bound again afterwards, as the batch expects.
+    gl.glUseProgram(frame_program.program);
+    gl.glUniform2f(frame_program.viewport_location, static_cast<float>(width),
+                   static_cast<float>(height));
+    gl.glUniform1i(frame_program.encode_srgb_location, srgb_framebuffer ? 0 : 1);
+    gl.glUniform1i(frame_program.texture_location, 0);
+    gl.glUniform1i(frame_program.textured_location, 0);
+    gl.glUniform1i(frame_program.stencil_discard_location, 0);
+    gl.glUseProgram(program.program);
+}
+
 gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t width,
                                                                std::uint32_t height) noexcept {
     const gltfx_rslt<void> uploaded =
@@ -123,8 +162,19 @@ gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t wid
                                                     stream.vertex_buffer, stream.index_buffer,
                                                     width, height, srgb_framebuffer});
     set_draw_uniforms(width, height);
-    return draw_batch(gl, batch,
-                      batch_uniforms{program.textured_location, program.stencil_discard_location});
+    if (!batch.frame_vertices().empty()) {
+        set_frame_uniforms(width, height);
+    }
+    batch_uniforms uniforms;
+    uniforms.textured_location = program.textured_location;
+    uniforms.stencil_discard_location = program.stencil_discard_location;
+    uniforms.frame_textured_location = frame_program.textured_location;
+    uniforms.frame_stencil_discard_location = frame_program.stencil_discard_location;
+    uniforms.common_program = program.program;
+    uniforms.frame_program = frame_program.program;
+    uniforms.common_vertex_array = stream.vertex_array;
+    uniforms.frame_vertex_array = stream.frame_vertex_array;
+    return draw_batch(gl, batch, uniforms);
 }
 
 void gl_frame_output::leave_state(std::uint32_t width, std::uint32_t height) noexcept {

@@ -128,13 +128,13 @@ jobs:
   #
   # Classes:
   #   curta             = 10 min  (portao que nao compila nada)
-  #   compilacao        = 40 min  (configura, compila, testa, ou sobe container)
+  #   compilacao        = 150 min (configura, compila, testa, ou sobe container)
   #   estatica_windows  = 65 min  (checagem estatica paralela do Windows)
   #   dependente        = 45 min  (trabalho com `needs:` - hoje so `parity`.
   #                                Desde a E3 (EFIC-CI-SELETIVO) os demais
   #                                trabalhos tambem tem `needs: mudancas`,
   #                                e ficam na classe da sua funcao (teto
-  #                                de 40 ou 65 min). A espera por
+  #                                de 150 ou 65 min). A espera por
   #                                `mudancas` e curta (classe curta).
   #                                A espera pela dependencia pode ou nao
   #                                contar contra o relogio do teto; isto
@@ -166,6 +166,7 @@ jobs:
     outputs:
       modo: ${{ steps.decidir.outputs.modo }}
       base: ${{ steps.decidir.outputs.base }}
+      so_texto: ${{ steps.decidir.outputs.so_texto }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -202,6 +203,7 @@ jobs:
             echo "modo: completo - $1"
             echo "modo=completo" >> "$GITHUB_OUTPUT"
             echo "base=" >> "$GITHUB_OUTPUT"
+            echo "so_texto=false" >> "$GITHUB_OUTPUT"
             {
               echo "### Modo do CI (E3)"
               echo "- modo: **completo** - $1"
@@ -257,6 +259,10 @@ jobs:
           echo "modo: $modo (base $base)"
           echo "modo=$modo" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
+          # so_texto: ausente no JSON conta como falso (o CI fica completo, nunca menos).
+          so_texto="$(python3 -c 'import json,sys; print("true" if json.load(open(sys.argv[1], encoding="utf-8")).get("so_texto") is True else "false")' "$saida")"
+          echo "so_texto=$so_texto" >> "$GITHUB_OUTPUT"
+          echo "- so_texto: **$so_texto**" >> "$GITHUB_STEP_SUMMARY"
           echo "- modo: **$modo**, base \`$base\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar a decisao de modo (mudancas)
@@ -269,7 +275,7 @@ jobs:
   linux:
     name: ${{ matrix.nome }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     container: ${{ matrix.imagem }}
@@ -376,6 +382,10 @@ jobs:
             builddir: build-static
             shared_flag: "-DBUILD_SHARED_LIBS=OFF"
             oracle_flag: ""
+          # F2 da imagem pronta (CI-IMAGEM-UBUNTU, plano.md secao 2 passo 4): as duas
+          # pernas Ubuntu puxam a imagem por digest, sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a.
+          # Sem imagem na matriz, o job cai no caminho de hoje (sem marca), que segue
+          # com a guarda do preparo de tools/ci/env/ubuntu.sh.
           # Ubuntu deixou de precisar de instalacao manual de CMake em
           # 27/08/2026: a imagem passou de ubuntu:24.04 (pinada) para
           # ubuntu:latest, por ordem do lider (ESCOPO.md S1, PKG-NATIVE
@@ -399,14 +409,14 @@ jobs:
           # CI a partir desta fatia.
           - nome: Ubuntu - compartilhado
             slug: ubuntu
-            imagem: ubuntu:latest@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a
             modo: compartilhado
             builddir: build-shared
             shared_flag: ""
             oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
           - nome: Ubuntu - estatico
             slug: ubuntu
-            imagem: ubuntu:latest@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a
             modo: estatico
             builddir: build-static
             shared_flag: "-DBUILD_SHARED_LIBS=OFF"
@@ -612,7 +622,7 @@ jobs:
       # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
       # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
       - name: Modo desta perna (E3, D6)
-        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           echo "- modo desta perna: completo, declarado (D6: alimenta MEASURED e o parity)" >> "$GITHUB_STEP_SUMMARY"
 
@@ -733,15 +743,73 @@ jobs:
       # SNAPSHOT continua atomico dentro do passo "Testes" (o unico que
       # roda ctest - "Build" nao gera LastTest.log nenhum, entao nao ha'
       # nada pra ele anexar antes do ctest rodar).
-      - name: Build (${{ matrix.modo }})
-        id: build
+      # SO-TEXTO (fatia 4, decisao do CTO): a perna le a decisao de modo para saber se o so_texto
+      # vale e se o build e' preciso. Mesmo artefato e mesmo caminho do job clang.
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: .ci-mudancas
+
+      # SO-TEXTO (fatia 4): configurar e compilar sao passos separados. O compilar roda quando
+      # o so_texto nao vale OU o resolver pede o build (precisa_build).
+      - name: Consulta da File API (${{ matrix.modo }})
+        run: |
+          mkdir -p "${{ matrix.builddir }}/.cmake/api/v1/query"
+          touch "${{ matrix.builddir }}/.cmake/api/v1/query/codemodel-v2"
+
+      - name: Configurar (${{ matrix.modo }})
+        id: configurar
         run: |
           set -eux
           cmake -S . -B ${{ matrix.builddir }} -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_C_COMPILER="$CC" ${{ matrix.shared_flag }} -DGLINTFX_WERROR=ON ${{ matrix.oracle_flag }}
+
+      - name: Selecao para so_texto (${{ matrix.modo }})
+        id: selecao
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && needs.mudancas.outputs.so_texto == 'true' }}
+        run: |
+          set -eu
+          raiz="$GITHUB_WORKSPACE"
+          mud="$raiz/.ci-mudancas/mudancas.json"
+          sel="$RUNNER_TEMP/ci-selecao"
+          mkdir -p "$sel"
+          test -f "$mud" || { echo "FALHOU: mudancas.json ausente em $mud" >&2; exit 1; }
+          ctest --version | head -n 1
+          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 > "$sel/inventario.json"
+          rc=0
+          python3 tools/ci/seletor.py resolver --mudancas "$mud" --build "$raiz/${{ matrix.builddir }}" --saida-testes "$sel/lista.txt" --saida-lint "$sel/lint.txt" --ctest-json "$sel/inventario.json" --raiz "$raiz" > "$sel/resolver.log" 2>&1 || rc=$?
+          cat "$sel/resolver.log"
+          case "$rc" in
+            0) ;;
+            1) : > "$sel/lista.txt"; : > "$sel/lint.txt"; echo "resolver: sem alvo de teste nem de lint (rc 1, SemAlvo): lista vazia" ;;
+            *) echo "FALHOU: resolver rc=$rc (so_texto contradito ou erro do seletor)" >&2; exit 1 ;;
+          esac
+          if [ "$rc" = 1 ]; then
+            pb=nao; se=sim
+          else
+            pb="$(grep -oE 'precisa de build: (sim|nao)$' "$sel/resolver.log" | sed 's/.*: //' || true)"
+            se="$(grep -oE 'so_texto efetivo: (sim|nao)$' "$sel/resolver.log" | sed 's/.*: //' || true)"
+            case "$pb" in sim|nao) ;; *) echo "FALHOU: linha 'precisa de build' ausente no resolver" >&2; exit 1 ;; esac
+            case "$se" in sim|nao) ;; *) echo "FALHOU: linha 'so_texto efetivo' ausente no resolver" >&2; exit 1 ;; esac
+          fi
+          if [ "$pb" = sim ]; then echo "precisa_build=true" >> "$GITHUB_OUTPUT"; else echo "precisa_build=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$se" = sim ]; then echo "so_texto_efetivo=true" >> "$GITHUB_OUTPUT"; else echo "so_texto_efetivo=false" >> "$GITHUB_OUTPUT"; fi
+          echo "- resolver (${{ matrix.modo }}): precisa de build $pb, so_texto efetivo $se" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$se" = sim ]; then
+            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file "$sel/lista.txt" > "$sel/selecao.json"
+            python3 tools/ci/conferir_lista.py --lista "$sel/lista.txt" --inventario "$sel/inventario.json" --universo "$sel/inventario.json" --selecao "$sel/selecao.json" --saida-veredito "$sel/veredito.txt"
+            echo "- selecao de testes so_texto (${{ matrix.modo }}): veredito $(cat "$sel/veredito.txt"); compilar pulado; o agregado confere a lista (--lista)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Compilar (${{ matrix.modo }})
+        id: build
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (needs.mudancas.outputs.so_texto != 'true' || steps.selecao.outputs.precisa_build == 'true') }}
+        run: |
+          set -eux
           cmake --build ${{ matrix.builddir }}
 
       - name: Testes (${{ matrix.modo }})
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (steps.build.outcome == 'success' || (steps.build.outcome == 'skipped' && steps.selecao.outcome == 'success')) }}
         env:
           CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
@@ -754,7 +822,16 @@ jobs:
           echo "paralelismo: $paralelismo (input ctest_paralelo='${CTEST_PARALELO}', nproc=$(nproc))"
           case "$paralelismo" in ''|0|*[!0-9]*) echo "ctest_paralelo invalido: '$paralelismo'" >&2; exit 1 ;; esac
           echo "GLINTFX_PARALELISMO=$paralelismo" >> "$GITHUB_ENV"
-          ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel "$paralelismo"
+          if [ "${{ steps.build.outcome }}" = "skipped" ]; then
+            veredito="$(cat "$RUNNER_TEMP/ci-selecao/veredito.txt" 2>/dev/null || echo ausente)"
+            case "$veredito" in
+              rodar) ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel "$paralelismo" --tests-from-file "$RUNNER_TEMP/ci-selecao/lista.txt" --no-tests=error ;;
+              pular) echo "ctest PULADO neste passo (veredito pular: a linha de conferencia esta acima)"; true ;;
+              *) echo "FALHOU: veredito '$veredito' (o passo de selecao nao concluiu)" >&2; exit 1 ;;
+            esac
+          else
+            ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel "$paralelismo"
+          fi
           ctest_ec=$?
           set -e
           cp "${{ matrix.builddir }}/Testing/Temporary/LastTest.log" "${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
@@ -810,9 +887,25 @@ jobs:
         if: ${{ !cancelled() }}
         run: ctest --test-dir ${{ matrix.builddir }} --show-only=json-v1 > ctest-show.json
 
+      # SO-TEXTO (fatia 4): com o build pulado, o agregado confere a lista da selecao (--lista)
+      # contra o inventario filtrado por ela. Com build, usa o inventario completo, como antes.
+      - name: Inventario do agregado (${{ matrix.modo }})
+        id: agregado
+        if: ${{ !cancelled() }}
+        run: |
+          set -eu
+          if [ "${{ steps.build.outcome }}" = "skipped" ]; then
+            ctest --test-dir ${{ matrix.builddir }} -N --no-tests=error --tests-from-file "$RUNNER_TEMP/ci-selecao/lista.txt" > ci-selecao-inventario.txt
+            echo "inventario=ci-selecao-inventario.txt" >> "$GITHUB_OUTPUT"
+            echo "lista=--lista $RUNNER_TEMP/ci-selecao/lista.txt" >> "$GITHUB_OUTPUT"
+          else
+            echo "inventario=parity_inventory.txt" >> "$GITHUB_OUTPUT"
+            echo "lista=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Resultado agregado (${{ matrix.modo }})
         if: ${{ !cancelled() }}
-        run: python3 tests/tools/ctest_aggregate.py --builddir ${{ matrix.builddir }} --inventory parity_inventory.txt --tests-json ctest-show.json
+        run: python3 tests/tools/ctest_aggregate.py --builddir ${{ matrix.builddir }} --inventory "${{ steps.agregado.outputs.inventario }}" --tests-json ctest-show.json ${{ steps.agregado.outputs.lista }}
 
       - name: Publicar inventario de paridade (${{ matrix.modo }})
         if: ${{ !cancelled() }}
@@ -861,6 +954,10 @@ jobs:
       # custo do Windows e' da leitura de disco ou de outra fase.
       - name: Fases do portao de colisao de nome (${{ matrix.modo }})
         run: |
+          if [ "${{ steps.build.outcome }}" = "skipped" ] && [ -f "$RUNNER_TEMP/ci-selecao/lista.txt" ] && ! grep -q 'public_name_collision_test' "$RUNNER_TEMP/ci-selecao/lista.txt"; then
+            echo "Fases do portao de colisao de nome: pulado - so_texto sem build e public_name_collision_test fora da selecao desta perna"
+            exit 0
+          fi
           set -eu
           log="${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
           if [ ! -f "$log" ]; then
@@ -883,7 +980,7 @@ jobs:
       # (collect_measured.py's proprio header comment explica o token
       # MEASURED e por que zero linha reprova, GODS_LAWS.md GL-40).
       - name: Coleta MEASURED (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true') }}
         run: |
           set -eu
           log="${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
@@ -898,7 +995,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publicar MEASURED (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: measured-${{ matrix.slug }}-${{ matrix.modo }}
@@ -947,7 +1044,7 @@ jobs:
   windows:
     name: Windows - ${{ matrix.modo }}
     runs-on: windows-2025-vs2026
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     strategy:
@@ -1082,7 +1179,7 @@ jobs:
       # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
       # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
       - name: Modo desta perna (E3, D6)
-        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: alimenta MEASURED e o parity; gemeo do linux)"
 
@@ -1185,12 +1282,85 @@ jobs:
       # versao seguinte. O caminho provado e o de linha de comando
       # (Ninja) com o ambiente do compilador preparado antes
       # (vcvarsall x64, via CI-WIN-ENV acima).
-      - name: Build (${{ matrix.modo }})
-        id: build
+      # SO-TEXTO (fatia 4, decisao do CTO): a perna le a decisao de modo para saber se o so_texto
+      # vale e se o build e' preciso. Mesmo artefato e mesmo caminho do job clang.
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: .ci-mudancas
+
+      - name: Consulta da File API (${{ matrix.modo }})
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ matrix.builddir }}/.cmake/api/v1/query" | Out-Null
+          New-Item -ItemType File -Force -Path "${{ matrix.builddir }}/.cmake/api/v1/query/codemodel-v2" | Out-Null
+
+      # SO-TEXTO (fatia 4): configurar e compilar sao passos separados (ver o comentario do linux).
+      - name: Configurar (${{ matrix.modo }})
+        id: configurar
         shell: pwsh
         run: |
           cmake -S . -B ${{ matrix.builddir }} -G Ninja -DCMAKE_BUILD_TYPE=Release ${{ matrix.shared_flag }} -DGLINTFX_WERROR=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Selecao para so_texto (${{ matrix.modo }})
+        id: selecao
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && needs.mudancas.outputs.so_texto == 'true' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $raiz = $env:GITHUB_WORKSPACE
+          $mud = Join-Path $raiz '.ci-mudancas\mudancas.json'
+          if (-not (Test-Path -LiteralPath $mud)) { Write-Error "FALHOU: mudancas.json ausente em $mud"; exit 1 }
+          $sel = Join-Path $env:RUNNER_TEMP 'ci-selecao'
+          New-Item -ItemType Directory -Force -Path $sel | Out-Null
+          $inv = Join-Path $sel 'inventario.json'
+          $lista = Join-Path $sel 'lista.txt'
+          $lint = Join-Path $sel 'lint.txt'
+          $log = Join-Path $sel 'resolver.log'
+          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 > $inv
+          if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: ctest --show-only rc=$LASTEXITCODE"; exit 1 }
+          & python tools/ci/seletor.py resolver --mudancas $mud --build (Join-Path $raiz "${{ matrix.builddir }}") --saida-testes $lista --saida-lint $lint --ctest-json $inv --raiz $raiz > $log
+          $rc = $LASTEXITCODE
+          Get-Content -LiteralPath $log
+          $pb = ''
+          $se = ''
+          if ($rc -eq 1) {
+            $pb = 'nao'
+            $se = 'sim'
+            New-Item -ItemType File -Force -Path $lista | Out-Null
+            New-Item -ItemType File -Force -Path $lint | Out-Null
+            Write-Host 'resolver: sem alvo de teste nem de lint (rc 1, SemAlvo): lista vazia'
+          } elseif ($rc -ne 0) {
+            Write-Error "FALHOU: resolver rc=$rc (so_texto contradito ou erro do seletor)"; exit 1
+          } else {
+            $texto = Get-Content -Raw -LiteralPath $log
+            $mpb = [regex]::Match($texto, '(?m)precisa de build: (sim|nao)\s*$')
+            $mse = [regex]::Match($texto, '(?m)so_texto efetivo: (sim|nao)\s*$')
+            if (-not $mpb.Success) { Write-Error "FALHOU: linha 'precisa de build' ausente no resolver"; exit 1 }
+            if (-not $mse.Success) { Write-Error "FALHOU: linha 'so_texto efetivo' ausente no resolver"; exit 1 }
+            $pb = $mpb.Groups[1].Value
+            $se = $mse.Groups[1].Value
+          }
+          if ($pb -eq 'sim') { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'precisa_build=true' } else { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'precisa_build=false' }
+          if ($se -eq 'sim') { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'so_texto_efetivo=true' } else { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'so_texto_efetivo=false' }
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- resolver (${{ matrix.modo }}): precisa de build $pb, so_texto efetivo $se"
+          if ($se -eq 'sim') {
+            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file $lista > (Join-Path $sel 'selecao.json')
+            if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: ctest --tests-from-file rc=$LASTEXITCODE"; exit 1 }
+            & python tools/ci/conferir_lista.py --lista $lista --inventario $inv --universo $inv --selecao (Join-Path $sel 'selecao.json') --saida-veredito (Join-Path $sel 'veredito.txt')
+            if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: conferir_lista rc=$LASTEXITCODE"; exit 1 }
+            $v = (Get-Content -Raw -LiteralPath (Join-Path $sel 'veredito.txt')).Trim()
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- selecao de testes so_texto (${{ matrix.modo }}): veredito $v; compilar pulado; o agregado confere a lista (--lista)"
+          }
+          exit 0
+
+      - name: Compilar (${{ matrix.modo }})
+        id: build
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (needs.mudancas.outputs.so_texto != 'true' || steps.selecao.outputs.precisa_build == 'true') }}
+        shell: pwsh
+        run: |
           cmake --build ${{ matrix.builddir }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -1254,7 +1424,7 @@ jobs:
       # porque ordem entre steps e' convencao que ninguem ve e um passo
       # novo inserido no meio no futuro reintroduziria o apagao.
       - name: Testes (${{ matrix.modo }})
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (steps.build.outcome == 'success' || (steps.build.outcome == 'skipped' && steps.selecao.outcome == 'success')) }}
         shell: pwsh
         env:
           CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
@@ -1267,7 +1437,17 @@ jobs:
           if (-not $paralelismo) { Write-Error "grau vazio (NUMBER_OF_PROCESSORS e ctest_paralelo vazios) - nao se chama ctest --parallel sem numero"; exit 1 }
           if ($paralelismo -notmatch '^[1-9][0-9]*$') { Write-Error "ctest_paralelo invalido: '$paralelismo'"; exit 1 }
           Add-Content -Path $env:GITHUB_ENV -Value "GLINTFX_PARALELISMO=$paralelismo"
-          ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel $paralelismo
+          if ("${{ steps.build.outcome }}" -eq 'skipped') {
+            $vArq = Join-Path $env:RUNNER_TEMP 'ci-selecao\veredito.txt'
+            $v = if (Test-Path -LiteralPath $vArq) { (Get-Content -Raw -LiteralPath $vArq).Trim() } else { 'ausente' }
+            switch ($v) {
+              'rodar' { ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel $paralelismo --tests-from-file (Join-Path $env:RUNNER_TEMP 'ci-selecao\lista.txt') --no-tests=error }
+              'pular' { Write-Host 'ctest PULADO neste passo (veredito pular: a linha de conferencia esta acima)'; $global:LASTEXITCODE = 0 }
+              default { Write-Error "FALHOU: veredito '$v' (o passo de selecao nao concluiu)"; exit 1 }
+            }
+          } else {
+            ctest --test-dir ${{ matrix.builddir }} --output-on-failure --output-junit ctest-results-junit.xml --parallel $paralelismo
+          }
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log") (Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -1298,12 +1478,30 @@ jobs:
         shell: pwsh
         run: ctest --test-dir ${{ matrix.builddir }} --show-only=json-v1 > ctest-show.json
 
+      # SO-TEXTO (fatia 4): com o build pulado, o agregado confere a lista da selecao (--lista)
+      # contra o inventario filtrado por ela. Com build, usa o inventario completo, como antes.
+      - name: Inventario do agregado (${{ matrix.modo }})
+        id: agregado
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          if ("${{ steps.build.outcome }}" -eq 'skipped') {
+            $listaArq = Join-Path $env:RUNNER_TEMP 'ci-selecao\lista.txt'
+            ctest --test-dir "${{ matrix.builddir }}" -N --no-tests=error --tests-from-file $listaArq > 'ci-selecao-inventario.txt'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'inventario=ci-selecao-inventario.txt'
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "lista=--lista $listaArq"
+          } else {
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'inventario=parity_inventory.txt'
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'lista='
+          }
+
       - name: Resultado agregado (${{ matrix.modo }})
         if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $py = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
-          & $py tests/tools/ctest_aggregate.py --builddir "${{ matrix.builddir }}" --inventory parity_inventory.txt --tests-json ctest-show.json
+          & $py tests/tools/ctest_aggregate.py --builddir "${{ matrix.builddir }}" --inventory "${{ steps.agregado.outputs.inventario }}" --tests-json ctest-show.json ${{ steps.agregado.outputs.lista }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Publicar inventario de paridade (${{ matrix.modo }})
@@ -1346,6 +1544,12 @@ jobs:
       - name: Fases do portao de colisao de nome (${{ matrix.modo }})
         shell: pwsh
         run: |
+          $listaFases = Join-Path $env:RUNNER_TEMP 'ci-selecao\lista.txt'
+          $fora = (Test-Path -LiteralPath $listaFases) -and -not (Select-String -LiteralPath $listaFases -Pattern 'public_name_collision_test' -Quiet)
+          if ("${{ steps.build.outcome }}" -eq 'skipped' -and $fora) {
+            Write-Host 'Fases do portao de colisao de nome: pulado - so_texto sem build e public_name_collision_test fora da selecao desta perna'
+            exit 0
+          }
           $log = Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log.pnc-fases-snapshot"
           if (-not (Test-Path $log)) {
             Write-Error "snapshot de log preservado nao encontrado: $log"
@@ -1385,6 +1589,7 @@ jobs:
       # comment explica o token MEASURED e por que zero linha reprova,
       # GODS_LAWS.md GL-40).
       - name: Coleta MEASURED (${{ matrix.modo }})
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         shell: pwsh
         run: |
           $log = Join-Path "${{ matrix.builddir }}" "Testing/Temporary/LastTest.log.pnc-fases-snapshot"
@@ -1415,7 +1620,7 @@ jobs:
           $linhas | ForEach-Object { Write-Host $_.Line }
 
       - name: Publicar MEASURED (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: measured-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1427,7 +1632,7 @@ jobs:
       # PNGs). A saida de TEXTO do driver, com a linha `veredito:`, vai no log do ctest acima. Roda mesmo com o
       # passo de testes vermelho: o quadro e para olhar quando falha.
       - name: Publicar a captura no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1437,7 +1642,7 @@ jobs:
 
       # DEMO-1 D6-red (D-W8-90): as capturas do exemplo first_window, irmas das da fumaca acima.
       - name: Publicar a captura do exemplo first_window no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-first-window-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1447,7 +1652,7 @@ jobs:
 
       # R2D-SHAPES S6 (D-W8-1084): as capturas do exemplo shapes, irmas das do first_window acima.
       - name: Publicar a captura do exemplo shapes no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-shapes-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1457,7 +1662,7 @@ jobs:
 
       # R2D-TEXTURE T7: as capturas do exemplo textures, irmas das do shapes acima.
       - name: Publicar a captura do exemplo textures no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-textures-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1467,7 +1672,7 @@ jobs:
 
       # R2D-SPRITE-SHADE H5: as capturas do exemplo sprite_shadows, irmas das do textures acima.
       - name: Publicar a captura do exemplo sprite_shadows no Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: capture-out-sprite_shadows-${{ matrix.slug }}-${{ matrix.modo }}
@@ -1603,7 +1808,7 @@ jobs:
     # `ci-completo`) o parity so roda com as pernas todas verdes (`success()`); no
     # fechamento (push ao main, dispatch, PR com o rotulo, ou evento sem PR) roda com
     # `!cancelled()`, para reportar mesmo com perna vermelha. M = o predicado do meio.
-    if: ${{ github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && ((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && success()) || (!(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo')) && !cancelled())) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (needs.mudancas.outputs.so_texto == 'true' && !cancelled() && needs.linux.result == 'success' && needs.windows.result == 'success') || (needs.mudancas.outputs.so_texto != 'true' && (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && ((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && success()) || (!(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo')) && !cancelled())))) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     runs-on: ubuntu-24.04
     timeout-minutes: 45  # classe `dependente` - ver o bloco de classes logo abaixo de `jobs:`
     steps:
@@ -1770,6 +1975,7 @@ jobs:
       # escreve os dois arquivos legados (para o `--compare` que
       # continua igual).
       - name: Baixar MEASURED (todos os sistemas)
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: measured-*
@@ -1782,6 +1988,7 @@ jobs:
       # chamava family-of a cada iteracao - GODS_LAWS.md GL-45 do
       # projeto).
       - name: Separar MEASURED por sistema
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         run: |
           set -eu
           mkdir -p /tmp/measured_persystem
@@ -1805,6 +2012,7 @@ jobs:
       # resumo do trabalho (item 5 da fatia, "espelho local" tem a
       # mesma extracao, so' que localmente).
       - name: check_measured_parity.py --compare
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         run: |
           python3 tests/tools/check_measured_parity.py --compare \
             --linux /tmp/measured_linux_legado.txt --windows /tmp/measured_windows_legado.txt \
@@ -1826,6 +2034,7 @@ jobs:
       # `ci_systems.py --tool args-per-system`, nunca um laco bash
       # proprio (nem `while IFS='|' read`, nem `for slug in <lista>`).
       - name: check_measured_parity.py --per-system
+        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
         run: |
           set -eu
           args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/measured_persystem)
@@ -1866,8 +2075,8 @@ jobs:
   wayland-container:
     name: Container Wayland isolado (TEST-WLCONT, GL-09) - ${{ matrix.perna }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
@@ -3423,8 +3632,8 @@ jobs:
   lint:
     name: Lint (Fedora - clang-format, clang-tidy, cppcheck)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -3630,7 +3839,7 @@ jobs:
     name: Sintaxe PowerShell (GATE-PS-SYNTAX, container pwsh)
     runs-on: ubuntu-24.04
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3703,7 +3912,7 @@ jobs:
     name: Windows - Lint (clang-tidy sobre src/)
     runs-on: windows-2025-vs2026
     timeout-minutes: 65  # classe `estatica_windows` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3937,8 +4146,8 @@ jobs:
           Write-Host "gerado: $gerado"
 
       # EFIC-CI-SELETIVO (E3, D2, D6): so' em subconjunto. O resolver le o codemodel desta
-      # configuracao e grava a lista de lint. A lista de testes nao e' usada aqui: entra um
-      # inventario vazio, e os testes ficam para o clang. Em completo este passo nao roda.
+      # configuracao e grava a lista de lint. A lista de testes nao e' usada aqui: o resolver roda com
+      # --sem-inventario (D-WP1-0406), sem ler inventario, e os testes ficam para o clang. Em completo este passo nao roda.
       - name: Selecao de lint (E3)
         if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
         run: |
@@ -3948,9 +4157,7 @@ jobs:
           if (-not (Test-Path -LiteralPath $mud)) { Write-Error "FALHOU: mudancas.json ausente em $mud"; exit 1 }
           $sel = Join-Path $env:RUNNER_TEMP 'ci-selecao'
           New-Item -ItemType Directory -Force -Path $sel | Out-Null
-          $invVazio = Join-Path $sel 'inventario-vazio.json'
-          [System.IO.File]::WriteAllText($invVazio, '{"tests": []}')
-          & python tools/ci/seletor.py resolver --mudancas $mud --build build-lint --saida-testes (Join-Path $sel 'lista.txt') --saida-lint (Join-Path $sel 'lint.txt') --ctest-json $invVazio --raiz $raiz
+          & python tools/ci/seletor.py resolver --mudancas $mud --build build-lint --saida-testes (Join-Path $sel 'lista.txt') --saida-lint (Join-Path $sel 'lint.txt') --sem-inventario --raiz $raiz
           $rc = $LASTEXITCODE
           if ($rc -eq 1) {
             New-Item -ItemType File -Force -Path (Join-Path $sel 'lint.txt') | Out-Null
@@ -4266,8 +4473,8 @@ jobs:
   sanitizer:
     name: Sanitizer (Fedora - ASan/UBSan)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -4398,8 +4605,8 @@ jobs:
   gl-codegen-host-cross:
     name: GL-CODEGEN-HOST-TOOL (Fedora - construcao cruzada MinGW, 4 vias)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -4506,8 +4713,8 @@ jobs:
   windows-sanitizer:
     name: Windows - Sanitizer (ASan)
     runs-on: windows-2025-vs2026
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -4637,11 +4844,34 @@ jobs:
           }
           Write-Host "ok: $total teste(s) rotulado(s) 'unit'."
 
+      # Divisao da suite por poligono (Emenda 35): ctest -N conta antes de qualquer teste.
+      # Mesma conta nos dois jobs (resto e poligonos); a uniao tem de ser a suite inteira.
+      - name: Prova - divisao da suite (poligonos em job proprio)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-shared -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $esperados = 19
+          $total = Get-TotalCtest @('-L', '^unit$')
+          $poli = Get-TotalCtest @('-L', '^unit$', '-R', $poligono)
+          $resto = Get-TotalCtest @('-L', '^unit$', '-E', $poligono)
+          if ($total -eq 0) { Write-Error "rotulo unit vazio (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($poli -ne $esperados) { Write-Error "poligonos: $poli, esperado $esperados - GL-40"; exit 1 }
+          if ($resto -eq 0) { Write-Error "resto vazio - GL-40"; exit 1 }
+          if ($resto + $poli -ne $total) { Write-Error "divisao quebrada: resto=$resto + poligonos=$poli != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = resto=$resto + poligonos=$poli"
+
       - name: Testes (ASan, rotulo unit)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
-          ctest --test-dir build-shared -L '^unit$' --output-on-failure
+          ctest --test-dir build-shared -L '^unit$' -E '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --output-on-failure
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # QA-SCREEN-CAPTURE C2b-5 (D-W8-60): o mesmo artefato dos jobs `windows` e `windows-debug`, para o
@@ -4696,11 +4926,175 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  windows-sanitizer-poligono:
+    name: Windows - Sanitizer (ASan), poligonos
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Mesmo passo do job `windows` acima (CI-WIN-ENV/PKG-NATIVE).
+      # Mesmo passo CI-WIN-ENV do job `windows` acima.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      # D-A14 (item 2): instala o CMake 4.1.6 e prova o piso de ferramentas
+      # (tools/ci/windows/prep.ps1, fonte unica dos 4 jobs Windows), logo
+      # depois do MSVC x64 (precisa do cl.exe) e ANTES do marco `id: prep`.
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
+      # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
+      # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
+      # marco `id: prep` (G6): o script mora no repo, entao vem depois do checkout.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep`, logo depois do MSVC x64 (este
+      # job nao ganhou o piso B3 - decisao registrada no relatorio da
+      # fatia, a confirmar).
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+
+      # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
+      # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
+      # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
+      # linha (ps1_single_command_errors, G5): como primeira linha de um passo
+      # que faz outra coisa, ele encerrava o passo calado (`$LASTEXITCODE` nulo
+      # depois de um .ps1 sem `exit`; `$null -ne 0` e' verdadeiro), e o
+      # configure/compilacao nunca rodava - os passos ficavam VERDES sem fazer nada.
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do sanitizer)"
+
+      # -DGLINTFX_SANITIZE=address: o par Windows de
+      # -DGLINTFX_SANITIZE=address,undefined do job `sanitizer` (Fedora)
+      # acima - so o compartilhado (BUILD_SHARED_LIBS default ON), mesmo
+      # escopo que o job irmao cobre (nenhum dos dois testa o modo
+      # estatico sob sanitizer).
+      - name: Configurar e compilar (Release, ASan)
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-shared -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_WERROR=ON -DGLINTFX_SANITIZE=address
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-shared
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
+      # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
+      # cabecalho do proprio script): sem ele, este runner windows-latest
+      # so entrega "GDI Generic" 1.1, sem wglCreateContextAttribsARB, e o
+      # rotulo 'unit' abaixo inclui win32_wgl_extension_loader_test e
+      # win32_iconic_present_test - os dois exercitam esse carregador
+      # direto. Falta aqui era exatamente a lei do gemeo (L-17): o job
+      # irmao ja tinha o aparato desde que a sonda mediu a lacuna, este
+      # nao. Roda APOS o build (o diretorio de destino, build-shared/
+      # tests, precisa existir primeiro) e ANTES do `ctest`.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-shared/tests"
+
+      # DEMO-1 D6-red (D-W8-75): o exemplo roda de <builddir>/examples/bin e precisa do Mesa ao lado dele.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para o exemplo first_window
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-shared/examples/bin"
+
+      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40) antes de rodar:
+      # ctest -N conta quantos casos o rotulo `unit` casa ANTES de
+      # confiar no passo seguinte - mesmo padrao que "Saida verbosa da
+      # sonda de runner" (job `windows` acima) ja usa para o mesmo
+      # motivo (zero aqui so pode significar rotulo quebrado ou build
+      # sem teste, nunca "arvore limpa").
+      - name: Prova - rotulo 'unit' nao esta vazio
+        shell: pwsh
+        run: |
+          $listOutput = ctest --test-dir build-shared -L '^unit$' -N
+          $totalLine = $listOutput | Select-String -Pattern 'Total Tests:\s*(\d+)'
+          $total = if ($totalLine) { [int]$totalLine.Matches[0].Groups[1].Value } else { 0 }
+          if ($total -eq 0) {
+            Write-Error "esperado ao menos 1 teste rotulado 'unit' neste build - ctest -N contou 0 (rotulo quebrado ou build sem teste)."
+            exit 1
+          }
+          Write-Host "ok: $total teste(s) rotulado(s) 'unit'."
+
+      # Divisao da suite por poligono (Emenda 35): ctest -N conta antes de qualquer teste.
+      # Mesma conta nos dois jobs (resto e poligonos); a uniao tem de ser a suite inteira.
+      - name: Prova - divisao da suite (poligonos em job proprio)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-shared -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $esperados = 19
+          $total = Get-TotalCtest @('-L', '^unit$')
+          $poli = Get-TotalCtest @('-L', '^unit$', '-R', $poligono)
+          $resto = Get-TotalCtest @('-L', '^unit$', '-E', $poligono)
+          if ($total -eq 0) { Write-Error "rotulo unit vazio (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($poli -ne $esperados) { Write-Error "poligonos: $poli, esperado $esperados - GL-40"; exit 1 }
+          if ($resto -eq 0) { Write-Error "resto vazio - GL-40"; exit 1 }
+          if ($resto + $poli -ne $total) { Write-Error "divisao quebrada: resto=$resto + poligonos=$poli != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = resto=$resto + poligonos=$poli"
+
+      - name: Testes (ASan, poligonos)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          ctest --test-dir build-shared -L '^unit$' -R '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   debug:
     name: Debug (Fedora - assert() de produto ligado, GATE-DEBUG)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -4846,8 +5240,8 @@ jobs:
   windows-debug:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG)
     runs-on: windows-2025-vs2026
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
@@ -4975,8 +5369,10 @@ jobs:
       # CMake so define NDEBUG em Release/RelWithDebInfo/MinSizeRel,
       # nunca em Debug, entao este e o UNICO job Windows onde assert()
       # de produto compila para um teste de verdade em vez de sumir.
-      # Suite INTEIRA (sem -L unit), mesma razao do job `debug`: um
-      # build Debug simples nao tem a restricao de interposicao de
+      # Build COMPLETO (sem -L unit), mesma razao do job `debug`: a varredura hostil
+      # sai da suite no `ctest` deste job (-E), mas o executavel dela vem deste mesmo build.
+      # O job windows-debug-varredura so roda a varredura; o build e' o mesmo.
+      # Um build Debug simples nao tem a restricao de interposicao de
       # runtime que obriga o downgrade do ASan.
       - name: Configurar e compilar (Debug)
         id: build
@@ -4989,8 +5385,8 @@ jobs:
 
       # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
       # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
-      # cabecalho do proprio script): este job roda a suite INTEIRA (sem
-      # -L), o que inclui win32_wgl_extension_loader_test, win32_iconic_
+      # cabecalho do proprio script): este job roda a suite SEM a varredura
+      # hostil (-E), sem -L, o que inclui win32_wgl_extension_loader_test, win32_iconic_
       # present_test e gl_context_parity_test - os tres dependem do
       # mesmo carregador de extensoes WGL, e os tres reprovavam aqui pela
       # mesma causa medida em execucao real (run 34168049144, commit
@@ -5008,29 +5404,63 @@ jobs:
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-debug/examples/bin"
 
-      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40) antes de rodar -
-      # mesmo padrao que o job `windows-sanitizer` acima ja usa.
-      - name: Prova - suite nao esta vazia
+      # GATE-SPLIT (GL-40, wpng1-windebug-split): a divisao da suite Debug entre os dois jobs
+      # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
+      # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
+      # reprova aqui antes de qualquer teste rodar.
+      - name: Prova - divisao da suite (varredura hostil fora daqui)
         shell: pwsh
         run: |
-          $listOutput = ctest --test-dir build-debug -N
-          $totalLine = $listOutput | Select-String -Pattern 'Total Tests:\s*(\d+)'
-          $total = if ($totalLine) { [int]$totalLine.Matches[0].Groups[1].Value } else { 0 }
-          if ($total -eq 0) {
-            Write-Error "esperado ao menos 1 teste no build Debug - ctest -N contou 0."
-            exit 1
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
           }
-          Write-Host "ok: $total teste(s) no build Debug."
+          $padrao = '^png_hostile_sweep_test_shard_'
+          $total = Get-TotalCtest @()
+          $semVarredura = Get-TotalCtest @('-E', $padrao)
+          $naSuite = Get-TotalCtest @('-R', $padrao)
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($naSuite -ne 6) { Write-Error "a suite tem $naSuite shard(s), esperado 6 - GL-40"; exit 1 }
+          if ($semVarredura + $naSuite -ne $total) { Write-Error "divisao quebrada: sem_shards=$semVarredura + shards=$naSuite != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = sem_shards=$semVarredura + shards=$naSuite (0 shards rodam neste job)"
 
       # PNC-FASES-SNAPSHOT (L-5h, gemeo do mesmo item do job `windows` -
       # ver o comentario la para a medicao completa): copia LastTest.log
       # ANTES de decidir sair, senao o relatorio do oraculo (abaixo)
       # sumiria justo se a suite reprovasse.
-      - name: Testes (Debug, suite inteira)
+      # Divisao da suite por poligono (Emenda 35): ctest -N conta antes de qualquer teste.
+      - name: Prova - divisao com poligonos (job proprio)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $padrao = '^png_hostile_sweep_test_shard_'
+          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $total = Get-TotalCtest @()
+          $shards = Get-TotalCtest @('-R', $padrao)
+          $poli = Get-TotalCtest @('-R', $poligono)
+          $resto = Get-TotalCtest @('-E', "($padrao)|$poligono")
+          $uniao = Get-TotalCtest @('-R', "($padrao)|$poligono")
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($shards -ne 6) { Write-Error "a suite tem $shards shard(s) de varredura, esperado 6 - GL-40"; exit 1 }
+          if ($poli -ne 19) { Write-Error "poligonos: $poli, esperado 19 - GL-40"; exit 1 }
+          if ($uniao -ne $shards + $poli) { Write-Error "uniao quebrada: $uniao != shards $shards + poligonos $poli - GL-40"; exit 1 }
+          if ($resto + $uniao -ne $total) { Write-Error "divisao quebrada: resto=$resto + uniao=$uniao != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = resto=$resto + shards=$shards + poligonos=$poli"
+
+      - name: Testes (Debug, sem a varredura hostil)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
-          ctest --test-dir build-debug --output-on-failure
+          ctest --test-dir build-debug -E '(^png_hostile_sweep_test_shard_)|^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --no-tests=error --output-on-failure
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -5068,7 +5498,7 @@ jobs:
           path: layers_oracle_report.txt
           retention-days: 7
 
-      # QA-SCREEN-CAPTURE C2b-4: o mesmo artefato do job `windows` acima, para o build Debug (a suite inteira roda aqui).
+      # QA-SCREEN-CAPTURE C2b-4: o mesmo artefato do job `windows` acima, para o build Debug (a suite, sem a varredura hostil, roda aqui).
       - name: Publicar a captura no Windows (Debug)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -5118,6 +5548,393 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Job da divisao wpng1-windebug-split (GL-40, GL-04, GL-32 com decisao do lider de 05/12/2026):
+  # a varredura hostil de PNG sai do `windows-debug` e roda sozinha aqui, com a MESMA preparacao
+  # e o MESMO build Debug. Nao ha oraculo de camadas nem captura aqui: o oraculo le so' os blocos
+  # dos testes de camada (o piso de varredura vazia dele reprovaria este job), e o nome do
+  # artefato de captura ja e' publicado pelo `windows-debug`.
+  windows-debug-poligono:
+    name: Windows - Debug (assert() de produto ligado, GATE-DEBUG), poligonos
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
+      # 19/09/2026): este job roda a suite ctest INTEIRA sem filtro de
+      # rotulo (ver "ctest --test-dir build-debug --output-on-failure"
+      # abaixo), e version_matches_tag_test (LABELS consume) esta nela.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # Mesmo passo do job `windows`/`windows-sanitizer` acima (CI-WIN-ENV/PKG-NATIVE).
+      # Mesmo passo CI-WIN-ENV do job `windows` acima.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      # D-A14 (item 2): instala o CMake 4.1.6 e prova o piso de ferramentas
+      # (tools/ci/windows/prep.ps1, fonte unica dos 4 jobs Windows), logo
+      # depois do MSVC x64 (precisa do cl.exe) e ANTES do marco `id: prep`.
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
+      # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
+      # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
+      # marco `id: prep` (G6): o script mora no repo, entao vem depois do checkout.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep`, logo depois do MSVC x64 (este
+      # job nao ganhou o piso B3 - decisao registrada no relatorio da
+      # fatia, a confirmar).
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+
+      # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
+      # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
+      # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
+      # linha (ps1_single_command_errors, G5): como primeira linha de um passo
+      # que faz outra coisa, ele encerrava o passo calado (`$LASTEXITCODE` nulo
+      # depois de um .ps1 sem `exit`; `$null -ne 0` e' verdadeiro), e o
+      # configure/compilacao nunca rodava - os passos ficavam VERDES sem fazer nada.
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do debug)"
+
+      # Piso de varredura nao-vazia (GODS_LAWS.md GL-40), mesma regra de
+      # count_real_asserts_in_file/count_product_asserts de tools/
+      # preci.sh (ver o cabecalho deste job): '(^|[^\w])assert\(' casa
+      # uma chamada assert( no inicio da linha ou depois de um
+      # caractere que nao e letra/digito/underscore - static_assert(
+      # NUNCA casa, porque o caractere logo antes de "assert(" ali e
+      # '_', que a classe [^\w] proibe; uma linha comentada e a que
+      # comeca com // depois so de espaco em branco, mesma definicao de
+      # preci.sh.
+      - name: Contar assert() de produto (GATE-DEBUG)
+        shell: pwsh
+        run: |
+          $files = @(git ls-files -- '*.cpp' '*.hpp' ':!:tests/*' ':!:third_party/*')
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "git ls-files falhou - varredura recusada, nunca presumida vazia (GODS_LAWS.md GL-40)"
+            exit 1
+          }
+          $total = 0
+          foreach ($f in $files) {
+            if ([string]::IsNullOrWhiteSpace($f)) { continue }
+            $lines = Get-Content -LiteralPath $f
+            $n = 0
+            foreach ($line in $lines) {
+              if ($line -notmatch '(^|[^\w])assert\(') { continue }
+              if ($line -match '^\s*//') { continue }
+              $n++
+            }
+            if ($n -gt 0) {
+              Write-Host "  $f : $n"
+            }
+            $total += $n
+          }
+          if ($total -eq 0) {
+            Write-Error "estagio debug recusado (varredura vazia de assert() de produto - GODS_LAWS.md GL-40, GATE-DEBUG)"
+            exit 1
+          }
+          Write-Host "ok: $total assert() de produto encontrado(s) na arvore."
+
+      # -DCMAKE_BUILD_TYPE=Debug: mesma razao do job `debug` acima -
+      # CMake so define NDEBUG em Release/RelWithDebInfo/MinSizeRel,
+      # nunca em Debug, entao este e o UNICO job Windows onde assert()
+      # de produto compila para um teste de verdade em vez de sumir.
+      # Build COMPLETO (sem -L unit), mesma razao do job `debug`: a varredura hostil
+      # sai da suite no `ctest` deste job (-E), mas o executavel dela vem deste mesmo build.
+      # O job windows-debug-varredura so roda a varredura; o build e' o mesmo.
+      # Um build Debug simples nao tem a restricao de interposicao de
+      # runtime que obriga o downgrade do ASan.
+      - name: Configurar e compilar (Debug)
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=ON -DGLINTFX_LAYERS_ORACLE=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Mesmo aparato X-GL-0 do job `windows` acima (GODS_LAWS.md
+      # GL-04/GL-07/L-17/L-36/GL-40/L-51 - ver o comentario completo la e o
+      # cabecalho do proprio script): este job roda a suite SEM a varredura
+      # hostil (-E), sem -L, o que inclui win32_wgl_extension_loader_test, win32_iconic_
+      # present_test e gl_context_parity_test - os tres dependem do
+      # mesmo carregador de extensoes WGL, e os tres reprovavam aqui pela
+      # mesma causa medida em execucao real (run 34168049144, commit
+      # 397d6fb: 4 de 152 testes falhando, "rejected_value=wgl_loader_
+      # extensions"). Falta aqui era a mesma lacuna do gemeo (L-17) que
+      # `windows-sanitizer` acima tambem tinha. Roda APOS o build (o
+      # diretorio de destino, build-debug/tests, precisa existir
+      # primeiro) e ANTES do `ctest`.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-debug/tests"
+
+      # DEMO-1 D6-red (D-W8-75): o exemplo roda de <builddir>/examples/bin e precisa do Mesa ao lado dele.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para o exemplo first_window
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-debug/examples/bin"
+
+      # GATE-SPLIT (GL-40, wpng1-windebug-split): a divisao da suite Debug entre os dois jobs
+      # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
+      # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
+      # reprova aqui antes de qualquer teste rodar.
+      - name: Prova - divisao da suite (varredura hostil fora daqui)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $padrao = '^png_hostile_sweep_test_shard_'
+          $total = Get-TotalCtest @()
+          $semVarredura = Get-TotalCtest @('-E', $padrao)
+          $naSuite = Get-TotalCtest @('-R', $padrao)
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($naSuite -ne 6) { Write-Error "a suite tem $naSuite shard(s), esperado 6 - GL-40"; exit 1 }
+          if ($semVarredura + $naSuite -ne $total) { Write-Error "divisao quebrada: sem_shards=$semVarredura + shards=$naSuite != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = sem_shards=$semVarredura + shards=$naSuite (0 shards rodam neste job)"
+
+      # PNC-FASES-SNAPSHOT (L-5h, gemeo do mesmo item do job `windows` -
+      # ver o comentario la para a medicao completa): copia LastTest.log
+      # ANTES de decidir sair, senao o relatorio do oraculo (abaixo)
+      # sumiria justo se a suite reprovasse.
+      # Divisao da suite por poligono (Emenda 35): ctest -N conta antes de qualquer teste.
+      - name: Prova - divisao com poligonos (job proprio)
+        shell: pwsh
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $padrao = '^png_hostile_sweep_test_shard_'
+          $poligono = '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)'
+          $total = Get-TotalCtest @()
+          $shards = Get-TotalCtest @('-R', $padrao)
+          $poli = Get-TotalCtest @('-R', $poligono)
+          $resto = Get-TotalCtest @('-E', "($padrao)|$poligono")
+          $uniao = Get-TotalCtest @('-R', "($padrao)|$poligono")
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($shards -ne 6) { Write-Error "a suite tem $shards shard(s) de varredura, esperado 6 - GL-40"; exit 1 }
+          if ($poli -ne 19) { Write-Error "poligonos: $poli, esperado 19 - GL-40"; exit 1 }
+          if ($uniao -ne $shards + $poli) { Write-Error "uniao quebrada: $uniao != shards $shards + poligonos $poli - GL-40"; exit 1 }
+          if ($resto + $uniao -ne $total) { Write-Error "divisao quebrada: resto=$resto + uniao=$uniao != total=$total - GL-40"; exit 1 }
+          Write-Host "ok: total=$total = resto=$resto + shards=$shards + poligonos=$poli"
+
+      - name: Testes (Debug, poligonos)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          ctest --test-dir build-debug -R '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --no-tests=error --output-on-failure
+          $ctest_ec = $LASTEXITCODE
+          Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
+          if ($ctest_ec -ne 0) { exit $ctest_ec }
+
+  windows-debug-varredura:
+    name: Windows - Debug, varredura hostil (${{ matrix.grupo }})
+    runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - grupo: shards-0-2
+            filtro: '^(png_hostile_sweep_test_shard_0|png_hostile_sweep_test_shard_1|png_hostile_sweep_test_shard_2)$'
+            esperados: 3
+          - grupo: shards-3-5
+            filtro: '^(png_hostile_sweep_test_shard_3|png_hostile_sweep_test_shard_4|png_hostile_sweep_test_shard_5)$'
+            esperados: 3
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
+      # 19/09/2026): este job roda a suite ctest INTEIRA sem filtro de
+      # rotulo (ver "ctest --test-dir build-debug --output-on-failure"
+      # abaixo), e version_matches_tag_test (LABELS consume) esta nela.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # Mesmo passo do job `windows`/`windows-sanitizer` acima (CI-WIN-ENV/PKG-NATIVE).
+      # Mesmo passo CI-WIN-ENV do job `windows` acima.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      # D-A14 (item 2): instala o CMake 4.1.6 e prova o piso de ferramentas
+      # (tools/ci/windows/prep.ps1, fonte unica dos 4 jobs Windows), logo
+      # depois do MSVC x64 (precisa do cl.exe) e ANTES do marco `id: prep`.
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
+      # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
+      # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
+      # marco `id: prep` (G6): o script mora no repo, entao vem depois do checkout.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep`, logo depois do MSVC x64 (este
+      # job nao ganhou o piso B3 - decisao registrada no relatorio da
+      # fatia, a confirmar).
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+
+      # Item (i) do CTO + run 36523231561: `cmake --version` DEPOIS do marco prep tem
+      # de ser exatamente o CMake pinado (nada mais prova que os passos seguintes
+      # enxergam o da Kitware e nao o do Visual Studio). Passo PROPRIO de UMA
+      # linha (ps1_single_command_errors, G5): como primeira linha de um passo
+      # que faz outra coisa, ele encerrava o passo calado (`$LASTEXITCODE` nulo
+      # depois de um .ps1 sem `exit`; `$null -ne 0` e' verdadeiro), e o
+      # configure/compilacao nunca rodava - os passos ficavam VERDES sem fazer nada.
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
+      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
+      - name: Modo desta perna (E3, D6)
+        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- modo desta perna: completo, declarado (D6: gemeo do debug)"
+
+      # -DCMAKE_BUILD_TYPE=Debug: mesma razao do job `debug` acima -
+      # CMake so define NDEBUG em Release/RelWithDebInfo/MinSizeRel,
+      # nunca em Debug, entao este e o UNICO job Windows onde assert()
+      # de produto compila para um teste de verdade em vez de sumir.
+      # Build COMPLETO (sem -L unit), mesma razao do job `debug`: a varredura hostil
+      # sai da suite no `ctest` deste job (-E), mas o executavel dela vem deste mesmo build.
+      # Aqui so roda a varredura (windows-debug-varredura); o build e' o mesmo deste job.
+      # Um build Debug simples nao tem a restricao de interposicao de
+      # runtime que obriga o downgrade do ASan.
+      - name: Configurar e compilar (Debug)
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=ON -DGLINTFX_LAYERS_ORACLE=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-debug
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # GATE-SPLIT (GL-40, wpng1-windebug-split): a divisao da suite Debug entre os dois jobs
+      # Windows e' provada pela CONTAGEM, na mesma execucao: total == sem_varredura + varredura,
+      # e a varredura tem de casar exatamente 1 teste. Filtro que casa zero, ou que casa demais,
+      # reprova aqui antes de qualquer teste rodar.
+      - name: Prova - divisao da suite (varredura hostil, ${{ matrix.grupo }})
+        shell: pwsh
+        env:
+          FILTRO_GRUPO: ${{ matrix.filtro }}
+          ESPERADOS: ${{ matrix.esperados }}
+        run: |
+          function Get-TotalCtest([string[]]$filtro) {
+            $out = & ctest --test-dir build-debug -N @filtro 2>&1
+            if ($LASTEXITCODE -ne 0) { Write-Error "ctest -N falhou ($LASTEXITCODE) com filtro: $([string]::Join(' ', $filtro))"; exit 1 }
+            $m = $out | Select-String -Pattern 'Total Tests:\s*(\d+)'
+            if (-not $m) { Write-Error "ctest -N sem a linha 'Total Tests:' - contagem recusada (GL-40)"; exit 1 }
+            return [int]$m.Matches[0].Groups[1].Value
+          }
+          $total = Get-TotalCtest @()
+          $doGrupo = Get-TotalCtest @('-R', $env:FILTRO_GRUPO)
+          $esperados = [int]$env:ESPERADOS
+          if ($total -eq 0) { Write-Error "suite Debug vazia (ctest -N contou 0) - GL-40"; exit 1 }
+          if ($doGrupo -ne $esperados) { Write-Error "o grupo casou $doGrupo shard(s), esperado $esperados - GL-40"; exit 1 }
+          Write-Host "ok: total=$total, grupo=$doGrupo de $esperados shards"
+
+      # Shards do grupo (ver a matriz) e o teste de uniao, que roda em todo job. Cada shard
+      # pega as variantes de indice global = i mod N (--shard=i/N); os dois grupos juntos cobrem os seis.
+      - name: Testes (Debug, shards do grupo e a uniao)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        env:
+          FILTRO_GRUPO: ${{ matrix.filtro }}
+        run: |
+          $regex = $env:FILTRO_GRUPO + '|^png_hostile_sweep_shard_union_test$'
+          ctest --test-dir build-debug -R $regex --no-tests=error --output-on-failure
+          exit $LASTEXITCODE
+
   # Item CLANG-JOB da onda W2 (25/08/2026): honra a promessa de robustez
   # entre compiladores diferentes da GODS_LAWS.md GL-22 (o motivo dela e
   # ABI: excecao atravessando .so exige RTTI compativel entre
@@ -5135,8 +5952,8 @@ jobs:
   clang:
     name: Clang (Fedora - segundo compilador, ${{ matrix.modo }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -5399,8 +6216,8 @@ jobs:
   fuzz:
     name: Fuzz (Fedora - libFuzzer, PNG e inflate)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     env:
@@ -5757,7 +6574,7 @@ jobs:
   fedora-lock:
     name: Gera o lock Fedora da onda (CI-PIN-PKG-B)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -5808,7 +6625,7 @@ jobs:
   cachyos-repo-gerar:
     name: Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 150  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

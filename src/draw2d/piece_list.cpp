@@ -9,7 +9,10 @@ namespace glintfx::draw2d {
 piece_list::piece_list(batch_allocator allocator_in, std::size_t max_pieces) noexcept
     : allocator(allocator_in), bound(max_pieces), triangles(allocator_in) {}
 
-piece_list::~piece_list() { allocator.release(piece_store.data); }
+piece_list::~piece_list() {
+    allocator.release(piece_store.data);
+    allocator.release(frame_store.data);
+}
 
 bool piece_list::reserve(std::size_t pieces) noexcept {
     if (pieces > bound - piece_store.size) {
@@ -29,6 +32,7 @@ bool piece_list::add_textured(const quad_corners_pixel &corners, const textured_
     piece.texture = paint.texture;
     piece.texture_corners = paint.texture_corners;
     piece.stencil = paint.stencil;
+    piece.pixel_art = paint.pixel_art;
     return append_quad(piece);
 }
 
@@ -88,11 +92,46 @@ bool piece_list::add_textured_triangles(const textured_triangle_piece &piece,
         .index_count = data.local_indices.size(),
         .first_read = first_read,
         .texture = piece.texture,
+        .pixel_art = piece.pixel_art,
     };
     piece_store.data[piece_store.size] = added;
     note_layer(layer);
     ++piece_store.size;
     return true;
+}
+
+// The piece store and the frame store grow first; nothing is written before both have room, so a
+// refusal leaves the list (its size and its stores) as it was.
+bool piece_list::add_frame(const frame_piece_input &frame, std::int32_t layer) noexcept {
+    const std::span<const frame_quad> quads = frame.quads;
+    if (piece_store.size >= bound || !ensure_room<pending_piece>(allocator, piece_store, 1) ||
+        !ensure_room<frame_quad>(allocator, frame_store, quads.size())) {
+        return false;
+    }
+    pending_piece added{};
+    added.layer = layer;
+    added.submission = static_cast<std::uint32_t>(piece_store.size);
+    added.kind = piece_kind::frame;
+    added.texture = frame.texture;
+    added.pixel_art = frame.pixel_art;
+    added.first_frame_quad = frame_store.size;
+    added.frame_quad_count = quads.size();
+    for (std::size_t i = 0; i < quads.size(); ++i) {
+        frame_store.data[frame_store.size + i] = quads[i];
+    }
+    frame_store.size += quads.size();
+    piece_store.data[piece_store.size] = added;
+    note_layer(layer);
+    ++piece_store.size;
+    return true;
+}
+
+std::span<const frame_quad> piece_list::frame_quads(const pending_piece &piece) const noexcept {
+    if (piece.kind != piece_kind::frame) {
+        return {};
+    }
+    return std::span<const frame_quad>(frame_store.data + piece.first_frame_quad,
+                                       piece.frame_quad_count);
 }
 
 std::span<const colored_pixel_vertex>
@@ -148,6 +187,7 @@ const pending_piece &piece_list::painted(std::size_t position) const noexcept {
 
 void piece_list::clear() noexcept {
     piece_store.size = 0;
+    frame_store.size = 0;
     triangles.clear();
     one_layer = true;
 }

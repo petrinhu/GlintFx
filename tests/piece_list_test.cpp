@@ -349,6 +349,22 @@ GLINTFX_TEST(piece_list_triangle_piece_copies_its_vertices_and_indices) {
 // R2D-TEXTURE T4b-B1 (D-W8-470): a textured quad keeps its texture's name, where each corner reads
 // it and its tint (as the color) through the sort; an untextured quad carries texture 0 and the
 // coordinates by role with q = 1.
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0264): the mode a textured quad is painted with reaches the
+// piece through the sort, and a linear quad of the same texture does not carry it.
+GLINTFX_TEST(piece_list_a_pixel_art_quad_carries_its_mode_through_the_sort) {
+    const glintfx::draw2d::quad_texture_corners reads{
+        {{0.0F, 0.0F, 1.0F}, {1.0F, 0.0F, 1.0F}, {1.0F, 1.0F, 1.0F}, {0.0F, 1.0F, 1.0F}}};
+    piece_list list;
+    glintfx::draw2d::textured_quad_paint pixel_art{7U, reads, k_red};
+    pixel_art.pixel_art = true;
+    GLINTFX_CHECK(list.add_textured(marked(1), pixel_art, 2));
+    GLINTFX_CHECK(
+        list.add_textured(marked(2), glintfx::draw2d::textured_quad_paint{7U, reads, k_red}, 1));
+    list.sort();
+    GLINTFX_CHECK(!list.painted(0).pixel_art);
+    GLINTFX_CHECK(list.painted(1).pixel_art);
+}
+
 GLINTFX_TEST(piece_list_a_textured_quad_keeps_its_texture_and_reads_through_the_sort) {
     const glintfx::draw2d::quad_texture_corners reads{
         {{0.25F, 0.5F, 2.0F}, {0.75F, 0.5F, 0.5F}, {0.75F, 1.0F, 4.0F}, {0.25F, 1.0F, 0.25F}}};
@@ -427,6 +443,30 @@ GLINTFX_TEST(piece_list_a_textured_triangle_piece_keeps_its_texture_and_its_read
 
 // add_textured_triangles() has the refusal of add_triangles(): with the read store refused it adds
 // nothing (no piece, no vertex) and says false; the next call works again (T5).
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0264): the mode of a textured TRIANGLE piece reaches the piece
+// through the sort, and a linear piece of the same texture does not carry it. The hop from the
+// piece to the batch (gl_frame_output.cpp) is proved only by the pixel cells
+// (draw2d_texture_parity_test).
+GLINTFX_TEST(piece_list_a_pixel_art_triangle_piece_carries_its_mode_through_the_sort) {
+    const std::array<colored_pixel_vertex, 3> first = triangle_marked(10.0F);
+    const std::array<colored_pixel_vertex, 3> second = triangle_marked(30.0F);
+    const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{
+        {{0.0F, 0.0F}, {1.0F, 0.0F}, {0.0F, 1.0F}}};
+    piece_list list;
+    GLINTFX_CHECK(list.add_textured_triangles(
+        glintfx::draw2d::textured_triangle_piece{
+            glintfx::draw2d::textured_triangles{first, reads, {}}, 7U, true},
+        2));
+    GLINTFX_CHECK(list.add_textured_triangles(
+        glintfx::draw2d::textured_triangle_piece{
+            glintfx::draw2d::textured_triangles{second, reads, {}}, 7U, false},
+        1));
+    list.sort();
+    GLINTFX_CHECK(list.triangle_vertices(list.painted(0))[0].position.x == 30.0F); // layer 1
+    GLINTFX_CHECK(!list.painted(0).pixel_art);
+    GLINTFX_CHECK(list.painted(1).pixel_art);
+}
+
 GLINTFX_TEST(piece_list_textured_triangles_refused_by_the_read_store_add_nothing) {
     const std::array<colored_pixel_vertex, 3> tri = triangle_marked(5.0F);
     const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{};
@@ -510,4 +550,66 @@ GLINTFX_TEST(piece_list_a_shadow_keeps_its_role_through_the_sort) {
     GLINTFX_CHECK(shadow.texture == 0U && shadow.layer == 1);
     GLINTFX_CHECK(list.painted(0).stencil == stencil_role::ordinary);
     GLINTFX_CHECK(list.painted(2).stencil == stencil_role::ordinary);
+}
+
+// ---- N5a: a nine-patch frame is ONE piece of the list, with its tiles in the list's own store
+// ----
+
+namespace {
+using glintfx::draw2d::frame_limits;
+using glintfx::draw2d::frame_piece_input;
+using glintfx::draw2d::frame_quad;
+
+[[nodiscard]] frame_quad frame_tile(float x) {
+    frame_quad quad;
+    quad.corners = quad_corners_pixel{
+        glintfx::gltfx_vec2_screen{x, 0.0F}, glintfx::gltfx_vec2_screen{x + 2.0F, 0.0F},
+        glintfx::gltfx_vec2_screen{x + 2.0F, 2.0F}, glintfx::gltfx_vec2_screen{x, 2.0F}};
+    quad.color = k_red;
+    quad.limits = frame_limits{0.0F, 0.0F, 1.0F, 1.0F};
+    return quad;
+}
+} // namespace
+
+// A frame is one piece with its texture and its tiles; the tiles come back in order.
+GLINTFX_TEST(piece_list_frame_is_one_piece_with_its_tiles_and_its_texture) {
+    piece_list list;
+    const std::array<frame_quad, 3> tiles{frame_tile(0.0F), frame_tile(3.0F), frame_tile(6.0F)};
+    GLINTFX_CHECK(list.add_frame(frame_piece_input{tiles, 7U, true}, 0));
+    GLINTFX_CHECK_EQ(list.size(), std::size_t{1});
+    const glintfx::draw2d::pending_piece &piece = list.painted(0);
+    GLINTFX_CHECK(piece.kind == glintfx::draw2d::piece_kind::frame);
+    GLINTFX_CHECK_EQ(piece.texture, 7U);
+    GLINTFX_CHECK(piece.pixel_art);
+    const auto stored = list.frame_quads(piece);
+    GLINTFX_CHECK_EQ(stored.size(), std::size_t{3});
+    GLINTFX_CHECK(stored[1].corners[0].x == 3.0F);
+    GLINTFX_CHECK(list.frame_quads(list.painted(0)).size() == 3);
+}
+
+// A7 (list): the piece store has room, the frame store does not: the list keeps its size and what
+// it held, and add_frame answers false. After the allocator works again, the next frame is whole.
+GLINTFX_TEST(piece_list_frame_out_of_memory_leaves_the_list_as_it_was) {
+    g_armed = armed_state{};
+    piece_list list(armed());
+    GLINTFX_CHECK(list.reserve(4));
+    g_armed.refuse_all = true;
+    const std::array<frame_quad, 2> tiles{frame_tile(0.0F), frame_tile(3.0F)};
+    GLINTFX_CHECK(!list.add_frame(frame_piece_input{tiles, 1U, false}, 0));
+    GLINTFX_CHECK_EQ(list.size(), std::size_t{0});
+    g_armed.refuse_all = false;
+    GLINTFX_CHECK(list.add_frame(frame_piece_input{tiles, 1U, false}, 0));
+    GLINTFX_CHECK_EQ(list.size(), std::size_t{1});
+    GLINTFX_CHECK_EQ(list.frame_quads(list.painted(0)).size(), std::size_t{2});
+}
+
+// A frame sorts with the other pieces by layer, as any piece does.
+GLINTFX_TEST(piece_list_frame_takes_its_layer_in_paint_order) {
+    piece_list list;
+    const std::array<frame_quad, 1> tiles{frame_tile(0.0F)};
+    GLINTFX_CHECK(list.add_frame(frame_piece_input{tiles, 1U, false}, 1));
+    GLINTFX_CHECK(list.add(marked(20), k_red, 0));
+    list.sort();
+    GLINTFX_CHECK(list.painted(0).kind == glintfx::draw2d::piece_kind::quad);
+    GLINTFX_CHECK(list.painted(1).kind == glintfx::draw2d::piece_kind::frame);
 }

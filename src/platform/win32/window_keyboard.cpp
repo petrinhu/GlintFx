@@ -20,7 +20,7 @@ bool is_key_message(UINT msg) noexcept {
 
 } // namespace
 
-window_keyboard::window_keyboard(input_step &step, keyboard_sources sources) noexcept
+window_keyboard::window_keyboard(input_step &step, const keyboard_sources &sources) noexcept
     : m_step(step), m_sources(sources) {}
 
 bool window_keyboard::handle(const win32_window_message &message, gltfx_time_point now) noexcept {

@@ -65,9 +65,9 @@ constexpr auto k_deadline = std::chrono::seconds(5);
 // scan code is zero (only that one test does this).
 struct key_spec {
     WORD scan;
-    bool extended;
+    bool extended{};
     WORD virtual_key;
-    gltfx_physical_key key;
+    gltfx_physical_key key{};
 };
 
 constexpr key_spec k_letter_a{0x1E, false, 'A', gltfx_physical_key::letter_a};

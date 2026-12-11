@@ -35,7 +35,7 @@ struct keyboard_sources {
 
 class window_keyboard {
   public:
-    window_keyboard(input_step &step, keyboard_sources sources) noexcept;
+    window_keyboard(input_step &step, const keyboard_sources &sources) noexcept;
 
     // True when the message is consumed (the window procedure answers 0). False sends the
     // message on to DefWindowProcW: the system keys (WM_SYSKEY*, for Alt+F4 and Alt+Tab) and any

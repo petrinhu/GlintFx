@@ -23,6 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 - **A long load now has to call `pump_events()`** (`include/glintfx/platform/window/display.hpp`). On Linux, the library now asks the compositor for the keyboard and the mouse, which it did not do before, so moves of the mouse pile up while your program reads nothing, and the compositor can close its connection. With a fast mouse, a fraction of a second can be enough. Call `pump_events()` during any long work, about as often as you would draw a frame. The header says this now, and it says what to do when the call fails.
 - **The headers now say that Windows can hold your program while the user moves the window.** `step()` and `pump_events()` may not return while the user moves or resizes a window, or has its menu open. It was already so before this release; only the text is new.
 
+- The documentation now says that `state(gltfx_window_state_bit::fullscreen)` always reads `false` on Windows. The behavior did not change; the README and the header did not mention it, and the portability matrix described it wrongly.
+
 ### Known limitations
 
 - A key is a place on the keyboard, not the letter printed on it. The library does not read the layout of the keyboard yet, so a shortcut by letter, such as Ctrl+Z to undo, lands on another key on a French or a German keyboard.

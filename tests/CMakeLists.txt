@@ -3537,6 +3537,16 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
     )
     target_link_libraries(two_displays_test PRIVATE user32)
+
+    # WIN-INPUT atom 13, section 5: the window class of this program carries the system arrow.
+    glintfx_add_test(window_class_arrow_test)
+    target_include_directories(window_class_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_class_arrow_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+    )
+    target_link_libraries(window_class_arrow_test PRIVATE user32)
 endif()
 
 # Y-1 (docs/plano-w6a-janela.md fatia 13, TODO.md WIN-SEAT): the Win32
@@ -3667,6 +3677,225 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_message_translation_test PRIVATE user32 shell32 ole32 propsys)
+
+    # WIN-INPUT commit 1 (ordem-win-input.md §1.1): the pure half runs anywhere
+    # (no window), the window half needs a display and runs serially.
+    glintfx_add_test(win32_input_route_test)
+    target_include_directories(win32_input_route_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_input_route_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_input_route_test PRIVATE user32 shell32 ole32 propsys)
+
+    glintfx_add_test(win32_input_route_window_test)
+    target_include_directories(win32_input_route_window_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_input_route_window_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_input_route_window_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_input_route_window_test PROPERTIES RUN_SERIAL TRUE)
+
+    # WIN-INPUT commit 2 (ordem-win-input.md §1.1 atoms 2-3, §1.2 atom 4): pure
+    # tests with injected fakes; they need no window, so no RUN_SERIAL.
+    foreach(input_atom_test IN ITEMS key_state_reader_test modifier_virtual_key_test key_message_test)
+        glintfx_add_test(${input_atom_test})
+        target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+        target_sources(${input_atom_test} PRIVATE
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        )
+        target_link_libraries(${input_atom_test} PRIVATE user32)
+    endforeach()
+
+    # WIN-INPUT atoms 5-8 (ordem-win-input.md §1.2): the pure tests run anywhere with no
+    # window; the window-level M case needs a display and runs serially.
+    foreach(input_atom_test IN ITEMS keys_down_before_focus_test missed_key_release_test window_keyboard_test window_input_test)
+        glintfx_add_test(${input_atom_test})
+        target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+        target_sources(${input_atom_test} PRIVATE
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        )
+        target_link_libraries(${input_atom_test} PRIVATE user32)
+    endforeach()
+
+    glintfx_add_test(window_input_window_test)
+    target_include_directories(window_input_window_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_input_window_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(window_input_window_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(window_input_window_test PROPERTIES RUN_SERIAL TRUE)
+
+    # WIN-INPUT commit 6: the SendInput keyboard test. Rule 5 of the order (RUN_SERIAL): focus,
+    # keyboard and mouse are one thing on the runner. Only the Windows CI runs it.
+    glintfx_add_test(win32_keyboard_sendinput_test)
+    target_include_directories(win32_keyboard_sendinput_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_keyboard_sendinput_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_keyboard_sendinput_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_keyboard_sendinput_test PROPERTIES RUN_SERIAL TRUE)
+
+    glintfx_add_test(win32_mouse_sendinput_test)
+    target_include_directories(win32_mouse_sendinput_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_mouse_sendinput_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_mouse_sendinput_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_mouse_sendinput_test PROPERTIES RUN_SERIAL TRUE)
+
+    # WIN-INPUT atoms 9 and 12 (PR 3, commit 7): the pointer message reader and the mouse button count.
+    glintfx_add_test(pointer_message_test)
+    target_include_directories(pointer_message_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(pointer_message_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+    )
+    target_link_libraries(pointer_message_test PRIVATE user32)
+
+    glintfx_add_test(mouse_button_count_test)
+    target_include_directories(mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(mouse_button_count_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+    )
+
+    # WIN-INPUT atoms 10 and 11 (PR 3, commit 8): the capture rule and the pointer presence rule.
+    glintfx_add_test(pointer_capture_test)
+    target_include_directories(pointer_capture_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(pointer_capture_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+    )
+
+    glintfx_add_test(mouse_presence_test)
+    target_include_directories(mouse_presence_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(mouse_presence_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+    )
+
+    # WIN-INPUT atom 13 (PR 3, commit 9): the window mouse, with the step and the pure seams.
+    glintfx_add_test(window_mouse_test)
+    target_include_directories(window_mouse_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_mouse_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+    )
 
     # Sec. 5 risk 6 of the plan ("WM_CLOSE devolvido a DefWindowProc"):
     # a REAL window (windows-latest runner, the same interactive window

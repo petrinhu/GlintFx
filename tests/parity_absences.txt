@@ -40,46 +40,7 @@ src/platform/wayland/display_backend.cpp|mesmo motivo do .hpp irmao acima, mesmo
 # Tabela de fatias do plano W9 de entrada (docs/plano-w9-entrada.md, secao 5.0). Cada linha
 # abaixo e' um caminho ou teste que a propria fatia cria; ainda nao existe na arvore porque a
 # fatia nao foi escrita. A fatia que o criar apaga a linha no mesmo commit.
-input_step_test|teste do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/win32/key_message.hpp|traducao de mensagem de tecla do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/key_message.cpp|traducao de mensagem de tecla do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/missed_key_release.hpp|tecla solta fora do foco no Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/missed_key_release.cpp|tecla solta fora do foco no Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/keys_down_before_focus.hpp|teclas abaixadas antes do foco no Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/keys_down_before_focus.cpp|teclas abaixadas antes do foco no Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/pointer_capture.hpp|captura do ponteiro no Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/pointer_capture.cpp|captura do ponteiro no Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
 include/glintfx/platform/input/input_event.hpp|evento publico de entrada, nasce com INPUT-EVENTS (plano 10.2)|INPUT-EVENTS
 src/platform/input/input_facade.cpp|fachada de entrada, nasce com INPUT-EVENTS (plano 5.6)|INPUT-EVENTS
 input_parity_test|teste de paridade de entrada, nasce com INPUT-EVENTS (plano 5.6)|INPUT-EVENTS
 tests/parity/input_parity_test.cpp|arquivo do teste de paridade de entrada, nasce com INPUT-EVENTS (plano 5.6)|INPUT-EVENTS
-src/platform/input/input_step.hpp|passo de entrada do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/input_step.cpp|passo de entrada do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/input_event_sequence.hpp|sequencia de eventos do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/input_event_sequence.cpp|sequencia de eventos do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/held_inputs.hpp|teclas e botoes segurados do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/held_inputs.cpp|teclas e botoes segurados do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/focus_transition.hpp|transicao de foco do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/focus_transition.cpp|transicao de foco do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/evdev_key_usage.hpp|tabela de teclas do evdev, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/evdev_key_usage.cpp|tabela de teclas do evdev, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/scan_code_key_usage.hpp|tabela de codigos de varredura, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/scan_code_key_usage.cpp|tabela de codigos de varredura, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/physical_key.hpp|tecla fisica do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/input/input_event.hpp|evento de entrada do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-input_event_sequence_test|teste do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-held_inputs_test|teste do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-evdev_key_usage_test|teste do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-scan_code_key_usage_test|teste do nucleo, nasce com INPUT-SEQUENCE-CORE (plano 5.2)|INPUT-SEQUENCE-CORE
-src/platform/win32/window_input.hpp|entrada por janela do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/window_input.cpp|entrada por janela do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/window_keyboard.hpp|teclado por janela do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/window_keyboard.cpp|teclado por janela do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/window_mouse.hpp|mouse por janela do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/window_mouse.cpp|mouse por janela do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/pointer_message.hpp|traducao de mensagem de ponteiro do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-src/platform/win32/pointer_message.cpp|traducao de mensagem de ponteiro do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-key_message_test|teste de traducao de tecla do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-win32_input_route_window_test|teste da rota de janela do Windows, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-win32_keyboard_sendinput_test|teste de teclado por SendInput, nasce com WIN-INPUT (plano 5.5)|WIN-INPUT
-win32_mouse_sendinput_test|teste de mouse por SendInput, nasce com WIN-INPUT no commit 10 (plano 5.5)|WIN-INPUT

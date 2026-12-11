@@ -13834,3 +13834,94 @@ Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CT
 - **Escopo:** só esses dois arquivos. Os demais de `tests/tools/**` seguem fora de alcance.
 - **Porta de mão única:** não.
 - **Custo de reverter:** barato, são dois arquivos.
+
+## 10/12/2026 - 15:17 a 15:20 | Decisões do CTO e do main sobre a entrada e o bombeio do Wayland (D-WP1-0438 a 0443)
+
+### D-WP1-0438 - PUMP-DRAIN: um bombeio lê até esvaziar a fila, com teto de 64 leituras (decisão técnica do CTO)
+
+- **Quem decidiu:** o CTO, na seção 3(e) do segundo leitor da API de entrada, em 10/12/2026, 15:20. Não é decisão do líder.
+- **Escolha:** antes da 0.14, uma PR própria e pequena lê o Wayland até esvaziar a fila de cada bombeio, com teto de 64 leituras por bombeio, contando a primeira. Só a primeira leitura pode esperar. "Nada mais a ler" não é erro.
+- **Por que:** FATO, medido. Na libwayland 1.22 ou mais velha cada leitura traz no máximo 4096 bytes. Com 600 eventos na fila saem bombeios de 170, 170, 170 e 90; na 1.26 saem os 600 de uma vez. O jogo fica para trás quando o mouse manda mais do que isso por quadro.
+- **Onde se aplica:** `src/platform/wayland/display_adapter.cpp`, função `dispatch_ready_events()` (linhas 436 a 472 no momento da medição). Vale para `pump_events()` e `wait_events()`, que já usam a mesma função. Nenhum dos dois muda de assinatura.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo. É comportamento interno do adaptador; a API pública não muda.
+- **Fonte:** `.trabalho/w9b/ordem-pump-drain.md`; `.trabalho/w9/input-api-review/segundo-leitor.md`, seção 3(e); commit `6967746e`.
+
+### D-WP1-0439 - QUEDA-MOTIVO: a queda da conexão na escrita sai com o motivo certo (decisão do main, com o desenho do CTO)
+
+- **Quem decidiu:** o main, em 10/12/2026, 15:46, com o desenho de correção do CTO (15:47). Não é decisão do líder.
+- **Escolha:** segunda fatia do ramo `w9b-pump-drain`, antes da 0.14. Só dois casos deixam a leitura decidir: uma escrita que falha com `EPIPE`, e uma espera de escrita que acha a conexão quebrada (`poll_failed`). Nos dois, a biblioteca não cancela a leitura e não marca a conexão como morta; é a leitura que diz o motivo, e a queda nunca vira sucesso. Qualquer outro erro de escrita continua encerrando a conexão como antes. A regra mora numa função só, em `flush_retry_policy.cpp` (`flush_errno_lets_read_decide` e `flush_wait_lets_read_decide`), usada pelo adaptador e pelo gêmeo do EGL. O commit `5da2435e` tirou `flush_write_wait_is_fatal`, que ficou sem uso depois dessa correção, junto com o ramo morto de `display_adapter.cpp`.
+- **Por que:** FATO, lido e medido. Antes, a escrita com `EPIPE` e a espera que achava a conexão quebrada cancelavam a leitura. O motivo que o servidor mandou antes de fechar (um erro de protocolo) ficava no socket sem ser lido, e o erro saía com código 0 e sem nome de interface. Seguindo para a leitura, sai `EPROTO` com a interface, ou `EPIPE` se o servidor só fecha. `include/glintfx/platform/gl/context.hpp` promete o motivo no erro.
+- **Onde se aplica:** `display_adapter.cpp`, `egl_context_adapter.cpp` e `flush_retry_policy.cpp`, mais os testes `flush_retry_policy_test.cpp` e `incoming_poll_wiring_test.cpp`. Cabeçalho público, não.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo, interno.
+- **Fonte:** `.trabalho/w9b/ordem-queda-motivo.md`; commits `cdca44cc` (a correção) e `5da2435e` (a função sem uso que saiu).
+
+### D-WP1-0440 - `mouse_exited` no lugar de `mouse_left` no tipo público de evento (decisão técnica do CTO, segundo leitor da API)
+
+- **Quem decidiu:** o CTO, no segundo leitor da API de entrada, em 10/12/2026, 15:17. Não é decisão do líder.
+- **Escolha:** o nome público do evento de saída do mouse passa a ser `mouse_exited`, par de `mouse_entered`. O nome interno `input_fact_kind::mouse_left` fica como está.
+- **Por que:** o erro com `mouse_left` é silencioso: ao lado de `gltfx_mouse_button::left` compila e atira quando o mouse sai da janela. Hoje são seis linhas, contadas por busca larga nos três ramos.
+- **Onde se aplica:** `src/platform/input/input_event.hpp` (enum, `mouse_exited = 7`), `src/platform/input/input_step.cpp` (a linha que mapeia `mouse_left` para `mouse_exited`) e os testes `tests/input_step_test.cpp` e `tests/window_mouse_test.cpp`.
+- **Porta de mão única:** não. Mudar depois quebra o código-fonte de quem já usa.
+- **Custo de reverter:** alto se já houver consumidor; hoje, baixo.
+- **Fonte:** `.trabalho/w9/input-api-review/segundo-leitor.md`, seção 5 e item (a).
+
+### D-WP1-0441 - `events_lost` sai com o estado do passo (decisão técnica do CTO, segundo leitor da API)
+
+- **Quem decidiu:** o CTO, no mesmo segundo leitor, 10/12/2026, 15:17.
+- **Escolha:** o evento `events_lost`, que avisa que a memória acabou e o resto do passo se perdeu, preenche os campos de estado (posição do ponteiro e modificadores) como os demais eventos. Não sai mais com posição 0 e sem modificador.
+- **Por que:** tira a única exceção da frase "todo evento traz". Medido: sem o preenchimento, o evento diz posição 0 e nenhum modificador, enquanto as consultas dizem posição 60 e Shift.
+- **Onde se aplica:** o núcleo de entrada (`input_step.cpp`). A linha de `pointer` deixa de ter caso especial.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo; não quebra ninguém, e entra antes do primeiro lançamento da entrada.
+- **Fonte:** `.trabalho/w9/input-api-review/segundo-leitor.md`, item (b).
+
+### D-WP1-0442 - Filtro dos campos no núcleo, com um teste só (decisão técnica do CTO, segundo leitor da API)
+
+- **Quem decidiu:** o CTO, no mesmo segundo leitor, 10/12/2026, 15:17.
+- **Escolha:** o núcleo zera os campos que o tipo de evento não lista. Um só lugar, um só teste, para os dois sistemas e para os que vierem.
+- **Por que:** a promessa "A field its kind does not list is zero" já falhou uma vez no Windows. Hoje nenhum sistema manda campo a mais (FATO, lido), mas o núcleo copiava o que recebia: um `focus_gained` com tecla, botão e roda preenchidos saía com os três.
+- **Onde se aplica:** o núcleo de entrada. Nenhum cabeçalho público muda de forma por causa disso.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato. Até a correção, o defeito pode voltar sem aviso.
+- **Fonte:** `.trabalho/w9/input-api-review/segundo-leitor.md`, item (c).
+
+### D-WP1-0443 - AltGr sem mudança de forma (decisão técnica do CTO, segundo leitor da API)
+
+- **Quem decidiu:** o CTO, no mesmo segundo leitor, 10/12/2026, 15:17.
+- **Escolha:** nenhum campo `alt_gr` é criado. Os bits crus do evento já separam os dois lados do Alt (`0x04` e `0x40`), e a resposta sobre AltGr cabe numa consulta nova, quando houver leiaute.
+- **Por que:** a biblioteca não lê o leiaute do teclado. Sem ele, não dá para saber se `right_alt` é AltGr ou o Alt direito de um teclado americano, e um campo `alt_gr` mentiria em muitos teclados. A SDL3 separa `LALT` e `RALT` e acrescenta um `MODE` para AltGr.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/w9/input-api-review/segundo-leitor.md`, item (d).
+
+## 10/12/2026 - 16:28 | Empacotamento do VALIDADOR-PC-45: três regras do líder com pesquisa (D-WP1-0444 a 0446)
+
+### D-WP1-0444 - Aspas no `glintfx.pc` editado à mão: recusar em todo sistema (decisão do líder)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 10/12/2026, 16:28, com pesquisa anexada. Resposta verbatim: *"Recusar em todo sistema (Recomendado)"*.
+- **Escolha:** um caminho entre aspas no arquivo `.pc` é recusado igual no Arch, no CachyOS, no Fedora, no Ubuntu e no Windows, com mensagem que diz o que trocar.
+- **Alternativas consideradas:** aceitar como o pkgconf, o que exige trocar as variáveis e separar o texto nós mesmos (reabre a decisão 7 do `ESCOPO.md`); ou deixar como está e escrever o limite.
+- **Por que:** a instalação passa no Arch e falha no Fedora quando há aspas. O custo é um arquivo que hoje passa no Arch e no CachyOS deixa de passar.
+- **Porta de mão única:** não. Passar a aceitar depois não quebra ninguém; passar a recusar depois, quebraria.
+- **Custo de reverter:** baixo na direção de aceitar; alto na de recusar.
+- **Fonte:** `.trabalho/w9b/plano-validador-pc-45.md`, seção 5, pergunta 1.
+
+### D-WP1-0445 - Campo repetido com outra caixa (`Libs:` e `LIBS:`): recusar (decisão do líder)
+
+- **Quem decidiu:** o líder, mesma sessão de perguntas, 10/12/2026, 16:28. Resposta verbatim: *"Recusar (Recomendado)"*.
+- **Escolha:** o mesmo campo escrito duas vezes, com maiúsculas diferentes, é recusado, como já é recusado o campo repetido igual.
+- **Por que:** se o arquivo tiver os dois, o verificador lia só o primeiro, e o pkgconf usa os dois; um caminho errado no segundo passaria calado. FATO, lido no CMake 4.5: o CMake procura pelo nome exato e só ignora a caixa para escolher o leitor do valor.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/w9b/plano-validador-pc-45.md`, seção 5, pergunta 2, e o item `LIBS:` da seção 2.
+
+### D-WP1-0446 - Regras de escrita no `PACKAGING.md`: tabela completa do que é aceito e do que é recusado (decisão do líder)
+
+- **Quem decidiu:** o líder, mesma sessão de perguntas, 10/12/2026, 16:28. Resposta verbatim: *"Tabela completa (Recomendado)"*. Essa resposta encerra a de 13/11/2026, *"Escrever depois (Recomendado)"*.
+- **Escolha:** o `PACKAGING.md` ganha uma tabela de tudo o que o verificador aceita e recusa, igual em todo sistema, com aviso de que pode mudar antes da 1.0. Cada linha já tem teste.
+- **Alternativas consideradas:** só a lista do que é recusado; ou não escrever e deixar a mensagem de erro ensinar.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo. Mudar uma linha passa a exigir aviso no registro de mudanças.
+- **Fonte:** `.trabalho/w9b/plano-validador-pc-45.md`, seção 5, pergunta 3.

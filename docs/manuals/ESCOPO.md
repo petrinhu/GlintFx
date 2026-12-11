@@ -5,6 +5,8 @@
 > **Proveniência de cada seção:** cada decisão preserva data e citação de origem (número da lei em `GODS_LAWS.md`, ou linha do `TODO.md`, ou arquivo de planejamento) — GL-27 (fato separado de inferência) vale aqui como em qualquer outro documento. Onde este arquivo diz "migrado", a lei de origem em `GODS_LAWS.md` ficou reduzida a um ponteiro.
 >
 > **Blocos marcados `<!-- DUP-BLOCK:ID:START/END -->` são DUPLICADOS por inteiro** — o texto entre as âncoras é idêntico, byte a byte, ao que está em `GODS_LAWS.md`. Dois motivos de duplicação, distintos e marcados como tal em cada bloco: (a) **decisão do líder** (GL-05 Wayland, GL-07 dependência zero — ele escolheu duplicar em vez de apontar, sabendo que duas cópias divergem se só uma for editada); (b) **dúvida de classificação do orquestrador, NÃO decisão do líder** (GL-06, GL-19, GL-22, GL-26, e a `LEI ZERO`) — a regra aplicada nestes cinco casos foi *"onde houver dúvida genuína, DUPLICA"*, para o líder poder desfazer depois sem que nada se perca enquanto isso. `tests/tools/check_dup_laws.py` prova que as duas cópias de cada bloco continuam iguais; se um dia divergirem, o portão reprova.
+>
+> **Caminhos `/var/tmp/...` neste arquivo** apontam para arquivos de trabalho que não existem mais nesta máquina. Quando o arquivo era a fonte do texto, o texto foi copiado para cá (ver a origem da Decisão de nomes, com a cópia verbatim). Nos demais casos a decisão está aqui, e a análise que a sustentava, não.
 
 ---
 
@@ -1392,7 +1394,7 @@ Quando a W6 fechar, o alvo seguinte são **os três itens pendentes da onda W6b*
 
 **O que a decisão custa, e fica registrado:** o veredito do casamento hoje tem **três** valores (`matched`, `rejected`, `deferred`). Passar a carregar "recurso esgotado" muda a **forma pública** do veredito, e **todo ponto que consome esse resultado** passa a ter de tratar o desfecho novo. Essa forma congela na 1.0 (ver `GFSS-API`, W10).
 
-**Fato que pesou na escolha, também registrado:** o teto de 256 elos de cadeia de combinadores (Decisão 5, mais cedo na mesma noite) **ainda não está no código**: é da fatia S-5. Enquanto ele não existir, a alocação segue sem limite pelo tamanho do seletor, então o risco é real, não hipotético.
+**Fato que pesou na escolha, também registrado:** o teto de 256 elos de cadeia de combinadores (Decisão 5, mais cedo na mesma noite) **ainda não está no código**: é da fatia S-5 (entrou depois: `max_combinators_per_complex_selector`, em `src/gfss/selector_parse.hpp`). Enquanto ele não existir, a alocação segue sem limite pelo tamanho do seletor, então o risco é real, não hipotético.
 
 **Alternativas recusadas:**
 

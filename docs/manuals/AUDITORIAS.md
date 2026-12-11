@@ -225,7 +225,7 @@ para os dois que devem falhar):
 
 - `SOVERSION` do alvo compartilhado acompanha o componente **A** da versão `vA.B.C.D`. Hoje
   `0.1.0.0`, `SOVERSION 0` — checar em `CMakeLists.txt`/`cmake/GlintfxLibrary.cmake`.
-- Todo formato de arquivo publicado pela lib (mapa, GL-30; folha RCSS, GL-28, quando existirem)
+- Todo formato de arquivo publicado pela lib (mapa, GL-30; folha RCSS, GL-28: o parser já existe em `src/gfss/`, e a folha publicada pela lib ainda não existe)
   declara versão no cabeçalho e tem regra de **pular bloco desconhecido** na leitura. Quebra de
   formato sobe o **A**, e o leitor novo **continua lendo os formatos antigos** — a lib nunca
   abandona um arquivo que ela mesma gravou.

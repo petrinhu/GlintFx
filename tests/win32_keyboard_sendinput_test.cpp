@@ -77,7 +77,10 @@ constexpr key_spec k_keypad_enter{0x1C, true, VK_RETURN, gltfx_physical_key::key
 constexpr key_spec k_left_shift{0x2A, false, VK_LSHIFT, gltfx_physical_key::left_shift};
 constexpr key_spec k_right_shift{0x36, false, VK_RSHIFT, gltfx_physical_key::right_shift};
 constexpr key_spec k_arrow_left{0x4B, true, VK_LEFT, gltfx_physical_key::arrow_left};
-constexpr key_spec k_arrow_left_by_virtual_key{0, false, VK_LEFT, gltfx_physical_key::arrow_left};
+// Scan code zero: the system takes the key from the virtual key. The extended bit is still sent,
+// because without it the system reports the keypad 4 (scan 0x4B, no E0 prefix), which is what a
+// keypad with NumLock off also sends. Without the flag the arrow is not an arrow at the window.
+constexpr key_spec k_arrow_left_by_virtual_key{0, true, VK_LEFT, gltfx_physical_key::arrow_left};
 
 // The real system sources, wrapped with the noexcept signatures window_input expects.
 UINT system_map(UINT code, UINT map_type) noexcept { return ::MapVirtualKeyW(code, map_type); }
@@ -88,12 +91,45 @@ bool next_message(HWND hwnd, MSG &out) noexcept {
 
 LONG message_time() noexcept { return ::GetMessageTime(); }
 
+// The last key messages the queue carried, so a timeout can print what the window really got.
+struct seen_key {
+    UINT msg = 0;
+    WPARAM wparam = 0;
+    LPARAM lparam = 0;
+};
+std::array<seen_key, 16> g_seen_keys{};
+std::size_t g_seen_key_count = 0;
+
 // Dispatches every queued message, so the window procedure routes the keys to window_input.
 void pump_messages() noexcept {
     MSG msg{};
     while (::PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE) != FALSE) {
+        if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_SYSKEYDOWN ||
+            msg.message == WM_SYSKEYUP) {
+            const std::size_t slot = g_seen_key_count % g_seen_keys.size();
+            g_seen_keys[slot] = seen_key{msg.message, msg.wParam, msg.lParam};
+            ++g_seen_key_count;
+        }
         ::TranslateMessage(&msg);
         ::DispatchMessageW(&msg);
+    }
+}
+
+// The cause of a timeout, on stderr: who has the focus and the keys the window received.
+void report_key_cause(const char *what) noexcept {
+    std::fprintf(stderr, "%s\n", what);
+    std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
+                 static_cast<void *>(::GetForegroundWindow()), static_cast<void *>(::GetFocus()));
+    const std::size_t kept =
+        g_seen_key_count < g_seen_keys.size() ? g_seen_key_count : g_seen_keys.size();
+    for (std::size_t i = 0; i < kept; ++i) {
+        const seen_key &key = g_seen_keys[(g_seen_key_count - kept + i) % g_seen_keys.size()];
+        std::fprintf(stderr, "  received msg=0x%04X wParam=0x%llX lParam=0x%llX\n", key.msg,
+                     static_cast<unsigned long long>(key.wparam),
+                     static_cast<unsigned long long>(key.lparam));
+    }
+    if (kept == 0) {
+        std::fprintf(stderr, "  no key message reached the queue\n");
     }
 }
 
@@ -130,8 +166,7 @@ template <typename Predicate> bool wait_until(Predicate done, const char *cause)
         }
         static_cast<void>(::MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT));
     }
-    static_cast<void>(std::fputs(cause, stderr));
-    static_cast<void>(std::fputs("\n", stderr));
+    report_key_cause(cause);
     return false;
 }
 

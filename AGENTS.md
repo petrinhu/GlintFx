@@ -132,7 +132,8 @@ the original the first time it changes. Read the source instead:
 | Testing, static analysis, sanitizers | [`TESTES.md`](docs/manuals/TESTES.md) |
 | Product and process rules specific to this project | [`GODS_LAWS.md`](GODS_LAWS.md) (written in Portuguese, the maintainer's working language) |
 | What actually runs in continuous integration | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
-| The same checks, runnable on your own machine before committing | `tools/preci.sh` |
+| The checks to run on your own machine before a pull request | [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) |
+| The maintainers' local mirror of the continuous integration | `tools/preci.sh`; outside the CI it stops if it runs without a memory limit |
 | Open work and its current state | [`TODO.md`](TODO.md) |
 
 ## The prohibitions that cost the most here

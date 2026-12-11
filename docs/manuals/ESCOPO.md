@@ -16,7 +16,14 @@
 
 **Origem:** `GODS_LAWS.md` GL-02, 21/08/2026, via `AskUserQuestion`.
 
-O GlintFx é **biblioteca/framework reutilizável**, não aplicação final. O entregável é a **API pública, os headers e o pacote CMake**. Domínio: framework 2D completo (janela, loop, render2d, input, gamepad, áudio, fonte, asset, math2d); o consumidor escreve só a lógica dele.
+O GlintFx é um **framework 2D, não uma biblioteca**: no modelo principal, ele é dono da janela, do contexto gráfico e do laço, e chama o código do consumidor.
+
+**EMENDA de 11/12/2026, decisão do líder por `AskUserQuestion`, verbatim:** *"Trocar, com duas ressalvas (Recomendado)"* (D-WP1-0472). Até essa data o texto dizia "biblioteca/framework reutilizável". As duas ressalvas:
+
+1. **Não é um jogo pronto.** Regra de jogo fica com o consumidor (GL-02).
+2. **Quem tem o próprio laço tem a porta avançada:** abrir cada peça e chamar `step()` e `present()`.
+
+"Biblioteca" continua sendo o nome técnico do arquivo compilado (`.so`, `.a`, `.dll`, `.lib`), e é nesse sentido, ou como nome do produto em texto antigo, que as outras leis usam a palavra. Nenhuma outra regra muda. O entregável é a **API pública, os headers e o pacote CMake**. Domínio: framework 2D completo (janela, loop, render2d, input, gamepad, áudio, fonte, asset, math2d); o consumidor escreve só a lógica dele.
 
 ### C++23 + CMake
 
@@ -103,7 +110,7 @@ Repositório **público no GitHub, licença AGPL-3.0**.
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é biblioteca pública sob AGPL-3.0, consumida por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0, consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 

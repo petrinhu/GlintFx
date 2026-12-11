@@ -28,11 +28,19 @@ using selected_window_input = wayland_window_input;
 [[nodiscard]] selected_window_input
 make_window_input(const selected_window_adapter &adapter) noexcept;
 
-// Links the window to the seat under `id` (the roster id) and gives it the repeat rate the seat
-// announced last. Returns false only when the seat cannot take another window (no memory).
+// What the seat needs to link one window: its adapter (the surface comes from it), its input, and
+// its roster id.
+struct window_attachment {
+    selected_window_adapter &adapter;
+    selected_window_input &input;
+    std::uint32_t id;
+};
+
+// Links the window to the seat under the attachment's id (the roster id) and gives it the repeat
+// rate the seat announced last. Returns false only when the seat cannot take another window (no
+// memory).
 [[nodiscard]] bool attach_window_input(seat_input &seats, const window_fact_delivery &delivery,
-                                       selected_window_adapter &adapter,
-                                       selected_window_input &input, std::uint32_t id) noexcept;
+                                       const window_attachment &attachment) noexcept;
 
 // Unlinks the window. Must run before the window's surface is destroyed.
 void detach_window_input(seat_input &seats, selected_window_adapter &adapter) noexcept;

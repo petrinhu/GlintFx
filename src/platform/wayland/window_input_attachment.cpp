@@ -12,12 +12,11 @@ selected_window_input make_window_input(const selected_window_adapter &adapter) 
 }
 
 bool attach_window_input(seat_input &seats, const window_fact_delivery &delivery,
-                         selected_window_adapter &adapter, selected_window_input &input,
-                         std::uint32_t id) noexcept {
-    if (!seats.add_window(adapter.surface(), id)) {
+                         const window_attachment &attachment) noexcept {
+    if (!seats.add_window(attachment.adapter.surface(), attachment.id)) {
         return false;
     }
-    delivery.give_current_rate(input);
+    delivery.give_current_rate(attachment.input);
     return true;
 }
 
@@ -27,7 +26,8 @@ void detach_window_input(seat_input &seats, selected_window_adapter &adapter) no
 
 bool attach_window_input(glintfx::display_impl &display, selected_window_adapter &adapter,
                          selected_window_input &input, std::uint32_t id) noexcept {
-    return attach_window_input(display.backend.input(), display.delivery, adapter, input, id);
+    return attach_window_input(display.backend.input(), display.delivery,
+                               window_attachment{adapter, input, id});
 }
 
 void detach_window_input(glintfx::display_impl &display,

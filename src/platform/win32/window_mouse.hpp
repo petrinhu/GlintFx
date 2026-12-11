@@ -41,9 +41,25 @@ class window_mouse {
     void focus_lost(HWND window, gltfx_time_point now) noexcept;
 
   private:
+    // What one mouse message says about the pointer: the message (its button code and its wheel
+    // notches come from it), the client pixel, and the time the message was read.
+    struct mouse_reading {
+        const win32_window_message &message;
+        gltfx_vec2_screen pixel;
+        gltfx_time_point now;
+    };
     void deliver(input_fact_kind kind, gltfx_mouse_button button,
-                 const win32_window_message &message, gltfx_vec2_screen pixel,
-                 gltfx_time_point now) noexcept;
+                 const mouse_reading &reading) noexcept;
+    // One handler per subject: handle() only chooses among them.
+    [[nodiscard]] bool handle_activate(const win32_window_message &message, LRESULT &out) noexcept;
+    [[nodiscard]] bool handle_move(const win32_window_message &message, LRESULT &out,
+                                   gltfx_time_point now) noexcept;
+    [[nodiscard]] bool handle_wheel(const win32_window_message &message, LRESULT &out,
+                                    gltfx_time_point now) noexcept;
+    [[nodiscard]] bool handle_leave(const win32_window_message &message, LRESULT &out,
+                                    gltfx_time_point now) noexcept;
+    [[nodiscard]] bool handle_capture_changed(const win32_window_message &message,
+                                              gltfx_time_point now) noexcept;
     void enter_if_outside(const win32_window_message &message, gltfx_vec2_screen pixel,
                           gltfx_time_point now) noexcept;
     void deliver_move_if_new(const win32_window_message &message, gltfx_vec2_screen pixel,

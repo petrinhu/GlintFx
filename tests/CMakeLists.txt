@@ -1329,6 +1329,10 @@ target_include_directories(physical_key_name_test PRIVATE "${PROJECT_SOURCE_DIR}
 glintfx_add_test(input_event_layout_test)
 glintfx_add_test(input_step_roster_test)
 target_include_directories(input_step_roster_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# The roster is not exported from the shared library (it is internal to the window system), so
+# the test compiles its own source, as the Wayland pure tests do.
+target_sources(input_step_roster_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp")
 glintfx_add_test(input_open_loop_test)
 target_include_directories(input_open_loop_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_include_directories(physical_key_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

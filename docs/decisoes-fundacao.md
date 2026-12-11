@@ -28,3 +28,19 @@ O `xdg-shell.xml` está em `/usr/share/wayland-protocols/stable/xdg-shell/`, e o
 
 - **Já registrado no `ESCOPO.md`:** a lei; a fronteira (`libwayland-client` conta como API do sistema, `libxkbcommon` não); o que se escreve em casa (decode de imagem, rasterização de fonte, loader de GL, mixagem de áudio e decode de gamepad); o pedido ao líder antes de trazer qualquer coisa de fora; a exceção do registro do OpenGL; e o esclarecimento de que `python3` é ferramenta de construção. Ver [`ESCOPO.md` §1, "Dependência zero"](manuals/ESCOPO.md#dependência-zero-decisão-do-líder-de-duplicar), bloco duplicado da GL-07.
 - **As APIs do sistema operacional que a lei permite** incluem Wayland, Win32, GL, evdev e XInput, PipeWire, ALSA e WASAPI, entre outras; no Linux, Wayland sem X11. No Linux, o áudio da biblioteca fala só com o PipeWire, e é o PipeWire que fala com o ALSA: a biblioteca não tem caminho ALSA direto e, numa máquina sem PipeWire rodando, não toca som. É a decisão 2 do [`ESCOPO.md` §7](manuals/ESCOPO.md#cursor-áudio-gamepad-compose--as-quatro-decisões-de-23082026), trocada pelo líder em 06/12/2026.
+
+
+## História da nota de 21/08/2026
+
+> **PROJETO PARA DISTRIBUIÇÃO. NUNCA raciocine sobre ele como projeto de consumidor único.** O GlintFx é biblioteca pública sob AGPL-3.0, com base de consumidores **aberta e desconhecida**. Toda decisão de API, ABI, empacotamento, ordem de entrega e prioridade se julga pelo consumidor externo que ainda não conhecemos, nunca por um integrador específico. Premissa de consumidor único é **erro**, e já produziu um: em 21/08/2026 ela foi inferida sem estar escrita em lugar nenhum e quase amputou a lente de produto do planejamento.
+
+## Tabela das decisões de fundação
+
+| Eixo | Decisão |
+|---|---|
+| Natureza | Biblioteca/framework reutilizável (não aplicação final) |
+| Domínio | Framework 2D completo (janela, loop, render2d, input, gamepad, áudio, fonte, asset, math2d) |
+| Linguagem e build | **C++23 + CMake** |
+| Plataformas | **Fedora 44 (primário)**, Ubuntu, CachyOS, Arch, Windows, **mais as distros que o projeto astrometrica varre, com suporte pleno (ampliação do líder, 24/09/2026: lista e regras na GL-04 e em `ESCOPO.md` §1)**. No Linux, **apenas Wayland** |
+| Dependências | **Zero além da stdlib e da API do SO** |
+| Licença e visibilidade | **Público no GitHub, AGPL-3.0** |

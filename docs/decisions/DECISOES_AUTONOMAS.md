@@ -13967,3 +13967,398 @@ Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CT
 - **Efeito:** substitui o número da D-WP1-0433 ("conserto na 0.14"). A condição continua: o conserto sai antes da 0.14. A 0.14 fica para teclado e mouse.
 - **Não muda:** os `find_package(glintfx 0.13)` de `examples/` e `tests/package/` já pedem 0.13 e seguem iguais.
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco de 11/12/2026 08:47.
+
+## 11/12/2026 - 10:22 | Controles da janela: as quatro respostas do líder (D-WP1-0449 a D-WP1-0452)
+
+### D-WP1-0449 - a tela cheia é só a sem borda, na resolução da área de trabalho
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:22. Resposta verbatim: *"Só a sem borda (Recomendado)"*.
+- **Escolha:** uma tela cheia só, igual nos dois sistemas: a janela cobre o monitor sem trocar a resolução dele. Quem joga troca de janela sem a tela piscar.
+- **Alternativas consideradas:** as duas, com o modo exclusivo só no Windows.
+- **Por que:** o Linux não tem o modo exclusivo, e a GL-04 pede comportamento igual. Para baixar a resolução, o jogo desenha menor e amplia.
+- **Porta de mão única:** não. O modo exclusivo pode entrar depois, como acréscimo.
+- **Custo de reverter:** baixo antes de publicar.
+- **TODO:** `WINCTL-FULLSCREEN`.
+- **Fonte:** `.trabalho/w9/controles-janela/pesquisa.md`, pergunta 1; `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco de 11/12/2026 10:23 (o registro foi escrito um minuto depois da resposta).
+
+### D-WP1-0450 - a tela cheia abre no monitor onde a janela está
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:22. Resposta verbatim: *"Onde a janela está (Recomendado)"*.
+- **Escolha:** o programa não escolhe monitor. No Linux, a palavra final é do compositor. A lista de monitores vira item próprio, `MONITOR-LIST`, fora da onda.
+- **Alternativas consideradas:** já entregar a lista de monitores para escolher.
+- **Por que:** a lista é uma parte nova da API pública e atrasaria o mapa. Ela pode entrar depois sem quebrar quem já usa a tela cheia.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `WINCTL-FULLSCREEN` e `MONITOR-LIST`.
+- **Fonte:** a mesma pesquisa, pergunta 2, e o mesmo registro.
+
+### D-WP1-0451 - maximizar e minimizar entram, sem restaurar da minimizada
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:22. Resposta verbatim: *"Sim, os dois (Recomendado)"*.
+- **Escolha:** o programa pode pedir para maximizar, voltar do maximizado e minimizar. Não há pedido de restaurar da minimizada.
+- **Alternativas consideradas:** não entrar; entrar e também permitir abrir sem borda de propósito.
+- **Por que:** é uma fatia pequena, e o programa passa a poder fazer o próprio botão. Restaurar fica de fora porque o Wayland não tem esse pedido.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo antes de publicar.
+- **TODO:** `WINCTL-MAX-MIN`.
+- **Fonte:** a mesma pesquisa, pergunta 3, e o mesmo registro.
+
+### D-WP1-0452 - no Linux, a barra de título é pedida ao sistema
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:22. Resposta verbatim: *"Pedir ao sistema (Recomendado)"*.
+- **Escolha:** a biblioteca pede a barra pelo protocolo `xdg-decoration`. Onde o sistema não oferece, como no GNOME, a janela continua sem barra, e isso fica escrito na documentação. A barra desenhada pela biblioteca vira item próprio, `WL-OWN-TITLEBAR`, depois da fonte.
+- **Alternativas consideradas:** pedir ao sistema e já desenhar uma barra própria onde ele não der; deixar como está.
+- **Por que:** a barra própria precisa escrever o título, e a fonte ainda não existe na biblioteca.
+- **Efeito:** o protocolo `xdg-decoration` entra na lista de `docs/decisoes-fundacao.md`, na entrega da `WL-DECORATION`. Ele é marcado como instável por quem o publica.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `WL-DECORATION` e `WL-OWN-TITLEBAR`.
+- **Fonte:** a mesma pesquisa, pergunta 4, e o mesmo registro.
+
+## 11/12/2026 - 10:13 | Ordem da onda dos controles da janela (D-WP1-0453)
+
+### D-WP1-0453 - a onda W9-L vem depois do controle de videogame e antes do mapa
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:13. Resposta verbatim: *"Sim, antes do mapa (Recomendado)"*. O nome da onda, as fatias e as mudanças de linha são do CTO.
+- **Escolha do líder:** pedir tela cheia, mudar o tamanho, travar o redimensionamento e limitar o tamanho entram depois de `WIN-GAMEPAD` e antes da `W11a`, com pesquisa de outras bibliotecas antes do desenho.
+- **Emenda:** muda a D-WP1-0431 só na ordem: entre o controle e a `W11a` entra a `W9-L`.
+- **Escolha do CTO, fatias novas:** `WINCTL-API`, `WL-DECORATION`, `WINCTL-SIZE`, `WINCTL-MAX-MIN`, `WINCTL-LIMITS`, `WINCTL-FULLSCREEN`, `WINCTL-EXAMPLE` e `CI-VERDE-W9L`.
+- **Escolha do CTO, linhas que saem da W9-H:** `FIRST-FRAME-AFTER-RESIZE` e `PRESENT-EMPTY-FRAME-RESIZE`, porque o próprio programa passa a provocar o caso; e `MAXIMIZE-RESTORE-SIZE`, porque sair da tela cheia cai no mesmo defeito. Esta última faz o papel da fatia que a pesquisa chamou de WINCTL-KEEP-SIZE: criar as duas seria repetir o mesmo trabalho.
+- **Alternativas consideradas:** deixar os controles para depois do mapa.
+- **Porta de mão única:** não. É ordem de linhas. Os nomes públicos são decididos na `WINCTL-API`.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco de 11/12/2026 10:13; `.trabalho/w9/controles-janela/pesquisa.md`, seção 4.
+
+## 11/12/2026 - 10:13 a 10:34 | Reorganização de arquivos e pastas (D-WP1-0454, D-WP1-0455 e D-WP1-0458)
+
+### D-WP1-0454 - cinco manuais saem, seis documentos deixam a raiz, e o TODO.md fica
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:13, a partir do comentário de um leitor do repositório. Respostas verbatim: *"Apagar e mover (Recomendado)"* e *"Logo após teclado e mouse"*. Emenda dele às 10:14, verbatim: *"sim, deixe TODO.md na raiz"*. O momento mudou às 10:29, ver a D-WP1-0455.
+- **O que sai:** a seção do GlintFx antigo no `CLAUDE.md` e os manuais `AGILE.md`, `ORG.md`, `TOOLING.md`, `lideranca_pipeline_release.md` e `pipeline_release_1.0.md`.
+- **O que muda de lugar:** o líder decidiu `docs/`; o CTO escolheu a subpasta, para nada mudar duas vezes. `CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`, `DEPLOY_CHECKLIST.md` e `ESCOPO.md` vão para `docs/manuals/`; `DECISOES_AUTONOMAS.md` vai para `docs/decisions/`.
+- **O que fica na raiz:** README, CHANGELOG, LICENSE, PACKAGING, AGENTS, CLAUDE, GODS_LAWS e, pela emenda, `TODO.md`, porque as ferramentas da tabela e a L-63 global procuram o arquivo ali.
+- **Exceção:** à GL-32, só para esta reorganização.
+- **Fato a saber:** as cópias de fora dos cinco manuais não são idênticas: lá o texto está em inglês, aqui em português. O único trecho próprio do projeto que a comparação mostrou é a nota do `ORG.md` sobre a tabela cortada desta cópia, que perde o sentido sem o arquivo. A leitura foi por amostra e por busca. O texto apagado continua no histórico do git.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo: `git revert`.
+- **TODO:** `DOC-CLEANUP`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco de 11/12/2026 10:13 e a linha das 10:14.
+
+### D-WP1-0455 - a reorganização vale para o projeto inteiro e começa já
+
+- **Quem decidiu:** o líder, em 11/12/2026. Às 10:24, verbatim: *"sobre os documentos: aproveite e reveja toda estrutura de arquivos e pastas do projeto e deixe todo padronizado de acordo com as melhroes praticas de eng de software"*. Às 10:29, verbatim: *"inicie agora a resstruturacao dos arquivos, concordo com a recomendacao"*.
+- **Ordem aceita:** limpar a raiz; arquivos de comunidade; encurtar o `CLAUDE.md` e dividir o arquivo de decisões; `tests/` só se o ganho compensar.
+- **Emenda:** o *"Logo após teclado e mouse"* da D-WP1-0454 deixa de valer. A reorganização passa na frente.
+- **Escolha do CTO, a árvore:** em `docs/` fica o que o consumidor lê; `manuals`, `decisions`, `plans` e `reviews` guardam o resto. Nome de arquivo não muda. Comentário de código com caminho antigo fica, menos nos cabeçalhos instalados.
+- **Escolha do CTO, `tests/`:** não separar agora. O nome já diz o assunto, e mover mexeria em centenas de arquivos que os ramos abertos editam.
+- **Não muda:** caminho de cabeçalho público, layout de instalação, nome de pacote e nome de alvo CMake.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `DOC-CLEANUP`, `COMMUNITY-FILES`, `CLAUDE-MD-SLIM`, `DECISIONS-SPLIT`, `DOCS-TREE` e `HEADER-DOC-PATHS`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linhas das 10:24 e das 10:29; `.trabalho/w9/estrutura/arvore-docs.md` e `plano.md`.
+
+### D-WP1-0458 - quatro linhas da lei mudam só de endereço
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:34. Resposta verbatim: *"Trocar só o endereço (Recomendado)"*.
+- **Escolha:** no `GODS_LAWS.md`, as linhas 11, 21 e 1095 passam a dizer o endereço novo de `ESCOPO.md` e `DECISOES_AUTONOMAS.md`, e a 724 deixa de citar o `AGILE.md`. Vai em commit próprio.
+- **Limite:** a autorização é só para essas quatro linhas. Nenhuma regra muda.
+- **Alternativas consideradas:** não mexer na lei e deixar os dois arquivos na raiz. O argumento contra mexer, o precedente, foi dito ao líder antes da resposta.
+- **Porta de mão única:** não.
+- **TODO:** `DOC-CLEANUP`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha das 10:34.
+
+## 11/12/2026 - 09:59 | Paridade dos testes de teclado e mouse, e o aparelho desligado (D-WP1-0456 e D-WP1-0457)
+
+### D-WP1-0456 - dos 14 testes sem par, 8 têm par provado, 3 são exceção e 3 esperam casos novos no Windows
+
+- **Quem decidiu:** o Caetano (CTO), a pedido do main, em 11/12/2026. Não muda o que o usuário da biblioteca vê.
+- **Base:** ponta `8f30942c` do ramo de teclado e mouse.
+- **Par provado (8):** `keys_down_before_focus_test`, `mouse_presence_test`, `pointer_capture_test`, `win32_mouse_sendinput_test`, `wayland_entered_modifiers_test`, `wayland_keyboard_router_test`, `wayland_pointer_router_test` e `wayland_wheel_frame_test`. Cada par foi conferido pelo que o teste afirma, não pelo nome.
+- **Exceção (3):** `missed_key_release_test`, com a prova parcial e o item `INPUT-EVENTS` citado; `window_input_window_test` e `wayland_window_fact_delivery_test`, sem pendência. A última só entra no PR da `INPUT-EVENTS`.
+- **À espera de caso novo no Windows (3):** `window_keyboard_test`, `window_mouse_test` e `wayland_window_input_test`. Os casos são: T1, tecla segurada conta repetição; T2, Shift direito já apertado ao ganhar o foco; T3, arrastar para fora da janela sem soltar o botão.
+- **Regra de aplicação:** os três últimos pares entram no mesmo commit dos três casos. O portão só compara nomes; aplicados antes, dariam verde e esconderiam a falta.
+- **Exceções antigas revistas:** as que citavam itens que fecham com esta entrega viraram par ou exceção sem pendência. Entraram 15 linhas por distro para o segundo modo do portão.
+- **Fica para o PR da `INPUT-EVENTS`:** T4, no Linux, tecla solta durante o arraste da janela; e T5, conferir que desligar a janela interrompe a entrada do mouse.
+- **Prova local:** os dois modos do portão dão código 0 com todas as linhas, e reprovam quando uma linha é tirada. O inventário do Windows é o da execução `48778199414`; a prova final é o CI.
+- **Alternativas consideradas:** declarar exceção para os três testes sem par. Recusada: o Windows pode provar os três.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/w9/paridade-entrada/cto/decisao.md`.
+
+### D-WP1-0457 - o aparelho desligado com tecla ou botão apertado, no Windows, não segura a INPUT-EVENTS
+
+- **Quem decidiu:** o main, em 11/12/2026, sobre o plano do Caetano (CTO).
+- **Escolha:** o conserto vira item próprio, com teclado e mouse juntos, depois que a máquina virtual do Windows voltar a existir (`WIN-LAB-LOST`). A lacuna entra no registro de mudanças da versão que levar a entrada.
+- **Por que:** sem a máquina virtual não há como medir o que o Windows faz quando o aparelho sai.
+- **Aberto para o líder:** o que a biblioteca promete neste caso. A pergunta vai a ele junto com o resultado do T4 da D-WP1-0456.
+- **Porta de mão única:** não.
+- **TODO:** `WIN-INPUT-DEVICE-LOST`.
+- **Fonte:** `.trabalho/w9/paridade-entrada/cto/plano-i5-windows.md`.
+
+## 11/12/2026 - 10:54 | Segurança, contribuição de fora e configuração local (D-WP1-0459 a D-WP1-0461)
+
+### D-WP1-0459 - aviso de falha de segurança chega pelo formulário privado do GitHub
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:54. Resposta verbatim: *"Formulário privado do GitHub (Recomendado)"*.
+- **Escolha:** o `SECURITY.md` aponta para o formulário privado. O líder liga a opção no repositório; nenhum agente a liga.
+- **Alternativas consideradas:** e-mail publicado no arquivo; nenhum canal privado, com a falha relatada em issue aberta.
+- **Por que:** ninguém publica e-mail, e o aviso não fica à vista antes do conserto.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo: trocar o texto e desligar a opção.
+- **TODO:** `COMMUNITY-FILES`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha das 10:54; `.trabalho/w9/estrutura/plano.md`, pergunta 1.
+
+### D-WP1-0460 - gente de fora entra por issues e PRs, com regras curtas
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:54. Resposta verbatim: *"Issues e PRs, regras curtas (Recomendado)"*.
+- **Escolha:** o `CONTRIBUTING.md` aceita issues e PRs e traz as regras de convivência em poucas linhas. Não há código de conduta formal. Quem contribui aceita a AGPL-3.0.
+- **Alternativas consideradas:** o mesmo, mais o código de conduta padrão; só issues.
+- **Por que:** um código formal promete alguém para receber e julgar queixa.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo. O código de conduta pode entrar depois.
+- **TODO:** `COMMUNITY-FILES`.
+- **Fonte:** o mesmo registro; pergunta 2 do plano.
+
+### D-WP1-0461 - o .claude/settings.json sai do repositório e fica só na máquina
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 10:54. Resposta verbatim: *"Tirar e deixar só local (Recomendado)"*.
+- **Escolha:** o arquivo deixa de ser versionado. Os três comandos passam para `.claude/settings.local.json` quando a pasta principal perder o arquivo. Os dois nunca ficam juntos, porque os comandos rodariam em dobro.
+- **Alternativas consideradas:** deixar como estava.
+- **Por que:** ele mandava rodar comandos da máquina do líder em quem clonasse e abrisse o projeto no Claude Code.
+- **Porta de mão única:** não. O arquivo continua no histórico do git.
+- **Custo de reverter:** baixo.
+- **TODO:** `DOC-CLEANUP`.
+- **Fonte:** o mesmo registro; pergunta 3 do plano.
+
+## 11/12/2026 - 11:17 | Arquivos de comunidade e índice da lei: as quatro respostas do líder (D-WP1-0462 a D-WP1-0465)
+
+### D-WP1-0462 - o formulário privado de segurança está ligado no GitHub
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 11:17. Resposta verbatim: *"Você liga agora (Recomendado)"*.
+- **Escolha:** o main liga a opção no repositório, em vez de o líder. O main ligou às 11:17, pela API do GitHub.
+- **Alternativas consideradas:** o líder ligar.
+- **Por que:** cumpre a D-WP1-0459. Sem a opção ligada, o `SECURITY.md` mandaria a pessoa a um formulário que não existe.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo: desligar a opção e mudar o `SECURITY.md`.
+- **TODO:** `COMMUNITY-FILES`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, registro das 11:17.
+
+### D-WP1-0463 - quem é de fora escreve o commit só em inglês
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 11:17. Resposta verbatim: *"Inglês, e nós completamos (Recomendado)"*.
+- **Escolha:** a pessoa escreve a mensagem só em inglês. O texto em português entra no commit de junção, escrito por nós. A GL-21 não muda.
+- **Alternativas consideradas:** exigir as duas línguas de quem é de fora.
+- **Por que:** exigir português afastaria quem não fala a língua, e a junção mantém o histórico legível nas duas.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `COMMUNITY-FILES`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, registro das 11:17.
+
+### D-WP1-0464 - conserto de segurança só na versão mais recente
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 11:17. Resposta verbatim: *"Só a mais recente (Recomendado)"*.
+- **Escolha:** o conserto entra no `main` e sai na versão seguinte. Versão anterior não recebe conserto.
+- **Alternativas consideradas:** manter também versões anteriores.
+- **Por que:** o projeto é pré-1.0 e tem uma linha de versões só.
+- **Porta de mão única:** não. A promessa pode crescer depois.
+- **Custo de reverter:** baixo.
+- **TODO:** `COMMUNITY-FILES`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, registro das 11:17.
+
+### D-WP1-0465 - o índice do GODS_LAWS.md ganha a linha da GL-47
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 11:17. Resposta verbatim: *"Sim, só essa linha (Recomendado)"*.
+- **Escolha:** uma linha nova no índice, com o gatilho copiado da própria lei, em commit próprio. Nada mais no arquivo muda.
+- **Alternativas consideradas:** deixar o índice sem a linha.
+- **Por que:** a lei existia no corpo do arquivo e na tabela do `CLAUDE.md`, mas quem procurasse pelo índice não a acharia.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo, com ordem do líder.
+- **TODO:** `CLAUDE-MD-SLIM`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, registro das 11:17.
+
+## 11/12/2026 - 12:11 | Proteção do ramo principal no GitHub (D-WP1-0466)
+
+### D-WP1-0466 - a main só muda por pedido de junção, e ninguém a apaga nem reescreve
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 12:11. Resposta verbatim: *"Básica e junção (Recomendado)"*.
+- **Escolha:** ninguém apaga nem reescreve a `main`, e toda mudança entra por pedido de junção, com zero aprovações exigidas. Não há lista de exceção.
+- **Alternativas consideradas:** exigir também os testes verdes antes da junção. Foi apresentada e não escolhida.
+- **Por que:** o GitHub avisou o líder de que a `main` estava sem proteção. De SDL, GLFW, raylib, SFML, fmt, Godot e RmlUi, só a raylib não protege o ramo principal (lido na API do GitHub).
+- **Como ficou:** o main ligou pela API, regra 29290694. Lida de volta em 11/12/2026, às 15:18: ativa no ramo padrão, com as regras de apagar, de reescrever e de pedido de junção.
+- **O que não garante:** o GitHub deixa juntar com teste vermelho. Quem confere o verde continua sendo o main, pela GL-11 e pela GL-23.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo: desligar a regra no repositório.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, registro das 12:11.
+
+## 11/12/2026 - 15:21 | Tecla presa: arraste da janela no KDE e teclado desligado (D-WP1-0467 a D-WP1-0469)
+
+### D-WP1-0467 - no arraste da janela no KDE, a documentação diz a verdade, e a biblioteca não adivinha
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 15:21. Resposta verbatim: *"Dizer a verdade (Recomendado)"*.
+- **Escolha:** o cabeçalho explica que, em alguns ambientes Linux, a tecla solta no meio do arraste fica abaixada até ser apertada e solta de novo, ou até a janela perder o teclado. A frase congelada *"MOVING OR RESIZING THE WINDOW, or opening its menu, leaves no key stuck"*, que era falsa no Linux, sai.
+- **Fato medido, no KWin do contêiner de teste:** com a tecla A apertada, o arraste com Meta e o botão esquerdo, e A solta no meio, o programa não recebe a soltura nem aviso de que perdeu o teclado. O aperto seguinte de A também não chega; a soltura dele chega e cura. Sem arraste, ou com A solta depois do fim, a soltura chega.
+- **O que não foi medido:** outros ambientes Linux e o arraste pela barra de título. No redimensionamento pela borda, a janela do teste não tinha borda e nada foi redimensionado. No Sway e no GNOME, só o código foi lido, e nele a tecla não fica presa.
+- **Alternativas consideradas:** soltar tudo quando o programa pede o arraste, o que não ajuda, porque quem arrasta é o sistema; adivinhar pelo mouse que saiu da janela, o que soltaria teclas ainda apertadas.
+- **Por que:** o protocolo não dá sinal que separe os dois casos, e soltar uma tecla que segue apertada é pior e mais frequente que o defeito.
+- **Efeito na D-WP1-0456:** o caso T4 está respondido, e a diferença entre os sistemas fica declarada (GL-04).
+- **Porta de mão única:** não. A frase falsa nunca saiu em versão.
+- **Custo de reverter:** baixo.
+- **TODO:** `INPUT-EVENTS`.
+- **Fonte:** `.trabalho/w9/i14-opcoes.md` e `.trabalho/w9/i14-logs-4/`.
+
+### D-WP1-0468 - o relato ao KDE é escrito por nós, e o líder lê e publica
+
+- **Quem decidiu:** o líder, na mesma pergunta. Resposta verbatim: *"Escrevam, e eu leio antes (Recomendado)"*.
+- **Escolha:** escrevemos o relato do defeito. Nada é publicado por nós: o líder lê, entra com a conta dele e publica.
+- **Alternativas consideradas:** não relatar.
+- **Por que:** o conserto de verdade é no KWin, e serve a todo programa, não só aos que usam a biblioteca.
+- **Porta de mão única:** sim, depois de publicado: o relato é público.
+- **TODO:** `KWIN-DRAG-KEY-REPORT`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, registro das 15:21.
+
+### D-WP1-0469 - teclado desligado com tecla apertada: a tecla sobe nos dois sistemas
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 15:21. Resposta verbatim: *"A tecla sobe nos dois (Recomendado)"*.
+- **Escolha:** se o teclado sai com uma tecla apertada, a tecla sobe, no Linux e no Windows. A promessa só é publicada quando o conserto do Windows estiver medido. Até lá, a documentação avisa a diferença.
+- **O que a promessa não diz:** se a soltura vem marcada como cancelada, e se a janela perde o foco. Isso pode variar entre os sistemas.
+- **Alternativas consideradas:** prometer menos, com a diferença declarada de vez.
+- **Por que:** o mesmo jogo deve se comportar igual nos dois sistemas (GL-04), e personagem que anda sozinho é defeito aos olhos de quem joga.
+- **Responde** o ponto deixado aberto na D-WP1-0457. O conserto continua sem segurar a `INPUT-EVENTS`.
+- **Porta de mão única:** não até a publicação; depois, é promessa pública.
+- **Custo de reverter:** baixo antes de publicar.
+- **TODO:** `WIN-INPUT-DEVICE-LOST`, que espera a máquina virtual do Windows (`WIN-LAB-LOST`).
+- **Fonte:** `.trabalho/w9/paridade-entrada/cto/plano-i5-windows.md`.
+
+## 11/12/2026 - 15:32 | O GlintFx é um framework 2D (D-WP1-0470 a D-WP1-0473)
+
+Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento que pede que o GlintFx deixe de ser descrito como biblioteca e passe a ser, de fato, um framework 2D. Medido no `4c14c621`: os exemplos já usam `run()`, mas o consumidor ainda abre à mão o display, a janela, o contexto, o renderer e o laço.
+
+### D-WP1-0470 - a GlintFx abre tudo numa chamada, e o `main` fornecido é um extra opcional
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 15:32. Resposta verbatim: *"opcao 3. Avise ao GusWorld pelo bus."* A opção 3 era "As duas formas".
+- **Escolha:** a chamada única é a base: recebe a descrição e os callbacks, abre tudo, roda e fecha. Um cabeçalho opcional fornece também o `main`.
+- **Condição do líder:** o formato final (nomes, assinaturas e exemplo) volta a ele antes do código.
+- **O que fica:** `open()`, `step()` e `present()` continuam, como porta avançada. Tirá-los quebraria quem já usa.
+- **Alternativas consideradas:** só a chamada única, com o `main` sempre do consumidor; e um objeto que o consumidor abre e roda.
+- **Pesquisa mostrada:** SDL3, onde os callbacks são opcionais, e as descrições de LÖVE e MonoGame.
+- **Porta de mão única:** sim, quando sair em versão: nomes e assinaturas viram promessa pública.
+- **Custo de reverter:** baixo até a revisão de API ser aprovada.
+- **TODO:** `APP-API`, `APP-RUN`, `APP-MAIN` e `APP-EXAMPLES`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 15:32; `.trabalho/w9/framework/plano.md`.
+
+### D-WP1-0471 - sem ECS; a documentação ensina a organizar os objetos do lado do jogo
+
+- **Quem decidiu:** o líder, na mesma pergunta. Resposta verbatim: *"Não oferecer, e documentar (Recomendado)"*.
+- **Escolha:** o GlintFx não guarda entidades nem componentes do consumidor. Um guia mostra como organizar os objetos dentro dos callbacks.
+- **Alternativa considerada:** um ECS mínimo e opcional, que era a posição preferida do documento.
+- **Por que:** somar depois é compatível, e tirar depois quebra consumidor. Nenhum pedido disso está registrado, e o recurso cruzaria com os objetos do mapa e com a animação, que já estão planejados.
+- **Quando rever:** com a W11a fechada, se dois exemplos repetirem o mesmo código, ou se um consumidor pedir.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `GAME-OBJECTS-GUIDE`.
+- **Fonte:** a mesma da D-WP1-0470.
+
+### D-WP1-0472 - as leis e o ESCOPO passam a dizer "framework 2D, não biblioteca"
+
+- **Quem decidiu:** o líder, na mesma pergunta. Resposta verbatim: *"Trocar, com duas ressalvas (Recomendado)"*.
+- **Escolha:** a troca vale onde a palavra define o produto: LEI ZERO, GL-02, ESCOPO §1 e as linhas do `CLAUDE.md` que repetem isso. Uma linha do `CONTRACT.md` entra por decisão do main: o documento do líder pede a troca em todo texto que defina o produto. Nenhuma regra muda.
+- **As duas ressalvas, escritas no ESCOPO:** não é um jogo pronto; quem tem o próprio laço tem a porta avançada.
+- **O que fica:** "biblioteca" continua como nome técnico do arquivo compilado. Frase do líder entre aspas e registro de decisão antiga não mudam.
+- **Argumento contra, considerado no plano:** "framework" pode ser lido como convite a pôr regra de jogo dentro. A primeira ressalva responde a isso.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `FRAMEWORK-LAW-TEXT` (leis) e `FRAMEWORK-PUBLIC-TEXT` (README, wiki e `AGENTS.md`).
+- **Fonte:** a mesma da D-WP1-0470; trocas exatas em `.trabalho/w9/framework/leis.md`.
+
+### D-WP1-0473 - a porta do framework vem logo depois da entrada
+
+- **Quem decidiu:** o líder, na mesma pergunta. Resposta verbatim: *"Logo depois da entrada (Recomendado)"*.
+- **Escolha:** as fatias da porta entram depois da `INPUT-EVENTS` e antes do controle de videogame e do mapa. Os textos do README e da wiki vão já, só com o que é verdade hoje.
+- **Emenda:** muda a D-WP1-0431 e a D-WP1-0453 só na ordem. A onda `W9-L` continua entre o controle e a `W11a`.
+- **Consequência, do CTO:** tela cheia e limites de tamanho "ao abrir", da `W9-L`, entram na descrição da janela, e a porta os recebe sem mudança, porque usa a mesma descrição.
+- **Alternativa considerada:** deixar a porta para depois do controle e do mapa.
+- **Porta de mão única:** não. É ordem de linhas.
+- **Custo de reverter:** baixo.
+- **TODO:** nota 19 no cabeçalho da tabela.
+- **Fonte:** a mesma da D-WP1-0470.
+
+## 11/12/2026 - 15:33 | Exceção à GL-32 para o framework (D-WP1-0474)
+
+### D-WP1-0474 - a GL-32 abre só para o que faz do GlintFx um framework
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 15:33. Resposta verbatim: *"Abrir, só para isto (Recomendado)"*.
+- **Escolha:** entram no meio da W9 a emenda do escopo e das leis, os textos públicos e a porta de início. Nada mais. A `INPUT-EVENTS` segue em paralelo.
+- **Argumento contra, apresentado antes da resposta:** é o segundo desvio do dia. O primeiro foi a reorganização de arquivos e pastas (D-WP1-0455).
+- **Alcance:** `FRAMEWORK-LAW-TEXT`, `FRAMEWORK-PUBLIC-TEXT`, `APP-API`, `APP-RUN`, `APP-MAIN`, `APP-EXAMPLES` e `GAME-OBJECTS-GUIDE`. A última entra por decisão do main, às 15:58: ela cabe nos textos públicos, porque nasce da resposta "Não oferecer, e documentar" (D-WP1-0471). Item novo que apareça no caminho não entra por esta exceção.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** os sete itens do alcance.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 15:33; texto da exceção na GL-32.
+
+## 11/12/2026 - 15:37 | Emenda da D-WP1-0468: o defeito do KWin já está relatado
+
+- **Fato novo:** o defeito já está no KDE, no relato [523649](https://bugs.kde.org/show_bug.cgi?id=523649), aberto em 30/07/2026, no KWin 6.7.3, com o estado CONFIRMED. A página foi lida pelo main e pelo Caetano (CTO).
+- **O que ela diz:** a tecla solta durante o mover ou o redimensionar não chega ao programa. O relato traz um programa de teste em Qt e um em GLFW.
+- **Correção:** a pesquisa que o líder leu antes de responder dizia que não achamos relato igual. O main já corrigiu isso com ele.
+- **O que muda na D-WP1-0468:** não há relato novo a escrever. O que fazer com o relato que já existe, o líder decidiu às 16:07 (D-WP1-0478).
+- **TODO:** `KWIN-DRAG-KEY-REPORT`.
+
+## 11/12/2026 - 15:58 | Formato da porta do framework aprovado (D-WP1-0475)
+
+### D-WP1-0475 - os nomes e o formato da porta estão aprovados
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 15:58. Resposta verbatim: *"Aprovar formato e nomes (Recomendado)"*.
+- **O que ele viu:** o `first_window` nas duas formas, com a chamada única e com o `main` pronto, e a ordem das chamadas: `on_start`, `on_event`, `on_frame`, `on_render`, `on_stop`.
+- **Escolha:** `gltfx_run_app`, `gltfx_app`, `gltfx_app_desc`, `gltfx_bind_app_callbacks`, `gltfx_adopt_app_callbacks`, `gltfx_app_main` e o `main.hpp` opcional; o jogo termina com `quit()` ou `fail()`.
+- **Mudança depois da pergunta, do CTO:** `on_start` passou a devolver `gltfx_rslt<void>`, para o jogo devolver a falha da própria carga, como um PNG que falta. O líder não viu essa forma; o main o avisa.
+- **Quem destrói o jogo entregue:** o programa do consumidor cria e apaga; a GlintFx só chama a função dele, uma vez, com o renderer ainda aberto (`.trabalho/w9/framework/plano.md`, seção 1.3).
+- **Porta de mão única:** sim, quando sair em versão.
+- **Custo de reverter:** baixo até a primeira versão com a porta.
+- **TODO:** `APP-API`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 15:58; `.trabalho/w9/framework/plano.md` e `esboco/`.
+
+## 11/12/2026 - 16:02 | Ler arquivo de som e o documento do framework (D-WP1-0476 e D-WP1-0477)
+
+### D-WP1-0476 - ler arquivo de som vira item, para desenhar depois
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 16:02. Resposta verbatim: *"Item para desenhar depois (Recomendado)"*.
+- **Contexto:** o documento do líder pede a leitura de arquivo de som, e nenhum item tratava disso. Sem ela, o áudio só toca o que o consumidor já decodificou.
+- **Escolha:** o item `AUD-DECODE` entra na W11d, depois de `WIN-AUDIO`, pendente de desenho. Os formatos ficam para quando o áudio abrir, depois da pesquisa da GL-43.
+- **Alternativa considerada:** deixar a leitura com o consumidor e tirar a promessa do README e da wiki.
+- **Porta de mão única:** não, até o desenho.
+- **Custo de reverter:** baixo.
+- **TODO:** `AUD-DECODE`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 16:02.
+
+### D-WP1-0477 - o documento do framework fica no projeto, igual ao original
+
+- **Quem decidiu:** o líder, na mesma pergunta. Resposta verbatim: *"opcao 1. Mas guarde ele na pasta correta do projeto e adicione os ponteiros necessarios nas memorias se precisar"*. A opção 1 era seguir a L-67 global.
+- **Escolha:** o documento entra igual ao original, sem nenhum byte trocado (md5 `d9956afacc802aca4605f91776e7c430`), em `docs/decisions/decisoes-framework-especificacao-do-lider.md`, ao lado de `decisoes-rng-especificacao-do-lider.md`. O lugar foi decisão do main.
+- **Quando sai:** pela L-67, só depois que as fatias da porta e os textos públicos existirem e o líder conferir, item por item, a lista de `.trabalho/w9/framework/mapa.md`.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `APP-EXAMPLES`, a última das fatias que o documento pede.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 16:02.
+
+## 11/12/2026 - 16:04 | Emenda da D-WP1-0471: as condições para o dia em que o ECS for revisto
+
+- **Origem:** o documento do líder de 11/12/2026, guardado pela D-WP1-0477. Estas condições não valem hoje, porque não há ECS. Ficam escritas para quem reabrir o assunto.
+- **Ordem:** a iteração e o despacho de sistemas são estáveis e não dependem da ordem de alocação nem de hash.
+- **Arquivo:** se o mundo for gravado, o formato tem versão, a conversão entre versões é função pura, e o consumidor fornece a função que grava os componentes dele.
+- **ABI:** componente do consumidor nunca entra na ABI; tipo de valor novo do núcleo, se exposto, muda o contrato.
+- **Custo:** percorrer os sistemas não aloca, não usa `virtual` e não depende de RTTI.
+- **Falha:** comando ilegal, como pôr um componente que já existe, devolve erro e não lança exceção.
+- **Decisão:** continua sendo do líder. Nada de ECS sem confirmação dele.
+
+## 11/12/2026 - 16:07 | Relato do KDE: só acompanhar (D-WP1-0478)
+
+### D-WP1-0478 - ninguém comenta no relato do KDE; a documentação explica o defeito
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 16:07. Resposta verbatim: *"Só acompanhar o relato"*.
+- **Escolha:** o projeto acompanha o relato [523649](https://bugs.kde.org/show_bug.cgi?id=523649), sem comentar e sem publicar nada nele. A documentação da GlintFx explica o defeito (D-WP1-0467).
+- **O que muda:** substitui a D-WP1-0468. Não há texto nosso para o KDE.
+- **Alternativas consideradas:** comentar no relato com a nossa medida, que o líder leria e publicaria.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `KWIN-DRAG-KEY-REPORT`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 16:07.

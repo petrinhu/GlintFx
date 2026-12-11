@@ -515,7 +515,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.13.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.13.1.0...HEAD
+[0.13.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.0.0...v0.13.1.0
 [0.13.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.2...v0.13.0.0
 [0.12.0.2]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.1...v0.12.0.2
 [0.12.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.0...v0.12.0.1

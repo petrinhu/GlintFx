@@ -10,6 +10,7 @@
 #include "platform/wayland/input_fact_sink.hpp"
 #include "platform/wayland/keyboard_adapter.hpp"
 #include "wayland_cursor_fixture.hpp"
+#include "wayland_proxy_owners.hpp"
 
 // wayland_keyboard_adapter_test.cpp - WL-KEYBOARD atom 4, the protocol half against the
 // protocol fake in its private socket (ordem-wl-entrada.md section 2.1 and section 3). The seat
@@ -28,16 +29,16 @@ constexpr std::uint32_t k_seat_version = 4;
 void ignore_fact(void *, std::uint32_t, const glintfx::input_fact &) noexcept {}
 void ignore_repeat(void *, std::uint32_t, glintfx::gltfx_duration) noexcept {}
 
-wl_seat *seat_from_globals(wayland_display_adapter &display) {
+glintfx_test::seat_owner seat_from_globals(wayland_display_adapter &display) {
     const auto *global = display.globals().find_by_interface("wl_seat");
     if (global == nullptr) {
-        return nullptr;
+        return {};
     }
     auto bound = display.bind(*global, wl_seat_interface, k_seat_version);
     if (bound.has_error()) {
-        return nullptr;
+        return {};
     }
-    return static_cast<wl_seat *>(bound.value());
+    return glintfx_test::seat_owner(static_cast<wl_seat *>(bound.value()));
 }
 
 } // namespace
@@ -49,7 +50,8 @@ GLINTFX_TEST(open_gets_one_keyboard_from_the_seat_and_close_releases_it) {
     glintfx_test::fake_session session(config);
     wayland_display_adapter display;
     GLINTFX_CHECK(!display.open().has_error());
-    wl_seat *seat = seat_from_globals(display);
+    const auto seat_owned = seat_from_globals(display);
+    wl_seat *seat = seat_owned.get();
     GLINTFX_CHECK(seat != nullptr);
 
     input_target_table table;

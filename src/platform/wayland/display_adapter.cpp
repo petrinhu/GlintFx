@@ -429,7 +429,7 @@ constexpr std::uint32_t kMaxIncomingReadsPerPump = 64;
 // "Nada a ler" não é erro; erro numa volta depois da primeira sai como erro.
 gltfx_rslt<void> wayland_display_adapter::read_queued_incoming() noexcept {
     for (std::uint32_t pass = 1; pass < kMaxIncomingReadsPerPump; ++pass) {
-        const gltfx_rslt<void> prepared = drain_pending_and_prepare_read();
+        gltfx_rslt<void> prepared = drain_pending_and_prepare_read();
         if (prepared.has_error()) {
             return prepared;
         }
@@ -440,7 +440,7 @@ gltfx_rslt<void> wayland_display_adapter::read_queued_incoming() noexcept {
         if (!ready.value()) {
             return gltfx_rslt<void>::ok();
         }
-        const gltfx_rslt<void> dispatched = read_and_dispatch_incoming();
+        gltfx_rslt<void> dispatched = read_and_dispatch_incoming();
         if (dispatched.has_error()) {
             return dispatched;
         }

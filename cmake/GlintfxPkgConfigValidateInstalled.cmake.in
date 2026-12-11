@@ -871,9 +871,10 @@ function(glintfx_pkgconfig_validate_content_tokens pc_file tokens flag_prefix ex
 endfunction()
 
 # Orchestrates the WHOLE content check (LAYER A) against ONE installed
-# glintfx.pc, natively: prepares the pcfiledir-substituted scratch copy
-# (glintfx_pkgconfig_prepare_native_input(), above, which also runs
-# glintfx_pkgconfig_canonicalize_declarations()), hands it to
+# glintfx.pc, natively: prepares the scratch copy (glintfx_pkgconfig_
+# prepare_native_input(), above, which runs glintfx_pkgconfig_
+# canonicalize_declarations() first and substitutes "${pcfiledir}" LAST,
+# as percent-encoded data), hands it to
 # cmake_pkg_config(EXTRACT ... STRICTNESS STRICT) - CMake's own native
 # pkg-config format parser, no pkg-config binary involved (see this
 # file's header, "Talking to the pkg-config BINARY itself") - and

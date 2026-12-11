@@ -53,6 +53,15 @@ GLINTFX_TEST(horizontal_axis_keeps_its_sign) {
     GLINTFX_CHECK(frame.take()->x == -2.0f);
 }
 
+GLINTFX_TEST(wheel_away_from_the_user_is_positive) {
+    glintfx::platform::wheel_frame frame;
+    // Wayland: a negative vertical value is the wheel turned away from the user, so it comes out
+    // positive (I17). The positive input case is pinned above: it comes out negative.
+    frame.add_high_resolution(glintfx::platform::k_wheel_vertical, -120);
+
+    GLINTFX_CHECK(frame.take()->y == 1.0f);
+}
+
 GLINTFX_TEST(a_group_with_no_wheel_gives_nothing_and_take_resets) {
     glintfx::platform::wheel_frame frame;
     GLINTFX_CHECK(!frame.take().has_value());

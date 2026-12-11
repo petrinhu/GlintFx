@@ -173,7 +173,7 @@ bool send_key(WORD scan, bool release) noexcept {
 // Rule 3: the pointer goes to a point given in the client pixels of the window that gets the event.
 // The position is read back: a pointer that did not go where it was asked makes the test refuse
 // here, with the cause, instead of failing later as a click that never arrived.
-bool place_pointer(HWND hwnd, LONG x, LONG y) noexcept {
+bool place_pointer(HWND hwnd, LONG x, LONG y) {
     POINT point{x, y};
     if (::ClientToScreen(hwnd, &point) == FALSE) {
         return false;
@@ -190,7 +190,13 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) noexcept {
                      static_cast<long>(now.x), static_cast<long>(now.y));
         return false;
     }
-    return true;
+    // The pointer is where it was asked, but another window may still be over it (the runner has
+    // others). The click goes to the window under the pointer, so wait for it to be ours, by
+    // event and not by time; the cause is reported on the timeout.
+    return wait_until(
+        [&] { return ::WindowFromPoint(point) == hwnd; },
+        "win32_mouse_sendinput_test: the window under the pointer is not the one that gets the "
+        "event within 5 s (another window stays over it)");
 }
 
 // The two windows, the route and the live step.
@@ -229,8 +235,12 @@ struct fixture {
     fixture &operator=(fixture &&) = delete;
 
     // Shown, but not asked for the foreground: the window is inactive when the click arrives.
+    // The window that gets the mouse is put topmost, so another window of the runner cannot stay
+    // over it; SWP_NOACTIVATE keeps the focus where the test puts it.
     bool show_inactive(win32_window_adapter &target) {
         static_cast<void>(::ShowWindow(target.native_handle(), SW_SHOWNOACTIVATE));
+        static_cast<void>(::SetWindowPos(target.native_handle(), HWND_TOPMOST, 0, 0, 0, 0,
+                                         SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE));
         return target.native_handle() != nullptr;
     }
 

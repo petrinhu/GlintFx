@@ -535,10 +535,31 @@ function(glintfx_pkgconfig_percent_encode value_var)
     set(${value_var} "${_glintfx_value}" PARENT_SCOPE)
 endfunction()
 
+# The install directory as data inside a .pc value: every character either
+# parser, or a shell-style split, would read as syntax becomes its percent
+# code. "%" goes first, so the codes never encode each other.
+function(glintfx_pkgconfig_percent_encode_path path_var)
+    string(REPLACE "%" "%25" _glintfx_path "${${path_var}}")
+    string(REPLACE "#" "%23" _glintfx_path "${_glintfx_path}")
+    string(REPLACE "$" "%24" _glintfx_path "${_glintfx_path}")
+    string(REPLACE " " "%20" _glintfx_path "${_glintfx_path}")
+    string(REPLACE "\t" "%09" _glintfx_path "${_glintfx_path}")
+    string(REPLACE "\"" "%22" _glintfx_path "${_glintfx_path}")
+    string(REPLACE "'" "%27" _glintfx_path "${_glintfx_path}")
+    string(REPLACE "\\" "%5C" _glintfx_path "${_glintfx_path}")
+    set(${path_var} "${_glintfx_path}" PARENT_SCOPE)
+endfunction()
+
 # Reverses glintfx_pkgconfig_percent_encode() in one list
 # cmake_pkg_config() handed back: "%23" first, then "%25".
 function(glintfx_pkgconfig_percent_decode list_var)
     string(REPLACE "%23" "#" _glintfx_decoded "${${list_var}}")
+    string(REPLACE "%24" "$" _glintfx_decoded "${_glintfx_decoded}")
+    string(REPLACE "%20" " " _glintfx_decoded "${_glintfx_decoded}")
+    string(REPLACE "%09" "\t" _glintfx_decoded "${_glintfx_decoded}")
+    string(REPLACE "%22" "\"" _glintfx_decoded "${_glintfx_decoded}")
+    string(REPLACE "%27" "'" _glintfx_decoded "${_glintfx_decoded}")
+    string(REPLACE "%5C" "\\" _glintfx_decoded "${_glintfx_decoded}")
     string(REPLACE "%25" "%" _glintfx_decoded "${_glintfx_decoded}")
     set(${list_var} "${_glintfx_decoded}" PARENT_SCOPE)
 endfunction()
@@ -570,7 +591,9 @@ function(glintfx_pkgconfig_refuse_undeclared_reference pc_file name value_var se
     foreach(_glintfx_reference IN LISTS _glintfx_references)
         string(REGEX REPLACE "^\\$\\{(.*)\\}$" "\\1" _glintfx_referenced "${_glintfx_reference}")
         list(FIND _glintfx_seen "=${_glintfx_referenced}" _glintfx_found_at)
-        if(_glintfx_found_at EQUAL -1 AND NOT _glintfx_referenced STREQUAL "pc_sysrootdir")
+        if(_glintfx_found_at EQUAL -1
+           AND NOT _glintfx_referenced STREQUAL "pc_sysrootdir"
+           AND NOT _glintfx_referenced STREQUAL "pcfiledir")
             message(FATAL_ERROR
                 "glintfx: glintfx.pc gives the variable '${name}' a "
                 "reference to '${_glintfx_referenced}', which no earlier "
@@ -699,9 +722,10 @@ endfunction()
 # write hazard to guard against here.
 function(glintfx_pkgconfig_prepare_native_input pc_file out_scratch_file)
     file(READ "${pc_file}" _glintfx_pc_text)
+    glintfx_pkgconfig_canonicalize_declarations("${pc_file}" _glintfx_pc_text)
     cmake_path(GET pc_file PARENT_PATH _glintfx_pcfiledir)
+    glintfx_pkgconfig_percent_encode_path(_glintfx_pcfiledir)
     string(REPLACE "\${pcfiledir}" "${_glintfx_pcfiledir}" _glintfx_pc_text_substituted "${_glintfx_pc_text}")
-    glintfx_pkgconfig_canonicalize_declarations("${pc_file}" _glintfx_pc_text_substituted)
 
     set(_glintfx_scratch_dir "@GLINTFX_VALIDATE_SCRATCH_DIR@")
     file(MAKE_DIRECTORY "${_glintfx_scratch_dir}")

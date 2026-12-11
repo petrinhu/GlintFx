@@ -149,6 +149,8 @@
 #      REJECTED by glintfx's own check (RED, CMAKE45-PC-FIX1).
 #  27. run_sysroot_environment_ignored_scenario - PKG_CONFIG_SYSROOT_DIR
 #      in the environment does not change the content check (GREEN).
+#  28. run_special_characters_in_pcfiledir_scenario - an install
+#      directory named with "#", a blank, "$", "%" and "'" (GREEN).
 #
 # What this script does NOT test, declared (GODS_LAWS.md GL-27):
 # component-scoped installs (`cmake --install --component X`) and
@@ -235,7 +237,7 @@ SCRIPT_NAME = "check_pkgconfig_validate.py"
 # real_main()'s own scenario-floor summary at the end): a mismatch
 # between this constant and how many actually ran is a broken floor,
 # never a detail to shrug off.
-SCENARIO_COUNT = 27
+SCENARIO_COUNT = 28
 
 # See this file's own header, "LIBRARY_ARTIFACT_PATTERNS" - DUPLICATED,
 # not imported, from cmake/GlintfxPkgConfigValidateInstalled.cmake.in's
@@ -1948,6 +1950,23 @@ def run_sysroot_environment_ignored_scenario(build_dir, scratch, real_libdir):
     print("ok: sysroot environment - PKG_CONFIG_SYSROOT_DIR does not change the content check.")
 
 
+def run_special_characters_in_pcfiledir_scenario(build_dir, scratch, real_libdir):
+    # The directory that replaces "${pcfiledir}" is data, never .pc syntax.
+    fixture_prefix = write_pc_fixture(
+        scratch, "pcfiledir a#b c$d%23e'f", real_libdir,
+        basic_pc_text(real_libdir, "special-characters-in-pcfiledir"),
+    )
+    output = run_validator_content_check_only(
+        build_dir, scratch, fixture_prefix,
+        "a healthy install under a directory named with '#', a blank, '$', '%' and a quote was refused.",
+    )
+    must_contain(
+        output, "1 -I flag(s) and 1 -L flag(s) all resolve to real, populated directories",
+        on_fail="the special-characters fixture did not resolve exactly one -I and one -L flag.",
+    )
+    print("ok: special characters in pcfiledir - the install directory is read as data.")
+
+
 # --- scenario 17 -------------------------------------------------------
 
 
@@ -2651,6 +2670,8 @@ def real_main(args):
         record(26, "undeclared-reference-rejected")
         run_sysroot_environment_ignored_scenario(build_dir, scratch, real_libdir)
         record(27, "sysroot-environment-ignored")
+        run_special_characters_in_pcfiledir_scenario(build_dir, scratch, real_libdir)
+        record(28, "special-characters-in-pcfiledir")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

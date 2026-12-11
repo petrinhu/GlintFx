@@ -26,7 +26,7 @@ class wayland_display_adapter;
 
 class seat_input {
   public:
-    explicit seat_input(input_fact_sink sink) noexcept;
+    explicit seat_input(const input_fact_sink &sink) noexcept;
     // Same, with the table's memory probe: add_window answers false when the probe refuses the
     // growth. The probe is the test seam for memory refusal (ordem section 5).
     seat_input(input_fact_sink sink, input_target_table::reserve_probe probe,

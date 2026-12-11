@@ -16,7 +16,7 @@ std::uintptr_t key_of(const wl_surface *surface) noexcept {
 
 } // namespace
 
-seat_input::seat_input(input_fact_sink sink) noexcept : seat_input(sink, nullptr, nullptr) {}
+seat_input::seat_input(const input_fact_sink &sink) noexcept : seat_input(sink, nullptr, nullptr) {}
 
 seat_input::seat_input(input_fact_sink sink, input_target_table::reserve_probe probe,
                        void *probe_context) noexcept

@@ -120,6 +120,9 @@ GLINTFX_TEST(the_first_enter_after_open_cursor_sets_a_cursor) {
     wl_display_roundtrip(display.native_display()); // the surface of the arrow exists now
     session.send_pointer_enter(77);
     wl_display_roundtrip(display.native_display());
+    // The set_cursor request is written during the roundtrip above, after its flush: a third
+    // roundtrip sends it to the fake compositor before the count is read.
+    wl_display_roundtrip(display.native_display());
 
     // The enter carried serial 77; the seat layer's pointer asked for the arrow with it.
     const auto seen = session.counts();

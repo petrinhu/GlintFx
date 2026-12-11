@@ -151,6 +151,8 @@
 #      in the environment does not change the content check (GREEN).
 #  28. run_special_characters_in_pcfiledir_scenario - an install
 #      directory named with "#", a blank, "$", "%" and "'" (GREEN).
+#  29. run_trailing_backslash_rejected_scenario - a value ending in a
+#      lone backslash is REJECTED by glintfx's own check (RED).
 #
 # What this script does NOT test, declared (GODS_LAWS.md GL-27):
 # component-scoped installs (`cmake --install --component X`) and
@@ -237,7 +239,7 @@ SCRIPT_NAME = "check_pkgconfig_validate.py"
 # real_main()'s own scenario-floor summary at the end): a mismatch
 # between this constant and how many actually ran is a broken floor,
 # never a detail to shrug off.
-SCENARIO_COUNT = 28
+SCENARIO_COUNT = 29
 
 # See this file's own header, "LIBRARY_ARTIFACT_PATTERNS" - DUPLICATED,
 # not imported, from cmake/GlintfxPkgConfigValidateInstalled.cmake.in's
@@ -1967,6 +1969,20 @@ def run_special_characters_in_pcfiledir_scenario(build_dir, scratch, real_libdir
     print("ok: special characters in pcfiledir - the install directory is read as data.")
 
 
+def run_trailing_backslash_rejected_scenario(build_dir, scratch, real_libdir):
+    # Real pkgconf drops the whole Libs: field over this; the check used to pass.
+    fixture_prefix = write_pc_fixture(
+        scratch, "trailing-backslash", real_libdir,
+        basic_pc_text(real_libdir, "trailing-backslash", libdir_suffix="\\ # a backslash before the comment"),
+    )
+    expect_refused_by_glintfx(
+        build_dir, fixture_prefix,
+        "glintfx.pc ends the value of 'libdir' in a lone backslash",
+        "a value that ends in a backslash before its comment",
+    )
+    print("ok: trailing-backslash RED - a value ending in a lone backslash is REFUSED by glintfx's own check.")
+
+
 # --- scenario 17 -------------------------------------------------------
 
 
@@ -2672,6 +2688,8 @@ def real_main(args):
         record(27, "sysroot-environment-ignored")
         run_special_characters_in_pcfiledir_scenario(build_dir, scratch, real_libdir)
         record(28, "special-characters-in-pcfiledir")
+        run_trailing_backslash_rejected_scenario(build_dir, scratch, real_libdir)
+        record(29, "trailing-backslash-rejected")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

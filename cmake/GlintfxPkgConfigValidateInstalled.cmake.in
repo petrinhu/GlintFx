@@ -81,7 +81,9 @@
 #   - "${pcfiledir}" - pkg-config's own built-in for "the directory
 #     this .pc file is actually in", which glintfx.pc.in's whole
 #     relocatable-prefix design depends on ("prefix=${pcfiledir}/../..")
-#     - is NOT a variable cmake_pkg_config() resolves on its own.
+#     - is NOT a variable cmake_pkg_config() resolves on its own up to
+#     CMake 4.4 (from 4.5.0 on it does: upstream commit 38fa645e73,
+#     issue #27652; glintfx substitutes it on every version all the same).
 #     MEASURED, twice, two different ways (an absolute PC_FILE argument
 #     and a PC_LIBDIR-searched package name): "${pcfiledir}" is silent-
 #     empty under the default STRICTNESS PERMISSIVE, and a hard
@@ -91,8 +93,8 @@
 #     entry naming this gap explicitly (GL-42) and found none; the CMake
 #     documentation for cmake_pkg_config() (fetched 27/08/2026) never
 #     mentions "pcfiledir" at all, in either direction. Confirmed as a
-#     genuine, present-day gap in this version of the native
-#     mechanism, not a usage mistake on this file's part.
+#     genuine gap of the native mechanism in CMake 4.1 to 4.4, not a
+#     usage mistake on this file's part.
 #
 #     THE FIX, and one of the TWO hand-written text operations this
 #     file performs (the other one, needed from CMake 4.5.0 on, is
@@ -434,12 +436,12 @@ endfunction()
 # never resolve a value: reading the file is still cmake_pkg_config()'s
 # job (ESCOPO.md, decision 7).
 #
-# DECLARED, NOT HANDLED (TODO.md INBOX, CMAKE45-PC-FIX1): quotes and
-# backslashes inside Cflags:/Libs: (4.5 splits them the way a shell
-# does, 4.1-4.4 by blanks only - not measured); a value that ends in a
-# backslash once its comment and blanks are gone; a field name repeated
-# in another letter case; a "#", "$" or blank inside the real directory
-# that replaces "${pcfiledir}".
+# DECLARED, NOT HANDLED: quotes and backslashes inside Cflags:/Libs:
+# (4.5 splits them the way a shell does, 4.1-4.4 by blanks only); a field
+# name repeated in another letter case; a "LIBS:" on its own, which no
+# CMake version reads as "Libs:"; and a ";", "[", "]", "*" or "?" inside
+# the install directory, which CMake lists and file(GLOB) read as syntax
+# (not measured).
 
 # The grammar of a declaration line, kept in ONE place: CMAKE_MATCH_1 is
 # the name, CMAKE_MATCH_2 the separator ("=" variable, ":" field) and
@@ -525,7 +527,7 @@ endfunction()
 # escaped "\#" becomes "%23". Both parsers read "%", digits and letters
 # literally, so the value reaches cmake_pkg_config() intact on every
 # version, and glintfx_pkgconfig_percent_decode() reverses it exactly
-# (each "%" of the encoded text starts one of the two codes, so no
+# (each "%" of the encoded text starts one of the codes, so no
 # packager's own text is ever mistaken for one). After the comment is
 # gone, every "#" left in a value is escaped, so a plain string(REPLACE)
 # of "\#" is exact.
@@ -550,8 +552,9 @@ function(glintfx_pkgconfig_percent_encode_path path_var)
     set(${path_var} "${_glintfx_path}" PARENT_SCOPE)
 endfunction()
 
-# Reverses glintfx_pkgconfig_percent_encode() in one list
-# cmake_pkg_config() handed back: "%23" first, then "%25".
+# Reverses glintfx_pkgconfig_percent_encode() and
+# glintfx_pkgconfig_percent_encode_path() in one list cmake_pkg_config()
+# handed back: every other code first, "%25" last.
 function(glintfx_pkgconfig_percent_decode list_var)
     string(REPLACE "%23" "#" _glintfx_decoded "${${list_var}}")
     string(REPLACE "%24" "$" _glintfx_decoded "${_glintfx_decoded}")
@@ -564,6 +567,22 @@ function(glintfx_pkgconfig_percent_decode list_var)
     set(${list_var} "${_glintfx_decoded}" PARENT_SCOPE)
 endfunction()
 
+# An odd run of backslashes at the end of a value escapes nothing: written
+# back as it is, it would glue the next line onto this one.
+function(glintfx_pkgconfig_refuse_trailing_backslash pc_file name value_var)
+    if("${${value_var}}" MATCHES "^([^\\\\]|\\\\.)*\\\\$")
+        message(FATAL_ERROR
+            "glintfx: glintfx.pc ends the value of '${name}' in a lone "
+            "backslash (pc file: '${pc_file}'). Real pkgconf drops the "
+            "whole field that uses such a value; glintfx refuses it on "
+            "every CMake version. Remove the backslash, or skip this "
+            "check with GLINTFX_SKIP_PKGCONFIG_VALIDATION=1 in the "
+            "environment of this `cmake --install` invocation, then "
+            "verify the install by hand."
+        )
+    endif()
+endfunction()
+
 # The value as both parsers must see it: its unescaped "#" comment
 # dropped, its blanks trimmed on both sides (as pkg-config trims them),
 # a lone "$" refused, then percent-encoded.
@@ -573,6 +592,7 @@ function(glintfx_pkgconfig_canonical_value pc_file name value_var)
         set(_glintfx_value "${CMAKE_MATCH_1}")
     endif()
     string(STRIP "${_glintfx_value}" _glintfx_value)
+    glintfx_pkgconfig_refuse_trailing_backslash("${pc_file}" "${name}" _glintfx_value)
     glintfx_pkgconfig_refuse_lone_dollar("${pc_file}" "${name}" _glintfx_value)
     glintfx_pkgconfig_percent_encode(_glintfx_value)
     set(${value_var} "${_glintfx_value}" PARENT_SCOPE)
@@ -658,7 +678,8 @@ function(glintfx_pkgconfig_canonical_declaration pc_file line_var seen_var)
     set(${seen_var} "${_glintfx_seen}" PARENT_SCOPE)
 endfunction()
 
-# The whole stage, over the pcfiledir-substituted scratch text: every
+# The whole stage, over the scratch text, before "${pcfiledir}" is
+# substituted in it (that comes last, as percent-encoded data): every
 # logical line comes out as a canonical declaration or as an empty line
 # (a blank line, a comment), or the file is refused. The summary line it
 # prints only when it finishes is what tells, in the output, that no
@@ -709,10 +730,11 @@ endfunction()
 # @GLINTFX_VALIDATE_SCRATCH_DIR@ (a build-tree location, never the
 # packager's own install tree) and replaces every literal
 # "${pcfiledir}" token with pc_file's own, already-absolute
-# PARENT_PATH - a single, exact-substring string(REPLACE ...), not a
-# parser: no "${...}" is evaluated - and then hands the text to
-# glintfx_pkgconfig_canonicalize_declarations() (see its own comment)
-# before writing it. cmake_pkg_config(EXTRACT ...) below resolves the
+# PARENT_PATH, percent-encoded - a single, exact-substring
+# string(REPLACE ...), not a parser: no "${...}" is evaluated. The text
+# goes through glintfx_pkgconfig_canonicalize_declarations() (see its own
+# comment) BEFORE that replacement, so a "#" in the directory is never
+# taken for a comment. cmake_pkg_config(EXTRACT ...) below resolves the
 # result, natively.
 #
 # One scratch file per validation run is enough - this file's own

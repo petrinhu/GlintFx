@@ -13847,15 +13847,15 @@ Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CT
 - **Custo de reverter:** baixo. É comportamento interno do adaptador; a API pública não muda.
 - **Fonte:** `.trabalho/w9b/ordem-pump-drain.md`; `.trabalho/w9/input-api-review/segundo-leitor.md`, seção 3(e); commit `6967746e`.
 
-### D-WP1-0439 - QUEDA-MOTIVO: o motivo da queda da conexão não se perde na escrita (decisão do main, com o desenho do CTO)
+### D-WP1-0439 - QUEDA-MOTIVO: a queda da conexão na escrita sai com o motivo certo (decisão do main, com o desenho do CTO)
 
 - **Quem decidiu:** o main, em 10/12/2026, 15:46, com o desenho de correção do CTO (15:47). Não é decisão do líder.
-- **Escolha:** segunda fatia do ramo `w9b-pump-drain`, antes da 0.14. Quando `wl_display_flush()` falha com erro diferente de `EAGAIN`, a biblioteca não cancela a leitura: segue para a leitura, que acha o motivo real do servidor. `EPIPE` na escrita não marca a conexão como morta, e a queda nunca vira sucesso.
-- **Por que:** FATO, lido e medido. Hoje `flush_with_retry()` (`src/platform/wayland/display_adapter.cpp`, 267 a 272) e o gêmeo `poll_and_dispatch_with_budget()` (`src/platform/wayland/egl_context_adapter.cpp`, 307 a 312) desistem sem ler, e o erro sai com código 0 e sem nome de interface. Seguindo para a leitura, sai `EPROTO` com a interface, ou `EPIPE` se o servidor só fecha. `include/glintfx/platform/gl/context.hpp` promete o motivo no erro.
-- **Onde se aplica:** os dois arquivos acima, o arquivo que guarda a regra "este erro ainda permite ler?" (um lugar só, usado pelos dois) e `incoming_poll_wiring_test.cpp`. Cabeçalho público, não.
+- **Escolha:** segunda fatia do ramo `w9b-pump-drain`, antes da 0.14. Só dois casos deixam a leitura decidir: uma escrita que falha com `EPIPE`, e uma espera de escrita que acha a conexão quebrada (`poll_failed`). Nos dois, a biblioteca não cancela a leitura e não marca a conexão como morta; é a leitura que diz o motivo, e a queda nunca vira sucesso. Qualquer outro erro de escrita continua encerrando a conexão como antes. A regra mora numa função só, em `flush_retry_policy.cpp` (`flush_errno_lets_read_decide` e `flush_wait_lets_read_decide`), usada pelo adaptador e pelo gêmeo do EGL. O commit `5da2435e` tirou `flush_write_wait_is_fatal`, que ficou sem uso depois dessa correção, junto com o ramo morto de `display_adapter.cpp`.
+- **Por que:** FATO, lido e medido. Antes, a escrita com `EPIPE` e a espera que achava a conexão quebrada cancelavam a leitura. O motivo que o servidor mandou antes de fechar (um erro de protocolo) ficava no socket sem ser lido, e o erro saía com código 0 e sem nome de interface. Seguindo para a leitura, sai `EPROTO` com a interface, ou `EPIPE` se o servidor só fecha. `include/glintfx/platform/gl/context.hpp` promete o motivo no erro.
+- **Onde se aplica:** `display_adapter.cpp`, `egl_context_adapter.cpp` e `flush_retry_policy.cpp`, mais os testes `flush_retry_policy_test.cpp` e `incoming_poll_wiring_test.cpp`. Cabeçalho público, não.
 - **Porta de mão única:** não.
 - **Custo de reverter:** baixo, interno.
-- **Fonte:** `.trabalho/w9b/ordem-queda-motivo.md`; commits `cdca44cc` e `5da2435e`.
+- **Fonte:** `.trabalho/w9b/ordem-queda-motivo.md`; commits `cdca44cc` (a correção) e `5da2435e` (a função sem uso que saiu).
 
 ### D-WP1-0440 - `mouse_exited` no lugar de `mouse_left` no tipo público de evento (decisão técnica do CTO, segundo leitor da API)
 

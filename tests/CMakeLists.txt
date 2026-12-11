@@ -9193,7 +9193,7 @@ if(UNIX)
     add_test(
         NAME run_example_capture_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 30 controles OK"
+            "-DEXPECT_LINE=selftest: 32 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/run_example_capture.sh" --selftest
     )

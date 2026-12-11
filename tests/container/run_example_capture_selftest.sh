@@ -170,7 +170,8 @@ selftest_table_probe_files_hold_their_counts() {
         done
     done
     echo "selftest: arquivos de sonda da tabela encontrados=$found conferidos=$matched" >&2
-    [ "$found" -eq 5 ] && [ "$matched" -eq 5 ]
+    # 6 files: first_window has two probe sets (estaticas and frames30), and each other example has one, walk included.
+    [ "$found" -eq 6 ] && [ "$matched" -eq 6 ]
 }
 
 # -- the example's command, through the REAL exec_fixture.sh and timeout -----------------------------------------------

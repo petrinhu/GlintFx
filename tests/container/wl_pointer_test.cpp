@@ -31,7 +31,6 @@
 
 #include "checked_stdio.hpp"
 #include "fake_input_injector.hpp"
-#include "platform/input/input_event.hpp"
 #include "platform/input/input_fact.hpp"
 #include "platform/input/input_step.hpp"
 #include "platform/input/seat_capabilities.hpp"
@@ -44,6 +43,7 @@
 #include "platform/window/window_state.hpp"
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
+#include <glintfx/platform/input/input_event.hpp>
 
 namespace {
 

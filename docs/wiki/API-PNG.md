@@ -358,7 +358,7 @@ past the image is never decompressed.
 - On Windows, in a Debug build that uses Microsoft's own C++ library with its
   iterator debugging on (the default of its Debug configuration): a refusal
   that runs out of memory while it builds its details can end the process.
-  It is a known defect of this library, the same for every refusal that
+  It is a known defect of glintfx, the same for every refusal that
   carries details.
 
 ## Related

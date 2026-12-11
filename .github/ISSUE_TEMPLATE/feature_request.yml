@@ -25,4 +25,4 @@ body:
     id: today
     attributes:
       label: How do you do it today?
-      description: For example, with your own code or with another library.
+      description: For example, with your own code, or with another library or framework.

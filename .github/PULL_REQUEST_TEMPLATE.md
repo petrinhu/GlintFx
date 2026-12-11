@@ -12,5 +12,5 @@
 
 - [ ] A test fails without this change and passes with it, or the behavior does not change.
 - [ ] There is no new dependency, no X11 and no code copied from another project.
-- [ ] `CHANGELOG.md` has a line under `[Unreleased]`, if a user of the library will notice the change.
+- [ ] `CHANGELOG.md` has a line under `[Unreleased]`, if a user of glintfx will notice the change.
 - [ ] I agree to publish this change under AGPL-3.0-or-later.

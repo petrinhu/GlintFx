@@ -1,11 +1,12 @@
 # API reference: Main Loop
 
-The **main loop** is the piece every consumer of glintfx organizes their own
-frame around: it pumps the operating system's events, measures how much
-time really passed, tells you whether this tick should draw, presents at
-whatever cadence the display can sustain, honors a frame-rate cap if you
-asked for one, and sleeps instead of spinning the CPU while the window is
-not visible. Same public API on Linux and Windows.
+The **main loop** is the piece that makes glintfx a framework: your
+program hands it control with `run()`, and from then on it runs the
+program's frames and calls your code. It pumps the operating system's
+events, measures how much time really passed, tells you whether this tick
+should draw, presents at whatever cadence the display can sustain, honors
+a frame-rate cap if you asked for one, and sleeps instead of spinning the
+CPU while the window is not visible. Same public API on Linux and Windows.
 
 **If you pinned a version older than `v0.6.1.0`:** from `v0.4.0.0` through `v0.6.0.0`, on Linux (Wayland), a window driven by this loop shows its first frame and then never shows another one. Windows was not affected. `v0.6.1.0` fixes it and changes nothing else; see the `[0.6.1.0]` section of [`CHANGELOG.md`](https://github.com/petrinhu/GlintFx/blob/main/CHANGELOG.md), and [Pinning a Version](Pinning-a-Version) for how to move to it.
 
@@ -16,14 +17,13 @@ opened over an already-open display, window and graphics context, and every
 fallible call below returns the same `gltfx_rslt<T>` those pages already
 explain.
 
-## Two ways to use it
+## How to use it
 
 [`loop.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/platform/loop/loop.hpp):
 
-| Style | How |
-|---|---|
-| **Let the loop drive** | Hand `run()` a small table of callbacks (below); it calls them itself, once per tick, until the window is asked to close or your own code says to stop. This is the shortest path for a program whose "loop" is the whole program. |
-| **Drive it yourself** | Call `step()` to get one tick, then decide yourself whether to draw and call `present()`. Every guarantee below still applies; useful when you already have your own loop shape to fit into (an existing game engine embedding glintfx, for instance). |
+**The usual way: `run()`.** Hand `run()` a small table of callbacks (below). It calls them itself, once per tick, until the window is asked to close or your own code says to stop. This is how a glintfx program normally runs, and the rest of this wiki teaches it.
+
+**The advanced way: `step()` and `present()`.** Call `step()` to get one tick, then decide yourself whether to draw, and call `present()`. Every guarantee below still applies. Use this only when your program already has its own main loop that glintfx has to fit into, such as an existing game engine that embeds glintfx. It does not change what glintfx is: the [README](https://github.com/petrinhu/GlintFx#glintfx-is-a-framework-not-a-library) explains why.
 
 ## Opening a loop
 
@@ -96,8 +96,8 @@ wins.
 ## What this page does not cover, stated so it is not assumed
 
 - **No keyboard, mouse or gamepad input.** `on_event` above exists in the
-  struct's layout already, but `run()` refuses it if you fill it in - this
-  library does not yet promise to ever call it.
+  struct's layout already, but `run()` refuses it if you fill it in - glintfx
+  does not yet promise to ever call it.
 - **No automatic fixed-step simulation.** `elapsed` above is fine for
   animation or logic with no physics; anything that needs a fixed step runs
   through [`core/fixed_step.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/fixed_step.hpp)'s

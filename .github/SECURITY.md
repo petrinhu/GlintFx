@@ -33,7 +33,7 @@ The project does not promise a response time.
 ## What counts as a security problem
 
 glintfx reads data that can come from someone else, such as a PNG file. A
-damaged or hostile file must end in a refusal. It must never make the library
+damaged or hostile file must end in a refusal. It must never make glintfx
 crash, read outside the file or write outside the memory that your program gave
 it. If you find a file that does, report it with the private form.
 

@@ -42,7 +42,7 @@ GLINTFX_TEST(the_window_attaches_through_the_display_and_detaches) {
     config.shm = true;
     config.xdg = true;
     config.seat = true;
-    glintfx_test::fake_session session(config);
+    const glintfx_test::fake_session session(config);
     GLINTFX_CHECK(session.ready());
     glintfx::display_impl display{};
     GLINTFX_CHECK(!display.connection.open().has_error());
@@ -58,6 +58,7 @@ GLINTFX_TEST(the_window_attaches_through_the_display_and_detaches) {
 namespace {
 
 // The roster calls this to close the window's step; the same thing the window facade gives it.
+// NOLINTNEXTLINE(misc-const-correctness) reason: the callback type is void *.
 void close_window_input(void *context, gltfx_time_point now) noexcept {
     static_cast<glintfx::platform::selected_window_input *>(context)->close_step(now);
 }
@@ -74,7 +75,7 @@ GLINTFX_TEST(a_click_after_the_detach_is_not_listed) {
     config.shm = true;
     config.xdg = true;
     config.seat = true;
-    glintfx_test::fake_session session(config);
+    const glintfx_test::fake_session session(config);
     GLINTFX_CHECK(session.ready());
     glintfx::display_impl display{};
     GLINTFX_CHECK(!display.connection.open().has_error());

@@ -71,6 +71,7 @@
 | [GL-44](#gl-44) | um C-level vai decidir, com dúvida, algo que sobe ao líder | Buscar na web o que o mercado usa e juntar o achado antes de responder; a escolha de rotina vira uma linha |
 | [GL-45](#gl-45) | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | Oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
 | [GL-46](#gl-46) | chega a esta sessão uma mensagem da sessão `claude_configs` | Seguir o que ela pedir sobre a divisão da máquina; o que mexe em lei, produto, publicação ou permissão volta ao líder |
+| [GL-47](#gl-47) | um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste | Confirmar a causa pelo log e repetir só os jobs que falharam, com `gh run rerun --failed <id>`; falha de teste não se repete |
 
 ---
 

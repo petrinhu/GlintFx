@@ -31,7 +31,7 @@ bool attach_window_input(glintfx::display_impl &display, selected_window_adapter
 }
 
 void detach_window_input(glintfx::display_impl &display,
-                         selected_window_adapter &adapter) noexcept {
+                         const selected_window_adapter &adapter) noexcept {
     detach_window_input(display.backend.input(), adapter);
 }
 

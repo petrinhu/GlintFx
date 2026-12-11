@@ -35,7 +35,7 @@ void input_step_roster::close_each_without_loop(input_step_member *skip,
     // clears that member's links, so reading them after the call would stop the walk early.
     const input_step_member *node = m_head;
     while (node != nullptr) {
-        input_step_member *following = node->next;
+        const input_step_member *following = node->next;
         if (node != skip && node->open_loops == 0) {
             node->close(node->context, now);
         }

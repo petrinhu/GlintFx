@@ -32,9 +32,9 @@ namespace win = win32_input;
 // common cases has a scan code, so the virtual key is never sent. A key outside this table is
 // refused, never sent as something else.
 struct key_mapping {
-    gltfx_physical_key key;
+    gltfx_physical_key key{};
     WORD scan;
-    bool extended;
+    bool extended{};
 };
 
 constexpr key_mapping k_mappings[] = {

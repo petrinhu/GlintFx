@@ -45,8 +45,8 @@ class window_mouse {
     // notches come from it), the client pixel, and the time the message was read.
     struct mouse_reading {
         const win32_window_message &message;
-        gltfx_vec2_screen pixel;
-        gltfx_time_point now;
+        gltfx_vec2_screen pixel{};
+        gltfx_time_point now{};
     };
     void deliver(input_fact_kind kind, gltfx_mouse_button button,
                  const mouse_reading &reading) noexcept;

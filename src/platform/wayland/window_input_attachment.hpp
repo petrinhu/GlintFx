@@ -33,7 +33,7 @@ make_window_input(const selected_window_adapter &adapter) noexcept;
 struct window_attachment {
     selected_window_adapter &adapter;
     selected_window_input &input;
-    std::uint32_t id;
+    std::uint32_t id{};
 };
 
 // Links the window to the seat under the attachment's id (the roster id) and gives it the repeat

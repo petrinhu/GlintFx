@@ -140,6 +140,30 @@ class gltfx_display {
     // display server, safe to call every frame unconditionally. See
     // this header's own "pump_events() IS THE ONE THING" paragraph
     // above for why this is on gltfx_display's v1 surface at all.
+    // Each call that succeeds also closes the input step of every window of this display that has
+    // no open gltfx_loop: read gltfx_window::input() after each call. A window with an open loop is
+    // not touched: its step closes in that loop's own step() (platform/input/input.hpp, WHEN THE
+    // ANSWERS CHANGE). On Windows this call may not return while the user moves or resizes a
+    // window, or has the menu of one open (P1, platform/loop/loop.hpp).
+    // Proved by: input_step_roster_test and input_parity_test (two windows, one step per pump).
+    //
+    // WHILE YOU LOAD, or do any other long work on this thread, go on calling it, about as often as
+    // you would draw a frame: between two files, for example. A program that reads nothing for some
+    // seconds is shown as not responding on Windows. On Linux the compositor can close its
+    // connection: with a fast mouse, a fraction of a second can be enough.
+    // With a loop open, every event waits for the next step() and comes once. That step brings what
+    // the user pressed meanwhile too: skip its input if it should not count. Without a loop, each
+    // call replaces the input of the one before.
+    // Proved by: input_event_sequence_test (what arrives between two closes) and
+    // input_step_roster_test (a pump leaves a window with an open loop alone).
+    //
+    // WHEN IT FAILS on an open display, the connection is gone, and the windows with it. On Linux
+    // that happens when the compositor ends, or closes the connection of a program that read
+    // nothing for too long. From then on every call fails at once, and step() and run() fail too:
+    // leave your loop. Do not count on is_open(): it may still answer true. Your program goes on
+    // running, so you can still save.
+    // Proved by: `fatal_error_smoke` (the compositor ends, and reading keeps failing) and
+    // `pump_error_returns_unchanged_before_on_frame` (that failure ends run()).
     [[nodiscard]] GLINTFX_API gltfx_rslt<void> pump_events() noexcept;
 
   private:

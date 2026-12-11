@@ -179,6 +179,9 @@
 #include <glintfx/platform/gl/context.hpp>
 #include <glintfx/platform/gl/gfx_option.hpp>
 #include <glintfx/platform/gl/gpu.hpp>
+#include <glintfx/platform/input/input.hpp>
+#include <glintfx/platform/input/input_event.hpp>
+#include <glintfx/platform/input/physical_key.hpp>
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/loop/loop_bind.hpp>
 #include <glintfx/platform/loop/loop_context_mark.hpp>
@@ -774,4 +777,22 @@ GLINTFX_TEST(gfx_option_header_survives_hostile_system_headers) {
     constexpr glintfx::gltfx_gfx_option_entry entry{.id = glintfx::gltfx_gfx_option::vsync,
                                                     .value = 1};
     GLINTFX_CHECK(entry.value == 1);
+}
+
+// The input headers (platform/input/input.hpp, input_event.hpp, physical_key.hpp) survive the same
+// hostile include order. The key name and the held modifiers are call-shaped, so each one is
+// exercised as a real call expression, and gltfx_input's members are named by address (declared,
+// not called: a gltfx_input exists only inside a window, see window_input_facade_test).
+GLINTFX_TEST(input_headers_survive_hostile_system_headers) {
+    const std::string_view name =
+        glintfx::gltfx_physical_key_name(glintfx::gltfx_physical_key::space_key);
+    GLINTFX_CHECK(name == "space_key");
+
+    const glintfx::gltfx_held_modifiers none =
+        glintfx::gltfx_held_modifiers_of(glintfx::gltfx_input_event{});
+    GLINTFX_CHECK(!none.shift && !none.control && !none.alt && !none.super);
+
+    const auto is_down = &glintfx::gltfx_input::key_is_down;
+    const auto count = &glintfx::gltfx_input::mouse_button_count;
+    GLINTFX_CHECK(is_down != nullptr && count != nullptr);
 }

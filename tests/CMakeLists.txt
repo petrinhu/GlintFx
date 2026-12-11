@@ -1341,6 +1341,39 @@ target_include_directories(evdev_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/s
 target_sources(evdev_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
 )
+
+# INPUT-EVENTS commit 5 (c5): the public facade of the input and the window link. The facade test
+# reaches the internal input_impl.hpp, so it compiles the facade source in; the link test does the
+# same for window_input_link. The outside-link test and the header hygiene test use only the
+# installed library. window_input_facade_test opens a real window and is NOT registered here (it
+# needs a compositor: it belongs to tests/container).
+glintfx_add_test(input_facade_test)
+target_include_directories(input_facade_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_facade_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+)
+target_compile_definitions(input_facade_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+glintfx_add_test(window_input_link_test)
+target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(window_input_link_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+)
+
+glintfx_add_test(input_api_links_from_outside_test)
 glintfx_add_test(scan_code_key_usage_test)
 target_include_directories(scan_code_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(scan_code_key_usage_test PRIVATE

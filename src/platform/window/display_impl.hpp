@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "platform/input/input_step_roster.hpp"
 #include "platform/port/display_connection.hpp"
 
 #if defined(_WIN32)
 #include "platform/win32/selected_display_adapter.hpp"
 #else
-#include "platform/input/input_step_roster.hpp"
 #include "platform/wayland/display_backend.hpp"
 #include "platform/wayland/selected_display_adapter.hpp"
 #include "platform/wayland/window_fact_delivery.hpp"
@@ -53,13 +53,14 @@ namespace glintfx {
 
 struct display_impl {
     platform::display_connection<platform::selected_display_adapter> connection;
+    input_step_roster roster;
 };
 
 #else
 
 // Declaration order is the open order, and the reverse is the teardown: the backend (which closes
-// the seat and the shell) goes first, then delivery, then the roster, then the connection. The
-// roster is the window system's list of input steps; delivery carries each seat fact to its window.
+// the seat and the shell) goes first, then delivery, then the roster, then the connection. Same
+// shape as the Wayland half of commit 4 (c4-wayland/src/platform/window/display_impl.hpp).
 struct display_impl {
     platform::display_connection<platform::selected_display_adapter> connection;
     input_step_roster roster;

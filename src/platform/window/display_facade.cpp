@@ -75,6 +75,16 @@ gltfx_rslt<gltfx_display> gltfx_display::open() noexcept {
     }
 
 #if !defined(_WIN32)
+    // WL-WINDOW-HANDLE: gltfx_window::open() (window_facade.cpp) needs
+    // an already-open wayland_shell_adapter to build a window on top of
+    // (window_smoke.cpp's own composition, tests/container/, is the
+    // measured proof this ordering - connection, then shell, then
+    // window - is real) - opened here, once, right after the
+    // connection, so a consumer that never opens a gltfx_window never
+    // even notices the extra Wayland-only step (display_impl.hpp's own
+    // header comment). Torn down before returning on failure, same
+    // "whatever this call already created is destroyed" contract every
+    // open() in this project already documents.
     // The Wayland backend opens the shell (for windows) and the seat (for input) in one step, and
     // hands the seat's facts to delivery. Whatever it already opened is closed on failure.
     if (const gltfx_rslt<void> backend_opened =
@@ -120,7 +130,14 @@ gltfx_rslt<void> gltfx_display::pump_events() noexcept {
     assert(m_impl != nullptr &&
            "gltfx_display::pump_events() called on a moved-from display - the object no longer "
            "owns a connection");
-    return m_impl->connection.adapter().pump_events();
+    const gltfx_rslt<void> pumped = m_impl->connection.adapter().pump_events();
+    if (pumped.has_error()) {
+        return pumped;
+    }
+    // The pump worked: every window of this display with no open loop closes its input step now
+    // (input_step_roster.hpp). A failed pump closes nothing, so the answers stay the last ones.
+    m_impl->roster.close_after_pump(gltfx_now());
+    return pumped;
 }
 
 // display_internal_access::get() - the ONLY definition of this symbol

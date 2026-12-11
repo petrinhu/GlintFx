@@ -31,8 +31,10 @@ GLINTFX_TEST(every_key_has_its_own_enumerator_as_name) {
 }
 
 GLINTFX_TEST(a_value_outside_the_list_is_unknown) {
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: testa recusa.
     GLINTFX_CHECK(gltfx_physical_key_name(static_cast<gltfx_physical_key>(0x01)) ==
                   std::string_view{"unknown"});
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: testa recusa.
     GLINTFX_CHECK(gltfx_physical_key_name(static_cast<gltfx_physical_key>(0xFFFF)) ==
                   std::string_view{"unknown"});
 }

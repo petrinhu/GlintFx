@@ -48,7 +48,9 @@ GLINTFX_TEST(values_outside_the_lists_answer_false_or_zero) {
     input_impl impl{&step, &three_answers};
     const gltfx_input input = input_internal_access::make(&impl);
 
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: testa recusa.
     const auto no_key = static_cast<gltfx_physical_key>(0xFFFF);
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: testa recusa.
     const auto no_button = static_cast<gltfx_mouse_button>(40);
     GLINTFX_CHECK(!input.key_is_down(no_key));
     GLINTFX_CHECK(input.key_presses_this_step(no_key) == 0);

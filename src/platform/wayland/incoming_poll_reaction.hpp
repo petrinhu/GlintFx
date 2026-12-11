@@ -12,7 +12,7 @@
 // connection - the SAME "policy pulled out of the syscall-touching
 // function into its own testable atom" shape this project already uses
 // on the write side (flush_retry_policy.hpp, this same directory:
-// flush_write_wait_is_fatal() decides what a bounded_wait_outcome means,
+// flush_wait_lets_read_decide() decides what a bounded_wait_outcome means,
 // consumed by flush_with_retry() without a wiring test of its own).
 //
 // WHY THIS EXISTS (the C-5 review's own finding, CRITICO-2): before this

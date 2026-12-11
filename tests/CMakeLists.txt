@@ -2754,7 +2754,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -2796,7 +2796,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -2831,7 +2831,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -2903,7 +2903,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -3165,7 +3165,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"

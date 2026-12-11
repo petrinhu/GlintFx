@@ -14,7 +14,7 @@
 # a familia que mais mordeu nesta onda: TRES vezes, em tres arquivos"),
 # and its FOURTH occurrence, on 08/09/2026 (server run 34192811273):
 # flush_retry_policy.cpp (src/platform/wayland/) was born, display_
-# adapter.cpp started calling flush_write_wait_is_fatal() from it, and
+# adapter.cpp started calling flush_wait_lets_read_decide() from it, and
 # every one of this Containerfile's own g++ invocations that already
 # linked display_adapter.cpp kept its OLD file list - the includes gate
 # had nothing to say about it (no header moved, nothing failed to
@@ -799,7 +799,7 @@ def discover_selftest_compiler(cli_compiler, cli_compiler_id):
 
 # Two-file "production layer" (an atom.cpp/.hpp pair, mirroring
 # flush_retry_policy.cpp/.hpp) plus one fixture .cpp that calls into it
-# (mirroring display_adapter.cpp calling flush_write_wait_is_fatal()) -
+# (mirroring display_adapter.cpp calling flush_wait_lets_read_decide()) -
 # the SAME shape as the real defect, kept hermetic (no wayland headers,
 # so this selftest never needs the host's dev packages).
 def _build_base_fixture(scratch, label, include_atom_in_link, compiler, include_sanitize_token=False):

@@ -2795,6 +2795,15 @@ target_sources(loop_engine_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
 )
 
+# app_run_test - APP-RUN, parte 1 (.trabalho/w9/framework/plano.md, criterios 1, 2, 3, 6, 14, 15 e 16):
+# the pure engine app_run_engine() over scripted doubles, no window and no operating system. Compiles
+# app_impl.cpp directly, the same way loop_engine_test compiles its own motor's atoms.
+glintfx_add_test(app_run_test)
+target_include_directories(app_run_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_run_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+
 # Wayland-only from here down: the real adapter case.
 if(UNIX)
     # wayland_display_adapter has no GLINTFX_API (deliberately - GODS_

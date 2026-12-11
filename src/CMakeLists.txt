@@ -54,6 +54,9 @@ add_subdirectory(gfss)
 # module, never bolted onto an existing one "because it fits").
 add_subdirectory(gfui)
 
+# app layer (APP-RUN, parte 1): the application engine, above platform/ and draw2d/.
+add_subdirectory(app)
+
 # render layer (GL-LOADER, GODS_LAWS.md GL-07 EXCECAO No 1/GL-19/GL-31):
 # NOT guarded by if(UNIX) - GL 3.3 core is a Windows target too (WGL),
 # unlike the Wayland platform/ backend below. See src/render/

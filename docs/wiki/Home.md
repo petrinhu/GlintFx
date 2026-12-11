@@ -68,6 +68,10 @@ section for what is still being built.
   minimized-then-restored window on Windows - the page
   says exactly which few effects still have no live proof on either
   system.
+- **[API Reference: Input](API-Input)** - the keyboard and the mouse of a
+  window: whether a key is down, how many times it was pressed, where the
+  mouse is, and every event in order. Gamepads and typed text are not here
+  yet.
 - **[API Reference: Draw 2D](API-Draw-2D)** - filled rectangles and
   quadrilaterals (four-cornered shapes) drawn into a graphics context, in
   layers, in as few draw calls (one instruction sent to the graphics card

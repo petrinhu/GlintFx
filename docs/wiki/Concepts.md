@@ -39,9 +39,11 @@ since each one assumes you already have what the previous one opens:
 
 Each of those pieces is documented on its own wiki page, in this same
 order: [Window and Display](API-Window-and-Display), [Graphics Context](API-Graphics-Context),
-[Main Loop](API-Main-Loop), [Draw 2D](API-Draw-2D). What still has no
+[Main Loop](API-Main-Loop), [Draw 2D](API-Draw-2D). The keyboard and the
+mouse belong to the window, and have a page of their own:
+[Input](API-Input). What still has no
 public API, and so no page here, is the rest of what a finished program
-would need: keyboard, mouse and gamepad input, drawing text, sound, and
+would need: gamepad input, typed text, drawing text, sound, and
 decoding font and sound files. Reading image files has begun: glintfx
 decodes PNG files into pixels a texture can be made from (see
 [PNG images](API-PNG)), though not an interlaced PNG yet, and no other

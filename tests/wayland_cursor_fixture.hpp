@@ -21,7 +21,7 @@ namespace glintfx_test {
 
 class fake_session {
   public:
-    explicit fake_session(wl_fake::fake_config config);
+    explicit fake_session(const wl_fake::fake_config &config);
     ~fake_session();
 
     fake_session(const fake_session &) = delete;

@@ -128,8 +128,8 @@ the original the first time it changes. Read the source instead:
 
 | Question | Where the answer lives |
 |---|---|
-| Coding standards, architecture, C++ rules | [`CONTRACT.md`](CONTRACT.md) |
-| Testing, static analysis, sanitizers | [`TESTES.md`](TESTES.md) |
+| Coding standards, architecture, C++ rules | [`CONTRACT.md`](docs/manuals/CONTRACT.md) |
+| Testing, static analysis, sanitizers | [`TESTES.md`](docs/manuals/TESTES.md) |
 | Product and process rules specific to this project | [`GODS_LAWS.md`](GODS_LAWS.md) (written in Portuguese, the maintainer's working language) |
 | What actually runs in continuous integration | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | The same checks, runnable on your own machine before committing | `tools/preci.sh` |

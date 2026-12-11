@@ -123,7 +123,7 @@ Estas foram tomadas explicitamente via AskUserQuestion e são o ponto de partida
 - **`libwayland-client` conta como API do sistema** para a lei de dependência zero (mesma categoria de Win32), e o `libxkbcommon` **não** conta. Mudar essa fronteira, ou trazer qualquer coisa de fora, é decisão do líder.
 - **CachyOS não é "Arch renomeado" e não é coberto pelo job de Arch:** a matriz de CI tem uma entrada própria para ele, e um verde no Arch não autoriza declarar CachyOS suportado.
 
-O registro de produto destas decisões é o [`ESCOPO.md` §1](ESCOPO.md#1--identidade-e-distribuição). O detalhe que ele não traz (o protocolo Wayland que o backend fala, o ferramental de protocolo e as APIs do sistema que a lei permite) está em [`docs/decisoes-fundacao.md`](docs/decisoes-fundacao.md).
+O registro de produto destas decisões é o [`ESCOPO.md` §1](docs/manuals/ESCOPO.md#1--identidade-e-distribuição). O detalhe que ele não traz (o protocolo Wayland que o backend fala, o ferramental de protocolo e as APIs do sistema que a lei permite) está em [`docs/decisoes-fundacao.md`](docs/decisoes-fundacao.md).
 
 ## Autoridade documental
 
@@ -134,10 +134,7 @@ Os manuais na raiz são normativos e vencem qualquer preferência do agente, **e
 | `CONTRACT.md` | Antes de escrever, modificar ou revisar qualquer código (SOLID, camadas, clean code, regras C++) |
 | `TESTES.md` | Antes de planejar ou executar teste, análise estática, fuzzing, sanitizer, auditoria de suíte |
 | `AUDITORIAS.md` | Auditoria técnica: 10 capítulos ancorados nas leis deste projeto (dependência zero, camadas, ABI, os três contratos de versão, Wayland, isolamento de teste, licença, entrada hostil, portões de qualidade, dossiê pré-1.0); classifica achado em CRÍTICO/IMPORTANTE/COSMÉTICO |
-| `AGILE.md` | Planejamento, cadência, ondas, priorização |
 | `DEPLOY_CHECKLIST.md` | As sete classes irreversíveis da L-70 global: login, permissão, token, segredo, apagar dado, schema de banco e rotação de chave. A marca de versão da biblioteca não é uma delas e segue a publicação por parte da GL-11 do projeto (26/11) |
-| `ORG.md`, `pipeline_release_1.0.md`, `lideranca_pipeline_release.md` | Quem lidera o quê, qual C-level ativar, as 12 fases |
-| `TOOLING.md` | Qual ferramenta FOSS canônica usar por domínio antes de improvisar em shell |
 | `docs/api-conventions.md` | Antes de fechar qualquer revisão de API dedicada (PMU) - as sete regras que CORE-ERROR estabeleceu (CE-8), cada uma com o teste que a prova |
 
 Ao despachar um subagent, **inclua o caminho absoluto do manual no prompt da task** - subagents não herdam este contexto.
@@ -150,7 +147,7 @@ Comandos provados verdes em 21/08/2026 (FUND-3), na forma exata usada pelo job `
 - Compilar: `cmake --build build`
 - Suíte completa: `ctest --test-dir build --output-on-failure`
 - Um único teste: `ctest --test-dir build -R <nome> --output-on-failure` (ex.: `-R version_test`)
-- Lint / análise estática: `<a definir>`
+- Lint / análise estática: `tools/preci.sh --lint-only` (espelha o job `lint` do CI: clang-format, clang-tidy, cppcheck)
 
 Sempre com `export TMPDIR=<projeto>/.trabalho/tmp` antes de configurar/linkar nesta máquina (`/tmp` é tmpfs; emenda de 22/10/2026 na GL-09: fora da partição `/`). **Número de casos por modo não é fixo aqui:** meça com `ctest --test-dir build -N` (shared) e `ctest --test-dir build-static -N` (estático); os dois modos diferem só por `visibility_test`, que exige `BUILD_SHARED_LIBS=ON` em Unix (é `nm -D` numa `.a`, não faz sentido no modo estático). Esta linha já gravou "3/2" e depois "9/8" como se fossem constantes, e as duas versões apodreceram em dias: não repita o erro.
 
@@ -192,7 +189,3 @@ Estas não são conselhos genéricos; são armadilhas medidas nesta máquina, e 
 A tabela de pendências e planejamento do projeto está em `TODO.md` na raiz, no schema de **10 colunas** da skill `tab_pendencias`, com **`WSJF` como primeira coluna**; as linhas estão na ordem de execução, e a coluna `Onda` marca os passos paralelizáveis. **A contagem de itens não é fixa aqui:** meça como o próprio `TODO.md` manda, com `grep -c '^|' TODO.md` menos as duas linhas de cabeçalho da tabela. De onde vem cada faixa, onde ficam as parcelas do WSJF e o que carrega um item de porta de mão única estão no próprio `TODO.md`, nas seções [Proveniência (GL-27)](TODO.md#proveniência-gl-27--de-onde-vem-cada-peça-desta-tabela) e [Marcas usadas na coluna Descrição Técnica](TODO.md#marcas-usadas-na-coluna-descrição-técnica).
 
 A trilha de mapa está desenhada, mas não em execução; o estado dela e o motivo estão na seção [A trilha de mapa](TODO.md#a-trilha-de-mapa-14-fatias-do-mecanismo-de-mapa-gl-30--desenhada-mas-não-em-execução) do `TODO.md`.
-
-## Nota sobre o predecessor (não é este projeto)
-
-Existiu uma biblioteca homônima em `github.com/petrinhu/glintfx`, cuja árvore local foi descartada em 21/08/2026. **Ela não é base, referência nem canon deste repositório** - o líder determinou início do zero. Esta nota existe só para que a próxima sessão não gaste tempo investigando o achado, como já aconteceu uma vez.

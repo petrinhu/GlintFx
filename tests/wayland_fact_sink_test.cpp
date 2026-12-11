@@ -41,7 +41,7 @@ void record_repeat(void *context, std::uint32_t rate_per_s,
 
 GLINTFX_TEST(delivery_passes_the_window_and_the_fact_kind_through) {
     sink_record record;
-    glintfx::platform::input_fact_sink sink{&record, &record_delivery, &record_repeat};
+    const glintfx::platform::input_fact_sink sink{&record, &record_delivery, &record_repeat};
     glintfx::input_fact fact{};
     fact.kind = glintfx::input_fact_kind::key_pressed;
 
@@ -54,7 +54,7 @@ GLINTFX_TEST(delivery_passes_the_window_and_the_fact_kind_through) {
 
 GLINTFX_TEST(repeat_change_passes_the_rate_and_the_delay_through) {
     sink_record record;
-    glintfx::platform::input_fact_sink sink{&record, &record_delivery, &record_repeat};
+    const glintfx::platform::input_fact_sink sink{&record, &record_delivery, &record_repeat};
 
     sink.repeat_changed(sink.context, 25, glintfx::gltfx_duration{600'000'000});
 

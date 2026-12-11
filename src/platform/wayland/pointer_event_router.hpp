@@ -19,7 +19,7 @@ namespace glintfx::platform {
 
 class pointer_event_router {
   public:
-    pointer_event_router(const input_target_table &targets, input_fact_sink sink) noexcept;
+    pointer_event_router(const input_target_table &targets, const input_fact_sink &sink) noexcept;
 
     void enter(std::uintptr_t surface, std::int32_t x_24_8, std::int32_t y_24_8) noexcept;
     // The window is the one that had the mouse; the surface named by the event may be null.

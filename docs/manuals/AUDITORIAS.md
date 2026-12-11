@@ -1,6 +1,6 @@
 # Auditorias Técnicas (GlintFx)
 
-> **Precedência:** [`GODS_LAWS.md`](GODS_LAWS.md) vence este guia em qualquer conflito. Manuais
+> **Precedência:** [`GODS_LAWS.md`](../../GODS_LAWS.md) vence este guia em qualquer conflito. Manuais
 > irmãos: [`CONTRACT.md`](CONTRACT.md) (padrão de código), [`TESTES.md`](TESTES.md) (como testar;
 > este documento não repete comando de teste, só diz **o que uma auditoria confere** e **como**).
 > Nenhuma entrada abaixo aponta para outro repositório: o GlintFx audita a si mesmo.
@@ -21,8 +21,8 @@ relatório de agente não é prova.
 comando reproduzível) não entra no dossiê. 🔴 nunca fica sem plano de remediação.
 
 **Estado do repositório em 22/08/2026, para calibrar o que segue:** existe fundação de build
-(CMake, `src/core/version.hpp`/`.cpp`, harness de teste, e os gates de `tests/tools/`), mas
-**nenhum backend de janela, mapa ou RCSS existe ainda**. Vários capítulos abaixo auditam código que
+(CMake, `include/glintfx/core/version.hpp` e `src/core/version.cpp`, harness de teste, e os gates de `tests/tools/`), mas
+**nenhum backend de mapa existe ainda** (janela, em `src/platform/`, e RCSS, em `src/gfss/` e `src/gfui/`, já existem). Os capítulos sobre mapa auditam código que
 ainda não nasceu; eles ficam **pré-registrados** com o critério fixado agora (GL-27: critério antes
 do dado), para aplicar no primeiro commit da fatia correspondente, não depois.
 
@@ -158,7 +158,7 @@ para os dois que devem falhar):
 
 🟠 **IMPORTANTE**
 
-- Ferramenta de SBOM (`syft`, listada em `TOOLING.md` para `internal-auditor`) detecta dependência
+- Ferramenta de SBOM (`syft`, prevista para o `internal-auditor` no catálogo de ferramentas da organização) detecta dependência
   **declarada**; o risco real deste projeto é dependência escrita à mão sem declarar nenhuma
   (`#include` cru de header vendorizado no disco). SBOM é complemento, não substitui os três itens
   de `#include`/`find_package`/`FetchContent` acima, e não cobre a EXCEÇÃO Nº 1: `gl.xml` não é
@@ -212,7 +212,7 @@ para os dois que devem falhar):
 🟠 **IMPORTANTE**
 
 - Diffing formal de ABI (`abidiff`/`abi-compliance-checker`) ainda **não está adotado** —
-  `TOOLING.md` não o lista para nenhum agente deste projeto. Não inventar o comando; se a
+  o catálogo de ferramentas da organização não o lista para nenhum agente deste projeto. Não inventar o comando; se a
   necessidade aparecer, é decisão de trazer ferramenta nova (GL-14/GL-07), não algo a improvisar.
 
 ---
@@ -225,7 +225,7 @@ para os dois que devem falhar):
 
 - `SOVERSION` do alvo compartilhado acompanha o componente **A** da versão `vA.B.C.D`. Hoje
   `0.1.0.0`, `SOVERSION 0` — checar em `CMakeLists.txt`/`cmake/GlintfxLibrary.cmake`.
-- Todo formato de arquivo publicado pela lib (mapa, GL-30; folha RCSS, GL-28, quando existirem)
+- Todo formato de arquivo publicado pela lib (mapa, GL-30; folha RCSS, GL-28: o parser já existe em `src/gfss/`, e a folha publicada pela lib ainda não existe)
   declara versão no cabeçalho e tem regra de **pular bloco desconhecido** na leitura. Quebra de
   formato sobe o **A**, e o leitor novo **continua lendo os formatos antigos** — a lib nunca
   abandona um arquivo que ela mesma gravou.
@@ -288,7 +288,7 @@ para quando a GL-05/GL-09 tiverem código a testar.
 - `SPDX-License-Identifier: AGPL-3.0-or-later` em todo arquivo fonte. Comando de auditoria, e
   resultado medido em 22/08/2026 (verde, 4 de 4 arquivos): `grep -rL
   "SPDX-License-Identifier" --include='*.hpp' --include='*.cpp' --include='*.h' src include`.
-  A ferramenta `reuse` (conformidade SPDX formal) está listada em `TOOLING.md` como **a baixar**
+  A ferramenta `reuse` (conformidade SPDX formal) está listada no catálogo de ferramentas da organização como **a baixar**
   (`⬇`), não instalada ainda — instalação passa pelo líder (GL-14) antes de virar gate de CI.
 - Nada de código verbatim, porte linha a linha ou estrutura de arquivo decalcada de RmlUi (MIT) ou
   SDL3 (zlib), mesmo sendo licenças permissivas (GL-29). Aprender a técnica por leitura é permitido
@@ -300,9 +300,7 @@ para quando a GL-05/GL-09 tiverem código a testar.
 
 🟠 **IMPORTANTE**
 
-- `gitleaks` (instalado, `TOOLING.md` ✓) ainda não roda no CI deste projeto (ver capítulo 9).
-  Cobre a árvore por padrão, não o histórico, e não pega nome de projeto — não é substituto do
-  item anterior.
+- `gitleaks` (instalado, ✓ no catálogo de ferramentas da organização) roda no job `gitleaks` do CI (ver capítulo 9), com `fetch-depth: 0`, e varre o histórico inteiro por padrão. Não pega nome de projeto: não substitui o item anterior.
 
 ---
 

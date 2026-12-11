@@ -32,7 +32,7 @@ input_fact make_fact(input_fact_kind kind, std::uint8_t modifier_bits) noexcept 
 } // namespace
 
 keyboard_event_router::keyboard_event_router(const input_target_table &targets,
-                                             input_fact_sink sink) noexcept
+                                             const input_fact_sink &sink) noexcept
     : m_targets(targets), m_sink(sink) {}
 
 void keyboard_event_router::deliver(const input_fact &fact) noexcept {

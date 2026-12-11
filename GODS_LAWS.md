@@ -8,7 +8,7 @@
 
 # GODS_LAWS.md
 
-> Ordens expressas do líder (petrus). Este arquivo **não é declaração, é execução**: cada lei tem um **gatilho**, e o gatilho é conferido **no momento da ação**, não no fim. **Desde 26/08/2026, este arquivo trata só de CONDUTA** (como o agente trabalha); decisão de **PRODUTO** (o que o GlintFx é) mora em `ESCOPO.md`, na raiz — ordem do líder, verbatim: *"As god laws são leis minhas para você executar ao fazer o projeto, não decisões sobre o projeto."*
+> Ordens expressas do líder (petrus). Este arquivo **não é declaração, é execução**: cada lei tem um **gatilho**, e o gatilho é conferido **no momento da ação**, não no fim. **Desde 26/08/2026, este arquivo trata só de CONDUTA** (como o agente trabalha); decisão de **PRODUTO** (o que o GlintFx é) mora em `docs/manuals/ESCOPO.md` — ordem do líder, verbatim: *"As god laws são leis minhas para você executar ao fazer o projeto, não decisões sobre o projeto."*
 
 ## Protocolo de uso (obrigatório)
 
@@ -18,7 +18,7 @@
 4. **Lei nova entra aqui no instante em que o líder a dá**, com data e o texto dele verbatim entre aspas. Não espere "um momento melhor" para registrar.
 5. **Nenhum agente revoga, flexibiliza ou reinterpreta lei.** Só o líder. Na dúvida sobre o alcance de uma lei, pergunte via `AskUserQuestion` antes de agir.
 6. Conflito entre uma lei daqui e qualquer outro documento (manual, memória, hábito, preferência do agente): **a lei daqui vence**.
-7. **`ESCOPO.md` (raiz) é o registro do que o produto É** — nome, formato, plataforma, API pública, versão. Onde uma lei aqui diz "migrado" ou "migrada" para `ESCOPO.md`, leia lá antes de decidir: a ausência de texto aqui não é ausência de decisão. Bloco marcado com âncora de comentário `DUP-BLOCK` (ver cabeçalho de `tests/tools/check_dup_laws.sh`) existe **integralmente nos dois arquivos**, byte a byte igual — o gate reprova se divergir.
+7. **`docs/manuals/ESCOPO.md` é o registro do que o produto É** — nome, formato, plataforma, API pública, versão. Onde uma lei aqui diz "migrado" ou "migrada" para `ESCOPO.md`, leia lá antes de decidir: a ausência de texto aqui não é ausência de decisão. Bloco marcado com âncora de comentário `DUP-BLOCK` (ver cabeçalho de `tests/tools/check_dup_laws.sh`) existe **integralmente nos dois arquivos**, byte a byte igual — o gate reprova se divergir.
 8. Até 28/11/2026 as leis deste projeto se chamavam `L-NN`. Desde então se chamam `GL-NN`, com o mesmo número e o mesmo texto (decisão do líder: *"Prefixar GL- e GW-"*). `L-NN` sem prefixo é lei global (`~/.claude/GODS_LAWS.md`), `GW-NN` é lei do GusWorld e `GM-NN` é lei do gusworld_mapeditor (prefixo `GM-`, decidido pelo líder pela sessão `configs`). Em registro anterior a essa data (`DECISOES_AUTONOMAS.md`, mensagens de commit, citações verbatim), `L-NN` pode ser deste projeto ou global: leia pelo assunto. `L-NN` cujo número não existe mais no arquivo global é da numeração antiga dele.
 
 ## Índice de gatilhos
@@ -138,6 +138,8 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 **EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo (`timeout-minutes`) dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml`, e o valor dessa classe no portão `tests/tools/check_ci_timeouts.py`. Não troca imagem e não troca ferramenta; a regra de ferramentas fixas da onda, acima, segue valendo.
 
 **EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
+
+**EXCEÇÃO de 09/12/2026, ordem do líder (data da decisão registrada na linha `CI-IMAGEM-UBUNTU-F3` do `TODO.md`, sem hora registrada): o teto de tempo da classe `compilacao` do CI volta de 150 para 120 min, nesta onda.** Verbatim: *"120 nesta onda"*. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. Medido antes: o maior trabalho da classe levou 39 min na rodada completa 3 de 3 (run 48765922575, main `a2e197ee`). **O limite volta a cair na troca de onda.**
 
 ## GL-05
 
@@ -721,7 +723,7 @@ O manual `TESTES.md` continua normativo para **como** testar; esta lei fixa **qu
 | leitor | idioma |
 |---|---|
 | **consumidor externo desconhecido** — `README`, guia de primeiros passos, referência de API, convenções de API, empacotamento, wiki, registro de mudanças | **inglês internacional** |
-| **nós** — `GODS_LAWS.md`, `CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`, `AGILE.md`, `TODO.md`, `DECISOES_AUTONOMAS.md`, `CLAUDE.md`, mensagem de commit | **pt-br** |
+| **nós** — `GODS_LAWS.md`, `CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`, `TODO.md`, `DECISOES_AUTONOMAS.md`, `CLAUDE.md`, mensagem de commit | **pt-br** |
 
 **Por que a linha passa aí, e não em "tudo em inglês":** o líder lê e escreve os manuais internos **todo dia**, e o `GODS_LAWS.md` carrega **ordens dele em verbatim**. Traduzir verbatim é adulterá-lo. O ganho de coerência não paga o custo de o dono do projeto trabalhar numa língua que não é a dele, dentro dos próprios documentos de governança.
 
@@ -1026,6 +1028,8 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 
 **EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
 
+**EXCEÇÃO de 09/12/2026, ordem do líder (data da decisão registrada na linha `CI-IMAGEM-UBUNTU-F3` do `TODO.md`, sem hora registrada): o teto de tempo da classe `compilacao` do CI volta de 150 para 120 min, nesta onda.** Verbatim: *"120 nesta onda"*. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. Medido antes: o maior trabalho da classe levou 39 min na rodada completa 3 de 3 (run 48765922575, main `a2e197ee`). **O limite volta a cair na troca de onda.**
+
 ## GL-33
 
 **Data:** 21/08/2026. **Verbatim do líder:** *"sempre que tocar em mapa, avise o que fez a @MapEditor e se ele estiver inalcancavel, mande via bus"*.
@@ -1092,7 +1096,7 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 
 Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder por `AskUserQuestion` (GL-10).
 
-**O main vira escrivão, e essa é a contrapartida do poder que o C-level recebe.** Toda decisão tomada no lugar do líder é registrada **no instante em que é tomada**, em `DECISOES_AUTONOMAS.md` na raiz (quem escreve e onde foram REVOGADOS em 26/11/2026, ver a emenda abaixo), com:
+**O main vira escrivão, e essa é a contrapartida do poder que o C-level recebe.** Toda decisão tomada no lugar do líder é registrada **no instante em que é tomada**, em `docs/decisions/DECISOES_AUTONOMAS.md` (quem escreve e onde foram REVOGADOS em 26/11/2026, ver a emenda abaixo), com:
 
 - **data e hora reais** (GL-13), a **fatia ou onda** em que caiu, e **quem decidiu**;
 - **a pergunta que teria ido a ele**, escrita como teria sido feita;

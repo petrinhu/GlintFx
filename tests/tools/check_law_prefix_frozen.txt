@@ -6,7 +6,7 @@
 # limite declarado. Gerado pela propria varredura do portao, sem editar a mao.
 .github/workflows/ci.yml
 CHANGELOG.md
-DECISOES_AUTONOMAS.md
+docs/decisions/DECISOES_AUTONOMAS.md
 GODS_LAWS.md
 TODO.md
 cmake/GlintfxInstall.cmake

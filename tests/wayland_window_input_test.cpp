@@ -21,7 +21,6 @@ using glintfx::gltfx_duration;
 using glintfx::gltfx_time_point;
 using glintfx::input_fact;
 using glintfx::input_fact_kind;
-using glintfx::key_slot;
 using glintfx::platform::wayland_window_input;
 using glintfx::platform::window_state;
 

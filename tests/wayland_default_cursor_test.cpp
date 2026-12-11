@@ -8,6 +8,7 @@
 #include "platform/wayland/default_cursor.hpp"
 #include "platform/wayland/display_adapter.hpp"
 #include "wayland_cursor_fixture.hpp"
+#include "wayland_proxy_owners.hpp"
 
 // wayland_default_cursor_test.cpp - WL-POINTER atom 10 (ordem-wl-entrada.md section 2.2 and
 // the test table of section 3). Every case runs against the protocol fake in its own private
@@ -25,28 +26,30 @@ constexpr std::uint32_t k_compositor_version = 4;
 constexpr std::uint32_t k_serial_first = 7;
 constexpr std::uint32_t k_serial_second = 9;
 
-wl_pointer *pointer_from_seat(wayland_display_adapter &display) {
+glintfx_test::pointer_owner pointer_from_seat(wayland_display_adapter &display) {
     const auto *seat_global = display.globals().find_by_interface("wl_seat");
     if (seat_global == nullptr) {
-        return nullptr;
+        return {};
     }
     auto seat = display.bind(*seat_global, wl_seat_interface, k_seat_version);
     if (seat.has_error()) {
-        return nullptr;
+        return {};
     }
-    return wl_seat_get_pointer(static_cast<wl_seat *>(seat.value()));
+    // The seat proxy is a temporary: the pointer outlives it, and only the pointer is returned.
+    const glintfx_test::seat_owner seat_owner(static_cast<wl_seat *>(seat.value()));
+    return glintfx_test::pointer_owner(wl_seat_get_pointer(seat_owner.get()));
 }
 
-wl_compositor *compositor_from_globals(wayland_display_adapter &display) {
+glintfx_test::compositor_owner compositor_from_globals(wayland_display_adapter &display) {
     const auto *global = display.globals().find_by_interface("wl_compositor");
     if (global == nullptr) {
-        return nullptr;
+        return {};
     }
     auto bound = display.bind(*global, wl_compositor_interface, k_compositor_version);
     if (bound.has_error()) {
-        return nullptr;
+        return {};
     }
-    return static_cast<wl_compositor *>(bound.value());
+    return glintfx_test::compositor_owner(static_cast<wl_compositor *>(bound.value()));
 }
 
 } // namespace
@@ -60,8 +63,10 @@ GLINTFX_TEST(each_enter_asks_for_the_arrow_with_its_own_serial) {
     wayland_display_adapter display;
     GLINTFX_CHECK(session.ready());
     GLINTFX_CHECK(!display.open().has_error());
-    wl_pointer *pointer = pointer_from_seat(display);
-    wl_compositor *compositor = compositor_from_globals(display);
+    const auto pointer_owned = pointer_from_seat(display);
+    wl_pointer *pointer = pointer_owned.get();
+    const auto compositor_owned = compositor_from_globals(display);
+    wl_compositor *compositor = compositor_owned.get();
     GLINTFX_CHECK(pointer != nullptr && compositor != nullptr);
 
     default_cursor cursor;
@@ -86,8 +91,10 @@ GLINTFX_TEST(without_cursor_shape_our_arrow_is_used) {
     glintfx_test::fake_session session(config);
     wayland_display_adapter display;
     GLINTFX_CHECK(!display.open().has_error());
-    wl_pointer *pointer = pointer_from_seat(display);
-    wl_compositor *compositor = compositor_from_globals(display);
+    const auto pointer_owned = pointer_from_seat(display);
+    wl_pointer *pointer = pointer_owned.get();
+    const auto compositor_owned = compositor_from_globals(display);
+    wl_compositor *compositor = compositor_owned.get();
     GLINTFX_CHECK(pointer != nullptr && compositor != nullptr);
 
     default_cursor cursor;
@@ -112,8 +119,10 @@ GLINTFX_TEST(without_shared_memory_the_window_still_works) {
     glintfx_test::fake_session session(config);
     wayland_display_adapter display;
     GLINTFX_CHECK(!display.open().has_error());
-    wl_pointer *pointer = pointer_from_seat(display);
-    wl_compositor *compositor = compositor_from_globals(display);
+    const auto pointer_owned = pointer_from_seat(display);
+    wl_pointer *pointer = pointer_owned.get();
+    const auto compositor_owned = compositor_from_globals(display);
+    wl_compositor *compositor = compositor_owned.get();
     GLINTFX_CHECK(pointer != nullptr && compositor != nullptr);
 
     default_cursor cursor;
@@ -136,8 +145,10 @@ GLINTFX_TEST(without_both_nothing_is_sent_and_nothing_breaks) {
     glintfx_test::fake_session session(config);
     wayland_display_adapter display;
     GLINTFX_CHECK(!display.open().has_error());
-    wl_pointer *pointer = pointer_from_seat(display);
-    wl_compositor *compositor = compositor_from_globals(display);
+    const auto pointer_owned = pointer_from_seat(display);
+    wl_pointer *pointer = pointer_owned.get();
+    const auto compositor_owned = compositor_from_globals(display);
+    wl_compositor *compositor = compositor_owned.get();
     GLINTFX_CHECK(pointer != nullptr && compositor != nullptr);
 
     default_cursor cursor;
@@ -162,7 +173,8 @@ GLINTFX_TEST(opening_twice_replaces_the_arrow_without_a_leak) {
     glintfx_test::fake_session session(config);
     wayland_display_adapter display;
     GLINTFX_CHECK(!display.open().has_error());
-    wl_compositor *compositor = compositor_from_globals(display);
+    const auto compositor_owned = compositor_from_globals(display);
+    wl_compositor *compositor = compositor_owned.get();
     GLINTFX_CHECK(compositor != nullptr);
 
     default_cursor cursor;

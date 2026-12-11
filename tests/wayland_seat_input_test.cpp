@@ -10,6 +10,7 @@
 #include "platform/wayland/input_fact_sink.hpp"
 #include "platform/wayland/seat_input.hpp"
 #include "wayland_cursor_fixture.hpp"
+#include "wayland_proxy_owners.hpp"
 
 // wayland_seat_input_test.cpp - WL-KEYBOARD atom 5 (ordem-wl-entrada.md section 2.1 and the
 // test table of section 3). The seat layer opens and closes the keyboard and the pointer as the
@@ -29,31 +30,32 @@ constexpr std::uint32_t k_table_capacity = 64;
 void ignore_fact(void *, std::uint32_t, const glintfx::input_fact &) noexcept {}
 void ignore_repeat(void *, std::uint32_t, glintfx::gltfx_duration) noexcept {}
 
-wl_seat *seat_from_globals(wayland_display_adapter &display) {
+glintfx_test::seat_owner seat_from_globals(wayland_display_adapter &display) {
     const auto *global = display.globals().find_by_interface("wl_seat");
     if (global == nullptr) {
-        return nullptr;
+        return {};
     }
     auto bound = display.bind(*global, wl_seat_interface, k_seat_version);
     if (bound.has_error()) {
-        return nullptr;
+        return {};
     }
-    return static_cast<wl_seat *>(bound.value());
+    return glintfx_test::seat_owner(static_cast<wl_seat *>(bound.value()));
 }
 
-wl_compositor *compositor_from_globals(wayland_display_adapter &display) {
+glintfx_test::compositor_owner compositor_from_globals(wayland_display_adapter &display) {
     const auto *global = display.globals().find_by_interface("wl_compositor");
     if (global == nullptr) {
-        return nullptr;
+        return {};
     }
     auto bound = display.bind(*global, wl_compositor_interface, 4);
     if (bound.has_error()) {
-        return nullptr;
+        return {};
     }
-    return static_cast<wl_compositor *>(bound.value());
+    return glintfx_test::compositor_owner(static_cast<wl_compositor *>(bound.value()));
 }
 
 wl_surface *fake_surface(std::uintptr_t index) {
+    // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: fake key, never dereferenced
     return reinterpret_cast<wl_surface *>(index << 4U);
 }
 
@@ -66,7 +68,8 @@ GLINTFX_TEST(capabilities_open_and_close_the_keyboard_and_the_pointer) {
     glintfx_test::fake_session session(config);
     wayland_display_adapter display;
     GLINTFX_CHECK(!display.open().has_error());
-    wl_seat *seat = seat_from_globals(display);
+    const auto seat_owned = seat_from_globals(display);
+    wl_seat *seat = seat_owned.get();
     GLINTFX_CHECK(seat != nullptr);
 
     seat_input input(glintfx::platform::input_fact_sink{nullptr, &ignore_fact, &ignore_repeat});
@@ -107,8 +110,10 @@ GLINTFX_TEST(the_first_enter_after_open_cursor_sets_a_cursor) {
     glintfx_test::fake_session session(config);
     wayland_display_adapter display;
     GLINTFX_CHECK(!display.open().has_error());
-    wl_seat *seat = seat_from_globals(display);
-    wl_compositor *compositor = compositor_from_globals(display);
+    const auto seat_owned = seat_from_globals(display);
+    wl_seat *seat = seat_owned.get();
+    const auto compositor_owned = compositor_from_globals(display);
+    wl_compositor *compositor = compositor_owned.get();
     GLINTFX_CHECK(seat != nullptr && compositor != nullptr);
 
     seat_input input(glintfx::platform::input_fact_sink{nullptr, &ignore_fact, &ignore_repeat});

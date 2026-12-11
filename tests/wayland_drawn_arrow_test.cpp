@@ -17,7 +17,8 @@ namespace {
 constexpr std::uint32_t k_black = 0xFF000000U;
 constexpr std::uint32_t k_white = 0xFFFFFFFFU;
 constexpr std::uint32_t k_clear = 0x00000000U;
-constexpr std::size_t k_pixels = glintfx::platform::k_arrow_side * glintfx::platform::k_arrow_side;
+constexpr std::size_t k_pixels =
+    static_cast<std::size_t>(glintfx::platform::k_arrow_side) * glintfx::platform::k_arrow_side;
 
 std::uint32_t pixel_at(std::span<const std::uint32_t> argb, int x, int y) {
     return argb[static_cast<std::size_t>(y) * glintfx::platform::k_arrow_side +

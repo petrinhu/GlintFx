@@ -22,7 +22,7 @@ namespace glintfx::platform {
 
 class pointer_adapter {
   public:
-    pointer_adapter(const input_target_table &targets, input_fact_sink sink,
+    pointer_adapter(const input_target_table &targets, const input_fact_sink &sink,
                     default_cursor &cursor) noexcept;
     ~pointer_adapter();
 

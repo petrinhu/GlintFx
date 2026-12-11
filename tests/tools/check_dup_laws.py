@@ -188,7 +188,7 @@ def real_main(args):
     if not os.path.isdir(root):
         fail(f"directory not found: {root}")
     gods_laws = os.path.join(root, "GODS_LAWS.md")
-    escopo = os.path.join(root, "ESCOPO.md")
+    escopo = os.path.join(root, "docs", "manuals", "ESCOPO.md")
     if not os.path.isfile(gods_laws):
         fail(f"arquivo nao encontrado: {gods_laws}")
     if not os.path.isfile(escopo):

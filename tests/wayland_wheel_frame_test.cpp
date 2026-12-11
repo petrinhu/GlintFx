@@ -28,7 +28,8 @@ GLINTFX_TEST(high_resolution_wins_over_discrete) {
     frame.add_discrete(glintfx::platform::k_wheel_vertical, 3);
     frame.add_high_resolution(glintfx::platform::k_wheel_vertical, 120);
 
-    GLINTFX_CHECK(frame.take()->y == -1.0f);
+    const auto taken = frame.take();
+    GLINTFX_CHECK(taken.has_value() && taken->y == -1.0f);
 }
 
 GLINTFX_TEST(discrete_wins_over_continuous) {
@@ -36,21 +37,24 @@ GLINTFX_TEST(discrete_wins_over_continuous) {
     frame.add_continuous(glintfx::platform::k_wheel_vertical, 50 * glintfx::platform::k_fixed_one);
     frame.add_discrete(glintfx::platform::k_wheel_vertical, 2);
 
-    GLINTFX_CHECK(frame.take()->y == -2.0f);
+    const auto taken = frame.take();
+    GLINTFX_CHECK(taken.has_value() && taken->y == -2.0f);
 }
 
 GLINTFX_TEST(ten_continuous_units_are_one_notch) {
     glintfx::platform::wheel_frame frame;
     frame.add_continuous(glintfx::platform::k_wheel_vertical, 10 * glintfx::platform::k_fixed_one);
 
-    GLINTFX_CHECK(frame.take()->y == -1.0f);
+    const auto taken = frame.take();
+    GLINTFX_CHECK(taken.has_value() && taken->y == -1.0f);
 }
 
 GLINTFX_TEST(horizontal_axis_keeps_its_sign) {
     glintfx::platform::wheel_frame frame;
     frame.add_discrete(glintfx::platform::k_wheel_horizontal, -2);
 
-    GLINTFX_CHECK(frame.take()->x == -2.0f);
+    const auto taken = frame.take();
+    GLINTFX_CHECK(taken.has_value() && taken->x == -2.0f);
 }
 
 GLINTFX_TEST(wheel_away_from_the_user_is_positive) {
@@ -59,7 +63,8 @@ GLINTFX_TEST(wheel_away_from_the_user_is_positive) {
     // positive (I17). The positive input case is pinned above: it comes out negative.
     frame.add_high_resolution(glintfx::platform::k_wheel_vertical, -120);
 
-    GLINTFX_CHECK(frame.take()->y == 1.0f);
+    const auto taken = frame.take();
+    GLINTFX_CHECK(taken.has_value() && taken->y == 1.0f);
 }
 
 GLINTFX_TEST(a_group_with_no_wheel_gives_nothing_and_take_resets) {
@@ -80,14 +85,16 @@ GLINTFX_TEST(two_continuous_events_in_one_frame_are_added) {
     frame.add_continuous(glintfx::platform::k_wheel_vertical, 5 * 256);
     frame.add_continuous(glintfx::platform::k_wheel_vertical, 5 * 256);
     // 2560 units of 1/256: 10 units per notch, so one notch away from the user.
-    GLINTFX_CHECK(frame.take()->y == -1.0f);
+    const auto taken = frame.take();
+    GLINTFX_CHECK(taken.has_value() && taken->y == -1.0f);
 }
 
 GLINTFX_TEST(two_high_resolution_events_in_one_frame_are_added) {
     glintfx::platform::wheel_frame frame;
     frame.add_high_resolution(glintfx::platform::k_wheel_vertical, 30);
     frame.add_high_resolution(glintfx::platform::k_wheel_vertical, 90);
-    GLINTFX_CHECK(frame.take()->y == -1.0f); // 30 + 90 = 120 = one notch
+    const auto taken = frame.take();
+    GLINTFX_CHECK(taken.has_value() && taken->y == -1.0f); // 30 + 90 = 120 = one notch
 }
 
 GLINTFX_TEST(extreme_wheel_values_do_not_overflow) {

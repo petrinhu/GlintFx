@@ -89,10 +89,8 @@ tests/container/_arch_ports_src/
 tests/container/_arch_ports_lib/
 tests/container/_arch_ports_examples/
 
-# Claude Code: versiona so o settings.json compartilhado (hook do bus).
-# O settings.local.json e o lock de tarefa sao estado de maquina.
-.claude/*
-!.claude/settings.json
+# Claude Code: estado de maquina (settings.json com hooks locais, settings.local.json, lock de tarefa).
+.claude/
 
 # RNG (onda W9-D): a especificacao que o lider deixou na raiz fica fora do
 # git por decisao dele (25/09/2026 15:55, AskUserQuestion, verbatim:

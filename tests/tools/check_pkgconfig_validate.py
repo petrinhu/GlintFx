@@ -147,6 +147,16 @@
 #  26. run_undeclared_reference_rejected_scenario - a variable's
 #      "${name}" naming a variable no earlier line declares is
 #      REJECTED by glintfx's own check (RED, CMAKE45-PC-FIX1).
+#  27. run_sysroot_environment_ignored_scenario - PKG_CONFIG_SYSROOT_DIR
+#      in the environment does not change the content check (GREEN).
+#  28. run_special_characters_in_pcfiledir_scenario - an install
+#      directory named with "#", a blank, "$", "%" and "'" (GREEN).
+#  29. run_trailing_backslash_rejected_scenario - a value ending in a
+#      lone backslash is REJECTED by glintfx's own check (RED).
+#  30. run_field_repeated_in_another_case_rejected_scenario - "Libs:"
+#      repeated as "LIBS:" is REJECTED by glintfx's own check (RED).
+#  31. run_shell_quoting_rejected_scenario - a quote or a backslash in a
+#      variable, Libs: or Cflags: is REJECTED by glintfx's own check (RED).
 #
 # What this script does NOT test, declared (GODS_LAWS.md GL-27):
 # component-scoped installs (`cmake --install --component X`) and
@@ -233,7 +243,7 @@ SCRIPT_NAME = "check_pkgconfig_validate.py"
 # real_main()'s own scenario-floor summary at the end): a mismatch
 # between this constant and how many actually ran is a broken floor,
 # never a detail to shrug off.
-SCENARIO_COUNT = 26
+SCENARIO_COUNT = 31
 
 # See this file's own header, "LIBRARY_ARTIFACT_PATTERNS" - DUPLICATED,
 # not imported, from cmake/GlintfxPkgConfigValidateInstalled.cmake.in's
@@ -372,6 +382,24 @@ def write_pc_fixture(scratch, label, real_libdir, pc_text, newline=None):
     return fixture_prefix
 
 
+def basic_pc_text(real_libdir, what, libdir_suffix="", extra_variables="", extra_fields="", libs="-L${libdir} -lglintfx"):
+    """The shape the VALIDADOR-PC-45 scenarios share; each changes one piece."""
+    return (
+        "prefix=${pcfiledir}/../..\n"
+        "exec_prefix=${prefix}\n"
+        "includedir=${prefix}/include\n"
+        "libdir=${exec_prefix}/" + real_libdir + libdir_suffix + "\n"
+        + extra_variables
+        + "\n"
+        "Name: glintfx\n"
+        f"Description: check_pkgconfig_validate.py {what} fixture\n"
+        "Version: 0.1.0.0\n"
+        "Cflags: -I${includedir}\n"
+        f"Libs: {libs}\n"
+        + extra_fields
+    )
+
+
 def expect_refused_by_glintfx(build_dir, fixture_prefix, diagnostic, what):
     """Re-runs the generated validator against fixture_prefix, which must
     FAIL, refused by glintfx's own diagnostic before CMake's parser runs.
@@ -393,7 +421,7 @@ def expect_refused_by_glintfx(build_dir, fixture_prefix, diagnostic, what):
     )
 
 
-def run_validator_content_check_only(build_dir, scratch, fixture_prefix, on_fail):
+def run_validator_content_check_only(build_dir, scratch, fixture_prefix, on_fail, env=None):
     """Re-runs the generated validator against fixture_prefix with
     find_program() sandboxed to an empty root (scenario 8's own
     mechanism), so ONLY the native content check - CMake's parser plus
@@ -412,6 +440,7 @@ def run_validator_content_check_only(build_dir, scratch, fixture_prefix, on_fail
             "-P", find_generated_validator_script(build_dir),
         ],
         on_fail,
+        env=env,
     )
 
 
@@ -969,6 +998,25 @@ def run_broken_library_scenario(glintfx_src, cxx, build_dir, prefix):
     )
 
 
+def floor_fixture_pc_text(fixture_prefix, real_libdir):
+    """Text of the scenario-7 glintfx.pc. pkg-config reads it as text, so the
+    prefix= value must use forward slashes the way CMake writes them; on
+    Windows os.path.join() would leave a backslash there and the validator
+    refuses it before the GL-40 floor under test is reached."""
+    prefix_text = fixture_prefix.replace("\\", "/")
+    return (
+        "prefix=" + prefix_text + "\n"
+        "libdir=${prefix}/" + real_libdir + "\n"
+        "includedir=${prefix}/include\n"
+        "\n"
+        "Name: glintfx\n"
+        "Description: check_pkgconfig_validate.py GL-40 floor fixture - correct variables, blank flag lines\n"
+        "Version: 0.1.0.0\n"
+        "Libs:\n"
+        "Cflags:\n"
+    )
+
+
 # --- scenario 7 --------------------------------------------------------
 
 
@@ -982,17 +1030,7 @@ def run_empty_flags_floor_scenario(build_dir, scratch, real_libdir):
     os.makedirs(os.path.join(fixture_prefix, "include", "glintfx"), exist_ok=True)
     write_placeholder_library_artifact(libdir_path)
 
-    pc_text = (
-        "prefix=" + fixture_prefix + "\n"
-        "libdir=${prefix}/" + real_libdir + "\n"
-        "includedir=${prefix}/include\n"
-        "\n"
-        "Name: glintfx\n"
-        "Description: check_pkgconfig_validate.py GL-40 floor fixture - correct variables, blank flag lines\n"
-        "Version: 0.1.0.0\n"
-        "Libs:\n"
-        "Cflags:\n"
-    )
+    pc_text = floor_fixture_pc_text(fixture_prefix, real_libdir)
     with open(os.path.join(pkgconfig_dir, "glintfx.pc"), "w", encoding="utf-8") as handle:
         handle.write(pc_text)
 
@@ -1907,6 +1945,89 @@ def run_undeclared_reference_rejected_scenario(build_dir, scratch, real_libdir):
     )
 
 
+def run_sysroot_environment_ignored_scenario(build_dir, scratch, real_libdir):
+    # PKG_CONFIG_SYSROOT_DIR makes CMake prepend a root to every -I/-L.
+    # This check looks at the files just installed, so it must not read it.
+    # "${pc_sysrootdir}" itself stays a name CMake predefines.
+    fixture_prefix = write_pc_fixture(
+        scratch, "sysroot-environment", real_libdir,
+        basic_pc_text(real_libdir, "sysroot-environment", extra_variables="sysroot_note=${pc_sysrootdir}\n"),
+    )
+    output = run_validator_content_check_only(
+        build_dir, scratch, fixture_prefix,
+        "a healthy fixture was refused because PKG_CONFIG_SYSROOT_DIR is set in the environment.",
+        env=dict(os.environ, PKG_CONFIG_SYSROOT_DIR="/glintfx-no-such-sysroot"),
+    )
+    must_contain(
+        output, "1 -I flag(s) and 1 -L flag(s) all resolve to real, populated directories",
+        on_fail="the sysroot-environment fixture did not resolve exactly one -I and one -L flag.",
+    )
+    print("ok: sysroot environment - PKG_CONFIG_SYSROOT_DIR does not change the content check.")
+
+
+def run_special_characters_in_pcfiledir_scenario(build_dir, scratch, real_libdir):
+    # The directory that replaces "${pcfiledir}" is data, never .pc syntax.
+    fixture_prefix = write_pc_fixture(
+        scratch, "pcfiledir a#b c$d%23e'f", real_libdir,
+        basic_pc_text(real_libdir, "special-characters-in-pcfiledir"),
+    )
+    output = run_validator_content_check_only(
+        build_dir, scratch, fixture_prefix,
+        "a healthy install under a directory named with '#', a blank, '$', '%' and a quote was refused.",
+    )
+    must_contain(
+        output, "1 -I flag(s) and 1 -L flag(s) all resolve to real, populated directories",
+        on_fail="the special-characters fixture did not resolve exactly one -I and one -L flag.",
+    )
+    print("ok: special characters in pcfiledir - the install directory is read as data.")
+
+
+def run_trailing_backslash_rejected_scenario(build_dir, scratch, real_libdir):
+    # Real pkgconf drops the whole Libs: field over this; the check used to pass.
+    fixture_prefix = write_pc_fixture(
+        scratch, "trailing-backslash", real_libdir,
+        basic_pc_text(real_libdir, "trailing-backslash", libdir_suffix="\\ # a backslash before the comment"),
+    )
+    expect_refused_by_glintfx(
+        build_dir, fixture_prefix,
+        "glintfx.pc ends the value of 'libdir' in a lone backslash",
+        "a value that ends in a backslash before its comment",
+    )
+    print("ok: trailing-backslash RED - a value ending in a lone backslash is REFUSED by glintfx's own check.")
+
+
+def run_field_repeated_in_another_case_rejected_scenario(build_dir, scratch, real_libdir):
+    # Real pkgconf compares field names without case, so it joins these two.
+    fixture_prefix = write_pc_fixture(
+        scratch, "field-other-case", real_libdir,
+        basic_pc_text(real_libdir, "field-other-case", extra_fields="LIBS: -L/glintfx-no-such-directory\n"),
+    )
+    expect_refused_by_glintfx(
+        build_dir, fixture_prefix,
+        "glintfx.pc declares the field 'LIBS' more than once",
+        "the 'Libs' field repeated as 'LIBS'",
+    )
+    print("ok: field-other-case RED - 'Libs' repeated as 'LIBS' is REFUSED by glintfx's own check.")
+
+
+def run_shell_quoting_rejected_scenario(build_dir, scratch, real_libdir):
+    # CMake 4.5 and pkgconf split these fields like a shell, CMake 4.1-4.4 by
+    # blanks only: the same file would pass on one machine and fail on another.
+    cases = (
+        ("quoted-libs", {"libs": '-L"${libdir}" -lglintfx'}, "Libs"),
+        ("escaped-blank", {"libs": "-L${libdir} -L/opt/a\\ b -lglintfx"}, "Libs"),
+        ("quoted-variable", {"extra_variables": "extra='/opt/x'\n"}, "extra"),
+    )
+    for label, changes, name in cases:
+        fixture_prefix = write_pc_fixture(scratch, label, real_libdir, basic_pc_text(real_libdir, label, **changes))
+        expect_refused_by_glintfx(
+            build_dir, fixture_prefix,
+            f"glintfx.pc uses a quote or a backslash in '{name}'",
+            f"shell quoting ({label})",
+        )
+    print(f"ok: shell-quoting RED - {len(cases)} spellings are REFUSED by glintfx's own check.")
+
+
 # --- scenario 17 -------------------------------------------------------
 
 
@@ -2608,6 +2729,16 @@ def real_main(args):
         record(25, "lone-dollar-rejected")
         run_undeclared_reference_rejected_scenario(build_dir, scratch, real_libdir)
         record(26, "undeclared-reference-rejected")
+        run_sysroot_environment_ignored_scenario(build_dir, scratch, real_libdir)
+        record(27, "sysroot-environment-ignored")
+        run_special_characters_in_pcfiledir_scenario(build_dir, scratch, real_libdir)
+        record(28, "special-characters-in-pcfiledir")
+        run_trailing_backslash_rejected_scenario(build_dir, scratch, real_libdir)
+        record(29, "trailing-backslash-rejected")
+        run_field_repeated_in_another_case_rejected_scenario(build_dir, scratch, real_libdir)
+        record(30, "field-repeated-in-another-case-rejected")
+        run_shell_quoting_rejected_scenario(build_dir, scratch, real_libdir)
+        record(31, "shell-quoting-rejected")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
@@ -3133,6 +3264,36 @@ def selftest_refused_before_native_parser_control():
     return ok
 
 
+def selftest_floor_fixture_pc_text_has_no_backslash_control():
+    """Scenario 7 regression (Windows, CI pkgconfig_validate_test): a Windows
+    prefix written raw into prefix= made the validator refuse the fixture
+    before the GL-40 floor was reached. Built with ntpath so it bites on every
+    platform this script runs on (GODS_LAWS.md project GL-04)."""
+    import ntpath
+
+    win_prefix = ntpath.join(
+        "C:\\", "Users", "RUNNER~1", "AppData", "Local", "Temp",
+        "glintfx-pkgvalidate-x", "prefix-floor-fixture",
+    )
+    text = floor_fixture_pc_text(win_prefix, "lib64")
+    if "\\" in text:
+        print(
+            "selftest: controle de BARRA INVERTIDA NO .pc (cenario 7) FALHOU - o texto "
+            f"escrito tem barra invertida: {text.splitlines()[0]!r}",
+            file=sys.stderr,
+        )
+        return False
+    if not text.startswith("prefix=C:/Users/RUNNER~1/AppData/Local/Temp/"):
+        print(
+            "selftest: controle de BARRA INVERTIDA NO .pc (cenario 7) FALHOU - prefix= nao "
+            f"saiu com barras normais: {text.splitlines()[0]!r}",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: controle de BARRA INVERTIDA NO .pc (cenario 7) OK - prefix= sai com barras normais")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_normalize_wrap_immunity_control(),
@@ -3144,6 +3305,7 @@ def selftest_main():
         selftest_resolve_real_pkgconfig_tool_full_path_control(),
         selftest_windows_batch_dispatch_control(),
         selftest_refused_before_native_parser_control(),
+        selftest_floor_fixture_pc_text_has_no_backslash_control(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

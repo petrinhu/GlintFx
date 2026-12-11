@@ -371,3 +371,39 @@ gl_proc_address_oom_test|win32_gl_proc_address_oom_test
 # Apelido, nunca excecao: o par existe dos dois lados e continua existindo
 # depois que o item fecha.
 capture_known_color_smoke|win32_first_present_maps_test|bilateral=capture_known_color_smoke tambem roda no Windows depois da C2b (QA-SCREEN-CAPTURE); so win32_first_present_maps_test e exclusivo do Windows
+
+# WIN-INPUT, WL-KEYBOARD e WL-POINTER: teclado e mouse. Os dois lados de cada par foram lidos, caso a
+# caso; o mecanismo difere (protocolo no Wayland, mensagem no Windows), o que a janela conta é o mesmo.
+#
+# Teclado e mouse de verdade, entregues pelo sistema a uma janela real: KWin dentro do contêiner de um
+# lado, SendInput no CI do outro. Teclado: tecla desce e sobe, Shift esquerdo e direito são teclas
+# diferentes, perder o foco cancela a tecla segurada, a tecla que já vinha apertada é ignorada. Mouse:
+# o clique sem foco é listado, e a roda com foco e com o mouse sobre a janela chega com o sinal certo.
+wl_keyboard_test|win32_keyboard_sendinput_test
+wl_pointer_test|win32_mouse_sendinput_test
+# Botão apertado dentro da janela: o mouse continua sendo dela até a última soltura, e perdê-lo no meio
+# cancela o botão. No Windows quem garante é a nossa captura; no Wayland, o compositor, e o contêiner
+# prova o efeito (casos I9 e I5).
+wl_pointer_test|pointer_capture_test
+# Entrada e saída do mouse: uma entrada só, e a saída uma vez só, depois da última soltura.
+wayland_pointer_router_test|mouse_presence_test
+wl_pointer_test|mouse_presence_test
+# Roda: fração de passo, sinal vertical e sinal horizontal, a partir do valor do sistema.
+wayland_wheel_frame_test|pointer_message_test
+# Modificadores já apertados quando o foco chega, cada um do seu lado do teclado.
+wayland_entered_modifiers_test|modifier_virtual_key_test
+# Tecla comum que já vinha apertada quando o foco chega não vira nada na janela.
+wayland_keyboard_router_test|keys_down_before_focus_test
+# O aviso do sistema vira tecla física, com descida ou soltura e o código do sistema preservado. Os casos
+# de AltGr, do menu do Alt e de tecla sem código de varredura tratam avisos que só o Windows manda.
+wayland_keyboard_router_test|key_message_test
+# A janela mostra a seta do sistema: pedida a cada entrada no Wayland, guardada na classe no Windows.
+wayland_default_cursor_test|window_class_arrow_test
+
+# Os quatro pares abaixo entraram junto com os casos que faltavam no Windows: a repetição da tecla
+# segurada e o modificador já apertado no ganho de foco (window_keyboard_test), e o arraste para fora
+# da janela (window_mouse_test).
+wayland_keyboard_router_test|window_keyboard_test
+wayland_window_input_test|window_keyboard_test
+wayland_pointer_router_test|window_mouse_test
+wl_pointer_test|window_mouse_test

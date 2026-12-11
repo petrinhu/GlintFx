@@ -1060,3 +1060,69 @@ egl_srgb_surface_test|windows|nenhum|SEM-PENDENCIA
 # mostrou. MORTE DESTA LINHA: nunca - assimetria permanente por desenho.
 host_alert_gate_selftest|windows|nenhum|SEM-PENDENCIA
 host_alert_gate_test|windows|nenhum|SEM-PENDENCIA
+
+# WIN-INPUT, WL-KEYBOARD e WL-POINTER: teclado e mouse. Só entra aqui o que existe num sistema só. O que
+# é comportamento dos dois está em tests/parity_aliases.txt. Nenhuma linha cita esses três itens: eles
+# fecham com esta entrega, e a linha morreria junto sem a assimetria ter acabado.
+#
+# --- só no Wayland ---
+# Pedido de forma do cursor pelo protocolo cursor-shape, e a seta desenhada por nós quando o compositor
+# não o tem. No Windows a seta é do sistema e vem da classe da janela.
+wayland_cursor_shape_test|windows|nenhum|SEM-PENDENCIA
+wayland_drawn_arrow_test|windows|nenhum|SEM-PENDENCIA
+# Trava do injetor de teste: recusa a sessão viva e o socket herdado. O Windows não tem esse socket.
+container_injection_guard_test|windows|nenhum|SEM-PENDENCIA
+# O wl_pointer manda avisos soltos e fecha o grupo com "frame". No Windows cada mensagem já vem inteira.
+wayland_pointer_frame_test|windows|nenhum|SEM-PENDENCIA
+# Ponteiros de função por onde o assento, que é um só, entrega às janelas. No Windows cada mensagem já
+# chega à janela dona.
+wayland_fact_sink_test|windows|nenhum|SEM-PENDENCIA
+# Objetos de teclado e de mouse que o cliente abre e fecha conforme o assento anuncia o aparelho. O
+# Windows não tem esses objetos: a janela recebe as mensagens de qualquer aparelho, e a presença dele é
+# provada por seat_test e win32_seat_translation_test.
+wayland_keyboard_adapter_test|windows|nenhum|SEM-PENDENCIA
+wayland_pointer_adapter_test|windows|nenhum|SEM-PENDENCIA
+wayland_seat_input_test|windows|nenhum|SEM-PENDENCIA
+wayland_seat_route_test|windows|nenhum|SEM-PENDENCIA
+# Quantos botões o mouse tem: o Wayland não informa, e a resposta decidida é a recusa "unsupported"
+# (D-WP1-0424). O Windows informa. Cada lado prova a sua resposta; nenhuma delas é pendência.
+wayland_mouse_button_count_test|windows|nenhum|SEM-PENDENCIA
+#
+# --- só no Windows ---
+mouse_button_count_test|linux|nenhum|SEM-PENDENCIA
+# Leitor do estado global do teclado. O Wayland não dá esse estado a programa nenhum, por desenho.
+key_state_reader_test|linux|nenhum|SEM-PENDENCIA
+# Quais mensagens do Win32 são de entrada, e o caminho delas do procedimento da janela até nós.
+win32_input_route_test|linux|nenhum|SEM-PENDENCIA
+win32_input_route_window_test|linux|nenhum|SEM-PENDENCIA
+# Tecla de sistema (Alt+F4, Alt+Espaço) é repassada ao DefWindowProc. No Wayland o compositor trata o
+# atalho antes de nós, e não há o que repassar.
+window_input_test|linux|nenhum|SEM-PENDENCIA
+# No Windows o foco chega na hora, dentro da própria chamada que mostra a janela, e pode passar antes de a
+# entrada ser ligada a ela. No Wayland o foco só vem depois da primeira imagem e só quando os avisos são
+# lidos. Vale enquanto a entrada for ligada na abertura da janela, antes da primeira imagem.
+window_input_window_test|linux|nenhum|SEM-PENDENCIA
+# Soltura que o sistema não avisou, achada pela leitura do estado do teclado. O Linux prova parte da
+# promessa: o foco perdido solta a tecla (wl_keyboard_test, I5). Falta provar a I14, mover a janela com
+# uma tecla apertada não a deixa presa: o KWin consome as teclas enquanto move a janela. INPUT-EVENTS
+# publica essa promessa e não fecha sem o caso no Linux.
+missed_key_release_test|linux|wl_keyboard_test prova a soltura na perda de foco; falta mover a janela com tecla apertada|INPUT-EVENTS|PROVA-PARCIAL=wl_keyboard_test
+#
+# --- contêiner só no Fedora ---
+# Mesma causa das demais linhas de CI-SPLIT-PER-OS acima: o contêiner com o compositor só roda no Fedora.
+# As três do Windows têm par só no contêiner, então o apelido não as perdoa nas outras distros.
+wl_keyboard_test|arch|fixture do job wayland-container, hoje so roda no Fedora; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+wl_keyboard_test|cachyos|fixture do job wayland-container, hoje so roda no Fedora; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+wl_keyboard_test|ubuntu|fixture do job wayland-container, hoje so roda no Fedora; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+wl_pointer_test|arch|fixture do job wayland-container, hoje so roda no Fedora; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+wl_pointer_test|cachyos|fixture do job wayland-container, hoje so roda no Fedora; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+wl_pointer_test|ubuntu|fixture do job wayland-container, hoje so roda no Fedora; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+win32_keyboard_sendinput_test|arch|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS
+win32_keyboard_sendinput_test|cachyos|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS
+win32_keyboard_sendinput_test|ubuntu|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS
+win32_mouse_sendinput_test|arch|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS
+win32_mouse_sendinput_test|cachyos|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS
+win32_mouse_sendinput_test|ubuntu|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS
+pointer_capture_test|arch|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS
+pointer_capture_test|cachyos|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS
+pointer_capture_test|ubuntu|parceiro Windows de uma fixture do job wayland-container, que so roda no Fedora; morre junto com a linha irma na fatia A8|CI-SPLIT-PER-OS

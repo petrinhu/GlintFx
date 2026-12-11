@@ -41,7 +41,7 @@ GLINTFX_TEST(input_survives_moving_the_window) {
     GLINTFX_CHECK(window.has_value());
 
     const glintfx::gltfx_input &before = window.value().input();
-    glintfx::gltfx_window moved = std::move(window.value());
+    const glintfx::gltfx_window moved = std::move(window.value());
     const glintfx::gltfx_input &after = moved.input();
     GLINTFX_CHECK(&before == &after);
     GLINTFX_CHECK(after.events().empty());

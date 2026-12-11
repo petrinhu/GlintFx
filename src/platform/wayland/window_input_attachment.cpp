@@ -20,7 +20,7 @@ bool attach_window_input(seat_input &seats, const window_fact_delivery &delivery
     return true;
 }
 
-void detach_window_input(seat_input &seats, selected_window_adapter &adapter) noexcept {
+void detach_window_input(seat_input &seats, const selected_window_adapter &adapter) noexcept {
     seats.remove_window(adapter.surface());
 }
 

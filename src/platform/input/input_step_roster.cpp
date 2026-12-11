@@ -33,7 +33,7 @@ void input_step_roster::close_each_without_loop(input_step_member *skip,
                                                 gltfx_time_point now) noexcept {
     // The next link is read before the call: close() may leave its own member, and leave()
     // clears that member's links, so reading them after the call would stop the walk early.
-    input_step_member *node = m_head;
+    const input_step_member *node = m_head;
     while (node != nullptr) {
         input_step_member *following = node->next;
         if (node != skip && node->open_loops == 0) {

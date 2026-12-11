@@ -74,7 +74,7 @@ bool map_blank(glintfx::platform::wayland_display_adapter &display, wl_surface *
 // I12: a compositor without wl_seat still opens the display, and a window on it, with no seat
 // input open. The seat's absence is the one refusal the backend absorbs.
 GLINTFX_TEST(a_display_without_a_seat_opens_a_window) {
-    glintfx_test::fake_session session(without_a_seat());
+    const glintfx_test::fake_session session(without_a_seat());
     GLINTFX_CHECK(session.ready());
 
     glintfx::platform::wayland_display_adapter display;

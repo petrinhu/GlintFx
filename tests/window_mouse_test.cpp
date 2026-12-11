@@ -236,6 +236,18 @@ int count_of(const input_step &step, glintfx::gltfx_input_event_kind kind) noexc
     return count;
 }
 
+// Removes every WM_MOUSELEAVE the system has already queued for the window, without waiting, and
+// returns how many there were. The system posts the notice during TrackMouseEvent when the pointer
+// is not over the window; a hidden window never has the pointer over it.
+int drain_leave_notices(HWND window) noexcept {
+    int drained = 0;
+    MSG msg{};
+    while (PeekMessageW(&msg, window, WM_MOUSELEAVE, WM_MOUSELEAVE, PM_REMOVE) != 0) {
+        ++drained;
+    }
+    return drained;
+}
+
 } // namespace
 
 GLINTFX_TEST(losing_the_focus_with_a_button_down_gives_the_capture_back) {
@@ -261,14 +273,14 @@ GLINTFX_TEST(a_last_release_inside_rearms_the_leave_notice) {
     window_mouse mouse(step);
     route_guard route(mouse);
     static_cast<void>(SendMessageW(window.handle, WM_LBUTTONDOWN, 0, at(10, 10)));
+    // The first entry armed a notice, and the system already posted it: a hidden window is never
+    // under the pointer, so TrackMouseEvent answers WM_MOUSELEAVE at once. Drain it before the
+    // release, so that only the notice armed by the release can be seen below.
+    drain_leave_notices(window.handle);
     static_cast<void>(SendMessageW(window.handle, WM_LBUTTONUP, 0, at(10, 10)));
-    // The leave notice is armed: the query reports TME_LEAVE pending for this window.
-    TRACKMOUSEEVENT query{};
-    query.cbSize = sizeof(query);
-    query.dwFlags = TME_QUERY;
-    query.hwndTrack = window.handle;
-    static_cast<void>(TrackMouseEvent(&query));
-    GLINTFX_CHECK((query.dwFlags & TME_LEAVE) != 0U);
+    // The release armed the notice again. Its arrival is the proof of the rearm: no call to
+    // TrackMouseEvent, no notice. It does not depend on where the real pointer is.
+    GLINTFX_CHECK(drain_leave_notices(window.handle) == 1);
 }
 
 GLINTFX_TEST(a_click_at_a_new_place_moves_there_first) {

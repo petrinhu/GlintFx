@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The template chooser of the "New issue" page. Blank issues stay open for what fits no form, such
+# as an error in a page. There is no link to the security policy here: GitHub adds one by itself
+# when the repository has a SECURITY.md.
+blank_issues_enabled: true
+contact_links:
+  - name: Question
+    url: https://github.com/petrinhu/GlintFx/discussions/categories/q-a
+    about: Ask how to use glintfx, or ask if something is a bug.

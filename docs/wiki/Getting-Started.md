@@ -17,9 +17,11 @@ If a word here is unfamiliar and this page does not explain it, check
 | **A C++23 compiler** | The program that turns human-readable source code (`.cpp`/`.hpp` files) into a real, runnable program. glintfx needs a recent one: GCC 14 or newer on Linux, or Visual Studio 2022 on Windows. |
 | **CMake**, version 4.1 or newer | A "build system generator": a tool that reads a project's own build instructions and produces the actual commands your compiler needs, so the project does not have to hand-write those commands for every operating system separately. |
 | **Ninja** | The program that actually runs the compiler, many times, in the right order, once CMake has told it what to do. |
+| **Python 3** | The program that runs many of glintfx's own tests. On Windows, the tests also need **PowerShell 7** (`pwsh`). Without them, Step 2 stops with an error. |
 
-On Linux, you also need the Wayland development files (`libwayland-client`,
-`wayland-protocols`) and an EGL/OpenGL development package - see the
+On Linux, you also need `pkg-config`, the Wayland development files
+(`libwayland-client`, `wayland-protocols`) and an EGL/OpenGL development
+package - see the
 "Requirements" line in the [main README](https://github.com/petrinhu/GlintFx#building-from-source-and-running-the-tests)
 for the exact package names on your distribution, since those differ by
 distro and that list is the one kept up to date, not this page.
@@ -63,7 +65,7 @@ several minutes.
 ## Step 4: run the test suite
 
 ```bash
-ctest --test-dir build --output-on-failure
+ctest --test-dir build -LE host --output-on-failure
 ```
 
 glintfx ships its own automated tests: small programs that check that the
@@ -71,6 +73,9 @@ library actually behaves the way it promises to. Running them is the fast
 way to confirm your own build is healthy before you try to use it for
 anything - if every test passes, your copy of glintfx works correctly on
 your machine.
+
+`-LE host` leaves out `host_alert_gate_test`, a Linux test that can fail
+because of the setup of your computer. CI skips it too.
 
 **On Windows**, prepare the compiler environment first (open a "Developer
 Command Prompt for VS 2022", or run `vcvarsall.bat x64`) before Step 2 -

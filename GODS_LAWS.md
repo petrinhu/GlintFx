@@ -2,7 +2,7 @@
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é biblioteca pública sob AGPL-3.0, consumida por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0, consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 
@@ -26,7 +26,7 @@
 | Lei | Gatilho: dispara quando você vai... | Resumo |
 |---|---|---|
 | [GL-01](#gl-01) | procurar prior art, base de código ou "como era antes" | Projeto é do zero; o glintfx anterior não é base |
-| [GL-02](#gl-02) | desenhar API, escopo ou entregável | É biblioteca reutilizável, não aplicação final |
+| [GL-02](#gl-02) | desenhar API, escopo ou entregável | É framework 2D, não biblioteca nem jogo pronto |
 | [GL-03](#gl-03) | criar build, escolher padrão de linguagem | C++23 + CMake |
 | [GL-04](#gl-04) | escrever CI, declarar suporte de plataforma, ou trocar a imagem ou uma ferramenta do CI | Cinco alvos; Fedora 44 primário; CachyOS é próprio, não Arch; a imagem e as ferramentas do CI ficam fixas durante a onda, e as novas só entram na troca de onda (20/11); no meio do ramo o CI para no primeiro erro e roda o mesmo subconjunto em todo sistema, e no fechamento todos os sistemas vão até o fim (26/11) |
 | [GL-05](#gl-05) | tocar janela, input, display ou exemplo de internet | Linux é Wayland puro, sem X11 |
@@ -87,7 +87,7 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **Data:** 21/08/2026, via `AskUserQuestion`.
 
-**[Migrado para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026, fase 2 da separação LEI/ESCOPO.]** A definição de "o que é o GlintFx" (biblioteca/framework reutilizável, não aplicação; domínio 2D completo) vive lá por inteiro, verbatim.
+**[Migrado para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026, fase 2 da separação LEI/ESCOPO.]** A definição de "o que é o GlintFx" (framework 2D, não biblioteca nem aplicação, desde a emenda de 11/12/2026; domínio 2D completo) vive lá por inteiro, verbatim.
 
 **Aplicação:** toda decisão de API se julga pelo consumidor externo, não pela conveniência interna. Regra de aplicação específica nunca entra na lib.
 
@@ -1030,6 +1030,8 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 **EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
 
 **EXCEÇÃO de 09/12/2026, ordem do líder (data da decisão registrada na linha `CI-IMAGEM-UBUNTU-F3` do `TODO.md`, sem hora registrada): o teto de tempo da classe `compilacao` do CI volta de 150 para 120 min, nesta onda.** Verbatim: *"120 nesta onda"*. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. Medido antes: o maior trabalho da classe levou 39 min na rodada completa 3 de 3 (run 48765922575, main `a2e197ee`). **O limite volta a cair na troca de onda.**
+
+**EXCEÇÃO de 11/12/2026, 15:33, ordem do líder: o que faz do GlintFx um framework entra no meio da W9.** Verbatim, por `AskUserQuestion`: *"Abrir, só para isto (Recomendado)"*. A exceção vale para a emenda do escopo e das leis, os textos públicos e a porta de início, e para nada mais. A `INPUT-EVENTS` segue em paralelo. O argumento contra foi apresentado antes: é o segundo desvio do dia, depois da reorganização de arquivos e pastas. Itens e alcance na D-WP1-0474.
 
 ## GL-33
 

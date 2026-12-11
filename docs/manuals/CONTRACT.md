@@ -314,7 +314,7 @@ public:
 
 ## 5. Arquitetura de Camadas
 
-> A arquitetura de camadas deste projeto está fixada em [`GODS_LAWS.md` GL-19](../../GODS_LAWS.md#gl-19), que vence esta seção em qualquer conflito. O modelo genérico de Frontend/Middleware/Backend/Infra do template original **não se aplica**: GlintFx não é aplicação com UI, casos de uso e banco de dados, é biblioteca com núcleo puro e uma única camada de sistema operacional. Resumo operacional abaixo; a lei é a fonte de verdade.
+> A arquitetura de camadas deste projeto está fixada em [`GODS_LAWS.md` GL-19](../../GODS_LAWS.md#gl-19), que vence esta seção em qualquer conflito. O modelo genérico de Frontend/Middleware/Backend/Infra do template original **não se aplica**: GlintFx não é aplicação com UI, casos de uso e banco de dados, é framework 2D com núcleo puro e uma única camada de sistema operacional. Resumo operacional abaixo; a lei é a fonte de verdade.
 
 ### 5.1 As duas camadas
 

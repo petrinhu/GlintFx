@@ -123,7 +123,7 @@ Estas foram tomadas explicitamente via AskUserQuestion e são o ponto de partida
 - **`libwayland-client` conta como API do sistema** para a lei de dependência zero (mesma categoria de Win32), e o `libxkbcommon` **não** conta. Mudar essa fronteira, ou trazer qualquer coisa de fora, é decisão do líder.
 - **CachyOS não é "Arch renomeado" e não é coberto pelo job de Arch:** a matriz de CI tem uma entrada própria para ele, e um verde no Arch não autoriza declarar CachyOS suportado.
 
-O registro de produto destas decisões é o [`ESCOPO.md` §1](ESCOPO.md#1--identidade-e-distribuição). O detalhe que ele não traz (o protocolo Wayland que o backend fala, o ferramental de protocolo e as APIs do sistema que a lei permite) está em [`docs/decisoes-fundacao.md`](docs/decisoes-fundacao.md).
+O registro de produto destas decisões é o [`ESCOPO.md` §1](docs/manuals/ESCOPO.md#1--identidade-e-distribuição). O detalhe que ele não traz (o protocolo Wayland que o backend fala, o ferramental de protocolo e as APIs do sistema que a lei permite) está em [`docs/decisoes-fundacao.md`](docs/decisoes-fundacao.md).
 
 ## Autoridade documental
 

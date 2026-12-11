@@ -1,6 +1,6 @@
 # Auditorias Técnicas (GlintFx)
 
-> **Precedência:** [`GODS_LAWS.md`](GODS_LAWS.md) vence este guia em qualquer conflito. Manuais
+> **Precedência:** [`GODS_LAWS.md`](../../GODS_LAWS.md) vence este guia em qualquer conflito. Manuais
 > irmãos: [`CONTRACT.md`](CONTRACT.md) (padrão de código), [`TESTES.md`](TESTES.md) (como testar;
 > este documento não repete comando de teste, só diz **o que uma auditoria confere** e **como**).
 > Nenhuma entrada abaixo aponta para outro repositório: o GlintFx audita a si mesmo.

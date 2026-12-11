@@ -1,6 +1,6 @@
 # Decisões de fundação: o detalhe que o `CLAUDE.md` não carrega
 
-**Para que serve.** O [`CLAUDE.md`](../CLAUDE.md) resume as decisões de fundação que o líder tomou em 21/08/2026 numa tabela e em quatro proibições de ação. O registro de produto dessas decisões é o [`ESCOPO.md` §1](../ESCOPO.md#1--identidade-e-distribuição). Este arquivo guarda só o que nenhum dos dois diz, e aponta para o resto em vez de copiar.
+**Para que serve.** O [`CLAUDE.md`](../CLAUDE.md) resume as decisões de fundação que o líder tomou em 21/08/2026 numa tabela e em quatro proibições de ação. O registro de produto dessas decisões é o [`ESCOPO.md` §1](manuals/ESCOPO.md#1--identidade-e-distribuição). Este arquivo guarda só o que nenhum dos dois diz, e aponta para o resto em vez de copiar.
 
 **Quem lê.** Agentes e mantenedores deste projeto, antes de escrever código de plataforma, mexer na matriz de CI ou trazer qualquer coisa de fora.
 
@@ -8,15 +8,15 @@
 
 ## Plataformas: Fedora é o alvo primário; CachyOS é alvo próprio
 
-- **Já registrado no `ESCOPO.md`:** as cinco plataformas originais, o Fedora como alvo primário por ser o sistema do líder, o CachyOS como entrada própria da matriz, nunca coberta pelo job de Arch, e a ampliação de 24/09/2026 para as distros que o projeto astrometrica varre. Ver [`ESCOPO.md` §1, "Cinco plataformas, Fedora 44 primário, CachyOS próprio"](../ESCOPO.md#cinco-plataformas-fedora-44-primário-cachyos-próprio).
+- **Já registrado no `ESCOPO.md`:** as cinco plataformas originais, o Fedora como alvo primário por ser o sistema do líder, o CachyOS como entrada própria da matriz, nunca coberta pelo job de Arch, e a ampliação de 24/09/2026 para as distros que o projeto astrometrica varre. Ver [`ESCOPO.md` §1, "Cinco plataformas, Fedora 44 primário, CachyOS próprio"](manuals/ESCOPO.md#cinco-plataformas-fedora-44-primário-cachyos-próprio).
 - **A imagem do CI fica fixa durante a onda** (decisão do líder de 20/11/2026): CMake, KWin e Clang novos só entram na troca de onda. A regra, o efeito e o custo estão na [GL-04 do `GODS_LAWS.md`](../GODS_LAWS.md#gl-04). Conferido em 28/11/2026: o `ESCOPO.md` §1 não traz essa regra e ainda descreve a matriz em `latest`, pela decisão de 27/08/2026.
 - **Os demais alvos são de portabilidade.** O primário é o Fedora; a exigência de comportamento igual em todo sistema, provado em cada um, também está na GL-04.
 
 ## Linux é Wayland puro, sem X11
 
-- **Já registrado no `ESCOPO.md`:** a ordem de 21/08/2026 (sem backend X11, sem fallback por XWayland, sem Xlib, XCB, XTest ou framebuffer X11, nem em produção nem em teste) e o usuário em sessão X11 fora do público alvo, por desenho. Ver [`ESCOPO.md` §1, "Wayland puro, sem X11"](../ESCOPO.md#wayland-puro-sem-x11-decisão-do-líder-de-duplicar), bloco duplicado da GL-05.
+- **Já registrado no `ESCOPO.md`:** a ordem de 21/08/2026 (sem backend X11, sem fallback por XWayland, sem Xlib, XCB, XTest ou framebuffer X11, nem em produção nem em teste) e o usuário em sessão X11 fora do público alvo, por desenho. Ver [`ESCOPO.md` §1, "Wayland puro, sem X11"](manuals/ESCOPO.md#wayland-puro-sem-x11-decisão-do-líder-de-duplicar), bloco duplicado da GL-05.
 - **O protocolo que o backend Linux fala:** Wayland direto (`wl_compositor`, `xdg-shell`, `wl_seat`, `wl_keyboard`, `wl_pointer`), contra a `libwayland-client`.
-- **Keymap.** O parser próprio, sem `libxkbcommon`, e o escopo mínimo dele estão no [`ESCOPO.md` §7, "Parser XKB próprio"](../ESCOPO.md#parser-xkb-próprio), bloco duplicado da GL-06. O que lá não está: o compositor entrega o keymap por file descriptor, em texto XKB com as seções `xkb_keycodes`, `xkb_types`, `xkb_compat` e `xkb_symbols`.
+- **Keymap.** O parser próprio, sem `libxkbcommon`, e o escopo mínimo dele estão no [`ESCOPO.md` §7, "Parser XKB próprio"](manuals/ESCOPO.md#parser-xkb-próprio), bloco duplicado da GL-06. O que lá não está: o compositor entrega o keymap por file descriptor, em texto XKB com as seções `xkb_keycodes`, `xkb_types`, `xkb_compat` e `xkb_symbols`.
 
 ### Ferramental de protocolo instalado e conferido em 21/08/2026
 
@@ -26,5 +26,5 @@ O `xdg-shell.xml` está em `/usr/share/wayland-protocols/stable/xdg-shell/`, e o
 
 ## Lei de dependência zero
 
-- **Já registrado no `ESCOPO.md`:** a lei; a fronteira (`libwayland-client` conta como API do sistema, `libxkbcommon` não); o que se escreve em casa (decode de imagem, rasterização de fonte, loader de GL, mixagem de áudio e decode de gamepad); o pedido ao líder antes de trazer qualquer coisa de fora; a exceção do registro do OpenGL; e o esclarecimento de que `python3` é ferramenta de construção. Ver [`ESCOPO.md` §1, "Dependência zero"](../ESCOPO.md#dependência-zero-decisão-do-líder-de-duplicar), bloco duplicado da GL-07.
-- **As APIs do sistema operacional que a lei permite** incluem Wayland, Win32, GL, evdev e XInput, PipeWire, ALSA e WASAPI, entre outras; no Linux, Wayland sem X11. No Linux, o áudio da biblioteca fala só com o PipeWire, e é o PipeWire que fala com o ALSA: a biblioteca não tem caminho ALSA direto e, numa máquina sem PipeWire rodando, não toca som. É a decisão 2 do [`ESCOPO.md` §7](../ESCOPO.md#cursor-áudio-gamepad-compose--as-quatro-decisões-de-23082026), trocada pelo líder em 06/12/2026.
+- **Já registrado no `ESCOPO.md`:** a lei; a fronteira (`libwayland-client` conta como API do sistema, `libxkbcommon` não); o que se escreve em casa (decode de imagem, rasterização de fonte, loader de GL, mixagem de áudio e decode de gamepad); o pedido ao líder antes de trazer qualquer coisa de fora; a exceção do registro do OpenGL; e o esclarecimento de que `python3` é ferramenta de construção. Ver [`ESCOPO.md` §1, "Dependência zero"](manuals/ESCOPO.md#dependência-zero-decisão-do-líder-de-duplicar), bloco duplicado da GL-07.
+- **As APIs do sistema operacional que a lei permite** incluem Wayland, Win32, GL, evdev e XInput, PipeWire, ALSA e WASAPI, entre outras; no Linux, Wayland sem X11. No Linux, o áudio da biblioteca fala só com o PipeWire, e é o PipeWire que fala com o ALSA: a biblioteca não tem caminho ALSA direto e, numa máquina sem PipeWire rodando, não toca som. É a decisão 2 do [`ESCOPO.md` §7](manuals/ESCOPO.md#cursor-áudio-gamepad-compose--as-quatro-decisões-de-23082026), trocada pelo líder em 06/12/2026.

@@ -158,7 +158,7 @@ std::unique_ptr<glintfx::parity::input_driver> glintfx::parity::make_platform_dr
     if (!connected) {
         std::string refusal;
         if (!glintfx::container::test_container_facts_ok(refusal) || !injector.connect()) {
-            std::fprintf(stderr, "wayland driver: refused: %s\n", refusal.c_str());
+            (void)std::fprintf(stderr, "wayland driver: refused: %s\n", refusal.c_str());
             refused = true;
             return nullptr;
         }

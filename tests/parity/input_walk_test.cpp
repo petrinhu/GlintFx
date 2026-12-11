@@ -35,7 +35,7 @@ double walk_until(glintfx::gltfx_loop &loop, glintfx::gltfx_gl_context &context,
             return total;
         }
         if (tick.value().should_render) {
-            auto presented = context.swap_buffers();
+            const auto presented = context.swap_buffers();
             if (presented.has_error()) {
                 glintfx::parity::report_error("present", presented.err());
                 return total;

@@ -3547,6 +3547,37 @@ if(WIN32)
     target_link_libraries(win32_keyboard_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_keyboard_sendinput_test PROPERTIES RUN_SERIAL TRUE)
 
+    glintfx_add_test(win32_mouse_sendinput_test)
+    target_include_directories(win32_mouse_sendinput_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_mouse_sendinput_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_mouse_sendinput_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_mouse_sendinput_test PROPERTIES RUN_SERIAL TRUE)
+
     # WIN-INPUT atoms 9 and 12 (PR 3, commit 7): the pointer message reader and the mouse button count.
     glintfx_add_test(pointer_message_test)
     target_include_directories(pointer_message_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

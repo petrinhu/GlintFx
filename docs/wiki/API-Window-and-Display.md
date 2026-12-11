@@ -41,7 +41,7 @@ a real, visible window, opened against an already-open display.
 | `window.is_open()` | Whether the window is currently open. |
 | `window.logical_size()` | The window's size in the window system's own units - a `gltfx_window_size{width, height}`. |
 | `window.pixel_size()` | The window's size in actual framebuffer pixels - the number your renderer needs. **This differs from `logical_size()` on a HiDPI display** - always read this one when deciding how many pixels to draw into, never the logical size. |
-| `window.state(bit)` | Whether one of `gltfx_window_state_bit::{active, maximized, fullscreen, suspended}` is currently true. |
+| `window.state(bit)` | Whether one of `gltfx_window_state_bit::{active, maximized, fullscreen, suspended}` is currently true. On Windows, `fullscreen` always reads `false` today. |
 | `window.close_requested()` | `true` once the user has asked to close the window (clicked the close button, for instance). This never resets back to `false` - check it once per frame and end your loop when it turns true. |
 | `window.set_title(title)` | Changes the window's title after it is already open. An empty title is valid, and clears it. |
 | `window.input()` | The keyboard and the mouse of this window, as a `const gltfx_input &`. [API Reference: Input](API-Input) explains it; include [`input.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/platform/input/input.hpp) to use it. The reference stays good when you move the `gltfx_window`. It ends when the window is destroyed, or when you assign another window to the same variable. Do not call it on a window you moved from. |

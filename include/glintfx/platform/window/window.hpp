@@ -117,6 +117,11 @@ static_assert(std::is_trivially_copyable_v<gltfx_window_size>,
 // why LOOP-RUN's own present_would_skip() probe (a later fatia)
 // consults this BEFORE the frame-callback-aged fallback, never as the
 // only signal.
+//
+// fullscreen: on Linux, true while the compositor says the window is
+// fullscreen. On Windows nothing sets it today, so it always reads
+// false, even when the window covers the whole monitor. Do not use it
+// there to decide anything.
 enum class gltfx_window_state_bit : std::uint8_t {
     active,
     maximized,

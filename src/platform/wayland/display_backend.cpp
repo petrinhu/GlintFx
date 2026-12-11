@@ -13,8 +13,10 @@ wayland_display_backend::~wayland_display_backend() { close(); }
 // out_of_memory, the answer a caller can handle, instead of a terminate.
 gltfx_rslt<void> wayland_display_backend::open(wayland_display_adapter &connection,
                                                input_fact_sink sink) {
+    // Kept as a pointer, not read back from the optional: it is set only when emplace() returns.
+    seat_input *input = nullptr;
     try {
-        m_input.emplace(sink);
+        input = &m_input.emplace(sink);
     } catch (const std::bad_alloc &) {
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
@@ -23,20 +25,20 @@ gltfx_rslt<void> wayland_display_backend::open(wayland_display_adapter &connecti
         close();
         return gltfx_rslt<void>::err(shell.err());
     }
-    const gltfx_rslt<void> seat = open_seat(connection);
+    gltfx_rslt<void> seat = open_seat(connection);
     if (seat.has_error()) {
         close();
         return seat;
     }
     // The cursor first: attach() can hand over a seat whose pointer is already announced, and the
     // cursor shape must exist by then (ordem section 11).
-    m_input->open_cursor(connection, m_shell.compositor());
+    input->open_cursor(connection, m_shell.compositor());
     if (m_seat.is_open()) {
-        m_input->attach(m_seat.native_seat());
+        input->attach(m_seat.native_seat());
     }
-    m_seat.set_change_route(seat_change_route{&*m_input, &route_capabilities});
+    m_seat.set_change_route(seat_change_route{input, &route_capabilities});
     // The capabilities that came before the route was set are given now, so none is missed.
-    m_input->capabilities_changed(m_seat.capabilities());
+    input->capabilities_changed(m_seat.capabilities());
     return gltfx_rslt<void>::ok();
 }
 

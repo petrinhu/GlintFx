@@ -41,6 +41,7 @@ class wayland_display_backend {
 
     [[nodiscard]] wayland_shell_adapter &shell() noexcept { return m_shell; }
     // Valid from the moment open() succeeds until close(). Never null after that.
+    // NOLINTNEXTLINE(bugprone-unchecked-optional-access) reason: open() emplaces m_input first.
     [[nodiscard]] seat_input &input() noexcept { return *m_input; }
 
   private:

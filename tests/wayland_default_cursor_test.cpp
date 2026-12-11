@@ -187,3 +187,59 @@ GLINTFX_TEST(opening_twice_replaces_the_arrow_without_a_leak) {
     GLINTFX_CHECK(session.counts().shm_pool_created == 2);
     cursor.close();
 }
+
+GLINTFX_TEST(opening_makes_no_arrow_until_a_show_needs_one) {
+    wl_fake::fake_config config;
+    config.seat = true;
+    config.cursor_shape = false;
+    config.shm = true;
+    glintfx_test::fake_session session(config);
+    wayland_display_adapter display;
+    GLINTFX_CHECK(!display.open().has_error());
+    const auto pointer_owned = pointer_from_seat(display);
+    wl_pointer *pointer = pointer_owned.get();
+    const auto compositor_owned = compositor_from_globals(display);
+    wl_compositor *compositor = compositor_owned.get();
+    GLINTFX_CHECK(pointer != nullptr && compositor != nullptr);
+
+    default_cursor cursor;
+    cursor.open(display, compositor);
+    wl_display_roundtrip(display.native_display());
+    // Nothing is drawn or committed at open: the window may never show the pointer at all.
+    const auto after_open = session.counts();
+    GLINTFX_CHECK(after_open.create_surface == 0);
+    GLINTFX_CHECK(after_open.shm_pool_created == 0);
+
+    cursor.show(pointer, k_serial_first);
+    wl_display_roundtrip(display.native_display());
+    const auto after_show = session.counts();
+    GLINTFX_CHECK(after_show.create_surface == 1);
+    GLINTFX_CHECK(after_show.shm_pool_created == 1);
+    cursor.close();
+}
+
+GLINTFX_TEST(cursor_shape_serves_the_enter_and_no_arrow_is_ever_made) {
+    wl_fake::fake_config config;
+    config.seat = true;
+    config.cursor_shape = true;
+    config.shm = true;
+    glintfx_test::fake_session session(config);
+    wayland_display_adapter display;
+    GLINTFX_CHECK(!display.open().has_error());
+    const auto pointer_owned = pointer_from_seat(display);
+    wl_pointer *pointer = pointer_owned.get();
+    const auto compositor_owned = compositor_from_globals(display);
+    wl_compositor *compositor = compositor_owned.get();
+    GLINTFX_CHECK(pointer != nullptr && compositor != nullptr);
+
+    default_cursor cursor;
+    cursor.open(display, compositor);
+    cursor.show(pointer, k_serial_first);
+    cursor.show(pointer, k_serial_second);
+    wl_display_roundtrip(display.native_display());
+    const auto seen = session.counts();
+    GLINTFX_CHECK(seen.set_shape_serials.size() == 2);
+    GLINTFX_CHECK(seen.create_surface == 0);
+    GLINTFX_CHECK(seen.shm_pool_created == 0);
+    cursor.close();
+}

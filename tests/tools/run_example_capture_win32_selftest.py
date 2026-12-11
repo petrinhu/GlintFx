@@ -333,7 +333,7 @@ def selftest_table_probe_files_hold_their_counts():
     found = {name: probes_in(facts.probes_file) for name, facts in EXAMPLES.items()}
     check("cada arquivo de sondas da tabela existe e tem, pelo leitor real, exatamente a contagem da tabela: "
           + ", ".join(f"{name}={found[name]}/{EXAMPLES[name].probe_count}" for name in EXAMPLES),
-          len(found) == 4 and all(found[name] == EXAMPLES[name].probe_count for name in EXAMPLES))
+          len(found) == 5 and all(found[name] == EXAMPLES[name].probe_count for name in EXAMPLES))
 
 
 def selftest_example_source_matches():

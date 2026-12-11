@@ -8,6 +8,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- **The keyboard and the mouse of a window** (`include/glintfx/platform/window/window.hpp`: `gltfx_window::input()`; the new header `include/glintfx/platform/input/input.hpp`: `gltfx_input`). Your program can now ask whether a key or a mouse button is down, how many times each one was pressed and released, which of Shift, Ctrl, Alt and Super are held, where the mouse is, in pixels and in logical units, whether it is over the window, and how far the wheel turned. The answers are about the last step, and they stay the same until the next one: a window with an open loop gets new ones at the end of that loop's `step()`, and a window without one gets them at each `pump_events()`, and at each `step()` of another window's loop on the same display.
+- **The events of the step, in order** (`input.hpp`: `gltfx_input::events()`; the new header `include/glintfx/platform/input/input_event.hpp`: `gltfx_input_event`, `gltfx_input_event_kind`, `gltfx_mouse_button`, `gltfx_held_modifiers` and `gltfx_held_modifiers_of()`). Each event arrives once, in the order the library received it, with the place of the mouse and the modifiers held at its own moment, so a program can follow a drag or answer a shortcut. When the window loses the keyboard, every key and every button held is released first, and those releases say that they were canceled.
+- **Keys by their place on the keyboard** (the new header `include/glintfx/platform/input/physical_key.hpp`: `gltfx_physical_key` and `gltfx_physical_key_name()`). A key has the same number on Linux and on Windows, and a number is never reused, so a program can save it in a settings file.
+- **`on_event` among the callbacks of the loop** (`include/glintfx/platform/loop/loop.hpp` and `loop_bind.hpp`). `run()` calls it once per event of the window of the loop, in order, all of them before `on_frame`. `gltfx_bind_loop_callbacks` and `gltfx_adopt_loop_callbacks` take it as a third method, which must be `noexcept` and return `void`. The forms with two methods stay as they were.
+- **A new example, `examples/walk`**: a square that walks with W, A, S and D or with the arrows, at the same speed at every frame rate.
+
+### Changed
+
+- **If your program already fills `on_event`: it is now called.** Until this release, `run()` and `set_callbacks()` refused callbacks with `on_event` filled in, with `invalid_argument` and the name `"on_event"`, because nothing would have called it. That refusal is gone. The layout of `gltfx_loop_callbacks` is the same, and a program that leaves `on_event` as `nullptr` sees no difference.
+- **The display, the window and the context must still be alive when the loop is destroyed** (`loop.hpp`, P10). The three always had to outlive the loop. What is new is that the destructor of the loop touches the window, so a program that breaks this rule now touches memory that is gone. A program that declares the loop after the other three, as the examples do, is already right. Look at yours if it destroys the window before the loop, if it gives the window variable another window while the old loop still exists (that destroys the old window), or if it keeps the loop in an object that lives longer than the window.
+- **A long load now has to call `pump_events()`** (`include/glintfx/platform/window/display.hpp`). On Linux, the library now asks the compositor for the keyboard and the mouse, which it did not do before, so moves of the mouse pile up while your program reads nothing, and the compositor can close its connection. With a fast mouse, a fraction of a second can be enough. Call `pump_events()` during any long work, about as often as you would draw a frame. The header says this now, and it says what to do when the call fails.
+- **The headers now say that Windows can hold your program while the user moves the window.** `step()` and `pump_events()` may not return while the user moves or resizes a window, or has its menu open. It was already so before this release; only the text is new.
+
+### Known limitations
+
+- A key is a place on the keyboard, not the letter printed on it. The library does not read the layout of the keyboard yet, so a shortcut by letter, such as Ctrl+Z to undo, lands on another key on a French or a German keyboard.
+- There is no typed text and no gamepad input yet.
+- `gltfx_input::mouse_button_count()` is refused with `unsupported` on every Wayland system, because the system does not say how many buttons the mouse has.
+- On Windows, AltGr already held when the window gets the keyboard may show `left_control` down too, until AltGr is let go. Shift held while a number of the keypad is pressed, with Num Lock on, may give a release of Shift, and then a press, that the user did not make.
+- In every automated test, a program sends the input. No test has used a keyboard or a mouse in a real hand.
+
 ## [0.13.1.0] - 2026-12-11
 
 This release is a `PATCH` bump: no new feature, and no public declaration changed. `find_package(glintfx 0.13)` keeps finding it, so a build that asks for `0.13` gets these fixes without any change; a build that pins a tag with `GIT_TAG` moves the pin to `v0.13.1.0`. `SOVERSION` stays 0. One thing to check if you edit `glintfx.pc` by hand: `cmake --install` now refuses, on every CMake version, three forms that it used to accept on at least some of them, listed below. This section covers what changed after `v0.13.0.0`.

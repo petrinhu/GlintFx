@@ -10,7 +10,7 @@ Issues and pull requests are welcome. Please treat everyone with respect.
 
 ## What the project refuses
 
-- **A new dependency.** The library uses only the C++23 standard library and the
+- **A new dependency.** glintfx uses only the C++23 standard library and the
   API of the operating system. A test framework and source code copied into the
   repository are dependencies too.
 - **X11**, also in tests and tools. On Linux, glintfx supports Wayland only.
@@ -30,14 +30,16 @@ first. The same section explains what to do on Windows. You also need Python 3,
 run these commands from the root of the repository:
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_WERROR=ON
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-ctest --test-dir build -LE host --output-on-failure
 ```
 
-`-DGLINTFX_WERROR=ON` turns compiler warnings into errors, as CI does. `-LE host`
-leaves out `host_alert_gate_test`, a Linux test that can fail because of the
-setup of your computer. CI skips it too.
+On Ubuntu, add `-DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14` to the
+first command, as CI does there: CMake does not look for a compiler named
+`g++-14` on its own.
+
+CI builds every pull request with compiler warnings turned into errors, and
+runs the tests.
 
 Before you commit, run `clang-format -i <file>` on each C++ file that you
 changed.
@@ -62,7 +64,7 @@ changed.
 
 ## Open the pull request
 
-Open it against `main` and fill in the template. If users of the library will
+Open it against `main` and fill in the template. If users of glintfx will
 notice the change, add a line under `[Unreleased]` in
 [`CHANGELOG.md`](/CHANGELOG.md).
 

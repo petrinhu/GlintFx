@@ -2,7 +2,7 @@
 
 This folder holds the documents of the GlintFx repository. Each group is named after who reads it.
 
-## For users of the library
+## For users of GlintFx
 
 These documents are for the people who build against GlintFx. Their paths are stable: headers and the wiki link to them.
 

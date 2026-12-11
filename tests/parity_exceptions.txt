@@ -561,6 +561,16 @@ gpu_kind_report_smoke|windows|wgl_context_adapter.cpp tem a mesma chamada, mesmo
 # desta secao inicial do arquivo.
 win_vm_lab_isolamento_selftest|windows|nenhum|SEM-PENDENCIA
 
+# --- Sonda exclusiva do Linux, sem par possivel (10/12/2026, CI-IMAGEM-UBUNTU
+# F2, commit 83654241, run 48538636676) ---------------------------------
+#
+# resolve_fontes_selftest (tools/ci/imagem/ubuntu/resolve_fontes.py --selftest,
+# registrado em tests/CMakeLists.txt dentro de if(UNIX)) roda um apt falso que
+# e' um script com shebang e usa os.killpg, que so' existe no POSIX. Nao ha o
+# que espelhar no Windows: a ferramenta so' roda na imagem do Ubuntu.
+# Ausencia declarada, nao lacuna: o item da ferramenta e' a imagem pronta.
+resolve_fontes_selftest|windows|nenhum|SEM-PENDENCIA
+
 # --- Tres sondas exclusivas de UM sistema, sem par possivel (22/09/2026,
 # item WIN-RUNNER-PROPRIO, sub-fatias V-1 e V-2 - reprovacao real do run
 # 35767005619, commit 5bf505a, conserto neste commit) -------------------

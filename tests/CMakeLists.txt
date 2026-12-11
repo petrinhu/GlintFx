@@ -1845,6 +1845,21 @@ target_sources(stroke_line_check_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
 )
 
+# R2D-EDGE-SMOOTHING E1: the inset and the fringe of one convex outline (auditoria §5a). No GL, no window.
+glintfx_add_test(convex_inset_test)
+target_include_directories(convex_inset_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(convex_inset_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_inset.cpp"
+)
+
+glintfx_add_test(convex_fringe_test)
+target_include_directories(convex_fringe_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(convex_fringe_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_fringe.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/convex_inset.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+)
+
 glintfx_add_test(stroke_geometry_test)
 target_include_directories(stroke_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(stroke_geometry_test PRIVATE
@@ -9604,6 +9619,14 @@ target_sources(renderer_2d_facade_atlas_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_atlas_facade.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_2d_facade.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/texture_atlas_cells.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_atlas_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_zero_fill.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/own_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_sampling.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_chain.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/atlas_allocator.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/atlas_allocator_impl.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/atlas_cell.cpp"
@@ -9618,6 +9641,30 @@ target_sources(renderer_2d_facade_atlas_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
 )
 target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# Selftests of the Ubuntu image scripts (C1 and copy of the sources, CLO conditions C2-C5). Each
+# selftest runs with a fake apt and a fake copy in a temporary directory; no network, no image.
+# resolve_fontes_selftest is Linux-only by design: its fake apt is a script with a shebang
+# (Windows does not run it) and resolve_fontes.py uses os.killpg (POSIX only). The ubuntu image
+# is the only place where apt exists. Declared absence on Windows, same pattern as
+# win32_runner_probe_test above; the configure log says so, and the Linux legs of ci.yml run it.
+if(UNIX)
+    add_test(
+        NAME resolve_fontes_selftest
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
+    )
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+else()
+    message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
+endif()
+
+add_test(
+    NAME confere_fonte_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/confere_fonte.py" --selftest
+)
+set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio

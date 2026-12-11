@@ -15,21 +15,21 @@ namespace glintfx {
 [[nodiscard]] constexpr std::optional<std::uint8_t> modifier_bit(gltfx_physical_key key) noexcept {
     switch (key) {
     case gltfx_physical_key::left_control:
-        return 0x01U;
+        return std::uint8_t{0x01U};
     case gltfx_physical_key::left_shift:
-        return 0x02U;
+        return std::uint8_t{0x02U};
     case gltfx_physical_key::left_alt:
-        return 0x04U;
+        return std::uint8_t{0x04U};
     case gltfx_physical_key::left_super:
-        return 0x08U;
+        return std::uint8_t{0x08U};
     case gltfx_physical_key::right_control:
-        return 0x10U;
+        return std::uint8_t{0x10U};
     case gltfx_physical_key::right_shift:
-        return 0x20U;
+        return std::uint8_t{0x20U};
     case gltfx_physical_key::right_alt:
-        return 0x40U;
+        return std::uint8_t{0x40U};
     case gltfx_physical_key::right_super:
-        return 0x80U;
+        return std::uint8_t{0x80U};
     default:
         return std::nullopt;
     }

@@ -100,6 +100,8 @@ target_sources(glintfx_library PRIVATE
     arc_segments.cpp
     stroke_line_check.cpp
     stroke_geometry.cpp
+    convex_inset.cpp
+    convex_fringe.cpp
     fan_indices.cpp
     stroke_line_pixels.cpp
     stroke_rect_check.cpp

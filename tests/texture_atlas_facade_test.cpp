@@ -86,6 +86,16 @@ static_assert(sizeof(glintfx::gltfx_atlas_paint) == 48);
 static_assert(alignof(glintfx::gltfx_atlas_paint) == 4);
 static_assert(std::is_standard_layout_v<glintfx::gltfx_atlas_paint>);
 static_assert(std::is_trivially_copyable_v<glintfx::gltfx_atlas_paint>);
+// G6 (N7b): the paint of draw_atlas_nine_patch() goes by value: the receipt at 0, the mirror of 1
+// byte at 28, the nine-patch frame (72 bytes, 8-aligned) at 32 and the tint at 104; 120 bytes,
+// trivial and standard layout (docs/auditoria-api-nine-patch.md, section 2.3).
+static_assert(sizeof(glintfx::gltfx_atlas_nine_patch_paint) == 120);
+static_assert(offsetof(glintfx::gltfx_atlas_nine_patch_paint, slot) == 0);
+static_assert(offsetof(glintfx::gltfx_atlas_nine_patch_paint, mirror) == 28);
+static_assert(offsetof(glintfx::gltfx_atlas_nine_patch_paint, patch) == 32);
+static_assert(offsetof(glintfx::gltfx_atlas_nine_patch_paint, tint) == 104);
+static_assert(std::is_trivially_copyable_v<glintfx::gltfx_atlas_nine_patch_paint>);
+static_assert(std::is_standard_layout_v<glintfx::gltfx_atlas_nine_patch_paint>);
 static_assert(sizeof(gltfx_texture_atlas) == 2 * sizeof(void *));
 static_assert(alignof(gltfx_texture_atlas) == alignof(void *));
 static_assert(!std::is_copy_constructible_v<gltfx_texture_atlas>);

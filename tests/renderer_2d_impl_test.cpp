@@ -103,6 +103,8 @@ struct fake_card {
     std::map<GLuint, std::vector<unsigned char>> sent_by_buffer;
     std::vector<unsigned char> index_bytes; // the last sub-data sent to the element-array buffer
     std::vector<int> draw_counts;
+    std::vector<GLuint> draw_buffers; // the buffer last uploaded before each draw, in draw order
+    GLuint last_uploaded_buffer = 0;
     std::pair<float, float> viewport_uniform{-1.0F, -1.0F};
     GLuint viewport_program = 0; // the program that was current when the viewport was sent
     int encode_uniform = -1;
@@ -245,6 +247,7 @@ void GLINTFX_GL_APIENTRY f_sub_data(GLenum target, GLintptr, GLsizeiptr size, co
         card.calls.emplace_back("upload");
         card.vertex_bytes.assign(static_cast<const unsigned char *>(data),
                                  static_cast<const unsigned char *>(data) + size);
+        card.last_uploaded_buffer = card.bound_array_buffer;
         card.sent_by_buffer[card.bound_array_buffer].assign(
             static_cast<const unsigned char *>(data),
             static_cast<const unsigned char *>(data) + size);
@@ -263,6 +266,7 @@ void GLINTFX_GL_APIENTRY f_draw(GLenum, GLsizei count, GLenum, const void *) {
     card.calls.emplace_back("draw");
     card.program_at_draw = card.current_program;
     card.draw_counts.push_back(count);
+    card.draw_buffers.push_back(card.last_uploaded_buffer);
     card.texture_at_draw.push_back(card.bound_texture);
     card.textured_at_draw.push_back(card.textured_uniform);
     card.stencil_discard_at_draw.push_back(card.stencil_discard_uniform);
@@ -4207,11 +4211,25 @@ glintfx::gltfx_nine_patch base_patch() {
 
 // The record of the FRAME buffer: the sent bytes whose size is a whole number of 52-byte vertices
 // and not of 36-byte ones (the common buffer). Empty when no frame was sent.
+// The size rule first, unchanged for every record it can tell apart. Only when NO record is told
+// apart by size does the fallback take the buffer of the draw: the LAST UPLOAD before that draw
+// (draw_buffers). A frame record whose size is also a multiple of the common stride (13104 bytes =
+// 364 * 36 = 252 * 52) must not vanish. LIMITATION, measured (G3 probe): the fake has no VAO
+// state, so the buffer last uploaded is not necessarily the one the draw reads. There the bound
+// buffer at the draw was 5 and the frame's upload went to 11. Decision of the lead (N7b): keep the
+// last upload and do not model the VAO. The fallback is therefore an approximation for this case.
 std::vector<unsigned char> frame_record() {
     for (const auto &entry : card.sent_by_buffer) {
         const std::size_t size = entry.second.size();
         if (size > 0 && size % k_frame_stride == 0 && size % k_common_stride != 0) {
             return entry.second;
+        }
+    }
+    for (const GLuint buffer : card.draw_buffers) {
+        const auto found = card.sent_by_buffer.find(buffer);
+        if (found != card.sent_by_buffer.end() && !found->second.empty() &&
+            found->second.size() % k_frame_stride == 0) {
+            return found->second;
         }
     }
     return {};
@@ -5159,4 +5177,593 @@ GLINTFX_TEST(renderer_2d_impl_fill_polygon_armed_memory_counts_every_point) {
     std::println("renderer_2d_impl_test: memoria pontos_armados={} blocos_de_referencia={}", armed,
                  reference_kept);
     GLINTFX_CHECK(armed > 0);
+}
+
+// ---- N7b (TDD, sem commit): casos do atlas na moldura, G1 a G5, G11 e G12 do plano ----
+using enum glintfx::gltfx_draw_2d_refusal;
+
+// A texture of the atlas size (64 texels, as desc_of(64, 2, 0)): a cell of 16 texels fits in it.
+static glintfx::texture_2d_impl *atlas_texture_of(const two_owners &owners) {
+    return texture_sized_of(owners.renderer, 80U, 64U, 64U);
+}
+
+namespace {
+struct atlas_nine_patch_case {
+    glintfx::draw2d::atlas_nine_patch_call call{};
+    glintfx::gltfx_rect_world where{};
+    gltfx_draw_2d_refusal expected = glintfx::gltfx_draw_2d_refusal::none;
+};
+} // namespace
+
+// Numeros fechados por leitura da fonte:
+//   k_frame_315: 7.5 + 300 + 7.5. A moldura de 315 unidades, com cortes de 7.5 e uma regiao de 16
+//     texels, deixa o miolo com 1 texel de fonte e 300 unidades de destino. Pelo modo space, a
+//     contagem por eixo passa de 256 e o produto satura em 65537 (nine_patch_tiles.cpp:167 e
+//     tests/nine_patch_tiles_test.cpp:486, que usa o mesmo miolo de 300 x 300 em space).
+//   k_middle_quad: 14. Com a moldura de 64 x 48 e cortes de 4 (ver atlas_call_for_cell), o topo tem
+//     dest 56 e tile 8: 1 + 2*ceil((56 - 8) / 16) = 7 ladrilhos (nine_patch_tiles.cpp:47-52 e 98).
+//     A esquerda tem dest 40 e tile 8: 1 + 2*ceil((40 - 8) / 16) = 5. Ordem das partes: 0 canto,
+//     1 topo (7), 2 canto, 3 esquerda (5), 4 miolo. Antes do miolo: 1 + 7 + 1 + 5 = 14.
+//   k_atlas_width: 64, do fixture desc_of(64, 2, 0) de tests/texture_atlas_test.cpp:465 (desc_of e
+//     o terceiro argumento, levels, em :284-291; levels 0 nao arredonda a celula).
+//   k_margin: 2, o margin_pixels do mesmo fixture.
+//   k_cell_x: 20 (ajuste 5, FECHADO por leitura). A celula de 16 texels com margem 2 ocupa
+//     16 + 2 * 2 = 20 texels (texture_atlas.hpp:27-35; levels 0, sem arredondamento). O alocador e
+//     de prateleiras (include/glintfx/core/atlas_allocator.hpp:15-22): a segunda imagem de mesma
+//     altura entra na mesma prateleira, ao lado da primeira. O teste que observa isso e
+//     tests/texture_atlas_test.cpp:465-483: com desc_of(64, 2, 0), a primeira de 3 x 3 (celula 7 x
+//     7) e a segunda de 3 x 2 ficam com a imagem em x 9 = 7 + 2. Pela mesma regra, a segunda celula
+//     de 16 x 16 comeca em x 20 e a imagem em x 22 (= k_cell_x + k_margin). O guarda de G3 (x0 >
+//     margem) continua valendo como a prova de que a celula nao esta na origem.
+constexpr double k_frame_315 = 315.0;
+constexpr std::size_t k_middle_quad = 14;
+constexpr double k_atlas_width = 64.0;
+constexpr double k_cell_x = 20.0;
+constexpr double k_margin = 2.0;
+
+// A patch whose edges and middle repeat, so the four mirrors have something to reflect, and the
+// middle makes more than one tile: a piece counted once per tile would show it (G5, ajuste 6).
+static glintfx::gltfx_nine_patch repeating_patch() {
+    glintfx::gltfx_nine_patch patch = base_patch();
+    patch.repeat_horizontal = glintfx::gltfx_nine_patch_repeat::repeat;
+    patch.repeat_vertical = glintfx::gltfx_nine_patch_repeat::repeat;
+    return patch;
+}
+
+// A patch for a frame of k_frame_315 units, which is more than 65536 tiles: the region is 16
+// texels, the cuts are 7.5 each, so the middle is 1 texel of source and 300 units of destination,
+// and the corners keep their factor of 1. The middle repeats in space, as
+// tests/nine_patch_tiles_test.cpp:486.
+static glintfx::gltfx_nine_patch tiled_65537() {
+    glintfx::gltfx_nine_patch patch{};
+    patch.slices = {7.5, 7.5, 7.5, 7.5};
+    patch.border_widths = {7.5, 7.5, 7.5, 7.5};
+    patch.repeat_horizontal = glintfx::gltfx_nine_patch_repeat::space;
+    patch.repeat_vertical = glintfx::gltfx_nine_patch_repeat::space;
+    patch.fill_center = true;
+    return patch;
+}
+
+// A patch with a repeat mode the library does not know: the reason is unknown_option.
+static glintfx::gltfx_nine_patch unknown_patch() {
+    glintfx::gltfx_nine_patch patch = base_patch();
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the cast is the case
+    patch.repeat_horizontal = static_cast<glintfx::gltfx_nine_patch_repeat>(200);
+    return patch;
+}
+
+// The corner of the image and the width of the atlas, in texels: the image sits margin texels in
+// from the corner of its cell (texture_atlas.hpp:27-29). The cell is not the first one (ajuste 5),
+// so the image is not at the origin.
+static double atlas_image_x0() { return k_cell_x + k_margin; }
+static double atlas_image_y0() { return k_margin; }
+static double atlas_image_width() { return k_atlas_width; }
+
+// The call of one cell of the atlas: the middle runs from a = 4 to b = 12 of the image, with the
+// edges repeating, so the limits of the middle tile are the ones G3 computes.
+static glintfx::draw2d::atlas_nine_patch_call
+atlas_call_for_cell(const glintfx::texture_2d_impl *owner) {
+    glintfx::gltfx_nine_patch patch{};
+    patch.slices = {4.0, 4.0, 4.0, 4.0};
+    patch.border_widths = {4.0, 4.0, 4.0, 4.0};
+    patch.repeat_horizontal = glintfx::gltfx_nine_patch_repeat::repeat;
+    patch.repeat_vertical = glintfx::gltfx_nine_patch_repeat::repeat;
+    patch.fill_center = true;
+    const glintfx::gltfx_nine_patch_paint paint =
+        frame_paint(texel(atlas_image_x0(), atlas_image_y0(), 16.0, 16.0), patch);
+    return {owner, paint, glintfx::gltfx_draw_2d_refusal::none};
+}
+
+// The u_min and the u_max of the quad, in the frame record: fields 9 and 11 of the 13 floats of
+// each vertex (k_frame_stride, N5a: 9 common fields, then the 4 limits u_min, v_min, u_max, v_max).
+static float sent_frame_limit_u_lo(std::size_t quad) {
+    return field_of(frame_record(), k_frame_stride, quad * 4, 9);
+}
+static float sent_frame_limit_u_hi(std::size_t quad) {
+    return field_of(frame_record(), k_frame_stride, quad * 4, 11);
+}
+
+// The smallest x (field 0) among `count` vertices of the frame record, from vertex `first`: the
+// same reading as the min_x of :4283, over a range. Ajuste 8: G11b uses it to place each frame.
+static float min_x_of_vertices(std::size_t first, std::size_t count) {
+    float low = std::numeric_limits<float>::max();
+    for (std::size_t v = first; v < first + count; ++v) {
+        low = std::min(low, field_of(frame_record(), k_frame_stride, v, 0));
+    }
+    return low;
+}
+
+// A cor branca do lote. O tipo e gltfx_rgba (k_red de tests/renderer_2d_impl_test.cpp:436).
+constexpr gltfx_rgba k_white_tint{1.0F, 1.0F, 1.0F, 1.0F};
+
+// The counter of one refusal reason in the frame report (frame_2d_report.hpp:182-219). Ajuste 1:
+// the G1 loops check the counter of the row's own reason, not only first_refusal.
+static std::uint64_t refused_by(const glintfx::gltfx_frame_2d_report &report,
+                                gltfx_draw_2d_refusal reason) {
+    using enum gltfx_draw_2d_refusal;
+    switch (reason) {
+    case not_a_number:
+        return report.pieces_refused_not_a_number;
+    case infinite:
+        return report.pieces_refused_infinite;
+    case negative_size:
+        return report.pieces_refused_negative_size;
+    case unknown_option:
+        return report.pieces_refused_unknown_option;
+    case texture_not_open:
+        return report.pieces_refused_texture_not_open;
+    case texture_other_renderer:
+        return report.pieces_refused_texture_other_renderer;
+    case region_other_atlas:
+        return report.pieces_refused_region_other_atlas;
+    case stale_region:
+        return report.pieces_refused_stale_region;
+    case too_many_vertices:
+        return report.pieces_refused_too_many_vertices;
+    case pixel_position_out_of_range:
+        return report.pieces_refused_pixel_position_out_of_range;
+    default:
+        return 0;
+    }
+}
+
+// ---- G1a: um caso por motivo, cada um contado uma vez no contador dele, sem nada enviado ao GL
+// ---- Plano G1a. Ordem do texto da N7-0 para a moldura do atlas: dono, recibo, too_many_vertices,
+// pixel_position_out_of_range. Ajuste 1: as sete linhas, incluindo o pixel e o too_many sozinhos.
+// Cada linha, na ordem da tabela, da um motivo e um so.
+static std::array<atlas_nine_patch_case, 7>
+atlas_nine_patch_cases(const glintfx::texture_2d_impl *mine,
+                       const glintfx::texture_2d_impl *theirs) {
+    using enum gltfx_draw_2d_refusal;
+    const glintfx::gltfx_nine_patch_paint fine = frame_paint(texel(0, 0, 16, 16), base_patch());
+    const glintfx::gltfx_nine_patch_paint tiled = frame_paint(texel(0, 0, 16, 16), tiled_65537());
+    return {{
+        {{nullptr, fine, stale_region}, rect(100, 200, 64, 48), texture_not_open},
+        {{theirs, fine, region_other_atlas}, rect(100, 200, 64, 48), texture_other_renderer},
+        {{mine, fine, region_other_atlas}, rect(100, 200, 64, 48), region_other_atlas},
+        {{mine, fine, stale_region}, rect(k_far, 0, 1, 1), stale_region},
+        {{mine, fine, stale_region}, rect(100, 200, 64, 48), stale_region},
+        {{mine, fine, none}, rect(k_far, 0, 1, 1), pixel_position_out_of_range},
+        {{mine, tiled, none}, rect(100, 200, k_frame_315, k_frame_315), too_many_vertices},
+    }};
+}
+
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_each_reason_is_counted_once_in_its_counter) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    for (const atlas_nine_patch_case &row : atlas_nine_patch_cases(atlas_mine, owners.theirs)) {
+        renderer->begin_frame(gltfx_frame_2d_desc{});
+        renderer->draw_atlas_nine_patch(row.call, row.where, k_layer_0);
+        const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+        GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{0});
+        GLINTFX_CHECK(report.first_refusal == row.expected);
+        GLINTFX_CHECK_EQ(refused_by(report, row.expected), std::uint64_t{1});
+        GLINTFX_CHECK(ends_add_up(report));
+    }
+    GLINTFX_CHECK(frame_record().empty());
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G1b: o dono e perguntado antes do recibo (ordem do texto da N7-0) ----
+// Plano G1b, mutante (ii). Atlas movido com recibo velho: o motivo tem de ser texture_not_open.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_the_owner_is_asked_before_the_receipt) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch(
+        {nullptr, frame_paint(texel(0, 0, 16, 16), base_patch()), stale_region},
+        rect(100, 200, 64, 48), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_refused_texture_not_open, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_refused_stale_region, std::uint64_t{0});
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G1c: recibo velho com um canto fora do alcance (a transformacao da p9-canto3) ----
+// Plano G1c, mutante (i). O recibo e lido antes do alcance dos cantos: a recusa tem de ser
+// stale_region.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_a_stale_corner_refuses_as_stale_region) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch(
+        {atlas_mine, frame_paint(texel(0, 0, 16, 16), base_patch()), stale_region},
+        rect(k_far, 0, 1, 1), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK(report.first_refusal == glintfx::gltfx_draw_2d_refusal::stale_region);
+    GLINTFX_CHECK(frame_record().empty());
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G1d: par recibo x too_many_vertices (D-WP1-0395) ----
+// Plano G1d. Recibo velho com a geometria de 65537 ladrilhos: o recibo decide antes (stale_region),
+// e a contagem de ladrilhos nao chega a ser feita. Ajuste 2: afirma tambem zero ladrilho enviado.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_a_stale_receipt_makes_no_tile_at_65537) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch(
+        {atlas_mine, frame_paint(texel(0, 0, 16, 16), tiled_65537()), stale_region},
+        rect(100, 200, k_frame_315, k_frame_315), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK(report.first_refusal == glintfx::gltfx_draw_2d_refusal::stale_region);
+    GLINTFX_CHECK_EQ(report.pieces_refused_too_many_vertices, std::uint64_t{0});
+    GLINTFX_CHECK(frame_record().empty());
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G1e: unknown_option com recibo velho (mata a ordem do recibo) ----
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_an_unknown_option_wins_over_a_stale_receipt) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch(
+        {atlas_mine, frame_paint(texel(0, 0, 16, 16), unknown_patch()), stale_region},
+        rect(100, 200, 64, 48), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK(report.first_refusal == glintfx::gltfx_draw_2d_refusal::unknown_option);
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G3: os limites de um ladrilho do atlas, com a imagem (x0 da imagem), nao a celula ----
+// Plano G3 e errata D-WP1-0403. Imagem W x H em (x0, y0); parte ladrilhada de a a b. Os limites sao
+// ((x0 + a + 0,5) / W ; (x0 + b - 0,5) / W). Ajuste 5: a celula fica fora da origem (k_cell_x =
+// 20), com margin_pixels 2, e o guarda abaixo prova que x0 difere da origem.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_the_limits_are_the_image_not_the_cell) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    const double x0 = atlas_image_x0();
+    const double width = atlas_image_width();
+    const double a = 4.0;
+    const double b = 12.0;
+    const double expected_lo = (x0 + a + 0.5) / width;
+    const double expected_hi = (x0 + b - 0.5) / width;
+    GLINTFX_CHECK(x0 > k_margin); // a celula nao esta na origem (D-WP1-0403)
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch(atlas_call_for_cell(atlas_mine), rect(100, 200, 64, 48),
+                                    k_layer_0);
+    // The limits are read from the card, not from the report.
+    static_cast<void>(renderer->finish_frame());
+    GLINTFX_CHECK(sent_frame_limit_u_lo(k_middle_quad) == static_cast<float>(expected_lo));
+    GLINTFX_CHECK(sent_frame_limit_u_hi(k_middle_quad) == static_cast<float>(expected_hi));
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G5a: uma chamada e uma peca, desenhada ou recusada, conta 1 (ajuste 6: o molde tem
+// ladrilhos) ---- Plano G5. repeating_patch faz mais de um ladrilho: uma sabotagem que conte um por
+// ladrilho morre aqui.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_one_call_is_one_piece_drawn_or_refused) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch({atlas_mine,
+                                     frame_paint(texel(0, 0, 16, 16), repeating_patch()),
+                                     glintfx::gltfx_draw_2d_refusal::none},
+                                    rect(100, 200, 64, 48), k_layer_0);
+    renderer->draw_atlas_nine_patch(
+        {atlas_mine, frame_paint(texel(0, 0, 16, 16), repeating_patch()), stale_region},
+        rect(100, 200, 64, 48), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_refused_stale_region, std::uint64_t{1});
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G5b: falta de memoria conta 1, sem ladrilho enviado (ajuste 6) ----
+// Plano G5, o terceiro caminho da contagem: a moldura nao cabe no rascunho de ladrilhos. O molde e
+// renderer_2d_impl_a_piece_dropped_for_lack_of_memory_is_counted_and_is_the_error (:844): o
+// alocador de lote nega crescimento a partir do quadro. Com a moldura de repeating_patch recusada
+// por falta de memoria, a contagem tem de ser 1 em pieces_dropped_out_of_memory, nenhum ladrilho e
+// nenhum desenho. FECHADO por leitura: o scratch_allocator da moldura recebe options.allocator
+// (renderer_2d_impl.cpp:50), o mesmo que o alocador negado aqui; ensure_room em
+// renderer_2d_impl_nine_patch.cpp:328 falha, e a peca cai em pieces_dropped_out_of_memory.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_a_frame_dropped_for_lack_of_memory_counts_one) {
+    reset();
+    deny_growth = false;
+    gl_function_table table = fake_table();
+    table.glDeleteTextures = &f_delete_textures;
+    auto created = renderer_2d_impl::create(
+        fake_host(), table,
+        renderer_2d_options{true, 16,
+                            glintfx::draw2d::batch_allocator{&denying_reallocate, &plain_release}});
+    GLINTFX_CHECK(created.has_value());
+    renderer_2d_impl *renderer = created.value();
+    glintfx::texture_2d_impl *mine = texture_sized_of(renderer, 78U, 16U, 16U); // molde de :4514
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    deny_growth = true;
+    renderer->draw_atlas_nine_patch({mine, frame_paint(texel(0, 0, 16, 16), repeating_patch()),
+                                     glintfx::gltfx_draw_2d_refusal::none},
+                                    rect(100, 200, 64, 48), k_layer_0);
+    const auto report = renderer->finish_frame();
+    deny_growth = false;
+    GLINTFX_CHECK(report.has_error());
+    const glintfx::gltfx_frame_2d_report last = renderer->last_frame_report();
+    GLINTFX_CHECK_EQ(last.pieces_dropped_out_of_memory, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(last.pieces_drawn, std::uint64_t{0});
+    GLINTFX_CHECK(frame_record().empty());
+    glintfx::draw2d::release_texture_object(mine);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// ---- G11a: duas molduras de um atlas, seguidas, numa camada: UMA chamada e UMA troca ----
+// Plano G11a (PR-10, D-WP1-0399). Molde de renderer_2d_impl_nine_patch_two_frames_on_one_texture
+// (:4511).
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_two_frames_share_one_call_and_one_texture_swap) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    const glintfx::gltfx_nine_patch_paint paint = frame_paint(texel(0, 0, 16, 16), base_patch());
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch({atlas_mine, paint, glintfx::gltfx_draw_2d_refusal::none},
+                                    rect(100, 200, 64, 48), k_layer_0);
+    renderer->draw_atlas_nine_patch({atlas_mine, paint, glintfx::gltfx_draw_2d_refusal::none},
+                                    rect(200, 200, 64, 48), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.draw_calls, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.texture_switches, std::uint64_t{1});
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G11c: duas molduras de DOIS atlas, seguidas: DUAS chamadas e DUAS trocas (ajuste 7) ----
+// Plano G11a, sabotagem (ii): a segunda moldura com outra textura no lote. Sem este caso, a
+// sabotagem sobrevive, porque G11a usa a mesma textura nas duas molduras.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_two_atlases_make_two_calls_and_two_swaps) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    glintfx::texture_2d_impl *other = texture_sized_of(renderer, 79U, 16U, 16U);
+    const glintfx::gltfx_nine_patch_paint paint = frame_paint(texel(0, 0, 16, 16), base_patch());
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch({atlas_mine, paint, glintfx::gltfx_draw_2d_refusal::none},
+                                    rect(100, 200, 64, 48), k_layer_0);
+    renderer->draw_atlas_nine_patch({other, paint, glintfx::gltfx_draw_2d_refusal::none},
+                                    rect(200, 200, 64, 48), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+    GLINTFX_CHECK_EQ(report.draw_calls, std::uint64_t{2});
+    GLINTFX_CHECK_EQ(report.texture_switches, std::uint64_t{2});
+    glintfx::draw2d::release_texture_object(other);
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G11b: moldura, imagem do atlas, moldura: tres chamadas, nessa ordem (ajuste 8) ----
+// Plano G11b (PR-10). A imagem do atlas (draw_atlas_image) nunca divide a chamada com a moldura.
+// A ordem: a primeira moldura vem primeiro e a segunda depois da imagem. Os vertices de cada
+// moldura ficam no registro da moldura, na ordem de chegada: a primeira ocupa os vertices 0 a 31
+// e a segunda os vertices 32 a 63 (8 quadrilateros de 4 vertices, como em :4528). A imagem nao vai
+// ao registro da moldura, entao a sua posicao entre as duas se confere pela contagem de chamadas
+// do cartao (draw_counts): tres entradas, e a do meio nao e a de uma moldura.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_an_atlas_image_between_splits_the_call) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    const glintfx::gltfx_nine_patch_paint paint = frame_paint(texel(0, 0, 16, 16), base_patch());
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->draw_atlas_nine_patch({atlas_mine, paint, glintfx::gltfx_draw_2d_refusal::none},
+                                    rect(100, 200, 64, 48), k_layer_0);
+    renderer->draw_atlas_image(
+        {atlas_mine, paint_of(whole()), glintfx::gltfx_draw_2d_refusal::none}, rect(300, 200, 1, 1),
+        k_layer_0);
+    renderer->draw_atlas_nine_patch({atlas_mine, paint, glintfx::gltfx_draw_2d_refusal::none},
+                                    rect(400, 200, 64, 48), k_layer_0);
+    // The report is read from last_frame_report() below.
+    static_cast<void>(renderer->finish_frame());
+    const glintfx::gltfx_frame_2d_report report = renderer->last_frame_report();
+    // At least two draws, so that the middle one can be read without going past the end of
+    // draw_counts. Not an equality: a rotated list still has two draws and must reach the
+    // check of the middle draw below.
+    GLINTFX_CHECK(card.draw_counts.size() >= 2);
+    // The middle draw is the image: one textured quad, two triangles, six indices (a decided
+    // fact of the geometry, not read from the code).
+    GLINTFX_CHECK_EQ(card.draw_counts[1], 6);
+    GLINTFX_CHECK_EQ(report.draw_calls, std::uint64_t{3});
+    GLINTFX_CHECK_EQ(min_x_of_vertices(0, 32), 100.0F);  // a primeira moldura
+    GLINTFX_CHECK_EQ(min_x_of_vertices(32, 32), 400.0F); // a segunda moldura, depois da imagem
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// ---- G12: texture_not_open x texture_other_renderer cruzado, molde B3
+// (renderer_2d_impl_test.cpp:4612) ---- Plano G12. Uma textura do PRIMEIRO desenhador e liberada, e
+// a FACHADA entrega o nulo ao segundo. O cruzamento do par e este: a textura e de outro desenhador
+// E nao esta aberta, e vence texture_not_open, que vem antes na ordem (D-WP1-0402, §3.4; linha 411
+// de auditoria-api-nine-patch.md). O dono nunca e lido. Resultado: texture_not_open 1,
+// texture_other_renderer 0.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_a_moved_atlas_is_not_open_for_another_renderer) {
+    reset();
+    renderer_2d_impl *first = make_with_textures();
+    renderer_2d_impl *second = make_with_textures();
+    glintfx::texture_2d_impl *released = texture_sized_of(first, 79U, 16U, 16U);
+    glintfx::draw2d::release_texture_object(released);
+    second->begin_frame(gltfx_frame_2d_desc{});
+    second->draw_atlas_nine_patch({nullptr, frame_paint(texel(0, 0, 16, 16), base_patch()),
+                                   glintfx::gltfx_draw_2d_refusal::none},
+                                  rect(100, 200, 64, 48), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(second);
+    GLINTFX_CHECK_EQ(report.pieces_refused_texture_not_open, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_refused_texture_other_renderer, std::uint64_t{0});
+    GLINTFX_CHECK(frame_record().empty());
+    renderer_2d_impl::destroy(first);
+    renderer_2d_impl::destroy(second);
+}
+
+// ---- G12b (CASO EXTRA, fora do molde B3): registro retido, dono ainda vivo ----
+// Com o quadro de first aberto, release_texture_object so enfileira o registro
+// (texture_release.cpp:46-48, texture_release_queue.cpp:12-19). O ponteiro continua valido, com o
+// dono de first. Entregue diretamente, sem a fachada, ele recusa texture_other_renderer. Prova a
+// ordem do dono, nao o par.
+GLINTFX_TEST(
+    renderer_2d_impl_atlas_nine_patch_a_held_texture_of_another_renderer_is_other_renderers) {
+    reset();
+    renderer_2d_impl *first = make_with_textures();
+    renderer_2d_impl *second = make_with_textures();
+    first->begin_frame(gltfx_frame_2d_desc{});
+    glintfx::texture_2d_impl *held = texture_sized_of(first, 79U, 16U, 16U);
+    glintfx::draw2d::release_texture_object(
+        held); // quadro aberto: o registro fica na fila de first
+    second->begin_frame(gltfx_frame_2d_desc{});
+    second->draw_atlas_nine_patch({held, frame_paint(texel(0, 0, 16, 16), base_patch()),
+                                   glintfx::gltfx_draw_2d_refusal::none},
+                                  rect(100, 200, 64, 48), k_layer_0);
+    const glintfx::gltfx_frame_2d_report report = report_of_frame(second);
+    GLINTFX_CHECK_EQ(report.pieces_refused_texture_other_renderer, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(report.pieces_refused_texture_not_open, std::uint64_t{0});
+    GLINTFX_CHECK(frame_record().empty());
+    // Only closing the frames: no result is needed from them.
+    static_cast<void>(second->finish_frame());
+    static_cast<void>(first->finish_frame());
+    renderer_2d_impl::destroy(first);
+    renderer_2d_impl::destroy(second);
+}
+
+// ---- Pares de vizinhos cruzados (secao "Os pares de vizinhos" da ordem) ----
+// Um caso por par. Cada linha tem os dois motivos, e o que vence e o que vem antes na ordem do
+// texto da N7-0. Ajuste 3: o par too_many_vertices x pixel_position_out_of_range usa recibo none,
+// porque o recibo velho decide antes (stale_region), e o par nao se constroi com recibo velho.
+// Ordem da moldura do atlas (N7-0): not_a_number, infinite, negative_size, unknown_option, dono,
+// recibo (region_other_atlas, stale_region), too_many_vertices, pixel_position_out_of_range.
+// Dos pares, dois nao se cruzam e ficam declarados no relatorio sem caso: region_other_atlas com
+// stale_region (o atlas decide ao ler o recibo) e stale_region com too_many_vertices (nenhuma
+// chamada produz os dois ao mesmo tempo, pela ordem acima). O par texture_not_open x
+// texture_other_renderer tem caso proprio em G12 (molde B3), com o nulo que a fachada entrega.
+static std::array<atlas_nine_patch_case, 6>
+atlas_nine_patch_pair_cases(const glintfx::texture_2d_impl *mine,
+                            const glintfx::texture_2d_impl *theirs) {
+    using enum gltfx_draw_2d_refusal;
+    const double inf = std::numeric_limits<double>::infinity();
+    const glintfx::gltfx_nine_patch_paint fine = frame_paint(texel(0, 0, 16, 16), base_patch());
+    const glintfx::gltfx_nine_patch_paint unknown =
+        frame_paint(texel(0, 0, 16, 16), unknown_patch());
+    const glintfx::gltfx_nine_patch_paint tiled = frame_paint(texel(0, 0, 16, 16), tiled_65537());
+    return {{
+        // not_a_number x infinite: a NaN left edge and an infinite height; the NaN comes first.
+        {{mine, fine, stale_region}, rect(k_nan, 0, 1, inf), not_a_number},
+        // infinite x negative_size: an infinite height and a negative width; the infinite comes
+        // first.
+        {{mine, fine, stale_region}, rect(0, 0, -1, inf), infinite},
+        // negative_size x unknown_option: a negative width and an unknown repeat; the size comes
+        // first.
+        {{mine, unknown, stale_region}, rect(0, 0, -1, 1), negative_size},
+        // unknown_option x texture_not_open: no owner and an unknown repeat; the value comes first.
+        {{nullptr, unknown, stale_region}, rect(k_far, 0, 1, 1), unknown_option},
+        // texture_other_renderer x region_other_atlas: the other renderer's texture and a foreign
+        // cell.
+        {{theirs, fine, region_other_atlas}, rect(k_far, 0, 1, 1), texture_other_renderer},
+        // too_many_vertices x pixel_position_out_of_range: recibo none (ajuste 3), 65537 tiles,
+        // past the
+        // pixel range. The order of the N7-0 text gives too_many_vertices first.
+        {{mine, tiled, none}, rect(1.0, 0, k_frame_315, k_frame_315), too_many_vertices},
+    }};
+}
+
+// Um caso por par: cada linha, na ordem da tabela acima, da o motivo que vence, contado uma vez.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_the_crossed_neighbours_give_the_first_reason) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    for (const atlas_nine_patch_case &row :
+         atlas_nine_patch_pair_cases(atlas_mine, owners.theirs)) {
+        renderer->begin_frame(gltfx_frame_2d_desc{});
+        renderer->begin_batch(glintfx::gltfx_transform{
+            .translation = {.x = 0.0, .y = 0.0},
+            .rotation = {.radians = 0.0},
+            .scale = {.x = k_far, .y = k_far},
+        });
+        renderer->draw_atlas_nine_patch(row.call, row.where, k_layer_0);
+        const glintfx::gltfx_frame_2d_report report = report_of_frame(renderer);
+        GLINTFX_CHECK(report.first_refusal == row.expected);
+        GLINTFX_CHECK_EQ(refused_by(report, row.expected), std::uint64_t{1});
+        GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{0});
+    }
+    GLINTFX_CHECK(frame_record().empty());
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+
+// G2, the impl side (the order of the lead): the bytes of an atlas frame are those of
+// draw_nine_patch() over the same texture and the same region, for each of the four mirrors, in a
+// cell that does not start at the origin, with the edges repeated. The facade hands the region
+// (renderer_2d_facade_atlas_test proves that); this proves the frame machine sends the same bytes
+// for the same region.
+GLINTFX_TEST(renderer_2d_impl_atlas_nine_patch_bytes_equal_draw_nine_patch_over_the_same_region) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    const glintfx::gltfx_nine_patch patch = atlas_call_for_cell(atlas_mine).paint.patch;
+    const glintfx::gltfx_texture_mirror mirrors[] = {
+        glintfx::gltfx_texture_mirror::none, glintfx::gltfx_texture_mirror::flip_left_right,
+        glintfx::gltfx_texture_mirror::flip_top_bottom,
+        glintfx::gltfx_texture_mirror::flip_left_right_and_top_bottom};
+    for (const glintfx::gltfx_texture_mirror mirror : mirrors) {
+        glintfx::gltfx_nine_patch_paint paint =
+            frame_paint(texel(atlas_image_x0(), atlas_image_y0(), 16.0, 16.0), patch);
+        paint.region.mirror = mirror;
+        paint.tint = k_white_tint;
+        card.sent_by_buffer.clear();
+        card.draw_buffers.clear();
+        renderer->begin_frame(gltfx_frame_2d_desc{});
+        renderer->draw_nine_patch(atlas_mine, paint, rect(100, 200, 64, 48), k_layer_0);
+        static_cast<void>(renderer->finish_frame());
+        const std::vector<unsigned char> by_draw = frame_record();
+        card.sent_by_buffer.clear();
+        card.draw_buffers.clear();
+        renderer->begin_frame(gltfx_frame_2d_desc{});
+        renderer->draw_atlas_nine_patch(
+            glintfx::draw2d::atlas_nine_patch_call{atlas_mine, paint,
+                                                   glintfx::gltfx_draw_2d_refusal::none},
+            rect(100, 200, 64, 48), k_layer_0);
+        static_cast<void>(renderer->finish_frame());
+        const std::vector<unsigned char> by_atlas = frame_record();
+        GLINTFX_CHECK(!by_draw.empty());
+        GLINTFX_CHECK(by_atlas == by_draw);
+    }
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
 }

@@ -3293,6 +3293,8 @@ if(UNIX)
     # WL-POINTER atom 9 (ordem-wl-entrada.md section 2.2): the router that turns the read
     # events into facts. Pure: no protocol types, so it builds without the Wayland headers.
     glintfx_add_test(wayland_pointer_router_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_pointer_router_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
     target_include_directories(wayland_pointer_router_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(wayland_pointer_router_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
@@ -3305,6 +3307,8 @@ if(UNIX)
 
     # WL-POINTER atom 9, the protocol half: the adapter against the protocol fake.
     glintfx_add_test(wayland_pointer_adapter_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_pointer_adapter_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
     target_include_directories(wayland_pointer_adapter_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
     glintfx_select_cursor_shape(wayland_pointer_adapter_test)
@@ -3335,6 +3339,8 @@ if(UNIX)
 
     # WL-KEYBOARD atom 4: the pure router, then the protocol half against the fake.
     glintfx_add_test(wayland_keyboard_router_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_keyboard_router_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
     target_include_directories(wayland_keyboard_router_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(wayland_keyboard_router_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
@@ -3345,6 +3351,8 @@ if(UNIX)
     )
 
     glintfx_add_test(wayland_keyboard_adapter_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_keyboard_adapter_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
     target_include_directories(wayland_keyboard_adapter_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
     glintfx_select_cursor_shape(wayland_keyboard_adapter_test)
@@ -3375,6 +3383,8 @@ if(UNIX)
     # WL-KEYBOARD atom 5: the seat layer, against the protocol fake. Same source set as the
     # keyboard adapter test, plus the seat layer itself and the capabilities type.
     glintfx_add_test(wayland_seat_input_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_seat_input_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
     target_include_directories(wayland_seat_input_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
     glintfx_select_cursor_shape(wayland_seat_input_test)
@@ -3412,6 +3422,8 @@ if(UNIX)
     # WL-KEYBOARD atom 6: the window's input step and repeat, with no protocol. Built from the
     # input core sources the step uses, which the library also compiles.
     glintfx_add_test(wayland_window_input_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_window_input_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
     target_include_directories(wayland_window_input_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(wayland_window_input_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"

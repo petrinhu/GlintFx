@@ -573,9 +573,9 @@ function(glintfx_pkgconfig_refuse_trailing_backslash pc_file name value_var)
     if("${${value_var}}" MATCHES "^([^\\\\]|\\\\.)*\\\\$")
         message(FATAL_ERROR
             "glintfx: glintfx.pc ends the value of '${name}' in a lone "
-            "backslash (pc file: '${pc_file}'). Real pkgconf keeps the "
-            "value and drops the backslash at the end of the file or before "
-            "a comment; glintfx refuses this form on every CMake version, so "
+            "backslash (pc file: '${pc_file}'). pkgconf reads this form "
+            "differently from place to place: it can drop the whole field, "
+            "or keep the backslash inside the value. glintfx refuses it, so "
             "one file gets one verdict everywhere. Remove the backslash, or skip this "
             "check with GLINTFX_SKIP_PKGCONFIG_VALIDATION=1 in the "
             "environment of this `cmake --install` invocation, then "

@@ -482,7 +482,7 @@ listed in `CHANGELOG.md`.
 | a `#` comment at the end of a line | a variable or a field declared twice; field names ignore case |
 | a line continued with a final `\`, when the joined value passes the checks below | a variable that uses another one declared later, or never |
 | LF or CRLF line endings | a lone `$` (write `$$`) |
-| `\#` as a literal `#` | a value that ends in a lone `\` at the end of the file or before a comment (a `\` before another line joins the two lines: see the note below the table) |
+| `\#` as a literal `#` | a value that ends in a lone `\` at the end of the file, or before a comment on the same line (a `\` before another line joins the two lines: see the note below the table) |
 | an install directory with a blank, `#`, `$`, `%` or `'` in its name | a quote or a backslash in a variable, `Libs:` or `Cflags:` |
 
 **A `\` at the end of a line** joins that line with the next one, as

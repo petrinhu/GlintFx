@@ -8,13 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.13.1.0] - 2026-12-11
+
+This release is a `PATCH` bump: no new feature, and no public declaration changed. `find_package(glintfx 0.13)` keeps finding it, so a build that asks for `0.13` gets these fixes without any change; a build that pins a tag with `GIT_TAG` moves the pin to `v0.13.1.0`. `SOVERSION` stays 0. One thing to check if you edit `glintfx.pc` by hand: `cmake --install` now refuses, on every CMake version, three forms that it used to accept on at least some of them, listed below. This section covers what changed after `v0.13.0.0`.
+
 ### Fixed
 
+- **An event that arrives while the Wayland pump is delivering is no longer left for the next pump.** A pump used to read the socket once, so events that came in during the first batch waited for the following pump. It now reads again while the socket already holds data, up to 64 reads counting the first. A server that never stops sending cannot hold the pump: at the cap, the pump returns.
+- **A dropped Wayland connection reports the reason the peer gave.** When the peer sent a protocol error before closing, the error now comes out as `EPROTO` with the interface name, instead of `EPIPE` with code zero. `EPIPE` is reported only for a drop with no reason. Other write errors are unchanged.
 - **`cmake --install` no longer refuses a good install in a directory whose name holds a blank or a `#`.** The check of the installed `glintfx.pc` read part of the directory name as syntax.
 - **`cmake --install` no longer refuses a good install when `PKG_CONFIG_SYSROOT_DIR` is set in the environment of `cmake --install`.**
 - **A value in `glintfx.pc` that ends in a lone `\`, at the end of the file or before a comment on the same line, is now refused.** The check accepted it, and pkgconf could then drop the whole field or keep the backslash inside the path (measured with pkgconf 2.5.1). This only affects a file edited by hand.
 - **A field repeated in another letter case (`Libs:` and `LIBS:`) is now refused**, as a repeated field already was. This only affects a file edited by hand.
 - **A quote or a backslash in `Libs:`, `Cflags:` or a variable of `glintfx.pc` is now refused on every system.** It used to pass or fail depending on the CMake version. This only affects a file edited by hand.
+
+### Changed
+
+- `PACKAGING.md` now lists which hand edits of `glintfx.pc` are accepted and which are refused.
 
 ## [0.13.0.0] - 2026-12-10
 

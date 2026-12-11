@@ -180,9 +180,9 @@ GLINTFX_TEST(an_arrow_with_a_zero_scan_code_is_the_arrow_and_not_the_keypad) {
 // its scan codes with the keypad, so MAPVK_VK_TO_VSC_EX gives the scan WITHOUT the E0 prefix. The
 // product must take these ten virtual keys as extended whatever the map says.
 struct navigation_row {
-    UINT virtual_key;
-    UINT scan;
-    glintfx::gltfx_physical_key key;
+    UINT virtual_key{0};
+    UINT scan{0};
+    glintfx::gltfx_physical_key key{};
 };
 
 constexpr navigation_row k_navigation_rows[] = {

@@ -13437,6 +13437,272 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **Custo de reverter:** barato, porque só mexe em régua de teste.
 - **O que esta entrada não faz:** não muda nenhuma célula do produto.
 
+## 10/12/2026 - 07:50 | Ordem do líder: as cinco fatias de entrada passam para antes da W9-B restante, e a onda de mapa vem logo depois delas (D-WP1-0408)
+
+### D-WP1-0408 - Ordem do líder: INPUT-SEQUENCE-CORE, WIN-INPUT, WL-KEYBOARD, WL-POINTER e INPUT-EVENTS sobem, e a W11a vem logo depois (10/12/2026, 07:50)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 07:50, com três respostas verbatim:
+  - Teclado e mouse: *"Logo, e a W9-B espera (Recomendado)"*.
+  - Depois: *"Mapa e colisão (Recomendado)"*.
+  - Aviso ao GusWorld: *"Avisar agora (Recomendado)"*.
+- **Origem:** `.trabalho/wpng1/decisoes-lider-0904b.md`, seção "Prioridade para o GusWorld".
+- **O que muda no `TODO.md`:** só a posição de linhas. As cinco fatias `INPUT-SEQUENCE-CORE`, `WIN-INPUT`, `WL-KEYBOARD`, `WL-POINTER` e `INPUT-EVENTS` saem da faixa W9 e vêm logo depois de `S5C-OPEN-NOTHING-MADE`, a última linha da W9-B com trabalho aberto ou em verificação. A onda `W11a` (16 linhas, 14 fatias e a linha de fecho) vem logo depois delas. ID, Status, Onda e Pré-requisito não mudaram, e nenhum pré-requisito fica depois do item que o usa.
+- **Desvio declarado:** onze fatias da W9-B ainda não começadas continuam acima das cinco, porque estão intercaladas com as de trabalho aberto. Movê-las não estava na ordem do líder. Fica para ele decidir.
+- **O que esta entrada não faz:** não fecha as PRs abertas, não marca a 0.13 e não avisa o GusWorld. Essas três coisas são passos separados da mesma resposta do líder, e continuam pendentes.
+- **Porta de mão única:** não. Custo de reverter: barato, só ordem de linhas e documento.
+- **Conferência:** 875 linhas de dados antes e depois, as mesmas linhas byte a byte, nenhuma quebra de pré-requisito, e o portão de fechamento de onda passa.
+
+## 10/12/2026 - 08:14 | Plano da entrada W9 (docs/plano-w9-entrada.md): oito decisões D-ENT-01 a D-ENT-08 no lugar do líder
+
+- **Quem decidiu:** o CTO (Caetano), no modo autônomo (GL-34), no lugar do líder, conforme a seção "Decisões tomadas no lugar do líder" do plano. Os rótulos D-ENT-nn do plano correspondem aos números desta série, na ordem: D-ENT-01 = D-WP1-0409, D-ENT-02 = D-WP1-0410, D-ENT-03 = D-WP1-0411, D-ENT-04 = D-WP1-0412, D-ENT-05 = D-WP1-0413, D-ENT-06 = D-WP1-0414, D-ENT-07 = D-WP1-0415, D-ENT-08 = D-WP1-0416.
+- **Origem:** `docs/plano-w9-entrada.md` (cópia versionada do plano de 10/12/2026, base `origin/main` em `835c107e`).
+- **O que muda no `TODO.md`:** as cinco linhas da entrada (`INPUT-SEQUENCE-CORE`, `WIN-INPUT`, `WL-KEYBOARD`, `WL-POINTER`, `INPUT-EVENTS`) ficam com os pré-requisitos e as notas do plano (seção 6); `WL-DISPLAY-BACKEND-SEAT` sobe para Alta, vira parte A de `INPUT-EVENTS` e sobe para junto delas; a linha nova `POINTER-CURSOR-CHOICE` entra na W11c com `(pontuar)` no WSJF.
+
+### D-WP1-0409 - D-ENT-01: entrada lida por `gltfx_window::input()`
+
+- **Escolha:** a entrada é lida por `gltfx_window::input()`, no laço.
+- **Alternativa recusada:** objeto separado, ou leitura fora do laço.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0410 - D-ENT-02: evento de tamanho fixo, que cresce por etiqueta e por consulta nova
+
+- **Escolha:** evento de tamanho fixo; cresce por etiqueta e por consulta nova, sem mexer no campo existente (aplica a E5).
+- **Alternativa recusada:** campo novo no fim do evento, que contraria a E5.
+- **Reverter:** caro depois de publicado.
+
+### D-WP1-0411 - D-ENT-03: assento na versão 8
+
+- **Escolha:** o assento Wayland é ligado na versão 8 do protocolo.
+- **Alternativa recusada:** a mais nova disponível.
+- **Reverter:** barato.
+
+### D-WP1-0412 - D-ENT-04: `cursor-shape` com seta própria de reserva
+
+- **Escolha:** `cursor-shape`, com seta própria de reserva.
+- **Alternativa recusada:** `libwayland-cursor`, ou ler o tema já.
+- **Reverter:** barato. Compositor sem `cursor-shape` mostra seta simples, declarado em `POINTER-CURSOR-CHOICE`.
+
+### D-WP1-0413 - D-ENT-05: `WIN-INPUT` numa linha só, com duas metades
+
+- **Escolha:** `WIN-INPUT` fica numa linha com duas metades, cada uma entregue no PR do par (`WL-KEYBOARD` com a metade de teclado, `WL-POINTER` com a de mouse).
+- **Alternativa recusada:** criar duas linhas novas.
+- **Reverter:** barato. Apagou-se a nota ATOMIZA de 02/09/2026 e a emenda de 12/10/2026 que a cobrava, em `TODO.md`.
+
+### D-WP1-0414 - D-ENT-06: juntar movimentos seguidos sempre
+
+- **Escolha:** movimentos de ponteiro seguidos são juntados sempre.
+- **Alternativa recusada:** entregar todos.
+- **Reverter:** médio, porque muda o comportamento prometido.
+
+### D-WP1-0415 - D-ENT-07: fila que cresce sem lançar
+
+- **Escolha:** a fila cresce sem lançar, com aviso só se a memória for negada.
+- **Alternativa recusada:** fila de tamanho fixo, que perderia evento com o consumidor parado.
+- **Reverter:** barato, porque o tamanho não é prometido.
+
+### D-WP1-0416 - D-ENT-08: escolha de cursor sai desta entrega
+
+- **Escolha:** a escolha de cursor pelo consumidor sai desta entrega e vai para a linha `POINTER-CURSOR-CHOICE`.
+- **Alternativa recusada:** fazer já em `WL-POINTER`.
+- **Reverter:** barato.
+
+- **Porta de mão única:** só D-WP1-0410, depois de publicada (o formato do evento fica congelado pela E5). As outras são reversíveis; D-WP1-0414 muda comportamento prometido, mas se reverte.
+- **Conferência:** o número 0409 a 0416 estava livre em todos os ramos locais e remotos, na árvore `.trabalho/` e nas citações anteriores; a série D-WP1 continua em 0408 até esta entrada.
+
+## 10/12/2026 - 08:51 | Ordem do líder: Caps Lock ligado pode valer como Shift segurado, por opção do jogo (D-WP1-0417)
+
+### D-WP1-0417 - Caps Lock como Shift por opção do jogo: "O jogo escolhe" (10/12/2026, 08:51)
+
+- **Quem decidiu:** o líder, com a frase verbatim *"O jogo escolhe"*, dita depois de *"caps lock pode ser shift segurado"*. A ordem chegou pelo orquestrador (team-lead) e foi registrada na linha `INPUT-CAPS-AS-SHIFT` de `TODO.md`.
+- **Escolha:** Caps Lock e Shift seguem separados por padrão. A biblioteca ganha uma opção para o jogo tratar o Caps Lock LIGADO como Shift segurado, para correr sem manter a tecla pressionada (acessibilidade motora). Quem liga a opção é o jogo.
+- **Pré-requisitos:** `INPUT-EVENTS` e `INPUT-KEY-LOGICAL`. É em `INPUT-KEY-LOGICAL` que a biblioteca passa a saber se a trava está ligada.
+- **Alternativa recusada:** tratar Caps Lock como Shift sempre, sem opção. Recusada porque mudaria o comportamento padrão de todo consumidor, sem que ele tenha pedido.
+- **Inferência do todo-sync2, não do líder (GL-27):** Prioridade Média e Dificuldade Baixa, pela régua do arquivo. A ordem do líder não trouxe números. A Dificuldade assume que o estado da trava já sai de `INPUT-KEY-LOGICAL`.
+- **Porta de mão única:** não. A opção é reversível: o custo de tirar é apagar a linha e a opção.
+- **Conferência:** uma linha nova em `TODO.md`, com dez células, depois de `INPUT-KEY-LOGICAL`. O ID não existia em nenhum ramo local ou remoto, e `D-WP1-0417` não aparecia em nenhum `DECISOES_AUTONOMAS.md` dos ramos.
+
+## 10/12/2026 - 09:13 | Plano da entrada, seções 9 a 11: D-ENT-09 a D-ENT-13 gravadas (D-WP1-0418 a 0422); M3 e M16 registradas em 10/12/2026, 10:03 (D-WP1-0423 e 0424)
+
+### D-WP1-0418 - D-ENT-09: as nove respostas da seção 9.1 do plano
+
+- **Quem decidiu:** o CTO, no plano (`docs/plano-w9-entrada.md`, seção 9.1), no lugar do líder, conforme a seção "Decisões tomadas no lugar do líder". Registrado pelo main.
+- **Escolha:** as nove respostas ao ataque do núcleo: dono do botão pela janela da descida; repetição sem recuperar o atraso; repetição do Windows filtrada pelo núcleo, não refeita; só modificadores abaixados no ganho de foco; `events_lost` com o número seguinte ao último perdido; junção que não atravessa passos; botões 6 a 32 só onde o sistema os entrega; Pause e PrintScreen na tabela comum; dois átomos novos aprovados.
+- **Alternativa recusada:** a de cada linha, conforme o plano, seção 9.1.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0419 - D-ENT-10: 130 teclas na primeira versão
+
+- **Quem decidiu:** o CTO, no plano (seção "Fechamento" de `docs/tabela-teclas.md`).
+- **Escolha:** `gltfx_key` com 130 teclas na primeira versão. `nonus_hash` e os parênteses do numérico ficam fora. Os nomes esperam a revisão do consumidor; os valores estão fechados.
+- **Alternativa recusada:** manter nomes que nunca chegam, ou que só um sistema entrega sem aviso.
+- **Reverter:** barato, porque tecla nova entra depois sem quebrar.
+
+### D-WP1-0420 - D-ENT-11: a API final da seção 10, com as respostas de 11.1 e 11.2
+
+- **Quem decidiu:** o CTO, no plano (seções 10 e 11.1 e 11.2), no lugar do líder.
+- **Escolha:** a API final da seção 10 substitui 4.2 e 4.3, com as respostas dos 20 achados do consumidor (11.1) e dos K1 a K11 do núcleo (11.2).
+- **Alternativa recusada:** a API de cada linha, como estava antes da revisão.
+- **Reverter:** barato até a entrega 4.
+
+### D-WP1-0421 - D-ENT-12: tecla já abaixada no Windows é ignorada pelo estado do ganho de foco
+
+- **Quem decidiu:** o CTO, no plano (seção 11.3, D1), no lugar do líder.
+- **Escolha:** no Windows, tecla que já estava abaixada quando a janela ganha o foco é ignorada, pelo estado lido no ganho de foco, e não pela marca de repetição do sistema.
+- **Alternativa recusada:** esperar a medida ou a máquina virtual.
+- **Reverter:** barato.
+
+### D-WP1-0422 - D-ENT-13: W0 em fluxo próprio, num ramo temporário
+
+- **Quem decidiu:** o CTO, no plano (seção 11.3), no lugar do líder.
+- **Escolha:** a sonda W0 é medida num fluxo próprio, num ramo temporário. Só a prova que ficar vira teste do CTest. Não toca `ci.yml`.
+- **Alternativa recusada:** rodar o CI inteiro por uma sonda.
+- **Reverter:** barato.
+
+### D-WP1-0423 - M3: os cinco primeiros botões do mouse ganham nome, com a mesma numeração
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 10:03, com a frase verbatim *"Pode mudar (Recomendado)"*. Ratifica a emenda à E4 (ratificada em 24/09/2026).
+- **Escolha:** os cinco primeiros botões do mouse ganham nome, com a mesma numeração. Substitui a forma "inteiro" da E4. Mesmo sentido nos dois sistemas: 1 a 5. `back` e `forward` viram `side_1` e `side_2`.
+- **Alternativa recusada:** manter o botão como inteiro solto, sem nome.
+- **Reverter:** barato, porque é só a letra do tipo; a numeração não muda.
+
+### D-WP1-0424 - M16: "quantos botões há" responde unsupported onde o sistema não informa
+
+- **Quem decidiu:** o líder, na mesma pergunta de 10/12/2026, 10:03, com a mesma frase verbatim *"Pode mudar (Recomendado)"*. Emenda à E4 (ratificada em 24/09/2026).
+- **Escolha:** a pergunta "quantos botões há" responde `unsupported` onde o sistema não informa, como no Linux. No Windows, 0 segue sendo "sem mouse".
+- **Alternativa recusada:** responder 0 quando o sistema não informa, o que confundiria "sem mouse" com "não sei".
+- **Reverter:** barato.
+- **Fato, não decisão:** a moldura (G9) foi decidida no mesmo trecho do líder, mas é registrada pela sessão da #46, não aqui.
+
+## 10/12/2026 - SONDA W0 | Medidas da sonda do Windows no plano da entrada: roda com foco e mouse, e WIN-INPUT fecha por varredura sem máquina virtual (D-WP1-0426 e 0427)
+
+### D-WP1-0426 - A roda só é prometida com foco do teclado e mouse sobre a janela
+
+- **Quem decidiu:** o CTO, no plano (seção 10, I13), com a medida da sonda W0 (execução 48555899693) como fato. Registrado pelo main.
+- **Escolha:** a roda só é prometida com o foco do teclado E com o mouse sobre a janela, nos dois sistemas. Fora disso a biblioteca entrega o que chegar e o sistema decide.
+- **Fato da W0:** no Windows do CI, com a janela X em foco e o mouse sobre Y, a roda foi para Y, e X não recebeu nada. O foco sozinho não garante a roda.
+- **Alternativa recusada:** prometer a roda só pelo foco, como diz a documentação da Microsoft ("Sent to the focus window"), sem considerar o ajuste do usuário que escolhe entre os dois.
+- **Reverter:** barato, porque é só a promessa escrita; o comportamento já é o do sistema.
+
+### D-WP1-0427 - WIN-INPUT se testa no CI por código de varredura e fecha sem a máquina virtual do líder
+
+- **Quem decidiu:** o CTO, no plano (seções 11.3 e 7, pergunta condicional 2), com a medida da sonda W0. Registrado pelo main.
+- **Escolha:** nos testes, a identidade da tecla se injeta por `KEYEVENTF_SCANCODE`, com `KEYEVENTF_EXTENDEDKEY` nas teclas de bit estendido. O adaptador traduz tecla virtual para código de varredura com `MapVirtualKeyW` e `MAPVK_VK_TO_VSC_EX`; código 0 é caso real e vira `unknown` com `native_code` (0x200 mais a tecla virtual). O clique de ativação recebe `MA_ACTIVATE` na área da janela. Ao ganhar o foco, o adaptador ignora toda descida de tecla já abaixada, com ou sem o bit 30, até ela subir. `WIN-INPUT` fecha sem a máquina virtual do líder, e a pergunta condicional 2 da seção 7 está encerrada.
+- **Prova:** execução 48555899693 (`windows-2025-vs2026`), fluxo de sonda num ramo temporário, log fora do repositório. Mede: canal por `SendInput`, injeção por varredura, D1 (tecla já abaixada no ganho de foco), D2 (Alt que sobe antes da perda de foco), clique de ativação, roda sem foco e movimento sem foco.
+- **Alternativa recusada:** provar na máquina virtual do líder, o que exigiria o aparelho dele dentro do teste.
+- **Não medido nesta rodada, e fica declarado:**
+  - no Windows: teclado físico com a repetição do aparelho; Alt segurado no Alt+Tab; troca de foco com a janela de outro programa (na sonda, X e Y são do mesmo); AltGr; demais teclas de bit estendido por `SendInput`; botões 4 e 5 e roda horizontal; arraste para fora da janela; roda com o ajuste do usuário desligado; Windows 11 (o CI é Windows Server 2025).
+  - no Wayland: tudo o que depende da K0, inclusive clique de ativação e roda sem foco no KWin. Nos outros compositores, nada é exercitado.
+- **Reverter:** barato.
+
+## 09/12/2026 - 10:24 | Ratificação do líder das decisões D-WP1-0399 a 0404 (N7b, moldura do atlas), e a escolha do líder de hoje, D-WP1-0405, das duas pontas da G2
+
+Origem: o §3.4 da ordem `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (emendas do CTO de 09/12/2026, das 09:24:11 em diante). Ratificação: o líder, às 10:24 de 09/12/2026, com a frase verbatim *"Ratificar os seis (Recomendado)"*. Esta entrada é o registro da ratificação; o texto das decisões é o da ordem, reproduzido sem reescrita. Fato e inferência estão separados em cada item.
+
+### D-WP1-0399 - A regra de lote da moldura do atlas é a de `draw_nine_patch()` (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano), em modo autônomo (GL-34); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b (API, fachada e caminho).
+- **A pergunta:** a moldura do atlas segue a regra de lote de `draw_atlas_quad()` (peça que compartilha a chamada de desenho da sua imagem) ou a de `draw_nine_patch()` (só divide a chamada com outra moldura)?
+- **A escolha:** a de `draw_nine_patch()`. A moldura do atlas passa pelo mesmo corpo, sob o programa da moldura, e nunca divide a chamada de desenho com uma imagem do atlas.
+- **FATO:** a moldura vai ao lote sob `batch_state{frame_program.program, ...}` (`src/draw2d/gl_frame_output.cpp:87-92`), e as peças comuns sob `batch_state{program.program, ...}` (`:94-100`). Programa diferente abre outra chamada de desenho.
+- **FATO:** a regra de `draw_atlas_quad()` (`renderer_2d.hpp:787-789`, "shares that piece's draw call") seria falsa para a moldura.
+- **Porta de mão única:** não. É um texto de comentário e a ordem de um lote, e a implementação segue a mesma.
+- **Custo de reverter:** barato antes da N7b; depois, a regra de lote vira promessa pública.
+- **O que esta entrada não faz:** não muda o programa de nenhuma peça; a forma do parágrafo (recibo lido na chamada) segue a de `draw_atlas_quad()`.
+
+### D-WP1-0400 - A lista de arquivos da N7b cresce, só para comentário (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b.
+- **A pergunta:** a varredura dos irmãos de `draw_atlas_nine_patch()` (§3.1 da ordem) entra na N7b ou fica só escrita?
+- **A escolha:** entra. Dois arquivos ganham comentário com o texto exato do documento:
+  - `include/glintfx/draw2d/texture_atlas.hpp`: a inclusão de `nine_patch.hpp`, o tipo `gltfx_atlas_nine_patch_paint` depois de `gltfx_atlas_paint`, e os comentários de `:21-23`, `:58-60` e `:218-219`, com o texto do §2.3;
+  - `include/glintfx/draw2d/nine_patch.hpp`: só o comentário de `:13-14`, com o texto do §2.5. Nenhuma declaração.
+- **FATO:** as quatro edições só acrescentam nomes; nenhuma tira ou muda frase publicada (`docs/auditoria-api-nine-patch.md`, §2.3 e §2.5).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, um commit de comentário.
+- **O que esta entrada não faz:** não cria nenhuma declaração nova em `nine_patch.hpp`.
+
+### D-WP1-0401 - Os dois casos de lote entram no critério, como G11 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério de pronto.
+- **A escolha:** dois casos de lote entram no `renderer_2d_impl_test`, no molde dos de `draw_nine_patch()` (`tests/renderer_2d_impl_test.cpp:4511` e `:4537`), como a linha G11 do critério.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são casos de teste.
+
+### D-WP1-0402 - O caso do atlas de outro desenhador, movido, entra no critério, como G12 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério de pronto.
+- **A escolha:** um caso no molde do B3 (`tests/renderer_2d_impl_test.cpp:4615`) para o par `texture_not_open` × `texture_other_renderer`, cruzado no atlas.
+- **FATO:** sem esse caso, a linha `Proved by:` do `renderer_2d_impl_test`, que diz "except two", fica falsa.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, é caso de teste.
+
+### D-WP1-0403 - Errata da G3: a célula da fixtura sai da origem do atlas (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, G3.
+- **A escolha:** onde a G3 diz "célula em (x0, y0)", lê-se "imagem em (x0, y0), o canto que `region_of()` dá, que fica `margin_pixels` para dentro do canto da célula". A fórmula não muda: `((x0 + a + 0,5) / W; (x0 + b − 0,5) / W)`, com x0 o da imagem. A fixtura tem `margin_pixels` de pelo menos 1, e a célula não começa na origem. Soma-se a sabotagem (ii), com os limites calculados com o x0 da célula, sem a margem.
+- **FATO:** a margem da imagem no atlas está em `include/glintfx/draw2d/texture_atlas.hpp:27-29`, e o documento a cita em §7.
+- **Porta de mão única:** não. É mais exigente que a G3 original.
+- **Custo de reverter:** barato antes da N7b.
+
+### D-WP1-0404 - As chamadas de triângulos do atlas entram em `texture_atlas.hpp`, fechando a DIV-11 (ratificada pelo líder em 09/12/2026, às 10:24)
+
+- **Quem decidiu:** o CTO (Caetano); ratificada pelo líder às 10:24, com a frase verbatim *"Ratificar os seis (Recomendado)"*.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, PR-8; fecha a DIV-11 da INBOX.
+- **A escolha:** as chamadas de triângulos do atlas entram nos comentários de `include/glintfx/draw2d/texture_atlas.hpp:58-60` e `:218-219`, na mesma edição da D-WP1-0400.
+- **FATO:** elas conferem o recibo (`renderer_2d.hpp:891-906`) e leem o interior do atlas (`src/draw2d/renderer_2d_facade_atlas.cpp:55-56` e `:70-71`).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, só comentário.
+- **O que esta entrada não faz:** não promete nada novo; só acrescenta nomes ao que já é feito.
+
+---
+
+**Gravação:** esta entrada, com as seis decisões acima, vai ao `DECISOES_AUTONOMAS.md` no commit da N7b, no fim do arquivo, depois de D-WP1-0398. O commit da N7b é a única escrita dela; este arquivo é só o rascunho.
+
+### D-WP1-0405 - A prova do atlas nine-patch vai em duas pontas: fachada (região e espelho) e impl (bytes) (decidida pelo líder em 09/12/2026, com a frase verbatim *"Em duas pontas (Recomendado)"*)
+
+- **Quem decidiu:** o líder, na pergunta de G2 do DEVE 4.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, N7b, critério G2 e G3.
+- **A escolha:** a ponta 1 fica em `tests/renderer_2d_facade_atlas_test.cpp` e prova que
+  `draw_atlas_nine_patch` entrega ao quadro a região de `region_of(slot)` (com x0 == 22, fora da
+  origem) e o espelho recebido, para os quatro espelhos; a ponta 2 fica em
+  `tests/renderer_2d_impl_test.cpp` e prova que os bytes são os de `draw_nine_patch` sobre a
+  mesma região. A G3 fica no impl com os valores decididos.
+- **FATO:** as sabotagens (i) "retângulo da célula no lugar de `region_of`" e (ii) "espelho
+  ignorado" reprovam o caso da fachada (`n7-logs/n7b/sab/run_facade.out`).
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são casos de teste.
+
+### D-WP1-0407 - A Parte B do G9: a cena com empate é comparada com `atlas.texture()`, e a cena sem empate com a textura avulsa, com igualdade exata (decidida pelo líder em 09/12/2026, com a frase verbatim *"Referência certa (Recomendado)"*)
+
+- **Quem decidiu:** o líder, na pergunta de 09/12/2026, às 23:12, sobre a opção 1 do parecer do CTO para o G9 vermelho no Windows (PR #46, `5501eb7c`).
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, G9 da N7, ramo `w9b-ninepatch-n7`.
+- **Condição cumprida:** a Parte A deu zero nas três contagens do Windows, no run `48443865555`: (a) 0 de 384 e 0 de 640, (b) 0 de 468 e 0 de 720, (c) 0 de 384. A comparação com a textura avulsa nas cenas com empate continuava com 4 de 384 e 19 de 640 pixels diferentes.
+- **A escolha:** as cenas 24x16 (esticada) e 40x16 (repetida) são comparadas com `draw_nine_patch()` sobre `atlas.texture()` com `region_of()`; as cenas 26x18 e 40x18 com a textura avulsa; a igualdade é exata em todas; o vazamento conta `red > 0` em todas; nenhuma tolerância. Os blocos `G9 diag` saem.
+- **FATO:** no run `48443865555`, a diferença de 4 e 19 pixels aparece só contra a textura avulsa nas cenas com empate. Contra o atlas, zero.
+- **Limite declarado:** `srgb_framebuffer=on` é ausência declarada no Windows, então só o modo off foi medido lá. O cabeçalho público e a auditoria dizem isso.
+- **Porta de mão única:** não. Reverter é trocar o texto do cabeçalho e a comparação de volta, sem mexer no produto.
+- **Numeração:** D-WP1-0406 existe no ramo `w9b-lint-sem-inv`; D-WP1-0407 não aparece em nenhum ramo nem no `.trabalho`.
+- **Emenda (D-WP1-0425, 10/12/2026, registrada às 10:03):** com `srgb_framebuffer=on`, as cenas 26x18 e 18x10 não são comparadas com a textura avulsa; a comparação sai como ausência declarada impressa. A igualdade exata vale para as cenas listadas em D-WP1-0425.
+- **Fora desta decisão:** o rótulo "llvmpipe" em `tools/ci/install-mesa-opengl32.ps1` segue como pendência à parte, segundo o parecer.
+
+### D-WP1-0425 - G9 com sRGB ligado: a cena 18x10 sai dos dois modos, e a moldura do atlas, com sRGB ligado, é comparada só com `atlas.texture()` (escolha do líder, registrada em 10/12/2026 às 10:03, com a frase verbatim *"Exata, contra o atlas (Recomendado)"*)
+
+- **Quem decidiu:** o líder, por AskUserQuestion, registrado às 10:03 de 10/12/2026, sobre a opção 2 do parecer do CTO (`.trabalho/w9b/n7-logs/parecer-g9-srgb.md`, seção 2). Emenda a D-WP1-0407.
+- **Onda e fatia:** W9-B, `R2D-NINEPATCH`, G9 da N7, ramo `w9b-ninepatch-n7`.
+- **Por que:** FATO. A calibração no `9ce5a0f2`, sem mudança, perna plain, deu `[srgb=on] G9 stretched-26x18 ... differing 3 of 468`, nos pixels (8,7), (8,10) e (8,15), o mesmo resultado do CI (`.trabalho/w9b/n7-logs/g9-srgb/calib-passo-zero/`). A D-WP1-0407 supôs que o zero contra a textura avulsa valia nos dois modos; valia só com sRGB desligado.
+- **Medido com a cena 18x10:** FATO. Contra a textura avulsa, com sRGB ligado, 4 de 180 pixels diferem em 1 nível, nas duas pernas (`.trabalho/w9b/n7-logs/g9-srgb/rodada-1-regra-antiga/` e `rodada-2-com-18x10/`). Por isso a 18x10 sai dos dois modos.
+- **A escolha, executada:** `against_atlas` (24x16, 40x16 e 26x18, nos dois modos) e `against_standalone` (40x18 nos dois modos; 26x18 só com sRGB desligado). Com sRGB ligado, a 26x18 contra a textura avulsa sai como linha de ausência impressa, nunca contada.
+- **Resultado final:** FATO. Perna plain com rc 0 e perna asan com rc 0. Com sRGB desligado, 5 linhas "pixels equal", todas com `differing 0`; com sRGB ligado, 4 linhas, todas com `differing 0`, e a linha de ausência; nenhuma linha 18x10. Logs em `.trabalho/w9b/n7-logs/g9-srgb/run-n7-g9-plain-green.log` e `run-n7-g9-asan-green.log`.
+- **Causa:** INFERÊNCIA, não medida. A cor sai de uma mistura de quatro texels, com coordenada em `float` que depende do tamanho da textura, e da conversão sRGB do llvmpipe. Não se provou a causa.
+- **Limite declarado:** no Windows, `srgb_framebuffer=on` segue como ausência declarada do teste. A 26x18 contra `atlas.texture()` nunca rodou no Windows, e a 18x10 nunca rodou em Windows: saiu da prova.
+- **Risco residual, apontado pelo CTO:** com sRGB ligado, a `repeat-40x18` é a única prova contra a textura avulsa. O zero dela é medido, não garantido: um Mesa mais novo pode deixá-la vermelha. Se isso acontecer, a decisão volta ao líder, e nenhuma tolerância é aceita sem ele.
+- **Porta de mão única:** não. Reverter é trocar as duas listas de cenas e o texto do cabeçalho de volta.
+- **Numeração:** D-WP1-0425 dado pelo líder, com a série confirmada pela todo-sync2 (ramo `w9b-ordem-entrada`, que usa a série a partir de D-WP1-0418).
 ## 09/12/2026 - 19:28 | Lint do Windows em subconjunto: flag --sem-inventario no passo de lint (decisão do CTO, modo autônomo)
 
 ### D-WP1-0406 - O passo de lint do Windows não passa mais um inventário de testes inventado (09/12/2026, 19:28)
@@ -13449,3 +13715,122 @@ Origem: a ordem do CTO `.trabalho/w9b/ordem-ninepatch-n6-n7.md` (§0 para as dec
 - **O que esta entrada não faz:** não muda o estágio de testes, o `tools/preci.sh`, o texto da guarda nem o rc 1 (SemAlvo). Não afrouxa o GL-40: o zero continua visível, e a linha do resumo diz que o inventário não foi lido.
 - **Evidência:** `tests/tools/seletor_selftest.py` com `caso_lint_sem_inventario` (vermelho antes, com `unrecognized arguments: --sem-inventario`) e `caso_sem_inventario_com_ctest_json`, mais o F2 inalterado.
 - **Origem:** lint do PR #47, run 48386289441 (job 148597971530). Proposta em `.trabalho/w9b/todo-sync-logs/lint-47-proposta.md`.
+
+## 10/12/2026 - 11:01 | K0 fechada (10 de 10) e conserto do foco em WM_ACTIVATE no primeiro commit do WIN-INPUT (D-WP1-0428 e 0429)
+
+### D-WP1-0428 - A K0 fechou: o fake_input do KWin entrega tecla e ponteiro a um cliente nosso no container; o teste do produto terá trava obrigatória
+
+- **Quem decidiu:** o CTO, com a sonda K0 (quarta rodada, seção 3 do diagnóstico da K0). Registrado pelo main.
+- **Escolha, em duas partes que não se misturam:**
+  - **Sonda K0 (diagnóstico, fora do repositório):** fechou. Um programa que fala `org_kde_kwin_fake_input` (versão 6) injeta tecla 30, botão 272, movimento absoluto e relativo e eixo, e um cliente nosso (janela de 400 x 300) recebe tudo com o código e o deslocamento enviados. XML mínimo nosso, sem pacote novo na imagem (GL-04). A sonda rodou no socket interno do compositor, dentro do container `ci_udmabuf`, com `check_isolation.sh` provado antes de qualquer interação. A sonda não tem trava própria: a proteção dela é o portão de isolamento e o fato de rodar só dentro do container.
+  - **Teste do produto (ainda não escrito):** a forma é uma peça compilada dentro de cada teste, que abre uma segunda conexão pelo socket de fora, o que passa pelo relé. A trava é obrigatória e roda antes de qualquer conexão: recusa se `XDG_RUNTIME_DIR` não for `/run/glintfx-test`, se `WAYLAND_DISPLAY` não for `glintfx-test`, ou se a marca `ready` não existir. Sem a trava, o teste rodado fora do container digitaria na sessão viva do líder (ordem WL, seção 4).
+- **Prova (sonda):** 10 de 10 rodadas (rodadas 5 a 14, mesmo container, sem `WAYLAND_DEBUG`): `key=YES`, `pointer=YES` no centro (512,384) de uma tela de 1024 x 768, e `seen=YES`. A diferença entre os dois movimentos absolutos é (10, 5), e o relativo dá o mesmo. Na rodada 4: `pointer_enter`, `keyboard_enter`, botão e eixo, nessa ordem. A ressalva das capacidades antes do `authenticate` é defeito da sonda, que imprimia depois de uma só ida e volta. Logs fora do repositório, em `.trabalho/w9/sondas/k0-log/rodada-4-14/`.
+- **Não medido, e fica declarado:**
+  - tecla através do relé: a sonda não passou por ele; a primeira rodada local do teste do produto mostra;
+  - teclado que aparece depois da abertura: no container ele nasce com o assento, então esse caso se prova no tratador e fica como ausência declarada;
+  - o KWin das outras imagens (5.27 do Ubuntu 24.04 e do Rocky 9, 6.3 do Debian 13): cada imagem nova repete a K0 antes de contar como prova;
+  - a trava do produto ainda não tem teste vermelho: ele entra com o teste, no computador, antes de qualquer conexão.
+- **Alternativas recusadas:** o plano B (arquivo `.desktop` dentro da imagem) e o plano C (inserir eventos pelo relé), que só entrariam se a K0 falhasse.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é um teste; o XML mínimo pode voltar a ser só lido.
+
+### D-WP1-0429 - O conserto do foco em WM_ACTIVATE entra no primeiro commit do WIN-INPUT, marcado como inferência até o CI confirmar
+
+- **Quem decidiu:** o CTO, na ordem do WIN-INPUT (`.trabalho/w9/ordem-win-input.md`, seção 1.1). Registrado pelo main.
+- **Escolha:** o conserto do foco entra no commit 1 do WIN-INPUT, e não num commit à parte: em `WM_ACTIVATE`, quando a janela ativa, não está minimizada e o `hwnd` está vivo, chamar `SetFocus(hwnd)`. O teste vermelho é `an_activated_window_gets_the_keyboard_focus`. Os testes atuais passam `hwnd` nulo e não mudam.
+- **Fato lido:** `window_message_route.cpp` trata `WM_ACTIVATE` e não deixa a mensagem chegar ao `DefWindowProcW`. A Microsoft diz que o `DefWindowProc`, numa ativação sem minimizar, põe o foco do teclado na janela ([WM_ACTIVATE](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-activate)).
+- **Inferência, não medida:** por isso a janela de hoje não deve receber o teclado, e nenhuma tecla chegaria. A W0 não viu isso porque a janela da sonda deixava a mensagem passar. Isto é inferência até o CI confirmar: a marca "confirmado" só vai ao registro depois da execução verde do commit 1 no Windows.
+- **Alternativas recusadas:** um commit à parte antes do WIN-INPUT, que separaria a costura do foco da ligação que a usa, e deixaria um estado sem teste.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é uma linha no tratador e um teste.
+
+## 10/12/2026 - 11:59 | Controle sem lista pronta, e a ordem: controle antes do mapa (D-WP1-0430 e 0431)
+
+### D-WP1-0430 - Lista pronta de controles: não entra; a GL-36.3 e a GL-07 ficam como estão
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 11:59. Registrado pelo main, por ordem do líder (`.trabalho/wpng1/decisoes-lider-0904b.md`).
+- **Pergunta, verbatim (chat, 11:58):** "Mudo de ideia: pode usar lista pronta de controles". Ela muda a GL-36.3 (23/08, gamepad sem banco de mapeamento) e toca a GL-07 e a GL-29.
+- **Opções, verbatim dos rótulos:** "Dentro da biblioteca (Recomendado)" (dado só do Linux, com licença e origem, exceção nº 2 da GL-07); "O jogo traz a lista" (a biblioteca lê o formato e não traz dado); "Manter sem lista". A lista pesquisada para a primeira opção foi a SDL_GameControllerDB (zlib, cerca de 617 KB).
+- **Resposta:** "Manter sem lista". A ideia das 11:58 não vale: a GL-36.3 e a GL-07 ficam como estão, e não há exceção nº 2.
+- **Porta de mão única:** não.
+
+### D-WP1-0431 - Ordem nova: 0.13, as cinco fatias de entrada, o controle (GP-EVDEV, GP-MAP e WIN-GAMEPAD), e só então a W11a
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 11:59, com a resposta "Antes do mapa" (registrada em `.trabalho/wpng1/decisoes-lider-0904b.md`). Registrado pelo main.
+- **Escolha:** 0.13, depois as cinco fatias de entrada (INPUT-SEQUENCE-CORE, WL-KEYBOARD, WL-POINTER, WIN-INPUT e INPUT-EVENTS), depois o controle (GP-EVDEV, GP-MAP e WIN-GAMEPAD), e só então a W11a (mapa e colisão). O controle vem logo depois do teclado e do mouse.
+- **Emenda:** esta resposta emenda a das 07:50 só na ordem: o mapa, que vinha "depois", passa a vir depois do controle. As demais respostas das 07:50 valem como estão.
+- **TODO:** as três linhas foram para antes de `MAP-MODEL`, com a origem escrita na descrição. A coluna `Onda` delas passa a `W9`, a onda de entrada, porque agora vêm logo depois das fatias de entrada. `INPUT-ACTIONS` continua na `W11c`: o líder não falou dele.
+- **Notas do líder (10/12/2026, 12:00):** só há controles do Nintendo Switch 1. O teste real de `GP-EVDEV` é no Linux, com o módulo `hid-nintendo`; cada Joy-Con aparece como aparelho separado. Acréscimo do líder, no mesmo dia: ele tem os dois, Joy-Cons e Pro Controller. Em `WIN-GAMEPAD`, sem controle do tipo Xbox, a prova real no Windows é lacuna declarada.
+- **Pré-requisitos conferidos:** GP-EVDEV pede ARCH-PORTS e CORE-ERROR, ambos ✅. GP-MAP pede GP-EVDEV, e WIN-GAMEPAD pede GP-MAP: os dois vão junto. Nenhum depende de item que continua na W11c.
+- **Porta de mão única:** não.
+- **Reverter:** barato, porque é ordem de linhas e uma frase.
+
+## 10/12/2026 - 12:20 | Segunda revisão do CTO no núcleo de entrada, e aceite final com o main (D-WP1-0432)
+
+### D-WP1-0432 - Átomos 9, 11 e 12 consertados, tabela de janelas sem teto, e aceite com o main
+
+- **Quem decidiu:** o CTO, na segunda revisão do núcleo (`b16f0266`); o aceite final com o main, por ordem do líder em 10/12/2026, porque as duas rodadas acabaram. O conserto está descrito na seção 6 de `.trabalho/w9/ordem-nucleo.md`.
+- **Revisão:** os átomos 9 (`input_step`), 11 (`input_event_sequence`) e 12 (`motion_coalescer`) reprovados em `b16f0266`. O átomo 10 (`key_repeat_schedule`) aprovado. A fonte do 10 é a mensagem do líder; a seção 6 não o cita.
+- **Escolha:** `input_event_sequence` com duas listas do mesmo tamanho (a aberta e a fechada); `input_step` como único funil, dono de `held_inputs`, `motion_coalescer` e `input_event_sequence`; `input_target_table` cresce sem lançar, dobrando a partir de 64, e recusa só quando falta memória.
+- **Tabela de janelas sem teto:** não existe teto de 64 janelas. Um teto seria um limite público que ninguém decidiu. Quando falta memória, `bind` devolve `false` e a janela não abre com `out_of_memory`.
+- **Alternativas recusadas:** teto fixo de 64 janelas na tabela (limite público sem decisão do líder); deixar `events()` mostrar o estado vivo em vez do último `close` (quebra a I1 e o §10.3).
+- **Prova:** a regra e os casos vermelhos estão na seção 6.4 de `ordem-nucleo.md`. O aceite final é o que o líder registrou; a execução que o sustenta não foi conferida por mim nesta entrada.
+- **Porta de mão única:** não. A forma pública de `events()` e de `out_of_memory` já está no plano; a troca interna é barata.
+- **Reverter:** barato, porque cada átomo consertado é um commit separado, como manda a seção 6.5.
+
+## 10/12/2026 - 13:24 | Decisões do líder: 0.13 sai sem o VALIDADOR-PC-45, e Joy-Con pelo jeito de segurar (D-WP1-0433 e 0434)
+
+### D-WP1-0433 - 0.13 sai sem o VALIDADOR-PC-45; o conserto vira condição da 0.14
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 13:24, com a resposta "Sai já, conserto na 0.14 (Recomendado)". Registrado pelo main, por ordem do líder (`.trabalho/wpng1/decisoes-lider-0904b.md`).
+- **Escolha:** a 0.13 sai sem o conserto do verificador do pacote (VALIDADOR-PC-45). O conserto passa a ser condição da 0.14, que não se marca sem ele.
+- **Descumprimento declarado:** a ordem de 09/12/2026, 14:18 ("item único antes da marca") foi descumprida nas marcas v0.12.0.1 (18:38) e v0.12.0.2 (20:55). Fato declarado ao líder.
+- **TODO:** o prazo do VALIDADOR-PC-45 passa de "antes da próxima marca de versão" para "antes da v0.14.0.0".
+- **Porta de mão única:** não.
+- **Reverter:** barato, é um prazo na tabela e a condição de marca.
+
+### D-WP1-0434 - Joy-Con: reconhecimento pelo jeito de segurar, com exceção fechada à GL-36.3
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 10/12/2026, às 13:24, em três respostas. A primeira, "Juntos ou separados, dependendo de como", chegou incompleta; esclarecida por "O jogador, pelo jeito de segurar"; e a exceção, "Só para os Joy-Cons (Recomendado)".
+- **Escolha:** a biblioteca reconhece os dois modelos de Joy-Con e nada mais. Juntos (L e R num mesmo jogador, o par) ou separados pelo jeito de segurar (SL e SR num só, deitado). Qualquer outro modelo volta ao líder.
+- **Exceção:** fechada à GL-36.3 (gamepad sem banco de mapeamento). A exceção vale só para os dois modelos de Joy-Con.
+- **GL-36:** emenda de 10/12/2026 no `GODS_LAWS.md`, logo depois da decisão 3.
+- **TODO:** citada em GP-EVDEV e GP-MAP.
+- **Porta de mão única:** não.
+- **Reverter:** barato, é uma frase de exceção na GL-36 e nas duas linhas.
+
+### D-WP1-0435 - Entrada: duas opções de jogo na W11c, a trava de ponteiro no KDE e as recusas do filtro de aparelho
+
+- **Quem decidiu:** o líder, em 10/12/2026, às 13:57, por mensagem, verbatim: "Anote esses dois na lista". As recusas abaixo são recomendação do main, que o líder não contestou; não são ordem dele.
+- **Escolha:** dois itens novos na W11c, `INPUT-OPPOSITE-DIRECTIONS` e `INPUT-BUFFERED-PRESS`, ambos com pré-requisito `INPUT-ACTIONS`, opções do jogo e desligadas por padrão. Nenhuma das duas fatias se abre agora. `POINTER-LOCK` e `POINTER-CURSOR-CHOICE` ganham a prova do caso "sacudir" no KDE.
+- **Recusado como filtro da biblioteca (recomendação do main, não contestada pelo líder):**
+  - descartar no Windows o aparelho nulo: a Microsoft documenta que touchpad de precisão chega assim;
+  - ignorar aparelho virtual no Linux: prejudica acessibilidade, e o exemplo oficial do kernel já se declara USB;
+  - aceitar só o primeiro aperto por passo: contraria a GL-35;
+  - intervalo mínimo entre descer e subir: perde toque curto (I4);
+  - punir ritmo regular: pode atingir quem usa controle adaptado.
+- **TODO:** `INPUT-OPPOSITE-DIRECTIONS`, `INPUT-BUFFERED-PRESS`, `POINTER-LOCK`, `POINTER-CURSOR-CHOICE`.
+- **Porta de mão única:** não.
+- **Reverter:** barato, são as duas linhas novas e as frases acrescentadas.
+
+## 10/12/2026 - 14:53 | Cópia das fontes da imagem do Ubuntu fica pública (D-WP1-0436), e exceção de `tests/tools/**` para a INPUT-EVENTS (D-WP1-0437)
+
+### D-WP1-0436 - A cópia das fontes da imagem do Ubuntu fica pública, porque o pacote nasceu público (decisão do líder, 10/12/2026, 14:53)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, às 14:53 de 10/12/2026, com a frase verbatim *"Deixar pública (Recomendado)"*.
+- **Muda:** a decisão de 09/12/2026, 21:11 (*"Cópia privada completa (Recomendado)"*), que pedia uma cópia privada do fonte de todos os pacotes da imagem.
+- **Por que:** FATO. A primeira publicação (run `48598521301`, 14:50 de 10/12) saiu pública. A leitura do manifesto sem login devolveu HTTP 200 nos dois pacotes, contra a documentação do GitHub, que diz que pacote novo nasce privado. A cópia das fontes, portanto, já está pública.
+- **O que continua:** a guarda de pelo menos 3 anos da cópia das fontes segue como está. Só muda a visibilidade, não a retenção.
+- **Onde se aplica:** `.github/workflows/ci-imagem-ubuntu.yml`, `tools/ci/imagem/ubuntu/resolve_fontes.py` e `SOURCES.md`. Os textos que ainda dizem "privada" saem em fatia separada (`CI-IMAGEM-FONTES-TEXTO`), para não disparar a reconstrução de uma hora da imagem.
+- **Porta de mão única:** sim, quanto à visibilidade. Fonte: docs.github.com, *Configuring a package's access control and visibility*: "Once you make a package public, you cannot make it private again." A única volta é apagar o pacote e guardar a cópia em outro lugar. A exclusão se desfaz só em até 30 dias (fonte: docs.github.com, *Deleting and restoring a package*: "You restore the package within 30 days of its deletion."). O que já foi baixado fica baixado.
+- **Custo de reverter:** alto. Não há como tornar o pacote privado de volta; a única saída é apagar, com a restauração limitada a 30 dias, e a cópia guardada fora. O que já foi lido sem login fica lido.
+- **Conferência:** HTTP 200 sem login, medido em 10/12/2026.
+
+### D-WP1-0437 - Exceção de `tests/tools/**` só para `loop_mark_fixture.cpp` e `check_loop_mark_precondition.py`, na INPUT-EVENTS (decisão do main, 10/12/2026)
+
+- **Quem decidiu:** o main, por ser o orquestrador do ramo; não é decisão do líder.
+- **Escolha:** a regra de não tocar `tests/tools/**` ganha exceção, só para dois arquivos, `loop_mark_fixture.cpp` e `check_loop_mark_precondition.py`, para que a INPUT-EVENTS acrescente o caso `event`.
+- **Por que:** a INPUT-EVENTS precisa do caso `event` nesses dois arquivos, e não há outro lugar para ele hoje.
+- **Escopo:** só esses dois arquivos. Os demais de `tests/tools/**` seguem fora de alcance.
+- **Porta de mão única:** não.
+- **Custo de reverter:** barato, são dois arquivos.

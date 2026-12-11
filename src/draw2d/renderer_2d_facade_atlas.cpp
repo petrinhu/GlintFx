@@ -44,6 +44,25 @@ void gltfx_renderer_2d::draw_atlas_quad(const gltfx_texture_atlas &atlas, gltfx_
         read.refusal};
     impl->draw_atlas_quad(call, corners, layer);
 }
+
+// The receipt is read at the call, as draw_atlas_quad() reads it; the frame machine gets the region
+// of the image, read here and not kept (docs/auditoria-api-nine-patch.md, section 2.3).
+void gltfx_renderer_2d::draw_atlas_nine_patch(const gltfx_texture_atlas &atlas,
+                                              gltfx_atlas_nine_patch_paint paint,
+                                              gltfx_rect_world rect,
+                                              gltfx_draw_layer layer) noexcept {
+    assert(
+        impl != nullptr &&
+        "gltfx_renderer_2d::draw_atlas_nine_patch() called on a moved-from renderer - the object "
+        "no longer owns its drawing state");
+    const draw2d::atlas_receipt_read read = draw2d::read_atlas_receipt(atlas.impl, paint.slot);
+    const draw2d::atlas_nine_patch_call call{
+        atlas.atlas_texture.impl,
+        gltfx_nine_patch_paint{gltfx_texture_region{read.region, paint.mirror}, paint.patch,
+                               paint.tint},
+        read.refusal};
+    impl->draw_atlas_nine_patch(call, rect, layer);
+}
 // The receipt is read at the call, as draw_atlas_quad() reads it; the vertices and indices go on
 // to the drawing side, read only during the call (docs/api-conventions.md R11).
 void gltfx_renderer_2d::fill_atlas_triangles(const gltfx_texture_atlas &atlas,

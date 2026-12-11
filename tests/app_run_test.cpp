@@ -109,6 +109,7 @@ struct scripted_game {
     int first_code = 0;
     at second = at::none;
     int second_code = 0;
+    bool second_is_fail = false;
     bool start_error = false;
     gltfx_err start_failure{gltfx_err_code::invalid_argument};
     bool nest_on_frame = false;
@@ -126,7 +127,11 @@ void maybe_decide(scripted_game &g, at here, gltfx_app &app) noexcept {
         }
     }
     if (g.second == here) {
-        app.quit(g.second_code);
+        if (g.second_is_fail) {
+            app.fail(gltfx_err(gltfx_err_code::invalid_argument).with_path("second.fail"));
+        } else {
+            app.quit(g.second_code);
+        }
     }
 }
 
@@ -399,6 +404,49 @@ GLINTFX_TEST(app_run_first_decision_wins) {
     GLINTFX_CHECK(ran.value() == 1);
 }
 
+// Criterion 3: the first decision wins, whatever comes after it, in three orders. A fail() kept
+// first is not replaced by a later quit() or by a later fail() (the second keeps its own path out
+// of the answer); a quit() kept first is not replaced by a later fail().
+GLINTFX_TEST(app_run_first_decision_wins_across_fail_and_quit) {
+    gltfx_app_desc desc{};
+    {
+        // fail first, quit after: the fail stays and the quit code is never returned.
+        setup s;
+        s.game.first = at::frame;
+        s.game.first_is_fail = true;
+        s.game.second = at::stop;
+        s.game.second_code = 5;
+        const gltfx_rslt<int> ran =
+            app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+        GLINTFX_CHECK(ran.has_error());
+        GLINTFX_CHECK(ran.err().path() == "user.fail");
+    }
+    {
+        // fail first, fail after: the first error's path is the one returned.
+        setup s;
+        s.game.first = at::frame;
+        s.game.first_is_fail = true;
+        s.game.second = at::stop;
+        s.game.second_is_fail = true;
+        const gltfx_rslt<int> ran =
+            app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+        GLINTFX_CHECK(ran.has_error());
+        GLINTFX_CHECK(ran.err().path() == "user.fail");
+    }
+    {
+        // quit first, fail after: the quit code stays.
+        setup s;
+        s.game.first = at::frame;
+        s.game.first_code = 4;
+        s.game.second = at::stop;
+        s.game.second_is_fail = true;
+        const gltfx_rslt<int> ran =
+            app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+        GLINTFX_CHECK(ran.has_value());
+        GLINTFX_CHECK(ran.value() == 4);
+    }
+}
+
 // Criterion 6: a required callback left empty is refused by name, before any port is touched.
 // The game is still destroyed once, because the engine received it.
 GLINTFX_TEST(app_run_refuses_empty_required_callback_before_opening) {
@@ -485,12 +533,23 @@ GLINTFX_TEST(app_run_file_read_before_and_after_the_run_is_unchanged) {
     const auto before = glintfx::asset::gltfx_load_file_bytes(__FILE__);
     GLINTFX_CHECK(before.has_value());
     setup s;
+    s.game.first =
+        at::frame; // the first run quits with 3, leaving a decision behind if state leaks
+    s.game.first_code = 3;
     gltfx_app_desc desc{};
     const gltfx_rslt<int> ran =
         app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
     GLINTFX_CHECK(ran.has_value());
+    GLINTFX_CHECK(ran.value() == 3);
     const auto after = glintfx::asset::gltfx_load_file_bytes(__FILE__);
     GLINTFX_CHECK(after.has_value());
     GLINTFX_CHECK(before.value() == after.value());
     GLINTFX_CHECK(!after.value().empty());
+    // A second run, with a game that asks for nothing, must end with 0: no state from the first
+    // run (a stuck flag, a kept decision) may reach it.
+    setup t;
+    const gltfx_rslt<int> again =
+        app_run_engine(t.ports, desc, callbacks_for(t.game, /*with_destroy=*/false));
+    GLINTFX_CHECK(again.has_value());
+    GLINTFX_CHECK(again.value() == 0);
 }

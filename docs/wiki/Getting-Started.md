@@ -19,12 +19,57 @@ If a word here is unfamiliar and this page does not explain it, check
 | **Ninja** | The program that actually runs the compiler, many times, in the right order, once CMake has told it what to do. |
 | **Python 3** | The program that runs many of glintfx's own tests. On Windows, the tests also need **PowerShell 7** (`pwsh`). Without them, Step 2 stops with an error. |
 
-On Linux, you also need `pkg-config`, the Wayland development files
-(`libwayland-client`, `wayland-protocols`) and an EGL/OpenGL development
-package - see the
-"Requirements" line in the [main README](https://github.com/petrinhu/GlintFx#building-from-source-and-running-the-tests)
-for the exact package names on your distribution, since those differ by
-distro and that list is the one kept up to date, not this page.
+On Linux, you also need `pkg-config`, a program that tells the build where a
+library is, and the files that a compiler needs from two libraries: Wayland,
+which shows the window, and EGL, which connects OpenGL to that window. The
+commands below install all of this, together with the tools in the table. Copy
+the ones for your system. `sudo` runs a command as administrator, so it asks for
+your password.
+
+<!-- The package names come from tools/ci/env/*.sh, the scripts that CI runs.
+     If one changes there, change it here too. -->
+
+### Fedora
+
+```bash
+sudo dnf install gcc-c++ cmake ninja-build pkgconf-pkg-config git \
+    wayland-devel wayland-protocols-devel libglvnd-devel python3
+```
+
+### Ubuntu 26.04
+
+```bash
+sudo apt-get update
+sudo apt-get install g++-14 gcc-14 cmake ninja-build pkg-config git \
+    libwayland-dev libwayland-bin wayland-protocols libegl-dev python3
+```
+
+### Arch Linux
+
+```bash
+sudo pacman -Syu gcc cmake ninja pkgconf git \
+    wayland wayland-protocols libglvnd python
+```
+
+`-Syu` also updates every other package on your system.
+
+### CachyOS
+
+```bash
+sudo pacman -Syu gcc cmake ninja pkgconf git \
+    wayland wayland-protocols libglvnd python
+```
+
+Here too, `-Syu` updates every other package on your system.
+
+### Other distributions
+
+The commands above install the same packages as the project's automatic tests,
+which run on those systems. glintfx is not tested on any other distribution yet:
+see [Supported platforms](https://github.com/petrinhu/GlintFx#supported-platforms).
+Ubuntu 24.04 ships a CMake that is too old.
+[`PACKAGING.md`](https://github.com/petrinhu/GlintFx/blob/main/PACKAGING.md#cmake-version-requirement)
+explains how to get a newer one.
 
 ## Step 1: get the source code
 
@@ -45,7 +90,15 @@ below runs from inside it.
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 ```
 
-This tells CMake: read the project in the current folder (`-S .`), write
+**On Ubuntu**, use this command instead. The compiler you installed is called
+`g++-14`, and CMake has to be told that name:
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14
+```
+
+Both tell CMake: read the project in the current folder (`-S .`), write
 everything it generates into a new folder called `build` (`-B build`), use
 Ninja to actually compile (`-G Ninja`), and build an optimized ("Release")
 version rather than one meant for debugging. Nothing is compiled yet - this
@@ -68,8 +121,8 @@ several minutes.
 ctest --test-dir build -LE host --output-on-failure
 ```
 
-glintfx ships its own automated tests: small programs that check that the
-library actually behaves the way it promises to. Running them is the fast
+glintfx ships its own automated tests: small programs that check that
+glintfx actually behaves the way it promises to. Running them is the fast
 way to confirm your own build is healthy before you try to use it for
 anything - if every test passes, your copy of glintfx works correctly on
 your machine.
@@ -83,7 +136,7 @@ see the main README's own building section for exactly why.
 
 ## Step 5: your first program
 
-Everything above proves the library builds and works; it does not yet show
+Everything above proves that glintfx builds and works; it does not yet show
 you glintfx *doing* anything. The two pieces this step uses, proven to
 work today on both Linux and Windows, are opening a **display** (the
 connection to your screen and window manager) and opening a **window** on
@@ -140,6 +193,12 @@ pattern every fallible glintfx function uses to report success or failure
 without exceptions; the full rules are in [`docs/api-conventions.md`](https://github.com/petrinhu/GlintFx/blob/main/docs/api-conventions.md).
 Step 6 below builds on this exact program to actually draw something.
 
+The `while` loop at the end of this program is only a placeholder, to keep
+the window open before you have a main loop. A glintfx program normally
+does not write a loop like this one: in Step 6, glintfx's own main loop
+takes over and calls your code, and that is what makes glintfx a framework
+(see [Concepts](Concepts#framework-library-and-application)).
+
 ## Step 6: draw something, every frame
 
 A window with nothing drawn into it is not very useful. Two more pieces
@@ -155,7 +214,9 @@ as long as the window stays open:
   frame, for as long as the program runs, instead of you writing that
   repetition by hand. You hand it two small functions of your own: one
   that runs every frame (used here to stop the program after a while),
-  and one that runs only on the frames that should actually draw.
+  and one that runs only on the frames that should actually draw. From
+  the moment your program calls `run()`, glintfx is in charge of its
+  frames.
 
 Replace `hello.cpp` from Step 5 with this:
 

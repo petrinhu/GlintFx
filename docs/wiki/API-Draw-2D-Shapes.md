@@ -16,7 +16,7 @@ shapes is still under review and is not covered here.
   corner, with y growing down.
 - **World position**: a position in your own units, for example the units of
   your game world. A transform turns it into pixels.
-- **Draw call**: one instruction sent to the graphics card. The library gathers
+- **Draw call**: one instruction sent to the graphics card. glintfx gathers
   your pieces into as few draw calls as the order you ask for allows. The
   frame report counts them.
 - **Batch**: a group of drawing calls that share one transform. The transform
@@ -54,7 +54,7 @@ shapes is still under review and is not covered here.
   report counts the refused call and names the first reason.
 - **Frame report**: the counts that `finish_frame()` returns at the end of each
   frame.
-- **Continuous integration** (CI): an automatic check that builds the library
+- **Continuous integration** (CI): an automatic check that builds glintfx
   and runs its tests after each change, on several systems. When it fails, the
   change has a problem that must be fixed before anyone trusts it.
 
@@ -90,7 +90,7 @@ green and a blue corner.
   make one triangle. Each vertex has a position in world units and a color.
 - `layer`: optional. It defaults to layer zero.
 
-The library copies what it needs during the call, so you can reuse or free
+glintfx copies what it needs during the call, so you can reuse or free
 your list as soon as the call returns. One call counts as one piece in the
 frame report, however many triangles it holds.
 
@@ -207,7 +207,7 @@ Outside, the hole never closes.
 
 ### On screen
 
-A filled ellipse. Its edge looks smooth, because the library draws the curve
+A filled ellipse. Its edge looks smooth, because glintfx draws the curve
 as many short straight segments, each one close to the true curve (see
 [How smooth curves are](#how-smooth-curves-are)). The example draws a green
 circle.
@@ -308,7 +308,7 @@ have no inside or outside, so they do not take it.
 ## How smooth curves are
 
 The edge of an ellipse and the rounded caps of a line are curves. The graphics
-card draws straight pieces only, so the library cuts each curve into short
+card draws straight pieces only, so glintfx cuts each curve into short
 straight segments. The setting that controls how short they are is
 `curve_max_error_pixels`. It belongs to the renderer's descriptor, and you
 pass it to `open()` when you make the renderer. Every curve that renderer
@@ -367,11 +367,11 @@ renderer.stroke_rect({{30.0, 190.0}, {100.0, 100.0}},
 The program is built with the project's CMake, and it is called `shapes`. Run
 it without arguments and it draws until you close its window. Run
 `shapes --frames N`, with N from 1 to 1000000, and it stops by itself after N
-drawn frames. It exits with 0 when it finishes, with 1 when a library step
+drawn frames. It exits with 0 when it finishes, with 1 when a glintfx step
 fails or a frame loses pieces, and with 2 when the command line is wrong.
 
 The example is a demonstration. It uses only the public API, and nothing in it
-becomes a rule of the library.
+becomes a rule of glintfx.
 
 ## What this page does not promise
 
@@ -379,7 +379,7 @@ becomes a rule of the library.
   draw calls, and that count is for you to measure.
 - That a curve is exact. Its edge stays within the distance you chose only
   while the two conditions in "How smooth curves are" above hold.
-- That the pixels the example draws are a rule of the library.
+- That the pixels the example draws are a rule of glintfx.
 - A color brighter than white on an 8-bit surface. A value above 1.0 is
   clipped by the surface.
 - Drawing from more than one thread at a time.

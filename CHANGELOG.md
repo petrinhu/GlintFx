@@ -16,6 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 - **`on_event` among the callbacks of the loop** (`include/glintfx/platform/loop/loop.hpp` and `loop_bind.hpp`). `run()` calls it once per event of the window of the loop, in order, all of them before `on_frame`. `gltfx_bind_loop_callbacks` and `gltfx_adopt_loop_callbacks` take it as a third method, which must be `noexcept` and return `void`. The forms with two methods stay as they were.
 - **A new example, `examples/walk`**: a square that walks with W, A, S and D or with the arrows, at the same speed at every frame rate.
 
+- The wiki's Getting Started page lists the packages to install on Fedora, Ubuntu 26.04, Arch Linux and CachyOS.
+
 ### Changed
 
 - **If your program already fills `on_event`: it is now called.** Until this release, `run()` and `set_callbacks()` refused callbacks with `on_event` filled in, with `invalid_argument` and the name `"on_event"`, because nothing would have called it. That refusal is gone. The layout of `gltfx_loop_callbacks` is the same, and a program that leaves `on_event` as `nullptr` sees no difference.
@@ -24,6 +26,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 - **The headers now say that Windows can hold your program while the user moves the window.** `step()` and `pump_events()` may not return while the user moves or resizes a window, or has its menu open. It was already so before this release; only the text is new.
 
 - The documentation now says that `state(gltfx_window_state_bit::fullscreen)` always reads `false` on Windows. The behavior did not change; the README and the header did not mention it, and the portability matrix described it wrongly.
+
+- The README, the wiki and `AGENTS.md` now describe glintfx as a 2D framework, not a library: glintfx runs the main loop and calls your code. Before it hands control to `run()`, a program still opens the display, the window, the graphics context, the 2D renderer and the loop itself. `step()` and `present()` stay available as the advanced path, for a program that has its own main loop.
+
+### Fixed
+
+- The build commands in the README, in `.github/CONTRIBUTING.md` and on the wiki now say how to configure on Ubuntu when the compiler is the package `g++-14`: CMake does not find that compiler on its own, and the configure step stopped there.
 
 ### Known limitations
 

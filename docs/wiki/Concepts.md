@@ -4,23 +4,38 @@ The words and ideas below come up throughout glintfx's documentation. Each
 one is explained once, here, so no other page has to stop and re-explain
 it.
 
-## Library vs. application
+## Framework, library and application
 
-An **application** (or "app") is a finished program you run directly - a
-game, a text editor, a web browser. A **library** is not run directly: it
-is a collection of ready-made building blocks that an application's own
-source code calls into, so the application's author does not have to write
-those blocks from scratch. glintfx is a library, not an application: on
-its own it does not do anything visible; it exists to be used from inside
-someone else's program. (Its test programs, and a future demo, are
-exceptions built only to prove the library itself works - they are not
-"the product".)
+An **application** (or "app") is a finished program you run directly: a
+game, a text editor, a web browser.
+
+A **library** is a collection of ready-made building blocks. A program's
+own code calls them when it wants to, and the program stays in charge: it
+runs its own main loop and decides what happens next.
+
+A **framework** also brings ready-made building blocks, but it turns the
+control around. The framework runs the main loop and calls the program's
+own code at points that the framework defines. This is called *inversion
+of control*.
+
+glintfx is a framework, not a library and not an application. On its own
+it does not show anything. A program opens a few pieces through glintfx
+(see "The shape of a glintfx program" below), and then hands control to
+glintfx's main loop, which calls the program's code once per frame. A
+program that already has a main loop of its own can drive glintfx frame by
+frame instead: this is an advanced use, described in
+[API Reference: Main Loop](API-Main-Loop). glintfx is not a finished game
+either: it brings no game rules and no content. The test programs and the
+examples in the repository exist to prove and to show how glintfx works;
+they are not "the product".
 
 ## The shape of a glintfx program
 
-Every one of glintfx's pieces builds on the one before it, in a fixed
-order - knowing that order makes the API reference pages easier to follow,
-since each one assumes you already have what the previous one opens:
+Today, a program opens these pieces itself, through glintfx, and then
+hands control to the main loop. Each piece after the first needs one or
+more of the pieces before it, so they open in this order. Knowing that
+order makes the API reference pages easier to follow, since each one
+assumes you already have what the previous one opens:
 
 1. **Display** - the one connection to the display server (Wayland on
    Linux, the equivalent on Windows). Everything else needs one of these
@@ -29,10 +44,11 @@ since each one assumes you already have what the previous one opens:
 3. **Graphics context** - the connection to the graphics card (through
    OpenGL), opened on top of that window, which is what actually lets a
    program draw.
-4. **Main loop** - opened over all three above. It keeps calling your own
-   code, once per frame, for as long as the program runs: pumping the
-   system's events, telling you whether this frame should draw, and
-   presenting what you drew.
+4. **Main loop** - opened over all three above. When your program calls
+   `run()`, the loop takes control: it keeps calling your own code, once
+   per frame, for as long as the program runs, pumping the system's
+   events, telling you whether this frame should draw, and presenting what
+   you drew.
 5. **2D renderer** - opened over a graphics context. It draws filled
    rectangles and quadrilaterals (shapes with four corners) inside the
    frames the main loop asks you to draw.
@@ -66,7 +82,8 @@ can run:
    machine instructions, one source file at a time.
 2. **Linking**: another program (often part of the same toolchain)
    combines all of those translated pieces - your own program's, plus
-   every library it uses, including glintfx - into one final, runnable
+   the compiled code of glintfx and of every library it uses - into one
+   final, runnable
    program.
 
 "Building" a project means running both steps, usually many times over
@@ -77,25 +94,25 @@ by hand.
 
 ## Header vs. source file
 
-A C++ library like glintfx is made of two kinds of files:
+glintfx's code is made of two kinds of files:
 
 - **Header files** (ending in `.hpp`), which describe *what* a piece of
-  the library offers - the names of its functions and types - without
+  glintfx offers - the names of its functions and types - without
   necessarily containing the actual logic. A program that wants to use
   glintfx includes (`#include`s) the headers it needs.
 - **Source files** (ending in `.cpp`), which contain the actual logic
-  that makes those functions work. These get compiled once, when the
-  library itself is built, and a consumer never needs to look inside them.
+  that makes those functions work. These get compiled once, when
+  glintfx itself is built, and a consumer never needs to look inside them.
 
 glintfx's public headers, the ones a consumer is meant to `#include`, live
 under `include/glintfx/` in the source tree; everything under `src/` is
-the library's own internal implementation.
+glintfx's own internal implementation.
 
 ## API and ABI
 
 | Term | What it promises | Example of breaking it |
 |---|---|---|
-| **API** ("Application Programming Interface") | The functions, types and rules a library promises to a programmer writing *source code* against it. | glintfx renames a function. Your `.cpp` file no longer compiles - you find out immediately, at build time. |
+| **API** ("Application Programming Interface") | The functions, types and rules a library or a framework promises to a programmer writing *source code* against it. | glintfx renames a function. Your `.cpp` file no longer compiles - you find out immediately, at build time. |
 | **ABI** ("Application Binary Interface") | Whether an *already-compiled* program keeps working against a newer, already-compiled copy of the library, with no recompile. | glintfx reorders the fields inside a public struct. Your program still compiles, but crashes or reads garbage at runtime - a much harder bug to trace back to the dependency. |
 
 A change can break one without breaking the other, which is why glintfx
@@ -164,7 +181,7 @@ make sense, the source of truth for everything else lives in the
 repository itself, and this wiki links to it rather than repeating it:
 
 - [`README.md`](https://github.com/petrinhu/GlintFx#readme) - what exists
-  today, supported platforms, how to consume the library, licensing.
+  today, supported platforms, how to consume glintfx, licensing.
 - [`docs/api-conventions.md`](https://github.com/petrinhu/GlintFx/blob/main/docs/api-conventions.md) -
   the error-handling contract every glintfx function follows.
 - [`PACKAGING.md`](https://github.com/petrinhu/GlintFx/blob/main/PACKAGING.md) -

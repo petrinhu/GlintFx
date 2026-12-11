@@ -7,9 +7,108 @@
 
 ## What glintfx is
 
-glintfx is a reusable **library**, not a finished application. The goal is that a consumer gets window creation, the main loop, 2D rendering, input, gamepad, audio, fonts, asset loading, and 2D math from glintfx, and writes only their own game or app logic on top of it.
+glintfx is a **2D framework**, not a library: it runs the main loop of your game or app and calls your code from it. The next section explains what that means. The goal is that a consumer gets window creation, the main loop, 2D rendering, input, gamepad, audio, fonts, asset loading, and 2D math from glintfx, and writes only their own game or app logic. Not all of these exist yet: "Status" below lists what does.
 
 glintfx is public, on GitHub, under **AGPL-3.0-or-later**. It is written for a consumer base that is open and not known in advance, not for any single project. Every API, packaging, and versioning decision is made with that unknown consumer in mind.
+
+## glintfx is a framework, not a library
+
+A **library** is code that your program calls when it wants to. Your program keeps the main loop and decides what happens next.
+
+A **framework** turns this around: it runs the main loop and calls your code at points that it defines. This is called *inversion of control*.
+
+glintfx is a framework. Your program hands control to glintfx with one call, `run()`. From then on, glintfx runs every frame: it handles what the system sends to the window, such as a request to close it, measures how much time passed, decides whether the frame should be drawn, and shows the drawn frame on the screen. In every frame it calls `on_frame`, a function of yours for the logic of your game or app, and, when the frame is to be drawn, `on_render`, a function of yours that draws it. `run()` returns when the window is asked to close or when `on_frame` returns `false`. If something fails, `run()` returns the error.
+
+So your program does not write a frame loop, does not measure frame time and does not decide when a frame reaches the screen. It contains the logic of your game or app.
+
+Two limits apply:
+
+- **glintfx is not a finished game.** It has no game rules, no editor and no content of its own. Your program brings those.
+- **A program that already has its own main loop**, such as a larger engine that embeds glintfx, can drive each frame itself with `step()` and `present()` instead of `run()`. This is the advanced path, described in the wiki's [API Reference: Main Loop](https://github.com/petrinhu/GlintFx/wiki/API-Main-Loop). It does not change what glintfx is.
+
+### What a glintfx program does today
+
+Before it calls `run()`, your program opens five pieces through glintfx, in this order: the display (the connection to the system that shows windows), the window, the graphics context (OpenGL 3.3), the 2D renderer and the loop. Each `open()` returns either the open piece or an error, and your program checks which of the two it got.
+
+The program below is complete. It opens a window, moves a green square across it for about five seconds, and ends. Closing the window ends it too.
+
+```cpp
+#include <glintfx/core/color.hpp>
+#include <glintfx/core/rect.hpp>
+#include <glintfx/draw2d/frame_2d_desc.hpp>
+#include <glintfx/draw2d/frame_2d_report.hpp>
+#include <glintfx/draw2d/renderer_2d.hpp>
+#include <glintfx/draw2d/renderer_2d_desc.hpp>
+#include <glintfx/platform/gl/context.hpp>
+#include <glintfx/platform/loop/loop.hpp>
+#include <glintfx/platform/loop/loop_bind.hpp>
+#include <glintfx/platform/window/display.hpp>
+#include <glintfx/platform/window/window.hpp>
+
+// Your game. glintfx calls these two functions; your own code never does.
+struct game {
+    glintfx::gltfx_renderer_2d &renderer;
+    double square_x = 20.0;
+    bool draw_failed = false;
+
+    // Once in every frame, first. Returning false ends run().
+    bool on_frame(const glintfx::gltfx_frame_tick &tick) noexcept {
+        const double seconds = static_cast<double>(tick.elapsed.nanoseconds) / 1e9;
+        square_x += 120.0 * seconds; // 120 pixels per second
+        return !draw_failed && square_x < 588.0;
+    }
+
+    // When the frame is to be drawn. glintfx shows it on the screen after this returns.
+    void on_render(const glintfx::gltfx_frame_tick & /*tick*/) noexcept {
+        renderer.begin_frame(glintfx::gltfx_frame_2d_desc{
+            .clear_color = glintfx::gltfx_rgba{.red = 0.2F, .green = 0.2F, .blue = 0.2F, .alpha = 1.0F}});
+        renderer.fill_rect({{square_x, 400.0}, {32.0, 32.0}}, {0.0F, 1.0F, 0.0F, 1.0F}, {0});
+        draw_failed = renderer.finish_frame().has_error();
+    }
+};
+
+int main() {
+    // Today your program opens five pieces through glintfx, in this order.
+    auto display = glintfx::gltfx_display::open();
+    if (display.has_error()) {
+        return 1;
+    }
+    auto window = glintfx::gltfx_window::open(display.value(),
+                                              {.title = "My game",
+                                               .application_id = "org.example.my_game",
+                                               .logical_size = {.width = 640, .height = 480}});
+    if (window.has_error()) {
+        return 1;
+    }
+    auto context = glintfx::gltfx_gl_context::open(window.value(), glintfx::gltfx_gl_context_desc{});
+    if (context.has_error()) {
+        return 1;
+    }
+    auto renderer =
+        glintfx::gltfx_renderer_2d::open(context.value(), glintfx::gltfx_renderer_2d_desc{});
+    if (renderer.has_error()) {
+        return 1;
+    }
+    auto loop = glintfx::gltfx_loop::open(display.value(), window.value(), context.value());
+    if (loop.has_error()) {
+        return 1;
+    }
+
+    // Then glintfx takes over: it runs every frame and calls your game.
+    game my_game{.renderer = renderer.value()};
+    const auto ran = loop.value().run(
+        glintfx::gltfx_bind_loop_callbacks<&game::on_frame, &game::on_render>(my_game));
+    return ran.has_error() ? 1 : 0;
+}
+```
+
+[`examples/first_window/`](examples/first_window/) is a longer version of this program, with more comments.
+
+### How to organize your game objects
+
+glintfx does not include an entity-component system (ECS), on purpose. How a game stores and updates its objects depends on the game, so that choice stays with you. Keep your game's data in your own code, for example in plain structs that `on_frame` updates and `on_render` draws. If your game needs an ECS, bring one of your choice and call it from those two functions. glintfx is not tested with any ECS.
+
+Having no ECS does not make glintfx a library: glintfx still runs the main loop and calls your code.
 
 ## Status: pre-1.0, under active construction
 
@@ -17,15 +116,15 @@ This section states what actually exists in the source tree today, not what is p
 
 **Implemented and tested today** (measured against the source tree on 2026-09-10, check `ls src/` and `ls include/glintfx/` yourself: this list rots the moment new code lands):
 
-- **`glintfx::version`**: the library's own version, exposed as a value type with four components (see "Versioning" below).
-- **`glintfx::gltfx_err` / `glintfx::gltfx_rslt<T>`**: the library's public error-handling types. Every fallible public function returns `gltfx_rslt<T>`; no exceptions cross the public API. Full contract: [`docs/api-conventions.md`](docs/api-conventions.md).
+- **`glintfx::version`**: glintfx's own version, exposed as a value type with four components (see "Versioning" below).
+- **`glintfx::gltfx_err` / `glintfx::gltfx_rslt<T>`**: glintfx's public error-handling types. Every fallible public function returns `gltfx_rslt<T>`; no exceptions cross the public API. Full contract: [`docs/api-conventions.md`](docs/api-conventions.md).
 - **`glintfx::gltfx_rgba` / `glintfx::gltfx_rgba8`**: a frozen-layout color value type - four 32-bit floats (`red`, `green`, `blue`, `alpha`), alpha inside, straight (never premultiplied). The numbers are **linear light**, not the display-encoded value a monitor receives: this is a deliberate choice (see the header comment in `include/glintfx/core/color.hpp`), because it is the only convention under which adding two lights together gives a physically correct result, and it lets a future bloom or `oklch()` value go brighter than white without being clipped at birth. `gltfx_rgba8` is the display's own 8-bit-per-channel format, used only at the boundary with the outside world (a texture byte, a parsed color, a GPU vertex attribute). `gltfx_rgba_from_srgb8()` and `gltfx_rgba_to_srgb8()` round-trip between the two, and `gltfx_rgba_premultiplied()` computes the transient premultiplied form one interpolation needs. Parsing color text (`#rrggbb`, `rgb()`, `oklch()`, and the CSS named colors) is out of scope here; it belongs to the style-sheet track (`gfss`).
 - **`glintfx::gltfx_display` / `glintfx::gltfx_window`** (`include/glintfx/platform/window/`): a real, working connection to the display server and a real, visible window opened on top of it, on both Linux (Wayland) and Windows (Win32), through the exact same public API on both. A consumer can open a display, open a window against it, read its size two different ways (window-system units and framebuffer pixels, because a HiDPI screen makes those two numbers different), read whether it is active, maximized, fullscreen or suspended (on Windows, `fullscreen` always reads `false` today), change its title, and pump the system's own events once per frame. Exactly which of these effects are proven identical on both platforms today, and which are still only measured, is tracked line by line in [`docs/window-portability-matrix.md`](docs/window-portability-matrix.md); read that table, not this paragraph, for the current, precise answer. Drawing into that window takes a graphics context (next item) and, for shapes, the 2D renderer (below).
 - **`glintfx::gltfx_input`** (`include/glintfx/platform/input/`): the keyboard and the mouse of a window, with the same public API on Linux and Windows. `gltfx_window::input()` says which keys and buttons are down, how many times each one was pressed, where the mouse is and how far the wheel turned, and lists every event in order; the loop can also hand your program one event at a time (`on_event`). A key is a place on the keyboard, not the letter printed on it. There is no typed text and no gamepad input yet. A walkthrough is on the wiki's [API Reference: Input](https://github.com/petrinhu/GlintFx/wiki/API-Input).
 - **`glintfx::gltfx_gl_context`** (`include/glintfx/platform/gl/context.hpp`): the public shape of an OpenGL 3.3 core graphics context opened over a window is frozen, and the platform-independent decision logic behind it (option validation, the GPU-kind vocabulary, the graphics-option table) is built and tested without needing a real GPU. Both platform adapters that actually ask the operating system for a real, live context have landed (`src/platform/wayland/egl_context_adapter.cpp` for Wayland/EGL, `src/platform/win32/wgl_context_adapter.cpp` for Win32/WGL), and are exercised for real, through the public API alone, on both systems, by `tests/parity/gl_context_parity_test.cpp`. That does not mean every effect is proven identical: [`docs/gl-loop-portability-matrix.md`](docs/gl-loop-portability-matrix.md) states, row by row, exactly which effects that test asserts equal on both platforms, which it only measures and prints without asserting, and which nothing exercises yet - read it, not this paragraph, for the current, precise answer. Since `v0.6.0.0`, a context can also suggest a graphics preset (power saving, balanced or performance) for the machine it runs on, and applies one only when you ask; see the wiki's [API Reference: Graphics Context](https://github.com/petrinhu/GlintFx/wiki/API-Graphics-Context).
-- **`glintfx::gltfx_loop`** (`include/glintfx/platform/loop/loop.hpp`): a main loop with one public API, identical on Linux and Windows. A consumer opens a loop over a display, window and graphics context, and either hands it one call (`run()`, which pumps events, ticks time, calls back into the consumer's own code and presents, until the system asks to close or the consumer says to stop) or three separate calls (`step()`/`present()` plus the consumer's own loop, for a consumer with its own loop shape - a game engine embedding glintfx, for example). The callbacks a consumer hands the loop are a plain `noexcept` function pointer plus an opaque context, never `std::function`: the compiler refuses one that is not declared `noexcept`, at the line where a consumer assigns it, and refuses a malformed set of callbacks by name before the loop ever calls one. The context a callback closes over can be **borrowed** (the consumer keeps owning it) or **handed to the loop** (the loop destroys it exactly once, on every path out) - the consumer picks which, by which call they make; see [`docs/api-conventions.md`](docs/api-conventions.md) R10 for the full four-layer contract, including what none of the four layers can do for a consumer. What is proven, live, through the packaged library boundary (`tests/parity/loop_parity_test.cpp`, `tests/loop_hidden_test.cpp`) now spans both systems: inside a real container against a real Wayland compositor on Linux, and as a server-executed `ctest` target on Windows since 15/09/2026 (`gh run view 34975391524`) - and what is only measured, or still a declared absence (a real graphics board and vsync locked to a real monitor, occlusion by another window, focus loss), is tracked line by line in [`docs/gl-loop-portability-matrix.md`](docs/gl-loop-portability-matrix.md); read that table, not this paragraph, for the current, precise answer, including the handful of promises a real run has proven on one system and not yet the other.
+- **`glintfx::gltfx_loop`** (`include/glintfx/platform/loop/loop.hpp`): a main loop with one public API, identical on Linux and Windows. A consumer opens a loop over a display, window and graphics context, and hands it control with one call, `run()`, which pumps events, ticks time, calls back into the consumer's own code and presents, until the system asks to close or the consumer says to stop. A consumer that already has its own loop, such as a game engine that embeds glintfx, can instead drive each frame with `step()` and `present()`: this is the advanced path, and it does not change what glintfx is (see "glintfx is a framework, not a library" above). The callbacks a consumer hands the loop are a plain `noexcept` function pointer plus an opaque context, never `std::function`: the compiler refuses one that is not declared `noexcept`, at the line where a consumer assigns it, and refuses a malformed set of callbacks by name before the loop ever calls one. The context a callback closes over can be **borrowed** (the consumer keeps owning it) or **handed to the loop** (the loop destroys it exactly once, on every path out) - the consumer picks which, by which call they make; see [`docs/api-conventions.md`](docs/api-conventions.md) R10 for the full four-layer contract, including what none of the four layers can do for a consumer. What is proven, live, through the packaged library boundary (`tests/parity/loop_parity_test.cpp`, `tests/loop_hidden_test.cpp`) now spans both systems: inside a real container against a real Wayland compositor on Linux, and as a server-executed `ctest` target on Windows since 15/09/2026 (`gh run view 34975391524`) - and what is only measured, or still a declared absence (a real graphics board and vsync locked to a real monitor, occlusion by another window, focus loss), is tracked line by line in [`docs/gl-loop-portability-matrix.md`](docs/gl-loop-portability-matrix.md); read that table, not this paragraph, for the current, precise answer, including the handful of promises a real run has proven on one system and not yet the other.
 - **`glintfx::gltfx_renderer_2d`** (`include/glintfx/draw2d/`): 2D drawing of filled rectangles and quadrilaterals into a graphics context, new in `v0.6.0.0`. A frame is `begin_frame()`, any number of `fill_rect()` and `fill_quad()` calls, then `finish_frame()`, which hands back one report of anything refused or failed, so one bad piece never stops the rest of the frame. Pieces are gathered into as few draw calls as the order you asked for allows, and a draw layer says which piece paints over which. Textures are drawn too, from images handed in as bytes (see `examples/textures/`); text is not drawn yet. What is proven on Linux and on Windows, row by row, is in [`docs/draw2d-portability-matrix.md`](docs/draw2d-portability-matrix.md); a walkthrough is on the wiki's [API Reference: Draw 2D](https://github.com/petrinhu/GlintFx/wiki/API-Draw-2D).
-- **Reading PNG files** (`include/glintfx/image/`), new in `v0.8.0.0`: glintfx decodes a PNG file that is already in memory into 8-bit RGBA pixels, with its own decoder, decompression included, so reading a PNG adds no dependency. `gltfx_png_decode_sizes()` says how much memory the image needs, and `gltfx_png_decode()` writes the image into memory you give it: the library itself asks for no memory when a call succeeds. `gltfx_png_decode_owned()` asks for that memory on your side of the library and decodes in one call, and `gltfx_png_texture_view()` hands the pixels to `create_texture()` without copying them. Every colour type and bit depth that PNG allows is decoded, as long as the image is not interlaced (see "Not implemented yet" below). The colour is never converted: no gamma and no colour profile is applied, and `gltfx_png_read_color()` says what the file declares, so you can convert the pixels yourself or refuse the file. `gltfx_png_read_info()` and `gltfx_png_read_text()` read what a file declares (its size, bit depth and colour type, and the text it carries) without decoding a pixel. Whatever the file holds, each call ends in a success or in a refusal that names what is wrong (the headers say exactly what is promised, and how much of it is tested), and a file that declares an image larger than the limits you set, by default 2^28 pixels in all (16384 x 16384), is refused before any memory is asked for. A walkthrough is on the wiki's [API Reference: PNG images](https://github.com/petrinhu/GlintFx/wiki/API-PNG).
+- **Reading PNG files** (`include/glintfx/image/`), new in `v0.8.0.0`: glintfx decodes a PNG file that is already in memory into 8-bit RGBA pixels, with its own decoder, decompression included, so reading a PNG adds no dependency. `gltfx_png_decode_sizes()` says how much memory the image needs, and `gltfx_png_decode()` writes the image into memory you give it: glintfx itself asks for no memory when a call succeeds. `gltfx_png_decode_owned()` asks for that memory on your side of the library and decodes in one call, and `gltfx_png_texture_view()` hands the pixels to `create_texture()` without copying them. Every colour type and bit depth that PNG allows is decoded, as long as the image is not interlaced (see "Not implemented yet" below). The colour is never converted: no gamma and no colour profile is applied, and `gltfx_png_read_color()` says what the file declares, so you can convert the pixels yourself or refuse the file. `gltfx_png_read_info()` and `gltfx_png_read_text()` read what a file declares (its size, bit depth and colour type, and the text it carries) without decoding a pixel. Whatever the file holds, each call ends in a success or in a refusal that names what is wrong (the headers say exactly what is promised, and how much of it is tested), and a file that declares an image larger than the limits you set, by default 2^28 pixels in all (16384 x 16384), is refused before any memory is asked for. A walkthrough is on the wiki's [API Reference: PNG images](https://github.com/petrinhu/GlintFx/wiki/API-PNG).
 
 **Not implemented yet:** drawing text, typed text, gamepad input, audio, font rendering, decoding font and sound files, and the map format. For images, only PNG files are decoded, and not all of them yet: an interlaced (Adam7) PNG is refused by name, and of an animated PNG only the static image is decoded, never its animation frames. A style-sheet tokenizer, a property registry (both experimental, see below) and a selector-matching engine for a future style and layout engine exist (see [`docs/node-view-and-matching.md`](docs/node-view-and-matching.md) for the one part of that engine that is a public contract today), but nothing in glintfx applies a style or lays anything out yet. There is no working demo application yet. If you need any of the above today, glintfx is not ready for you. Watch [`TODO.md`](TODO.md) (in Portuguese, the maintainer's working language) for progress, or run `git tag --list 'v*' --sort=-v:refname` against a clone for what has been marked so far.
 
@@ -56,7 +155,7 @@ Both a shared library (the default) and a static library are built and tested on
 These are load-bearing decisions, not style preferences. They are why the API looks the way it does:
 
 - **Zero dependencies.** Nothing beyond the C++23 standard library and the operating system's own API (Win32, Wayland, OpenGL, and so on). No third-party package manager, no vendored library. Image decoding (PNG, today), font rasterization, the GL loader, audio mixing, and gamepad decoding are all written in-house, or will be when they arrive: "Status" above says which of them exist today.
-- **The public surface is opaque.** The library is shared by default, so any public class with a visible layout becomes part of the ABI contract. Stateful public types hide their implementation behind an opaque handle or PIMPL; only plain value types (like `version` and `gltfx_rgba`) expose a stable, visible layout on purpose.
+- **The public surface is opaque.** glintfx is built as a shared library by default, so any public class with a visible layout becomes part of the ABI contract. Stateful public types hide their implementation behind an opaque handle or PIMPL; only plain value types (like `version` and `gltfx_rgba`) expose a stable, visible layout on purpose.
 - **No exception crosses the public API.** Internally, exceptions are allowed; every fallible public function returns `glintfx::gltfx_rslt<T>` instead. See [`docs/api-conventions.md`](docs/api-conventions.md) for the full rationale and the tests that prove it. The callbacks you hand the main loop must be declared `noexcept`; the compiler refuses one that is not, at the line where you assign it - see R10 in that same document for what that does and does not protect you from.
 - **OpenGL 3.3 core**, on every supported platform.
 
@@ -68,7 +167,7 @@ There are three ways to bring glintfx into your own project, and they behave dif
 2. **Embed it by source**, with CMake's `add_subdirectory()` or `FetchContent`, without installing anything.
 3. **Package it**, as a distro package (RPM `.spec`, Debian `debian/rules`, an Arch `PKGBUILD`, and so on). `PACKAGING.md` is written for packagers specifically, and every layout claim it makes is backed by an automated test, not just prose.
 
-**A complete consumer program** lives in [`examples/first_window/`](examples/first_window/): it opens a window, its GL context and the 2D renderer, and runs the library's own loop, using only the public API. [`examples/shapes/`](examples/shapes/) draws, side by side, every shape the 2D renderer fills or outlines with a plain colour: a filled rectangle, a quadrilateral, a triangle with a colour per corner and a hexagon of triangles named by index, rectangle outlines grown centered, inside and outside, lines with flat, square and rounded caps, the unit of a thickness under a zoom, a filled circle and the outline of a turned ellipse, and the same circle at two curve distances. Drawing with a texture is not in it: [`examples/textures/`](examples/textures/) draws images made from bytes in memory with the four textured calls, a rectangle, a free quadrilateral read projectively and triangles with and without indices, and shows the nearest and the linear filter, reduced levels, a transparent image with no pale fringe, a tint, a mirror, two pixel formats of one grey, and the same image from a plain texture and from an atlas; one more image in it comes from a PNG file, read from disk and decoded by glintfx. [`examples/sprite_shadows/`](examples/sprite_shadows/) shows the shadows of standing pieces under one sun: the shadow of a piece projected on the ground as long as the piece is tall, two shadows that cover each other and still darken the ground once, a piece drawn after the shadows and not darkened by them, and the shadow of an image that takes the shape of the image. Each example's `CMakeLists.txt` is the one a consumer writes: configure `examples/` on its own with `CMAKE_PREFIX_PATH` pointing at an installed glintfx, and `find_package(glintfx)` does the rest. The test `examples_consume_installed_test` builds every example exactly that way, on every supported system. Inside the glintfx tree, the examples build by default when glintfx is the top-level project (`GLINTFX_BUILD_EXAMPLES`), and never when glintfx is embedded.
+**A complete consumer program** lives in [`examples/first_window/`](examples/first_window/): it opens a window, its GL context and the 2D renderer, and hands control to glintfx's loop with `run()`, using only the public API. [`examples/shapes/`](examples/shapes/) draws, side by side, every shape the 2D renderer fills or outlines with a plain colour: a filled rectangle, a quadrilateral, a triangle with a colour per corner and a hexagon of triangles named by index, rectangle outlines grown centered, inside and outside, lines with flat, square and rounded caps, the unit of a thickness under a zoom, a filled circle and the outline of a turned ellipse, and the same circle at two curve distances. Drawing with a texture is not in it: [`examples/textures/`](examples/textures/) draws images made from bytes in memory with the four textured calls, a rectangle, a free quadrilateral read projectively and triangles with and without indices, and shows the nearest and the linear filter, reduced levels, a transparent image with no pale fringe, a tint, a mirror, two pixel formats of one grey, and the same image from a plain texture and from an atlas; one more image in it comes from a PNG file, read from disk and decoded by glintfx. [`examples/sprite_shadows/`](examples/sprite_shadows/) shows the shadows of standing pieces under one sun: the shadow of a piece projected on the ground as long as the piece is tall, two shadows that cover each other and still darken the ground once, a piece drawn after the shadows and not darkened by them, and the shadow of an image that takes the shape of the image. Each example's `CMakeLists.txt` is the one a consumer writes: configure `examples/` on its own with `CMAKE_PREFIX_PATH` pointing at an installed glintfx, and `find_package(glintfx)` does the rest. The test `examples_consume_installed_test` builds every example exactly that way, on every supported system. Inside the glintfx tree, the examples build by default when glintfx is the top-level project (`GLINTFX_BUILD_EXAMPLES`), and never when glintfx is embedded.
 
 ## Building from source and running the tests
 
@@ -79,6 +178,8 @@ ctest --test-dir build -LE host --output-on-failure
 ```
 
 `-LE host` leaves out `host_alert_gate_test`, a Linux test that can fail because of the setup of your computer. CI skips it too.
+
+**On Ubuntu**, if your compiler is the package `g++-14` (the one that CI installs there, and that the wiki's [Getting Started](https://github.com/petrinhu/GlintFx/wiki/Getting-Started) page lists), add `-DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14` to the `cmake -S . -B build` command. CMake does not look for the name `g++-14` on its own: without these two options, the configure step stops with "No CMAKE_CXX_COMPILER could be found".
 
 To build the static library instead of the default shared one, add `-DBUILD_SHARED_LIBS=OFF` to the configure step.
 
@@ -162,11 +263,11 @@ Almost everything in this repository is written from scratch under AGPL-3.0-or-l
 - [`PACKAGING.md`](PACKAGING.md): reference for packagers and consumers: install layouts, embedding, static linking.
 - [`CHANGELOG.md`](CHANGELOG.md): what changed, release by release.
 
-The project's internal engineering documents (governance rules, the C++ style contract, the testing manual, audit reports, and the task table) are written in Portuguese, the maintainer's working language, and are not required reading to use glintfx as a library. They live at the repository root (`GODS_LAWS.md`, `CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`, `TODO.md`) for anyone curious how the project is run.
+The project's internal engineering documents (governance rules, the C++ style contract, the testing manual, audit reports, and the task table) are written in Portuguese, the maintainer's working language, and are not required reading to use glintfx. The governance rules (`GODS_LAWS.md`) and the task table (`TODO.md`) are at the repository root, and the manuals (`CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`) are in [`docs/manuals/`](docs/manuals/), for anyone curious how the project is run.
 
 ## Acknowledgments
 
-glintfx is written by one maintainer, but not in a vacuum. The people below shaped the maintainer's work in general, not necessarily this library on its own; where a contribution reached glintfx directly, it is named as such below.
+glintfx is written by one maintainer, but not in a vacuum. The people below shaped the maintainer's work in general, not necessarily glintfx on its own; where a contribution reached glintfx directly, it is named as such below.
 
 - **El [Iagows](https://github.com/iagows)** (the maintainer's brother), a computer engineer whose training shaped how the maintainer thinks about technology, and who has given advice on architecture and stack choices across the maintainer's projects.
 - **Od Fuinha Minduim, Thiago MadDog and Thiago Arcanjo**, IT professionals who have given tips on testing, architecture, QA, security and CI over the years.
@@ -174,4 +275,4 @@ glintfx is written by one maintainer, but not in a vacuum. The people below shap
 
 ### Special thanks: Gus Dragon, Revisor Adversarial de Design
 
-Gus Dragon, the maintainer's son, holds the title his father gave him: **Revisor Adversarial de Design** (roughly, "adversarial design reviewer": someone who questions a system's structure and looks for how it will break, before it exists, not just someone who plays the finished thing). On 21/08/2026 he asked, naming glintfx by name: "GlintFx e Mapeditor façam blocos especiais pra isso" (make glintfx and the map editor build special blocks for that). That request became glintfx's generic tile-marking mechanism: each map cell carries an opaque, author-defined mark, checked against a per-query traversal mask, with no game-specific meaning ever known to the library itself. It is the one entry on this list with a direct, verifiable line into glintfx's own code, not a general influence on the maintainer's work.
+Gus Dragon, the maintainer's son, holds the title his father gave him: **Revisor Adversarial de Design** (roughly, "adversarial design reviewer": someone who questions a system's structure and looks for how it will break, before it exists, not just someone who plays the finished thing). On 21/08/2026 he asked, naming glintfx by name: "GlintFx e Mapeditor façam blocos especiais pra isso" (make glintfx and the map editor build special blocks for that). That request became glintfx's generic tile-marking mechanism: each map cell carries an opaque, author-defined mark, checked against a per-query traversal mask, with no game-specific meaning ever known to glintfx itself. It is the one entry on this list with a direct, verifiable line into glintfx's own code, not a general influence on the maintainer's work.

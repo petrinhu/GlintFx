@@ -3,13 +3,21 @@
 
 #include "platform/wayland/display_adapter.hpp"
 
+#include <new>
+
 namespace glintfx::platform {
 
 wayland_display_backend::~wayland_display_backend() { close(); }
 
+// Not noexcept: building the seat's input allocates, and a std::bad_alloc becomes the error
+// out_of_memory, the answer a caller can handle, instead of a terminate.
 gltfx_rslt<void> wayland_display_backend::open(wayland_display_adapter &connection,
-                                               input_fact_sink sink) noexcept {
-    m_input.emplace(sink);
+                                               input_fact_sink sink) {
+    try {
+        m_input.emplace(sink);
+    } catch (const std::bad_alloc &) {
+        return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::out_of_memory));
+    }
     const gltfx_rslt<void> shell = m_shell.open(connection);
     if (shell.has_error()) {
         close();

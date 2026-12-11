@@ -34,8 +34,7 @@ class wayland_display_backend {
 
     // Opens the shell, then the seat, then the seat's input and its cursor. `sink` is where the
     // seat sends what it reads; the window_fact_delivery of this display is the one that gives it.
-    [[nodiscard]] gltfx_rslt<void> open(wayland_display_adapter &connection,
-                                        input_fact_sink sink) noexcept;
+    [[nodiscard]] gltfx_rslt<void> open(wayland_display_adapter &connection, input_fact_sink sink);
     // Reverse of open(): the capability route first, then the seat's input, then the seat, then
     // the shell. Safe to call twice.
     void close() noexcept;

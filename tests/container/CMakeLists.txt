@@ -118,6 +118,10 @@ if(UNIX)
     # which of the 19 needs which, a distinction that changes every time
     # a fixture is added.
     glintfx_add_wayland_xdg_shell_binding(glintfx_container_smokes)
+    # WL-KEYBOARD section 4 (ordem-wl-entrada.md): the fake-input client header the
+    # injector includes. Our own XML, copied from the K0 probe, never a system package.
+    glintfx_add_wayland_protocol(glintfx_container_smokes fake-input
+        "${CMAKE_CURRENT_SOURCE_DIR}/protocols/fake-input-min.xml")
     glintfx_add_egl(glintfx_container_smokes)
 
     # Same standard/warning/sanitizer flags every other glintfx target

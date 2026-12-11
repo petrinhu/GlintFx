@@ -3041,6 +3041,16 @@ jobs:
       # dispositivo real pode legitimamente anunciar zero capacidades).
       # Roda ANTES da fatia C abaixo pelo mesmo motivo do shell/window:
       # precisa do compositor deste container ainda vivo.
+      - name: WL-KEYBOARD I3 - tecla A de verdade dentro do container (injetor, KWin aninhado)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "wl_keyboard_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} wl_keyboard_test || codigo=$?
+          printf 'wl_keyboard_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
       - name: WL-SEAT fatia S-B - seat (wl_seat) dentro do container
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
         run: |

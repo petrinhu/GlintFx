@@ -77,10 +77,10 @@ constexpr key_spec k_keypad_enter{0x1C, true, VK_RETURN, gltfx_physical_key::key
 constexpr key_spec k_left_shift{0x2A, false, VK_LSHIFT, gltfx_physical_key::left_shift};
 constexpr key_spec k_right_shift{0x36, false, VK_RSHIFT, gltfx_physical_key::right_shift};
 constexpr key_spec k_arrow_left{0x4B, true, VK_LEFT, gltfx_physical_key::arrow_left};
-// Scan code zero: the system takes the key from the virtual key. The extended bit is still sent,
-// because without it the system reports the keypad 4 (scan 0x4B, no E0 prefix), which is what a
-// keypad with NumLock off also sends. Without the flag the arrow is not an arrow at the window.
-constexpr key_spec k_arrow_left_by_virtual_key{0, true, VK_LEFT, gltfx_physical_key::arrow_left};
+// Scan code zero: the system takes the key from the virtual key, and the product must say arrow.
+// The map of Windows 11 may give the scan without the E0 prefix; the product takes the navigation
+// keys as extended on the zero-scan path (key_message.cpp, is_navigation_key).
+constexpr key_spec k_arrow_left_by_virtual_key{0, false, VK_LEFT, gltfx_physical_key::arrow_left};
 
 // The real system sources, wrapped with the noexcept signatures window_input expects.
 UINT system_map(UINT code, UINT map_type) noexcept { return ::MapVirtualKeyW(code, map_type); }
@@ -120,6 +120,8 @@ void report_key_cause(const char *what) noexcept {
     std::fprintf(stderr, "%s\n", what);
     std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
                  static_cast<void *>(::GetForegroundWindow()), static_cast<void *>(::GetFocus()));
+    std::fprintf(stderr, "  MapVirtualKeyW(VK_LEFT, MAPVK_VK_TO_VSC_EX)=0x%04X\n",
+                 static_cast<unsigned int>(system_map(VK_LEFT, MAPVK_VK_TO_VSC_EX)));
     const std::size_t kept =
         g_seen_key_count < g_seen_keys.size() ? g_seen_key_count : g_seen_keys.size();
     for (std::size_t i = 0; i < kept; ++i) {

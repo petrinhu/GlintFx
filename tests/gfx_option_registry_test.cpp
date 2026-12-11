@@ -66,14 +66,14 @@ struct expected_option_row {
 // THE STABILITY/CORRECTNESS TABLE - see this file's own header comment
 // for why it is its own, independently-typed set of rows rather than a
 // read of the internal table.
-constexpr std::array<expected_option_row, 9> k_expected_table{{
+constexpr std::array<expected_option_row, 10> k_expected_table{{
 #include "gfx_option_registry_test_table.inc"
 }};
 
 } // namespace
 
 GLINTFX_TEST(gltfx_gfx_option_registry_count_equals_the_rows_of_the_expected_table) {
-    GLINTFX_CHECK_EQ(gltfx_gfx_option_count(), static_cast<std::size_t>(9));
+    GLINTFX_CHECK_EQ(gltfx_gfx_option_count(), static_cast<std::size_t>(10));
     GLINTFX_CHECK_EQ(k_expected_table.size(), gltfx_gfx_option_count());
     std::println(
         "gltfx_gfx_option_registry_count_equals_the_rows_of_the_expected_table: {} option(s)",

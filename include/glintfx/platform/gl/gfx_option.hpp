@@ -122,6 +122,11 @@ enum class gltfx_gfx_option : std::uint16_t { // NOLINT(performance-enum-size) r
     // computed at the moment it is read - see the "SUGGESTED PRESET"
     // block below this enum for the full contract.
     suggested_preset = 8,
+    // GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md): `choice`,
+    // `read_only`. Whether the operating system reports that the user asked
+    // for energy saving. Only what the system reports: a request made some
+    // other way is not seen here (see the limit below the constants).
+    power_saver = 9,
 };
 
 // ============================================================
@@ -157,6 +162,11 @@ inline constexpr std::int64_t k_gltfx_auto_choice_reason_software_renderer = 2;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_shared_gpu = 3;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_dedicated_gpu = 4;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_unknown_gpu = 5;
+// GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md, D-WP1-0257,
+// D-WP1-0286): the suggestion is power_saving because option(power_saver)
+// reads `on` and the machine is not on battery (option(power_source) reads
+// `mains` or `unknown`). On battery the reason stays on_battery.
+inline constexpr std::int64_t k_gltfx_auto_choice_reason_power_saver_requested = 6;
 
 // `power_source` (id 7, `read_only`): what the operating system reports
 // about where the machine's power comes from. `unknown` is a
@@ -167,6 +177,21 @@ inline constexpr std::int64_t k_gltfx_auto_choice_reason_unknown_gpu = 5;
 inline constexpr std::int64_t k_gltfx_power_source_unknown = 0;
 inline constexpr std::int64_t k_gltfx_power_source_mains = 1;
 inline constexpr std::int64_t k_gltfx_power_source_battery = 2;
+
+// `power_saver` (id 9, `read_only`): unknown = 0 when the system does not
+// report it (Linux with no platform profile, Windows with a failed call);
+// off = 1 and on = 2 when it does. On Linux, the `low-power` and `quiet`
+// profiles read `on`; `cool`, `balanced`, `balanced-performance` and
+// `performance` read `off`; `custom` and any other text read `unknown`. On
+// Windows, the battery saver flag of GetSystemPowerStatus: 1 reads `on`, 0
+// reads `off`.
+// LIMIT: this row reads only the name of the platform profile. A request
+// applied only through the CPU energy preference, or recorded in the
+// platform profile as `balanced`, is not seen as `on`. This row promises
+// nothing about how the system reads the request.
+inline constexpr std::int64_t k_gltfx_power_saver_unknown = 0;
+inline constexpr std::int64_t k_gltfx_power_saver_off = 1;
+inline constexpr std::int64_t k_gltfx_power_saver_on = 2;
 
 // `vsync` (id 0, `live`): the numbers of the option, wherever it is
 // spoken: the value a preset row carries for it (as
@@ -277,9 +302,10 @@ gltfx_gfx_option_by_name(std::string_view name) noexcept;
 //
 //   1. READING NEVER WRITES. option(suggested_preset) and
 //      option(auto_choice_reason) compute the suggestion at the moment
-//      they are called, from two facts the system reports (the kind of
-//      GPU this context runs on, and option(power_source)). Reading
-//      them changes no option and no label.
+//      they are called, from three facts the system reports (the kind
+//      of GPU this context runs on, option(power_source) and
+//      option(power_saver)). Reading any of these rows changes no
+//      option and no label.
 //      Proved by: gl_context_parity_test (every row read before and
 //      after asking twice: identical, on a real context).
 //   2. APPLYING IS ALWAYS YOUR REQUEST. set_option({preset, P}) with a

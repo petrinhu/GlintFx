@@ -155,10 +155,20 @@ static_assert(static_cast<std::int64_t>(platform::gltfx_power_source::mains) ==
 static_assert(static_cast<std::int64_t>(platform::gltfx_power_source::battery) ==
               k_gltfx_power_source_battery);
 
-// The suggestion of RIGHT NOW, computed from two facts the system reports (the kind of GPU this
-// context runs on and where the power comes from). Reading it writes NOTHING (D-W6b-35 rule 7).
+// The power-saver enum and the public numbers of the `power_saver` row (GFX-POWER-SAVER,
+// D-WP1-0256).
+static_assert(static_cast<std::int64_t>(platform::gltfx_power_saver::unknown) ==
+              k_gltfx_power_saver_unknown);
+static_assert(static_cast<std::int64_t>(platform::gltfx_power_saver::off) ==
+              k_gltfx_power_saver_off);
+static_assert(static_cast<std::int64_t>(platform::gltfx_power_saver::on) == k_gltfx_power_saver_on);
+
+// The suggestion of RIGHT NOW, computed from three facts the system reports (the kind of GPU this
+// context runs on, where the power comes from and whether energy saving was requested).
+// Reading it writes NOTHING (D-W6b-35 rule 7).
 [[nodiscard]] platform::auto_preset_choice suggestion_now(const gl_context_impl &impl) noexcept {
-    return platform::choose_preset_automatically(impl.adapter.gpu().kind, impl.power.read());
+    return platform::choose_preset_automatically(impl.adapter.gpu().kind, impl.power.read(),
+                                                 impl.saver.read());
 }
 
 [[nodiscard]] gltfx_gfx_option_entry *find_current(gl_context_impl &impl,
@@ -591,9 +601,10 @@ gltfx_rslt<std::int64_t> gltfx_gl_context::option(gltfx_gfx_option id) const noe
            "gltfx_gl_context::option() called on a moved-from context - the object no longer "
            "owns an adapter");
 
-    // Three rows are COMPUTED at the moment they are read, from two facts the system reports, and
-    // reading them writes NOTHING (D-W6b-35 rule 7): `power_source` (where the power comes from),
-    // `suggested_preset` and `auto_choice_reason` (the suggestion of right now and why).
+    // Three rows are COMPUTED at the moment they are read, from three facts the system reports (the
+    // kind of GPU, `power_source` and `power_saver`), and reading them writes NOTHING (D-W6b-35
+    // rule 7): `power_source` (where the power comes from), `suggested_preset` and
+    // `auto_choice_reason` (the suggestion of right now and why).
     switch (id) {
     case gltfx_gfx_option::power_source:
         return gltfx_rslt<std::int64_t>::ok(static_cast<std::int64_t>(m_impl->power.read()));
@@ -601,6 +612,8 @@ gltfx_rslt<std::int64_t> gltfx_gl_context::option(gltfx_gfx_option id) const noe
         return gltfx_rslt<std::int64_t>::ok(suggestion_now(*m_impl).preset);
     case gltfx_gfx_option::auto_choice_reason:
         return gltfx_rslt<std::int64_t>::ok(suggestion_now(*m_impl).reason);
+    case gltfx_gfx_option::power_saver:
+        return gltfx_rslt<std::int64_t>::ok(static_cast<std::int64_t>(m_impl->saver.read()));
     case gltfx_gfx_option::vsync:
     case gltfx_gfx_option::frame_rate_cap:
     case gltfx_gfx_option::gpu_preference:

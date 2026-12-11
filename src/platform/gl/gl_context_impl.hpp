@@ -9,9 +9,11 @@
 
 #if defined(_WIN32)
 #include "platform/win32/selected_gl_context_adapter.hpp"
+#include "platform/win32/selected_power_saver_adapter.hpp"
 #include "platform/win32/selected_power_source_adapter.hpp"
 #else
 #include "platform/wayland/selected_gl_context_adapter.hpp"
+#include "platform/wayland/selected_power_saver_adapter.hpp"
 #include "platform/wayland/selected_power_source_adapter.hpp"
 #endif
 
@@ -52,6 +54,9 @@ struct gl_context_impl {
     // `suggested_preset` or `auto_choice_reason` and at every `preset = automatic` (D-W6b-34):
     // never cached, never in a loop, never on its own. Stateless.
     platform::selected_power_source_adapter power;
+    // Whether the operating system reports a request for energy saving (GFX-POWER-SAVER):
+    // reread with `power`, never cached. Stateless.
+    platform::selected_power_saver_adapter saver;
     std::vector<gltfx_gfx_option_entry> current_values;
 };
 

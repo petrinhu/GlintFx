@@ -11,8 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 ### Fixed
 
 - **`cmake --install` no longer refuses a good install in a directory whose name holds a blank or a `#`.** The check of the installed `glintfx.pc` read part of the directory name as syntax.
-- **`cmake --install` no longer refuses a good install when `PKG_CONFIG_SYSROOT_DIR` is set**, as it often is when packaging for another architecture.
-- **A value in `glintfx.pc` that ends in a lone `\` is now refused.** The check accepted it, and real pkgconf then gave no library path at all. This only affects a file edited by hand.
+- **`cmake --install` no longer refuses a good install when `PKG_CONFIG_SYSROOT_DIR` is set in the environment of `cmake --install`.**
+- **A value in `glintfx.pc` that ends in a lone `\` is now refused, when the backslash is at the end of the file or before a comment.** The check accepted it. Real pkgconf 2.5.1 keeps the value and drops the backslash in those two places (measured on this machine), but glintfx refuses the form on every CMake version, so one file gets one verdict everywhere. A backslash before another line joins the two lines, as pkgconf does, and the joined value is then checked like any other. This only affects a file edited by hand.
 - **A field repeated in another letter case (`Libs:` and `LIBS:`) is now refused**, as a repeated field already was. This only affects a file edited by hand.
 - **A quote or a backslash in `Libs:`, `Cflags:` or a variable of `glintfx.pc` is now refused on every system.** It used to pass or fail depending on the CMake version. This only affects a file edited by hand.
 

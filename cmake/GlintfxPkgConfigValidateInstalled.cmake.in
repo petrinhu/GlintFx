@@ -437,8 +437,11 @@ endfunction()
 # job (ESCOPO.md, decision 7).
 #
 # DECLARED, NOT HANDLED: a "LIBS:" on its own, which no CMake version
-# reads as "Libs:"; and a ";", "[", "]", "*" or "?" inside the install
-# directory, which CMake lists and file(GLOB) read as syntax (not measured).
+# reads as "Libs:"; and an install directory with ";", "[" or "]" in its
+# name, which CMake lists as syntax: a good install there is refused
+# (measured, CMake 4.3.0). With "*" or "?" in its name, a missing library
+# passes when a sibling directory whose name matches the pattern holds one
+# (measured, CMake 4.3.0).
 
 # The grammar of a declaration line, kept in ONE place: CMAKE_MATCH_1 is
 # the name, CMAKE_MATCH_2 the separator ("=" variable, ":" field) and
@@ -570,9 +573,10 @@ function(glintfx_pkgconfig_refuse_trailing_backslash pc_file name value_var)
     if("${${value_var}}" MATCHES "^([^\\\\]|\\\\.)*\\\\$")
         message(FATAL_ERROR
             "glintfx: glintfx.pc ends the value of '${name}' in a lone "
-            "backslash (pc file: '${pc_file}'). Real pkgconf drops the "
-            "whole field that uses such a value; glintfx refuses it on "
-            "every CMake version. Remove the backslash, or skip this "
+            "backslash (pc file: '${pc_file}'). Real pkgconf keeps the "
+            "value and drops the backslash at the end of the file or before "
+            "a comment; glintfx refuses this form on every CMake version, so "
+            "one file gets one verdict everywhere. Remove the backslash, or skip this "
             "check with GLINTFX_SKIP_PKGCONFIG_VALIDATION=1 in the "
             "environment of this `cmake --install` invocation, then "
             "verify the install by hand."

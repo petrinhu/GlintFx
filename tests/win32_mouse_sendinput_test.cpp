@@ -71,12 +71,62 @@ bool next_message(HWND hwnd, MSG &out) noexcept {
 
 LONG message_time() noexcept { return ::GetMessageTime(); }
 
+// The last mouse messages the queue carried, so a timeout can print what the window really got.
+struct seen_message {
+    UINT msg = 0;
+    WPARAM wparam = 0;
+    LPARAM lparam = 0;
+};
+std::array<seen_message, 16> g_seen{};
+std::size_t g_seen_count = 0;
+
+bool is_recorded(UINT msg) noexcept {
+    return msg == WM_MOUSEACTIVATE || msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP ||
+           msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL;
+}
+
 // Dispatches every queued message, so the window procedure routes the mouse to window_input.
 void pump_messages() noexcept {
     MSG msg{};
     while (::PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE) != FALSE) {
+        if (is_recorded(msg.message)) {
+            g_seen[g_seen_count % g_seen.size()] =
+                seen_message{msg.message, msg.wParam, msg.lParam};
+            ++g_seen_count;
+        }
         ::TranslateMessage(&msg);
         ::DispatchMessageW(&msg);
+    }
+}
+
+// Prints the cause of a failed step on stderr: where the pointer is, which window is under it
+// (class and title), who has the focus and the mouse messages the queue carried.
+void report_pointer_cause(const char *what) noexcept {
+    std::fprintf(stderr, "%s\n", what);
+    POINT cursor{};
+    static_cast<void>(::GetCursorPos(&cursor));
+    std::fprintf(stderr, "  GetCursorPos=(%ld,%ld)\n", static_cast<long>(cursor.x),
+                 static_cast<long>(cursor.y));
+    HWND under = ::WindowFromPoint(cursor);
+    wchar_t cls[64]{};
+    wchar_t title[128]{};
+    if (under != nullptr) {
+        static_cast<void>(::GetClassNameW(under, cls, 64));
+        static_cast<void>(::GetWindowTextW(under, title, 128));
+    }
+    std::fprintf(stderr, "  WindowFromPoint=%p class=%ls title=%ls\n", static_cast<void *>(under),
+                 cls, title);
+    std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
+                 static_cast<void *>(::GetForegroundWindow()), static_cast<void *>(::GetFocus()));
+    const std::size_t kept = g_seen_count < g_seen.size() ? g_seen_count : g_seen.size();
+    for (std::size_t i = 0; i < kept; ++i) {
+        const seen_message &seen = g_seen[(g_seen_count - kept + i) % g_seen.size()];
+        std::fprintf(stderr, "  received msg=0x%04X wParam=0x%llX lParam=0x%llX\n", seen.msg,
+                     static_cast<unsigned long long>(seen.wparam),
+                     static_cast<unsigned long long>(seen.lparam));
+    }
+    if (kept == 0) {
+        std::fprintf(stderr, "  no mouse message reached the queue\n");
     }
 }
 
@@ -94,8 +144,7 @@ template <typename Predicate> bool wait_until(Predicate done, const char *cause)
         }
         static_cast<void>(::MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT));
     }
-    static_cast<void>(std::fputs(cause, stderr));
-    static_cast<void>(std::fputs("\n", stderr));
+    report_pointer_cause(cause);
     return false;
 }
 
@@ -122,12 +171,26 @@ bool send_key(WORD scan, bool release) noexcept {
 }
 
 // Rule 3: the pointer goes to a point given in the client pixels of the window that gets the event.
+// The position is read back: a pointer that did not go where it was asked makes the test refuse
+// here, with the cause, instead of failing later as a click that never arrived.
 bool place_pointer(HWND hwnd, LONG x, LONG y) noexcept {
     POINT point{x, y};
     if (::ClientToScreen(hwnd, &point) == FALSE) {
         return false;
     }
-    return ::SetCursorPos(point.x, point.y) != FALSE;
+    if (::SetCursorPos(point.x, point.y) == FALSE) {
+        return false;
+    }
+    POINT now{};
+    if (::GetCursorPos(&now) == FALSE || now.x != point.x || now.y != point.y) {
+        std::fprintf(stderr,
+                     "win32_mouse_sendinput_test: SetCursorPos asked (%ld,%ld) and the "
+                     "pointer is at (%ld,%ld); the test is refused\n",
+                     static_cast<long>(point.x), static_cast<long>(point.y),
+                     static_cast<long>(now.x), static_cast<long>(now.y));
+        return false;
+    }
+    return true;
 }
 
 // The two windows, the route and the live step.

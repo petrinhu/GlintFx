@@ -24,7 +24,7 @@ gltfx_vec2_screen to_screen(std::int32_t x_24_8, std::int32_t y_24_8) noexcept {
 } // namespace
 
 pointer_event_router::pointer_event_router(const input_target_table &targets,
-                                           input_fact_sink sink) noexcept
+                                           const input_fact_sink &sink) noexcept
     : m_targets(targets), m_sink(sink) {}
 
 void pointer_event_router::add(const input_fact &fact) noexcept {

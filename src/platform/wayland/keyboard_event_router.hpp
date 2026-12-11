@@ -19,7 +19,7 @@ namespace glintfx::platform {
 
 class keyboard_event_router {
   public:
-    keyboard_event_router(const input_target_table &targets, input_fact_sink sink) noexcept;
+    keyboard_event_router(const input_target_table &targets, const input_fact_sink &sink) noexcept;
 
     void enter(std::uintptr_t surface, std::span<const std::uint32_t> keys) noexcept;
     // The focus lost is the window that had it, whatever surface the event names (rule 4).

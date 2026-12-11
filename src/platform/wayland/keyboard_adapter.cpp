@@ -24,7 +24,8 @@ std::uintptr_t key_of(const wl_surface *surface) noexcept {
 
 } // namespace
 
-keyboard_adapter::keyboard_adapter(const input_target_table &targets, input_fact_sink sink) noexcept
+keyboard_adapter::keyboard_adapter(const input_target_table &targets,
+                                   const input_fact_sink &sink) noexcept
     : m_router(targets, sink) {}
 
 keyboard_adapter::~keyboard_adapter() { close(); }

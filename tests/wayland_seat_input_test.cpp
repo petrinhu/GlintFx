@@ -55,6 +55,7 @@ glintfx_test::compositor_owner compositor_from_globals(wayland_display_adapter &
 }
 
 wl_surface *fake_surface(std::uintptr_t index) {
+    // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: fake key, never dereferenced
     return reinterpret_cast<wl_surface *>(index << 4U);
 }
 

@@ -21,7 +21,7 @@ namespace glintfx::platform {
 
 class keyboard_adapter {
   public:
-    keyboard_adapter(const input_target_table &targets, input_fact_sink sink) noexcept;
+    keyboard_adapter(const input_target_table &targets, const input_fact_sink &sink) noexcept;
     ~keyboard_adapter();
 
     // Pinned: the listener's user data is this object.

@@ -49,6 +49,7 @@ bool make_listener(const std::filesystem::path &socket_path, int &out_fd) {
 int accept_once(int listen_fd, const std::atomic<bool> &stop) {
     for (int waited = 0; waited < k_accept_ceiling_ms && !stop.load(); waited += k_accept_poll_ms) {
         pollfd entry{listen_fd, POLLIN, 0};
+        // NOLINTNEXTLINE(bugprone-signed-bitwise) reason: poll(2) revents is short, POLLIN int
         if (::poll(&entry, 1, k_accept_poll_ms) > 0 && (entry.revents & POLLIN) != 0) {
             return ::accept4(listen_fd, nullptr, nullptr, SOCK_CLOEXEC);
         }
@@ -58,7 +59,7 @@ int accept_once(int listen_fd, const std::atomic<bool> &stop) {
 
 } // namespace
 
-fake_session::fake_session(wl_fake::fake_config config) {
+fake_session::fake_session(const wl_fake::fake_config &config) {
     m_built_future = m_built.get_future();
     const char *runtime = std::getenv("XDG_RUNTIME_DIR");
     const char *display = std::getenv("WAYLAND_DISPLAY");

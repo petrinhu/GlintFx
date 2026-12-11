@@ -67,7 +67,6 @@ constexpr int k_wait_slice_ms = 20;
 constexpr int k_settle_ms = 300;
 
 using glintfx::gltfx_mouse_button;
-using glintfx::gltfx_physical_key;
 using glintfx::input_fact_kind;
 using glintfx::platform::wayland_display_adapter;
 using glintfx::platform::wayland_window_adapter;
@@ -755,7 +754,7 @@ constexpr std::array<named_case, 6> k_cases{{
 }};
 } // namespace
 
-int main(int argc, char **argv) {
+int main(int argc, char *const *argv) {
     // Optional argument: 0 runs only the I12 pointer check; 1 to 6 runs only that entry of the
     // table, in order. Without an argument every check runs. The runner calls this once per number,
     // so one failing case does not hide the others.
@@ -772,7 +771,8 @@ int main(int argc, char **argv) {
         only = static_cast<std::size_t>(requested);
     }
     const bool run_i12 = only == k_all_cases || only == 0;
-    const bool run_table = only == k_all_cases || only >= 1;
+    // k_all_cases is the largest size_t, so `only >= 1` already covers "every check".
+    const bool run_table = only >= 1;
 
     // The container facts come FIRST. Outside the test container nothing below opens (no
     // display, no window, no seat): a run on the live session refuses here and touches nothing.

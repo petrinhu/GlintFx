@@ -109,7 +109,7 @@ void deliver(void *context, std::uint32_t window, const glintfx::input_fact &fac
 
 void repeat_changed(void *context, std::uint32_t rate_per_s,
                     glintfx::gltfx_duration delay) noexcept {
-    auto *self = static_cast<keyboard_harness *>(context);
+    const auto *self = static_cast<keyboard_harness *>(context);
     if (self->window != nullptr) {
         self->window->configure_repeat(rate_per_s, delay);
     }
@@ -401,7 +401,7 @@ bool case_focus_lost_cancels_held_key(fixture &f) {
     const bool lost = pump_until(f.display, [&] {
         return saw(f.harness, input_fact_kind::focus_lost, gltfx_physical_key::unknown);
     });
-    bool ok = lost && check_key_edge(f.input, key, false);
+    const bool ok = lost && check_key_edge(f.input, key, false);
     if (!lost) {
         fail("I5: a janela nao perdeu o foco para a outra");
     }

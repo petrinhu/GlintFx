@@ -23,7 +23,7 @@ std::uintptr_t key_of(const wl_surface *surface) noexcept {
 
 } // namespace
 
-pointer_adapter::pointer_adapter(const input_target_table &targets, input_fact_sink sink,
+pointer_adapter::pointer_adapter(const input_target_table &targets, const input_fact_sink &sink,
                                  default_cursor &cursor) noexcept
     : m_router(targets, sink), m_cursor(cursor) {}
 

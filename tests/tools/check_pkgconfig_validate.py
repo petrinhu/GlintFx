@@ -147,6 +147,8 @@
 #  26. run_undeclared_reference_rejected_scenario - a variable's
 #      "${name}" naming a variable no earlier line declares is
 #      REJECTED by glintfx's own check (RED, CMAKE45-PC-FIX1).
+#  27. run_sysroot_environment_ignored_scenario - PKG_CONFIG_SYSROOT_DIR
+#      in the environment does not change the content check (GREEN).
 #
 # What this script does NOT test, declared (GODS_LAWS.md GL-27):
 # component-scoped installs (`cmake --install --component X`) and
@@ -233,7 +235,7 @@ SCRIPT_NAME = "check_pkgconfig_validate.py"
 # real_main()'s own scenario-floor summary at the end): a mismatch
 # between this constant and how many actually ran is a broken floor,
 # never a detail to shrug off.
-SCENARIO_COUNT = 26
+SCENARIO_COUNT = 27
 
 # See this file's own header, "LIBRARY_ARTIFACT_PATTERNS" - DUPLICATED,
 # not imported, from cmake/GlintfxPkgConfigValidateInstalled.cmake.in's
@@ -372,6 +374,24 @@ def write_pc_fixture(scratch, label, real_libdir, pc_text, newline=None):
     return fixture_prefix
 
 
+def basic_pc_text(real_libdir, what, libdir_suffix="", extra_variables="", extra_fields="", libs="-L${libdir} -lglintfx"):
+    """The shape the VALIDADOR-PC-45 scenarios share; each changes one piece."""
+    return (
+        "prefix=${pcfiledir}/../..\n"
+        "exec_prefix=${prefix}\n"
+        "includedir=${prefix}/include\n"
+        "libdir=${exec_prefix}/" + real_libdir + libdir_suffix + "\n"
+        + extra_variables
+        + "\n"
+        "Name: glintfx\n"
+        f"Description: check_pkgconfig_validate.py {what} fixture\n"
+        "Version: 0.1.0.0\n"
+        "Cflags: -I${includedir}\n"
+        f"Libs: {libs}\n"
+        + extra_fields
+    )
+
+
 def expect_refused_by_glintfx(build_dir, fixture_prefix, diagnostic, what):
     """Re-runs the generated validator against fixture_prefix, which must
     FAIL, refused by glintfx's own diagnostic before CMake's parser runs.
@@ -393,7 +413,7 @@ def expect_refused_by_glintfx(build_dir, fixture_prefix, diagnostic, what):
     )
 
 
-def run_validator_content_check_only(build_dir, scratch, fixture_prefix, on_fail):
+def run_validator_content_check_only(build_dir, scratch, fixture_prefix, on_fail, env=None):
     """Re-runs the generated validator against fixture_prefix with
     find_program() sandboxed to an empty root (scenario 8's own
     mechanism), so ONLY the native content check - CMake's parser plus
@@ -412,6 +432,7 @@ def run_validator_content_check_only(build_dir, scratch, fixture_prefix, on_fail
             "-P", find_generated_validator_script(build_dir),
         ],
         on_fail,
+        env=env,
     )
 
 
@@ -1907,6 +1928,26 @@ def run_undeclared_reference_rejected_scenario(build_dir, scratch, real_libdir):
     )
 
 
+def run_sysroot_environment_ignored_scenario(build_dir, scratch, real_libdir):
+    # PKG_CONFIG_SYSROOT_DIR makes CMake prepend a root to every -I/-L.
+    # This check looks at the files just installed, so it must not read it.
+    # "${pc_sysrootdir}" itself stays a name CMake predefines.
+    fixture_prefix = write_pc_fixture(
+        scratch, "sysroot-environment", real_libdir,
+        basic_pc_text(real_libdir, "sysroot-environment", extra_variables="sysroot_note=${pc_sysrootdir}\n"),
+    )
+    output = run_validator_content_check_only(
+        build_dir, scratch, fixture_prefix,
+        "a healthy fixture was refused because PKG_CONFIG_SYSROOT_DIR is set in the environment.",
+        env=dict(os.environ, PKG_CONFIG_SYSROOT_DIR="/glintfx-no-such-sysroot"),
+    )
+    must_contain(
+        output, "1 -I flag(s) and 1 -L flag(s) all resolve to real, populated directories",
+        on_fail="the sysroot-environment fixture did not resolve exactly one -I and one -L flag.",
+    )
+    print("ok: sysroot environment - PKG_CONFIG_SYSROOT_DIR does not change the content check.")
+
+
 # --- scenario 17 -------------------------------------------------------
 
 
@@ -2608,6 +2649,8 @@ def real_main(args):
         record(25, "lone-dollar-rejected")
         run_undeclared_reference_rejected_scenario(build_dir, scratch, real_libdir)
         record(26, "undeclared-reference-rejected")
+        run_sysroot_environment_ignored_scenario(build_dir, scratch, real_libdir)
+        record(27, "sysroot-environment-ignored")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

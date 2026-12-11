@@ -669,7 +669,9 @@ endfunction()
 # Runs cmake_pkg_config(EXTRACT ...) on the canonical scratch copy and
 # hands back its -I and -L token lists, percent-decoded.
 function(glintfx_pkgconfig_extract_native_tokens native_input out_includes out_libdirs)
-    cmake_pkg_config(EXTRACT "${native_input}" REQUIRED STRICTNESS STRICT)
+    # ENV_MODE IGNORE: PKG_CONFIG_SYSROOT_DIR would prepend a root to every
+    # -I/-L, and this check is about the files this install just wrote.
+    cmake_pkg_config(EXTRACT "${native_input}" REQUIRED STRICTNESS STRICT ENV_MODE IGNORE)
     set(_glintfx_includes "${CMAKE_PKG_CONFIG_INCLUDES}")
     set(_glintfx_libdirs "${CMAKE_PKG_CONFIG_LIBDIRS}")
     glintfx_pkgconfig_percent_decode(_glintfx_includes)

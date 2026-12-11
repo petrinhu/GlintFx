@@ -158,7 +158,7 @@ para os dois que devem falhar):
 
 🟠 **IMPORTANTE**
 
-- Ferramenta de SBOM (`syft`, listada em `TOOLING.md` para `internal-auditor`) detecta dependência
+- Ferramenta de SBOM (`syft`, prevista para o `internal-auditor` no catálogo de ferramentas da organização) detecta dependência
   **declarada**; o risco real deste projeto é dependência escrita à mão sem declarar nenhuma
   (`#include` cru de header vendorizado no disco). SBOM é complemento, não substitui os três itens
   de `#include`/`find_package`/`FetchContent` acima, e não cobre a EXCEÇÃO Nº 1: `gl.xml` não é
@@ -212,7 +212,7 @@ para os dois que devem falhar):
 🟠 **IMPORTANTE**
 
 - Diffing formal de ABI (`abidiff`/`abi-compliance-checker`) ainda **não está adotado** —
-  `TOOLING.md` não o lista para nenhum agente deste projeto. Não inventar o comando; se a
+  o catálogo de ferramentas da organização não o lista para nenhum agente deste projeto. Não inventar o comando; se a
   necessidade aparecer, é decisão de trazer ferramenta nova (GL-14/GL-07), não algo a improvisar.
 
 ---
@@ -288,7 +288,7 @@ para quando a GL-05/GL-09 tiverem código a testar.
 - `SPDX-License-Identifier: AGPL-3.0-or-later` em todo arquivo fonte. Comando de auditoria, e
   resultado medido em 22/08/2026 (verde, 4 de 4 arquivos): `grep -rL
   "SPDX-License-Identifier" --include='*.hpp' --include='*.cpp' --include='*.h' src include`.
-  A ferramenta `reuse` (conformidade SPDX formal) está listada em `TOOLING.md` como **a baixar**
+  A ferramenta `reuse` (conformidade SPDX formal) está listada no catálogo de ferramentas da organização como **a baixar**
   (`⬇`), não instalada ainda — instalação passa pelo líder (GL-14) antes de virar gate de CI.
 - Nada de código verbatim, porte linha a linha ou estrutura de arquivo decalcada de RmlUi (MIT) ou
   SDL3 (zlib), mesmo sendo licenças permissivas (GL-29). Aprender a técnica por leitura é permitido
@@ -300,7 +300,7 @@ para quando a GL-05/GL-09 tiverem código a testar.
 
 🟠 **IMPORTANTE**
 
-- `gitleaks` (instalado, `TOOLING.md` ✓) ainda não roda no CI deste projeto (ver capítulo 9).
+- `gitleaks` (instalado, ✓ no catálogo de ferramentas da organização) ainda não roda no CI deste projeto (ver capítulo 9).
   Cobre a árvore por padrão, não o histórico, e não pega nome de projeto — não é substituto do
   item anterior.
 

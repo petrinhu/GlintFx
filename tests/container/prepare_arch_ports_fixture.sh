@@ -27,14 +27,14 @@
 # CONTEXT) needed a NINTH line added to the list, by hand, in the same
 # commit, or the fixture would have gone back to failing the exact same
 # way. copy_source_tree() below replaces the eight named directories
-# with THREE recursive roots - src/, include/ and tests/parity/ - that
+# with FOUR recursive roots - src/, include/, tests/parity/ and tests/harness/ - that
 # this project's own real build already treats as the whole of its
 # source and public-header trees (cmake/GlintfxLibrary.cmake's own
 # target_sources() glob-free list still names every file it compiles
 # explicitly; staging is not compiling, and copying an extra file that
 # no Containerfile `g++` invocation happens to name costs nothing - see
 # that function's own header comment). A file added ANYWHERE under one
-# of these three roots - a new platform backend, a new public header, a
+# of these four roots - a new platform backend, a new public header, a
 # second fixture under tests/parity/ - is staged automatically, from
 # now on, with no second edit to this script ever required again.
 #
@@ -148,13 +148,14 @@ copy_source_tree() {
     echo "prepare_arch_ports_fixture.sh: $rel_root - $found encontrado(s) / $copied copiado(s)"
 }
 
-# The THREE roots this whole image's Containerfile ever needs a source
+# The FOUR roots this whole image's Containerfile ever needs a source
 # or public header from, today: every production .cpp/.hpp under src/,
 # every public header under include/, and the fixture source itself
-# under tests/parity/ (outside this script's own tests/container/
+# under tests/parity/, and the test harness under tests/harness/
+# (outside this script's own tests/container/
 # directory - the Containerfile's own build CONTEXT - which is why it
-# needs staging too, same as every production source does). A fourth
-# root reaching outside these three, in the future, is its own new
+# needs staging too, same as every production source does). A fifth
+# root reaching outside these four, in the future, is its own new
 # copy_source_tree() call added in the same commit that first needs it
 # - exactly as true of this list as it was of the eight-directory list
 # it replaces, just never again one narrower than "the whole tree".
@@ -174,6 +175,9 @@ copy_real_sources() {
     total_copied=$((total_copied + copied))
 
     copy_source_tree "$repo_root" "$target" "tests/parity"
+    total_found=$((total_found + found))
+    total_copied=$((total_copied + copied))
+    copy_source_tree "$repo_root" "$target" "tests/harness"
     total_found=$((total_found + found))
     total_copied=$((total_copied + copied))
 

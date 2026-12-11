@@ -3245,6 +3245,18 @@ jobs:
           printf 'fatal_error_smoke\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
+      # INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1): input_parity_test, o binario unico da paridade de entrada,
+      # no mesmo container e depois do compositor vivo, como as fixtures acima.
+      - name: INPUT-EVENTS - paridade de entrada dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "input_parity_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} input_parity_test || codigo=$?
+          printf 'input_parity_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
       # CI-SPLIT-PER-OS A2 (docs/plano-ci-split-per-os.md secao 4.2):
       # substitui o piso antigo (so' contava linhas) pelo RESULTADO
       # AGREGADO - ultimo passo do job, if: !cancelled() (roda mesmo

@@ -315,6 +315,10 @@ COPY fake_input_injector.cpp /build/fake_input_injector.cpp
 COPY injection_guard.hpp /build/injection_guard.hpp
 COPY wl_keyboard_test.cpp /build/wl_keyboard_test.cpp
 COPY wl_pointer_test.cpp /build/wl_pointer_test.cpp
+# INPUT-EVENTS (c7): the Wayland driver of the shared input parity. It lives in tests/container/ of the repository and
+# is staged into the staged tree at tests/container/, so its own include ("../parity/input_driver.hpp") resolves to
+# the staged tests/parity/.
+COPY input_driver_wayland.cpp /build/_arch_ports_src/tests/container/input_driver_wayland.cpp
 RUN wayland-scanner client-header \
         "$(pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml" \
         /build/xdg-shell-client-protocol.h \
@@ -1012,6 +1016,32 @@ RUN cmake -S /build/_arch_ports_examples -B /build/examples-build -G Ninja -DCMA
         "-DCMAKE_CXX_FLAGS=-g -Wall -Wextra -Werror $GLINTFX_FIXTURE_SANITIZE" \
     && cmake --build /build/examples-build
 
+# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test, ONE binary that links the four
+# input parity sources (keyboard, windows, events, mouse) with the Wayland driver, the fake-input injector and the harness
+# that supplies main(). The public API comes from the INSTALLED library through glintfx.pc, the same recipe as
+# draw2d_parity_test; the injector and its protocol objects are our test instrument, linked the way wl_keyboard_test
+# links them. Runs only inside this test image, against the nested compositor. It sits after the examples build, at the
+# end of this stage, so a change to these sources rebuilds only this layer.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/input_parity_test \
+        /build/_arch_ports_src/tests/parity/input_keyboard_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_windows_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_events_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_mouse_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
 FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
 
 # libasan/libubsan/binutils: always installed, one recipe for both
@@ -1080,6 +1110,7 @@ COPY --from=arch-ports-builder /build/window_smoke /usr/local/bin/window_smoke
 COPY --from=arch-ports-builder /build/egl_probe_smoke /usr/local/bin/egl_probe_smoke
 COPY --from=arch-ports-builder /build/seat_test /usr/local/bin/seat_test
 COPY --from=arch-ports-builder /build/wl_keyboard_test /usr/local/bin/wl_keyboard_test
+COPY --from=arch-ports-builder /build/input_parity_test /usr/local/bin/input_parity_test
 COPY --from=arch-ports-builder /build/wl_pointer_test /usr/local/bin/wl_pointer_test
 COPY --from=arch-ports-builder /build/two_seats_test /usr/local/bin/two_seats_test
 COPY --from=arch-ports-builder /build/window_parity_test /usr/local/bin/window_parity_test
@@ -1112,6 +1143,7 @@ RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/wait_events_smoke \
         /usr/local/bin/shell_smoke /usr/local/bin/window_smoke /usr/local/bin/egl_probe_smoke \
         /usr/local/bin/seat_test /usr/local/bin/two_seats_test /usr/local/bin/window_parity_test \
+        /usr/local/bin/input_parity_test \
         /usr/local/bin/wl_keyboard_test /usr/local/bin/wl_pointer_test \
         /usr/local/bin/gl_context_parity_test /usr/local/bin/draw2d_parity_test /usr/local/bin/egl_protocol_error_smoke \
         /usr/local/bin/draw2d_shapes_parity_test \

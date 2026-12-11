@@ -4354,6 +4354,25 @@ if(WIN32)
     target_link_libraries(win32_wait_events_test PRIVATE user32)
 endif()
 
+# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test is ONE binary, the shared
+# input parity. Its sources (keyboard, windows, events, mouse) and the SendInput driver are linked together;
+# GLINTFX_TEST supplies main() through glintfx_test_harness. Windows side only: the Linux side is the container
+# fixture in tests/container/Containerfile, never a second ctest registration here.
+if(WIN32)
+    add_executable(input_parity_test
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_keyboard_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_windows_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_events_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_mouse_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(input_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(input_parity_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(input_parity_test)
+    glintfx_copy_runtime_dlls_after_build(input_parity_test)
+    add_test(NAME input_parity_test COMMAND input_parity_test)
+    set_tests_properties(input_parity_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
 # WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatia 11, absorved into
 # one fatia by the CTO's own decision): window_parity_test.cpp
 # (tests/parity/) is the ONE file, only-public-API, no-#if proof this

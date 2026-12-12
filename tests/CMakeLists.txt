@@ -4654,6 +4654,36 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/loop/store_loop_callbacks.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/loop/loop_impl.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/loop/loop_facade.cpp"
+        # INPUT-EVENTS: loop_facade.cpp reaches the input roster and the window-input link, so the CI link
+        # (run of 893f4376) left 13 LNK2019 on input_step_roster, input_internal_access, window_input_link and
+        # window_input. These four units are the ones that define them.
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        # INPUT-EVENTS: the closure the linker asked for on loop_hidden_test once the roster and the window-input
+        # link were in (resolved by the linker, unit by unit, until rc 0 on Release).
+        "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         # core/time.cpp is gltfx_now()'s own definition - this fixture
         # reads the monotonic clock directly to measure the hidden
         # stretch, and loop_facade.cpp links it anyway.

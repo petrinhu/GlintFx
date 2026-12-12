@@ -4,6 +4,9 @@
 # tests/tools/image_probe.py ("<x> <y> <RRGGBBAA> [<tol>]", origin top-left, alpha included).
 #
 # (320, 240) is the centre of the green square: 16 pixels from its edge, a pure colour from one opaque piece, so
-# tolerance 0. (250, 200) is the background, cleared by the CPU to 0.2 (0x33), 70 pixels from the square.
+# tolerance 0. (250, 200) is the background, cleared by the CPU to 0.2 linear, which the sRGB formula encodes as 124
+# (0x7C): 1.055 * 0.2^(1/2.4) - 0.055 = 0.4845, times 255 = 123.6, rounded to 124. The same clear and the same
+# value as the four corners of tests/fixtures/first_window_probes.txt (7C7C7CFF). Not 0x33: 0x33 is 0.2 * 255, the
+# linear value, which is never what the framebuffer stores. 70 pixels from the square.
 320 240 00FF00FF 0
-250 200 333333FF 0
+250 200 7C7C7CFF 0

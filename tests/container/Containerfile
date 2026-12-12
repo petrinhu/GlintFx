@@ -1404,8 +1404,22 @@ FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3
 COPY --from=lock fedora.versionlock.toml fedora-updates-archive.repo aplicar_fedora_lock.sh /fedora-lock/
 RUN sh /fedora-lock/aplicar_fedora_lock.sh /fedora-lock
 ARG GLINTFX_IMAGE_STAMP=""
+# KWIN-KOJI (opcao A, preparada para a decisao do lider; NAO mesclar sem o lider): o updates ja nao serve o
+# kwin 6.8.4-1 (o lock trava ele, e o updates so tem 6.8.4-2), entao os cinco pacotes 6.8.4-1 vem do Koji, na
+# copia ASSINADA pela chave do Fedora 45 (caminho data/signed/f577861e/). A copia do caminho packages/ e' sem
+# assinatura e nao e' usada. O dnf instala como arquivo local com localpkg_gpgcheck=1: a assinatura e' conferida
+# pela chave do Fedora que a imagem ja traz. gpgcheck NAO e' desligado.
 RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
-    && dnf -y install \
+    && mkdir -p /var/tmp/kwin-koji \
+    && for f in kwin kwin-common kwin-libs; do \
+         curl -fsSL --max-time 900 -o "/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm" \
+           "https://kojipkgs.fedoraproject.org/packages/kwin/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; \
+       done \
+    && for f in libplasma aurorae; do \
+         curl -fsSL --max-time 900 -o "/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm" \
+           "https://kojipkgs.fedoraproject.org/packages/$f/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; \
+       done \
+    && dnf -y install --setopt=localpkg_gpgcheck=1 /var/tmp/kwin-koji/*.rpm \
         kwin \
         mesa-dri-drivers \
         mesa-libEGL \
@@ -1420,6 +1434,7 @@ RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
         libasan \
         libubsan \
         binutils \
+    && rm -rf /var/tmp/kwin-koji \
     && dnf clean all
 
 COPY run_compositor.sh /usr/local/bin/run_compositor.sh

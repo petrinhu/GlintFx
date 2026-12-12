@@ -21,8 +21,27 @@ using glintfx::parity::step_until;
 
 } // namespace
 
+// True when the events of this step hold the press AND the release of `key`. The contract's case
+// (input.hpp, "A SHORT TAP") is a press and a release inside ONE step: this is what proves it.
+bool step_holds_press_and_release(const glintfx::gltfx_input &input, gltfx_physical_key key) {
+    bool pressed = false;
+    bool released = false;
+    for (const auto &event : input.events()) {
+        if (event.physical_key != key) {
+            continue;
+        }
+        if (event.kind == glintfx::gltfx_input_event_kind::key_pressed) {
+            pressed = true;
+        }
+        if (event.kind == glintfx::gltfx_input_event_kind::key_released) {
+            released = true;
+        }
+    }
+    return pressed && released;
+}
+
 // Sabotage (red): the step that closes forgets its presses, so key_presses_this_step is always
-// zero.
+// zero. Sabotage (red): the pair is split across two steps, and the contract case is not exercised.
 GLINTFX_TEST(a_short_tap_is_counted_and_not_down) {
     auto driver = driver_for_case();
     if (driver == nullptr) {
@@ -33,19 +52,32 @@ GLINTFX_TEST(a_short_tap_is_counted_and_not_down) {
     if (display == nullptr) {
         return;
     }
-    GLINTFX_CHECK(in_a_window(*driver, *display, "GlintFx parity: tap",
-                              [&](auto &loop, auto &context, const auto &input) {
-                                  driver->key(gltfx_physical_key::letter_d, true);
-                                  driver->key(gltfx_physical_key::letter_d, false);
-                                  std::uint32_t presses = 0;
-                                  GLINTFX_CHECK(step_until(loop, context, [&] {
-                                      presses +=
-                                          input.key_presses_this_step(gltfx_physical_key::letter_d);
-                                      return presses > 0;
-                                  }));
-                                  GLINTFX_CHECK(presses == 1);
-                                  GLINTFX_CHECK(!input.key_is_down(gltfx_physical_key::letter_d));
-                              }));
+    GLINTFX_CHECK(in_a_window(
+        *driver, *display, "GlintFx parity: tap",
+        [&](auto &loop, auto &context, const auto &input) {
+            // The press and the release leave the system as one pair, in one round trip.
+            driver->tap(gltfx_physical_key::letter_d);
+            std::uint32_t presses = 0;
+            bool same_step = false;
+            GLINTFX_CHECK(step_until(loop, context, [&] {
+                const std::uint32_t pressed =
+                    input.key_presses_this_step(gltfx_physical_key::letter_d);
+                if (pressed == 0) {
+                    return false;
+                }
+                // Stop at the first step with a press, and read the pair from THAT step only.
+                presses += pressed;
+                same_step = step_holds_press_and_release(input, gltfx_physical_key::letter_d);
+                return true;
+            }));
+            if (!same_step) {
+                std::fprintf(stderr, "a_short_tap_is_counted_and_not_down: pressão e soltura em "
+                                     "passos diferentes: o caso do contrato não foi exercido\n");
+            }
+            GLINTFX_CHECK(same_step);
+            GLINTFX_CHECK(presses == 1);
+            GLINTFX_CHECK(!input.key_is_down(gltfx_physical_key::letter_d));
+        }));
 }
 
 // Sabotage (red): key_is_down answers false for the second key while the first one is held.

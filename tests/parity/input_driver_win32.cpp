@@ -143,6 +143,18 @@ class win32_input_driver final : public input_driver {
         }
     }
 
+    // The press and the release in one SendInput call: the system queues both at once. The key is
+    // not held afterwards, so nothing is recorded for release_all().
+    void tap(gltfx_physical_key key) override {
+        const key_mapping *mapping = find_mapping(key);
+        GLINTFX_CHECK(mapping != nullptr);
+        if (mapping == nullptr) {
+            return;
+        }
+        const bool sent = win::send_key_tap(mapping->scan, mapping->extended);
+        GLINTFX_CHECK(sent);
+    }
+
     void move_to_newest_center() override {
         GLINTFX_CHECK(m_window != nullptr);
         if (m_window == nullptr) {

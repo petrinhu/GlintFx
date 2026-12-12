@@ -69,6 +69,22 @@ inline bool send_key(WORD scan, bool extended, bool release) noexcept {
     return ::SendInput(1, &input, sizeof(INPUT)) == 1;
 }
 
+// The press and the release of one key in ONE SendInput call, so the system queues both at once
+// (the short tap of the input contract). Returns true when both were queued.
+inline bool send_key_tap(WORD scan, bool extended) noexcept {
+    INPUT events[2]{};
+    for (INPUT &input : events) {
+        input.type = INPUT_KEYBOARD;
+        input.ki.wScan = scan;
+        input.ki.dwFlags = KEYEVENTF_SCANCODE;
+        if (extended) {
+            input.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+        }
+    }
+    events[1].ki.dwFlags |= KEYEVENTF_KEYUP;
+    return ::SendInput(2, events, sizeof(INPUT)) == 2;
+}
+
 // One mouse event: flags and data as the system defines them, with a relative move of dx, dy
 // (zero for a button or a wheel step).
 inline bool send_mouse(DWORD flags, DWORD data, LONG dx = 0, LONG dy = 0) noexcept {

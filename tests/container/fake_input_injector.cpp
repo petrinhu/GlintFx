@@ -163,6 +163,15 @@ void fake_input_injector::key(std::uint32_t code, bool down) {
     round_trip();
 }
 
+void fake_input_injector::tap(std::uint32_t code) {
+    if (m_fake == nullptr) {
+        return;
+    }
+    org_kde_kwin_fake_input_keyboard_key(m_fake, code, 1U);
+    org_kde_kwin_fake_input_keyboard_key(m_fake, code, 0U);
+    round_trip();
+}
+
 void fake_input_injector::move_to(double x, double y) {
     if (m_fake == nullptr) {
         return;

@@ -41,6 +41,10 @@ class fake_input_injector {
     [[nodiscard]] bool connect();
 
     void key(std::uint32_t code, bool down);
+    // A press and its release, sent back to back in one round trip: the compositor hands both to
+    // the client before the client's next dispatch, so one step can close with the pair in its
+    // events.
+    void tap(std::uint32_t code);
     void move_to(double x, double y);
     void button(std::uint32_t code, bool down);
     void wheel(std::uint32_t axis, double value);

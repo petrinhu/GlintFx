@@ -89,6 +89,17 @@ class wayland_input_driver final : public glintfx::parity::input_driver {
         }
     }
 
+    // The press and the release as one pair, in one round trip: the case of a short tap.
+    void tap(glintfx::gltfx_physical_key key) override {
+        std::uint32_t code = 0;
+        const bool known = evdev_of(key, code);
+        GLINTFX_CHECK(known);
+        if (!known) {
+            return;
+        }
+        m_injector.tap(code);
+    }
+
     void move_to_newest_center() override {
         double x = 0.0;
         double y = 0.0;

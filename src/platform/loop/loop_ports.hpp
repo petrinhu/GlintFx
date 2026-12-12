@@ -3,10 +3,13 @@
 
 #include <concepts>
 #include <cstdint>
+#include <span>
+#include <utility>
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/platform/gl/context.hpp>
+#include <glintfx/platform/input/input_event.hpp>
 
 // platform/loop/loop_ports.hpp - LOOP-RUN (cobertura), S2 (docs/plano-loop-callbacks.md sec. S2.2,
 // GODS_LAWS.md GL-19: "portas em compile-time, fronteira opaca"): the four concepts loop_engine.hpp
@@ -58,15 +61,25 @@ concept loop_clock_port = requires(K &clock) {
     { clock.now() } noexcept -> std::same_as<gltfx_time_point>;
 };
 
+// The step's input. close_step() is called once per step, after the clock read; events() is the
+// list the step collected, good until the next close. The engine reads it by index and keeps no
+// pointer past one on_event call (loop_engine.hpp, deliver_events).
+template <class I>
+concept loop_input_port = requires(I &input, gltfx_time_point now) {
+    { input.close_step(now) } noexcept -> std::same_as<void>;
+    { std::as_const(input).events() } noexcept -> std::same_as<std::span<const gltfx_input_event>>;
+};
+
 // The aggregate of REFERENCES that lets loop_step()/loop_present()/
-// loop_run() (loop_engine.hpp) take all four ports as one trivial,
-// pass-by-value parameter (four pointers under the hood - nothing here
+// loop_run() (loop_engine.hpp) take all five ports as one trivial,
+// pass-by-value parameter (five pointers under the hood - nothing here
 // is ever copied, moved, or owned by this struct itself). `window` is
 // `const` because the engine only ever READS the window's own close
 // latch (loop_window_port above asks for nothing else) - flipping it
 // is the operating system's job, done through the real window_state
 // object the facade hands in, never through this view.
-template <loop_display_port D, loop_window_port W, loop_context_port C, loop_clock_port K>
+template <loop_display_port D, loop_window_port W, loop_context_port C, loop_clock_port K,
+          loop_input_port I>
 struct loop_ports {
     // cppcheck-suppress uninitMemberVarNoCtor ; reason: `display` is a
     // REFERENCE, not a scalar - the language itself forbids any
@@ -83,6 +96,8 @@ struct loop_ports {
     // is this aggregate's only constructor site, always setting it.
     C &context;
     K &clock;
+    // cppcheck-suppress uninitMemberVarNoCtor ; reason: reference member, same as `display`.
+    I &input;
 };
 
 } // namespace glintfx::platform

@@ -38,6 +38,7 @@
 # directory, same per-platform #if inside the file, same reasoning.
 
 target_sources(glintfx_library PRIVATE
+    window_input_link.cpp
     window_state.cpp
     window_desc_validation.cpp
     utf8_validation.cpp

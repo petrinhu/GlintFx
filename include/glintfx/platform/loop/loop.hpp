@@ -131,13 +131,8 @@ static_assert(std::is_standard_layout_v<gltfx_frame_tick>,
 static_assert(std::is_trivially_copyable_v<gltfx_frame_tick>,
               "gltfx_frame_tick is a value type, safe to copy across the ABI boundary");
 
-// Reserved for INPUT-EVENTS (W7, docs/plano-w6b-fatias-6-8.md sec. 10,
-// item 6) - only DECLARED here, never defined by this slice. See
-// gltfx_loop_callbacks::on_event below for the one thing this slice
-// DOES decide about it: the field exists in the frozen struct layout
-// today, but run() below refuses a caller that has already filled it
-// in (GODS_LAWS.md GL-35: a delivery guarantee this library has not
-// built yet is never promised by accepting the callback silently).
+// Only declared here. Include <glintfx/platform/input/input_event.hpp> to read the event that
+// gltfx_loop_callbacks::on_event below receives.
 struct gltfx_input_event;
 
 // LOOP-CALLBACK-THROW (TODO.md; docs/plano-loop-callbacks.md sec.
@@ -157,8 +152,7 @@ struct gltfx_input_event;
 // consumer's own line, before this library ever sees it.
 using gltfx_on_frame_fn = bool (*)(void *context, const gltfx_frame_tick &tick) noexcept;
 using gltfx_on_render_fn = void (*)(void *context, const gltfx_frame_tick &tick) noexcept;
-// Reserved for INPUT-EVENTS (W7) - see gltfx_loop_callbacks::on_event
-// below for the one thing this slice DOES decide about it today.
+// Runs once per event of the step - see gltfx_loop_callbacks::on_event below.
 using gltfx_on_event_fn = void (*)(void *context, const gltfx_input_event &event) noexcept;
 // LAYER 2 (optional ownership, LOOP-CONTEXT-OWNERSHIP - not yet honored by
 // this slice, see gltfx_loop_callbacks::destroy_context below).
@@ -203,7 +197,7 @@ struct gltfx_loop_callbacks {
     // a legal context (a consumer whose callbacks need none).
     void *context = nullptr;
 
-    // Runs once per tick, BEFORE on_render() below - returning `false`
+    // Runs once per tick, after on_event and BEFORE on_render() below - returning `false`
     // ends run() (P9). MUST be set: run() refuses `invalid_argument`
     // (rejected_value() == "on_frame") when this is empty, because a
     // loop with nothing to run each tick is not a loop a consumer
@@ -226,11 +220,18 @@ struct gltfx_loop_callbacks {
     // Draw in on_render every time; a clear is enough.
     gltfx_on_render_fn on_render = nullptr;
 
-    // RESERVED for INPUT-EVENTS (W7) - MUST be null in this version.
-    // run() refuses `invalid_argument` (rejected_value() == "on_event")
-    // when this is filled in, rather than accepting it and silently
-    // never calling it (GODS_LAWS.md GL-35's own delivery guarantee has
-    // not been built yet, so this library never pretends to honor one).
+    // Optional; nullptr means no call. Runs once per event of the step, in order, all of them
+    // before on_frame. Include <glintfx/platform/input/input_event.hpp> to read the event.
+    // Only the window this loop was opened with: the events of another window are in its own
+    // input().events(). These are the same events as window.input().events(): handle each one in
+    // one place only.
+    // The event is good during the call: copy what you keep. While this runs, window.input()
+    // already answers for the END of the step: what was true at this event is in the event itself.
+    // It returns nothing. To end run() because of an event, remember it and return false from
+    // on_frame. Do not call step() from here: it closes another step, and some events of the two
+    // would never reach on_event.
+    // Proved by: loop_engine_test (every event once, in order, before on_frame; a null on_event is
+    // never called).
     gltfx_on_event_fn on_event = nullptr;
 
     // ============================================================
@@ -327,15 +328,22 @@ struct loop_internal_access {
 //       refresh period; on a driver that refuses to honor vsync being
 //       turned OFF, present() waits for the compositor's own frame
 //       callback with no budget of this library's own, and a hidden
-//       window can hold it until it is shown again.
+//       window can hold it until it is shown again. One more, which
+//       that manifest does not count: on Windows, step() may not
+//       return while the user moves or resizes the window, or has the
+//       menu of the window open (Alt+Space), because the system runs a
+//       loop of its own inside the pump until the user is done.
 //
 //   P2. frame_index starts at 1 and grows by exactly 1 every step(),
 //       with no gap, independent of should_render.
 //
 //   P3. Order inside one step(): pump the system's own events, wait
 //       (only when hidden or a frame-rate cap says so), pump again,
-//       read the clock, return the tick. Order inside run(): step() ->
-//       (on_event, reserved) -> on_frame -> if should_render:
+//       read the clock, close the input step (of this window, and of
+//       every window of the same display with no open loop), return
+//       the tick. A step() that returns an error closes no input step.
+//       Order inside run(): step() -> on_event, once per event of this
+//       window's step, in order -> on_frame -> if should_render:
 //       on_render -> present().
 //
 //   P4. should_render is true whenever the last present() actually
@@ -378,13 +386,13 @@ struct loop_internal_access {
 //       on_frame returns false - ok() in both cases, and whatever
 //       error a failing step()/present() produced, unchanged, in every
 //       other case. Refuses (by name, invalid_argument): on_frame
-//       empty ("on_frame"), on_render empty ("on_render"), on_event
-//       filled in ("on_event"), destroy_context filled in with no
-//       context ("destroy_context"), and a run()/run(callbacks)/
+//       empty ("on_frame"), on_render empty ("on_render"),
+//       destroy_context filled in with no context
+//       ("destroy_context"), and a run()/run(callbacks)/
 //       set_callbacks() called from INSIDE this consumer's own
-//       on_frame/on_render ("running") - LOOP-CONTEXT-OWNERSHIP,
-//       D-LF-6d (gltfx_loop_callbacks::destroy_context's own header
-//       comment).
+//       on_event/on_frame/on_render ("running") -
+//       LOOP-CONTEXT-OWNERSHIP, D-LF-6d (gltfx_loop_callbacks::
+//       destroy_context's own header comment).
 //
 //   P9c. Every callback pointer's own TYPE requires `noexcept`
 //        (LOOP-CALLBACK-THROW, this header's own "WHAT THIS LAYER
@@ -393,9 +401,10 @@ struct loop_internal_access {
 //        that omits it does not compile as an assignment to any field
 //        of gltfx_loop_callbacks.
 //
-//   P10. display, window and context must outlive the loop - open()
-//        refuses (by name, invalid_argument) whichever of the three is
-//        not open. Presenting through the context directly
+//   P10. display, window and context must outlive the loop, including
+//        when it is destroyed - open() refuses (by name,
+//        invalid_argument) whichever of the three is not open.
+//        Presenting through the context directly
 //        (gltfx_gl_context::swap_buffers()) is still allowed; the loop
 //        simply never finds out.
 //
@@ -418,7 +427,6 @@ struct loop_internal_access {
 // ============================================================
 //
 //   - A frame rate in a NUMBER - only measured, printed cadence.
-//   - Input event delivery (reserved for INPUT-EVENTS, W7).
 //   - An automatic fixed step - core/fixed_step.hpp's own
 //     gltfx_fixed_step is opt-in, never called by this loop on a
 //     consumer's behalf (P6 above, and GODS_LAWS.md GL-02).
@@ -428,11 +436,13 @@ struct loop_internal_access {
 //     platforms; being merely covered by another window is not).
 //   - More than one thread - v1 is single-thread only, the same
 //     restriction gltfx_gl_context::make_current() already documents.
-//   - LOOP-CONTRATO-HEADER (d): a callback that blocks for seconds -
-//     the compositor can simply drop the connection outright, ending
-//     the loop with an error the very next step()/present() call
-//     surfaces. That is the platform's own rule, not something this
-//     library can prevent or paper over.
+//   - LOOP-CONTRATO-HEADER (d): a callback that takes long and reads
+//     nothing meanwhile. On Linux
+//     the compositor can simply drop the connection outright,
+//     and step() and run() fail soon after. That is the
+//     platform's own rule, and this library does not prevent it. To
+//     load a level, go on calling gltfx_display::pump_events() (WHILE
+//     YOU LOAD, platform/window/display.hpp).
 class gltfx_loop {
   public:
     // Opens a loop over an already-open display, window and context -
@@ -464,8 +474,9 @@ class gltfx_loop {
 
     // One tick: pumps the system, waits when appropriate, and returns
     // the tick that describes it - see this class's own P2/P3/P4/P5
-    // above. Never calls on_frame/on_render/present() itself - those
-    // are run()'s own job, below; a consumer calling step() directly
+    // above. Never calls on_event/on_frame/on_render/present() itself -
+    // those are run()'s own job, below; a consumer calling step()
+    // directly finds the input of the step in gltfx_window::input(),
     // reads gltfx_frame_tick::should_render itself and decides whether
     // to draw and call present() below.
     [[nodiscard]] GLINTFX_API gltfx_rslt<gltfx_frame_tick> step() noexcept;
@@ -480,18 +491,19 @@ class gltfx_loop {
     // A frame with nothing drawn: platform/gl/context.hpp, item 2.
     [[nodiscard]] GLINTFX_API gltfx_rslt<gltfx_present_outcome> present() noexcept;
 
-    // Sugar over step()/on_frame/on_render/present() - see this class's
-    // own P3/P9/P11 above for the exact order and the exact refusal
+    // Sugar over step()/on_event/on_frame/on_render/present() - see this
+    // class's own P3/P9/P11 above for the exact order and the exact refusal
     // rules. BY VALUE (five trivial pointers, cheap to copy, and "by
     // value" is what tells a reader that ownership of `context` may be
     // changing hands, docs/plano-loop-callbacks.md sec. 3.1).
     //
     // LOOP-CONTRATO-HEADER (a): the tick that received the close
     // request is still delivered in full before run() returns -
-    // on_frame runs, and on_render/present() run too if should_render
-    // was true, and only THEN does run() return ok(). A consumer that
-    // watches for the close request inside its own on_frame never sees
-    // a tick cut short because the window is about to close.
+    // on_event runs for every event of the step, on_frame runs, and
+    // on_render/present() run too if should_render was true, and only
+    // THEN does run() return ok(). A consumer that watches for the
+    // close request inside its own on_frame never sees a tick cut short
+    // because the window is about to close.
     //
     // Callbacks handed to run(callbacks) live for that call only:
     // destroyed on every return path, refusal included. What this does
@@ -506,8 +518,8 @@ class gltfx_loop {
     // sec. 3.2, D-091011): stores `callbacks` for THIS loop, replacing
     // whatever was stored before - validated the SAME way run(callbacks)
     // above validates its own argument (loop_callbacks_validation.hpp).
-    // Refused by name ("running") when called from inside this
-    // consumer's own on_frame/on_render (P9) - a re-entrant call here
+    // Refused by name ("running") when called from INSIDE this
+    // consumer's own on_event/on_frame/on_render (P9) - a re-entrant call here
     // would otherwise destroy the very context the outer run() call is
     // still using.
     //

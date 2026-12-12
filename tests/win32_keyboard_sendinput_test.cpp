@@ -17,11 +17,11 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/input/input_slot.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/display_adapter.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/window_adapter.hpp"
 #include "platform/win32/window_input.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // win32_keyboard_sendinput_test.cpp - WIN-INPUT, the keyboard path driven by real SendInput.
 // Only the Windows CI runs it (RUN_SERIAL): focus, keyboard and mouse are one thing on the

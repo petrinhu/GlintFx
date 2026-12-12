@@ -13,6 +13,7 @@
 #include "platform/loop/loop_context_view.hpp"
 #include "platform/loop/loop_engine.hpp"
 #include "platform/loop/loop_impl.hpp"
+#include "platform/loop/loop_input_view.hpp"
 #include "platform/loop/owned_loop_context.hpp"
 #include "platform/loop/steady_loop_clock.hpp"
 #include "platform/loop/store_loop_callbacks.hpp"
@@ -83,16 +84,21 @@ namespace {
 // manage beyond the call itself); `display`/`window` are referenced
 // straight out of `impl` for the duration of the call, the same
 // pointers open() already borrowed.
+// The input view is the window's own step: its roster, its member in that roster, and the step
+// whose events the loop reads (input_impl.step, window_impl.input_view).
 struct bound_ports {
-    explicit bound_ports(loop_impl &impl) noexcept : context{*impl.context} {}
+    explicit bound_ports(loop_impl &impl) noexcept
+        : context{*impl.context},
+          input{impl.display->roster, impl.window->member, *impl.window->input_view.step} {}
 
     platform::loop_context_view context;
     platform::steady_loop_clock clock;
+    platform::loop_input_view input;
 };
 
-using loop_ports_t =
-    platform::loop_ports<platform::selected_display_adapter, platform::window_state,
-                         platform::loop_context_view, platform::steady_loop_clock>;
+using loop_ports_t = platform::loop_ports<platform::selected_display_adapter,
+                                          platform::window_state, platform::loop_context_view,
+                                          platform::steady_loop_clock, platform::loop_input_view>;
 
 [[nodiscard]] loop_ports_t make_loop_ports(const loop_impl &impl, bound_ports &bound) noexcept {
     return loop_ports_t{
@@ -100,6 +106,7 @@ using loop_ports_t =
         .window = impl.window->adapter.state(),
         .context = bound.context,
         .clock = bound.clock,
+        .input = bound.input,
     };
 }
 
@@ -135,6 +142,8 @@ gltfx_rslt<gltfx_loop> gltfx_loop::open(gltfx_display &display, gltfx_window &wi
     loop_impl *impl = allocated.value();
     impl->display = display_internal_access::get(display);
     impl->window = window_internal_access::get(window);
+    // The window's input step is closed by this loop's own steps for as long as the loop lives.
+    impl->open_loop.mark(impl->window->member);
     impl->context = gl_context_internal_access::get(context);
     // LOOP-FIRST-TICK-ELAPSED (13/09/2026): no longer stamps
     // impl->book.previous_now here - compute_frame_tick() (frame_tick_

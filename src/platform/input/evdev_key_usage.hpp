@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-#include "platform/input/physical_key.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/evdev_key_usage.hpp - atom 2 of INPUT-SEQUENCE-CORE: the Linux key code
 // (input-event-codes.h) to the place of the key. unknown for a code the table does not list.

@@ -12,12 +12,12 @@
 #include <windows.h>
 
 #include "platform/input/input_step.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/key_message.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/keys_down_before_focus.hpp"
 #include "platform/win32/missed_key_release.hpp"
 #include "platform/win32/window_message.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/win32/window_keyboard.hpp - WIN-INPUT atom 7. Joins the key reader (atom 4), the
 // focus-down rule (atom 5) and the missed release (atom 6), and gives the facts to the input step.

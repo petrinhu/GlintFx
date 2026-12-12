@@ -29,8 +29,10 @@
 using glintfx::gltfx_adopt_loop_callbacks;
 using glintfx::gltfx_bind_loop_callbacks;
 using glintfx::gltfx_frame_tick;
+using glintfx::gltfx_input_event;
 using glintfx::gltfx_loop_callbacks;
 using glintfx::gltfx_on_frame_fn;
+using glintfx::gltfx_physical_key;
 using glintfx::detail::gltfx_loop_bindable;
 using glintfx::detail::gltfx_loop_frame_thunk;
 using glintfx::detail::gltfx_loop_render_thunk;
@@ -73,6 +75,19 @@ struct app {
     // may throw) compiled clean and passed the whole 179-case suite.
     // Never called, same reasoning as throwing_frame.
     [[maybe_unused]] void throwing_render(const gltfx_frame_tick &) {}
+
+    // The input method (loop_bind.hpp, gltfx_loop_event_bindable): a void, noexcept method is
+    // the good case; a candidate missing noexcept and one that returns a value are the two
+    // refusals, both checked below through unevaluated expressions, never called.
+    int event_calls = 0;
+    gltfx_physical_key last_key = gltfx_physical_key::unknown;
+
+    void on_event(const gltfx_input_event &event) noexcept {
+        ++event_calls;
+        last_key = event.physical_key;
+    }
+    [[maybe_unused]] void throwing_event(const gltfx_input_event &) {}
+    [[maybe_unused]] bool valued_event(const gltfx_input_event &) noexcept { return true; }
 };
 
 // destroy_flag_app - the SEPARATE fixture "adopt entrega posse de
@@ -115,6 +130,23 @@ concept binds_lvalue = requires(T &object) {
     { gltfx_bind_loop_callbacks<&app::frame, &app::render>(object) };
 };
 
+// The three-method form, by the same three-way split: with a good on_event it binds, and with a
+// candidate missing noexcept, or returning a value, it does not compile at all.
+template <class T>
+concept binds_with_event = requires(T &object) {
+    { gltfx_bind_loop_callbacks<&app::frame, &app::render, &app::on_event>(object) };
+};
+
+template <class T>
+concept binds_with_throwing_event = requires(T &object) {
+    { gltfx_bind_loop_callbacks<&app::frame, &app::render, &app::throwing_event>(object) };
+};
+
+template <class T>
+concept binds_with_valued_event = requires(T &object) {
+    { gltfx_bind_loop_callbacks<&app::frame, &app::render, &app::valued_event>(object) };
+};
+
 } // namespace
 
 static_assert(!binds_temporary<app>,
@@ -123,6 +155,16 @@ static_assert(!binds_temporary<app>,
               "exists only for the diagnostic message, see that overload's own comment");
 static_assert(!binds_rvalue<app>, "std::move(named_app) must be refused the same way (F15)");
 static_assert(binds_lvalue<app>, "an ordinary lvalue app must still bind");
+
+// --- the input method: a void, noexcept on_event binds; a missing noexcept, or a return value,
+// is refused in compilation (loop_bind.hpp, gltfx_loop_event_bindable) ---
+static_assert(glintfx::detail::gltfx_loop_event_bindable<&app::on_event, app>,
+              "a void noexcept on_event method must bind");
+static_assert(!binds_with_throwing_event<app>,
+              "an on_event missing noexcept must be refused in compilation");
+static_assert(!binds_with_valued_event<app>,
+              "an on_event that returns a value must be refused: run() would ignore it in silence");
+static_assert(binds_with_event<app>, "the three-method form must bind a good on_event");
 
 // --- property "aceita lambda sem estado, sem camada" (row 2, F18) - a
 // stateless noexcept lambda converts DIRECTLY to gltfx_on_frame_fn,
@@ -267,20 +309,39 @@ GLINTFX_TEST(adopt_hands_ownership_through_the_typed_delete_thunk) {
     GLINTFX_CHECK(destroy_flag_app::destroyed);
 }
 
+GLINTFX_TEST(the_event_method_is_called_on_the_bound_object) {
+    app local_app{};
+    const gltfx_loop_callbacks cb =
+        gltfx_bind_loop_callbacks<&app::frame, &app::render, &app::on_event>(local_app);
+    GLINTFX_CHECK(cb.on_event != nullptr);
+
+    gltfx_input_event event{};
+    event.physical_key = gltfx_physical_key::letter_a;
+    cb.on_event(cb.context, event);
+    GLINTFX_CHECK_EQ(local_app.event_calls, 1);
+    GLINTFX_CHECK(local_app.last_key == gltfx_physical_key::letter_a);
+
+    // The two-method form is unchanged: its on_event stays null, so nothing is called.
+    const gltfx_loop_callbacks two =
+        gltfx_bind_loop_callbacks<&app::frame, &app::render>(local_app);
+    GLINTFX_CHECK(two.on_event == nullptr);
+}
+
 GLINTFX_TEST(loop_callback_bind_table_is_enumerated_in_full) {
-    // Fourteen static_assert(s) above are what actually proves the
+    // Eighteen static_assert(s) above are what actually proves the
     // compile-time half of the plan's own sec. 3.3 table (this file's
-    // own top comment) - this case only counts them plus the four
+    // own top comment) - this case only counts them plus the five
     // runtime cases, so an empty or gutted translation unit could
     // never pass silently (GODS_LAWS.md GL-40).
     constexpr int static_asserts_checked =
         3    /* refusal: temporary, rvalue, lvalue */
         + 1  /* stateless lambda needs no camada 3 */
         + 4  /* gltfx_loop_bindable: method, const, throwing frame, throwing render */
+        + 4  /* input method: bindable, throwing refused, valued refused, three-method binds */
         + 5  /* constexpr k: context/on_frame/on_render/on_event/destroy_context */
         + 1; /* five-pointer layout */
     constexpr int runtime_cases_checked =
-        4; /* bind alloc, adopt alloc, thunk dispatch, adopt destroy */
+        5; /* bind alloc, adopt alloc, thunk dispatch, adopt destroy, on_event dispatch */
     std::println("loop_callback_bind_table_is_enumerated_in_full: {} static_assert(s) + {} "
                  "runtime GLINTFX_TEST case(s) checked",
                  static_asserts_checked, runtime_cases_checked);

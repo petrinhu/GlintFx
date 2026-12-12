@@ -71,10 +71,21 @@ default_cursor::~default_cursor() { close(); }
 
 void default_cursor::open(wayland_display_adapter &display, wl_compositor *compositor) noexcept {
     release_arrow(); // a second open replaces the arrow; the old one is not leaked
+    m_arrow_tried = false;
+    m_display = &display;
+    m_compositor = compositor;
     (void)m_shape.open(display);
-    if (compositor != nullptr) {
-        (void)make_arrow(display, compositor);
+}
+
+bool default_cursor::ensure_arrow() noexcept {
+    if (m_surface != nullptr) {
+        return true;
     }
+    if (m_arrow_tried || m_display == nullptr || m_compositor == nullptr) {
+        return false;
+    }
+    m_arrow_tried = true;
+    return make_arrow(*m_display, m_compositor);
 }
 
 bool default_cursor::make_arrow(wayland_display_adapter &display,
@@ -120,9 +131,10 @@ void default_cursor::show(wl_pointer *pointer, std::uint32_t serial) noexcept {
     if (m_shape.show_default(pointer, serial)) {
         return;
     }
-    if (m_surface != nullptr) {
-        wl_pointer_set_cursor(pointer, serial, m_surface, k_hotspot, k_hotspot);
+    if (!ensure_arrow()) {
+        return;
     }
+    wl_pointer_set_cursor(pointer, serial, m_surface, k_hotspot, k_hotspot);
 }
 
 void default_cursor::forget_pointer() noexcept { m_shape.forget_pointer(); }
@@ -150,6 +162,9 @@ void default_cursor::release_arrow() noexcept {
 void default_cursor::close() noexcept {
     release_arrow();
     m_shape.close();
+    m_display = nullptr;
+    m_compositor = nullptr;
+    m_arrow_tried = false;
 }
 
 } // namespace glintfx::platform

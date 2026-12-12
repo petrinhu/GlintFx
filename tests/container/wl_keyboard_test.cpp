@@ -30,7 +30,6 @@
 #include "fake_input_injector.hpp"
 #include "platform/input/input_fact.hpp"
 #include "platform/input/input_step.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/input/seat_capabilities.hpp"
 #include "platform/wayland/display_adapter.hpp"
 #include "platform/wayland/seat_adapter.hpp"
@@ -41,6 +40,7 @@
 #include "platform/window/window_state.hpp"
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
+#include <glintfx/platform/input/physical_key.hpp>
 
 namespace {
 

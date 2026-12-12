@@ -407,3 +407,6 @@ wayland_keyboard_router_test|window_keyboard_test
 wayland_window_input_test|window_keyboard_test
 wayland_pointer_router_test|window_mouse_test
 wl_pointer_test|window_mouse_test
+
+# INPUT-EVENTS: ligar a entrada à janela e desligar, e a contagem de botões respondida por essa camada.
+wayland_window_input_attachment_test|win32_window_input_attachment_test

@@ -105,7 +105,12 @@ ASSERT_MESSAGE = "no longer carries its mark"
 THUNK_NAME_BY_CASE = {
     "frame": "gltfx_loop_frame_thunk",
     "render": "gltfx_loop_render_thunk",
+    "event": "gltfx_loop_event_thunk",
 }
+# The control of the `event` case: the same fixture and the same bind, WITHOUT the forbidden
+# destruction. It must return normally, so a green `event` run cannot be the fixture aborting
+# for some other reason. Debug only; Release already covers the no-message side for every case.
+EVENT_LIVE_CONTROL_CASE = "event-live"
 FIXTURE_CASES = tuple(THUNK_NAME_BY_CASE)
 
 # check_rslt_precondition.py's own CRT_DIALOG_SUPPRESSION_HEADER/MARKER
@@ -416,6 +421,40 @@ def assert_release_case_shows_no_debug_message_and_exits_clean(binary, case_arg,
     )
 
 
+def assert_debug_live_control_exits_clean(binary, runtimedir, compiler_id):
+    status, output = run_capture(binary, EVENT_LIVE_CONTROL_CASE, runtimedir, compiler_id)
+    print(
+        f"check_loop_mark_precondition.py: debug/{EVENT_LIVE_CONTROL_CASE} exited with status "
+        f"{status}, output:"
+    )
+    print(output)
+
+    if status is None:
+        fail(
+            f"debug/{EVENT_LIVE_CONTROL_CASE} did not stop within {FIXTURE_TIMEOUT_SECONDS}s - "
+            "see output above"
+        )
+    if status != 0:
+        fail(
+            f"debug/{EVENT_LIVE_CONTROL_CASE} exited {status}, expected 0 - the live object's "
+            "on_event call must return normally; the control proves the abort in the event case "
+            "comes from the dead object and not from the call itself"
+        )
+    if ASSERT_MESSAGE in output:
+        fail(
+            f"debug/{EVENT_LIVE_CONTROL_CASE} printed the mark message on a LIVE object - the "
+            "guard fires without a dead object"
+        )
+    if "UNEXPECTED" in output:
+        fail(f"debug/{EVENT_LIVE_CONTROL_CASE} printed an UNEXPECTED marker - see output above")
+    assert_crt_dialog_suppression_applied(output, f"debug/{EVENT_LIVE_CONTROL_CASE}", compiler_id)
+
+    print(
+        f"check_loop_mark_precondition.py: debug/{EVENT_LIVE_CONTROL_CASE} OK (live object, the "
+        "same call returns normally)"
+    )
+
+
 def main():
     (
         includedir,
@@ -477,11 +516,12 @@ def main():
             assert_release_case_shows_no_debug_message_and_exits_clean(
                 release_bin, case_arg, runtimedir, compiler_id
             )
+        assert_debug_live_control_exits_clean(debug_bin, runtimedir, compiler_id)
 
     print(
         "ok: gltfx_loop_context_mark's debug-only liveness guard stops deterministically with "
-        "a message in Debug, and costs nothing (no message, clean exit) in Release, for BOTH "
-        f"the frame and the render thunk, on this platform's compiler ({compiler_id})."
+        "a message in Debug, and costs nothing (no message, clean exit) in Release, for "
+        f"the frame, render and event thunks, on this platform's compiler ({compiler_id})."
     )
 
 

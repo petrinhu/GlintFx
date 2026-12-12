@@ -92,6 +92,8 @@ EXAMPLES = {
                               FIXTURES_DIR / "textures_probes.txt", 89),
     "sprite_shadows": example_facts("GlintFx example: sprite shadows", "sprite_shadows: first frame presented",
                                     FIXTURES_DIR / "sprite_shadows_probes.txt", 17),
+    "walk": example_facts("GlintFx example: walk", "walk: first frame presented",
+                          FIXTURES_DIR / "walk_probes.txt", 2),
 }
 MOTIVO_BY_STATUS = {"ran": "PRONTA", "failed": "FALHA_DE_EXEMPLO_OU_FERRAMENTA", "incoherent": "INCOERENTE",
                     "unknown": "CODIGO_DESCONHECIDO"}

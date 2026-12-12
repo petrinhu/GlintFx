@@ -6,10 +6,10 @@
 #include <memory>
 #include <span>
 
-#include "platform/input/input_event.hpp"
-#include "platform/input/physical_key.hpp"
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/vec2.hpp>
+#include <glintfx/platform/input/input_event.hpp>
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/input_event_sequence.hpp - atom 9 of INPUT-SEQUENCE-CORE (promises I1, I2, I10).
 // Two lists per window: the open one takes events as they arrive, and close_step() swaps it with

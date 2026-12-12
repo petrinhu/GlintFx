@@ -31,7 +31,7 @@ explain.
 |---|---|
 | `gltfx_loop::open(display, window, context)` | Opens a loop over an already-open display, window and graphics context. `window` must have been opened from `display`, and `context` from `window`, the same chain those two `open()` calls already require one level up. Returns the open loop or a `gltfx_err` naming which of the three (`"display"`, `"window"`) was not open. |
 | `loop.is_open()` | Whether the loop is currently open. |
-| *(destructor)* | Closes automatically when a `gltfx_loop` goes out of scope. Never closes the display, window or context themselves - a loop never owns them, and all three must outlive it. |
+| *(destructor)* | Closes automatically when a `gltfx_loop` goes out of scope. Never closes the display, window or context themselves - a loop never owns them, and all three must outlive it, including at the moment it is destroyed. Declare them before the loop, as the example below does, and C++ destroys them in the right order. Giving the window variable another window destroys the old one at once, so destroy its loop first. |
 
 ## One tick: `gltfx_frame_tick`
 
@@ -56,9 +56,9 @@ R10 for the full reasoning and what it does and does not protect you from):
 | Field | Effect |
 |---|---|
 | `context` | An opaque pointer you own; handed back byte-identical to every callback below, never read or touched by glintfx itself. `nullptr` is legal if your callbacks need no state. |
-| `on_frame` | Runs once per tick, before `on_render`. Return `false` to end the loop cleanly. **Required** - `run()` refuses a call with this empty. |
+| `on_frame` | Runs once per tick, after every `on_event` and before `on_render`. Return `false` to end the loop cleanly. **Required** - `run()` refuses a call with this empty. |
 | `on_render` | Runs once per tick, only when `should_render` is `true`, right before presenting. **Required** - `run()` refuses a call with this empty. |
-| `on_event` | Reserved for keyboard/mouse/gamepad input delivery, not built yet (see "What this page does not cover" below). **Must stay `nullptr` today** - `run()` refuses a call that fills this in, rather than accepting it and silently never calling it. |
+| `on_event` | Optional: `nullptr` means no call. Runs once for each event of the keyboard and the mouse of this loop's window, in order, all of them before `on_frame`. They are the same events as `window.input().events()`, so handle each one in one place only. Include [`input_event.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/platform/input/input_event.hpp) to read the event; [API Reference: Input](API-Input) says what each one holds. |
 | `destroy_context` | `nullptr` means `context` is **borrowed**: you keep owning it, and must keep it alive for as long as the loop can still call through it (see the table below for exactly how long that is). A non-null function means ownership is **handed to the loop**: it destroys `context` through that function, exactly once, once it is done with it. |
 
 **Two different lifetimes for a handed-over `context`, chosen by which call
@@ -76,10 +76,10 @@ instant the call is made, whether or not it succeeds.
 
 | Name | Effect |
 |---|---|
-| `loop.run(callbacks)` | Runs `callbacks` until the system asks to close the window, or `on_frame` returns `false`. Order each tick: `step()`, then `on_frame`, then, only if `should_render`, `on_render` followed by presenting. The tick that received the close request is still delivered in full before `run()` returns. Refuses (by name, `invalid_argument`) an empty `on_frame` (`"on_frame"`), an empty `on_render` (`"on_render"`), a filled-in `on_event` (`"on_event"`), a `destroy_context` set with no `context` (`"destroy_context"`), and a call made from **inside** your own `on_frame`/`on_render` (`"running"`). |
-| `loop.set_callbacks(callbacks)` | Stores `callbacks` for this loop, replacing whatever was stored before, validated the same way `run(callbacks)` validates its own argument. Refused (`"running"`) if called from inside your own `on_frame`/`on_render`. |
+| `loop.run(callbacks)` | Runs `callbacks` until the system asks to close the window, or `on_frame` returns `false`. Order each tick: `step()`, then `on_event` once per event of the step, then `on_frame`, then, only if `should_render`, `on_render` followed by presenting. The tick that received the close request is still delivered in full before `run()` returns. Refuses (by name, `invalid_argument`) an empty `on_frame` (`"on_frame"`), an empty `on_render` (`"on_render"`), a `destroy_context` set with no `context` (`"destroy_context"`), and a call made from **inside** your own `on_event`/`on_frame`/`on_render` (`"running"`). |
+| `loop.set_callbacks(callbacks)` | Stores `callbacks` for this loop, replacing whatever was stored before, validated the same way `run(callbacks)` validates its own argument. Refused (`"running"`) if called from inside your own `on_event`/`on_frame`/`on_render`. |
 | `loop.run()` | Runs whatever `set_callbacks()` last stored. Refused (`"callbacks"`) if nothing was ever stored. Otherwise identical to `run(callbacks)` above. |
-| `loop.step()` | One tick: pumps the system's events, waits only when the window is hidden or a frame-rate cap says to, pumps again, reads the clock, returns the `gltfx_frame_tick`. Never calls `on_frame`/`on_render`/present itself - that is what `run()` is for. |
+| `loop.step()` | One tick: pumps the system's events, waits only when the window is hidden or a frame-rate cap says to, pumps again, reads the clock, renews `window.input()`, returns the `gltfx_frame_tick`. Never calls `on_event`/`on_frame`/`on_render`/present itself - that is what `run()` is for. On Windows, it may not return while the user moves or resizes the window, or has the menu of the window open (Alt+Space). |
 | `loop.present()` | Presents the current frame **through this loop** - the only way to present that feeds the next tick's own `last_present`/`should_render`. Calling the graphics context's `swap_buffers()` directly instead still works (see [API Reference: Graphics Context](API-Graphics-Context)), but the loop never learns about it. |
 
 ## Frame-rate cap
@@ -95,9 +95,13 @@ wins.
 
 ## What this page does not cover, stated so it is not assumed
 
-- **No keyboard, mouse or gamepad input.** `on_event` above exists in the
-  struct's layout already, but `run()` refuses it if you fill it in - glintfx
-  does not yet promise to ever call it.
+- **No gamepad and no typed text.** `on_event` brings the keyboard and the
+  mouse, and nothing else yet. [API Reference: Input](API-Input) lists what is
+  missing there.
+- **On Windows, your program can stand still while the user moves the window.**
+  The system runs a loop of its own until the user is done moving it, resizing
+  it or looking at its menu, and `step()` may not return before that, so
+  `run()` waits too.
 - **No automatic fixed-step simulation.** `elapsed` above is fine for
   animation or logic with no physics; anything that needs a fixed step runs
   through [`core/fixed_step.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/fixed_step.hpp)'s
@@ -114,7 +118,9 @@ context, on both Linux (inside an isolated container, against a real
 compositor) and Windows - as of 2026-09-15, in [CI run `34975391524`](https://github.com/petrinhu/GlintFx/actions/runs/34975391524),
 over commit `14427bc`, which the `v0.4.0.0` tag marks; all jobs green including
 every Windows job and the Linux/Windows parity job. That run predates the
-Linux frame fix of release `v0.6.1.0`.
+Linux frame fix of release `v0.6.1.0`, and it predates the input too: what is
+checked about `on_event` is on the [Input](API-Input) page, in the section with
+the same name as this one.
 
 **Proven live on both systems as of 2026-09-15, before the `v0.6.1.0` fix:** ticks arrive in an unbroken sequence
 starting at 1; the very first tick reports zero elapsed time; a minimized
@@ -131,8 +137,10 @@ container uses never restores a minimized window at all, so recovery stays
 structurally undemonstrated there - a limit of what that test environment
 can provoke, not a gap left unaddressed.
 
-**Still undemonstrated on either system:** occlusion by another window, and
-focus loss - nothing in this project's test setup provokes either today.
+**Still undemonstrated on either system:** occlusion by another window, which
+nothing in this project's test setup provokes today, and whether the loop goes
+on drawing after another window takes the keyboard: the input tests do take it,
+and check only the input.
 The full, row-by-row account of every promise above, including exactly
 which test proves each one and any caveat attached to it, is
 [`docs/gl-loop-portability-matrix.md`](https://github.com/petrinhu/GlintFx/blob/main/docs/gl-loop-portability-matrix.md) -
@@ -236,6 +244,8 @@ int main() {
   this page's "Frame-rate cap" section refers to.
 - [API Reference: Window and Display](API-Window-and-Display) - opening the
   display and window a loop is built on top of.
+- [API Reference: Input](API-Input) - the keyboard and the mouse, which each
+  `step()` renews and `on_event` hands you one event at a time.
 - [Getting Started](Getting-Started) - the full build-from-source
   walkthrough, extended to a program that opens a window, runs a loop and
   draws something.

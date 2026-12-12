@@ -899,18 +899,28 @@ tidy_sobre_files_em() {
 
     echo "clang-tidy: encontrados=${#FILES[@]} no_banco=${#IN_BANK[@]} analisados=${#IN_BANK[@]} fora_do_banco=${#OUT_BANK[@]}"
 
+    # Entrega ao lint Windows (LINT-WIN-UNIVERSO): TODO arquivo fora do banco
+    # Linux, em qualquer modo, menos os de src/, que o Windows ja analisa pelo
+    # proprio universo (contar duas vezes seria ruido). O Windows reprova se
+    # algum arquivo entregue nao estiver no banco dele, com o nome do arquivo.
+    entregues=()
+    for f in "${OUT_BANK[@]}"; do
+        case "$f" in
+            src/*) ;;
+            *) entregues+=("$f") ;;
+        esac
+    done
+
     if [ "$gate_rc" -eq 3 ]; then
-        # Todos os arquivos estao fora do banco Linux: a analise e do lint
-        # do Windows. O Windows reprova se algum arquivo entregue nao
-        # estiver no banco dele, com o nome do arquivo (ci.yml, windows-lint).
-        publica_lista_fora_do_banco "${OUT_BANK[@]}"
-        lista_virgulas="$(printf '%s, ' "${OUT_BANK[@]}")"
-        echo "clang-tidy: ${#OUT_BANK[@]} arquivo(s) fora do banco Linux, entregues ao lint do Windows: ${lista_virgulas%, }"
+        # Todos os arquivos estao fora do banco Linux: passa declarando a entrega.
+        publica_lista_fora_do_banco "${entregues[@]}"
+        lista_virgulas="$(printf '%s, ' "${entregues[@]}")"
+        echo "clang-tidy: ${#entregues[@]} arquivo(s) fora do banco Linux, entregues ao lint do Windows: ${lista_virgulas%, }"
         return 0
     fi
 
-    # Pelo menos um arquivo no banco: nada muda, e a lista entregue fica vazia.
-    publica_lista_fora_do_banco
+    # Pelo menos um arquivo no banco: roda o que esta no banco e entrega os de fora.
+    publica_lista_fora_do_banco "${entregues[@]}"
     if [ "${#OUT_BANK[@]}" -gt 0 ]; then
         printf 'clang-tidy: fora do banco de compilacao deste container/ambiente (nunca analisado aqui): %s\n' \
             "${OUT_BANK[@]}"
@@ -2068,7 +2078,7 @@ run_selftest_tidy_gate_control() {
     gate_rc=0
     gate_out="$(
         PRECI_LISTA_FORA_DO_BANCO="$gate_lista"
-        FILES=("$gate_unit" "$gate_fora")
+        FILES=("$gate_unit" "$gate_fora" "src/fora_src.cpp")
         run_tidy_batch() { echo "SENTINELA: clang-tidy rodou"; }
         tidy_sobre_files_em "$gate_dir" 2>&1
     )" || gate_rc=$?
@@ -2079,8 +2089,14 @@ run_selftest_tidy_gate_control() {
         *"SENTINELA"*) ;;
         *) rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto nao chamou o lote de clang-tidy" ;;
     esac
-    if [ -s "$gate_lista" ]; then
-        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto publicou lista nao vazia"
+    if ! grep -qxF "$gate_fora" "$gate_lista"; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto nao entregou o arquivo fora do banco"
+    fi
+    if grep -qxF "$gate_unit" "$gate_lista"; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto entregou arquivo que estava no banco"
+    fi
+    if grep -q '^src/' "$gate_lista"; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto entregou arquivo de src/ (o Windows ja o analisa)"
     fi
 
     rm -rf "$gate_dir"

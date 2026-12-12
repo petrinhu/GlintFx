@@ -4311,12 +4311,25 @@ jobs:
         env:
           MODO_LINT: ${{ needs.mudancas.outputs.modo }}
         run: |
-          $arquivos = @(git ls-files -- 'src/*.cpp' 'tests/*.cpp' ':!:tests/preci_fixtures/*')
+          $arquivos = @(git ls-files -- 'src/*.cpp')
           if ($arquivos.Count -eq 0) {
             Write-Error "Nenhum .cpp rastreado em src/ - varredura RECUSADA (GODS_LAWS.md GL-40, piso de varredura nao-vazia)."
             exit 1
           }
-          Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/ e tests/."
+          Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/."
+
+          # LINT-WIN-UNIVERSO (12/12/2026, decisao do CTO): o universo do lint Windows e
+          # src/*.cpp MAIS SO os arquivos que o job lint (Fedora) entregou pelo artefato,
+          # isto e, os que o Linux nao analisa. Nunca tests/ inteiro. Sem o artefato,
+          # reprova; nunca presume lista vazia.
+          $listaEntregue = Join-Path $env:RUNNER_TEMP 'lint-linux\lint-fora-do-banco-linux.txt'
+          if (-not (Test-Path -LiteralPath $listaEntregue)) {
+            Write-Error "FALHOU: artefato lint-fora-do-banco-linux ausente em $listaEntregue - o job lint (Fedora) nao publicou a lista; o lint Windows nao sabe o que lhe cabe (GL-40)"
+            exit 1
+          }
+          $entregueLinux = @(Get-Content -LiteralPath $listaEntregue | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+          $universo = @(@($arquivos) + @($entregueLinux) | Select-Object -Unique)
+          Write-Host "lint Windows: universo = $($arquivos.Count) de src/ + $($entregueLinux.Count) entregue(s) pelo lint Linux = $($universo.Count)"
 
           # CONSERTO (GODS_LAWS.md L-17/L-36/GL-40, 18/09/2026, PR#10): a
           # regua antiga comparava so o NOME-FOLHA contra o texto CRU do
@@ -4380,7 +4393,7 @@ jobs:
 
           $noBanco = @()
           $foraDoBanco = @()
-          foreach ($arquivo in $arquivos) {
+          foreach ($arquivo in $universo) {
             $arquivoNorm = $arquivo.ToLowerInvariant()
             $casou = @($dbCaminhos | Where-Object { $_ -eq $arquivoNorm -or $_.EndsWith("/$arquivoNorm") })
             if ($casou.Count -gt 0) {
@@ -4487,17 +4500,9 @@ jobs:
           # forma thread-safe por construcao).
           $buildLintPath = (Resolve-Path "build-lint").Path
 
-          # LINT-WIN-UNIVERSO (12/12/2026): o universo inclui tests/*.cpp. O job Linux
-          # entrega, pelo artefato, os arquivos que nao analisa (tools/preci.sh,
-          # estagio clang-tidy). CADA um TEM de estar no banco Windows, senao reprova
-          # com o nome: arquivo entregue sem analise em lugar nenhum e falha de GL-40.
-          # Sem o artefato, reprova; nunca presume lista vazia.
-          $listaEntregue = Join-Path $env:RUNNER_TEMP 'lint-linux\lint-fora-do-banco-linux.txt'
-          if (-not (Test-Path -LiteralPath $listaEntregue)) {
-            Write-Error "FALHOU: artefato lint-fora-do-banco-linux ausente em $listaEntregue - o job lint (Fedora) nao publicou a lista; o lint Windows nao sabe o que lhe cabe (GL-40)"
-            exit 1
-          }
-          $entregueLinux = @(Get-Content -LiteralPath $listaEntregue | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+          # LINT-WIN-UNIVERSO: cada arquivo entregue TEM de estar no banco Windows,
+          # senao reprova com o nome: arquivo entregue sem analise em lugar nenhum e
+          # falha de GL-40 (a lista ja foi lida acima, no universo).
           $entregueSemBanco = @($entregueLinux | Where-Object { $noBanco -notcontains $_ })
           if ($entregueSemBanco.Count -gt 0) {
             Write-Error "FALHOU: arquivo(s) entregue(s) pelo lint Linux que NAO estao no banco Windows: $($entregueSemBanco -join ', ') - nenhum dos dois lados os analisa (GL-40)"
@@ -4505,10 +4510,11 @@ jobs:
           }
           Write-Host "entregues pelo lint Linux: $($entregueLinux.Count); todos estao no banco Windows"
 
-          # Piso do banco: o configure Windows precisa ter entradas de tests/
-          # (GLINTFX_BUILD_TESTS vem ligado no top-level, cmake/GlintfxOptions.cmake).
+          # Piso do banco: quando o Linux entregou arquivos, o configure Windows precisa
+          # ter entradas de tests/ (GLINTFX_BUILD_TESTS vem ligado no top-level,
+          # cmake/GlintfxOptions.cmake). Sem entrega, o piso nao se aplica.
           $dbTests = @($dbCaminhos | Where-Object { $_ -match '/tests/' }).Count
-          if ($dbTests -eq 0) {
+          if ($entregueLinux.Count -gt 0 -and $dbTests -eq 0) {
             Write-Error "FALHOU: compile_commands.json do Windows sem nenhuma entrada de tests/ - o configure nao entrou com os testes; o universo de tests/ ficaria sem analise (GL-40)"
             exit 1
           }
@@ -4552,7 +4558,8 @@ jobs:
           $analisados = $resultados.Count
           $comFalha = @($resultados | Where-Object { $_.Rc -ne 0 } | ForEach-Object { $_.Arquivo })
 
-          Write-Host "Analisados $analisados de $($aRodar.Count) arquivo(s) no banco."
+          $entreguesRodados = @($aRodar | Where-Object { $entregueLinux -contains $_ }).Count
+          Write-Host "Analisados $analisados de $($aRodar.Count) arquivo(s) no banco; $entreguesRodados deles vieram da lista entregue pelo lint Linux (entregues: $($entregueLinux.Count))."
           if ($analisados -ne $aRodar.Count) {
             Write-Error "Cobertura perdida: no_banco $($aRodar.Count), analisados $analisados - o lote morreu no meio (GODS_LAWS.md L-36, armadilha do lote)."
             exit 1

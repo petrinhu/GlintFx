@@ -99,6 +99,7 @@ tests/tools/draw2d_include_disk.py include/glintfx/draw2d/*
 tests/tools/examples_pass_codemodel.py build*/*
 tests/tools/extract_css_named_colors.py *
 tests/tools/fase.py *
+tests/tools/inventario_paridade_selftest.py -
 tests/tools/raw_to_png.py build*/*
 tests/tools/run_example_capture_win32.py build*/*
 tests/tools/seletor_selftest.py *
@@ -120,6 +121,7 @@ tools/ci/fase.ps1 *
 tools/ci/imagem/ubuntu/confere_fonte.py *
 tools/ci/imagem/ubuntu/resolve_fontes.py *
 tools/ci/install-mesa-opengl32.ps1 -
+tools/ci/inventario_paridade.py build*/*
 tools/ci/seletor.py */CMakeLists.txt
 tools/ci/seletor.py .github/*
 tools/ci/seletor.py CMakeLists.txt

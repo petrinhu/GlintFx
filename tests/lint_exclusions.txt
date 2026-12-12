@@ -24,3 +24,4 @@ tools/bench/core_log_cost_functions.cpp|benchmark de tools/bench, fora do lint p
 tests/fuzz/inflate_fuzz.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
 tests/fuzz/png_fuzz.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
 tests/fuzz/png_fuzz_seed_writer.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
+tests/examples_pass/reference.cpp|alvo de referencia do teste-modelo de exemplos (D-W8-101), compilado so pelo sub-build de tests/examples_pass/CMakeLists.txt, fora dos dois bancos

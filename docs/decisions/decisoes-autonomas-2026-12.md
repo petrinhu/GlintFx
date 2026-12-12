@@ -2093,3 +2093,108 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Efeito na D-WP1-0489:** responde à pergunta que ela deixou ao líder, o modo de ler o tema.
 - **TODO:** `POINTER-CURSOR-THEME`.
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 21:10:00 (pergunta das 21:08).
+
+
+## 12/12/2026 - lote de registros (D-WP1-0491 a D-WP1-0502)
+
+## 12/12/2026 - 00:03 | KWin: subir para 6.8.4-2 (D-WP1-0491)
+
+### D-WP1-0491 - subir a trava do kwin, do kwin-common e do kwin-libs para 6.8.4-2.fc45
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 00:03 (00:03:41 no rascunho). Resposta verbatim: *"Subir para 6.8.4-2"*.
+- **Efeito:** troca a trava do kwin, kwin-common e kwin-libs para 6.8.4-2.fc45 no meio da W9, exceção da GL-04 autorizada pelo líder, no precedente do 9258f353 de 04/12. Revogada pela D-WP1-0493 às 06:57.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 00:03:41.
+
+## 12/12/2026 - 00:08 | Trava Plasma: subir o conjunto do KWin (D-WP1-0492)
+
+### D-WP1-0492 - subir para 6.8.4-2 o KWin e todo pacote que ele exige cuja versão travada sumiu
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 00:08 (00:08:54 no rascunho). Resposta verbatim: *"Subir o conjunto do KWin (Recomendado)"*. Líder foi dormir em seguida ("Vou dormir", 00:08).
+- **Efeito:** sobem para 6.8.4-2 o KWin e os pacotes que ele exige com versão travada sumida, só dentro da mesma recompilação 6.8.4-2 do Plasma. Revogada pela D-WP1-0493 às 06:57.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 00:08:54.
+
+## 12/12/2026 - 06:57 | KWin: versão antiga (D-WP1-0493)
+
+### D-WP1-0493 - o kwin 6.8.4-1 do Koji entra e o 6.8.4-2 fica de fora
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 06:57 (06:57:48 no rascunho). Resposta verbatim: *"Versão antiga (Recomendado)"*.
+- **Efeito:** o #85, com o kwin 6.8.4-1 do Koji, entra; o #83, com o 6.8.4-2, fecha sem entrar. Revoga as D-WP1-0491 e D-WP1-0492.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 06:57:48.
+
+## 12/12/2026 - 06:57 | Duas janelas: documentar o make_current (D-WP1-0494)
+
+### D-WP1-0494 - o context.hpp passa a dizer que, com mais de uma janela, o consumidor chama make_current antes de desenhar e apresentar
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 06:57 (06:57:48 no rascunho). Resposta verbatim: *"Documentar (Recomendado)"*.
+- **Efeito:** a documentação de context.hpp passa a dizer a regra de make_current com mais de uma janela. Não tem item próprio neste lote.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 06:57:48.
+
+## 12/12/2026 - 07:03 | Imagem do contêiner montada uma vez por onda (D-WP1-0495)
+
+### D-WP1-0495 - na troca de onda, a imagem é montada uma vez só, guardada pronta e reusada em todo pedido
+
+- **Quem decidiu:** o líder, em 12/12/2026, às 07:03 (07:03:17 no rascunho). Ordem do líder, verbatim: *"Aceito a sugestão."*.
+- **Efeito:** a imagem do contêiner deixa de ser remontada dos repositórios do Fedora a cada rodada, e passa a ser guardada num registro. Não entra na W9, por causa da GL-32. Vai ao TODO.md como IMAGEM-GUARDADA-ONDA.
+- **TODO:** IMAGEM-GUARDADA-ONDA
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:03:17.
+
+## 12/12/2026 - 07:04 | Trava: manter a regra de 20/11 (D-WP1-0496)
+
+### D-WP1-0496 - a GL-04 (imagem fixa durante a onda) fica como está
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 07:04 (07:04:38 no rascunho). Resposta verbatim: *"Manter a trava (Recomendado)"*.
+- **Efeito:** a regra de 20/11 continua, e nenhuma lei muda por esta decisão.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:04:38.
+
+## 12/12/2026 - 07:10 | Bancada de aviso diária sem trava (D-WP1-0497)
+
+### D-WP1-0497 - bancada diária com o Fedora mais novo e a versão em preparo, que só avisa
+
+- **Quem decidiu:** o líder, em 12/12/2026, às 07:10 (07:10:20 no rascunho). Ordem do líder, verbatim: *"Quero."*.
+- **Efeito:** entra junto com a imagem guardada: roda uma vez por dia, nunca reprova pedido e só avisa. Vai ao TODO.md como BANCADA-AVISO-DIARIA.
+- **TODO:** BANCADA-AVISO-DIARIA
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:10:20.
+
+## 12/12/2026 - 07:16 | Mutter na bancada de testes (D-WP1-0498)
+
+### D-WP1-0498 - a bancada de testes do Linux também testa contra o Mutter, depois de conferir a entrada virtual no contêiner
+
+- **Quem decidiu:** o líder, em 12/12/2026, às 07:16 (07:16:13 no rascunho). Ordem do líder, verbatim: *"Sim. Se o mutter é tão importante trate contra ele também."*.
+- **Efeito:** na troca de onda, a bancada cobre também o Mutter (GNOME), além do KWin. Sem a entrada virtual no contêiner ele cobre só janela e desenho. Vai ao TODO.md como MUTTER-BANCADA.
+- **TODO:** MUTTER-BANCADA
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:16:13.
+
+## 12/12/2026 - 07:27 | Rodada manual por onda na placa do líder (D-WP1-0499)
+
+### D-WP1-0499 - uma rodada dos testes de desenho por onda usa a placa do líder, com o OK dele naquele dia
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 07:27 (07:27:44 no rascunho). Resposta verbatim: *"Rodada manual por onda (Recomendado)"*.
+- **Efeito:** na troca de onda, uma rodada usa /dev/dri no contêiner, com o OK do líder naquele dia. A regra de isolamento continua: sem teclado, mouse ou tela do host. Vai ao TODO.md como RODADA-PLACA-MANUAL.
+- **TODO:** RODADA-PLACA-MANUAL
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:27:44.
+
+## 12/12/2026 - 07:27 | Modo estático provado só no Fedora (D-WP1-0500)
+
+### D-WP1-0500 - emenda à GL-04: o modo estático é provado só no Fedora; Ubuntu, Arch e CachyOS provam só o compartilhado
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 07:27 (07:27:44 no rascunho), depois do argumento contra do CTO. Resposta verbatim: *"Provar só no Fedora"*.
+- **Efeito:** as pernas estáticas de Ubuntu, Arch e CachyOS saem do CI na troca de onda (GL-32: a W9 é só produto). O texto da GL-04 muda no lote em que o PR #78 entrar, porque o GODS_LAWS.md não é tocado neste lote. Vai ao TODO.md como ESTATICO-SO-FEDORA.
+- **TODO:** ESTATICO-SO-FEDORA
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:27:44.
+
+## 12/12/2026 - 07:27 | Achados da auditoria do CTO vão ao TODO.md (D-WP1-0501)
+
+### D-WP1-0501 - os achados da auditoria do CTO, na linha 454 do rascunho, entram na troca de onda
+
+- **Quem decidiu:** ordem do líder registrada às 07:27:44 no rascunho, sem AskUserQuestion. Achados: escala de 125 e 150%, Windows 10 (windows-2022), teclado ABNT2, teclas mortas e AZERTY, Steam Deck e gamescope, Sway e Hyprland, vários monitores e Clang num modo só. A barra e o Mutter entram nas linhas MUTTER-BANCADA e WL-OWN-TITLEBAR. As distros do astrometrica já têm item (PLATFORMS-ASTRO-PARITY), então só são citadas.
+- **Efeito:** cada achado vira linha da troca de onda: ESCALA-125-150, WIN10-BANCADA, TECLADO-LAYOUTS, STEAMDECK-GAMESCOPE, SWAY-HYPRLAND, MULTIMONITOR-BANCADA e CLANG-MODO-UNICO. Os testes PNG sem o rótulo compila_biblioteca entram como PNG-PARITY-LABEL.
+- **TODO:** ESCALA-125-150, WIN10-BANCADA, TECLADO-LAYOUTS, STEAMDECK-GAMESCOPE, SWAY-HYPRLAND, MULTIMONITOR-BANCADA, CLANG-MODO-UNICO, PNG-PARITY-LABEL
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:27:44.
+
+## 12/12/2026 - 07:29 | Barra no GNOME: manter o plano (D-WP1-0502)
+
+### D-WP1-0502 - a barra própria no GNOME fica na W14, e a lacuna fica escrita pelo WINCTL-EXAMPLE
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 07:29 (07:29:08 no rascunho). Resposta verbatim: *"Manter o plano (Recomendado)"*.
+- **Efeito:** a barra no GNOME continua na W14 (WL-OWN-TITLEBAR), e a lacuna segue escrita pelo WINCTL-EXAMPLE. Nenhum item novo.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:29:08.

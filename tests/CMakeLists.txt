@@ -996,7 +996,9 @@ if(WIN32)
             --marker-dir "${CMAKE_CURRENT_BINARY_DIR}"
             --expect-code "${app_entry_expect_code}"
     )
-    set_tests_properties(app_entry_probe_test PROPERTIES LABELS unit)
+    # The probe writes its marker file into CMAKE_CURRENT_BINARY_DIR (--marker-dir), so it writes the build folder
+    # and takes the same RESOURCE_LOCK as its neighbours (ctest_parallel_policy_test, rule for "escreve").
+    set_tests_properties(app_entry_probe_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
 endif()
 
 # GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1): the minimal XML

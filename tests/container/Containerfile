@@ -1043,6 +1043,19 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
         $(pkg-config --libs wayland-client)
 
+# CTEST-REG: window_input_facade_test, the one test that opens a real window through the PUBLIC API only. It is the same
+# recipe as facade_pin_smoke: the installed library through glintfx.pc, plus the harness that supplies main(). It runs
+# only inside this image, against the nested compositor, and nothing in it injects input.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        -o /build/window_input_facade_test \
+        /build/_arch_ports_src/tests/window_input_facade_test.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
 FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
 
 # libasan/libubsan/binutils: always installed, one recipe for both
@@ -1152,6 +1165,7 @@ COPY --from=arch-ports-builder /build/egl_probe_smoke /usr/local/bin/egl_probe_s
 COPY --from=arch-ports-builder /build/seat_test /usr/local/bin/seat_test
 COPY --from=arch-ports-builder /build/wl_keyboard_test /usr/local/bin/wl_keyboard_test
 COPY --from=arch-ports-builder /build/input_parity_test /usr/local/bin/input_parity_test
+COPY --from=arch-ports-builder /build/window_input_facade_test /usr/local/bin/window_input_facade_test
 COPY --from=arch-ports-builder /build/wl_pointer_test /usr/local/bin/wl_pointer_test
 COPY --from=arch-ports-builder /build/two_seats_test /usr/local/bin/two_seats_test
 COPY --from=arch-ports-builder /build/window_parity_test /usr/local/bin/window_parity_test
@@ -1185,7 +1199,7 @@ RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/wait_events_smoke \
         /usr/local/bin/shell_smoke /usr/local/bin/window_smoke /usr/local/bin/egl_probe_smoke \
         /usr/local/bin/seat_test /usr/local/bin/two_seats_test /usr/local/bin/window_parity_test \
-        /usr/local/bin/input_parity_test \
+        /usr/local/bin/input_parity_test /usr/local/bin/window_input_facade_test \
         /usr/local/bin/wl_keyboard_test /usr/local/bin/wl_pointer_test \
         /usr/local/bin/gl_context_parity_test /usr/local/bin/draw2d_parity_test /usr/local/bin/egl_protocol_error_smoke \
         /usr/local/bin/draw2d_shapes_parity_test \

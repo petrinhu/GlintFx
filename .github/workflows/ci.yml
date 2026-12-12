@@ -1836,6 +1836,17 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
+      # CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 2): pedido so' de texto com as entradas da paridade intactas.
+      # O seletor ja' desliga o so_texto quando tests/parity_aliases.txt, tests/parity_exceptions.txt ou TODO.md mudam
+      # (parte 1). Sem as pernas de build, o inventario sairia incompleto por construcao; por isso os passos de
+      # comparacao abaixo nao rodam nesse caso, e este passo imprime a linha e a conta no resumo.
+      - name: Pedido so de texto - paridade sem comparacao
+        if: ${{ success() && needs.mudancas.outputs.so_texto == 'true' }}
+        run: |
+          linha="pedido só de texto, entradas da paridade intactas: veredito igual ao da base"
+          echo "$linha"
+          echo "- paridade: $linha (contado: 1 passo, 0 comparacoes)" >> "$GITHUB_STEP_SUMMARY"
+
       # CI-SPLIT-PER-OS A1 (docs/plano-ci-split-per-os.md secao 4.3):
       # um download so, `parity-inv-*` (todo artefato, qualquer
       # sistema) - antes desta fatia eram dois downloads separados
@@ -1845,6 +1856,7 @@ jobs:
       # (`parity-inv-<slug>-<modo|container|lint>`), entao um pattern
       # so' recolhe tudo, e o passo seguinte separa por sistema.
       - name: Baixar inventarios (todos os sistemas)
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: parity-inv-*
@@ -1892,6 +1904,7 @@ jobs:
       # invoca python de novo. Elimina tambem `if [ "$slug" = "windows"
       # ]` (a familia ja vem resolvida do lado Python).
       - name: Separar e unir inventarios por sistema
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           set -eu
           mkdir -p /tmp/persystem
@@ -1934,6 +1947,7 @@ jobs:
           [ "$totals_found" -gt 0 ] || { echo "Separar e unir inventarios por sistema: varredura vazia - nenhuma linha 'Total Tests:' encontrada em $legs_found leg(s) (GODS_LAWS.md GL-40)" >&2; exit 1; }
 
       - name: check_test_parity.py --compare
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           python3 tests/tools/check_test_parity.py --compare \
             /tmp/parity_linux_union.txt /tmp/parity_windows_union.txt \
@@ -1963,6 +1977,7 @@ jobs:
       # (mesmo carregador que valida tools/ci/systems.txt) substitui o
       # laco inteiro - o portao R2 exige esse uso.
       - name: check_test_parity.py --per-system
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           set -eu
           args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)

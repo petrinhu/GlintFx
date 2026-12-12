@@ -5162,6 +5162,15 @@ add_test(
 )
 set_tests_properties(seletor_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build TIMEOUT 210)
 
+# CI-TEXTO-LEVE (parte paridade, GL-40): filtro do produtor do inventario de paridade (tools/ci/inventario_paridade.py).
+# Num pedido so de texto o `ctest -N` traz o diagnostico de executavel ausente; o filtro so tira esse diagnostico.
+add_test(
+    NAME inventario_paridade_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/inventario_paridade_selftest.py" --selftest
+)
+set_tests_properties(inventario_paridade_selftest PROPERTIES LABELS selftest TIMEOUT 60)
+
 # W8 deep verification C7-1 (D-W8-2025; AUDITORIAS.md chapter 7; the leader's answer of 20/11/2026):
 # no tracked text file names the home folder of a person's machine. Rule A reads the home of whoever
 # runs the gate, rule B the shape /home/<name>/ and /Users/<name>/ outside a closed list of stand-ins;

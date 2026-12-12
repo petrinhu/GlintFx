@@ -1409,6 +1409,9 @@ ARG GLINTFX_IMAGE_STAMP=""
 # copia ASSINADA pela chave do Fedora 45 (caminho data/signed/f577861e/). A copia do caminho packages/ e' sem
 # assinatura e nao e' usada. O dnf instala como arquivo local com localpkg_gpgcheck=1: a assinatura e' conferida
 # pela chave do Fedora que a imagem ja traz. gpgcheck NAO e' desligado.
+# Endurecimento (revisao de seguranca do #85): SHA-256 fixo de cada RPM, conferido com sha256sum -c; e
+# rpmkeys --checksig com a chave do Fedora 45 antes do dnf, derrubando o build em NOKEY, NOT OK ou sem assinatura.
+# localpkg_gpgcheck=1 e' o nome certo no dnf5 5.4.9 (man dnf5.conf: "packages in a file, not in a repository").
 RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
     && mkdir -p /var/tmp/kwin-koji \
     && for f in kwin kwin-common kwin-libs; do \
@@ -1419,6 +1422,24 @@ RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
          curl -fsSL --max-time 900 -o "/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm" \
            "https://kojipkgs.fedoraproject.org/packages/$f/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; \
        done \
+    && cd /var/tmp/kwin-koji \
+    && printf '%s  %s\n' \
+        3937d519ffb60642d0f4f69b359cf76c77f995fb12f641b06b86feff067bb678 kwin-6.8.4-1.fc45.x86_64.rpm \
+        e74efd190ca6482e19329776dd015035458cb2bb5fef74dbac2bcc318c49f5cd kwin-common-6.8.4-1.fc45.x86_64.rpm \
+        b9d366ce90ca1a0b5c634a4c8c7563ea4e6645db80a6c00c6af787861a15938a kwin-libs-6.8.4-1.fc45.x86_64.rpm \
+        5189fd9c9392b9c64f66c614511663d7f959107a9a2678c20f0c32190f0bdbce libplasma-6.8.4-1.fc45.x86_64.rpm \
+        81f6be79f66e6662bc93f9a7c1509bcde6136236134d072d88d816a159fb7583 aurorae-6.8.4-1.fc45.x86_64.rpm \
+        > SHA256SUMS \
+    && sha256sum -c SHA256SUMS \
+    && test -s /etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary \
+    && rpmkeys --import /etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary \
+    && for f in /var/tmp/kwin-koji/*.rpm; do \
+         saida="$(LC_ALL=C rpmkeys --checksig "$f")" || { echo "rpmkeys falhou em $f" >&2; exit 1; }; \
+         printf '%s\n' "$saida"; \
+         printf '%s\n' "$saida" | grep -q 'digests signatures OK$' || { echo "sem assinatura OK: $f" >&2; exit 1; }; \
+         if printf '%s\n' "$saida" | grep -Eq 'NOKEY|NOT OK|MISSING'; then echo "assinatura reprovada: $f" >&2; exit 1; fi; \
+       done \
+    && cd / \
     && dnf -y install --setopt=localpkg_gpgcheck=1 /var/tmp/kwin-koji/*.rpm \
         kwin \
         mesa-dri-drivers \

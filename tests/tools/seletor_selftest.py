@@ -1260,6 +1260,122 @@ def caso_so_texto_d8(scratch):
 
 
 
+# --- CI-TEXTO-LEVE (A): conserto do seletor. Citacao por token de caminho, classe de .github/*.md e so_documento.
+def _leitores_de_documento(data, caminho):
+    for entrada in data["por_caminho"]:
+        if entrada["caminho"] == caminho:
+            return entrada.get("leitores", [])
+    return []
+
+
+def caso_a_literal_de_outro_readme(scratch):
+    # (a) um literal "third_party/khronos/README.md" num .cpp nao torna README.md completo
+    files = dict(BASE_FILES)
+    files["tests/foo/lit.cpp"] = 'const char *k = "third_party/khronos/README.md";\n'
+    files["third_party/khronos/README.md"] = "khronos\n"
+    files["README.md"] = "raiz\n"
+    repo = make_repo(scratch, "a_literal", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "README.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "a_literal", "--base", base, "--head", head)
+    check("A(a) literal third_party/khronos/README.md nao torna README.md completo",
+          rc == 0 and data and data["modo"] != "completo" and "tests/foo/lit.cpp" not in _leitores_de_documento(data, "README.md"),
+          f"rc={rc} modo={data and data['modo']} leitores={_leitores_de_documento(data, 'README.md') if data else None} {text.strip()}")
+
+
+def caso_b_cmake_cita_readme_com_source_dir(scratch):
+    # (b) "${CMAKE_SOURCE_DIR}/README.md" num CMakeLists.txt continua citacao do README.md da raiz
+    files = dict(BASE_FILES)
+    files["tests/CMakeLists.txt"] = ('add_test(NAME rd_test COMMAND python3 "${CMAKE_SOURCE_DIR}/README.md")\n')
+    files["README.md"] = "raiz\n"
+    repo = make_repo(scratch, "b_cmake", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "README.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "b_cmake", "--base", base, "--head", head)
+    check("A(b) ${CMAKE_SOURCE_DIR}/README.md num CMakeLists.txt continua citacao",
+          rc == 0 and data and "tests/CMakeLists.txt" in _leitores_de_documento(data, "README.md"),
+          f"rc={rc} leitores={_leitores_de_documento(data, 'README.md') if data else None} {text.strip()}")
+
+
+def caso_c_script_cita_readme_solto(scratch):
+    # (c) README.md solto num script continua citacao do README.md da raiz
+    files = dict(BASE_FILES)
+    files["tests/tools/rd.sh"] = "cat README.md\n"
+    files["README.md"] = "raiz\n"
+    repo = make_repo(scratch, "c_solto", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "README.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "c_solto", "--base", base, "--head", head)
+    check("A(c) README.md solto num script continua citacao",
+          rc == 0 and data and "tests/tools/rd.sh" in _leitores_de_documento(data, "README.md"),
+          f"rc={rc} leitores={_leitores_de_documento(data, 'README.md') if data else None} {text.strip()}")
+
+
+def caso_d_documento_com_nome_de_outro(scratch):
+    # (d) docs/auditoria-plano-w7d.md nao cita docs/plano-w7d.md (a lista de dado so' cita o primeiro)
+    files = dict(BASE_FILES)
+    files["docs/plano-w7d.md"] = "plano\n"
+    files["docs/auditoria-plano-w7d.md"] = "auditoria\n"
+    files["tests/fixtures/lista.txt"] = "docs/auditoria-plano-w7d.md\n"
+    repo = make_repo(scratch, "d_outro", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "plano-w7d.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "d_outro", "--base", base, "--head", head)
+    check("A(d) docs/auditoria-plano-w7d.md nao cita docs/plano-w7d.md",
+          rc == 0 and data and "tests/fixtures/lista.txt" not in _leitores_de_documento(data, "docs/plano-w7d.md"),
+          f"rc={rc} leitores={_leitores_de_documento(data, 'docs/plano-w7d.md') if data else None} {text.strip()}")
+
+
+def caso_e_classe_de_github_md(scratch):
+    # (e) .github/CONTRIBUTING.md e C5; workflows/ e ISSUE_TEMPLATE/*.yml continuam C1
+    sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
+    import seletor as _seletor
+    trio = {
+        ".github/CONTRIBUTING.md": _seletor.classe_de(".github/CONTRIBUTING.md")[0],
+        ".github/workflows/ci.yml": _seletor.classe_de(".github/workflows/ci.yml")[0],
+        ".github/ISSUE_TEMPLATE/x.yml": _seletor.classe_de(".github/ISSUE_TEMPLATE/x.yml")[0],
+    }
+    check("A(e) .github/*.md fora de workflows e actions e C5; o resto de .github e C1",
+          trio == {".github/CONTRIBUTING.md": "C5", ".github/workflows/ci.yml": "C1",
+                   ".github/ISSUE_TEMPLATE/x.yml": "C1"}, f"{trio}")
+
+
+def caso_f_so_documento(scratch):
+    # (f) so_documento verdadeiro para docs/a.md mais CHANGELOG.md; falso se entrar AGENTS.md
+    files = dict(BASE_FILES)
+    files["tests/tools/lendo.py"] = "print('ok')\n"  # sem outro leitor de docs/a.md: so o add_test decide
+    files["tests/CMakeLists.txt"] = ("add_test(NAME doc_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/docs/a.md)\n"
+                                     "add_test(NAME outro_test COMMAND true)\n")
+    files["CHANGELOG.md"] = "log\n"
+    files["AGENTS.md"] = "agentes\n"
+    repo = make_repo(scratch, "f_doc", files)
+    base = head_of(repo)
+    for rel in ("docs/a.md", "CHANGELOG.md"):
+        with open(os.path.join(repo, rel), "a", encoding="utf-8") as handle:
+            handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "f_doc", "--base", base, "--head", head)
+    check("A(f) so_documento verdadeiro para docs/a.md e CHANGELOG.md",
+          rc == 0 and data and data.get("so_documento") is True,
+          f"rc={rc} so_documento={data and data.get('so_documento')} so_texto={data and data.get('so_texto')} {text.strip()}")
+    with open(os.path.join(repo, "AGENTS.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head2 = commit_all(repo, "mudanca com AGENTS")
+    rc2, data2, text2 = classificar(repo, scratch, "f_doc2", "--base", head, "--head", head2)
+    check("A(f) so_documento falso quando entra AGENTS.md",
+          rc2 == 0 and data2 and data2.get("so_documento") is False,
+          f"rc={rc2} so_documento={data2 and data2.get('so_documento')} {text2.strip()}")
+
+
+
 def main():
     scratch = make_fenced_scratch_dir("seletor-selftest-", parent=os.environ.get("TMPDIR") or None)
     try:
@@ -1278,7 +1394,10 @@ def main():
                      caso_leis_1a, caso_leis_1b, caso_leis_1c, caso_leis_1d, caso_leis_1e,
                      caso_so_texto_d1, caso_so_texto_d2, caso_so_texto_d3, caso_so_texto_d4, caso_so_texto_d5,
                      caso_so_texto_d6, caso_so_texto_d6b, caso_so_texto_d7, caso_so_texto_d8,
-                     caso_so_texto_d9):
+                     caso_so_texto_d9,
+                     caso_a_literal_de_outro_readme, caso_b_cmake_cita_readme_com_source_dir,
+                     caso_c_script_cita_readme_solto, caso_d_documento_com_nome_de_outro,
+                     caso_e_classe_de_github_md, caso_f_so_documento):
             sub = tempfile.mkdtemp(prefix=caso.__name__ + "-", dir=scratch)
             try:
                 caso(sub)

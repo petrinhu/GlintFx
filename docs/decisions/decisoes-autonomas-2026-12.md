@@ -1970,3 +1970,95 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Custo de reverter:** baixo.
 - **TODO:** `KWIN-DRAG-KEY-REPORT`.
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 16:07.
+
+## 11/12/2026 - 17:28 | Caixa de erro do início automático, no Windows (D-WP1-0479)
+
+### D-WP1-0479 - o `main` pronto mostra o erro numa caixa quando o programa não tem console, e o jogo pode desligar
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 17:28. Resposta verbatim: *"Mostrar, com opção de desligar (Recomendado)"*.
+- **Escolha:** no Windows, quando o programa não tem console e não consegue rodar, o `main` fornecido pela GlintFx mostra o motivo numa caixa de mensagem, além da linha no stderr. Um campo novo em `gltfx_app_setup`, `show_error_box`, ligado por padrão, desliga a caixa, para os testes automáticos.
+- **O que não muda:** a chamada única não mostra caixa; o erro volta ao programa do jogo. No Linux não há caixa.
+- **Alternativas consideradas:** ninguém mostra caixa, como GLFW e sokol; a chamada única também mostra a caixa.
+- **Pesquisa mostrada:** SDL3 mostra a caixa no `main` que ela fornece, e LÖVE mostra quando não consegue abrir a janela; GLFW e sokol só devolvem ou registram o erro.
+- **Decisão técnica do main, junto:** no Windows, o `main` fornecido lê os argumentos da linha de comando do próprio sistema e entrega UTF-8, como a SDL3. Não muda o que o jogo vê; é o critério 10 do plano.
+- **Porta de mão única:** sim, quando sair em versão: o campo vira promessa pública.
+- **Custo de reverter:** baixo até a primeira versão com a porta.
+- **TODO:** `APP-API` e `APP-MAIN`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 17:28; `.trabalho/w9/framework/app-api-preparo.md`.
+
+## 11/12/2026 - 18:05 | CI refazendo build em pedido só de texto: consertar agora (D-WP1-0480)
+
+### D-WP1-0480 - os dois passos de instalação do Windows no CI deixam de rodar sem condição
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 18:05. Antes da pergunta, o líder disse: *"por que está refazendo builds no CI???? São DOCUMENTOS!"*. Resposta verbatim: *"Consertar agora (Recomendado)"*.
+- **Fato:** o líder escolheu consertar agora os dois passos de instalação do Windows, sem condição (CI-TEXTO-CONSUMO-WIN). A exceção à GL-32 vale só para isso, em PR próprio. A #72 e a #73 terminam como estão.
+- **Opções apresentadas:** cancelar e esperar; deixar rodar.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **TODO:** `CI-TEXTO-CONSUMO-WIN`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 18:05.
+
+## 11/12/2026 - 18:12 | CI de pedido só de texto: um trabalho leve (D-WP1-0481)
+
+### D-WP1-0481 - pedido só de texto roda um único trabalho leve, sem matriz e sem compilação
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 18:12. Antes da pergunta, o líder disse: *"continua sendo OE esses runners para documento"*. Resposta verbatim: *"Um trabalho leve só (Recomendado)"*.
+- **Fato:** pedido só de texto roda um único trabalho, que confere os textos e pula a matriz e a compilação. Entra no #74. A exceção à GL-32 foi ampliada só para isso.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 18:12.
+
+## 11/12/2026 - 18:12 | CI de pedido só de texto: deixar terminar (D-WP1-0482)
+
+### D-WP1-0482 - a #72 e a #73 terminam a rodada completa
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 18:12. Resposta verbatim: *"Deixar terminar (Recomendado)"*.
+- **Fato:** a #72 e a #73 terminam a rodada completa de CI, sem interrupção.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 18:12.
+
+## 11/12/2026 - 18:29 | Emenda à GL-04: exceção estreita para pedido só de documento (D-WP1-0483)
+
+### D-WP1-0483 - pedido que muda só documento entra com o trabalho leve
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 18:29. Resposta verbatim: *"Exceção estreita (Recomendado)"*.
+- **Argumento contra apresentado:** o texto é lido por teste (âncoras do README, listas em `tests/`), e o seletor confunde README e `.md` de `.github` com código.
+- **Fato:** pedido que muda só documento (`docs/`, CHANGELOG, README, `.md` de `.github`) entra com o trabalho leve. A rodada completa segue no envio à main. Antes disso, o seletor é consertado para README e `.md` de `.github`. A emenda à GL-04 com a frase do líder entra em pedido próprio.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 18:29.
+
+## 11/12/2026 - 19:43 | Porta de início: destruir na recusa e último quadro (D-WP1-0484)
+
+### D-WP1-0484 - o jogo entregue é destruído também na recusa, e quit ou fail dentro de `on_render` ainda mostra o quadro desenhado
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 19:43. Resposta verbatim: *"Manter os dois (Recomendado)"*.
+- **Fato:** o jogo entregue é destruído também na recusa. `quit()` e `fail()` dentro de `on_render` ainda apresentam o quadro desenhado. O cabeçalho da porta diz as duas coisas.
+- **Porta de mão única:** sim, quando sair em versão.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 19:43.
+
+## 11/12/2026 - 19:44 | Modo autônomo ligado por ordem direta (D-WP1-0485)
+
+### D-WP1-0485 - modo autônomo ligado, com os escopos `push` e `clean`
+
+- **Quem decidiu:** o líder, por ordem direta no chat, em 11/12/2026, às 19:44. Verbatim: *"ligue modo autonomo"*.
+- **Fato:** o gancho gravou a bandeira até `2026-12-12T19:44:45-0300`, com os escopos `push` e `clean`.
+- **Inferência do main, não é decisão do líder:** a janela de validade gravada pelo gancho (19:44:45 do dia 12) difere do "até 12/12 19:46" citado na entrada de 20:10 de `decisoes-lider-0904b.md`. Vale a marca gravada pelo gancho até o líder dizer o contrário.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 19:44.
+
+## 11/12/2026 - 20:10 | Autorização de commit, push, merge, tag, deploy e rm dentro do modo autônomo (D-WP1-0486)
+
+### D-WP1-0486 - commit, push, merge, tag, deploy e rm autorizados dentro do modo autônomo, com CI verde
+
+- **Quem decidiu:** o líder, por ordem direta no chat, em 11/12/2026, às 20:10. Verbatim: *"autorizo commit/push/merge/tag/deploy/rm"*.
+- **Fato:** a autorização vale dentro do modo autônomo, só com CI verde. Ela não alcança a lei: a emenda à GL-04, à GL-18 e à GL-11 continuava esperando a leitura do líder até a decisão D-WP1-0487.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 20:10.
+
+## 11/12/2026 - 20:12 | Emenda à GL-04, GL-18 e GL-11: plano e ressalvas aprovados (D-WP1-0487)
+
+### D-WP1-0487 - o plano da emenda e as ressalvas R1 a R11 são aprovados pelo líder
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 20:12. Resposta verbatim: *"Plano e as 11 ressalvas (Recomendado)"*.
+- **Fato:** o documento lido foi `.trabalho/w9/framework/emenda-gl04-diff.md` (md5 `b31d42f233e08fe7ad98c73fa5ac714b`). Entram o texto do plano e as ressalvas R1 a R11.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 20:12.

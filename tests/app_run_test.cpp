@@ -136,7 +136,7 @@ void maybe_decide(const scripted_game &g, at here, gltfx_app &app) noexcept {
 }
 
 gltfx_rslt<void> cb_start(void *c, gltfx_app &app) noexcept {
-    auto &g = *static_cast<scripted_game *>(c);
+    const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("start");
     maybe_decide(g, at::start, app);
     if (g.start_error) {
@@ -146,7 +146,7 @@ gltfx_rslt<void> cb_start(void *c, gltfx_app &app) noexcept {
 }
 
 void cb_event(void *c, gltfx_app &app, const gltfx_input_event &) noexcept {
-    auto &g = *static_cast<scripted_game *>(c);
+    const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("event");
     maybe_decide(g, at::event, app);
 }
@@ -175,13 +175,13 @@ void cb_frame(void *c, gltfx_app &app, const gltfx_frame_tick &tick) noexcept {
 }
 
 void cb_render(void *c, gltfx_app &app, const gltfx_frame_tick &) noexcept {
-    auto &g = *static_cast<scripted_game *>(c);
+    const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("render");
     maybe_decide(g, at::render, app);
 }
 
 void cb_stop(void *c, gltfx_app &app) noexcept {
-    auto &g = *static_cast<scripted_game *>(c);
+    const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("stop");
     maybe_decide(g, at::stop, app);
 }

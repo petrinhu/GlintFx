@@ -3771,6 +3771,8 @@ jobs:
         env:
           MODO: ${{ needs.mudancas.outputs.modo }}
           BASE: ${{ needs.mudancas.outputs.base }}
+          # LINT-WIN-UNIVERSO (12/12/2026): arquivos que este job nao analisa e entrega ao lint Windows.
+          PRECI_LISTA_FORA_DO_BANCO: ${{ github.workspace }}/lint-fora-do-banco-linux.txt
         run: |
           set -eux
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -3785,6 +3787,17 @@ jobs:
           else
             tools/preci.sh --lint-only
           fi
+
+      # LINT-WIN-UNIVERSO (12/12/2026): publica os arquivos que o clang-tidy Linux
+      # entregou ao lint Windows (lista vazia quando nenhum). O job windows-lint le
+      # este artefato e reprova o arquivo que nao estiver no banco Windows, pelo nome.
+      - name: Publicar a lista entregue ao lint Windows
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint-fora-do-banco-linux
+          path: lint-fora-do-banco-linux.txt
+          if-no-files-found: warn
 
       # PARITY-LINT-INV (TODO.md, GODS_LAWS.md GL-04/GL-40, 09/09/2026):
       # `preci_selftest` (tests/CMakeLists.txt, if(UNIX)) so se registra
@@ -3952,8 +3965,11 @@ jobs:
     name: Windows - Lint (clang-tidy sobre src/)
     runs-on: windows-2025-vs2026
     timeout-minutes: 65  # classe `estatica_windows` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
-    needs: mudancas
+    # LINT-WIN-UNIVERSO (12/12/2026): `lint` entra no needs para o artefato da lista
+    # entregue existir. `always()` mantem o job rodando se o lint Linux falhar (antes
+    # os dois eram independentes); sem a lista, o job reprova, nunca presume vazia.
+    if: ${{ always() && (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: [mudancas, lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -4092,6 +4108,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          RERUN_DERIVADO: "1"
           RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
         run: python tools/ci/rerun_guard.py
 
@@ -4210,6 +4227,15 @@ jobs:
           # wrapper do passo pwsh, que sai com ele (a mesma armadilha de G5). Saida explicita com 0.
           exit 0
 
+      # LINT-WIN-UNIVERSO (12/12/2026): a lista que o job `lint` (Fedora) publica com
+      # os arquivos que so o clang-tidy Windows analisa. Sem o artefato, o passo
+      # seguinte reprova (nunca presume lista vazia).
+      - name: Baixar a lista entregue pelo lint Linux
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lint-fora-do-banco-linux
+          path: ${{ runner.temp }}/lint-linux
+
       # PROVA que o clang-tidy ENXERGA o codigo de Windows (piso de
       # varredura nao-vazia, GODS_LAWS.md GL-40) - nao basta o passo
       # seguinte rodar sem erro; se o compile_commands.json nunca
@@ -4285,12 +4311,12 @@ jobs:
         env:
           MODO_LINT: ${{ needs.mudancas.outputs.modo }}
         run: |
-          $arquivos = @(git ls-files -- 'src/*.cpp')
+          $arquivos = @(git ls-files -- 'src/*.cpp' 'tests/*.cpp' ':!:tests/preci_fixtures/*')
           if ($arquivos.Count -eq 0) {
             Write-Error "Nenhum .cpp rastreado em src/ - varredura RECUSADA (GODS_LAWS.md GL-40, piso de varredura nao-vazia)."
             exit 1
           }
-          Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/."
+          Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/ e tests/."
 
           # CONSERTO (GODS_LAWS.md L-17/L-36/GL-40, 18/09/2026, PR#10): a
           # regua antiga comparava so o NOME-FOLHA contra o texto CRU do
@@ -4461,6 +4487,33 @@ jobs:
           # forma thread-safe por construcao).
           $buildLintPath = (Resolve-Path "build-lint").Path
 
+          # LINT-WIN-UNIVERSO (12/12/2026): o universo inclui tests/*.cpp. O job Linux
+          # entrega, pelo artefato, os arquivos que nao analisa (tools/preci.sh,
+          # estagio clang-tidy). CADA um TEM de estar no banco Windows, senao reprova
+          # com o nome: arquivo entregue sem analise em lugar nenhum e falha de GL-40.
+          # Sem o artefato, reprova; nunca presume lista vazia.
+          $listaEntregue = Join-Path $env:RUNNER_TEMP 'lint-linux\lint-fora-do-banco-linux.txt'
+          if (-not (Test-Path -LiteralPath $listaEntregue)) {
+            Write-Error "FALHOU: artefato lint-fora-do-banco-linux ausente em $listaEntregue - o job lint (Fedora) nao publicou a lista; o lint Windows nao sabe o que lhe cabe (GL-40)"
+            exit 1
+          }
+          $entregueLinux = @(Get-Content -LiteralPath $listaEntregue | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+          $entregueSemBanco = @($entregueLinux | Where-Object { $noBanco -notcontains $_ })
+          if ($entregueSemBanco.Count -gt 0) {
+            Write-Error "FALHOU: arquivo(s) entregue(s) pelo lint Linux que NAO estao no banco Windows: $($entregueSemBanco -join ', ') - nenhum dos dois lados os analisa (GL-40)"
+            exit 1
+          }
+          Write-Host "entregues pelo lint Linux: $($entregueLinux.Count); todos estao no banco Windows"
+
+          # Piso do banco: o configure Windows precisa ter entradas de tests/
+          # (GLINTFX_BUILD_TESTS vem ligado no top-level, cmake/GlintfxOptions.cmake).
+          $dbTests = @($dbCaminhos | Where-Object { $_ -match '/tests/' }).Count
+          if ($dbTests -eq 0) {
+            Write-Error "FALHOU: compile_commands.json do Windows sem nenhuma entrada de tests/ - o configure nao entrou com os testes; o universo de tests/ ficaria sem analise (GL-40)"
+            exit 1
+          }
+          Write-Host "banco Windows: $dbTests entrada(s) de tests/"
+
           # EFIC-CI-SELETIVO (E3, D6): em subconjunto, o clang-tidy roda so' na interseccao do universo
           # src/ com a lista de lint do resolver. O piso de varredura acima continua sobre o universo inteiro.
           $aRodar = @($noBanco)
@@ -4471,7 +4524,7 @@ jobs:
             foreach ($l in $lista) {
               if ([System.IO.Path]::IsPathRooted($l) -or $l.Contains('\')) { Write-Error "FALHOU: lista de lint com caminho fora da forma relativa com barra: '$l' (nao se normaliza por palpite, D6)"; exit 1 }
             }
-            $aRodar = @($noBanco | Where-Object { $lista -contains $_ })
+            $aRodar = @(@($noBanco | Where-Object { $lista -contains $_ }) + @($entregueLinux) | Select-Object -Unique)
             $foraDeSrc = @($lista | Where-Object { $arquivos -notcontains $_ })
             Write-Host "lint: lista $($lista.Count); universo src $($arquivos.Count); a rodar $($aRodar.Count); fora de src $($foraDeSrc.Count)"
             if ($aRodar.Count -eq 0) {

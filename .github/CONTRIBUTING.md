@@ -38,6 +38,10 @@ On Ubuntu, add `-DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14` to the
 first command, as CI does there: CMake does not look for a compiler named
 `g++-14` on its own.
 
+To build a mode by name instead, use the presets in `CMakePresets.json`:
+`cmake --preset release-shared`, `release-static`, `debug` or `release-werror`,
+then `cmake --build build-<name>`.
+
 CI builds every pull request with compiler warnings turned into errors, and
 runs the tests.
 

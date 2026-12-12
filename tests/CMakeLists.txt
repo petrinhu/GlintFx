@@ -1,19 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# walk: the Windows side of the example walk, registered exactly as walk above (the same
-# driver, the same reasons for every line), judged with its static probes (tests/fixtures/walk_probes.txt;
-# the count is the driver's table). The SAME name as the Linux capture in the container inventory.
-if(WIN32 AND TARGET walk)
-    add_test(
-        NAME walk
-        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
-            "$<TARGET_FILE:win32_window_capture>" walk "$<TARGET_FILE:walk>"
-            "${CMAKE_CURRENT_BINARY_DIR}/walk_capture_out"
-        WORKING_DIRECTORY "$<TARGET_FILE_DIR:walk>"
-    )
-    set_tests_properties(walk PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
-endif()
-
 #
 # tests/CMakeLists.txt
 #
@@ -9307,6 +9292,22 @@ if(WIN32 AND TARGET shapes)
         WORKING_DIRECTORY "$<TARGET_FILE_DIR:shapes>"
     )
     set_tests_properties(shapes PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# The Windows side of the example walk, registered exactly as first_window and shapes above (the same driver, the same
+# reasons for every line), judged with its static probes (tests/fixtures/walk_probes.txt; the count is the driver's
+# table). The SAME name as the Linux capture in the container inventory. It sits here, after GLINTFX_PYTHON3_EXECUTABLE
+# is set by the find_program above, so COMMAND is never empty (the earlier copy at the top of this file ran before it).
+if(WIN32 AND TARGET walk)
+    add_test(
+        NAME walk
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" walk "$<TARGET_FILE:walk>"
+            "${CMAKE_CURRENT_BINARY_DIR}/walk_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:walk>"
+    )
+    set_tests_properties(walk PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
 # R2D-TEXTURE T7: the Windows side of the example textures, registered exactly as shapes above (the same driver, the

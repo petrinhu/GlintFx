@@ -1053,6 +1053,8 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         /build/_arch_ports_src/tests/harness/harness_main.cpp \
         /build/_arch_ports_src/tests/harness/check.cpp \
         /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
         $(pkg-config --libs wayland-client)
 

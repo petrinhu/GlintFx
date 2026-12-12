@@ -220,6 +220,8 @@ class win32_input_driver final : public input_driver {
     // Reads the pointer back, then waits, by event, until the window under the pointer is the
     // newest one (another window of the runner may stay over it). A pointer that is not at the
     // requested point, or a window that never comes to the top, fails the case with the cause.
+    // The window check applies only to a point INSIDE the client area: a point outside it (a drag
+    // that leaves the window on purpose) is never under this window, so only the read-back holds.
     void check_pointer_at(LONG x, LONG y) {
         POINT wanted{x, y};
         POINT actual{};
@@ -235,6 +237,13 @@ class win32_input_driver final : public input_driver {
         }
         GLINTFX_CHECK(there);
         if (!there) {
+            return;
+        }
+        RECT client{};
+        GLINTFX_CHECK(::GetClientRect(m_window, &client) != FALSE);
+        const bool inside_client =
+            x >= 0 && y >= 0 && x < client.right - client.left && y < client.bottom - client.top;
+        if (!inside_client) {
             return;
         }
         const bool on_top = win::wait_until(

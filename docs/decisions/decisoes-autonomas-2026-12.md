@@ -2198,3 +2198,57 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 07:29 (07:29:08 no rascunho). Resposta verbatim: *"Manter o plano (Recomendado)"*.
 - **Efeito:** a barra no GNOME continua na W14 (WL-OWN-TITLEBAR), e a lacuna segue escrita pelo WINCTL-EXAMPLE. Nenhum item novo.
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:29:08.
+
+
+## 12/12/2026 - segundo lote de registros (D-WP1-0503 a D-WP1-0508)
+
+## 12/12/2026 - 08:46 | Lei #78: juntar agora (D-WP1-0503)
+
+### D-WP1-0503 - o #78, emenda à GL-04, à GL-18 e à GL-11 sobre o pedido só de documento, entra no main
+
+- **Quem decidiu:** o líder, por AskUserQuestion ("Lei #78"), em 12/12/2026, às 08:46 (08:46:06 no rascunho). Resposta verbatim: *"Juntar agora (Recomendado)"*. A ordem deste lote dava ~07:5x; vale o carimbo do rascunho, que o horário do merge confirma.
+- **Efeito:** o #78 (ramo `w9b-lei-texto`) entrou no `main` às 08:46:09, no `6116decd`: pedido só de documento roda um trabalho leve no CI.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 08:46:06; horário do merge lido com `gh pr view 78`.
+
+## 12/12/2026 - 09:50 | Lei #87: juntar agora (D-WP1-0504)
+
+### D-WP1-0504 - o #87, com o texto da GL-04 sobre o modo estático provado só no Fedora, entra no main
+
+- **Quem decidiu:** o líder, por AskUserQuestion ("Lei #87"), em 12/12/2026, às 09:50 (09:50:27 no rascunho). Resposta verbatim: *"Juntar agora (Recomendado)"*. A ordem deste lote dava ~09:3x; vale o carimbo do rascunho, que o horário do merge confirma.
+- **Efeito:** o #87 (ramo `w9b-lei-estatico`) entrou no `main` às 09:50:33, no `b9169485`, e leva à GL-04 o texto da D-WP1-0500, que previa esse texto no lote do #78.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 09:50:27; horário do merge lido com `gh pr view 87`.
+
+## 12/12/2026 - 15:07 | Lint de teste só de Windows: fazer agora (D-WP1-0505)
+
+### D-WP1-0505 - a opção (c) do CTO para o lint de teste só de Windows entra já, no #88, dentro da W9
+
+- **Quem decidiu:** o líder, por AskUserQuestion ("Conferência"), em 12/12/2026, às 15:07 (15:07:20 no rascunho). Resposta verbatim: *"Fazer agora (Recomendado)"*. A ordem deste lote dava ~13:0x; vale o carimbo do rascunho.
+- **Efeito:** no #88, o `f918a19d` (15:15) faz o lint Linux entregar ao lint Windows os arquivos que estão fora do banco de compilação do Linux; antes, um teste só de Windows (`tests/win32_mouse_sendinput_test.cpp`) derrubava o job Lint (Fedora). Entrou no `main` com o #88, no `efdbdffc` (16:52).
+- **Inferência do agente de registro, não é decisão do líder:** que o `f918a19d` é o commit que cumpre esta resposta, pela hora e pelo assunto dele.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 15:07:20; mensagem do `f918a19d`.
+
+## 12/12/2026 - 16:07 | Universo do lint Windows: src/ mais o que o Linux entrega (D-WP1-0506)
+
+### D-WP1-0506 - o lint Windows analisa src/ mais só os arquivos que o lint Linux entrega; tests/ inteiro espera a troca de onda
+
+- **Quem decidiu:** o CTO (agente `cto-entrada-75`), em 12/12/2026, às 16:07 (16:07:24 no rascunho), pela opção a no #88.
+- **Efeito:** o `c6b4b6bb` (16:08) tira do universo do lint Windows o `tests/*.cpp` inteiro, onde 54 testes portáveis antigos reprovaram (medição do CTO), e deixa `src/*.cpp` mais a lista entregue pelo lint Linux; entrou no `main` com o #88, no `efdbdffc` (16:52). Consertar os 54 testes e abrir `tests/` vira item da troca de onda (GL-32).
+- **TODO:** LINT-WIN-TESTS
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 16:07:24; mensagem do `c6b4b6bb`.
+
+## 12/12/2026 - 16:11 | Modo autônomo, com merge, push e tag (D-WP1-0507)
+
+### D-WP1-0507 - o modo autônomo volta a valer até 13/12 às 16:10, com merge, push e tag autorizados
+
+- **Quem decidiu:** o líder, em 12/12/2026, às 16:11 (16:11:28 no rascunho). Ordens do líder, verbatim: *"Ligue modo autonomo"* e *"Autorizo merge/push/tag"*.
+- **Efeito:** a bandeira do modo autônomo (`GlintFx.json`) vale até 13/12/2026 às 16:10, e merge, push e tag ficam autorizados dentro dela.
+- **Leitura do main, não é palavra do líder:** merge, push e tag só com CI verde, e texto de lei continua exigindo OK explícito do líder.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 16:11:28.
+
+## 12/12/2026 - ~17:4x | Tabela para o Gus Dragon pelo bus (D-WP1-0508)
+
+### D-WP1-0508 - o Gus Dragon recebe, pelo bus, a tabela do que o framework já faz e dos próximos passos
+
+- **Quem decidiu:** o líder, em 12/12/2026, por volta das 17:4x. A ordem não está no rascunho ao vivo, e a hora exata não foi registrada: ela vem da ordem deste lote. Ordem do líder, verbatim: *"Mande para Gus, pelo bus, tabela com tudo que o framework já faz e os próximos passos"*.
+- **Efeito:** a tabela saiu na discussion #16 do bus (`gusworld_ia_autocomm`), criada às 18:12:46 (2026-12-12T21:12:46Z, lido com `gh api`).
+- **Fonte:** a ordem do main a este agente de registro, em 12/12/2026; a data de criação da discussion #16.

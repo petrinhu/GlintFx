@@ -97,7 +97,7 @@ struct fake_ports {
 };
 
 // Where, in the run, a case makes its own decision (quit or fail).
-enum class at { none, start, event, frame, render, stop };
+enum class at : std::uint8_t { none, start, event, frame, render, stop };
 
 // The game: the engine's callbacks write to the same log as the ports, and the case
 // configures when (and whether) the game asks to end.
@@ -118,7 +118,7 @@ struct scripted_game {
     std::vector<gltfx_frame_tick> seen_ticks{};
 };
 
-void maybe_decide(scripted_game &g, at here, gltfx_app &app) noexcept {
+void maybe_decide(const scripted_game &g, at here, gltfx_app &app) noexcept {
     if (g.first == here) {
         if (g.first_is_fail) {
             app.fail(gltfx_err(gltfx_err_code::invalid_argument).with_path("user.fail"));
@@ -187,7 +187,7 @@ void cb_stop(void *c, gltfx_app &app) noexcept {
 }
 
 void cb_destroy(void *c) noexcept {
-    auto &g = *static_cast<scripted_game *>(c);
+    const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("destroy");
 }
 

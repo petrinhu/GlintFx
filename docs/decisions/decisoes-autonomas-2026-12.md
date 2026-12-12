@@ -2062,3 +2062,21 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 20:12. Resposta verbatim: *"Plano e as 11 ressalvas (Recomendado)"*.
 - **Fato:** o documento lido foi `.trabalho/w9/framework/emenda-gl04-diff.md` (md5 `b31d42f233e08fe7ad98c73fa5ac714b`). Entram o texto do plano e as ressalvas R1 a R11.
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, bloco das 20:12.
+
+## 11/12/2026 - 20:52 | Dúvida vai a um C-level (D-WP1-0488)
+
+### D-WP1-0488 - com dúvida, perguntar a um C-level
+
+- **Quem decidiu:** o líder, em 11/12/2026, às 20:52:07. Ordem do líder, verbatim: *"Se tiver dúvidas, pergunte a um c-level."*
+- **Inferência do main, não é decisão do líder:** Reforça a regra de 20/11: dúvida técnica vai ao CTO, e a de produto ao CPO. Lei, dinheiro, ação irreversível e GPU continuam com o líder.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 20:52:07.
+
+## 11/12/2026 - 20:53 | Ponteiro sem cursor-shape: ler o tema do sistema (D-WP1-0489)
+
+### D-WP1-0489 - num compositor sem cursor-shape-v1, a biblioteca lê o tema de cursor do sistema
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 20:53 (20:53:49 no rascunho). Resposta verbatim: *"Ler o tema do sistema (Recomendado)"*.
+- **Fato:** complemento à decisão 1 de entrada, `ESCOPO.md` §7. Num compositor sem cursor-shape-v1, a lib lê o tema de cursor do sistema, o que inclui o tamanho de acessibilidade; a seta própria só aparece sem tema e sem imagem do consumidor.
+- **Inferência do main, não é decisão do líder:** É uma fatia nova, e o modo de ler o tema (em casa ou pela libwayland-cursor) ainda é decisão a tomar: toca a GL-07 e volta ao líder. O #75 segue com a seta como reserva provisória.
+- **TODO:** `WL-CURSOR-THEME`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 20:53:49.

@@ -195,6 +195,19 @@ copy_real_sources() {
     total_copied=$((total_copied + 1))
     echo "prepare_arch_ports_fixture.sh: tests/container - 1 encontrado(s) / 1 copiado(s)"
 
+    # window_input_facade_test (CTEST-REG): the test sits at tests/ itself, which is not a staged root either.
+    # The Containerfile COPYs it to _arch_ports_src/tests/ and compiles it against the installed library.
+    # Staged explicitly, counted at both ends (GODS_LAWS.md L-36/GL-40).
+    facade_src="$repo_root/tests/window_input_facade_test.cpp"
+    [ -f "$facade_src" ] || fail "tests/window_input_facade_test.cpp nao existe no repositorio"
+    cp "$facade_src" "$target/tests/window_input_facade_test.cpp" ||
+        fail "window_input_facade_test.cpp nao pode ser estagiado"
+    [ -f "$target/tests/window_input_facade_test.cpp" ] ||
+        fail "window_input_facade_test.cpp nao apareceu no estagio"
+    total_found=$((total_found + 1))
+    total_copied=$((total_copied + 1))
+    echo "prepare_arch_ports_fixture.sh: tests/ (window_input_facade_test) - 1 encontrado(s) / 1 copiado(s)"
+
     echo "prepare_arch_ports_fixture.sh: total - $total_found encontrado(s) / $total_copied copiado(s)"
 }
 

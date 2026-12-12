@@ -2403,7 +2403,7 @@ comment = "Added by 'versionlock add' command on 2026-11-28 14:11:11"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.4-2.fc45"
+value = "6.8.3-1.fc45"
 
 [[packages]]
 name = "kio-extras"
@@ -2457,7 +2457,7 @@ comment = "Added by 'versionlock add' command on 2026-11-28 14:11:11"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.4-2.fc45"
+value = "6.8.3-1.fc45"
 
 [[packages]]
 name = "kwayland"
@@ -2466,7 +2466,7 @@ comment = "Added by 'versionlock add' command on 2026-11-28 14:11:11"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.4-2.fc45"
+value = "6.8.3-1.fc45"
 
 [[packages]]
 name = "kwin"
@@ -2511,7 +2511,7 @@ comment = "Added by 'versionlock add' command on 2026-11-28 14:11:11"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.4-2.fc45"
+value = "6.8.3-1.fc45"
 
 [[packages]]
 name = "lcms2"
@@ -3636,7 +3636,7 @@ comment = "Added by 'versionlock add' command on 2026-11-28 14:11:11"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.4-2.fc45"
+value = "6.8.3-1.fc45"
 
 [[packages]]
 name = "liblastlog2"
@@ -6201,7 +6201,7 @@ comment = "Added by 'versionlock add' command on 2026-11-28 14:11:11"
 [[packages.conditions]]
 key = "evr"
 comparator = "="
-value = "6.8.4-2.fc45"
+value = "6.8.3-1.fc45"
 
 [[packages]]
 name = "policycoreutils"

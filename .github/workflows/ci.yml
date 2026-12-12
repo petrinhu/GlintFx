@@ -858,7 +858,7 @@ jobs:
       # snapshot ja foi tirado ANTES dele rodar.
       - name: Inventario de paridade (${{ matrix.modo }})
         if: ${{ !cancelled() }}
-        run: ctest --test-dir ${{ matrix.builddir }} -N > parity_inventory.txt
+        run: python3 tools/ci/inventario_paridade.py ${{ matrix.builddir }} parity_inventory.txt
 
       # CI-SPLIT-PER-OS A2 (docs/plano-ci-split-per-os.md secao 4.2:
       # "Lá, A2 so' troca always() por !cancelled() ... e acrescenta o
@@ -1394,11 +1394,13 @@ jobs:
       # never a silent no-op that would leave the sonda talking to the
       # old GDI Generic DLL while this step still reports success.
       - name: Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0 (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "${{ matrix.builddir }}/tests"
 
       # DEMO-1 D6-red (D-W8-75): o exemplo roda de <builddir>/examples/bin e precisa do Mesa ao lado dele.
       - name: Aparato de teste - Mesa opengl32 (llvmpipe) para o exemplo first_window (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "${{ matrix.builddir }}/examples/bin"
 
@@ -1412,6 +1414,7 @@ jobs:
       # existia para o compartilhado): o estatico nunca tinha este
       # diagnostico, e um hang la seria tao real quanto no compartilhado.
       - name: Diagnostico Windows - layout de runtime (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         shell: pwsh
         run: tools/ci/diagnose-win-runtime.ps1 -BuildDir ${{ matrix.builddir }}
 
@@ -1468,7 +1471,7 @@ jobs:
       - name: Inventario de paridade (${{ matrix.modo }})
         if: ${{ !cancelled() }}
         shell: pwsh
-        run: ctest --test-dir ${{ matrix.builddir }} -N > parity_inventory.txt
+        run: python tools/ci/inventario_paridade.py ${{ matrix.builddir }} parity_inventory.txt
 
       # CI-SPLIT-PER-OS A2: gemeo exato do passo de mesmo nome do job
       # `linux` (GODS_LAWS.md GL-04, mesma medicao feita da mesma forma
@@ -1721,7 +1724,7 @@ jobs:
       # ver tests/parity_exceptions.txt, secao "Achado a parte", para
       # o relato completo.
       - name: Consumo instalado (${{ matrix.modo }})
-        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (needs.mudancas.outputs.so_texto != 'true' || steps.selecao.outputs.precisa_build == 'true') }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         id: consumo_instalado
         shell: pwsh
         run: tools/ci/check-consume.ps1 -BuildDir ${{ matrix.builddir }} -PackageSrcDir tests/package
@@ -1735,7 +1738,7 @@ jobs:
       # installed into (its `prefix` output), instead of installing a
       # second one - this is the whole reason that step now exposes it.
       - name: Com pkg-config no prefixo Windows (${{ matrix.modo }})
-        if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (needs.mudancas.outputs.so_texto != 'true' || steps.selecao.outputs.precisa_build == 'true') }}
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') && steps.consumo_instalado.outcome == 'success' }}
         shell: pwsh
         run: tools/ci/check-pkgconfig-installed.ps1 -InstalledPrefix "${{ steps.consumo_instalado.outputs.prefix }}"
 
@@ -1839,6 +1842,17 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
+      # CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 2): pedido so' de texto com as entradas da paridade intactas.
+      # O seletor ja' desliga o so_texto quando tests/parity_aliases.txt, tests/parity_exceptions.txt ou TODO.md mudam
+      # (parte 1). Sem as pernas de build, o inventario sairia incompleto por construcao; por isso os passos de
+      # comparacao abaixo nao rodam nesse caso, e este passo imprime a linha e a conta no resumo.
+      - name: Pedido so de texto - paridade sem comparacao
+        if: ${{ success() && needs.mudancas.outputs.so_texto == 'true' }}
+        run: |
+          linha="pedido só de texto, entradas da paridade intactas: veredito igual ao da base"
+          echo "$linha"
+          echo "- paridade: $linha (contado: 1 passo, 0 comparacoes)" >> "$GITHUB_STEP_SUMMARY"
+
       # CI-SPLIT-PER-OS A1 (docs/plano-ci-split-per-os.md secao 4.3):
       # um download so, `parity-inv-*` (todo artefato, qualquer
       # sistema) - antes desta fatia eram dois downloads separados
@@ -1848,6 +1862,7 @@ jobs:
       # (`parity-inv-<slug>-<modo|container|lint>`), entao um pattern
       # so' recolhe tudo, e o passo seguinte separa por sistema.
       - name: Baixar inventarios (todos os sistemas)
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: parity-inv-*
@@ -1895,6 +1910,7 @@ jobs:
       # invoca python de novo. Elimina tambem `if [ "$slug" = "windows"
       # ]` (a familia ja vem resolvida do lado Python).
       - name: Separar e unir inventarios por sistema
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           set -eu
           mkdir -p /tmp/persystem
@@ -1937,6 +1953,7 @@ jobs:
           [ "$totals_found" -gt 0 ] || { echo "Separar e unir inventarios por sistema: varredura vazia - nenhuma linha 'Total Tests:' encontrada em $legs_found leg(s) (GODS_LAWS.md GL-40)" >&2; exit 1; }
 
       - name: check_test_parity.py --compare
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           python3 tests/tools/check_test_parity.py --compare \
             /tmp/parity_linux_union.txt /tmp/parity_windows_union.txt \
@@ -1966,6 +1983,7 @@ jobs:
       # (mesmo carregador que valida tools/ci/systems.txt) substitui o
       # laco inteiro - o portao R2 exige esse uso.
       - name: check_test_parity.py --per-system
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         run: |
           set -eu
           args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)

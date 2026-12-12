@@ -21,7 +21,7 @@ Biblioteca 2D completa e reutilizável em C++23, sob AGPL-3.0. O entregável é 
 | GL-01 | procurar prior art, base de código ou "como era antes" | projeto do zero, sem herdar do glintfx antigo |
 | GL-02 | desenhar API, escopo ou entregável | é framework 2D, não biblioteca nem jogo pronto |
 | GL-03 | criar build, escolher padrão de linguagem | C++23 e CMake |
-| GL-04 | escrever CI, declarar suporte de plataforma, fechar qualquer fatia, escrever ramo condicional por sistema, ou trocar a imagem ou uma ferramenta do CI | comportamento igual em todo sistema, provado em cada um; CachyOS próprio; imagem e ferramentas do CI fixas na onda |
+| GL-04 | escrever CI, declarar suporte de plataforma, fechar qualquer fatia, escrever ramo condicional por sistema, ou trocar a imagem ou uma ferramenta do CI | comportamento igual em todo sistema, provado em cada um; CachyOS próprio; imagem e ferramentas do CI fixas na onda; pedido só de documento: um trabalho leve, o completo no envio ao main (11/12) |
 | GL-05 | tocar janela, input, display, ou copiar exemplo de internet | Wayland puro, sem X11 |
 | GL-06 | implementar teclado, keymap ou texto digitado | parser XKB próprio, sem `libxkbcommon` |
 | GL-07 | adicionar dependência, `FetchContent`, vendorizar | dependência zero |

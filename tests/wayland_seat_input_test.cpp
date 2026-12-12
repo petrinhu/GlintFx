@@ -122,7 +122,11 @@ GLINTFX_TEST(the_first_enter_after_open_cursor_sets_a_cursor) {
     pointer.set_capability(seat_capability::pointer, true);
     input.capabilities_changed(pointer);
     input.open_cursor(display, compositor);
-    wl_display_roundtrip(display.native_display()); // the surface of the arrow exists now
+    // The window's own surface: a real enter always names one. The arrow is made at the first
+    // show that needs it, so the window's surface is the one the enter carries.
+    wl_surface *window_surface = wl_compositor_create_surface(compositor);
+    GLINTFX_CHECK(window_surface != nullptr);
+    wl_display_roundtrip(display.native_display());
     session.send_pointer_enter(77);
     wl_display_roundtrip(display.native_display());
     // The set_cursor request is written during the roundtrip above, after its flush: a third
@@ -134,6 +138,7 @@ GLINTFX_TEST(the_first_enter_after_open_cursor_sets_a_cursor) {
     GLINTFX_CHECK(seen.set_cursor_serials.size() == 1);
     GLINTFX_CHECK(seen.set_cursor_serials.size() == 1 && seen.set_cursor_serials[0] == 77);
     input.close();
+    wl_surface_destroy(window_surface);
 }
 
 // Attach seam of atom 5 (INPUT-EVENTS, the c4 draft): the table answers false or true

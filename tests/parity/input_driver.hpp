@@ -23,6 +23,10 @@ class input_driver {
     // Names the newest window; the driver finds it by its title.
     virtual void newest_window_is(std::string_view title) = 0;
     virtual void key(gltfx_physical_key key, bool down) = 0;
+    // Presses and releases the key as one pair, sent together: both events reach the system before
+    // the window reads anything. A case of a short tap needs this, and key() twice does not give
+    // it.
+    virtual void tap(gltfx_physical_key key) = 0;
     // Moves the pointer to the centre of the newest window.
     virtual void move_to_newest_center() = 0;
     // Moves the pointer by a step from where the driver last put it.

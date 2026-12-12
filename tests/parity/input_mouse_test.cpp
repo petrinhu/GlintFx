@@ -30,22 +30,32 @@ GLINTFX_TEST(a_move_by_is_the_same_move_in_the_window) {
     if (display == nullptr) {
         return;
     }
-    GLINTFX_CHECK(in_a_window(*driver, *display, "GlintFx parity: move",
-                              [&](auto &loop, auto &context, const auto &input) {
-                                  driver->move_to_newest_center();
-                                  GLINTFX_CHECK(step_until(loop, context, [&] {
-                                      return input.mouse_is_inside_window();
-                                  }));
-                                  // scale 1: the pixel and the logical position of one point are
-                                  // the same number
-                                  GLINTFX_CHECK(input.mouse_pixel_position().x ==
-                                                input.mouse_logical_position().x);
-                                  const double before = input.mouse_pixel_position().x;
-                                  driver->move_by(20, 0);
-                                  GLINTFX_CHECK(step_until(loop, context, [&] {
-                                      return input.mouse_pixel_position().x - before == 20.0;
-                                  }));
-                              }));
+    GLINTFX_CHECK(in_a_window(
+        *driver, *display, "GlintFx parity: move",
+        [&](auto &loop, auto &context, const auto &input) {
+            driver->move_to_newest_center();
+            // The centre of the case window (640 by 480 logical, scale 1) is
+            // (320, 240). "Inside" alone can come from an earlier move, so
+            // the pointer has to be at THAT centre before `before` is read.
+            GLINTFX_CHECK(step_until(loop, context, [&] {
+                const auto pixel = input.mouse_pixel_position();
+                return input.mouse_is_inside_window() && pixel.x == 320.0F && pixel.y == 240.0F;
+            }));
+            // scale 1: the pixel and the logical position of one point are
+            // the same number
+            GLINTFX_CHECK(input.mouse_pixel_position().x == input.mouse_logical_position().x);
+            const double before = input.mouse_pixel_position().x;
+            driver->move_by(20, 0);
+            const bool moved = step_until(
+                loop, context, [&] { return input.mouse_pixel_position().x - before == 20.0; });
+            if (!moved) {
+                std::fprintf(stderr,
+                             "a_move_by_is_the_same_move_in_the_window: antes "
+                             "%.2f, depois %.2f, pediu 20\n",
+                             before, input.mouse_pixel_position().x);
+            }
+            GLINTFX_CHECK(moved);
+        }));
 }
 
 // Sabotage (red): the window reports the pointer as left as soon as it is outside, not on the

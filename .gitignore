@@ -108,3 +108,13 @@ tests/container/_arch_ports_examples/
 # builds, temporários, provas dos CTOs e cache de compilação deste projeto.
 # Nunca versionada; o orquestrador a higieniza depois de cada uso.
 /.trabalho/
+
+# Framework (11/12/2026): o documento que o lider deixou na raiz fica fora do
+# git ate a L-67 global permitir apaga-lo, como o rng.txt acima (D-WP1-0477,
+# AskUserQuestion das 16:02, verbatim: "opcao 1. Mas guarde ele na pasta
+# correta do projeto e adicione os ponteiros necessarios nas memorias se
+# precisar"). A copia versionada, byte a byte, com md5
+# d9956afacc802aca4605f91776e7c430, e
+# docs/decisions/decisoes-framework-especificacao-do-lider.md. Ancorado na
+# raiz de proposito: so este arquivo.
+/glfx_framework.md

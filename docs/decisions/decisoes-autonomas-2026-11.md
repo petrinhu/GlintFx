@@ -1,0 +1,1519 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+# Decisões tomadas em modo autônomo: novembro de 2026
+
+As regras do registro e os outros meses estão no índice, [`DECISOES_AUTONOMAS.md`](DECISOES_AUTONOMAS.md).
+
+> A seção "Onda W8" começou em 06/10/2026 e atravessa a virada do mês. O título e o começo dela estão em [`decisoes-autonomas-2026-10.md`](decisoes-autonomas-2026-10.md).
+
+<!-- decisoes: o texto original comeca na linha seguinte -->
+- **D-W8-1034 (main, 06/11 14:03): o líder ligou o modo autônomo e mandou retomar a W8.** Ordem verbatim: "ligue modo autonomo", válida até 07/11 14:01, escopos push e clean. Perguntado por AskUserQuestion se a pausa de 31/10 caía, ele escolheu "Retomar a W8". O main apagou o `parada_do_lider`.
+  - **FATO novo:** durante a pausa, a máquina do líder passou a Fedora 45 (GCC 16.2.1, Clang 23.1.4, CMake 4.3.0, Docker 29.9.2, KWin 6.8.2). As provas da fila foram feitas no Fedora 44.
+  - **Decisão do main:** antes de despachar a fila, um CTO mede a linha de base e o impacto nas quatro ordens congeladas e nas duas revisões pendentes, na faixa D-W8-1380 a 1399. CI 42257881026 disparado sobre `2020ea40`.
+  - **Continuam valendo:** a divisão da máquina com a nfse (8 núcleos e 15 GiB; a nfse foi avisada), o alerta 5x e o aval para a GeForce, e merge e tag só com a W8 fechada, CI verde e revisão limpa.
+- **D-W8-1035 (main, 06/11 18:01): o CTO mediu o Fedora 45, e o líder decidiu três pontos.** O relatório está em `.trabalho/cto-w8/f45-cto/relatorio.md`. Ordem `ordem-f45.md`, md5 `0c2bbe5a`, anexos `1def4e39` (137 arquivos); o main conferiu: `md5sum -c` com rc 0. Decisões D-W8-1380 a D-W8-1398, a ratificar.
+  - **O que o CTO mediu:** nenhuma falha é defeito do produto. O CI 42257881026 deu 19 verdes, 6 falhas e 1 pulado. Com a ordem aplicada num clone, `--fast` deu rc 0 (392), sanitizer rc 0 (202), `--clang-only` rc 0.
+  - **Impacto na fila:** nenhuma ordem precisa ser refeita. Erratas em `ordens-anexos/*-errata-f45/` para PRECI-FIX1, H3a-fix1, H3b, T7 e as duas revisões.
+  - **Decisões do líder, por AskUserQuestion:**
+    - **KWin 6.8:** "Prender e medir (Recommended)". Exceção temporária à L-04, registrada em `GODS_LAWS.md` e no `ESCOPO.md` §1. Item `KWIN-68-SEM-PLACA`, e a W8 só fecha com o resultado.
+    - **Clang-tidy:** "Desligar e triar (Recommended)". Item `CLANG-TIDY-23-TRIAGE`.
+    - **Defeito de confirmação:** "Dentro da W8 (Recommended)". Item `WL-ACK-CONFIGURE-SEGUINTES`, fatia própria logo depois da F45.
+  - **Pesquisa levada ao líder:** KDE MR 3981 e bug 471819; documentação do Weston; discussão 26614 da comunidade do GitHub; o `gpumanager.cpp` lido pelo CTO. **Limite declarado:** se o servidor do GitHub tem o `/dev/udmabuf` não foi medido.
+  - **SELinux das 17:17:** o CTO mediu que não é do GlintFx (`git ls-files` dá 0 para o arquivo). A sessão nfse foi avisada.
+  - **Fila:** F45 e revisão, push e CI; depois R2b-fix2, PRECI-FIX1, T6-B1, WL-ACK, H3a-fix1, H3b-1, T7 e as demais. Nada sai antes do CI da F45.
+- **D-W8-1036 (main, 06/11 18:21):** a F45 parou no passo 8 por desvio de nome, sem commit. Saiu `conn1_surface5.png`, e a ordem esperava `conn1_surface6.png`; o md5 é igual.
+  - **Causa, medida pelo CTO em 8 rastreios:** corrida entre o retorno do `wl_display_roundtrip` e a leitura do `delete_id(3)`. O libwayland reusa o id ou não, e a biblioteca faz os mesmos 52 pedidos nas duas rodadas. A L-35 não é afetada: a ordem dos objetos não varia, e o id não é público.
+  - **Errata:** `ordens-anexos/f45-errata1/errata1.md`, md5 `38bf09d9`, anexos `ea8bf584` (`md5sum -c` com rc 0). Confere o md5 do PNG sob qualquer nome, com exatamente um por exemplo. Decisão do CTO fora da faixa: D-W8-1400. A próxima faixa livre de CTO começa em D-W8-1401.
+  - **Varredura:** nenhuma outra ordem pina esse nome. A errata da T7 ganhou um aviso (md5 `32586253`).
+  - **O implementador retoma do passo 9.**
+- **D-W8-1037 (main, 06/11 18:44):** o líder renovou o modo autônomo, verbatim: "ligue modo autonomo". Vale até 07/11 18:44, escopos push e clean. Continuam valendo as ordens de sempre, entre elas: merge e tag só com a W8 fechada, CI verde e revisão limpa, e a GeForce só com alerta e aval.
+- **D-W8-1038 (main, 06/11 18:44):** ordem do líder, verbatim: "autorizo tag/merge/push". O main lê assim: a autorização vale para o fechamento da W8, sem nova pergunta, e os portões continuam (L-11, L-24 e a ordem de merge e tag só com a W8 fechada, CI verde e revisão limpa). Hoje a W8 não fechou e o CI está vermelho; merge e tag agora quebrariam essas leis, e isso exigiria a confirmação da LEI DAS LEIS. O líder foi avisado dessa leitura.
+- **D-W8-1039 (main, 06/11 18:46):** a F45 entrou: `9f686714`, 13 arquivos (78 a mais e 26 a menos), com os trailers do Opus e do Haiku. Relato do implementador, conferido pelo main no `git show --stat` e no log: `--fast` verde com 392 testes; sanitizer com 202; `--clang-only` com 392 e 390. Achado de L-17 preexistente, para a INBOX: `check_container_fixture_link.py` tem 1473 linhas. A observação sobre o gancho global de travessão já está em HOOK-ZERO-VARREDURA. Revisão N3 despachada, com a errata 1.
+- **D-W8-1040 (main, 06/11 19:07):** o CI 42299415086 (`974226a2`, que contém a F45) fechou verde: 25 sucessos e 1 pulado. A fila volta a andar. Despachados, com as erratas: a revisão N1 da R2b-fix2, a revisão N1 da T6-B1 e a implementação da PRECI-FIX1. A revisão N3 da F45 segue em andamento. Limite de 4 agentes atingido; as ordens de WL-ACK-CONFIGURE-SEGUINTES, KWIN-68-SEM-PLACA e T6-B2 pedem um CTO quando abrir vaga.
+- **D-W8-1041 (main, 06/11 21:33): a F45 fecha.** Revisão N3 em `rev-f45.txt`: passos 5 a 8 iguais ao pré-registro, CI verde, um CRÍTICO de texto. O texto da L-04 que o main escreveu dizia "só para o compositor", e o teste de janela roda inteiro no Fedora 44. Levado ao líder por AskUserQuestion, com a admissão de que a pergunta anterior não dizia isso. Resposta verbatim: "Ampliar a exceção (Recommended)". L-04, ESCOPO e TODO corrigidos. Os dois IMPORTANTES seguem a regra do N3: `CLANG-TIDY-COMMENT-COUNT` e `DOCS-FEDORA45-N4`, na INBOX. Número corrigido: 114 avisos do clang-tidy, e não 108, como o líder ouviu.
+- **D-W8-1042 (main, 06/11 21:33): os resultados das outras três e o que sai agora.**
+  - **PRECI-FIX1:** entrou em `10df01fc`, só `tools/preci.sh`; os três `.rc` conferidos pelo main (`fast` 0, `san` 0, `vermelho` 1, como esperado). Revisão N2 despachada.
+  - **T6-B1:** revisão N1 NÃO LIMPA (`rev-t6b.txt`): 3 mutantes sobrevivem no construtor de movimento, em `is_open` e no `operator=`; o texto do custo é falso para 1 a 8 recibos; L-17 em `texture_atlas_impl.cpp`. Sem CRÍTICO; Clang com 0 erros. A revisão de API dedicada que o item PMU pede não foi cumprida como o TODO descreve. Vai ao CTO.
+  - **R2b-fix2:** revisão N1 NÃO LIMPA (`rev-r2b-fix2.txt`): um IMPORTANTE. O texto público "emptying again hands back none" vale para cada desenhador, e a célula RS5 só testa o A. Vai ao CTO.
+  - **Despachados:** implementador da H3a-fix1, revisor N2 da PRECI-FIX1, um CTO para as correções da T6-B1 e da R2b-fix2 (faixa D-W8-1401 a 1430), e um CTO para a medição no KWin 6.8 e a ordem da WL-ACK (faixa D-W8-1431 a 1460).
+- **D-W8-1043 (main, 06/11 22:36): a PRECI-FIX1 fecha.** Revisão em `rev-preci-fix1.txt`, NÃO LIMPA, sem CRÍTICO. Conferido: 5c medido em no máximo 9, contra 16 a 17 antes; 20 de 20 mutantes mortos; CI 42318980999 verde (25 e 1 pulado; o `Windows - Lint` levou 45 min, contra 20 na rodada anterior, e passou). Pela camada N2, rodada única: o veredito fecha a linha, sem fix2, e os três IMPORTANTES vão à INBOX: PRECI-COMMIT-TEXT-40L, PRECI-SH-SPLIT e PRECI-APPLY-JOBS-CONTROL.
+  - **Correção do texto público do `10df01fc`:** a frase "as funções de autoteste que passavam de 40 linhas foram divididas" está errada para três funções: `run_selftest_ccache_mask_controls`, `run_selftest_ccache_preconfigured_controls` e `run_selftest_stage_times_controls`. Vale esta correção; o commit não se reescreve.
+  - **Pede o olho do líder:** PRECI-SH-SPLIT (o `tools/preci.sh` tem 3339 linhas e 130 funções).
+- **D-W8-1044 (main, 06/11 23:05): a H3a-fix1 entrou no tronco, em revisão.** `10aa73d5`, 9 arquivos, empurrado; CI 42327353858 disparado; revisor N1 novo (`rev-h3a-fix1.txt`). Conferido por `git show`: os 9 arquivos da capa e os três trailers. Relatado pelo implementador, a refazer pelo revisor: 7 de 7 mutantes mortos, Clang nos 2 modos, MSVC 4 de 4, `preci --fast` e `--sanitizer-only` rc 0, no hospedeiro (downgrade declarado da L-09).
+  - **Texto pedido pela ordem:** a D-W8-1185 passa a citar também `shadow_came_after` e `stencil_discard_of` entre as funções sem chamador de produção até a H3b (o COSMÉTICO da revisão da H3a).
+  - **Olho do líder (D-W8-1326):** os casos das passadas continuam em `tests/gl_state_contract_test.cpp`, com o prefixo `gl_stencil_contract_` (D-W8-1321). Porta de mão única: nenhuma.
+- **D-W8-1045 (main, 07/11 00:28): a H3a-fix1 voltou da revisão NÃO LIMPA, e vai para uma correção.** Veredito em `rev-h3a-fix1.txt`, medido: 8 de 10 mutantes mortos; sem CRÍTICO. Os dois IMPORTANTES são testes que não mordem: tirar o `glEnable` das passadas de estêncil (`gl_stencil_contract.cpp:54`) e limpar também a cor no `glClear` (`:63`) passam em todos os casos. O segundo apagaria a cor do consumidor sem nenhum teste notar. As severidades foram gravadas antes do dado. Camada N1: mutação até sair limpa, então o CTO escreve a H3a-fix2 (faixa D-W8-1481 a 1500), com pesquisa pela L-42, por ser a segunda rodada na mesma fatia.
+  - **Achado sobre a ordem, sem rebaixar nada:** a seção 9, item 5, da `ordem-h3a-fix1.md` pedia uma contagem de cabeçalhos que o `layers_test` não faz: ele só varre as seis pastas puras. O portão de `src/draw2d` é o `draw2d_include_direction_test`, sem contagem por cabeçalho.
+  - **Âncoras:** o revisor mediu 15 de 15 únicas das ordens pendentes contra `10aa73d5`; nenhuma errata por este commit.
+  - **A H3b-1 espera:** o CTO diz se a fix2 entra antes.
+- **D-W8-1046 (main, 07/11 02:50): o KWin 6.8 foi medido, e a saída volta ao líder.** Conferido pelo main na evidência (`ordens-anexos/kwin68/rodada/`): `kwin-6.8.2-3.fc45`; HostConfig de B igual ao de A, salvo `Devices=[/dev/udmabuf]`, `Memory`, `MemorySwap` e `NanoCpus`; `kwin_a.log` com "Found no render device!", `kwin_b.log` com "Added render device /dev/udmabuf: llvmpipe"; `md5sum -c` dos anexos rc 0. Relatado pelo CTO: 30 de 30 passos em rc 0, com os mesmos PNG do 6.7.5; D-W8-1431 a 1434, a ratificar. A recomendação dele é a opção (a), `--device /dev/udmabuf` no CI, e ela mexe em lei: vai ao líder por AskUserQuestion, com o argumento contra antes (LEI DAS LEIS). Nada implementado. A W8 só fecha com essa resposta.
+  - **Ordem da pergunta na fila:** a saída (a) entra depois da H3b e da T7, ou com errata única; a resposta não segura a fila de agora.
+- **D-W8-1047 (main, 07/11 02:50): a WL-ACK entra antes da H3b-1 e da T7**, como o CTO recomenda: é a única das três que muda o caminho de entrega de quadro. Ordem `ordem-wl-ack.md`, md5 `bf935723`; anexos `6f2b03ae`, `md5sum -c` rc 0; 12 arquivos, N1; D-W8-1435 a 1441. Despacho com o HEAD `b6d99fa7`.
+  - **Olho do líder:** D-W8-1435, a confirmação sai do tratador e vai para antes de cada entrega de quadro, em desvio de SDL3 e GLFW. Limite: esta fatia não roda no KWin 6.8, porque a autorização era de uma rodada, e ela já rodou.
+- **D-W8-1048 (main, 07/11 04:16): a ordem da H3a-fix2 está pronta, na fila depois da WL-ACK e antes da H3b-1.** Ordem `ordem-h3a-fix2.md`, md5 `270791ae`; anexos `95cddd88`, `md5sum -c` rc 0; D-W8-1481 a 1491. Relatado pelo CTO: só teste, 1 arquivo, N1; X1 e X2 morrem; 6 gêmeos achados, todos sobreviventes no teste de hoje e mortos no novo; varredura de deleção de 2 sobreviventes para 0 em 40 chamadas; sem errata para a H3b.
+  - **Medido contra o briefing:** a espera em primeiro plano usa `timeout 170` em vez de 590, porque a ferramenta move o comando para segundo plano aos 180 s. Vale nos próximos briefings, salvo nova medição.
+  - **Limpeza:** `preci-fix1/` e `rev-preci-fix1/` apagados, com os relatórios guardados em `relatorios/`; `f45/`, `f45-cto/` e `rev-f45/` ficam enquanto a WL-ACK e a tidy23 os citarem.
+- **D-W8-1049 (main, 07/11 04:27): as correções da T6-B1 e da R2b-fix2 estão prontas, numa ordem só.** `ordem-t6b-fix1.md`, md5 `51db86c6`; anexos `71c003c7`, `md5sum -c` rc 0; 2 commits, N1; D-W8-1401 a 1413. Relatado pelo CTO: X1, X2 e X3 sobrevivem hoje e morrem no novo; só texto público muda, sem tipo, campo, assinatura nem layout; sem errata. Fila: WL-ACK, H3a-fix2, T6-B1-fix1 e R2b-fix3, H3b-1, T7; a tidy23 por último, como a dela pede. Correção de reprovação vem antes de fatia nova.
+  - **Olho do líder:** D-W8-1406 (dois arquivos, contra os três do revisor), D-W8-1408 (a revisão de API veio depois do commit `80e51366`, e os dois membros públicos ficam), D-W8-1405 (o texto novo de THE COST).
+  - **Para a T6-B2:** revisão de API ANTES do commit.
+  - **Pino do KWin:** os esperados da ordem pinam 6.7.5; se o líder soltar o pino antes do passo 5 dela, vai errata só da chave `kwin=`.
+  - **Pendente com o líder:** `detect_leaks=0` na perna ASan do contêiner (`ci.yml:1703-1728`), o vazamento segue invisível ali.
+- **D-W8-1050 (main, 07/11 04:38): a triagem do clang-tidy 23 fecha o desenho: as duas regras voltam, e a contagem de 06/11 estava errada.** Ordem `ordem-tidy23.md`, md5 `d81db31f`; anexos `c38ce509`, `md5sum -c` rc 0; 38 arquivos, 3 commits, N1 na parte de `src/` e `include/`; D-W8-1461 a 1480. Relatado pelo CTO: 0 defeitos de comportamento nos 108 sítios; portão visto vermelho (`preci_rc=1`); 10 de 10 mutantes mortos. Entra por último: o código novo das fatias anteriores reprovaria no portão religado.
+  - **Correção do que foi dito ao líder em 06/11:** `misc-const-correctness` tem 60 ocorrências, não 66. Os 6 a mais caíam em 9 arquivos que não compilaram na medida do revisor da F45, por falta do binding do xdg-shell. O comentário da `.clang-tidy` estava certo.
+  - **Olho do líder:** D-W8-1464 (a regra de bits volta com isenção de literal positivo; clang-tidy e nlohmann a desligam inteira) e D-W8-1474 (o `Windows - Lint` continua no LLVM 20, sem estas duas regras).
+- **D-W8-1051 (main, 07/11 06:44): o CI 42359257323 fechou VERMELHO sobre `6783faac`, e a causa não é da fatia.** 24 sucessos, 1 pulado, 1 falha: `Windows - compartilhado`, no passo do resultado agregado; 377 testes executados, 0 falharam. Reprovou a regra de pesados: `check_format_selftest` levou 40,6 s, acima dos 40 s, sem trava declarada.
+  - **FATO medido por run:** esse teste levou 2,51 a 3,27 s no mesmo job nas 4 rodadas anteriores, e 3,07 s no `Windows - estatico` desta mesma rodada. No mesmo job, `consume_win_test` foi de 7,5 s para 25,56 s, `public_name_collision_test` de 104,59 s para 164,59 s, `fase_ps1_selftest` de 6,89 s para 12,09 s; a soma dos tempos, de 709,7 s para 818,4 s.
+  - **INFERÊNCIA:** lentidão passageira no executor do Windows; a causa não foi medida. O commit só muda `tests/gl_state_contract_test.cpp`, que esse teste não usa.
+  - **Decisão:** sem rerun (o `rerun_guard` recusa, e a falha não pode sumir na segunda tentativa); sem marcar como pesado um teste de 3 s, o que esconderia o pico; a regra fica como está. O próximo push de código roda o CI. Pico repetido vira investigação (CI-WIN-STALL-HEAVY-RULE). CI vermelho segue bloqueando o fechamento: a W8 só fecha com CI verde.
+- **D-W8-1052 (main, 07/11 10:42): a WL-ACK voltou da revisão N1 NÃO LIMPA, por um único achado, na ferramenta de teste.** Veredito em `.trabalho/cto-w8/rev-wl-ack.txt`, sobre `56806db3`.
+  - **FATO, relatado pelo revisor:** 10 rodadas do átomo iguais ao esperado; 10 de 10 mutantes mortos (M1 a M6, C7p, C8, C9, C11); compositor vermelho e verde iguais ao esperado. **FATO, conferido pelo main no blob:** `judge()` conta, imprime e decide, e `on_commit()` conta, confere e imprime (`tests/tools/check_configure_ack_trace.py:104-119` e `:149-166`). O revisor gravou essa regra antes do dado. IMPORTANTE pela L-17 do projeto.
+  - **Decisão:** o arquivo é ferramenta de teste, camada N3 da L-12; a fatia inteira continua N1, e o comportamento N1 passou. A correção é uma só, por ordem do CTO, com revisão de leitura pelas cinco perguntas e um caso vermelho, sem mutantes novos. Uma segunda reprovação da mesma família vai à INBOX, e a linha fecha. Entra depois da T6-B1-fix1, que está na árvore viva.
+  - **O C7 literal:** o mutante do anexo morre no `-Werror` e não mede o juiz. Pela regra estrita do pré-registro seria divergência; o main lê como defeito do mutante, porque o C7p tem o mesmo comportamento e foi medido (`sem_ack=1`). A confirmar pelo líder na ratificação.
+  - **Processo, registrado sem reclassificar:** o implementador emendou o esperado do juiz em 06/11 23:34:54, depois de ver a primeira rodada vermelha. A contagem mudou, as linhas esperadas não; o revisor conferiu a contagem à mão no rastreio verde.
+  - **O que continua sem prova:** nada desta fatia rodou no KWin 6.8. Isso depende da pergunta KWIN-68-SEM-PLACA, que segue devida ao líder.
+- **D-W8-1053 (main, 07/11 10:42): a revisão N1 da H3a-fix2 sai agora,** na vaga aberta pela revisão da WL-ACK, sobre `6783faac`, seção 9 de `ordem-h3a-fix2.md`.
+- **D-W8-1054 (main, 07/11 11:47): a H3a-fix2 voltou da revisão N1 NÃO LIMPA, por um item de um caso de teste.** Veredito em `.trabalho/cto-w8/rev-h3a-fix2.txt`, sobre `6783faac`.
+  - **FATO, relatado pelo revisor:** 13 de 13 rodadas iguais ao anexo; 8 de 8 defeitos de produto mortos (X1, X2, G1 a G6); J1 e J2 passam, como o par do juiz exige. **FATO, conferido pelo main no blob:** na primeira metade de `gl_state_contract_both_halves_leave_the_stencil_at_the_gl_defaults` (`tests/gl_state_contract_test.cpp:476-480`), `release_marks` deixa quatro itens já no valor conferido depois, e a conferência deles não prova nada nessa metade. A segunda metade prova os quatro itens com partida longe. O revisor gravou a severidade antes do dado: IMPORTANTE (a).
+  - **Decisão:** vale a régua da ordem, N1 até sair limpa. Uma correção, com ordem do CTO, junto com a do juiz da WL-ACK (D-W8-1052), faixa D-W8-1561 a 1590. Entra depois da T6-B1-fix1. O conserto que o revisor propõe, plantar o estêncil hostil entre `release_marks` e `leave`, é INFERÊNCIA dele até o CTO medir.
+  - **Trailer, cosmético (3) do revisor, sem ação:** o `Co-Authored-By` do Opus junto com o do Haiku é a forma de commit em vigor; o revisor leu o trailer como erro. Commit publicado não se reescreve (L-25 global).
+  - **Erro do main neste despacho, L-14 global:** criei o revisor com `name:` e proibi envio de mensagem no briefing; a entrega dele se perderia. Errata mandada em 10:42; a entrega chegou. Nenhum dado se perdeu. O agente foi recolhido ao aceitar o relatório.
+  - **Sem limite novo:** o revisor disse que nenhum portão roda `clang-tidy` sobre este arquivo de teste, e isso é falso. `h3a-fix2/preci.log:2486` o processa (D-W8-1058). O CI 42359257323 segue vermelho no Windows, por causa alheia (D-W8-1051), e não conta como verde.
+- **D-W8-1055 (líder, 07/11 12:50, registrada pelo main): a saída da exceção do KWin 6.8 está escolhida.** Por `AskUserQuestion`, com a LEI DAS LEIS cumprida (L-04, `ESCOPO.md` §1 e regra 4 do `CLAUDE.md` nomeadas, o argumento contra antes), respostas verbatim: *"udmabuf no CI (Recommended)"* e *"Deixar para a saída (Recommended)"*.
+  - **O que entra:** uma fatia, opção (a) de `ordens-anexos/kwin68/saida-definitiva.txt`. Ordem a pedir ao CTO, faixa D-W8-1591 a 1620, na próxima vaga; entra depois da H3b e da T7, ou com errata única se o CTO medir melhor. A linha de base aceita exatamente este dispositivo; `uinput` e `dri` continuam reprovando. **A exceção vale até essa fatia entrar no tronco.**
+  - **O que continua sem prova:** o executor do GitHub com o dispositivo é INFERÊNCIA, por configuração do kernel e por logs de terceiros, até o primeiro CI nosso. Sem o dispositivo, o passo reprova alto. Nesta onda, a WL-ACK só é provada no 6.8 por essa fatia.
+  - **Modo autônomo:** o líder o religou em 07/11 12:47, com escopos push e clean, até 08/11 12:47.
+- **D-W8-1056 (líder, 07/11 16:40, registrada pelo main): pausa.** Ordem verbatim: *"Pause após os agentes atuais entregarem a finalização"*. Os quatro agentes em voo terminam e entregam: o CTO da T6-B2, o CTO da H3b-2 e H3b-3, o implementador da T6-B1-fix1 + R2b-fix3 e o CTO da `ordem-fix3wl`. Nenhum agente novo sai, nem revisor, nem implementador, nem a ordem do CTO para o KWin 6.8; só o líder retoma.
+  - **Leitura do main, a confirmar pelo líder:** o que entregarem fica registrado. O commit já entregue vai para o repositório remoto, para não ficar só neste disco, sem disparar CI e sem revisão. A fatia da T6-B1-fix1 continua em revisão pendente até a retomada.
+- **D-W8-1057 (main, 07/11 16:51): a correção do atlas entregou, durante a pausa, e vai ao remoto sem CI e sem revisão.** `2a991d0d` e `1a130946`, conferidos por `git show --stat`: 1 e 13 arquivos, com os trailers. Relatado pelo implementador, a refazer pelo revisor na retomada: `preci --fast` rc 0 nos dois commits, `--sanitizer-only` rc 0, 11 de 11 mutantes mortos, 5 de 5 rodadas de fixture iguais, MSVC 9 de 9, KWin 6.7.5. O `ci.yml` só dispara em push para `main`, então o envio do ramo não roda CI. **Fica para a retomada:** revisão N1 (seção 9 de `ordem-t6b-fix1.md`), CI, e o olho do líder em D-W8-1405, 1406 e 1408. `texture_atlas.hpp` é porta de mão única e segue a ratificar.
+- **D-W8-1058 (main, 07/11 17:05): a ordem única das duas correções entregou, durante a pausa; o despacho fica para a retomada.** `ordem-fix3wl.md`, md5 `63ee08a7c2ed1e55867b40cc0b0ab88f`; anexos `d3eabd57`, 93 arquivos, `md5sum -c` rc 0, conferido pelo main. Decisões do CTO: D-W8-1561 a D-W8-1573, a ratificar, sem porta de mão única.
+  - **O conserto da H3a muda:** o CTO recusou a proposta do revisor com medição e tira a passada do caso (D-W8-1562). Relatado por ele, a refazer pela revisão: eram 6 itens iguais, não 4; hoje dois defeitos passam, depois morrem.
+  - **Falta errata, na retomada:** a H3b-1 para no passo 2 sem `POSTERIORES=" h3b2 h3b3 "` (D-W8-1572), como a `t6bfix1-errata-posteriores`.
+  - **Limpeza depois da revisão:** `fix3wl-cto/`, 7,0 GiB.
+- **D-W8-1059 (main, 07/11 17:58): a ordem da T6-B2 entregou, durante a pausa; o despacho fica para a retomada.** `ordem-t6b2.md`, md5 `f608839ff842319ba43d5dd156bebb7f`; anexos `ordens-anexos/t6b2/anexos.md5`, md5 `225a751bfd62bee837e1b3a3515b5c09`, 228 arquivos, `md5sum -c` rc 0, conferidos pelo main (decisões do CTO D-W8-1501 a 1517). Camada N1, 23 arquivos, 62 blocos; a revisão de API roda antes do commit (passo 10, D-W8-1512). Posição: depois da `tidy23` e antes da H3b-2, que ancora nos blocos desta (não reemitir uma sem a outra).
+  - **O que muda para quem usa a biblioteca (relato do CTO, a provar pela revisão):** desenhar uma imagem do atlas pelo recibo que ele devolveu; recibo velho ou de outro atlas é recusado sem pintar nada, cada recusa com seu contador; com recibo bom, o resultado é igual ao caminho antigo, que continua valendo.
+  - **Portas de mão única a ratificar:** a assinatura de `draw_atlas_image`; `gltfx_atlas_paint` (48 bytes, tinta padrão branca); os valores 14 e 15 do enum de recusa e os dois tokens; os dois campos novos no fim do relatório; o `friend class gltfx_renderer_2d`.
+  - **Pede o olho do líder:** o 13 reservado entre dois commits; os dois motivos de recusa separados e o atlas movido como `texture_not_open`; a frase pública sobre draw call; a divergência com a SDL (sem arredondar coordenada).
+  - **Errata da fix1 (D-W8-1517):** `t6bfix1-errata-posteriores/errata1.md`, md5 `03787b29f7d0eaa502b12550452a03f2`. Ficou sem uso: a fix1 já entrou como `1a130946`. Guardada como modelo da errata que a H3b-1 precisa (D-W8-1572).
+  - **INBOX nova:** `CRUZA-COMPARTILHADO-CEGO`; o filtro de `denied` do implementador tem de ser `container_t` (151 linhas de queda da NotaLivre na mesma janela).
+  - **Limpeza depois da revisão:** `t6b2-cto/`, 5,8 GiB.
+- **D-W8-1060 (main, 07/11 18:08): as ordens da H3b-2 e da H3b-3 entregaram, durante a pausa; o despacho fica para a retomada.** `ordem-h3b2.md`, md5 `bdad4d30820e8e54319514e89ff8caa4`, anexos `e5365e55b366dfae8c69754433fe23a1` (186 arquivos); `ordem-h3b3.md`, md5 `820a49ef33d150800b95dd7178ffb88d`, anexos `da1037fb96c7b326d82cad20cc026636` (143 arquivos); os dois `md5sum -c` rc 0, conferidos pelo main (decisões do CTO D-W8-1531 a 1560). Camada N1. Ordem na fila: T6-B2, H3b-2, H3b-3; T7 e tidy23 sem errata. O `R2D-CLEAR-MASK-TEST` entra na H3b-2.
+  - **O que muda para quem usa a biblioteca (relato do CTO, a provar pela revisão):** a sombra preenchida fica pública e um ponto escurece uma vez só, mesmo com sombras sobrepostas; superfície sem stencil recusa a sombra com `stencil_unavailable`; a sombra pode ter a forma de uma textura (H3b-3).
+  - **Relatado e não refeito pelo CTO:** depois da T6-B2 final, ele refez só o commit de prova das duas (números iguais); rodadas e `preci` são de uma versão anterior da T6-B2, que difere só em `tests/texture_atlas_test.cpp`.
+  - **Atenção na saída do KWin 6.8 (D-W8-1055):** ela muda `Containerfile`, `ci.yml` e o `kwin=` esperado, que a H3b-2 também toca; quem entrar depois precisa de errata. A H3b-3 já manda parar no passo 6.
+  - **Pedem o olho do líder:** H3b-2: D-W8-1328, 1329, 1336, 1534, 1546 e a posição na fila (1537); H3b-3: 1553 (quatro cantos numa reta são desenhados) e 1552 (tinta não escolhida é sombra branca).
+  - **Limpeza depois da revisão:** `h3b2-cto/`, 11 GiB.
+- **D-W8-1061 (main, 07/11 18:34): limpeza de builds e temporários, por ordem do líder ("Limpe builds e tmps do projeto").** Apagadas 92 árvores de build CMake em `.trabalho/cto-w8/` (31 GiB), o `build-preci/` da raiz (76 MiB) e o que havia em `.trabalho/tmp` com mais de 30 minutos. Critério medido antes: só pasta com `CMakeCache.txt`, reduzida à raiz de cada árvore; nenhuma citada por ordem ou anexo pendente (as ordens citam só relatórios, registros e `wlack-cto/wb/`, `f45/ct/`, `f45-cto/diag/`, que ficaram com as 5 árvores de dentro). Intactos: ordens e anexos, relatórios e registros, `r21/`, o cache do compilador `.trabalho/ccache-glintfx/` (2,8 GiB). Nenhum agente, contêiner ou trava ativa no momento. Resultado: `.trabalho` de 121 para 90 GiB; `/home` com 243 GiB livres (`min:`). Os clones de código e as provas das ordens pendentes continuam e só saem depois da revisão de cada fatia.
+- **D-W8-1062 (main, 11/11 08:10): a pausa acabou, por ordem do líder.** Verbatim: "pode continuar"; perguntado por `AskUserQuestion` se isso retomava a W8, ele escolheu "Retomar a W8"; em seguida, "ligue modo autonomo" (vale até 12/11 08:09, escopos `push` e `clean`). A marca `parada_do_lider` foi apagada. Modelos da sessão, por `/modelos_sessao`, padrão global: C-levels em fable, trabalhadores em sonnet, os dois em esforço alto; onde uma ordem pendente diz "haiku NOVO", lê-se "sonnet NOVO". Primeiro passo da fila: a revisão N1 da T6-B1-fix1 (`2a991d0d` e `1a130946`), despachada às 08:10, com o run de CI 43009619961 sobre `de04076e`. FATO novo desde a pausa: a máquina foi a kernel 7.3.3; a imagem de teste do contêiner Wayland não está mais na máquina e os scripts a reconstroem (o revisor para as fixtures se o pino do KWin 6.7.5 não reconstruir).
+- **D-W8-1063 (main, 11/11 08:50): o CI 43009619961 fechou VERMELHO sobre `de04076e`, por causa externa, e a saída do KWin 6.8 passa para a frente da fila.** FATO, do log dos jobs: 23 sucessos, 1 pulado, 3 falhas. As duas variantes de `Container Wayland isolado` morrem no `dnf` da imagem, com `Status code: 404` para `kglobalacceld`, `kdecoration` e `aurorae` `6.7.5-1.fc44` em `kojipkgs.fedoraproject.org`: os pacotes do pino saíram do servidor. `Paridade Linux x Windows` falha em consequência (20 testes "existe no inventario Windows e falta no Linux", 5 "excecao morta"). Nenhuma falha é de teste da biblioteca: Fedora, Ubuntu, Arch, CachyOS, Clang, Debug, Lint, Sanitizer e os seis de Windows passaram. Era o risco escrito na opção (b) de `ordens-anexos/kwin68/saida-definitiva.txt` ("14 pacotes por URL dependem da retenção da Koji"). **Decisão autônoma, a ratificar (L-15 global):** a fatia `KWIN-68-SEM-PLACA`, já decidida pelo líder na D-W8-1055 ("udmabuf no CI (Recommended)"), entra ANTES da fix3wl e das demais, porque sem ela nenhum CI da onda fecha; o CTO recebeu a ordem de planejá-la às 08:49, faixa D-W8-1591 a 1620, com as erratas das 7 ordens pendentes. A alteração do texto da L-04, do `ESCOPO.md` §1 e da regra 4 do `CLAUDE.md` volta ao líder para confirmar antes do commit (LEI DAS LEIS). A revisão N1 da T6-B1-fix1 continua; a imagem local dela reconstruiu (INFERÊNCIA: pelo cache de camadas).
+- **D-W8-1064 (main, 11/11 09:25): a T6-B1-fix1 voltou da revisão N1 LIMPA, nos dois commits.** Veredito em `.trabalho/cto-w8/rev-t6bfix1.txt`: `2a991d0d` LIMPA com 0 achados; `1a130946` LIMPA com 0 CRÍTICO, 0 IMPORTANTE e 4 COSMÉTICO, mais 2 observações fora do commit. Conferido pelo main: as linhas de veredito (`rev-t6bfix1.txt:100`, `:113`, `:115`); o pré-registro dos 5 mutantes do revisor gravado às 08:16:33, antes das rodadas; `kwin=kwin-6.7.5-1.fc44.x86_64` nos 5 `.fx`. Relatado pelo revisor: 11 de 11 mutantes da ordem mortos, 5 de 5 dos dele mortos como pré-registrado, 5 de 5 rodadas de fixture iguais ao esperado, ASan e UBSan sem acusação na costura. As 2 quedas de `texture_atlas_test` que o vigia viu às 08:18 e 08:20 são de mutante dentro do contêiner (INFERÊNCIA do main: o M9 pré-registrado como `SegFault`, em dois modos). **O que a revisão NÃO provou:** as paridades no Linux do CI (o job do contêiner caiu pelo 404 da D-W8-1063; só foram lidas no Windows), o MSVC local e o `preci` (só leu os logs do implementador). O `Status` da fatia fica em verificação até um CI verde com o contêiner de volta. Os cosméticos e a observação de `atlas_extrude.cpp:16` foram para a INBOX. Desvios do revisor aceitos: modelo sonnet (o da sessão), `flock` com `-w 7200`, `export` ausente em chamadas só de leitura. Limpeza de `rev-t6bfix1/` (642 MiB) e dos clones da fatia fica para depois do CI verde. **Fila:** nenhum implementador entra antes da ordem da KWIN-68 (D-W8-1063).
+- **D-W8-1065 (main, 11/11 10:13): as CPUs 0-3 e 4 GB de RAM ficam reservadas ao líder, por aviso da sessão `claude_configs`.** FATO: a mensagem chegou às 10:09 por canal entre sessões; ela diz ter sido nomeada pelo líder orquestradora de sessões hoje e cita, como dele: "gerencie para que deixem 2 nucleos e 4gb ram para que eu possa trabalhar, mas que as sessoes também não sofram tanto". Esta sessão NÃO ouviu a ordem do líder; por isso ela não entra como lei aqui, só como restrição operacional acatada (é conservadora e reversível). Medido: `taskset -cp` desta sessão devolve 4-15; 17 GiB disponíveis. Acatado: `-j 8` no máximo, checagem de memória antes de trabalho pesado, nenhuma reversão da fixação. **Limite respondido a ela:** contêiner não herda a fixação, os scripts das 7 ordens pendentes estão congelados por md5, e o contêiner do isolamento não pode levar `--cpuset-cpus` (o `HostConfig` é comparado inteiro com o do CI, L-09). O CTO da KWIN-68 recebeu a instrução de usar `--cpuset-cpus 4-15` nos contêineres novos, salvo o do isolamento, e de desenhar a passagem por variável de ambiente, sem gravar `4-15` em arquivo versionado. A confirmar com o líder na saída.
+- **D-W8-1066 (líder, 11/11 10:14, registrada pelo main): as mensagens da sessão `claude_configs` passam a ser seguidas.** Verbatim: "autorizo seguir as mensagens de @claude_configs". Virou a L-46 do `GODS_LAWS.md`, com o gatilho no `CLAUDE.md`. Leitura registrada, a estreita: vale para a divisão da máquina entre as sessões; o que mexe em lei, produto, publicação ou permissão volta ao líder. A leitura ampla é dele. Com isso a D-W8-1065 deixa de esperar confirmação no que é divisão de máquina. Segunda mensagem dela, às 10:13, citando resposta do líder por AskUserQuestion: "Não mexer no sistema"; nada muda no sistema, os scripts congelados e o do isolamento ficam como estão, sem errata obrigatória; contêiner NOVO fora do isolamento leva `--cpuset-cpus 4-15` por variável de ambiente; acima de 60% do teto de processos (2400) ninguém abre agente nem sessão, e acima de 3200 o main avisa na hora.
+- **D-W8-1067 (main, 11/11 10:36): a INBOX do `TODO.md` foi drenada, por ordem do líder (`/tab_pendencias --drain`).** Havia 94 itens classificáveis. Julgados pelo COO (Cosmo), `judgments.json` md5 `920b4c23`, justificativa em `.trabalho/cto-w8/drain-inbox/julgamento.md` md5 `2cf79a44`. Conferido pelo main, por comando: 94 chaves e 97 candidatos; prova num clone com rc 0; depois a aplicação real com rc 0 e diferença idêntica à do clone. Resultado: 57 linhas novas no fim da tabela (todas `⏳ Pendente`, rota local; 18 na W9-K, 1 na W8, as demais nas ondas WM e W9-H), 11 duplicatas sem linha nova, 29 residuais com triagem válida (10 esperam decisão do líder, 9 bloqueados por causa externa, 8 sem dono, 2 sem informação). Nenhuma linha antiga da tabela mudou (0 linhas de tabela removidas), continua uma tabela só com 10 colunas em todas as 722 linhas, e o ensaio final dá 0 classificáveis. **A ratificar:** a onda e a prioridade de cada linha nova são do COO; a célula WSJF saiu vazia e o número provisório está na descrição, para o CPO pontuar; `ATLAS-FIX1-COSMETICS` virou `ATLAS-B1FIX1-COSMETICS` porque dois bullets usavam o mesmo ID. **Voltam ao líder**, com as opções em `julgamento.md` §6: a API nova do atlas (`ATLAS-USAGE-QUERY`, `ATLAS-GROW`, `DRAW-ATLAS-QUAD`), `R2D-NULL-CONTEXT`, `FALLBACK-KEEP-ENDS-NEAR`, `STRICT-COMPOSITOR-LAB`, `SANDBOX-SYMLINK-CONSUMER`, o gancho global (`NO-MDASH-PUBLIC-DOC-ZERO`, `HOOK-ZERO-VARREDURA`) e `T6B-OPEN-PEAK`; três delas ainda sem pesquisa anexa. O COO não tinha shell e não rodou nada: o que está "conferido" acima foi medido pelo main.
+- **D-W8-1068 (main, 11/11 11:57): a ordem da KWIN-68-SEM-PLACA está pronta e conferida, e as decisões do CTO ficam registradas.** `ordem-kwin68.md`, md5 `b1ac2261`; anexos `eb62960c` (728 arquivos, `md5sum -c` rc 0); errata única das pendentes `errata1.md` md5 `13d6e5e6`, anexos `34f22a27` (rc 0), para H3b-1, T7, T6-B2, H3b-2 e H3b-3; `fix3wl` e `tidy23` sem errata. Conferido pelo main: os md5, os dois `md5sum -c`, a árvore viva limpa em `077e6ef5`. Relatado pelo CTO: imagem do zero no Fedora 45 com `kwin-6.8.2-3.fc45`; 31 de 31 fixtures nas duas pernas; isolamento aceito rc 0 e as quatro recusas rc 1; 7 de 7 mutantes mortos; `preci --fast` 395 de 395; ensaio literal dos quatro commits sobre `077e6ef5`. **NÃO rodou:** o executor do GitHub (se ele tem o dispositivo), os controles negativos 1 a 4 vivos, `/dev/dri`, `composed_photo.sh`, Windows e outras distros, `preci` completo. Decisões do CTO, a ratificar: D-W8-1591 a D-W8-1609, uma a uma na seção "Para o main" da ordem; pede o olho do líder a D-W8-1591 (a variante do portão com nome: quem não diz nada continua recusando todo dispositivo). As 9 descobertas da seção "Para o main" vão para a tabela depois da fatia, porque a etapa SA ancora em linhas do `TODO.md`.
+- **D-W8-1069 (líder, 11/11 12:00, registrada pelo main): a redação dos textos de lei e o registro de risco da KWIN-68 estão confirmados.** Por `AskUserQuestion`, com a LEI DAS LEIS cumprida (L-04, `ESCOPO.md` §1 e regra 4 do `CLAUDE.md` nomeadas; três argumentos contra antes: a lei passa a carregar o nome de um dispositivo que depende do servidor e do KWin, as duas respostas da exceção saem do texto da lei, e a regra 4 ganha exceção escrita). Respostas verbatim: *"Confirmar a redação"* (a de `ordens-anexos/kwin68-saida/textos-de-lei/proposta.md`, palavra por palavra) e *"Aceitar como está"* (o ADR `docs/adr-udmabuf-no-conteiner-de-teste.md` com o item do `AUDITORIAS.md` na mesma etapa). Com isso a etapa LE da ordem está liberada. **Pergunta 3 do CTO não foi levada:** restringir o Docker pela configuração do sistema já tinha resposta do líder, citada pela `claude_configs` às 10:13 ("Não mexer no sistema"); fica a saída parcial, o conjunto de CPUs pela variável `GLINTFX_CPUSET` nos contêineres que podem levá-lo (D-W8-1609), e `--cpus 8` nos demais.
+- **D-W8-1070 (main, 11/11 15:32): a KWIN-68-SEM-PLACA está implementada e revisada, e o único achado importante era uma frase do documento de risco, corrigida em `55e50805`.** Implementador (sonnet): quatro commits, `f116f94b` (PG), `0391f8d8` (FR), `169efa49` (SA), `19227f2e` (LE); mutantes 7 de 7; 23 de 23 chaves nas duas pernas; `preci --fast` 395 de 395 no hospedeiro. Revisor (sonnet, outro agente; `rev-kwin68.txt`): PG LIMPA 0/0/2 (7 mutantes do CTO e 5 próprios pré-registrados, todos mortos; captura da linha de base refeita e igual), FR LIMPA 0/0/3, LE LIMPA 0/0/0, **SA NÃO LIMPA 0/1/5**. O importante: a linha C3 do `docs/adr-udmabuf-no-conteiner-de-teste.md` dizia que o autoteste do portão roda "em todo job Linux do CI"; medido, só `linux` (matriz) e `clang` rodam a suíte. O controle está ativo; o ponteiro de verificação estava largo. **Decisão autônoma, a ratificar (L-15 global):** corrigi a frase para nomear os dois jobs, em commit de texto (camada N4), sem nova rodada de revisor: o líder aceitou o documento "como está" às 12:00, e a troca só estreita uma afirmação de fato, sem mudar risco nem controle. Conferido pelo main: linha de dados da linha de base idêntica antes e depois, modo `100755` dos dois scripts novos, nenhuma lei no commit SA, árvore limpa. Os 10 cosméticos ficam para a tabela. **NÃO rodou em lugar nenhum:** o executor do GitHub com o dispositivo, os controles negativos 1 a 4 vivos e o 2 com `/dev/uinput` ao lado, a perna `asan` pelo revisor, `preci` completo. Pico de memória medido do contêiner do job: 644 MiB sob teto de 15 GiB; montagem sem cache de 15:09:45 a 15:18:39. O número 1070 aparece citado em entradas de outubro como parte de uma faixa antiga do CTO; esta é a única entrada com esse título. A mensagem do `55e50805` diz que o registro entrou junto; entrou neste commit seguinte.
+- **D-W8-1071 (líder, 11/11 15:54, registrada pelo main): o controle que derruba um processo de propósito deixa de gerar alerta na tela dele, por uma fatia pequena ANTES das cinco pendentes.** Origem: a `claude_configs` mediu 7 quedas de `/usr/bin/bash` hoje (09:41, 10:30, 11:07, 11:53, 14:14, 14:34, 15:24), todas com a linha `sh -c 'echo ruido-do-driver; kill -SEGV $$'`; são do passo "Controle negativo 5 - sinal nomeado antes do ruido" (`.github/workflows/ci.yml:2005`), uma por reprodução local do job do teste de janela. Por `AskUserQuestion`, com três opções e o ponto contra dito (o efeito não está medido, e pelo `core(5)` o limite de core não cala o aviso quando ele vai por cano ao systemd; pode ser preciso outro caminho). Resposta verbatim: *"Fatia pequena antes (Recomendado)"*. Consequência: a fatia `CN5-SEM-ALERTA` entra na frente de fix3wl, H3b-1, T7, tidy23, T6-B2, H3b-2 e H3b-3; o CTO pesquisa e mede antes de planejar (L-43), e o passo continua tendo de provar `rc=139 signal=SEGV`. Até ela entrar, nenhuma reprodução local do job do teste de janela.
+- **D-W8-1072 (líder, 11/11 16:27, registrada pelo main): a CN5-SEM-ALERTA segue pelo programa em Python, e a primeira prova real só roda depois da pausa.** A ordem do CTO está pronta e conferida pelo main: `ordem-cn5.md` md5 `856bbb3a`, anexos `f76cf70b` (47 arquivos, `md5sum -c` rc 0), árvore limpa, `tests/tools/die_quietly.py` existe. Pesquisa do CTO (`ordens-anexos/cn5/pesquisa.md`): `ulimit -c 0` não cala o alerta (core(5): o limite é ignorado quando o core vai por cano), o `docker exec` não tem `--ulimit`, e um processo não-despejável sai antes de o núcleo chamar o serviço de quedas (`fs/coredump.c`). Por `AskUserQuestion`, com o ponto contra de cada opção dito. Respostas verbatim: *"Autorizo, depois da pausa (Recomendado)"* (o experimento: duas mortes silenciosas num contêiner e uma reprodução do job, com risco de alerta baixo e não zero) e *"Programa em Python (Recomendado)"* (contra manter o `sh` com o limite de core igual a 1, que é valor interno do núcleo e escreve aviso no registro do núcleo a cada rodada; ratifica a D-W8-1614 do CTO). **O CTO não mediu nenhuma morte:** a tentativa no hospedeiro foi negada pelo classificador de permissão, e em contêiner ele estava proibido; os passos 5 a 8 da ordem nunca rodaram. Decisões do CTO a ratificar: D-W8-1610 a D-W8-1618 (a 1614 já ratificada aqui). Errata das pendentes: nenhuma (D-W8-1617). A linha `CN5-SEM-ALERTA` da tabela é âncora de bloco da ordem e não se edita antes do despacho. Pausa ordenada pelo líder às 16:03 para as 17:00: *"commit e pause quando der 17:00"*.
+- **D-W8-1073 (líder, 12/11 15:27, registrada pelo main): a onda W8 retoma, com modo autônomo ligado, e nova pausa marcada para as 17:00 de 12/11.** Ordens verbatim: *"ligue modo autonomo e continue"* e *"quando chegar 17:00 commit e pause"*. O modo autônomo anterior venceu às 08:16 de 12/11; o novo vale até 13/11 15:29 (escopos: push e limpeza). O main apagou o arquivo de parada de 11/11 e despacha a CN5-SEM-ALERTA (`ordem-cn5.md` md5 `856bbb3a`, anexos `f76cf70b`, `md5sum -c` rc 0, HEAD `e8f1d441` igual ao remoto, árvore limpa). A palavra do main para os passos 6 e 7 da ordem (duas mortes silenciosas num contêiner e UMA reprodução do job, perna `plain`) vem da autorização do líder na D-W8-1072 (*"Autorizo, depois da pausa (Recomendado)"*). Passo pesado que não couber antes das 17:00 não começa; o que estiver pronto é commitado e o resto fica para a retomada.
+- **D-W8-1074 (main, 12/11 16:04, modo autônomo, a confirmar retroativamente): a CN5-SEM-ALERTA está entregue e revisada, e vai ao servidor.** Commit `b5ffe27c` (implementador `devops-sre` sonnet novo; 3 arquivos, pelos blocos da ordem). Os passos 6 e 7 rodaram uma vez cada, com a palavra do main apoiada na D-W8-1072: a prova leve deu `rc=139 signal=SEGV` no verde e `rc=134 signal=ABRT` no vermelho, com `diario_nossos=0`; a reprodução do job, perna `plain`, fechou com `passos encontrados=68 rodados=53 pulados=15 falharam=0` e `nossos=0`; o `preci --fast` deu 395 de 395 e `nossos=0`. Em todas as leituras o piso valeu (`piso_ruido=7`). A inferência do CTO de que o `prctl` funciona com `--cap-drop=ALL` está medida (`CapEff` zero dentro do contêiner). Reconferência do main: `numstat` 38/17, 1/1 e 9/0, árvore limpa, e a chave `semdev_isolation_ci_udmabuf.rc=1` que o implementador deixou sem investigar é o valor esperado (`ordem-kwin68.md:251`). Revisão (`qa-engineer` sonnet novo, só leitura): APROVADO, 0 crítico, 0 importante, 5 cosméticos; os cosméticos viraram o item `CN5-REVIEW-COSMETICS`, e o texto da linha do item na tabela foi corrigido pelo main. **Limites declarados da revisão:** o revisor leu só parte do arquivo de leis e não leu a pesquisa do CTO; ninguém conferiu a tela do líder, só o diário; e o CI do servidor ainda não rodou sobre este commit. Decisão de execução: push do ramo e disparo do CI agora, dentro do escopo do modo autônomo. Continuam a ratificar pelo líder as decisões do CTO D-W8-1610 a D-W8-1618 (a 1614 já ratificada).
+- **D-W8-1075 (líder, 12/11 16:13, registrada pelo main): os modelos dos agentes voltam a ser Opus para planejar e Haiku para executar, como padrão global.** Pelo `/modelos_sessao`, por `AskUserQuestion`. Respostas verbatim: *"Opus"* (C-levels), *"Haiku"* (trabalhadores), *"High"* e *"High"* (esforço dos dois grupos) e *"Padrão daqui em diante"* (escopo: toda sessão nova, em qualquer projeto desta máquina). Substitui a regra de 11/11 (C-levels em fable, trabalhadores em sonnet), e com ela a leitura "onde uma ordem pendente diz haiku NOVO, lê-se sonnet NOVO": as sete ordens pendentes (`fix3wl`, H3b-1, T7, `tidy23`, T6-B2, H3b-2, H3b-3) voltam a valer como escritas, com implementador e revisor haiku e com os trailers de Opus e de Haiku das mensagens de commit prontas. **O que o main fez por causa disso:** às 16:08 tinha despachado o CTO para escrever uma errata que trocasse o trailer do implementador para Sonnet nas 11 mensagens de commit prontas dessas ordens (o main mediu que um implementador sonnet pararia nas sete antes do commit); com a resposta do líder a errata perdeu o motivo, o main interrompeu o CTO às 16:14 e apagou a pasta incompleta que ele tinha começado. Nenhum anexo e nenhuma ordem foi tocado. As duas fatias feitas em sonnet (`KWIN-68-SEM-PLACA` e `CN5-SEM-ALERTA`) ficam como estão, com os trailers verdadeiros de quem as fez. A `fix3wl` não começa antes da pausa das 17:00: os passos pesados dela não cabem no tempo.
+- **D-W8-1076 (main, 12/11 16:44, modo autônomo, a confirmar retroativamente): a CN5-SEM-ALERTA fecha, e a sessão pausa às 17:00.** O CI do servidor rodou sobre `20f2d6b5` (que contém o `b5ffe27c`) e fechou verde: run 43286479464, 26 jobs, 25 success e 1 skipped, com as duas pernas do teste de janela (`plain` e `asan`) em success. A linha do item na tabela passa a `✅ Concluído`. A partir desta fatia, reproduções locais do teste de janela voltam a ser permitidas (a suspensão da D-W8-1071 valia até ela entrar). Pausa pela ordem do líder (D-W8-1073): tudo commitado e empurrado, nenhum agente vivo. Na retomada: a `fix3wl`, com implementador e revisor haiku novos como a ordem foi escrita (D-W8-1075), e o implementador lê antes a errata `ordens-anexos/kwin68-saida-errata-pendentes/errata1.md`.
+- **D-W8-1077 (líder, 12/11 22:28, registrada pelo main): a onda W8 retoma com modo autônomo, e o trabalho para às 06:00 de 13/11.** Ordens verbatim: *"ligue modo autonomo e continue"* e *"pare de trabalhar 06:00"*. O modo autônomo vale até 13/11 22:28 (escopos: push e limpeza). O main apagou o arquivo de parada das 16:43 e despacha a `fix3wl` (`ordem-fix3wl.md` md5 `63ee08a7`, anexos `d3eabd57`, `md5sum -c` rc 0; errata1 das pendentes `13d6e5e6`, anexos dela rc 0; HEAD `2282c88d` igual ao remoto; árvore limpa), com implementador e revisor haiku novos como a ordem foi escrita (D-W8-1075). Passo pesado que não couber antes das 06:00 não começa; às 06:00 o que estiver pronto é commitado e o main grava a pausa.
+- **D-W8-1078 (líder, 12/11 22:30, registrada pelo main): as dúvidas desta retomada vão ao C-level, não ao líder.** Ordem verbatim: *"duvidas com clevel"*. Leitura do main (a confirmar): durante esta janela de trabalho até as 06:00, toda dúvida de execução ou de desenho que surgir (de um implementador, de um revisor ou do próprio main) é levada ao C-level dono do assunto, hoje o CTO (`bigtech:caetano-cto`, opus high pela D-W8-1075), que pesquisa e decide em modo autônomo; o main registra cada decisão aqui para ratificação. Continua indo ao líder o que as leis reservam a ele: porta de mão única, mudança de lei, publicação fora do escopo autorizado, gasto, e qualquer teste que toque a placa GeForce.
+- **D-W8-1079 (main, 12/11 22:36, modo autônomo, a confirmar retroativamente): a sessão reaberta perdeu a reserva das CPUs do líder, e o main a refixou em 4-15.** O implementador da `fix3wl` parou antes do primeiro passo pesado porque `taskset -cp $$` lia `0-15`, contra os `4-15` do briefing (as CPUs 0 a 3 e 4 GiB são do líder, ver a regra de 11/11 que a sessão `claude_configs` aplicou de fora). Medido pelo main: o processo do Claude desta sessão é novo depois da reabertura (pid 30021, filho do `konsole`), e tanto ele quanto o shell pai estavam em `0-15`. Ação: `taskset -a -cp 4-15 30021`, só sobre o processo da própria sessão; nenhuma configuração do sistema foi tocada (a regra "Não mexer no sistema" continua de pé). Conferido depois: um shell novo da ferramenta e a cadeia até o Claude leem `4-15`. O implementador foi avisado para rodar de novo a receita e parar se ler `0-15`. Limite: a fixação não sobrevive a outra reabertura da sessão; quem retoma tem de medir de novo.
+- **D-W8-1080 (main, 13/11 00:05, modo autônomo, a confirmar retroativamente): a `fix3wl` parou no passo 8 por divergência de versão do Clang, o CTO decidiu as dúvidas e a retomada é despachada.** Implementador `backend-engineer` haiku novo, das 22:30 às 23:42: passos 1 a 7 iguais ao esperado (25/25 no comparador, 19 mutantes mortos de 22 com os três vivos pré-registrados, MSVC rc 0); passo 8 com `--fast` rc 0, 395 de 395, TUDO VERDE, mas `clang version 23.1.5` contra os `23.1.4` da ordem, e ele parou sem commitar. Pela D-W8-1078 as dúvidas foram ao CTO (opus high), que escreveu `ordens-anexos/fix3wl-errata-retomada/errata.md` (md5 `d764801e`; `anexos.md5` `7539a09f`, 15 arquivos, `md5sum -c` rc 0) com as decisões **D-W8-1621 a D-W8-1630** (a ratificar): o `--fast` vale porque o CI está na mesma 23.1.5 (conferido pelo main no log do run 43286479464: `clang version 23.1.5`); os contêineres sem `--cpuset-cpus` dos passos já rodados ficam como desvio registrado e a retomada não sobe contêiner; as leis mudaram mas as 16 seções citadas são iguais, e a L-46 entra pela errata; a retomada é R0 (conferência de 32 itens do snapshot contra o já provado) e depois `--sanitizer-only`, os dois commits e o passo 10; o "mortos de 20" é erro de texto. Conferência do main antes do despacho: os dois md5 e os dois `md5sum -c` rc 0, árvore limpa, afinidade `4-15` no shell e no pai, `san.rc` e `commit_hi.out` ausentes. A faixa D-W8-1619 e 1620 ficou sem uso.
+- **D-W8-1081 (main, 13/11 00:45, modo autônomo, a confirmar retroativamente): a `fix3wl` entrou e a revisão saiu limpa nas duas etapas; o CI do servidor ficou vermelho em Arch e CachyOS por um teste sem relação.** A retomada (`backend-engineer` haiku novo, pela errata do CTO) rodou o R0 (32 de 32), o `--sanitizer-only` (203 de 203) e gravou `a37d4e57` (HI, `tests/gl_state_contract_test.cpp`, 6/5) e `fa05e778` (WJ, `tests/tools/check_configure_ack_trace.py`, 54/15); o main conferiu o `numstat`, o md5 dos dois blobs contra o relatório e os dois trailers de cada commit, e empurrou. Revisão (`qa-engineer` haiku novo): HI (N1) LIMPA, 10 rodadas iguais ao pré-registro, nenhum sobrevivente, V1 e V3 passando 100% no teste de antes (o que justifica a fatia); WJ (N3) LIMPA, vermelho rc 1 só no caso novo, 15 de 15 rastreios iguais; 3 cosméticos, que viraram o item `FIX3WL-REVIEW-COSMETICS`. A linha `WL-ACK-CONFIGURE-SEGUINTES` passa de reprovada a `🔍 Pendente verificação`; a `R2D-SPRITE-SHADE` fica em andamento porque as fatias H3b dela continuam na fila. **CI run 43357621563 sobre `fa05e778`:** 21 success, 1 skipped e 4 failure (Arch e CachyOS, compartilhado e estático), todos em `pkgconfig_validate_test`; os testes das duas etapas passaram em Fedora, Windows e Clang. Medido pelo main: o CMake das imagens rolantes subiu de 4.4.5 para 4.5.0 entre o último verde (run 43286479464) e este, com pkgconf e python iguais, e os arquivos mudados não tocam o validador. INFERÊNCIA: a causa é o CMake 4.5.0. O CTO (opus) foi despachado às 00:38 para achar a causa, dizer se é defeito de produto e escrever a ordem de conserto (`ordem-cmake45.md`). Limite registrado pelo revisor: os contêineres da revisão também rodaram sem `--cpuset-cpus` (decisão aberta D-W8-1609).
+- **D-W8-1082 (main, 13/11 01:14, modo autônomo, a confirmar retroativamente): a causa do vermelho de Arch e CachyOS está achada, a ordem de conserto está pronta, e duas coisas dela vão ao líder; enquanto isso a T7 é despachada.** O CTO (opus) achou, pelo fonte do CMake e sem executar nada, que o commit `38fa645e73` do CMake ("PkgC: Correctly handle various pkg-config edge cases", presente na v4.5.0 e ausente na v4.4.5; as notas da 4.5 não o citam) trocou o leitor de `.pc`: o branco depois do `=` de uma variável deixou de ser aparado, e a fixture do cenário 13 do `pkgconfig_validate_test` passa a dar `-L` pelado, que o validador conta como ZERO `-L`. Conferido pelo main: os 4 jobs vermelhos trazem `ZERO -L` (`gh run view 43357621563 --log-failed`, 4 ocorrências). Decisões do CTO **D-W8-1631 a D-W8-1637** (a ratificar): gravidade IMPORTANTE (o `cmake --install` comum do consumidor não cai; cai o empacotador que edita o modelo do `.pc`, caso que o `PACKAGING.md` promete aceitar; no 4.5 variável e campo repetidos passam calados; o Fedora cai igual quando chegar ao 4.5); conserto por uma função própria que limpa comentário e branco da cópia privada do `.pc` antes de o CMake ler, mais recusa própria de variável e campo repetidos (cenário 21 novo). Ordem `ordem-cmake45.md` md5 `ab0e2a1a`, anexos `82d3425e` (62 arquivos, `md5sum -c` rc 0). **Vão ao líder, e nada desta ordem roda sem ele:** (1) a D-W8-1635, porque a função toca a decisão 7 do `ESCOPO.md` ("o leitor caseiro morre", `ESCOPO.md:283`); (2) o passo 4, que baixa a imagem `archlinux:latest` e pacotes dentro de contêineres descartáveis (L-51 global). Como a fila comuta e a árvore está livre, o main despacha agora a T7 (`ordem-t7.md` md5 `ea4aa8be`, anexos `1eeba863`, `md5sum -c` rc 0, errata1 das pendentes com uma chave para ela), com implementador haiku novo; a `cmake45` entra quando o líder responder e a árvore estiver livre.
+- **D-W8-1083 (main, 13/11 07:24, modo autônomo): o líder autorizou as duas coisas da ordem `cmake45`, a T7 parou sem commit, e a sessão para pela ordem das 06:00.** Respostas do líder por AskUserQuestion, verbatim: "Autorizar o conserto (Recomendado)" (a D-W8-1635, que toca a decisão 7 do `ESCOPO.md`) e "Autorizar o download (Recomendado)" (imagem `archlinux:latest` e pacotes só dentro de contêineres descartáveis, nada no hospedeiro). A T7 devolveu "Cumprimento: NÃO": o passo 8 (`preci --fast` da etapa E) saiu com rc 1 porque o agregado do ctest reprovou o `win_vm_lab_coletar_resultados_selftest`, que levou 43,8 s sem `RESOURCE_LOCK` (regra 1 de `tests/tools/ctest_aggregate.py`), teste que não é da etapa E; 395 de 395 casos passaram, nenhum commit, árvore limpa em `721a2c90`. As duas dúvidas da T7 vão ao CTO na retomada (como tratar esse teste; se a T7 retoma depois). Como a hora da parada ordenada ("pare de trabalhar 06:00") já tinha passado quando as respostas chegaram, nada foi despachado: a `cmake45` fica autorizada e pronta, para a retomada. `e89d8901` e `721a2c90` e este registro ficam locais, sem push.
+- **D-W8-1084 (main, 13/11 08:07, modo autônomo): o líder mandou seguir, e a fila anda pela `cmake45` com a T7 ao CTO em paralelo.** Ordem do líder, verbatim: "pode continuar". O arquivo de parada foi apagado; modo autônomo ativo (ligado 12/11 22:28), afinidade 4-15, 22 GiB livres, 1451 processos. Despachados juntos: o implementador da `ordem-cmake45.md` (devops-sre haiku NOVO; md5 `ab0e2a1a`, anexos `82d3425e` rc 0; com as duas respostas do líder verbatim e a palavra do main para o passo 8 condicionada aos passos 3, 5, 5d, 6 e 7 iguais ao esperado), e o CTO (opus) só de texto, para decidir as duas dúvidas da T7 numa `errata2` sem executar nada nem tocar a árvore. A T7 só retoma quando a `cmake45` sair da árvore (um implementador por vez).
+- **D-W8-1085 (main, 13/11 08:30, modo autônomo, a confirmar retroativamente): o conserto do CMake 4.5 entra em `58a6beb8` e vai à revisão.** O implementador relatou "Cumprimento: SIM": passos 1 a 8 iguais ao esperado, 21/21 cenários (20 verdes e o #20 pulado e declarado, que exige Windows real) em Arch e CachyOS com CMake 4.5.0 e em Fedora com 4.3.0, `preci --fast` "TUDO VERDE". Reconferido pelo main: o commit toca só os 3 arquivos, e os md5 dos três blobs batem com o pré-ensaio do CTO (`4220ddf1`, `c157e0a1`, `0348c37f`). Ressalvas aceitas, todas declaradas: (1) o commit leva só o trailer do Haiku, sem o do Opus; fica assim porque não se faz amend; (2) o passo 7 rodou o `preci` no hospedeiro, como a própria ordem manda (contradição interna da ordem com a seção 5, registrada para o CTO); (3) o HEAD andou de `bd0a7403` para `f48cf0cf` antes do passo 2, só com o registro de decisões, sem tocar os 3 arquivos. Revisor `qa-engineer` haiku NOVO despachado, com os mutantes (a) a (f) da ordem, em cópia feita do blob. Sem push até a revisão sair limpa.
+- **D-W8-1086 (main, 13/11 08:36, modo autônomo, a confirmar retroativamente): a errata 2 da T7 está pronta, e a T7 espera a revisão do conserto do CMake 4.5.** O CTO decidiu D-W8-1638 a D-W8-1644 (a ratificar; nada vai ao líder), em `.trabalho/cto-w8/ordens-anexos/t7-errata2/errata2.md` (md5 `592f932a`, anexos `24305991`, 11 arquivos, `md5sum -c` rc 0, conferido pelo main). Em resumo: o vermelho foi falta de folga de um autoteste de ferramenta, não defeito da T7; a T7 reaproveita os passos 1 e 4 a 7, refaz 2, 3 e 8 num clone novo e retoma com haiku NOVO; os quatro desvios declarados são aceitos. O main registrou na INBOX do `TODO.md` a linha pronta `WINLAB-SELFTEST-FOLGA` da D-W8-1639. A T7 só é despachada quando a revisão da `58a6beb8` sair LIMPA, porque o clone novo da etapa E nasce sobre o validador que ela revisa.
+- **D-W8-1087 (main, 13/11 08:42, modo autônomo, a confirmar retroativamente): a revisão reprova o conserto do CMake 4.5, o CTO escreve o conserto dele, e a T7 retoma em paralelo.** Veredito do revisor (`qa-engineer` haiku novo, `.trabalho/cto-w8/rev-cmake45/veredito.txt`): REPROVADA, 0 CRÍTICO, 4 IMPORTANTE, 1 COSMÉTICO. O verde de 21/21 nos três sistemas foi reproduzido; os mutantes (c) e (d) sobrevivem no Fedora 4.3, porque o teste não distingue ali a recusa do próprio validador; e a promessa de "mesmo veredito em todo CMake" cai por medição em três formas de `.pc` (`\#`, nome com hífen, recuo antes do nome). Por ser a primeira reprovação, a L-42 do projeto e a L-22 global obrigam pesquisa na web antes da segunda tentativa: o CTO (opus) foi despachado com essa obrigação para escrever `ordem-cmake45-fix1.md` como commit novo sobre `58a6beb8`, mais as linhas prontas da INBOX (D-W8-1637 e o item `CMAKE45-PC`). Sem push até a fix1 passar na revisão. Em paralelo, como a revisão já saiu da árvore e da `heavy.lock` e a T7 não toca os 3 arquivos, a T7 retoma pela errata 2 com `backend-engineer` haiku NOVO (único implementador na árvore).
+- **D-W8-1088 (main, 13/11 10:24): o líder decide as duas perguntas da fix1, e ela é despachada.** Respostas do líder por AskUserQuestion, verbatim: "Ampliar o conserto (Recomendado)" (a D-W8-1656 do CTO: a fix1 mexe também nas linhas de campo e procura `${nome}` sem substituir, além do que a D-W8-1635 cobria) e "Escrever depois (Recomendado)" (a promessa `PACKAGING-PROMESSA-SINTAXE` vira item próprio depois que a fix1 passar na revisão). O CTO decidiu D-W8-1645 a D-W8-1656 (a ratificar) em `.trabalho/cto-w8/ordem-cmake45-fix1.md` (md5 `15afedb7`, anexos `68672add`, 179 arquivos, `md5sum -c` rc 0, conferido pelo main); fontes lidas: pkgconf, pkg-config do FDO, CMake 4.4.5/4.5.0 e llpkgc. As 9 linhas da INBOX dele foram registradas no `TODO.md`. Implementador `devops-sre` haiku NOVO despachado com a palavra do líder para o passo 11. Também às 10:23 a `claude_configs` acusou o contêiner do passo 16 da T7 (`clang_ct.sh`, só `--cpus 8`) nos núcleos do líder; ela o fixou em 4-15. O main mandou o implementador da T7 fixar na hora, com `docker update --cpuset-cpus 4-15`, todo contêiner sem cpuset, exceto o do teste de isolamento; a correção dos scripts congelados vai ao CTO por errata (D-W8-1609 segue aberta).
+- **D-W8-1089 (main, 13/11 10:25): parada ordenada às 12:00.** Ordem do líder, verbatim: "trabalhe até 12:00. Depois commit e pause". Limites passados aos dois implementadores em voo (T7 e fix1): nenhum passo pesado novo depois das 11:30, nenhum commit novo depois das 11:45, relatório e mensagem final até as 11:50. Às 12:00 o main commita o que for dele, grava o arquivo de parada e atualiza a memória.
+- **D-W8-1090 (main, 13/11 10:31, modo autônomo, a confirmar retroativamente): a T7 entra nos dois commits e vai à revisão.** O implementador da retomada relatou "Cumprimento: NÃO" só pelo passo 19: o `coredumpctl` mostrou dois SIGABRT, às 03:49 e às 04:03, ambos de `/run/build/libsodium/conftest`. São de outro programa compilado na máquina, que o vigia do main já tinha classificado como de fora deste projeto. Julgamento do main: o desvio não é da T7, e os passos 1 a 18 bateram. Commits locais: etapa E `582e2178` (4 arquivos) e etapa T `6a95be6b` (14 arquivos), sem push. Ressalvas dele, aceitas: contêineres dos passos 15 e 16 sem cpuset (já encerrados, D-W8-1609), e o md5 que ele citou para o relatório (`80341b5c`) difere do medido pelo main (`7152a282`), porque o relatório ganhou linhas depois do cálculo. Revisor `qa-engineer` haiku NOVO despachado para a seção 9 da ordem: com a parada das 12:00, só a parte sem execução pesada roda hoje; o veredito sai PARCIAL e a revisão retoma depois.
+- **D-W8-1091 (main, 13/11 10:54, modo autônomo, a confirmar retroativamente): as duas frentes param em pontos de decisão, e o CTO decide as duas até as 11:45.**
+  - **fix1 do CMake 4.5:** "Cumprimento: NÃO". Parou no passo 7, como a ordem manda. O mutante X10, que tira a normalização do CR, saiu verde no Arch e no Fedora quando a previsão era vermelho (conferidas=39, divergentes=2). Os passos 8 a 11 não rodaram, nada foi commitado e os 3 arquivos estão intactos.
+  - **Revisão da T7:** veredito PARCIAL, 0 CRÍTICO. O main conferiu no blob os dois IMPORTANTES:
+    - I-1: o comentário de `tests/fixtures/textures_probes.txt:54` diz (0.5, 0.5, 0.75), quando o certo é (0.75, 0.5, 0.75); o valor da sonda está certo.
+    - I-2: `examples/textures/textures.cpp:357` e `:369` têm nomes com "and", contra `GODS_LAWS.md:438`.
+    - Há ainda 9 cosméticos e um herdado para a INBOX.
+    - Faltam três itens: os mutantes, porque falta a imagem `glintfx-wltest` e o roteiro faz `docker build`; o caso vermelho, porque o contido recusou com 2053 a 2096 processos; e MSVC e CI, que precisam de push.
+  - **Despacho:** o CTO (opus) foi chamado para escrever a errata da fix1 e a `ordem-t7-fix1.md`, mais o caminho para fechar a revisão, com prazo às 11:45.
+  - **A parada das 12:00 vale:** nenhum implementador novo hoje. As ordens ficam prontas para a retomada.
+- **D-W8-1092 (main, 13/11 11:15, modo autônomo, a confirmar retroativamente): o CTO decide as duas frentes, e as ordens ficam prontas para a retomada.** Decisões do CTO D-W8-1657 a D-W8-1663, a ratificar.
+  - **fix1:** o conserto está certo. A previsão do X10 estava errada porque o `file(READ)` do CMake já tira o CR do par CRLF, e o teste não exercitava o CR sozinho. O cenário 21 ganha esse caso. Errata `.trabalho/cto-w8/ordens-anexos/cmake45-fix1-errata1/errata1.md` (md5 `5336106a`, anexos `d9e5c8c8`, rc 0). A fix1 retoma do passo 1 com pasta nova; não é reprovação de revisão.
+  - **T7-fix1:** conserta I-1, I-2 (quatro funções, janela byte a byte igual) e C-1. `.trabalho/cto-w8/ordem-t7-fix1.md` (md5 `aaf946d8`, anexos `da56fdf0`, rc 0).
+  - **Fechar a revisão da T7:** o item 2 precisa de 24 rodadas com `docker build`, com aviso prévio à `claude_configs` (L-46); o item 5, só pelo contido, com portão de processos; o item 7, depois do push. A R2D-TEXTURE fica em 🔍.
+  - **INBOX:** o main registrou as 6 linhas novas.
+  - **Vai ao líder, só se acontecer:** a `claude_configs` recusar a janela dos builds, ou a troca do contido por contêiner com limite de processos.
+  - **Sem despacho novo hoje:** pela parada das 12:00, nenhum implementador começa agora (os dois roteiros têm passos pesados que não cabem até as 11:30).
+- **D-W8-1093 (main, 13/11 13:54, modo autônomo): o líder mandou seguir, e as duas ordens prontas são despachadas em paralelo.** Ordem do líder, verbatim: "pode continuar". O arquivo de parada foi apagado. O modo autônomo está ativo e vence às 22:28. Afinidade 4-15, 19 GiB livres, 2158 processos. Foram despachados dois implementadores haiku NOVOS: o da retomada da fix1 do CMake 4.5 (errata1, do passo 1, pasta nova) e o da `ordem-t7-fix1.md`. Os arquivos das duas ordens não se tocam, e a `heavy.lock` põe os passos pesados em fila. A revisão da T7 (itens 2, 5 e 7) fica para depois da T7-fix1. Antes do primeiro `docker build` dela, a `claude_configs` será avisada.
+- **D-W8-1094 (main, 13/11 14:32, modo autônomo, a confirmar retroativamente): a fix1 do CMake 4.5 entra em `f2c6b95a`; a revisão espera a máquina aliviar.** O implementador relatou "Cumprimento: SIM", com desvios declarados.
+  - **Provas:** vermelho 39 de 39; paridade em 35 fixtures nas três distros com `divergencias_uniformes=0`, `previsao_errada=0` e `nao_restaura_44=0`; verde 26 de 26, com o #20 pulado e declarado; `preci --fast` TUDO VERDE.
+  - **Conferido pelo main:** o commit toca só os 3 arquivos, e os md5 dos três blobs batem com o pré-ensaio do CTO (`a391bc28`, `03aecdbd`, `ae49b902`).
+  - **Desvios aceitos:** `CMAKE_BUILD_PARALLEL_LEVEL=8` no `preci`; o `| tail` trocado por leitura do código de saída em arquivo; o `preci` no hospedeiro, como a ordem manda; o `lote.sh` congelado espera 8 GiB, mas ele conferiu 14 GiB antes de cada etapa.
+  - **Revisor:** `qa-engineer` haiku NOVO, com os mutantes da ordem, mais os que sobreviveram no Fedora na revisão anterior. Só é despachado quando os processos do usuário voltarem a 2400 ou menos (medido às 14:32: 2524, quase todos de outras sessões).
+  - **T7-fix1:** segue parada no portão `fora<=2000`.
+- **D-W8-1095 (main, 13/11 14:33): o teto de agente novo sobe para 3000 processos, e o revisor da fix1 é despachado.** A sessão `claude_configs` repassou a decisão do líder das 14:32, verbatim: "3000". A marca de "nenhum agente novo" sobe de 2400 para 3000 processos do usuário. O aviso ao líder continua em 3200 e o teto real em 4000. O motivo é que, com 7 sessões abertas, o repouso já fica em cerca de 2500. O main aplicou a regra pela L-46 (divisão da máquina) e atualizou a memória da reserva. Com 2555 processos medidos, despachou o `qa-engineer` haiku NOVO para a segunda revisão de `f2c6b95a`, já com o teto novo de 3000. O portão do contido (`fora<=2000`, U/2 em `tools/contido.sh`) é outra regra e não mudou. Por isso a T7-fix1 continua parada nele.
+- **D-W8-1096 (main, 13/11 14:48, modo autônomo, a confirmar retroativamente): a T7-fix1 retoma pela errata do portão de processos.** Decisões do CTO D-W8-1664 a D-W8-1667, a ratificar.
+  - **Portão do `preci`:** `fora<=2000` não vale para o `preci`. Nos dois registros do ctest (`tests/CMakeLists.txt:5080` e `:7584`) os dois autotestes do item 5 rodam sem o contido. O `preci` da fix1 passou com eles verdes. O portão vira `usuario<=2625`, conta feita sobre o pico do boot (`pids.peak`=2735) e lida também dentro da `heavy.lock`.
+  - **Item 5 da revisão da T7:** continua só pelo contido (`fora<=2000`). Ele trava o fechamento da revisão, não o commit da T7-fix1. O caminho é o main pedir à `claude_configs` uma janela com `fora<=2000` (L-46) quando chegar a hora.
+  - **Ao líder, se a janela for negada:** as opções da seção 4 da errata, nesta ordem: contêiner com `--pids-limit 64`, mudar a regra U/2, escopo próprio do systemd, hospedeiro sem envoltório, esperar. O CTO desaconselha o escopo próprio e o hospedeiro.
+  - **Errata:** `.trabalho/cto-w8/ordens-anexos/t7-fix1-errata1/errata1.md`, md5 `56def0f7`, anexos `becb9629`, rc 0.
+  - **Retomada:** o implementador da T7-fix1 retomou com `usuario=2550`.
+- **D-W8-1097 (main, 13/11 15:03, modo autônomo, a confirmar retroativamente): a T7-fix1 entra em `317808a0`, e o main pede à `claude_configs` as janelas da revisão da T7.**
+  - **Relato:** "Cumprimento: SIM". `preci --fast` TUDO VERDE (395/395) no `snap2` sobre `aaa7590c`. Usuário entre 2546 e 2561 dentro da trava, pico depois em 2847.
+  - **Conferido pelo main:** são 2 arquivos (18/10 e 1/1), os md5 dos blobs batem com o pré-ensaio do CTO (`51a279d7` e `c914bc5a`) e não sobrou nenhum nome com `_and_` em `textures.cpp`.
+  - **Pedido à `claude_configs` (L-46), para fechar a revisão da T7:**
+    - aviso prévio das 24 rodadas com `docker build` (o BuildKit e o contêiner B ficam sem cpuset e usam os núcleos 0-3) e pedido da janela de horário;
+    - pedido de uma janela com `fora<=2000` para os dois autotestes do item 5, pelo contido.
+  - **Se ela recusar ou devolver ao líder:** sobem as opções da seção 6 da `ordem-t7-fix1.md` e da seção 4 da `t7-fix1-errata1`.
+- **D-W8-1098 (líder, 13/11 15:04, repassado pela `claude_configs`; registrado pelo main às 15:05): as 24 rodadas da revisão da T7 ficam liberadas também nos núcleos 0-3, e a janela de processos abre.**
+  - **Resposta do líder por AskUserQuestion, verbatim:** "Liberar agora". A liberação vale só para essas 24 rodadas, uma por vez, com 14 GiB livres antes de cada uma e parada acima de 3000 processos.
+  - **A janela:** o líder respondeu, verbatim, "fechei navegadores". Medido pelo main às 15:05:04: usuario=1806 e fora=1806, abaixo de 2000.
+  - **Ordem da `claude_configs`:** primeiro os dois autotestes pelo contido, depois as rodadas. Avisar a ela o fim dos autotestes e o início e o fim das rodadas, com o pico de memória.
+  - **Despacho:** o revisor da T7 (`qa-engineer` haiku, o mesmo da revisão parcial, para continuidade) foi retomado com essa ordem de execução, mais a revisão do commit `317808a0`.
+- **D-W8-1099 (main, 13/11 15:22, modo autônomo, a confirmar retroativamente): a CMAKE45-PC fecha pela regra N3, com `f2c6b95a`, e o ramo é empurrado para o CI provar Arch e CachyOS.**
+  - **Segunda revisão** (`qa-engineer` haiku novo, `.trabalho/cto-w8/rev-cmake45-fix1/veredito.txt`): REPROVADA só por I-1. Três funções de teste novas passam de 40 linhas (45, 42 e 44, contra a L-17, `GODS_LAWS.md:440`); o main conferiu a primeira no blob.
+  - **O resto da revisão:** verde 26/26 nas três imagens; os 4 IMPORTANTES da primeira revisão consertados e medidos; 18 de 18 mutantes mortos em pelo menos um sistema; os 3 que sobrevivem no Fedora são os previstos e declarados como só-Arch.
+  - **Fechamento:** pela regra N3 (`GODS_LAWS.md:380`), na segunda reprovação o que sobra vai à INBOX e a fatia fecha. O main registrou I-1, C-1 e C-2 na INBOX e anotou o estado no item `CMAKE45-PC`.
+  - **Push e CI:** o ramo `onda-w8` é empurrado, no escopo do modo autônomo, e o CI dispara por `workflow_dispatch`. Isso confirma Arch e CachyOS no servidor, o motivo da fatia, e dá o item 7 da revisão da T7. Merge e tag continuam só no fechamento da onda.
+- **D-W8-1100 (líder, 13/11 15:44, registrado pelo main): o modo autônomo é renovado por 24 horas.** Ordem do líder, verbatim: "ligue modo autonomo". O gancho confirmou a flag `~/.claude/autonomo/GlintFx.json`, válida até 14/11 15:44, com os escopos push e limpeza: push de onda e tag no contrato, limpeza de build em onda verde.
+- **D-W8-1101 (main, 13/11 16:01): o CI do servidor fica verde em `5e153414`, com Arch e CachyOS de volta.** O run 43482138342 deu success: 25 de 26 jobs verdes, e o único pulado é o `VERSION-TAG-SYNC`, como em toda execução sem tag. Os quatro jobs que ficaram vermelhos no run 43357621563 (Arch e CachyOS, compartilhado e estático) saíram verdes. Com isso o vermelho do CMake 4.5 está fechado no servidor. O WL-ACK-CONFIGURE-SEGUINTES, que esperava o CI completo verde, pode sair de verificação, e o main o marca quando a revisão da T7 fechar.
+- **D-W8-1102 (líder, 13/11 16:42, registrado pelo main): autorizações para o fechamento.** Ordem do líder, verbatim: "autorizo: sudo -A, rm para builds e temps, merge, push, tab". Leitura do main: "tab" é "tag". O que fica autorizado:
+  - `sudo -A` quando uma tarefa exigir (L-51 global, que segue valendo);
+  - apagar builds e temporários do trabalho, com o caminho conferido antes (L-53);
+  - merge em `main`, push e tag.
+  A condição de fechamento continua a da L-11 do projeto e da L-24 global: merge e tag só com a onda fechada, CI verde e revisão limpa. A versão e a tag seguem a L-26.
+- **D-W8-1103 (main, 13/11 17:38, modo autônomo, a confirmar retroativamente): os itens 2 e 5 da revisão da T7 estão feitos, e o item 7 vai contra o CI já verde.**
+  - **Item 5:** o contido aceitou às 15:09:36, com usuário em 1812. Os dois autotestes deram rc 0; HST e HWT reprovaram, como previsto.
+  - **Item 2:** as 24 rodadas foram de 15:09:43 a 17:36:43, todas com rc 0. As de referência bateram IGUAIS e o PNG ficou sem mudança de pixel. Dos 10 mutantes próprios, 9 saíram como previsto. O MP8 errou a previsão (ela modelou só A) e o M5 pegou o deslocamento de 0,1 px, por isso o C-7 saiu do relatório.
+  - **M4:** sobrevive por desenho. O par plantado (25 rodadas) não roda; vai à INBOX como `T7-M4-PAR-PLANTADO`.
+  - **Commit `317808a0`:** sem CRÍTICO nem IMPORTANTE novos.
+  - **Aviso à `claude_configs`:** fim das rodadas e pico de 22,67 GiB (`memory.peak` da fatia do usuário).
+  - **Item 7:** o run 43482138342, verde, já contém os três commits da T7. O revisor foi retomado para conferir nesse log os critérios do item 7 e rodar o passo 15 (MSVC) contra o blob, e então fechar o veredito.
+- **D-W8-1104 (main, 13/11 17:44, modo autônomo, a confirmar retroativamente): a revisão da T7 sai LIMPA, e o QA visual é despachado.** Veredito do revisor no adendo 3 de `.trabalho/cto-w8/rev-t7.txt`.
+  - **Item 7:** no run 43482138342 o passo das texturas passou nas duas pernas, com `probes=77 failed=0`, e o caso `textures` deu `Passed` nos 4 do Windows. Estão lá também os 6 artefatos, o `PARITY-GATE`, as 6 linhas `alloc` e o `clang` nos dois modos.
+  - **Duas linhas não aparecem no log do `ctest`:** as sondas do Windows e o `check_examples_consume`. Foram provadas pelos artefatos e pelo critério do teste. É COSMÉTICO e foi para a INBOX.
+  - **Passo 15 (MSVC) contra `317808a0`:** 3 de 3 exemplos compilados, régua 0, contêiner fixado em 4-15 por `docker update` logo depois de subir.
+  - **INBOX:** o C-7 foi retirado (o M5 provou o deslocamento) e anotado na linha dele. Entraram `TEXTURES-SCENE-ARG-NARROW` (C-f1) e `CI-LOG-WINDOWS-PROBES-VISIVEL`. As linhas I-3, C-3, C-4, C-5, C-8 e C-9 já estavam lá.
+  - **QA visual:** pela seção 10 da `ordem-t7.md`, o `qa-engineer` haiku NOVO (o terceiro) foi despachado sobre os PNG do run 43482138342.
+  - **R2D-TEXTURE:** continua em 🔄, porque fecha com a B2 e a T7 (D-W8-1349). A ATLAS-WIKI segue na fila.
+- **D-W8-1105 (main, 13/11 17:48, modo autônomo, a confirmar retroativamente): o QA visual aprova a T7, e a fila segue pela H3b e pela ATLAS-WIKI.**
+  - **QA visual** (`qa-engineer` haiku NOVO, `.trabalho/cto-w8/qa-t7/relatorio.txt`): APROVADO. Foram 10 imagens, 2 do Linux e 8 do Windows; 770 de 770 sondas lidas por leitor próprio; nenhum achado de imagem.
+  - **Reconferido pelo main:** a checklist foi gravada às 17:45:02, antes dos downloads (`md5_inicio` às 17:45:45), e o diff de md5 entre o início e o fim saiu vazio, com 10 PNG.
+  - **Cosmético de fora da T7:** `gh run download` sem filtro falha num artefato `.dockerbuild`, por zip inválido. Use `-n`.
+  - **A T7 fica pronta** (implementação, revisão e QA). A linha `R2D-TEXTURE` segue em 🔄, porque o item fecha com a B2 (D-W8-1349).
+  - **Despachados:** o CTO (opus), para a errata de retomada da H3b-1 (POSTERIORES, D-W8-1572), conferir as guardas da fila contra o HEAD novo e ordenar o resto da onda; e o `technical-writer` haiku, para a ATLAS-WIKI (só `docs/wiki/`), como manda a `ordem-t7.md:351`.
+- **D-W8-1106 (main, 13/11 18:11, modo autônomo, a confirmar retroativamente): a fila da onda é revista, e a H3b-1 é despachada.** Decisões do CTO D-W8-1668 a D-W8-1674, a ratificar. Errata: `.trabalho/cto-w8/ordens-anexos/h3b1-errata-retomada/errata.md`, md5 `6a5b037d`, anexos `7bdf990a`, rc 0, conferidos pelo main.
+  - **POSTERIORES da H3b-1:** já estava na chave 2 da errata comum, provada nos dois sentidos.
+  - **tidy23:** recusa pela posição na fila e ganha uma cópia de `cruza_listas.sh` com POSTERIORES `t6b2 h3b2 h3b3`. Fica o risco de `textures.cpp` e `gl_state_contract_test.cpp` não terem passado pela `.clang-tidy` nova.
+  - **As outras guardas passam.**
+  - **Passo 9 da H3b-1:** sai o `taskset -c 0-7`, que pegava os núcleos do líder, e entra o portão de 2625 processos.
+  - **Fila serial na árvore:** H3b-1, tidy23, T6-B2, H3b-2, H3b-3, H5, STROKE-FAN-ATOM, G3, G4, F1. Pode correr junto: ATLAS-WIKI e o CTO escrevendo as ordens de H5 e STROKE-FAN.
+  - **Vão ao líder na hora certa:** a G4 (GeForce: alerta 5x e aval), o mecanismo da G3 (`/dev/dri` de uma variante nomeada do portão, só com o nó da integrada) e as portas de mão única de T6-B2, H3b-2 e H3b-3, antes da tag.
+  - **Despacho:** `backend-engineer` haiku NOVO para a H3b-1.
+- **D-W8-1107 (main, 13/11 18:12, modo autônomo, a confirmar retroativamente): a ATLAS-WIKI entra em `19dff569`, e o `preci` rodado na árvore viva acusa dois defeitos de ferramenta.**
+  - **O commit:** só `docs/wiki/API-Texture-Atlas.md` (273 linhas, em inglês como o resto da wiki, status "em andamento") e `docs/wiki/Home.md` (+9, seção "In progress"). Conferido pelo main.
+  - **Portões de texto do conteúdo final:** rc 0 em `dep_zero`, `spdx`, `dash_pubdoc`, `check_format` e `docs_count_vocab`. Sem travessão e sem emoji.
+  - **O `preci --fast`:** rodou na árvore viva, sobre uma versão anterior às correções do texto, e deu rc≠0 em 5 testes que não tocam a página. FATO do relato, log em `.trabalho/tmp/atlas-wiki-preci.log`:
+    - (a) `vendor_purity` varre `.trabalho/` e acha binários de outros agentes, ou seja, o portão olha o escopo errado;
+    - (b) `pkgconfig`, `pkgconfig_validate`, `libdir` e `armadilha` falham com `TMPDIR` dentro da árvore e passam com ele fora (medido por ele).
+  - **Por que os implementadores não viram:** eles rodam o `preci` em clone dentro de `.trabalho/`.
+  - **Pendências que ficam com o main**, e só depois que a H3b-1 commitar, para não mexer no `TODO.md` que as guardas dela leem:
+    - as duas linhas na INBOX;
+    - o aviso de que `Concepts.md:44-45` ainda diz que não há API de imagem;
+    - a ratificação da seção "In progress" da Home;
+    - o Status da ATLAS-WIKI para 🔍.
+  - **Limite declarado:** os links para os cabeçalhos novos quebram no GitHub até o merge em `main`.
+- **D-W8-1108 (líder, 13/11 18:43, registrado pelo main): seguir a ordem da tabela.** O líder perguntou se já existe a fatia do personagem na frente e atrás de um prédio. O main respondeu: R2D-YSORT e GFSS-ZINDEX estão na W9-C e R2D-OCCLUDE-PARTIAL na W10; foram desenhadas em 27/08 e estavam congeladas até DEMO-1, que já está ✅. Ordem do líder, verbatim: "Pode continuar seguindo a ordem da tabela". Leitura do main: a fila da W8 segue como está (H3b-1 em curso, depois tidy23, T6-B2, H3b-2, H3b-3, H5, STROKE-FAN-ATOM, G3, G4, F1), e as fatias de profundidade entram na vez delas, depois do fechamento da W8.
+- **D-W8-1109 (main, 13/11 19:07, modo autônomo, a confirmar retroativamente): a H3b-1 entra em `93d23023`, e a regra de `docker build` endurece.**
+  - **Relato do implementador:** "Cumprimento: NÃO" só pelas restrições de máquina. Todos os passos saíram como o esperado: vermelho com as 3 falhas previstas, verde em werror e static, 9 mutantes mortos, Clang 2/2, MSVC 7/7, `preci --fast` TUDO VERDE (395) e sanitizer rc 0 (203).
+  - **Conferido pelo main:** 12 arquivos, e o blob de `renderer_2d_impl_shadows.cpp` (`96e35678`) igual ao `.blk`.
+  - **A falha:** dois `docker build`, de cerca de 4 min 45 s cada, rodaram entre 18:17 e 18:59 sem aviso, usando os núcleos 0-3. Sete contêineres de consulta subiram sem cpuset; o vigia do implementador fixou 22 por evento.
+  - **Aviso à `claude_configs`:** foi atrasado. Ela respondeu que a liberação das 15:04 valia só para a T7 e fixou a regra nova: todo `docker build` precisa de liberação do LÍDER, pedida por ela com o porte, e todo contêiner comum leva `--cpuset-cpus 4-15` já no lançamento.
+  - **O que o main fez:** gravou a regra na memória da reserva de núcleos e mandou o pedido de liberação para a revisão da H3b-1 (1 a 2 builds de cerca de 5 min, a partir de 19:30).
+  - **Revisor:** `qa-engineer` haiku NOVO despachado. Ele espera o arquivo `.trabalho/cto-w8/janela-build-rev-h3b.ok` antes de qualquer build e não roda script congelado que lance contêiner sem cpuset.
+- **D-W8-1110 (líder, 13/11 19:29, registrado pelo main): a montagem de imagem da revisão da H3b-1 está liberada.** A resposta da `claude_configs` não tinha chegado desde as 19:07, e o main perguntou direto ao líder por AskUserQuestion. Resposta, verbatim: "Liberar agora (Recomendado)". A liberação vale só para 1 a 2 `docker build` da revisão da H3b-1, de cerca de 5 min cada e um por vez; eles podem usar os núcleos 0-3. O main criou a trava `.trabalho/cto-w8/janela-build-rev-h3b.ok` e avisou a `claude_configs`.
+- **D-W8-1111 (main, 13/11 19:42, modo autônomo, a confirmar retroativamente): a revisão da H3b-1 para sem veredito, e o CTO escreve a errata geral de cpuset no lançamento.**
+  - **O que o revisor fez** (`qa-engineer` haiku novo, `.trabalho/cto-w8/rev-h3b.txt`):
+    - conferiu o blob, os 12 arquivos reconstruídos byte a byte, os 302 anexos, a mensagem e o escopo;
+    - pré-registrou 9 mutantes;
+    - rodou 1 `docker build` liberado pelo líder (`glintfx-wltest:revh3b93`, 19:29:46 a 19:41:18, rc 0).
+  - **O que ele não fez:** não rodou nada de execução, porque `ctest_ct_HB.sh`, `clang_ct.sh` e `msvc_check.sh` lançam `docker run` sem `--cpuset-cpus`. A regra nova da `claude_configs` (19:07) proíbe isso.
+  - **Achados estáticos:** só cosméticos (`shadow_group.hpp:18` desatualizado, uma frase da mensagem do commit contra `renderer_2d_impl.cpp:397`, e três na pesquisa e no parecer).
+  - **Previsão do revisor:** o mutante X8 (memória esgotada em `fill_shadow`) deve sobreviver, o que daria IMPORTANTE pela regra (c).
+  - **Despacho:** o CTO (opus) escreve a errata geral `cpuset-lancamento-errata`. Todo `docker run` das ordens pendentes nasce com cpuset, com o isolamento declarado como exceção; sai uma fatia própria para os scripts rastreados, com portão provado vermelho; e o porte de todos os builds restantes da fila, para um pedido único ao líder.
+  - **Aviso à `claude_configs`:** o fim do build foi avisado.
+- **D-W8-1112 (líder, 13/11 20:35, registrado pelo main): a errata geral de cpuset no lançamento entra, os 25 builds da fila ficam liberados e a fatia de cpuset fura a fila.**
+  - **Errata:** decisões do CTO D-W8-1676 a D-W8-1690, a ratificar, em `.trabalho/cto-w8/ordens-anexos/cpuset-lancamento-errata/errata.md` (md5 `1fad6e09`, anexos `166274a6`, rc 0). Todo `docker run` dos anexos da fila passa a nascer com `--cpuset-cpus "${GLINTFX_CPUSET:?}"`, o teto de 15g e uma guarda. A exceção é o contêiner A do isolamento, idêntico ao CI.
+  - **Arquivos rastreados:** há 6 lançamentos sem cpuset em 5 deles (`tools/preci.sh:542` e `:557`, `check_win32_test_link.py:816`, `check_host_alerts.py:339`, `check_image_freshness.sh:70`, `compare.sh:44`). Eles viram a fatia `CPUSET-NO-LANCAMENTO` (§5.3).
+  - **Builds restantes:** 25 (T6-B2 12, H3b-2 6, H3b-3 7).
+  - **Confissão do CTO:** entre 20:02:18 e 20:02:29 ele rodou dois laços de um processo por arquivo, cerca de 100 processos, contra a L-11. O pico das 20:01:47 é anterior e foi atribuído pela `claude_configs` à direito2006.
+  - **Respostas do líder por AskUserQuestion, verbatim:** "As 25 de uma vez" (a trava `.trabalho/cto-w8/janela-build-fila-w8.ok` foi criada) e "Entrar já (Recomendado)": a `CPUSET-NO-LANCAMENTO` entra logo depois do veredito da H3b-1, antes da tidy23.
+  - **Próximo passo:** a revisão da H3b-1 retoma pelo R0 da §5.1, sem build.
+- **D-W8-1113 (main, 13/11 21:02, modo autônomo, a confirmar retroativamente): a revisão da H3b-1 sai NÃO LIMPA, o conserto vai ao CTO e a fatia de cpuset entra junto.**
+  - **Veredito do revisor (`.trabalho/cto-w8/rev-h3b.txt`, seção 15):** NÃO LIMPA, IMPORTANTE pela regra (c) pré-registrada. O mutante X8 (apagar `tally.piece_dropped_out_of_memory()` no fim de `fill_shadow`, `src/draw2d/renderer_2d_impl_shadows.cpp:21`) sobrevive com 100% dos testes verdes. Nenhum dos 4 usos de `fill_shadow` nos testes (`tests/renderer_2d_impl_test.cpp:2728`, `:2749`, `:2751`, `:2769`) monta memória esgotada.
+  - **Conferido pelo main no blob de `93d23023`:** o fim de `fill_shadow` é `if (!pieces.add_shadow(...)) { tally.piece_dropped_out_of_memory(); }`, e nenhum teste de `fill_shadow` passa por esse ramo. O achado se confirma.
+  - **O resto da revisão está bem:** 13 de 13 rodadas iguais, 8 de 9 mutantes mortos, os dois builds Clang verdes, fxgreen IGUAL, e só cosméticos (linha `H3B1-REV-COSMETICOS` na INBOX).
+  - **Despacho:** o CTO (opus high) escreve a ordem H3b-1-fix1: um teste que prove que `fill_shadow` conta a peça perdida por memória esgotada, mais os cosméticos que couberem. É a primeira reprovação de N1, então a pesquisa na web vem antes do plano (L-42 do projeto, L-22 global). Em paralelo, um `devops-sre` NOVO implementa a `CPUSET-NO-LANCAMENTO` pela errata §5.3, porque ela não toca os arquivos da H3b.
+  - **INBOX:** `CPUSET-NO-LANCAMENTO`, `VENDOR-PURITY-TRABALHO`, `TMPDIR-NA-ARVORE`, `WIKI-CONCEPTS-DESATUALIZADO` e `H3B1-REV-COSMETICOS`. A ATLAS-WIKI passou a 🔍 (entregue em `19dff569`, falta verificar).
+- **D-W8-1114 (líder via `claude_configs`, 13/11 21:01, registrado pelo main às 21:04): a orquestração de recursos acabou.** Texto da `claude_configs`: "Ordem do líder: a orquestração de recursos acabou às 21:01 e as sessões ficaram livres. Já devolvi todos os núcleos (0-15) às sessões. Caem a reserva dos núcleos 0-3, a exigência de --cpuset-cpus 4-15 e a necessidade de liberação minha para docker build. Continuam valendo as leis globais (L-11: teto de processos, 1 trabalho pesado por vez) e as regras do seu projeto. Não precisam mais me avisar início e fim das fatias." Medido: `taskset -cp 30021` dá `0-15`.
+  - **Efeito:** a `cpuset_guarda.sh` da errata cpuset-lancamento passa a recusar sempre. O devops-sre da `CPUSET-NO-LANCAMENTO` parou no passo 0 por isso (nada mudado, nada commitado) e foi retomado só nos passos 1 a 4 (código e autotestes, sem contêiner).
+  - **Ao CTO:** decidir o destino da `CPUSET-NO-LANCAMENTO` e escrever a errata que destrava os anexos da fila (tidy23, T6-B2, H3b-2, H3b-3), junto com a ordem H3b-1-fix1, que já não precisa de cpuset nem de liberação de build.
+  - **Segunda mensagem da `claude_configs` (recebida 21:03), verbatim:** "O líder ratificou as decisões da orquestração e mandou cancelá-las até pedir uma nova. Ficam cancelados, por ordem dele: a marca de 3000 processos para agente novo, a liberação especial acima de 2400 processos, o piso de 14 GiB que combinei com vocês e a fila de montagens condicionada a mim. Valem só as leis globais (L-11) e as regras do próprio projeto. A errata do CTO sobre cpuset fica a critério de vocês." O teto de processos volta a ser só o da L-11 global (ulimit 4000, medido por arquivo); a decisão sobre a errata de cpuset e o portão de 2625 processos vai ao CTO.
+- **D-W8-1115 (líder, 13/11 21:13, registrado pelo main): até 4 agentes em paralelo, sem concorrência.** Verbatim: "pode usar até 4 agentes em paralelo sem concorrencia". É o teto da L-11 global, agora liberado para uso pleno, desde que os agentes não disputem arquivo, árvore nem trabalho pesado. O CTO recebe o pedido de dividir a fila (tidy23, T6-B2, H3b-2, H3b-3, H5 e as seguintes) em frentes que não se tocam, contando com ele mesmo entre os 4.
+- **D-W8-1116 (main, 13/11 21:30, modo autônomo, a confirmar retroativamente): a fila destravada sai em duas frentes ao mesmo tempo.**
+  - **Do CTO (D-W8-1691 a D-W8-1706, a ratificar):** a ordem `ordem-h3b1-fix1.md` (md5 `94b226e8`, anexos `3bb137be`, rc 0) acrescenta um caso de memória esgotada nas sombras, espelho do `:782`, e corrige o comentário de `shadow_group.hpp:17-18`. Os mutantes Y1 (o X8), Y1B (controle), Y2 e Y3 estão pré-registrados, e não há `docker build`. A errata `cpuset-fim-errata` (md5 `e3d22cda`, anexos `13cac060`, rc 0) revoga a de cpuset para tidy23, T6-B2, H3b-2 e H3b-3, tira o portão de 2625 processos e põe 3600 como parada (90% do teto da L-11). A `CPUSET-NO-LANCAMENTO` volta à INBOX, com o portão guardado em `.trabalho/cto-w8/cpuset/parado/` (md5 `09abd34e`), e a árvore está limpa desse arquivo.
+  - **Frentes (D-W8-1704):** a fix1 e a tidy23 não têm arquivo em comum. O main conferiu: nenhum anexo da tidy23 cita os dois arquivos da fix1. Cada uma roda no próprio clone, com um `backend-engineer` haiku NOVO. O trabalho pesado vai um por vez pela `heavy.lock`. Depois dos commits das duas, roda um `preci --fast` no tronco antes da T6-B2. Daí em diante a corrente T6-B2 → H3b-2 → H3b-3 → H5 → G3 → G4 → F1 é uma frente só.
+  - **Vão ao líder:** estacionar a `CPUSET-NO-LANCAMENTO`, a `STROKE-FAN-ATOM` fora da onda (D-W8-1705), o encontro das frentes e o número 3600.
+- **D-W8-1117 (main, 13/11 22:51, registrado ao vivo): respostas do líder, queda da sessão e redespacho.**
+  - **Respostas do líder por AskUserQuestion, verbatim:** "Guardar na fila (Recomendado)" (a `CPUSET-NO-LANCAMENTO` fica estacionada; D-W8-1703 ratificada) e "Fora da onda 8 (Recomendado)" (a `STROKE-FAN-ATOM` sai da W8; D-W8-1705 ratificada). Sobre a G4 (GeForce sem nó de render neste boot), a resposta foi "Não entendi"; a pergunta foi reescrita e ficou pendente quando a sessão caiu.
+  - **CTO:** D-W8-1707 a D-W8-1728 escreveram as ordens da H5 (`ordem-h5.md`, md5 `7bdf82a2`), da G3 (`ordem-g3.md`, md5 `5aee38b0`) e da G4 (`ordem-g4.md`, md5 `8d980ae3`). D-W8-1729 a D-W8-1733 trataram o PARE da tidy23. A fila fica tidy23 → T6-B2 → H3b-2 → H3b-3, as três `PENDENTE CITA` são esperadas (errata `tidy23-errata-cruza`, md5 `019379a1`), e o `preci` extra no tronco sai. Todas a ratificar.
+  - **H3b-1-fix1:** commit `e2a1fd55` (2 arquivos, 38+/2-). O main conferiu o caso novo no blob. O implementador relatou Y1, Y2 e Y3 vermelhos só no caso novo, Y1B 100%, `preci --fast` com 395 e sanitizer com 203.
+  - **Queda:** a sessão caiu por volta de 22:45. A tidy23 (no passo 4) e o revisor N1 da fix1 (passos A a C) pararam e não podiam ser retomados. As pastas foram guardadas como `tidy23.interrompido-2250/` e `rev-h3b1-fix1.interrompido-2250/`, e os dois foram redespachados como agentes NOVOS, do zero, em pastas novas (L-54 global).
+  - **Modo autônomo:** religado pelo líder às 22:49 ("ligue modo autonomo"), até 14/11 22:49.
+- **D-W8-1118 (líder, 13/11 22:53, registrado pelo main): autorizações para o fechamento.** Verbatim: "autorizo nvidia/rm/sudo -a/merge/push". Antes, às 22:51, ele disse "nvidia ligada", e o main conferiu só por leitura: `renderD129` com vendor `0x10de` e `/dev/nvidia0` presentes.
+  - **Leitura do main:** `rm` vale para builds e temporários do próprio trabalho, depois que a revisão e o QA de cada fatia fecharem (L-53 global); nunca `r21/`. `sudo -A` vale quando for preciso. `merge` e `push` valem no fechamento da onda, com os portões da L-24 global fechados (D-W8-1102).
+  - **"nvidia":** a G4 pode usar a GeForce quando chegar a vez dela. A L-09 global continua inteira: antes do primeiro teste na placa, o main toca o alerta 5x, diz o que vai rodar e espera o aval de início. A autorização de agora não substitui esse aval.
+- **D-W8-1119 (líder, 13/11 22:54, registrado pelo main): as perguntas vão ao C-level certo.** Verbatim: "perguntas leve ao clevel correto". Reforça a D-W8-1078. Daqui em diante, enquanto o modo autônomo durar, o main leva cada dúvida ao C-level do assunto e não ao líder: técnica ao CTO, produto ao CPO, segurança ao CISO, legal ao CLO, e assim por diante. O main registra cada resposta aqui, para ratificação.
+  - **O que continua com o líder, por lei e não por escolha do main:** o aval de início antes do primeiro teste na GeForce (L-09 global: alerta 5x e esperar), e qualquer pedido para quebrar, mudar ou revogar lei (LEI DAS LEIS). Nenhum C-level pode dar esses dois.
+- **D-W8-1120 (main, 13/11 22:59, modo autônomo, a confirmar retroativamente): a revisão N1 da H3b-1-fix1 sai LIMPA, e a H3b-1 fecha.** O revisor, um `qa-engineer` haiku NOVO, leu o blob `e2a1fd55`. Y1, Y2 e Y3 morrem só no caso novo, e o controle Y1B passa. Dos seis mutantes próprios, todos com chegada provada, Z1, Z5 e Z6 morrem no caso novo; Z2, Z3 e Z4 sobrevivem a ele e morrem em outros testes, e o Z3 foi a única previsão errada. O veredito LIMPA está gravado em `.trabalho/cto-w8/rev-h3b1-fix1/relatorio.txt:15`. Os menores vão à INBOX (`H3B1-FIX1-MENORES`). Com a revisão de 93d23023 (NÃO LIMPA só pelo X8) e esta, a etapa H3b-1 da R2D-SPRITE-SHADE fecha; o item segue 🔄 até a H3b-3.
+- **D-W8-1121 (main, 13/11 23:16, modo autônomo, a confirmar retroativamente): a G3a entra em paralelo com a tidy23, e a G4-0 está verde.** Decisões do CTO D-W8-1734 a D-W8-1741, a ratificar, na errata `.trabalho/cto-w8/ordem-g3a-agora.md` (md5 `3de280f6`, conferido pelo main).
+  - **G3a:** muda 4 arquivos (os 3 da `ordem-g3.md` mais `tests/CMakeLists.txt:7565`, que passa de 41 para 42). Não tem arquivo em comum com a tidy23, a T6-B2 nem a H3b-3. Com a H3b-2, divide `tests/CMakeLists.txt`, por trecho; por isso ela entra antes de a H3b-2 tirar o snapshot. Implementador `devops-sre` haiku NOVO; revisor N3 `qa-engineer` NOVO.
+  - **G4-0:** rodada pelo CTO, só leitura, entre 22:55 e 23:08: `renderD129` 0x10de, os três `/dev/nvidia*` presentes e `/run/cdi` de acordo com o driver 620.70.06. A pergunta da seção 5 da `ordem-g4.md` não vai mais ao líder. A G4a entra depois da revisão LIMPA da G3a, com errata do CTO antes. A G4b segue com alerta 5x e aval do líder na hora.
+  - **Recusadas pelo CTO:** não há preparo em texto que adiante a corrente. Os itens `VENDOR-PURITY-TRABALHO` e `TMPDIR-NA-ARVORE` da INBOX precisam do log do preci da ATLAS-WIKI, que não foi achado.
+- **D-W8-1122 (main, 13/11 23:31, modo autônomo, a confirmar retroativamente): a tidy23 entra em três commits e vai à revisão.** TA `b768201f` (16 arquivos), TB `22682f7c` (21) e TC `f627d11b` (`.clang-tidy`), sem PARE. O main conferiu os três no `git log` e os `--stat` (16, 21 e 1 arquivos). Pelo relatório do implementador: os 10 mutantes da ordem morreram, MSVC deu 25 de 25, o `preci --fast` 395 de 395 e o sanitizer 203 de 203; a diferença de um teste a mais vem da H3b-1-fix1. O implementador apontou ao revisor o `NOLINT(bugprone-exception-escape)` de `tests/harness/harness_main.cpp:162`, que não foi medido. O revisor é um `qa-engineer` haiku NOVO (TA N1; TB e TC N3). Como não houve push, não existe run de CI com esses commits, e o revisor foi avisado disso. Os passos 5, 9 e 11 da ordem não estão no arquivo de blocos da `cpuset-fim-errata`, então rodaram sem a troca da primeira linha, com a leitura de processos à parte; fica para o CTO dizer se basta.
+- **D-W8-1123 (main, 13/11 23:45, modo autônomo, a confirmar retroativamente): a G3a entra e vai à revisão N3.** Commit `40ace0e4`, com exatamente os 4 arquivos da errata (`git show --stat` conferido pelo main; 26+/6-). Pelo relatório do implementador: o vermelho deu `selftest_rc=1` no controle novo e o verde `42 controles OK`, a sabotagem numa cópia reprovou, e o `preci --fast` no snap fechou com 395 de 395. Desvios declarados por ele: a primeira rodada do preci reprovou no estágio 2b e passou depois de `git add` só no snap; o preci rodou no hospedeiro (downgrade da L-09 do projeto até `PRECI-IN-CONTAINER`). O revisor é um `qa-engineer` haiku NOVO. A ligação de `QA-COMPOSED-PHOTOS` no TODO fica para quando a G3b fechar.
+- **D-W8-1124 (main, 14/11 00:07, modo autônomo, a confirmar retroativamente): a revisão N3 da G3a sai LIMPA.** O revisor, um `qa-engineer` haiku NOVO, leu o blob `40ace0e4`. Na cópia sabotada, o controle 40 falhou (`selftest_rc=1`), com md5 igual dentro e fora do contêiner. No blob, deu `42 controles OK`. A linha da variante `ci` ficou igual byte a byte. Os três cosméticos e uma dívida vão à INBOX (`G3A-REV-COSMETICOS`, `CHECK-ISOLATION-EXTRAIR-CONTAGEM`).
+  - **Nota de processo, do revisor:** na primeira rodada do preci, o estágio 2b reprovou porque a errata não mandava `git add` do `tests/CMakeLists.txt` (`preci.sh:3045`). A errata mandava PARE nesse caso, e o implementador seguiu com `git add` no snap. O resultado final confere (os md5 do snap são os dos blobs, e a rodada fechou com 395 de 395), mas o log da rodada reprovada foi sobrescrito. Vai ao CTO como lição para as próximas erratas.
+  - **Próximo:** a G4a, depois da errata do CTO (D-W8-1736). A G3b espera a H5.
+- **D-W8-1125 (main, 14/11 00:27, modo autônomo, a confirmar retroativamente): a revisão da tidy23 reprova a TA por um NOLINT com razão falsa; TB e TC saem LIMPAS.** Relatório: `.trabalho/cto-w8/rev-tidy23.txt`.
+  - **TA `b768201f` (N1), CRÍTICO:** `src/platform/gl/gl_context_facade.cpp:643` tem `NOLINTNEXTLINE(misc-const-correctness)` com a razão "fills the void * slot of renderer_2d_host". Segundo o revisor, a função não preenche slot nenhum. Com `const void *` o achado some e o código compila, mas reaparece em `host_surface_size` (`renderer_2d_facade.cpp:31`). O main conferiu no blob que a linha é essa. Os 20 mutantes da TA morreram, e o NOLINT de `harness_main.cpp:162` fecha.
+  - **TB `22682f7c` e TC `f627d11b` (N3): LIMPAS.** Há um cosmético em `tests/texture_atlas_test.cpp:276` ("that a owns").
+  - **Sem CI:** não há run de CI com esses commits, porque o remoto `onda-w8` está em `5e153414`.
+  - **Despacho:** um segundo CTO (opus high) escreve a `ordem-tidy23-fix1`, com pesquisa antes do plano por ser a primeira reprovação N1 (L-42 do projeto). A corrente T6-B2 espera o conserto e a revisão dele. A pasta `rev-tidy23/` ocupa cerca de 14 GB e entra na limpeza pós-onda.
+- **D-W8-1126 (main, 14/11 00:36, modo autônomo, a confirmar retroativamente): a G4a abre em paralelo, com parada antes de tocar os nós da GeForce.**
+  - **Errata do CTO:** `ordem-g4a-errata.md` (md5 `82328bf7`; anexos `3e46f4bc`, rc 0, conferidos pelo main), com as decisões D-W8-1742 a D-W8-1751, a ratificar. A etapa é um commit de 8 arquivos (3 novos), camada N2, zero `docker build`, e não tem arquivo em comum com tidy23, T6-B2 nem H3b-3. Com a H3b-2 ela divide só `tests/CMakeLists.txt`, e entra antes do snapshot dela. O C1 da G3a é coberto por teste dentro da G4a, e o C2 se conserta no mesmo commit.
+  - **Leitura conservadora da L-09 global pelo main:** um passo da errata faz `docker create` com os dispositivos da NVIDIA. O contêiner não é ligado, e a sonda do CTO prova antes que o `create` não abre o dispositivo. Mesmo assim, o implementador para antes desse passo. O main toca o alerta 5x, diz ao líder o que vai rodar e só retoma com o aval dele, porque a autorização de 22:53 ("autorizo nvidia") não substitui o aval de início (D-W8-1118).
+  - **Agentes:** o implementador é um `devops-sre` haiku NOVO. O revisor N2 será um `qa-engineer` NOVO.
+- **D-W8-1127 (líder, 14/11 00:58, registrado pelo main): aval de início da G4a na GeForce, pela L-09 global.**
+  - **Antes da pergunta:** o main rodou os 5 toques do alerta às 00:36, mas o som está desligado na configuração do líder (`~/.claude/state/sound_alert.json`, `enabled: false`, desde 08/09). É provável que nada tenha soado, e o main não religou o som, porque a configuração é do líder.
+  - **A pergunta dizia:** o passo cria, sem nunca ligar, um contêiner que aponta para `renderD129`, `nvidia0`, `nvidiactl` e `nvidia-modeset`, com as bibliotecas do driver em somente leitura, para registrar a configuração de referência. Uma sonda já provou que criar não abre o dispositivo, e o teste que liga a placa pede outro aval.
+  - **Resposta, verbatim:** "Pode seguir (Recomendado)". A G4a foi retomada.
+- **D-W8-1128 (main, 14/11 00:58, modo autônomo, a confirmar retroativamente): a ordem `tidy23-fix1` está escrita, e o CTO a pré-executa antes do despacho.** `ordem-tidy23-fix1.md` (md5 `bf86e8d7`; anexos `b9c25fde`, rc 0), com as decisões D-W8-1760 a D-W8-1771.
+  - **A decisão do CTO:** conferido contra o código, a razão do NOLINT é falsa; quem preenche o slot é `host_surface_size` (`renderer_2d_facade.cpp:70`). Mas a frase do revisor "não há saída sem NOLINT" também não se sustenta, porque o slot é um struct interno nosso. O CTO escolheu a opção (iii): `const void *` em toda a cadeia de leitura do tamanho, sem nenhum NOLINT. São 5 arquivos. Com a T6-B2, a H3b-2 e a H3b-3 há 2 arquivos em comum e nenhuma âncora colide; com a G4a, nenhum arquivo. A fix1 entra antes do snapshot da T6-B2.
+  - **Pré-execução:** a L-12 do projeto manda o CTO rodar os comandos da ordem antes do despacho. A primeira tarefa dele era só texto, e isso seria desvio de lei. O main o liberou para rodar os passos 4 a 7 em cópia própria.
+  - **Erro declarado pelo CTO:** cerca de 12 chamadas de leitura com laço de um processo por arquivo (pico de 1304 processos), contra a L-11 global. Está no Anexo P da ordem.
+  - **INBOX:** o cosmético "that a owns" (`tests/texture_atlas_test.cpp:276`).
+- **D-W8-1129 (main, 14/11 07:17): correção de hora nas D-W8-1127 e D-W8-1128.** O main escreveu "00:58" nas duas entradas e nas mensagens aos agentes sem ler o relógio. O `date` do commit `dbb33a3e` marcou 07:16:53. A pergunta ao líder foi feita às 00:36, e o aval "Pode seguir (Recomendado)" chegou ao main em algum momento entre 00:57 (relatório do CTO) e 07:16. A hora registrada fica 07:16, a da leitura. As duas mensagens aos agentes foram corrigidas. É o mesmo erro da memória "carimbo lido antes da mensagem".
+- **D-W8-1130 (main, 14/11 07:20, modo autônomo, a confirmar retroativamente): a `tidy23-fix1` é pré-executada pelo CTO e despachada.** O CTO rodou os passos 1 a 7 entre 07:16 e 07:18, sobre o HEAD `dbb33a3e`, e todos os rc deram o esperado. A opção (iii) está medida: o vermelho acusa `gl_context_facade.cpp:643:74`, e o verde dá 0 achados e compila. Os 7 mutantes morreram, e o MSVC compilou 3 de 3. Entrou o controle `controle-config`. Md5 final da ordem: `623671bb`; anexos sem mudança (`b9c25fde`, rc 0). O desvio da L-12 do projeto deixou de existir. O implementador é um `backend-engineer` haiku NOVO, em paralelo com a G4a, sem arquivo em comum. A pasta `tidy23-fix1-cto/` entra na limpeza pós-onda; os `.obj` do MSVC dentro dela são do root.
+- **D-W8-1131 (main, 14/11 07:22, modo autônomo, a confirmar retroativamente): a G4a para no passo 6a, e a regra da ferramenta CDI vai ao CTO.** O passo deu `mont_rc=1` contra o esperado 0. O `/run/cdi/nvidia.yaml` real tem dois `--link` com dois-pontos no alvo (`/dev/dri/by-path/pci-0000:01:00.0-*`), que estão fora da lista, e esses links aparecem repetidos iguais em 3 blocos de hook. A regra da errata recusa os dois casos. Nenhum contêiner com a placa foi criado. O aval do líder (D-W8-1127) segue valendo só para o `docker create` sem start. A decisão técnica vai ao CTO pela D-W8-1119.
+- **D-W8-1132 (main, 14/11 07:25, modo autônomo, a confirmar retroativamente): errata 2 da G4a, e a G4a retoma.** O CTO assumiu que o erro foi da errata 1 (D-W8-1752 a D-W8-1755, a ratificar). Arquivo: `ordem-g4a-errata2.md` (md5 `3e8b704c`); trocas em `aplica2.py` (md5 `2c2e4349`); `anexos.md5` refeito (`15c1eb68`, rc 0, conferido pelo main).
+  - **Regra nova:** espaço e dois-pontos só se recusam no caminho emitido. Um `--link` repetido com o mesmo alvo vira uma entrada só; destino igual com alvo diferente continua recusado.
+  - **Controles:** o controle 10 cobre a forma do CDI real.
+  - **Camada:** primeira divergência da família, N2.
+  - **Retomada:** o implementador volta pelos passos R0 a R3. O aval das 07:16 cobre só o `create` sem start.
+- **D-W8-1133 (main, 14/11 07:41, modo autônomo, a confirmar retroativamente): a `tidy23-fix1` entra em `8911d2ff` e vai à revisão N1.** São 5 arquivos, com 10 linhas a mais e 7 a menos. O main conferiu que o diff só remove o NOLINT com razão falsa e não acrescenta nenhum. Pelo relatório do implementador: o vermelho do clang-tidy deu 1 achado em `:643:74` e o verde 0, os 7 mutantes morreram, o MSVC passou 3 de 3, e o `preci --fast` deu rc 0 com 395 de 395, rodado no hospedeiro (downgrade da L-09). Desvios declarados: um laço de 6 processos (`cat` por arquivo, contra a L-11 global) e uma divergência de número de linha (`host_surface_size` está em `:31-34` no blob, contra `:70` na ordem e `:71` no registro), que vai ao revisor. O revisor é um `qa-engineer` haiku NOVO.
+- **D-W8-1134 (main, 14/11 07:59, modo autônomo, a confirmar retroativamente): o preci da G4a acusa duas falhas, e o CTO escreve a errata 3.**
+  - **O que aconteceu:** a G4a cumpriu os passos 1 a 10 da errata 2. O contêiner foi criado sem start e apagado, a base `gpu_geforce` foi gravada, e o verde deu 51 e 10 controles OK. O `preci --fast` (downgrade declarado, `TODO.md:806`) deu rc 8, com 2 falhas em 396.
+  - **Decisões do CTO (D-W8-1756 a D-W8-1759, a ratificar), em `ordem-g4a-errata3.md` (md5 `710d4cd3`; anexos `7245cc71`, rc 0):**
+    - **F1:** o contador de sítios de `PASS_REGULAR_EXPRESSION` passa de 20 para 21 (`tests/tools/check_no_pass_regex.cmake:18`), e o arquivo entra como 9º caminho. O CTO assumiu a falha: a errata 1 não contou os portões que um registro novo move.
+    - **F2:** o controle "prazo estourado mata a ARVORE" vai a 10 rodadas sozinho, 5 no snap e 5 no base, com critério escrito antes. Qualquer vermelho para a G4a.
+    - **Nova tentativa:** o preci-2 é a única; não há terceira.
+- **D-W8-1135 (main, 14/11 08:12, modo autônomo, a confirmar retroativamente): a G4a entra em `1f2d63c8` e vai à revisão N2.** O commit tem 9 arquivos, 748 linhas a mais e 17 a menos; o main conferiu o `--stat`. Pelo relatório do implementador: a F2 não se reproduziu sozinha (10 de 10 verdes, critério escrito antes), e o `preci-2` (downgrade declarado) deu rc 0, com 396 de 396. Nenhum `start`, `run` ou `exec` com a GeForce; o `create` sem start ficou dentro do aval de 07:16. O C1, o C2 e o C3 da revisão da G3a foram resolvidos dentro deste commit, pela errata 1. O controle da F2 vai à INBOX (`RUN-PROCESS-KILL-TREE-DISTINGUIR`). O revisor N2 é um `qa-engineer` haiku NOVO, proibido de criar ou ligar contêiner com a placa.
+- **D-W8-1136 (main, 14/11 08:17, modo autônomo, a confirmar retroativamente): a revisão N1 da `tidy23-fix1` sai LIMPA, e a tidy23 fecha.** O revisor, um `qa-engineer` haiku NOVO, leu o blob `8911d2ff`. O vermelho dá 1 achado em `:643:74`; o verde dá 0 nas 4 unidades, também com `-Werror`. Os 7 mutantes pré-registrados morreram. Dos 3 do próprio revisor, o O1 só morre com `-Werror`, por erro de previsão dele e não do commit. Os cosméticos: a citação ":70 no blob" vale só para o pai, e há ~150 leituras leves com `ps`/`grep` do implementador. Com TA (reprovada só pelo NOLINT), TB e TC LIMPAS e a fix1 LIMPA, a `CLANG-TIDY-23-TRIAGE` passa a 🔍; o ✅ espera o CI do push. A próxima da corrente é a T6-B2. O CTO consolida antes as erratas que valem para ela, porque o HEAD andou muito desde o ensaio.
+- **D-W8-1137 (main, 14/11 08:26, modo autônomo, a confirmar retroativamente): a T6-B2 é despachada pelo despacho consolidado do CTO.**
+  - **Despacho:** `despacho-t6b2.md` (md5 `84d7dcfd`; anexos `8622c59d`, rc 0, conferidos pelo main), com as decisões D-W8-1772 a D-W8-1778, a ratificar.
+  - **Documentos que valem, em ordem:** o despacho, a `cpuset-fim-errata`, a `tidy23-errata-cruza`, a `h3b1-errata-retomada`, a errata1 da KWIN-68 e a `ordem-t6b2.md`.
+  - **Reancoragem:** feita no HEAD `14d3c833`, com tudo igual ao esperado. Nenhum bloco mudou.
+  - **Troca de comandos:** seis laços de um processo por item, um deles com cerca de 5.000 processos, passaram a rodar no `um_processo.py` (L-11 global). O `commit_bloco.sh` segue igual, com cerca de 450 processos curtos e em sequência dentro da `git.lock`. É a guarda do commit já provada, e fica declarado.
+  - **Porte:** 12 `docker build`, 6 do implementador e 6 do revisor.
+  - **Ao líder, na saída da onda:** as portas de mão única da T6-B2 (D-W8-1503, D-W8-1504, D-W8-1509 e D-W8-1510).
+  - **Implementador:** `backend-engineer` haiku NOVO.
+  - **Erros que o CTO declarou:** cinco arquivos gravados por engano na pasta antiga `t6b2-cto/` e depois movidos. Não dá para provar que nenhum desses nomes já existia lá.
+- **D-W8-1138 (main, 14/11 08:27, modo autônomo, a confirmar retroativamente): a revisão N2 da G4a sai NÃO LIMPA, e o CTO escreve a G4a-fix1.**
+  - **Relatório:** `.trabalho/cto-w8/rev-g4a/relatorio.txt`.
+  - **Mutantes:** 7 de 10 morreram pelos portões commitados. M02' (família repetida aceita) e M03' (família fora de `/usr/lib64` aceita) sobrevivem. M08 e M09 só o arnês do revisor pegou.
+  - **IMPORTANTES:** o Traceback quando a especificação CDI está ausente (`nvidia_cdi_mounts.py:113-119`); a falta de controle para M02' e M03'; a guarda do nó sem teste automático (`composed_photo.sh:131-136`); e o commit só com o `Co-Authored-By` do Haiku, que o main conferiu na mensagem de `1f2d63c8`.
+  - **Despacho:** pela L-12 do projeto, a camada N2 tem uma rodada de conserto. Ela vai ao CTO, com a GeForce ainda proibida.
+- **D-W8-1139 (main, 14/11 08:35, modo autônomo, a confirmar retroativamente): a G4a-fix1 é despachada.** Ordem `ordem-g4a-fix1.md` (md5 `b0230438`; anexos `c76e0f7b`, rc 0, conferidos pelo main), decisões D-W8-1779 em diante, a ratificar.
+  - **O conserto:** 7 arquivos. A especificação ausente vira "não bate" com motivo nomeado. As famílias repetida e fora de `/usr/lib64` ganham controles: a ferramenta passa de 10 para 14. Entra o autoteste novo `composed_photo.sh --selftest`, com 9 controles sobre árvores falsas de `/sys`, que mata o M08 e o M09 por portão commitado. O contador sobe de 21 para 22. O cabeçalho passa a dizer "3 campos", e o `docker run` ganha `set -f`.
+  - **Autoria:** o commit leva o `Co-Authored-By` do Opus junto com o do implementador, e uma frase declara a linha que faltou em `1f2d63c8`, a do Opus.
+  - **Limite declarado:** o `docker run -d` continua antes do portão de isolamento. Vai à INBOX como `PHOTO-PRESTART-HOSTCONFIG`.
+  - **Paralelismo e placa:** com a T6-B2 não há arquivo em comum. Com a H3b-2, há 2 arquivos em comum; vale a D-W8-1735. Zero `docker build`; a GeForce continua proibida. Implementador: `devops-sre` haiku NOVO.
+- **D-W8-1140 (main, 14/11 10:04, modo autônomo, a confirmar retroativamente): a G4a-fix1 entra em `0cbffb56` e vai à re-revisão N2.**
+  - **O que o main conferiu:** o commit tem 7 arquivos, 239 linhas a mais e 18 a menos, e 2 `Co-Authored-By`.
+  - **Do relatório do implementador:** o vermelho e o verde saíram como esperado (isolamento 51 OK, ferramenta 14 OK, foto 9 OK). As sabotagens S1 a S5 reprovaram. O `preci --fast` deu rc 0, com 397 de 397 (downgrade declarado). Nenhum contêiner tocou a GeForce.
+  - **Desvio declarado pelo implementador:** o autoteste montou com `:ro,z`, como a ordem mandava, e não com o `:ro,Z` da regra do `CLAUDE.md`. A memória "Container rouba etiqueta" mostra que a etiqueta privada já tirou acesso da sessão do líder. Vai ao revisor avaliar.
+  - **Revisor:** um `qa-engineer` haiku NOVO.
+- **D-W8-1141 (main, 14/11 10:22, modo autônomo, a confirmar retroativamente): a T6-B2 entra em `7ca6eeda` e vai à revisão N1.**
+  - **O que entrou:** 23 arquivos, 1246 linhas a mais e 44 a menos. No `TODO.md` só a célula de Status da `R2D-TEXTURE` mudou, e o bullet `PHOTO-PRESTART-HOSTCONFIG` sobreviveu; o main conferiu os dois.
+  - **Relatório do implementador:** passos 1 a 10 verdes. 14 de 14 rodadas. Mutantes M1 a M10 e FM1 a FM5 mortos. MSVC 13/13. `--fast` 396/396. Sanitizer 203/203.
+  - **Por que o commit parou e como seguiu:** parou no passo 12, por cautela, porque o `TODO.md` tinha andado com um bullet que o main acrescentou com a fatia em voo. O erro foi do main; ver a memória "TODO.md fica parado com fatia aberta". O CTO decidiu a retomada (D-W8-1790 a D-W8-1792, em `retomada-t6b2-passo12.md`, md5 `cad6c165`) e conferiu numa cópia que o bullet sobrevivia.
+  - **Limite declarado (D-W8-1791):** os `preci` rodaram sobre `d8eb6983`, sem a G4a-fix1. A combinação só o CI prova.
+  - **Revisor:** um `qa-engineer` haiku NOVO, com até 6 `docker build`.
+  - **Ponto aberto:** o hook `no_mdash_staged.py` contou "0 user-facing" e não varreu `docs/auditoria-api-texture.md`. Fica com o revisor.
+- **D-W8-1142 (main, 14/11 10:25, modo autônomo, a confirmar retroativamente): a re-revisão N2 da G4a-fix1 sai NÃO LIMPA, e a G4a fecha pela regra da camada.**
+  - **O que fechou:** os achados (1) Traceback da especificação ausente, (2) família repetida, (3) família fora de `/usr/lib64` e (5) autoria.
+  - **O que ficou parcial:** o achado (4). A guarda do nó tem controle (o M08p e o M09p morrem), mas o sítio de chamada não tem (os mutantes A1, A2 e A3 sobrevivem).
+  - **Achados novos:** IMPORTANTES, o Traceback com UTF-8 inválido e a falta de controle para A1 e A3; e quatro cosméticos. Relatório em `.trabalho/cto-w8/rev-g4a-fix1/relatorio.txt`.
+  - **A regra aplicada:** a L-12 do projeto (`GODS_LAWS.md:379`) dá à camada N2 "**uma** rodada de conserto", e ela foi gasta. A G4a fecha: o que sobra vira item da INBOX e limite declarado, e o sítio de chamada ganha prova natural na G4b. As linhas da INBOX estão guardadas em `.trabalho/cto-w8/inbox-pendente-main.md`. O main não as grava agora porque o `TODO.md` está na capa da H3b-2, que o CTO ensaia (ver a memória "TODO.md fica parado com fatia aberta"); entram entre a H3b-2 e a H3b-3.
+  - **Nada inseguro ficou aberto:** os achados que sobram falham fechados, e nenhum contêiner tocou a GeForce.
+- **D-W8-1143 (main, 14/11 10:28, modo autônomo, a confirmar retroativamente): o despacho da H3b-2 está pronto e espera a revisão da T6-B2.**
+  - **Documento:** `despacho-h3b2.md` (md5 `d6e57d84`; anexos `f700eaef`, rc 0, conferidos pelo main), com as decisões D-W8-1793 a D-W8-1799, a ratificar.
+  - **Reancoragem no HEAD `1eff1396`:** os 55 blocos aplicam com n=1, inclusive por cima da G4a-fix1. Os mutantes deram 13/13 e 6/6. Nenhuma errata.
+  - **Comandos trocados:** 9 linhas de laço passaram para o `um_processo.py`.
+  - **Porte:** 6 `docker build`.
+  - **Quando abre:** só depois que a revisão N1 da T6-B2 sair LIMPA. Se houver conserto, o CTO reancora de novo antes.
+  - **Ao líder, na saída da onda:** as portas de mão única da H3b-2 (D-W8-1328, D-W8-1329 e D-W8-1336).
+- **D-W8-1144 (main, 14/11 12:15, modo autônomo, a confirmar retroativamente): a revisão da T6-B2 reprova por um texto público sem prova, e abre o conserto.**
+  - **Veredito:** NÃO LIMPA, com um IMPORTANTE e um COSMÉTICO. Relatório em `.trabalho/cto-w8/rev-t6b2/relatorio_final.md`, SHA revisado `7ca6eeda`.
+  - **O IMPORTANTE, conferido pelo main no blob:**
+    - O comentário público de `draw_atlas_image` diz que um recibo com um campo alterado é recusado como "região velha".
+    - O código recusa como "região de outro atlas" quando o campo trocado é o dono e o número novo pertence a outro alocador (`texture_atlas_cells.cpp:124-131`).
+    - Nenhum teste cobre esse caso.
+    - A mesma promessa aparece em `texture_atlas.hpp:50`.
+  - **O que passou:** mutantes (5 de 5 morreram), Clang 22 e 23, 300 células das fixtures, e as portas de mão única conferidas no blob.
+  - **Próximo passo:** um CTO escreve `ordem-t6b2-fix1.md` e a executa antes numa cópia (decisões D-W8-1830 em diante). Depois, um implementador NOVO e um revisor N1 NOVO, pela regra N1 de repetir até sair limpa.
+  - **Efeito na fila:** a H3b-2 segue esperando a revisão do conserto. Os quatro arquivos do conserto ficam reservados, e as frentes paralelas não podem tocá-los.
+- **D-W8-1145 (main, 14/11 12:17, modo autônomo, a confirmar retroativamente): duas frentes paralelas entram, ao lado do conserto da T6-B2.**
+  - **A ordem do líder** (14/11 11:55): "aproveite o tempo. Se for possível lance até 4 agentes não concorrentes para executar outras tarefas!"
+  - **O plano do CTO:** D-W8-1800 a 1806, a ratificar. O md5 das ordens e a prova de arquivo em comum foram conferidos pelo main (`frentes-1200/cruza.txt`: zero contra H3b-2, H3b-3, T6-B2, H5, G3, G4 e os reservados do conserto, e zero entre as duas frentes).
+  - **Frente 1, WIKI-SHAPES** (N4, `ordem-wiki-shapes.md`, md5 `42cff4fe`): uma página nova da wiki para as formas 2D (R2D-SHAPES e CURVE-FLOAT-NARROW), com dois links. Implementa um `technical-writer` haiku NOVO.
+  - **Frente 2, RUN-PROCESS-KILL-TREE-DISTINGUIR** (N3, `ordem-killtree.md`, md5 `2f8b1dc2`): o autoteste passa a dizer qual das duas causas falhou. Implementa um `devops-sre` haiku NOVO; depois do commit, um revisor N3 NOVO.
+  - **Como não colidem:** cada uma trabalha num clone `--shared` e só grava na árvore viva no commit, por caminho, pela `commit_frente.sh` na `git.lock`.
+  - **Recusados pelo CTO**, com motivo em cada caso: CDI-UTF8-TRACEBACK, G4A-FIX1-COSMETICOS, H3B1-FIX1-MENORES, TIDY23-TB-COSMETICO, PHOTO-GUARDA-NO-CALLSITE, PHOTO-PRESTART-HOSTCONFIG, CHECK-ISOLATION-EXTRAIR-CONTAGEM, ORDENS-CITAM-TODO-806 e NOMDASH-HOOK-DOCS-AUDITORIA. Este último vai à sessão `claude_configs`, com o fato novo de que o hook também conta "0 user-facing" para `docs/wiki/*.md`.
+  - **Ao líder na saída da onda:** SELINUX-SUFIXO-REGRA-DIVERGE. O `CLAUDE.md` manda `:ro,Z`, e o que se pratica é `:ro,z`; é texto de canon.
+  - **Agentes vivos:** 3 (o CTO do conserto e as duas frentes).
+- **D-W8-1146 (main, 14/11 12:34, modo autônomo, a confirmar retroativamente): as frentes paralelas fecham e a INBOX recebe o que estava segurado.**
+  - **KILLTREE** (`6cbb7d84`): revisão N3 LIMPA, que repetiu as duas sabotagens. Os dois cosméticos entram na INBOX como `KILLTREE-REV-COSMETICOS`. O bullet `RUN-PROCESS-KILL-TREE-DISTINGUIR` sai da INBOX, porque foi feito. `RUN-CAPTURE-WIN32-SELFTEST-FLAKE` continua ⏳: a mensagem nova só dá nome à causa da próxima falha.
+  - **WIKI-SHAPES** (`736c877c`, `010513f0`, `60d89a8b`, N4): uma página nova, três frases acertadas e o gêmeo. O main conferiu as duas condições contra `renderer_2d.hpp:700-704`. O `60d89a8b` leva só o trailer Haiku, e o main aceita, porque o texto é do Haiku.
+  - **WIKI-CONCEPTS-DESATUALIZADO** (`48f3f2fd`, N4): a parte do `Concepts.md` está feita. O bullet segue só com a seção "In progress" da `Home.md`, que espera o líder. A descoberta nova entra como `CONCEPTS-README-STATUS`.
+  - **INBOX gravada agora**, numa janela em que nenhuma fatia aberta tem o `TODO.md` na lista: as seis linhas seguradas de `inbox-pendente-main.md` (D-W8-1141 e 1142) e as duas novas.
+  - **Correção de hora:** a D-W8-1145 dizia 12:18 e a hora medida foi 12:17. Ficou corrigida.
+- **D-W8-1147 (main, 14/11 12:47, modo autônomo, a confirmar retroativamente): o conserto da T6-B2 é despachado.**
+  - **A ordem:** `ordem-t6b2-fix1.md`, md5 `5b8813f5`, anexos com rc 0, ambos conferidos pelo main. As decisões D-W8-1830 a 1837 do CTO ficam para ratificar.
+  - **O que muda:** só texto e teste, com o código intocado. São 4 arquivos: `renderer_2d.hpp`, `texture_atlas.hpp`, `docs/auditoria-api-texture.md` e `tests/texture_atlas_test.cpp`.
+  - **A prova do CTO:** vermelho antes do verde nas sabotagens S4 e S5; depois verde com `-Werror`; `preci --fast` com 397/397 na segunda rodada. Na primeira, a pasta de tempos sumiu no meio, sem autor medido.
+  - **Quem executa:** implementador `backend-engineer` haiku NOVO; revisor N1 `qa-engineer` haiku NOVO e diferente, que entra só depois do commit.
+  - **Efeito na H3b-2:** o único arquivo em comum é `renderer_2d.hpp`. O despacho dela reancora depois do commit e da revisão limpa do conserto.
+  - **Correção de diagnóstico:**
+    - O erro de checksum das 12:19:30 em `r21/` veio de um `grep -r` recursivo que o próprio CTO rodou a partir de `$R`. Ele declarou o erro e trocou para `git grep`.
+    - A hipótese do main, de que o culpado era o cliente de backup do IDrive, estava errada para esse caso. Para as leituras das 12:25 não há autor medido.
+    - O briefing de todo agente proíbe agora qualquer busca recursiva que não exclua `r21`.
+  - **INBOX, quando o `TODO.md` estiver livre:** `ATLAS-WIKI-RECIBO-INCOMPLETO`. `docs/wiki/API-Texture-Atlas.md:223-224` está incompleto, não falso.
+- **D-W8-1148 (main, 14/11 13:42, modo autônomo, a confirmar retroativamente): o conserto da T6-B2 entra, a pasta de trabalho troca de forma e o revisor sai.**
+  - **T6-B2-fix1 commitada** em `113b924a`: 4 arquivos, +46/-12.
+    - As sabotagens sab1 a sab5 deram exatamente o previsto na tabela da ordem.
+    - Verde com `-Werror`.
+    - `preci --fast` com rc 0, 397/397, no hospedeiro (downgrade declarado da PRECI-IN-CONTAINER).
+    - O main conferiu o texto novo de `renderer_2d.hpp` no blob.
+  - **Janela da sessão `manutencao`**, por ordem do líder: o `.trabalho` virou um subvolume btrfs próprio, fora dos snapshots do snapper.
+    - O GlintFx liberou a pasta às 13:10, com 0 processos medidos numa leitura única de `/proc`.
+    - A troca terminou às 13:41, com o manifesto de 4.066.285 entradas idêntico byte a byte e os caminhos mantidos.
+    - Efeitos para esta sessão:
+      - a raiz do `.trabalho` não sai com `rm`; a limpeza pós-onda apaga só o conteúdo;
+      - não há cópia horária, então o que se apaga ali não volta;
+      - mover entre o `.trabalho` e o repo vira cópia mais remoção.
+  - **A pasta `r21`:** os dois arquivos danificados foram regravados pela `manutencao` às 12:32, por decisão do líder às 12:30, a partir do índice daquela cópia (md5 `91de7476` e `790b3030`). O scrub de `/home` às 12:45 saiu limpo.
+    - As leituras ruins das 12:25 foram da própria `manutencao`.
+    - As das 12:19:30 vieram do `grep -r` do CTO (D-W8-1147).
+  - **Revisor N1 despachado:** `qa-engineer` haiku NOVO, pela seção 6 da ordem, contra `113b924a`.
+- **D-W8-1149 (main, 14/11 15:10, modo autônomo, a confirmar retroativamente): segunda rodada do recibo commitada, a lei de envio emendada, a pasta de trabalho limpa, a terceira rodada pronta, e a sessão pausa por ordem do líder.**
+  - **T6-B2-fix2**, `6fc45f19` (5 arquivos, +67/-38): S1 a S4 conferem com a previsão; `preci --fast` 397/397; trailers conferidos.
+    - Revisão N1 NÃO LIMPA (`rev-t6b2-fix2.txt`): 9/9 mutantes mortos e I-2, I-3 e I-4 da fix1 consertados.
+    - Ficou um IMPORTANTE: o I-1 foi consertado só em parte. `frame_2d_report.hpp:82-84` não diz que o dono é lido primeiro.
+  - **T6-B2-fix3 pronta e NÃO despachada:** `ordem-t6b2-fix3.md`, md5 `eb2a9008`, anexos com rc 0, decisões D-W8-1850 a 1855 a ratificar.
+    - Só comentário: o I-1 e três cosméticos de uma linha cada. S1 e S2 foram vistos vermelhos, e o `preci` deu 397/397.
+    - O cosmético da wiki entrou na INBOX, na linha `ATLAS-WIKI-RECIBO-INCOMPLETO`.
+    - Para a H3b-2 há uma nova errata proposta, em `ordens-anexos/t6b2-fix3/h3b2-errata-proposta/`. A errata da fix2 deixou de valer.
+  - **Lei de envio:** quinta emenda da L-11 do projeto e emenda da L-24 global, com a LEI DAS LEIS aplicada e o verbatim do líder nas duas.
+    - Commit `501e59fa` no projeto. No `~/.claude`, a sessão `manutencao` conferiu as tabelas e o commit sai no salvamento automático das 22:30.
+    - Primeira cópia privada: `~/IDrive/backups-git/GlintFx/GlintFx-20261114-1448.bundle`, com verify rc 0.
+    - Envio `5e153414..ead200a0` para `onda-w8`, 49 commits já revisados. O `ls-remote` confere, e o remoto tem só `main` e `onda-w8`.
+    - O que vai de `7ca6eeda` em diante espera a revisão limpa da T6-B2.
+    - As sessões `direito_2026`, `nfse` e `manutencao` foram avisadas, e a `direito_2026` já fez o próprio bundle.
+  - **Limpeza por ordem do líder** (14:28, *"limpe agora builds e temps antigos seus"*):
+    - Um `devops-sre` apagou 207 subárvores de build e de cópia das fatias fechadas, cerca de 86 GiB aparentes, sem falhas. Saíram também 4 imagens.
+    - Ficaram relatórios, ordens, `r21`, as pastas vivas e o `ccache`.
+    - O ganho real de disco foi de 0,45 GiB. INFERÊNCIA, não medida: os snapshots antigos ainda guardam os dados.
+  - **Watchcode:** às 14:55 houve um coredump SIGSEGV de `/out/build/tests/atlas_allocator_test`, dentro do contêiner de ensaio do CTO. INFERÊNCIA: é a sabotagem S2, que a ordem prevê vermelha.
+  - **Pausa:** ordem do líder às 15:03, *"assim que acabar esse agente, commit, /memo_persistente e pause"*. Nenhum agente vivo. O próximo passo, quando o líder mandar seguir, é despachar o implementador da fix3.
+- **D-W8-1150 (main, 20/11 02:59, modo autônomo religado pelo líder às 02:57 de 20/11, a confirmar retroativamente): a pausa cai, a fix3 é despachada e o GusWorld entrega a ordem de lacunas.**
+  - **Ordens do líder em 20/11:**
+    - *"pode obdecer @manutencao"*: virou emenda da L-46 (`b92700d7`).
+    - *"ligue modo autonomo"*.
+    - *"Retomar agora"*, resposta à pergunta sobre a pausa de 14/11.
+    - *"dialogue com @GusWorld sobre o que você já tem e sobre o que ele precisa"*.
+  - **Recursos:** a `manutencao` liberou a fix3 com `systemd-run --user --scope -p TasksMax=700`, nice 10, contêineres um por vez com `--pids-limit 512` e TMPDIR no `.trabalho`. O GlintFx é a prioridade 2 da fila do líder. Ao terminar, mando o pico e "máquina livre".
+  - **Despachado:** um `backend-engineer` haiku NOVO para a seção do implementador de `ordem-t6b2-fix3.md` (md5 `eb2a9008`).
+  - **GusWorld, a ordem de lacunas do consumidor**, verbatim do resumo dele, como evidência e sem compromisso de data:
+    1. decodificação de PNG, a mais bloqueante;
+    2. textura, região e atlas;
+    3. teclado;
+    4. fonte, texto e layout de UI com estilo;
+    5. mecanismo de mapa;
+    6. animação;
+    7. áudio.
+    O jogo não contorna nada, porque a L-05 do canon dele proíbe dublê. O decodificador é IMG-PNG (`TODO.md:982`), na W11d por decisão do líder de 08/09. O filtro sem interpolação já existe na W8 (`gltfx_texture_filter::nearest`). **Ao líder:** se IMG-PNG sobe na fila. A L-21 global diz que a dor do consumidor é evidência de lacuna, e a ordem de entrega é decisão do líder.
+- **D-W8-1151 (main, 20/11 03:01): o líder decide que o decodificador de PNG vem logo depois da W8.**
+  - **A pergunta** (AskUserQuestion) trouxe a evidência do GusWorld e o estado da fila: IMG-PNG estava na W11d desde 08/09. Ela também trouxe a comparação com a raylib, que embute o PNG, e com a SDL, que usa a SDL_image separada.
+  - **A resposta:** *"Logo depois da W8"*. A opção dizia: "O IMG-PNG vira a primeira fatia depois do fechamento da onda 8, antes da entrada da W9. O jogo passa a carregar sprite e tile do disco o quanto antes. A entrada de teclado, segunda trava do jogo, atrasa uma fatia."
+  - **Consequência registrada:** o IMG-INFLATE é pré-requisito e vem junto. Os dois saem do slot de trilha paralela da L-32 e entram no caminho principal. A coluna Onda se acerta no planejamento pós-W8, pelo CTO. As linhas ficaram anotadas no `TODO.md`.
+  - **O GusWorld será avisado** pelo barramento (`inbox/gusworld/`).
+  - **O implementador da fix3 parou antes do primeiro contêiner.** O script congelado usa `--pids-limit 2048`, e o teto da `manutencao` é 512. A pergunta foi a ela (L-46).
+- **D-W8-1152 (main, 20/11 03:15): o líder decide as pendências que esperavam por ele, a pedido dele repassado pela `manutencao`.** O pedido, verbatim: *"diga a todos para trazer pendencias de decisoes minhas via askuserquestion"*. As respostas:
+  - **Atlas da T6-B2** (D-W8-1503, 1504, 1509 e 1510): *"Quero ver cada uma"*. O CTO prepara uma pergunta por decisão, com as opções descartadas e a pesquisa, em `atlas-decisoes-lider.md`. A onda 8 só fecha depois do aval dele item a item.
+  - **Sombras da H3b-2 e da H3b-3** (D-W8-1328, 1329, 1336, 1534, 1546, 1552 e 1553): *"Ratificar (Recomendado)"*.
+  - **R2D-NULL-CONTEXT**: *"Guardar para depois (Recomendado)"*. Continua na INBOX.
+  - **FALLBACK-KEEP-ENDS-NEAR**: *"Corrigir depois da W8 (Recomendado)"*. Vira fatia pequena no planejamento pós-W8.
+  - **Ainda para levar:** `SELINUX-SUFIXO-REGRA-DIVERGE` e a seção "In progress" da `Home.md`.
+- **D-W8-1153 (main, 20/11 03:15): a fix3 retoma pela errata dos limites.**
+  - A `manutencao` recusou o contêiner como estava: `--pids-limit 2048`, uid 1000, 15g. O motivo é que ele somaria acima do teto de 4000 processos e deixaria o líder abaixo do piso de memória.
+  - O CTO escreveu `ordem-t6b2-fix3-errata1.md` (md5 `e2f6ba87`, decisões D-W8-1856 a 1861). Os limites passam a vir do ambiente, com os padrões dela: 512 processos, 8g, 6 cpus, -j 4. O script recusa valor acima do padrão. O preci roda com paralelismo 4 dentro de `systemd-run --scope TasksMax=700 nice 10`.
+  - Um implementador NOVO retoma do passo 5.
+  - **Achado do CTO:** os scripts congelados da H3b-2 e da H3b-3 usam 2048 processos, 15g e 8 cpus (`errata1-varredura-limites.txt`). Precisam de errata igual antes de rodar.
+  - **GPU:** a `manutencao` repassou a quebra da L-09 global confirmada pelo líder (*"autorizo ollama/placa de video se precisar, sem aviso antes"*, *"Confirmar a quebra até eu revogar"*), com contenção em `/var/tmp/onda-paralela/gpu.LEIAME`. Antes do primeiro uso da GeForce no GlintFx (G4b), o main confirma com o líder na janela dele.
+- **D-W8-1154 (main, 20/11 03:17): o líder fecha as duas últimas pendências que esperavam por ele.**
+  - **Sufixo SELinux:** *"Minúscula sempre (Recomendado)"*. O `CLAUDE.md` do projeto passa a mandar `:z` e `:ro,z`, e proíbe `:Z` em pasta do projeto ou compartilhada. O bullet `SELINUX-SUFIXO-REGRA-DIVERGE` sai da INBOX.
+  - **Seção "In progress" da `Home.md` da wiki:** *"Aprovar como está (Recomendado)"*. Ela sai quando a API de texturas for declarada estável. O bullet `WIKI-CONCEPTS-DESATUALIZADO` sai da INBOX, porque a parte do `Concepts.md` já estava feita em `48f3f2fd`.
+  - **Pendências que ainda esperam o líder:** as quatro decisões do atlas, uma a uma (D-W8-1152). O pacote está sendo preparado pelo CTO.
+- **D-W8-1155 (main, 20/11 03:23): o líder mantém as quatro escolhas do atlas e autoriza baixar de novo a imagem do PowerShell.**
+  - **Atlas** (pacote `atlas-decisoes-lider.md`, md5 `d925e8c6`, do CTO; decisões D-W8-1862 e 1863): as respostas foram estas, e as quatro decisões da T6-B2 ficam como estão, sem fatia de conserto:
+    1. *"Imagem inteira (Recomendado)"*;
+    2. *"Atlas 14 e 15 (Recomendado)"*;
+    3. *"Dois motivos (Recomendado)"*;
+    4. *"As duas promessas (Recomendado)"*.
+  - **Imagem:** *"Autorizar o download (Recomendado)"* (L-51). `mcr.microsoft.com/powershell:latest` foi baixada de novo, 487 MB, pull rc 0. Ela tinha sumido do cache desde 14/11.
+  - **Fix3 até aqui:** sab1, sab2 e o verde batem com a tabela da errata. Os picos ficaram em 13 processos e até 832 MiB, sem oom. O `preci` parou no estágio 1b por causa da imagem que faltava. O implementador retoma do passo 6.
+  - **Coredump das 03:17:54** (`atlas_allocator_test`, SIGSEGV): veio da sab2, um vermelho esperado. O verde passou com 2 de 2. A `manutencao` foi avisada.
+- **D-W8-1156 (main, 20/11 03:48): a T6-B2 fecha, e o trabalho revisado segue para o ramo da onda.**
+  - **Revisão N1 da fix3** (`3f3c02c8`; `rev-t6b2-fix3.txt`): saiu NÃO LIMPA por um IMPORTANTE só de comentário e um COSMÉTICO, ambos em `tests/texture_atlas_test.cpp`. O I-1 da fix2 está fechado. Os 4 mutantes morreram, e os contêineres tiveram pico de 13 processos e até 769 MiB.
+  - **Fix4** (`752f5be9`): só os três comentários, camada N4 da L-12, sem preci e sem revisor. O main conferiu que o diff não tem nenhuma linha fora de comentário e que os trailers estão certos.
+  - **A T6-B2 fecha** assim: fatia `7ca6eeda`, consertos `113b924a`, `6fc45f19` e `3f3c02c8`, e o texto em `752f5be9`. As quatro decisões de API foram mantidas pelo líder (D-W8-1155).
+  - **Lei de envio** (L-11, quinta emenda): a onda tem mais de 7 dias. Vão ao ramo `onda-w8` os commits até o último revisado limpo. Cópia privada do dia: `~/IDrive/backups-git/GlintFx/GlintFx-20261120-0348.bundle`, com verify rc 0.
+  - **Próximo:** a H3b-2, pelo despacho mais a `despacho-h3b2-errata2.md` (md5 `8e702fb2`), com a vez pedida à `manutencao` e as condições dela (`condicoes-manutencao-1120.md`).
+- **D-W8-1157 (main, 20/11 04:15): o plano do PNG pós-W8 está pronto. As decisões ficam com o CTO, pela ordem do líder de 20/11.**
+  - **O plano:** `plano-pos-w8-png.md`, md5 `51a4fc44`, com as decisões D-W8-1872 a 1894 do CTO, todas a ratificar.
+  - **W-PNG-1, 9 linhas:** módulos, kit de entrada hostil, inflate, revisão da API de PNG, chunks, PNG, carregamento, documentos e CI-VERDE. Ao fim dela, a biblioteca lê todo PNG não entrelaçado em RGBA de 8 bits.
+  - **W-PNG-2, 7 linhas:** Adam7, saídas, primeiro fuzzer, PngSuite (condicional), FALLBACK-KEEP-ENDS-NEAR, documentos e CI-VERDE.
+  - **Quem decide.** A ordem do líder (*"todas as dúvidas são resolvidas por clevel"*) deixa as escolhas de API com o CTO. As portas de mão única são D-W8-1873, 1875, 1877 a 1881, 1883, 1885, 1886, 1889 e 1890.
+  - **O que o CTO recomendou mostrar ao líder:** 1872 (duas ondas no lugar de uma fatia), 1874 (Adam7 suportado, porque a norma PNG 3 obriga), 1875 (o decodificador não aloca), 1877 (`limit_exceeded`), 1880 (a cor só é rotulada, nunca transformada), 1888 (primeiro fuzzer) e 1889 (texto da elipse). Vão na lista de ratificação da saída da onda.
+  - **Só sobe ao líder por lei:** a exceção nº 2 da L-07, para usar o corpus PngSuite, que seria vendorizar dado de terceiro. Também sobe a instalação de pacote para o fuzzer (L-51 global). O plano não depende de nenhuma das duas. A pergunta sobe quando a fatia condicional chegar.
+  - **As 16 linhas entram no `TODO.md` no fechamento da W8,** pelo texto da seção 6 do plano, com as ordens de serviço escritas e executadas antes pelo CTO (L-12).
+- **D-W8-1158 (main, 20/11 05:31): a H3b-2 entra e vai à revisão.**
+  - **O commit:** `33438ced`, com 27 arquivos (+1544/-33): "a sombra chega ao público, e um ponto escurece uma vez só".
+  - **O que o implementador mediu:**
+    - os 13 vermelhos da ordem e os 13 mutantes, todos mortos;
+    - green, werror e static em 100%;
+    - quatro fixtures conforme o previsto;
+    - Clang 22 e 23, e o MSVC só compilado;
+    - preci --fast 398/398 e --sanitizer-only 204/204.
+    - Picos, todos sem oom: contêineres com até 17 processos e 941 MB; preci com até 36 processos e 3,4 GB. O MemAvailable ficou sempre acima de 17,9 GiB.
+  - **Desvios declarados por ele** (`h3b2/relatorio.txt`): D14, processo por item fora da seção 4; D15, paralelismo 8 no hospedeiro em vez de 4. Os dois foram repassados à `manutencao`. O revisor recebeu ordem expressa de usar 4.
+  - **Revisor N1:** `qa-engineer` haiku NOVO, pela seção 9 da ordem. Os contêineres só sobem depois da vez da `manutencao`.
+- **D-W8-1159 (main, 20/11 06:18): a H3b-2 fecha.**
+  - **Revisão N1** (`rev-h3b2.txt`), em duas rodadas:
+    - a 1ª rodada deixou os itens 5, 7, 8 e 9 sem rodar; o revisor foi retomado para completá-los;
+    - a 2ª deu NÃO LIMPA por 1 IMPORTANTE só de texto: `docs/auditoria-api-sprite-shade.md` dizia que a fatia não tinha evento novo e que três testes não existiam;
+    - código sem achado;
+    - mutantes: os 10 rodados morreram pelo caso previsto;
+    - GCC, Clang e MSVC (/W4 /WX) passaram, e a sonda da interface pública passou.
+  - **Conserto:** N4 (camada de texto da L-12) em `b8548aa0`, uma nota "Atualização pós-commit" depois de cada frase. O main conferiu cada `arquivo:linha` citado contra a árvore.
+  - **Sem CI:** o envio do ramo ao GitHub segue bloqueado pela permissão.
+  - **Antes da H3b-3,** o CTO confere se `b8548aa0` quebra a base dela (a H3b-3 escreve no mesmo parecer) e emite a errata2: varredura em lote (L-11), paralelismo 4 e TasksMax=400 para o revisor.
+- **D-W8-1160 (main, 20/11 06:35): a H3b-3 abre.**
+  - **O CTO** (D-W8-1895 a 1899) mediu contra o HEAD que a H3b-3 ainda vale: base, blocos e "espere" batem. Ele escreveu a `ordem-h3b3-errata2.md` (md5 `bcb89116a83b6b1dbb4e9e76b1e4b149`) com três pontos:
+    - a varredura vai em lote, por uma ferramenta que reprova nos quatro casos que deve reprovar (L-11);
+    - uma trava única mantém o paralelismo em 4 (D15 da H3b-2);
+    - o revisor roda com TasksMax=400.
+  - **Conferido pelo main:** md5 da errata e dos anexos (rc 0). A ratificação das sombras citada pelo CTO (D-W8-1152, `DECISOES_AUTONOMAS.md:11347`) bate.
+  - **A vez:** a `manutencao` concedeu. O implementador é `backend-engineer` haiku NOVO.
+  - **Pendente para o main depois do commit:** a nota de `b8548aa0` que cita "linha 613" passa a apontar para a 638.
+- **D-W8-1161 (main, 20/11 09:35): a H3b-3 fecha.**
+  - **Revisão N1** (`.trabalho/cto-w8/rev-h3b3/rev-h3b3.txt`, em três rodadas): LIMPA nos itens 1 a 9, sem CRÍTICO nem IMPORTANTE.
+    - Na 1ª rodada, o revisor parou por ler o `kwin=` como PARE; essa regra foi revogada pela errata KWIN-68 (`kwin68-saida-errata-pendentes/errata1.md:35`).
+    - Fixtures: fxgreen 224/0; COLOR, FACADE3, NOPROJ, NOLINE e GLSLBAD reprovam como previsto.
+    - Mutantes: M1 a M9 mortos. O M10 é equivalente (área zero não pinta pixel).
+    - pmu_probe passa nos três compiladores, e o MSVC /W4 /WX dá 13/13.
+  - **Os três cosméticos:**
+    - o da remissão "linha 613" foi corrigido por texto neste commit, com uma referência que não apodrece;
+    - os outros dois entram na INBOX (SHADE-TEST-NAME-TOKEN-ORDER e SHADE-OPAQUE-WHITE-CITE).
+  - **Sem CI:** o envio do ramo segue bloqueado.
+  - **Próxima fatia, a H5:** a ordem é de 13/11, anterior à H3b e aos limites da `manutencao`. O CTO emite a errata antes do despacho.
+- **D-W8-1162 (main, 20/11 09:40): ordens novas do líder, repassadas pela `manutencao` às 09:3x.**
+  - **(1)** *"Todas as decisoes voltam para mim"*: o C-level deixa de decidir no lugar do líder. Toda escolha vai a ele por AskUserQuestion. O CTO, que escrevia a errata da H5, foi avisado na hora e passa a entregar propostas, não decisões.
+  - **(2)** A exceção à L-09 foi revogada. Antes de tocar a GPU ou o Ollama (G4b inclusive), voltam os 5 alertas sonoros e a espera pelo OK dele; o `gpu.LEIAME` não autoriza mais sozinho.
+  - **(3)** A autorização de push, merge, tag e deploy foi mantida, com os portões da L-24 fechados.
+  - **(4)** O limite de 3 pesados e a limpeza horária seguem como estão, enquanto ele decide sobre a L-11 e a L-67.
+  - **Pendência dele, agora:** as decisões autônomas desta noite esperam ratificação (D-W8-1150 a 1162 do main, e as do CTO desde a 1591 até a 1899).
+- **D-W8-1163 (main, 20/11 10:25): as respostas do líder às propostas da H5** (`ordem-h5-errata1.md`, md5 `5cdaa55612026326c8adb78a1a6b3440`), por AskUserQuestion:
+  - **D-W8-1900:** *"CTO escreve tudo (Recomendado)"*. O haiku aplica os blocos e prova.
+  - **D-W8-1901:** *"2 tons (Recomendado)"*. Fica `TOL=2`.
+  - **D-W8-1902:** *"Manter e explicar (Recomendado)"*.
+  - **D-W8-1903:** o líder respondeu *"o que for mais rápido teoricamente"*. O main leu isso como a opção (a), a prova do Windows no CI do push: ela não liga a VM nem acrescenta um trabalho pesado local, e roda em paralelo no servidor. É leitura do main; o líder confirma na saída.
+  - **D-W8-1904:** *"Só pela tela (Recomendado)"*.
+  - **D-W8-1905:** *"Aceitar e declarar (Recomendado)"*.
+  - **D-W8-1906:** *"sprite shadows (Recomendado)"*.
+  - **D-W8-1907:** *"Só na lista (Recomendado)"*.
+  - **D-W8-1908:** *"Confirmar todas (Recomendado)"*. As D-W8-1707 a 1714 ficam ratificadas.
+  - **Sem errata 2.** A H5 vai ao implementador `backend-engineer` haiku NOVO depois da vez da `manutencao`.
+- **D-W8-1164 (main, 20/11 11:10): o CI do Windows e a parada da H5.**
+  - **CI `44739396242` (`f274f5f6`):** 24 verdes e 1 vermelho, o "Windows - Lint". O GitHub trocou a imagem do runner em 16/11 (`windows-2025-vs2026` 20261116.315.1, MSVC 14.52). A biblioteca padrão nova exige Clang 22 (`STL1000`, 181 vezes) e o runner traz o LLVM 20.1.8. A falha é de infraestrutura, não do código (L-49). O mesmo job passou em 13/11.
+  - **Decisão do líder, por AskUserQuestion:** *"Instalar Clang 22 (Recomendado)"*. O CTO escreve a ordem do conserto em `ci.yml`.
+  - **A H5 parou no preci:** o cppcheck acusa `uninitMemberVarNoCtor` em `examples/sprite_shadows/sprite_shadows.cpp:162-164` e `:209`. O defeito está no bloco do CTO.
+    - O resto da H5 passou: o vermelho (17/8), o verde (17/0), os dois modos e a captura.
+    - O CTO escreve a errata 2. Não houve commit.
+- **D-W8-1165 (main, 20/11 11:41): o líder responde as propostas da errata 2 da H5 e do conserto do CI** (`ordem-h5-errata2.md`, md5 `ccfdb1a26b46878b25adb8ef7850cfb8`, e `ordem-ci-clang22-win.md`, md5 `c38cdb6c640cc933da6bbc6775a9b641`), por AskUserQuestion:
+  - **D-W8-1920:** *"Cópia nova (Recomendado)"*. A retomada reaproveita o vermelho já medido; a cópia de trabalho antiga (`h5/snap`) foi apagada na limpeza de 11:4x.
+  - **D-W8-1922:** *"23.1.6"*, contra a recomendação (22.1.8). O CTO emite a errata 1 da ordem do CI com a 23.1.6.
+  - **D-W8-1923:** *"Instalador oficial (Recomendado)"*.
+  - **D-W8-1924:** *"Impressão digital (Recomendado)"*.
+  - **D-W8-1925:** *"Sem cache (Recomendado)"*.
+  - **Ordem (D-W8-1927):** 1º o commit da H5, 2º o do CI.
+- **D-W8-1166 (main, 20/11 12:08): ordem do líder, repassada pela `manutencao`, verbatim:** *"decisoes tecnicas com o clevel. Decisoes de lore, trazer para mim"*.
+  - Decisão técnica de execução vai ao CTO e fica registrada aqui, para o líder ver depois.
+  - Decisão de lore vai ao líder por AskUserQuestion.
+  - Por lei, continua com o líder:
+    - alterar lei;
+    - gastar dinheiro;
+    - ação irreversível;
+    - merge em main, tag e deploy fora da autorização já dada;
+    - GPU (5 alertas e o OK dele).
+  - Substitui a D-W8-1162 (1).
+- **D-W8-1167 (main, 20/11 12:45): a H5 entra, e o item R2D-SPRITE-SHADE vai a 🔍.**
+  - **Os commits:** a H5 entrou em `fb07389b` (14 caminhos, +489/-19) e o conserto do Clang 23 do Windows em `386e5f6c`. Os dois estão publicados no `onda-w8`.
+  - **Revisão N1** (`.trabalho/cto-w8/rev-h5/rev-h5.txt`), com o código limpo:
+    - sondas 17/0; mutantes MX1 e MX2 pegos; R5 8/8; R11 cppcheck com 872 arquivos e 0 achados;
+    - PNG em `rev-h5/green/capture_out/sprite_shadows/png/conn1_surface5.png`.
+  - **NÃO LIMPA por um IMPORTANTE de atribuição:** `fb07389b` não tem o Co-Authored-By do Opus, embora os blocos sejam do CTO (emenda de 22/10, `GODS_LAWS.md:660`).
+    - A causa é o `msg.txt` dos anexos da errata, que já veio sem o trailer.
+    - O commit está publicado. Pela L-25, não há amend de commit publicado, então a correção fica neste registro: **`fb07389b` = blocos de Claude Opus 5.5 (CTO), aplicados por Claude Haiku 5.5**.
+    - Lição: o `msg.txt` dos anexos tem de trazer todos os trailers.
+  - **O outro IMPORTANTE** (processo) foi um erro do main no briefing: disse que o commit não tocava o `ci.yml`. Já está corrigido.
+  - **COSMÉTICO:** `sprite_shadows.cpp:194-197` repete coordenadas de `:106-111`.
+  - **O CI `44764144174` (`386e5f6c`):** o LLVM 23.1.6 instalou e foi provado. O clang-tidy 23, sobre a STL da MSVC, acusou 2 `bugprone-exception-escape`:
+    - `src/gfss/declaration_value_check.cpp:171`;
+    - `src/platform/gl/gfx_option_validation.cpp:14`.
+    O CTO analisa se são reais, pela decisão técnica que o líder delegou a ele.
+- **D-W8-1168 (main, 20/11 13:21): o CTO decide os dois achados do clang-tidy 23 do Windows** (decisão técnica delegada pelo líder, D-W8-1166). Detalhes em `.trabalho/cto-w8/ordem-tidy23-escape.md` (md5 `c2e56c66db81107df62e786b6b22181d`), D-W8-1928 a 1933:
+  - **`check_one_component`:** defeito real nos 5 sistemas. O CTO tira o `noexcept` e acrescenta um teste próprio, com o vermelho real.
+  - **`validate_gfx_option_entry`:** falso positivo em tempo de execução. Sai um `std::to_chars` num buffer fixo, sem NOLINT.
+  - **Gêmeo:** nenhum, conferido nas duas plataformas.
+  - **O `OnlyUndefined`** fica fora do CI.
+  - **Entrega:** dois commits, do implementador haiku, e o item TIDY23-ESCAPE criado no TODO, junto com 4 itens na INBOX.
+- **D-W8-1169 (main, 20/11 13:45): o TIDY23-ESCAPE entra e vai à revisão.**
+  - **Os commits:** `a17f342c` (fix(gfss)) e `4e68bd24` (refactor(gl)), ambos com os três trailers.
+  - **O que o implementador mediu:**
+    - o vermelho abortou com `std::bad_alloc`, rc 8, como previsto;
+    - o verde passou 100%;
+    - a mutação digits10 foi pega;
+    - preci --fast 399/399 com `familia_A=61`, e o --sanitizer-only verde;
+    - o clang-tidy 23 dos 4 arquivos deu 0 avisos.
+    - Desvio declarado: rodou no hospedeiro, não no contêiner (L-09 rebaixada).
+  - **CI:** enviado ao `onda-w8` e disparado o run `44776410242` (`4e68bd24`), que é o portão da seção 6 da ordem.
+  - **Revisor N1:** um `qa-engineer` haiku NOVO.
+  - **Também entrou:** o `ee6cd633` (ESCOPO.md, L-39 global movida para o projeto), que veio de outra sessão.
+- **D-W8-1170 (main, 20/11 14:10): o CI `44776410242` (`4e68bd24`) fecha VERDE**, com 25 jobs em success e 1 pulado.
+  - **O lint do Windows** passou com o LLVM 23.1.6 e os dois consertos, o que cumpre o portão da seção 6 da `ordem-tidy23-escape.md`.
+  - **A revisão N1 do TIDY23-ESCAPE** (`rev-tidy23/rev-tidy23.txt`) saiu LIMPA:
+    - o vermelho e o verde foram reproduzidos;
+    - a mutação foi pega;
+    - o preci passou com 399/399;
+    - não há gêmeo e a API pública não mudou;
+    - houve 1 achado COSMÉTICO, que foi à INBOX.
+  - **TIDY23-ESCAPE e R2D-SPRITE-SHADE** ficam ✅:
+    - a revisão fechou, com a exceção de autoria registrada em D-W8-1167;
+    - o CI fechou verde, com o exemplo das sombras em todas as plataformas.
+
+- **D-W8-1171 (main, 20/11 14:50): o levantamento do CTO para fechar a W8 entra, e as decisões técnicas D-W8-1934 a D-W8-1947 ficam registradas para o líder ler depois** (ordem do líder de 20/11, D-W8-1166).
+  - O texto delas está em `.trabalho/cto-w8/ordem-g3b.md` §2 (md5 `204ad48f`); este registro resume.
+  - **D-W8-1934:** o fechamento da W8 soma três textos: `plano-w8-v2.md` §3, `plano-w8-v3.md` §5 e a D-W8-248. O CI verde sozinho não fecha a onda (L-24 global).
+  - **D-W8-1935:** R2D-TEXTURE, R2D-IMAGE-RESOLVER, WL-ACK-CONFIGURE-SEGUINTES e CLANG-TIDY-23-TRIAGE passam a ✅. As quatro tinham a revisão limpa e só esperavam um CI verde. O main reconferiu: os 12 commits citados são ancestrais de `4e68bd24` (`git merge-base --is-ancestor`, 12 de 12 com rc 0). A ATLAS-WIKI fica 🔍 até uma verificação de leitura.
+  - **D-W8-1936:** a STROKE-FAN-ATOM sai da W8 para a `W9-B`, com o pré-requisito `R2D-FILL-POLYGON`. O líder já a tinha tirado da onda (D-W8-1117).
+  - **D-W8-1937:** o teto do contêiner da foto desce de 512 para 256 por uma fatia nova, a G3-LIM (parte A da G3b). Foi recusado pedir exceção à manutenção: daria 656 processos contra os 400.
+  - **D-W8-1938:** a imagem `glintfx-wltest:g3` vale para a G4b enquanto `git diff --quiet <sha_B1> HEAD -- src include examples tests cmake CMakeLists.txt` der rc 0.
+  - **D-W8-1939:** o critério da D-W8-1718 fica mais duro com três coisas: o vigia do cgroup, o `foto_rc` e o `first_window` como canário.
+  - **D-W8-1940:** os limites da manutenção. Scope com TasksMax=144 quando houver contêiner vivo e 400 quando for só o hospedeiro, contêiner com 256, paralelismo 4. O `docker run` de sintaxe PowerShell do `preci` não tem teto próprio; é limite declarado.
+  - **D-W8-1941:** a ordem do resto da onda. G3b, depois G4b (OK do líder pela L-50), depois a verificação profunda, depois F1 e o fechamento.
+  - **D-W8-1942:** as 16 linhas do PNG entram no `TODO.md` no fechamento.
+  - **D-W8-1943:** nenhuma das D-W8-1934 a D-W8-1947 é porta de mão única.
+  - **D-W8-1944:** o conteúdo da G3-LIM é 12 trocas de texto e 2 de dado, aplicadas por `aplica.py`.
+  - **D-W8-1945 (afrouxamento declarado):** a montagem da parte B não roda o `rpm -q kwin` nem o `check_image_freshness.sh`, porque os dois sobem contêiner sem teto. O frescor fica como "não rodou", e a prova passa a ser a imagem montada com `--pull` a partir do HEAD.
+  - **D-W8-1946:** o mecanismo da G3, pendente desde a D-W8-1106, fica decidido. É a variante nomeada do portão, só com o nó da placa integrada, mais o aviso de uma linha ao líder antes da rodada.
+  - **D-W8-1947:** a revisão da parte A e a parte B leem o blob do commit da parte A, nunca a árvore viva.
+  - **Sobem ao líder, no momento de cada passo:** o OK da GeForce para a G4b, com os 5 alertas; o merge e a marca v0.7.0.0, quando o portão fechar; a porta de mão única D-W8-1247; e o lote de ratificação.
+
+- **D-W8-1172 (main, 20/11 15:00): a ATLAS-WIKI passa a ❌ Reprovado.** A verificação de leitura (qa-engineer, relatório em `.trabalho/cto-w8/atlas-wiki-verif/relatorio.txt`) deu NÃO LIMPA: 84 afirmações conferidas, 73 CONFERE, 4 divergências e 6 não verificáveis só pelo header.
+  - **A divergência grave (D1), reconferida pelo main:** `docs/wiki/API-Texture-Atlas.md:162` e `:259` dizem que a chamada de desenho recebe uma região e nunca um slot. Mas `include/glintfx/draw2d/renderer_2d.hpp:631-632` declara `draw_atlas_image(atlas, gltfx_atlas_paint, ...)`, que recebe o recibo do atlas.
+  - **A causa:** a página conferia em `19dff569` (13/11 18:11). A API mudou depois, em `7ca6eeda` (14/11 10:20, a T6 da R2D-TEXTURE), e a página não acompanhou.
+  - **As outras divergências:**
+    - D2: o erro de memória de `atlas_allocate` não conta o esgotamento de números de célula (`atlas_allocator.hpp:66-68`);
+    - D3: a recusa de `add_image` não cita a geração do recibo (`texture_atlas.hpp:95-96`);
+    - D4: a página diz que a seção Status do README não fala de textura, e ela fala.
+  - **O conserto:** vai a um `technical-writer` (texto só, camada N4, conferido pelo main). Ele cobre as 4 divergências e as omissões que mudam o uso: `draw_atlas_image`, o alocador público e o atlas não copiável.
+
+- **D-W8-1173 (main, 20/11 15:06): o conserto da ATLAS-WIKI entra (`cdd3f9a8`, technical-writer em haiku), e o item fica ✅.** O texto é camada N4, e o main conferiu pelo blob, contra o header:
+  - **D1:** o passo 4 desenha com `draw_atlas_image(atlas, {slot.value()}, rect)`. Isso casa com `renderer_2d.hpp:631-632`, com o teste `draw2d_texture_parity_test.cpp:910`, com os campos `slot`, `mirror` e `tint` (nessa ordem) de `texture_atlas.hpp:158-162` e com a forma do retângulo de `examples/textures/textures.cpp:374`. A página diz por extenso que o exemplo compilado pelo CI ainda não chama a função.
+  - **D2:** a linha de `atlas_allocate` cobre o fim dos números de célula (`atlas_allocator.hpp:66-68`).
+  - **D3:** a recusa de `add_image` e o número reemitido com geração maior (`texture_atlas.hpp:92-96`).
+  - **D4:** o README cita texturas no Status e o atlas só nos exemplos, o que confere com `README.md:26` e `:69`.
+  - **O17:** o atlas não se copia (`texture_atlas.hpp:170-171`).
+  - Os portões do commit passaram, e as omissões deixadas de fora estão justificadas pelo leitor externo no relatório do redator (`.trabalho/cto-w8/atlas-wiki-fix/`).
+  - **Trailer:** só o do Haiku, porque o texto saiu inteiro do redator. A ordem do main não escreveu linha nenhuma da página.
+
+- **D-W8-1174 (main, 20/11 15:33): a condição de hoje da manutenção trava todo `preci`, e o CTO responde com a fatia PRECI-TETO e a errata da G3b. As decisões técnicas dele, D-W8-1948 a D-W8-1956, ficam registradas para o líder ler depois.**
+  - **A condição:** pela L-11 global, todo contêiner tem teto próprio. O scope do `preci` fica com TasksMax=272, e o `docker run` do PowerShell com `--pids-limit 128 --memory 2g`.
+  - **O problema:** o `tools/preci.sh:542` e o `:557` não aceitam teto. O main devolveu a vez.
+  - **As decisões:**
+    - **1948:** teto fixo no código, 128 processos e 2 GiB, sem variável de ambiente. Um teto que quem chama pode desligar não é teto. O `--memory-swap` é pedido igual à memória.
+    - **1949:** o contêiner é criado, o teto é lido de volta e impresso no log, e só então ele sobe.
+    - **1950:** o portão é o próprio estágio, mais um controle novo do `--selftest` que conta os lançamentos de contêiner sem teto. Ele nasce vermelho no HEAD.
+    - **1951:** o gêmeo, `host_alert_gate_test` (estágio 6 do `--fast`), também sobe contêiner sem teto e entra na fatia.
+    - **1952:** é uma fatia própria, antes da G3-LIM.
+    - **1953:** camada N2, porque a fatia não toca `src/` nem `include/`. Mesmo assim, mantém os 10 mutantes com a previsão escrita antes.
+    - **1954:** a sequência de prova da fatia.
+    - **1955:** a errata da G3b.
+    - **1956:** nenhuma das decisões é porta de mão única.
+  - **Os arquivos:**
+    - a ordem, `.trabalho/cto-w8/ordem-preci-teto.md`, md5 `98166e8c`;
+    - a errata, `.trabalho/cto-w8/ordem-g3b-errata1.md`, md5 `acc86f5c`.
+    - O CTO pré-executou numa cópia: vermelho e verde, e os 10 mutantes morreram pelos casos previstos.
+  - **Desvio do CTO, declarado por ele:** um `grep -rl` a partir de `.trabalho/cto-w8` varreu também o `r21/`. Leu só nomes de arquivo JSON e não usou nada deles.
+  - **Ficam com o líder:**
+    - tirar da fila a `CPUSET-NO-LANCAMENTO` (L-67: agente não declara obsoleto);
+    - um `:Z` maiúsculo em `tools/msvc-container/armadilhas/compare.sh:44`, que o main reconferiu. Ele contraria a decisão de 20/11 ("Minúscula sempre") e vai à INBOX como conserto. O caso de `tests/tools/check_win32_test_link.py:816` é só texto de comentário.
+
+- **D-W8-1175 (main, 20/11 16:30): a PRECI-TETO fecha a revisão LIMPA e é empurrada; as decisões D-W8-1957 a D-W8-1965 do CTO ficam registradas para o líder ler depois.**
+  - **Os commits:**
+    - `48765d6e`: o teto de 128 processos e 2 GiB nos três contêineres do `--fast`, lido de volta no log;
+    - `0e8f1a99` (fix1): a contagem de lançamentos de contêiner ganha controle próprio e passa a ver `docker container run`.
+  - **As provas:**
+    - teto lido: `128 2147483648 2147483648` nos dois do PowerShell e no do portão de alertas, este por coleta (D-W8-1957, `impl/casa.log`);
+    - `--fast` com rc 0 e pico de 20 processos no scope.
+  - **As revisões:**
+    - a 1ª, N2, deu NÃO LIMPA pela L-17: uma função misturava teto e contagem. A fix1 foi a rodada única de conserto;
+    - a 2ª deu LIMPA: vermelho pelo motivo certo (sem rc=127), 7 mutantes como o previsto, com o N4 vivo e declarado (D-W8-1964).
+  - **O IMPORTANTE que resta, aceito:** a regex de contagem em `tools/preci.sh:3093-3094` não vê `$DOCKER run` nem `podman`. Nenhum dos dois existe hoje no `preci`. O CTO declarou os dois buracos (D-W8-1960), e a N2 tem uma rodada só de conserto. Vai à INBOX (`PRECI-LAUNCH-REGEX-BURACOS`).
+  - **Vão à INBOX também:**
+    - a fonte única do teto (D-W8-1961);
+    - a `stage_ps_syntax` com 41 linhas (D-W8-1962);
+    - tirar os ajudantes e os controles de autoteste do `preci.sh`, que tem 3518 linhas (D-W8-1963);
+    - um portão que confira o registro de cada controle do autoteste (D-W8-1964).
+  - **A linha `PRECI-TETO` entra no TODO em 🔍.** Ela vai a ✅ quando um CI verde do ramo contiver os dois commits. O job `ps-syntax` do CI também prova o `--memory-swap` no `ubuntu-latest`.
+
+- **D-W8-1176 (main, 20/11 17:01): a G3-LIM, parte A da G3b, entra. O teto do contêiner da foto desce de 512 para 256, e os commits são empurrados.**
+  - **Os commits:**
+    - `d0107b64`: 5 arquivos, +21/−12. O condutor, o portão de isolamento, o autoteste e as duas linhas de base passam para 256.
+    - `4eeb8d47`: o conserto de 1 linha de comentário.
+  - **As provas da parte A:**
+    - vermelho com o controle 25 reprovando, verde com 51 OK;
+    - `--fast` com rc 0 e pico de 20 processos;
+    - teto lido nos três contêineres;
+    - o `docker create` nunca subiu, e o comparador deu `hc_igual=1`.
+  - **A A-rev deu NÃO LIMPA por um único COSMÉTICO:** `hostconfig_baseline_gpu_geforce.txt:7` dizia "A live capture, not hand-written", e o PidsLimit da GeForce foi escrito à mão (as linhas 19-22 do mesmo arquivo dizem isso).
+    - O conserto está em `4eeb8d47`. É texto só, camada N4, conferido pelo main pelo blob: 1+/1−, sem a palavra "Server" e com o autoteste do portão em rc 0.
+    - O precedente é a D-W8-1156: a fatia fechou pela N4 conferida pelo main.
+    - O gêmeo foi conferido: na linha de base da Intel, "live capture" segue verdadeiro, porque o 256 dela foi medido ao vivo.
+  - **Trailer do `4eeb8d47`:** só Haiku. O texto da linha foi ditado pelo main, mas quem o escreveu e o commitou foi o haiku. Não há amend.
+  - **Os desvios de processo do implementador, julgados pela A-rev:**
+    - a linha de guarda faltou nos blocos depois do A5 e do A6, sem dano (TasksMax=272, pico 20);
+    - leu tarde a L-50 e a L-11, sem nenhum ato que elas proíbam.
+  - **Vão à INBOX:**
+    - O1, IMPORTANTE pré-existente: `tests/container/check_image_freshness.sh:70` sobe um `docker run --rm` sem teto. A manutenção proibiu rodar esse script até o conserto;
+    - O3: `docs/ferramentas-de-apoio-aos-testes.md:74` diz que `--pids-limit` só aparece em plano, e isso é falso.
+  - **O que vem a seguir é a parte B:** as 4 fotos na placa INTEGRADA. A manutenção confirmou que os 5 alertas e o OK do líder (L-50) valem só para a GeForce. A Intel pede isolamento, uma rodada curta e com teto, e o aviso de uma linha ao líder antes.
+
+- **D-W8-1177 (main, 20/11 17:20): a foto canária da G3b reprovou, e o CTO responde com a G3-ES. As decisões D-W8-1966 a D-W8-1972 ficam registradas para o líder ler depois. Uma delas alarga um critério depois do dado, e o main a destaca.**
+  - **FATO da rodada (`.trabalho/cto-w8/g3b/b/`):**
+    - `first_window` com `foto_rc=50`;
+    - o facts.log registra `compositing=['Compositing Type: OpenGL ES']` e "formato QImage 18 recusado";
+    - não saiu PNG;
+    - isolamento 0, e o vigia deu 23 processos e 374 MiB, sem nenhum fork recusado;
+    - KWin 6.8.3.
+  - **As decisões do CTO, com a pesquisa feita antes da 2ª tentativa (L-42):**
+    - **D-W8-1966:** o KWin 6.8 tirou o OpenGL de mesa da composição e só compõe em ES. O renderizador é a Intel real (Iris Xe), e não software.
+    - **D-W8-1968:** a captura de janela do KWin pede sempre `Format_RGBA8888_Premultiplied` (o 18). O juiz passa a aceitá-lo. O `img.raw` da rodada reprovada, lido nessa ordem, deu PNG igual byte a byte ao da G2 (md5 `6aef691c`), e as sondas deram 12 de 12.
+    - **D-W8-1967 (o critério alargado):** a exigência "compositing = OpenGL" da D-W8-1718 passa a aceitar OpenGL ES.
+    - **D-W8-1970:** um veto novo e mais estrito. O md5 do PNG do `first_window` tem de ser igual ao da G2.
+    - **D-W8-1971:** a imagem `b61ea148` continua valendo, sem novo `docker build`.
+    - **D-W8-1972:** o CTO trata a mudança como nomeada para ratificação, e não como pergunta ao líder.
+  - **O alerta do main pela L-43 global:** o critério muda DEPOIS de visto o resultado, e muda a favor de passar, que é exatamente o caso de que a lei manda desconfiar. O main aceita, por três razões:
+    - a causa é um fato externo e citado, não um ajuste ao dado: o KWin 6.8 não compõe mais em OpenGL de mesa, e o critério antigo passou a ser impossível em qualquer máquina com o KWin atual;
+    - o que a foto prova não muda: composição na placa nomeada, com software recusado;
+    - entra um veto mais estrito que o antigo, o PNG idêntico ao da G2.
+  - Mesmo assim, a D-W8-1967 vai em destaque na lista de ratificação do líder.
+  - A ordem está em `.trabalho/cto-w8/ordem-g3b-es.md` (md5 `0cddb54d`). Ela tem a parte A, com 1 commit em 2 arquivos e 1 `preci --fast`; a A-rev, com 4 mutantes; e a parte B', que recomeça pelo canário.
+
+- **D-W8-1178 (main, 20/11 18:19): a G3-ES entra com a fix1. O juiz da foto aceita o OpenGL ES e o formato de captura do KWin 6.8, os dois commits são empurrados, e as decisões D-W8-1973 a D-W8-1978 do CTO ficam registradas para o líder ler depois.**
+  - **Os commits:**
+    - `7e0990d6`: o juiz, com 32 controles e `--fast` com rc 0;
+    - `46492d6a` (fix1): 6 controles novos, com 38 no total. O código do juiz não muda, e a A-rev2 conferiu as funções iguais às do pai.
+  - **As revisões:**
+    - a A-rev deu NÃO LIMPA, por falta de controle vermelho para ES na placa errada (I1). O main tinha pedido ao revisor que atacasse o critério alargado pela L-43, e foi assim que a falha apareceu;
+    - a A-rev2 deu LIMPA. O I1 foi fechado nos dois sentidos, e também em softpipe (ES e GL) e no formato 19. Os 3 mutantes pré-registrados sobrevivem no pai e morrem na fix1, e os 2 mutantes do revisor morreram.
+  - **O veto do md5 (D-W8-1976)** virou o passo B'3a, com rc, provado dos dois lados: sem PNG, rc 1; com o PNG da G2, rc 0.
+    - Como o comando não tem `exit` (`ordem-g3b-es-fix1.md:251-256`), o main põe no briefing da B' uma guarda que lê o `veto_md5_rc=0` no relatório antes do B'4.
+  - **Vão à INBOX:**
+    - `PHOTO-FACTS-ATOMS` (D-W8-1977, I3 e I4);
+    - `PHOTO-FACTS-FORMATO-0`: o formato 0 está sem controle (`tests/tools/composed_photo_facts.py:39`, achado da A-rev2).
+  - **Trailers:** os commits trazem Opus e Haiku, porque o código é do CTO e foi aplicado por haiku (D-W8-1167).
+
+- **D-W8-1179 (main, 20/11 18:27): as 4 fotos compostas da G3b, na placa INTEGRADA Intel, PASSARAM.** Isso cumpre metade do item 11 do fechamento da W8, a ordem do líder de 06/10: *"exigir 2 fotos compostas locais. Uma da geforce e outra da integrada."*
+  - **A rodada:** parte B' de `ordem-g3b-es-fix1.md`, com o QA em haiku. O relatório está em `.trabalho/cto-w8/g3b-es-fix1/b/relatorio.txt`.
+    - HEAD `887cdf1a`, imagem `glintfx-wltest:g3` (`b61ea148`), KWin 6.8.3, compondo em OpenGL ES na Intel Iris Xe.
+  - **O veto D-W8-1970:** `veto_md5_rc=0`. O PNG do `first_window` saiu idêntico ao da G2 (`6aef691c`).
+    - O briefing do main pôs uma guarda com `exit` antes de cada foto do B'4. Ela rodou 3 vezes, com rc 0.
+  - **Por foto:** `foto_rc=0` nas 4. As sondas deram 12/0 (`first_window`), 80/0 (`shapes`), 77/0 (`textures`) e 17/0 (`sprite_shadows`).
+    - `isolamento=0` nas 4, com o HostConfig igual à linha de base de 256.
+    - O vigia do cgroup marcou 23/23/25/25 processos, com `pids_events_max=0`: o teto não recusou nenhum fork.
+    - O pico de memória foi de 577 MB.
+  - **A observação visual (L-13 global):** o QA viu as 4 imagens e descreveu o que viu. O main reconferiu `shapes` e `sprite_shadows` pela imagem e confirmou o que o QA descreveu.
+    - O QA declarou um limite: não viu com segurança, nesta resolução, a dobra da diagonal de F e G em `textures`. As sondas dela deram 77/0.
+  - **O que falta do item 11:** a G4b, na GeForce. Ela pede uma errata do CTO (a G4-0 refeita e a linha de base da GeForce recapturada em 256), os 5 alertas, o aviso à manutenção e o OK do líder (L-50 global).
+  - A `QA-COMPOSED-PHOTOS` continua ⏳ até a G4b.
+
+- **D-W8-1180 (LÍDER, 20/11 18:36): OK do líder para a foto na GeForce, a parte F da G4b, pela L-50 global.**
+  - Os 5 alertas tocaram às 18:36 (`play_den_den_alert.sh`, 5 vezes, rc 0 nas 5).
+  - O texto mostrado foi a seção 6 de `.trabalho/cto-w8/ordem-g4b-errata.md` (md5 `dd875519`). A pergunta foi feita por AskUserQuestion.
+  - A resposta, verbatim: *"Autorizar a rodada agora (Recomendado)"*.
+  - **O OK vale para uma rodada só,** com as 4 fotos uma por vez e parada na primeira falha. Outra rodada exige novo OK (D-W8-1981).
+  - **A parte P veio antes do OK e não tocou a placa:** `create`, `inspect` e `rm` com rc 0, `hc_igual=1`, nenhum hook da NVIDIA. A manutenção conferiu a VRAM do lado dela: 25 MiB, 0%.
+
+- **D-W8-1181 (main, 20/11 18:41): as 4 fotos compostas na GeForce, da G4b, PASSARAM numa rodada só. Com a G3b (D-W8-1179), o item 11 do fechamento da W8 fica cumprido, e a QA-COMPOSED-PHOTOS passa a ✅.**
+  - **A rodada:** parte F de `ordem-g4b-errata.md` (md5 `dd875519`), com o OK do líder às 18:36 (D-W8-1180) e a GPU travada pela manutenção às 18:37. O relatório está em `.trabalho/cto-w8/g4b/f/relatorio.txt`.
+  - **Na placa:** RTX 3050 Laptop, OpenGL ES 3.2, driver NVIDIA 620.70.06, KWin 6.8.3, composição em OpenGL ES. A captura veio com `qimage=18`, 640x480, nas 4 fotos, o que confirma a inferência do CTO.
+  - **Por foto:** `foto_rc=0` nas 4. As sondas deram 12, 80, 77 e 17, sem falha.
+    - `isolamento=0` nas 4.
+    - O vigia marcou 44 processos por contêiner, com o teto de 256. O scope ficou entre 19 e 20.
+    - A memória chegou a 341 MB no máximo, e a VRAM ficou em 25/4096 MiB antes e depois.
+  - **O md5:** só informativo na GeForce (D-W8-1982). Três fotos diferem das da Intel, como o CTO previu, e a `sprite_shadows` saiu igual.
+  - **A observação visual (L-13 global):** o QA viu as 4 e descreveu o que viu. O main reconferiu a `textures` pela imagem: os 4 quadros, os 3 trapézios de xadrez em perspectiva e a fileira de peças.
+  - **Os desvios do QA, aceitos pelo main:** o `gpu.lock` é da manutenção, por isso o QA não o criou nem o apagou. A manutenção solta a trava.
+  - **Ficou de fora:** o pico de VRAM durante a foto não foi medido, porque a ordem não o grava.
+
+- **D-W8-1182 (LÍDER, 20/11 18:56): as respostas do líder à lista de ratificação da W8** (`.trabalho/cto-w8/lista-ratificacao-w8.md`, md5 `95df1214`), feitas por AskUserQuestion em duas chamadas. As respostas, verbatim:
+  - **Modelo da verificação profunda:** *"Opus só nesta verificação"*. É uma exceção nomeada à regra de modelos (`/modelos_sessao`), que vale só para os 2 verificadores da verificação profunda da W8 (`ordem-verif-profunda-w8.md`). O resto segue em Haiku.
+  - **D-W8-1247, o pacote do resolvedor de imagens:** *"Manter: o pacote nunca muda (Recomendado)"*. A porta de mão única fica RATIFICADA: o layout congela, e dado novo vem por tipo novo.
+  - **D-W8-24, a folha de estilo nunca abre arquivo:** *"Manter (Recomendado)"*. RATIFICADA.
+  - **D-W8-25, a cor das texturas** (alfa pré-multiplicado, luz linear, até 1 nível de 8 bits, margem no atlas com níveis de redução): *"Manter (Recomendado)"*. RATIFICADA.
+  - **D-W8-26, destruir a textura no meio do quadro** (seguro; vazamento com aviso, sem travar): *"Manter (Recomendado)"*. RATIFICADA.
+  - **D-W8-27, determinismo** (byte a byte com o mesmo binário; 4 ULP entre sistemas): *"Manter (Recomendado)"*. RATIFICADA.
+  - **D-W8-28 e D-W8-30, o grupo de sombra e o formato único do relatório do quadro:** *"Manter (Recomendado)"*. RATIFICADAS.
+  - **O lote das decisões autônomas:** *"Confirmar todas (Recomendado)"*. Ficam RATIFICADAS:
+    - as do main, de D-W8-1150 a D-W8-1181 (menos as que já eram respostas do líder), mais a leitura da D-W8-1903;
+    - as do CTO, de D-W8-1591 a D-W8-2006, menos as já respondidas;
+    - em destaque, a D-W8-1967 (o critério da foto alargado depois do dado), a D-W8-1982, a D-W8-1946, a D-W8-1591 e a D-W8-1997.
+  - **Pendente do líder:** só o merge e a marca v0.7.0.0, que sobem juntos quando os portões G1 a G7 do F1 estiverem verdes (§7 de `ordem-f1-w8.md`).
+
+- **D-W8-1183 (LÍDER, 20/11 19:06): o modo autônomo foi LIGADO por ordem do líder,** verbatim: *"ligue modo autonomo"*.
+  - **A flag** está em `~/.claude/autonomo/GlintFx.json`, vale até 21/11/2026 19:05 (24 h) e tem os escopos `push` e `clean` (o push da onda e a marca, pelo contrato; a limpeza de build com a onda verde).
+  - **O regime continua o da D-W8-1166:** a decisão técnica é do CTO e fica registrada aqui. Sobem ao líder a lei, o dinheiro, o ato irreversível e a GPU (L-50 global, com os 5 alertas).
+  - **O merge e a marca v0.7.0.0:** o CTO registrou que o hook pede confirmação na hora (`lista-ratificacao-w8.md`, item 3). O main só os faz com os portões G1 a G7 verdes, e pergunta ao líder se o hook pedir.
+
+- **D-W8-1184 (main, 20/11 19:27): a rodada 1 da verificação profunda da W8 (D-W8-257) dá NÃO LIMPA. O main reexecutou um mutante de cada agente, e os dois confirmam.**
+  - **A rodada:** `HEAD_V=144fd590`, `ordem-verif-profunda-w8.md` (md5 `ec1976dd`). Os dois verificadores rodaram em Opus (D-W8-1182).
+  - **V-A** (`.trabalho/cto-w8/verif-w8/va-r1/relatorio.md`): `preci --fast` com rc 0.
+    - CRÍTICOS: C7-1 (caminho `~/` em 7 linhas novas publicadas) e C8-1 (leitor `src/gfss/image_value_read.cpp` sem fuzzer).
+    - IMPORTANTES: C2-1 (L-17) e C4-1 (o layout congelado do resolvedor sem teste).
+    - 5 COSMÉTICOS.
+  - **V-R** (`.trabalho/cto-w8/verif-w8/vr-r1/relatorio.md`): 15 de 16 mutantes mortos.
+    - IMPORTANTES: I-1 (o M03 vivo, sRGB pré-multiplicado sem teste que o prenda), I-2 (erros GL descartados calados na textura), I-3 (`renderer_2d_impl.hpp` virando monólito) e I-4 (20 frases "Proved by" que citam teste só do CI no Linux).
+    - 2 COSMÉTICOS.
+  - **A reexecução do main** (§5.2, `.trabalho/cto-w8/verif-w8/main-r1/`), com scope TasksMax=150 e `-j2`:
+    - M03 do V-R: `aplicou=1 build=0 ctest_mutante=0 testes=1 veredito=VIVO`. Confirma o I-1;
+    - VA-C41 do V-A (um campo a mais no fim de `gltfx_image_reference`): `aplicou=1 build=0 ctest_mutante=0 testes=4 veredito=VIVO`. Confirma o C4-1.
+    - Nos dois, a árvore foi restaurada, com `restaurado_build=0` e `ctest_volta=0`.
+  - **O conserto e as perguntas ao líder** vão ao CTO pela D-W8-1996.
+
+- **D-W8-1185 (main, 20/11 19:27): a PRECI-TETO passa a ✅.** O CI `44822607741`, em `bb6ffcc2`, fechou VERDE, com 25 sucessos e 1 pulado. Os commits `48765d6e` e `0e8f1a99` são ancestrais dele (`git merge-base --is-ancestor`, rc 0). No mesmo CI, o job `ps-syntax` do `ubuntu-latest` provou o `--memory-swap`.
+
+- **D-W8-1186 (LÍDER, 20/11 19:44): as respostas do líder às 4 perguntas da rodada 1 da verificação profunda** (`ordem-r2-w8.md` §7, md5 `6c2add3b`), por AskUserQuestion. Verbatim:
+  - **P1, C7-1, o caminho da pasta pessoal:** *"Corrigir daqui para frente (Recomendado)"*. As 24 linhas públicas trocam o caminho por um nome genérico, e entra um portão que barra caminho de máquina em arquivo novo. O histórico não é reescrito.
+  - **P2, C8-1, o fuzzer do leitor gfss:** *"Registrar e fazer junto do PNG (Recomendado)"*. A falta vira linha datada no TODO, aparece no CHANGELOG da 0.7.0.0, e o fuzzer nasce na W-PNG-2.
+  - **P3, a L-17 e os testes:** *"atomos para o framework glintfx. Os testes vocês faz como forem melhores"*.
+    - Na pergunta de confirmação, sobre se as ferramentas de teste contam como teste ou como framework, a resposta foi: *"eu expliquei a @GusWorld"*. É a L-33 do GusWorld (`9d88131`, 19:43): átomo só no código do produto; testes, ferramentas, scripts de CI, documentos, commits, itens e assets se organizam como for melhor.
+    - **A lei foi EMENDADA**, gravada em `GODS_LAWS.md` L-17 no mesmo instante (L-68 global). O argumento contra veio antes da pergunta (LEI DAS LEIS).
+    - **Efeito sobre os achados:** do C2-1, os 17 casos de Python de ferramenta e os 30 corpos de teste deixam de ser violação. Ficam as 5 funções de produto, que entram antes da marca (R2-C).
+  - **P4, as dívidas de átomo:** *"Registrar e consertar logo depois (Recomendado)"*. O I-3 (`renderer_2d_impl.hpp`, código do framework) vira linha IMPORTANTE no TODO, numa fatia paralela à W-PNG, e a 0.7.0.0 não espera por ele. As 5 funções de produto do C2-1 entram antes da marca.
+  - **Em consequência, a rodada 2 fecha com:**
+    - R2-A: o C4-1 e o I-1;
+    - R2-B: o I-2;
+    - R2-C: as 5 funções de produto;
+    - o C7-1 consertado daqui para frente, com o portão;
+    - o C8-1 e o I-3 DECLARADOS no TODO, com a classe intacta (L-43);
+    - o I-4 como falso positivo provado (D-W8-2012).
+
+- **D-W8-1187 (LÍDER, 20/11 20:15): a L-12 é harmonizada com a emenda da L-17.** A pergunta do CTO veio da `ordem-r2bc-w8.md` §5 (D-W8-2029). A resposta do líder, verbatim: *"Ajustar (Recomendado)"*.
+  - Daqui em diante, o revisor N3, de ferramenta de teste, lê pela correção: o código faz o que diz? falha de forma visível? Ele confere um caso vermelho e não reprova por tamanho nem pelas cinco perguntas da L-17.
+  - O texto foi refundido no próprio item N3 da L-12 (`GODS_LAWS.md`), pela L-68.
+- **D-W8-1188 (main, 20/11 20:15): o R2-A entra.**
+  - `a0655dc2`: o teste do layout do resolvedor, com um `static_assert` que barra campo novo (D-W8-1247).
+  - `b02a513a`: a linha de sRGB pré-multiplicado na tabela do `pixel_premultiply_test`.
+  - O mutante M03 MORRE, e o campo novo MORRE PELO PINO. O `preci --fast` deu rc 0.
+  - Falta a A-rev. As ordens do CTO para R2-B, R2-C e C7-1 estão em `.trabalho/cto-w8/ordem-r2bc-w8.md` (md5 `8c2a7e4a`, D-W8-2018 a D-W8-2031).
+
+- **D-W8-1189 (LÍDER, 20/11 20:48): o congelamento da D-W8-1247 vale também para os 4 tipos que o pacote do resolvedor carrega por dentro.** Os quatro são `gltfx_texture_region`, `gltfx_rect_texel`, `gltfx_vec2_texel` e `gltfx_texture_mirror`, e o congelamento vale também nas funções de desenho da 0.7.0.0.
+  - **A origem:** a A-rev do R2-A achou o MUT-R VIVO, um campo novo dentro de `gltfx_texture_region` (`.trabalho/cto-w8/verif-w8/r2a-rev/rev.txt`). O CTO leu que a promessa inclui o que vai dentro do pacote (D-W8-2035 a D-W8-2037).
+  - **A resposta do líder, verbatim:** *"Congelar os quatro (Recomendado)"*.
+  - O pino da fix1 do R2-A passa a prender os quatro (`ordem-r2bc-w8-errata1.md`, md5 `83776513`).
+
+- **D-W8-1190 (CTO, 20/11 21:18; vai para a lista de ratificação): o congelamento do `gltfx_texture_mirror` prende a largura e os números dos quatro valores (0 a 3), mas NÃO a quantidade de valores.**
+  - **A origem:** na fix1 do R2-A, um enumerador a mais (MUT-MIR-E) passou pelo pino.
+  - **A razão do CTO:** um valor novo no fim não muda o tamanho nem a posição de nada no pacote. O cabeçalho já promete que um valor desconhecido é recusado (`texture_region.hpp:21`, `texture_region_uv.cpp:19-20`, regra R4).
+  - **Leitura da decisão do líder:** o CTO lê que isso não contradiz a D-W8-1189, porque o que se congelou foi a forma.
+  - **Mutantes:** o `switch` com `-Werror` da biblioteca não conta como trava, porque some com um `default:`. O MUT-MIR-E é equivalente pelo contrato (D-W8-2039 a D-W8-2041, `ordem-r2a-fix1-errata1.md`, md5 `bbb0697a`).
+
+- **D-W8-1191 (LÍDER, 20/11 21:28): duas emendas de lei, pedidas pela sessão `configs` e confirmadas aqui por AskUserQuestion, porque mexem em lei (L-46 e LEI DAS LEIS).**
+  - **(1) L-11:** merge e tag no fim de onda passam a exigir o OK do líder ou o modo autônomo ligado. Escolha relatada pela `configs`, verbatim *"Exigir autorização"*.
+  - **(2) L-18 e L-34:** saem os modelos fixos (opus e sonnet), e vale o `/modelos_sessao`, com prosa para leitor humano em opus no esforço máximo. Escolha relatada, verbatim *"Seguir o /modelos_sessao"*.
+  - **Confirmação do líder nas duas perguntas, verbatim:** *"Confirmar a mudança (Recomendado)"*.
+  - Um technical-writer (opus, esforço máximo) aplica as emendas em `GODS_LAWS.md` e `CLAUDE.md`. O commit fica para depois da fix1 do R2-A, para não mover o tronco debaixo dela.
+
+- **D-W8-1192 (LÍDER, 20/11 21:38): as leis do projeto passam de `L-NN` a `GL-NN`, e o `CLAUDE.md` é enxugado para cerca de 200 linhas, com os detalhes indo para `docs/`.**
+  - **A origem:** pedido da sessão `configs`, verbatim *"Prefixar GL- e GW-"* e *"Cortar para ponteiros"*.
+  - **O tamanho, medido pelo main:** 7008 citações em 842 arquivos. Parte delas aponta para as leis globais e não muda, por isso a troca exige classificar cada citação.
+  - **Quando, resposta do líder verbatim:** *"opcao 2 com agente paralelo. Não interfere no trabalho principal"*. A opção 2 é agora, antes de fechar a onda 8.
+  - **O corte, resposta do líder verbatim:** *"Junto com a renomeação GL-NN"*.
+  - **O plano:** o CTO planeja (`ordem-gl-rename.md`). O agente trabalha num clone à parte e entrega um script, uma tabela e a prova. O script é reaplicado sobre o HEAD num ponto quieto, sob a `git.lock`.
+
+- **D-W8-1193 (LÍDER, 20/11 21:46): o GlintFx MANTÉM o `AGENTS.md` e fica de exceção à ordem de renomear para `LLM.md`.**
+  - **A ordem geral**, relatada pela sessão `configs`, verbatim: *"todos os projetos que tem AGENTS.md renomeie para LLM.md"*.
+  - **O contra-argumento do main:** o arquivo é público (155 linhas) e orienta IAs de fora a usar ou contribuir com a biblioteca. `AGENTS.md` é o nome que ferramentas de terceiros procuram sozinhas; `LLM.md`, nenhuma.
+  - **A resposta do líder, verbatim:** *"Manter AGENTS.md no GlintFx"*.
+  - Nada muda no repositório.
+
+- **D-W8-1194 (main, 20/11 22:05): perda IRREVERSÍVEL de uma prova antiga, por erro do main.**
+  - **O que se perdeu:** `.trabalho/cto-w8/ordem-r2b-fix1.md`, a ordem congelada da R2b-fix1 do resolvedor, de 31/10 (md5 `ed3068db8683f152b22fb47d15453fa2`). O CTO gravou por cima dela a ordem nova da fix1 do R2-B da verificação.
+  - **De quem é o erro:** do MAIN. Fui eu que mandei o CTO gravar com esse nome, sem conferir antes que ele já existia (L-53 e "antes de sobrescrever, olhar o alvo"). A ordem nova foi salva de novo como `ordem-r2b-verif-fix1.md` (md5 `452ee114`).
+  - **O impacto:** baixo. O trabalho daquela ordem já está no git, e este arquivo guarda o md5 e o resumo dela. O que se perdeu foi só o texto da ordem como prova histórica.
+  - **A recuperação:** `.trabalho/` fica fora dos snapshots. Só o histórico de versões do IDrive poderia trazer o arquivo de volta, e isso é ação do líder.
+  - **A regra que fica:** nome de arquivo novo dado em ordem a um agente se confere com `ls` antes, e a ordem manda o agente não sobrescrever nada que já exista fora da pasta dele.
+
+- **D-W8-1195 (LÍDER, 20/11 22:18): R9 da GL-RENAME. A sobra é lida inteira, e a troca entra DEPOIS da 0.7.0.0, como primeira fatia da onda 9.**
+  - **A amostra cega do CTO:** 35 discordâncias em 150 (23%), mais 11 indeterminadas, até 31%. O critério da opção "tratar como do projeto" era de no máximo 3, então essa opção caiu.
+  - **Os arquivos:** `.trabalho/cto-w8/amostra-r9-veredito.tsv`, md5 `ecc9d7ab`; `.trabalho/gl-rename/decisoes-r8.tsv`, md5 `bee4b9f3`; `ordem-gl-rename-errata1.md`, md5 `3b8209d1`.
+  - **A resposta do líder, verbatim:** *"Ler tudo; troca depois da 0.7 (Recomendado)"*.
+  - **O que isso muda:** a D-W8-1192, que mandava fazer agora, fica superada no QUANDO. O trabalho segue no clone à parte, sem tocar o tronco, e não bloqueia a F1. O corte do `CLAUDE.md` vai junto com a troca (D-W8-1192).
+  - **A citação de lei do mapeditor:** o líder respondeu, verbatim, *"Pergunte ao  configs"*. A pergunta foi enviada à sessão `configs`.
+  - **Defeitos que o CTO achou nas próprias regras:** a R3, que dava números globais de 29/08 a 20/11 como só do projeto, e as palavras `verbatim`, `github` e `config` da R5. A correção está na errata1, D-W8-2073 a D-W8-2078.
+  - **O índice sem L-43 a L-46** vai para a INBOX como `LAW-INDEX-GAP`.
+
+- **D-W8-1196 (LÍDER, pela sessão `configs`, 20/11 22:19): o prefixo das leis do `gusworld_mapeditor` é `GM-`.**
+  - As citações do GlintFx a leis do mapeditor viram `GM-NN` na GL-RENAME.
+  - Quem renomeia o repositório do mapeditor é a sessão `configs`.
+  - Isso resolve o `AMBIG-LIDER` da `decisoes-r8.tsv` (D-W8-1195).
+
+- **D-W8-1197 (LÍDER, 20/11 23:00): quatro cortes de processo no GlintFx, decididos na sessão `configs` e confirmados aqui (L-46).**
+  - **A medição que motivou os cortes:** em 14 dias, 143 de 196 commits (73%) foram de decisões, TODO e leis, e só 10 (5%) de código de produto.
+  - **Os cortes, verbatim da `configs`:**
+    1. *"Pesquisa só se vai a você"*;
+    2. *"Revisão com teto de 2"*: acaba o "até sair limpa". O critério de pronto ("funciona, os portões passam, sem risco de segurança ou privacidade") é escrito antes. A revisão só aponta o que quebra esse critério, e o resto não vira item;
+    3. *"Ferramentas fixas na onda"*: a imagem de CI e CMake, KWin e Clang só trocam na virada de onda;
+    4. *"Próximas ondas só produto"*.
+  - **Como se aplicam à W8, verbatim do líder:** *"Terminam e seguem sem nova revisão (Recomendado)"*. As três correções em voo (R2-B fix1, R2-A fix2 e R2-C) são gravadas com os próprios testes e portões verdes, sem uma terceira rodada. Depois vem a F1. O que ainda faltava da verificação só entra se quebrar o critério de pronto.
+  - **GL-RENAME, verbatim do líder:** *"Exceção: termina e entra (Recomendado)"*. É a única exceção de processo; depois dela não entra nenhum item novo de processo.
+  - **Quem aplica:** um technical-writer (opus, esforço máximo), num commit seletivo, sem rodada extra de revisão.
+
+- **D-W8-1198 (LÍDER, 20/11 23:34): fim da pausa e modo autônomo religado.**
+  - **Ordens do líder, verbatim:** *"ligue modo autonomo"*, dita nesta sessão (flag até 21/11 às 23:33, com os escopos push e clean); e *"mande todos continarem"*, repassada pela `manutencao`.
+  - **Retomada pelo snapshot:** o R2-C e a R2-A fix2 terminam a prova local e entram sem nova revisão (D-W8-1197). Os cortes de processo nas leis e os leitores L2, L3 e L5 da GL-RENAME seguem de onde pararam.
+  - **Merge e tag:** cobertos pelo modo autônomo (L-11 emendada), só com a onda verde.
+
+- **D-W8-1199 (LÍDER, 20/11 23:58): quatro pontos dos cortes que o redator precisou interpretar (commit `387347f3`), todos resolvidos pelo líder por AskUserQuestion.**
+  1. **Defeito que sobra depois da 2ª rodada e ainda quebra o critério de pronto:** verbatim *"Sobe ao senhor decidir (Recomendado)"*.
+  2. **Pesquisa no modo autônomo:** vale também quando o C-level decide no lugar do líder. Verbatim *"Sim, no lugar do senhor pesquisa (Recomendado)"*.
+  3. **Critério de pronto:** uma fatia só pode torná-lo mais exigente, e isso fica escrito antes. Nunca pode afrouxar as três partes do padrão. Verbatim *"Só pode ficar mais exigente (Recomendado)"*.
+  4. **Imagem e ferramentas do CI:** são fixadas AGORA, no fechamento da W8. Verbatim *"Agora, no fechamento da onda 8 (Recomendado)"*.
+  - **Ajuste de texto:** os pontos 1 e 2 já estavam escritos assim. O 3 pede um ajuste no texto da lei, e o 4 vira uma fatia pequena de CI.
+
+- **D-W8-1200 (LÍDER, 21/11 00:16): o CI-PIN da W8 fica com a parte pequena; o congelamento dos pacotes vai para a troca de onda, como segunda exceção de processo.**
+  - **O erro do main:** ao pedir a D-W8-1199 eu disse que fixar o CI era "uma mudança pequena". Não era. O CTO mediu que CMake, Clang e KWin são instalados na hora, e que congelá-los pede cinco frentes, uma por distro. A do CachyOS é arriscada, porque ele não guarda arquivo de versões antigas (`decisao-ci-pin-pacotes.md`, D-W8-2090 a D-W8-2094).
+  - **Resposta do líder, verbatim:** *"Agora só o pequeno (Recomendado)"*.
+  - **O que entra na W8:** as imagens base presas por digest, as actions presas por SHA e os rótulos dos executores fixos.
+  - **O que fica para a troca de onda:** congelar os pacotes (Ubuntu por snapshot, Arch pelo Archive, Fedora por versionlock mais updates-archive, CachyOS por repositório local como artifact) e o portão de manifesto de versões. A 0.7.0.0 não espera por isso.
+  - **Proposta do CTO que fica para o líder:** uma imagem própria publicada no GHCR, para uma troca de onda futura. Publicar é ato irreversível.
+
+- **D-W8-1201 (LÍDER, pela `manutencao`, 21/11 00:37): o líder foi dormir.**
+  - **A ordem, verbatim:** *"diga a todos que vou dormir e que tirem duvidas com clevel. Se for duvida do lore de gusworld, com o advisor"*.
+  - **Dúvida técnica ou de produto:** vai ao C-level do assunto e é registrada aqui.
+  - **Fica PARADO até ele voltar:** mudar lei, gastar, ato irreversível, usar a GPU e rodar o preci completo.
+  - **Merge e tag da W8:** seguem cobertos pelo modo autônomo, que vale até 21/11 às 23:33 (L-11 emendada), só com a onda verde.
+
+- **D-W8-1202 (LÍDER, 21/11 00:44): nova pausa, por ordem dele nesta sessão, verbatim *"pause e memorize"*.** Nenhum trabalho novo começa. O tronco local está em `af4c4dac`, sem push. O estado completo para retomar está no snapshot da memória.
+
+- **D-W8-1203 (LÍDER, 25/11 20:29): fim da pausa de 21/11, com push, limpeza e merge autorizados.**
+  - **Ordem, verbatim:** *"Autorizo merge, deletar deprecados, push"*.
+  - **Feito por um agente operacional (L-10):**
+    - push do `onda-w8` (`a25e4971`, conferido por `ls-remote`);
+    - cópia `ramos-velhos-2026-11-25.bundle` e cópia diária `glintfx-2026-11-25.bundle`, ambas com `verify` ok, em `~/IDrive/backups-git/GlintFx/`;
+    - ramos locais apagados: `descartavel/d6-f`, `descartavel/d6-h` e `infra-preci`, com a worktree removida. O `infra-preci` tinha 9 de 11 commits já no tronco por equivalência, e o `stage_clang` foi reimplementado;
+    - `main` local movido para o `origin/main`;
+    - CI disparado no `onda-w8` (run 45721554041).
+  - **Merge, pergunta do main:** a W8 ainda não fechou. Resposta do líder, verbatim: *"Fechar a onda e então mesclar (Recomendado)"*. Primeiro terminam o CI-PIN, o C7-1 e a F1 (versão 0.7.0.0); depois vêm o CI verde, o merge e a tag.
+
+- **D-W8-1204 (LÍDER, 25/11 20:30): ordem de parada.** Verbatim: *"quando acabar os dois agentes, commit e pause"*.
+  - Os dois agentes, CI-PIN e C7-1, terminam e fazem o commit de cada um.
+  - Depois disso, o diário entra num commit, o estado vai para a memória, e a sessão PAUSA.
+  - Nada novo começa, inclusive a F1, até nova ordem do líder.
+
+- **PERGUNTA AO LÍDER (pendente, 25/11 20:42), conflito entre duas ordens.**
+  - **Ordem direta a esta sessão, 20:35:** *"quando acabar os dois agentes, commit e pause"*.
+  - **Ordem geral, repassada pela `manutencao` às 20:50:** o computador está livre até 06:15 de 26/11, com todos os recursos disponíveis.
+  - **O que o main fez:** manteve a ordem direta, por ser mais específica. O GlintFx pausa depois do CI-PIN e do C7-1.
+  - **Pergunta:** usar a janela até 06:15 para a F1 (CHANGELOG, versão 0.7.0.0 e CI do fechamento), deixando o merge e a tag para ele?
+  - **Recomendação do main:** sim. A F1 não tem ato irreversível, e o merge e a tag continuam esperando o OK dele.
+  - **25/11 20:50:** o CI do `onda-w8` em `a25e4971` (run 45721554041) deu VERDE. Os 15 commits da W8 que ainda não tinham sido testados passaram.
+- **25/11 21:07 (main):** o C7-1 tirou o caminho pessoal no clone, de 25 achados para 0, com os autotestes ok. O commit dele leva também estas linhas do diário, que entram ANTES, num commit separado. Depois do CI-PIN e do C7-1, a sessão PAUSA (D-W8-1204).
+
+- **D-W8-1205 (main, 25/11 22:56): a sessão pausa conforme D-W8-1204, com o C7-1 sem commit.**
+  - **CI-PIN:** commit `9adf8cf9`, `preci --fast` verde (399 testes passaram, 1 pulado).
+  - **Diário:** commit `7a2336d9`.
+  - **C7-1 parou sem commit.** O `preci --fast` do clone `.trabalho/cto-w8/verif-w8/c71/snap` reprovou duas vezes no mesmo teste, `win_vm_lab_sessao_selftest` (19 s), e esse teste passa no worktree principal. Os logs estão em `c71/preci.log` e `c71/preci-r1.log`.
+  - **Causa ainda não provada.** O agente suspeita de ambiente do clone (trava, pid e arquivos locais que não vão para o clone), mas não verificou.
+  - **O que já está pronto no clone:** a troca deu `achados=0` (eram 25), e os dois autotestes passaram.
+  - **O portão NÃO foi alargado.**
+  - **Na retomada:** investigar o `sessao.sh` no clone (L-49), sem afrouxar portão. A W8 continua aberta: faltam o C7-1, as linhas do `TODO.md` e a F1.
+
+- **D-W8-1206 (LÍDER, 25/11 23:17): fim da pausa; a madrugada é usada para a F1 e o C7-1 é investigado.**
+  - **As duas perguntas do main:** (1) usar o computador até as 06:15 na F1; (2) investigar a falha do C7-1 no clone sem afrouxar o portão.
+  - **Resposta do líder, verbatim:** *"Sim"*.
+  - **O que continua com o líder:** o merge, a marca `v0.7.0.0`, as portas de mão única e o lote de ratificação (`ordem-f1-w8.md` §7).
+  - **Orçamento da máquina, repassado pela `manutencao`:** `taskset 2-15`, pelo menos 4 GiB livres e carga até 15. Às 06:10 o main grava o estado e para.
+  - **Ordem dos trabalhos:**
+    1. o C7-1 (investigação e commit), em paralelo com o rascunho do CHANGELOG, que fica fora da árvore;
+    2. as linhas do `TODO.md`;
+    3. os commits F1-G, F1-A e F1-R;
+    4. os portões de G1 a G10.
+
+- **D-W8-1207 (main, 25/11 23:5x): a F1-R também leva os dois `find_package(glintfx 0.6)` para `0.7`.**
+  - **Onde:** `examples/CMakeLists.txt:15` e `tests/package/CMakeLists.txt:35`.
+  - **Quem achou:** o escritor do CHANGELOG. O `aplica_f1.py versao`, com o md5 conferido, não toca nesses dois arquivos.
+  - **Por que é necessário:** a versão é casada por `SameMinorVersion`, e com isso o teste de consumo e os exemplos reprovariam contra a 0.7.0.0.
+  - **Efeito no critério:** fica mais exigente, nunca mais frouxo (D-W8-1197). O commit F1-R ganha esses 2 caminhos.
+- **D-W8-1208 (main): o CHANGELOG está aceito pelo main.**
+  - **Provas conferidas:** a seção nova (linhas 11 a 41) não tem travessão, não tem ID interno e cita os 16 cabeçalhos. Os 28 caminhos foram conferidos por `ls-files`.
+  - **A data vai ser a do dia do C7.** O implementador ajusta.
+- **D-W8-1209 (main): a ordem da F1 troca a `heavy.lock` pela fila `~/.claude/bin/pesado`, com `taskset 2-15`.** É o regime da máquina a partir de 25/11.
+- **D-W8-1210 (main, 26/11 00:0x): C7-1, causa do vermelho provada e conserto aceito.**
+  - **A causa era do próprio C7-1.** O fixture passou a guardar uma raiz substituta, e o `provar-isolamento.sh --file` reprovava essa raiz.
+  - **O conserto:**
+    - o `sessao.sh` ganhou `copiar_fixture_limpo`, que põe a raiz de quem roda na cópia, e só nos selftests;
+    - no `provar-isolamento.sh`, o `ALLOW_RO_DEFAULT` agora é lido do lugar onde o script está, e o selftest usa a raiz substituta.
+  - **A regra do portão não mudou.**
+  - **`CHECK_NO_PASS_REGEX_SITES` vai de 22 para 23 no mesmo commit.** O sítio novo é o `machine_paths_selftest`. É o procedimento do próprio portão (D-W8-163), igual ao das vezes de 7 para 8 e de 8 para 9. Não é afrouxar.
+- **D-W8-1211 (main, 26/11 01:0x): o F1-A também sobe `CHECK_NO_PASS_REGEX_SITES`, de 23 para 24, no mesmo commit.**
+  - **Achado:** o `preci --fast` em `ebc1d85b` reprovou em `no_pass_regex_test`, com `sitios=24` e esperado 23. O registro do teste novo do manifesto é um sítio a mais do executor, e a ordem da F1, escrita quando a conta era 22, não previu isso.
+  - **Por que não é afrouxar:** é o procedimento do próprio portão (D-W8-163).
+  - **Como foi feito:** o F1-A já estava commitado no clone, e amend é proibido. A F1 foi refeita num clone novo, `f1/b/snap`, por cherry-pick dos commits G e R e com o A recommitado junto da troca da conta. Nenhum histórico foi reescrito, e os commits velhos ficam só no clone `f1/a`.
+- **D-W8-1212 (main, 26/11 01:24): a F1 está no tronco.**
+  - **Commits:** F1-G `708c6306`, F1-A `827a01f7` e F1-R `a5cd6605`, todos sobre `36ded7f8`, este o C7-1.
+  - **G4:** `preci --fast` com rc 0, 404 de 404 testes.
+  - **G2:** o main repetiu o `check-headers` sobre o `git archive a5cd6605`, com rc 0, 4 pareceres analisados e 0 reprovados.
+  - **Próximos passos:**
+    - a revisão (G3), por um `qa-engineer` novo;
+    - o push e o CI no último SHA (G5 e G10);
+    - as linhas do `TODO.md` (D-W8-2003 e `ordem-r2bc-w8.md` §4);
+    - as perguntas da `lista-ratificacao-w8.md` ao líder;
+    - o merge e a marca, só com o OK dele.
+
+- **D-W8-1213 (main, 26/11 01:4x): G3 LIMPA.**
+  - **Revisor:** um `qa-engineer` novo, sobre o blob `a5cd6605`.
+  - **Mutantes:** M1 a M4 morrem.
+  - **Sabotagem do C5:** rc 1.
+  - **`check-headers`:** 4 analisados, 0 reprovados.
+  - **CHANGELOG e versão:** conferidos.
+  - **Achado COSMÉTICO, o CRLF.** A `ordem-f1-w8.md` §1 diz que o mutante CRLF morreu. A ferramenta lê CRLF como LF de propósito (`auditoria_manifesto.py:49`, com o controle de selftest em `:216`), para que um checkout no Windows com `autocrlf` não dê vermelho falso. O que está errado é o texto da ordem, não a ferramenta. Nada muda na entrega.
+- **D-W8-1214 (main, 26/11 02:0x): G5 e G10 verdes, com o run 45755075508 em `f061c492`.**
+  - **G5:** 25 trabalhos `success` e 1 `skipped` por desenho (VERSION-TAG-SYNC). A lista de nomes é igual à do run 44776410242 (`diff`, rc 0).
+  - **G10**, provado pelo MECANISMO e pelo registro, e não pelo rótulo. O registro do CI não imprime o nome de cada caso, então para cada prova foi conferido no código que o caso roda sempre:
+    1. **A célula C3 dos oito contadores:** ela está entre as 44 células de `tests/parity/draw2d_shapes_parity_test.cpp:265`, e no registro aparece "44 celula(s) conferida(s), 0 reprovada(s)" duas vezes, nos jobs plain e asan do contêiner;
+    2. **O caso VAZIO:** é incondicional no `raw_to_png_selftest` (`tests/tools/raw_to_png.py:353`), e no registro aparecem 14 linhas `raw_to_png_selftest ... Passed`;
+    3. **A captura com o terceiro argumento do `wire_relay_main`:** no registro aparece `run_capture_known_color: mode=off raw_to_png=0 ...` duas vezes, no passo QA-SCREEN-CAPTURE P3 do contêiner.
+- **G1:** verificação profunda fechada na rodada 2 (D-W8-2030 e D-W8-2031). G2, G3 e G4 estão nas D-W8-1212 e D-W8-1213. G6 a G9 ficam para o merge e a marca, com o OK do líder.
+- **D-W8-1215 (LÍDER, 26/11 06:06): as seis portas de mão única da W8 estão ratificadas, e o lote também** (`lista-ratificacao-w8.md` §1 e §2). As respostas, verbatim:
+  - **1.1, D-W8-1247:** *"Manter: o pacote nunca muda (Recomendado)"*;
+  - **1.2, D-W8-24:** *"Manter (Recomendado)"*;
+  - **1.3, D-W8-25:** *"Manter (Recomendado)"*;
+  - **1.4, D-W8-26:** *"Manter (Recomendado)"*;
+  - **1.5, D-W8-27:** *"Manter (Recomendado)"*;
+  - **1.6, D-W8-28 e D-W8-30:** *"Manter (Recomendado)"*;
+  - **o lote da §2:** *"Confirmar todas (Recomendado)"*.
+- **D-W8-1216 (main, 26/11 06:06): o `TODO.md` do fechamento entrou no tronco** (`ba45d566`).
+  - **O que entrou:**
+    - as 16 linhas do PNG, as 8 da INBOX, a `FUZZ-GFSS`, a `DRAW2D-IMPL-SPLIT` e os 4 cosméticos;
+    - a `CI-VERDE-W8` marcada como ✅.
+  - **O que não entrou:** a `PHOTO-FACTS-ATOMS`, que já estava na INBOX.
+  - **O bullet `FALLBACK-KEEP-ENDS-NEAR` da INBOX fica por enquanto,** porque guarda a medição do mutante MFN, a marca de triagem e o marcador de dreno, e a linha da tabela não tem nada disso. A fusão vai para a abertura da W-PNG-2.
+
+- **D-W8-1217 (main): o G9, o DEPLOY_CHECKLIST aplicado à marca `v0.7.0.0`, item por item, como no G9 da v0.6.1.0 (`plano-hotfix-0601.md:72-88`).**
+  - **Fase 0 `[PASSOU]`:** a marca não cai em nenhuma das quatro classes (schema, autenticação, chave, DROP ou ALTER). Ela fica registrada como "marca pública de biblioteca, irreversível na prática".
+  - **Fase 1 `[N/A: não há dado nem backup]`:** o estado anterior, a `v0.6.1.0`, continua publicado e imutável. Há também a cópia diária `glintfx-2026-11-25.bundle`, com o `verify` ok.
+  - **Fase 2 `[N/A: não há tráfego]`:** no lugar dela vale a dupla validação. De um lado, o verde local: o `preci --fast` com 404 de 404 testes, em `a5cd6605`. Do outro, a matriz do servidor: o G5, com o run 45755075508, e o G6.
+  - **Fases 3 e 4 `[N/A: não há banco, 2FA nem cabeçalho HTTP]`:** o `gitleaks` rodou verde no G5.
+  - **Fase 5:**
+    - **rollback:** é fix-forward. Uma marca publicada nunca é apagada nem movida (L-11). Se houver defeito, a saída é a `v0.7.0.1` ou a `v0.7.1.0`;
+    - **health check:** G6 e G7 verdes;
+    - **5.3 `[N/A: declarado]`:** não há estado legado, e a marca anterior fica para sempre.
+  - **Fase 6:**
+    - **o registro:** está neste arquivo, com os run ids e o verbatim do líder;
+    - **os avisos:** o bus `gusworld`, o Gus Dragon e a manutenção;
+    - **o ramo da onda:** é apagado depois do `merge-base --is-ancestor`.
+- **D-W8-1218 (LÍDER, 26/11 06:10): merge e marca autorizados.** Verbatim: *"Autorizo merge e tag"*.
+  - **Ordem em que o main executa:** espera o G6, o CI do PR #17, dar verde. Depois o merge, com `gh pr merge 17 --merge`, como os PR #14 a #16. Em seguida o G7 (CI do `main` no SHA do merge), a marca anotada `v0.7.0.0` nesse SHA, o G8 (job `version-tag`), a exclusão do ramo `onda-w8` e os avisos.
+  - **A ordem do líder vale por cima do fim da janela livre (06:15),** porque foi dada direto nesta sessão.
+- **D-W8-1219 (main, 26/11 07:45): a W8 está publicada como `v0.7.0.0`.**
+  - **G6:** PR #17, run 45789095234 em `7d2b9257`, com 25 trabalhos ok e 1 pulado; a lista de nomes é igual à da referência.
+  - **Merge:** `cd39edfe`, com os pais `680aa609` e `7d2b9257`, por commit de merge.
+  - **G7:** run 45793980991 no `main`, com 25 ok e 1 pulado; a lista é igual à da referência.
+  - **A marca:** `v0.7.0.0`, anotada, aponta para `cd39edfe` e foi conferida por `ls-remote ^{}`.
+  - **G8:** run 45797021372, com o job VERSION-TAG-SYNC em `success`. O `project(glintfx VERSION 0.7.0.0` foi conferido no commit marcado.
+  - **G9:** veja a D-W8-1217 acima.
+  - **Depois da marca:**
+    - o ramo `onda-w8` é apagado depois do `merge-base --is-ancestor`;
+    - os avisos vão ao bus `gusworld`, ao Gus Dragon e à manutenção;
+    - a imagem `glintfx-wltest:g3` e os clones de `.trabalho/` saem pela L-53.
+  - **Este registro vai direto no `main`,** como a L-11 permite para registro de decisão.
+
+- **D-W8-1220 (LÍDER, 26/11 08:23): a L-11 do projeto perde a exceção do registro direto no `main`.**
+  - **Pergunta:** a contradição entre a tabela "O que vai | Destino" da L-11 do projeto e a L-24 geral ("Mande o trabalho a um ramo próprio, nunca ao `main`").
+  - **Resposta verbatim:** *"Sem exceção: só vai no ramo da onda"*.
+  - **Origem:** levantada pelo CTO, com as opções e o argumento contra. O líder tinha lembrado antes: *"nao esqueça que as leis mudaram"*.
+  - **Efeito:**
+    - todo registro, de decisão ou de memória, vai no ramo da onda viva;
+    - entre uma onda e outra, ele fica no `main` LOCAL, protegido pela cópia diária, e sai com o ramo da onda seguinte;
+    - o `main` remoto só muda no fechamento de onda.
+  - **O que já estava publicado:** o `6cdfe621`, mandado direto ao `main` antes desta decisão, fica como está, sem reescrever o publicado. O `6c6f8335` fica local.
+  - **A quebra da L-10 geral pelo main nesta sessão** ("a sessão principal não escreve no repositório"): o main acrescentou linhas a este arquivo por heredoc, umas dez vezes, em 25 e 26/11. A quebra foi nomeada ao líder, e desde 26/11 08:18 o main redige fora do repositório e um agente aplica.
+- **D-W8-1221 (LÍDER, 26/11 08:3x): o compositor estrito vai ao CI (STRICT-COMPOSITOR-LAB).** Resposta verbatim: *"Weston no CI (Recomendado)"*.
+  - A linha entra ⏳ na INFRA-CI e vale na troca de onda (L-04).
+  - Ela liga com a WL-ACK-SMOKE-BLUNT.
+  - Instalar o Weston pede a L-51 na hora.
+- **D-W8-1222 (LÍDER, 26/11 08:3x): cortar o pico de memória ao abrir o atlas (T6B-OPEN-PEAK).** Resposta verbatim: *"Cortar o pico (Recomendado)"*.
+  - A linha entra ⏳ na W9-B.
+  - O texto público de `open()` troca o pico por um bloco fixo, e o que o atlas guarda depois não muda.
+  - Camada N1, com revisão de API do texto.
+- **D-W8-1223 (LÍDER, 26/11 08:3x): o contexto que não desenha (R2D-NULL-CONTEXT).** Resposta verbatim: *"Depois, com revisão de API (Recomendado)"*.
+  - A linha entra ⏳ na W9-B.
+  - Ele só liga por opção explícita, nunca como recuo automático.
+  - Pesquisa (L-34) e revisão de API antes do plano.
+- **D-W8-1224 (LÍDER, 26/11 08:3x): a suíte rodada por um caminho com atalho (SANDBOX-SYMLINK-CONSUMER).** Resposta verbatim: *"Corrigir a ferramenta (Recomendado)"*.
+  - A linha entra ⏳ na INFRA-CI, camada N3.
+  - A decisão C de outubro, de que as ordens usam caminho real, continua valendo.
+- **D-W8-1225 (LÍDER, 26/11 08:4x): o atlas, uma pergunta por vez.**
+  - **Na pergunta da família**, a resposta verbatim foi: *"opcao 2. Veja se pode atomizar"*. As três perguntas separadas vieram depois.
+  - **Desenho girado:** *"Onda de render, com revisão (Recomendado)"*. Ele foi atomizado em DUAS linhas na W9-B:
+    - `DRAW-ATLAS-QUAD`, o quadrilátero com o recibo conferido;
+    - `DRAW-ATLAS-TRIANGLES`, os triângulos com o recibo conferido.
+    Cada uma tem a sua função pública, a pesquisa e a revisão de API (D-W8-1059).
+  - **Ocupação:** *"Com o cache de letras (Recomendado)"*. A `ATLAS-USAGE-QUERY` entra na W12, antes da FONT-ATLAS (D-W8-927).
+  - **Crescer:** *"Com o cache de letras (Recomendado)"*. A `ATLAS-GROW` entra na W12, antes da FONT-ATLAS.
+  - As quatro escolhas de 20/11 (D-W8-1155) não mudam.
+- **D-W8-1226 (LÍDER, 26/11 08:4x): a tabela de sinais do conferidor de citações não entra (CITATION-SENTENCE-TABLE).** Resposta verbatim: *"Não entra (Recomendado)"*.
+  - A linha passa a 🚫 Cancelado, com o motivo: o que os controles de hoje não cobrem vira limite declarado (L-12 N3).
+- **D-W8-1227 (LÍDER, 26/11 08:4x): os pedidos sobre o guarda global contra travessão vão à configuração da máquina.** Resposta verbatim: *"Mandar à configuração (Recomendado)"*.
+  - Os bullets `NO-MDASH-PUBLIC-DOC-ZERO` e `HOOK-ZERO-VARREDURA` saem da INBOX.
+  - A `GLOBAL-NO-MDASH-SHELL-EDIT`, da WM20, passa a 🚫 Cancelado, com a nota "encaminhado à configuração global em 26/11".
+  - O main manda a sugestão à sessão `claude_configs`.
+- **D-W8-1228 (main, 26/11): o veredito do CTO sobre a `CI-VERDE-W7C`.** Ela é o portão vivo da onda INFRA-CI, porque a W7-C foi renomeada para INFRA-CI em 29/09. Fica como está.
+- **D-W8-1229 (main, 26/11): o que fica fora deste pedido do líder,** que abrangia as ondas de W1 até o fim da W8.
+  - 20 linhas de ondas futuras (W9-I, W9-D, W9-G, W9-H, W9-K, WM4, WM12, WM15, WM20, W11c e W17) ainda trazem "PERGUNTA AO LÍDER" no texto. As três da W9-I são as mais próximas. Sobem na abertura de cada onda (lista em `.trabalho/cto-w8/perguntas-inbox-pos-w8.md` §5).
+  - A seção "Decisões abertas" do topo do `TODO.md` está velha, pela leitura do CTO. A limpeza fica para a abertura da W-PNG-1.
+
+- **D-W8-1230 (main, 26/11 10:27): a wiki do GitHub foi publicada na versão 0.7.0.0.** Isso cumpre a decisão do líder registrada na linha 10010 deste arquivo, *"Sim, publique no fechamento (Recomendado)"*.
+  - **O que foi para a wiki:** uma cópia exata de `docs/wiki` da marca `v0.7.0.0`, com o SHA da wiki passando de `5c09dd36` para `23363d69`. Entraram 2 páginas novas, `API-Draw-2D-Shapes` e `API-Texture-Atlas`, e 5 atualizadas.
+  - **Conferência:** pelo site, a `API-Texture-Atlas` responde 200 e a `Pinning-a-Version` cita `v0.7.0.0`.
+- **D-W8-1231 a D-W8-1238 (LÍDER, 26/11 ~11:45): o projeto se ajusta às leis gerais de 23/11 e à L-35 de 26/11.** O plano do COO está em `.trabalho/cto-w8/auditoria-eficacia-leis-2311.md`, com o argumento contra cada recomendação. As respostas, verbatim:
+  - **D-W8-1231, B0, exceção ao "só produto":**
+    - na primeira formulação, o líder respondeu *"nao entendi"*;
+    - reformulada, a resposta foi *"Sim, agora, antes do PNG (Recomendado)"*;
+    - efeito: um lote fechado de ferramenta e CI, só com os itens aprovados hoje, entra antes da primeira fatia do PNG.
+  - **D-W8-1232, B1, teste sem janela:** *"Seguir a lei geral (Recomendado)"*. O que não abre janela roda no computador, com teto; janela, teclado e mouse continuam sempre em contêiner (L-09 do projeto).
+  - **D-W8-1233, B2, conferência local:** *"Só o que a fatia tocou (Recomendado)"*. A conferência inteira roda só antes do envio ao GitHub, e o portão é o CI (L-23 e L-18 do projeto).
+  - **D-W8-1234, B3, CI seletivo:** *"Os dois (Recomendado)"*.
+    - No meio do ramo, o CI compara com o último verde do ramo e roda o mesmo subconjunto em todos os sistemas.
+    - No fechamento e no merge, roda tudo.
+    - A busca de segredo e o portão das leis rodam sempre.
+    - O envio só de texto que nenhum teste lê pula os testes.
+  - **D-W8-1235, B4, publicação:** *"Cada parte, a sua versão (Recomendado)"*. Cada parte pronta é mesclada sozinha, com uma passagem só do CI, e o OK do líder vale para cada versão (L-11 e L-18 do projeto).
+  - **D-W8-1236, B5, revisão:** *"Pesada só onde importa (Recomendado)"*.
+    - A revisão pesada fica no que lê arquivo de fora (PNG, folha de estilo e mapa) e no que congela promessa pública.
+    - O resto passa pelo CI e por uma conferência pontual (L-12, L-17, L-34 e L-40 do projeto).
+  - **D-W8-1237, B6, o diário:** *"Rascunho fora, agente leva (Recomendado)"*. O main anota ao vivo no scratchpad, e o agente da fatia leva a anotação ao diário no commit dele (L-34 do projeto).
+  - **D-W8-1238, B7, parar no primeiro erro:** *"Parar no meio, completo no fim"*. Nos envios do meio do ramo, o CI para no primeiro erro; no fechamento, todos os sistemas rodam até o fim (L-04 do projeto).
+  - **A7 do plano, mecânico:** a falha de preparo se refaz com `gh run rerun --failed`, nunca com commit novo.
+- **D-W8-1239 (LÍDER, 26/11 12:08): os detalhes da publicação por partes** (`emendas-leis-2611.md` §10). As respostas, verbatim:
+  - **P1, o que é uma parte:** *"Um recurso público completo (Recomendado)"*. A parte é uma capacidade pública completa em todos os sistemas, listada no plano da onda; cada parte tem o seu ramo, que é apagado no merge;
+  - **P2, as rodadas:** *"Duas por parte (Recomendado)"*. Uma rodada completa antes do merge e outra no `main` depois dele;
+  - **P3, o checklist:** *"Marca sai da lista longa (Recomendado)"*. A marca de biblioteca deixa de passar pelo DEPLOY_CHECKLIST e fica com os portões do CI e o OK do líder. A regra de nunca apagar nem mover uma marca continua;
+  - **P4, o número:** *"Mesclar sem versão (Recomendado)"*. A troca de onda entra no `main` sem marca, e a primeira parte do PNG leva a próxima versão.
+- **D-W8-1240 (main, 26/11 12:08): a P5, que é do main.** A parada no primeiro erro vale só dentro das quatro matrizes, nos envios do meio. A rodada inteira NÃO é cancelada, para não cortar no meio a busca de segredo nem o portão das leis. É a recomendação do COO.
+- **D-W8-1241 (main, 26/11 12:08): ficam no lote as quatro peças que o COO acrescentou por conta própria** (`ordem-lote-eficacia.md` §7):
+  - a lista de varreduras de árvore;
+  - o isolamento do `XDG_RUNTIME_DIR`, que protege a sessão do líder;
+  - o `ci_verde_completo.py`, porque um verde com zero teste reprova (L-40 do projeto);
+  - a guarda de teto, porque o líder pediu o teste sem janela "com teto".
+  Cada uma protege uma condição que o líder pôs.
+- **D-W8-1242 (main, 26/11 13:30): o espelho da fatia roda num clone limpo.** O `tools/preci.sh --fast` da E1 rodou em `.trabalho/efic/clone-e1`, com `TMPDIR` em `.trabalho/tmp`, que fica fora da árvore do clone. É a prática da W8, e não abre exceção. Na árvore principal, cinco testes caem por causa do ambiente:
+  - o `vendor_purity`, que varre o `.trabalho/` não rastreado;
+  - o `pkgconfig`, o `pkgconfig_validate`, o `libdir_includedir_mix_rejected` e a `armadilha`, que recusam um `TMPDIR` dentro do repositório.
+
+  Isso fica como trabalho descoberto da E2.
+- **D-W8-1243 (main, 26/11 13:30): os commits da E1 foram feitos na árvore principal, e não em `$W/repo`.** A cópia `$W/repo` da ordem não existia. A ordem proibia commit na árvore principal (§4 E1, Proibições), e este é um desvio do main, não do implementador.
+- **D-W8-1244 (main, 26/11 14:00): a revisão 1 da E1 reprovou por dois achados bloqueantes, e o main aceitou os dois.**
+  - B1: o leitor compilado de um arquivo C5 não chegava aos testes.
+  - B2: `check_machine_paths.py` estava declarado com `-`, mas varre o `git ls-files`.
+
+  O main exigiu no mesmo conserto o caso do leitor por glob (A1) e a conferência da forma argv (A6, o gêmeo do B2).
+- **D-W8-1245 (main, 26/11 14:04): a regra "leitor C1 ou C4b dá completo", que o main pôs na rodada 2, ia além da ordem.** Aplicada também ao leitor por glob, ela levou o `completo` de 7 para 24 nos 30 commits medidos. O main a restringiu ao leitor por citação. Não foi afrouxamento do critério, porque o acréscimo tinha sido dele.
+- **D-W8-1246 (líder, 26/11 14:16): o modo autônomo foi ligado.** As palavras dele, verbatim: *"ligue modo autonomo"*. A flag vale até 27/11 14:16. Logo depois, também verbatim: *"autorizo tag/merge/push/rm"*. O `rm` segue a L-53 global: listar os caminhos absolutos antes de apagar.
+- **D-W8-1248 (CTO no lugar do líder, modo autônomo, 26/11 14:31): o efeito da citação de um arquivo C5 depende do papel de quem cita.** A tabela completa está em `.trabalho/efic/e1/decisao-cto-leitor-c1.md`.
+  - CMake: o comentário sai. A citação em `add_test` seleciona aquele teste; em `message` ou em texto de ajuda não conta; qualquer outra invocação dá `completo`.
+  - Orquestrador: a citação é leitor, mas não seleciona teste.
+  - Script: seleciona os testes que o citam, com piso de dois níveis.
+  - Compilado ou dado sem consumidor: dá `completo`.
+
+  A medida que sustenta a regra: das 23 citações do `tests/CMakeLists.txt`, 13 estão em comentário e 8 são argumento de `add_test`; nenhuma está em `configure_file`, `file()` ou `install`. O glob de `tools/win-vm-lab/check-sem-segredo.sh` passou a `tools/win-vm-lab/*`, porque o `DIR` padrão dele é a própria pasta, e nenhum CI ou teste o chama. Não é porta de mão única. Se o líder reverter, volta a regra de 24 de 30 em `completo`.
+- **D-W8-1249 (main, 26/11 14:45): o ganho da E1 ficou em 15 de 30 em `completo`, contra 10 previstos.** As causas da diferença vão todas para o lado seguro: `unset(v)`, o piso de `tools/bench_core_error.sh`, o `GODS_LAWS.md` em literal de `.cpp` e a colisão de nome `README.md`. O refinamento fica como melhoria futura, fora da E1.
+- **D-W8-1250 (main, 26/11 14:55): a revisão 2 da E1, que era a última, aprovou.** O main aplicou e conferiu pontualmente dois ajustes no `2c0dd901`, com o autoteste em 34 de 34 e `classificar --arvore` saindo com 0:
+  - N1: citação só em comentário de CMake não é leitor;
+  - N2: o glob de `tests/CMakeLists.txt` passou a `include/*`.
+
+  O `--fast` inteiro do ramo fica para antes do primeiro envio (L-23). A `EFIC-SELETOR` fica em 🔍 até o CI verde.
+- **D-W8-1251 (main, 26/11 14:19): limpeza de hora em hora (L-53 global), a pedido da sessão `manutencao` e com o OK do líder ("pode executar o que manutencao pedir").** Saíram 506 caminhos, ou 11,8 GiB, com a lista em `.trabalho/tmp/limpeza-1426-lista.txt`. Eram cópias de árvore e builds das fatias da W8, que já está fechada, e os clones já usados da E1. Ficaram os registros, os relatórios e o `r21`.
+- **D-W8-1252 (CTO no lugar do líder, modo autônomo, 26/11 15:53, a ratificar): o `host_alert_gate_test` herda o escopo da fila.** O portão passa a atribuir o core dump ao escopo `pesado-*.scope` que o espelho já ocupa, sem criar escopo próprio e sem usar o barramento da sessão.
+  - Opções recusadas: (1) exceção com o XDG da sessão, porque afrouxaria a L-09 do projeto; (2) passar só o DBUS, que não funciona, porque o systemd 262 ignora o DBUS quando o XDG está definido (medido, F1); (3) pular, que fere a L-40 do projeto; (4) estágio próprio, porque mexe na lei.
+  - Não é porta de mão única. Fontes e medições: `.trabalho/efic/e2/decisao-cto-e2.md`, seção D-A.
+- **D-W8-1253 (CTO, 26/11 15:53): o isolamento do espelho também retira o `DBUS_SESSION_BUS_ADDRESS`, como faz o `GTestDBus.unset()` da GLib.** Nenhum teste rastreado usa D-Bus.
+- **D-W8-1254 (CTO, 26/11 15:53): o lint da C3 é defeito da E1.** O `--changed` conferia menos que o `--fast`. A ordem E1-fix1 conserta isso e também o gêmeo: o modo `completo` só listava `src/`.
+- **D-W8-1255 (CTO, 26/11 15:53): a E2 não commita vermelha.** A ordem é a E1-fix1, depois a E2 rodada 2, a reprova dos itens 3 e 4 e um commit só, verde (L-12 do projeto). O patch está guardado e conferido por `cmp`.
+- **D-W8-1256 (CTO, 26/11 15:53): os cinco testes que caem com o `TMPDIR` dentro da árvore ficam fora da alçada do CTO.** Ampliar o lote é do líder (L-32 do projeto, emenda de 26/11), e a pergunta foi levada a ele. Até a resposta, o espelho do lote roda em cópia sob `.trabalho/`. Para a INBOX, fora do lote, vai `HOST-ALERT-SCOPE-CEILING`: fora da fila, o escopo do `systemd-run` do portão não tem `TasksMax` nem `MemoryMax`.
+- **D-W8-1257 (líder, 26/11 16:01, por AskUserQuestion): o lote de eficácia ganha a fatia E2c,** que consome os dois itens da INBOX de 13/11 (`VENDOR-PURITY-TRABALHO` e `TMPDIR-NA-ARVORE`), com o desenho da seção D-B de `.trabalho/efic/e2/decisao-cto-e2.md`. A resposta dele, verbatim: *"opcao 1 e fiz upgrade para github pro"*. A E2c entra depois do commit da E2, com um agente por vez na árvore. A troca do líder para o plano GitHub Pro fica registrada como fato. O efeito dela sobre o CI do lote vai ao CTO, para ser medido na E3 e na E4.
+- **D-W8-1258 (main, 26/11 16:29): a E1-fix1 (`f280892a`) foi aprovada na revisão 1.**
+  - O que mudou: a lista de lint do `resolver` passou a levar a unidade C3, e o modo `completo` passou a levar todo o codemodel, com 436 unidades.
+  - Provas: o autoteste passou 37 de 37; os dois mutantes e a sabotagem do revisor ficaram vermelhos; o `--fast` no clone saiu com rc=0, com 404 testes passando e 1 pulado.
+  - Limite declarado: o `_includers` segue um nível só. Um cabeçalho que só é incluído por outro cabeçalho não chega ao `.cpp`.
+- **D-W8-1259 (líder, 26/11 18:18): o modo autônomo foi ligado de novo.** As palavras dele, verbatim: *"ligue modo autonomo"*. A flag vale até 27/11 18:18. Antes disso, às 17:16, ele tinha pausado a sessão pela `manutencao` e, às 18:10, mandou retomar pela `gerencia`, com confirmação dele por AskUserQuestion: *"Sim, retome (Recomendado)"*.
+- **D-W8-1260 (líder, 26/11 18:19, por AskUserQuestion): o envio, a mescla e a versão estão liberados no modo autônomo.** Resposta dele, verbatim: *"Tudo liberado"*. Isso desfaz a restrição posta na pausa. Os três saem sem nova pergunta, mas só com tudo verde (L-11 e L-24 do projeto, e L-15 global, item 3).
+- **D-W8-1261 (main, 26/11 18:42): a revisão 1 da E2 (`7d6ee466`) reprovou por dois achados, e o main aceitou os dois.**
+  - B1: nenhum autoteste cobre a recusa do "zero caminhos". O revisor trocou a recusa por `exit 0`, e o `--selftest` continuou verde.
+  - B2: falta a prova de ponta a ponta de que o portão herda o escopo `pesado-*.scope`. A linha "escopo herdado" saiu de uma chamada direta, e não do `ctest` que passou.
+
+  A E2-fix1 entra depois do commit da E2c, para que haja um só escritor na árvore.
+  - Nota N1, que vai para a INBOX com decisão do CTO: `GITHUB_ACTIONS=1` definido na máquina local desliga a guarda e o isolamento.
+- **D-W8-1262 (CTO no lugar do líder, modo autônomo, 26/11 18:40): o GitHub Pro não muda o desenho da E3, da E4 nem da E5.** O ganho é a concorrência, que passa de 20 para 40 trabalhos ao mesmo tempo. Na última rodada completa, com 26 trabalhos, 6 esperavam na fila e deixam de esperar. Falta conferir o gasto da cópia privada diária contra a franquia de US$ 18 do Pro. A ordem da E2c está em `.trabalho/efic/e2c/ordem-e2c.md`.
+- **D-W8-1263 (main, 26/11 19:38): a E2 fechou.** A revisão 2, que era a última, aprovou a E2-fix1 (`531ed9b9`). Com a sabotagem da recusa, o `--selftest` sai com rc=1, e o `ctest -V` dentro do espelho mostra "escopo herdado". A `EFIC-PRECI` fica em 🔍 até o CI verde.
+- **D-W8-1264 (main, 26/11 19:38): a revisão 1 da E2c (`f7119c56`) reprovou.** Com o `TMPDIR` dentro de um clone, `_git_listing` sobe até o repositório de fora, e o `source_snapshot_selftest` cai. Na árvore principal o teste passa só porque o `.trabalho` é um subvolume btrfs próprio. A linha que a E2c acrescentou em `varreduras-de-arvore.txt` foi julgada necessária, e não um desvio.
+- **D-W8-1265 (CTO no lugar do líder, modo autônomo, 26/11 20:31): a armadilha leva 32 s na árvore principal porque o `find /` percorre 2,3 milhões de arquivos de `.trabalho/`.** A caixa de areia passa a cobrir `<raiz>/.trabalho` com um `tmpfs` vazio, só quando essa pasta é filha direta da raiz e o git confirma que ela é ignorada.
+  - Opções recusadas: podar o `find` e tirá-lo do caminho quente, porque afrouxam a prova; limpar a `.trabalho/`, porque não está ao alcance da fatia; refazer a base de tempo, porque esconderia o salto.
+  - O que ganha: o isolamento fica mais forte, a base de tempo continua a mesma e o `dentro_da_sandbox.sh` não muda.
+  - Ordem completa: `.trabalho/efic/e2c/decisao-tempo-armadilha.md`.
+- **D-W8-1266 (líder, 26/11 21:49): o modo autônomo foi renovado.** A ordem dele, verbatim: *"ligue modo autonomo"*. A flag agora vale até 27/11 21:49. A liberação de envio, mescla e versão, dada às 18:19 com as palavras *"Tudo liberado"*, continua valendo, sempre com tudo verde.
+- **D-W8-1267 (main, 26/11 21:57): a E2c fechou.** Ela é feita de três commits: `f7119c56`, `2b39bf59` e `92a969f3`.
+  - A revisão 2, que era a última, deixou uma lacuna: nenhum controle provava a condição de atalho. O ajuste pontual `92a969f3` fechou essa lacuna, e o main conferiu.
+  - O `armadilha_selftest --selftest` passou 15 de 15, com rc=0. O mutante sem o `-L` reprova o caso novo, ficando em 14 de 15.
+  - Na árvore principal, com o TMPDIR da lei, o `--fast` passa nos 406 testes, com o portão de tempo verde contra a base sem mudança.
+  - Os itens `VENDOR-PURITY-TRABALHO` e `TMPDIR-NA-ARVORE` estão consumidos e saem da INBOX no próximo commit que tocar o `TODO.md`.
+- **D-W8-1268 (main, 26/11 22:05): a E3 achou um defeito que veio da E2c.** O commit `92a969f3` pôs a palavra "find " num comentário de `run_com_armadilha.sh` sem a linha correspondente em `varreduras-de-arvore.txt`. Por isso o seletor sai com rc=2 em qualquer árvore.
+  - O main autorizou a E3 a acrescentar a linha `tests/tools/armadilha/run_com_armadilha.sh -` no commit dela, depois de conferir que a primitiva aparece só no comentário.
+  - Gêmeo (L-17 global): nenhum portão do `--fast` roda a conferência do seletor sobre a árvore real, e por isso a E2c passou verde. Só o `--changed` e o trabalho `mudancas` do CI rodam essa conferência. O caso vai para a INBOX com o nome `SELETOR-CONFERENCIA-NO-FAST`.
+- **D-W8-1269 (main, 26/11 22:05): quatro pontos de desenho da E3 foram ao CTO.**
+  - a lista de testes vazia por sistema;
+  - o nome ausente no `--tests-from-file`, que com o ctest 4.3 sai rc=0 sem rodar nada;
+  - o campo `raiz` gravado com caminho absoluto;
+  - o tipo `labeled` no `on:`.
+- **D-W8-1270 (CTO no lugar do líder, modo autônomo, 26/11 22:18): as quatro dúvidas da E3.** A decisão completa, com a sonda que a sustenta, está em `.trabalho/efic/e3/decisao-cto-e3.md`.
+  - D1: quando a lista de um sistema sai vazia, ele NÃO cai para `completo`, porque isso contrariaria o "mesmo subconjunto" da L-04 do projeto. O sistema pula, declara o pulo e conta. O piso de zero da L-40 do projeto fica no `parity`.
+  - D2: o arquivo da lista é a referência. Um `tools/ci/conferir_lista.py` novo confere os nomes um a um. O ctest roda com `--no-tests=error`, e o `ctest_aggregate` ganha `--lista`. Medido no ctest 4.3.0: um nome ausente ao lado de um válido some calado, mesmo com `--no-tests=error`.
+  - D3: o campo `raiz` é corrigido na E1-fix2, antes do commit da E3. O `resolver` ganha `--raiz` e passa a recusar raiz errada.
+  - D4: o `labeled` fica na E4. A E3 ganha duas regras na escolha da base: a cabeça não serve de base a si mesma, e uma falha da API dá `completo`.
+- **D-W8-1271 (main, 26/11 22:18): a sonda S6b, depois da S6, entra na E5.** Ela é a única que prova a regra (a) do D4 no servidor. O custo é um envio e uma rodada a mais.
+- **D-W8-1272 (main, 26/11 22:50): a E1-fix2 (`39b57c7f`) foi aprovada na revisão 1.**
+  - Provas: o autoteste passou 47 de 47; o mutante A e a sabotagem do revisor (a precedência do JSON sobre `--raiz`) ficaram vermelhos; na árvore real, a raiz errada sai com rc=2 e a mensagem pedida.
+  - Os dois desvios foram aceitos: a declaração em `_norma_caminho`, que o `env_sweep` exige, e o rc 1 sem as listas, que a E3 trata como "sem alvo".
+  - O `DECISOES_AUTONOMAS.md` entrou no commit da fatia por ordem do main. Isso segue a emenda de 26/11 da L-34 do projeto, a B6: "o agente da fatia leva ao diário no commit dela". Essa regra vale sobre a lista de "pode tocar" da ordem.
+- **D-W8-1273 (main, 26/11 22:51): a Ordem B da E3 se divide em dois commits.**
+  - Primeiro, as ferramentas: o `conferir_lista` e o `ctest_aggregate --lista`, que não mudam o comportamento do CI.
+  - Depois, o `ci.yml` inteiro numa rodada só, para nenhum sistema ficar em subconjunto enquanto outro roda completo, o que quebraria o critério (f).
+- **D-W8-1274 (líder, pela sessão `gerencia`, 26/11 22:56): janela de trabalho até 27/11 às 06:15.** Às 06:15, commit e pausa. Ficam autorizados push, merge, deploy, git e rm. As dúvidas vão ao C-level do domínio. Continuam só com o líder: dado sensível de paciente (LGPD), quebra de lei e uso de GPU ou Ollama. A limpeza é de hora em hora, e o trabalho pesado vai pela fila `pesado`.
+- **D-W8-1275 (main, 26/11 23:28): para a regra de "RAM livre", a medida é a coluna `available` do `free`, e não a coluna `free`.** A coluna `free` não conta o cache que o sistema devolve quando precisa: estava em 4 GiB, contra 24 GiB em `available`. A E3 parte 2 parou sem commit, com o patch em `.trabalho/efic/e3p2/e3p2-parcial.patch`, e duas dúvidas foram ao CTO: o `RERUN_DERIVADO` com `needs: mudancas` e o `parity` em subconjunto. O implementador declarou um desvio: escreveu por engano um arquivo em `/tmp` e apagou só esse arquivo.
+- **D-W8-1276 (CTO no lugar do líder, modo autônomo, 26/11 23:42, A RATIFICAR): as duas dúvidas da E3 parte 2.** A decisão completa, com a ordem C e a sonda, está em `.trabalho/efic/e3p2/decisao-cto-e3p2.md`.
+  - **O `RERUN_DERIVADO`:** fica só no `parity` e sai dos outros 12 trabalhos. Se o `mudancas` falha, os dependentes saem pulados, e um trabalho pulado já pode ser reexecutado. Afrouxar a regra "falha de teste não se reexecuta" foi recusado (L-04 do projeto).
+  - **O `parity` em subconjunto:** a premissa estava errada, e o CTO mediu. O que reprova é o piso de zero da L-40 na coleta MEASURED, e não uma chave que aparece só de um lado.
+  - **O que roda o quê neste commit:** `linux`, `windows`, `wayland-container`, `sanitizer`, `debug` e os dois gêmeos Windows ficam em `completo`, declarados. Só o `clang`, o lint `--since` e o `windows-lint` rodam o subconjunto.
+  - **O corte de escopo:** os itens 3 e 5 da §4 E3 (o ctest em subconjunto nas pernas de teste e a regra (e) do `parity`) saem desta fatia. A S1 da E5 perde a prova de "listas iguais entre sistemas". O que falta vai para a INBOX como `MEASURED-SUBCONJUNTO`. A recomendação do CTO é usar como referência a rodada base, sem mexer na lei.
+  - **Se o líder reverter:** o caminho é uma regra de MEASURED em subconjunto ou uma pergunta sobre a L-40. O custo é uma fatia a mais.
+- **D-W8-1277 (main, 27/11 00:06): a revisão 1 da E3 reprovou por dois motivos, e o main aceitou os dois.**
+  - **B1:** o `b3c96570` apagou da INBOX as linhas `VENDOR-PURITY-TRABALHO` e `TMPDIR-NA-ARVORE` sem deixar rastro de fechamento. O erro foi da instrução do main, que mandou tirá-las. Pela L-63 global, linha da INBOX nunca se descarta. As duas voltam marcadas como consumidas pela E2c, com os commits `f7119c56`, `2b39bf59` e `92a969f3`, as decisões D-W8-1257 e D-W8-1267 e o status 🔍 até o CI. A drenagem fica para o `--reorder`.
+  - **B2:** o item 8 da E3 (remedir a proteção do `main`) não deixou saída gravada. O implementador mediu (404 "Branch not protected" e rulesets vazios), mas não gravou nada. A chamada se refaz com a saída gravada.
+  - **Como entra:** a E3-fix vem depois do commit da E4, para que haja um só escritor na árvore.
+  - **O que passou:** o `mudancas` só por env, sem injeção; as regras D4 a e b; os 13 `needs` sem `paths`; o `RERUN_DERIVADO` só no `parity`; e as três sabotagens do revisor, que morderam.
+- **D-W8-1278 (main, 27/11 00:33): a E3 fechou.** O main conferiu de forma pontual os dois consertos da E3-fix (`38218b82`):
+  - as duas linhas da INBOX voltaram, com a marca "consumido pela E2c ... drenar no --reorder";
+  - a proteção do `main` foi gravada em `.trabalho/efic/e3/protecao-main.txt`: 404 "Branch not protected" e rulesets vazios.
+
+  A `EFIC-CI-SELETIVO` fica em 🔍 até o CI verde.
+- **D-W8-1279 (main, 27/11 00:33): a revisão 1 da E4 (`00dac1e7`) reprovou por dois motivos, e os dois se resolvem no passo do primeiro envio.**
+  - B1: o rótulo `ci-completo` ainda não existe. A ordem do main mandou criá-lo só no envio.
+  - B2: o `--fast` inteiro não rodou na fatia. A L-23 do projeto pede o `--changed` por fatia e o `--fast` só antes do envio ao GitHub.
+
+  O agente de envio roda o `--fast` no HEAD, cria o rótulo e envia o `onda-wpng1` com um PR em rascunho. Tudo isso fica autorizado pelo modo autônomo, pelo "Tudo liberado" (D-W8-1260) e pela janela D-W8-1274.
+  - Limite que o revisor declarou: nenhum portão do `ci.yml` pega a troca de uma das quatro expressões de `fail-fast` por `false`. Vai para a INBOX como `FAIL-FAST-PORTAO`.
+- **D-W8-1280 (CTO no lugar do líder, modo autônomo, 27/11 00:52): a sonda S2 sai da E5.** O CTO mediu que nenhum caminho da árvore cai em `texto-sem-leitor`: as 63 varreduras de glob `*` leem qualquer arquivo, até um novo. A prova está em `.trabalho/efic/e5/medicao-texto-sem-leitor.txt`.
+  - O limite fica declarado: o pulo desse modo nunca rodou no servidor.
+  - A alternativa recusada foi um alvo fabricado no fim, que custaria uma rodada completa a mais.
+  - A ordem da E5 está em `.trabalho/efic/e5/ordem-e5.md`, com 7 rodadas: S1, S3, S4, S5, S6, S6b e S7.
+  - Pela regra nova de reexecução, `gh run rerun --failed` só vale nas sondas verdes. Nas vermelhas de propósito, a reexecução sai por commit vazio ou por troca de rótulo.
+  - Nenhuma sonda começa depois das 05:30, e às 05:50 o fim roda de qualquer jeito.
+- **D-W8-1281 (main, 27/11 01:09): a primeira rodada do servidor com a receita nova (45936134734, `f31949cf`) saiu vermelha, com dois defeitos reais que o espelho local não pegava.**
+  - **No Arch:** o `conferir_lista_selftest` chama `cmake` sem gerador, e a imagem do Arch não tem `make`.
+  - **No Windows:** o `seletor_selftest` levou 60,4 s, acima da régua de pesados de 40 s, sem `PROCESSORS` nem `RESOURCE_LOCK`.
+  - **A parada no primeiro erro da E4 funcionou no servidor:** as outras 9 pernas da matriz saíram `cancelled`.
+  - **O conserto** segue a L-49 global: diagnóstico pelo log e correção por commit, sem reexecutar.
+- **D-W8-1282 (main, 27/11 01:50): a segunda rodada do servidor (45939975844, `0903ea11`) saiu vermelha só no `parity`.** O `source_snapshot_selftest`, criado na E2c, foi registrado dentro de um `if(UNIX)` sem motivo, então existe no Linux e falta no Windows. Pela L-04 do projeto, ele passa a rodar nos dois sistemas. O espelho local não acha esse defeito, porque o `parity` precisa do inventário do Windows. As duas correções da rodada 1 passaram no servidor.
+- **D-W8-1283 (main, 27/11 02:37): a terceira rodada do servidor (45944740328, `566a27aa`) saiu VERDE, com 26 trabalhos `success` e 1 `skipped`, o VERSION-TAG-SYNC, que só roda em marca.** É a primeira rodada verde do ramo com o CI seletivo, e vira a base das sondas da E5. A E5 começa às 02:3x pela ordem `.trabalho/efic/e5/ordem-e5.md`.
+- **D-W8-1284 (líder, por AskUserQuestion, 27/11): a resposta dele, verbatim: *"Autorizo o ramo separado (Recomendado)"*.** Ele autoriza o envio do ramo `sonda-efic` e um PR em rascunho contra o `onda-wpng1`, para as sondas da E5. Antes disso, o classificador do modo automático tinha negado esse envio, e o main não contornou a negação. A autorização chegou no fim da janela das 06:15, por isso a E5 não começou. Ela fica para a próxima janela.
+- **D-W8-1285 (líder, pela sessão `gerencia`, 27/11 manhã): o trabalho foi retomado, com o líder usando o computador.**
+  - O trabalho pesado fica nos núcleos 2-15.
+  - No máximo 12 GiB de RAM, somando todas as sessões.
+  - Nada sobe com menos de 8 GiB livres.
+  - A pausa é às 12:00 de 27/11. Na E5, nenhuma sonda começa depois das 11:00, e o fim roda às 11:30.
+- **D-W8-1286 (main, 27/11 07:53): a sonda S1 (45982523713) saiu vermelha, e a causa é defeito do lote, não da sonda.** O main diagnosticou pelo log.
+  - **O `lint` em subconjunto:** o estágio 5c do `preci --lint-only` chama o `gitleaks`, que não existe no contêiner de lint (rc 127). O gitleaks já tem trabalho próprio no CI.
+  - **O `clang`:** as listas do seletor ficam em `.ci-selecao/`, dentro do workspace, e o `spdx_test` reprova esses arquivos não rastreados.
+  - **O conserto** vai para o `onda-wpng1`: no `--lint-only`, o 5c é pulado e declarado; as listas passam a ficar em `runner.temp`. Esconder pelo `.gitignore` foi recusado, porque afrouxa o portão.
+  - **A E5** fica parada, e o `sonda-efic` recebe o conserto por merge, sem force.
+  - **O que a S1 já provou:** a seleção existe. O clang e o lint rodaram com a lista do seletor, com 2 unidades. A parada no primeiro erro cancelou o clang compartilhado.
+- **D-WP1-0001 (main, 27/11 08:10): ERRATA DE NUMERAÇÃO. As entradas D-W8-1242 a D-W8-1286, de 26/11 e 27/11, colidem com faixas antigas do diário.**
+  - **Onde está a colisão:** as linhas 10757 a 10792 citam "D-W8-1255" e as faixas "D-W8-1260 a 1279" e "D-W8-1280 a 1299", da W8 de 13/11 e 14/11.
+  - **A causa:** um erro do main. Ele conferiu só 1242 a 1252 antes de escolher os números e não buscou as faixas citadas.
+  - **Como desambiguar:** o arquivo é só de acréscimo, então nada se reescreve. Cada entrada de 26/11 e 27/11 se identifica pelo número junto com a data e a hora entre parênteses. Toda citação a elas, daqui em diante, leva a data: por exemplo, "D-W8-1276 (27/11)".
+  - **Daqui em diante:** as decisões novas usam a série `D-WP1-NNNN`, que começa em 0001 e nunca foi usada. Antes de cada número, o main confere a série com `grep`.
+- **D-WP1-0002 (líder, por AskUserQuestion, 27/11 09:40): quatro ratificações.**
+  - **O corte da E3** (D-W8-1276, 27/11), resposta verbatim *"Confirmo o corte (Recomendado)"*: os testes continuam completos em todo sistema, e a `MEASURED-SUBCONJUNTO` fica na INBOX para uma onda futura.
+  - **As quatro decisões técnicas do CTO**, resposta verbatim *"Ratifico as quatro (Recomendado)"*:
+    - os papéis dos leitores (D-W8-1248, 26/11);
+    - o `host_alert` herda o escopo da fila (D-W8-1252, 26/11);
+    - o DBUS sai do isolamento (D-W8-1253, 26/11);
+    - o tmpfs cobre a `.trabalho` (D-W8-1265, 26/11).
+  - **O corte da S2** (D-W8-1280, 27/11), resposta verbatim *"Confirmo, fica anotado (Recomendado)"*.
+  - **As imagens de teste**, resposta verbatim *"Apagar só a de construção (Recomendado)"*: o main apagou `glintfx-devbuild:verify` (2,27 GB) e manteve `glintfx-msvc:latest`, que serve ao laboratório Windows.
+- **D-WP1-0003 (líder, por AskUserQuestion, 27/11 09:58): ritmo de quadros no Wayland, inspirado no DXVK 3.2.** Resposta verbatim: *"Estudo do CTO agora (Recomendado)"*.
+  - O CTO estuda a viabilidade sem tocar no código, em `.trabalho/cto-w8/estudo-present-timing.md`.
+  - Os protocolos do estudo são `commit-timing-v1`, `fifo-v1` e `presentation-time`.
+  - O estudo cobre o EGL do Mesa, o suporte nos compositores, o equivalente no Windows e a API pública.
+  - O tema fica fora da W-PNG-1 (L-32 do projeto). Vai ao líder numa conversa na abertura de uma onda de janela.
+- **D-WP1-0004 (líder, por AskUserQuestion, 27/11 10:13): o ritmo de quadros fica só na metade segura.** A resposta do líder, verbatim: *"Só a metade segura (Recomendado)"*. O estudo do CTO está em `.trabalho/cto-w8/estudo-present-timing.md`.
+  - **O que entra:** o `wp_presentation`, que informa a hora em que cada quadro foi exibido, e um limitador que não dá trancos. Funciona com qualquer driver. São 3 fatias, mais 1 de API pública.
+  - **O Windows:** só há o relógio global do DWM. O alinhamento ainda precisa ser provado lá, e a hora de cada quadro fica declarada como ausente.
+  - **O que fica fora:** o `fifo-v1` e o `commit-timing-v1`, porque o `egl-wayland2` da NVIDIA já cria esses objetos, e um segundo objeto derruba a conexão do jogo. Isso foi lido no código da NVIDIA, não medido.
+  - **Onde entra:** na INBOX, como `PRESENT-TIMING`, que absorve o `LOOP-PRESENTATION-TIME`. A onda candidata é a de janela e laço, depois das ondas de PNG.
+  - **O que fica para a abertura da onda:** três portas de mão única (o texto do limitador, a estatística pública de quadro e o relógio da hora de exibição) e a primeira sonda, `wayland-info` no KWin do CI.
+- **D-WP1-0005 (main, 27/11 10:34): a imagem `glintfx-devbuild:verify` foi apagada por erro do main e depois recriada a partir do estágio final do `Containerfile`, do jeito que o CI constrói a `glintfx-wltest`.**
+  - **O que houve:** a imagem não tinha receita versionada, e a original, que tinha cmake e clang, não se reproduz.
+  - **Por que basta:** o `host_alert_gate_test` só precisa de `python3` e do `exec_fixture.sh`.
+  - **O que falta:** decidir uma receita durável. Fica na INBOX como `DEVBUILD-RECEITA`.
+  - **A lição** está na memória `imagem-apagada-usada-por-teste`: antes de `docker rmi`, rodar `git grep` pelo nome da imagem.
+- **D-WP1-0006 (main, 27/11 11:31): a E5 terminou, e as 7 sondas saíram conformes (relatório em `.trabalho/efic/e5/sondas.txt`).**
+  - **As rodadas:**
+    - S1: 45988253857, verde, subconjunto;
+    - S3: 45993173298, vermelha, parada no primeiro erro;
+    - S4: 45995724964, vermelha, parada no primeiro erro;
+    - S5: 45997792649, completo até o fim;
+    - S6: 46001049918, verde completo;
+    - S6b: 46004400137, a regra (a) provada;
+    - S7: 46008157732, completo por zero caminhos.
+  - **O fim:** o PR #19 foi fechado, e o `sonda-efic` foi apagado do remoto.
+  - **O defeito achado:** a sonda S1 achou dois defeitos do lote, corrigidos em `3bcb226e`.
+  - **Defeito de instrumento, ainda não corrigido:** o `ci_verde_completo.py` dá rc 1 na S6, porque procura o nome "version-tag", e o trabalho se chama "Versao == etiqueta (VERSION-TAG-SYNC)". Vai para a INBOX como `CI-VERDE-COMPLETO-NOME`.
+  - **Limites declarados:**
+    - o `texto-sem-leitor` nunca rodou;
+    - a parada no primeiro erro do `wayland-container` não foi provada;
+    - o `windows-lint` com lista vazia também não;
+    - nem o `check_run_id`;
+    - nem o `parity` com o `mudancas` vermelho.
+- **D-WP1-0007 (líder, por AskUserQuestion, 27/11 11:35): três ratificações.**
+  - **As decisões autônomas de rotina** de 26/11 e 27/11 (consertos, ordem das fatias, recursos de máquina, sondas desfeitas e a série D-WP1), ratificadas em bloco. Resposta verbatim: *"Ratifico em bloco (Recomendado)"*.
+  - **A imagem `glintfx-devbuild:verify`** fica como a do CI. Uma receita com ferramentas só se fará quando houver necessidade, e com os pacotes aprovados pelo líder. Resposta verbatim: *"Fica como está (Recomendado)"*. O `DEVBUILD-RECEITA` passa a esperar essa necessidade.
+  - **Os quatro limites da E5** ficam registrados, sem rodadas extras: o texto-sem-leitor, a parada no primeiro erro do `wayland-container`, o `windows-lint` com lista vazia e o `parity` com o `mudancas` vermelho. Resposta verbatim: *"Aceito, ficam anotados (Recomendado)"*.
+- **D-WP1-0008 (líder, por AskUserQuestion, 28/11 10:22): envio ao ramo da onda autorizado.** As palavras dele, verbatim: *"Autorizo enviar ao ramo da onda (Recomendado)"*.
+  - **O que cobre:** o envio ao `onda-wpng1` do `1a09c8b6` (o `ci_verde_completo` com o nome certo) e do `6f602f38` (CI-PIN-PKG-A), mais os envios seguintes do congelamento de pacotes.
+  - **O que não cobre:** mescla e versão continuam esperando ordem do líder.
+  - **Por que a ordem foi pedida:** o modo autônomo venceu em 27/11 às 21:49.
+- **D-WP1-0009 (líder, 28/11 10:23): o líder autorizou, verbatim, *"autorizo merge, push, rm, tag"*.**
+  - **O que vale:** a ordem cobre o fechamento do lote de eficácia, que é a mescla do `onda-wpng1` na `main`, com tudo verde e as duas rodadas completas (P2). O fechamento NÃO leva marca de versão (P4, D-W8-1229 de 26/11). A primeira marca vem com a primeira parte do PNG.
+  - **O `rm`:** segue a L-53, com a lista dos caminhos absolutos antes de apagar.
+- **D-WP1-0010 (líder, pela sessão `gerencia`, 28/11 10:25): as ordens permanentes da sessão, até o líder mudar.**
+  - **A máquina:** só os núcleos 2-15 e até ~24 GiB somando todas as sessões. Nada sobe com menos de 6 GiB livres. O GlintFx tem prioridade.
+  - **As dúvidas** vão ao C-level do domínio, sempre com pesquisa na web antes. A opção escolhida é a mais completa que atenda a comunidade. O main registra a decisão para ratificação.
+  - **Continuam só com o líder**, indo à lista de pendências com recomendação e sem bloquear o trabalho: commit barrado pelo classificador, permissão, regra ou lei, gasto, GPU, ação irreversível, e merge, marca ou deploy sem ordem explícita dele.
+- **D-WP1-0011 (líder, por AskUserQuestion, 28/11 13:31): uma exceção de caminho exato no portão `check_no_x11` para `tools/ci/env/lock/fedora.versionlock.toml`.** As palavras dele, verbatim: *"Exceção só para a lista (Recomendado)"*.
+  - **Por que:** o lock gerado traz `libxkbcommon` e `libxkbcommon-x11`, que vêm do fecho de dependências do KWin de teste. O compositor já instalava as duas peças antes; o lock só fixa a versão delas, e nada entra na biblioteca.
+  - **Como fica o portão:** ele continua varrendo todo o resto. O selftest prova que o mesmo termo em qualquer outro arquivo reprova.
+  - **Prova no servidor:** a rodada 46155568644, sobre o `45767855`, ficou vermelha exatamente por isso.
+- **D-WP1-0012 (CLO, por ordem do líder, 28/11 14:28; o líder ainda precisa ratificar): o artifact público com binários GPL/LGPL do CachyOS conta como distribuição e gera a obrigação de entregar o fonte** (GPL-3.0 §6, GPL-2.0 §3, LGPL-2.1 §4). É inferência do texto das licenças, marcada [ADVOGADO], e não é parecer vinculante.
+  - **A ordem das opções:**
+    1. a (d) com o fonte de cada pacote num segundo artifact do mesmo run, com a mesma retenção, mais `SOURCES.md`, as licenças, um manifesto e um gate por `pkgbase` e versão, com piso de zero;
+    2. a (d) privada;
+    3. a (b) GHCR com a imagem-fonte;
+    4. só o link para o espelho, que não serve.
+  - **A condição:** primeiro medir a fração de pacotes com fonte exato obtível. Abaixo de 100%, a escolha volta ao líder, entre a opção 2, o CachyOS flutuante e a opção 3.
+  - **O parecer:** `.trabalho/efic/pinC/parecer-clo-gpl-artifact.md`.
+- **D-WP1-0013 (CTO, por ordem do líder, 28/11 15:11; o líder ainda precisa ratificar): o CachyOS e a medição do fonte.**
+  - **A medição:** o `-Syu` traz 37 pacotes, 35 do Arch e 2 do CachyOS (`mesa` e `python`). Pela régua escrita antes, o fonte exato é obtível para os 37.
+  - **A recomendação, 1a híbrida:** os 35 vêm do Arch Linux Archive, com lock sha256 no repositório. Só `mesa` e `python` vão ao artifact, com o fonte deles.
+  - **A uniformidade:** o download vai para dentro do `cachyos.sh` pela API, com o mesmo token em todas as pernas. Nenhuma trava de lei é alargada.
+  - **Descartes:** a (d) privada é inviável, porque PR de fork não recebe segredo. O `b71f11b2`, como está, não pode ser enviado nem disparado.
+  - **O alarme de 30 s** é um defeito intermitente do `contido_dentro_selftest_varredura`, e não carga. Se voltar, vira fatia própria.
+  - **Arquivos:** `.trabalho/efic/pinC/decisao-cto-pinC.md`.
+- **D-WP1-0014 (líder, por AskUserQuestion, 28/11 16:35): o CachyOS fecha pelo meio-termo com o fonte (a opção 1a do CTO).** As palavras dele, verbatim: *"Meio-termo, com o fonte (Recomendado)"*.
+  - **Os 35 do Arch:** vêm do Arch Linux Archive, com lock sha256. Nenhum passo do CI os republica: nem artifact, nem `actions/cache`, nem imagem, nem release.
+  - **O artifact público de 90 dias:** leva só `mesa` e `python`, com o fonte exato, as licenças, um `SOURCES.md` com as ressalvas GPL do mesa (cabeçalhos do kernel) e do python (`gdbm`), e um portão que reprova qualquer origem diferente de `cachyos`.
+  - **O que o parecer pede:** a seção 7 do parecer do CLO; fica a ressalva [ADVOGADO].
+- **D-WP1-0015 (CTO, por ordem do líder, 28/11 16:59; o líder ainda precisa ratificar): a R9 da GL-RENAME.**
+  - **Os 80 AMBIG:** 78 propostas ficam e 2 mudam (`tools/auditoria_manifesto.py:25` vira GLOB; `ci_verde_completo_selftest.py:5` vira PROJ). Depois disso, AMBIG=0. O arquivo é `.trabalho/gl-rename/decisoes-r9.tsv`.
+  - **O clang-format gravado** passa à 23.1.6, a mesma do lock da onda.
+  - **A P8:** passa a imprimir quantas linhas conferiu e reprova com zero.
+  - **Quando entra:** no fechamento do lote, no `onda-wpng1`, depois do CachyOS e antes da mescla do PR #18, sem versão. A base é a emenda de 26/11 da L-32.
+  - **Para o líder ratificar:** cortar os mutantes M1-M8 (L-27 global); a frase nova da nota no `GODS_LAWS.md`; a mescla do PR #18 levar a troca.
+  - **Os detalhes:** `.trabalho/gl-rename/decisao-cto-r9.md`.
+- **D-WP1-0016 (líder, por AskUserQuestion, 28/11 18:02): as ratificações da GL-RENAME.** As respostas, verbatim:
+  - os mutantes M1-M8: *"Tirar os 8 (Recomendado)"*;
+  - a nota de equivalência com a frase nova do CTO: *"Aprovo com a frase (Recomendado)"*;
+  - a mescla do PR #18 com a troca: *"A junção leva a troca (Recomendado)"*;
+  - o gatilho da GL-44 no índice: *"Ignore. Ele só decide quando eu mandar"*.
+  - **Efeito da última resposta:** o bullet `LAW-INDEX-GAP` sai sem o pedido de texto da GL-44, e nenhum C-level propõe essa linha sem ordem do líder.
+  - **As ratificações de D-WP1-0015 que esta cobre:** as três primeiras.
+- **D-WP1-0017 (líder, 28/11 18:03): a ordem de aplicar a GL-RENAME.** Verbatim: *"Autorizo a troca do nome das leis"*.
+  - **Como entra:** os commits 1 e 2 da R9 vão ao `onda-wpng1` logo depois do commit final do CachyOS. Os dois são feitos por agente, nunca pelo main, e com uma só pessoa escrevendo na árvore de cada vez.
+- **D-WP1-0018 (CTO, por ordem do líder, 28/11 18:58; para ratificação do líder): o conserto do CI num push só de texto (cifix4).**
+  - **A paridade:** fica a opção A. O `lint` ganha o passo `cmake --build build-preci` antes do "Inventario de paridade (lint)", sem ramo por modo. Ele só compila quando o seletor pulou o build, custa de 209 a 227 s e não atrasa a rodada. A paridade continua estrita, sem trava alargada.
+  - **O Windows lint:** recebe `exit 0` no fim do passo de seleção.
+  - **A errata da D6 de e3p2:** o `ctest -N` sem executáveis escreve "Could not find executable".
+  - **Os detalhes:** `.trabalho/efic/cifix4/decisao-cto-cifix4.md`.
+
+- **Prova do caminho subconjunto (cifix4, 28/11/2026):** este commit, só de documento, é a prova do caminho de defeito da rodada 46191139511. Ele tem de sair em modo `subconjunto` no `mudancas`, com `lint`, `Windows - Lint` e `Paridade` verdes nesse modo. O commit de conserto `dedd503c` já saiu verde em completo.
+
+## 28/11/2026 - 20:36 | GL-RENAME, commit 1: registro da amostra E-R5P (R9-4, item 1)
+
+- **Amostra cega E-R5P, semente 20261122:** 50 de 694 ocorrências, lidas às cegas pelo CTO em 20/11/2026, sem abrir o gabarito. Veredito: 50 de 50 do projeto, 0 erros; critério pré-registrado: no máximo 1 discordância. Passa.
+- **Arquivos:** `.trabalho/gl-rename/amostras/amostra-e-r5p-20261122.tsv` e `.gabarito.tsv`; veredito `.trabalho/cto-w8/veredito-e-r5p-20261122.txt` (md5 `8c70eab1`, hora do arquivo 22:28).
+- **Limite declarado:** não há veredito linha a linha. Sem reamostragem (regra global de não reamostrar).
+- **De onde vem:** a R9-4, item 1, da decisão `D-WP1-0015` (`.trabalho/gl-rename/decisao-cto-r9.md`). A regra de assunto da R5P foi conferida por esta amostra.
+
+## 28/11/2026 - 20:49 | GL-RENAME, commit 2: D-WP1-0019, os pareceres selados ficam como estão
+
+- **D-WP1-0019 (líder, 28/11, por ordem dele):** os pareceres selados de auditoria de API ficam como estão, com `L-NN`, como registro histórico. Palavras dele, verbatim: *"Manter os 3 como estão"*. A regra vale para todo parecer selado: o coordenador confirmou que o sprite-shade é o mesmo caso.
+- **Lista:** são os arquivos que `tools/auditoria_manifesto.py` verifica, lidos de `tests/CMakeLists.txt` (o teste `auditoria_manifesto_test`): `docs/auditoria-api-shapes.md`, `docs/auditoria-api-texture.md`, `docs/auditoria-api-image-resolver.md` e `docs/auditoria-api-sprite-shade.md`. O corpo deles volta ao blob da base na troca.
+- **Rodada:** a rodada 46197723778 saiu verde no `7427fcf0`, inclusive a paridade e o Windows lint em subconjunto. Por isso as cinco linhas EFIC da `TODO.md` passam a `✅ Concluído` neste commit.
+- **D-WP1-0020 (líder, por AskUserQuestion, 28/11 21:5x): a troca de onda é mesclada na `main` sem marca de versão.** As palavras dele, verbatim: *"Juntar agora (Recomendado)"*.
+  - **As provas:** as rodadas completas 46204387399 e 46206276740 sobre o `3d39aad1`, com `ci_verde_completo` rc 0 nas duas e 29 de 29 trabalhos em cada uma.
+  - **A mescla:** o PR #18 entrou na `main` com merge commit `dbcd1773`, e o ramo remoto `onda-wpng1` foi apagado.
+  - **O que entrou:** o lote de eficácia, o congelamento dos pacotes do CI (Ubuntu, Arch, Fedora e CachyOS), o cifix4 e a GL-RENAME.
+- **D-WP1-0021 (líder, 28/11 22:00): o líder autoriza apagar a pasta de teste e ratifica os três ajustes da fatia CI-PIN-PKG-C.** As palavras dele, verbatim: *"Autorizo apagar, ratifico os 3 ajustes"*.
+  - **Os ajustes ratificados:**
+    1. o python é conferido pela soma sha512 que o próprio pacote declara;
+    2. o lock fica em `tools/ci/env/lock/`;
+    3. o lock leva cabeçalho SPDX, e a perna compara só as linhas de dados.
+  - **A pasta apagada:** `/var/tmp/glintfx-onda-cachyos`, que tinha 5 subpastas vazias, por `rmdir`.
+- **D-WP1-0022 (líder, por AskUserQuestion, 28/11 22:14): o brainstorm da W-PNG-1, perguntas 1 a 8.** Todas na recomendada do CTO, com estas respostas verbatim:
+  - **P1, memória (D-W8-1875):** *"Quem usa entrega (Recomendado)"*. Duas chamadas, tamanho e depois decodificação no espaço de quem chama, mais um atalho que reserva do lado do consumidor.
+  - **P2, entrelaçado (D-W8-1874):** *"Recusar agora, ler na W-PNG-2 (Recomendado)"*.
+  - **P3, formatos (D-W8-1886):** *"Sai RGBA 8 bits agora (Recomendado)"*. As 15 combinações entram; o resto das saídas fica para a W-PNG-2.
+  - **P4, cor e gama (D-W8-1880):** *"Não mudar a cor, só informar (Recomendado)"*.
+  - **P5a, blocos extras (D-W8-1883/1884):** *"Ignorar o quebrado, entregar sem abrir (Recomendado)"*.
+  - **P5b, APNG (D-W8-1885):** *"Mostrar a imagem parada e avisar (Recomendado)"*.
+  - **P6a, limites (D-W8-1877/1878):** *"Esses limites, com código próprio (Recomendado)"*. São 2^24 por lado e 2^28 no total, mais o código `limit_exceeded`.
+  - **P6b, integridade (D-W8-1879):** *"Ligada, com opção de desligar (Recomendado)"*.
+  - **A base:** o plano do CTO, `.trabalho/wpng1/plano-cto-wpng1.md`, §3.
+- **D-WP1-0023 (líder, por AskUserQuestion, 28/11 22:23): o brainstorm da W-PNG-1, perguntas 9 a 11, e uma ratificação.**
+  - **P7, o fuzzer (D-W8-1888):** *"Nesta onda, antes da versão (Recomendado)"*.
+    - O `IMG-FUZZ` entra entre o `IMG-PNG-LOAD` e o `IMG-PNG-DOCS-1`, com pré-requisito `IMG-PNG`.
+    - O `IMG-PNG-PNGSUITE` passa a depender do `IMG-PNG-OUTPUTS`.
+    - O `compiler-rt` está no lock do Fedora, vindo com o clang.
+  - **P10, as duas ondas (D-W8-1872):** *"Manter as duas ondas (Recomendado)"*.
+  - **P11, a revisão do DRAW2D-IMPL-SPLIT:** *"Revisão leve (Recomendado)"*. É conferência pontual pelo critério de pronto, sem mutação, e a linha da TODO de 20/11 é atualizada.
+  - **A D-WP1-0018 (cifix4):** *"Ratifico (Recomendado)"*.
+  - **Pendente:** a P12 espera a tabela depois do fechamento da troca.
+- **D-WP1-0024 (CTO, por ordem do líder, 28/11 22:33; para ratificação): os achados da revisão do lote, em `.trabalho/rev-lote/`.**
+  - **Vão a conserto, numa fatia só, depois do fechamento da troca e antes da primeira fatia de produto:**
+    - D1 e D2, no `ci_verde_completo`: os nomes de disparo vão escritos por extenso e a tupla é fixada. Um pulo de job de disparo reprova num run `workflow_dispatch`.
+    - D3, o portão de manifesto do Fedora: passa a rodar nos 5 jobs. O python3 3.15.2 já vem do lock e não é ferramenta nova; entra o slug `fedora-clang`.
+  - **Ficam ratificados:** E2, depois do conserto do D1/D2; E3, porque o diff contra o `fedora-repos` f45 oficial saiu vazio; E4.
+  - **Vão ao líder:** E7, a lacuna da D-W8-2093 que nunca entrou no diário versionado; as bibliotecas X11 nos locks, sob a GL-05; e a leitura de que este conserto é correção, e não item novo (GL-32).
+  - **Os detalhes:** `.trabalho/rev-lote/decisao-cto.md`.
+- **D-WP1-0025 (líder, por AskUserQuestion, 28/11 22:35): três ratificações da D-WP1-0024.**
+  - **E7, a lacuna da D-W8-2093:** *"Aceitar como lacuna declarada (Recomendado)"*. Ela cobre o `ca-certificates` do Ubuntu, o `python3` dos executores e o MSVC semanal, e entra no resumo da onda.
+  - **As bibliotecas X11 nos locks do ambiente de CI (Fedora e CachyOS), sob a GL-05:** *"Ratifico, é só o ambiente do CI (Recomendado)"*.
+  - **O conserto de D1, D2 e D3 como correção, numa parte só antes da primeira fatia do PNG:** *"Sim, é correção (Recomendado)"*.
+- **D-WP1-0026 (líder, 28/11 22:49): o modo autônomo está ligado.** A ordem verbatim: *"Ligue modo autonomo"*.
+  - **Validade:** até 29/11/2026 às 22:49, com os escopos push e clean.
+  - **A pausa:** continua valendo a de 29/11 às 10:00, pedida pela `gerencia`.
+- **D-WP1-0027 (main, 28/11 22:59): errata da D-WP1-0020 e duas notas do fechamento da troca.**
+  - **A errata:** onde a D-WP1-0020 diz "29 de 29 trabalhos em cada uma", leia-se 29 trabalhos, sendo 26 verdes e 3 pulados por desenho (`version-tag`, `fedora-lock` e `cachyos-repo-gerar`). É o que o `ci_verde_completo` imprime.
+  - **Primeira nota:** o congelamento de pacotes (CI-PIN-PKG-A, B e C) e a GL-RENAME nunca tiveram linha própria na tabela da `TODO.md`. Eles ficaram registrados só no diário (D-WP1-0008 a 0019), e nenhuma linha foi rerrotulada para eles.
+  - **Segunda nota:** o script que regenera a fixture ignorada `tests/container/_arch_ports_lib` sai com rc 1 no portão de link, porque pede `/fedora-lock`, que só existe no CI. O `preci --changed` não roda esse estágio. Fica como bullet na INBOX: `ARCH-PORTS-FIXTURE-REGEN`.
+- **D-WP1-0028 (líder, por AskUserQuestion, 28/11 23:05): P12, o fim da onda em partes.** A escolha, verbatim: *"Uma linha por parte (Recomendado)"*.
+  - **Os rótulos das partes:** os itens da parte PNG passam a `W-PNG-1-PNG` e o DRAW2D-IMPL-SPLIT passa a `W-PNG-1-SPLIT`.
+  - **O fechamento:** cada parte fecha com a sua linha `CI-VERDE-<rótulo>`, e a linha da última parte a fechar é o CI final da onda (a ordem de 09/09). A `CI-VERDE-WPNG1` sai da tabela, substituída pelas linhas das partes (GL-11 de 26/11).
+  - **O portão:** não muda.
+  - **O que fecha:** as 12 perguntas do brainstorm da W-PNG-1 (GL-34, passo 1).
+- **D-WP1-0029 (líder, por AskUserQuestion, 29/11 05:47): DEC-IMGMOD-1.** A IMG-MODULES registra só `src/compression` e `src/image`. O registro de `include/glintfx/image` em `_PURE_LAYER_DIR_SPECS` e do `image` em `_PROJECT_PURE_SUBLAYERS` passa para a IMG-PNG-CHUNKS, no mesmo commit do primeiro cabeçalho público. A escolha, verbatim: *"Mover o registro para depois (Recomendado)"*.
+  - **Por quê:** uma pasta registrada vazia reprova o piso, e tudo o que fica em `include/glintfx/` é instalado (`cmake/GlintfxInstall.cmake:151`). Registrar agora criaria um cabeçalho público antes da revisão de API (D-W8-1891).
+  - **O critério:** a exigência passa à IMG-PNG-CHUNKS, que fica mais exigente.
+  - **Os detalhes:** `.trabalho/wpng1/ordem-img-modules.md`, §0.
+- **D-WP1-0030 (CTO, modo autônomo, 29/11; para ratificação): DEC-IMGMOD-2.** As duas pastas novas recebem como semente um cabeçalho de constantes da norma: `src/compression/deflate_format.hpp` e `src/image/png_format.hpp`, sem função e sem comportamento. A fatia é N3 no portão e N1 leve nos cabeçalhos. O CRC e o Adler ficam nas fatias seguintes.
+- **D-WP1-0031 a D-WP1-0036 (CTO, modo autônomo, 29/11; para ratificação): D-API-1 a D-API-6 da ordem da IMG-PNG-API,** em `.trabalho/wpng1/ordem-img-png-api.md`, linhas 83 a 88.
+  - D-API-1: os formatos da W-PNG-2 entram por acréscimo no fim do enum.
+  - D-API-2: "no allocation on success".
+  - D-API-3: no máximo 4 parâmetros.
+  - D-API-4: o inflate fica fora do público.
+  - D-API-5: a ponte de textura aceita só `rgba8`.
+  - D-API-6: como o texto comprimido chega ao consumidor (DIV-01).
+- **D-WP1-0037 (líder, por AskUserQuestion, 29/11 07:10): as quatro DIV da API de PNG que são do líder, todas na opção recomendada.** As respostas, verbatim:
+  - **DIV-01, o texto embutido:** *"Contar, reservar e receber (Recomendado)"*.
+  - **DIV-03, o atalho:** *"Um dono simples da memória (Recomendado)"*.
+  - **DIV-04, os IDAT que sobram depois do fim:** *"Ignorar, se estiverem íntegros (Recomendado)"*.
+  - **DIV-05, o sRGB:** *"Só quando o arquivo declara sRGB (Recomendado)"*.
+  - **Onde estão as opções:** `.trabalho/wpng1/api-png/auditoria-api-png.md`, na §7.2.
+- **D-WP1-0038 (CTO, modo autônomo, 29/11 07:21; para ratificação): DIV-02, 06, 07 e 08 da API de PNG.**
+  - **DIV-02 (a):** as opções vão para `png_info.hpp`, o que reverte a §3 da ordem. O `png_decode.hpp` passa a sair em duas fatias.
+  - **DIV-06 (b):** os cinco blocos saem crus já nesta onda, como o plano de 20/11 mandava. Há duas tolerâncias que se desfazem depois: o mDCV sem cICP e o índice de bKGD além da paleta, ambos descartados. A primeira é da mesma classe da DIV-04 e merece o olho do líder na ratificação.
+  - **DIV-07:** as seis mudanças foram aceitas. A posição dos erros dos dados da imagem no primeiro IDAT emenda a D-W8-1877. A recusa do 284 com extra 31 depende da medição da IMG-INFLATE. O `png_decode_owned_test` usa o alocador no executável; no Windows compartilhado ele não alcança a DLL, o que fica como limite declarado.
+  - **DIV-08:** nem (a) nem (b).
+  - **Os detalhes:** `.trabalho/wpng1/api-png/decisao-cto-div.md`.
+- **D-WP1-0039 (main, modo autônomo, 29/11 08:08; para ratificação): retry do banco do pacman no preparo do Arch.**
+  - **Origem:** a rodada 46249128747 caiu no "Instalar toolchain" do Arch. O `archive.archlinux.org` respondeu "Operation too slow" ao baixar o `extra.db`, uma falha de rede no preparo.
+  - **O que se fez:** o implementador pôs um retry no `tools/ci/env/arch.sh` (`91c0d71a`), em vez de só reexecutar a rodada.
+  - **Por que vale:** é conserto de instabilidade da fonte datada que a D-WP1-0014 escolheu. O retry não traz ferramenta nova e não muda nenhuma versão.
+  - **A prova:** a rodada 46253948094 saiu VERDE.
+  - **O resultado:** com o `42b8bf0e`, a IMG-MODULES fica ✅.
+- **D-WP1-0040 (líder, por AskUserQuestion, 29/11 de manhã): a §12 da API de PNG e o fim da revisão.** As respostas, verbatim:
+  - **A família A no PNG:** *"Esperar o conserto geral (Recomendado)"*. O PNG segue a Decisão 15 de 18/09, e o cabeçalho avisa do defeito herdado.
+  - **A emenda da D-W8-1877 (DIV-07) e a tolerância do mDCV (DIV-06):** *"Ratifico as duas (Recomendado)"*.
+  - **O I-1 residual da R2:** *"Corrigir a frase e aceitar (Recomendado)"*. O redator apaga "and the process goes on" do `png_decode_owned.hpp` (auditoria-api-png.md:1154), o revisor confere só esse trecho, e o texto fica aceito, sem terceira rodada.
+  - **O sentido do `limit_exceeded` com o teto de `size_t` (DIV-11):** *"Ratifico (Recomendado)"*.
+- **D-WP1-0041 (líder, por AskUserQuestion, 29/11 16:07): ratificações das decisões autônomas pendentes.** As respostas, verbatim:
+  - **D-WP1-0024, as partes E2, E3 e E4 (as folgas das travas do CI):** *"Ratifico as três (Recomendado)"*.
+  - **D-WP1-0030, as sementes de constantes, e D-WP1-0039, o retry do pacman no Arch:** *"Ratifico as duas (Recomendado)"*.
+  - **D-WP1-0031 a 0036 (D-API-1 a D-API-6):** *"Ratifico as seis (Recomendado)"*.
+  - **D-WP1-0038, DIV-02 e DIV-08** (a DIV-06 e a DIV-07 já foram ratificadas na D-WP1-0040): *"Ratifico as duas (Recomendado)"*.
+  - **O que sobra:** nenhuma decisão autônoma da série D-WP1 está pendente de ratificação.
+- **D-WP1-0042 (líder, 29/11 16:12): o modo autônomo foi ligado de novo.** A ordem, verbatim, foi *"ligue modo autonomo"*. Vale até 30/11/2026 às 16:12, com os escopos push e clean.
+- **D-WP1-0043 (líder, 29/11 16:17): o líder autoriza, verbatim, *"autorizo push/merge/tag"*.**
+  - **O que cobre:**
+    - o push aos ramos da onda;
+    - a mescla de cada parte da W-PNG-1 na `main` quando ela fechar, com CI completo verde e a linha `CI-VERDE-<parte>` em ✅;
+    - a marca de versão da parte, com o número pela GL-26 (o B sobe na parte PNG; na parte SPLIT, a inferência é que suba o C).
+  - **O que segue valendo:** a GL-11 exige o OK do líder em cada versão ou o modo autônomo ligado e dentro do prazo. O modo está ligado até 30/11 às 16:12.
+- **D-WP1-0044 (CTO, modo autônomo, 29/11 16:45; para ratificação): a R3 da API de PNG. A ponte `gltfx_png_texture_view()` recusa lado zero como `invalid_argument`.**
+  - **Como recusa:** a ficha diz "width" e depois "height", antes de "output_format" e "pixels". É a mesma ordem de `create_texture()` (`src/draw2d/texture_request_check.cpp:34-42`).
+  - **De onde vem:** é o IMPORTANTE novo da conferência estreita da R3 (`revisao-r3-trechos.md`).
+  - **O caso de teste:** sai `height_0_empty_pixels_accepted_without_division` e entra `zero_side_refused_by_name_before_pixels`.
+  - **Por que recusar:** recusar agora pode virar aceite depois sem quebrar ninguém.
+- **D-WP1-0045 (CTO, modo autônomo, 29/11 17:19; para ratificação): a R3b da API de PNG, com a DIV-13 e a DIV-14 resolvidas pela opção (A).**
+  - **DIV-13:** a ponte `gltfx_png_texture_view()` também recusa `pixel_format` e `bytes_per_row` com as fichas do `check_image_view()`, porque o consumidor pode montar um `gltfx_png_decoded` à mão. A ordem das recusas fica "width", "height", "output_format", "pixel_format", "bytes_per_row" e "pixels".
+  - **DIV-14:** o "in this order" fica no texto, provado pelo caso novo `bridge_refusals_in_order`.
+  - **Fechamento:** o texto fecha sem rodada nova (GL-12).
+- **D-WP1-0046 (líder, 29/11 17:41): pausa ao fim dos dois agentes.** As palavras dele: *"quando acabar os dois agentes, pause"*. Os dois agentes são o redator da R3b e o agente que grava o texto da API de PNG no ramo. Ao fim deles, a sessão salva o estado e pausa, sem trabalho novo.

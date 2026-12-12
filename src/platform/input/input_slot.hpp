@@ -3,8 +3,8 @@
 
 #include <cstdint>
 
-#include "platform/input/input_event.hpp"
-#include "platform/input/physical_key.hpp"
+#include <glintfx/platform/input/input_event.hpp>
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/input_slot.hpp - atom 0b of INPUT-SEQUENCE-CORE: the identity of one key or one
 // button, known or not. The native code counts only when the key is unknown or the button is none.

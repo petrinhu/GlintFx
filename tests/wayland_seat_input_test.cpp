@@ -122,7 +122,11 @@ GLINTFX_TEST(the_first_enter_after_open_cursor_sets_a_cursor) {
     pointer.set_capability(seat_capability::pointer, true);
     input.capabilities_changed(pointer);
     input.open_cursor(display, compositor);
-    wl_display_roundtrip(display.native_display()); // the surface of the arrow exists now
+    // The window's own surface: a real enter always names one. The arrow is made at the first
+    // show that needs it, so the window's surface is the one the enter carries.
+    wl_surface *window_surface = wl_compositor_create_surface(compositor);
+    GLINTFX_CHECK(window_surface != nullptr);
+    wl_display_roundtrip(display.native_display());
     session.send_pointer_enter(77);
     wl_display_roundtrip(display.native_display());
     // The set_cursor request is written during the roundtrip above, after its flush: a third
@@ -134,4 +138,49 @@ GLINTFX_TEST(the_first_enter_after_open_cursor_sets_a_cursor) {
     GLINTFX_CHECK(seen.set_cursor_serials.size() == 1);
     GLINTFX_CHECK(seen.set_cursor_serials.size() == 1 && seen.set_cursor_serials[0] == 77);
     input.close();
+    wl_surface_destroy(window_surface);
+}
+
+// Attach seam of atom 5 (INPUT-EVENTS, the c4 draft): the table answers false or true
+// depending on the memory it is granted. Its helpers stay in their own namespace.
+namespace attach_seam {
+
+using glintfx::platform::input_fact_sink;
+using glintfx::platform::seat_input;
+
+namespace {
+
+void drop_fact(void *, std::uint32_t, const glintfx::input_fact &) noexcept {}
+void drop_rate(void *, std::uint32_t, glintfx::gltfx_duration) noexcept {}
+
+bool refuse_every_growth(void *, std::size_t) noexcept { return false; }
+
+bool grant_every_growth(void *, std::size_t) noexcept { return true; }
+
+input_fact_sink dropping_sink() noexcept {
+    return input_fact_sink{.context = nullptr, .deliver = &drop_fact, .repeat_changed = &drop_rate};
+}
+
+} // namespace
+
+} // namespace attach_seam
+using attach_seam::dropping_sink;
+using attach_seam::grant_every_growth;
+using attach_seam::refuse_every_growth;
+
+GLINTFX_TEST(attach_answers_false_without_memory) {
+    seat_input seats(dropping_sink(), &refuse_every_growth, nullptr);
+    int marker = 0;
+    auto *surface = reinterpret_cast<wl_surface *>(&marker);
+
+    GLINTFX_CHECK(!seats.add_window(surface, 1));
+}
+
+GLINTFX_TEST(attach_answers_true_when_memory_is_granted) {
+    seat_input seats(dropping_sink(), &grant_every_growth, nullptr);
+    int marker = 0;
+    auto *surface = reinterpret_cast<wl_surface *>(&marker);
+
+    GLINTFX_CHECK(seats.add_window(surface, 1));
+    seats.remove_window(surface);
 }

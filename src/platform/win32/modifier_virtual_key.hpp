@@ -3,8 +3,8 @@
 
 #include <cstdint>
 
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/key_state_reader.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/win32/modifier_virtual_key.hpp - WIN-INPUT commit 2, atom 3. Each
 // modifier is read from its OWN side (VK_LSHIFT, VK_RSHIFT, ...): the generic

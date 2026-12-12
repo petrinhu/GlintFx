@@ -43,6 +43,9 @@ if(UNIX)
     )
     list(REMOVE_ITEM GLINTFX_CONTAINER_SMOKE_SOURCES
         "${CMAKE_CURRENT_SOURCE_DIR}/alloc_counter_classify.cpp"
+        # INPUT-EVENTS (c7): a driver, not a smoke. The Containerfile compiles it into
+        # input_parity_test, and it includes the test harness this target does not have.
+        "${CMAKE_CURRENT_SOURCE_DIR}/input_driver_wayland.cpp"
     )
 
     # WL-ACK-SMOKE-BLUNT A0/A3 (docs/plano-w7c-adendo-revalidacao.md
@@ -130,4 +133,23 @@ if(UNIX)
     # tests/container/Containerfile's own `g++ -std=c++23 ... -Wall
     # -Wextra -Werror` invocations.
     glintfx_apply_compile_options(glintfx_container_smokes)
+
+    # INPUT-EVENTS: the two drivers the smokes glob does not take (the wayland driver is compiled by the
+    # Containerfile into input_parity_test, and input_walk_test is the parity walk). This OBJECT library
+    # only puts them in compile_commands.json for lint and the bank gate; it compiles, never links or runs.
+    add_library(glintfx_container_drivers OBJECT
+        "${CMAKE_CURRENT_SOURCE_DIR}/input_driver_wayland.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/parity/input_walk_test.cpp"
+    )
+    target_include_directories(glintfx_container_drivers PRIVATE
+        "${PROJECT_SOURCE_DIR}/include"
+        "${PROJECT_SOURCE_DIR}/src"
+        "${PROJECT_SOURCE_DIR}/tests"
+        "${PROJECT_SOURCE_DIR}/examples"
+        "${GLINTFX_GENERATED_INCLUDE_DIR}"
+    )
+    glintfx_add_wayland_xdg_shell_binding(glintfx_container_drivers)
+    glintfx_add_wayland_protocol(glintfx_container_drivers fake-input
+        "${CMAKE_CURRENT_SOURCE_DIR}/protocols/fake-input-min.xml")
+    glintfx_apply_compile_options(glintfx_container_drivers)
 endif()

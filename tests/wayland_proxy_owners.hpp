@@ -26,8 +26,13 @@ struct pointer_destroyer {
     void operator()(wl_pointer *pointer) const noexcept { wl_pointer_destroy(pointer); }
 };
 
+struct buffer_destroyer {
+    void operator()(wl_buffer *buffer) const noexcept { wl_buffer_destroy(buffer); }
+};
+
 using seat_owner = std::unique_ptr<wl_seat, seat_destroyer>;
 using compositor_owner = std::unique_ptr<wl_compositor, compositor_destroyer>;
 using pointer_owner = std::unique_ptr<wl_pointer, pointer_destroyer>;
+using buffer_owner = std::unique_ptr<wl_buffer, buffer_destroyer>;
 
 } // namespace glintfx_test

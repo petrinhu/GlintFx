@@ -252,6 +252,13 @@ class gltfx_gl_context {
     // the underlying driver does, undocumented until a later fatia
     // names it.
     //
+    // With more than one window open, call make_current() on a window's
+    // context before drawing into it and presenting it. One system switches
+    // the current context by itself when a window opens, and another does
+    // not. Without the call, drawing goes to the window whose context became
+    // current last, and which window that is differs from one system to
+    // another.
+    //
     // Once the connection this context uses has failed (reachable only on
     // the Wayland backend: Win32 has no such connection, so this has no
     // Windows counterpart), this call returns `platform_failure` and keeps

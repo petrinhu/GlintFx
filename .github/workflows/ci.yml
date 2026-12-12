@@ -1683,6 +1683,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
+      - name: Publicar a captura do exemplo walk no Windows (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-walk-${{ matrix.slug }}-${{ matrix.modo }}
+          path: ${{ matrix.builddir }}/tests/walk_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
       # DEPZERO-PARITY-WIN / PORT-PRIVACY-WIN / EXPORTS-PARITY-WIN:
       # tools/ci/check-dep-zero-win.ps1, check-port-privacy-win.ps1 e
       # check-exports-win.ps1 (dumpbin.exe contra glintfx.dll) eram
@@ -2945,6 +2955,21 @@ jobs:
           printf 'sprite_shadows\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
+      # W9 (input events): o exemplo walk, irmao dos passos de cima (mesmo driver, mesma imagem, mesmo
+      # capture_out, subdiretorio walk/), julgado pelas sondas de tests/fixtures/walk_probes.txt (a
+      # contagem e a da tabela do driver). Roda mesmo com os outros exemplos vermelhos: cada exemplo tem o seu veredito.
+      - name: W9 - exemplo walk capturado no protocolo dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "walk" >> parity_inventory.txt
+          codigo=0
+          inicio=$(date +%s)
+          tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} walk glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo=$?
+          echo "walk: duracao_do_passo=$(( $(date +%s) - inicio )) s (orcamento 60, D-W8-81)"
+          printf 'walk\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
       # QA-SCREEN-CAPTURE P3 (S3 da revisao): as imagens da captura (PNG, raw, meta, log do rele) saem como artefato,
       # para que uma falha deixe o quadro para olhar. Roda mesmo com o passo anterior vermelho.
       - name: Publicar a captura no protocolo (${{ matrix.perna }})
@@ -2975,6 +3000,17 @@ jobs:
         with:
           name: capture-out-sprite_shadows-${{ matrix.perna }}
           path: capture_out/sprite_shadows
+          if-no-files-found: warn
+          retention-days: 7
+
+      # W9 (input events): as duas capturas do exemplo walk tambem num artefato com o nome do exemplo,
+      # como as do textures acima.
+      - name: Publicar a captura do exemplo walk no protocolo (${{ matrix.perna }})
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-walk-${{ matrix.perna }}
+          path: capture_out/walk
           if-no-files-found: warn
           retention-days: 7
 
@@ -3234,6 +3270,18 @@ jobs:
           codigo=0
           tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} alloc_cycle_growth_smoke || codigo=$?
           printf 'alloc_cycle_growth_smoke\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      # INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1): input_parity_test, o binario unico da paridade de entrada,
+      # no mesmo container e depois do compositor vivo, como as fixtures acima.
+      - name: INPUT-EVENTS - paridade de entrada dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "input_parity_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} input_parity_test || codigo=$?
+          printf 'input_parity_test\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
       # WL-DISPLAY fatia C, TDD case C: fatal_error_smoke.cpp mata o
@@ -4966,6 +5014,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
+      - name: Publicar a captura do exemplo walk no Windows (sanitizer)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-walk-windows-sanitizer
+          path: build-shared/tests/walk_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
   windows-sanitizer-poligono:
     name: Windows - Sanitizer (ASan), poligonos
     runs-on: windows-2025-vs2026
@@ -5585,6 +5643,16 @@ jobs:
         with:
           name: capture-out-sprite_shadows-windows-debug
           path: build-debug/tests/sprite_shadows_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
+      - name: Publicar a captura do exemplo walk no Windows (debug)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-walk-windows-debug
+          path: build-debug/tests/walk_capture_out
           if-no-files-found: warn
           retention-days: 7
 

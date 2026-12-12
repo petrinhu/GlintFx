@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -10,6 +11,7 @@
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/platform/gl/context.hpp>
+#include <glintfx/platform/input/input_event.hpp>
 
 #include "platform/window/window_state.hpp"
 
@@ -67,7 +69,9 @@ enum class loop_event : std::uint8_t {
     clock,
     on_frame,
     on_render,
-    destroy
+    destroy,
+    close,
+    on_event
 };
 
 struct loop_call_record {
@@ -134,6 +138,42 @@ class loop_call_log {
 
   private:
     std::vector<loop_call_record> m_records;
+};
+
+// loop_input_port double: the events of the step are whatever the test put in (set_events), and
+// close_step() only logs itself, so a case can prove WHEN the step closed against the pumps,
+// waits and clock reads around it. clear_events() is for the case where on_event itself empties
+// the list: the engine must read nothing past its end.
+class fake_loop_input {
+  public:
+    explicit fake_loop_input(loop_call_log &log) noexcept : m_log(log) {}
+
+    void set_events(std::vector<glintfx::gltfx_input_event> events) {
+        m_events = std::move(events);
+    }
+
+    void clear_events() noexcept { m_events.clear(); }
+
+    void close_step(glintfx::gltfx_time_point now) noexcept {
+        m_log.push(loop_event::close);
+        ++m_closes;
+        m_closed_at = now;
+    }
+
+    // The instant the last close received: the reading the step itself took from the clock.
+    [[nodiscard]] glintfx::gltfx_time_point closed_at() const noexcept { return m_closed_at; }
+
+    [[nodiscard]] std::span<const glintfx::gltfx_input_event> events() const noexcept {
+        return m_events;
+    }
+
+    [[nodiscard]] int closes() const noexcept { return m_closes; }
+
+  private:
+    loop_call_log &m_log;
+    std::vector<glintfx::gltfx_input_event> m_events;
+    int m_closes = 0;
+    glintfx::gltfx_time_point m_closed_at{};
 };
 
 // loop_clock_port double: a STEP COUNTER, deliberately never the wall

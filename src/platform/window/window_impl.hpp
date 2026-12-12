@@ -4,12 +4,21 @@
 #include <optional>
 #include <vector>
 
+#include "platform/input/input_impl.hpp"
+#include "platform/input/input_step_roster.hpp"
+#include "platform/window/display_impl.hpp"
 #include <glintfx/platform/gl/gfx_option.hpp>
+#include <glintfx/platform/input/input.hpp>
+#include <glintfx/platform/input/input_event.hpp>
+
+#include "platform/window/window_input_link.hpp"
 
 #if defined(_WIN32)
 #include "platform/win32/selected_window_adapter.hpp"
+#include "platform/win32/window_input_attachment.hpp"
 #else
 #include "platform/wayland/selected_window_adapter.hpp"
+#include "platform/wayland/window_input_attachment.hpp"
 #endif
 
 // window_impl.hpp - WL-WINDOW-HANDLE + GL-CONTEXT (docs/plano-w6a-
@@ -49,9 +58,27 @@
 // idiom display_internal_access already established for display_impl.
 namespace glintfx {
 
+// One window, pinned on the heap. Members are destroyed in reverse order, and the order below is
+// the one the input needs: input_link is LAST, so it detaches while the adapter above is still
+// alive (window_input_link.hpp). The display pointer names the display this window was opened
+// from, which must outlive it (window.hpp, "THE DISPLAY MUST OUTLIVE IT"); it lives on the heap,
+// so moving the gltfx_display never changes its address.
+// Proved by: window_input_link_test (the detach sees the surface alive), and by the commit 7 case
+// that closes a window with focus and a key held under the sanitizer build
+// (c5/commit7-casos.md).
 struct window_impl {
+    explicit window_impl(display_impl *owner) noexcept;
+    window_impl(const window_impl &) = delete;
+    window_impl &operator=(const window_impl &) = delete;
+
     platform::selected_window_adapter adapter;
+    display_impl *display = nullptr;
+    platform::selected_window_input input_state;
+    input_step_member member{};
+    input_impl input_view{};
+    gltfx_input input;
     std::optional<std::vector<gltfx_gfx_option_entry>> fixed_open_only_gfx_options;
+    window_input_link input_link;
 };
 
 } // namespace glintfx

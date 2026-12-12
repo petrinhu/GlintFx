@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include <glintfx/core/err.hpp>
@@ -73,17 +74,15 @@
 // caller, and this function reads neither differently (§3.2's own
 // "de modo que o motor nunca sabe em que forma está").
 //
-// ORDER INSIDE loop_step() (D-W6b-44 steps 1/3/4/5/6 - step 2, the
-// close_requested() read above, is GONE as of S3, so this list keeps
-// the surviving steps' own original numbers rather than renumbering
-// and silently hiding that a step was removed): (1) pump the system's
+// ORDER INSIDE loop_step() (the numbers keep the original D-W6b-44
+// steps; step 2 was removed by S3, see below): (1) pump the system's
 // own events; (3) if the LAST present() skipped a hidden window, wait
-// a fixed budget, pump again - unconditionally, whether or not a close
-// is pending; (4) if a frame-rate cap is set, wait for it (hybrid
-// budget: wait_events() in coarse chunks, then a bounded spin for the
-// last <= 1 ms) - same, unconditionally; (5) read the clock; (6) build
-// the tick via the pure atom (frame_tick_state.hpp). ORDER INSIDE
-// loop_run() (D-W6b-54): loop_step() -> (on_event, reserved) ->
+// a fixed budget, pump again; (4) if a frame-rate cap is set, wait for
+// it (wait_events() in coarse chunks, then a bounded spin for the last
+// <= 1 ms); (5) read the clock, close the step's input once, and build
+// the tick via the pure atom (frame_tick_state.hpp). A step that
+// returns an error before (5) closes no input. ORDER INSIDE loop_run():
+// loop_step() -> on_event once per event of the step, in order ->
 // on_frame -> if should_render: on_render -> loop_present() -> only
 // THEN check close_requested().
 //
@@ -220,8 +219,8 @@ template <loop_display_port D, loop_clock_port K>
 // One tick over `ports` - see this file's own top comment for the
 // exact, numbered order. Never calls on_frame/on_render/loop_present()
 // itself - that is loop_run()'s own job, below.
-template <class D, class W, class C, class K>
-[[nodiscard]] gltfx_rslt<gltfx_frame_tick> loop_step(loop_ports<D, W, C, K> ports,
+template <class D, class W, class C, class K, class I>
+[[nodiscard]] gltfx_rslt<gltfx_frame_tick> loop_step(loop_ports<D, W, C, K, I> ports,
                                                      loop_book &book) noexcept {
     // Step 1 (D-W6b-44): pump is always the FIRST thing a tick does
     // (P3) - the state read below already includes whatever the system
@@ -229,17 +228,6 @@ template <class D, class W, class C, class K>
     if (const gltfx_rslt<void> pumped = ports.display.pump_events(); pumped.has_error()) {
         return gltfx_rslt<gltfx_frame_tick>::err(pumped.err());
     }
-
-    // Step 2 used to be a close_requested() read here that gated steps
-    // 3/4 below - REMOVED by LOOP-CLOSE-LATCH-SPIN (S3, this file's own
-    // top comment has the full "why": close_requested() is a one-way
-    // latch (window_state.hpp), so gating on it here made both waits
-    // stop running FOREVER after the first close request, even for a
-    // consumer that vetoes the close and keeps stepping - loop_run()'s
-    // own close check (below, after this tick's on_frame/on_render/
-    // loop_present() already ran) is already what ends the loop on the
-    // non-veto path, so this read never bought more than one skipped
-    // wait, once, on the way out.
 
     // Step 3 (D-W6b-44): last present() skipped a hidden window - wait
     // with a fixed budget, pump again, before this tick's own probe
@@ -265,11 +253,12 @@ template <class D, class W, class C, class K>
         }
     }
 
-    // Steps 5/6: read the clock, build the tick through the pure atom
-    // (P2/P4/P5) - present_would_skip() is the "would the NEXT
-    // loop_present() skip" sonda D-W6b-46 gives this loop, never a real
-    // presentation of its own.
+    // Steps 5/6: read the clock, close the step's input with that same
+    // reading, then build the tick through the pure atom (P2/P4/P5) -
+    // present_would_skip() is the "would the NEXT loop_present() skip"
+    // sonda D-W6b-46 gives this loop, never a real presentation of its own.
     const gltfx_time_point now = ports.clock.now();
+    ports.input.close_step(now);
     const bool probe_says_visible = !ports.context.present_would_skip();
     const gltfx_frame_tick tick = compute_frame_tick(book.previous_now, now, book.frame_index,
                                                      book.last_present, probe_says_visible);
@@ -283,8 +272,8 @@ template <class D, class W, class C, class K>
 // Presents through `ports` - the ONLY way to present INSIDE this loop's
 // own contract (P1): the result feeds the NEXT loop_step()'s own
 // gltfx_frame_tick::last_present and should_render (P4).
-template <class D, class W, class C, class K>
-[[nodiscard]] gltfx_rslt<gltfx_present_outcome> loop_present(loop_ports<D, W, C, K> ports,
+template <class D, class W, class C, class K, class I>
+[[nodiscard]] gltfx_rslt<gltfx_present_outcome> loop_present(loop_ports<D, W, C, K, I> ports,
                                                              loop_book &book) noexcept {
     gltfx_rslt<gltfx_present_outcome> presented = ports.context.swap_buffers();
     if (presented.has_value()) {
@@ -296,6 +285,22 @@ template <class D, class W, class C, class K>
     return presented;
 }
 
+// Delivers the events of one step to on_event, one by one, in order. The
+// list is read by index and its size is asked again on every turn, so an
+// on_event that empties or reallocates it ends the loop at the new end
+// instead of reading memory that is gone. Each event goes as a COPY: the
+// list's memory belongs to the library and may move between two calls.
+template <loop_input_port I>
+void deliver_events(I &input, const gltfx_loop_callbacks &callbacks) noexcept {
+    if (callbacks.on_event == nullptr) {
+        return;
+    }
+    for (std::size_t index = 0; index < input.events().size(); ++index) {
+        const gltfx_input_event event = input.events()[index];
+        callbacks.on_event(callbacks.context, event);
+    }
+}
+
 // Sugar over loop_step()/on_frame/on_render/loop_present() - see this
 // file's own top comment for the exact order and P9's own refusal
 // rules (validate_loop_callbacks(), loop_callbacks_validation.hpp).
@@ -305,8 +310,8 @@ template <class D, class W, class C, class K>
 // parameter - accepted, never touched in this function's own body
 // ([[maybe_unused]] below is honest about that, not a placeholder for
 // work not yet written).
-template <class D, class W, class C, class K>
-[[nodiscard]] gltfx_rslt<void> loop_run(loop_ports<D, W, C, K> ports, loop_book &book,
+template <class D, class W, class C, class K, class I>
+[[nodiscard]] gltfx_rslt<void> loop_run(loop_ports<D, W, C, K, I> ports, loop_book &book,
                                         gltfx_loop_callbacks callbacks,
                                         [[maybe_unused]] owned_loop_context &owned) noexcept {
     // D-LF-6d: re-entrance is refused BY NAME, before validate_loop_
@@ -341,9 +346,8 @@ template <class D, class W, class C, class K>
         }
         const gltfx_frame_tick &tick = ticked.value();
 
-        // (on_event delivery is RESERVED here, D-W6b-24/P3 - lands with
-        // INPUT-EVENTS, W7; validate_loop_callbacks() above already
-        // refused a caller that filled it in.)
+        // P3: every event of this step reaches on_event, in order, before on_frame.
+        deliver_events(ports.input, callbacks);
 
         if (!callbacks.on_frame(callbacks.context, tick)) {
             return gltfx_rslt<void>::ok();

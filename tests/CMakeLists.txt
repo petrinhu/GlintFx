@@ -1324,12 +1324,78 @@ target_sources(seat_capabilities_test PRIVATE
 # INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 3 and E4): one contiguous block for the input
 # atoms, right after seat_capabilities_test and outside any system conditional.
 glintfx_add_test(physical_key_test)
+glintfx_add_test(physical_key_name_test)
+target_include_directories(physical_key_name_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+glintfx_add_test(input_event_layout_test)
+glintfx_add_test(input_step_roster_test)
+target_include_directories(input_step_roster_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# The roster is not exported from the shared library (it is internal to the window system), so
+# the test compiles its own source, as the Wayland pure tests do.
+target_sources(input_step_roster_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp")
+glintfx_add_test(input_open_loop_test)
+target_include_directories(input_open_loop_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_include_directories(physical_key_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 glintfx_add_test(evdev_key_usage_test)
 target_include_directories(evdev_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(evdev_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
 )
+
+# INPUT-EVENTS commit 5 (c5): the public facade of the input and the window link. The facade test
+# reaches the internal input_impl.hpp, so it compiles the facade source in; the link test does the
+# same for window_input_link. The outside-link test and the header hygiene test use only the
+# installed library. window_input_facade_test opens a real window and is NOT registered here (it
+# needs a compositor: it belongs to tests/container).
+glintfx_add_test(input_facade_test)
+target_include_directories(input_facade_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_facade_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+)
+target_compile_definitions(input_facade_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# INPUT-EVENTS commit 8 (c8): the walker's update test. It reaches the internal input layer, so it
+# compiles the same input sources as input_facade_test. The walk itself is an example (examples/walk).
+glintfx_add_test(walker_update_test)
+target_include_directories(walker_update_test PRIVATE "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/examples")
+target_sources(walker_update_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+)
+target_compile_definitions(walker_update_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+glintfx_add_test(window_input_link_test)
+target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(window_input_link_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+)
+
+glintfx_add_test(input_api_links_from_outside_test)
 glintfx_add_test(scan_code_key_usage_test)
 target_include_directories(scan_code_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(scan_code_key_usage_test PRIVATE
@@ -3243,6 +3309,165 @@ if(UNIX)
     target_sources(wayland_drawn_arrow_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp")
 
+    # INPUT-EVENTS atom 5 (display backend).
+    glintfx_add_test(wayland_display_backend_test)
+    target_include_directories(wayland_display_backend_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    glintfx_select_cursor_shape(wayland_display_backend_test)
+    target_sources(wayland_display_backend_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_backend.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_requirements.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_configure_sequence.cpp"
+    )
+    glintfx_add_wayland_xdg_shell_binding(wayland_display_backend_test)
+    target_compile_definitions(wayland_display_backend_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # INPUT-EVENTS atom 6 (fact delivery).
+    glintfx_add_test(wayland_window_fact_delivery_test)
+    target_include_directories(wayland_window_fact_delivery_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    target_sources(wayland_window_fact_delivery_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+    )
+    target_compile_definitions(wayland_window_fact_delivery_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # INPUT-EVENTS atom 7, Wayland half.
+    glintfx_add_test(wayland_window_input_attachment_test)
+    target_include_directories(wayland_window_input_attachment_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    glintfx_select_cursor_shape(wayland_window_input_attachment_test)
+    target_sources(wayland_window_input_attachment_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_backend.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_requirements.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_configure_sequence.cpp"
+    )
+    glintfx_add_wayland_xdg_shell_binding(wayland_window_input_attachment_test)
+    target_compile_definitions(wayland_window_input_attachment_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
     # WL-POINTER atom 11 (ordem-wl-entrada.md section 2.2): the cursor-shape choice, proven
     # against the protocol fake. The same source list as the seat test, plus the fixture.
     glintfx_add_test(wayland_cursor_shape_test)
@@ -3791,6 +4016,43 @@ if(WIN32)
     target_link_libraries(window_input_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(window_input_window_test PROPERTIES RUN_SERIAL TRUE)
 
+    # INPUT-EVENTS atom 7 (Windows half): the keyboard sources, the system's button count and the
+    # link of a real window to its input. Same source set as window_input_window_test, plus the
+    # two new files of this atom. Runs only on the Windows CI (a real window, RUN_SERIAL).
+    glintfx_add_test(win32_window_input_attachment_test)
+    target_include_directories(win32_window_input_attachment_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_window_input_attachment_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_window_input_attachment_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_window_input_attachment_test PROPERTIES RUN_SERIAL TRUE)
+
     # WIN-INPUT commit 6: the SendInput keyboard test. Rule 5 of the order (RUN_SERIAL): focus,
     # keyboard and mouse are one thing on the runner. Only the Windows CI runs it.
     glintfx_add_test(win32_keyboard_sendinput_test)
@@ -4115,6 +4377,26 @@ if(WIN32)
     target_link_libraries(win32_wait_events_test PRIVATE user32)
 endif()
 
+# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test is ONE binary, the shared
+# input parity. Its sources (keyboard, windows, events, mouse, walk) and the SendInput driver are linked together;
+# GLINTFX_TEST supplies main() through glintfx_test_harness. Windows side only: the Linux side is the container
+# fixture in tests/container/Containerfile, never a second ctest registration here.
+if(WIN32)
+    add_executable(input_parity_test
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_keyboard_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_windows_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_events_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_mouse_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_walk_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(input_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/examples")
+    target_link_libraries(input_parity_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(input_parity_test)
+    glintfx_copy_runtime_dlls_after_build(input_parity_test)
+    add_test(NAME input_parity_test COMMAND input_parity_test)
+    set_tests_properties(input_parity_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
 # WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatia 11, absorved into
 # one fatia by the CTO's own decision): window_parity_test.cpp
 # (tests/parity/) is the ONE file, only-public-API, no-#if proof this
@@ -4357,6 +4639,36 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/loop/store_loop_callbacks.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/loop/loop_impl.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/loop/loop_facade.cpp"
+        # INPUT-EVENTS: loop_facade.cpp reaches the input roster and the window-input link, so the CI link
+        # (run of 893f4376) left 13 LNK2019 on input_step_roster, input_internal_access, window_input_link and
+        # window_input. These four units are the ones that define them.
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        # INPUT-EVENTS: the closure the linker asked for on loop_hidden_test once the roster and the window-input
+        # link were in (resolved by the linker, unit by unit, until rc 0 on Release).
+        "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         # core/time.cpp is gltfx_now()'s own definition - this fixture
         # reads the monotonic clock directly to measure the hidden
         # stretch, and loop_facade.cpp links it anyway.
@@ -4410,6 +4722,41 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
+        # Units the two facades above call since the input entry (INPUT-EVENTS): time, the input layer
+        # that input_facade.cpp needs, and the win32 window input. Without them, the link fails with 12
+        # unresolved externals (LNK1120, the Windows Debug run of the #75 wave).
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/device_change_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/seat_adapter.cpp"
     )
     target_include_directories(win32_facade_pin_test PRIVATE
         "${PROJECT_SOURCE_DIR}/include"
@@ -6233,7 +6580,7 @@ set_tests_properties(check_examples_consume_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME run_example_capture_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 45 controles OK"
+        "-DEXPECT_LINE=selftest: 46 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py" --selftest
@@ -8906,7 +9253,7 @@ if(UNIX)
     add_test(
         NAME run_example_capture_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 30 controles OK"
+            "-DEXPECT_LINE=selftest: 32 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/run_example_capture.sh" --selftest
     )
@@ -8954,6 +9301,22 @@ if(WIN32 AND TARGET shapes)
         WORKING_DIRECTORY "$<TARGET_FILE_DIR:shapes>"
     )
     set_tests_properties(shapes PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# The Windows side of the example walk, registered exactly as first_window and shapes above (the same driver, the same
+# reasons for every line), judged with its static probes (tests/fixtures/walk_probes.txt; the count is the driver's
+# table). The SAME name as the Linux capture in the container inventory. It sits here, after GLINTFX_PYTHON3_EXECUTABLE
+# is set by the find_program above, so COMMAND is never empty (the earlier copy at the top of this file ran before it).
+if(WIN32 AND TARGET walk)
+    add_test(
+        NAME walk
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" walk "$<TARGET_FILE:walk>"
+            "${CMAKE_CURRENT_BINARY_DIR}/walk_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:walk>"
+    )
+    set_tests_properties(walk PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
 # R2D-TEXTURE T7: the Windows side of the example textures, registered exactly as shapes above (the same driver, the

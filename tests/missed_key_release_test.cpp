@@ -14,11 +14,11 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/input/input_slot.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/input/physical_key_modifiers.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/missed_key_release.hpp"
 #include "platform/win32/modifier_virtual_key.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // missed_key_release_test.cpp - WIN-INPUT atom 6 (P, pure). Finds the release the system did
 // not announce. Silent keys (Shift, Win, the inherited modifiers) are checked at every step;

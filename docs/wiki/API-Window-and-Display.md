@@ -6,7 +6,8 @@ the same way on Linux and Windows today (see [`docs/window-portability-matrix.md
 for the exact, row-by-row proof). A window on its own has nothing drawn
 inside it - see [API Reference: Graphics Context](API-Graphics-Context),
 [API Reference: Main Loop](API-Main-Loop) and [API Reference: Draw 2D](API-Draw-2D)
-for the pieces that build on top of a window to actually draw.
+for the pieces that build on top of a window to actually draw, and
+[API Reference: Input](API-Input) for its keyboard and its mouse.
 
 Before reading this page, read [API Reference: Core](API-Core)'s "Error
 handling" section - every fallible function below returns a
@@ -23,7 +24,7 @@ open a window.
 |---|---|
 | `gltfx_display::open()` | Connects to the display server. Returns a working `gltfx_display` on success, or a `gltfx_err` on failure - never a half-open connection. |
 | `display.is_open()` | Whether the connection is currently open. |
-| `display.pump_events()` | Lets the display server tell your program about anything that happened (a window being resized, the user requesting to close it, and so on). Call this once per frame - it never blocks waiting for something to happen. |
+| `display.pump_events()` | Lets the display server tell your program about anything that happened (a window being resized, a key being pressed, the user requesting to close the window, and so on). Call this once per frame - it never blocks waiting for something to happen. Each call that succeeds also renews `window.input()` of every window that has no open loop. On Windows, it may not return while the user moves or resizes a window, or has the menu of one open. During a long load, go on calling it: [API Reference: Input](API-Input)'s "While you load" section says why, and what to do when the call fails. |
 | *(destructor)* | Closing happens automatically when a `gltfx_display` goes out of scope - there is no separate `close()` to remember to call. |
 
 **A `gltfx_display` must outlive every `gltfx_window` opened from it** -
@@ -40,9 +41,10 @@ a real, visible window, opened against an already-open display.
 | `window.is_open()` | Whether the window is currently open. |
 | `window.logical_size()` | The window's size in the window system's own units - a `gltfx_window_size{width, height}`. |
 | `window.pixel_size()` | The window's size in actual framebuffer pixels - the number your renderer needs. **This differs from `logical_size()` on a HiDPI display** - always read this one when deciding how many pixels to draw into, never the logical size. |
-| `window.state(bit)` | Whether one of `gltfx_window_state_bit::{active, maximized, fullscreen, suspended}` is currently true. |
+| `window.state(bit)` | Whether one of `gltfx_window_state_bit::{active, maximized, fullscreen, suspended}` is currently true. On Windows, `fullscreen` always reads `false` today. |
 | `window.close_requested()` | `true` once the user has asked to close the window (clicked the close button, for instance). This never resets back to `false` - check it once per frame and end your loop when it turns true. |
 | `window.set_title(title)` | Changes the window's title after it is already open. An empty title is valid, and clears it. |
+| `window.input()` | The keyboard and the mouse of this window, as a `const gltfx_input &`. [API Reference: Input](API-Input) explains it; include [`input.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/platform/input/input.hpp) to use it. The reference stays good when you move the `gltfx_window`. It ends when the window is destroyed, or when you assign another window to the same variable. Do not call it on a window you moved from. |
 
 `gltfx_window_desc` - what you fill in before calling `open()`:
 
@@ -97,8 +99,8 @@ int main() {
 Nothing in this window is drawn on by the code on this page alone - that
 needs a graphics context and, to keep drawing every frame, a main loop
 (both exist and are documented, see "See also" below). There is still no
-keyboard, mouse or gamepad input delivery anywhere in glintfx. Do not
-write code that assumes input delivery exists.
+gamepad input anywhere in glintfx, and no typed text: the keyboard arrives
+as keys, never as characters.
 
 ## See also
 
@@ -110,6 +112,8 @@ write code that assumes input delivery exists.
   by a display, window and graphics context together.
 - [API Reference: Draw 2D](API-Draw-2D) - draws filled rectangles and
   quadrilaterals inside that window.
+- [API Reference: Input](API-Input) - the keyboard and the mouse of that
+  window.
 - [Getting Started](Getting-Started) - the full build-from-source
   walkthrough this example is drawn from, continued through opening a
   graphics context and running the loop.

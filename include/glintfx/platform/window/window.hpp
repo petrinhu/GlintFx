@@ -117,6 +117,11 @@ static_assert(std::is_trivially_copyable_v<gltfx_window_size>,
 // why LOOP-RUN's own present_would_skip() probe (a later fatia)
 // consults this BEFORE the frame-callback-aged fallback, never as the
 // only signal.
+//
+// fullscreen: on Linux, true while the compositor says the window is
+// fullscreen. On Windows nothing sets it today, so it always reads
+// false, even when the window covers the whole monitor. Do not use it
+// there to decide anything.
 enum class gltfx_window_state_bit : std::uint8_t {
     active,
     maximized,
@@ -271,10 +276,11 @@ struct window_internal_access {
 //      `pump_events()`. Proved by: `window_parity_test` (both
 //      platforms, same name).
 //
-// NOT CONGEALED HERE, AND BELONGS TO A LATER FATIA (W6b): input
-// delivery, fractional-scale event handling beyond what window_state
-// already derives, a graphics context, and any method beyond the ones
-// listed above.
+// NOT CONGEALED HERE, AND BELONGS TO A LATER FATIA (W6b): fractional-scale event handling beyond
+// what window_state already derives, a graphics context, and any method beyond the ones listed
+// above.
+class gltfx_input; // <glintfx/platform/input/input.hpp> defines it
+
 class gltfx_window {
   public:
     // Opens a window against an already-open `display` - GODS_LAWS.md
@@ -322,6 +328,13 @@ class gltfx_window {
     // request (clears the title), the same as an empty gltfx_window_
     // desc::title at open() time.
     [[nodiscard]] GLINTFX_API gltfx_rslt<void> set_title(std::string_view title) noexcept;
+
+    // The keyboard and the mouse of this window. Include <glintfx/platform/input/input.hpp> to use
+    // it. The reference stays good after the window is moved. It ends when the window is destroyed,
+    // and when another window is assigned to the same variable: call input() again after that. On a
+    // moved-from window this call is a precondition violation, like logical_size().
+    // Proved by: `input_survives_moving_the_window`.
+    [[nodiscard]] GLINTFX_API const gltfx_input &input() const noexcept;
 
   private:
     explicit gltfx_window(window_impl *impl) noexcept : m_impl(impl) {}

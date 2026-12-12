@@ -36,10 +36,13 @@ class default_cursor {
     default_cursor &operator=(default_cursor &&) = delete;
 
     // Takes what the compositor offers: cursor-shape, and wl_shm for our own arrow. Either,
-    // both or neither may be there; a missing one is not an error.
+    // both or neither may be there; a missing one is not an error. Opening draws and commits
+    // nothing: our own arrow is made on the first show that cursor-shape does not serve. The
+    // display and the compositor must outlive this object until close().
     void open(wayland_display_adapter &display, wl_compositor *compositor) noexcept;
 
-    // Called on every enter of `pointer`, with that enter's serial.
+    // Called on every enter of `pointer`, with that enter's serial. cursor-shape serves it when
+    // it is open; otherwise our arrow is made now, once, and set for this enter.
     void show(wl_pointer *pointer, std::uint32_t serial) noexcept;
 
     // Forgets the device made for `pointer`. Call it before the wl_pointer is released: the
@@ -52,8 +55,14 @@ class default_cursor {
   private:
     [[nodiscard]] bool make_arrow(wayland_display_adapter &display,
                                   wl_compositor *compositor) noexcept;
+    // True when our arrow exists. Tries to make it at most once per open(): a refusal is not
+    // retried on every enter.
+    [[nodiscard]] bool ensure_arrow() noexcept;
     void release_arrow() noexcept;
 
+    wayland_display_adapter *m_display = nullptr;
+    wl_compositor *m_compositor = nullptr;
+    bool m_arrow_tried = false;
     cursor_shape m_shape;
     wl_surface *m_surface = nullptr;
     wl_buffer *m_buffer = nullptr;

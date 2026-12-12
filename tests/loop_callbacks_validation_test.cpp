@@ -116,10 +116,9 @@ GLINTFX_TEST(on_frame_and_on_render_filled_with_on_event_empty_is_accepted) {
     GLINTFX_CHECK(!result.has_error());
 }
 
-GLINTFX_TEST(on_event_filled_is_refused_once_on_frame_and_on_render_are_both_filled) {
-    // on_event is RESERVED for INPUT-EVENTS (W7, platform/loop/loop.hpp's
-    // own header comment on gltfx_loop_callbacks::on_event) - a caller
-    // that already filled it in is refused, never silently ignored.
+GLINTFX_TEST(on_event_filled_is_accepted_once_on_frame_and_on_render_are_both_filled) {
+    // on_event is optional: a filled one is accepted, and run() calls it
+    // once per event of the step (loop.hpp, gltfx_loop_callbacks::on_event).
     gltfx_loop_callbacks callbacks{};
     callbacks.on_frame = &filled_on_frame;
     callbacks.on_render = &filled_on_render;
@@ -127,14 +126,13 @@ GLINTFX_TEST(on_event_filled_is_refused_once_on_frame_and_on_render_are_both_fil
 
     const glintfx::gltfx_rslt<void> result = validate_loop_callbacks(callbacks);
 
-    GLINTFX_CHECK(result.has_error());
-    GLINTFX_CHECK(result.err().rejected_value() == std::string_view("on_event"));
+    GLINTFX_CHECK(!result.has_error());
 }
 
 GLINTFX_TEST(destroy_context_with_no_context_is_refused_by_name) {
     // D-LF-7: a destroy function with NO context to ever be called
     // with is refused by name - the same discipline the on_event
-    // precedent right above already uses (never accepted and silently
+    // rule the other callbacks follow (never accepted and silently
     // ignored). `context` is left null on purpose below.
     gltfx_loop_callbacks callbacks{};
     callbacks.on_frame = &filled_on_frame;
@@ -186,7 +184,7 @@ constexpr std::array<cell_t, 8> k_cells{{
     {true, false, false, "on_render"},
     {true, false, true, "on_render"},
     {true, true, false, ""},
-    {true, true, true, "on_event"},
+    {true, true, true, ""},
 }};
 
 } // namespace

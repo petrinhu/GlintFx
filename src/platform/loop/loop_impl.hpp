@@ -6,6 +6,7 @@
 #include <glintfx/platform/window/display.hpp>
 #include <glintfx/platform/window/window.hpp>
 
+#include "platform/input/input_open_loop.hpp"
 #include "platform/loop/loop_book.hpp"
 
 // loop_impl.hpp - LOOP-RUN fatia 6b (docs/plano-w6b-fatias-6-8.md sec.
@@ -63,6 +64,11 @@ struct loop_impl {
     // own header comment (platform/loop/loop_book.hpp) for what each
     // field is and why it lives here.
     platform::loop_book book;
+
+    // Counts this loop on its window's input step while the loop lives: a window with an open
+    // loop closes its input step only at the end of its own step, never on a pump or on another
+    // window's step. Set by gltfx_loop::open(); released when this loop is destroyed.
+    input_open_loop open_loop;
 };
 
 // Allocates and default-initializes a fresh loop_impl ON THE HEAP,

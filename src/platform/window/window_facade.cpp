@@ -113,6 +113,45 @@ static_assert(platform::window_adapter_port<platform::selected_window_adapter>,
 
 } // namespace
 
+namespace {
+
+// The input step is closed through the roster, by the window's own member (input_step_roster.hpp).
+void close_input_step(void *context, gltfx_time_point now) noexcept {
+    static_cast<platform::selected_window_input *>(context)->close_step(now);
+}
+
+// Joins the roster, then attaches the window to the system's input. A refusal leaves nothing
+// joined, so the roster never holds a window whose input is not attached.
+bool attach_input(void *context) noexcept {
+    auto *impl = static_cast<window_impl *>(context);
+    impl->display->roster.join(impl->member);
+    if (platform::attach_window_input(*impl->display, impl->adapter, impl->input_state,
+                                      impl->member.id)) {
+        return true;
+    }
+    impl->display->roster.leave(impl->member);
+    return false;
+}
+
+// Detaches from the system first, then leaves the roster. Runs from input_link's destructor, while
+// the adapter is still alive and the display is still alive (window.hpp, THE DISPLAY MUST OUTLIVE).
+void detach_input(void *context) noexcept {
+    auto *impl = static_cast<window_impl *>(context);
+    platform::detach_window_input(*impl->display, impl->adapter);
+    impl->display->roster.leave(impl->member);
+}
+
+} // namespace
+
+window_impl::window_impl(display_impl *owner) noexcept
+    : display(owner), input_state(platform::make_window_input(adapter)),
+      input(input_internal_access::make(&input_view)) {
+    member.context = &input_state;
+    member.close = &close_input_step;
+    input_view.step = &input_state.step();
+    input_view.button_count = &platform::system_mouse_button_count;
+}
+
 gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,
                                             const gltfx_window_desc &desc) noexcept {
     // WHAT THIS FATIA FREEZES item 2 (window.hpp's own class comment):
@@ -159,7 +198,7 @@ gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,
     // window_adapter_port now requires pinned_adapter<A>, which forbids
     // the type this old sequence needed to move - "build on the stack,
     // move in" is replaced by "allocate the home, open in place".
-    auto *impl = new (std::nothrow) window_impl{};
+    auto *impl = new (std::nothrow) window_impl(display_impl_ptr);
     if (impl == nullptr) {
         return gltfx_rslt<gltfx_window>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
@@ -180,13 +219,21 @@ gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,
         .title = desc.title,
         .application_id = desc.application_id,
     };
-    const gltfx_rslt<void> opened = impl->adapter.open(display_impl_ptr->connection.adapter(),
-                                                       display_impl_ptr->shell, native_desc);
+    const gltfx_rslt<void> opened = impl->adapter.open(
+        display_impl_ptr->connection.adapter(), display_impl_ptr->backend.shell(), native_desc);
 #endif
 
     if (opened.has_error()) {
         delete impl;
         return gltfx_rslt<gltfx_window>::err(opened.err());
+    }
+
+    const gltfx_rslt<void> linked =
+        impl->input_link.link(window_input_ends{impl, &attach_input, &detach_input});
+    if (linked.has_error()) {
+        impl->adapter.close();
+        delete impl;
+        return gltfx_rslt<gltfx_window>::err(linked.err());
     }
 
     return gltfx_rslt<gltfx_window>::ok(gltfx_window(impl));
@@ -237,6 +284,12 @@ bool gltfx_window::close_requested() const noexcept {
            "gltfx_window::close_requested() called on a moved-from window - the object no longer "
            "owns an adapter");
     return m_impl->adapter.state().close_requested();
+}
+
+const gltfx_input &gltfx_window::input() const noexcept {
+    assert(m_impl != nullptr && "gltfx_window::input() called on a moved-from window - the object "
+                                "no longer owns an input");
+    return m_impl->input;
 }
 
 gltfx_rslt<void> gltfx_window::set_title(std::string_view title) noexcept {

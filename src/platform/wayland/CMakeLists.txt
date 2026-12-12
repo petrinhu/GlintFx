@@ -96,6 +96,9 @@ target_sources(glintfx_library PRIVATE
     keyboard_adapter.cpp
     seat_input.cpp
     window_input.cpp
+    window_fact_delivery.cpp
+    display_backend.cpp
+    window_input_attachment.cpp
     frame_callback_sequence.cpp
     connection_failure.cpp
     bounded_output_wait.cpp

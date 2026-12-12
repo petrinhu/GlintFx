@@ -30,9 +30,11 @@ inline constexpr std::chrono::seconds k_deadline{5};
 
 // Writes why a case failed, then fails it. The error code and the OS code say where.
 inline void report_error(std::string_view what, const gltfx_err &err) {
-    std::fprintf(stderr, "input_parity: %.*s failed: code %d, os error %lld\n",
+    const std::string_view rejected = err.rejected_value();
+    std::fprintf(stderr, "input_parity: %.*s failed: code %d, os error %lld, rejected `%.*s`\n",
                  static_cast<int>(what.size()), what.data(), static_cast<int>(err.code()),
-                 static_cast<long long>(err.os_error_code()));
+                 static_cast<long long>(err.os_error_code()), static_cast<int>(rejected.size()),
+                 rejected.data());
     GLINTFX_CHECK(false);
 }
 
@@ -41,9 +43,20 @@ inline void report_error(std::string_view what, const gltfx_err &err) {
 // helper presents is preceded by a clear. The same draw tests/parity/loop_parity_test.cpp makes
 // before each of its presents. The clear is resolved through proc_address, as that file does; a
 // null pointer fails the case with its name, never a silent skip. Returns false when it failed.
+//
+// The context is made current first, every time. Each window opens its own EGL context, and EGL
+// binds the surface of the context that is current: a case that opened a second window and never
+// made the first one current again would clear the new context and then fail the swap of the old
+// one (code 7, "present failed"). The tests/parity/input_* cases never call make_current
+// themselves.
 inline constexpr unsigned int k_gl_color_buffer_bit = 0x00004000;
 
 inline bool draw_clear_frame(gltfx_gl_context &context) {
+    auto current = context.make_current();
+    if (current.has_error()) {
+        report_error("make_current", current.err());
+        return false;
+    }
     using clear_color_fn = void (*)(float, float, float, float);
     using clear_fn = void (*)(unsigned int);
     auto *clear_color = reinterpret_cast<clear_color_fn>(context.proc_address("glClearColor"));

@@ -776,6 +776,11 @@ def _so_texto(modo, por_caminho, cmake):
     return True, f"{len(nomes)} teste(s) de texto, todos add_test literal, sem build"
 
 
+# CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 1): estas entradas alimentam o check_test_parity e o check_test_parity
+# le TODO.md. Um pedido que as toca nao e' so' texto: o build, o conteiner e a paridade completa rodam.
+ENTRADAS_DA_PARIDADE = ("tests/parity_aliases.txt", "tests/parity_exceptions.txt", "TODO.md")
+
+
 def _e_documento_do_lider(caminho):
     """Lista fechada do lider (GL-04, emenda de 11/12/2026): docs/**, CHANGELOG.md e README.md da raiz, e .md de
     .github fora de workflows e actions. Ampliar esta lista e' decisao do lider, nunca de agente."""
@@ -850,6 +855,10 @@ def classificar(raiz, base, head, arvore):
             motivo = f"{len(por_caminho)} caminhos; {sem_leitor} de texto sem leitor (nao selecionam teste)"
 
     so_texto, motivo_so_texto = _so_texto(modo, por_caminho, ctx["cmake"])
+    tocadas = [c for c in caminhos if c in ENTRADAS_DA_PARIDADE]
+    if so_texto and tocadas:
+        so_texto = False
+        motivo_so_texto = f"toca entrada da paridade ({', '.join(tocadas)}): so_texto desligado"
     return {
         "modo": modo,
         "motivo": motivo,

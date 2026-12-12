@@ -531,6 +531,51 @@ def caso_texto_lido(scratch):
           f"rc={rc_r} testes={tests}")
 
 
+def _repo_leitor_do_arquivo(scratch, nome, arquivo):
+    """Repo com um teste que le `arquivo` (cita o caminho, registrado no CMake) e uma mudanca so' nesse arquivo."""
+    files = dict(BASE_FILES)
+    files[arquivo] = "entrada da paridade\n"
+    files["tests/tools/leitor_paridade.py"] = f"print('le {arquivo}')\n"
+    files["tests/CMakeLists.txt"] = (
+        BASE_FILES["tests/CMakeLists.txt"]
+        + "add_test(NAME leitor_paridade_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/leitor_paridade.py)\n")
+    repo = make_repo(scratch, nome, files)
+    base = head_of(repo)
+    with open(os.path.join(repo, arquivo), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    return classificar(repo, scratch, nome, "--base", base, "--head", head)
+
+
+def caso_paridade_gods_laws(scratch):
+    # CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 1): pedido so' de texto fora das entradas da paridade segue so_texto
+    rc, data, text = _repo_leitor_do_arquivo(scratch, "paridade_gods", "GODS_LAWS.md")
+    so = data.get("so_texto") if data else None
+    check("paridade-texto: diff so' em GODS_LAWS.md (texto lido) segue so_texto verdadeiro",
+          rc == 0 and so is True, f"rc={rc} so_texto={so} {text.strip()}")
+
+
+def caso_paridade_todo(scratch):
+    # CI-TEXTO-LEVE (opcao c, parte 1): TODO.md e' entrada do check_test_parity; diff nele desliga o so_texto
+    rc, data, text = _repo_leitor_do_arquivo(scratch, "paridade_todo", "TODO.md")
+    so = data.get("so_texto") if data else None
+    motivo = data.get("motivo_so_texto", "") if data else ""
+    check("paridade-texto: diff em TODO.md desliga so_texto pelo motivo da paridade",
+          rc == 0 and so is False and "entrada da paridade" in motivo, f"rc={rc} so_texto={so} motivo={motivo!r}")
+
+
+def caso_paridade_aliases(scratch):
+    # CI-TEXTO-LEVE (opcao c, parte 1): tests/parity_aliases.txt e' entrada do check_test_parity; idem
+    rc, data, text = _repo_leitor_do_arquivo(scratch, "paridade_aliases", "tests/parity_aliases.txt")
+    so = data.get("so_texto") if data else None
+    motivo = data.get("motivo_so_texto", "") if data else ""
+    # tests/parity_aliases.txt e' C4b (dado sob tests/, completo): o modo ja sai completo antes da regra nova, entao o
+    # so_texto cai pela classe. A regra o cobre tambem, por defesa; o efeito e' o mesmo: so_texto falso.
+    modo = data.get("modo") if data else None
+    check("paridade-texto: diff em tests/parity_aliases.txt deixa so_texto falso (C4b: modo completo)",
+          rc == 0 and so is False and modo == "completo", f"rc={rc} so_texto={so} modo={modo} motivo={motivo!r}")
+
+
 def _ctest_com_leitor_de_build(build):
     """Inventario com o leitor de texto de sempre (lendo_test, sem citar o build) e um segundo teste que cita o
     diretorio de build nos argumentos: e' o caso do DECISOES_AUTONOMAS.md lido pelos testes do dep_zero."""
@@ -1382,7 +1427,7 @@ def main():
         for caso in (caso_positivo, caso_teste_sem_command, caso_leitor_c3, caso_leitor_c1,
                      caso_glob_sem_citacao, caso_argv_sem_linha, caso_glob_c1,
                      caso_leitor_c3_literal, caso_cmake_positivo, caso_cmake_negativo, caso_cmake_piso,
-                     caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor,
+                     caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor, caso_paridade_gods_laws, caso_paridade_todo, caso_paridade_aliases,
                      caso_varredura, caso_orfa, caso_arvore, caso_dado_de_teste, caso_renomeacao,
                      caso_base_invalida, caso_raiz_errada, caso_raiz_por_flag, caso_unidade_ausente,
                      caso_ausentes_c4, caso_ausentes_sem_alvo, caso_mudancas_inexistente,

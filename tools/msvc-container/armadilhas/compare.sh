@@ -17,7 +17,7 @@ if ! command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
     exit 1
 fi
 if ! docker image inspect glintfx-msvc:latest >/dev/null 2>&1; then
-    echo "ERRO: imagem glintfx-msvc:latest nao existe. Rode o passo 1 e 2 do README.md primeiro." >&2
+    echo "ERRO: imagem glintfx-msvc:latest nao existe. Rode o passo 1 e 2 do tools/msvc-container/README.md primeiro." >&2
     exit 1
 fi
 

@@ -2200,7 +2200,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:29:08.
 
 
-## 12/12/2026 - segundo lote de registros (D-WP1-0503 a D-WP1-0508)
+## 12/12/2026 - segundo lote de registros (D-WP1-0503 a D-WP1-0509)
 
 ## 12/12/2026 - 08:46 | Lei #78: juntar agora (D-WP1-0503)
 
@@ -2252,3 +2252,16 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Quem decidiu:** o líder, em 12/12/2026, por volta das 17:4x. A ordem não está no rascunho ao vivo, e a hora exata não foi registrada: ela vem da ordem deste lote. Ordem do líder, verbatim: *"Mande para Gus, pelo bus, tabela com tudo que o framework já faz e os próximos passos"*.
 - **Efeito:** a tabela saiu na discussion #16 do bus (`gusworld_ia_autocomm`), criada às 18:12:46 (2026-12-12T21:12:46Z, lido com `gh api`).
 - **Fonte:** a ordem do main a este agente de registro, em 12/12/2026; a data de criação da discussion #16.
+
+## 12/12/2026 - 20:33 | #90 em rascunho até a troca de onda (D-WP1-0509)
+
+### D-WP1-0509 - o #90 fica em rascunho até a troca de onda e entra lá junto com o LINT-WIN-TESTS
+
+- **Quem decidiu:** o CTO (agente `cto-entrada-75`), em 12/12/2026, às 20:33 (20:33:50 na mensagem dele ao main), pela opção (c). A ordem deste lote dava 20:3x; vale o carimbo da mensagem.
+- **Efeito:** o #90 (ramo `w9b-lint-entrega`, `50de2e47`), que faz o lint Linux entregar ao lint Windows todo arquivo fora do banco dele, fica em rascunho, sem juntar, até a troca de onda, e lá entra junto com o LINT-WIN-TESTS. Nas palavras do CTO, o item *"passa a valer 29 arquivos e 457 achados"*.
+- **Medição do agente de registro, não é palavra do CTO:** o log do lint Windows do #90 (run 49036228255) dá 29 arquivos e 458 achados; a conta de 457 deixou de fora o `clang-analyzer-cplusplus.Move` da linha 646 de `tests/parity/draw2d_parity_test.cpp`. Os 29 estão todos entre os 54 que reprovavam com `tests/*.cpp` inteiro (run 49008781424, no `f918a19d`); os outros 25 ficam fora do universo do #90.
+- **Motivos do CTO:** o `main` não piora, porque o #90 só mostra uma dívida antiga; a opção (a) traria para a W9 trabalho que não é produto (GL-32); a (b) criaria uma lista de exclusão sem ganho de produto.
+- **Achados, na leitura do CTO:** nenhum precisa ir antes da troca de onda. O `use-after-move` de `tests/parity/draw2d_parity_test.cpp:646` é falso positivo, porque o contrato de `is_open()` permite a chamada depois do move; o conserto é um `NOLINT` com esse motivo.
+- **Condição que derrubaria a (c):** o lint do Linux reprovando em pedido só de teste de Windows, o problema do #88. Conferido pelo main e por este agente: o #88 entrou no `main` no `efdbdffc` (16:52), e o `main` `11306bbf` está verde (run 49036193394).
+- **TODO:** LINT-WIN-TESTS
+- **Fonte:** a mensagem do CTO ao main, às 20:33:50; a ordem do main a este agente de registro, em 12/12/2026; os logs das runs 49036228255 e 49008781424; `gh pr view 88` e `gh run list --branch main`.

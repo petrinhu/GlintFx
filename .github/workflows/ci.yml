@@ -852,7 +852,7 @@ jobs:
       # snapshot ja foi tirado ANTES dele rodar.
       - name: Inventario de paridade (${{ matrix.modo }})
         if: ${{ !cancelled() }}
-        run: ctest --test-dir ${{ matrix.builddir }} -N > parity_inventory.txt
+        run: python3 tools/ci/inventario_paridade.py ${{ matrix.builddir }} parity_inventory.txt
 
       # CI-SPLIT-PER-OS A2 (docs/plano-ci-split-per-os.md secao 4.2:
       # "Lá, A2 so' troca always() por !cancelled() ... e acrescenta o
@@ -1465,7 +1465,7 @@ jobs:
       - name: Inventario de paridade (${{ matrix.modo }})
         if: ${{ !cancelled() }}
         shell: pwsh
-        run: ctest --test-dir ${{ matrix.builddir }} -N > parity_inventory.txt
+        run: python tools/ci/inventario_paridade.py ${{ matrix.builddir }} parity_inventory.txt
 
       # CI-SPLIT-PER-OS A2: gemeo exato do passo de mesmo nome do job
       # `linux` (GODS_LAWS.md GL-04, mesma medicao feita da mesma forma

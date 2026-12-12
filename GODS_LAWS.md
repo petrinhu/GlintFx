@@ -146,6 +146,8 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **EXCEÇÃO de 09/12/2026, ordem do líder (data da decisão registrada na linha `CI-IMAGEM-UBUNTU-F3` do `TODO.md`, sem hora registrada): o teto de tempo da classe `compilacao` do CI volta de 150 para 120 min, nesta onda.** Verbatim: *"120 nesta onda"*. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. Medido antes: o maior trabalho da classe levou 39 min na rodada completa 3 de 3 (run 48765922575, main `a2e197ee`). **O limite volta a cair na troca de onda.**
 
+**EMENDA de 12/12/2026, 07:27, ordem do líder: o modo estático da biblioteca é provado só no Fedora.** Verbatim: *"Provar só no Fedora"*, por `AskUserQuestion`, depois do argumento contra do CTO (a opção recomendada era manter o modo estático nas quatro distros). **A regra:** o modo estático (`BUILD_SHARED_LIBS=OFF`) é provado só no alvo primário, o Fedora. O Ubuntu, o Arch e o CachyOS provam só o modo compartilhado. As pernas estáticas dessas três saem do CI na troca de onda, pelo item `ESTATICO-SO-FEDORA` do `TODO.md`, e não no meio da onda (GL-32 do projeto: a W9 é só produto). **O que não muda:** no modo compartilhado a paridade desta lei segue valendo nos cinco sistemas, e a regra de ferramentas fixas da onda segue valendo para a imagem e as ferramentas do CI.
+
 ## GL-05
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->

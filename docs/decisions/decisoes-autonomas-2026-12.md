@@ -247,7 +247,7 @@ As regras do registro e os outros meses estão no índice, [`DECISOES_AUTONOMAS.
 - **D-WP1-0123 (CTO, modo autônomo, para ratificação): o escape nos nomes de propriedade, nas palavras-chave e nos nomes de função e de regra `@` vira item novo, `GFSS-DECL-ESCAPE-DECODE`, na W10, logo antes de `GFSS-API`.** Motivo: completude (GL-32, refinamento de 22/09). A CSS decodifica todo identificador, não só o de seletor. Fica fora da W9-I porque, do lado da declaração, hoje a folha falha **alto**: `col\6fr: red` dá propriedade desconhecida, com diagnóstico. O lado do seletor falha **calado** (a regra nunca casa), e é ele que a linha da W9-I nomeia. A W10 está aberta e não fechada (GL-32, 12/10). O item reaproveita a função de decodificação da D-WP1-0122.
 
 - **D-WP1-0124 (CTO, rotina, com citação; GL-27, "corte exige citação"): `GFSS-PLACEHOLDER-SHOWN` fecha sem código, porque o líder já respondeu a pergunta em 02/09/2026 e a resposta já está no código.**
-  - **Fato:** `ESCOPO.md:1149`, verbatim do líder *"Recusar na leitura da folha"*; a entrega foi o `GFSS-SEL-REJECT-ORPHAN` (`TODO.md:565` do ramo da onda, ✅ em 22/09). O diagnóstico é `k_expected_answerable_pseudo_class` (`src/gfss/selector_parse.cpp:582`), provado por `tests/gfss_selector_parse_test.cpp:192`.
+  - **Fato:** `ESCOPO.md:1173`, verbatim do líder *"Recusar na leitura da folha"*; a entrega foi o `GFSS-SEL-REJECT-ORPHAN` (`TODO.md:565` do ramo da onda, ✅ em 22/09). O diagnóstico é `k_expected_answerable_pseudo_class` (`src/gfss/selector_parse.cpp:582`), provado por `tests/gfss_selector_parse_test.cpp:192`.
   - **Por que a linha ficou viva:** ela nasceu de um item da INBOX de 01/09, de antes da decisão, e foi drenada em 12/10 sem conferência contra o `ESCOPO.md`.
   - **Status:** `🔍 Pendente verificação` (L-63, nunca ✅ direto).
   - **O que NÃO se faz:** dar a `:placeholder-shown` um bit de estado (mesmo depois do sexto bit de `GFSS-DISABLED-STATE`) seria reverter a decisão de 02/09 e mexer no contrato dos oito ("Não mexe no contrato dos oito"). Isso só por decisão nova do líder.
@@ -270,7 +270,7 @@ As regras do registro e os outros meses estão no índice, [`DECISOES_AUTONOMAS.
 
 - **Errata (registro, sem amend, 04/12/2026):** o commit `f1477a07` cita nos `Refs` o ID `GFSS-SPECIFICITY-NESTING-LIMIT`, que não existe na `TODO.md`. O item certo é `SUITE-NAO-GUARDA-O-LIMITE-DE-ANINHAMENTO`, citado pelo mesmo commit.
 
-- **D-WP1-0177 (líder, 04/12, entre 19:36 e 20:08, por AskUserQuestion): a ESC guarda o nome decodificado em `std::string`, e a catraca da família A sobe de 61 para 64 sítios, com exatamente três chaves.** As três foram medidas pelo implementador e entram no conserto já planejado da família (`ESCOPO.md:1492`). Qualquer sítio além desses três que a ligação do decodificador ao analisador revelar volta ao líder. Verbatim: *"Aceitar 3 pontos (Recomendado)"*. Fonte: `.trabalho/w9i/decisoes-cto-w9i.md`, linha 93.
+- **D-WP1-0177 (líder, 04/12, entre 19:36 e 20:08, por AskUserQuestion): a ESC guarda o nome decodificado em `std::string`, e a catraca da família A sobe de 61 para 64 sítios, com exatamente três chaves.** As três foram medidas pelo implementador e entram no conserto já planejado da família (`ESCOPO.md:1505`). Qualquer sítio além desses três que a ligação do decodificador ao analisador revelar volta ao líder. Verbatim: *"Aceitar 3 pontos (Recomendado)"*. Fonte: `.trabalho/w9i/decisoes-cto-w9i.md`, linha 93.
 
 - **D-WP1-0184 (main, rotina, 04/12, 20:16, modo autônomo): o valor de atributo é decodificado em `parse_attribute_comparison`, onde o seletor é montado.** `attribute_value_outcome` continua com `std::string_view` cru. Assim a quarta chave da família A não nasce, e a catraca fica nos 64 ratificados pela D-WP1-0177. A decodificação segue num lugar só por sítio. Fonte: `.trabalho/w9i/decisoes-cto-w9i.md`, linha 94.
 
@@ -2078,5 +2078,18 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 20:53 (20:53:49 no rascunho). Resposta verbatim: *"Ler o tema do sistema (Recomendado)"*.
 - **Fato:** complemento à decisão 1 de entrada, `ESCOPO.md` §7. Num compositor sem cursor-shape-v1, a lib lê o tema de cursor do sistema, o que inclui o tamanho de acessibilidade; a seta própria só aparece sem tema e sem imagem do consumidor.
 - **Inferência do main, não é decisão do líder:** É uma fatia nova, e o modo de ler o tema (em casa ou pela libwayland-cursor) ainda é decisão a tomar: toca a GL-07 e volta ao líder. O #75 segue com a seta como reserva provisória.
-- **TODO:** `WL-CURSOR-THEME`.
+- **Escolha do main, na mesma noite:** não há fatia nova. O caso entra na `POINTER-CURSOR-THEME`, que já previa ler o tema; uma linha à parte seria duplicata.
+- **Resposta do líder ao que ficou aberto:** o modo de ler o tema foi decidido às 21:08 (D-WP1-0490).
+- **TODO:** `POINTER-CURSOR-THEME`.
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 20:53:49.
+
+## 11/12/2026 - 21:08 | Tema de cursor lido com código próprio (D-WP1-0490)
+
+### D-WP1-0490 - o tema de cursor é lido em casa, sem libwayland-cursor, e a GL-07 não muda
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, em 11/12/2026, às 21:08 (anotado às 21:10:00 no rascunho). Resposta verbatim: *"Leitor nosso (Recomendado)"*.
+- **Fato:** A leitura do formato Xcursor e a busca de tema (XCURSOR_PATH, Inherits) são feitas em casa, sem libwayland-cursor; a GL-07 não muda.
+- **Inferência do main, não é decisão do líder:** O leitor lê dado de fora, então a revisão é pesada (GL-12), contra laços de Inherits e estouro de largura x altura (CVE-2017-16612). A pesquisa do CTO está nesta sessão.
+- **Efeito na D-WP1-0489:** responde à pergunta que ela deixou ao líder, o modo de ler o tema.
+- **TODO:** `POINTER-CURSOR-THEME`.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 21:10:00 (pergunta das 21:08).

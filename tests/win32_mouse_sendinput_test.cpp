@@ -78,6 +78,16 @@ struct seen_message {
 std::array<seen_message, 16> g_seen{};
 std::size_t g_seen_count = 0;
 
+// The last WM_MOUSEMOVE the queue carried, with the window it was for and its client point. It is
+// the proof that the system routes the pointer to the window the test placed it on (see
+// wait_for_delivery).
+struct mouse_move_seen {
+    HWND hwnd = nullptr;
+    LONG x = 0;
+    LONG y = 0;
+};
+mouse_move_seen g_last_move{};
+
 bool is_recorded(UINT msg) noexcept {
     return msg == WM_MOUSEACTIVATE || msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP ||
            msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL;
@@ -91,6 +101,11 @@ void pump_messages() noexcept {
             g_seen[g_seen_count % g_seen.size()] =
                 seen_message{msg.message, msg.wParam, msg.lParam};
             ++g_seen_count;
+        }
+        if (msg.message == WM_MOUSEMOVE) {
+            g_last_move =
+                mouse_move_seen{msg.hwnd, static_cast<LONG>(static_cast<short>(LOWORD(msg.lParam))),
+                                static_cast<LONG>(static_cast<short>(HIWORD(msg.lParam)))};
         }
         ::TranslateMessage(&msg);
         ::DispatchMessageW(&msg);
@@ -227,9 +242,26 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
         "event within 5 s (another window stays over it)");
 }
 
+// Precondition, not a retry: the system routes input to the window only once it has the pointer
+// over it, and an earlier case can leave the pointer on the same point. The wait ends by event: a
+// WM_MOUSEMOVE that this window received at the requested client point, and the focus on it.
+bool wait_for_delivery(HWND hwnd, LONG x, LONG y) {
+    return wait_until(
+        [&] {
+            return g_last_move.hwnd == hwnd && g_last_move.x == x && g_last_move.y == y &&
+                   ::GetFocus() == hwnd;
+        },
+        "win32_mouse_sendinput_test: the system did not deliver input to the window within 5 s "
+        "(no WM_MOUSEMOVE at the requested point, or the focus is on another window)");
+}
+
 // The two windows, the route and the live step.
 struct fixture {
     fixture() {
+        // Each case counts its own messages: the ring and the last move of an earlier case must not
+        // be read as this case's events (the first wheel of a later case was judged on them).
+        g_seen_count = 0;
+        g_last_move = mouse_move_seen{};
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;
@@ -375,7 +407,13 @@ bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
     if (!f.show_inactive(f.window) || !f.focus(f.window)) {
         return false;
     }
-    if (!place_pointer(f.window.native_handle(), 10, 10)) {
+    // Moved one pixel first, so the move to (10, 10) is a real move and produces its WM_MOUSEMOVE
+    // even when an earlier case left the pointer on that point.
+    if (!place_pointer(f.window.native_handle(), 11, 10) ||
+        !place_pointer(f.window.native_handle(), 10, 10)) {
+        return false;
+    }
+    if (!wait_for_delivery(f.window.native_handle(), 10, 10)) {
         return false;
     }
     if (!wait_for_next_frame()) {

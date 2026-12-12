@@ -4397,6 +4397,19 @@ if(WIN32)
     set_tests_properties(input_parity_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()
 
+# CTEST-REG (cabecalho de tests/window_input_facade_test.cpp, que promete o Windows e o contêiner Linux): o teste abre
+# uma janela real pela API publica, entao roda no ctest do Windows com a biblioteca instalada/alvo, como input_parity_test,
+# e RUN_SERIAL. No Linux ele e o caso do contêiner Wayland (tests/container/Containerfile), nunca um registro aqui.
+if(WIN32)
+    add_executable(window_input_facade_test "${CMAKE_CURRENT_SOURCE_DIR}/window_input_facade_test.cpp")
+    target_include_directories(window_input_facade_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(window_input_facade_test PRIVATE glintfx::glintfx glintfx_test_harness)
+    glintfx_apply_compile_options(window_input_facade_test)
+    glintfx_copy_runtime_dlls_after_build(window_input_facade_test)
+    add_test(NAME window_input_facade_test COMMAND window_input_facade_test)
+    set_tests_properties(window_input_facade_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
 # WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatia 11, absorved into
 # one fatia by the CTO's own decision): window_parity_test.cpp
 # (tests/parity/) is the ONE file, only-public-API, no-#if proof this

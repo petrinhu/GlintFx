@@ -1134,6 +1134,9 @@ pointer_capture_test|ubuntu|parceiro Windows de uma fixture do job wayland-conta
 input_parity_test|arch|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|cachyos|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|ubuntu|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
+window_input_facade_test|arch|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
+window_input_facade_test|cachyos|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
+window_input_facade_test|ubuntu|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
 walk|arch|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|cachyos|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|ubuntu|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS

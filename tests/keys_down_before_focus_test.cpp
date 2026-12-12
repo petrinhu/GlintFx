@@ -11,10 +11,10 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/key_message.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/keys_down_before_focus.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // keys_down_before_focus_test.cpp - WIN-INPUT atom 5 (D1, P, pure). Keys already down
 // when the window gains focus are ignored until they come up. The virtual key only

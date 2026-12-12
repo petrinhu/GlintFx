@@ -1689,6 +1689,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
+      - name: Publicar a captura do exemplo walk no Windows (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-walk-${{ matrix.slug }}-${{ matrix.modo }}
+          path: ${{ matrix.builddir }}/tests/walk_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
       # DEPZERO-PARITY-WIN / PORT-PRIVACY-WIN / EXPORTS-PARITY-WIN:
       # tools/ci/check-dep-zero-win.ps1, check-port-privacy-win.ps1 e
       # check-exports-win.ps1 (dumpbin.exe contra glintfx.dll) eram
@@ -2951,6 +2961,21 @@ jobs:
           printf 'sprite_shadows\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
+      # W9 (input events): o exemplo walk, irmao dos passos de cima (mesmo driver, mesma imagem, mesmo
+      # capture_out, subdiretorio walk/), julgado pelas sondas de tests/fixtures/walk_probes.txt (a
+      # contagem e a da tabela do driver). Roda mesmo com os outros exemplos vermelhos: cada exemplo tem o seu veredito.
+      - name: W9 - exemplo walk capturado no protocolo dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "walk" >> parity_inventory.txt
+          codigo=0
+          inicio=$(date +%s)
+          tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} walk glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo=$?
+          echo "walk: duracao_do_passo=$(( $(date +%s) - inicio )) s (orcamento 60, D-W8-81)"
+          printf 'walk\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
       # QA-SCREEN-CAPTURE P3 (S3 da revisao): as imagens da captura (PNG, raw, meta, log do rele) saem como artefato,
       # para que uma falha deixe o quadro para olhar. Roda mesmo com o passo anterior vermelho.
       - name: Publicar a captura no protocolo (${{ matrix.perna }})
@@ -2981,6 +3006,17 @@ jobs:
         with:
           name: capture-out-sprite_shadows-${{ matrix.perna }}
           path: capture_out/sprite_shadows
+          if-no-files-found: warn
+          retention-days: 7
+
+      # W9 (input events): as duas capturas do exemplo walk tambem num artefato com o nome do exemplo,
+      # como as do textures acima.
+      - name: Publicar a captura do exemplo walk no protocolo (${{ matrix.perna }})
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-walk-${{ matrix.perna }}
+          path: capture_out/walk
           if-no-files-found: warn
           retention-days: 7
 
@@ -3240,6 +3276,18 @@ jobs:
           codigo=0
           tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} alloc_cycle_growth_smoke || codigo=$?
           printf 'alloc_cycle_growth_smoke\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      # INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1): input_parity_test, o binario unico da paridade de entrada,
+      # no mesmo container e depois do compositor vivo, como as fixtures acima.
+      - name: INPUT-EVENTS - paridade de entrada dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "input_parity_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} input_parity_test || codigo=$?
+          printf 'input_parity_test\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
       # WL-DISPLAY fatia C, TDD case C: fatal_error_smoke.cpp mata o
@@ -3777,6 +3825,8 @@ jobs:
         env:
           MODO: ${{ needs.mudancas.outputs.modo }}
           BASE: ${{ needs.mudancas.outputs.base }}
+          # LINT-WIN-UNIVERSO (12/12/2026): arquivos que este job nao analisa e entrega ao lint Windows.
+          PRECI_LISTA_FORA_DO_BANCO: ${{ github.workspace }}/lint-fora-do-banco-linux.txt
         run: |
           set -eux
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -3791,6 +3841,17 @@ jobs:
           else
             tools/preci.sh --lint-only
           fi
+
+      # LINT-WIN-UNIVERSO (12/12/2026): publica os arquivos que o clang-tidy Linux
+      # entregou ao lint Windows (lista vazia quando nenhum). O job windows-lint le
+      # este artefato e reprova o arquivo que nao estiver no banco Windows, pelo nome.
+      - name: Publicar a lista entregue ao lint Windows
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint-fora-do-banco-linux
+          path: lint-fora-do-banco-linux.txt
+          if-no-files-found: warn
 
       # PARITY-LINT-INV (TODO.md, GODS_LAWS.md GL-04/GL-40, 09/09/2026):
       # `preci_selftest` (tests/CMakeLists.txt, if(UNIX)) so se registra
@@ -3958,8 +4019,11 @@ jobs:
     name: Windows - Lint (clang-tidy sobre src/)
     runs-on: windows-2025-vs2026
     timeout-minutes: 65  # classe `estatica_windows` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
-    needs: mudancas
+    # LINT-WIN-UNIVERSO (12/12/2026): `lint` entra no needs para o artefato da lista
+    # entregue existir. `always()` mantem o job rodando se o lint Linux falhar (antes
+    # os dois eram independentes); sem a lista, o job reprova, nunca presume vazia.
+    if: ${{ always() && (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: [mudancas, lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -4098,6 +4162,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          RERUN_DERIVADO: "1"
           RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
         run: python tools/ci/rerun_guard.py
 
@@ -4216,6 +4281,15 @@ jobs:
           # wrapper do passo pwsh, que sai com ele (a mesma armadilha de G5). Saida explicita com 0.
           exit 0
 
+      # LINT-WIN-UNIVERSO (12/12/2026): a lista que o job `lint` (Fedora) publica com
+      # os arquivos que so o clang-tidy Windows analisa. Sem o artefato, o passo
+      # seguinte reprova (nunca presume lista vazia).
+      - name: Baixar a lista entregue pelo lint Linux
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lint-fora-do-banco-linux
+          path: ${{ runner.temp }}/lint-linux
+
       # PROVA que o clang-tidy ENXERGA o codigo de Windows (piso de
       # varredura nao-vazia, GODS_LAWS.md GL-40) - nao basta o passo
       # seguinte rodar sem erro; se o compile_commands.json nunca
@@ -4298,6 +4372,19 @@ jobs:
           }
           Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/."
 
+          # LINT-WIN-UNIVERSO (12/12/2026, decisao do CTO): o universo do lint Windows e
+          # src/*.cpp MAIS SO os arquivos que o job lint (Fedora) entregou pelo artefato,
+          # isto e, os que o Linux nao analisa. Nunca tests/ inteiro. Sem o artefato,
+          # reprova; nunca presume lista vazia.
+          $listaEntregue = Join-Path $env:RUNNER_TEMP 'lint-linux\lint-fora-do-banco-linux.txt'
+          if (-not (Test-Path -LiteralPath $listaEntregue)) {
+            Write-Error "FALHOU: artefato lint-fora-do-banco-linux ausente em $listaEntregue - o job lint (Fedora) nao publicou a lista; o lint Windows nao sabe o que lhe cabe (GL-40)"
+            exit 1
+          }
+          $entregueLinux = @(Get-Content -LiteralPath $listaEntregue | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+          $universo = @(@($arquivos) + @($entregueLinux) | Select-Object -Unique)
+          Write-Host "lint Windows: universo = $($arquivos.Count) de src/ + $($entregueLinux.Count) entregue(s) pelo lint Linux = $($universo.Count)"
+
           # CONSERTO (GODS_LAWS.md L-17/L-36/GL-40, 18/09/2026, PR#10): a
           # regua antiga comparava so o NOME-FOLHA contra o texto CRU do
           # JSON (`$db -match [regex]::Escape((Split-Path $_ -Leaf))`) -
@@ -4360,7 +4447,7 @@ jobs:
 
           $noBanco = @()
           $foraDoBanco = @()
-          foreach ($arquivo in $arquivos) {
+          foreach ($arquivo in $universo) {
             $arquivoNorm = $arquivo.ToLowerInvariant()
             $casou = @($dbCaminhos | Where-Object { $_ -eq $arquivoNorm -or $_.EndsWith("/$arquivoNorm") })
             if ($casou.Count -gt 0) {
@@ -4467,6 +4554,26 @@ jobs:
           # forma thread-safe por construcao).
           $buildLintPath = (Resolve-Path "build-lint").Path
 
+          # LINT-WIN-UNIVERSO: cada arquivo entregue TEM de estar no banco Windows,
+          # senao reprova com o nome: arquivo entregue sem analise em lugar nenhum e
+          # falha de GL-40 (a lista ja foi lida acima, no universo).
+          $entregueSemBanco = @($entregueLinux | Where-Object { $noBanco -notcontains $_ })
+          if ($entregueSemBanco.Count -gt 0) {
+            Write-Error "FALHOU: arquivo(s) entregue(s) pelo lint Linux que NAO estao no banco Windows: $($entregueSemBanco -join ', ') - nenhum dos dois lados os analisa (GL-40)"
+            exit 1
+          }
+          Write-Host "entregues pelo lint Linux: $($entregueLinux.Count); todos estao no banco Windows"
+
+          # Piso do banco: quando o Linux entregou arquivos, o configure Windows precisa
+          # ter entradas de tests/ (GLINTFX_BUILD_TESTS vem ligado no top-level,
+          # cmake/GlintfxOptions.cmake). Sem entrega, o piso nao se aplica.
+          $dbTests = @($dbCaminhos | Where-Object { $_ -match '/tests/' }).Count
+          if ($entregueLinux.Count -gt 0 -and $dbTests -eq 0) {
+            Write-Error "FALHOU: compile_commands.json do Windows sem nenhuma entrada de tests/ - o configure nao entrou com os testes; o universo de tests/ ficaria sem analise (GL-40)"
+            exit 1
+          }
+          Write-Host "banco Windows: $dbTests entrada(s) de tests/"
+
           # EFIC-CI-SELETIVO (E3, D6): em subconjunto, o clang-tidy roda so' na interseccao do universo
           # src/ com a lista de lint do resolver. O piso de varredura acima continua sobre o universo inteiro.
           $aRodar = @($noBanco)
@@ -4477,7 +4584,7 @@ jobs:
             foreach ($l in $lista) {
               if ([System.IO.Path]::IsPathRooted($l) -or $l.Contains('\')) { Write-Error "FALHOU: lista de lint com caminho fora da forma relativa com barra: '$l' (nao se normaliza por palpite, D6)"; exit 1 }
             }
-            $aRodar = @($noBanco | Where-Object { $lista -contains $_ })
+            $aRodar = @(@($noBanco | Where-Object { $lista -contains $_ }) + @($entregueLinux) | Select-Object -Unique)
             $foraDeSrc = @($lista | Where-Object { $arquivos -notcontains $_ })
             Write-Host "lint: lista $($lista.Count); universo src $($arquivos.Count); a rodar $($aRodar.Count); fora de src $($foraDeSrc.Count)"
             if ($aRodar.Count -eq 0) {
@@ -4505,7 +4612,8 @@ jobs:
           $analisados = $resultados.Count
           $comFalha = @($resultados | Where-Object { $_.Rc -ne 0 } | ForEach-Object { $_.Arquivo })
 
-          Write-Host "Analisados $analisados de $($aRodar.Count) arquivo(s) no banco."
+          $entreguesRodados = @($aRodar | Where-Object { $entregueLinux -contains $_ }).Count
+          Write-Host "Analisados $analisados de $($aRodar.Count) arquivo(s) no banco; $entreguesRodados deles vieram da lista entregue pelo lint Linux (entregues: $($entregueLinux.Count))."
           if ($analisados -ne $aRodar.Count) {
             Write-Error "Cobertura perdida: no_banco $($aRodar.Count), analisados $analisados - o lote morreu no meio (GODS_LAWS.md L-36, armadilha do lote)."
             exit 1
@@ -4969,6 +5077,16 @@ jobs:
         with:
           name: capture-out-sprite_shadows-windows-sanitizer
           path: build-shared/tests/sprite_shadows_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
+      - name: Publicar a captura do exemplo walk no Windows (sanitizer)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-walk-windows-sanitizer
+          path: build-shared/tests/walk_capture_out
           if-no-files-found: warn
           retention-days: 7
 
@@ -5591,6 +5709,16 @@ jobs:
         with:
           name: capture-out-sprite_shadows-windows-debug
           path: build-debug/tests/sprite_shadows_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
+      - name: Publicar a captura do exemplo walk no Windows (debug)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-walk-windows-debug
+          path: build-debug/tests/walk_capture_out
           if-no-files-found: warn
           retention-days: 7
 

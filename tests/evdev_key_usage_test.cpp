@@ -5,7 +5,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/input/evdev_key_usage.hpp"
-#include "platform/input/physical_key.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // evdev_key_usage_test.cpp - atom 2 of INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 2.1).
 // The codes are the Linux values of input-event-codes.h, as listed in tabela-teclas.md.

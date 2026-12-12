@@ -8,6 +8,7 @@
 #include <sys/prctl.h>
 #endif
 
+#include <glintfx/platform/input/input_event.hpp>
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/loop/loop_bind.hpp>
 #include <glintfx/platform/loop/loop_context_mark.hpp>
@@ -62,6 +63,7 @@ namespace {
 struct marked_app : glintfx::gltfx_loop_context_mark {
     bool frame(const glintfx::gltfx_frame_tick &) noexcept { return true; }
     void render(const glintfx::gltfx_frame_tick &) noexcept {}
+    void event(const glintfx::gltfx_input_event &) noexcept {}
 };
 
 // suppress_core_dump_for_intentional_crash - same reasoning as
@@ -84,13 +86,15 @@ void suppress_core_dump_for_intentional_crash() {
 
 } // namespace
 
-int main(int argc, char **argv) {
+int main(int argc, char *const *argv) {
     suppress_core_dump_for_intentional_crash();
 
     const bool is_frame_case = argc == 2 && std::strcmp(argv[1], "frame") == 0;
     const bool is_render_case = argc == 2 && std::strcmp(argv[1], "render") == 0;
-    if (!is_frame_case && !is_render_case) {
-        std::fprintf(stderr, "usage: loop_mark_fixture <frame|render>\n");
+    const bool is_event_case = argc == 2 && std::strcmp(argv[1], "event") == 0;
+    const bool is_event_live_case = argc == 2 && std::strcmp(argv[1], "event-live") == 0;
+    if (!is_frame_case && !is_render_case && !is_event_case && !is_event_live_case) {
+        (void)std::fprintf(stderr, "usage: loop_mark_fixture <frame|render|event|event-live>\n");
         return 2;
     }
 
@@ -109,10 +113,17 @@ int main(int argc, char **argv) {
     alignas(marked_app) unsigned char storage[sizeof(marked_app)];
     auto *object = new (static_cast<void *>(storage)) marked_app();
 
+    // The three-method form binds the input method too, so the `event` case and its live control
+    // reach the third thunk. The `frame` and `render` cases still call only their own thunk.
     const glintfx::gltfx_loop_callbacks callbacks =
-        glintfx::gltfx_bind_loop_callbacks<&marked_app::frame, &marked_app::render>(*object);
+        glintfx::gltfx_bind_loop_callbacks<&marked_app::frame, &marked_app::render,
+                                           &marked_app::event>(*object);
 
-    object->~marked_app();
+    // The `event-live` control keeps the object alive: the same call, without the forbidden
+    // destruction, must return normally.
+    if (!is_event_live_case) {
+        object->~marked_app();
+    }
 
     // Precondition violation ON PURPOSE: this is the point of this
     // program, not a mistake. loop_bind.hpp's own assert() inside the
@@ -125,7 +136,15 @@ int main(int argc, char **argv) {
     // LEGITIMATE proof of a debug-only guard, not a new kind of risk
     // this fatia invents).
     const glintfx::gltfx_frame_tick tick{};
-    if (is_render_case) {
+    if (is_event_live_case) {
+        callbacks.on_event(callbacks.context, glintfx::gltfx_input_event{});
+        std::printf("loop_mark_fixture: case=event-live on_event returned normally on a live "
+                    "object (control, no mark message expected)\n");
+    } else if (is_event_case) {
+        callbacks.on_event(callbacks.context, glintfx::gltfx_input_event{});
+        std::printf("UNEXPECTED: on_event() returned without the mark guard firing (Debug, "
+                    "the assert did not stop the process this run)\n");
+    } else if (is_render_case) {
         callbacks.on_render(callbacks.context, tick);
         std::printf("UNEXPECTED: on_render() returned without the mark guard firing (Debug, "
                     "the assert did not stop the process this run)\n");
@@ -137,6 +156,8 @@ int main(int argc, char **argv) {
     }
 #else
     (void)is_render_case;
+    (void)is_event_case;
+    (void)is_event_live_case;
     std::printf("loop_mark_fixture: Release build (NDEBUG defined) - the guard compiles to "
                 "nothing, so this fixture never calls through a dead marked object (that "
                 "would be real, unguarded undefined behavior, never exercised here)\n");

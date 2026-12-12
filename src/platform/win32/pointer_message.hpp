@@ -6,8 +6,8 @@
 #include <windows.h>
 
 #include "glintfx/core/vec2.hpp"
-#include "platform/input/input_event.hpp"
 #include "platform/win32/window_message.hpp"
+#include <glintfx/platform/input/input_event.hpp>
 
 namespace glintfx::platform {
 

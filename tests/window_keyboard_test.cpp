@@ -12,11 +12,11 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/input/input_step.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/input/physical_key_modifiers.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/window_keyboard.hpp"
 #include "platform/win32/window_message.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // window_keyboard_test.cpp - WIN-INPUT atom 7 (P, pure). Joins atoms 4, 5 and 6 and gives the
 // facts to the input step. Every system source is a fake: the keyboard, the queue peek, the

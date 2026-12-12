@@ -11,10 +11,10 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/window_input.hpp"
 #include "platform/win32/window_message.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // window_input_test.cpp - WIN-INPUT atom 8 (P, pure). One window's input: it owns the input
 // step, receives the message through its route, and decides what the system gets back. A

@@ -34,8 +34,6 @@
 # achado do time-lead na fatia de fechamento (a metade entregue, sob
 # outro nome - src/platform/window/display_impl.hpp, WL-WINDOW-HANDLE
 # - compoe conexao + shell; a metade que falta e' so' a entrada).
-src/platform/wayland/display_backend.hpp|composicao de conexao+shell+seat sob este nome nasce quando a entrada (seat) entrar na composicao - W6b|WL-DISPLAY-BACKEND-SEAT
-src/platform/wayland/display_backend.cpp|mesmo motivo do .hpp irmao acima, mesmo item|WL-DISPLAY-BACKEND-SEAT
 
 # Tabela de fatias do plano W9 de entrada (docs/plano-w9-entrada.md, secao 5.0). Cada linha
 # abaixo e' um caminho ou teste que a propria fatia cria; ainda nao existe na arvore porque a

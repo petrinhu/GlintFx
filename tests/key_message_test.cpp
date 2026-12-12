@@ -13,9 +13,9 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/win32/key_message.hpp"
 #include "platform/win32/window_message.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // key_message_test.cpp - WIN-INPUT commit 2, atom 4 (P, pure). The virtual-key
 // map is injected, so every case runs with a fake keyboard layout and no system call.

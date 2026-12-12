@@ -5,8 +5,8 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/input_event.hpp"
 #include "platform/input/input_event_sequence.hpp"
+#include <glintfx/platform/input/input_event.hpp>
 
 // input_event_sequence_test.cpp - atom 9 of INPUT-SEQUENCE-CORE, promises I1, I2 and I10
 // (section 6 of ordem-nucleo.md). The probe is asked once by the constructor (for the first lists);

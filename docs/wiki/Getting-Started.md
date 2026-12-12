@@ -319,9 +319,9 @@ used here, including exactly what the loop promises and what it does not
 yet, is in [API Reference: Graphics Context](API-Graphics-Context) and
 [API Reference: Main Loop](API-Main-Loop).
 
-**What this program still cannot do.** There is no keyboard, mouse or
-gamepad input yet, anywhere in glintfx: a loop like this one has no way
-to learn that a key was pressed. The program above paints the whole
+**What this program does not do.** It never asks about the keyboard or the
+mouse: `window.input()` answers that, and [API Reference: Input](API-Input)
+shows how. There is no gamepad input yet. The program above paints the whole
 window one color with raw OpenGL calls, which is the smallest possible
 drawing. glintfx also has its own 2D renderer, which does the drawing for
 you. It draws shapes: rectangles, quadrilaterals (four-cornered shapes),

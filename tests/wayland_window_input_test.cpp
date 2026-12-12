@@ -7,9 +7,9 @@
 #include "harness/test_registry.hpp"
 #include "platform/input/evdev_key_usage.hpp"
 #include "platform/input/input_fact.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/wayland/window_input.hpp"
 #include "platform/window/window_state.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // wayland_window_input_test.cpp - WL-KEYBOARD atom 6 (ordem-wl-entrada.md section 2.1, rules 6
 // and 9, and the test table of section 3). No protocol: the facts are built by hand, and the

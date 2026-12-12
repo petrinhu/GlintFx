@@ -118,6 +118,8 @@ target_sources(glintfx_library PRIVATE
     missed_key_release.cpp
     window_keyboard.cpp
     window_input.cpp
+    system_keyboard_sources.cpp
+    window_input_attachment.cpp
     window_mouse.cpp
     mouse_presence.cpp
     pointer_capture.cpp

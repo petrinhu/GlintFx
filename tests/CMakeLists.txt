@@ -1,19 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# walk: the Windows side of the example walk, registered exactly as walk above (the same
-# driver, the same reasons for every line), judged with its static probes (tests/fixtures/walk_probes.txt;
-# the count is the driver's table). The SAME name as the Linux capture in the container inventory.
-if(WIN32 AND TARGET walk)
-    add_test(
-        NAME walk
-        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
-            "$<TARGET_FILE:win32_window_capture>" walk "$<TARGET_FILE:walk>"
-            "${CMAKE_CURRENT_BINARY_DIR}/walk_capture_out"
-        WORKING_DIRECTORY "$<TARGET_FILE_DIR:walk>"
-    )
-    set_tests_properties(walk PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
-endif()
-
 #
 # tests/CMakeLists.txt
 #
@@ -4058,6 +4043,7 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
@@ -4662,6 +4648,36 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/loop/store_loop_callbacks.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/loop/loop_impl.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/loop/loop_facade.cpp"
+        # INPUT-EVENTS: loop_facade.cpp reaches the input roster and the window-input link, so the CI link
+        # (run of 893f4376) left 13 LNK2019 on input_step_roster, input_internal_access, window_input_link and
+        # window_input. These four units are the ones that define them.
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        # INPUT-EVENTS: the closure the linker asked for on loop_hidden_test once the roster and the window-input
+        # link were in (resolved by the linker, unit by unit, until rc 0 on Release).
+        "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         # core/time.cpp is gltfx_now()'s own definition - this fixture
         # reads the monotonic clock directly to measure the hidden
         # stretch, and loop_facade.cpp links it anyway.
@@ -4715,6 +4731,41 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
+        # Units the two facades above call since the input entry (INPUT-EVENTS): time, the input layer
+        # that input_facade.cpp needs, and the win32 window input. Without them, the link fails with 12
+        # unresolved externals (LNK1120, the Windows Debug run of the #75 wave).
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/device_change_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/seat_adapter.cpp"
     )
     target_include_directories(win32_facade_pin_test PRIVATE
         "${PROJECT_SOURCE_DIR}/include"
@@ -5119,6 +5170,15 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/seletor_selftest.py" --selftest
 )
 set_tests_properties(seletor_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build TIMEOUT 210)
+
+# CI-TEXTO-LEVE (parte paridade, GL-40): filtro do produtor do inventario de paridade (tools/ci/inventario_paridade.py).
+# Num pedido so de texto o `ctest -N` traz o diagnostico de executavel ausente; o filtro so tira esse diagnostico.
+add_test(
+    NAME inventario_paridade_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/inventario_paridade_selftest.py" --selftest
+)
+set_tests_properties(inventario_paridade_selftest PROPERTIES LABELS selftest TIMEOUT 60)
 
 # W8 deep verification C7-1 (D-W8-2025; AUDITORIAS.md chapter 7; the leader's answer of 20/11/2026):
 # no tracked text file names the home folder of a person's machine. Rule A reads the home of whoever
@@ -6305,7 +6365,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(consume_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(consume_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 endif()
 
 # Embedding gate (FIX-CONSUMO, achado A7; FIX-CONSUMO-2, achado QA-2):
@@ -6333,7 +6393,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(embed_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 93.84 s ("Arch - compartilhado",
@@ -6501,7 +6561,7 @@ add_test(
         --work "${CMAKE_CURRENT_BINARY_DIR}/examples_consume_check"
         --config "$<CONFIG>"
 )
-set_tests_properties(examples_consume_installed_test PROPERTIES LABELS consume
+set_tests_properties(examples_consume_installed_test PROPERTIES LABELS "consume;compila_biblioteca"
     RESOURCE_LOCK "glintfx_build_dir;glintfx_nested_build")
 
 # DEMO-1 D7: the selftest of check_examples_consume.py. Builds trees in a temp dir and answers the cmake steps with a
@@ -6555,7 +6615,7 @@ if(UNIX)
             "${PROJECT_SOURCE_DIR}"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_includedir_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
@@ -6574,7 +6634,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_packager_layout_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.68 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 67.19 s ("Clang (Fedora -
@@ -6599,7 +6659,7 @@ add_test(
         "${CMAKE_CXX_COMPILER}"
         "${CMAKE_GENERATOR}"
 )
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304, a
 # killed process, not used as a time); worst completed time 72.61 s ("Windows - Debug", run
@@ -6653,7 +6713,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(no_target_collision_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # pkg-config gate (PKG-DIST): proves the INSTALLED glintfx.pc, not just
@@ -6690,7 +6750,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(pkgconfig_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # E2c (TMPDIR-NA-ARVORE): o shell chama source_snapshot.py pelo interpretador que o configure achou.
     set_tests_properties(pkgconfig_test PROPERTIES ENVIRONMENT "GLINTFX_PYTHON3=${GLINTFX_PYTHON3_EXECUTABLE}")
 
@@ -6807,7 +6867,7 @@ add_test(
         "${PROJECT_SOURCE_DIR}"
         "${CMAKE_CXX_COMPILER}"
 )
-set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): worst completed time 116.84 s ("Windows - estatico", run
 # 38672501272), 97% of the 120 s default; rule 4: 3 x 116.84 = 350.52 -> 360 s.
@@ -8363,7 +8423,7 @@ if(WIN32)
             -BuildDir "${PROJECT_BINARY_DIR}"
             -PackageSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/package"
     )
-    set_tests_properties(consume_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(consume_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 
     # CI-CONSUME (Concluido): par de embed_test (if(UNIX) acima,
     # tools/check_embed.sh) - ver tests/parity_aliases.txt.
@@ -8375,7 +8435,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -EmbedSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed"
     )
-    set_tests_properties(embed_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-525; the same precedent as
     # public_name_collision_test and pkgconfig_test above, GODS_LAWS.md L-44): this test inherited
     # the SUITE-WIDE 120 s default until it timed out on "Windows - Debug" (run 38659724788,
@@ -8441,7 +8501,7 @@ if(WIN32)
             "${PROJECT_SOURCE_DIR}/tools/ci/check-install-includedir-win.ps1"
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
     )
-    set_tests_properties(install_includedir_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 60.11 s ("Windows - Debug", run
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
@@ -8456,7 +8516,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -FixtureSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
     )
-    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 61.04 s ("Windows - Debug", run
     # 38533813188); rule 4: 3 x 61.04 = 183.12 -> 210 s.
@@ -8471,7 +8531,7 @@ if(WIN32)
             -BuildDir "${PROJECT_BINARY_DIR}"
             -ConsumerSrcFile "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
     )
-    set_tests_properties(output_name_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(output_name_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 
     # Declarado NAO APLICAVEL de proposito (ver o cabecalho do script) -
     # nao recebe argumento nenhum, e nunca reprova nesta maquina.
@@ -9250,6 +9310,22 @@ if(WIN32 AND TARGET shapes)
         WORKING_DIRECTORY "$<TARGET_FILE_DIR:shapes>"
     )
     set_tests_properties(shapes PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# The Windows side of the example walk, registered exactly as first_window and shapes above (the same driver, the same
+# reasons for every line), judged with its static probes (tests/fixtures/walk_probes.txt; the count is the driver's
+# table). The SAME name as the Linux capture in the container inventory. It sits here, after GLINTFX_PYTHON3_EXECUTABLE
+# is set by the find_program above, so COMMAND is never empty (the earlier copy at the top of this file ran before it).
+if(WIN32 AND TARGET walk)
+    add_test(
+        NAME walk
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" walk "$<TARGET_FILE:walk>"
+            "${CMAKE_CURRENT_BINARY_DIR}/walk_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:walk>"
+    )
+    set_tests_properties(walk PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
 # R2D-TEXTURE T7: the Windows side of the example textures, registered exactly as shapes above (the same driver, the

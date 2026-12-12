@@ -118,7 +118,7 @@ EXEMPT_EXACT = frozenset(
 # Three closed docs/ prefixes for this project's own working
 # documents (plans, decisions, audits) - internal by their own
 # declared readership, per docs/decisoes-inbox-tres.md §3.6.
-EXEMPT_DOCS_PREFIXES = ("docs/plano-", "docs/decisoes-", "docs/auditoria-")
+EXEMPT_DOCS_PREFIXES = ("docs/plano-", "docs/decisoes-", "docs/decisions/decisoes-", "docs/auditoria-")
 
 
 def fail(message):

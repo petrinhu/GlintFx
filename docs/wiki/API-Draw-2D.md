@@ -78,7 +78,7 @@ painted over everything before it, whatever its layer.
 
 A piece is given in world space. With no transform a world position is a
 pixel position, measured from the top left of the surface. With a
-transform the library applies it in double precision, to world positions
+transform glintfx applies it in double precision, to world positions
 that were never narrowed, and only the finished pixel positions become
 single precision. The transform is applied when you submit the piece, so
 changing batch afterwards moves nothing already submitted.
@@ -92,7 +92,7 @@ A y-up world is a negative y scale.
 `gltfx_rgba` is linear light (brightness values that are proportional to
 real light, unlike the encoded values a screen stores) with straight alpha.
 Blending happens with premultiplied alpha (each color already multiplied by
-its own transparency) inside the library, so a half-transparent edge never
+its own transparency) inside glintfx, so a half-transparent edge never
 grows a dark fringe. With the context option `srgb_framebuffer` on,
 blending happens in linear light and the surface encodes the result. With
 it off, the color is encoded to sRGB (the standard brightness encoding that
@@ -130,7 +130,7 @@ token, never a sentence.
 |---|---|---|
 | `invalid_argument` | `context` | The context is not open. |
 | `unsupported` | the GL function name | The driver lacks a function the renderer needs. |
-| `platform_failure` | `vertex_shader`, `fragment_shader`, `program_link` | The driver refused the library's own drawing program. The driver's message goes to the log sink as the field `driver_log` of the event `draw2d_program_rejected`, never into the error. |
+| `platform_failure` | `vertex_shader`, `fragment_shader`, `program_link` | The driver refused glintfx's own drawing program. The driver's message goes to the log sink as the field `driver_log` of the event `draw2d_program_rejected`, never into the error. |
 | `platform_failure` | `vertex_array_create` | The card did not give the renderer its vertex array or buffers. |
 | `out_of_memory` | `vertex_array_create` or none | The room asked for could not be reserved, or the card itself ran out of memory while creating the renderer's objects. |
 

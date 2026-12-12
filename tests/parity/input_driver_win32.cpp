@@ -143,6 +143,18 @@ class win32_input_driver final : public input_driver {
         }
     }
 
+    // The press and the release in one SendInput call: the system queues both at once. The key is
+    // not held afterwards, so nothing is recorded for release_all().
+    void tap(gltfx_physical_key key) override {
+        const key_mapping *mapping = find_mapping(key);
+        GLINTFX_CHECK(mapping != nullptr);
+        if (mapping == nullptr) {
+            return;
+        }
+        const bool sent = win::send_key_tap(mapping->scan, mapping->extended);
+        GLINTFX_CHECK(sent);
+    }
+
     void move_to_newest_center() override {
         GLINTFX_CHECK(m_window != nullptr);
         if (m_window == nullptr) {
@@ -208,6 +220,8 @@ class win32_input_driver final : public input_driver {
     // Reads the pointer back, then waits, by event, until the window under the pointer is the
     // newest one (another window of the runner may stay over it). A pointer that is not at the
     // requested point, or a window that never comes to the top, fails the case with the cause.
+    // The window check applies only to a point INSIDE the client area: a point outside it (a drag
+    // that leaves the window on purpose) is never under this window, so only the read-back holds.
     void check_pointer_at(LONG x, LONG y) {
         POINT wanted{x, y};
         POINT actual{};
@@ -223,6 +237,13 @@ class win32_input_driver final : public input_driver {
         }
         GLINTFX_CHECK(there);
         if (!there) {
+            return;
+        }
+        RECT client{};
+        GLINTFX_CHECK(::GetClientRect(m_window, &client) != FALSE);
+        const bool inside_client =
+            x >= 0 && y >= 0 && x < client.right - client.left && y < client.bottom - client.top;
+        if (!inside_client) {
             return;
         }
         const bool on_top = win::wait_until(

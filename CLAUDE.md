@@ -123,7 +123,7 @@ Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `exp
 1. **O compositor vive dentro do contêiner:** suba `kwin_wayland` lá dentro e conecte o app nele. Nada de Xvfb.
 2. **NUNCA monte o `XDG_RUNTIME_DIR` nem o socket `wayland-0` do host.** Desfazer a variável de ambiente não protege; só a ausência do socket protege.
 3. **NUNCA monte `/dev/uinput` nem use injetor baseado nele.** Ele injeta no kernel, e a tecla cai na sessão real do líder. Entrada sintética sai do compositor aninhado.
-4. **O único dispositivo padrão é `--device /dev/udmabuf:/dev/udmabuf:rw`.** `/dev/dri` só por decisão consciente de cada teste que exija GL real, nunca como padrão.
+4. **O único dispositivo que o contêiner do compositor recebe por padrão é `--device /dev/udmabuf:/dev/udmabuf:rw`.** `/dev/dri` só por decisão consciente de cada teste que exija GL real, nunca como padrão.
 5. **Prove o isolamento antes de interagir:** `ss -xp` aponta para o socket do contêiner, e `lsof -p <pid>` não mostra caminho do `XDG_RUNTIME_DIR` do host.
 6. Sem como testar ponta a ponta, **teste o seam de decisão e declare o downgrade**. Nunca venda seam como e2e.
 7. A imagem local é a do CI. Teste que só passa fora do contêiner não conta.
@@ -132,7 +132,7 @@ Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `exp
 
 Clone privado em `<vault>/gusworld_ia_autocomm/`. Antes de usar, leia o `PROTOCOL.md` dele e a GL-16.
 
-- **Ler:** agir no que está em `inbox/glintfx/`, `git mv` para `archive/`, commit `read: <arquivo>`, push. O que já estava no `archive/` em 21/08/2026 não se executa.
+- **Ler:** agir no que está em `inbox/glintfx/`, `git mv` para `inbox/glintfx/archive/`, commit `read: <arquivo>`, push. O que já estava no `archive/` em 21/08/2026 não se executa.
 - **Enviar:** `git pull`, e um `.md` em `inbox/<destinatario>/` com `de`/`para`/`assunto`/`data`, sem classificar prioridade.
 - Participantes e histórico: [`docs/bus-entre-projetos.md`](docs/bus-entre-projetos.md).
 

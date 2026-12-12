@@ -154,6 +154,9 @@ void run_frames(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl,
         }
 
         callbacks.on_frame(callbacks.context, app, tick);
+        // cppcheck-suppress identicalConditionAfterEarlyExit ; reason: on_frame gets `app`, and
+        // app.quit() or app.fail() decide the run by writing through that handle to impl. cppcheck
+        // does not follow the callback, so this second check is not identical to the first.
         if (impl.decided()) {
             return;
         }
@@ -210,6 +213,11 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks) noexcep
 // Returns the code given to quit(), or the error that stopped the run.
 template <app_ports P>
 [[nodiscard]] gltfx_rslt<int> app_run_engine(P &ports, const gltfx_app_desc &desc,
+                                             // cppcheck-suppress passedByValue ; reason: the
+                                             // callbacks go by value on purpose: the handed game is
+                                             // owned by the run, which destroys it once. A const
+                                             // reference would let the caller keep a handle to a
+                                             // context the engine has already destroyed.
                                              gltfx_app_callbacks callbacks) noexcept {
     if (detail::run_active) {
         // Re-entrance: refused by name, before any port is touched. The handed game is still

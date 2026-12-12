@@ -1388,11 +1388,13 @@ jobs:
       # never a silent no-op that would leave the sonda talking to the
       # old GDI Generic DLL while this step still reports success.
       - name: Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0 (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "${{ matrix.builddir }}/tests"
 
       # DEMO-1 D6-red (D-W8-75): o exemplo roda de <builddir>/examples/bin e precisa do Mesa ao lado dele.
       - name: Aparato de teste - Mesa opengl32 (llvmpipe) para o exemplo first_window (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         shell: pwsh
         run: tools/ci/install-mesa-opengl32.ps1 -DestDir "${{ matrix.builddir }}/examples/bin"
 
@@ -1406,6 +1408,7 @@ jobs:
       # existia para o compartilhado): o estatico nunca tinha este
       # diagnostico, e um hang la seria tao real quanto no compartilhado.
       - name: Diagnostico Windows - layout de runtime (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         shell: pwsh
         run: tools/ci/diagnose-win-runtime.ps1 -BuildDir ${{ matrix.builddir }}
 
@@ -1715,6 +1718,7 @@ jobs:
       # ver tests/parity_exceptions.txt, secao "Achado a parte", para
       # o relato completo.
       - name: Consumo instalado (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
         id: consumo_instalado
         shell: pwsh
         run: tools/ci/check-consume.ps1 -BuildDir ${{ matrix.builddir }} -PackageSrcDir tests/package
@@ -1728,6 +1732,7 @@ jobs:
       # installed into (its `prefix` output), instead of installing a
       # second one - this is the whole reason that step now exposes it.
       - name: Com pkg-config no prefixo Windows (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') && steps.consumo_instalado.outcome == 'success' }}
         shell: pwsh
         run: tools/ci/check-pkgconfig-installed.ps1 -InstalledPrefix "${{ steps.consumo_instalado.outputs.prefix }}"
 

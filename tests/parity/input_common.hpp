@@ -36,8 +36,32 @@ inline void report_error(std::string_view what, const gltfx_err &err) {
     GLINTFX_CHECK(false);
 }
 
+// PRESENT-EMPTY-FRAME (D-W8-55/56, platform/gl/context.hpp item 2): a present() that reaches the
+// driver with nothing drawn since the previous presentation may be refused, so every frame this
+// helper presents is preceded by a clear. The same draw tests/parity/loop_parity_test.cpp makes
+// before each of its presents. The clear is resolved through proc_address, as that file does; a
+// null pointer fails the case with its name, never a silent skip. Returns false when it failed.
+inline constexpr unsigned int k_gl_color_buffer_bit = 0x00004000;
+
+inline bool draw_clear_frame(gltfx_gl_context &context) {
+    using clear_color_fn = void (*)(float, float, float, float);
+    using clear_fn = void (*)(unsigned int);
+    auto *clear_color = reinterpret_cast<clear_color_fn>(context.proc_address("glClearColor"));
+    auto *clear = reinterpret_cast<clear_fn>(context.proc_address("glClear"));
+    if (clear_color == nullptr || clear == nullptr) {
+        std::fprintf(stderr, "input_parity: proc_address falhou - glClearColor=%d glClear=%d\n",
+                     clear_color != nullptr ? 1 : 0, clear != nullptr ? 1 : 0);
+        GLINTFX_CHECK(false);
+        return false;
+    }
+    clear_color(0.1F, 0.2F, 0.3F, 1.0F);
+    clear(k_gl_color_buffer_bit);
+    return true;
+}
+
 // Steps the loop until `done` holds. `after_each` runs after every step, for counting what that
-// step closed. A step that errors fails the case; a tick that asks for a frame presents it.
+// step closed. A step that errors fails the case; a tick that asks for a frame clears it and
+// presents it.
 template <class Done, class AfterEach>
 bool step_until(gltfx_loop &loop, gltfx_gl_context &context, Done &&done, AfterEach &&after_each) {
     const auto stop = std::chrono::steady_clock::now() + k_deadline;
@@ -48,6 +72,9 @@ bool step_until(gltfx_loop &loop, gltfx_gl_context &context, Done &&done, AfterE
             return false;
         }
         if (tick.value().should_render) {
+            if (!draw_clear_frame(context)) {
+                return false;
+            }
             auto presented = context.swap_buffers();
             if (presented.has_error()) {
                 report_error("present", presented.err());
@@ -115,7 +142,8 @@ bool in_a_window(input_driver &driver, gltfx_display &display, std::string_view 
             return false;
         }
         if (tick.value().should_render) {
-            presented = !context.value().swap_buffers().has_error();
+            presented =
+                draw_clear_frame(context.value()) && !context.value().swap_buffers().has_error();
         }
         count();
     }

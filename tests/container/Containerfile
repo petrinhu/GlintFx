@@ -1404,8 +1404,47 @@ FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3
 COPY --from=lock fedora.versionlock.toml fedora-updates-archive.repo aplicar_fedora_lock.sh /fedora-lock/
 RUN sh /fedora-lock/aplicar_fedora_lock.sh /fedora-lock
 ARG GLINTFX_IMAGE_STAMP=""
+# KWIN-KOJI (opcao A, preparada para a decisao do lider; NAO mesclar sem o lider): o updates ja nao serve o
+# kwin 6.8.4-1 (o lock trava ele, e o updates so tem 6.8.4-2), entao os cinco pacotes 6.8.4-1 vem do Koji, na
+# copia ASSINADA pela chave do Fedora 45 (caminho data/signed/f577861e/). A copia do caminho packages/ e' sem
+# assinatura e nao e' usada. O dnf instala como arquivo local com localpkg_gpgcheck=1: a assinatura e' conferida
+# pela chave do Fedora que a imagem ja traz. gpgcheck NAO e' desligado.
+# Endurecimento (revisao de seguranca do #85): SHA-256 fixo de cada RPM, conferido com sha256sum -c; e
+# rpmkeys --checksig com a chave do Fedora 45 antes do dnf, derrubando o build em NOKEY, NOT OK ou sem assinatura.
+# localpkg_gpgcheck=1 e' o nome certo no dnf5 5.4.9 (man dnf5.conf: "packages in a file, not in a repository").
+# Chave: /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary, do pacote fedora-gpg-keys-45-1 (rpm -ql no host; a
+# mesma pasta que o fedora.repo do dnf5 usa em gpgkey=). A versao anterior apontava para /etc/pki/rpm-gpg, que nao
+# existe; o test -s falhava calado. Agora cada checagem do bloco diz por que falhou.
 RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
-    && dnf -y install \
+    && mkdir -p /var/tmp/kwin-koji \
+    && for f in kwin kwin-common kwin-libs; do \
+         curl -fsSL --max-time 900 -o "/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm" \
+           "https://kojipkgs.fedoraproject.org/packages/kwin/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; \
+       done \
+    && for f in libplasma aurorae; do \
+         curl -fsSL --max-time 900 -o "/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm" \
+           "https://kojipkgs.fedoraproject.org/packages/$f/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; \
+       done \
+    && cd /var/tmp/kwin-koji \
+    && printf '%s  %s\n' \
+        3937d519ffb60642d0f4f69b359cf76c77f995fb12f641b06b86feff067bb678 kwin-6.8.4-1.fc45.x86_64.rpm \
+        e74efd190ca6482e19329776dd015035458cb2bb5fef74dbac2bcc318c49f5cd kwin-common-6.8.4-1.fc45.x86_64.rpm \
+        b9d366ce90ca1a0b5c634a4c8c7563ea4e6645db80a6c00c6af787861a15938a kwin-libs-6.8.4-1.fc45.x86_64.rpm \
+        5189fd9c9392b9c64f66c614511663d7f959107a9a2678c20f0c32190f0bdbce libplasma-6.8.4-1.fc45.x86_64.rpm \
+        81f6be79f66e6662bc93f9a7c1509bcde6136236134d072d88d816a159fb7583 aurorae-6.8.4-1.fc45.x86_64.rpm \
+        > SHA256SUMS \
+    && { sha256sum -c SHA256SUMS || { echo "KWIN-KOJI: SHA-256 de um dos RPMs nao confere com SHA256SUMS (o pacote do Koji mudou ou o download veio errado)" >&2; exit 1; }; } \
+    && chave=/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary \
+    && { [ -s "$chave" ] || { echo "KWIN-KOJI: chave do Fedora 45 nao encontrada em $chave (pacote fedora-gpg-keys, que o fedora-repos 45 exige)" >&2; exit 1; }; } \
+    && { rpmkeys --import "$chave" || { echo "KWIN-KOJI: rpmkeys --import falhou para $chave" >&2; exit 1; }; } \
+    && for f in /var/tmp/kwin-koji/*.rpm; do \
+         saida="$(LC_ALL=C rpmkeys --checksig "$f" 2>&1)" || { echo "KWIN-KOJI: rpmkeys --checksig falhou em $f: $saida" >&2; exit 1; }; \
+         printf '%s\n' "$saida"; \
+         printf '%s\n' "$saida" | grep -q 'digests signatures OK$' || { echo "KWIN-KOJI: pacote sem assinatura OK ($f): $saida" >&2; exit 1; }; \
+         if printf '%s\n' "$saida" | grep -Eq 'NOKEY|NOT OK|MISSING'; then echo "KWIN-KOJI: assinatura reprovada em $f: $saida" >&2; exit 1; fi; \
+       done \
+    && cd / \
+    && dnf -y install --setopt=localpkg_gpgcheck=1 /var/tmp/kwin-koji/*.rpm \
         kwin \
         mesa-dri-drivers \
         mesa-libEGL \
@@ -1420,6 +1459,7 @@ RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
         libasan \
         libubsan \
         binutils \
+    && rm -rf /var/tmp/kwin-koji \
     && dnf clean all
 
 COPY run_compositor.sh /usr/local/bin/run_compositor.sh

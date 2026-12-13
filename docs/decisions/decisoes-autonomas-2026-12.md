@@ -2276,3 +2276,68 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Nenhum portão afrouxa:** a exceção continua, agora com um dono vivo.
 - **TODO:** INPUT-EVENTS, KWIN-DRAG-KEY-REPORT
 - **Fonte:** a mensagem do CTO ao main, às 20:45:08; a ordem do main a este agente de registro, em 12/12/2026; `gh pr view 75`, as runs 48974176411 e 49007984928 e a marca `v0.14.0.0`, lida com `git ls-remote --tags`.
+
+
+## 12/12/2026 - terceiro lote de registros (D-WP1-0511 a D-WP1-0513)
+
+## 12/12/2026 - 23:01 | Fim do passo: quit termina, fail corta (D-WP1-0511)
+
+### D-WP1-0511 - quit() deixa o passo em curso terminar inteiro; fail() e os erros cortam o resto do passo
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, em duas respostas:
+  - às 22:58, verbatim: *"O que os semelhantes fazem?"*. O rascunho ao vivo registra essa resposta sem hora, e a hora vem da ordem do main a este agente de registro;
+  - às 23:01, depois da pesquisa, verbatim: *"Separar (Recomendado)"*.
+- **Antes:** o motor da APP-RUN 1 cortava o resto do passo nos dois casos, como o SDL3. A decisão que valia até então, do main, mandava os dois casos terminarem o passo.
+- **Agora:**
+  - com `quit(código)`, o passo em curso termina inteiro: os eventos que ainda faltam, `on_frame`, `on_render` e a apresentação;
+  - com `fail(erro)`, ou com erro de `on_start`, de `next_tick` ou da apresentação, nenhum callback do passo roda depois, e um quadro já desenhado ainda é apresentado.
+- **Opções que estavam na mesa:** (1) `quit` termina o passo e `fail` o corta, a recomendada, que o líder escolheu; (2) os dois terminam o passo, a decisão que valia; (3) os dois cortam, como o motor fazia e como o SDL3 faz.
+- **Por quê, pela pesquisa do CTO em oito semelhantes (SDL3, LÖVE, MonoGame, FNA, Godot, Bevy, raylib e sokol_app):** para sair, a maioria termina o quadro, desenho incluído: Godot, Bevy, raylib, sokol_app e o LÖVE, quando o pedido vem do update. Onde a falha tem caminho próprio, ela interrompe na hora e nada mais desenha: LÖVE, raylib, sokol_app e as exceções do MonoGame e do FNA. Desenhar depois de uma falha rodaria `on_render` com uma peça faltando, o perigo que a seção 1.4 do plano da porta aponta.
+- **Promessa pública:** sim. Nas palavras do CTO, é "texto de promessa pública". A linha "Fim" da seção 1.5 do plano da porta (`.trabalho/w9/framework/plano.md`) já diz as duas regras e põe a janela fechada junto com o `quit` (lido em 13/12/2026).
+- **Efeito:** o `0e9834ba` (12/12, 23:29), no ramo `w9c-app-run` do #98, faz `quit()` terminar o passo em curso e acrescenta testes dos quatro finais e de ticks variados. O #98 ainda não entrou no `main` (medido em 13/12/2026 com `gh pr view 98`).
+- **Inferência do agente de registro, não é decisão do líder:** que o `0e9834ba` é o commit que cumpre esta decisão, pela hora e pelo assunto dele.
+- **TODO:** APP-RUN
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha das 23:01 de 12/12/2026; a pesquisa do CTO em `scratchpad/pesquisa-fim-do-quadro.md`; a ordem do main a este agente de registro, em 13/12/2026; a mensagem do `0e9834ba`.
+
+## 12/12/2026 - 23:07 e 23:14 | Portão de citação nos cabeçalhos instalados (D-WP1-0512)
+
+### D-WP1-0512 - o cabeçalho instalado só cita o que existe e o que o consumidor recebe (emenda da D-WP1-0455)
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, em duas respostas:
+  - às 23:07, verbatim: *"Completa agora (Recomendado)"*;
+  - às 23:14, verbatim: *"Tudo, lei como número (Recomendado)"*.
+- **Antes:** a D-WP1-0455 mandava os comentários dos cabeçalhos instalados citarem o caminho novo de `docs/plans/` e `docs/reviews/`.
+- **Agora:** o `header_doc_refs_test`, um portão novo para rodar nos cinco sistemas e no Windows, confere duas regras:
+  - **regra A:** todo caminho citado num cabeçalho de `include/` existe no repositório, mesmo quebrado na linha, e nunca é um caminho da máquina de quem escreveu;
+  - **regra B:** o cabeçalho só cita o que o consumidor recebe: outro cabeçalho, documento da raiz de `docs/`, a raiz pública ou URL.
+- **Como se cita lei e decisão (23:14):** pelo número (GL-NN, D-WP1-NNNN). A lei pode vir com o arquivo da raiz, `GODS_LAWS.md GL-NN`, a única exceção de arquivo interno que a regra B aceita.
+- **O que o mesmo pedido corrige (23:14):** saem dos cabeçalhos as citações a planos, auditorias, manuais, `src/`, `tests/` e `TODO.md`. O pedido corrige também as citações mortas além das 64 citações a planos e auditorias nos cabeçalhos, e reescreve as citações internas de `TODO.md`, `tests/` e `src/`.
+- **Por quê:** o cabeçalho vai para o computador do consumidor sem `docs/`, e um caminho morto ali só é achado por quem usa (GEOPM #3431). A mudança de pasta da W9 já tinha deixado mortas as citações aos manuais. Pesquisa pela GL-44.
+- **Exceção:** à GL-32 na W9, só para este portão.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo, `git revert`.
+- **Estado em 13/12/2026:** o portão ainda não está no `main` (o `origin/main` não tem o `header_doc_refs_test`), e o pedido do HEADER-DOC-PATHS ainda não foi aberto.
+- **TODO:** HEADER-DOC-PATHS
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linhas das 23:07 e das 23:14 de 12/12/2026; a ordem do CTO em `scratchpad/os-header-doc-paths-2.md`; a pesquisa em `scratchpad/pesquisa-links-de-cabecalho.md`.
+
+## 12/12/2026 - 23:28, 23:35 e 23:40 | Entrada do Windows no cabeçalho, nomes da porta e lista sem o nome do programa (D-WP1-0513)
+
+### D-WP1-0513 - a entrada do Windows fica no cabeçalho main.hpp (exceção à GL-19), com os nomes novos da porta e a lista de argumentos sem o nome do programa
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, em três respostas:
+  - às 23:28, verbatim: *"Função no cabeçalho (Recomendado)"*, com exceção à GL-19 e sem `windows.h`;
+  - às 23:35, os nomes, verbatim: *"background_color, paint_background, run e exit_code, gltfx_app_methods"*;
+  - às 23:40, verbatim: *"Sem o nome (Recomendado)"*.
+- **Antes:** a seção 4 do plano da porta punha a entrada do Windows num alvo CMake (`glintfx::main`), que acrescentava `/ENTRY:mainCRTStartup`. `main.hpp` definia só `main`.
+- **Agora:** `main.hpp` define `main` e também `WinMain`, que ignora os próprios parâmetros e repassa para `gltfx_run_main`, como o SDL3 faz em `SDL_main_impl.h`. Os tipos do `WinMain` são declarados à mão, sem `windows.h`, e o corpo não chama nenhuma função do sistema: quem lê a linha de comando continua sendo `platform/`. `GLINTFX_MAIN_HANDLED` desliga a entrada. O alvo `glintfx::main` não nasce.
+- **Por quê:** o `/ENTRY` só chegava a quem usa CMake com MSVC. Quem consome o framework por `.pc`, Meson, MSBuild ou Makefile ficava com um programa de janela que não liga, porque o ligador procura `WinMain`. O projeto é para consumidor desconhecido. Pesquisa pela GL-44 em SDL3, sokol e SFML.
+- **Exceção:** à GL-19, só para a declaração de entrada em `include/glintfx/app/main.hpp`. Nenhum outro cabeçalho fora de `platform/` ganha código do sistema.
+- **Nomes novos da porta (23:35):** `gltfx_app_desc::background_color` e `paint_background` (APP-RUN 2), `gltfx_app_methods` (APP-RUN 3) e `gltfx_app_setup::run` e `exit_code` (APP-MAIN 2). Completam os nomes da D-WP1-0475.
+- **A lista sem o nome do programa (23:40):** `gltfx_command_line` não traz `argv[0]`. O elemento 0 é o primeiro argumento que o usuário digitou, igual nos dois sistemas (GL-04). Se o jogo precisar do caminho do programa, ele virá de uma função própria e confiável, fora da W9 (GL-32): `GetModuleFileNameW` no Windows e `/proc/self/exe` no Linux.
+  - **Por quê, pela pesquisa do CTO:** quem entrega os argumentos do usuário (Godot e sokol_args) tira o nome do programa, e quem entrega o `argv` cru (SDL3, Rust e Python) o traz com aviso de que ele não é confiável. No Windows, `argv[0]` é o que quem abriu o programa escreveu na linha de comando; no Linux, `argv` pode chegar vazio (CVE-2021-4034).
+  - **Decisão técnica do CTO, no mesmo estudo:** o tipo mora num cabeçalho próprio, `include/glintfx/app/command_line.hpp`, que `main.hpp` inclui. Assim, um arquivo do jogo usa o tipo sem puxar a entrada.
+- **Porta de mão única:** sim, porque congela a entrada que o consumidor compila.
+- **Custo de reverter:** alto depois da 0.15.0.0. Antes dela, `git revert`.
+- **Estado em 13/12/2026:** nada disso está no `main`: o `origin/main` ainda não tem `include/glintfx/app/`.
+- **TODO:** APP-MAIN, APP-RUN
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linhas das 23:28, das 23:35 e das 23:40 de 12/12/2026; a ordem do CTO em `scratchpad/os-app-main-2.md`, seção 8; `scratchpad/gl44-revisao-ordens.md`, seção 5; a pesquisa do CTO em `scratchpad/decisao-argv0.md`.

@@ -57,13 +57,16 @@ static_assert(platform::display_backend_port<platform::selected_display_adapter>
 // here. WL-WINDOW-HANDLE: gltfx_window::open() needs the shell already open; opening it here, once,
 // keeps a consumer that never opens a window from ever noticing the extra step. Whatever it
 // already opened is closed on failure, by the backend itself.
-gltfx_rslt<void> open_platform_backend([[maybe_unused]] display_impl &impl) noexcept {
 #if defined(_WIN32)
+// Windows opens nothing more, so it reads nothing: const says so, and clang-tidy agrees.
+gltfx_rslt<void> open_platform_backend(const display_impl & /*impl*/) noexcept {
     return gltfx_rslt<void>::ok();
-#else
-    return impl.backend.open(impl.connection.adapter(), impl.delivery.sink());
-#endif
 }
+#else
+gltfx_rslt<void> open_platform_backend(display_impl &impl) noexcept {
+    return impl.backend.open(impl.connection.adapter(), impl.delivery.sink());
+}
+#endif
 
 } // namespace
 

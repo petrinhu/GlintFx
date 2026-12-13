@@ -30,7 +30,8 @@
 // configuration), moving a std::vector can ask for memory inside a function
 // that promised not to throw, and without that memory the process ends. The
 // read of file.hpp is a known site of that kind, tracked by the project in
-// tests/noexcept_alloc_family_a_baseline.txt (docs/api-conventions.md R3;
+// the noexcept-allocation baseline of `noexcept_alloc_test`
+// (docs/api-conventions.md R3;
 // ESCOPO.md, decisions 13 and 15), and this call inherits it. The decode
 // that follows asks for its memory as image/png_decode_owned.hpp says.
 

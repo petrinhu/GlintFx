@@ -13,9 +13,9 @@
 // the project leader verbatim "aceito tudo" after asking to see the
 // list first): the contract by which the motor asks a consumer's
 // alien tree exactly eight facts about one node - no more, no less,
-// nothing renamed in meaning (see ESCOPO.md SS2 decision 6's own
-// table for the eight, and /var/tmp/glintfx-plan/gfss-node-view-
-// plano.md SS1 for the ten-entry breakdown this header implements).
+// nothing renamed in meaning (see scope §2 decision 6's own table for the
+// eight, and the node-view plan's SS1 for the ten-entry breakdown this header
+// implements).
 // [PMU] - this is the ONLY contract the CONSUMER implements: a field
 // added later breaks every consumer that already filled the table
 // (the aggregate gains a new required member) the moment they upgrade

@@ -65,7 +65,7 @@
 // = {0, 0}, .rotation = {.radians = 0}, .scale = {1, 1}})` already
 // spells it, through the one entry point this type has - see
 // `the_neutral_transform_produces_the_identity_matrix` in
-// tests/math2d_test.cpp, which proves that exact call yields the
+// `math2d_test`, which proves that exact call yields the
 // identity. A second spelling of the same value is public surface
 // frozen forever for no new capability.
 

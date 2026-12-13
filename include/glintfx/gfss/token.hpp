@@ -166,7 +166,7 @@ inline constexpr std::size_t gltfx_gfss_token_kind_count = [] {
 
 // Returns the IDENTIFIER of `kind` (e.g. "bad_url"), never a sentence -
 // the same gltfx_err_code_name() convention (docs/api-conventions.md
-// R7), and what tests/tools/todo the closed-enumeration proof
+// R7), and what the closed-enumeration proof
 // (GODS_LAWS.md GL-40) prints alongside its swept count so a failure
 // names which of the 25 classes was not produced. noexcept, never
 // undefined behavior: a `kind` value outside this table (a stale
@@ -182,9 +182,9 @@ gltfx_gfss_token_kind_name(gltfx_gfss_token_kind kind) noexcept;
 // copyable, safe to pass and return by value across the library
 // boundary (tokenizer.hpp's gltfx_gfss_next_token() does exactly
 // that).
-// `detail` (GFSS-DECL-PARSE, TODO.md, decision D-DP-3, project leader's
-// item already ratified 05/09/2026 E3/A5 - the plan's own gfss-decl-
-// parse.md SS2): an OPTIONAL fourth field, empty by default (the SAME
+// `detail` (GFSS-DECL-PARSE, decision D-DP-3, project leader's item already
+// ratified 05/09/2026 E3/A5): an OPTIONAL fourth field, empty by default (the
+// SAME
 // R4 convention as `expected` - empty means "not attached", never a
 // sentinel value). Holds a SPACE-SEPARATED list of vocabulary
 // IDENTIFIERS, never a sentence (docs/api-conventions.md R7 - the SAME

@@ -80,8 +80,8 @@
 // "lei das leis" (no agent revises a project-leader-ratified decision
 // without asking), implemented the itemized 12 and flagged the word/
 // count mismatch instead of resolving it alone. THE PROJECT LEADER
-// CONFIRMED IT WAS A COUNTING ERROR (ESCOPO.md SS2, GFSS-VALUE-2, CTO
-// design note /var/tmp/glintfx-plan/valor-angulo-tempo.md SS0.2: "o
+// CONFIRMED IT WAS A COUNTING ERROR (scope §2, GFSS-VALUE-2, CTO design note of
+// 28/08/2026, SS0.2: "o
 // treze... era erro de contagem... numero vigente: 16") IN THE SAME
 // sitting where he grew the category by four more members - `ch`, `lh`
 // (letter-relative, joining em/rem/ex), `vmin`, `vmax` (window-
@@ -429,7 +429,7 @@ struct gltfx_gfss_value {
     // 60 Hz reference into nanoseconds (or into an actual frame count
     // for a given monitor) is GFSS-RESOLVE's job, explicitly named as
     // future work by the CTO's own dated design note
-    // (/var/tmp/glintfx-plan/valor-angulo-tempo.md SS2.2/SS8) - not
+    // (SS2.2/SS8) - not
     // this fatia's, not this field's.
     gltfx_gfss_time duration{};
 };

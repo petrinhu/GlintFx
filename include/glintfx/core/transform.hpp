@@ -22,7 +22,7 @@
 //
 // THE ORDER THE THREE PARTS APPLY IN, frozen here and proved by
 // `mat3_from_transform_applies_scale_then_rotation_then_translation`
-// in tests/math2d_test.cpp: SCALE first, then ROTATION, then
+// in `math2d_test`: SCALE first, then ROTATION, then
 // TRANSLATION. This is the conventional order for 2D scene transforms
 // and the only one in which the three fields mean what their names
 // suggest - the object is sized, then turned about its own origin,

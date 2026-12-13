@@ -61,7 +61,7 @@
 //      between them. Handing a world vector to something expecting a
 //      screen vector does not compile - proved, not asserted, by
 //      `the_two_precision_families_never_convert_into_each_other` in
-//      tests/math2d_test.cpp (std::is_convertible_v in both
+//      `math2d_test` (std::is_convertible_v in both
 //      directions, checked at compile time).
 //   4. CROSSING IS AN EXPLICIT, NAMED CALL. The two functions below
 //      are the only supported way across, and each one says both
@@ -75,7 +75,7 @@
 // decision exists for, and it is exercised by
 // `world_precision_survives_past_the_screen_precision_limit` and
 // `crossing_to_screen_precision_is_deterministic_and_can_lose_exactness`
-// in tests/math2d_test.cpp.
+// in `math2d_test`.
 //
 // FIELD NAMES `x`/`y`: short on purpose, and safe. GODS_LAWS.md GL-21
 // (docs/api-conventions.md R6) asks every public name to be checked
@@ -141,7 +141,7 @@ struct gltfx_vec2_screen {
 // original world value, which may already have been rounded on the
 // way out - proved by
 // crossing_to_screen_precision_is_deterministic_and_can_lose_exactness
-// in tests/math2d_test.cpp).
+// in `math2d_test`).
 [[nodiscard]] GLINTFX_API gltfx_vec2_world gltfx_vec2_screen_to_world(gltfx_vec2_screen v) noexcept;
 
 } // namespace glintfx

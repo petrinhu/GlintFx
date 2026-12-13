@@ -24,7 +24,7 @@
 //   1. gltfx_gfx_option - the id. std::uint16_t, ONE explicit numeric
 //      value per enumerator, NEVER reordered, NEVER reused once
 //      shipped (the same append-only contract gltfx_err_code already
-//      carries, GODS_LAWS.md GL-26). tests/tools/check_gfx_option_ids.py
+//      carries, GODS_LAWS.md GL-26). `gfx_option_ids_test`
 //      is the CI gate that reproves a reorder or a reused number - see
 //      that script's own header for the ledger it keeps once the first
 //      option is ever retired.
@@ -84,7 +84,7 @@
 // C++'s own unqualified name lookup - every consumer wanting to name
 // the struct itself (a return type, a local variable) would have to
 // write `struct gltfx_gfx_option_info` to get past the function, and
-// tests/tools/check_public_name_collision.py's own function-vs-type
+// `public_name_collision_test`'s own function-vs-type
 // extraction reads exactly this shape as a name worth flagging. The
 // TYPE keeps the name the plan's own decision table names it by
 // (gltfx_gfx_option_info); the FUNCTION that returns one by id is
@@ -94,7 +94,7 @@
 namespace glintfx {
 
 // APPEND-ONLY, FOREVER (item 1 above). The ids below are in the SAME
-// order as their numeric values - tests/tools/check_gfx_option_ids.py
+// order as their numeric values - `gfx_option_ids_test`
 // reproves a build where this enum's own declaration order stops
 // matching its own numeric values. std::uint16_t is deliberately wider
 // than today's members need (clang-tidy's own performance-enum-

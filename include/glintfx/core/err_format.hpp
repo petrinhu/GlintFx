@@ -29,7 +29,7 @@
 // ...), and the `code` field's own value is
 // gltfx_err_code_name(err.code()) - CE-1's identifier lookup,
 // literally built "safe to log or match on", reused here for exactly
-// that. tests/err_format_test.cpp's own vocabulary case asserts on
+// that. `err_format_test`'s own vocabulary case asserts on
 // this: no name contains a space, and the `code` value never does
 // either - the shape a natural-language sentence would have and an
 // identifier token never does.

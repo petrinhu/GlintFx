@@ -48,7 +48,7 @@
 // optimization IS honored by all three compilers this project
 // targets, so inheriting from an empty base class costs zero in
 // Release (sizeof(marked) == sizeof(unmarked), proved by
-// tests/loop_context_mark_test.cpp's own static_assert) where an
+// `loop_context_mark_test`'s own static_assert) where an
 // EMPTY MEMBER of the same type, on MSVC, would not.
 
 namespace glintfx {
@@ -84,7 +84,7 @@ inline constexpr std::uint32_t k_gltfx_loop_context_mark_live = 0x584C5447;
 //     every compiler this project targets already applies makes a
 //     derived object's size identical to one that never inherited
 //     from this class at all (F19; proved by the static_assert of
-//     loop_context_mark_test, in tests/loop_context_mark_test.cpp).
+//     `loop_context_mark_test`).
 // ============================================================
 // WHAT THIS LAYER DOES NOT SOLVE - stated so nobody has to infer it
 // from an absence:

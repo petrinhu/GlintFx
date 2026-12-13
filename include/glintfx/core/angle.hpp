@@ -27,7 +27,7 @@
 //   NO IMPLICIT CONVERSION FROM A BARE NUMBER. gltfx_angle is a
 //   distinct struct type; C++ defines no conversion from double to it,
 //   so `takes_an_angle(1.5)` does not compile. Proved at compile time
-//   by `an_angle_never_accepts_a_bare_number` in tests/math2d_test.cpp
+//   by `an_angle_never_accepts_a_bare_number` in `math2d_test`
 //   (std::is_convertible_v in both directions).
 //
 //   NO MEMORY COST. Exactly one double, nothing else - no virtual, no
@@ -85,7 +85,7 @@ struct gltfx_angle {
 // reject - a negative angle, an angle past a full turn, and zero are
 // all legitimate and are all exercised as boundary cases by
 // `angle_round_trips_through_degrees_including_zero_negative_and_full_turn`
-// in tests/math2d_test.cpp. NO NORMALIZATION into [0, 360) happens
+// in `math2d_test`. NO NORMALIZATION into [0, 360) happens
 // here, deliberately: 720 degrees and 0 degrees mean different things
 // to an animation that spins twice, and silently collapsing them would
 // destroy information the consumer wrote down on purpose.

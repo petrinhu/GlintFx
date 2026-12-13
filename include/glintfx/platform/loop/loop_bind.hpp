@@ -92,7 +92,7 @@ concept gltfx_loop_event_bindable =
 // consumer themselves compiles). An Object that does inherit from the mark, in a build where NDEBUG
 // is undefined, gets a deterministic, named abort() the instant it is called through after its own
 // destructor already ran - proved live by `loop_mark_precondition_test`'s own subprocess-based
-// portal (tests/tools/check_loop_mark_precondition.py, the SAME "the metade Debug is what mutation
+// (`loop_mark_precondition_test`, the SAME "the metade
 // review kills" discipline `rslt_precondition_test` already proves for core/err.hpp's own
 // precondition guard, F22).
 //
@@ -198,7 +198,7 @@ template <class Object> void gltfx_loop_delete_thunk(void *context) noexcept {
 //     extended here to a pointer-to-member.
 //   - Costs NOTHING beyond layer 1's own five pointers: no allocation,
 //     no virtual dispatch, a constant expression when `object` has
-//     static storage duration (tests/loop_bind_test.cpp's own
+//     static storage duration (`loop_bind_test`'s own
 //     constexpr case).
 //   - Opt-in liveness checking, layer 4 (loop_context_mark.hpp): when `Object` inherits from
 //     `gltfx_loop_context_mark`, the three thunks that call a method assert, in a build where
@@ -231,7 +231,7 @@ template <class Object> void gltfx_loop_delete_thunk(void *context) noexcept {
 //     callbacks.on_frame = &my_free_on_frame;
 //
 //     // 2. A stateless lambda that converts directly (layer 1's own
-//     //    property, tests/loop_callbacks_type_test.cpp) - still no
+//     //    property, `loop_callbacks_type_test`) - still no
 //     //    layer 3, as long as it is declared `noexcept`:
 //     callbacks.on_frame = [](void *, const gltfx_frame_tick &) noexcept { return true; };
 //
@@ -247,7 +247,7 @@ template <class Object> void gltfx_loop_delete_thunk(void *context) noexcept {
 // `&object`, `destroy_context` is left null (layer 2's own "nullptr
 // means borrowed", loop.hpp). Never allocates, never copies `object` -
 // the returned gltfx_loop_callbacks::context is the SAME address as
-// `&object`, byte for byte (tests/loop_bind_test.cpp's own constexpr
+// `&object`, byte for byte (`loop_bind_test`'s own constexpr
 // case (i)).
 template <auto OnFrame, auto OnRender, class Object>
     requires detail::gltfx_loop_bindable<OnFrame, OnRender, Object>

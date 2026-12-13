@@ -38,3 +38,7 @@ target_sources(glintfx_library PRIVATE light_tint.cpp light_tint_validation.cpp)
 # (atlas_slots.cpp) and the refusals by name (atlas_request_check.cpp) (GODS_LAWS.md GL-17).
 target_sources(glintfx_library PRIVATE atlas_allocator.cpp atlas_allocator_impl.cpp
                                        atlas_geometry.cpp atlas_slots.cpp atlas_request_check.cpp heap_c.cpp)
+
+# APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry the program's arguments as UTF-8.
+# Both touch no operating-system header (GL-19), so they build on every platform.
+target_sources(glintfx_library PRIVATE utf16_to_utf8.cpp argv_from_raw.cpp)

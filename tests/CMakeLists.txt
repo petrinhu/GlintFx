@@ -1330,6 +1330,33 @@ target_sources(utf8_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
+# APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry argv to the library as UTF-8.
+# Both run on every platform; accented and non-system text ("acao" with cedilla, CJK) is checked
+# here, on the machine where the suite runs.
+glintfx_add_test(utf16_to_utf8_test)
+target_include_directories(utf16_to_utf8_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(utf16_to_utf8_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+glintfx_add_test(argv_from_raw_test)
+target_include_directories(argv_from_raw_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argv_from_raw_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argv_from_raw.cpp"
+)
+
+# The Windows system command line exists only on Windows: this case is built there and nowhere
+# else, so no placeholder case is registered on other platforms (GL-04 does not require one).
+if(WIN32)
+    glintfx_add_test(win32_command_line_argv_test)
+    target_include_directories(win32_command_line_argv_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_command_line_argv_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+endif()
+
 glintfx_add_test(window_desc_validation_test)
 target_include_directories(window_desc_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(window_desc_validation_test PRIVATE

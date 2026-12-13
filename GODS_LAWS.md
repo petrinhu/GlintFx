@@ -1145,7 +1145,9 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **O efeito:** a pesquisa e o registro longo ficam para o que o líder decide ou ratifica, e a escolha do dia a dia cabe numa linha.
 
-**Nota de 13/12/2026, 07:58: a emenda de 12/12/2026 da GL-44 vence esta.** Decisão do líder por `AskUserQuestion`, verbatim da opção que ele escolheu: *"A de hoje vence (Recomendado)"*. A frase *"Pesquisa só se vai a você"* cede à emenda de 12/12/2026, 23:04, da GL-44: toda dúvida tem pesquisa, e não só a decisão que sobe ao líder, também no modo autônomo. A escolha de rotina, que não é dúvida, continua virando uma linha, sem pesquisa.
+**Nota de 13/12/2026: dois trechos desta lei cedem à emenda de 12/12/2026, 23:04, da GL-44.** O líder decidiu cada um por `AskUserQuestion`:
+- **A emenda de 20/11/2026, logo acima.** Decisão das 07:58, verbatim da opção que ele escolheu: *"A de hoje vence (Recomendado)"*. A frase *"Pesquisa só se vai a você"* cede à GL-44: toda dúvida tem pesquisa, e não só a decisão que sobe ao líder, também no modo autônomo. A escolha de rotina, que não é dúvida, continua virando uma linha, sem pesquisa.
+- **O parágrafo de 29/09/2026 do modo autônomo, mais acima,** que limitava ao modo autônomo o critério do mais completo (verbatim *"Opção um, apenas fazer isso em modo autônomo."*). Decisão das 09:12, verbatim da opção que ele escolheu: *"Sempre o mais completo (Recomendado)"*. O parágrafo também cede à GL-44: em qualquer modo, quem decide uma dúvida vai pelo mais completo.
 
 **Emenda de 09/09/2026 — o C-level NÃO decide de cabeça: pesquisa PRIMEIRO, e o próprio aprendizado é o ÚLTIMO recurso.** Ordem do líder, verbatim: *"o fable ao decidir deve antes buscar na web por manuais, dores/explicacoes da comunidade, web em geral, aprender com rmlui e sdl3, aprender com outras bibliotecas. Se nada disso ajudar, deve tentar usar o proprio aprendizado."*
 
@@ -1382,9 +1384,11 @@ A ordem chegou como lei nova, e o líder decidiu o alcance por `AskUserQuestion`
 
 **O que o líder está protegendo:** ele é o consumidor final do que a biblioteca decide, e a biblioteca é para distribuição, com base de consumidores aberta e desconhecida (o preâmbulo do `CLAUDE.md`). Um C-level que decide só com a documentação oficial na mão desenha para o caso que a documentação descreve, e **não para o caso que faz as pessoas xingarem em fórum**.
 
-**Conflito com a GL-34, resolvido pelo líder em 13/12/2026, 07:58.** A emenda de 20/11/2026 na GL-34 (verbatim *"Pesquisa só se vai a você"*) dizia que só a decisão que sobe ao líder passa pela pesquisa. O líder decidiu, por `AskUserQuestion`, verbatim da opção: *"A de hoje vence (Recomendado)"*. Vale a emenda de 12/12/2026 desta lei: toda dúvida tem pesquisa, também no modo autônomo. A escolha de rotina, que não é dúvida, continua virando uma linha. A GL-34 ganhou uma nota com essa decisão, logo depois da emenda de 20/11/2026.
+**Ponto de leitura, resolvido pelo líder em 13/12/2026:** dois trechos da GL-34 limitavam o que esta lei pede desde a emenda de 12/12/2026, e o líder decidiu, por `AskUserQuestion`, que os dois cedem a ela.
+- **A emenda de 20/11/2026 na GL-34** (verbatim *"Pesquisa só se vai a você"*) dizia que só a decisão que sobe ao líder passa pela pesquisa. Decisão das 07:58, verbatim da opção: *"A de hoje vence (Recomendado)"*. Toda dúvida tem pesquisa, também no modo autônomo, e a escolha de rotina, que não é dúvida, continua virando uma linha.
+- **O parágrafo de 29/09/2026 do modo autônomo, na GL-34** (verbatim *"Opção um, apenas fazer isso em modo autônomo."*), limitava ao modo autônomo o critério do mais completo. Decisão das 09:12, verbatim da opção: *"Sempre o mais completo (Recomendado)"*. Em qualquer modo, quem decide uma dúvida vai pelo mais completo.
 
-**Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** o parágrafo de 29/09/2026 do modo autônomo, na GL-34, limita o critério do mais completo ao modo autônomo (verbatim *"Opção um, apenas fazer isso em modo autônomo."*), e esta lei, desde a emenda, pede o mais completo sempre. A decisão de 13/12/2026 respondeu ao conflito com a emenda de 20/11/2026. **Se ela vale também para esse parágrafo, é o líder quem diz; agente nenhum decide sozinho.**
+A GL-34 traz as duas decisões numa nota, logo depois da emenda de 20/11/2026.
 
 ## GL-45
 

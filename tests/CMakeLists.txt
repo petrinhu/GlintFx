@@ -2832,6 +2832,10 @@ target_sources(app_run_test PRIVATE
 # compiler's __FILE__ is relative to the directory it ran in, and ctest runs the binary from another.
 target_compile_definitions(app_run_test PRIVATE
     "GLINTFX_APP_RUN_TEST_SOURCE=\"${CMAKE_CURRENT_SOURCE_DIR}/app_run_test.cpp\"")
+# app_impl.cpp defines gltfx_app members that the public header marks with GLINTFX_API. Compiled
+# straight into this test, without the static define, MSVC raises C4273 "inconsistent dll linkage"
+# (CI #98), and /WX turns it into an error. Same define the other tests that compile src/ use.
+target_compile_definitions(app_run_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 # Wayland-only from here down: the real adapter case.
 if(UNIX)

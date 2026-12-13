@@ -72,6 +72,7 @@
 | [GL-45](#gl-45) | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | Oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
 | [GL-46](#gl-46) | chega a esta sessão uma mensagem da sessão `claude_configs` | Seguir o que ela pedir sobre a divisão da máquina; o que mexe em lei, produto, publicação ou permissão volta ao líder |
 | [GL-47](#gl-47) | um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste | Confirmar a causa pelo log e repetir só os jobs que falharam, com `gh run rerun --failed <id>`; falha de teste não se repete |
+| [GL-48](#gl-48) | tiver uma dúvida, ou for decidir no lugar do líder | Toda dúvida, técnica ou de produto, começa por pesquisa na web, nos frameworks e bibliotecas semelhantes e na comunidade; o C-level decide pelo mais completo, procurando resolver o problema que a comunidade relata, nunca pelo mais fácil; a pergunta ao líder já leva a pesquisa (12/12) |
 
 ---
 
@@ -1427,3 +1428,36 @@ e, em seguida:
 **O que esta lei NÃO muda:** a regra de diagnosticar falha de teste pelo log e consertar por commit. Também não aumenta o número de repetições: muda só o escopo da repetição, que passa a ser o job que falhou.
 
 **Lei global equivalente:** `L-35` em `~/.claude/GODS_LAWS.md`. Teste que estourou o tempo não conta como ambiente até o log mostrar a causa. Esta lei local aplica a mesma ressalva ao CI deste projeto e a liga ao `rerun_guard`.
+
+## GL-48
+
+**Data:** 12/12/2026, ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"Lei sobre Duvidas: busque sempre na web (libs e frameworks semelhantes) e comunidade. Clevel resolve usando essas informações sempre pelo mais completo e tentando resolver problema da comunidade. Não pelo mais fácil."*
+
+**Alcance:** decidido pelo líder por `AskUserQuestion`. Verbatim da opção que ele escolheu: *"Só o GlintFx"*. A lei vale só para este projeto e não tem equivalente global.
+
+**Gatilho:** dispara quando um agente tem uma dúvida, técnica ou de produto, e quando um C-level vai decidir no lugar do líder.
+
+**O que a lei manda:**
+
+1. **Toda dúvida começa por uma pesquisa na web, antes de qualquer resposta.** A pesquisa cobre dois lugares:
+   - os frameworks e as bibliotecas semelhantes, e como cada um resolve a mesma questão;
+   - a comunidade: issues, fóruns e as perguntas recorrentes.
+2. **O C-level decide com essa pesquisa na mão.** Ele escolhe a solução mais completa e procura resolver o problema que a comunidade relata. O caminho mais fácil nunca é critério de escolha.
+3. **A pergunta que sobe ao líder já leva essa pesquisa**, com a fonte de cada achado, separada do que foi medido em casa (GL-27).
+
+**O que o líder está protegendo:** o GlintFx é para distribuição, e quem vai usá-lo ainda não conhecemos (LEI ZERO). Essa gente já tropeçou em outros frameworks, e o tropeço está escrito em issue e em fórum. Decidir pelo mais fácil resolve o problema de quem decide. Decidir pelo mais completo, com o problema da comunidade à frente, resolve o problema de quem vai usar.
+
+**Vizinhas, que esta lei não muda:**
+
+- **GL-29:** ler um framework ou uma biblioteca semelhante serve para aprender a técnica. Ligar, clonar e copiar continuam proibidos, e a licença se confere antes de ler.
+- **GL-42:** uma falha que volta pela segunda vez obriga busca na web antes da terceira tentativa. Lá a busca é remédio depois do erro; aqui ela vem antes da decisão.
+- **GL-43:** toda onda começa com uma busca, antes da primeira linha. Lá o gatilho é o início da onda; aqui é a dúvida, em qualquer momento.
+
+**Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** duas regras anteriores tratam do mesmo assunto, e o commit que criou esta lei não mexeu em nenhuma delas.
+
+- A **GL-44** (06/09/2026) manda buscar o que o mercado usa e as dores dos usuários, mas só quando a dúvida sobe ao líder. A emenda de 20/11/2026 na GL-34 diz que a escolha de rotina vira uma linha, sem busca.
+- O parágrafo de 29/09/2026 do modo autônomo, na **GL-34**, manda decidir pelo mais completo e pelo mais desejado, nunca pelo mais simples. O líder o limitou ao modo autônomo: *"Opção um, apenas fazer isso em modo autônomo."*
+
+O verbatim desta lei diz *"sempre"*, e por isso ela fica registrada na leitura ampla: vale para toda dúvida, dentro e fora do modo autônomo, e não só para a que sobe ao líder. Onde as regras anteriores pedem menos, qual delas vale é decisão do líder. A L-68 global manda fundir regras irmãs num texto só; a fusão muda a GL-44 e a GL-34, e também é decisão do líder. **Se o líder quis a leitura estreita, ou a fusão, ele decide; agente nenhum decide sozinho.**

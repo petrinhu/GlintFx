@@ -627,6 +627,9 @@ the keyboard. Each system has a test of its own for these two.
 
 - a keyboard and a mouse in a real hand: in every test, a program sends the
   input;
+- the mouse arrow over the window: the screenshots the tests take of `walk`, on
+  Linux and on Windows, have no arrow in them, and no person has run `walk` to
+  look at it yet;
 - the wait of `step()` on Windows while the user moves the window, and how long
   it lasts;
 - how long a Linux compositor lets a program go without reading before it closes

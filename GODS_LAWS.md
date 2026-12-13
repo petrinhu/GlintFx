@@ -58,7 +58,7 @@
 | [GL-31](#gl-31) | tocar contexto gráfico, shader ou carregador de GL | OpenGL 3.3 core, nativo nas duas plataformas |
 | [GL-32](#gl-32) | escolher a próxima fatia a implementar, antes de a demo rodar, ou pôr item novo numa onda | Caminho principal sempre, mais no máximo UMA trilha paralela; a W9-I e a W9 são só produto, sem item novo de infraestrutura ou de processo (20/11); exceções de processo, só na troca de onda: GL-RENAME, congelamento dos pacotes do CI e o lote de eficácia (26/11) |
 | [GL-33](#gl-33) | tocar QUALQUER coisa de mapa: decisão, fatia, formato, código | Avisar o `mapeditor`; sessão fora do ar, mandar pelo bus |
-| [GL-34](#gl-34) | iniciar uma fatia ou onda de trabalho de produto | Ciclo de 4 passos: main+líder faz brainstorm, o C-level planeja e audita, main verifica e orquestra, agentes operacionais implementam, cada um no modelo de `/modelos_sessao` (emenda de 20/11/2026 na GL-18); quem define fatia ou onda é o líder; a pesquisa só vale para a decisão que sobe ao líder, e a escolha de rotina vira uma linha (20/11); o main anota as decisões ao vivo num rascunho fora do repositório, e o agente da fatia as leva ao diário (26/11) |
+| [GL-34](#gl-34) | iniciar uma fatia ou onda de trabalho de produto | Ciclo de 4 passos: main+líder faz brainstorm, o C-level planeja e audita, main verifica e orquestra, agentes operacionais implementam, cada um no modelo de `/modelos_sessao` (emenda de 20/11/2026 na GL-18); quem define fatia ou onda é o líder; toda dúvida tem pesquisa, também no modo autônomo, e a escolha de rotina, que não é dúvida, vira uma linha (20/11 e 13/12, a emenda de 12/12 da GL-44 vence); o main anota as decisões ao vivo num rascunho fora do repositório, e o agente da fatia as leva ao diário (26/11) |
 | [GL-35](#gl-35) | desenhar ou implementar a entrega de evento de entrada | Promessa pública do contrato: determinística, sem duplicação, sem reordenação; nasce com teste que a prova |
 | [GL-36](#gl-36) | decidir cursor do ponteiro, áudio no Linux, mapeamento de gamepad ou compose/tecla morta | Quatro decisões de escopo do líder que saem de `🎨 Pendente design` |
 | [GL-37](#gl-37) | o líder aprovar, rejeitar ou mudar algo, ou fechar item de alta prioridade | Avisar o Gus Dragon sem ele precisar perguntar |
@@ -1145,6 +1145,8 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **O efeito:** a pesquisa e o registro longo ficam para o que o líder decide ou ratifica, e a escolha do dia a dia cabe numa linha.
 
+**Nota de 13/12/2026, 07:58: a emenda de 12/12/2026 da GL-44 vence esta.** Decisão do líder por `AskUserQuestion`, verbatim da opção que ele escolheu: *"A de hoje vence (Recomendado)"*. A frase *"Pesquisa só se vai a você"* cede à emenda de 12/12/2026, 23:04, da GL-44: toda dúvida tem pesquisa, e não só a decisão que sobe ao líder, também no modo autônomo. A escolha de rotina, que não é dúvida, continua virando uma linha, sem pesquisa.
+
 **Emenda de 09/09/2026 — o C-level NÃO decide de cabeça: pesquisa PRIMEIRO, e o próprio aprendizado é o ÚLTIMO recurso.** Ordem do líder, verbatim: *"o fable ao decidir deve antes buscar na web por manuais, dores/explicacoes da comunidade, web em geral, aprender com rmlui e sdl3, aprender com outras bibliotecas. Se nada disso ajudar, deve tentar usar o proprio aprendizado."*
 
 **A ordem das fontes, e ela é uma ORDEM, não uma lista de sugestões:**
@@ -1380,7 +1382,9 @@ A ordem chegou como lei nova, e o líder decidiu o alcance por `AskUserQuestion`
 
 **O que o líder está protegendo:** ele é o consumidor final do que a biblioteca decide, e a biblioteca é para distribuição, com base de consumidores aberta e desconhecida (o preâmbulo do `CLAUDE.md`). Um C-level que decide só com a documentação oficial na mão desenha para o caso que a documentação descreve, e **não para o caso que faz as pessoas xingarem em fórum**.
 
-**Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** a GL-34 trata do mesmo assunto em dois parágrafos que a emenda de 12/12/2026 não mudou. A emenda de 20/11/2026 na GL-34 (verbatim *"Pesquisa só se vai a você"*) diz que só a decisão que sobe ao líder passa pela pesquisa, e que a escolha de rotina vira uma linha, sem pesquisa. O parágrafo de 29/09/2026 do modo autônomo, na mesma lei, limita o critério do mais completo ao modo autônomo. Esta lei, desde a emenda, pede a busca em toda dúvida e o mais completo sempre. O líder decidiu juntar a ordem nova só a esta lei. **Onde as duas divergem, qual vale é decisão do líder; agente nenhum decide sozinho.**
+**Conflito com a GL-34, resolvido pelo líder em 13/12/2026, 07:58.** A emenda de 20/11/2026 na GL-34 (verbatim *"Pesquisa só se vai a você"*) dizia que só a decisão que sobe ao líder passa pela pesquisa. O líder decidiu, por `AskUserQuestion`, verbatim da opção: *"A de hoje vence (Recomendado)"*. Vale a emenda de 12/12/2026 desta lei: toda dúvida tem pesquisa, também no modo autônomo. A escolha de rotina, que não é dúvida, continua virando uma linha. A GL-34 ganhou uma nota com essa decisão, logo depois da emenda de 20/11/2026.
+
+**Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** o parágrafo de 29/09/2026 do modo autônomo, na GL-34, limita o critério do mais completo ao modo autônomo (verbatim *"Opção um, apenas fazer isso em modo autônomo."*), e esta lei, desde a emenda, pede o mais completo sempre. A decisão de 13/12/2026 respondeu ao conflito com a emenda de 20/11/2026. **Se ela vale também para esse parágrafo, é o líder quem diz; agente nenhum decide sozinho.**
 
 ## GL-45
 

@@ -4,12 +4,10 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// platform/window/display.hpp - W-D' (docs/plano-w6a-janela.md fatia
-// 6): gltfx_display, D-W5-1's own decision made concrete - "conexao
-// vira handle publico gltfx_display; janela abre a partir dele". This
-// is the ONE type any consumer of this library ever names to reach the
-// display server, on either platform this project ships a backend for
-// today (Wayland, Win32) - never a concrete adapter type, never a
+// platform/window/display.hpp - W-D' (W6a fatia 6): gltfx_display, D-W5-1's own decision made
+// concrete - "conexao vira handle publico gltfx_display; janela abre a partir dele". This is the
+// ONE type any consumer of this library ever names to reach the display server, on either platform
+// this project ships a backend for today (Wayland, Win32) - never a concrete adapter type, never a
 // per-platform #ifdef in consumer code.
 //
 // OPAQUE, PIMPL (CONTRACT.md's own "Fronteira publica opaca": "handle
@@ -23,9 +21,8 @@
 // connection instead of a diagnostic payload. A consumer NEVER sees a
 // wayland_display_adapter, a win32_display_adapter, nor (later) a
 // composed backend type - swapping what display_impl wraps on either
-// platform, or composing a shell/seat into it later (docs/plano-w6a-
-// janela.md's own future wayland_display_backend), changes NOTHING
-// about this header, because nothing here names the concrete type.
+// platform, or composing a shell/seat into it later (the planned wayland_display_backend), changes
+// NOTHING about this header, because nothing here names the concrete type.
 //
 // RAII, NAMED-CONSTRUCTOR IDIOM (GODS_LAWS.md GL-22, the exact same
 // shape platform::display_connection<A>::connect() already documents
@@ -37,7 +34,7 @@
 // misuse.
 //
 // pump_events() IS THE ONE THING BEYOND open/close/is_open THIS
-// HANDLE NEEDS IN v1 (docs/plano-w6a-janela.md fatia 6's own proof,
+// HANDLE NEEDS IN v1 (W6a fatia 6's own proof,
 // "abre gltfx_display publico, 50 pumps, fecha" - D-W5-1's own
 // decision: "a unica forma que deixa LOOP-RUN bombear uma vez por
 // quadro"). Backed by platform::display_backend_port (src/platform/

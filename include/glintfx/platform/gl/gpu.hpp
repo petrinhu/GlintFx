@@ -8,16 +8,12 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// platform/gl/gpu.hpp - GL-CONTEXT/GL-GPU-KIND (docs/plano-w6b-placa-
-// e-laco.md fatia 2b, sec. 10, D-W6b-13/14; docs/plano-w6b-fatias-5.md
-// sec. 4, D-W6b-30; docs/plano-w6b-fatias-5b-revisao.md, D-W6b-37/38,
-// GODS_LAWS.md GL-19/GL-26): the ONE thing this library promises about
-// which GPU(s) render a consumer's contexts - INFORMING, never
-// CHOOSING (sec. 10.1's own busca: choosing a GPU is a request the
-// executable itself has to make on Windows - exported variables an
-// .exe carries, not a .dll - and a best-effort environment variable
-// read by the DRIVER on Linux; neither is something this library can
-// guarantee alone, on either system).
+// platform/gl/gpu.hpp - GL-CONTEXT/GL-GPU-KIND (decisions D-W6b-13/14, D-W6b-30 and D-W6b-37/38,
+// GODS_LAWS.md GL-19/GL-26): the ONE thing this library promises about which GPU(s) render a
+// consumer's contexts - INFORMING, never CHOOSING (sec. 10.1's own busca: choosing a GPU is a
+// request the executable itself has to make on Windows - exported variables an .exe carries, not a
+// .dll - and a best-effort environment variable read by the DRIVER on Linux; neither is something
+// this library can guarantee alone, on either system).
 //
 // `unknown` IS THE HONEST DEFAULT, NEVER "PROVAVELMENTE INTEGRADA"
 // (D-W6b-13, verbatim in the plan): a system that never told this
@@ -68,8 +64,7 @@
 // string - `name` exists for a human support log, not for program
 // logic.
 //
-// THE HYBRID-LAPTOP DOR (docs/plano-w6b-fatias-5.md sec. 1, market
-// research the lider's own 06/09/2026 order required): a game running
+// THE HYBRID-LAPTOP DOR (market research the lider's own 06/09/2026 order required): a game running
 // on the WRONG GPU of a hybrid laptop is a real, widely-reported
 // complaint (Godot #81870/#28437, godot-proposals #5230, Road to
 // Vostok/Tom's Hardware forum threads) - and so is the opposite ("I

@@ -3,8 +3,7 @@
 
 #include <cstdint>
 
-// draw2d/stroke.hpp - R2D-SHAPES (docs/auditoria-api-draw2d.md, section 9;
-// decisions D-W8-05 and D-W8-08 of the W8 plan).
+// draw2d/stroke.hpp - R2D-SHAPES (decisions D-W8-05 and D-W8-08 of the W8 plan).
 //
 // THE THICKNESS UNIT is explicit (D-W8-05). World is the default: a line
 // drawn with thickness 2.0 in world units scales with the batch transform,

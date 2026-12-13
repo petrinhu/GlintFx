@@ -225,8 +225,16 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
     if (::SetCursorPos(point.x, point.y) == FALSE) {
         return false;
     }
+    // The read may come back before SetCursorPos is visible to the caller: a read right after the
+    // move has returned the position of the previous placement (see the cause in the commit). So
+    // the position is read again, pumping the queue between reads, until it matches or the
+    // deadline passes. The comparison stays exact; only the moment of the read moves.
     POINT now{};
-    if (::GetCursorPos(&now) == FALSE || now.x != point.x || now.y != point.y) {
+    const bool placed = wait_until(
+        [&] { return ::GetCursorPos(&now) != FALSE && now.x == point.x && now.y == point.y; },
+        "win32_mouse_sendinput_test: GetCursorPos did not return the position SetCursorPos asked "
+        "for");
+    if (!placed) {
         std::fprintf(stderr,
                      "win32_mouse_sendinput_test: SetCursorPos asked (%ld,%ld) and the "
                      "pointer is at (%ld,%ld); the test is refused\n",

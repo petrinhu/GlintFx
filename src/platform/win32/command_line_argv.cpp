@@ -5,44 +5,49 @@
 
 #include <cstddef>
 #include <string_view>
-#include <utility>
 
 #include <windows.h>
 
+#include <glintfx/core/err.hpp>
+
+#include "core/argument_list.hpp"
 #include "core/utf16_to_utf8.hpp"
 
 namespace glintfx::platform {
 
 namespace {
 
-// Converts the first `count` system arguments to UTF-8, or nullopt if any one is not UTF-16.
-[[nodiscard]] std::optional<std::vector<std::string>> convert_all(LPWSTR *wide, int count) {
-    std::vector<std::string> out;
-    out.reserve(static_cast<std::size_t>(count));
-    for (int index = 0; index < count; ++index) {
-        // wchar_t is 16 bits on Windows, the same width as char16_t, so the reinterpretation
-        // only changes the type name, not the code units.
-        const std::u16string_view unit_text(reinterpret_cast<const char16_t *>(wide[index]));
-        std::optional<std::string> utf8 = core::utf8_from_utf16(unit_text);
-        if (!utf8) {
-            return std::nullopt;
-        }
-        out.push_back(std::move(*utf8));
-    }
-    return out;
+// Frees the system's argument block when the scope ends, on every path.
+class local_argv_block {
+  public:
+    explicit local_argv_block(LPWSTR *block) noexcept : m_block(block) {}
+    local_argv_block(const local_argv_block &) = delete;
+    local_argv_block &operator=(const local_argv_block &) = delete;
+    ~local_argv_block() { ::LocalFree(m_block); }
+
+  private:
+    LPWSTR *m_block;
+};
+
+// Reads argument number index of the system block. wchar_t is 16 bits on Windows, the same width
+// as char16_t, so the reinterpretation only changes the type name, not the code units.
+std::u16string_view system_argument_at(const void *context, std::size_t index) noexcept {
+    const auto *block = static_cast<LPWSTR const *>(context);
+    const wchar_t *text = block[index];
+    return std::u16string_view(reinterpret_cast<const char16_t *>(text), std::wcslen(text));
 }
 
 } // namespace
 
-std::optional<std::vector<std::string>> command_line_argv_utf8() {
+gltfx_rslt<core::argument_list> command_line_argv_utf8() noexcept {
     int count = 0;
-    LPWSTR *wide = ::CommandLineToArgvW(::GetCommandLineW(), &count);
+    LPWSTR *const wide = ::CommandLineToArgvW(::GetCommandLineW(), &count);
     if (wide == nullptr) {
-        return std::nullopt;
+        return gltfx_rslt<core::argument_list>::err(gltfx_err(gltfx_err_code::platform_failure));
     }
-    std::optional<std::vector<std::string>> out = convert_all(wide, count);
-    ::LocalFree(wide);
-    return out;
+    const local_argv_block guard(wide);
+    const core::utf16_argument_source source{static_cast<const void *>(wide), &system_argument_at};
+    return core::argument_list_from_utf16(static_cast<std::size_t>(count), source);
 }
 
 } // namespace glintfx::platform

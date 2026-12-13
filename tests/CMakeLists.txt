@@ -961,6 +961,46 @@ else()
     message(STATUS "glintfx: win32_runner_probe_test skipped (Windows-only probe, see its own header comment)")
 endif()
 
+# APP-API, criterion 11 (plan, section 2): a program with a plain main() must start,
+# run its static constructors, read the library and return its exit code when it is a
+# WINDOW program with no console. The same app_entry_probe.cpp is built twice: a console
+# program, and a window program (WIN32 = /SUBSYSTEM:WINDOWS). The window build takes
+# /ENTRY:mainCRTStartup, so the C runtime starts and runs the static constructors; the
+# linker's default for a window program is WinMainCRTStartup, which wants WinMain.
+# tests/tools/check_app_entry_probe.py runs both builds and checks the exit code, the
+# marker file the static destructor writes, the PE subsystem field, and a time limit.
+# Windows only: there is no subsystem to test elsewhere.
+if(WIN32)
+    # GLINTFX_PYTHON3_EXECUTABLE is found further down this file, so this block finds
+    # its own interpreter.
+    find_program(GLINTFX_APP_ENTRY_PYTHON NAMES python3 python REQUIRED)
+    add_executable(app_entry_console_probe app_entry_probe.cpp)
+    add_executable(app_entry_window_probe WIN32 app_entry_probe.cpp)
+    foreach(probe app_entry_console_probe app_entry_window_probe)
+        target_link_libraries(${probe} PRIVATE glintfx::glintfx)
+        glintfx_apply_compile_options(${probe})
+        glintfx_copy_runtime_dlls_after_build(${probe})
+    endforeach()
+    # MSVC only: the plan does not promise MinGW or clang-cl in v1.
+    if(MSVC)
+        target_link_options(app_entry_window_probe PRIVATE "/ENTRY:mainCRTStartup")
+    endif()
+    # The probe returns 19 plus the library's minor version (see app_entry_probe.cpp).
+    math(EXPR app_entry_expect_code "19 + ${PROJECT_VERSION_MINOR}")
+    add_test(
+        NAME app_entry_probe_test
+        COMMAND "${GLINTFX_APP_ENTRY_PYTHON}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_entry_probe.py"
+            --console "$<TARGET_FILE:app_entry_console_probe>"
+            --window "$<TARGET_FILE:app_entry_window_probe>"
+            --marker-dir "${CMAKE_CURRENT_BINARY_DIR}"
+            --expect-code "${app_entry_expect_code}"
+    )
+    # The probe writes its marker file into CMAKE_CURRENT_BINARY_DIR (--marker-dir), so it writes the build folder
+    # and takes the same RESOURCE_LOCK as its neighbours (ctest_parallel_policy_test, rule for "escreve").
+    set_tests_properties(app_entry_probe_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
+endif()
+
 # GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1): the minimal XML
 # pull reader tools/gl_registry_codegen/xml_reader.hpp/.cpp uses to walk
 # the vendored gl.xml at build time - see gl_xml_reader_test.cpp's own
@@ -4404,6 +4444,19 @@ if(WIN32)
     glintfx_copy_runtime_dlls_after_build(input_parity_test)
     add_test(NAME input_parity_test COMMAND input_parity_test)
     set_tests_properties(input_parity_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# CTEST-REG (cabecalho de tests/window_input_facade_test.cpp, que promete o Windows e o contêiner Linux): o teste abre
+# uma janela real pela API publica, entao roda no ctest do Windows com a biblioteca instalada/alvo, como input_parity_test,
+# e RUN_SERIAL. No Linux ele e o caso do contêiner Wayland (tests/container/Containerfile), nunca um registro aqui.
+if(WIN32)
+    add_executable(window_input_facade_test "${CMAKE_CURRENT_SOURCE_DIR}/window_input_facade_test.cpp")
+    target_include_directories(window_input_facade_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(window_input_facade_test PRIVATE glintfx::glintfx glintfx_test_harness)
+    glintfx_apply_compile_options(window_input_facade_test)
+    glintfx_copy_runtime_dlls_after_build(window_input_facade_test)
+    add_test(NAME window_input_facade_test COMMAND window_input_facade_test)
+    set_tests_properties(window_input_facade_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()
 
 # WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatia 11, absorved into

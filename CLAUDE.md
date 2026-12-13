@@ -1,8 +1,9 @@
-> **PROJETO PARA DISTRIBUIÇÃO. NUNCA raciocine sobre ele como projeto de consumidor único.** O GlintFx é framework 2D público, não biblioteca, com consumidores **desconhecidos**. API, ABI, empacotamento, ordem de entrega e prioridade se julgam por quem ainda não conhecemos, nunca por um integrador específico.
+> **PROJETO PARA DISTRIBUIÇÃO. NUNCA raciocine sobre ele como projeto de consumidor único.** O GlintFx é framework 2D público, não biblioteca, com base de consumidores **aberta e desconhecida**. API, ABI, empacotamento, ordem de entrega e prioridade se julgam por quem ainda não conhecemos, nunca por um integrador específico. Premissa de consumidor único é **erro**, e já produziu um: em 21/08/2026 ela foi inferida sem estar escrita em lugar nenhum e quase amputou a lente de produto do planejamento.
+> **Nota de equivalência de leis.** Até 28/11/2026 as leis deste projeto se chamavam `L-NN`. Desde então se chamam `GL-NN`, com o mesmo número e o mesmo texto (decisão do líder: *"Prefixar GL- e GW-"*). `L-NN` sem prefixo é lei global (`~/.claude/GODS_LAWS.md`), `GW-NN` é lei do GusWorld e `GM-NN` é lei do gusworld_mapeditor (prefixo `GM-`, decidido pelo líder pela sessão `configs`). Em registro anterior a essa data (`DECISOES_AUTONOMAS.md`, mensagens de commit, citações verbatim), `L-NN` pode ser deste projeto ou global: leia pelo assunto. `L-NN` cujo número não existe mais no arquivo global é da numeração antiga dele.
 
 # CLAUDE.md
 
-Biblioteca 2D completa e reutilizável em C++23, sob AGPL-3.0. O entregável é a **API pública, os cabeçalhos e o pacote CMake**, não um binário. Índice dos documentos: [`docs/README.md`](docs/README.md).
+Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a **API pública, os cabeçalhos e o pacote CMake**, não um binário. Índice dos documentos: [`docs/README.md`](docs/README.md).
 
 ## LEIS CANÔNICAS: leia `GODS_LAWS.md` ANTES de agir
 
@@ -13,8 +14,6 @@ Biblioteca 2D completa e reutilizável em C++23, sob AGPL-3.0. O entregável é 
 3. Ao relatar ao líder, diga qual lei aplicou e como.
 4. Ordem nova do líder entra no `GODS_LAWS.md` **no instante em que ele a dá**, com data e verbatim.
 5. Agente nenhum revoga, flexibiliza ou reinterpreta lei. Só o líder.
-
-`GL-NN` é lei deste projeto; `L-NN`, sem prefixo, é lei global (`~/.claude/GODS_LAWS.md`); `GW-NN` é do GusWorld e `GM-NN`, do mapeditor. Em registro anterior a 28/11/2026, `L-NN` pode ser daqui ou global: leia pelo assunto.
 
 | Lei | Dispara ao... | Em resumo |
 |---|---|---|
@@ -84,13 +83,13 @@ Biblioteca 2D completa e reutilizável em C++23, sob AGPL-3.0. O entregável é 
 - **Camadas (GL-19):** `core/` não toca o sistema; `platform/` é a única que toca, fora o carregador de GL em `render/` (GL-31).
 - **Imagem do CI:** fixa durante a onda (GL-04). Meça com `grep -nE '(container|imagem): ' .github/workflows/ci.yml`.
 - **Teste:** harness próprio em `tests/harness/`, porque a GL-07 proíbe Catch2 e GoogleTest.
-- **Os quatro jobs acrescentados pela onda W1 deixaram uma regra: portão que nunca rodou no servidor não é portão.** Antes de confiar num job novo, compare o `ci.yml` com os jobs da última execução empurrada.
+- **Os quatro jobs acrescentados pela onda W1 deixaram uma regra: portão que nunca rodou no servidor não é portão.** Antes de confiar num job novo, compare a lista do `.github/workflows/ci.yml` com a da última execução empurrada (`gh run view $(gh run list --limit 1 --json databaseId -q '.[0].databaseId') --json jobs -q '.jobs[].name'`). Se a segunda for menor, o que falta ainda não foi exercido.
 
 ## Decisões fechadas pelo líder (21/08/2026)
 
 São o ponto de partida, e só o líder as muda. Registro: [`ESCOPO.md` §1](docs/manuals/ESCOPO.md#1--identidade-e-distribuição); detalhe técnico: [`docs/decisoes-fundacao.md`](docs/decisoes-fundacao.md).
 
-- **Linux é Wayland puro:** nada de Xlib, XCB, XTest, Xvfb ou `xdotool`, nem em teste.
+- **Linux é Wayland puro (GL-05):** nada de Xlib, XCB, XTest, Xvfb ou `xdotool`, nem em teste. Exemplo da internet que use X11 não serve aqui.
 - **`libwayland-client` conta como API do sistema; `libxkbcommon` não**, mesmo instalado.
 - **CachyOS não é Arch:** tem job próprio, e verde no Arch não vale para ele.
 - **Fedora é o alvo primário.** Os demais sistemas e as regras estão na GL-04.
@@ -102,14 +101,14 @@ Os manuais vencem a preferência do agente e perdem para o `GODS_LAWS.md`. **Lei
 | Manual | Antes de |
 |---|---|
 | [`docs/manuals/CONTRACT.md`](docs/manuals/CONTRACT.md) | escrever, mudar ou revisar código |
-| [`docs/manuals/TESTES.md`](docs/manuals/TESTES.md) | planejar ou rodar teste, análise estática, fuzzing, sanitizer |
+| [`docs/manuals/TESTES.md`](docs/manuals/TESTES.md) | planejar ou rodar teste, análise estática, fuzzing, sanitizer ou auditoria de suíte |
 | [`docs/manuals/AUDITORIAS.md`](docs/manuals/AUDITORIAS.md) | fazer auditoria técnica |
-| [`docs/manuals/DEPLOY_CHECKLIST.md`](docs/manuals/DEPLOY_CHECKLIST.md) | mexer em login, permissão, token, segredo, dado apagado, schema de banco ou rotação de chave (L-70 global) |
+| [`docs/manuals/DEPLOY_CHECKLIST.md`](docs/manuals/DEPLOY_CHECKLIST.md) | mexer em login, permissão, token, segredo, dado apagado, schema de banco ou rotação de chave (L-70 global); a marca de versão não é uma delas e segue a GL-11 |
 | [`docs/api-conventions.md`](docs/api-conventions.md) | fechar revisão de API dedicada (PMU) |
 
 ## Comandos
 
-Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `export TMPDIR=<projeto>/.trabalho/tmp`.
+Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `export TMPDIR=<projeto>/.trabalho/tmp`. A história destes comandos e a diferença entre os dois modos: [`docs/estado-do-repositorio-historia.md`](docs/estado-do-repositorio-historia.md).
 
 - Configurar: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`
 - Compilar: `cmake --build build`
@@ -119,12 +118,12 @@ Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `exp
 
 ## Isolamento obrigatório de teste (teclado, mouse, tela)
 
-**Ordem do líder, 21/08/2026: teste que toca teclado, mouse ou tela roda em contêiner. Nunca na sessão viva.** Vale para janela, tela cheia, foco, captura, cursor, atalho global, screenshot e GL na tela. O porquê e o detalhe de cada regra: [`docs/isolamento-de-teste.md`](docs/isolamento-de-teste.md).
+**Ordem do líder, 21/08/2026: teste que toca teclado, mouse ou tela roda em contêiner. Nunca na sessão viva.** Vale para toda a área que o projeto ocupa: janela, tela cheia, foco, minimização (iconify), captura de entrada, cursor, atalho global, screenshot e GL na tela. O porquê e o detalhe de cada regra: [`docs/isolamento-de-teste.md`](docs/isolamento-de-teste.md).
 
 1. **O compositor vive dentro do contêiner:** suba `kwin_wayland` lá dentro e conecte o app nele. Nada de Xvfb.
 2. **NUNCA monte o `XDG_RUNTIME_DIR` nem o socket `wayland-0` do host.** Desfazer a variável de ambiente não protege; só a ausência do socket protege.
 3. **NUNCA monte `/dev/uinput` nem use injetor baseado nele.** Ele injeta no kernel, e a tecla cai na sessão real do líder. Entrada sintética sai do compositor aninhado.
-4. **O único dispositivo padrão é `--device /dev/udmabuf:/dev/udmabuf:rw`.** `/dev/dri` só por decisão consciente, quando o teste exigir GL real.
+4. **O único dispositivo que o contêiner do compositor recebe por padrão é `--device /dev/udmabuf:/dev/udmabuf:rw`.** `/dev/dri` só por decisão consciente de cada teste que exija GL real, nunca como padrão.
 5. **Prove o isolamento antes de interagir:** `ss -xp` aponta para o socket do contêiner, e `lsof -p <pid>` não mostra caminho do `XDG_RUNTIME_DIR` do host.
 6. Sem como testar ponta a ponta, **teste o seam de decisão e declare o downgrade**. Nunca venda seam como e2e.
 7. A imagem local é a do CI. Teste que só passa fora do contêiner não conta.
@@ -133,7 +132,7 @@ Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `exp
 
 Clone privado em `<vault>/gusworld_ia_autocomm/`. Antes de usar, leia o `PROTOCOL.md` dele e a GL-16.
 
-- **Ler:** agir no que está em `inbox/glintfx/`, `git mv` para `archive/`, commit `read: <arquivo>`, push. O que já estava no `archive/` em 21/08/2026 não se executa.
+- **Ler:** agir no que está em `inbox/glintfx/`, `git mv` para `inbox/glintfx/archive/`, commit `read: <arquivo>`, push. O que já estava no `archive/` em 21/08/2026 não se executa.
 - **Enviar:** `git pull`, e um `.md` em `inbox/<destinatario>/` com `de`/`para`/`assunto`/`data`, sem classificar prioridade.
 - Participantes e histórico: [`docs/bus-entre-projetos.md`](docs/bus-entre-projetos.md).
 
@@ -141,9 +140,9 @@ Clone privado em `<vault>/gusworld_ia_autocomm/`. Antes de usar, leia o `PROTOCO
 
 - **Build, temporários e provas em `<projeto>/.trabalho/`, nunca em `/tmp`** (GL-09). O orquestrador limpa depois de cada uso.
 - **Trabalho pesado só por `~/.claude/bin/pesado -- <comando>`** (L-11 global), com o código de saída lido de variável. Só `tools/preci.sh --fast` usa `--teto 35`. Teste de um arquivo só roda fora da fila: `taskset -c 2-$(( $(nproc) - 1 )) nice -n 19`.
-- **Espaço em disco:** `btrfs filesystem usage /`; o `df` mente.
-- **Montagem em contêiner sempre com `:z` ou `:ro,z`, nunca `:Z`**, e nunca `semodule` nem `audit2allow`.
-- **Entregável visual é conferido pelo `qa-engineer`**, e o orquestrador reconfere o relatório.
+- **Espaço em disco:** `btrfs filesystem usage /`, sem `sudo`, lendo `Device unallocated` e o `min` de `Free (estimated)`; o `df` mente em btrfs.
+- **Montagem em contêiner sempre com `:z` ou `:ro,z`, nunca `:Z`**, e nunca `semodule` nem `audit2allow` (L-58 global). A decisão do líder e o porquê: [`docs/isolamento-de-teste.md`](docs/isolamento-de-teste.md).
+- **Entregável visual é conferido pelo `qa-engineer`**, independente de quem implementou, e o orquestrador reconfere o relatório.
 
 ## Pendências
 

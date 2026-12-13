@@ -1134,6 +1134,9 @@ pointer_capture_test|ubuntu|parceiro Windows de uma fixture do job wayland-conta
 input_parity_test|arch|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|cachyos|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|ubuntu|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
+window_input_facade_test|arch|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
+window_input_facade_test|cachyos|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
+window_input_facade_test|ubuntu|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
 walk|arch|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|cachyos|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|ubuntu|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
@@ -1144,3 +1147,7 @@ wayland_display_backend_test|windows|nenhum|SEM-PENDENCIA
 # No Wayland o ritmo da repetição vem do assento, e nós o repassamos a cada janela. No Windows a repetição
 # já chega pronta em cada mensagem de tecla.
 wayland_window_fact_delivery_test|windows|nenhum|SEM-PENDENCIA
+# APP-API, criterion 11 (plan): the Windows entry proof is a program with a plain main() built as a window program.
+# Linux has no subsystem and no /ENTRY to prove, so the window build exists only on Windows. The proof itself runs
+# on the windows job, and the PE subsystem check reads the executable header there.
+app_entry_probe_test|linux|nenhum|APP-API

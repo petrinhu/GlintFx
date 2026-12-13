@@ -10,7 +10,7 @@
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/window/window.hpp>
 
-// app/app_types.hpp - APP-RUN, parte 1 (.trabalho/w9/framework/plano.md, sec. 1.2): the value
+// app/app_types.hpp - APP-RUN, parte 1 : the value
 // types of the application port, written exactly as the approved signatures. Internal for now:
 // APP-RUN 2 promotes this file to include/glintfx/app/app.hpp together with the real binding.
 // Nothing in src/platform/ or src/core/ includes it (GODS_LAWS.md GL-19: app/ sits on top).
@@ -31,13 +31,15 @@ class gltfx_app {
   public:
     gltfx_app(const gltfx_app &) = delete;
     gltfx_app &operator=(const gltfx_app &) = delete;
-    // Declared as in the plan; defined by APP-RUN 2, which binds them to the real pieces.
+    // Declared as in the approved signatures; defined by APP-RUN 2, which binds them to the real
+    // pieces.
     [[nodiscard]] GLINTFX_API gltfx_window &window() noexcept;
     [[nodiscard]] GLINTFX_API gltfx_gl_context &context() noexcept;
     [[nodiscard]] GLINTFX_API gltfx_renderer_2d &renderer() noexcept;
     // Ends the program after this frame. The first call of quit() or fail() decides.
     GLINTFX_API void quit(int exit_code = 0) noexcept;
-    // Ends the program after this frame, and gltfx_run_app() returns this error.
+    // Ends the program now: the rest of this step is cut (a frame already drawn is still
+    // presented), and gltfx_run_app() returns this error.
     GLINTFX_API void fail(const gltfx_err &error) noexcept;
 
   private:

@@ -13,7 +13,7 @@
 #include "app/app_impl.hpp"
 #include "app/app_types.hpp"
 
-// app/app_run.hpp - APP-RUN, parte 1 (.trabalho/w9/framework/plano.md, sec. 1.5 and 2): the pure
+// app/app_run.hpp - APP-RUN, parte 1: the pure
 // engine of gltfx_run_app(). It opens, calls and closes, and it never knows the operating system:
 // every piece it touches is a port, a compile-time concept (GODS_LAWS.md GL-19), so tests drive it
 // with scripted doubles and no window.
@@ -23,9 +23,11 @@
 // render, then the close check; when the run ends: on_stop, destroy_context (if glintfx owns the
 // game), close loop, renderer, context, window and display, in reverse order.
 //
-// DECISIONS: the first quit()/fail() or the error of on_start wins (app_impl.hpp). After a decision
-// no further callback of the step runs, except that a rendered frame is still presented. A close
-// request ends the run after the tick that received it, never before, as the loop does.
+// DECISIONS: the first quit()/fail() or the error of on_start wins (app_impl.hpp). quit() lets the
+// step in progress finish: its remaining events still reach on_event, then on_frame, on_render and
+// the present run. fail() and the errors cut the step where they happen: nothing of it runs after
+// them, except that a frame already drawn is still presented. Either way, no next tick starts. A
+// close request ends the run after the tick that received it, never before, as the loop does.
 //
 // REFUSALS come before any port is touched: a null on_frame or on_render, and a call made from
 // inside a callback of a run still active on this thread. A refused run still destroys the game
@@ -119,7 +121,8 @@ template <app_ports P> void close_opened(P &ports, int opened) noexcept {
 }
 
 // The events of one step, in order. The list is read by index and asked again every turn, so an
-// on_event that makes the port reallocate it never leaves a dangling view behind.
+// on_event that makes the port reallocate it never leaves a dangling view behind. A fail() cuts the
+// rest of the events; a quit() does not (see DECISIONS at the top).
 template <app_ports P>
 void deliver_events(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl,
                     gltfx_app &app) noexcept {
@@ -127,7 +130,7 @@ void deliver_events(P &ports, const gltfx_app_callbacks &callbacks, app_impl &im
         return;
     }
     for (std::size_t index = 0; index < ports.input_events().size(); ++index) {
-        if (impl.decided()) {
+        if (impl.failed()) {
             return;
         }
         const gltfx_input_event event = ports.input_events()[index];
@@ -135,7 +138,8 @@ void deliver_events(P &ports, const gltfx_app_callbacks &callbacks, app_impl &im
     }
 }
 
-// Frames until a decision is made or the window asks to close. Every exit path leaves the
+// Steps until a decision is made or the window asks to close. A quit() lets the step in progress
+// finish; a fail() cuts it, and no next tick starts after any decision. Every exit path leaves the
 // decision, if any, in `impl`.
 template <app_ports P>
 void run_frames(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl,
@@ -149,25 +153,24 @@ void run_frames(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl,
         const gltfx_frame_tick tick = ticked.value();
 
         deliver_events(ports, callbacks, impl, app);
-        if (impl.decided()) {
+        if (impl.failed()) {
             return;
         }
 
         callbacks.on_frame(callbacks.context, app, tick);
         // cppcheck-suppress identicalConditionAfterEarlyExit ; reason: on_frame gets `app`, and
-        // app.quit() or app.fail() decide the run by writing through that handle to impl. cppcheck
-        // does not follow the callback, so this second check is not identical to the first.
-        if (impl.decided()) {
+        // app.fail() decides the run by writing through that handle to impl. cppcheck does not
+        // follow the callback, so this second check is not identical to the first.
+        if (impl.failed()) {
             return;
         }
 
         if (tick.should_render) {
             callbacks.on_render(callbacks.context, app, tick);
-            // A rendered frame is still presented even when on_render decided, so the step ends
-            // as a whole step; a failure to present decides only if nothing decided before.
+            // A frame already drawn is still presented, even when on_render decided. A failure to
+            // present decides only if nothing decided before (first decision wins).
             if (const gltfx_rslt<void> presented = ports.present(); presented.has_error()) {
                 impl.request_fail(presented.err());
-                return;
             }
         }
 

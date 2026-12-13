@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -20,8 +21,8 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// app_run_test.cpp - APP-RUN, parte 1 (docs/plano-app... in .trabalho/w9/framework/plano.md,
-// sec. 2, criterios 1, 2, 3, 6, 14, 15 e 16). The pure engine app_run_engine() is driven by
+// app_run_test.cpp - APP-RUN, parte 1 (the run's contract,
+// criteria 1, 2, 3, 6, 14, 15 and 16). The pure engine app_run_engine() is driven by
 // scripted doubles, never by a window, a display or a GL context: every case runs on all
 // systems. Each case is one behaviour, named in its own GLINTFX_TEST.
 
@@ -48,6 +49,11 @@ struct fake_ports {
     std::vector<std::vector<gltfx_input_event>> events_per_tick{};
     std::size_t tick_index = 0;
     std::vector<gltfx_input_event> current{};
+    // The elapsed time of each tick, cycled: varied on purpose, so a tick that is replaced or
+    // reused shows up in the comparison (criterion 15).
+    std::vector<std::int64_t> elapsed_ns_per_tick{16'000'000};
+    // Every tick the port produced, in order: the reference the engine's ticks are compared to.
+    std::vector<gltfx_frame_tick> produced{};
 
     gltfx_rslt<void> open_step(int index, const char *name) {
         log->emplace_back(name);
@@ -82,9 +88,11 @@ struct fake_ports {
         current = tick_index < events_per_tick.size() ? events_per_tick[tick_index]
                                                       : std::vector<gltfx_input_event>{};
         gltfx_frame_tick tick{};
-        tick.elapsed = glintfx::gltfx_duration{.nanoseconds = 16'000'000};
+        tick.elapsed = glintfx::gltfx_duration{
+            .nanoseconds = elapsed_ns_per_tick[tick_index % elapsed_ns_per_tick.size()]};
         tick.frame_index = static_cast<std::uint64_t>(tick_index + 1);
         tick.should_render = true;
+        produced.push_back(tick);
         ++tick_index;
         return gltfx_rslt<gltfx_frame_tick>::ok(tick);
     }
@@ -329,9 +337,10 @@ GLINTFX_TEST(app_run_fail_in_on_start_returns_error_no_frame) {
     GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("stop")) == 1);
 }
 
-// Criterion 3: quit() in on_event stops the rest of the step: the second event, on_frame,
-// on_render and the present of that tick do not run.
-GLINTFX_TEST(app_run_quit_in_on_event_stops_rest_of_step) {
+// Criterion 3 (decided: quit() ends the step in progress, fail() cuts it): quit() in the first
+// event does not stop the step. The second event, on_frame, on_render and the present of that
+// tick all run; only the next tick does not happen.
+GLINTFX_TEST(app_run_quit_in_on_event_lets_the_step_finish) {
     setup s;
     s.ports.events_per_tick = {{key_event(1), key_event(2)}};
     s.game.first = at::event;
@@ -341,7 +350,8 @@ GLINTFX_TEST(app_run_quit_in_on_event_stops_rest_of_step) {
         app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
     GLINTFX_CHECK(ran.has_value());
     GLINTFX_CHECK(ran.value() == 3);
-    const std::vector<std::string> middle_tail{"tick", "event"};
+    const std::vector<std::string> middle_tail{"tick",  "event",  "event",
+                                               "frame", "render", "present"};
     std::vector<std::string> expected = k_open_names;
     expected.emplace_back("start");
     expected.insert(expected.end(), middle_tail.begin(), middle_tail.end());
@@ -352,7 +362,43 @@ GLINTFX_TEST(app_run_quit_in_on_event_stops_rest_of_step) {
     GLINTFX_CHECK(s.log == expected);
 }
 
-// Criterion 3: fail() in on_frame returns the error; no on_render and no present follow it.
+// Criterion 3 (decided: fail() cuts the rest of the step): fail() in the first event stops the
+// step at once. The second event, on_frame, on_render and the present do not run.
+GLINTFX_TEST(app_run_fail_in_on_event_cuts_the_rest_of_the_step) {
+    setup s;
+    s.ports.events_per_tick = {{key_event(1), key_event(2)}};
+    s.game.first = at::event;
+    s.game.first_is_fail = true;
+    gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran =
+        app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+    GLINTFX_CHECK(ran.has_error());
+    GLINTFX_CHECK(ran.err().path() == "user.fail");
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("event")) == 1);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("frame")) == 0);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("render")) == 0);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("present")) == 0);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("stop")) == 1);
+}
+
+// Criterion 3 (decided: quit() ends the step in progress): quit() in on_frame lets on_render and
+// the present of that tick run, and no next tick starts.
+GLINTFX_TEST(app_run_quit_in_on_frame_lets_the_step_finish) {
+    setup s;
+    s.game.first = at::frame;
+    s.game.first_code = 6;
+    gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran =
+        app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+    GLINTFX_CHECK(ran.has_value());
+    GLINTFX_CHECK(ran.value() == 6);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("render")) == 1);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("present")) == 1);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("tick")) == 1);
+}
+
+// Criterion 3 (decided: fail() cuts the rest of the step): fail() in on_frame returns the error;
+// no on_render and no present follow it.
 GLINTFX_TEST(app_run_fail_in_on_frame_returns_error_no_render) {
     setup s;
     s.game.first = at::frame;
@@ -484,30 +530,79 @@ GLINTFX_TEST(app_run_refuses_a_call_from_inside_a_callback) {
     GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("open_display")) == 1);
 }
 
-// Criterion 14: without ownership (destroy_context null), the engine never touches the game:
-// no destroy is logged, and the game's own state is exactly what the callbacks left.
-GLINTFX_TEST(app_run_without_ownership_game_survives_untouched) {
-    setup s;
-    s.game.first = at::none;
-    gltfx_app_desc desc{};
-    const gltfx_rslt<int> ran =
-        app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
-    GLINTFX_CHECK(ran.has_value());
-    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("destroy")) == 0);
-    GLINTFX_CHECK(s.game.seen_ticks.size() == 1);
-    GLINTFX_CHECK(s.game.seen_ticks.front().frame_index == 1);
+// Criterion 14: without ownership (destroy_context null), the engine never touches the game, in
+// each of the four endings: no destroy is logged, and the game's own state is exactly what its
+// callbacks left (one "frame" entry in the log for every tick the callbacks saw).
+namespace {
+
+// The four ways a run can end, which criteria 14 and 16 must cover one by one.
+enum class ending : std::uint8_t { window_closed, quit, fail, start_error };
+constexpr std::array<ending, 4> k_endings{ending::window_closed, ending::quit, ending::fail,
+                                          ending::start_error};
+
+// Arranges the game so the run ends the given way.
+void arrange_ending(setup &s, ending how) {
+    switch (how) {
+    case ending::window_closed:
+        s.game.first = at::none;
+        break;
+    case ending::quit:
+        s.game.first = at::frame;
+        s.game.first_code = 3;
+        break;
+    case ending::fail:
+        s.game.first = at::frame;
+        s.game.first_is_fail = true;
+        break;
+    case ending::start_error:
+        s.game.start_error = true;
+        break;
+    }
 }
 
-// Criterion 15: on_frame receives the port's own tick, unchanged, so a fixed step fed with its
-// elapsed gives the same whole steps as the same sequence fed straight to it.
-GLINTFX_TEST(app_run_on_frame_tick_feeds_fixed_step_like_the_loop) {
+} // namespace
+
+GLINTFX_TEST(app_run_without_ownership_game_survives_untouched) {
+    for (const ending how : k_endings) {
+        setup s;
+        arrange_ending(s, how);
+        gltfx_app_desc desc{};
+        static_cast<void>(
+            app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false)));
+        GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("destroy")) == 0);
+        GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("frame")) ==
+                      static_cast<std::ptrdiff_t>(s.game.seen_ticks.size()));
+        if (how == ending::window_closed) {
+            GLINTFX_CHECK(s.game.seen_ticks.size() == 1);
+            GLINTFX_CHECK(s.game.seen_ticks.front().frame_index == 1);
+        }
+        if (how == ending::start_error) {
+            GLINTFX_CHECK(s.game.seen_ticks.empty());
+        }
+    }
+}
+
+// Criterion 15: on_frame receives the port's own tick, unchanged, field by field: elapsed,
+// frame_index and should_render of every tick the engine delivers equal those the port produced.
+// A fixed step fed with the delivered elapsed gives the same whole steps as the same sequence fed
+// with the produced one.
+GLINTFX_TEST(app_run_on_frame_tick_is_the_port_tick_field_by_field) {
     setup s;
     s.ports.ticks_before_close = 3;
+    s.ports.elapsed_ns_per_tick = {5'000'000, 16'000'000, 33'000'000};
     gltfx_app_desc desc{};
     const gltfx_rslt<int> ran =
         app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
     GLINTFX_CHECK(ran.has_value());
-    GLINTFX_CHECK(s.game.seen_ticks.size() == 3);
+    GLINTFX_CHECK(s.ports.produced.size() == 3);
+    GLINTFX_CHECK(s.game.seen_ticks.size() == s.ports.produced.size());
+    for (std::size_t i = 0; i < s.ports.produced.size() && i < s.game.seen_ticks.size(); ++i) {
+        const gltfx_frame_tick &made = s.ports.produced[i];
+        const gltfx_frame_tick &got = s.game.seen_ticks[i];
+        GLINTFX_CHECK(got.elapsed.nanoseconds == made.elapsed.nanoseconds);
+        GLINTFX_CHECK(got.frame_index == made.frame_index);
+        GLINTFX_CHECK(got.should_render == made.should_render);
+    }
 
     glintfx::gltfx_fixed_step through_engine{};
     through_engine.dt = glintfx::gltfx_duration{.nanoseconds = 10'000'000};
@@ -519,16 +614,16 @@ GLINTFX_TEST(app_run_on_frame_tick_feeds_fixed_step_like_the_loop) {
     std::uint32_t steps_direct = 0;
     for (const gltfx_frame_tick &tick : s.game.seen_ticks) {
         steps_engine += glintfx::gltfx_fixed_step_accumulate(through_engine, tick.elapsed).steps;
-        steps_direct += glintfx::gltfx_fixed_step_accumulate(
-                            direct, glintfx::gltfx_duration{.nanoseconds = 16'000'000})
-                            .steps;
+    }
+    for (const gltfx_frame_tick &tick : s.ports.produced) {
+        steps_direct += glintfx::gltfx_fixed_step_accumulate(direct, tick.elapsed).steps;
     }
     GLINTFX_CHECK(steps_engine == steps_direct);
     GLINTFX_CHECK(steps_engine > 0);
 }
 
 // Criterion 16: reading a file before the run and after it returns gives the same bytes as a
-// read that never met the app port.
+// read that never met the app port, whichever of the four endings the run took.
 #ifndef GLINTFX_APP_RUN_TEST_SOURCE
 #error "tests/CMakeLists.txt must define GLINTFX_APP_RUN_TEST_SOURCE (an absolute path)"
 #endif
@@ -536,21 +631,23 @@ GLINTFX_TEST(app_run_on_frame_tick_feeds_fixed_step_like_the_loop) {
 GLINTFX_TEST(app_run_file_read_before_and_after_the_run_is_unchanged) {
     const auto before = glintfx::asset::gltfx_load_file_bytes(GLINTFX_APP_RUN_TEST_SOURCE);
     GLINTFX_CHECK(before.has_value());
-    setup s;
-    s.game.first =
-        at::frame; // the first run quits with 3, leaving a decision behind if state leaks
-    s.game.first_code = 3;
     gltfx_app_desc desc{};
-    const gltfx_rslt<int> ran =
-        app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
-    GLINTFX_CHECK(ran.has_value());
-    GLINTFX_CHECK(ran.value() == 3);
-    const auto after = glintfx::asset::gltfx_load_file_bytes(GLINTFX_APP_RUN_TEST_SOURCE);
-    GLINTFX_CHECK(after.has_value());
-    GLINTFX_CHECK(before.value() == after.value());
-    GLINTFX_CHECK(!after.value().empty());
-    // A second run, with a game that asks for nothing, must end with 0: no state from the first
-    // run (a stuck flag, a kept decision) may reach it.
+    for (const ending how : k_endings) {
+        setup s;
+        arrange_ending(s, how);
+        const gltfx_rslt<int> ran =
+            app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+        GLINTFX_CHECK(ran.has_value() == (how == ending::window_closed || how == ending::quit));
+        if (how == ending::quit) {
+            GLINTFX_CHECK(ran.value() == 3);
+        }
+        const auto after = glintfx::asset::gltfx_load_file_bytes(GLINTFX_APP_RUN_TEST_SOURCE);
+        GLINTFX_CHECK(after.has_value());
+        GLINTFX_CHECK(before.value() == after.value());
+        GLINTFX_CHECK(!after.value().empty());
+    }
+    // A run after all of them, with a game that asks for nothing, must end with 0: no state from
+    // an earlier run (a stuck flag, a kept decision) may reach it.
     setup t;
     const gltfx_rslt<int> again =
         app_run_engine(t.ports, desc, callbacks_for(t.game, /*with_destroy=*/false));

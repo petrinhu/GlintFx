@@ -2,7 +2,7 @@
 #
 # src/app/CMakeLists.txt
 #
-# APP-RUN, parte 1 (.trabalho/w9/framework/plano.md): the application layer, on top of platform/ and
+# APP-RUN, parte 1: the application layer, on top of platform/ and
 # draw2d/. Only the decision state and the two forwarding definitions are compiled here; the engine
 # in app_run.hpp is header-only, a template over the ports, and nothing below this layer includes it
 # (GODS_LAWS.md GL-19).

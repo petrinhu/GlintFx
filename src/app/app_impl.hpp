@@ -12,7 +12,7 @@
 
 // app/app_impl.hpp - APP-RUN, parte 1: the state of ONE run and the only decision it keeps.
 // The first quit() or fail() (or the error of on_start) is stored; later calls change nothing
-// (plan sec. 1.5: "vale a primeira"). The state lives on the run's own stack frame, never in a
+// (the first decision stands). The state lives on the run's own stack frame, never in a
 // global, so two sequential runs never see each other.
 
 namespace glintfx {
@@ -40,6 +40,9 @@ struct app_impl {
         }
     }
     [[nodiscard]] bool decided() const noexcept { return kind != app_decision::none; }
+    // Only fail() (or an error of on_start or of the engine) cuts the step in progress; quit() lets
+    // it finish. See app_run.hpp, DECISIONS.
+    [[nodiscard]] bool failed() const noexcept { return kind == app_decision::fail; }
 
     // The run's answer: err(error) from fail() or on_start, ok(code) from quit(), ok(0) when
     // nothing was decided. Built only here, by the run, at its end.

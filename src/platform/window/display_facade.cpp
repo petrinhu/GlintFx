@@ -52,6 +52,22 @@ static_assert(platform::display_backend_port<platform::selected_display_adapter>
               "does not satisfy pump_events() has to fail to COMPILE here, never link a display "
               "handle whose pump_events() silently does nothing");
 
+// Opens what Wayland needs beyond the connection: the shell (for windows) and the seat (for input),
+// in one step, handing the seat's facts to delivery. Windows needs nothing more, so it succeeds
+// here. WL-WINDOW-HANDLE: gltfx_window::open() needs the shell already open; opening it here, once,
+// keeps a consumer that never opens a window from ever noticing the extra step. Whatever it
+// already opened is closed on failure, by the backend itself.
+#if defined(_WIN32)
+// Windows opens nothing more, so it reads nothing: const says so, and clang-tidy agrees.
+gltfx_rslt<void> open_platform_backend(const display_impl & /*impl*/) noexcept {
+    return gltfx_rslt<void>::ok();
+}
+#else
+gltfx_rslt<void> open_platform_backend(display_impl &impl) noexcept {
+    return impl.backend.open(impl.connection.adapter(), impl.delivery.sink());
+}
+#endif
+
 } // namespace
 
 gltfx_rslt<gltfx_display> gltfx_display::open() noexcept {
@@ -74,26 +90,11 @@ gltfx_rslt<gltfx_display> gltfx_display::open() noexcept {
         return gltfx_rslt<gltfx_display>::err(connected.err());
     }
 
-#if !defined(_WIN32)
-    // WL-WINDOW-HANDLE: gltfx_window::open() (window_facade.cpp) needs
-    // an already-open wayland_shell_adapter to build a window on top of
-    // (window_smoke.cpp's own composition, tests/container/, is the
-    // measured proof this ordering - connection, then shell, then
-    // window - is real) - opened here, once, right after the
-    // connection, so a consumer that never opens a gltfx_window never
-    // even notices the extra Wayland-only step (display_impl.hpp's own
-    // header comment). Torn down before returning on failure, same
-    // "whatever this call already created is destroyed" contract every
-    // open() in this project already documents.
-    // The Wayland backend opens the shell (for windows) and the seat (for input) in one step, and
-    // hands the seat's facts to delivery. Whatever it already opened is closed on failure.
-    if (const gltfx_rslt<void> backend_opened =
-            impl->backend.open(impl->connection.adapter(), impl->delivery.sink());
+    if (const gltfx_rslt<void> backend_opened = open_platform_backend(*impl);
         backend_opened.has_error()) {
         delete impl;
         return gltfx_rslt<gltfx_display>::err(backend_opened.err());
     }
-#endif
 
     return gltfx_rslt<gltfx_display>::ok(gltfx_display(impl));
 }

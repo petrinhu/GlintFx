@@ -1,6 +1,6 @@
 # Isolamento de teste: alcance, incidentes e ferramental
 
-**Para que serve.** Explica o que sustenta a seção "Isolamento obrigatório de teste" do [`CLAUDE.md`](../CLAUDE.md): o que a ordem do líder cobre, os incidentes que a motivaram, o ferramental desta máquina e a história da etiqueta SELinux nas montagens de contêiner. As regras de execução, numeradas de 1 a 7, ficam em resumo no `CLAUDE.md`, com o detalhe no fim deste arquivo, e a lei inteira é a [GL-09 do `GODS_LAWS.md`](../GODS_LAWS.md#gl-09).
+**Para que serve.** Explica o que sustenta a seção "Isolamento obrigatório de teste" do [`CLAUDE.md`](../../CLAUDE.md): o que a ordem do líder cobre, os incidentes que a motivaram, o ferramental desta máquina e a história da etiqueta SELinux nas montagens de contêiner. As regras de execução, numeradas de 1 a 7, ficam em resumo no `CLAUDE.md`, com o detalhe no fim deste arquivo, e a lei inteira é a [GL-09 do `GODS_LAWS.md`](../../GODS_LAWS.md#gl-09).
 
 **Quem lê.** Agentes e mantenedores deste projeto, antes de escrever ou rodar teste que abre janela, injeta entrada ou captura tela, e antes de montar pasta do hospedeiro num contêiner.
 
@@ -31,7 +31,7 @@ As linhas vêm da verificação de 21/08/2026, menos a do `/dev/udmabuf`, que en
 
 ## O `/dev/udmabuf`
 
-Desde a decisão do líder de 07/11/2026, o `/dev/udmabuf` é o único dispositivo que o contêiner do compositor recebe por padrão, na grafia da regra 4 do `CLAUDE.md`. O porquê, a grafia, o portão que confere a montagem (`tests/container/check_isolation.sh`, variante `ci_udmabuf`) e o risco aceito estão no [ADR do `/dev/udmabuf` no contêiner de teste](adr-udmabuf-no-conteiner-de-teste.md).
+Desde a decisão do líder de 07/11/2026, o `/dev/udmabuf` é o único dispositivo que o contêiner do compositor recebe por padrão, na grafia da regra 4 do `CLAUDE.md`. O porquê, a grafia, o portão que confere a montagem (`tests/container/check_isolation.sh`, variante `ci_udmabuf`) e o risco aceito estão no [ADR do `/dev/udmabuf` no contêiner de teste](../adr-udmabuf-no-conteiner-de-teste.md).
 
 ## Etiqueta SELinux nas montagens de contêiner
 

@@ -7816,8 +7816,8 @@ add_test(
     NAME auditoria_texto_congelado_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/auditoria_texto_congelado.py" verificar
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-gfx-preset.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-draw2d.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-gfx-preset.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-draw2d.md"
 )
 set_tests_properties(auditoria_texto_congelado_test PROPERTIES LABELS consume)
 
@@ -7840,10 +7840,10 @@ add_test(
     NAME auditoria_manifesto_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/auditoria_manifesto.py" verify "${PROJECT_SOURCE_DIR}"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-shapes.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-texture.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-image-resolver.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-sprite-shade.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-shapes.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-texture.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-image-resolver.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-sprite-shade.md"
 )
 set_tests_properties(auditoria_manifesto_test PROPERTIES LABELS consume)
 

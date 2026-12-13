@@ -118,7 +118,7 @@ EXEMPT_EXACT = frozenset(
 # Three closed docs/ prefixes for this project's own working
 # documents (plans, decisions, audits) - internal by their own
 # declared readership, per docs/decisoes-inbox-tres.md §3.6.
-EXEMPT_DOCS_PREFIXES = ("docs/plano-", "docs/decisoes-", "docs/decisions/decisoes-", "docs/auditoria-")
+EXEMPT_DOCS_PREFIXES = ("docs/plans/plano-", "docs/decisions/decisoes-", "docs/reviews/auditoria-")
 
 
 def fail(message):
@@ -400,7 +400,7 @@ def capture_stderr(callable_):
 def make_positive_fixture(root):
     write_file(root, "docs/api-conventions.md", "# api\n\nNo dash here, only a comma, and a period.\n")
     write_file(root, "GODS_LAWS.md", "Lei interna com travessao — permitido aqui, leitor e' o proprio time.\n")
-    write_file(root, "docs/plano-onda.md", "Plano interno com travessao — tambem permitido.\n")
+    write_file(root, "docs/plans/plano-onda.md", "Plano interno com travessao — tambem permitido.\n")
     write_file(root, "src/foo.cpp", "// comentario com travessao — fora de escopo, nao e .md/.txt\n")
     track_all(root)
 
@@ -412,7 +412,7 @@ def selftest_positive_control(scratch):
     if check_dash_pubdoc(root):
         print(
             "selftest: controle POSITIVO OK (doc publico limpo passa; "
-            "GODS_LAWS.md e docs/plano-*.md com travessao nao sao cobrados; "
+            "GODS_LAWS.md e docs/plans/plano-*.md com travessao nao sao cobrados; "
             "src/foo.cpp com travessao fora de escopo nao e cobrado)"
         )
         return True
@@ -446,7 +446,7 @@ def selftest_negative_control(scratch):
     # selftest. O isento GODS_LAWS.md ja e' coberto por
     # selftest_positive_control (onde ele tem travessao e o controle
     # POSITIVO exige que o portao ainda passe).
-    for isento in ("docs/plano-onda.md", "src/foo.cpp"):
+    for isento in ("docs/plans/plano-onda.md", "src/foo.cpp"):
         if isento in output.text:
             print(f"selftest: controle NEGATIVO FALHOU (cobrou '{isento}', que deveria estar isento/fora de escopo)", file=sys.stderr)
             ok = False
@@ -459,14 +459,14 @@ def selftest_exempt_exact_boundary_control(scratch):
     """Dois quase-isentos, nenhum dos dois o isento exato, precisam
     ser cobrados - a mesma disciplina de casamento exato de caminho
     que check_spdx.py's own comment exige (README.md nao esconde
-    README.md.bak): 'docs/planoZZZ.md' nao comeca com o prefixo
-    'docs/plano-' (falta o hifen logo apos 'plano'), e 'sub/TODO.md'
+    README.md.bak): 'docs/plans/planoZZZ.md' nao comeca com o prefixo
+    'docs/plans/plano-' (falta o hifen logo apos 'plano'), e 'sub/TODO.md'
     tem o MESMO nome de arquivo que o isento exato 'TODO.md', mas em
     outro caminho - EXEMPT_EXACT casa o CAMINHO inteiro, nunca so o
     nome final."""
     root = os.path.join(scratch, "exempt_boundary")
     init_fixture_repo(root)
-    write_file(root, "docs/planoZZZ.md", "Nao comeca com 'docs/plano-', deve ser cobrado — aqui.\n")
+    write_file(root, "docs/plans/planoZZZ.md", "Nao comeca com 'docs/plans/plano-', deve ser cobrado — aqui.\n")
     write_file(root, "sub/TODO.md", "Mesmo nome do isento exato, caminho diferente, deve ser cobrado — aqui.\n")
     track_all(root)
 
@@ -475,7 +475,7 @@ def selftest_exempt_exact_boundary_control(scratch):
         print("selftest: controle EXEMPT-BOUNDARY FALHOU (deveria ter reprovado os dois arquivos)", file=sys.stderr)
         return False
     ok = True
-    for exigido in ("docs/planoZZZ.md", "sub/TODO.md"):
+    for exigido in ("docs/plans/planoZZZ.md", "sub/TODO.md"):
         if exigido not in output.text:
             print(f"selftest: controle EXEMPT-BOUNDARY FALHOU (nao citou '{exigido}')", file=sys.stderr)
             ok = False

@@ -875,7 +875,7 @@ def validate_legacy_entries(root, entries):
 def real_audit_main(args):
     parser = argparse.ArgumentParser(prog=f"{SCRIPT_NAME} --audit", add_help=False)
     parser.add_argument("--root", default=".")
-    parser.add_argument("--plans-glob", default="docs/plano-*.md")
+    parser.add_argument("--plans-glob", default="docs/plans/plano-*.md")
     parser.add_argument("--legacy", default="tests/plan_scope_legacy.txt")
     parsed = parser.parse_args(args)
 
@@ -1306,7 +1306,7 @@ def selftest_test_name_real_citation_against_real_tree_passes():
         try:
             real_main(
                 [
-                    "docs/plano-w6a-janela.md",
+                    "docs/plans/plano-w6a-janela.md",
                     "--marker",
                     "W-D' headers públicos",
                     "--root",
@@ -1713,8 +1713,8 @@ def _write_legacy(tmp_path, name, lines):
 
 
 def _write_docs_plan(tmp_path, name, body):
-    docs_dir = tmp_path / "docs"
-    docs_dir.mkdir(exist_ok=True)
+    docs_dir = tmp_path / "docs" / "plans"
+    docs_dir.mkdir(parents=True, exist_ok=True)
     path = docs_dir / name
     path.write_text(body, encoding="utf-8")
     return path
@@ -1821,7 +1821,7 @@ def selftest_audit_legacy_plan_that_gained_v1_table_dies(tmp_path):
     _write_legacy(
         tmp_path,
         "legacy_dead.txt",
-        ["docs/plano-graduado.md|sem-tabela-de-fatia|escrito antes de a tabela real nascer no documento"],
+        ["docs/plans/plano-graduado.md|sem-tabela-de-fatia|escrito antes de a tabela real nascer no documento"],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_dead.txt")
     if code == 1 and "LEGADO MORTO" in err:
@@ -1833,7 +1833,7 @@ def selftest_audit_legacy_plan_that_gained_v1_table_dies(tmp_path):
 
 def selftest_audit_reason_empty_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-vazio.md", _NO_FATIA_TABLE)
-    _write_legacy(tmp_path, "legacy_empty_reason.txt", ["docs/plano-motivo-vazio.md|sem-tabela-de-fatia|"])
+    _write_legacy(tmp_path, "legacy_empty_reason.txt", ["docs/plans/plano-motivo-vazio.md|sem-tabela-de-fatia|"])
     code, _out, err = _run_audit_with(tmp_path, "legacy_empty_reason.txt")
     if code == 1 and "motivo vazio" in err:
         print("selftest: motivo vazio reprova - ok")
@@ -1845,7 +1845,7 @@ def selftest_audit_reason_empty_reproves(tmp_path):
 def selftest_audit_reason_four_words_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-curto.md", _NO_FATIA_TABLE)
     _write_legacy(
-        tmp_path, "legacy_short.txt", ["docs/plano-motivo-curto.md|sem-tabela-de-fatia|so quatro palavras aqui"]
+        tmp_path, "legacy_short.txt", ["docs/plans/plano-motivo-curto.md|sem-tabela-de-fatia|so quatro palavras aqui"]
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_short.txt")
     if code == 1 and "motivo trivial" in err:
@@ -1857,7 +1857,7 @@ def selftest_audit_reason_four_words_reproves(tmp_path):
 
 def selftest_audit_reason_marker_legado_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-marcador.md", _NO_FATIA_TABLE)
-    _write_legacy(tmp_path, "legacy_marker.txt", ["docs/plano-motivo-marcador.md|sem-tabela-de-fatia|legado"])
+    _write_legacy(tmp_path, "legacy_marker.txt", ["docs/plans/plano-motivo-marcador.md|sem-tabela-de-fatia|legado"])
     code, _out, err = _run_audit_with(tmp_path, "legacy_marker.txt")
     if code == 1 and "motivo trivial" in err:
         print("selftest: motivo 'legado' (marcador da lista fechada) reprova - ok")
@@ -1876,8 +1876,8 @@ def selftest_audit_duplicate_reasons_reprove_case_and_accent_insensitive(tmp_pat
         tmp_path,
         "legacy_dup.txt",
         [
-            "docs/plano-dup-a.md|sem-tabela-de-fatia|documento cobre discussao futura ainda nao fatiada",
-            "docs/plano-dup-b.md|sem-tabela-de-fatia|DOCUMENTO COBRE DISCUSSÃO FUTURA AINDA NÃO FATIADA",
+            "docs/plans/plano-dup-a.md|sem-tabela-de-fatia|documento cobre discussao futura ainda nao fatiada",
+            "docs/plans/plano-dup-b.md|sem-tabela-de-fatia|DOCUMENTO COBRE DISCUSSÃO FUTURA AINDA NÃO FATIADA",
         ],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_dup.txt")
@@ -1897,7 +1897,7 @@ def selftest_audit_category_mismatch_is_false_reason(tmp_path):
     _write_legacy(
         tmp_path,
         "legacy_false.txt",
-        ["docs/plano-categoria-falsa.md|sem-tabela-de-fatia|categoria escrita errada de proposito aqui"],
+        ["docs/plans/plano-categoria-falsa.md|sem-tabela-de-fatia|categoria escrita errada de proposito aqui"],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_false.txt")
     if code == 1 and "motivo falso" in err and "tabela-fora-do-esquema" in err:
@@ -1916,7 +1916,7 @@ def selftest_audit_positive_control_passes(tmp_path):
         tmp_path,
         "legacy_ok.txt",
         [
-            "docs/plano-legado-de-verdade.md|sem-tabela-de-fatia|"
+            "docs/plans/plano-legado-de-verdade.md|sem-tabela-de-fatia|"
             "descreve mutacoes por caso sem nenhuma tabela de fatia"
         ],
     )

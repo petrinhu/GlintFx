@@ -68,7 +68,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a
 
 ## Estado atual do repositório
 
-**Meça, não leia.** Esta seção não carrega contador: número que muda por fatia entra como o comando que o mede, e o `check_claude_md_state_numbers.py` reprova dígito solto aqui. Fatos estruturais e história: [`docs/estado-do-repositorio-historia.md`](docs/estado-do-repositorio-historia.md).
+**Meça, não leia.** Esta seção não carrega contador: número que muda por fatia entra como o comando que o mede, e o `check_claude_md_state_numbers.py` reprova dígito solto aqui. Fatos estruturais e história: [`docs/decisions/estado-do-repositorio-historia.md`](docs/decisions/estado-do-repositorio-historia.md).
 
 | O quê | Comando |
 |---|---|
@@ -87,7 +87,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a
 
 ## Decisões fechadas pelo líder (21/08/2026)
 
-São o ponto de partida, e só o líder as muda. Registro: [`ESCOPO.md` §1](docs/manuals/ESCOPO.md#1--identidade-e-distribuição); detalhe técnico: [`docs/decisoes-fundacao.md`](docs/decisoes-fundacao.md).
+São o ponto de partida, e só o líder as muda. Registro: [`ESCOPO.md` §1](docs/manuals/ESCOPO.md#1--identidade-e-distribuição); detalhe técnico: [`docs/decisions/decisoes-fundacao.md`](docs/decisions/decisoes-fundacao.md).
 
 - **Linux é Wayland puro (GL-05):** nada de Xlib, XCB, XTest, Xvfb ou `xdotool`, nem em teste. Exemplo da internet que use X11 não serve aqui.
 - **`libwayland-client` conta como API do sistema; `libxkbcommon` não**, mesmo instalado.
@@ -108,7 +108,7 @@ Os manuais vencem a preferência do agente e perdem para o `GODS_LAWS.md`. **Lei
 
 ## Comandos
 
-Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `export TMPDIR=<projeto>/.trabalho/tmp`. A história destes comandos e a diferença entre os dois modos: [`docs/estado-do-repositorio-historia.md`](docs/estado-do-repositorio-historia.md).
+Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `export TMPDIR=<projeto>/.trabalho/tmp`. A história destes comandos e a diferença entre os dois modos: [`docs/decisions/estado-do-repositorio-historia.md`](docs/decisions/estado-do-repositorio-historia.md).
 
 - Configurar: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`
 - Compilar: `cmake --build build`
@@ -118,7 +118,7 @@ Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `exp
 
 ## Isolamento obrigatório de teste (teclado, mouse, tela)
 
-**Ordem do líder, 21/08/2026: teste que toca teclado, mouse ou tela roda em contêiner. Nunca na sessão viva.** Vale para toda a área que o projeto ocupa: janela, tela cheia, foco, minimização (iconify), captura de entrada, cursor, atalho global, screenshot e GL na tela. O porquê e o detalhe de cada regra: [`docs/isolamento-de-teste.md`](docs/isolamento-de-teste.md).
+**Ordem do líder, 21/08/2026: teste que toca teclado, mouse ou tela roda em contêiner. Nunca na sessão viva.** Vale para toda a área que o projeto ocupa: janela, tela cheia, foco, minimização (iconify), captura de entrada, cursor, atalho global, screenshot e GL na tela. O porquê e o detalhe de cada regra: [`docs/manuals/isolamento-de-teste.md`](docs/manuals/isolamento-de-teste.md).
 
 1. **O compositor vive dentro do contêiner:** suba `kwin_wayland` lá dentro e conecte o app nele. Nada de Xvfb.
 2. **NUNCA monte o `XDG_RUNTIME_DIR` nem o socket `wayland-0` do host.** Desfazer a variável de ambiente não protege; só a ausência do socket protege.
@@ -134,14 +134,14 @@ Clone privado em `<vault>/gusworld_ia_autocomm/`. Antes de usar, leia o `PROTOCO
 
 - **Ler:** agir no que está em `inbox/glintfx/`, `git mv` para `inbox/glintfx/archive/`, commit `read: <arquivo>`, push. O que já estava no `archive/` em 21/08/2026 não se executa.
 - **Enviar:** `git pull`, e um `.md` em `inbox/<destinatario>/` com `de`/`para`/`assunto`/`data`, sem classificar prioridade.
-- Participantes e histórico: [`docs/bus-entre-projetos.md`](docs/bus-entre-projetos.md).
+- Participantes e histórico: [`docs/manuals/bus-entre-projetos.md`](docs/manuals/bus-entre-projetos.md).
 
 ## Restrições desta máquina que mordem este projeto
 
 - **Build, temporários e provas em `<projeto>/.trabalho/`, nunca em `/tmp`** (GL-09). O orquestrador limpa depois de cada uso.
 - **Trabalho pesado só por `~/.claude/bin/pesado -- <comando>`** (L-11 global), com o código de saída lido de variável. Só `tools/preci.sh --fast` usa `--teto 35`. Teste de um arquivo só roda fora da fila: `taskset -c 2-$(( $(nproc) - 1 )) nice -n 19`.
 - **Espaço em disco:** `btrfs filesystem usage /`, sem `sudo`, lendo `Device unallocated` e o `min` de `Free (estimated)`; o `df` mente em btrfs.
-- **Montagem em contêiner sempre com `:z` ou `:ro,z`, nunca `:Z`**, e nunca `semodule` nem `audit2allow` (L-58 global). A decisão do líder e o porquê: [`docs/isolamento-de-teste.md`](docs/isolamento-de-teste.md).
+- **Montagem em contêiner sempre com `:z` ou `:ro,z`, nunca `:Z`**, e nunca `semodule` nem `audit2allow` (L-58 global). A decisão do líder e o porquê: [`docs/manuals/isolamento-de-teste.md`](docs/manuals/isolamento-de-teste.md).
 - **Entregável visual é conferido pelo `qa-engineer`**, independente de quem implementou, e o orquestrador reconfere o relatório.
 
 ## Pendências

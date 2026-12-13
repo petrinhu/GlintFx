@@ -2734,7 +2734,7 @@ def selftest_oracle_o31_named_cases_match_adendo_source(scratch, capture):
     "existe", achado da re-revisao independente)."""
     del scratch, capture
     repo_root = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
-    adendo_path = os.path.join(repo_root, "docs", "plano-layers-l5-adendo-calibracao.md")
+    adendo_path = os.path.join(repo_root, "docs", "plans", "plano-layers-l5-adendo-calibracao.md")
     check_layers_path = os.path.join(os.path.dirname(__file__), "check_layers.py")
 
     adendo_labels = set(_read_adendo_named_case_labels(adendo_path))

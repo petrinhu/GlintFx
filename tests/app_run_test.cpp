@@ -529,8 +529,12 @@ GLINTFX_TEST(app_run_on_frame_tick_feeds_fixed_step_like_the_loop) {
 
 // Criterion 16: reading a file before the run and after it returns gives the same bytes as a
 // read that never met the app port.
+#ifndef GLINTFX_APP_RUN_TEST_SOURCE
+#error "tests/CMakeLists.txt must define GLINTFX_APP_RUN_TEST_SOURCE (an absolute path)"
+#endif
+
 GLINTFX_TEST(app_run_file_read_before_and_after_the_run_is_unchanged) {
-    const auto before = glintfx::asset::gltfx_load_file_bytes(__FILE__);
+    const auto before = glintfx::asset::gltfx_load_file_bytes(GLINTFX_APP_RUN_TEST_SOURCE);
     GLINTFX_CHECK(before.has_value());
     setup s;
     s.game.first =
@@ -541,7 +545,7 @@ GLINTFX_TEST(app_run_file_read_before_and_after_the_run_is_unchanged) {
         app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
     GLINTFX_CHECK(ran.has_value());
     GLINTFX_CHECK(ran.value() == 3);
-    const auto after = glintfx::asset::gltfx_load_file_bytes(__FILE__);
+    const auto after = glintfx::asset::gltfx_load_file_bytes(GLINTFX_APP_RUN_TEST_SOURCE);
     GLINTFX_CHECK(after.has_value());
     GLINTFX_CHECK(before.value() == after.value());
     GLINTFX_CHECK(!after.value().empty());

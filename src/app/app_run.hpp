@@ -201,10 +201,7 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks) noexcep
     destroy_game(callbacks);
     close_opened(ports, 5);
 
-    if (impl.decision.has_value()) {
-        return *impl.decision;
-    }
-    return gltfx_rslt<int>::ok(0);
+    return impl.answer();
 }
 
 } // namespace detail

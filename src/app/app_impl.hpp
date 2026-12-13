@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#include <optional>
+#include <cstdint>
+#include <type_traits>
 
 #include <glintfx/core/err.hpp>
+#include <glintfx/core/err_code.hpp>
 #include <glintfx/export.hpp>
 
 #include "app/app_types.hpp"
@@ -15,24 +17,47 @@
 
 namespace glintfx {
 
-struct app_impl {
-    // The run's answer once decided: ok(code) from quit(), err(error) from fail() or on_start.
-    std::optional<gltfx_rslt<int>> decision{};
+// Which decision the run holds. The request functions below only assign plain values; the
+// gltfx_rslt<int> the run returns is built once, in answer(), after the run is over and outside
+// every noexcept request. So no request constructs a result, and no proof about one is needed.
+enum class app_decision : std::uint8_t { none, quit, fail };
 
-    void request_quit(int exit_code) noexcept {
-        if (!decision.has_value()) {
-            decision.emplace(gltfx_rslt<int>::ok(exit_code));
+struct app_impl {
+    app_decision kind = app_decision::none;
+    int exit_code = 0;
+    gltfx_err failure{gltfx_err_code::invalid_argument};
+
+    void request_quit(int code) noexcept {
+        if (kind == app_decision::none) {
+            kind = app_decision::quit;
+            exit_code = code;
         }
     }
     void request_fail(const gltfx_err &error) noexcept {
-        if (!decision.has_value()) {
-            decision.emplace(gltfx_rslt<int>::err(error));
+        if (kind == app_decision::none) {
+            kind = app_decision::fail;
+            failure = error;
         }
     }
-    [[nodiscard]] bool decided() const noexcept { return decision.has_value(); }
+    [[nodiscard]] bool decided() const noexcept { return kind != app_decision::none; }
+
+    // The run's answer: err(error) from fail() or on_start, ok(code) from quit(), ok(0) when
+    // nothing was decided. Built only here, by the run, at its end.
+    [[nodiscard]] gltfx_rslt<int> answer() const {
+        if (kind == app_decision::fail) {
+            return gltfx_rslt<int>::err(failure);
+        }
+        return gltfx_rslt<int>::ok(kind == app_decision::quit ? exit_code : 0);
+    }
 
     // The only way to build the handle the callbacks receive; the constructor is private.
     [[nodiscard]] static gltfx_app handle_of(app_impl &impl) noexcept { return gltfx_app(&impl); }
 };
+
+// The assignments the request functions use are proven not to throw, so they stay noexcept.
+static_assert(std::is_nothrow_copy_assignable_v<gltfx_err>,
+              "gltfx_err copy assignment must be noexcept: app_impl::request_fail assigns it");
+static_assert(std::is_nothrow_assignable_v<int &, int>,
+              "int assignment: app_impl::request_quit assigns the exit code");
 
 } // namespace glintfx

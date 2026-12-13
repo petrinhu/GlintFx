@@ -2828,6 +2828,10 @@ target_include_directories(app_run_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(app_run_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
 )
+# Criterion 16 reads this test's own source file back. The path is absolute, set here, because the
+# compiler's __FILE__ is relative to the directory it ran in, and ctest runs the binary from another.
+target_compile_definitions(app_run_test PRIVATE
+    "GLINTFX_APP_RUN_TEST_SOURCE=\"${CMAKE_CURRENT_SOURCE_DIR}/app_run_test.cpp\"")
 
 # Wayland-only from here down: the real adapter case.
 if(UNIX)

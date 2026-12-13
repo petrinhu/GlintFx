@@ -116,11 +116,11 @@ void pump_messages() noexcept {
 // Prints the cause of a failed step on stderr: where the pointer is, which window is under it
 // (class and title), who has the focus and the mouse messages the queue carried.
 void report_pointer_cause(const char *what) noexcept {
-    std::fprintf(stderr, "%s\n", what);
+    (void)std::fprintf(stderr, "%s\n", what);
     POINT cursor{};
     static_cast<void>(::GetCursorPos(&cursor));
-    std::fprintf(stderr, "  GetCursorPos=(%ld,%ld)\n", static_cast<long>(cursor.x),
-                 static_cast<long>(cursor.y));
+    (void)std::fprintf(stderr, "  GetCursorPos=(%ld,%ld)\n", static_cast<long>(cursor.x),
+                       static_cast<long>(cursor.y));
     HWND under = ::WindowFromPoint(cursor);
     wchar_t cls[64]{};
     wchar_t title[128]{};
@@ -128,19 +128,20 @@ void report_pointer_cause(const char *what) noexcept {
         static_cast<void>(::GetClassNameW(under, cls, 64));
         static_cast<void>(::GetWindowTextW(under, title, 128));
     }
-    std::fprintf(stderr, "  WindowFromPoint=%p class=%ls title=%ls\n", static_cast<void *>(under),
-                 cls, title);
-    std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
-                 static_cast<void *>(::GetForegroundWindow()), static_cast<void *>(::GetFocus()));
+    (void)std::fprintf(stderr, "  WindowFromPoint=%p class=%ls title=%ls\n",
+                       static_cast<void *>(under), cls, title);
+    (void)std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
+                       static_cast<void *>(::GetForegroundWindow()),
+                       static_cast<void *>(::GetFocus()));
     const std::size_t kept = g_seen_count < g_seen.size() ? g_seen_count : g_seen.size();
     for (std::size_t i = 0; i < kept; ++i) {
         const seen_message &seen = g_seen[(g_seen_count - kept + i) % g_seen.size()];
-        std::fprintf(stderr, "  received msg=0x%04X wParam=0x%llX lParam=0x%llX\n", seen.msg,
-                     static_cast<unsigned long long>(seen.wparam),
-                     static_cast<unsigned long long>(seen.lparam));
+        (void)std::fprintf(stderr, "  received msg=0x%04X wParam=0x%llX lParam=0x%llX\n", seen.msg,
+                           static_cast<unsigned long long>(seen.wparam),
+                           static_cast<unsigned long long>(seen.lparam));
     }
     if (kept == 0) {
-        std::fprintf(stderr, "  no mouse message reached the queue\n");
+        (void)std::fprintf(stderr, "  no mouse message reached the queue\n");
     }
 }
 
@@ -225,13 +226,21 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
     if (::SetCursorPos(point.x, point.y) == FALSE) {
         return false;
     }
+    // The read may come back before SetCursorPos is visible to the caller: a read right after the
+    // move has returned the position of the previous placement (see the cause in the commit). So
+    // the position is read again, pumping the queue between reads, until it matches or the
+    // deadline passes. The comparison stays exact; only the moment of the read moves.
     POINT now{};
-    if (::GetCursorPos(&now) == FALSE || now.x != point.x || now.y != point.y) {
-        std::fprintf(stderr,
-                     "win32_mouse_sendinput_test: SetCursorPos asked (%ld,%ld) and the "
-                     "pointer is at (%ld,%ld); the test is refused\n",
-                     static_cast<long>(point.x), static_cast<long>(point.y),
-                     static_cast<long>(now.x), static_cast<long>(now.y));
+    const bool placed = wait_until(
+        [&] { return ::GetCursorPos(&now) != FALSE && now.x == point.x && now.y == point.y; },
+        "win32_mouse_sendinput_test: GetCursorPos did not return the position SetCursorPos asked "
+        "for");
+    if (!placed) {
+        (void)std::fprintf(stderr,
+                           "win32_mouse_sendinput_test: SetCursorPos asked (%ld,%ld) and the "
+                           "pointer is at (%ld,%ld); the test is refused\n",
+                           static_cast<long>(point.x), static_cast<long>(point.y),
+                           static_cast<long>(now.x), static_cast<long>(now.y));
         return false;
     }
     // The pointer is where it was asked, but another window may still be over it (the runner has
@@ -331,8 +340,9 @@ struct fixture {
             gltfx_mouse_button::left,
             "win32_mouse_sendinput_test: the press did not reach the window within 5 s");
         if (seen.matching != 1U) {
-            std::fprintf(stderr, "win32_mouse_sendinput_test: expected 1 press event, got %zu\n",
-                         seen.matching);
+            (void)std::fprintf(stderr,
+                               "win32_mouse_sendinput_test: expected 1 press event, got %zu\n",
+                               seen.matching);
             return false;
         }
         return seen.held;
@@ -354,8 +364,9 @@ struct fixture {
             gltfx_mouse_button::left,
             "win32_mouse_sendinput_test: the release did not reach the window within 5 s");
         if (seen.matching != 1U) {
-            std::fprintf(stderr, "win32_mouse_sendinput_test: expected 1 release event, got %zu\n",
-                         seen.matching);
+            (void)std::fprintf(stderr,
+                               "win32_mouse_sendinput_test: expected 1 release event, got %zu\n",
+                               seen.matching);
             return false;
         }
         return !seen.held;
@@ -382,19 +393,19 @@ using dwm_flush_function = HRESULT(WINAPI *)();
 // failing HRESULT is only printed: then the window order is what the window manager already has.
 bool wait_for_next_frame() {
     const HMODULE dwmapi = ::LoadLibraryW(L"dwmapi.dll");
-    const FARPROC raw = dwmapi == nullptr ? nullptr : ::GetProcAddress(dwmapi, "DwmFlush");
+    const auto raw = dwmapi == nullptr ? nullptr : ::GetProcAddress(dwmapi, "DwmFlush");
     if (raw == nullptr) {
-        std::fprintf(stderr,
-                     "win32_mouse_sendinput_test: DwmFlush is not available (dwmapi.dll %s); "
-                     "the wheel would race the window raise, so the test refuses\n",
-                     dwmapi == nullptr ? "did not load" : "has no DwmFlush export");
+        (void)std::fprintf(stderr,
+                           "win32_mouse_sendinput_test: DwmFlush is not available (dwmapi.dll %s); "
+                           "the wheel would race the window raise, so the test refuses\n",
+                           dwmapi == nullptr ? "did not load" : "has no DwmFlush export");
         return false;
     }
-    const auto dwm_flush = reinterpret_cast<dwm_flush_function>(reinterpret_cast<void *>(raw));
+    const auto dwm_flush = reinterpret_cast<dwm_flush_function>(raw);
     const auto started = clock_type::now();
     const HRESULT result = dwm_flush();
     const std::chrono::duration<double, std::milli> took = clock_type::now() - started;
-    std::fprintf(
+    (void)std::fprintf(
         stderr, "win32_mouse_sendinput_test: DwmFlush before the wheel: hresult=0x%08lX, %.3f ms\n",
         static_cast<unsigned long>(result), took.count());
     return true;
@@ -438,10 +449,11 @@ bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
         const step_outcome again = wait_for_event(
             f.input, is_wheel, gltfx_mouse_button::left,
             "win32_mouse_sendinput_test: second wheel step (diagnostic) did not reach the window");
-        std::fprintf(stderr,
-                     "win32_mouse_sendinput_test: second wheel step (diagnostic, not a retry): "
-                     "sent=%d arrived=%d\n",
-                     sent_again ? 1 : 0, again.matching > 0 ? 1 : 0);
+        (void)std::fprintf(
+            stderr,
+            "win32_mouse_sendinput_test: second wheel step (diagnostic, not a retry): "
+            "sent=%d arrived=%d\n",
+            sent_again ? 1 : 0, again.matching > 0 ? 1 : 0);
     }
     return true;
 }

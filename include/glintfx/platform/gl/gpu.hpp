@@ -30,7 +30,7 @@
 // GLINTFX-DRM-DRIVER-TABLE: amdgpu i915 xe nouveau
 // (tests/tools/check_drm_driver_table.sh's own marked block - the FOUR
 // DRM driver names the kernel answers a classification question for,
-// in src/platform/wayland/drm_gpu_kind.cpp's own if-chain; `nvidia-
+// in the Wayland backend's own if-chain; `nvidia-
 // drm`, and every driver name not on this line, falls through to the
 // two vias below INSTEAD of a kernel answer - it is deliberately NOT
 // on this line, and the gate would refuse it if it appeared here

@@ -60,7 +60,7 @@
 // special-casing" - that file's own header comment). A property whose
 // declared type is a NAMED COLOR (`border-top-color`, `color`, ...)
 // never needed an eighth "color" nature added here: GFSS-COLOR-PARSE
-// (src/gfss/color_parse.hpp, src/gfss/named_colors.cpp) already
+// (the internal color parser and its named-color table) already
 // resolves a bare identifier lexeme like "black" or "transparent" the
 // SAME way it resolves any other named color - so this registry's own
 // initial for a color-typed property is simply gltfx_gfss_value{kind
@@ -69,7 +69,7 @@
 // already expects to receive, never a value this file has to invent a
 // new nature for. Verified against the real table before relying on
 // it (docs/gfss-property-registry-v1.md SS9's own "medido em casa"):
-// src/gfss/named_colors.cpp carries both "black" and "transparent" as
+// the internal named-color table carries both "black" and "transparent" as
 // real table rows.
 //
 // THE ONE DECLARED GAP - `transform-origin` (id 88) - docs/gfss-

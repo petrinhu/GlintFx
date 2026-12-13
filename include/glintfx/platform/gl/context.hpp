@@ -118,7 +118,7 @@
 // OPAQUE, PIMPL (CONTRACT.md's own opacity clause, GODS_LAWS.md GL-19,
 // the SAME shape gltfx_display/gltfx_window already use): the real
 // layout - today, either a Wayland EGL adapter or a Win32 WGL adapter,
-// picked by src/platform/gl/gl_context_facade.cpp's own #if - lives
+// picked by the context facade's own #if - lives
 // entirely inside that translation unit, defined in gl_context_impl.hpp
 // (never installed, never public).
 //
@@ -152,8 +152,7 @@ enum class gltfx_present_outcome : std::uint8_t {
 // The open-time request (item 1 of this header's own "WHAT THIS FATIA
 // FREEZES" list, above): plain data, never validated by this struct
 // itself (docs/api-conventions.md's own convention for a struct like
-// this - the validation lives in src/platform/gl/gl_context_desc_
-// validation.hpp, an internal atom open() below calls before any
+// this - the validation lives in an internal atom open() below calls before any
 // adapter ever sees a request). `options` may be `nullptr` only when
 // `option_count == 0` - a non-null count with a null pointer is
 // refused the same way an unknown option id is, never dereferenced.

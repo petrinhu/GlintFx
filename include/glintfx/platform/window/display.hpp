@@ -26,7 +26,7 @@
 //
 // RAII, NAMED-CONSTRUCTOR IDIOM (GODS_LAWS.md GL-22, the exact same
 // shape platform::display_connection<A>::connect() already documents
-// one layer down, src/platform/port/display_connection.hpp): open()
+// one layer down, in the internal display connection): open()
 // is a FALLIBLE static factory returning gltfx_rslt<gltfx_display>,
 // never a bare constructor that could fail. A caller either gets a
 // gltfx_display that is genuinely open, or gets a gltfx_err and no
@@ -37,8 +37,7 @@
 // HANDLE NEEDS IN v1 (W6a fatia 6's own proof,
 // "abre gltfx_display publico, 50 pumps, fecha" - D-W5-1's own
 // decision: "a unica forma que deixa LOOP-RUN bombear uma vez por
-// quadro"). Backed by platform::display_backend_port (src/platform/
-// port/display_backend_port.hpp), the sibling concept this fatia adds
+// quadro"). Backed by platform::display_backend_port, the sibling concept this fatia adds
 // specifically so this one extra capability does not have to widen
 // platform::display_connection_port itself.
 //
@@ -97,8 +96,7 @@ struct display_impl;
 // display_impl itself stays exactly as opaque to a consumer as before
 // (still only forward-declared here, never defined in a public
 // header) - display_facade.cpp and window_facade.cpp (both under
-// src/platform/window/) share its real definition, in src/platform/
-// window/display_impl.hpp.
+// the internal facades) share its real definition, in an internal header.
 struct display_internal_access {
     [[nodiscard]] static display_impl *get(class gltfx_display &display) noexcept;
 };

@@ -282,7 +282,7 @@ static_assert(std::is_trivially_copyable_v<gltfx_loop_callbacks>);
 static_assert(sizeof(gltfx_loop_callbacks) == 5 * sizeof(void *));
 
 // loop_impl - the opaque implementation gltfx_loop below PIMPLs over,
-// defined ONLY in a later slice's own src/platform/loop/loop_impl.hpp
+// defined ONLY in a later slice's own internal header
 // (the exact same "full layout is a private implementation detail"
 // shape include/glintfx/platform/window/window.hpp's own window_impl
 // forward declaration already documents, one directory over). No

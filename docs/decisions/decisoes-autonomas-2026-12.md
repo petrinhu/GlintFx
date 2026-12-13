@@ -2268,10 +2268,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 
 ## 12/12/2026 - 20:45 | Dono da exceção de paridade do INPUT-EVENTS (D-WP1-0510)
 
-### D-WP1-0510 - a exceção de paridade do missed_key_release_test no Linux passa ao KWIN-DRAG-KEY-REPORT, e o INPUT-EVENTS fecha
+### D-WP1-0510 - a exceção de paridade do missed_key_release_test no Linux passa ao KWIN-DRAG-KEY-REPORT, e o INPUT-EVENTS espera a revisão pesada
 
 - **Quem decidiu:** o CTO (agente `cto-entrada-75`), em 12/12/2026, às 20:45 (20:45:08 na mensagem dele ao main), aceitando a proposta do agente de registro.
-- **Efeito:** em `tests/parity_exceptions.txt`, a exceção do `missed_key_release_test` no Linux troca de dono: sai o INPUT-EVENTS, entra o KWIN-DRAG-KEY-REPORT. O comentário acima dela passa a citar a D-WP1-0467 e o relato 523649 do KDE. O "Pronto quando" do KWIN-DRAG-KEY-REPORT ganha o caso de mover a janela no Linux, ou a revisão da exceção, para o item não fechar deixando a exceção órfã. Com isso, o INPUT-EVENTS vai a ✅: entrou no `main` pelo #75, no `a040e464`, com o CI verde no pedido e no `main`, e foi marcado `v0.14.0.0`.
+- **Efeito:** em `tests/parity_exceptions.txt`, a exceção do `missed_key_release_test` no Linux troca de dono: sai o INPUT-EVENTS, entra o KWIN-DRAG-KEY-REPORT. O comentário acima dela passa a citar a D-WP1-0467 e o relato 523649 do KDE. O "Pronto quando" do KWIN-DRAG-KEY-REPORT ganha o caso de mover a janela no Linux, ou a revisão da exceção, para o item não fechar deixando a exceção órfã. O INPUT-EVENTS, porém, não vai a ✅: fica em 🔍 Pendente verificação, porque falta a revisão pesada do código da PR 4 (GL-12). Esse código entrou no `main` pelo #75, no `a040e464`, com o CI verde no pedido e no `main`, e foi marcado `v0.14.0.0`, mas o CTO mediu, depois desta decisão, que ele nunca passou pela revisão pesada que a ordem pedia (medição repassada pelo main a este agente, em 12/12/2026).
 - **Motivo do CTO:** o que falta na exceção é a I14, mover a janela com a tecla apertada, e esse é o defeito do relato 523649, que o KWIN-DRAG-KEY-REPORT acompanha. A D-WP1-0467 já tirou esse caso do INPUT-EVENTS.
 - **Nenhum portão afrouxa:** a exceção continua, agora com um dono vivo.
 - **TODO:** INPUT-EVENTS, KWIN-DRAG-KEY-REPORT

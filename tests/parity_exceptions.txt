@@ -1104,9 +1104,10 @@ window_input_test|linux|nenhum|SEM-PENDENCIA
 window_input_window_test|linux|nenhum|SEM-PENDENCIA
 # Soltura que o sistema não avisou, achada pela leitura do estado do teclado. O Linux prova parte da
 # promessa: o foco perdido solta a tecla (wl_keyboard_test, I5). Falta provar a I14, mover a janela com
-# uma tecla apertada não a deixa presa: o KWin consome as teclas enquanto move a janela. INPUT-EVENTS
-# publica essa promessa e não fecha sem o caso no Linux.
-missed_key_release_test|linux|wl_keyboard_test prova a soltura na perda de foco; falta mover a janela com tecla apertada|INPUT-EVENTS|PROVA-PARCIAL=wl_keyboard_test
+# uma tecla apertada não a deixa presa: o KWin consome as teclas enquanto move a janela. Esse é o
+# defeito do relato 523649 do KDE. Pela D-WP1-0467, o caso do Linux deixou de ser pendência do
+# INPUT-EVENTS, e a exceção fica com o KWIN-DRAG-KEY-REPORT, que acompanha o relato (D-WP1-0510).
+missed_key_release_test|linux|wl_keyboard_test prova a soltura na perda de foco; falta mover a janela com tecla apertada|KWIN-DRAG-KEY-REPORT|PROVA-PARCIAL=wl_keyboard_test
 #
 # --- contêiner só no Fedora ---
 # Mesma causa das demais linhas de CI-SPLIT-PER-OS acima: o contêiner com o compositor só roda no Fedora.

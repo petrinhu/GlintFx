@@ -2200,7 +2200,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:29:08.
 
 
-## 12/12/2026 - segundo lote de registros (D-WP1-0503 a D-WP1-0509)
+## 12/12/2026 - segundo lote de registros (D-WP1-0503 a D-WP1-0510)
 
 ## 12/12/2026 - 08:46 | Lei #78: juntar agora (D-WP1-0503)
 
@@ -2265,3 +2265,14 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Condição que derrubaria a (c):** o lint do Linux reprovando em pedido só de teste de Windows, o problema do #88. Conferido pelo main e por este agente: o #88 entrou no `main` no `efdbdffc` (16:52), e o `main` `11306bbf` está verde (run 49036193394).
 - **TODO:** LINT-WIN-TESTS
 - **Fonte:** a mensagem do CTO ao main, às 20:33:50; a ordem do main a este agente de registro, em 12/12/2026; os logs das runs 49036228255 e 49008781424; `gh pr view 88` e `gh run list --branch main`.
+
+## 12/12/2026 - 20:45 | Dono da exceção de paridade do INPUT-EVENTS (D-WP1-0510)
+
+### D-WP1-0510 - a exceção de paridade do missed_key_release_test no Linux passa ao KWIN-DRAG-KEY-REPORT, e o INPUT-EVENTS fecha
+
+- **Quem decidiu:** o CTO (agente `cto-entrada-75`), em 12/12/2026, às 20:45 (20:45:08 na mensagem dele ao main), aceitando a proposta do agente de registro.
+- **Efeito:** em `tests/parity_exceptions.txt`, a exceção do `missed_key_release_test` no Linux troca de dono: sai o INPUT-EVENTS, entra o KWIN-DRAG-KEY-REPORT. O comentário acima dela passa a citar a D-WP1-0467 e o relato 523649 do KDE. O "Pronto quando" do KWIN-DRAG-KEY-REPORT ganha o caso de mover a janela no Linux, ou a revisão da exceção, para o item não fechar deixando a exceção órfã. Com isso, o INPUT-EVENTS vai a ✅: entrou no `main` pelo #75, no `a040e464`, com o CI verde no pedido e no `main`, e foi marcado `v0.14.0.0`.
+- **Motivo do CTO:** o que falta na exceção é a I14, mover a janela com a tecla apertada, e esse é o defeito do relato 523649, que o KWIN-DRAG-KEY-REPORT acompanha. A D-WP1-0467 já tirou esse caso do INPUT-EVENTS.
+- **Nenhum portão afrouxa:** a exceção continua, agora com um dono vivo.
+- **TODO:** INPUT-EVENTS, KWIN-DRAG-KEY-REPORT
+- **Fonte:** a mensagem do CTO ao main, às 20:45:08; a ordem do main a este agente de registro, em 12/12/2026; `gh pr view 75`, as runs 48974176411 e 49007984928 e a marca `v0.14.0.0`, lida com `git ls-remote --tags`.

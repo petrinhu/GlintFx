@@ -7,6 +7,7 @@ This folder holds the documents of the GlintFx repository. Each group is named a
 These documents are for the people who build against GlintFx. Their paths are stable: headers and the wiki link to them.
 
 - [`api-conventions.md`](api-conventions.md): public API conventions and their rules.
+- [`game-objects-guide.md`](game-objects-guide.md): how to organize a game's objects on top of the app module. A draft: the module is still to come.
 - [`wayland-display.md`](wayland-display.md): how the Linux backend talks to the Wayland display.
 - [`window-portability-matrix.md`](window-portability-matrix.md), [`gl-loop-portability-matrix.md`](gl-loop-portability-matrix.md), [`draw2d-portability-matrix.md`](draw2d-portability-matrix.md): what works on which platform.
 - [`node-view-and-matching.md`](node-view-and-matching.md): node view and selector matching.

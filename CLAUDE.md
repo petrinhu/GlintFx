@@ -62,11 +62,10 @@ Biblioteca 2D completa e reutilizável em C++23, sob AGPL-3.0. O entregável é 
 | GL-41 | escrever qualquer coisa dirigida ao líder: mensagem, pergunta, relatório | explicar pelo efeito, não pela implementação |
 | GL-42 | uma falha voltar para revisão pela segunda vez | buscar na web antes da terceira tentativa |
 | GL-43 | iniciar QUALQUER onda, antes de fatiar | buscar na web, no RmlUi e no SDL3 antes da primeira linha |
-| GL-44 | um C-level vai decidir, com dúvida, algo que sobe ao líder | buscar na web o que o mercado usa antes de responder |
+| GL-44 | tiver uma dúvida, ou for decidir no lugar do líder | buscar na web, nos frameworks semelhantes e na comunidade; decidir pelo mais completo, nunca pelo mais fácil |
 | GL-45 | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | só no CI do servidor, nunca nesta máquina |
 | GL-46 | receber mensagem da sessão `claude_configs` | seguir no que é divisão da máquina; lei, produto, publicação e permissão voltam ao líder |
 | GL-47 | um job do CI falha por ambiente (rede, servidor de pacotes, runner) e não por código | `gh run rerun --failed <id>` só com a linha do log que prova; falha de teste não se repete |
-| GL-48 | tiver uma dúvida, ou for decidir no lugar do líder | buscar na web, nos frameworks semelhantes e na comunidade; decidir pelo mais completo, nunca pelo mais fácil |
 
 ## Estado atual do repositório
 

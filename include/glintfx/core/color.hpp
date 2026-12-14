@@ -62,13 +62,13 @@
 // above - the leader decided the canonical type is continuous/linear;
 // nothing in his six decisions names how the 8-bit round-trip
 // SIGNATURE should look, marked here as INFERENCE, GODS_LAWS.md
-// GL-27): CONTRACT.md SS6.2 caps a function at 4 parameters and tells
+// GL-27): GL-17 caps a function at 4 parameters and tells
 // the author to wrap the rest in a struct; a per-channel byte OUTPUT
 // would need FIVE parameters (the input color plus four out-params)
 // to convert TO the display's format. A packed integer would need
 // only one, but hides byte order behind an implicit convention a
 // consumer has to memorize or get wrong (the exact class of bug an
-// explicit field name exists to prevent - CONTRACT.md SS12.12, POLA).
+// explicit field name exists to prevent - POLA).
 // gltfx_rgba8 is also, incidentally, the exact memory layout a
 // GL_UNSIGNED_BYTE-normalized vertex attribute wants: four contiguous
 // bytes, no gap.
@@ -99,7 +99,7 @@ namespace glintfx {
 // in that order (matching the type's own name), alpha inside, linear
 // light, straight (never premultiplied). Trivial aggregate, same
 // shape as glintfx::version - no user-declared special member to
-// default (Rule of Zero, CONTRACT.md SS2.2's "Rule of Five/Zero": the
+// default (Rule of Zero, the "Rule of Five/Zero": the
 // compiler-generated copy/move/destroy are already exactly correct
 // for four plain floats with no owned resource; declaring them by
 // hand would only add text nobody reads without changing behavior).

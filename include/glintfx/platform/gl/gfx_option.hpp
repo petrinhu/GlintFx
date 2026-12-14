@@ -267,7 +267,7 @@ gltfx_gfx_option_by_name(std::string_view name) noexcept;
 // SUGGESTED PRESET - A SUGGESTION HANDED OVER, NEVER LIBRARY STATE
 // ============================================================
 //
-// The leader's order of 06/09/2026 (ESCOPO.md): the automatic choice
+// The leader's order of 06/09/2026 (scope record): the automatic choice
 // only HANDS OVER the best values for the consumer to use on their
 // own side; it locks nothing. What that means, rule by rule:
 //

@@ -28,7 +28,7 @@
 //   FRAME, never once per object.
 //
 // THE FACT THAT FORCED IT, and it is not a preference: the project's
-// graphics target is OpenGL 3.3 core (ESCOPO.md SS6, GODS_LAWS.md
+// graphics target is OpenGL 3.3 core (scope §6, GODS_LAWS.md
 // GL-31), which DOES NOT ACCEPT double precision - neither as a vertex
 // attribute nor as a matrix uniform. Double-precision attributes and
 // uniforms only exist from OpenGL 4.0/4.1 onward, and 4.x was refused
@@ -92,7 +92,7 @@ namespace glintfx {
 //
 // Trivial aggregate, same shape as glintfx::version /
 // glintfx::gltfx_rgba / glintfx::gltfx_duration - no user-declared
-// special member to default (Rule of Zero, CONTRACT.md SS2.2), and the
+// special member to default (Rule of Zero), and the
 // layout below IS the public contract (GODS_LAWS.md GL-26: changing it
 // raises A).
 struct gltfx_vec2_world {
@@ -111,7 +111,7 @@ struct gltfx_vec2_screen {
 //
 // TOTAL, per the pure-math rule this project already carries
 // (core/time.hpp's own header comment, canonical record in
-// DECISOES_AUTONOMAS.md entry D8): deterministic, never undefined
+// decision D8): deterministic, never undefined
 // behavior, never fallible, no error channel. Narrowing a double to a
 // float is a well-defined conversion in C++ for every finite value:
 // in range it rounds to the nearest representable float (which is

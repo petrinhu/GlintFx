@@ -10,7 +10,7 @@
 // this project ships a backend for today (Wayland, Win32) - never a concrete adapter type, never a
 // per-platform #ifdef in consumer code.
 //
-// OPAQUE, PIMPL (CONTRACT.md's own "Fronteira publica opaca": "handle
+// OPAQUE, PIMPL (GL-19's "Fronteira publica opaca": "handle
 // e subsistema com estado ... expostos como handle opaco ou PIMPL,
 // nunca como classe publica com layout visivel" - GODS_LAWS.md GL-19).
 // display_impl's full layout lives ENTIRELY inside display_facade.cpp,

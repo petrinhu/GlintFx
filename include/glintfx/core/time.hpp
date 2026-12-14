@@ -13,7 +13,7 @@
 // and glintfx::gltfx_rgba already use).
 //
 // THE ONE DECISION OF THE PROJECT LEADER THIS FREEZES, 27/08/2026, via
-// AskUserQuestion (ESCOPO.md SS2, decision 3 - verbatim, choosing
+// AskUserQuestion (scope §2, decision 3 - verbatim, choosing
 // between the two options he was shown): "Exato, com atalho".
 //
 //   The library reports elapsed time as an EXACT INTEGER COUNT of a
@@ -108,9 +108,9 @@
 // updating both again.
 //
 // THE RULE THAT STAYS, bigger than this slice (CTO decision in autonomous
-// mode, adversarial review, 28/08/2026 - canonical record: DECISOES_AUTONOMAS.md,
-// entry D8 - this paragraph is the precedent for every FUTURE pure
-// math/conversion function this project writes, not just the two below):
+// mode, adversarial review, 28/08/2026 - canonical record: decision D8 - this
+// paragraph is the precedent for every FUTURE pure math/conversion function this
+// project writes, not just the two below):
 //
 //   A pure math or conversion function is TOTAL: deterministic,
 //   saturating (the result keeps the input's DIRECTION - out-of-range
@@ -147,7 +147,7 @@ namespace glintfx {
 // An exact elapsed span of time, as an integer count of nanoseconds -
 // the CANONICAL form decision 3 above names. Trivial aggregate, same
 // shape as glintfx::version/glintfx::gltfx_rgba - no user-declared
-// special member to default (Rule of Zero, CONTRACT.md SS2.2).
+// special member to default (Rule of Zero).
 struct gltfx_duration {
     std::int64_t nanoseconds;
 };

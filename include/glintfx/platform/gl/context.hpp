@@ -115,7 +115,7 @@
 // (fatia 6), contexts shared across threads, MSAA/sRGB actually honored by a
 // driver (fatias 3/4 answer via option_support(), never this header).
 //
-// OPAQUE, PIMPL (CONTRACT.md's own opacity clause, GODS_LAWS.md GL-19,
+// OPAQUE, PIMPL (the opacity rule of GODS_LAWS.md GL-19,
 // the SAME shape gltfx_display/gltfx_window already use): the real
 // layout - today, either a Wayland EGL adapter or a Win32 WGL adapter,
 // picked by src/platform/gl/gl_context_facade.cpp's own #if - lives

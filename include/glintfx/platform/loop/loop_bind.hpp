@@ -33,7 +33,7 @@ namespace detail {
 
 // gltfx_loop_bindable - THE compile-time gate both public functions
 // below share (used exactly three times: here, once per `requires`
-// clause below - CONTRACT.md's own "rule of three" for extracting a
+// clause below - the "rule of three" for extracting a
 // helper, GODS_LAWS.md GL-17 DRY, L-32 against inventing an abstraction
 // nobody needs twice yet). Object::*OnFrame must be callable on
 // `Object &` with a `const gltfx_frame_tick &`, returning something

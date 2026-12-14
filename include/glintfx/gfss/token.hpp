@@ -12,7 +12,7 @@
 // produce, and the two value types every one of them carries.
 //
 // SOURCE OF THE VOCABULARY (GODS_LAWS.md GL-27, fact vs. inference):
-// ESCOPO.md SS4 fixes that gfss is modeled on the public web standards'
+// scope §4 fixes that gfss is modeled on the public web standards'
 // vocabulary, never on a single consumer's need. The 25 token classes
 // below, their names and the two "recovery" classes (bad_string,
 // bad_url) are a DIRECT enumeration of the CSS Syntax Module Level 3
@@ -31,14 +31,14 @@
 // throwing away only the minimum amount of content before returning to
 // parsing as normal" - tokenization NEVER aborts; a malformed string or
 // url produces a dedicated RECOVERY token (bad_string/bad_url) instead
-// of stopping. gfss inherits this on purpose (ESCOPO.md SS4: the
+// of stopping. gfss inherits this on purpose (scope §4: the
 // format is modeled on the public standard's vocabulary AND its
 // behavior, not just its spelling) - see tokenizer.hpp's own header
 // comment for how this resolves the "stop at first error or keep
 // going" question the service order for this slice raised.
 //
 // THE THIRD DIAGNOSTIC FIELD, "gltfx_gfss_diagnostic" (decision of the
-// project leader, 26/08/2026, ESCOPO.md SS4 "Legibilidade humana":
+// project leader, 26/08/2026, scope §4 "Legibilidade humana":
 // "erro de escrita se diagnostica com linha, coluna e o que se
 // esperava"): this type is BORN in this slice and is NOT yet frozen
 // ABI - GFSS-API's own dedicated API review (TODO.md, wave W10) is
@@ -177,7 +177,7 @@ gltfx_gfss_token_kind_name(gltfx_gfss_token_kind kind) noexcept;
 
 // Line/column/"what was expected" - see this header's own comment
 // above for why this type exists and why it is not ABI-frozen yet.
-// Plain aggregate, no owned resource (Rule of Zero, CONTRACT.md SS2.2),
+// Plain aggregate, no owned resource (Rule of Zero),
 // same shape as glintfx::gltfx_rgba/glintfx::version: trivially
 // copyable, safe to pass and return by value across the library
 // boundary (tokenizer.hpp's gltfx_gfss_next_token() does exactly

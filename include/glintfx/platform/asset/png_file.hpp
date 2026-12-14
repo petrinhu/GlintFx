@@ -31,7 +31,7 @@
 // that promised not to throw, and without that memory the process ends. The
 // read of file.hpp is a known site of that kind, tracked by the project in
 // tests/noexcept_alloc_family_a_baseline.txt (docs/api-conventions.md R3;
-// ESCOPO.md, decisions 13 and 15), and this call inherits it. The decode
+// scope decisions 13 and 15), and this call inherits it. The decode
 // that follows asks for its memory as image/png_decode_owned.hpp says.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside

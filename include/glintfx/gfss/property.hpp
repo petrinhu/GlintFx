@@ -9,8 +9,8 @@
 #include <glintfx/gfss/value.hpp>
 
 // property.hpp - GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.md
-// GL-17/GL-19/GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.
-// md - 340 lines, twenty-two decisions, CTO, ratified in the project
+// GL-17/GL-19/GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md
+// - 340 lines, twenty-two decisions, CTO, ratified in the project
 // leader's own autonomous-mode order of 05/09/2026): the closed,
 // PUBLIC identity of every gfss style property the v1 registry ships
 // - [PMU], ONE-WAY DOOR (docs/gfss-property-registry-v1.md's own SS1
@@ -44,8 +44,8 @@
 //      additions, docs/gfss-property-registry-v1.md SS8; the C++
 //      identifier is always plain snake_case, GODS_LAWS.md GL-21).
 //   4. WHETHER IT INHERITS, and ITS INITIAL VALUE - the only two
-//      pieces of per-property metadata docs/gfss-property-registry-
-//      v1.md's own SS4 makes PUBLIC ("so inherited e o initial sao
+//      pieces of per-property metadata docs/gfss-property-registry-v1.md's
+//      own SS4 makes PUBLIC ("so inherited e o initial sao
 //      consultaveis publicamente ... porque GFSS-INHERIT e o
 //      consumidor precisam deles"). Every other column of the SS6
 //      table (accepted type, the reading fatia's own name, applied/
@@ -87,8 +87,8 @@
 // text = ""} - an EMPTY keyword, never a fabricated literal token that
 // would misrepresent what SS6 itself declares has no token - documented
 // here, at the one call site that returns it, not silently. This is an
-// INTERPRETATION this fatia made where docs/gfss-property-registry-v1.
-// md itself does not pick a C++ representation (it only names the
+// INTERPRETATION this fatia made where docs/gfss-property-registry-v1.md
+// itself does not pick a C++ representation (it only names the
 // design tension in prose) - flagged to the CTO/team lead in this
 // fatia's own delivery report, not decided unilaterally as if it were
 // obvious.

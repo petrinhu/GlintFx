@@ -69,7 +69,7 @@ namespace glintfx {
 
 // An angle, stored as radians.
 //
-// Trivial aggregate (Rule of Zero, CONTRACT.md SS2.2). The layout below
+// Trivial aggregate (Rule of Zero). The layout below
 // IS the public contract (GODS_LAWS.md GL-26): exactly one double, so
 // the type costs the same as the number it wraps.
 struct gltfx_angle {
@@ -80,7 +80,7 @@ struct gltfx_angle {
 //
 // TOTAL, per the pure-math rule this project already carries
 // (core/time.hpp's own header comment, canonical record in
-// DECISOES_AUTONOMAS.md entry D8): deterministic, never undefined
+// decision D8): deterministic, never undefined
 // behavior, never fallible, no error channel. There is no range to
 // reject - a negative angle, an angle past a full turn, and zero are
 // all legitimate and are all exercised as boundary cases by

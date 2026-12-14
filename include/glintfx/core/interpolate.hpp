@@ -97,7 +97,7 @@ namespace glintfx {
 //
 // TOTAL, per the pure-math rule this project already carries
 // (core/time.hpp's own header comment, canonical record in
-// DECISOES_AUTONOMAS.md entry D8): deterministic, never undefined
+// decision D8): deterministic, never undefined
 // behavior, never fallible, no error channel.
 //
 // NON-FINITE INPUT IS THIS LIBRARY'S OWN DECISION, NOT THE STANDARD
@@ -118,8 +118,8 @@ namespace glintfx {
 //     std::lerp(0.0, 1.0, +infinity)     ->  not-a-number
 //     std::lerp(+infinity, -infinity, 0.5) -> not-a-number
 //
-// The first three are exactly the defect shape DECISOES_AUTONOMAS.md
-// entry D8 was written about: a clean, plausible, finite answer
+// The first three are exactly the defect shape decision D8
+// was written about: a clean, plausible, finite answer
 // returned for an input that carried no information at all, with
 // nothing to distinguish it from a real success. A consumer feeding a
 // position that has already gone bad gets a valid-looking coordinate

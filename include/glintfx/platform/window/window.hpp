@@ -55,7 +55,7 @@
 // this fatia is the one that closes the gap. See gltfx_window's own class comment below for the
 // frozen surface.
 //
-// PLAIN, PUBLIC LAYOUT (CONTRACT.md's own opacity exception for a
+// PLAIN, PUBLIC LAYOUT (GL-19's opacity exception for a
 // value type whose STABLE LAYOUT IS the contract - the same exception
 // glintfx::version, glintfx::gltfx_rgba and glintfx::vec2 already use):
 // gltfx_window_size and gltfx_window_desc are data, not handles over

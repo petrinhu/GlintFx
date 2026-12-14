@@ -51,7 +51,7 @@ struct gltfx_stroke {
 };
 
 // The style of a line (D-W8-354): the thickness and the end cap. Grouped so
-// that stroke_line() keeps within four parameters (CONTRACT.md §6.2).
+// that stroke_line() keeps within four parameters (GL-17).
 struct gltfx_line_style {
     gltfx_stroke stroke{};
     gltfx_line_cap cap = gltfx_line_cap::flat;

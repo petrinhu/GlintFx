@@ -247,7 +247,7 @@ struct gltfx_loop_callbacks {
     //   HANDED OVER: this library destroys `context` through it,
     //   exactly once, on whichever of TWO lifetimes the consumer chose
     //   BY THE METHOD THEY CALLED - never a sixth field (the leader
-    //   chose this, DECISOES_AUTONOMAS.md D-091011: the five-pointer
+    //   chose this, decision D-091011: the five-pointer
     //   layout above stays frozen; a new method is a compatible
     //   addition, a new field is not):
     //     - gltfx_loop::run(gltfx_loop_callbacks) below: the context

@@ -11,8 +11,10 @@
 // The arguments come from the system command line (GetCommandLineW + CommandLineToArgvW), never
 // from the CRT's __argv, and every one must already be valid UTF-8 when handed to the framework.
 //
-// What this test can prove alone: the system call returns a command line, its first element is
-// the program path, and every element is valid UTF-8. What it cannot prove alone: that an accented
+// What this test can prove alone: the system call returns a command line, and every typed argument
+// in the list is valid UTF-8. The list never carries the program path (decision "Sem o nome",
+// D-WP1-0513), so a run with no arguments gives an empty list, and that is valid too. What it
+// cannot prove alone: that an accented
 // argument typed on the command line arrives intact. That end-to-end case belongs to APP-MAIN 2,
 // which runs a child process with "ação" and "日本" and reads them back. Declared as a gap here,
 // not sold as covered.
@@ -28,8 +30,6 @@ GLINTFX_TEST(system_command_line_yields_utf8_arguments) {
         return;
     }
     const auto views = args.value().views();
-    GLINTFX_CHECK(!views.empty());
-    GLINTFX_CHECK(!views.front().empty());
     for (const std::string_view arg : views) {
         GLINTFX_CHECK(glintfx::platform::is_valid_utf8(arg));
     }

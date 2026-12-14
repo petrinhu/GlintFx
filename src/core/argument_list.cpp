@@ -69,10 +69,11 @@ bool raw_text_bytes(std::size_t count, const char *const *argv, std::size_t &tot
 } // namespace
 
 gltfx_rslt<argument_list> argument_list_from_raw(int argc, const char *const *argv) noexcept {
-    if (argc <= 0 || argv == nullptr) {
+    if (argc <= 1 || argv == nullptr) {
         return gltfx_rslt<argument_list>::ok(argument_list{});
     }
-    const auto count = static_cast<std::size_t>(argc);
+    const auto count = static_cast<std::size_t>(argc - 1);
+    ++argv; // argv[0] is the program name, which the list never carries.
 
     // First pass: the text bytes, each argument with the zero that closes it.
     std::size_t text_bytes = 0;
@@ -93,8 +94,7 @@ gltfx_rslt<argument_list> argument_list_from_raw(int argc, const char *const *ar
 
     // Second pass: copy each argument, then the zero, and point a view at the copy.
     auto *const views = reinterpret_cast<std::string_view *>(block);
-    // The text region is the tail of the block, exactly text_bytes long; every copy stays inside
-    // it.
+    // The text is the tail of the block, exactly text_bytes long.
     std::span<char> text{reinterpret_cast<char *>(block + count * sizeof(std::string_view)),
                          text_bytes};
     for (std::size_t index = 0; index < count; ++index) {

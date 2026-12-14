@@ -55,8 +55,8 @@ class argument_list {
     std::size_t m_count = 0;
 };
 
-// Copies argv[0 .. argc) as the shell gave it. argc <= 0 or a null argv gives an empty list. A
-// null element counts as the empty argument.
+// Copies argv[1 .. argc) as the shell gave it: the program name at argv[0] is not in the list. argc
+// <= 1 or a null argv gives an empty list. A null element counts as the empty argument.
 gltfx_rslt<argument_list> argument_list_from_raw(int argc, const char *const *argv) noexcept;
 
 namespace detail {

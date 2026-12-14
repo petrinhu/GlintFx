@@ -34,7 +34,8 @@ class local_argv_block {
 // as char16_t, so the reinterpretation only changes the type name, not the code units.
 std::u16string_view system_argument_at(const void *context, std::size_t index) noexcept {
     const auto *block = static_cast<LPWSTR const *>(context);
-    const wchar_t *text = block[index];
+    // Element 0 is the program path; the list starts at element 1, so the index is shifted by one.
+    const wchar_t *text = block[index + 1];
     return std::u16string_view(reinterpret_cast<const char16_t *>(text), std::wcslen(text));
 }
 
@@ -47,8 +48,10 @@ gltfx_rslt<core::argument_list> command_line_argv_utf8() noexcept {
         return gltfx_rslt<core::argument_list>::err(gltfx_err(gltfx_err_code::platform_failure));
     }
     const local_argv_block guard(wide);
+    // count includes the program path at element 0, which the list never carries.
+    const std::size_t typed = count > 0 ? static_cast<std::size_t>(count - 1) : 0;
     const core::utf16_argument_source source{static_cast<const void *>(wide), &system_argument_at};
-    return core::argument_list_from_utf16(static_cast<std::size_t>(count), source);
+    return core::argument_list_from_utf16(typed, source);
 }
 
 } // namespace glintfx::platform

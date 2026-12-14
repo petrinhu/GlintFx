@@ -48,15 +48,16 @@ GLINTFX_TEST(raw_path_puts_a_zero_after_each_argument) {
     const auto out = glintfx::core::argument_list_from_raw(3, args);
     GLINTFX_CHECK(out.has_value());
     // The public alias is the same type the list hands out, so the promise reaches the consumer.
+    // The program name is not in the list: two typed arguments, and the zero after each.
     const glintfx::gltfx_command_line given = out.value().views();
-    GLINTFX_CHECK(given.size() == 3);
+    GLINTFX_CHECK(given.size() == 2);
     GLINTFX_CHECK(each_followed_by_zero(given));
 }
 
 GLINTFX_TEST(raw_path_puts_a_zero_after_a_megabyte_argument) {
     const std::string big(std::size_t{1} << 20, 'x');
-    const char *const args[] = {big.c_str()};
-    const auto out = glintfx::core::argument_list_from_raw(1, args);
+    const char *const args[] = {"prog", big.c_str()};
+    const auto out = glintfx::core::argument_list_from_raw(2, args);
     GLINTFX_CHECK(out.has_value());
     GLINTFX_CHECK(each_followed_by_zero(out.value().views()));
 }

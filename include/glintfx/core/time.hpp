@@ -5,7 +5,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/time.hpp - CORE-TIME (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-26):
+// core/time.hpp - CORE-TIME (wave W3, GODS_LAWS.md GL-19/GL-20/GL-26):
 // the core layer's public representation of elapsed time and duration.
 // Value types of the core layer (GODS_LAWS.md GL-19's opacity clause is
 // scoped to "handle e subsistema com estado" - these are neither; the

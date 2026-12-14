@@ -6,7 +6,7 @@
 #include <glintfx/core/transform.hpp>
 #include <glintfx/export.hpp>
 
-// core/mat3.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/mat3.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the 3x3 affine matrix that reaches the graphics
 // card, and the one function that builds it.
 //

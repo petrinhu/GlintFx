@@ -8,7 +8,7 @@
 
 #include <glintfx/export.hpp>
 
-// gfss/value.hpp - GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/
+// gfss/value.hpp - GFSS-VALUE (GODS_LAWS.md GL-17/GL-19/GL-20/
 // GL-22/GL-27/GL-28/GL-40, ESCOPO.md SS2 decision 5, ratified by the
 // project leader 27/08/2026 with the list shown to him item by item -
 // "aceito todas"): the closed representation every gfss declaration
@@ -16,7 +16,7 @@
 // recognizes. [PMU] - this layout froze the moment the project leader
 // ratified it (see this header's own two comments below for the
 // FIVE natures and the length-unit enum's own provenance); GFSS-PROP-
-// REGISTRY (TODO.md) already depends on this file to store a
+// REGISTRY already depends on this file to store a
 // property's own `initial` value.
 //
 // FIVE NATURES, NEVER CONVERTED INTO ONE ANOTHER AT THIS LAYER
@@ -50,7 +50,7 @@
 // CONSUMER's own compiled code every time - std::variant never
 // crosses the .so/.dll boundary as a fixed, pre-compiled layout there.
 // gltfx_gfss_value is not a template: GFSS-PROP-REGISTRY's own row
-// (TODO.md) means a FIXED-LAYOUT array of these lives inside glintfx's
+// means a FIXED-LAYOUT array of these lives inside glintfx's
 // own compiled registry table, so this type's byte-for-byte layout has
 // to be something every compiler on all five platforms lays out
 // identically - a plain aggregate of scalar/string_view fields is that
@@ -61,7 +61,7 @@
 // KEYWORD CARRIES RAW TEXT, NO SPECIAL-CASING OF THE THREE UNIVERSAL
 // KEYWORDS (ESCOPO.md SS2 decision 5: "incluindo as tres universais de
 // herdar, voltar ao valor de fabrica e desfazer" - GFSS-DECL-PARSE's
-// own row, TODO.md: "a semantica vive em GFSS-INHERIT; a
+// own item: "a semantica vive em GFSS-INHERIT; a
 // representacao, em GFSS-VALUE"): `inherit`/`initial`/`unset` decode
 // through this SAME kind::keyword branch as any property-specific
 // keyword (`block`, `border-box`) - this file only records THAT an
@@ -92,7 +92,7 @@
 // token.hpp's own gltfx_gfss_token_kind_count.
 //
 // PHYSICAL UNITS' OWN FIXED RATIO (ESCOPO.md SS2 decision 5: "96
-// pontos de tela por polegada", GFSS-RESOLVE's own row, TODO.md:
+// pontos de tela por polegada", GFSS-RESOLVE's own item:
 // "fisicas 96dp=1in") is GFSS-RESOLVE's OWN job, not this file's -
 // this header only names in/cm/mm/pt/pc as members of the closed unit
 // enum; converting a gltfx_gfss_length whose unit is one of them into
@@ -394,7 +394,7 @@ struct gltfx_gfss_value {
     // gltfx_gfss_length with an implied unit (ESCOPO.md SS2 decision
     // 5's own "porcentagem... nao vira comprimento na leitura").
     // Resolving it into an absolute value against a parent box's own
-    // size is GFSS-RESOLVE's job (TODO.md's own declared boundary: "%
+    // size is GFSS-RESOLVE's job (that item's own declared boundary: "%
     // ... atravessam preservados para o gfui"), never this type's.
     double percentage = 0.0;
 

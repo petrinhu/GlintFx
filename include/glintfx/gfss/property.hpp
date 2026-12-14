@@ -8,7 +8,7 @@
 #include <glintfx/export.hpp>
 #include <glintfx/gfss/value.hpp>
 
-// property.hpp - GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.md
+// property.hpp - GFSS-PROP-REGISTRY (wave W4, GODS_LAWS.md
 // GL-17/GL-19/GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.
 // md - 340 lines, twenty-two decisions, CTO, ratified in the project
 // leader's own autonomous-mode order of 05/09/2026): the closed,
@@ -266,7 +266,7 @@ gltfx_gfss_property_name(gltfx_gfss_property property) noexcept;
 
 // Whether `property` participates in CSS-style inheritance (docs/
 // gfss-property-registry-v1.md SS6's own "herda" column) - the flag
-// GFSS-INHERIT (TODO.md) resolves against, together with the initial
+// GFSS-INHERIT resolves against, together with the initial
 // value below, for the three universal keywords `inherit`/`initial`/
 // `unset`. A `property` outside the table returns `false` (docs/api-
 // conventions.md R4's "never undefined behavior" convention, applied

@@ -3,7 +3,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/interpolate.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/interpolate.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the core layer's linear interpolation between two
 // numbers.
 //
@@ -56,7 +56,7 @@
 //
 // WHY THIS IS WRAPPED AT ALL INSTEAD OF TELLING CONSUMERS TO CALL
 // std::lerp THEMSELVES (implementer inference, GODS_LAWS.md GL-27):
-// TODO.md's CORE-MATH2D line names interpolation as one of the six
+// the CORE-MATH2D item names interpolation as one of the six
 // pieces this slice freezes, so it belongs on the public surface; and
 // the wrapper is where the measurement above is written down, which is
 // the part a consumer will not rediscover on their own.
@@ -64,14 +64,14 @@
 // EXTRAPOLATION IS ALLOWED, not clamped: t below 0 or above 1 keeps
 // going past the endpoints, which std::lerp also defines. Clamping
 // would silently discard what an easing curve that overshoots (a
-// "ultrapassa-e-volta" curve, see TODO.md's ANIM-EASING) deliberately
+// "ultrapassa-e-volta" curve, see item ANIM-EASING) deliberately
 // asks for. Exercised at t = -0.5 and t = 1.5 by
 // `interpolation_extrapolates_past_both_ends_instead_of_clamping` in
 // tests/math2d_test.cpp.
 //
 // WHAT IS NOT HERE, AND WHY: there is no interpolation of a vector,
 // of a rectangle, of an angle or of a transform. Only the number.
-// TODO.md names "interpolacao" once, and every one of those would be
+// The CORE-MATH2D line names "interpolacao" once, and every one of those would be
 // public surface frozen forever (GODS_LAWS.md GL-26) for something a
 // consumer composes from two or three calls to the function below.
 // Interpolating an ANGLE in particular is NOT a plain component-wise

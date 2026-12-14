@@ -7,7 +7,7 @@
 
 #include <glintfx/export.hpp>
 
-// keyword.hpp - GFSS-PROP-REGISTRY (TODO.md, GODS_LAWS.md GL-17/GL-19/
+// keyword.hpp - GFSS-PROP-REGISTRY (GODS_LAWS.md GL-17/GL-19/
 // GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md SS4/E2):
 // the closed enumeration of every SIMPLE value word a gfss property's
 // own accepted grammar names as a bare alternative (`display: block |

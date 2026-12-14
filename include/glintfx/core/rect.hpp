@@ -3,7 +3,7 @@
 
 #include <glintfx/core/vec2.hpp>
 
-// core/rect.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/rect.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the core layer's rectangle value types, one per
 // precision family (see core/vec2.hpp for why there are two).
 //

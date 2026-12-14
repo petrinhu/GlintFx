@@ -7,7 +7,7 @@
 
 #include <glintfx/export.hpp>
 
-// gfss/token.hpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28):
+// gfss/token.hpp - GFSS-TOKEN (GODS_LAWS.md GL-19/GL-20/GL-28):
 // the closed vocabulary of token classes the gfss tokenizer can
 // produce, and the two value types every one of them carries.
 //
@@ -41,7 +41,7 @@
 // project leader, 26/08/2026, ESCOPO.md SS4 "Legibilidade humana":
 // "erro de escrita se diagnostica com linha, coluna e o que se
 // esperava"): this type is BORN in this slice and is NOT yet frozen
-// ABI - GFSS-API's own dedicated API review (TODO.md, wave W10) is
+// ABI - GFSS-API's own dedicated API review (wave W10) is
 // where it congeals into a permanent contract (that row's own text:
 // "o tipo nasce em GFSS-TOKEN, e e aqui que ele vira contrato"). No
 // static_assert freezes its footprint here on purpose - doing so now
@@ -70,7 +70,7 @@
 // source buffer, unprocessed - escape sequences inside a string or
 // ident are NOT resolved to the code point they represent, and a
 // number's digits are not converted to a numeric value. This fatia is
-// the FIRST of 23 in the gfss track (TODO.md, "A trilha GFSS") and
+// the FIRST of 23 in the gfss track (the backlog's "A trilha GFSS") and
 // every later one - GFSS-VALUE-style decoding, GFSS-COLOR-PARSE's own
 // hex/rgb/hsl conversion - consumes these raw lexemes and does its own
 // decoding; bundling that here would make this единица answer two
@@ -182,7 +182,7 @@ gltfx_gfss_token_kind_name(gltfx_gfss_token_kind kind) noexcept;
 // copyable, safe to pass and return by value across the library
 // boundary (tokenizer.hpp's gltfx_gfss_next_token() does exactly
 // that).
-// `detail` (GFSS-DECL-PARSE, TODO.md, decision D-DP-3, project leader's
+// `detail` (GFSS-DECL-PARSE, decision D-DP-3, project leader's
 // item already ratified 05/09/2026 E3/A5 - the plan's own gfss-decl-
 // parse.md SS2): an OPTIONAL fourth field, empty by default (the SAME
 // R4 convention as `expected` - empty means "not attached", never a
@@ -193,8 +193,8 @@ gltfx_gfss_token_kind_name(gltfx_gfss_token_kind kind) noexcept;
 // alone is not enough - the recognized longhands of a refused
 // shorthand, the renamed property to write instead, or the accepted
 // keywords for a property whose value is not one of them. This type is
-// NOT ABI-frozen (see this header's own top comment) - GFSS-API (TODO.
-// md, wave W10) is what congeals it, together with the rest of this
+// NOT ABI-frozen (see this header's own top comment) - GFSS-API (wave W10) is what congeals it,
+// together with the rest of this
 // struct.
 // EVERY FIELD CARRIES ITS OWN DEFAULT MEMBER INITIALIZER, ON PURPOSE
 // (found by Clang, not GCC, GFSS-DECL-PARSE, 09/09/2026): `line`/

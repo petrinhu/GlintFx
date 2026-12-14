@@ -6,7 +6,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/color.hpp - gltfx_rgba (CORE-COLOR, TODO.md, GODS_LAWS.md
+// core/color.hpp - gltfx_rgba (CORE-COLOR, GODS_LAWS.md
 // GL-19/GL-26): the frozen-layout color value type. Value type of the
 // core layer (GODS_LAWS.md GL-19's opacity clause is scoped to "handle
 // e subsistema com estado" - this is neither; the layout stable IS

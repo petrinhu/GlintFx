@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace glintfx::core {
@@ -101,6 +102,53 @@ gltfx_rslt<argument_list> refused(gltfx_err_code code) noexcept {
     return gltfx_rslt<argument_list>::err(gltfx_err(code));
 }
 
+// First pass: validates every argument and adds up the text, zero bytes included. Returns the
+// refusal of the first argument that cannot be sent, or nothing when every argument fits.
+std::optional<gltfx_err_code> size_arguments(std::size_t count, utf16_argument_source source,
+                                             std::size_t &text_bytes) noexcept {
+    text_bytes = 0;
+    for (std::size_t index = 0; index < count; ++index) {
+        std::size_t bytes = 0;
+        switch (measure_argument(source.at(source.context, index), bytes)) {
+        case measure::lone_surrogate:
+            return gltfx_err_code::invalid_argument;
+        case measure::too_large:
+            return gltfx_err_code::out_of_memory;
+        case measure::ok:
+            break;
+        }
+        // The +1 is the zero byte that closes the argument.
+        if (!detail::add_checked(text_bytes, bytes) || !detail::add_checked(text_bytes, 1U)) {
+            return gltfx_err_code::out_of_memory;
+        }
+    }
+    return std::nullopt;
+}
+
+// Second pass: encodes each argument into the block, then its zero, and points a view at it. False
+// only if the first pass was wrong, which cannot happen; the caller then refuses instead of keeping
+// a corrupt list.
+bool encode_arguments(std::byte *block, std::size_t count, utf16_argument_source source) noexcept {
+    auto *const views = reinterpret_cast<std::string_view *>(block);
+    char *out = reinterpret_cast<char *>(block + count * sizeof(std::string_view));
+    for (std::size_t index = 0; index < count; ++index) {
+        const std::u16string_view text = source.at(source.context, index);
+        char *const start = out;
+        std::size_t cursor = 0;
+        char32_t scalar = 0;
+        while (cursor < text.size()) {
+            if (!next_scalar(text, cursor, scalar)) {
+                return false;
+            }
+            out = encode_scalar(out, scalar);
+        }
+        *out++ = '\0';
+        std::construct_at(views + index, static_cast<const char *>(start),
+                          static_cast<std::size_t>(out - start - 1));
+    }
+    return true;
+}
+
 } // namespace
 
 gltfx_rslt<argument_list> argument_list_from_utf16(std::size_t count,
@@ -108,25 +156,11 @@ gltfx_rslt<argument_list> argument_list_from_utf16(std::size_t count,
     if (count == 0) {
         return gltfx_rslt<argument_list>::ok(argument_list{});
     }
-
-    // First pass: validate every argument and add up the text, before any memory is reserved.
+    // Everything is proved before any memory is reserved: the sizes, then the block, then the copy.
     std::size_t text_bytes = 0;
-    for (std::size_t index = 0; index < count; ++index) {
-        std::size_t bytes = 0;
-        switch (measure_argument(source.at(source.context, index), bytes)) {
-        case measure::lone_surrogate:
-            return refused(gltfx_err_code::invalid_argument);
-        case measure::too_large:
-            return refused(gltfx_err_code::out_of_memory);
-        case measure::ok:
-            break;
-        }
-        // The +1 is the zero byte that closes the argument.
-        if (!detail::add_checked(text_bytes, bytes) || !detail::add_checked(text_bytes, 1U)) {
-            return refused(gltfx_err_code::out_of_memory);
-        }
+    if (const std::optional<gltfx_err_code> refusal = size_arguments(count, source, text_bytes)) {
+        return refused(*refusal);
     }
-
     std::size_t total = 0;
     if (!detail::block_bytes(count, text_bytes, total)) {
         return refused(gltfx_err_code::out_of_memory);
@@ -136,26 +170,8 @@ gltfx_rslt<argument_list> argument_list_from_utf16(std::size_t count,
         return refused(gltfx_err_code::out_of_memory);
     }
     argument_list owned(block, count);
-
-    // Second pass: encode each argument into the block, then the zero, and point a view at it.
-    auto *const views = reinterpret_cast<std::string_view *>(block);
-    char *out = reinterpret_cast<char *>(block + count * sizeof(std::string_view));
-    for (std::size_t index = 0; index < count; ++index) {
-        const std::u16string_view text = source.at(source.context, index);
-        char *const start = out;
-        std::size_t cursor = 0;
-        char32_t scalar = 0;
-        while (cursor < text.size()) {
-            // The first pass proved every argument valid, so this cannot fail; if it ever did,
-            // owned frees the block and the caller gets the refusal instead of a corrupt list.
-            if (!next_scalar(text, cursor, scalar)) {
-                return refused(gltfx_err_code::invalid_argument);
-            }
-            out = encode_scalar(out, scalar);
-        }
-        *out++ = '\0';
-        std::construct_at(views + index, static_cast<const char *>(start),
-                          static_cast<std::size_t>(out - start - 1));
+    if (!encode_arguments(block, count, source)) {
+        return refused(gltfx_err_code::invalid_argument);
     }
     return gltfx_rslt<argument_list>::ok(std::move(owned));
 }

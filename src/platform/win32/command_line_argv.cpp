@@ -4,6 +4,7 @@
 #if defined(_WIN32)
 
 #include <cstddef>
+#include <cwchar>
 #include <string_view>
 
 #include <windows.h>

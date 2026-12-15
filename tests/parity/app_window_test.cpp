@@ -34,6 +34,7 @@ using glintfx::gltfx_app_desc;
 using glintfx::gltfx_frame_2d_desc;
 using glintfx::gltfx_frame_tick;
 using glintfx::gltfx_rgba;
+using glintfx::gltfx_rslt;
 using glintfx::gltfx_run_app;
 using glintfx::gltfx_window_size;
 
@@ -72,11 +73,12 @@ void read_center(gltfx_app &app, probe &out) noexcept {
     out.pixel_read = true;
 }
 
-void on_start(void *context, gltfx_app &app) noexcept {
+gltfx_rslt<void> on_start(void *context, gltfx_app &app) noexcept {
     auto &p = *static_cast<probe *>(context);
     p.window_at_start = &app.window();
     p.context_at_start = &app.context();
     p.renderer_at_start = &app.renderer();
+    return gltfx_rslt<void>::ok();
 }
 
 void on_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {

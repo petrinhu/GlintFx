@@ -10401,7 +10401,7 @@ target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFI
 # here (GL-09). _CRT_SECURE_NO_WARNINGS only on THIS target: the case reads GLINTFX_EMPTY_FRAME_EXPECT with
 # std::getenv, the same reason present_empty_frame_parity_test gives.
 if(WIN32)
-    add_executable(app_window_test "${CMAKE_CURRENT_SOURCE_DIR}/app_window_test.cpp")
+    add_executable(app_window_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_window_test.cpp")
     target_include_directories(app_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(app_window_test PRIVATE glintfx::glintfx glintfx_test_harness)
     target_compile_definitions(app_window_test PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -10409,4 +10409,17 @@ if(WIN32)
     glintfx_copy_runtime_dlls_after_build(app_window_test)
     add_test(NAME app_window_test COMMAND app_window_test)
     set_tests_properties(app_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-RUN 2b, criterion 5 (os-app-run-2.md): app_input_test, on_event against window().input().events().
+# Windows side only here, through SendInput (as input_parity_test); the Linux side is the container fixture.
+if(WIN32)
+    add_executable(app_input_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_input_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_input_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_input_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_input_test)
+    glintfx_copy_runtime_dlls_after_build(app_input_test)
+    add_test(NAME app_input_test COMMAND app_input_test)
+    set_tests_properties(app_input_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()

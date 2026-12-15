@@ -570,6 +570,104 @@ GLINTFX_TEST(mid_stream_read_failure_is_io_failure_not_silent_partial_success) {
 }
 #endif
 
+// UTF-8 PATHS (FILE-UTF8, F1 to F4). These cases are NOT part of the closed matrix above: they do
+// not increment g_scenarios_exercised, so k_total_scenarios stays six. The file is created through
+// a std::filesystem::path built from char8_t (u8 literals), never from a char string: on Windows a
+// char string converts through the active code page, so creating the file with it would agree with
+// the loader's own conversion and prove nothing. Only the read goes through gltfx_load_file_bytes.
+namespace {
+
+constexpr std::u8string_view k_accent_dir = u8"pasta a\u00E7\u00E3o";
+constexpr std::u8string_view k_accent_file = u8"a\u00E7\u00E3o \u00FC \u65E5\u672C.bin";
+
+// utf8_view - the bytes of a char8_t text, as the UTF-8 string_view the loader receives.
+[[nodiscard]] std::string_view utf8_view(std::u8string_view text) noexcept {
+    return {reinterpret_cast<const char *>(text.data()), text.size()};
+}
+
+} // namespace
+
+GLINTFX_TEST(utf8_accented_path_reads_exact_bytes) {
+    const std::filesystem::path dir = make_scratch_dir("utf8_accent");
+    std::filesystem::current_path(dir);
+    std::filesystem::create_directories(dir / k_accent_dir);
+    const std::vector<std::byte> content{std::byte{0x47}, std::byte{0x00}, std::byte{0xC3},
+                                         std::byte{0xA7}};
+    write_file(dir / k_accent_dir / k_accent_file, content);
+
+    const std::u8string relative =
+        std::u8string(k_accent_dir) + u8"/" + std::u8string(k_accent_file);
+    const glintfx::gltfx_rslt<std::vector<std::byte>> result =
+        glintfx::asset::gltfx_load_file_bytes(utf8_view(relative));
+
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(result.value() == content);
+}
+
+GLINTFX_TEST(utf8_accented_missing_path_is_not_found_with_same_path) {
+    const std::filesystem::path dir = make_scratch_dir("utf8_missing");
+    std::filesystem::current_path(dir);
+    std::filesystem::create_directories(dir / k_accent_dir);
+
+    const std::u8string relative =
+        std::u8string(k_accent_dir) + u8"/ausente \u00FC \u65E5\u672C.bin";
+    const glintfx::gltfx_rslt<std::vector<std::byte>> result =
+        glintfx::asset::gltfx_load_file_bytes(utf8_view(relative));
+
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(result.err().code() == glintfx::gltfx_err_code::not_found);
+    GLINTFX_CHECK(result.err().path() == utf8_view(relative));
+}
+
+#if !defined(_WIN32)
+// Latin-1 bytes, not UTF-8: on POSIX the name is the bytes, and the loader must keep them as they
+// are. On Windows a name that is not UTF-8 is refused instead (the case below), and that absence
+// is declared, not silently skipped.
+GLINTFX_TEST(non_utf8_bytes_open_the_file_with_those_bytes) {
+    const std::filesystem::path dir = make_scratch_dir("latin1_bytes");
+    std::filesystem::current_path(dir);
+    const std::string name = "\xE7\xE3o.bin";
+    const std::vector<std::byte> content{std::byte{0x4C}, std::byte{0x31}};
+    write_file(dir / std::filesystem::path(name), content);
+
+    const glintfx::gltfx_rslt<std::vector<std::byte>> result =
+        glintfx::asset::gltfx_load_file_bytes(name);
+
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(result.value() == content);
+}
+#else
+// A path that is not valid UTF-8 is refused before anything is opened: invalid_argument, with the
+// rejected value named "path". One entry per malformed class the validator refuses: truncated,
+// stray continuation, overlong, UTF-16 surrogate half, past U+10FFFF. Each entry is checked on its
+// own, and the count is printed and must match, so a skipped entry cannot pass silently (GL-40).
+GLINTFX_TEST(invalid_utf8_path_is_invalid_argument) {
+    const std::array<std::string, 5> malformed_names{
+        "a\xE3",                // truncated: a 3-byte lead with nothing after it
+        "\x80x.bin",            // stray continuation byte
+        "\xC0\xAFx.bin",        // overlong encoding of '/'
+        "\xED\xA0\x80.bin",     // UTF-16 surrogate half U+D800
+        "\xF4\x90\x80\x80.bin", // U+110000, past the last Unicode scalar value
+    };
+
+    std::size_t refused = 0;
+    for (const std::string &name : malformed_names) {
+        const glintfx::gltfx_rslt<std::vector<std::byte>> result =
+            glintfx::asset::gltfx_load_file_bytes(name);
+
+        const bool is_refused = result.has_error() &&
+                                result.err().code() == glintfx::gltfx_err_code::invalid_argument &&
+                                result.err().rejected_value() == std::string_view("path");
+        GLINTFX_CHECK(is_refused);
+        refused += is_refused ? 1U : 0U;
+    }
+
+    std::println("asset_load_test: invalid UTF-8 paths refused {} of {} entries", refused,
+                 malformed_names.size());
+    GLINTFX_CHECK(refused == malformed_names.size());
+}
+#endif
+
 // Closes the matrix (GODS_LAWS.md GL-40): relies on declaration-order
 // registration within this ONE translation unit (test_registry.cpp's
 // own comment: CaseRegistrar's static constructor runs in file order),

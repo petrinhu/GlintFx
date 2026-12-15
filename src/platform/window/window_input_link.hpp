@@ -3,6 +3,8 @@
 
 #include <glintfx/core/err.hpp>
 
+#include "platform/input/input_step_roster.hpp"
+
 namespace glintfx {
 
 // The two ends of the link between a window and the system's input: attach and detach. Plain
@@ -32,5 +34,13 @@ class window_input_link {
     window_input_ends m_ends{};
     bool m_linked = false;
 };
+
+// The attach end the window facade gives the link. Joins the roster first, because the system's
+// attach reads the id the join gives, then calls `attach`. When the system refuses for lack of
+// memory, the member leaves the roster again before the refusal is answered: the roster never
+// keeps a window whose input is not attached, so no later pump steps a window that is gone.
+[[nodiscard]] bool join_roster_then_attach(input_step_roster &roster, input_step_member &member,
+                                           bool (*attach)(void *context) noexcept,
+                                           void *context) noexcept;
 
 } // namespace glintfx

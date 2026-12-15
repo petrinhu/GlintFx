@@ -10376,6 +10376,24 @@ target_sources(app_open_log_test PRIVATE
 )
 target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
+# APP-MAIN 2, criteria 9a and 9b (os-app-main-2.md, section 3): the stderr line of a failed run. Pure
+# function over the error; compiles its own source the same way app_run_test does, no window.
+glintfx_add_test(app_failure_line_test)
+target_include_directories(app_failure_line_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_failure_line_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+)
+target_compile_definitions(app_failure_line_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criterion 17 (os-app-main-2.md, sections 3 and 4.3): the error box decision, a pure
+# function over four facts. The box is a fake here; no dialog is ever shown by a test.
+glintfx_add_test(app_error_box_decision_test)
+target_include_directories(app_error_box_decision_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_error_box_decision_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
+)
+target_compile_definitions(app_error_box_decision_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 # APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
 # gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is
 # the Wayland container fixture of this exact name (tests/container/Containerfile), never a second registration

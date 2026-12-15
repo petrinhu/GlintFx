@@ -56,24 +56,6 @@ using glintfx::app::app_run_engine;
 // Where the probe calls pump_events(). `none` means the callbacks never call it.
 enum class site : std::uint8_t { none, start, frame, render, event, stop };
 
-const char *name_of(site where) {
-    switch (where) {
-    case site::start:
-        return "on_start";
-    case site::frame:
-        return "on_frame";
-    case site::render:
-        return "on_render";
-    case site::event:
-        return "on_event";
-    case site::stop:
-        return "on_stop";
-    case site::none:
-        return "none";
-    }
-    return "none";
-}
-
 // What the game did and asked for. The probe runs once per run, at `call_at`, and records the
 // reply of every pump_events() call it makes.
 struct probe_game {

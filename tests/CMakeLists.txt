@@ -10463,6 +10463,19 @@ if(WIN32)
     set_tests_properties(app_input_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()
 
+# APP-PUMP P7 (os-app-pump-v2.md, criterion P7): a real window that pumps events for three seconds in on_start and
+# on_stop. Windows side only here, through SendInput (as app_input_test); the Linux side is the container fixture.
+if(WIN32)
+    add_executable(app_pump_window_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_pump_window_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_pump_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_pump_window_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_pump_window_test)
+    glintfx_copy_runtime_dlls_after_build(app_pump_window_test)
+    add_test(NAME app_pump_window_test COMMAND app_pump_window_test)
+    set_tests_properties(app_pump_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -

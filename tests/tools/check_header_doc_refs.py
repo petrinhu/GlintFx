@@ -260,11 +260,16 @@ def _make_repo(files, ignored=None):
 
 
 def _run_check(root):
+    # The child always writes UTF-8, whatever the console code page of the machine (cp1252 on the
+    # Windows runner): the parent reads UTF-8 strictly, so a wrong byte is a loud error, never None.
+    child_env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     completed = subprocess.run(
         [sys.executable, os.path.abspath(__file__), "--check", root],
         capture_output=True,
         text=True,
         encoding="utf-8",
+        errors="strict",
+        env=child_env,
         check=False,
     )
     return completed.returncode, completed.stdout + completed.stderr
@@ -350,6 +355,21 @@ def _fixtures():
 
 
 def selftest():
+    # Runs the fixtures with the parent on a cp1252 console, the code page of the Windows runner
+    # where the child's accented output used to break the reader thread (HEADER-DOC-PATHS, CI 15/12).
+    # The child must still write UTF-8 there: _run_check forces it.
+    previous = os.environ.get("PYTHONIOENCODING")
+    os.environ["PYTHONIOENCODING"] = "cp1252"
+    try:
+        return _selftest_cases()
+    finally:
+        if previous is None:
+            del os.environ["PYTHONIOENCODING"]
+        else:
+            os.environ["PYTHONIOENCODING"] = previous
+
+
+def _selftest_cases():
     failures = []
     for case in _fixtures():
         root = _make_repo(case["files"], case["ignored"])

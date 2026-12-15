@@ -18,20 +18,16 @@
 // consumer's own `while` can wrap, or into three calls (step/on_frame/
 // present) a consumer with its own loop shape calls by hand.
 //
-// THIS SLICE (6a, docs/plano-w6b-fatias-6-8.md sec. 8.1) FREEZES THE
-// SURFACE BELOW, BUT DOES NOT IMPLEMENT IT: gltfx_loop::open()/step()/
-// present()/run() are declared here so the promises P1..P10 below have
-// a real signature to attach to, and so the pure atoms this slice DOES
-// ship (core/fixed_step.hpp, platform/loop/frame_tick_state.hpp,
-// platform/loop/frame_cap_schedule.hpp, platform/loop/loop_callbacks_
-// validation.hpp) have a public vocabulary to build gltfx_frame_tick
-// values against. The actual PIMPL (loop_impl, defined in a later
-// slice's own loop_impl.hpp) and the facade that defines every method
-// below land in slice 6b, once slice 7's own wait_events()/present_
-// would_skip() ports exist for the facade to call - the same "header
-// freezes the vocabulary before the concrete handle needs it" sequence
-// this library already used once, for gltfx_window (include/glintfx/
-// platform/window/window.hpp's own top comment).
+// TWO WAYS TO DRIVE THIS LOOP. run() is the main path: it repeats every frame for the consumer,
+// calling on_event, on_frame and on_render and presenting, in the order P3 below gives, until the
+// window is asked to close, on_frame returns false, or an error ends it (P9). step() and present()
+// are the advanced path, for a program that already has a main loop of its own, such as a larger
+// engine that embeds glintfx, and so cannot hand that loop over to run(). step() does the work of
+// one frame up to the drawing: it pumps the system's events, waits only when the window is hidden
+// or a frame-rate cap says so, reads the clock, renews gltfx_window::input() and returns the
+// frame's gltfx_frame_tick, without calling any callback. The program then reads should_render,
+// draws when it is true, and calls present(), which presents the frame and feeds the next step()'s
+// last_present and should_render (P4).
 //
 // ============================================================
 // THE EFFECT, IN ONE SENTENCE (for whoever reads this header without

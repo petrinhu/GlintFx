@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstddef>
 
+#include <memory>
+
 #include <glintfx/app/app.hpp>
 #include <glintfx/app/app_bind.hpp> // does not exist yet: red, on purpose (GL-20)
 #include <glintfx/core/err.hpp>
@@ -8,6 +10,7 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
+#include "parity/input_driver.hpp"
 
 // app_adopt_delete_test.cpp - APP-RUN 3 (plano w9, criterios 13 and 13a), the run-time half: a game
 // handed over with gltfx_adopt_app_callbacks() must be deleted exactly once on every exit path,
@@ -23,8 +26,9 @@
 //   - the window opens, so every case that reaches the window runs ONLY in the container (GL-09).
 //     The two cases that refuse before any window (on_render empty, adopt(nullptr)) also go through
 //     gltfx_run_app, so they are in the same container run.
-//   - exit 5 of the order (a close request from the window) needs the container's input injector,
-//     which is not written yet. It is NOT covered here and is declared as a gap, not simulated.
+//   - exit 5 of the order (a close request from the window) is driven as a real keypress: Alt+F4
+//   goes
+//     through the container's compositor, which closes the focused window. It is one case below.
 //
 // RED, SEEN: until app_bind.hpp exists this file does not compile.
 
@@ -32,8 +36,12 @@ namespace {
 
 // Counts the destructions of the counted games: the proof that delete ran once per run.
 int g_destroyed = 0;
+// Set by the close case when Alt+F4 was sent; read after the run, because the game is already gone.
+bool g_close_sent = false;
 
 // A game with one controllable behaviour per test. Nothing here is shared between tests.
+constexpr int k_close_deadline_frames = 600;
+
 struct counted_game {
     counted_game() = default;
     counted_game(const counted_game &) = delete;
@@ -43,11 +51,30 @@ struct counted_game {
     glintfx::gltfx_rslt<void> start_result = glintfx::gltfx_rslt<void>::ok();
     bool quit_in_frame = false;
     bool fail_in_render = false;
+    // Set by the close case only: the keyboard driver sends Alt+F4 on the first frame.
+    std::unique_ptr<glintfx::parity::input_driver> driver;
+    int frames_after_close = 0;
 
     glintfx::gltfx_rslt<void> on_start(glintfx::gltfx_app &) noexcept { return start_result; }
     void on_frame(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
         if (quit_in_frame) {
             app.quit(0);
+        }
+        if (driver != nullptr) {
+            close_from_keyboard(app);
+        }
+    }
+    // Exit 5: Alt+F4 on the focused window. If no close request arrives within the deadline, the
+    // run is quit with 7, which the case refuses (it expects the run to end with 0, no decision).
+    void close_from_keyboard(glintfx::gltfx_app &app) noexcept {
+        if (!g_close_sent) {
+            driver->newest_window_is("glintfx app_adopt_delete_test");
+            driver->key(glintfx::gltfx_physical_key::left_alt, true);
+            driver->tap(glintfx::gltfx_physical_key::f4);
+            driver->key(glintfx::gltfx_physical_key::left_alt, false);
+            g_close_sent = true;
+        } else if (++frames_after_close > k_close_deadline_frames) {
+            app.quit(7);
         }
     }
     void on_render(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
@@ -158,6 +185,28 @@ GLINTFX_TEST(adopt_null_is_refused_with_context_and_deletes_nothing) {
 
 // The bind mode (no ownership): the game stays the caller's, so no exit deletes it. Checked while
 // the game is still alive, so the count can only come from the run itself.
+// Exit 5 of the order: a close request from the window. Alt+F4 is sent by the container's keyboard
+// driver; the compositor closes the focused window and the run returns without a decision: ok(0),
+// not quit(7). The game is deleted once.
+GLINTFX_TEST(window_close_request_deletes_the_game_once) {
+    g_destroyed = 0;
+    g_close_sent = false;
+    {
+        auto *game = new counted_game{};
+        game->driver = glintfx::parity::make_platform_driver();
+        GLINTFX_CHECK(game->driver != nullptr);
+        if (game->driver == nullptr) {
+            return;
+        }
+        const glintfx::gltfx_rslt<int> result =
+            glintfx::gltfx_run_app(valid_desc(), glintfx::gltfx_adopt_app_callbacks(game));
+        GLINTFX_CHECK(result.has_value());
+        GLINTFX_CHECK(result.value() == 0);
+    }
+    GLINTFX_CHECK(g_close_sent);
+    GLINTFX_CHECK(g_destroyed == 1);
+}
+
 GLINTFX_TEST(bind_mode_never_deletes_the_game) {
     g_destroyed = 0;
     counted_game game;

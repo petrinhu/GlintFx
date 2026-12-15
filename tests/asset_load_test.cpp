@@ -638,16 +638,33 @@ GLINTFX_TEST(non_utf8_bytes_open_the_file_with_those_bytes) {
 }
 #else
 // A path that is not valid UTF-8 is refused before anything is opened: invalid_argument, with the
-// rejected value named "path". Same Latin-1 bytes as the POSIX case above.
+// rejected value named "path". One entry per malformed class the validator refuses: truncated,
+// stray continuation, overlong, UTF-16 surrogate half, past U+10FFFF. Each entry is checked on its
+// own, and the count is printed and must match, so a skipped entry cannot pass silently (GL-40).
 GLINTFX_TEST(invalid_utf8_path_is_invalid_argument) {
-    const std::string name = "\xE7\xE3o.bin";
+    const std::array<std::string, 5> malformed_names{
+        "a\xE3",                // truncated: a 3-byte lead with nothing after it
+        "\x80x.bin",            // stray continuation byte
+        "\xC0\xAFx.bin",        // overlong encoding of '/'
+        "\xED\xA0\x80.bin",     // UTF-16 surrogate half U+D800
+        "\xF4\x90\x80\x80.bin", // U+110000, past the last Unicode scalar value
+    };
 
-    const glintfx::gltfx_rslt<std::vector<std::byte>> result =
-        glintfx::asset::gltfx_load_file_bytes(name);
+    std::size_t refused = 0;
+    for (const std::string &name : malformed_names) {
+        const glintfx::gltfx_rslt<std::vector<std::byte>> result =
+            glintfx::asset::gltfx_load_file_bytes(name);
 
-    GLINTFX_CHECK(result.has_error());
-    GLINTFX_CHECK(result.err().code() == glintfx::gltfx_err_code::invalid_argument);
-    GLINTFX_CHECK(result.err().rejected_value() == std::string_view("path"));
+        const bool is_refused = result.has_error() &&
+                                result.err().code() == glintfx::gltfx_err_code::invalid_argument &&
+                                result.err().rejected_value() == std::string_view("path");
+        GLINTFX_CHECK(is_refused);
+        refused += is_refused ? 1U : 0U;
+    }
+
+    std::println("asset_load_test: invalid UTF-8 paths refused {} of {} entries", refused,
+                 malformed_names.size());
+    GLINTFX_CHECK(refused == malformed_names.size());
 }
 #endif
 

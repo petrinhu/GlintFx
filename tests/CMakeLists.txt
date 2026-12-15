@@ -10425,6 +10425,15 @@ target_sources(app_open_log_test PRIVATE
 )
 target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
+# APP-PUMP (os-app-pump.md, criteria P1 to P6): gltfx_app::pump_events(), scripted ports, no window.
+# Red first: the skeleton reads nothing and refuses nothing (GL-20). Same build as app_open_log_test.
+glintfx_add_test(app_pump_test)
+target_include_directories(app_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_pump_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_pump_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 # APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
 # gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is
 # the Wayland container fixture of this exact name (tests/container/Containerfile), never a second registration

@@ -50,6 +50,8 @@ class gltfx_app {
     // Ends the program now: the rest of this step is cut (a frame already drawn is still
     // presented), and gltfx_run_app() returns this error.
     GLINTFX_API void fail(const gltfx_err &error) noexcept;
+    // Reads what the system sent. Skeleton of APP-PUMP: the reading and the refusals come next.
+    [[nodiscard]] GLINTFX_API gltfx_rslt<void> pump_events() noexcept;
 
   private:
     friend struct app_impl;

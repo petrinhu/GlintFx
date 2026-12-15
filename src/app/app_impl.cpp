@@ -12,6 +12,9 @@ void gltfx_app::quit(int exit_code) noexcept { m_impl->request_quit(exit_code); 
 
 void gltfx_app::fail(const gltfx_err &error) noexcept { m_impl->request_fail(error); }
 
+// Skeleton (APP-PUMP commit 2, red): it reads nothing and refuses nothing yet.
+gltfx_rslt<void> gltfx_app::pump_events() noexcept { return gltfx_rslt<void>::ok(); }
+
 gltfx_window &gltfx_app::window() noexcept { return *m_impl->pieces->window; }
 
 gltfx_gl_context &gltfx_app::context() noexcept { return *m_impl->pieces->context; }

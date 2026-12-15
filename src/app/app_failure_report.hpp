@@ -15,8 +15,8 @@
 // The parentheses appear only when the error carries a path or a rejected value. The line is built
 // in a fixed buffer, never on the heap: report_failure() is noexcept, and a string that allocates
 // could throw inside it (GODS_LAWS.md GL-22). A detail that does not fit is cut at the buffer's
-// end; the cut is visible to the reader, because the line ends with "..." before the closing
-// parenthesis.
+// end. The form of that cut (the marker, if any) is NOT fixed by os-app-main-2.md: it is a pending
+// decision of the C-level, and no test freezes it yet.
 //
 // Exit code: every failure to run exits with 1 (EXIT_FAILURE). A quit(1) also gives 1; the stderr
 // line is what tells them apart, so a failure always carries a non-empty line.

@@ -39,9 +39,9 @@ GLINTFX_TEST(failure_line_uses_path_when_there_is_one) {
     gltfx_err err{gltfx_err_code::invalid_argument};
     err.with_path("assets/title.png");
 
-    const failure_report report = report_failure("asset", err);
+    const failure_report report = report_failure("window", err);
 
-    GLINTFX_CHECK(report.line() == "glintfx: asset failed: invalid_argument (assets/title.png)");
+    GLINTFX_CHECK(report.line() == "glintfx: window failed: invalid_argument (assets/title.png)");
 }
 
 // 9b: with neither path nor rejected value, the line has no empty parentheses.
@@ -53,19 +53,20 @@ GLINTFX_TEST(failure_line_without_detail_has_no_parentheses) {
     GLINTFX_CHECK(report.line() == "glintfx: display failed: invalid_argument");
 }
 
-// Decision of this slice: a detail longer than the fixed buffer is cut, and the cut shows as "...".
-// The line still starts with the step and the code, so the reader never loses which step failed.
-GLINTFX_TEST(failure_line_cut_long_detail_is_marked_and_keeps_the_step) {
+// 9b: a detail longer than the fixed buffer still gives one line that starts with the step and the
+// code, and fits the buffer. The form of the cut itself is NOT fixed by os-app-main-2.md: it is a
+// pending decision of the C-level, so this test does not freeze it.
+GLINTFX_TEST(failure_line_long_detail_fits_the_buffer_and_keeps_the_step) {
     gltfx_err err{gltfx_err_code::invalid_argument};
     const std::string long_path(1000, 'p');
     err.with_path(long_path);
 
-    const failure_report report = report_failure("asset", err);
+    const failure_report report = report_failure("window", err);
 
-    GLINTFX_CHECK(report.line().substr(0, 37) == "glintfx: asset failed: invalid_argument");
+    const std::string_view prefix = "glintfx: window failed: invalid_argument (";
+    GLINTFX_CHECK(report.line().substr(0, prefix.size()) == prefix);
     GLINTFX_CHECK(report.line().size() <= failure_report::capacity);
-    GLINTFX_CHECK(report.line().size() > 37);
-    GLINTFX_CHECK(report.line().substr(report.line().size() - 4) == "...)");
+    GLINTFX_CHECK(report.line().find('\n') == std::string::npos);
 }
 
 // 9a: every failure to run exits with 1 (EXIT_FAILURE), whatever the code is.

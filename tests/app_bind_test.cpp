@@ -217,6 +217,22 @@ static_assert(!explicit_missing_render<game_full>,
 
 // Runtime half: bind leaves the context pointing at the game and destroy_context null (the game
 // stays the caller's), and every optional method left out is null in the struct.
+// A final class binds through the explicit form, and the bound pointers reach its methods.
+GLINTFX_TEST(final_class_binds_through_the_explicit_form) {
+    final_game game;
+    const glintfx::gltfx_app_callbacks callbacks =
+        glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<final_game>{
+            .on_frame = &final_game::on_frame,
+            .on_render = &final_game::on_render,
+        }>(game);
+
+    GLINTFX_CHECK(callbacks.context == static_cast<void *>(&game));
+    GLINTFX_CHECK(callbacks.destroy_context == nullptr);
+    GLINTFX_CHECK(callbacks.on_frame != nullptr);
+    GLINTFX_CHECK(callbacks.on_render != nullptr);
+    GLINTFX_CHECK(callbacks.on_start == nullptr);
+}
+
 GLINTFX_TEST(bind_keeps_the_game_and_leaves_optionals_null) {
     game_minimal game;
     const glintfx::gltfx_app_callbacks callbacks = glintfx::gltfx_bind_app_callbacks(game);

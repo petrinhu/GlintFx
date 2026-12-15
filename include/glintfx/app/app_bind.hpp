@@ -44,12 +44,11 @@ template <class G> void app_delete_thunk(void *context) noexcept {
     delete static_cast<G *>(context);
 }
 
-// Name-presence probe (criterion 7a, decided by the CTO). A name that exists in G must count as
-// present even when it is overloaded, since an overloaded name has no single address and &G::name
-// alone reads it as absent. So a non-final G is also derived together with this base: a name
-// present in G becomes ambiguous in app_probe<G>, and a name absent from G resolves unambiguously
-// to the base. A final G cannot be derived, so there the plain &G::name test is all there is: an
-// OVERLOADED optional name in a final class is still read as absent (declared gap, see the report).
+// Name-presence probe. A name that exists in G must count as present even when it is overloaded:
+// an overloaded name has no single address, so &G::name alone would read it as absent. G is
+// therefore derived together with this base: a name present in G becomes ambiguous in app_probe<G>,
+// and a name absent from G resolves unambiguously to the base. Only non-final classes get here
+// (app_by_name_ok refuses the final ones first), because a final class cannot be a base.
 struct app_name_probe {
     void on_start();
     void on_event();
@@ -59,27 +58,15 @@ struct app_name_probe {
 template <class G> struct app_probe : G, app_name_probe {};
 
 template <class G> constexpr bool app_names_on_start() {
-    if constexpr (std::is_final_v<G>) {
-        return requires { &G::on_start; };
-    } else {
-        return !requires { &app_probe<G>::on_start; };
-    }
+    return !requires { &app_probe<G>::on_start; };
 }
 
 template <class G> constexpr bool app_names_on_event() {
-    if constexpr (std::is_final_v<G>) {
-        return requires { &G::on_event; };
-    } else {
-        return !requires { &app_probe<G>::on_event; };
-    }
+    return !requires { &app_probe<G>::on_event; };
 }
 
 template <class G> constexpr bool app_names_on_stop() {
-    if constexpr (std::is_final_v<G>) {
-        return requires { &G::on_stop; };
-    } else {
-        return !requires { &app_probe<G>::on_stop; };
-    }
+    return !requires { &app_probe<G>::on_stop; };
 }
 
 template <class G>
@@ -108,8 +95,9 @@ concept app_stop_shape = std::same_as<decltype(&G::on_stop), void (G::*)(gltfx_a
 
 template <class G>
 concept app_by_name_ok =
-    app_frame_shape<G> && app_render_shape<G> && (!app_has_on_start<G> || app_start_shape<G>) &&
-    (!app_has_on_event<G> || app_event_shape<G>) && (!app_has_on_stop<G> || app_stop_shape<G>);
+    !std::is_final_v<G> && app_frame_shape<G> && app_render_shape<G> &&
+    (!app_has_on_start<G> || app_start_shape<G>) && (!app_has_on_event<G> || app_event_shape<G>) &&
+    (!app_has_on_stop<G> || app_stop_shape<G>);
 
 // Fills the method pointers of callbacks from a method table. Touches no object: adopt(nullptr)
 // uses it too, so a null game still gets a well-formed callbacks struct.
@@ -156,6 +144,7 @@ template <class G> struct gltfx_app_methods {
 };
 
 // By name: on_frame and on_render are required; the other three are bound when the struct has them.
+// A final class cannot be bound by name: use gltfx_app_methods, the explicit form.
 template <class G>
     requires detail::app_by_name_ok<G>
 [[nodiscard]] constexpr gltfx_app_callbacks gltfx_bind_app_callbacks(G &game) noexcept {
@@ -178,7 +167,8 @@ template <auto Methods, class G>
 }
 
 // Handed over: glintfx deletes the game once, whatever the run returns. adopt(nullptr) is not
-// refused here: the run refuses it, with invalid_argument and rejected "context".
+// refused here: the run refuses it, with invalid_argument and rejected "context". As with bind, a
+// final class cannot be adopted by name: use gltfx_app_methods.
 template <class G>
     requires detail::app_by_name_ok<G>
 [[nodiscard]] gltfx_app_callbacks gltfx_adopt_app_callbacks(G *game) noexcept {

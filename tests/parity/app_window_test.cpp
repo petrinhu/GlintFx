@@ -348,3 +348,46 @@ GLINTFX_TEST(app_game_texture_is_dropped_while_the_renderer_is_open) {
     GLINTFX_CHECK(p.renderer_alive_at_destroy);
     GLINTFX_CHECK(p.error_after_texture_gone == k_gl_no_error);
 }
+
+namespace {
+
+struct abandon_probe {
+    glintfx::gltfx_renderer_2d *renderer = nullptr;
+    int ticks = 0;
+    bool read = false;
+    std::uint64_t abandoned = ~std::uint64_t{0};
+};
+
+void abandon_on_frame(void *context, glintfx::gltfx_app &app,
+                      const glintfx::gltfx_frame_tick &) noexcept {
+    auto &p = *static_cast<abandon_probe *>(context);
+    p.renderer = &app.renderer();
+    ++p.ticks;
+    // The report of the frame before this one: the background frame of the previous tick.
+    if (p.ticks == 3) {
+        p.abandoned = app.renderer().last_frame_report().frames_abandoned;
+        p.read = true;
+        app.quit(0);
+    }
+}
+
+void abandon_on_render(void *, glintfx::gltfx_app &, const glintfx::gltfx_frame_tick &) noexcept {}
+
+} // namespace
+
+// Criterion 4c (os-app-run-2.md:28): the background frames the run paints are never counted in
+// frames_abandoned; the port does not throw a frame away.
+GLINTFX_TEST(app_background_frames_are_not_counted_as_abandoned) {
+    abandon_probe p;
+    gltfx_app_desc desc{};
+    desc.window.title = "app_window_test";
+    desc.window.application_id = "glintfx.app_window_test";
+    desc.window.logical_size = gltfx_window_size{.width = k_size, .height = k_size};
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &p;
+    callbacks.on_frame = &abandon_on_frame;
+    callbacks.on_render = &abandon_on_render;
+    (void)gltfx_run_app(desc, callbacks);
+    GLINTFX_CHECK(p.read);
+    GLINTFX_CHECK(p.abandoned == 0);
+}

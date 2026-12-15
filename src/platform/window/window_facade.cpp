@@ -120,17 +120,18 @@ void close_input_step(void *context, gltfx_time_point now) noexcept {
     static_cast<platform::selected_window_input *>(context)->close_step(now);
 }
 
+// Attaches the window to the system's input under the id the roster gave it.
+bool attach_to_system(void *context) noexcept {
+    auto *impl = static_cast<window_impl *>(context);
+    return platform::attach_window_input(*impl->display, impl->adapter, impl->input_state,
+                                         impl->member.id);
+}
+
 // Joins the roster, then attaches the window to the system's input. A refusal leaves nothing
-// joined, so the roster never holds a window whose input is not attached.
+// joined, so the roster never holds a window whose input is not attached (window_input_link.hpp).
 bool attach_input(void *context) noexcept {
     auto *impl = static_cast<window_impl *>(context);
-    impl->display->roster.join(impl->member);
-    if (platform::attach_window_input(*impl->display, impl->adapter, impl->input_state,
-                                      impl->member.id)) {
-        return true;
-    }
-    impl->display->roster.leave(impl->member);
-    return false;
+    return join_roster_then_attach(impl->display->roster, impl->member, &attach_to_system, impl);
 }
 
 // Detaches from the system first, then leaves the roster. Runs from input_link's destructor, while

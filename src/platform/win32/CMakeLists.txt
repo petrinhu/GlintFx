@@ -89,6 +89,10 @@
 # Format/DescribePixelFormat/SwapBuffers - the same two libraries tests/
 # CMakeLists.txt's own win32_runner_probe_test target already links for
 # the identical set of calls (X-GL-0, that test's own header comment).
+# APP-MAIN 1 (w9 plan, criterion 10): the system command line, read by GetCommandLineW and
+# CommandLineToArgvW and handed to core/utf16_to_utf8. Its own entry, like app_user_model_id.cpp.
+target_sources(glintfx_library PRIVATE command_line_argv.cpp)
+
 target_sources(glintfx_library PRIVATE
     display_adapter.cpp
     selected_display_adapter_check.cpp

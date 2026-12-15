@@ -25,9 +25,9 @@
 // engine that embeds glintfx, and so cannot hand that loop over to run(). step() does the work of
 // one frame up to the drawing: it pumps the system's events, waits only when the window is hidden
 // or a frame-rate cap says so, reads the clock, renews gltfx_window::input() and returns the
-// frame's gltfx_frame_tick, without calling any callback. The program then reads should_render,
-// draws when it is true, and calls present(), which presents the frame and feeds the next step()'s
-// last_present and should_render (P4).
+// frame's gltfx_frame_tick, without calling any callback (P3 gives the exact order). The program
+// then reads should_render and, only when it is true, draws and calls present(), which presents
+// the frame and feeds the next step()'s last_present and should_render (P4).
 //
 // ============================================================
 // THE EFFECT, IN ONE SENTENCE (for whoever reads this header without

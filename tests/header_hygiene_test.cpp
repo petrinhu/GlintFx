@@ -124,6 +124,11 @@
 
 #include <glintfx/app/app.hpp>
 #include <glintfx/app/command_line.hpp>
+// main.hpp defines the program's entry point unless GLINTFX_MAIN_HANDLED is set. This test's own
+// harness already defines main, so the macro is set first; the hygiene check still compiles the
+// header.
+#define GLINTFX_MAIN_HANDLED
+#include <glintfx/app/main.hpp>
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/atlas_allocator.hpp>
 #include <glintfx/core/color.hpp>

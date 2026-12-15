@@ -10443,6 +10443,15 @@ target_sources(app_error_box_decision_test PRIVATE
 )
 target_compile_definitions(app_error_box_decision_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
+# APP-MAIN 2, step 4 (os-app-main-2.md, section 6): the body of gltfx_run_main through the run_main_with
+# seam, with fake ports; no window. Compiles argument_list.cpp directly, as app_run_test compiles its atoms.
+glintfx_add_test(app_run_main_test)
+target_include_directories(app_run_main_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_run_main_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+)
+target_compile_definitions(app_run_main_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 # APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
 # gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is
 # the Wayland container fixture of this exact name (tests/container/Containerfile), never a second registration

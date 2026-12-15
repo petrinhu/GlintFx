@@ -12,3 +12,6 @@ target_sources(glintfx_library PRIVATE
 target_sources(glintfx_library PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/app_run_public.cpp"
 )
+target_sources(glintfx_library PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/app_run_main.cpp"
+)

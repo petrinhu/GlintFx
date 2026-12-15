@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 #include <glintfx/app/app.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
+#include <glintfx/core/image_view.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/renderer_2d.hpp>
+#include <glintfx/draw2d/texture_2d.hpp>
+#include <glintfx/draw2d/texture_2d_desc.hpp>
 #include <glintfx/platform/gl/context.hpp>
 #include <glintfx/platform/window/window.hpp>
 
@@ -262,4 +267,84 @@ GLINTFX_TEST(app_empty_frame_without_background_follows_the_expectation) {
         GLINTFX_CHECK(ran.err().code() == glintfx::gltfx_err_code::platform_failure);
         GLINTFX_CHECK(expected == expected_empty::refused);
     }
+}
+
+namespace {
+
+using gl_get_error_fn = unsigned int (*)();
+constexpr unsigned int k_gl_no_error = 0;
+
+// The game of criterion 4: it makes a texture in on_start and, at destroy_context, drops it while
+// the renderer and the context are still open. The probe reads both facts there.
+struct owned_probe {
+    std::optional<glintfx::gltfx_texture_2d> texture;
+    glintfx::gltfx_renderer_2d *renderer = nullptr;
+    glintfx::gltfx_gl_context *context = nullptr;
+    bool texture_made = false;
+    bool destroy_ran = false;
+    bool renderer_alive_at_destroy = false;
+    unsigned int error_after_texture_gone = ~0U;
+};
+
+glintfx::gltfx_rslt<void> owned_on_start(void *context, glintfx::gltfx_app &app) noexcept {
+    auto &p = *static_cast<owned_probe *>(context);
+    p.renderer = &app.renderer();
+    p.context = &app.context();
+    static const std::byte texels[16] = {};
+    const glintfx::gltfx_image_view image{.pixels = texels,
+                                          .width = 2,
+                                          .height = 2,
+                                          .bytes_per_row = 8,
+                                          .pixel_format =
+                                              glintfx::gltfx_pixel_format::rgba8_srgb_straight};
+    glintfx::gltfx_rslt<glintfx::gltfx_texture_2d> made =
+        app.renderer().create_texture(image, glintfx::gltfx_texture_2d_desc{});
+    if (made.has_error()) {
+        return glintfx::gltfx_rslt<void>::err(made.err());
+    }
+    p.texture.emplace(std::move(made.value()));
+    p.texture_made = true;
+    return glintfx::gltfx_rslt<void>::ok();
+}
+
+void owned_on_frame(void *, glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
+    app.quit(0);
+}
+
+void owned_on_render(void *, glintfx::gltfx_app &, const glintfx::gltfx_frame_tick &) noexcept {}
+
+void owned_destroy_context(void *context) noexcept {
+    auto &p = *static_cast<owned_probe *>(context);
+    p.destroy_ran = true;
+    p.renderer_alive_at_destroy = p.renderer != nullptr && p.renderer->is_open();
+    p.texture.reset(); // the game's texture goes first, while the renderer is still open
+    if (p.context != nullptr) {
+        auto get_error = reinterpret_cast<gl_get_error_fn>(p.context->proc_address("glGetError"));
+        if (get_error != nullptr) {
+            p.error_after_texture_gone = get_error();
+        }
+    }
+}
+
+} // namespace
+
+// Criterion 4, on a real window: a texture the game made, dropped in destroy_context, leaves the
+// renderer open and no GL error behind (os-app-run-2.md, criterion 4, test at :73).
+GLINTFX_TEST(app_game_texture_is_dropped_while_the_renderer_is_open) {
+    owned_probe p;
+    gltfx_app_desc desc{};
+    desc.window.title = "app_window_test";
+    desc.window.application_id = "glintfx.app_window_test";
+    desc.window.logical_size = gltfx_window_size{.width = k_size, .height = k_size};
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &p;
+    callbacks.on_start = &owned_on_start;
+    callbacks.on_frame = &owned_on_frame;
+    callbacks.on_render = &owned_on_render;
+    callbacks.destroy_context = &owned_destroy_context;
+    (void)gltfx_run_app(desc, callbacks);
+    GLINTFX_CHECK(p.texture_made);
+    GLINTFX_CHECK(p.destroy_ran);
+    GLINTFX_CHECK(p.renderer_alive_at_destroy);
+    GLINTFX_CHECK(p.error_after_texture_gone == k_gl_no_error);
 }

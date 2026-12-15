@@ -1,12 +1,12 @@
 # Organizing game objects
 
-> **Status: a draft written before the code.** This page describes the app module, `glintfx/app/`, which is not in any released version of GlintFx yet. Each name the module adds is marked where it first appears, as *to come in APP-RUN 2*, *to come in APP-RUN 3* or *to come in APP-MAIN 2*: these are the steps of work in which each part arrives. Until then, the names and signatures on this page follow the approved plan and can still change in review. The examples compile against the planned headers, and none of them has run yet. Everything else the page uses (time, the fixed step, input, drawing, textures and PNG files) exists today. The table at the end lists both.
+> **Status: a draft written before the code.** This page describes the app module, `glintfx/app/`, which is not in any released version of GlintFx yet. Each name the module adds is marked *not released yet* where it first appears. Until the module is released, those names and signatures are the planned ones, and they can still change. The examples that use the module compile against the planned headers, and none of them has run yet. The object pool in [Pointing at an object that can go away](#pointing-at-an-object-that-can-go-away) needs only the C++ standard library, so it compiles and runs today. Everything else the page uses (time, the fixed step, input, drawing, textures and PNG files) exists today. The table at the end lists both.
 
 ## The idea
 
 GlintFx will open the window, the graphics context and the 2D renderer, run the frames, and close everything at the end. Your game is an object of your own, a struct or a class, with a few methods that GlintFx calls at known moments. GlintFx has no list of your objects, and it asks for no base class, no registration and no entity-component system: the objects are plain C++, organized the way your game needs.
 
-The call that runs everything is `gltfx_run_app(desc, callbacks)` (*to come in APP-RUN 2*). `desc`, a `gltfx_app_desc`, says what to open; only the window needs filling in. `callbacks` says which of your methods to call. The call returns a `gltfx_rslt<int>`, the result type of every call that can fail in GlintFx (see [API reference: Core](wiki/API-Core.md#error-handling)): the code your game gave to `quit()`, or the error that stopped the run.
+The call that runs everything is `gltfx_run_app(desc, callbacks)` (*not released yet*). `desc`, a `gltfx_app_desc`, says what to open and the color of the background; only the window needs filling in. `callbacks` says which of your methods to call. The call returns a `gltfx_rslt<int>`, the result type of every call that can fail in GlintFx (see [API reference: Core](API-Core#error-handling)): the code your game gave to `quit()`, or the error that stopped the run.
 
 ## What GlintFx calls, and when
 
@@ -18,11 +18,11 @@ The call that runs everything is `gltfx_run_app(desc, callbacks)` (*to come in A
 | `on_render(app, tick)` | yes | after `on_frame`, only when there is an image to show | drawing the game as it is; never changing it, because this call can be skipped |
 | `on_stop(app)` | no | once at the end, whenever `on_start` was reached, even if it failed | releasing what the renderer made: textures and atlases |
 
-`app` is a `gltfx_app` (*to come in APP-RUN 2*). It gives you `window()`, `context()` and `renderer()`, and it ends the run with `quit(code)` or `fail(error)`. It is valid only while your method runs: use it, and what it returns, inside the call, and never keep it in an object.
+`app` is a `gltfx_app` (*not released yet*). It gives you `window()`, `context()` and `renderer()`, and it ends the run with `quit(code)` or `fail(error)`. It is valid only while your method runs: use it, and what it returns, inside the call, and never keep it in an object.
 
 All five methods are `noexcept`. An exception that leaves one of them ends the program (`std::terminate`), so a method that can fail returns its error or passes it to `app.fail()`.
 
-`gltfx_bind_app_callbacks(game)` (*to come in APP-RUN 3*) connects the methods your struct has; `on_start`, `on_event` and `on_stop` are optional. A method with one of these names and the wrong form, or without `noexcept`, will not compile.
+`gltfx_bind_app_callbacks(game)` (*not released yet*) connects the methods your struct has; `on_start`, `on_event` and `on_stop` are optional. A method with one of these names and the wrong form, or without `noexcept`, will not compile. A misspelled name is another matter: to the compiler, `on_evnet` is just one more method, and GlintFx never calls it. The explicit form, shown after the first game, turns that mistake into a compile error too.
 
 ## The order of a run
 
@@ -30,17 +30,23 @@ Once the app module is in, a run will go like this:
 
 1. GlintFx opens the display, the window, the graphics context, the renderer and the frame loop. If one of them fails, none of your methods runs, what was opened is closed, and `gltfx_run_app()` returns that error.
 2. It calls `on_start`.
-3. Then, at each step: `on_event` for each event of the step, `on_frame`, and `on_render` when there is an image to show. After `on_render`, GlintFx shows the image: you never present it yourself.
-4. The run ends at the first of these: a method calls `app.quit(code)` or `app.fail(error)`, `on_start` returns an error, or the user closes the window. After `quit()` or `fail()`, no other method of the same step runs, and an image already drawn is still shown. A closed window ends the run after the whole step that received the request.
+3. Then, at each step: `on_event` for each event of the step, `on_frame`, and `on_render` when there is an image to show. Before `on_render`, GlintFx paints the image with the background color. After `on_render`, GlintFx shows the image: you never present it yourself.
+4. The run ends at the first of these, and that first one also decides what the run returns: a method calls `app.quit(code)` or `app.fail(error)`, `on_start` returns an error, or the user closes the window.
+   - After `quit()`, or when the user closes the window, the step in progress still ends whole: the events left in it, `on_frame`, `on_render` and showing the image.
+   - After `fail()`, or an error of the frame loop or of showing the image, none of your methods runs again in that step, and an image already drawn is still shown.
+   - A `quit()` or a `fail()` inside `on_start` stops before the first frame, as an error returned by `on_start` does.
 5. It calls `on_stop`, and then closes everything in the reverse order.
 
 `gltfx_run_app()` returns the code given to `quit()`, 0 when the user closed the window, or the error that stopped the run. Everything runs on the thread that called it, with one window per call.
+
+The background is dark gray unless `desc.background_color` says otherwise, and a frame in which your game draws nothing shows it, the same on every system. In `on_render`, `begin_frame({.clear_color = std::nullopt})` draws on the background, and a `clear_color` of your own paints over it; `begin_frame({})` clears to black, the default of `gltfx_frame_2d_desc`. A game that paints every pixel itself can set `desc.paint_background` to `false`: the image is then the game's alone, and a frame left empty can be refused by the system, as with the frame loop.
 
 ## A first game: one object
 
 A game object is a struct with its state, a method that changes the state and a method that draws it. The game is a struct too: it owns its objects and passes on to them what GlintFx asks.
 
 ```cpp
+#include <optional>
 #include <glintfx/app/app_bind.hpp>
 #include <glintfx/platform/input/input.hpp> // gltfx_input: what the keys are doing
 
@@ -72,7 +78,7 @@ struct first_game {
     void on_event(glintfx::gltfx_app &app, const glintfx::gltfx_input_event &event) noexcept {
         if (event.kind == glintfx::gltfx_input_event_kind::key_pressed &&
             event.physical_key == glintfx::gltfx_physical_key::escape_key) {
-            app.quit(); // on_stop runs, and gltfx_run_app() returns 0
+            app.quit(); // this step still ends whole, then on_stop runs; the run returns 0
         }
     }
 
@@ -82,7 +88,7 @@ struct first_game {
 
     void on_render(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
         glintfx::gltfx_renderer_2d &renderer = app.renderer();
-        renderer.begin_frame({.clear_color = glintfx::gltfx_rgba{0.1F, 0.1F, 0.15F, 1.0F}});
+        renderer.begin_frame({.clear_color = std::nullopt}); // draw on the background
         player.draw(renderer);
         if (const auto finished = renderer.finish_frame(); finished.has_error()) {
             app.fail(finished.err());
@@ -94,7 +100,8 @@ int main() {
     first_game game;
     const glintfx::gltfx_app_desc desc{.window = {.title = "First game",
                                                   .application_id = "org.example.first_game",
-                                                  .logical_size = {640, 480}}};
+                                                  .logical_size = {640, 480}},
+                                       .background_color = {0.1F, 0.1F, 0.15F, 1.0F}};
     const glintfx::gltfx_rslt<int> ran =
         glintfx::gltfx_run_app(desc, glintfx::gltfx_bind_app_callbacks(game));
     return ran.has_value() ? ran.value() : 1;
@@ -105,6 +112,21 @@ int main() {
 - Movement is multiplied by the real time since the previous step, `tick.elapsed`, so the speed is the same at any frame rate. That time is never more than a quarter of a second (`k_gltfx_max_frame_elapsed`), so a long pause, such as a stop in the debugger, does not make objects jump across the screen.
 - There are two ways to read input, and the example uses both. An event in `on_event` is for what must not be lost, like the Escape key. The state of the keys, read in `on_frame` through `app.window().input()`, is for what lasts, like a held arrow key. `key_is_down()` answers for the end of the step; adding `key_presses_this_step()` also counts a tap shorter than one step.
 - `gltfx_bind_app_callbacks(game)` leaves the game yours. It is a local variable of `main()`, and it is still alive after `gltfx_run_app()` returns, as your methods left it.
+- GlintFx paints each frame with `desc.background_color` before `on_render`, and `begin_frame({.clear_color = std::nullopt})` draws the square on it.
+
+### Naming the methods one by one
+
+`gltfx_bind_app_callbacks(game)` finds the methods by their names. To have the compiler check the names as well, list the methods in a `gltfx_app_methods` (*not released yet*), the explicit form. It takes the place of the call in `main()` above:
+
+```cpp
+const glintfx::gltfx_rslt<int> ran = glintfx::gltfx_run_app(
+    desc, glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<first_game>{
+              .on_frame = &first_game::on_frame,
+              .on_render = &first_game::on_render,
+              .on_event = &first_game::on_event}>(game));
+```
+
+Each name in the list must be a method of your struct, and each field must be named after one of the methods GlintFx calls, or the program does not compile. That is how a method named `on_evnet` by mistake is caught: the list asks for `&first_game::on_event`, and the struct has no such method. Each field also takes only the exact form of its method. The optional methods you leave out are not called. `gltfx_adopt_app_callbacks()` takes the same explicit form.
 
 ## Many objects
 
@@ -210,6 +232,189 @@ int main() {
 - The finished balls are removed after the update loop, never in the middle of it. The last ball takes the free place, which is fast but changes the order. When the drawing order matters, give each object a `gltfx_draw_layer` (`glintfx/draw2d/draw_layer.hpp`): a lower layer is painted first, and pieces on the same layer keep the order in which you drew them.
 - The click carries its own position, `event.mouse_pixel_position`, in the same pixels as the drawing.
 
+## Pointing at an object that can go away
+
+Sometimes one object has to follow another: an enemy chasing the player, a camera that tracks one unit, a health bar drawn over one enemy. In the example above, neither a pointer to a ball nor its index in the array is safe to keep from one step to the next. When a ball is removed, the last ball moves into its place, so a pointer or an index can then name another ball, or a place that no ball uses any more, with no warning.
+
+Two changes let an object keep such a reference. First, objects stop moving: each one stays in its own slot until it is removed, so the slot number names it for its whole life. Second, each slot numbers the objects that pass through it, one after another, and that number is the generation. An id carries both numbers, the slot and the generation. Removing an object moves its slot on to the next generation, so the next object in that slot has a different generation, and an id kept from before finds nothing instead of the newcomer. So the generation catches the use of an id after its object was removed. It has a limit, set by the size of its counter, which the end of this section explains. Entity-component systems name their entities in the same way.
+
+The pool below has a fixed number of slots, made together with it, as in the previous example, so it asks for no memory while the game runs. Save it as `object_pool.hpp`:
+
+```cpp
+// object_pool.hpp: objects in slots that never move, found through ids with a generation.
+#pragma once
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+
+// Names one object of an object_pool: the slot it lives in, and its generation in that slot.
+// Generations start at one, so object_id{} never names an object.
+struct object_id {
+    std::uint32_t slot = 0;
+    std::uint32_t generation = 0;
+
+    bool operator==(const object_id &) const = default;
+};
+
+// A fixed number of slots, made together with the pool: it asks for no memory afterwards.
+// An object stays in its slot until it is removed. From then on its id finds nothing, even
+// after a newer object takes the same slot, within the limit that remove() explains.
+template <class T, std::size_t capacity> class object_pool {
+  public:
+    object_pool() noexcept {
+        // Every slot starts free. The free slots are kept as a stack, with slot 0 on top.
+        for (std::size_t i = 0; i < capacity; ++i) {
+            free_slots_[i] = static_cast<std::uint32_t>(capacity - 1 - i);
+        }
+    }
+
+    // Adds a copy of the object and returns its id, or nothing when every slot is taken.
+    std::optional<object_id> add(const T &object) noexcept {
+        if (free_count_ == 0) {
+            return std::nullopt;
+        }
+        --free_count_;
+        const std::uint32_t slot = free_slots_[free_count_];
+        entry &e = entries_[slot];
+        e.object = object;
+        e.alive = true;
+        return object_id{slot, e.generation};
+    }
+
+    // Returns the object, or nullptr when it was removed. See remove() for the limit.
+    T *find(object_id id) noexcept {
+        entry *e = live_entry(id);
+        return e != nullptr ? &e->object : nullptr;
+    }
+
+    // Removes the object, if it is still there. The slot moves on to the next generation, so
+    // the object's id finds nothing, even after a newer object takes the slot. The limit: the
+    // counter has 32 bits, so after about four billion removals in this one slot it comes back
+    // to the same number, and an id that old would match again.
+    void remove(object_id id) noexcept {
+        entry *e = live_entry(id);
+        if (e == nullptr) {
+            return;
+        }
+        e->alive = false;
+        ++e->generation;
+        if (e->generation == 0) { // the counter went past its largest value
+            e->generation = 1;    // zero stays free for object_id{}
+        }
+        free_slots_[free_count_] = id.slot;
+        ++free_count_;
+    }
+
+    // Calls f(id, object) for each object, in slot order. Removing objects during the walk is
+    // safe, since nothing moves; an object added during the walk may or may not be visited.
+    template <class F> void for_each(F &&f) {
+        for (std::uint32_t slot = 0; slot < capacity; ++slot) {
+            entry &e = entries_[slot];
+            if (e.alive) {
+                f(object_id{slot, e.generation}, e.object);
+            }
+        }
+    }
+
+  private:
+    struct entry {
+        T object{};
+        std::uint32_t generation = 1;
+        bool alive = false;
+    };
+
+    entry *live_entry(object_id id) noexcept {
+        if (id.slot >= capacity) {
+            return nullptr;
+        }
+        entry &e = entries_[id.slot];
+        return (e.alive && e.generation == id.generation) ? &e : nullptr;
+    }
+
+    std::array<entry, capacity> entries_{};
+    std::array<std::uint32_t, capacity> free_slots_{};
+    std::size_t free_count_ = capacity;
+};
+```
+
+This short program shows the generation at work. It needs nothing from GlintFx, so it runs today:
+
+```cpp
+#include <cstdio>
+#include <optional>
+#include "object_pool.hpp"
+
+struct coin {
+    double x = 0.0;
+};
+
+int main() {
+    object_pool<coin, 4> coins;
+    const std::optional<object_id> first = coins.add({.x = 1.0});
+    if (!first) {
+        return 1;
+    }
+    coins.remove(*first);
+    const std::optional<object_id> second = coins.add({.x = 2.0}); // takes the slot just freed
+    if (!second) {
+        return 1;
+    }
+    std::printf("first coin: slot %u, generation %u\n", first->slot, first->generation);
+    std::printf("second coin: slot %u, generation %u\n", second->slot, second->generation);
+    std::printf("the first id finds %s\n", coins.find(*first) != nullptr ? "a coin" : "nothing");
+    if (const coin *found = coins.find(*second); found != nullptr) {
+        std::printf("the second id finds the coin at x = %.1f\n", found->x);
+    }
+    return 0;
+}
+```
+
+It prints:
+
+```text
+first coin: slot 0, generation 1
+second coin: slot 0, generation 2
+the first id finds nothing
+the second id finds the coin at x = 2.0
+```
+
+In a game, the object that follows another one keeps the id, and looks the other object up again at each step. This seeker follows one ball of the previous example, once the balls live in an `object_pool<ball, 256>`:
+
+```cpp
+// Follows one ball by its id, and stops once find() returns nullptr for that id.
+struct seeker {
+    glintfx::gltfx_vec2_world center{320.0, 240.0};
+    std::optional<object_id> target; // an id, never a pointer or an index: the ball can go away
+
+    void update(object_pool<ball, 256> &balls, double seconds) noexcept {
+        const ball *followed = target ? balls.find(*target) : nullptr;
+        if (followed == nullptr) {
+            target.reset(); // that ball is gone, even if a newer ball took its slot since
+            return;
+        }
+        const double share = std::min(1.0, 2.0 * seconds); // part of the way at each step
+        center.x += (followed->center.x - center.x) * share;
+        center.y += (followed->center.y - center.y) * share;
+    }
+};
+```
+
+- To move the bouncing balls to the pool, put `object_pool<ball, 256> balls;` in place of the array and the count, add each ball with `balls.add()`, and go through the balls with `balls.for_each()`.
+- The game gives the seeker its target with an id that `balls.add()` returned. The seeker follows that ball until it is gone, and then stops, even when a newer ball has taken the same slot in the meantime, within the limit below.
+- Removing inside `for_each()` is safe, since nothing moves. Still remove at the end of the step, after every object has been updated, so that each object, whatever its place in the order of the update, sees the same set of objects during the step.
+- A pointer from `find()` names that object only until it is removed, since the slot can then hold another object: keep the id from one step to the next, never the pointer.
+- The limit is the size of the counter. A generation is a 32-bit number, so after about four billion removals in the same slot it comes back to the same number, and an id kept from that long ago would match the object then in that slot, if there is one. An id that is looked up at every step, and dropped as soon as `find()` returns `nullptr`, as the seeker does, could be fooled only if all those removals happened in its slot between one step and the next.
+- Generations start at one, so `object_id{}` never names an object.
+- An id names an object only in the pool that made it: given to another pool, it can find an object there that has nothing to do with it.
+
+The same idea, as other projects explain it:
+
+- [Handles are the better pointers](https://floooh.github.io/2018/06/17/handles-vs-pointers.html), by Andre Weissflog, the author of the sokol headers: why game code can hand out small handles to objects kept in arrays, instead of pointers, and how a generation counter in each slot, copied into the handle, catches the use of a handle after its object was destroyed.
+- [slotmap](https://docs.rs/slotmap/), a Rust container whose keys carry a version, which catches the use of a key after its value was removed; its documentation also states the limit when the version wraps around.
+- EnTT, an entity-component system for C++: its [documentation](https://github.com/skypjack/entt/wiki/Entity-Component-System) says that an entity identifier holds the entity and its version, and that the version goes up when the entity is destroyed, and [ECS back and forth, part 3](https://skypjack.github.io/2019-05-06-ecs-baf-part-3), on its author's blog, explains how an identifier kept with an older version is told apart.
+- [Bevy, `Entity`](https://docs.rs/bevy/latest/bevy/prelude/struct.Entity.html): an index and a generation, and the generation goes up each time an entity with that index is despawned; the page also warns that an old `Entity` can still be mistaken for a newer one.
+
 ## A fixed step
 
 `tick.elapsed` changes from one frame to the next. Physics and game rules often need a step of a fixed size instead, so that the same input gives the same result. `gltfx_fixed_step` (`glintfx/core/fixed_step.hpp`) adds up the elapsed time and tells you how many steps of `dt` to run now, and how far the time already is into the next step (`alpha`).
@@ -221,7 +426,7 @@ int main() {
 
 // A box that falls and bounces on the floor, simulated in steps of a fixed size.
 struct falling_box {
-    double y = 40.0;          // its centre, in pixels from the top
+    double y = 40.0;          // its center, in pixels from the top
     double previous_y = 40.0; // where it was one step before
     double speed = 0.0;       // pixels per second, positive downwards
 
@@ -377,21 +582,32 @@ int main() {
 | Textures inside it | released by you, in `on_stop` | released with the game, while the renderer is still open |
 | After `gltfx_run_app()` returns | alive, as your methods left it | gone: do not touch it once it is handed over |
 
-Both are *to come in APP-RUN 3*. The `delete` that `gltfx_adopt_app_callbacks()` uses is compiled in your program, next to your `new`; GlintFx only decides when to call it. Use `new (std::nothrow)`: if memory runs out, `gltfx_run_app()` refuses the null pointer with an error, instead of an exception ending the program.
+Both are *not released yet*, and both also take the explicit form, with a `gltfx_app_methods` as their template argument. The `delete` that `gltfx_adopt_app_callbacks()` uses is compiled in your program, next to your `new`; GlintFx only decides when to call it. Use `new (std::nothrow)`: if memory runs out, `gltfx_run_app()` refuses the null pointer with an error, instead of an exception ending the program.
 
-With the optional header `glintfx/app/main.hpp` (*to come in APP-MAIN 2*), GlintFx also writes `main()`. You write `gltfx_app_main()`, which receives the program's arguments in UTF-8, without the program's name, and returns what to open and what to call. When the program cannot run, the reason goes to the standard error output; on Windows, when the program has no console, it also goes to a message box, unless `show_error_box` is `false`. Include the header in one file of the program only, since it defines `main()`.
+With the optional header `glintfx/app/main.hpp` (*not released yet*), GlintFx also writes the function the program starts in, `main()`. You write `gltfx_app_main()`, which receives the program's arguments and returns what to open and what to call.
+
+- The arguments are a `gltfx_command_line` (*not released yet*): a list of `std::string_view` in UTF-8, without the program's name, so the first one is the first argument the user typed. Each one is followed by a zero, so `argument.data()` can go where a C function expects a string, such as the `%s` of `printf`. They stay valid for the whole run, so the window title can point into one of them.
+- To end before anything opens, for `--help` or a wrong argument, return `.run = false` with an `.exit_code`. No window opens, no method of the game runs, no message box appears, and a game already handed over is destroyed.
+- When the program cannot run, the reason goes to the standard error output. On Windows, the same text also goes to a message box when nobody would get to read that output: when the program has no console, or when its console closes with it, as when it was started with a double click. There is no box when the standard error output goes to a file or a pipe, with a console or without one, when the program runs in a terminal that stays open, or when `show_error_box` is `false`, and there is never one on Linux. One case is missed: when a wrapper such as `cmd /c` starts the program in a new console, that console is shared with the wrapper, so no box appears, even though the console closes when the program ends.
+- On Windows, the header defines `WinMain()` as well as `main()`. Windows starts a window program in `WinMain()` and a console program in `main()`, and the linker uses the one that fits, so the same code builds as either kind of program, with no linker option to add.
+- To write the entry point yourself, define `GLINTFX_MAIN_HANDLED` before the `#include`: the header then defines neither `main()` nor `WinMain()`. Your own `main()`, or your own `WinMain()` for a window program on Windows, returns `glintfx::gltfx_run_main(argc, argv, &gltfx_app_main)`, the same call that the header's `main()` makes. On Windows, `gltfx_run_main()` reads the arguments from the system and ignores `argc` and `argv`, so a `WinMain()` of your own can pass `0` and `nullptr`.
+- Include the header in one file of the program only, since it defines the entry point.
 
 ```cpp
+#include <cstdio>
 #include <new>
-#include <glintfx/app/main.hpp> // in ONE file of the program: it defines main()
+#include <string_view>
+#include <glintfx/app/main.hpp> // in ONE file of the program: it defines the entry point
 
 struct clicker {
     int clicks = 0;
 
     void on_event(glintfx::gltfx_app &app, const glintfx::gltfx_input_event &event) noexcept {
-        if (event.kind == glintfx::gltfx_input_event_kind::mouse_button_pressed) {
-            ++clicks;
+        // After quit(), the rest of the step still runs, and its later clicks still arrive.
+        if (clicks == 10 || event.kind != glintfx::gltfx_input_event_kind::mouse_button_pressed) {
+            return;
         }
+        ++clicks;
         if (clicks == 10) {
             app.quit(clicks); // the exit code of the program
         }
@@ -408,10 +624,22 @@ struct clicker {
     }
 };
 
-// The main() that main.hpp defines calls this. The arguments arrive in UTF-8, without the
-// program's name, so the window can be chosen at run time.
+// The entry point that main.hpp defines calls this. The arguments arrive in UTF-8, without
+// the program's name, so the window can be chosen at run time.
 glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line arguments) noexcept {
-    const bool small = !arguments.empty() && arguments[0] == "--small";
+    bool small = false;
+    for (const std::string_view argument : arguments) {
+        if (argument == "--help") {
+            std::puts("usage: clicker [--small]");
+            return {.desc = {}, .callbacks = {}, .run = false, .exit_code = 0}; // nothing opens
+        }
+        if (argument != "--small") {
+            // Each argument is followed by a zero, so data() can go to a C function.
+            std::fprintf(stderr, "clicker: unknown argument %s\n", argument.data());
+            return {.desc = {}, .callbacks = {}, .run = false, .exit_code = 2};
+        }
+        small = true;
+    }
     return {.desc = {.window = {.title = "Ready-made main",
                                 .application_id = "org.example.ready_made_main",
                                 .logical_size = small ? glintfx::gltfx_window_size{320, 240}
@@ -433,9 +661,10 @@ glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line arguments) n
 
 | Names | Header | Status |
 |---|---|---|
-| `gltfx_run_app()`, `gltfx_app`, `gltfx_app_desc`, `gltfx_app_callbacks` | `glintfx/app/app.hpp` | to come in APP-RUN 2 |
-| `gltfx_bind_app_callbacks()`, `gltfx_adopt_app_callbacks()` | `glintfx/app/app_bind.hpp` | to come in APP-RUN 3 |
-| `gltfx_app_main()`, `gltfx_app_setup`, `gltfx_command_line`, `gltfx_run_main()` | `glintfx/app/main.hpp` | to come in APP-MAIN 2 |
+| `gltfx_run_app()`, `gltfx_app`, `gltfx_app_desc`, `gltfx_app_callbacks` | `glintfx/app/app.hpp` | not released yet |
+| `gltfx_bind_app_callbacks()`, `gltfx_adopt_app_callbacks()`, `gltfx_app_methods` | `glintfx/app/app_bind.hpp` | not released yet |
+| `gltfx_command_line` | `glintfx/app/command_line.hpp`, which `main.hpp` includes | not released yet |
+| `gltfx_app_main()`, `gltfx_app_setup`, `gltfx_run_main()`, `GLINTFX_MAIN_HANDLED` | `glintfx/app/main.hpp` | not released yet |
 | `gltfx_frame_tick`, `k_gltfx_max_frame_elapsed` | `glintfx/platform/loop/loop.hpp` | exists |
 | `gltfx_fixed_step`, `gltfx_fixed_step_accumulate()` | `glintfx/core/fixed_step.hpp` | exists |
 | `gltfx_duration`, `gltfx_duration_to_seconds()` | `glintfx/core/time.hpp` | exists |
@@ -444,4 +673,4 @@ glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line arguments) n
 | `gltfx_png_texture_view()` | `glintfx/image/png_decode.hpp` | exists |
 | `gltfx_png_load_file()` | `glintfx/platform/asset/png_file.hpp` | exists, experimental |
 
-Until the app module arrives, the frame loop that exists today (`glintfx/platform/loop/loop.hpp`, see [API reference: Main Loop](wiki/API-Main-Loop.md)) calls the same kind of methods; with it, you open the window, the context and the renderer yourself.
+Until the app module arrives, the frame loop that exists today (`glintfx/platform/loop/loop.hpp`, see [API reference: Main Loop](API-Main-Loop)) calls the same kind of methods; with it, you open the window, the context and the renderer yourself. Nothing paints a background there: give `begin_frame()` a `clear_color`, as `begin_frame({})` does, because with `std::nullopt` the frame shows whatever the driver left in the image.

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Lista versionada de exclusoes do lint (decisao do CTO, #90). Arquivos listados
+# aqui NAO sao entregues ao lint Windows pelo estagio clang-tidy de
+# tools/preci.sh, e nao entram na analise do Windows por esse caminho.
+#
+# Formato, um registro por linha: "caminho|motivo" para um arquivo, ou
+# "pasta/|motivo" para um prefixo de pasta (so para o que nunca se compila).
+# O motivo e obrigatorio. Linha que nao casa com nenhum .cpp rastreado reprova
+# (linha morta, GODS_LAWS.md GL-40). Comentarios com "#", linhas em branco ignoradas.
+#
+# Prefixos: arquivos que nunca sao compilados como alvo de lint.
+tests/tools/fixtures/|fixtures de teste de ferramenta, lidas como texto pelos gates; nunca compiladas
+tests/examples_pass/plantas/|plantas de exemplo do modelo examples-pass; nunca compiladas como alvo de lint
+tools/msvc-container/armadilhas/|armadilhas do container MSVC, exemplos de defeito; nunca compiladas como alvo de lint
+tests/precondition_fixtures/|fixtures do gate de precondicao; nunca compiladas como alvo de lint
+tests/embed_name_collision/|fixture de colisao de nome do embed; nunca compilada como alvo de lint
+#
+# Um arquivo por linha.
+tools/bench/core_error_cost.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
+tools/bench/core_error_cost_functions.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
+tools/bench/core_log_cost.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
+tools/bench/core_log_cost_functions.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
+tests/fuzz/inflate_fuzz.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
+tests/fuzz/png_fuzz.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
+tests/fuzz/png_fuzz_seed_writer.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
+tests/examples_pass/reference.cpp|alvo de referencia do teste-modelo de exemplos (D-W8-101), compilado so pelo sub-build de tests/examples_pass/CMakeLists.txt, fora dos dois bancos

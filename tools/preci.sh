@@ -197,6 +197,9 @@ readonly DEBUG_BUILD_DIR="${ROOT_DIR}/build-preci-debug"
 readonly CLANG_BUILD_DIR="${ROOT_DIR}/build-preci-clang"
 readonly CLANG_STATIC_BUILD_DIR="${ROOT_DIR}/build-preci-clang-static"
 readonly FIXTURES_DIR="${ROOT_DIR}/tests/preci_fixtures"
+# Lista versionada de exclusoes do lint (tests/lint_exclusions.txt). Variavel comum,
+# nao readonly: o --selftest aponta-a para um arquivo de fixture.
+LINT_EXCLUSOES="${ROOT_DIR}/tests/lint_exclusions.txt"
 
 # GODS_LAWS.md INBOX achado (rodada 2 da revisao do FUND-4, 24/08/2026):
 # `ctest -L PATTERN` matches PATTERN as a *substring* of the label, not
@@ -865,6 +868,54 @@ for entry in entries:
     return 3
 }
 
+# Carrega LINT_EXCLUSOES e valida cada linha contra os .cpp rastreados.
+# Formato "caminho|motivo" (arquivo) ou "pasta/|motivo" (prefixo). Linha sem
+# motivo ou que nao casa com nenhum .cpp rastreado reprova: linha morta e
+# exclusao sem efeito, o mesmo defeito da excecao morta da paridade (GL-40).
+lint_exclusoes_carrega() {
+    [ -f "$LINT_EXCLUSOES" ] || fail "lista de exclusoes do lint ausente: $LINT_EXCLUSOES"
+    tracked_cpp="$(git -C "$ROOT_DIR" ls-files -- '*.cpp')" \
+        || fail "lint_exclusoes_carrega: 'git ls-files' falhou em '$ROOT_DIR' - exclusoes recusadas, nunca presumidas validas (GODS_LAWS.md GL-40)"
+    nome_lista="$(basename "$LINT_EXCLUSOES")"
+    EXCL_RULES=()
+    line_no=0
+    while IFS= read -r linha || [ -n "$linha" ]; do
+        line_no=$((line_no + 1))
+        case "$linha" in
+            ''|'#'*) continue ;;
+        esac
+        regra="${linha%%|*}"
+        motivo="${linha#*|}"
+        if [ "$regra" = "$linha" ] || [ -z "$motivo" ]; then
+            fail "$nome_lista:$line_no: formato 'caminho|motivo' (ou 'pasta/|motivo'); motivo obrigatorio"
+        fi
+        casou=0
+        while IFS= read -r t; do
+            case "$regra" in
+                */) case "$t" in "$regra"*) casou=1 ;; esac ;;
+                *) if [ "$t" = "$regra" ]; then casou=1; fi ;;
+            esac
+            if [ "$casou" -eq 1 ]; then break; fi
+        done <<<"$tracked_cpp"
+        if [ "$casou" -ne 1 ]; then
+            fail "$nome_lista:$line_no: '$regra' nao casa com nenhum .cpp rastreado - linha morta recusada (GODS_LAWS.md GL-40)"
+        fi
+        EXCL_RULES+=("$regra")
+    done < "$LINT_EXCLUSOES"
+}
+
+# Retorna 0 se o caminho $1 casa com alguma regra carregada por lint_exclusoes_carrega.
+lint_exclusoes_casa() {
+    excl_f="$1"
+    for excl_regra in "${EXCL_RULES[@]}"; do
+        case "$excl_regra" in
+            */) case "$excl_f" in "$excl_regra"*) return 0 ;; esac ;;
+            *) if [ "$excl_f" = "$excl_regra" ]; then return 0; fi ;;
+        esac
+    done
+    return 1
+}
+
 # Publica a lista de arquivos entregues ao lint do Windows no caminho de
 # PRECI_LISTA_FORA_DO_BANCO (CI: artefato lido pelo job windows-lint). Sem
 # argumentos grava arquivo VAZIO, para o artefato existir sempre e o
@@ -899,18 +950,35 @@ tidy_sobre_files_em() {
 
     echo "clang-tidy: encontrados=${#FILES[@]} no_banco=${#IN_BANK[@]} analisados=${#IN_BANK[@]} fora_do_banco=${#OUT_BANK[@]}"
 
+    # Entrega ao lint Windows (LINT-WIN-UNIVERSO): TODO arquivo fora do banco
+    # Linux, em qualquer modo, menos os de src/, que o Windows ja analisa pelo
+    # proprio universo (contar duas vezes seria ruido). O Windows reprova se
+    # algum arquivo entregue nao estiver no banco dele, com o nome do arquivo.
+    lint_exclusoes_carrega
+    entregues=()
+    excluidos=()
+    for f in "${OUT_BANK[@]}"; do
+        case "$f" in
+            src/*) continue ;;
+        esac
+        if lint_exclusoes_casa "$f"; then
+            excluidos+=("$f")
+        else
+            entregues+=("$f")
+        fi
+    done
+    echo "clang-tidy: ${#excluidos[@]} arquivo(s) excluido(s) do lint pela lista versionada ($LINT_EXCLUSOES), nao entregue(s) ao Windows"
+
     if [ "$gate_rc" -eq 3 ]; then
-        # Todos os arquivos estao fora do banco Linux: a analise e do lint
-        # do Windows. O Windows reprova se algum arquivo entregue nao
-        # estiver no banco dele, com o nome do arquivo (ci.yml, windows-lint).
-        publica_lista_fora_do_banco "${OUT_BANK[@]}"
-        lista_virgulas="$(printf '%s, ' "${OUT_BANK[@]}")"
-        echo "clang-tidy: ${#OUT_BANK[@]} arquivo(s) fora do banco Linux, entregues ao lint do Windows: ${lista_virgulas%, }"
+        # Todos os arquivos estao fora do banco Linux: passa declarando a entrega.
+        publica_lista_fora_do_banco "${entregues[@]}"
+        lista_virgulas="$(printf '%s, ' "${entregues[@]}")"
+        echo "clang-tidy: ${#entregues[@]} arquivo(s) fora do banco Linux, entregues ao lint do Windows: ${lista_virgulas%, }"
         return 0
     fi
 
-    # Pelo menos um arquivo no banco: nada muda, e a lista entregue fica vazia.
-    publica_lista_fora_do_banco
+    # Pelo menos um arquivo no banco: roda o que esta no banco e entrega os de fora.
+    publica_lista_fora_do_banco "${entregues[@]}"
     if [ "${#OUT_BANK[@]}" -gt 0 ]; then
         printf 'clang-tidy: fora do banco de compilacao deste container/ambiente (nunca analisado aqui): %s\n' \
             "${OUT_BANK[@]}"
@@ -2002,6 +2070,65 @@ run_selftest_negative_control() {
     echo "selftest: controle negativo OK (fixture suja reprovada nos 3 estagios)"
 }
 
+# Controle da lista versionada de exclusoes (tests/lint_exclusions.txt):
+# linha morta reprova; arquivo excluido nao e entregue; arquivo fora da lista
+# e entregue. Usa diretorio e lista temporarios, nunca o real.
+run_selftest_lint_exclusions_control() {
+    log "selftest: lista versionada de exclusoes do lint"
+    excl_dir="$(mktemp -d "${TMPDIR}/glintfx-preci-excl.XXXXXX")"
+    excl_lista="$excl_dir/lista-fora-do-banco.txt"
+    excl_fora="tests/preci_fixtures/fora_do_banco/example.cpp"
+    excl_unit="tests/preci_fixtures/tidy_banco/unit.cpp"
+    cp "$FIXTURES_DIR/tidy_banco/banco_sem_unit.json" "$excl_dir/compile_commands.json"
+
+    # 1. linha morta reprova
+    printf '%s\n' 'tests/nao_existe_no_repo.cpp|controle de linha morta' > "$excl_dir/morta.txt"
+    excl_rc=0
+    ( LINT_EXCLUSOES="$excl_dir/morta.txt"; lint_exclusoes_carrega ) >/dev/null 2>&1 || excl_rc=$?
+    if [ "$excl_rc" -eq 0 ]; then
+        rm -rf "$excl_dir"; fail "controle exclusoes FALHOU: linha morta foi aceita"
+    fi
+
+    # 2. arquivo excluido nao e entregue, e a contagem sai
+    printf '%s\n' "$excl_fora|controle: arquivo excluido" > "$excl_dir/excluido.txt"
+    excl_rc=0
+    excl_out="$(
+        LINT_EXCLUSOES="$excl_dir/excluido.txt"
+        PRECI_LISTA_FORA_DO_BANCO="$excl_lista"
+        FILES=("$excl_fora")
+        tidy_sobre_files_em "$excl_dir" 2>&1
+    )" || excl_rc=$?
+    if [ "$excl_rc" -ne 0 ]; then
+        rm -rf "$excl_dir"; fail "controle exclusoes FALHOU: excluido deveria passar (rc $excl_rc): $excl_out"
+    fi
+    case "$excl_out" in
+        *"1 arquivo(s) excluido(s) do lint"*) ;;
+        *) rm -rf "$excl_dir"; fail "controle exclusoes FALHOU: a contagem de excluidos nao saiu: $excl_out" ;;
+    esac
+    if [ -s "$excl_lista" ]; then
+        rm -rf "$excl_dir"; fail "controle exclusoes FALHOU: arquivo excluido foi entregue"
+    fi
+
+    # 3. arquivo fora da lista e entregue
+    printf '%s\n' "$excl_unit|controle: outro arquivo" > "$excl_dir/outro.txt"
+    excl_rc=0
+    excl_out="$(
+        LINT_EXCLUSOES="$excl_dir/outro.txt"
+        PRECI_LISTA_FORA_DO_BANCO="$excl_lista"
+        FILES=("$excl_fora")
+        tidy_sobre_files_em "$excl_dir" 2>&1
+    )" || excl_rc=$?
+    if [ "$excl_rc" -ne 0 ]; then
+        rm -rf "$excl_dir"; fail "controle exclusoes FALHOU: fora da lista deveria passar (rc $excl_rc): $excl_out"
+    fi
+    if ! grep -qxF "$excl_fora" "$excl_lista"; then
+        rm -rf "$excl_dir"; fail "controle exclusoes FALHOU: arquivo fora da lista nao foi entregue"
+    fi
+
+    rm -rf "$excl_dir"
+    echo "selftest: lista versionada de exclusoes OK (linha morta reprova; excluido nao e entregue; fora da lista e entregue)"
+}
+
 # Controle do estagio clang-tidy diante do banco de compilacao (conserto
 # do lint so-Windows): "todos fora do banco" passa, declara e publica a
 # lista SEM rodar clang-tidy; banco com zero entradas e nenhum arquivo
@@ -2068,7 +2195,7 @@ run_selftest_tidy_gate_control() {
     gate_rc=0
     gate_out="$(
         PRECI_LISTA_FORA_DO_BANCO="$gate_lista"
-        FILES=("$gate_unit" "$gate_fora")
+        FILES=("$gate_unit" "$gate_fora" "src/fora_src.cpp")
         run_tidy_batch() { echo "SENTINELA: clang-tidy rodou"; }
         tidy_sobre_files_em "$gate_dir" 2>&1
     )" || gate_rc=$?
@@ -2079,8 +2206,14 @@ run_selftest_tidy_gate_control() {
         *"SENTINELA"*) ;;
         *) rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto nao chamou o lote de clang-tidy" ;;
     esac
-    if [ -s "$gate_lista" ]; then
-        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto publicou lista nao vazia"
+    if ! grep -qxF "$gate_fora" "$gate_lista"; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto nao entregou o arquivo fora do banco"
+    fi
+    if grep -qxF "$gate_unit" "$gate_lista"; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto entregou arquivo que estava no banco"
+    fi
+    if grep -q '^src/' "$gate_lista"; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto entregou arquivo de src/ (o Windows ja o analisa)"
     fi
 
     rm -rf "$gate_dir"
@@ -3533,6 +3666,7 @@ run_selftest() {
     run_selftest_negative_control
     run_selftest_empty_scan_control
     run_selftest_tidy_gate_control
+    run_selftest_lint_exclusions_control
     run_selftest_rootdir_cd_failure_control
     run_selftest_ctest_count_controls
     run_selftest_untracked_guard_controls

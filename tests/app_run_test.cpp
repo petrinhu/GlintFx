@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <glintfx/core/err.hpp>
@@ -568,6 +569,61 @@ GLINTFX_TEST(app_run_refuses_a_call_from_inside_a_callback) {
     GLINTFX_CHECK(s.game.inner_refused);
     GLINTFX_CHECK(s.game.inner_rejected == "running");
     GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("open_display")) == 1);
+}
+
+namespace {
+
+// A run started from another thread while the first one is active: the program has one run, so the
+// second is refused by the same name as the nested call, and touches none of its own ports.
+struct cross_thread_probe {
+    fake_ports *inner_ports = nullptr;
+    gltfx_app_callbacks inner{};
+    bool spawned = false;
+    bool refused = false;
+    std::string rejected{};
+};
+
+void quit_on_frame(void *, gltfx_app &app, const gltfx_frame_tick &) noexcept { app.quit(0); }
+
+void cross_thread_on_frame(void *c, gltfx_app &app, const gltfx_frame_tick &) noexcept {
+    auto &p = *static_cast<cross_thread_probe *>(c);
+    if (p.spawned) {
+        app.quit(0);
+        return;
+    }
+    p.spawned = true;
+    std::thread other_run([&p] {
+        const gltfx_app_desc desc{};
+        const gltfx_rslt<int> out = app_run_engine(*p.inner_ports, desc, p.inner);
+        p.refused = out.has_error();
+        if (out.has_error()) {
+            p.rejected = std::string(out.err().rejected_value());
+        }
+    });
+    other_run.join();
+}
+
+} // namespace
+
+// Criterion 6, one run per program: a run from another thread while a run is active is refused as
+// the nested one is, and the refused run opens nothing.
+GLINTFX_TEST(app_run_refuses_a_call_from_another_thread_during_a_run) {
+    setup outer;
+    setup other;
+    cross_thread_probe probe;
+    probe.inner_ports = &other.ports;
+    probe.inner.on_frame = &quit_on_frame;
+    probe.inner.on_render = &noop_render;
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &probe;
+    callbacks.on_frame = &cross_thread_on_frame;
+    callbacks.on_render = &noop_render;
+    const gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran = app_run_engine(outer.ports, desc, callbacks);
+    GLINTFX_CHECK(ran.has_value());
+    GLINTFX_CHECK(probe.refused);
+    GLINTFX_CHECK(probe.rejected == "running");
+    GLINTFX_CHECK(std::count(other.log.begin(), other.log.end(), std::string("open_display")) == 0);
 }
 
 // Criterion 14: without ownership (destroy_context null), the engine never touches the game, in

@@ -4,15 +4,13 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// platform/window/display.hpp - W-D' (docs/plano-w6a-janela.md fatia
-// 6): gltfx_display, D-W5-1's own decision made concrete - "conexao
-// vira handle publico gltfx_display; janela abre a partir dele". This
-// is the ONE type any consumer of this library ever names to reach the
-// display server, on either platform this project ships a backend for
-// today (Wayland, Win32) - never a concrete adapter type, never a
+// platform/window/display.hpp - W-D' (W6a fatia 6): gltfx_display, D-W5-1's own decision made
+// concrete - "conexao vira handle publico gltfx_display; janela abre a partir dele". This is the
+// ONE type any consumer of this library ever names to reach the display server, on either platform
+// this project ships a backend for today (Wayland, Win32) - never a concrete adapter type, never a
 // per-platform #ifdef in consumer code.
 //
-// OPAQUE, PIMPL (CONTRACT.md's own "Fronteira publica opaca": "handle
+// OPAQUE, PIMPL (GL-19's "Fronteira publica opaca": "handle
 // e subsistema com estado ... expostos como handle opaco ou PIMPL,
 // nunca como classe publica com layout visivel" - GODS_LAWS.md GL-19).
 // display_impl's full layout lives ENTIRELY inside display_facade.cpp,
@@ -23,13 +21,12 @@
 // connection instead of a diagnostic payload. A consumer NEVER sees a
 // wayland_display_adapter, a win32_display_adapter, nor (later) a
 // composed backend type - swapping what display_impl wraps on either
-// platform, or composing a shell/seat into it later (docs/plano-w6a-
-// janela.md's own future wayland_display_backend), changes NOTHING
-// about this header, because nothing here names the concrete type.
+// platform, or composing a shell/seat into it later (the planned wayland_display_backend), changes
+// NOTHING about this header, because nothing here names the concrete type.
 //
 // RAII, NAMED-CONSTRUCTOR IDIOM (GODS_LAWS.md GL-22, the exact same
 // shape platform::display_connection<A>::connect() already documents
-// one layer down, src/platform/port/display_connection.hpp): open()
+// one layer down, in the internal display connection): open()
 // is a FALLIBLE static factory returning gltfx_rslt<gltfx_display>,
 // never a bare constructor that could fail. A caller either gets a
 // gltfx_display that is genuinely open, or gets a gltfx_err and no
@@ -37,11 +34,10 @@
 // misuse.
 //
 // pump_events() IS THE ONE THING BEYOND open/close/is_open THIS
-// HANDLE NEEDS IN v1 (docs/plano-w6a-janela.md fatia 6's own proof,
+// HANDLE NEEDS IN v1 (W6a fatia 6's own proof,
 // "abre gltfx_display publico, 50 pumps, fecha" - D-W5-1's own
 // decision: "a unica forma que deixa LOOP-RUN bombear uma vez por
-// quadro"). Backed by platform::display_backend_port (src/platform/
-// port/display_backend_port.hpp), the sibling concept this fatia adds
+// quadro"). Backed by platform::display_backend_port, the sibling concept this fatia adds
 // specifically so this one extra capability does not have to widen
 // platform::display_connection_port itself.
 //
@@ -100,8 +96,7 @@ struct display_impl;
 // display_impl itself stays exactly as opaque to a consumer as before
 // (still only forward-declared here, never defined in a public
 // header) - display_facade.cpp and window_facade.cpp (both under
-// src/platform/window/) share its real definition, in src/platform/
-// window/display_impl.hpp.
+// the internal facades) share its real definition, in an internal header.
 struct display_internal_access {
     [[nodiscard]] static display_impl *get(class gltfx_display &display) noexcept;
 };

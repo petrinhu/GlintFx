@@ -7,7 +7,7 @@
 #include <glintfx/export.hpp>
 
 // core/err_code.hpp - the numeric identity of every error glintfx can
-// report (CE-1 of CORE-ERROR, TODO.md, GODS_LAWS.md GL-22/GL-26).
+// report (CE-1 of CORE-ERROR, GODS_LAWS.md GL-22/GL-26).
 //
 // NAME, CORRECTED (CORE-ERROR, adversarial review, 25/08/2026): the
 // first cut of this file spelled the type `glintfx::error_code`. Built
@@ -26,12 +26,12 @@
 // `expected` all live there. Both checks are mandatory from here on
 // for any name on this public surface.
 //
-// APPEND-ONLY CONTRACT (decision of the leader, TODO.md CORE-ERROR row,
+// APPEND-ONLY CONTRACT (decision of the leader, the CORE-ERROR item,
 // 25/08/2026): once a value ships, its NAME and its NUMBER never change
 // and are never reused for a different meaning, even if the original
 // use is later judged a mistake. Adding a value is compatible (bumps
 // B). Renumbering or removing one breaks a consumer's already-compiled
-// switch/if-chain (bumps A, GODS_LAWS.md GL-26/CONTRACT.md 13.2). If a
+// switch/if-chain (bumps A, GODS_LAWS.md GL-26). If a
 // value is ever retired, its row stays in the table (err_code.cpp),
 // documented as retired; the number is never given to a new meaning.
 //
@@ -43,9 +43,9 @@
 //              reading it; graceful degradation, never undefined
 //              behavior)
 //   1..999     generic (this file, v1; see the enumerators below)
-//   1000..1999 reserved: resource/asset domain (TODO.md ASSET-LOAD)
-//   2000..2999 reserved: map domain (TODO.md MAP-* slices)
-//   3000..3999 reserved: style/RCSS domain (TODO.md RCSS-* slices)
+//   1000..1999 reserved: resource/asset domain (item ASSET-LOAD)
+//   2000..2999 reserved: map domain (items MAP-*)
+//   3000..3999 reserved: style/RCSS domain (items RCSS-*)
 //   4000+      reserved for a domain not yet named; the NEXT one to
 //              need codes appends the next free block here, never
 //              reuses a gap
@@ -64,7 +64,7 @@
 // VOID, TRUE, FALSE, interface, small, near, far, STRICT (the Windows
 // system headers, named in prose rather than as literal #include text
 // on purpose - see the same rationale spelled out in version.hpp -
-// because tests/tools/check_layers.sh greps this file for OS-header
+// because `layers_test` greps this file for OS-header
 // patterns and would trip a false positive on a comment that merely
 // names them), and major/minor/makedev, stdin/stdout/stderr,
 // unix/linux (glibc/POSIX headers, Linux legs); and now also (b) names
@@ -81,7 +81,7 @@
 
 namespace glintfx {
 
-// uint32_t is the width the CORE-ERROR plan specifies (TODO.md,
+// uint32_t is the width the CORE-ERROR plan specifies (item CORE-ERROR,
 // "Enumeracao de 32 bits sem sinal"), not an accident clang-tidy can
 // right-size down - it is also the width baked into gltfx_err's frozen
 // two-pointer footprint (CE-2), and the reserved domain ranges

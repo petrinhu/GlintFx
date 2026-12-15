@@ -4,7 +4,7 @@
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/vec2.hpp>
 
-// draw2d/vertex_2d.hpp - R2D-SHAPES (docs/auditoria-api-draw2d.md, section 9).
+// draw2d/vertex_2d.hpp - R2D-SHAPES.
 // The PUBLIC vertex of fill_triangles(). The internal vertex the renderer
 // uploads to the graphics card stays internal: it is not part of this header
 // and never will be (GODS_LAWS.md GL-19).

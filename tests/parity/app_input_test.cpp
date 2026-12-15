@@ -51,8 +51,11 @@ void on_event(void *context, glintfx::gltfx_app &,
     ++p.delivered_total;
 }
 
-void inject_once(probe &p) {
-    if (p.injected) {
+// The keys are sent only once the window has the focus: a key sent before that is lost, and the
+// driver can only name a window that is shown, which the focus implies. The keyboard case waits the
+// same way (tests/parity/input_keyboard_test.cpp, step_until on has_focus).
+void inject_once(probe &p, const glintfx::gltfx_input &input) {
+    if (p.injected || !input.has_focus()) {
         return;
     }
     p.driver->newest_window_is(k_title);
@@ -71,7 +74,7 @@ void close_step(probe &p, glintfx::gltfx_app &app) {
 
 void on_frame(void *context, glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
     auto &p = *static_cast<probe *>(context);
-    inject_once(p);
+    inject_once(p, app.window().input());
     close_step(p, app);
     if (p.delivered_total >= k_expected_events || p.steps.size() >= k_max_steps) {
         app.quit(0);

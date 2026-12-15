@@ -132,6 +132,10 @@ template <class G> constexpr void app_fill_by_name(gltfx_app_callbacks &callback
     }
 }
 
+// Always false, but dependent on G: a static_assert on it fires only when the template is
+// instantiated.
+template <class> inline constexpr bool dependent_false = false;
+
 } // namespace detail
 
 // The explicit form: a table of method pointers, the designators follow its declaration order.
@@ -142,6 +146,17 @@ template <class G> struct gltfx_app_methods {
     void (G::*on_event)(gltfx_app &, const gltfx_input_event &) noexcept = nullptr;
     void (G::*on_stop)(gltfx_app &) noexcept = nullptr;
 };
+
+// A final class cannot be bound by name. This overload exists to carry the message: the explicit
+// form (gltfx_app_methods) is the way in. Its body is instantiated only when a final class is
+// passed, so the diagnostic names the class and the way out.
+template <class G>
+    requires std::is_final_v<G>
+[[nodiscard]] constexpr gltfx_app_callbacks gltfx_bind_app_callbacks(G &) noexcept {
+    static_assert(detail::dependent_false<G>,
+                  "a final class cannot be bound by name; use gltfx_app_methods");
+    return {};
+}
 
 // By name: on_frame and on_render are required; the other three are bound when the struct has them.
 // A final class cannot be bound by name: use gltfx_app_methods, the explicit form.
@@ -164,6 +179,15 @@ template <auto Methods, class G>
     detail::app_fill_methods<G, Methods>(callbacks);
     callbacks.context = static_cast<void *>(&game);
     return callbacks;
+}
+
+// A final class cannot be adopted by name: the same message as bind, for the same reason.
+template <class G>
+    requires std::is_final_v<G>
+[[nodiscard]] gltfx_app_callbacks gltfx_adopt_app_callbacks(G *) noexcept {
+    static_assert(detail::dependent_false<G>,
+                  "a final class cannot be adopted by name; use gltfx_app_methods");
+    return {};
 }
 
 // Handed over: glintfx deletes the game once, whatever the run returns. adopt(nullptr) is not

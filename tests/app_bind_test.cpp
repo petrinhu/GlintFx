@@ -144,13 +144,14 @@ static_assert(!binds_by_name<overloaded_start>,
 static_assert(!binds_by_name<overloaded_event>,
               "7a: an overloaded optional on_event must be refused, not absent");
 static_assert(!binds_by_name<missing_render>, "7: a missing required method must not bind");
-static_assert(!binds_by_name<final_game>,
-              "7a: a final class cannot be bound by name; use gltfx_app_methods");
-static_assert(!adopts_by_name<final_game>,
-              "7a: a final class cannot be adopted by name; use gltfx_app_methods");
+// A final class is refused by name by a compiler diagnostic that carries the framework sentence:
+// tests/compile_fail/app_final_by_name.cpp, run as app_final_by_name_refused_test (not a concept
+// here, because the refusal is a static_assert in the body, which a requires-expression does not
+// instantiate).
 
-// 7b: a temporary and an std::move-d object are refused at compile time. The requires-expressions
-// are wrapped in concepts over G, so an invalid call is a false constraint, not a hard error.
+// 7b: a temporary and an std::move-d object are refused at compile time. The
+// requires-expressions are wrapped in concepts over G, so an invalid call is a false
+// constraint, not a hard error.
 template <class G>
 concept binds_temporary = requires { glintfx::gltfx_bind_app_callbacks(G{}); };
 
@@ -160,8 +161,9 @@ concept binds_moved = requires(G game) { glintfx::gltfx_bind_app_callbacks(std::
 static_assert(!binds_temporary<game_minimal>, "7b: a temporary must not bind");
 static_assert(!binds_moved<game_minimal>, "7b: std::move must not bind");
 
-// 7c: the explicit form. Designators follow the declaration order of gltfx_app_methods, and a
-// misspelled name, an unknown field or a missing required method is a refusal, never a silent null.
+// 7c: the explicit form. Designators follow the declaration order of
+// gltfx_app_methods, and a misspelled name, an unknown field or a missing required
+// method is a refusal, never a silent null.
 template <class G>
 concept explicit_full_binds = requires(G &game) {
     glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<G>{
@@ -215,9 +217,10 @@ static_assert(!explicit_missing_render<game_full>,
 
 } // namespace
 
-// Runtime half: bind leaves the context pointing at the game and destroy_context null (the game
-// stays the caller's), and every optional method left out is null in the struct.
-// A final class binds through the explicit form, and the bound pointers reach its methods.
+// Runtime half: bind leaves the context pointing at the game and destroy_context null
+// (the game stays the caller's), and every optional method left out is null in the
+// struct. A final class binds through the explicit form, and the bound pointers reach
+// its methods.
 GLINTFX_TEST(final_class_binds_through_the_explicit_form) {
     final_game game;
     const glintfx::gltfx_app_callbacks callbacks =
@@ -246,7 +249,8 @@ GLINTFX_TEST(bind_keeps_the_game_and_leaves_optionals_null) {
     GLINTFX_CHECK(callbacks.on_render != nullptr);
 }
 
-// The thunks reach the right method of the right object: the game records which slot ran.
+// The thunks reach the right method of the right object: the game records which slot
+// ran.
 GLINTFX_TEST(thunks_call_the_method_of_the_bound_object) {
     struct recorder {
         int frames = 0;
@@ -280,8 +284,8 @@ GLINTFX_TEST(adopt_hands_the_game_and_a_destroy_thunk) {
 
     GLINTFX_CHECK(callbacks.context == static_cast<void *>(game));
     GLINTFX_CHECK(callbacks.destroy_context != nullptr);
-    // The thunk must free the game. If the binding left it null, free it here so the red does not
-    // leak, and the check above already failed.
+    // The thunk must free the game. If the binding left it null, free it here so the
+    // red does not leak, and the check above already failed.
     if (callbacks.destroy_context != nullptr) {
         callbacks.destroy_context(callbacks.context);
     } else {
@@ -289,9 +293,9 @@ GLINTFX_TEST(adopt_hands_the_game_and_a_destroy_thunk) {
     }
 }
 
-// 7d, the runtime half: both forms give the same gltfx_app_callbacks, pointer by pointer, for the
-// same game. The compile-time half cannot be a static_assert: the bind functions run at run time
-// on a real object, so the comparison is made here.
+// 7d, the runtime half: both forms give the same gltfx_app_callbacks, pointer by
+// pointer, for the same game. The compile-time half cannot be a static_assert: the
+// bind functions run at run time on a real object, so the comparison is made here.
 GLINTFX_TEST(explicit_and_by_name_forms_give_the_same_pointers) {
     game_full game;
     const glintfx::gltfx_app_callbacks by_name = glintfx::gltfx_bind_app_callbacks(game);

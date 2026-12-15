@@ -7,6 +7,15 @@
 #           -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
 #           <the command under test, unchanged>
 #
+# Fragment form (for a command whose message is not a fixed line, such as a compiler's error text, which
+# carries a path, a line and a column that change with the source):
+#   COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero" "-DEXPECT_FRAGMENT=<literal piece of the output>"
+#           -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+#           <the command under test, unchanged>
+# EXPECT_FRAGMENT is literal (string(FIND), no regex) and is used INSTEAD of EXPECT_LINE, never with it.
+# EXPECT_EXIT=nonzero accepts any exit code but 0: a compiler has no fixed failure code, and 0 still refuses.
+# The exit code is never ignored in either form.
+#
 # Why: PASS_REGULAR_EXPRESSION makes ctest ignore the exit code (CMake manual). A selftest that
 # prints its OK line and then exits 1 used to pass green. Here the exit code AND one exact,
 # literal line are both required. No regex and no list: a ';' in the output cannot split it,
@@ -55,12 +64,21 @@ function(expect_exit_and_line_count text line out)
   set(${out} ${count} PARENT_SCOPE)
 endfunction()
 
-# The real verdict: run the command under test, require rc == EXPECT_EXIT and exactly one EXPECT_LINE.
+# The real verdict: run the command under test. EXPECT_EXIT is an exact code, or "nonzero" (any code but
+# 0, for a command whose failure code is not fixed, such as a compiler). The output must hold EXACTLY ONE
+# EXPECT_LINE (a whole line), or, with EXPECT_FRAGMENT, a literal piece of it. Both at once are refused.
 function(expect_exit_and_line_run)
-  if(NOT DEFINED EXPECT_EXIT OR NOT "${EXPECT_EXIT}" MATCHES "^[0-9]+$")
+  if(NOT DEFINED EXPECT_EXIT OR NOT ("${EXPECT_EXIT}" MATCHES "^[0-9]+$" OR "${EXPECT_EXIT}" STREQUAL "nonzero"))
     message(FATAL_ERROR "expect_exit_and_line: FALHOU - EXPECT_EXIT ausente ou nao inteiro: '${EXPECT_EXIT}'")
   endif()
-  if(NOT DEFINED EXPECT_LINE OR "${EXPECT_LINE}" STREQUAL "")
+  if(DEFINED EXPECT_LINE AND DEFINED EXPECT_FRAGMENT)
+    message(FATAL_ERROR "expect_exit_and_line: FALHOU - EXPECT_LINE e EXPECT_FRAGMENT juntos: use um so")
+  endif()
+  if(DEFINED EXPECT_FRAGMENT)
+    if("${EXPECT_FRAGMENT}" STREQUAL "")
+      message(FATAL_ERROR "expect_exit_and_line: FALHOU - EXPECT_FRAGMENT vazio")
+    endif()
+  elseif(NOT DEFINED EXPECT_LINE OR "${EXPECT_LINE}" STREQUAL "")
     message(FATAL_ERROR "expect_exit_and_line: FALHOU - EXPECT_LINE ausente ou vazia")
   endif()
   expect_exit_and_line_command(command)
@@ -79,8 +97,20 @@ function(expect_exit_and_line_run)
   if(NOT "${rc}" MATCHES "^[0-9]+$")
     message(FATAL_ERROR "expect_exit_and_line: FALHOU - processo nao terminou normalmente: ${rc}")
   endif()
-  if(NOT "${rc}" EQUAL "${EXPECT_EXIT}")
+  if("${EXPECT_EXIT}" STREQUAL "nonzero")
+    if("${rc}" EQUAL 0)
+      message(FATAL_ERROR "expect_exit_and_line: FALHOU - rc=0, esperado diferente de zero")
+    endif()
+  elseif(NOT "${rc}" EQUAL "${EXPECT_EXIT}")
     message(FATAL_ERROR "expect_exit_and_line: FALHOU - rc=${rc}, esperado=${EXPECT_EXIT}")
+  endif()
+  if(DEFINED EXPECT_FRAGMENT)
+    string(FIND "${output}" "${EXPECT_FRAGMENT}" found)
+    if(found EQUAL -1)
+      message(FATAL_ERROR "expect_exit_and_line: FALHOU - o trecho esperado nao aparece na saida")
+    endif()
+    message("expect_exit_and_line: rc=${rc} esperado=${EXPECT_EXIT} trecho presente")
+    return()
   endif()
   expect_exit_and_line_count("${output}" "${EXPECT_LINE}" count)
   message("expect_exit_and_line: rc=${rc} esperado=${EXPECT_EXIT} linha=${count} esperado=1")

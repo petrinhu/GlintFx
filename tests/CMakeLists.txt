@@ -10452,6 +10452,15 @@ target_sources(app_run_main_test PRIVATE
 )
 target_compile_definitions(app_run_main_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
+# APP-MAIN 2, criterion 9b and step 3 (os-app-main-2.md, sections 3 and 6): the registry names the steps
+# "callbacks" and "run". Compiles app_impl.cpp directly, as app_open_log_test does.
+glintfx_add_test(app_failed_step_test)
+target_include_directories(app_failed_step_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_failed_step_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_failed_step_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 # APP-MAIN 2, criterion 11b (os-app-main-2.md, section 3). Built WITHOUT the test harness, because
 # the harness defines main and this program gets main from main.hpp's entry block.
 add_executable(app_main_no_system_header_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_no_system_header_test.cpp")

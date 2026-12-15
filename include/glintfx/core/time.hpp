@@ -28,7 +28,7 @@
 //   choose between the two.
 //
 // THE UNIT is nanoseconds - the same "unidade minuscula" the prior-art
-// research this slice's own service order already cites settled on
+// research behind this choice settled on
 // (SDL3's SDL_GetTicksNS(), a 64-bit nanosecond count; GODS_LAWS.md
 // GL-29: the TECHNIQUE was read to learn from, nothing here is copied -
 // no shared name, no shared signature, no shared code). A signed
@@ -107,7 +107,7 @@
 // already documents for k_all_codes). A fifth added later means
 // updating both again.
 //
-// THE RULE THAT STAYS, bigger than this slice (CTO decision in autonomous
+// THE RULE THAT STAYS, bigger than this header (CTO decision in autonomous
 // mode, adversarial review, 28/08/2026 - canonical record: decision D8 - this
 // paragraph is the precedent for every FUTURE pure math/conversion function this
 // project writes, not just the two below):

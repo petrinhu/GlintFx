@@ -56,7 +56,7 @@
 // themselves) and the single exported lookup function.
 //
 // COLLISION CHECKLIST (GODS_LAWS.md GL-19/CORE-ERROR, mandatory before
-// closing this slice - the same class of bug already bit
+// this header ships - the same class of bug already bit
 // glintfx/core/version.hpp's major/minor fields, see that header, and
 // this file's own type name above): every identifier below was checked
 // against (a) the function-like macros known to collide on this

@@ -144,12 +144,12 @@ using gltfx_on_frame_fn = bool (*)(void *context, const gltfx_frame_tick &tick) 
 using gltfx_on_render_fn = void (*)(void *context, const gltfx_frame_tick &tick) noexcept;
 // Runs once per event of the step - see gltfx_loop_callbacks::on_event below.
 using gltfx_on_event_fn = void (*)(void *context, const gltfx_input_event &event) noexcept;
-// LAYER 2 (optional ownership, LOOP-CONTEXT-OWNERSHIP - not yet honored by
-// this slice, see gltfx_loop_callbacks::destroy_context below).
+// LAYER 2 (optional ownership, LOOP-CONTEXT-OWNERSHIP - honored by the
+// loop, see gltfx_loop_callbacks::destroy_context below).
 using gltfx_loop_context_destroy_fn = void (*)(void *context) noexcept;
 
 // ============================================================
-// WHAT THIS LAYER SOLVES (layer 1 - the boundary, this slice's own
+// WHAT THIS LAYER SOLVES (layer 1 - the boundary, this layer's own
 // scope; the struct and the four `using` above it together):
 // ============================================================
 //   - The compiler refuses a callback that does not declare
@@ -349,7 +349,7 @@ struct loop_internal_access {
 //       animation and for logic with no physics; physics and game
 //       rules go through core/fixed_step.hpp's own gltfx_fixed_step,
 //       or the result depends on the machine it happened to run on
-//       (this header's own "WHAT THIS FATIA DOES NOT PROMISE" list
+//       (this header's own "WHAT THIS HEADER DOES NOT PROMISE" list
 //       below is explicit that there is no automatic fixed step here).
 //
 //   P7. A frame-rate cap (the context's own frame_rate_cap option,
@@ -409,7 +409,7 @@ struct loop_internal_access {
 //        refused.
 //
 // ============================================================
-// WHAT THIS FATIA DOES NOT PROMISE, stated so nobody has to infer it
+// WHAT THIS HEADER DOES NOT PROMISE, stated so nobody has to infer it
 // from an absence:
 // ============================================================
 //

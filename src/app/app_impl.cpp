@@ -20,7 +20,12 @@ gltfx_rslt<void> gltfx_app::pump_events() noexcept {
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("pump_events"));
     }
-    return impl.pump(impl.pump_context);
+    gltfx_rslt<void> read = impl.pump(impl.pump_context);
+    if (read.has_error()) {
+        // A failed read ends the run as fail() does; the first decision stands.
+        impl.request_fail(read.err());
+    }
+    return read;
 }
 
 gltfx_window &gltfx_app::window() noexcept { return *m_impl->pieces->window; }

@@ -129,7 +129,36 @@ macro(expect_exit_and_line_case_without_command case_name expect_exit expect_lin
   expect_exit_and_line_verdict("${case_name}" "${want}")
 endmacro()
 
-# The ten controls. Each one fixes the verdict BEFORE the run: APROVA or REPROVA.
+# A case with EXPECT_FRAGMENT (and no EXPECT_LINE): the literal fragment must be in the output and the exit
+# code must be nonzero when EXPECT_EXIT is "nonzero".
+macro(expect_exit_and_line_case_fragment case_name expect_exit fragment emit times emit_exit want)
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=${expect_exit}" "-DEXPECT_FRAGMENT=${fragment}"
+            -P "${EXPECT_EXIT_AND_LINE_SELF}" --
+            "${CMAKE_COMMAND}" "-DEMIT=${emit}" "-DEMIT_TIMES=${times}" "-DEMIT_EXIT=${emit_exit}"
+            -P "${EXPECT_EXIT_AND_LINE_DOUBLE}"
+    RESULT_VARIABLE case_rc
+    OUTPUT_VARIABLE case_output
+    ERROR_VARIABLE case_output
+    TIMEOUT 120)
+  expect_exit_and_line_verdict("${case_name}" "${want}")
+endmacro()
+
+# A case with BOTH EXPECT_LINE and EXPECT_FRAGMENT: refused, whatever the output.
+macro(expect_exit_and_line_case_both case_name fragment line emit want)
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0" "-DEXPECT_LINE=${line}" "-DEXPECT_FRAGMENT=${fragment}"
+            -P "${EXPECT_EXIT_AND_LINE_SELF}" --
+            "${CMAKE_COMMAND}" "-DEMIT=${emit}" "-DEMIT_TIMES=1" "-DEMIT_EXIT=0"
+            -P "${EXPECT_EXIT_AND_LINE_DOUBLE}"
+    RESULT_VARIABLE case_rc
+    OUTPUT_VARIABLE case_output
+    ERROR_VARIABLE case_output
+    TIMEOUT 120)
+  expect_exit_and_line_verdict("${case_name}" "${want}")
+endmacro()
+
+# The controls. Each one fixes the verdict BEFORE the run: APROVA or REPROVA.
 function(expect_exit_and_line_run_selftest)
   set(selftest_total 0)
   set(selftest_failures 0)
@@ -144,7 +173,11 @@ function(expect_exit_and_line_run_selftest)
   expect_exit_and_line_case_with_command("8 linha com sufixo reprova" 0 "${line}" "${line} extra" 1 0 REPROVA)
   expect_exit_and_line_case_with_command("9 EXPECT_EXIT nao inteiro reprova" 1.0 "${line}" "${line}" 1 1 REPROVA)
   expect_exit_and_line_case_with_command("10 EXPECT_LINE vazia reprova" 0 "" "x" 1 0 REPROVA)
-  if(NOT "${selftest_total}" EQUAL 10 OR selftest_failures GREATER 0)
+  expect_exit_and_line_case_fragment("11 trecho presente e rc nao zero aprova" nonzero "${line}" "${line}" 1 1 APROVA)
+  expect_exit_and_line_case_fragment("12 trecho ausente e rc nao zero reprova" nonzero "outro trecho" "${line}" 1 1 REPROVA)
+  expect_exit_and_line_case_fragment("13 trecho presente e rc zero reprova" nonzero "${line}" "${line}" 1 0 REPROVA)
+  expect_exit_and_line_case_both("14 linha e trecho juntos reprovam" "${line}" "${line}" "${line}" REPROVA)
+  if(NOT "${selftest_total}" EQUAL 14 OR selftest_failures GREATER 0)
     message(FATAL_ERROR "expect_exit_and_line --selftest: FALHOU ${selftest_failures} de ${selftest_total} casos")
   endif()
   message("expect_exit_and_line --selftest: os ${selftest_total} controles OK")

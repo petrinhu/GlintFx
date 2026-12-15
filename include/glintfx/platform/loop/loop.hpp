@@ -9,27 +9,23 @@
 #include <glintfx/export.hpp>
 #include <glintfx/platform/gl/context.hpp>
 
-// platform/loop/loop.hpp - LOOP-RUN (GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-35): the main loop
+// platform/loop/loop.hpp - the loop (GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-35): the main loop
 // every consumer of this library organizes its own frame around. gltfx_loop is the FOURTH handle
 // this library freezes (after gltfx_display, gltfx_window and gltfx_gl_context) - the one that
 // turns "pump the system, measure the frame, decide whether to draw, present" into one call a
 // consumer's own `while` can wrap, or into three calls (step/on_frame/
 // present) a consumer with its own loop shape calls by hand.
 //
-// THIS SLICE (6a) FREEZES THE
-// SURFACE BELOW, BUT DOES NOT IMPLEMENT IT: gltfx_loop::open()/step()/
-// present()/run() are declared here so the promises P1..P10 below have
-// a real signature to attach to, and so the pure atoms this slice DOES
-// ship (core/fixed_step.hpp, platform/loop/frame_tick_state.hpp,
-// platform/loop/frame_cap_schedule.hpp, platform/loop/loop_callbacks_
-// validation.hpp) have a public vocabulary to build gltfx_frame_tick
-// values against. The actual PIMPL (loop_impl, defined in a later
-// slice's own loop_impl.hpp) and the facade that defines every method
-// below land in slice 6b, once slice 7's own wait_events()/present_
-// would_skip() ports exist for the facade to call - the same "header
-// freezes the vocabulary before the concrete handle needs it" sequence
-// this library already used once, for gltfx_window (include/glintfx/
-// platform/window/window.hpp's own top comment).
+// TWO WAYS TO DRIVE THIS LOOP. run() is the main path: it repeats every frame for the consumer,
+// calling on_event, on_frame and on_render and presenting, in the order P3 below gives, until the
+// window is asked to close, on_frame returns false, or an error ends it (P9). step() and present()
+// are the advanced path, for a program that already has a main loop of its own, such as a larger
+// engine that embeds glintfx, and so cannot hand that loop over to run(). step() does the work of
+// one frame up to the drawing: it pumps the system's events, waits only when the window is hidden
+// or a frame-rate cap says so, reads the clock, renews gltfx_window::input() and returns the
+// frame's gltfx_frame_tick, without calling any callback (P3 gives the exact order). The program
+// then reads should_render and, only when it is true, draws and calls present(), which presents
+// the frame and feeds the next step()'s last_present and should_render (P4).
 //
 // ============================================================
 // THE EFFECT, IN ONE SENTENCE (for whoever reads this header without
@@ -52,7 +48,7 @@ class gltfx_window;
 // The ceiling gltfx_frame_tick::elapsed below is clamped to - public,
 // named, so a consumer reads the ACTUAL number this library enforces
 // instead of a literal copied into their own code (decision D-W6b-48: 250 ms is the value
-// LOOP-RUN's prior-art survey names as the industry reference for "how long can a single frame's
+// the loop's prior-art survey names as the industry reference for "how long can a single frame's
 // elapsed time be, before treating it as a genuine stall instead of a real frame"). A
 // gltfx_time_point read after a machine suspend/resume, or after a debugger pause, produces an
 // elapsed span far larger than this - clamping it here is what keeps
@@ -148,12 +144,12 @@ using gltfx_on_frame_fn = bool (*)(void *context, const gltfx_frame_tick &tick) 
 using gltfx_on_render_fn = void (*)(void *context, const gltfx_frame_tick &tick) noexcept;
 // Runs once per event of the step - see gltfx_loop_callbacks::on_event below.
 using gltfx_on_event_fn = void (*)(void *context, const gltfx_input_event &event) noexcept;
-// LAYER 2 (optional ownership, LOOP-CONTEXT-OWNERSHIP - not yet honored by
-// this slice, see gltfx_loop_callbacks::destroy_context below).
+// LAYER 2 (optional ownership, LOOP-CONTEXT-OWNERSHIP - honored by the
+// loop, see gltfx_loop_callbacks::destroy_context below).
 using gltfx_loop_context_destroy_fn = void (*)(void *context) noexcept;
 
 // ============================================================
-// WHAT THIS LAYER SOLVES (layer 1 - the boundary, this slice's own
+// WHAT THIS LAYER SOLVES (layer 1 - the boundary, this layer's own
 // scope; the struct and the four `using` above it together):
 // ============================================================
 //   - The compiler refuses a callback that does not declare
@@ -198,7 +194,7 @@ struct gltfx_loop_callbacks {
     // function, a stateless lambda that converts directly (both
     // available today), or an object-and-method pair through
     // gltfx_bind_loop_callbacks() (platform/loop/loop_bind.hpp,
-    // LOOP-CALLBACK-BIND - not yet part of this slice).
+    // LOOP-CALLBACK-BIND).
     gltfx_on_frame_fn on_frame = nullptr;
 
     // Runs once per tick, ONLY when gltfx_frame_tick::should_render is
@@ -282,7 +278,7 @@ static_assert(std::is_trivially_copyable_v<gltfx_loop_callbacks>);
 static_assert(sizeof(gltfx_loop_callbacks) == 5 * sizeof(void *));
 
 // loop_impl - the opaque implementation gltfx_loop below PIMPLs over,
-// defined ONLY in a later slice's own internal header
+// defined ONLY in loop_impl.hpp, an internal header
 // (the exact same "full layout is a private implementation detail"
 // shape include/glintfx/platform/window/window.hpp's own window_impl
 // forward declaration already documents, one directory over). No
@@ -293,15 +289,15 @@ struct loop_impl;
 // loop_internal_access - the SAME passkey idiom every other handle in
 // this library already uses (display_internal_access, display.hpp;
 // window_internal_access, window.hpp) - a friend struct outside
-// gltfx_loop itself, get() declared here but DEFINED only in a later
-// slice's own loop_facade.cpp, so a consumer's own translation unit
+// gltfx_loop itself, get() declared here but DEFINED only in
+// loop_facade.cpp, so a consumer's own translation unit
 // can never synthesize the access itself, only ask the linker for a
 // symbol this library never exports.
 struct loop_internal_access {
     [[nodiscard]] static loop_impl *get(class gltfx_loop &loop) noexcept;
 };
 
-// gltfx_loop - LOOP-RUN's own handle (decision D-W6b-41). Named-constructor idiom, the same shape
+// gltfx_loop - the loop's own handle (decision D-W6b-41). Named-constructor idiom, the same shape
 // gltfx_display:: open()/gltfx_window::open()/gltfx_gl_context::open() already use: open() is a
 // FALLIBLE static factory returning gltfx_rslt<gltfx_loop>, never a bare constructor that could
 // fail.
@@ -313,7 +309,7 @@ struct loop_internal_access {
 //
 //   P1. step() and present() never block indefinitely, with the
 //       exceptions this library declares AND COUNTS (never audits from
-//       memory - the wait-point manifest, a later slice's own manifest,
+//       memory - the wait-point manifest, wait_points.txt,
 //       is what makes that claim provable instead of asserted): with
 //       vsync on, on Windows, present() waits at most one display
 //       refresh period; on a driver that refuses to honor vsync being
@@ -353,7 +349,7 @@ struct loop_internal_access {
 //       animation and for logic with no physics; physics and game
 //       rules go through core/fixed_step.hpp's own gltfx_fixed_step,
 //       or the result depends on the machine it happened to run on
-//       (this header's own "WHAT THIS FATIA DOES NOT PROMISE" list
+//       (this header's own "WHAT THIS HEADER DOES NOT PROMISE" list
 //       below is explicit that there is no automatic fixed step here).
 //
 //   P7. A frame-rate cap (the context's own frame_rate_cap option,
@@ -413,7 +409,7 @@ struct loop_internal_access {
 //        refused.
 //
 // ============================================================
-// WHAT THIS FATIA DOES NOT PROMISE, stated so nobody has to infer it
+// WHAT THIS HEADER DOES NOT PROMISE, stated so nobody has to infer it
 // from an absence:
 // ============================================================
 //

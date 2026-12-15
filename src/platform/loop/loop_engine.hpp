@@ -301,8 +301,10 @@ void deliver_events(I &input, const gltfx_loop_callbacks &callbacks) noexcept {
     }
 }
 
-// Sugar over loop_step()/on_frame/on_render/loop_present() - see this
-// file's own top comment for the exact order and P9's own refusal
+// The main path of the loop: run() drives loop_step(), on_event, on_frame, on_render and
+// loop_present() itself, in the order this file's top comment gives. step() and present() are
+// the advanced path, for a program that drives its own loop. See this file's own top comment
+// for the exact order and P9's own refusal
 // rules (validate_loop_callbacks(), loop_callbacks_validation.hpp).
 // `callbacks` is received BY VALUE (five trivial pointers, cheap to
 // copy - the same frozen layout LOOP-CALLBACK-THROW's own S1a

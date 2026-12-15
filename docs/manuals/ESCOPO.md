@@ -1256,7 +1256,7 @@ que fica e uniforme: a biblioteca pergunta ao sistema, nao constroi detector
 proprio para o que o sistema ja sabe responder.
 
 **Consequencia direta:** a decisao numero 5 do plano das fatias 5
-(`docs/plano-w6b-fatias-5.md`) esta REABERTA. `unknown` em desktop de uma placa
+(`docs/plans/plano-w6b-fatias-5.md`) esta REABERTA. `unknown` em desktop de uma placa
 so se sustenta se ficar provado que o sistema operacional daquele alvo nao
 informa a classificacao - e essa prova precisa ser medida no mecanismo real, nao
 presumida.
@@ -1360,23 +1360,23 @@ As duas primeiras entram como pedidas. A terceira **mudou depois da objeção**,
 
 ## Ordem de produto de 15/09/2026: :where(), especificidade zero, e mais duas decisões da folha de estilo `[15/09/26 - 17:40:46]`
 
-Quatro decisões do líder sobre a trilha `gfss`, tomadas na sessão que planejou a onda W6 (`docs/plano-w6-folha-de-estilo.md`, decisões D-W6-12, D-W6-7, D-W6-6 e D-W6-14). **Todas registradas aqui pelo orquestrador; não são verbatim do líder.**
+Quatro decisões do líder sobre a trilha `gfss`, tomadas na sessão que planejou a onda W6 (`docs/plans/plano-w6-folha-de-estilo.md`, decisões D-W6-12, D-W6-7, D-W6-6 e D-W6-14). **Todas registradas aqui pelo orquestrador; não são verbatim do líder.**
 
 ### Decisão 1 - o nome do seletor de especificidade-zero
 
-**`:where()`**, contra a recomendação do CTO (que propunha `:without-specificity()`) e a do orquestrador. Executado sem discussão. **Origem:** relato do orquestrador (docs/plano-w6-folha-de-estilo.md, D-W6-12), 15/09/2026, sem verbatim do líder capturado nesta sessão.
+**`:where()`**, contra a recomendação do CTO (que propunha `:without-specificity()`) e a do orquestrador. Executado sem discussão. **Origem:** relato do orquestrador (docs/plans/plano-w6-folha-de-estilo.md, D-W6-12), 15/09/2026, sem verbatim do líder capturado nesta sessão.
 
 ### Decisão 2 - a lista dentro de `:where()` é ESTRITA
 
-Um seletor inválido dentro de `:where()` recusa a **regra inteira**, com diagnóstico, a mesma disciplina que o `:not()` do formato já usa. **Isto é divergência deliberada do CSS real**, datada 15/09/2026: no padrão, `:where()` é tolerante e descarta em silêncio o seletor inválido; aqui não. O diagnóstico sai em inglês, nomeando o vocabulário do analisador (`known_where_selector`), nunca a gramática do CSS ou uma frase explicativa; a comparação com o padrão é prosa de documentação, não texto de diagnóstico. **Origem:** relato do orquestrador (docs/plano-w6-folha-de-estilo.md, D-W6-7), 15/09/2026, sem verbatim do líder capturado nesta sessão.
+Um seletor inválido dentro de `:where()` recusa a **regra inteira**, com diagnóstico, a mesma disciplina que o `:not()` do formato já usa. **Isto é divergência deliberada do CSS real**, datada 15/09/2026: no padrão, `:where()` é tolerante e descarta em silêncio o seletor inválido; aqui não. O diagnóstico sai em inglês, nomeando o vocabulário do analisador (`known_where_selector`), nunca a gramática do CSS ou uma frase explicativa; a comparação com o padrão é prosa de documentação, não texto de diagnóstico. **Origem:** relato do orquestrador (docs/plans/plano-w6-folha-de-estilo.md, D-W6-7), 15/09/2026, sem verbatim do líder capturado nesta sessão.
 
 ### Decisão 3 - `:scope` seguido de `+` ou `~` é aceito, com aviso
 
-`:scope` seguido de um combinador de irmão (`+` ou `~`) é um seletor válido que nunca casa. Fica **aceito**, não é erro: a regra entra na folha, inerte, e um aviso numa lista **separada** (nunca no tipo de diagnóstico, que não carrega gravidade) registra o motivo, com linha e coluna. Não é silêncio nem recusa. **Origem:** relato do orquestrador (docs/plano-w6-folha-de-estilo.md, D-W6-6), 15/09/2026, sem verbatim do líder capturado nesta sessão.
+`:scope` seguido de um combinador de irmão (`+` ou `~`) é um seletor válido que nunca casa. Fica **aceito**, não é erro: a regra entra na folha, inerte, e um aviso numa lista **separada** (nunca no tipo de diagnóstico, que não carrega gravidade) registra o motivo, com linha e coluna. Não é silêncio nem recusa. **Origem:** relato do orquestrador (docs/plans/plano-w6-folha-de-estilo.md, D-W6-6), 15/09/2026, sem verbatim do líder capturado nesta sessão.
 
 ### Decisão 4 - aviso de reset acidental por atalho
 
-Quando um atalho (shorthand) anula, no mesmo bloco, um valor de longhand que o autor já havia escrito antes, o comportamento **não muda** (o atalho continua apagando o que foi omitido); mas o autor da folha passa a receber um **aviso** por longhand anulado, com linha e coluna do atalho. **Origem:** relato do orquestrador (docs/plano-w6-folha-de-estilo.md, D-W6-14), 15/09/2026, sem verbatim do líder capturado nesta sessão.
+Quando um atalho (shorthand) anula, no mesmo bloco, um valor de longhand que o autor já havia escrito antes, o comportamento **não muda** (o atalho continua apagando o que foi omitido); mas o autor da folha passa a receber um **aviso** por longhand anulado, com linha e coluna do atalho. **Origem:** relato do orquestrador (docs/plans/plano-w6-folha-de-estilo.md, D-W6-14), 15/09/2026, sem verbatim do líder capturado nesta sessão.
 
 ### Decisão 5 - teto de complexidade de seletor, com o número na mão do consumidor
 

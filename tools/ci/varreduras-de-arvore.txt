@@ -73,7 +73,7 @@ tests/tools/check_output_name.sh build*/*
 tests/tools/check_pkg_dep_coverage.py cmake/*.cmake
 tests/tools/check_pkgconfig.sh *
 tests/tools/check_pkgconfig_validate.py *
-tests/tools/check_plan_scope_diff.py docs/plano-*.md
+tests/tools/check_plan_scope_diff.py docs/plans/plano-*.md
 tests/tools/check_port_privacy.sh include/*
 tests/tools/check_port_privacy.sh src/*
 tests/tools/check_port_privacy.sh tests/*

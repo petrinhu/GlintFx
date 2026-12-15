@@ -1,10 +1,10 @@
 # Bus entre projetos: participantes, estado inicial e histórico
 
-**Para que serve.** Complementa a seção "Bus entre projetos" do [`CLAUDE.md`](../CLAUDE.md), que diz onde o canal `gusworld_ia_autocomm` fica e como ler e enviar. Aqui ficam os participantes, o estado da caixa deste projeto em 21/08/2026 e uma divergência antiga do protocolo.
+**Para que serve.** Complementa a seção "Bus entre projetos" do [`CLAUDE.md`](../../CLAUDE.md), que diz onde o canal `gusworld_ia_autocomm` fica e como ler e enviar. Aqui ficam os participantes, o estado da caixa deste projeto em 21/08/2026 e uma divergência antiga do protocolo.
 
 **Quem lê.** Agentes deste projeto, antes de ler ou enviar mensagem pelo bus.
 
-**Quem vence.** O protocolo canônico é o `PROTOCOL.md` do clone (`<vault>/gusworld_ia_autocomm/PROTOCOL.md`), e a [GL-16 do `GODS_LAWS.md`](../GODS_LAWS.md#gl-16) é o resumo operacional. Em divergência, eles valem, e este arquivo não.
+**Quem vence.** O protocolo canônico é o `PROTOCOL.md` do clone (`<vault>/gusworld_ia_autocomm/PROTOCOL.md`), e a [GL-16 do `GODS_LAWS.md`](../../GODS_LAWS.md#gl-16) é o resumo operacional. Em divergência, eles valem, e este arquivo não.
 
 ## Quem fala pelo bus
 

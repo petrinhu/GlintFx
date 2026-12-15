@@ -110,24 +110,32 @@ using loop_ports_t = platform::loop_ports<platform::selected_display_adapter,
     };
 }
 
+// P10: refuses BY NAME whichever of the three is not open - the same precondition shape
+// window_facade.cpp's own open() already uses for its own single `display` parameter, one layer up.
+gltfx_rslt<void> refuse_if_closed(const gltfx_display &display, const gltfx_window &window,
+                                  const gltfx_gl_context &context) noexcept {
+    if (!display.is_open()) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("display"));
+    }
+    if (!window.is_open()) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("window"));
+    }
+    if (!context.is_open()) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("context"));
+    }
+    return gltfx_rslt<void>::ok();
+}
+
 } // namespace
 
 gltfx_rslt<gltfx_loop> gltfx_loop::open(gltfx_display &display, gltfx_window &window,
                                         gltfx_gl_context &context) noexcept {
-    // P10: refuses BY NAME whichever of the three is not open - the
-    // same precondition shape window_facade.cpp's own open() already
-    // uses for its own single `display` parameter, one layer up.
-    if (!display.is_open()) {
-        return gltfx_rslt<gltfx_loop>::err(
-            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("display"));
-    }
-    if (!window.is_open()) {
-        return gltfx_rslt<gltfx_loop>::err(
-            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("window"));
-    }
-    if (!context.is_open()) {
-        return gltfx_rslt<gltfx_loop>::err(
-            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("context"));
+    if (const gltfx_rslt<void> refused = refuse_if_closed(display, window, context);
+        refused.has_error()) {
+        return gltfx_rslt<gltfx_loop>::err(refused.err());
     }
 
     gltfx_rslt<loop_impl *> allocated = allocate_loop_impl();

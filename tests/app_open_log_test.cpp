@@ -189,6 +189,27 @@ gltfx_app_callbacks callbacks_for(const game &g) noexcept {
 
 } // namespace
 
+// Criterion 4a, each of the five openings: the step that failed is named by its own word, once. The
+// words are written here, not read from the engine, so a renamed step is a failure of this case.
+GLINTFX_TEST(app_open_failure_names_each_step_once) {
+    const std::string steps[] = {"display", "window", "context", "renderer", "loop"};
+    for (int k = 0; k < 5; ++k) {
+        std::vector<captured> events;
+        const sink_scope sink(events);
+        ports p;
+        p.fail_open_at = k;
+        const game g{};
+        const gltfx_app_desc desc{};
+        (void)app_run_engine(p, desc, callbacks_for(g));
+        GLINTFX_CHECK(count_named(events, "app_open_failed") == 1);
+        const captured *event = first_named(events, "app_open_failed");
+        GLINTFX_CHECK(event != nullptr);
+        if (event != nullptr) {
+            GLINTFX_CHECK(field_of(*event, "step") == steps[static_cast<std::size_t>(k)]);
+        }
+    }
+}
+
 // Criterion 4a: a failing opening names the step that failed, once, in the registry.
 GLINTFX_TEST(app_open_failure_names_the_failed_step) {
     std::vector<captured> events;

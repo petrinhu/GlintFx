@@ -2,6 +2,7 @@
 #pragma once
 
 #include <concepts>
+#include <type_traits>
 
 #include <glintfx/app/app.hpp>
 
@@ -43,12 +44,50 @@ template <class G> void app_delete_thunk(void *context) noexcept {
     delete static_cast<G *>(context);
 }
 
+// Name-presence probe (criterion 7a, decided by the CTO). A name that exists in G must count as
+// present even when it is overloaded, since an overloaded name has no single address and &G::name
+// alone reads it as absent. So a non-final G is also derived together with this base: a name
+// present in G becomes ambiguous in app_probe<G>, and a name absent from G resolves unambiguously
+// to the base. A final G cannot be derived, so there the plain &G::name test is all there is: an
+// OVERLOADED optional name in a final class is still read as absent (declared gap, see the report).
+struct app_name_probe {
+    void on_start();
+    void on_event();
+    void on_stop();
+};
+
+template <class G> struct app_probe : G, app_name_probe {};
+
+template <class G> constexpr bool app_names_on_start() {
+    if constexpr (std::is_final_v<G>) {
+        return requires { &G::on_start; };
+    } else {
+        return !requires { &app_probe<G>::on_start; };
+    }
+}
+
+template <class G> constexpr bool app_names_on_event() {
+    if constexpr (std::is_final_v<G>) {
+        return requires { &G::on_event; };
+    } else {
+        return !requires { &app_probe<G>::on_event; };
+    }
+}
+
+template <class G> constexpr bool app_names_on_stop() {
+    if constexpr (std::is_final_v<G>) {
+        return requires { &G::on_stop; };
+    } else {
+        return !requires { &app_probe<G>::on_stop; };
+    }
+}
+
 template <class G>
-concept app_has_on_start = requires { &G::on_start; };
+concept app_has_on_start = app_names_on_start<G>();
 template <class G>
-concept app_has_on_event = requires { &G::on_event; };
+concept app_has_on_event = app_names_on_event<G>();
 template <class G>
-concept app_has_on_stop = requires { &G::on_stop; };
+concept app_has_on_stop = app_names_on_stop<G>();
 
 template <class G>
 concept app_frame_shape = std::same_as<decltype(&G::on_frame),

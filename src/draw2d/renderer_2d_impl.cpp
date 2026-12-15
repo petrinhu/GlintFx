@@ -176,7 +176,7 @@ gltfx_rslt<void> renderer_2d_impl::settle_background() noexcept {
         return gltfx_rslt<void>::ok();
     }
     // No frame of the step was begun: the background is the frame, drawn and finished here.
-    begin_frame(gltfx_frame_2d_desc{*background});
+    begin_frame(gltfx_frame_2d_desc{background});
     const gltfx_rslt<gltfx_frame_2d_report> finished = finish_frame();
     if (finished.has_error()) {
         return gltfx_rslt<void>::err(finished.err());

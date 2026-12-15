@@ -39,7 +39,6 @@ using glintfx::gltfx_input_event;
 using glintfx::gltfx_log_event;
 using glintfx::gltfx_log_field;
 using glintfx::gltfx_log_sink;
-using glintfx::gltfx_log_value;
 using glintfx::gltfx_log_value_kind;
 using glintfx::gltfx_rslt;
 using glintfx::app::app_run_engine;
@@ -166,7 +165,10 @@ struct game {
 gltfx_rslt<void> g_on_start(void *, gltfx_app &) noexcept { return gltfx_rslt<void>::ok(); }
 void g_on_event(void *, gltfx_app &, const gltfx_input_event &) noexcept {}
 void g_on_stop(void *, gltfx_app &) noexcept {}
-void g_on_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
+void g_on_frame(
+    void *context, gltfx_app &app,
+    const gltfx_frame_tick &) noexcept { // NOLINT(misc-const-correctness) reason: the callback
+                                         // signature is void *, fixed by the public contract.
     const auto &g = *static_cast<const game *>(context);
     if (g.quit_in_frame) {
         app.quit(g.quit_code);
@@ -193,7 +195,7 @@ GLINTFX_TEST(app_open_failure_names_the_failed_step) {
     const sink_scope sink(events);
     ports p;
     p.fail_open_at = 1; // window
-    game g;
+    const game g{};
     const gltfx_app_desc desc{};
     (void)app_run_engine(p, desc, callbacks_for(g));
     GLINTFX_CHECK(count_named(events, "app_open_failed") == 1);
@@ -209,7 +211,7 @@ GLINTFX_TEST(app_start_error_is_named_as_start) {
     std::vector<captured> events;
     const sink_scope sink(events);
     ports p;
-    game g;
+    const game g{};
     gltfx_app_callbacks callbacks = callbacks_for(g);
     callbacks.on_start = [](void *, gltfx_app &) noexcept -> gltfx_rslt<void> {
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::invalid_argument));

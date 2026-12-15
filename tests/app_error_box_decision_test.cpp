@@ -54,6 +54,13 @@ GLINTFX_TEST(windows_without_console_asks_for_the_box) {
         {host_system::windows, console_state::none, stderr_target::none, true}));
 }
 
+// Windows, a console of this process alone, stderr with no valid handle, box on: the box is asked
+// for, the same as with a visible stderr (the reading declared in the commit of step 2).
+GLINTFX_TEST(windows_alone_console_with_no_stderr_asks_for_the_box) {
+    GLINTFX_CHECK(glintfx::app::wants_error_box(
+        {host_system::windows, console_state::alone, stderr_target::none, true}));
+}
+
 // Windows, a console of this process alone, stderr to that console, box on: the box is asked for
 // (os-app-main-2.md, table of section 4.3).
 GLINTFX_TEST(windows_alone_console_asks_for_the_box) {

@@ -10,11 +10,9 @@
 
 // platform/window/window.hpp - W-D' (W6a fatia 6,
 // GODS_LAWS.md GL-26 "porta de mao unica"): the PUBLIC vocabulary a
-// caller uses to describe and read back a window, frozen ahead of the
-// concrete handle that will use it (gltfx_window itself is NOT in this
-// header yet - see the "WHAT THIS HEADER DELIBERATELY DOES NOT FREEZE
-// YET" paragraph below for why, in detail, since that is the single
-// most important thing about this file).
+// caller uses to describe and read back a window, and the concrete handle that uses it,
+// gltfx_window, declared in this same header (its history, and why it came after the
+// vocabulary, is the paragraph "THE HANDLE ITSELF" further down).
 //
 // ============================================================
 // THE DECISION THIS HEADER EXISTS TO PROTECT (W6a decision 15, CTO, 05/09/2026)
@@ -27,7 +25,7 @@
 //   by) and a DIFFERENT size in framebuffer pixels (what a consumer's
 //   renderer has to actually paint into) - the two are equal only when
 //   the scale factor is 1. gltfx_window (the handle this vocabulary
-//   describes, landing in a later fatia) answers these as
+//   describes, declared below and defined in window_facade.cpp) answers these as
 //   logical_size() and pixel_size() - TWO DIFFERENTLY NAMED METHODS,
 //   never a single unqualified size() a caller could misread as
 //   either. gltfx_window_desc::logical_size below is this same
@@ -110,7 +108,7 @@ static_assert(std::is_trivially_copyable_v<gltfx_window_size>,
 // affirmative "this window is not being repainted right now" signal -
 // see platform::window_state_bit::suspended's own header comment
 // (window_state.hpp) for the exact mechanism on each platform, and for
-// why LOOP-RUN's own present_would_skip() probe (a later fatia)
+// why LOOP-RUN's own present_would_skip() probe (loop_engine.hpp)
 // consults this BEFORE the frame-callback-aged fallback, never as the
 // only signal.
 //

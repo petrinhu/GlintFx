@@ -140,7 +140,7 @@ class gltfx_window;
 // D-W6b-6: the ONE thing swap_buffers() below promises about whether a
 // frame reached the screen (item 2 of this header's own "WHAT THIS
 // FATIA FREEZES" list, above). Also the value gltfx_frame_tick::last_
-// present (a LATER fatia, platform/loop/loop.hpp) copies straight from
+// present (platform/loop/loop.hpp) copies straight from
 // here - never re-derived from anything else (D-W6b-26). std::uint8_t:
 // a closed, structural vocabulary, the same category gltfx_gfx_
 // option_kind already is.

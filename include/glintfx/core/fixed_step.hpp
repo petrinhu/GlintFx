@@ -7,7 +7,7 @@
 #include <glintfx/core/time.hpp>
 #include <glintfx/export.hpp>
 
-// core/fixed_step.hpp - LOOP-RUN fatia 6a (decision D-W6b-47, GODS_LAWS.md
+// core/fixed_step.hpp - the loop, slice 6a (decision D-W6b-47, GODS_LAWS.md
 // GL-02/GL-19/GL-20/GL-26): the ONE optional atom a consumer reaches for when it wants a passo fixo
 // (physics, game rules) instead of the loop's own raw, variable gltfx_frame_tick:: elapsed
 // (platform/loop/loop.hpp).

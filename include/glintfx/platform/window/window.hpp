@@ -108,9 +108,9 @@ static_assert(std::is_trivially_copyable_v<gltfx_window_size>,
 // affirmative "this window is not being repainted right now" signal -
 // see platform::window_state_bit::suspended's own header comment
 // (window_state.hpp) for the exact mechanism on each platform, and for
-// why LOOP-RUN's own present_would_skip() probe (loop_engine.hpp)
-// consults this BEFORE the frame-callback-aged fallback, never as the
-// only signal.
+// why the loop's own present_would_skip() probe (called from loop_engine.hpp, defined in
+// loop_context_view.hpp) consults this BEFORE the frame-callback-aged fallback, never as the only
+// signal.
 //
 // fullscreen: on Linux, true while the compositor says the window is
 // fullscreen. On Windows nothing sets it today, so it always reads

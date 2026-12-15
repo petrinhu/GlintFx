@@ -46,7 +46,7 @@
 // needed to - no other core header includes it either). The platform
 // layer has no clock of its own from here on: every adapter that would
 // otherwise read wall time itself consumes THIS function instead
-// (LOOP-RUN, platform/loop/loop.hpp). WHAT STAYS OUT OF SCOPE, ON
+// (the loop, platform/loop/loop.hpp). WHAT STAYS OUT OF SCOPE, ON
 // PURPOSE, EVEN NOW: the compositor's own reported presentation time
 // (Wayland's wp_presentation protocol) - a real, separate clock a
 // future slice may read, never this one (LOOP-PRESENTATION-TIME).
@@ -57,7 +57,7 @@
 // already applies to color.hpp): an earlier revision said reading the
 // real clock "belongs to the platform layer, and lands in a later
 // slice... that CONSUMES this one, never the other way around" - true
-// the day it was written, false the moment LOOP-RUN's own plan (finding F16) decided the reading
+// the day it was written, false the moment the loop's own plan (finding F16) decided the reading
 // itself belongs in THIS header, not one layer up.
 //
 // NAMES AND SHAPE BELOW - implementer inference, NOT a leader decision

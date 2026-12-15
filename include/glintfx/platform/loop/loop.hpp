@@ -9,7 +9,7 @@
 #include <glintfx/export.hpp>
 #include <glintfx/platform/gl/context.hpp>
 
-// platform/loop/loop.hpp - LOOP-RUN (GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-35): the main loop
+// platform/loop/loop.hpp - the loop (GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-35): the main loop
 // every consumer of this library organizes its own frame around. gltfx_loop is the FOURTH handle
 // this library freezes (after gltfx_display, gltfx_window and gltfx_gl_context) - the one that
 // turns "pump the system, measure the frame, decide whether to draw, present" into one call a
@@ -48,7 +48,7 @@ class gltfx_window;
 // The ceiling gltfx_frame_tick::elapsed below is clamped to - public,
 // named, so a consumer reads the ACTUAL number this library enforces
 // instead of a literal copied into their own code (decision D-W6b-48: 250 ms is the value
-// LOOP-RUN's prior-art survey names as the industry reference for "how long can a single frame's
+// the loop's prior-art survey names as the industry reference for "how long can a single frame's
 // elapsed time be, before treating it as a genuine stall instead of a real frame"). A
 // gltfx_time_point read after a machine suspend/resume, or after a debugger pause, produces an
 // elapsed span far larger than this - clamping it here is what keeps
@@ -297,7 +297,7 @@ struct loop_internal_access {
     [[nodiscard]] static loop_impl *get(class gltfx_loop &loop) noexcept;
 };
 
-// gltfx_loop - LOOP-RUN's own handle (decision D-W6b-41). Named-constructor idiom, the same shape
+// gltfx_loop - the loop's own handle (decision D-W6b-41). Named-constructor idiom, the same shape
 // gltfx_display:: open()/gltfx_window::open()/gltfx_gl_context::open() already use: open() is a
 // FALLIBLE static factory returning gltfx_rslt<gltfx_loop>, never a bare constructor that could
 // fail.

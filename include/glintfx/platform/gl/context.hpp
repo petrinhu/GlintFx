@@ -171,8 +171,8 @@ struct gl_context_impl;
 // gl_context_internal_access - GL-CONTEXT (decision D-W6b-53): the SAME passkey idiom
 // display_internal_access (platform/ window/display.hpp) and window_internal_access
 // (platform/window/ window.hpp) already establish, applied here so a later translation unit OUTSIDE
-// this class's own port contract - loop_facade.cpp, LOOP-RUN's own sonda de oculto, D-W6b-46 - can
-// reach the gl_context_ impl an already-open gltfx_gl_context wraps, the same way window_
+// this class's own port contract - loop_facade.cpp, the loop's own hidden-window probe, D-W6b-46 -
+// can reach the gl_context_ impl an already-open gltfx_gl_context wraps, the same way window_
 // facade.cpp already reaches display_impl through display_internal_
 // access one directory over.
 //

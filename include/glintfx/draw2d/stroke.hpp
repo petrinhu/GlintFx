@@ -3,8 +3,7 @@
 
 #include <cstdint>
 
-// draw2d/stroke.hpp - R2D-SHAPES (docs/auditoria-api-draw2d.md, section 9;
-// decisions D-W8-05 and D-W8-08 of the W8 plan).
+// draw2d/stroke.hpp - R2D-SHAPES (decisions D-W8-05 and D-W8-08 of the W8 plan).
 //
 // THE THICKNESS UNIT is explicit (D-W8-05). World is the default: a line
 // drawn with thickness 2.0 in world units scales with the batch transform,
@@ -52,7 +51,7 @@ struct gltfx_stroke {
 };
 
 // The style of a line (D-W8-354): the thickness and the end cap. Grouped so
-// that stroke_line() keeps within four parameters (CONTRACT.md §6.2).
+// that stroke_line() keeps within four parameters (GL-17).
 struct gltfx_line_style {
     gltfx_stroke stroke{};
     gltfx_line_cap cap = gltfx_line_cap::flat;

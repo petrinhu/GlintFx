@@ -3,7 +3,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/angle.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/angle.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the core layer's angle value type, the one that
 // carries its own unit.
 //
@@ -27,7 +27,7 @@
 //   NO IMPLICIT CONVERSION FROM A BARE NUMBER. gltfx_angle is a
 //   distinct struct type; C++ defines no conversion from double to it,
 //   so `takes_an_angle(1.5)` does not compile. Proved at compile time
-//   by `an_angle_never_accepts_a_bare_number` in tests/math2d_test.cpp
+//   by `an_angle_never_accepts_a_bare_number` in `math2d_test`
 //   (std::is_convertible_v in both directions).
 //
 //   NO MEMORY COST. Exactly one double, nothing else - no virtual, no
@@ -69,7 +69,7 @@ namespace glintfx {
 
 // An angle, stored as radians.
 //
-// Trivial aggregate (Rule of Zero, CONTRACT.md SS2.2). The layout below
+// Trivial aggregate (Rule of Zero). The layout below
 // IS the public contract (GODS_LAWS.md GL-26): exactly one double, so
 // the type costs the same as the number it wraps.
 struct gltfx_angle {
@@ -80,12 +80,12 @@ struct gltfx_angle {
 //
 // TOTAL, per the pure-math rule this project already carries
 // (core/time.hpp's own header comment, canonical record in
-// DECISOES_AUTONOMAS.md entry D8): deterministic, never undefined
+// decision D8): deterministic, never undefined
 // behavior, never fallible, no error channel. There is no range to
 // reject - a negative angle, an angle past a full turn, and zero are
 // all legitimate and are all exercised as boundary cases by
 // `angle_round_trips_through_degrees_including_zero_negative_and_full_turn`
-// in tests/math2d_test.cpp. NO NORMALIZATION into [0, 360) happens
+// in `math2d_test`. NO NORMALIZATION into [0, 360) happens
 // here, deliberately: 720 degrees and 0 degrees mean different things
 // to an animation that spins twice, and silently collapsing them would
 // destroy information the consumer wrote down on purpose.

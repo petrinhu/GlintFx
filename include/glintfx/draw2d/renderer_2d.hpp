@@ -28,8 +28,7 @@
 #include <glintfx/export.hpp>
 #include <glintfx/platform/gl/context.hpp>
 
-// draw2d/renderer_2d.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md,
-// B0): filled rectangles and quadrilaterals, drawn into a
+// draw2d/renderer_2d.hpp - R2D-BATCH: filled rectangles and quadrilaterals, drawn into a
 // gltfx_gl_context, gathered into as few draw calls as the order you
 // asked for allows.
 //

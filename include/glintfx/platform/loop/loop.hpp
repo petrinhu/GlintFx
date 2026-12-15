@@ -9,16 +9,14 @@
 #include <glintfx/export.hpp>
 #include <glintfx/platform/gl/context.hpp>
 
-// platform/loop/loop.hpp - LOOP-RUN (docs/plano-w6b-fatias-6-8.md,
-// GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-35): the main loop every consumer
-// of this library organizes its own frame around. gltfx_loop is the
-// FOURTH handle this library freezes (after gltfx_display, gltfx_window
-// and gltfx_gl_context) - the one that turns "pump the system, measure
-// the frame, decide whether to draw, present" into one call a
+// platform/loop/loop.hpp - LOOP-RUN (GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-35): the main loop
+// every consumer of this library organizes its own frame around. gltfx_loop is the FOURTH handle
+// this library freezes (after gltfx_display, gltfx_window and gltfx_gl_context) - the one that
+// turns "pump the system, measure the frame, decide whether to draw, present" into one call a
 // consumer's own `while` can wrap, or into three calls (step/on_frame/
 // present) a consumer with its own loop shape calls by hand.
 //
-// THIS SLICE (6a, docs/plano-w6b-fatias-6-8.md sec. 8.1) FREEZES THE
+// THIS SLICE (6a) FREEZES THE
 // SURFACE BELOW, BUT DOES NOT IMPLEMENT IT: gltfx_loop::open()/step()/
 // present()/run() are declared here so the promises P1..P10 below have
 // a real signature to attach to, and so the pure atoms this slice DOES
@@ -53,16 +51,13 @@ class gltfx_window;
 
 // The ceiling gltfx_frame_tick::elapsed below is clamped to - public,
 // named, so a consumer reads the ACTUAL number this library enforces
-// instead of a literal copied into their own code (docs/plano-w6b-
-// fatias-6-8.md D-W6b-48: 250 ms is the value the prior-art survey in
-// that plan's own sec. 1 names as the industry reference for "how long
-// can a single frame's elapsed time be, before treating it as a
-// genuine stall instead of a real frame"). A gltfx_time_point read
-// after a machine suspend/resume, or after a debugger pause, produces
-// an elapsed span far larger than this - clamping it here is what
-// keeps core::gltfx_fixed_step_accumulate() (core/fixed_step.hpp) from
-// ever seeing a multi-second `elapsed` and reporting a spiral-sized
-// step count on the very next call.
+// instead of a literal copied into their own code (decision D-W6b-48: 250 ms is the value
+// LOOP-RUN's prior-art survey names as the industry reference for "how long can a single frame's
+// elapsed time be, before treating it as a genuine stall instead of a real frame"). A
+// gltfx_time_point read after a machine suspend/resume, or after a debugger pause, produces an
+// elapsed span far larger than this - clamping it here is what keeps
+// core::gltfx_fixed_step_accumulate() (core/fixed_step.hpp) from ever seeing a multi-second
+// `elapsed` and reporting a spiral-sized step count on the very next call.
 //
 // LOOP-CONTRATO-HEADER (c): the jump this ceiling clamps has a
 // DIFFERENT origin per platform. Linux's own steady_clock does not
@@ -135,8 +130,7 @@ static_assert(std::is_trivially_copyable_v<gltfx_frame_tick>,
 // gltfx_loop_callbacks::on_event below receives.
 struct gltfx_input_event;
 
-// LOOP-CALLBACK-THROW (TODO.md; docs/plano-loop-callbacks.md sec.
-// 3.1, GODS_LAWS.md GL-17/GL-20/GL-22): the four function-pointer TYPES
+// LOOP-CALLBACK-THROW (GODS_LAWS.md GL-17/GL-20/GL-22): the four function-pointer TYPES
 // gltfx_loop_callbacks below is built from - PLAIN pointer plus opaque
 // context, EACH carrying `noexcept` in its own type, never
 // `std::function`. This is docs/api-conventions.md's own R8 rule
@@ -164,8 +158,8 @@ using gltfx_loop_context_destroy_fn = void (*)(void *context) noexcept;
 // ============================================================
 //   - The compiler refuses a callback that does not declare
 //     `noexcept`, AT THE CONSUMER'S OWN ASSIGNMENT LINE, before this
-//     library is ever called - proved by tests/loop_callbacks_type_
-//     test.cpp's own static_assert matrix (LOOP-CALLBACK-THROW).
+//     library is ever called - proved by `loop_callbacks_type_test`'s own
+//     static_assert matrix (LOOP-CALLBACK-THROW).
 //   - No allocation, no standard-library type crossing the ABI: five
 //     plain pointers, standard layout, trivially copyable.
 //   - Callable from any binding this library ever supports (C, Rust
@@ -173,8 +167,7 @@ using gltfx_loop_context_destroy_fn = void (*)(void *context) noexcept;
 //     C++ standard-library ABI (docs/api-conventions.md R8).
 // ============================================================
 // WHAT THIS LAYER DOES NOT SOLVE (truth (a), stated so nobody has to
-// infer it from an absence - docs/plano-loop-callbacks.md sec.
-// 5.0.2(a)):
+// infer it from an absence):
 // ============================================================
 //   noexcept on your callback is a PROMISE, not a proof: the
 //   compiler only refuses a callback whose OWN declared signature
@@ -236,7 +229,7 @@ struct gltfx_loop_callbacks {
 
     // ============================================================
     // WHAT THIS LAYER SOLVES (layer 2 - optional ownership,
-    // LOOP-CONTEXT-OWNERSHIP, this field's own scope; docs/plano-loop-callbacks.md sec. 3.2):
+    // LOOP-CONTEXT-OWNERSHIP, this field's own scope):
     // ============================================================
     //   nullptr means `context` above is BORROWED - the consumer owns
     //   it and must keep it alive for at least as long as this loop can
@@ -254,7 +247,7 @@ struct gltfx_loop_callbacks {
     //   HANDED OVER: this library destroys `context` through it,
     //   exactly once, on whichever of TWO lifetimes the consumer chose
     //   BY THE METHOD THEY CALLED - never a sixth field (the leader
-    //   chose this, DECISOES_AUTONOMAS.md D-091011: the five-pointer
+    //   chose this, decision D-091011: the five-pointer
     //   layout above stays frozen; a new method is a compatible
     //   addition, a new field is not):
     //     - gltfx_loop::run(gltfx_loop_callbacks) below: the context
@@ -283,13 +276,13 @@ struct gltfx_loop_callbacks {
 // plain pointers, nothing else, standard layout, trivially copyable -
 // safe to copy across the ABI boundary, no hidden invariant a caller
 // could violate by reading a field. Proved (mechanically re-checked,
-// not just declared) by tests/loop_callbacks_type_test.cpp.
+// not just declared) by `loop_callbacks_type_test`.
 static_assert(std::is_standard_layout_v<gltfx_loop_callbacks>);
 static_assert(std::is_trivially_copyable_v<gltfx_loop_callbacks>);
 static_assert(sizeof(gltfx_loop_callbacks) == 5 * sizeof(void *));
 
 // loop_impl - the opaque implementation gltfx_loop below PIMPLs over,
-// defined ONLY in a later slice's own src/platform/loop/loop_impl.hpp
+// defined ONLY in a later slice's own internal header
 // (the exact same "full layout is a private implementation detail"
 // shape include/glintfx/platform/window/window.hpp's own window_impl
 // forward declaration already documents, one directory over). No
@@ -308,21 +301,19 @@ struct loop_internal_access {
     [[nodiscard]] static loop_impl *get(class gltfx_loop &loop) noexcept;
 };
 
-// gltfx_loop - LOOP-RUN's own handle (docs/plano-w6b-fatias-6-8.md
-// D-W6b-41). Named-constructor idiom, the same shape gltfx_display::
-// open()/gltfx_window::open()/gltfx_gl_context::open() already use:
-// open() is a FALLIBLE static factory returning gltfx_rslt<gltfx_loop>,
-// never a bare constructor that could fail.
+// gltfx_loop - LOOP-RUN's own handle (decision D-W6b-41). Named-constructor idiom, the same shape
+// gltfx_display:: open()/gltfx_window::open()/gltfx_gl_context::open() already use: open() is a
+// FALLIBLE static factory returning gltfx_rslt<gltfx_loop>, never a bare constructor that could
+// fail.
 //
 // ============================================================
-// THE PROMISES (each proven by the test named alongside it; docs/
-// plano-w6b-fatias-6-8.md sec. 3.2 is the canonical, longer text this
-// summarizes - read that section before changing any of the ten):
+// THE PROMISES (each proven by the test named alongside it. This list is the canonical text of its
+// promises: changing any of them changes the public contract, GODS_LAWS.md GL-26):
 // ============================================================
 //
 //   P1. step() and present() never block indefinitely, with the
 //       exceptions this library declares AND COUNTS (never audits from
-//       memory - tests/wait_points.txt, a later slice's own manifest,
+//       memory - the wait-point manifest, a later slice's own manifest,
 //       is what makes that claim provable instead of asserted): with
 //       vsync on, on Windows, present() waits at most one display
 //       refresh period; on a driver that refuses to honor vsync being
@@ -369,8 +360,8 @@ struct loop_internal_access {
 //       include/glintfx/platform/gl/gfx_option.hpp) is honored by THIS
 //       loop: with a cap of N, run() never calls present() more than N
 //       times per second, measured by DEADLINE (never accumulating
-//       drift), and changing the cap live takes effect on the very
-//       next tick. Coexists with vsync being on - whichever of the two
+//       drift), and changing the cap live takes effect on the very next tick, and a cap of 0
+//       means no cap. Coexists with vsync being on - whichever of the two
 //       is slower wins, by construction. LOOP-CONTRATO-HEADER (b): a
 //       cap set to the SAME rate as vsync's own refresh can visibly
 //       beat (frames landing early or late by one swap, in a pattern
@@ -431,9 +422,8 @@ struct loop_internal_access {
 //     gltfx_fixed_step is opt-in, never called by this loop on a
 //     consumer's behalf (P6 above, and GODS_LAWS.md GL-02).
 //   - Occlusion by ANOTHER window, on a compositor that does not
-//     throttle frame callbacks for it (docs/plano-w6b-fatias-6-8.md
-//     sec. 5's own matrix - minimizing is promised identical on both
-//     platforms; being merely covered by another window is not).
+//     throttle frame callbacks for it (docs/gl-loop-portability-matrix.md - minimizing is promised
+//     identical on both platforms; being merely covered by another window is not).
 //   - More than one thread - v1 is single-thread only, the same
 //     restriction gltfx_gl_context::make_current() already documents.
 //   - LOOP-CONTRATO-HEADER (d): a callback that takes long and reads
@@ -495,7 +485,7 @@ class gltfx_loop {
     // class's own P3/P9/P11 above for the exact order and the exact refusal
     // rules. BY VALUE (five trivial pointers, cheap to copy, and "by
     // value" is what tells a reader that ownership of `context` may be
-    // changing hands, docs/plano-loop-callbacks.md sec. 3.1).
+    // changing hands).
     //
     // LOOP-CONTRATO-HEADER (a): the tick that received the close
     // request is still delivered in full before run() returns -
@@ -514,12 +504,10 @@ class gltfx_loop {
     // own header comment for the rule both forms share.
     [[nodiscard]] GLINTFX_API gltfx_rslt<void> run(gltfx_loop_callbacks callbacks) noexcept;
 
-    // LOOP-CONTEXT-OWNERSHIP, form 2 (docs/plano-loop-callbacks.md
-    // sec. 3.2, D-091011): stores `callbacks` for THIS loop, replacing
-    // whatever was stored before - validated the SAME way run(callbacks)
-    // above validates its own argument (loop_callbacks_validation.hpp).
-    // Refused by name ("running") when called from INSIDE this
-    // consumer's own on_event/on_frame/on_render (P9) - a re-entrant call here
+    // LOOP-CONTEXT-OWNERSHIP, form 2 (decision D-091011): stores `callbacks` for THIS loop,
+    // replacing whatever was stored before - validated the SAME way run(callbacks) above validates
+    // its own argument (loop_callbacks_validation.hpp). Refused by name ("running") when called
+    // from INSIDE this consumer's own on_event/on_frame/on_render (P9) - a re-entrant call here
     // would otherwise destroy the very context the outer run() call is
     // still using.
     //

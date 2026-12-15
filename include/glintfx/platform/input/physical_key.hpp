@@ -6,8 +6,7 @@
 
 #include <glintfx/export.hpp>
 
-// platform/input/physical_key.hpp - which key of the keyboard was pressed, by its place
-// (docs/auditoria-api-input.md).
+// platform/input/physical_key.hpp - which key of the keyboard was pressed, by its place.
 
 namespace glintfx {
 

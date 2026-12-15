@@ -10390,6 +10390,27 @@ endif()
 # and of gltfx_app_methods. No window; RED until app_bind.hpp exists.
 glintfx_add_test(app_bind_test)
 
+# APP-RUN 3, criterion 7a (decided by the leader, explicit form): a final class is refused by name, and the
+# compiler output carries the sentence the framework promises. The command is the compiler itself, syntax only.
+# The house executor checks a NONZERO exit (a compiler has no fixed failure code) and the literal fragment
+# (EXPECT_FRAGMENT, no regex). The twin below compiles the same program with a non-final class and must exit 0.
+if(MSVC)
+    set(glintfx_app_syntax_only /Zs /std:c++latest "/I${PROJECT_SOURCE_DIR}/include" "/I${GLINTFX_GENERATED_INCLUDE_DIR}")
+else()
+    set(glintfx_app_syntax_only -std=c++23 -fsyntax-only "-I${PROJECT_SOURCE_DIR}/include" "-I${GLINTFX_GENERATED_INCLUDE_DIR}")
+endif()
+add_test(NAME app_final_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a final class cannot be bound by name; use gltfx_app_methods"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_final_by_name.cpp")
+set_tests_properties(app_final_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_nonfinal_by_name_compiles_test
+    COMMAND "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_nonfinal_by_name.cpp")
+set_tests_properties(app_nonfinal_by_name_compiles_test PROPERTIES LABELS unit)
+
 # APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on every exit.
 # It opens a window, so it is registered ONLY on Windows, where it runs on the CI runner, the same as app_window_test
 # (APP-RUN 2b). On Linux it runs ONLY in the container image (GL-09), never through ctest on the host: `ctest -N`

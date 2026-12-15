@@ -13,7 +13,9 @@
 #
 # Rule A (dead citation): a path cited in a header must exist as a tracked file or directory. A bare
 # name (CONTRACT.md) exists only as a root file. A citation split across two comment lines (joined
-# with the rule below) is checked as one token, and reported at the line where it starts.
+# with the rule below) is checked as one token, and reported at the line where it starts. A split
+# after a dot is glued only when the word before it looks like a file stem and the next line starts
+# with an extension (CONTRACT. / md), so a sentence that ends in a dot keeps its citation.
 # Rule B (not received by the consumer): the installed headers may cite include/..., a file in the
 # root of docs/, the public root files (README.md, CHANGELOG.md, LICENSE, PACKAGING.md), a URL, and
 # GODS_LAWS.md, which is cited as the id of a law (GL-NN). Anything else (docs/<subfolder>/, src/,
@@ -58,12 +60,24 @@ COMMENT_LINE = re.compile(r"^\s*(?://|/\*+|\*)\s?(.*?)\s*$")
 CLOSING = "*/"
 
 
+EXTENSION_START = re.compile(r"(?:md|cpp|hpp|h|inl|py|sh|cmake|txt|yml)\b")
+FILE_STEM_ENDING_DOT = re.compile(r"\S*[_\-/A-Z]\S*\.$")
+
+
+def joins_after_dot(text, line):
+    """A line that ends in a dot glues onto the next line only when the word is a file-name stem
+    ("CONTRACT.", "log_field_test.", "docs/x-v1.") and the next line starts with an extension.
+    A sentence that ends in a dot ("forbids.") is not a split name, so it keeps its space."""
+    return bool(FILE_STEM_ENDING_DOT.search(text)) and bool(EXTENSION_START.match(line))
+
+
 def join_block(block):
     """Joins the comment lines of one block into one text; returns (text, [(offset, lineno)])."""
     text = ""
     offsets = []
     for lineno, line in block:
-        if text and not (text[-1] in "/-_" and line[:1].isalnum()):
+        glued = text[-1:] in "/-_" and line[:1].isalnum()
+        if text and not (glued or joins_after_dot(text, line)):
             text += " "
         offsets.append((len(text), lineno))
         text += line
@@ -310,6 +324,18 @@ def _fixtures():
         _fixture("A-7 caminho /home quebrado na linha",
                  "// see /" + "home/\n// alguem/x.md\n#pragma once\n", 1,
                  ["a.hpp:1:", "/" + "home/alguem/x.md", "não existe"]),
+        # A citation split after the dot of "CONTRACT.md": the line ends in "." and the next one
+        # starts with a letter, so the join must glue them with no space (rule of section 1, item 3).
+        _fixture("A-8 citacao partida no ponto da quebra",
+                 "// see CONTRACT.\n// md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "CONTRACT.md", "não existe"]),
+        # Guard for the join after a dot: a sentence that ends with "." must not glue onto the path
+        # that starts the next line, or the citation vanishes (seen in err.hpp:139 and interpolate.hpp:74).
+        _fixture("B-4 frase com ponto nao cola no caminho da linha seguinte",
+                 "// the number is the only thing.\n// tests/x_test.cpp proves the degrade path.\n"
+                 "#pragma once\n", 1,
+                 ["a.hpp:2:", "tests/x_test.cpp", "o consumidor não recebe"],
+                 extra={"tests/x_test.cpp": "int x;\n"}),
         _fixture(
             "contagem exata por classe",
             "// see docs/plans/p.md, src/y.hpp, tests/x_test.cpp, TODO.md, CONTRACT.md,\n"

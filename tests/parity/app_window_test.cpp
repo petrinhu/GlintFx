@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <optional>
 #include <string_view>
@@ -120,13 +122,29 @@ void run_once(probe &p) {
     (void)gltfx_run_app(desc, callbacks);
 }
 
-// The background colour the descriptor carries by default: 0.2 on each channel, opaque. As a byte,
-// 0.2 x 255 is 51, and the read is allowed one step of rounding either way.
+// The background colour the descriptor carries by default: 0.2 linear on each channel, opaque.
+// The written rule: the colour is linear light (include/glintfx/draw2d/frame_2d_desc.hpp:21-23),
+// and with srgb_framebuffer off, which is the default of the context, it is encoded to sRGB before
+// it reaches the surface (include/glintfx/draw2d/renderer_2d.hpp:91-95), by the IEC 61966-2-1
+// formula. The expected byte is computed here from that formula, never read from the program.
+double srgb_encode_channel(double linear) {
+    return linear <= 0.0031308 ? 12.92 * linear : 1.055 * std::pow(linear, 1.0 / 2.4) - 0.055;
+}
+
+unsigned char expected_background_byte() {
+    return static_cast<unsigned char>(std::lround(srgb_encode_channel(0.2) * 255.0));
+}
+
+// The read is allowed one step of rounding either way around the expected byte.
 bool near_gray_background(const unsigned char (&pixel)[4]) {
+    const unsigned char want = expected_background_byte();
+    // Diagnostic only (APP-RUN 2b, criterion 4c): the byte the read gave, before any judgement.
+    std::fprintf(stderr, "app_window_test pixel read: r=%u g=%u b=%u a=%u\n", pixel[0], pixel[1],
+                 pixel[2], pixel[3]);
     const auto near = [](unsigned char got, unsigned char want) {
         return got + 1U >= want && got <= want + 1U;
     };
-    return near(pixel[0], 51) && near(pixel[1], 51) && near(pixel[2], 51) && pixel[3] == 255;
+    return near(pixel[0], want) && near(pixel[1], want) && near(pixel[2], want) && pixel[3] == 255;
 }
 
 bool is_pure_red(const unsigned char (&pixel)[4]) {
@@ -195,6 +213,28 @@ GLINTFX_TEST(app_background_is_replaced_by_game_clear_color) {
     run_once(p);
     GLINTFX_CHECK(p.pixel_read);
     GLINTFX_CHECK(is_pure_red(p.pixel));
+}
+
+// Criterion 4c, case 5 (paint_background off, the read side): app.hpp promises that with the field
+// false "no background is painted". The background colour is the same grey as the painted case, and
+// on_render draws nothing (mode draw_nothing), so the only difference from that case is the field:
+// the pixel read must NOT be the grey byte. Only the field can explain the result.
+GLINTFX_TEST(app_background_not_painted_does_not_show_the_background_colour) {
+    probe p;
+    p.how = probe::mode::draw_nothing;
+    gltfx_app_desc desc{};
+    desc.window.title = "app_window_test";
+    desc.window.application_id = "glintfx.app_window_test";
+    desc.window.logical_size = gltfx_window_size{.width = k_size, .height = k_size};
+    desc.paint_background = false;
+    desc.background_color = gltfx_rgba{0.2F, 0.2F, 0.2F, 1.0F}; // the same grey as the painted case
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &p;
+    callbacks.on_frame = &on_frame;
+    callbacks.on_render = &on_render;
+    (void)gltfx_run_app(desc, callbacks);
+    GLINTFX_CHECK(p.pixel_read);
+    GLINTFX_CHECK(!near_gray_background(p.pixel));
 }
 
 // Criterion 4c, case 4 (paint_background off): an empty frame is the game's own, so the run answers

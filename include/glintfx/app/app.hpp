@@ -13,8 +13,8 @@
 
 // glintfx/app/app.hpp - APP-RUN: the application
 // layer. gltfx_run_app() opens the display, window, GL context, 2D renderer and loop, calls your
-// callbacks, and closes everything in reverse order. Nothing in src/platform/ or src/core/ includes
-// it (GODS_LAWS.md GL-19: app/ sits on top).
+// callbacks, and closes everything in reverse order. The layers below it never include this
+// header: the application layer sits on top of them (GODS_LAWS.md GL-19).
 
 namespace glintfx {
 

@@ -282,6 +282,8 @@ struct owned_probe {
     glintfx::gltfx_gl_context *context = nullptr;
     bool texture_made = false;
     bool destroy_ran = false;
+    int destroy_calls = 0;
+    int frames_rendered = 0;
     bool renderer_alive_at_destroy = false;
     unsigned int error_after_texture_gone = ~0U;
 };
@@ -307,15 +309,27 @@ glintfx::gltfx_rslt<void> owned_on_start(void *context, glintfx::gltfx_app &app)
     return glintfx::gltfx_rslt<void>::ok();
 }
 
-void owned_on_frame(void *, glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
-    app.quit(0);
+void owned_on_frame(void *context, glintfx::gltfx_app &app,
+                    const glintfx::gltfx_frame_tick &) noexcept {
+    auto &p = *static_cast<owned_probe *>(context);
+    if (p.frames_rendered >= 1) {
+        app.quit(0);
+    }
 }
 
-void owned_on_render(void *, glintfx::gltfx_app &, const glintfx::gltfx_frame_tick &) noexcept {}
+// One clear counts as drawing, so the frame is not empty and the system presents it with the
+// texture alive.
+void owned_on_render(void *context, glintfx::gltfx_app &app,
+                     const glintfx::gltfx_frame_tick &) noexcept {
+    auto &p = *static_cast<owned_probe *>(context);
+    app.renderer().begin_frame({});
+    ++p.frames_rendered;
+}
 
 void owned_destroy_context(void *context) noexcept {
     auto &p = *static_cast<owned_probe *>(context);
     p.destroy_ran = true;
+    ++p.destroy_calls;
     p.renderer_alive_at_destroy = p.renderer != nullptr && p.renderer->is_open();
     p.texture.reset(); // the game's texture goes first, while the renderer is still open
     if (p.context != nullptr) {
@@ -342,8 +356,11 @@ GLINTFX_TEST(app_game_texture_is_dropped_while_the_renderer_is_open) {
     callbacks.on_frame = &owned_on_frame;
     callbacks.on_render = &owned_on_render;
     callbacks.destroy_context = &owned_destroy_context;
-    (void)gltfx_run_app(desc, callbacks);
+    const glintfx::gltfx_rslt<int> ran = gltfx_run_app(desc, callbacks);
+    GLINTFX_CHECK(!ran.has_error());
     GLINTFX_CHECK(p.texture_made);
+    GLINTFX_CHECK(p.frames_rendered >= 1);
+    GLINTFX_CHECK(p.destroy_calls == 1);
     GLINTFX_CHECK(p.destroy_ran);
     GLINTFX_CHECK(p.renderer_alive_at_destroy);
     GLINTFX_CHECK(p.error_after_texture_gone == k_gl_no_error);

@@ -58,3 +58,30 @@ GLINTFX_TEST(code_point_past_max_scalar_value_is_invalid) {
     // highest Unicode scalar value that exists.
     GLINTFX_CHECK(!glintfx::platform::is_valid_utf8("\xf4\x90\x80\x80"));
 }
+
+GLINTFX_TEST(overlong_three_byte_encoding_is_invalid) {
+    // 0xE0 0x80 0x80 spells NUL in three bytes; the 3-byte form starts at U+0800.
+    GLINTFX_CHECK(!glintfx::platform::is_valid_utf8("\xe0\x80\x80"));
+}
+
+GLINTFX_TEST(overlong_four_byte_encoding_is_invalid) {
+    // 0xF0 0x80 0x80 0x80 spells NUL in four bytes; the 4-byte form starts at U+10000.
+    GLINTFX_CHECK(!glintfx::platform::is_valid_utf8("\xf0\x80\x80\x80"));
+}
+
+GLINTFX_TEST(lead_bytes_f5_to_f7_are_invalid) {
+    // 0xF5, 0xF6 and 0xF7 announce 4-byte sequences whose value is past U+10FFFF, so RFC 3629
+    // never assigns them: each one must be rejected on its own, before its continuation bytes.
+    GLINTFX_CHECK(!glintfx::platform::is_valid_utf8("\xf5\x80\x80\x80"));
+    GLINTFX_CHECK(!glintfx::platform::is_valid_utf8("\xf6\x80\x80\x80"));
+    GLINTFX_CHECK(!glintfx::platform::is_valid_utf8("\xf7\xbf\xbf\xbf"));
+}
+
+GLINTFX_TEST(boundary_scalar_values_are_valid) {
+    // The three scalar values that sit next to the rejected ranges must be accepted:
+    // U+D7FF, the last value before the surrogates; U+E000, the first after them;
+    // and U+10FFFF, the last Unicode scalar value.
+    GLINTFX_CHECK(glintfx::platform::is_valid_utf8("\xed\x9f\xbf"));
+    GLINTFX_CHECK(glintfx::platform::is_valid_utf8("\xee\x80\x80"));
+    GLINTFX_CHECK(glintfx::platform::is_valid_utf8("\xf4\x8f\xbf\xbf"));
+}

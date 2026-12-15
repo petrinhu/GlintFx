@@ -3,6 +3,7 @@
 
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <ios>
@@ -13,6 +14,14 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
+// Path encoding (FILE-UTF8): the path text is UTF-8 on every system. On Windows it is checked as
+// UTF-8 and refused (invalid_argument) when it is not, then converted to UTF-16 for the
+// wide-character open, so an accented name opens; on Linux the bytes are used as they are.
+// Proved by: asset_load_test, F1 utf8_accented_path_reads_exact_bytes, F2
+// utf8_accented_missing_path_is_not_found_with_same_path, F3
+// non_utf8_bytes_open_the_file_with_those_bytes (POSIX only), F4
+// invalid_utf8_path_is_invalid_argument (Windows only).
+//
 // platform/asset/file.hpp - ASSET-LOAD (TODO.md W3, GODS_LAWS.md
 // GL-19/GL-20/GL-22/GL-40, ESCOPO.md SS2 decisions 4 and 8): the "path to
 // bytes" atom. gltfx_load_file_bytes() does exactly the three things
@@ -102,6 +111,121 @@
 namespace glintfx::asset {
 
 namespace detail {
+
+// Systems where the path text must be valid UTF-8 before it is converted (FILE-UTF8). Decided here,
+// at namespace scope, so no #if sits inside a function body.
+#if defined(_WIN32)
+inline constexpr bool k_path_must_be_utf8 = true;
+#else
+inline constexpr bool k_path_must_be_utf8 = false;
+#endif
+
+// The shape of a UTF-8 sequence, decided by its lead byte alone (RFC 3629). valid_lead is false for
+// a byte that starts no sequence; the other fields are then meaningless.
+struct utf8_sequence_shape {
+    std::size_t continuation_count = 0;
+    std::uint32_t code_point = 0;
+    std::uint32_t min_code_point = 0;
+    bool valid_lead = false;
+};
+
+[[nodiscard]] inline bool is_continuation_byte(unsigned char byte) noexcept {
+    return (byte & 0xC0) == 0x80;
+}
+
+// Lead bytes with the high bit set; an ASCII byte is handled by the caller.
+[[nodiscard]] inline utf8_sequence_shape utf8_shape_of_lead(unsigned char lead) noexcept {
+    if ((lead & 0xE0) == 0xC0) {
+        return {1, lead & 0x1Fu, 0x80, true};
+    }
+    if ((lead & 0xF0) == 0xE0) {
+        return {2, lead & 0x0Fu, 0x800, true};
+    }
+    if ((lead & 0xF8) == 0xF0) {
+        return {3, lead & 0x07u, 0x10000, true};
+    }
+    return {};
+}
+
+// Reads the continuation bytes after the lead byte at lead_index into shape.code_point. False when
+// the text ends early (truncated) or one of those bytes is not a continuation byte.
+[[nodiscard]] inline bool append_continuations(std::string_view text, std::size_t lead_index,
+                                               utf8_sequence_shape &shape) noexcept {
+    if (lead_index + shape.continuation_count >= text.size()) {
+        return false;
+    }
+    for (std::size_t k = 1; k <= shape.continuation_count; ++k) {
+        const auto byte = static_cast<unsigned char>(text[lead_index + k]);
+        if (!is_continuation_byte(byte)) {
+            return false;
+        }
+        shape.code_point = (shape.code_point << 6) | (byte & 0x3Fu);
+    }
+    return true;
+}
+
+// A decoded value is refused when it is overlong, a UTF-16 surrogate half, or past U+10FFFF.
+[[nodiscard]] inline bool is_scalar_value(const utf8_sequence_shape &shape) noexcept {
+    if (shape.code_point < shape.min_code_point) {
+        return false;
+    }
+    if (shape.code_point >= 0xD800 && shape.code_point <= 0xDFFF) {
+        return false;
+    }
+    return shape.code_point <= 0x10FFFF;
+}
+
+// Length in bytes of the valid UTF-8 sequence starting at lead_index, or 0 when it is not valid.
+[[nodiscard]] inline std::size_t utf8_sequence_length(std::string_view text,
+                                                      std::size_t lead_index) noexcept {
+    const auto lead = static_cast<unsigned char>(text[lead_index]);
+    if ((lead & 0x80) == 0x00) {
+        return 1;
+    }
+    utf8_sequence_shape shape = utf8_shape_of_lead(lead);
+    if (!shape.valid_lead || !append_continuations(text, lead_index, shape) ||
+        !is_scalar_value(shape)) {
+        return 0;
+    }
+    return shape.continuation_count + 1;
+}
+
+// Pure check: no allocation, no locale. True when the whole text is valid UTF-8. Lives here
+// provisionally, until the keyboard track moves it to core/ (see
+// platform/window/utf8_validation.hpp).
+[[nodiscard]] inline bool is_valid_utf8(std::string_view text) noexcept {
+    std::size_t i = 0;
+    while (i < text.size()) {
+        const std::size_t length = utf8_sequence_length(text, i);
+        if (length == 0) {
+            return false;
+        }
+        i += length;
+    }
+    return true;
+}
+
+// Refuses a path whose text is not UTF-8 on the systems that convert it, before any conversion, so
+// the standard library never receives bytes it would reject by throwing. Not noexcept: the err copy
+// can allocate, the same reason as require_regular_file() below; the caller's try covers it.
+[[nodiscard]] inline gltfx_rslt<void> check_path_encoding(std::string_view path_view) {
+    if constexpr (k_path_must_be_utf8) {
+        if (!is_valid_utf8(path_view)) {
+            return gltfx_rslt<void>::err(
+                gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("path"));
+        }
+    }
+    return gltfx_rslt<void>::ok();
+}
+
+// The path from UTF-8 text. char8_t is the type C++20 defines as UTF-8, so the bytes are read as
+// UTF-8 on every system: on Windows the path is converted to UTF-16 for the wide-character API that
+// opens the file; on Linux the bytes are kept as they are. std::filesystem::u8path is not used: it
+// is obsolete since C++20.
+[[nodiscard]] inline std::filesystem::path path_from_utf8(std::string_view text) {
+    const auto *first = reinterpret_cast<const char8_t *>(text.data());
+    return std::filesystem::path(std::u8string_view(first, text.size()));
+}
 
 // ERR-COPY-TWINS (TODO.md W-ERRCOPY F5, GODS_LAWS.md L-17 "avisar o
 // gemeo") - DECISAO REGISTRADA, NAO OMISSAO: os dois auxiliares abaixo,
@@ -305,7 +429,12 @@ read_stream_bytes(std::ifstream &stream, std::string_view path_view) {
 [[nodiscard]] inline gltfx_rslt<std::vector<std::byte>>
 gltfx_load_file_bytes(std::string_view path) noexcept {
     try {
-        const std::filesystem::path fs_path(path);
+        const gltfx_rslt<void> encoding = detail::check_path_encoding(path);
+        if (encoding.has_error()) {
+            return gltfx_rslt<std::vector<std::byte>>::err(encoding.err());
+        }
+
+        const std::filesystem::path fs_path = detail::path_from_utf8(path);
 
         const gltfx_rslt<void> precheck = detail::require_regular_file(fs_path, path);
         if (precheck.has_error()) {
@@ -325,7 +454,10 @@ gltfx_load_file_bytes(std::string_view path) noexcept {
         // reachable above is an allocation failure (see this header's
         // own "noexcept AT THE PUBLIC BOUNDARY" comment), so that is
         // the one translation this catch-all performs; it is not a
-        // general "swallow and guess" handler.
+        // general "swallow and guess" handler. On Windows, text that is
+        // not UTF-8 is refused by check_path_encoding() BEFORE the
+        // conversion, so the standard library's conversion never throws
+        // here: bad_alloc is still the only exception this block expects.
         return gltfx_rslt<std::vector<std::byte>>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
 }

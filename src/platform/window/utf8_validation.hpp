@@ -20,6 +20,12 @@
 // keeps the SAME malformed title from behaving differently on the two
 // platforms (GODS_LAWS.md GL-04).
 //
+// WHERE THE LOGIC LIVES NOW (FILE-UTF8, CTO decision of 14/12/2026): in
+// glintfx::asset::detail, in platform/asset/file.hpp, which is installed
+// and already experimental by name. This file only forwards. The move to
+// core/ waits for the keyboard track, which is the first to need it outside
+// the file loader.
+//
 // Pure: no allocation, no locale, no backend header. Rejects exactly
 // what a naive byte-length check misses: truncated sequences (a lead
 // byte with too few - or zero - trailing continuation bytes), invalid

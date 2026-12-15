@@ -64,7 +64,7 @@
 // VOID, TRUE, FALSE, interface, small, near, far, STRICT (the Windows
 // system headers, named in prose rather than as literal #include text
 // on purpose - see the same rationale spelled out in version.hpp -
-// because tests/tools/check_layers.sh greps this file for OS-header
+// because `layers_test` greps this file for OS-header
 // patterns and would trip a false positive on a comment that merely
 // names them), and major/minor/makedev, stdin/stdout/stderr,
 // unix/linux (glibc/POSIX headers, Linux legs); and now also (b) names

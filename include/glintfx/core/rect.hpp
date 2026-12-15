@@ -68,7 +68,7 @@
 //
 // THE ARITHMETIC CONSEQUENCE, exercised by
 // `a_negative_rect_size_places_the_far_corner_before_the_near_one` in
-// tests/math2d_test.cpp: the far corner of a rectangle is, by this
+// `math2d_test`: the far corner of a rectangle is, by this
 // shape's definition, `corner + size` component by component. With a
 // negative size component the far corner lands BEFORE the near corner
 // on that axis, which is precisely the shape that has no area - the

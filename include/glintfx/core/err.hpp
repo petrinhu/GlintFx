@@ -27,7 +27,7 @@
 // function that returns a gltfx_rslt<T>, anywhere in this library or
 // in a consumer's own code that adopts the same convention, gets the
 // discard diagnostic FOR FREE, structurally, without anyone having to
-// remember to tag it. tests/tools/check_nodiscard_rslt.sh proves this
+// remember to tag it. `nodiscard_rslt_test` proves this
 // is a REAL compiler diagnostic, not decoration, by compiling a
 // fixture that drops the result and asserting the compile FAILS,
 // naming the diagnostic.
@@ -100,8 +100,7 @@
 // and the SAME undefined behavior this code already had before this
 // guard still happens, completely unchanged: this guard adds
 // diagnosability in debug, never changes the release contract.
-// Proved by `rslt_precondition_test` (tests/tools/
-// check_rslt_precondition.py, the file was renamed away from a
+// Proved by `rslt_precondition_test` (the gate was renamed away from a
 // POSIX-sh script - see that script's own header): both halves live.
 // docs/api-conventions.md documents
 // this for the external, unknown consumer base (LEI ZERO): they need
@@ -136,7 +135,7 @@
 // value, has no expected-typed return channel to carry that second
 // failure through, and inventing one here would be exactly the
 // "exception as control flow" this project's code rules already forbid.
-// tests/err_context_test.cpp proves the degrade path by FORCING an
+// `err_context_test` proves the degrade path by FORCING an
 // allocation to fail, not by inspecting the source for a try/catch.
 //
 // SEMI-OPAQUE ENVELOPE, FIXED FOOTPRINT (CTO design, CORE-ERROR plan):
@@ -197,7 +196,7 @@ class gltfx_err {
   public:
     // Trivial: sets the code, leaves the context null. Inline, and
     // NEVER allocates - proved by `err_no_alloc_test`
-    // (tests/err_no_alloc_test.cpp, CE-2), not merely promised: that
+    // (`err_no_alloc_test`, CE-2), not merely promised: that
     // executable replaces the global allocator and COUNTS calls
     // across construct, copy, move and destroy of a context-less
     // gltfx_err.
@@ -215,7 +214,7 @@ class gltfx_err {
     // "LIFECYCLE" paragraph above for why this one crosses the
     // boundary instead of staying inline. `noexcept`: proven, not
     // promised, by the static_assert right after this class (CE-2)
-    // and by tests/err_no_alloc_test.cpp's
+    // and by `err_no_alloc_test`'s
     // context_bearing_error_copy_allocates_zero_times, which COUNTS
     // zero allocator calls copying a gltfx_err that carries context.
     GLINTFX_API gltfx_err(const gltfx_err &other) noexcept;
@@ -325,7 +324,7 @@ static_assert(std::is_nothrow_move_assignable_v<gltfx_err>,
 // static_assert(s) right below, not just promised in prose - a
 // compiler-checked gate on every one of this project's five targets,
 // at every build, strictly stronger than any text-based scanner
-// (tests/tools/check_noexcept_alloc.py's own header names this exact
+// (`noexcept_alloc_test`'s own header names this exact
 // tradeoff).
 // This is a ONE-WAY DOOR (plano da onda W-ERRCOPY secao 5.1): once a
 // consumer compiles against this guarantee, it cannot be walked back
@@ -427,7 +426,7 @@ template <typename T> class [[nodiscard]] gltfx_rslt {
 // project's five target platforms, independent of any library's own
 // hardening flags. Proved live by `rslt_precondition_test`'s own
 // assert_release_void_faults_via_null_dereference()
-// (tests/tools/check_rslt_precondition.py) -
+// (`rslt_precondition_test`) -
 // it reproved the OLD behavior first (SIGABRT via libstdc++'s own
 // check on THIS toolchain, not the SIGSEGV this new form gives) before
 // this change made it pass. THE STRUCTURE TRAVELS WITH THE CODE; THE

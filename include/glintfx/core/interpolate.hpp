@@ -18,7 +18,7 @@
 // MEASURED LIVE in a container on 05/09/2026 (GODS_LAWS.md GL-09),
 // double precision, this exact expression (proved by
 // `interpolation_returns_the_exact_endpoint_at_one_where_the_naive_form_does_not`
-// in tests/math2d_test.cpp, which computes the naive form next to the
+// in `math2d_test`, which computes the naive form next to the
 // one used here, from these starting values):
 //
 //     a = 1e17, b = 1.0, t = 1.0
@@ -67,7 +67,7 @@
 // "ultrapassa-e-volta" curve, see TODO.md's ANIM-EASING) deliberately
 // asks for. Exercised at t = -0.5 and t = 1.5 by
 // `interpolation_extrapolates_past_both_ends_instead_of_clamping` in
-// tests/math2d_test.cpp.
+// `math2d_test`.
 //
 // WHAT IS NOT HERE, AND WHY: there is no interpolation of a vector,
 // of a rectangle, of an angle or of a transform. Only the number.
@@ -93,7 +93,7 @@ namespace glintfx {
 // including the pair where the naive expression returns zero (see this
 // file's own measurement above, reproduced by
 // `interpolation_returns_the_exact_endpoint_at_one_where_the_naive_form_does_not`
-// in tests/math2d_test.cpp).
+// in `math2d_test`).
 //
 // TOTAL, per the pure-math rule this project already carries
 // (core/time.hpp's own header comment, canonical record in

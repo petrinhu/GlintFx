@@ -41,7 +41,7 @@
 // STANDARD LIBRARY, never the operating system's own clock API
 // directly - GODS_LAWS.md GL-07 admits the standard library (only a
 // third-party dependency or vendored code is forbidden); GL-19 forbids
-// the OPERATING SYSTEM in the core layer, and tests/tools/check_layers.py
+// the OPERATING SYSTEM in the core layer, and `layers_test`
 // does not treat <chrono> as an operating-system header (it has never
 // needed to - no other core header includes it either). The platform
 // layer has no clock of its own from here on: every adapter that would
@@ -79,9 +79,9 @@
 //     (28/08/2026), the only operator overloads any public header
 //     declared were the copy and move assignments of gltfx_err, every
 //     other public function was named, and no self-test case of the
-//     collision-check gate (tests/tools/check_public_name_collision.sh
-//     then, tests/tools/check_public_name_collision.py since
-//     04/09/2026) declared an operator. A named function is the
+//     collision-check gate (`public_name_collision_test`, a shell script until
+//     04/09/2026 and Python since) declared an operator. A named function is
+//     the
 //     smaller, better understood surface - GODS_LAWS.md GL-17's
 //     "monolito nasce por conveniencia local" cuts the other way just
 //     as well against "just this once, an operator is nicer to read".

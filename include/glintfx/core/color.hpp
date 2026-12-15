@@ -13,8 +13,7 @@
 // the contract, the same exception glintfx::version already uses).
 //
 // SIX DECISIONS OF THE PROJECT LEADER, 26/08/2026, via AskUserQuestion
-// (see /var/tmp/glintfx-plan/core-color-opcoes.md for the full option
-// analysis these answer - CTO Caetano, GL-27 provenance):
+// (the CTO's option analysis of 26/08/2026 - CTO Caetano, GL-27 provenance):
 //
 //   1. FOUR 32-BIT FLOATS, 16 BYTES - not small integers. brilho
 //      intenso e soma de luz need to represent light BRIGHTER than
@@ -78,7 +77,7 @@
 // own option analysis offered this pairing as the alternative to the
 // shorter `r`/`g`/`b`/`a`, "escolha de gosto... com a checagem R6
 // obrigatoria sobre o escolhido"): docs/api-conventions.md R6's own
-// mechanical gate, tests/tools/check_public_name_collision.sh, run
+// mechanical gate, `public_name_collision_test`, run
 // against this header, reported a single-letter public field named
 // `a` as colliding with a Makefile COMMENT under /usr/include/pcp -
 // the English sentence "# define a target that is never up-to-date."
@@ -173,8 +172,7 @@ static_assert(std::is_trivially_copyable_v<gltfx_rgba8>,
 // for the duration of one interpolation, then undoes; this function
 // only computes the FORWARD half. Decision 6 freezes no "undo"
 // signature here - the reverse belongs to whichever future slice
-// actually interpolates (the plan's own P4 answer,
-// /var/tmp/glintfx-plan/core-color-opcoes.md).
+// actually interpolates (the plan's own P4 answer).
 [[nodiscard]] GLINTFX_API gltfx_rgba gltfx_rgba_premultiplied(gltfx_rgba color) noexcept;
 
 } // namespace glintfx

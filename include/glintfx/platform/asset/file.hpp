@@ -25,7 +25,7 @@
 //
 // UNDER include/glintfx/platform/, BY THE LIDER'S OWN RULING (28/08/2026,
 // adversarial review of ASSET-LOAD): the first version of this header
-// lived at include/glintfx/asset/, arguing that std::filesystem/
+// lived in its own asset directory, arguing that std::filesystem/
 // std::ifstream are portable stdlib (GODS_LAWS.md GL-07) and need no
 // port+concept+adapter, so the reasoning that puts Wayland/GL behind
 // that machinery ("the API genuinely differs per operating system, and
@@ -123,8 +123,8 @@ namespace detail {
 //     noexcept+try DENTRO destas duas funcoes tambem seria duplicar uma
 //     protecao que ja existe, exatamente o excesso que GODS_LAWS.md
 //     GL-17 tambem proibe (fragmentacao/ruido sem ganho);
-// (2) a fragilidade NAO fica sem vigilancia: tests/tools/
-//     check_noexcept_alloc.py JA' pega mecanicamente um segundo chamador
+// (2) a fragilidade NAO fica sem vigilancia: `noexcept_alloc_test` JA' pega
+// mecanicamente um segundo chamador
 //     `noexcept` desprotegido, por propagacao transitiva por NOME - PROVADO
 //     ao vivo nesta fatia (nao suposto, GODS_LAWS.md L-44): um chamador
 //     `noexcept` fabricado, sem try, chamando read_stream_bytes() daqui,
@@ -240,7 +240,7 @@ namespace detail {
 // unchanged before and after this restructuring.
 //
 // LOCAL VARIABLE NAMED "contents", NOT "bytes" (docs/api-conventions.md
-// R6, tests/tools/check_public_name_collision.sh's own mechanical gate,
+// R6, `public_name_collision_test`'s own mechanical gate,
 // GODS_LAWS.md GL-40): the gate's enumerate_names.awk flags a bare
 // "TYPE name;" line even inside an INLINE function body, on purpose -
 // this whole file is header-only (see this file's own "HEADER-ONLY,

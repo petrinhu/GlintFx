@@ -16,7 +16,7 @@
 // gives for why gltfx_err is not built on std::expected. This is a
 // plain, hand-tagged C union instead, the same shape sokol's
 // `slog_item`/Vulkan's tagged structs and PipeWire's `spa_pod` family
-// use for exactly this problem (tests/log_field_test.cpp greps this
+// use for exactly this problem (`log_field_test` greps this
 // header's real committed text for the forbidden standard-library
 // names - named here in prose, never spelled the way the grep pattern
 // itself is written, the same care check_public_name_collision.py's
@@ -36,7 +36,7 @@
 // TRIVIALLY COPYABLE, ZERO ALLOCATION (Q4/CL-5): no member function
 // here ever allocates. Constructing, copying and reading a
 // gltfx_log_value is exactly as cheap as copying its bytes - proved
-// by `log_no_alloc_test` (tests/log_no_alloc_test.cpp), not merely
+// by `log_no_alloc_test`, not merely
 // promised.
 
 namespace glintfx {
@@ -87,7 +87,7 @@ struct gltfx_log_value {
     // Undefined Behavior R4 promises never happens, not a compiler
     // false positive (proved by
     // `log_value_default_construction_defines_every_union_byte`, in
-    // tests/log_field_test.cpp, which poisons the raw bytes first and
+    // `log_field_test`, which poisons the raw bytes first and
     // checks every one of them, not just the ones a particular read
     // happens to touch).
     // The default member initializer belongs on the union's LARGEST
@@ -98,8 +98,8 @@ struct gltfx_log_value {
     // alternative moving this out from under the initializer again).
     // This is still the same trick named_colors.hpp's own header
     // comment documents for cppcheck's uninitMemberVarNoCtor, and it
-    // still satisfies the same stricter C++ rule tests/log_field_test.
-    // cpp's `const gltfx_log_value v;` case exercises: default-
+    // still satisfies the same stricter C++ rule `log_field_test`'s `const
+    // gltfx_log_value v;` case exercises: default-
     // initializing a CONST-qualified object of class type is
     // ill-formed unless every member is initialized by a default
     // member initializer, which this line, together with `kind`'s own

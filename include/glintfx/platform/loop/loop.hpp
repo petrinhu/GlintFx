@@ -158,8 +158,8 @@ using gltfx_loop_context_destroy_fn = void (*)(void *context) noexcept;
 // ============================================================
 //   - The compiler refuses a callback that does not declare
 //     `noexcept`, AT THE CONSUMER'S OWN ASSIGNMENT LINE, before this
-//     library is ever called - proved by tests/loop_callbacks_type_
-//     test.cpp's own static_assert matrix (LOOP-CALLBACK-THROW).
+//     library is ever called - proved by `loop_callbacks_type_test`'s own
+//     static_assert matrix (LOOP-CALLBACK-THROW).
 //   - No allocation, no standard-library type crossing the ABI: five
 //     plain pointers, standard layout, trivially copyable.
 //   - Callable from any binding this library ever supports (C, Rust
@@ -276,7 +276,7 @@ struct gltfx_loop_callbacks {
 // plain pointers, nothing else, standard layout, trivially copyable -
 // safe to copy across the ABI boundary, no hidden invariant a caller
 // could violate by reading a field. Proved (mechanically re-checked,
-// not just declared) by tests/loop_callbacks_type_test.cpp.
+// not just declared) by `loop_callbacks_type_test`.
 static_assert(std::is_standard_layout_v<gltfx_loop_callbacks>);
 static_assert(std::is_trivially_copyable_v<gltfx_loop_callbacks>);
 static_assert(sizeof(gltfx_loop_callbacks) == 5 * sizeof(void *));
@@ -313,7 +313,7 @@ struct loop_internal_access {
 //
 //   P1. step() and present() never block indefinitely, with the
 //       exceptions this library declares AND COUNTS (never audits from
-//       memory - tests/wait_points.txt, a later slice's own manifest,
+//       memory - the wait-point manifest, a later slice's own manifest,
 //       is what makes that claim provable instead of asserted): with
 //       vsync on, on Windows, present() waits at most one display
 //       refresh period; on a driver that refuses to honor vsync being

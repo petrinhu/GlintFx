@@ -28,7 +28,7 @@
 // THE SYSTEM, never a verdict this library invents.
 //
 // GLINTFX-DRM-DRIVER-TABLE: amdgpu i915 xe nouveau
-// (tests/tools/check_drm_driver_table.sh's own marked block - the FOUR
+// (`drm_driver_table_test`'s own marked block - the FOUR
 // DRM driver names the kernel answers a classification question for,
 // in src/platform/wayland/drm_gpu_kind.cpp's own if-chain; `nvidia-
 // drm`, and every driver name not on this line, falls through to the
@@ -49,8 +49,8 @@
 //     hpp/memory_separation_kind.hpp, shared with Windows below).
 //   - Windows: DXCore's own `IsHardware`/`IsIntegrated` properties, per
 //     adapter, WITHOUT counting how many adapters exist (dxcore_gpu_
-//     kind.hpp) - DXGI plays no part in this decision (revisao.md sec.
-//     3, D-W6b-37: "DXGI sai do desenho inteiro"). The GL_NVX via 2
+//     kind.hpp) - DXGI plays no part in this decision (D-W6b-37: "DXGI sai do
+//     desenho inteiro"). The GL_NVX via 2
 //     above serves as Windows' own reserve for when DXCore itself does
 //     not answer `IsIntegrated` (D-W6b-37 regra 4).
 //
@@ -134,8 +134,8 @@ inline constexpr std::uint32_t k_gltfx_gpu_index_unknown = 0xFFFFFFFFu;
 // transitively through a windowing system header this project's own
 // dependency-zero rule does not forbid a CONSUMER from also including
 // alongside glintfx - a legacy pre-POSIX BSD compatibility `#define`
-// aliasing `index` to `strchr` - found live by tests/tools/check_
-// public_name_collision.py's own real-compiler scan, the same class of
+// aliasing `index` to `strchr` - found live by `public_name_collision_test`'s
+// own real-compiler scan, the same class of
 // finding that already renamed gltfx_err_code away from `error_code`.
 struct gltfx_gpu_info {
     gltfx_gpu_kind kind = gltfx_gpu_kind::unknown;

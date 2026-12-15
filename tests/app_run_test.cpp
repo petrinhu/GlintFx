@@ -642,13 +642,16 @@ GLINTFX_TEST(app_run_refuses_a_call_from_another_thread_during_a_run) {
     GLINTFX_CHECK(std::count(other.log.begin(), other.log.end(), std::string("open_display")) == 0);
 }
 
-// Gap A4 (review of the single-run rule): a run whose opening fails must release the one-run mark,
-// at each of the five opening steps, so the run that follows is accepted.
-GLINTFX_TEST(app_run_is_accepted_after_a_refused_opening_at_each_step) {
+// Gap A4 (review of the single-run rule): an opening that fails by a port error (fail_open_at), not
+// by a refusal of the rule, must release the one-run mark at each opening step, so the run that
+// follows is accepted. The count of steps is the size of the table of step names, so a new step is
+// covered here.
+GLINTFX_TEST(app_run_is_accepted_after_a_failed_opening_at_each_step) {
     const gltfx_app_desc desc{};
-    for (int k = 0; k < 5; ++k) {
+    constexpr std::size_t k_opening_steps = glintfx::app::detail::open_step_names.size();
+    for (std::size_t k = 0; k < k_opening_steps; ++k) {
         setup failing;
-        failing.ports.fail_open_at = k;
+        failing.ports.fail_open_at = static_cast<int>(k);
         const gltfx_rslt<int> failed = app_run_engine(
             failing.ports, desc, callbacks_for(failing.game, /*with_destroy=*/false));
         GLINTFX_CHECK(failed.has_error());

@@ -166,9 +166,9 @@ gltfx_rslt<void> g_on_start(void *, gltfx_app &) noexcept { return gltfx_rslt<vo
 void g_on_event(void *, gltfx_app &, const gltfx_input_event &) noexcept {}
 void g_on_stop(void *, gltfx_app &) noexcept {}
 void g_on_frame(
-    void *context, gltfx_app &app,
-    const gltfx_frame_tick &) noexcept { // NOLINT(misc-const-correctness) reason: the callback
-                                         // signature is void *, fixed by the public contract.
+    // The callback signature is void *, fixed by the public contract; the game is only read.
+    // NOLINTNEXTLINE(misc-const-correctness) reason: the public contract fixes void *.
+    void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
     const auto &g = *static_cast<const game *>(context);
     if (g.quit_in_frame) {
         app.quit(g.quit_code);

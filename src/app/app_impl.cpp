@@ -12,8 +12,16 @@ void gltfx_app::quit(int exit_code) noexcept { m_impl->request_quit(exit_code); 
 
 void gltfx_app::fail(const gltfx_err &error) noexcept { m_impl->request_fail(error); }
 
-// Skeleton (APP-PUMP commit 2, red): it reads nothing and refuses nothing yet.
-gltfx_rslt<void> gltfx_app::pump_events() noexcept { return gltfx_rslt<void>::ok(); }
+// Only on_start and on_stop read the system. Anywhere else the call reads nothing and is refused by
+// value: the run goes on, and the refusal decides nothing.
+gltfx_rslt<void> gltfx_app::pump_events() noexcept {
+    app_impl &impl = *m_impl;
+    if (impl.phase != app_phase::start && impl.phase != app_phase::stop) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("pump_events"));
+    }
+    return impl.pump(impl.pump_context);
+}
 
 gltfx_window &gltfx_app::window() noexcept { return *m_impl->pieces->window; }
 

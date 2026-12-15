@@ -22,6 +22,10 @@ namespace glintfx {
 // every noexcept request. So no request constructs a result, and no proof about one is needed.
 enum class app_decision : std::uint8_t { none, quit, fail };
 
+// Where the run is, for pump_events(): none outside a run, start while on_start runs, frames while
+// the steps run, stop while on_stop runs. Only start and stop read the system.
+enum class app_phase : std::uint8_t { none, start, frames, stop };
+
 // The real pieces the run opened, for the accessors of gltfx_app. Filled by the run before
 // on_start; null under scripted ports, where no accessor is called.
 struct app_pieces {
@@ -35,6 +39,11 @@ struct app_impl {
     int exit_code = 0;
     gltfx_err failure{gltfx_err_code::invalid_argument};
     app_pieces *pieces = nullptr;
+    app_phase phase = app_phase::none;
+    // The reading hook of pump_events() (R8): a plain function pointer and its context, set by the
+    // run before on_start. No std::function, and no allocation on the way.
+    gltfx_rslt<void> (*pump)(void *context) noexcept = nullptr;
+    void *pump_context = nullptr;
 
     void request_quit(int code) noexcept {
         if (kind == app_decision::none) {

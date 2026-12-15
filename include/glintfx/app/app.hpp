@@ -40,6 +40,8 @@ class gltfx_app {
     gltfx_app &operator=(const gltfx_app &) = delete;
     // Declared as in the approved signatures; defined by APP-RUN 2, which binds them to the real
     // pieces.
+    // Each piece belongs to the run, not to the game: do not move it, and do not keep the
+    // reference after on_stop returns. The run closes it, in reverse order, when the run ends.
     [[nodiscard]] GLINTFX_API gltfx_window &window() noexcept;
     [[nodiscard]] GLINTFX_API gltfx_gl_context &context() noexcept;
     [[nodiscard]] GLINTFX_API gltfx_renderer_2d &renderer() noexcept;

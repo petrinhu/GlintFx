@@ -6,7 +6,7 @@
 
 GlintFx will open the window, the graphics context and the 2D renderer, run the frames, and close everything at the end. Your game is an object of your own, a struct or a class, with a few methods that GlintFx calls at known moments. GlintFx has no list of your objects, and it asks for no base class, no registration and no entity-component system: the objects are plain C++, organized the way your game needs.
 
-The call that runs everything is `gltfx_run_app(desc, callbacks)` (*not released yet*). `desc`, a `gltfx_app_desc`, says what to open and the color of the background; only the window needs filling in. `callbacks` says which of your methods to call. The call returns a `gltfx_rslt<int>`, the result type of every call that can fail in GlintFx (see [API reference: Core](API-Core#error-handling)): the code your game gave to `quit()`, or the error that stopped the run.
+The call that runs everything is `gltfx_run_app(desc, callbacks)` (*not released yet*). `desc`, a `gltfx_app_desc`, says what to open and the color of the background; only the window needs filling in. `callbacks` says which of your methods to call. The call returns a `gltfx_rslt<int>`, the result type of every call that can fail in GlintFx (see [API reference: Core](API-Core#error-handling)): the code your game gave to `quit()`, or the error that stopped the run. A program can have only one run active at a time; [The order of a run](#the-order-of-a-run) says what happens to a second call.
 
 ## What GlintFx calls, and when
 
@@ -18,7 +18,7 @@ The call that runs everything is `gltfx_run_app(desc, callbacks)` (*not released
 | `on_render(app, tick)` | yes | after `on_frame`, only when there is an image to show | drawing the game as it is; never changing it, because this call can be skipped |
 | `on_stop(app)` | no | once at the end, whenever `on_start` was reached, even if it failed | releasing what the renderer made: textures and atlases |
 
-`app` is a `gltfx_app` (*not released yet*). It gives you `window()`, `context()` and `renderer()`, and it ends the run with `quit(code)` or `fail(error)`. It is valid only while your method runs: use it, and what it returns, inside the call, and never keep it in an object.
+`app` is a `gltfx_app` (*not released yet*). It gives you `window()`, `context()` and `renderer()`, and it ends the run with `quit(code)` or `fail(error)`. The `app` itself is valid only while your method runs: use it inside the call, and never keep it in an object. The window, the context and the renderer it returns belong to the run, not to your game, and GlintFx closes them when the run ends, after `on_stop` returns. Never move them (with `std::move`, for example), and never keep a reference to them after `on_stop` returns.
 
 All five methods are `noexcept`. An exception that leaves one of them ends the program (`std::terminate`), so a method that can fail returns its error or passes it to `app.fail()`.
 
@@ -37,7 +37,7 @@ Once the app module is in, a run will go like this:
    - A `quit()` or a `fail()` inside `on_start` stops before the first frame, as an error returned by `on_start` does.
 5. It calls `on_stop`, and then closes everything in the reverse order.
 
-`gltfx_run_app()` returns the code given to `quit()`, 0 when the user closed the window, or the error that stopped the run. Everything runs on the thread that called it, with one window per call.
+`gltfx_run_app()` returns the code given to `quit()`, 0 when the user closed the window, or the error that stopped the run. Everything runs on the thread that called it. Only one run can be active in a program at a time. A second call made while a run is active, from inside one of your methods or from another thread, is refused before it opens anything or calls a method: it returns an `invalid_argument` error whose `rejected_value()` is `"running"`, and the active run goes on. A game that was handed over to the refused call is still destroyed, once (see [Handing the game over](#handing-the-game-over-and-the-ready-made-main)).
 
 The background is dark gray unless `desc.background_color` says otherwise, and a frame in which your game draws nothing shows it, the same on every system. In `on_render`, `begin_frame({.clear_color = std::nullopt})` draws on the background, and a `clear_color` of your own paints over it; `begin_frame({})` clears to black, the default of `gltfx_frame_2d_desc`. A game that paints every pixel itself can set `desc.paint_background` to `false`: the image is then the game's alone, and a frame left empty can be refused by the system, as with the frame loop.
 
@@ -657,8 +657,8 @@ glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line arguments) n
 ## As the game grows
 
 - **Scenes.** A menu, the game itself and a pause screen are objects like any other. The game struct keeps which one is active, in an `enum` or a `std::variant`, and passes each method on to it. Changing the scene is a change of state: do it in `on_event` or `on_frame`, never in `on_render`.
-- **Short references.** Pass the renderer to each `draw()`, as the examples do. A `gltfx_app`, a window or a renderer kept inside an object becomes a dangling reference once the call ends.
-- **One window, one thread.** The first version of the app module will run one window per call of `gltfx_run_app()`, on the thread that called it. A call of `gltfx_run_app()` from inside one of your methods will be refused with `invalid_argument`.
+- **Short references.** Pass the renderer to each `draw()`, as the examples do. Never keep the `gltfx_app` in an object: it is valid only while your method runs, and it cannot be copied or moved. A reference to the window, the context or the renderer, kept in an object, stays valid until `on_stop` returns; then the run closes them, and the reference dangles.
+- **One run at a time.** A run opens one window and calls your methods on the thread that called `gltfx_run_app()`. While it is active, a second call is refused with an `invalid_argument` error whose `rejected_value()` is `"running"`, whether the call comes from inside one of your methods or from another thread (see [The order of a run](#the-order-of-a-run)). A call made after the previous run has returned is accepted.
 - **Your own architecture.** If you prefer an entity-component system, a library such as EnTT or Flecs fits inside your game object: GlintFx only calls the methods.
 
 ## What exists today, and what is to come

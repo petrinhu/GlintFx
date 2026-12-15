@@ -48,8 +48,8 @@
 //
 // INTERNAL DEFECT SIGNAL, READ THIS BEFORE BLAMING YOUR OWN gfss FILE
 // (GODS_LAWS.md GL-40, fix for the CRITICO that reproved commit
-// 95c0f20 - src/gfss/token_progress_recovery.hpp has the full
-// rationale): if gltfx_gfss_next_token() ever returns an <EOF-token>
+// 95c0f20 - the internal token-progress recovery atom has the full rationale): if
+// gltfx_gfss_next_token() ever returns an <EOF-token>
 // carrying diagnostic.expected == "internal_tokenizer_defect" BEFORE
 // your own source is exhausted, YOUR FILE IS NOT AT FAULT. This
 // library detected that it had broken its own internal contract (a

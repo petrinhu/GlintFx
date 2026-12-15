@@ -70,7 +70,7 @@ namespace glintfx {
 // display &` by reference, which needs no more than this to declare -
 // the same "only a pointer/reference needs a forward declaration"
 // discipline this project already applies to wl_display/wl_registry
-// (src/platform/wayland/display_adapter.hpp) and to display_impl
+// (the internal Wayland display adapter) and to display_impl
 // itself (display.hpp, this directory). Consumers that call gltfx_
 // window::open() already include <glintfx/platform/window/display.hpp>
 // for gltfx_display::open() itself, so this never leaves a caller with
@@ -81,8 +81,7 @@ class gltfx_display;
 // gltfx_window's own accessors) - the UNIT is never carried by this
 // type itself, only by the NAME of whichever method returned it or
 // field that asked for it. Mirrors glintfx::platform::window_state's
-// internal window_size field-for-field (src/platform/window/window_
-// state.hpp) - two independent types on purpose (GODS_LAWS.md GL-19:
+// internal window_size field-for-field - two independent types on purpose (GODS_LAWS.md GL-19:
 // internal code never programs against a public GLINTFX_API type, and
 // vice versa), kept in step by hand until a future fatia's own
 // translation code needs both in the same expression.
@@ -99,7 +98,7 @@ static_assert(std::is_trivially_copyable_v<gltfx_window_size>,
 
 // The four boolean facts D-W5-3/D-W6b-51 keep as flags on a gltfx_
 // window's own state query - the public mirror of glintfx::platform::
-// window_state_bit (src/platform/window/window_state.hpp), same four
+// window_state_bit (internal), same four
 // names, same order, two independent enums for the same GODS_LAWS.md
 // GL-19 reason gltfx_window_size and window_size stay independent
 // types above. Deliberately excludes close_requested (D-W5-3's own
@@ -133,7 +132,7 @@ enum class gltfx_window_state_bit : std::uint8_t {
 // or application_id is always accepted (v1 never requires either); an
 // invalid UTF-8 byte sequence in either field is a DIFFERENT, later
 // concern (a future gltfx_window::open() rejects it the same way
-// src/platform/window/window_desc_validation.hpp's internal validator
+// the internal window-description validator
 // already does for both backends alike, GODS_LAWS.md GL-04) - not
 // something this plain-data type enforces on construction.
 //
@@ -153,8 +152,8 @@ struct gltfx_window_desc {
 // platform::wayland_window_adapter or a platform::win32_window_adapter,
 // plus GL-CONTEXT's own D-W6b-25 open_only fixation bookkeeping
 // - is a private
-// implementation detail, defined ONLY in src/platform/window/
-// window_impl.hpp (moved there from window_facade.cpp by GL-CONTEXT,
+// implementation detail, defined ONLY in an internal header (moved there from the window facade by
+// GL-CONTEXT,
 // the same way display_impl moved into display_impl.hpp one fatia
 // ago, so gl_context_facade.cpp can share the SAME definition). A
 // consumer never sees this type; gltfx_window below carries only a
@@ -167,8 +166,8 @@ struct window_impl;
 // over - see that struct's own header comment for the full reasoning (a friend struct outside
 // gltfx_window itself, never a public method on the class, and get() declared here but DEFINED only
 // in window_facade.cpp so a consumer's own translation unit cannot synthesize the access itself -
-// only the linker can resolve the real, unexported symbol). gl_context_facade. cpp
-// (src/platform/gl/) needs this to reach the window's own adapter (to open a context over it) AND
+// linker can resolve the real, unexported symbol). The context facade needs this to reach the
+// window's own adapter
 // the fixed_open_only_gfx_options field (window_impl.hpp) D-W6b-25's own fixation reads and writes
 // - window_facade.cpp is the OTHER trusted sibling that already has direct, non-passkey access (it
 // defines window_impl's own contents via window_impl.hpp), the same "two files on the library's own
@@ -301,8 +300,8 @@ class gltfx_window {
     // now answered for real instead of only vocabulary: logical_size()
     // is the window-system coordinate space; pixel_size() is the
     // framebuffer a consumer's renderer actually paints into. See
-    // platform::window_state's own header comment (src/platform/
-    // window/window_state.hpp) for the exact derivation formula both
+    // platform::window_state's own comment, in the internal window state, for the exact derivation
+    // formula both
     // backends share.
     [[nodiscard]] GLINTFX_API gltfx_window_size logical_size() const noexcept;
     [[nodiscard]] GLINTFX_API gltfx_window_size pixel_size() const noexcept;

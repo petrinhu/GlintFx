@@ -46,7 +46,7 @@
 // exercises the real filesystem directly (a scratch temp directory,
 // not a fake adapter) without touching keyboard/mouse/screen - the
 // surface GODS_LAWS.md GL-09's container isolation actually guards -
-// and src/platform/CMakeLists.txt's UNIX/WIN32/unsupported branch
+// and the build's UNIX/WIN32/unsupported branch
 // (ARCH-PORTS) never has to gate this file, because it needs no
 // per-platform backend directory to select.
 //

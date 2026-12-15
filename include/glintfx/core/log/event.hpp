@@ -15,7 +15,7 @@
 // OPAQUE ON PURPOSE, SAME REASON AS err_context (err.hpp's own header
 // comment): gltfx_log_event_data below is only FORWARD-declared here;
 // its real layout lives in a PRIVATE header
-// (src/core/log/event_data.hpp), included only by this library's own
+// (an internal header), included only by this library's own
 // translation units. A consumer can never construct one - it only
 // ever receives `const gltfx_log_event &` as the sink's own
 // parameter (core/log/sink.hpp, CL-4). This is what makes a field

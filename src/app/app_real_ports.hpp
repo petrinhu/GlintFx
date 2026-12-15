@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cassert>
+#include <new>
 #include <optional>
 #include <span>
 #include <utility>
@@ -113,7 +114,14 @@ class real_ports {
         if (opened.has_error()) {
             return gltfx_rslt<void>::err(opened.err());
         }
-        slot.emplace(std::move(opened.value()));
+        // The slot takes the piece by move; the allocation that a move may need is the one case
+        // that can throw here, and it becomes out_of_memory. A piece that did not reach the slot is
+        // closed by the destructor of `opened`, as any other unused gltfx_rslt<T> is.
+        try {
+            slot.emplace(std::move(opened.value()));
+        } catch (const std::bad_alloc &) {
+            return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::out_of_memory));
+        }
         return gltfx_rslt<void>::ok();
     }
 

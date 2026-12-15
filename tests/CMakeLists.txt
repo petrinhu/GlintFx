@@ -10349,25 +10349,6 @@ add_test(
 )
 set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
 
-# FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
-# propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
-# CMake, de todo nome passado a add_test() neste diretorio ate aqui -
-# por isso este bloco tem de ficar DEPOIS do ultimo add_test() do
-# arquivo, nunca antes, senao testes adicionados depois dele ficariam
-# de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
-# um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
-# ORACLE em layers_oracle_test).
-get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
-foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
-    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
-    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
-    # dependencia zero, e um teste que importasse dali dependeria em silencio
-    # do que esta instalado na maquina de quem roda; desligada aqui, uma
-    # dependencia assim reprova em vez de passar so nesta maquina.
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
-endforeach()
-
 # C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
 # through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
 # here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
@@ -10423,3 +10404,22 @@ if(WIN32)
     add_test(NAME app_input_test COMMAND app_input_test)
     set_tests_properties(app_input_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()
+
+# FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
+# propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
+# CMake, de todo nome passado a add_test() neste diretorio ate aqui -
+# por isso este bloco tem de ficar DEPOIS do ultimo add_test() do
+# arquivo, nunca antes, senao testes adicionados depois dele ficariam
+# de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
+# um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
+# ORACLE em layers_oracle_test).
+get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
+foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
+    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
+    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
+    # dependencia zero, e um teste que importasse dali dependeria em silencio
+    # do que esta instalado na maquina de quem roda; desligada aqui, uma
+    # dependencia assim reprova em vez de passar so nesta maquina.
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
+endforeach()

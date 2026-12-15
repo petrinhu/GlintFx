@@ -98,10 +98,12 @@ class real_ports {
     }
 
   private:
-    // The piece an earlier step opened. Unreachable with an empty slot: the run reaches a port of a
-    // piece only after open_all() has opened all five (app_run.hpp, the run after the opening), so
-    // the check is the same precondition assert() that gltfx_rslt::value() states (compiled out in
-    // Release, as there); it never ends the process of the consumer.
+    // The piece an earlier step opened. An empty slot cannot be reached: open_all()
+    // (app_run.hpp:112) calls the openings in order and stops at the first failure, and run_open()
+    // is called only when open_all() returned ok (app_run.hpp:308-316), so every held() finds its
+    // piece. The assert checks that precondition in Debug. In Release it is compiled out, and the
+    // dereference of an empty optional would be undefined behaviour: the construction above keeps
+    // that from happening, it is not a runtime check.
     template <class T> static T &held(std::optional<T> &slot) noexcept {
         assert(slot.has_value() && "a port used a piece before its opening step ran");
         return *slot; // NOLINT(bugprone-unchecked-optional-access) reason: the assert above is the

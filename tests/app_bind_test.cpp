@@ -90,6 +90,24 @@ struct overloaded_frame {
     void on_render(gltfx_app &, const gltfx_frame_tick &) noexcept {}
 };
 
+// Negative 7a, optional names: an overloaded OPTIONAL name must be refused, not read as absent. The
+// overload with the right shape is present so the only defect is the ambiguity. A class with an
+// overloaded optional name is non-final, so the detector can see it through a derived probe (see
+// app_bind.hpp).
+struct overloaded_start {
+    void on_frame(gltfx_app &, const gltfx_frame_tick &) noexcept {}
+    void on_render(gltfx_app &, const gltfx_frame_tick &) noexcept {}
+    gltfx_rslt<void> on_start(gltfx_app &) noexcept { return gltfx_rslt<void>::ok(); }
+    void on_start(gltfx_app &, int) noexcept {}
+};
+
+struct overloaded_event {
+    void on_frame(gltfx_app &, const gltfx_frame_tick &) noexcept {}
+    void on_render(gltfx_app &, const gltfx_frame_tick &) noexcept {}
+    void on_event(gltfx_app &, const gltfx_input_event &) noexcept {}
+    void on_event(gltfx_app &) noexcept {}
+};
+
 // Negative 7a: a required method missing.
 struct missing_render {
     void on_frame(gltfx_app &, const gltfx_frame_tick &) noexcept {}
@@ -114,6 +132,10 @@ static_assert(!binds_by_name<start_returns_void>, "7a: on_start returning void m
 static_assert(!binds_by_name<event_wrong_parameter>,
               "7a: on_event with the wrong type must not bind");
 static_assert(!binds_by_name<overloaded_frame>, "7a: an overloaded name must not bind");
+static_assert(!binds_by_name<overloaded_start>,
+              "7a: an overloaded optional on_start must be refused, not absent");
+static_assert(!binds_by_name<overloaded_event>,
+              "7a: an overloaded optional on_event must be refused, not absent");
 static_assert(!binds_by_name<missing_render>, "7: a missing required method must not bind");
 
 // 7b: a temporary and an std::move-d object are refused at compile time. The requires-expressions

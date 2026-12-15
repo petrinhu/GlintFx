@@ -1076,6 +1076,18 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
         $(pkg-config --libs wayland-client)
 
+# APP-RUN 3 (os-app-run-3.md, criteria 13 and 14 with the engine refusal): app_adopt_delete_test opens a REAL window
+# and drives the application to every exit path, counting how many times the game is deleted. It needs the nested
+# compositor, so it is built and run ONLY in this image (GL-09). The public API comes from the installed library.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        -o /build/app_adopt_delete_test \
+        /build/_arch_ports_src/tests/app_adopt_delete_test.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
 # CTEST-REG: window_input_facade_test, the one test that opens a real window through the PUBLIC API only. It is the same
 # recipe as facade_pin_smoke: the installed library through glintfx.pc, plus the harness that supplies main(). It runs
 # only inside this image, against the nested compositor, and nothing in it injects input.
@@ -1202,6 +1214,7 @@ COPY --from=arch-ports-builder /build/wl_keyboard_test /usr/local/bin/wl_keyboar
 COPY --from=arch-ports-builder /build/input_parity_test /usr/local/bin/input_parity_test
 COPY --from=arch-ports-builder /build/app_window_test /usr/local/bin/app_window_test
 COPY --from=arch-ports-builder /build/app_input_test /usr/local/bin/app_input_test
+COPY --from=arch-ports-builder /build/app_adopt_delete_test /usr/local/bin/app_adopt_delete_test
 COPY --from=arch-ports-builder /build/window_input_facade_test /usr/local/bin/window_input_facade_test
 COPY --from=arch-ports-builder /build/wl_pointer_test /usr/local/bin/wl_pointer_test
 COPY --from=arch-ports-builder /build/two_seats_test /usr/local/bin/two_seats_test
@@ -1244,6 +1257,7 @@ RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/draw2d_texture_parity_test \
         /usr/local/bin/present_empty_frame_parity_test \
         /usr/local/bin/app_window_test /usr/local/bin/app_input_test \
+        /usr/local/bin/app_adopt_delete_test \
         /usr/local/bin/egl_error_read_inside_swap_smoke \
         /usr/local/bin/egl_device_reader_probe \
         /usr/local/bin/facade_pin_smoke /usr/local/bin/window_active_after_map_smoke \

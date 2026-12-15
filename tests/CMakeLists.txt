@@ -10390,9 +10390,20 @@ endif()
 # and of gltfx_app_methods. No window; RED until app_bind.hpp exists.
 glintfx_add_test(app_bind_test)
 
-# APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on
-# every exit. Opens a window, so it runs ONLY in the container (GL-09), never on the host.
-glintfx_add_test(app_adopt_delete_test)
+# APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on every exit.
+# It opens a window, so it is registered ONLY on Windows, where it runs on the CI runner, the same as app_window_test
+# (APP-RUN 2b). On Linux it runs ONLY in the container image (GL-09), never through ctest on the host: `ctest -N`
+# on Linux does not list it. Its close case sends Alt+F4 through the Windows driver, so the driver is linked here.
+if(WIN32)
+    add_executable(app_adopt_delete_test "${CMAKE_CURRENT_SOURCE_DIR}/app_adopt_delete_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_adopt_delete_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_adopt_delete_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_adopt_delete_test)
+    glintfx_copy_runtime_dlls_after_build(app_adopt_delete_test)
+    add_test(NAME app_adopt_delete_test COMMAND app_adopt_delete_test)
+    set_tests_properties(app_adopt_delete_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
 
 # APP-RUN 2b (os-app-run-2.md criteria 4a, 4d and 4f): the run's own lines in the framework's event
 # registry. Scripted ports, no window; compiles app_impl.cpp the same way app_run_test does.

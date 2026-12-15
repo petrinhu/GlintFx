@@ -281,5 +281,5 @@ GLINTFX_TEST(app_present_failure_after_quit_is_logged_and_quit_stands) {
     if (ran.has_value()) {
         GLINTFX_CHECK(ran.value() == 7);
     }
-    GLINTFX_CHECK(count_named(events, "app_present_failed") >= 1);
+    GLINTFX_CHECK(count_named(events, "app_present_failed") == 1);
 }

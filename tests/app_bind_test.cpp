@@ -108,6 +108,13 @@ struct overloaded_event {
     void on_event(gltfx_app &) noexcept {}
 };
 
+// A final class: the by-name form cannot see a final game's names reliably, so it is refused and
+// the explicit form is the way in. Its methods are correct, so the only defect is the finality.
+struct final_game final {
+    void on_frame(gltfx_app &, const gltfx_frame_tick &) noexcept {}
+    void on_render(gltfx_app &, const gltfx_frame_tick &) noexcept {}
+};
+
 // Negative 7a: a required method missing.
 struct missing_render {
     void on_frame(gltfx_app &, const gltfx_frame_tick &) noexcept {}
@@ -137,6 +144,10 @@ static_assert(!binds_by_name<overloaded_start>,
 static_assert(!binds_by_name<overloaded_event>,
               "7a: an overloaded optional on_event must be refused, not absent");
 static_assert(!binds_by_name<missing_render>, "7: a missing required method must not bind");
+static_assert(!binds_by_name<final_game>,
+              "7a: a final class cannot be bound by name; use gltfx_app_methods");
+static_assert(!adopts_by_name<final_game>,
+              "7a: a final class cannot be adopted by name; use gltfx_app_methods");
 
 // 7b: a temporary and an std::move-d object are refused at compile time. The requires-expressions
 // are wrapped in concepts over G, so an invalid call is a false constraint, not a hard error.
@@ -159,6 +170,14 @@ concept explicit_full_binds = requires(G &game) {
         .on_render = &G::on_render,
         .on_event = &G::on_event,
         .on_stop = &G::on_stop,
+    }>(game);
+};
+
+template <class G>
+concept explicit_final_binds = requires(G &game) {
+    glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
     }>(game);
 };
 
@@ -187,6 +206,8 @@ concept explicit_missing_render = requires(G &game) {
 };
 
 static_assert(explicit_full_binds<game_full>, "7c: the five methods, explicit form");
+static_assert(explicit_final_binds<final_game>,
+              "7c: a final class binds through the explicit form");
 static_assert(!explicit_misspelled_method<game_full>, "7c: a misspelled method must not compile");
 static_assert(!explicit_misspelled_field<game_full>, "7c: a misspelled field must not compile");
 static_assert(!explicit_missing_render<game_full>,

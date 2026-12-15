@@ -185,7 +185,7 @@ template <class G>
     gltfx_app_callbacks callbacks;
     detail::app_fill_by_name<G>(callbacks);
     callbacks.context = static_cast<void *>(game);
-    callbacks.destroy_context = &detail::app_delete_thunk<G>;
+    // SABOTAGEM: adopt sem delete (linha de destroy_context removida de proposito)
     return callbacks;
 }
 

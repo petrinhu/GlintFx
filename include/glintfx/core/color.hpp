@@ -48,7 +48,7 @@
 //      duration of one computation, then undoes it.
 //      gltfx_rgba_premultiplied() is that transient conversion, not a
 //      second stored form.
-//   6. ONLY THE MINIMUM CONVERSIONS FREEZE IN THIS SLICE: round-trip
+//   6. ONLY THE MINIMUM CONVERSIONS ARE FROZEN: round-trip
 //      with the display's 8-bit format (gltfx_rgba_from_srgb8/
 //      gltfx_rgba_to_srgb8) and the premultiply helper
 //      (gltfx_rgba_premultiplied). Parsing #rrggbb/rgb()/hsl()/
@@ -85,8 +85,8 @@
 // independently in this same review, GODS_LAWS.md GL-40: an
 // enumeration of every real #define in every header this project's
 // compiler actually searches, 12390 files, found zero macro literally
-// named `r`, `g`, `b`, or `a`), but the gate is what this slice is
-// instructed to satisfy, and a single English article is uniquely
+// named `r`, `g`, `b`, or `a`), but the gate is what this header is
+// required to satisfy, and a single English article is uniquely
 // fragile against a scanner that does not distinguish a header from a
 // Makefile comment. `red`/`green`/`blue`/`alpha` carries the same
 // meaning with no such fragility, and needs no abbreviation-table

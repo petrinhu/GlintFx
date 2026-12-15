@@ -15,7 +15,7 @@
 // DESIGN DECISION, NOT A v1 GAP - THIS NEVER CHANGES (decision of the
 // leader, the CORE-ERROR item, 25/08/2026): the structured data
 // below IS the whole translation story. glintfx NEVER ships a message
-// catalog, in this slice or any future one - "code=parse_failure
+// catalog, in this release or any future one - "code=parse_failure
 // path=scene.rcss line=12" is the complete output; a consumer reading
 // those tokens decides whether to render "Falha ao analisar
 // scene.rcss na linha 12" or "Parse failed at scene.rcss:12" or a

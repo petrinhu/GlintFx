@@ -48,8 +48,8 @@ struct gltfx_log_event_data;
 class gltfx_log_event {
   public:
     // Only callable where gltfx_log_event_data's real layout is
-    // visible (this library's own log/ sources, and this fatia's own
-    // tests, which include the private header the same way the gfss
+    // visible (this library's own log/ sources, and this library's
+    // own tests, which include the private header the same way the gfss
     // tests already include THEIR private headers) - a consumer
     // outside this library never has that, so it can never construct
     // one of these on its own.

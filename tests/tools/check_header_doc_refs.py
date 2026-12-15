@@ -13,11 +13,18 @@
 #
 # Rule A (dead citation): a path cited in a header must exist as a tracked file or directory. A bare
 # name (CONTRACT.md) exists only as a root file. A citation split across two comment lines (joined
-# with the rule below) is checked as one token, and reported at the line where it starts.
+# with the rule below) is checked as one token, and reported at the line where it starts. A split
+# after a dot is glued only when the word before it looks like a file stem and the next line starts
+# with an extension (CONTRACT. / md), so a sentence that ends in a dot keeps its citation.
 # Rule B (not received by the consumer): the installed headers may cite include/..., a file in the
 # root of docs/, the public root files (README.md, CHANGELOG.md, LICENSE, PACKAGING.md), a URL, and
 # GODS_LAWS.md, which is cited as the id of a law (GL-NN). Anything else (docs/<subfolder>/, src/,
 # tests/, tools/, cmake/, examples/, TODO.md, other root files) is an internal reference and fails.
+# A path of the machine that wrote the comment (/var/tmp/, /tmp/, /home/, /root/, .trabalho/) is
+# never a citation the consumer can follow: it is dead by shape (rule A, fixtures A-4, A-6, A-7).
+# Each failing citation is also counted by its class, decided by its shape and never by the verdict:
+# docs-subpasta, src, tests, todo, manual-solto, absoluto, outro. The summary line always prints the
+# seven counts, green or red (section 1, item 8 of the HEADER-DOC-PATHS order).
 # Decision identifiers (D-WP1-NNNN, GL-NN, L-NN, finding ids) are not paths and are never checked.
 # GODS_LAWS.md is accepted by rule B but not by rule A: a citation to it still needs the file.
 #
@@ -33,14 +40,35 @@ PUBLIC_ROOT = frozenset({"README.md", "CHANGELOG.md", "LICENSE", "PACKAGING.md"}
 LAW_FILE = "GODS_LAWS.md"
 HEADER_SUFFIXES = (".h", ".hpp", ".inl")
 
-# A path that starts with a repository folder, or a bare *.md name. The lookbehind keeps a token
-# glued to a word, a slash, a dot or a dash (a URL host, a longer path) from matching.
+# A path that starts with a repository folder, a bare *.md name, or a path of the machine that wrote
+# the comment (/var/tmp, /tmp, /home, /root, .trabalho/): the last kind is never a citation the
+# consumer can follow, so it is dead or internal by shape. The lookbehind keeps a token glued to a
+# word, a slash, a dot or a dash (a URL host, a longer path) from matching.
 TOKEN = re.compile(
-    r"(?<![\w./-])((?:docs|src|tests|tools|cmake|include|examples)/[\w./-]*\w|\w[\w-]*\.md)"
+    r"(?<![\w./-])("
+    r"(?:docs|src|tests|tools|cmake|include|examples)/[\w./-]*\w"
+    r"|\w[\w-]*\.md"
+    r"|(?:/var/tmp|/tmp|/home|/root)/[\w./-]*\w"
+    r"|\.trabalho/[\w./-]*\w"
+    r")"
 )
+# The seven classes of the count (section 1, item 8 of the order): decided by the SHAPE of a
+# citation, never by the verdict. Only citations that fail (dead or internal) are counted.
+CLASSES = ("docs-subpasta", "src", "tests", "todo", "manual-solto", "absoluto", "outro")
 TRAILING_PUNCT = ".,;:)`!?'\""
 COMMENT_LINE = re.compile(r"^\s*(?://|/\*+|\*)\s?(.*?)\s*$")
 CLOSING = "*/"
+
+
+EXTENSION_START = re.compile(r"(?:md|cpp|hpp|h|inl|py|sh|cmake|txt|yml)\b")
+FILE_STEM_ENDING_DOT = re.compile(r"\S*[_\-/A-Z]\S*\.$")
+
+
+def joins_after_dot(text, line):
+    """A line that ends in a dot glues onto the next line only when the word is a file-name stem
+    ("CONTRACT.", "log_field_test.", "docs/x-v1.") and the next line starts with an extension.
+    A sentence that ends in a dot ("forbids.") is not a split name, so it keeps its space."""
+    return bool(FILE_STEM_ENDING_DOT.search(text)) and bool(EXTENSION_START.match(line))
 
 
 def join_block(block):
@@ -48,7 +76,8 @@ def join_block(block):
     text = ""
     offsets = []
     for lineno, line in block:
-        if text and not (text[-1] in "/-_" and line[:1].isalnum()):
+        glued = text[-1:] in "/-_" and line[:1].isalnum()
+        if text and not (glued or joins_after_dot(text, line)):
             text += " "
         offsets.append((len(text), lineno))
         text += line
@@ -134,6 +163,23 @@ def is_internal(token):
     return True
 
 
+def class_of(token):
+    """The class of a citation by its shape (section 1, item 8). Never by the verdict."""
+    if token.startswith(("/", ".trabalho/")):
+        return "absoluto"
+    if token == "TODO.md":
+        return "todo"
+    if token.startswith("src/"):
+        return "src"
+    if token.startswith(("tests/", "tools/")):
+        return "tests"
+    if token.startswith("docs/") and "/" in token[len("docs/"):]:
+        return "docs-subpasta"
+    if "/" not in token and token.endswith(".md") and token != LAW_FILE and token not in PUBLIC_ROOT:
+        return "manual-solto"
+    return "outro"
+
+
 def classify(token, names):
     """'A' for a dead citation, 'B' for an internal one, '' for an accepted one."""
     if token not in names and token.rstrip("/") not in names:
@@ -163,10 +209,15 @@ def check_root(root):
     dead = [c for c in cited if c[3] == "A"]
     internal = [c for c in cited if c[3] == "B"]
     by_law = [c for c in cited if c[2] == LAW_FILE and c[3] == ""]
+    per_class = {name: 0 for name in CLASSES}
+    for _, _, token, status in cited:
+        if status in ("A", "B"):
+            per_class[class_of(token)] += 1
     print(
         f"header_doc_refs: cabecalhos={len(headers)} blocos={blocks_total} citacoes={len(cited)} "
         f"mortas={len(dead)} internas={len(internal)} "
-        f"aceitas={len(cited) - len(dead) - len(internal)} aceitas_por_lei={len(by_law)}"
+        f"aceitas={len(cited) - len(dead) - len(internal)} aceitas_por_lei={len(by_law)} "
+        + " ".join(f"{name}={per_class[name]}" for name in CLASSES)
     )
     failures = []
     if not headers:
@@ -255,14 +306,46 @@ def _fixtures():
             "verde",
             "// see docs/api-conventions.md, include/glintfx/ok.hpp and https://example.org/x.\n"
             "// the law GODS_LAWS.md GL-19 and a split docs/api-\n"
-            "// conventions.md citation.\n#pragma once\n",
+            "// conventions.md citation, and the system header /usr/include/stdio.h.\n"
+            "#pragma once\n",
             0,
-            ["mortas=0", "internas=0"],
+            ["mortas=0", "internas=0", "absoluto=0 outro=0"],
         ),
         _fixture("piso-1 sem include", "", 1, ["zero cabeçalhos"]),
         _fixture("piso-2 cabecalho sem comentario", "#pragma once\nint x;\n", 1, ["zero blocos"]),
         _fixture("ignorado pelo git", "// see docs/ignored.md\n#pragma once\n", 1,
                  ["docs/ignored.md", "não existe"], ignored={"docs/ignored.md": "# ignorado\n"}),
+        _fixture("A-4 caminho absoluto de /var/tmp", "// see /var/tmp/plano.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "/var/tmp/plano.md", "não existe"]),
+        _fixture("A-6 caminho .trabalho", "// see .trabalho/w9/ordem.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", ".trabalho/w9/ordem.md", "não existe"]),
+        # The home shape is built by concatenation: a literal /home/<name>/ in a tracked file is
+        # what check_machine_paths.py rejects (rule B), and this fixture is about the split line.
+        _fixture("A-7 caminho /home quebrado na linha",
+                 "// see /" + "home/\n// alguem/x.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "/" + "home/alguem/x.md", "não existe"]),
+        # A citation split after the dot of "CONTRACT.md": the line ends in "." and the next one
+        # starts with a letter, so the join must glue them with no space (rule of section 1, item 3).
+        _fixture("A-8 citacao partida no ponto da quebra",
+                 "// see CONTRACT.\n// md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "CONTRACT.md", "não existe"]),
+        # Guard for the join after a dot: a sentence that ends with "." must not glue onto the path
+        # that starts the next line, or the citation vanishes (seen in err.hpp:139 and interpolate.hpp:74).
+        _fixture("B-4 frase com ponto nao cola no caminho da linha seguinte",
+                 "// the number is the only thing.\n// tests/x_test.cpp proves the degrade path.\n"
+                 "#pragma once\n", 1,
+                 ["a.hpp:2:", "tests/x_test.cpp", "o consumidor não recebe"],
+                 extra={"tests/x_test.cpp": "int x;\n"}),
+        _fixture(
+            "contagem exata por classe",
+            "// see docs/plans/p.md, src/y.hpp, tests/x_test.cpp, TODO.md, CONTRACT.md,\n"
+            "// /var/tmp/x.md and cmake/z.cmake\n#pragma once\n",
+            1,
+            ["docs-subpasta=1 src=1 tests=1 todo=1 manual-solto=1 absoluto=1 outro=1"],
+            extra={"docs/plans/p.md": "# plano\n", "src/y.hpp": "int y;\n",
+                   "tests/x_test.cpp": "int x;\n", "TODO.md": "# tabela\n",
+                   "CONTRACT.md": "# manual\n"},
+        ),
     ]
 
 

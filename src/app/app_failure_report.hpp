@@ -28,7 +28,7 @@ struct failure_report {
 
     std::array<char, capacity> buffer{};
     std::size_t size = 0;
-    int exit_code = 1;
+    int exit_code = 0;
 
     [[nodiscard]] std::string_view line() const noexcept {
         return std::string_view(buffer.data(), size);

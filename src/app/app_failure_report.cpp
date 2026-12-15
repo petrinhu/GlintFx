@@ -56,6 +56,7 @@ void append_detail(failure_report &out, std::string_view detail) noexcept {
 
 failure_report report_failure(std::string_view step, const gltfx_err &err) noexcept {
     failure_report report;
+    report.exit_code = 1;
     append_clipped(report, "glintfx: ");
     append_clipped(report, step);
     append_clipped(report, " failed: ");

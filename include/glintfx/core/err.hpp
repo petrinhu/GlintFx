@@ -161,8 +161,8 @@
 // CRT) corrupts the heap; keeping new/delete on the SAME side is what
 // this design exists to guarantee.
 //
-// COPY IS SHARED, COPY-ON-WRITE (scope decision 17, TODO.md
-// ERR-COPY-FIX - supersedes an earlier "copy is deep" design): copying
+// COPY IS SHARED, COPY-ON-WRITE (scope decision 17, item ERR-COPY-FIX -
+// supersedes an earlier "copy is deep" design): copying
 // only shares the context pointer and bumps an intrusive atomic
 // refcount, NEVER allocates, and is `noexcept` (proven by the
 // static_assert right after this class). A write through with_*()
@@ -202,8 +202,8 @@ class gltfx_err {
     // gltfx_err.
     explicit gltfx_err(gltfx_err_code code) noexcept : m_code(code) {}
 
-    // Shared, copy-on-write (scope decision 17, TODO.md
-    // ERR-COPY-FIX): NEVER allocates - shares the context pointer and
+    // Shared, copy-on-write (scope decision 17, item ERR-COPY-FIX):
+    // NEVER allocates - shares the context pointer and
     // increments an intrusive atomic refcount inside err_context
     // (defined in err.cpp, opaque here). A write through with_*()
     // detaches (clones) first if the context is still shared -

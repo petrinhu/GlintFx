@@ -26,16 +26,15 @@ Two limits apply:
 
 ### What your program does not write
 
-Because glintfx runs the main loop, your program leaves out the code that a program built on a library has to write around the logic of its game or app. Each part below says what your program does not write, and what glintfx does in its place. Most parts are already true today, with `run()`. The parts marked *planned for 0.15* come with the entry point shown below, in "The entry point coming in 0.15 (not released yet)": until that version is released, your program still writes those parts itself.
+Because glintfx runs the main loop, your program leaves out the code that a program built on a library has to write around the logic of its game or app. Each part below says what your program does not write, and what glintfx does in its place.
 
 - **The main loop.** Your program has no loop that repeats once per frame until the window closes. glintfx repeats the frame inside `run()`, and ends the repetition for you: when the window is asked to close, when `on_frame` returns `false`, or when something fails, and then `run()` returns the error.
 - **Reading the system's events while the frames run.** Your program does not ask the operating system, frame after frame, what happened to the window. Before it calls your code in each frame, glintfx takes in what the system sent: a key press, a mouse move, a request to close the window. It hands your program each input event once, in the order it arrived, through `on_event`, and keeps the state of the keys and the mouse ready in `gltfx_window::input()`. One exception: during long work on the thread that runs glintfx, such as loading many files before `run()`, your program calls the display's `pump_events()` now and then, about as often as it would draw a frame, because a program that reads nothing for some seconds is shown as not responding on Windows, and on Linux the compositor can close its connection, with a fast mouse after a fraction of a second. The header `glintfx/platform/window/display.hpp` explains this in full.
 - **Timing each frame.** Your program does not read a clock to learn how long the last frame took. glintfx reads a monotonic clock, one that never goes back, and hands `on_frame` the time since the previous frame as `tick.elapsed`: zero in the first frame, never negative, and never more than a quarter of a second (`k_gltfx_max_frame_elapsed`), so a long pause, such as a stop in the debugger, does not make your objects jump. glintfx also keeps to a frame-rate cap when you set one on the graphics context, and while the window is minimized, it sleeps between frames instead of keeping the processor busy.
-- **Deciding when to draw, and putting the image on the screen.** Your program does not decide whether a frame is to be drawn, and does not write the call that swaps the buffers, which is what puts a finished image on the screen. glintfx calls `on_render` only when the frame is to be drawn, which is never while the window is minimized, and after `on_render` returns, it presents the image, at the pace the screen can keep.
-- **Opening and closing the window and the graphics context.** *Planned for 0.15, not released yet.* Today your program still opens them itself, as the program in the next section shows: the display, the window, the graphics context, the 2D renderer and the loop, each with its own `open()` and its own error check, and each one closes when its variable goes out of scope. With the entry point, one call, `gltfx_run_app()`, opens all five pieces, runs the frames and closes everything in the reverse order, on every way out, a failure included. If a piece fails to open, none of your functions runs, what was already opened is closed, and `gltfx_run_app()` returns that error.
-- **`main()`, and `WinMain()` on Windows.** *Planned for 0.15, not released yet, and optional.* Today your program writes its own `main()`, and with the entry point it still can: `gltfx_run_app()` is one call inside it. With the optional header `glintfx/app/main.hpp`, glintfx writes the function the program starts in instead: `main()`, and on Windows `WinMain()` as well, because Windows starts a program without a console in `WinMain()` and a console program in `main()`. The linker uses the one that fits, so the same code builds as either kind of program, with no linker option to add. Your program then writes `gltfx_app_main()`, which receives the program's arguments in UTF-8, without the program's name, and returns what to open and which of your functions to call, or `.run = false` with an `.exit_code` to end before anything opens, for example after `--help` or a wrong argument. If the program cannot start, glintfx writes the reason to the standard error output and, on Windows, also shows it in a message box when nobody would get to read that output.
+- **Deciding when to draw, and putting the image on the screen.** Your program does not decide whether a frame is to be drawn, and does not write the call that swaps the buffers, which is what puts a finished image on the screen. glintfx calls `on_render` only when the frame is to be drawn, and stops calling it while the window is minimized. After `on_render` returns, glintfx presents the image.
+- **Closing the window and the graphics context.** Your program does not write the code that closes the pieces it opens before it calls `run()`: the display, the window, the graphics context, the 2D renderer and the loop. glintfx closes each piece when its variable goes out of scope, so every `return` from `main()` closes what is open, the early `return` after a failed `open()` included. Each piece after the display is opened from one or more of the pieces before it, so its variable is declared after theirs, and C++ destroys local variables in the reverse order of their declaration: the loop closes first and the display last, and every piece closes before the pieces it was opened from.
 
-What stays in your program is the game or app itself: its state, the rules that change it in `on_frame`, what `on_render` draws, and what each event means. A fixed time step stays yours as well: glintfx does not run one on its own, and inside `on_frame`, `gltfx_fixed_step` (`glintfx/core/fixed_step.hpp`) counts how many steps of a fixed size are due.
+What stays in your program is the game or app itself: its state, the rules that change it in `on_frame`, what `on_render` draws, and what each event means. Your program also writes its own `main()`, which opens the five pieces, each with its own `open()` and its own error check, and then calls `run()` once, as the program in the next section shows. A fixed time step stays yours as well: glintfx does not run one on its own, and inside `on_frame`, `gltfx_fixed_step` (`glintfx/core/fixed_step.hpp`) counts how many steps of a fixed size are due.
 
 ### What a glintfx program does today
 
@@ -114,52 +113,6 @@ int main() {
 ```
 
 [`examples/first_window/`](examples/first_window/) is a longer version of this program, with more comments.
-
-### The entry point coming in 0.15 (not released yet)
-
-No released version of glintfx has this entry point yet, so the program below does not compile against any version released so far. It shows the shape that the entry point takes in version 0.15, with the names already decided. Until 0.15 is released, details can still change.
-
-It is the same program as the one above. The five calls to `open()` and the call to `run()` become one call, `gltfx_run_app()`, and your two functions now receive a `gltfx_app`, which gives them the renderer and ends the run with `quit()` or `fail()`.
-
-```cpp
-#include <glintfx/app/app_bind.hpp> // planned for 0.15: no released version has this header
-
-// Your game. glintfx calls these two functions; your own code never does.
-struct game {
-    double square_x = 20.0;
-
-    // Once in every frame, first.
-    void on_frame(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &tick) noexcept {
-        const double seconds = static_cast<double>(tick.elapsed.nanoseconds) / 1e9;
-        square_x += 120.0 * seconds; // 120 pixels per second
-        if (square_x >= 588.0) {
-            app.quit(); // this frame still ends whole, then glintfx closes everything
-        }
-    }
-
-    // When the frame is to be drawn. glintfx shows it on the screen after this returns.
-    void on_render(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick & /*tick*/) noexcept {
-        auto &renderer = app.renderer();
-        renderer.begin_frame({.clear_color = glintfx::gltfx_rgba{0.2F, 0.2F, 0.2F, 1.0F}});
-        renderer.fill_rect({{square_x, 400.0}, {32.0, 32.0}}, {0.0F, 1.0F, 0.0F, 1.0F}, {0});
-        if (auto finished = renderer.finish_frame(); finished.has_error()) {
-            app.fail(finished.err()); // ends the run, and gltfx_run_app() returns this error
-        }
-    }
-};
-
-int main() {
-    game my_game;
-    const glintfx::gltfx_app_desc desc{.window = {.title = "My game",
-                                                  .application_id = "org.example.my_game",
-                                                  .logical_size = {.width = 640, .height = 480}}};
-    // glintfx opens the window and the rest, runs every frame, and closes everything.
-    const auto ran = glintfx::gltfx_run_app(desc, glintfx::gltfx_bind_app_callbacks(my_game));
-    return ran.has_value() ? ran.value() : 1; // the code given to quit(), 0 here
-}
-```
-
-What the game does has not changed: the code around it is gone. The entry point brings more, described before its code in the draft page [`docs/wiki/Organizing-Game-Objects.md`](docs/wiki/Organizing-Game-Objects.md), which is not on the wiki yet: the optional functions `on_start` (to load what the program needs, before the first frame), `on_event` (each input event) and `on_stop` (to release what the renderer made, after the last frame), the background color that glintfx paints before `on_render`, handing the game over to glintfx, which then destroys it once, after `on_stop` and before the renderer closes, and the ready-made `main()`. In 0.15, `open()`, `run()`, `step()` and `present()` stay, so the program in the previous section needs no change to its code, and a program with its own main loop keeps the advanced path.
 
 ### How to organize your game objects
 

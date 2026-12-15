@@ -17,9 +17,9 @@
 
 #include "app/app_impl.hpp"
 #include "app/app_run.hpp"
-#include "app/app_types.hpp"
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
+#include <glintfx/app/app.hpp>
 
 // app_run_test.cpp - APP-RUN, parte 1 (the run's contract,
 // criteria 1, 2, 3, 6, 14, 15 and 16). The pure engine app_run_engine() is driven by
@@ -28,6 +28,7 @@
 
 namespace {
 
+using glintfx::app_pieces;
 using glintfx::gltfx_app;
 using glintfx::gltfx_app_callbacks;
 using glintfx::gltfx_app_desc;
@@ -99,6 +100,16 @@ struct fake_ports {
     std::span<const gltfx_input_event> input_events() const noexcept { return current; }
     gltfx_rslt<void> present() noexcept {
         log->emplace_back("present");
+        return gltfx_rslt<void>::ok();
+    }
+    // APP-RUN 2b, criterion 4c: the background is armed before on_render, through this port.
+    app_pieces *pieces() noexcept { return nullptr; }
+    // Logged only where a case asks for it, so the sequences of the other cases stay as they were.
+    bool log_prepare = false;
+    gltfx_rslt<void> prepare_render() noexcept {
+        if (log_prepare) {
+            log->emplace_back("prepare_render");
+        }
         return gltfx_rslt<void>::ok();
     }
     bool close_requested() const noexcept { return tick_index >= ticks_before_close; }
@@ -422,6 +433,35 @@ GLINTFX_TEST(app_run_quit_in_on_render_keeps_the_step_present) {
     GLINTFX_CHECK(ran.has_value());
     GLINTFX_CHECK(ran.value() == 4);
     GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("present")) == 1);
+}
+
+// APP-RUN 2b, criterion 4c (seam only, the pixel proof is in the container case): the run arms the
+// background through prepare_render() before on_render, once per tick that renders.
+GLINTFX_TEST(app_run_arms_the_background_before_on_render) {
+    setup s;
+    s.ports.log_prepare = true;
+    gltfx_app_desc desc{};
+    (void)app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+    const auto prepared = std::find(s.log.begin(), s.log.end(), std::string("prepare_render"));
+    const auto rendered = std::find(s.log.begin(), s.log.end(), std::string("render"));
+    GLINTFX_CHECK(prepared != s.log.end());
+    GLINTFX_CHECK(rendered != s.log.end());
+    GLINTFX_CHECK(prepared < rendered);
+}
+
+// APP-RUN 2b, criterion 4e (observation O-4 of APP-RUN 1 round 2): fail() in on_render still
+// presents the frame already drawn, and no next tick starts.
+GLINTFX_TEST(app_run_fail_in_on_render_still_presents_and_stops_before_next_tick) {
+    setup s;
+    s.ports.ticks_before_close = 5;
+    s.game.first = at::render;
+    s.game.first_is_fail = true;
+    gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran =
+        app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+    GLINTFX_CHECK(ran.has_error());
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("present")) == 1);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("tick")) == 1);
 }
 
 // Criterion 3: quit() in on_stop, when nothing decided before, sets the result.

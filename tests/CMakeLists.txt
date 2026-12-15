@@ -10385,3 +10385,28 @@ endforeach()
 if(GLINTFX_FUZZ)
     add_subdirectory(fuzz)
 endif()
+
+# APP-RUN 2b (os-app-run-2.md criteria 4a, 4d and 4f): the run's own lines in the framework's event
+# registry. Scripted ports, no window; compiles app_impl.cpp the same way app_run_test does.
+glintfx_add_test(app_open_log_test)
+target_include_directories(app_open_log_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_open_log_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
+# gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is
+# the Wayland container fixture of this exact name (tests/container/Containerfile), never a second registration
+# here (GL-09). _CRT_SECURE_NO_WARNINGS only on THIS target: the case reads GLINTFX_EMPTY_FRAME_EXPECT with
+# std::getenv, the same reason present_empty_frame_parity_test gives.
+if(WIN32)
+    add_executable(app_window_test "${CMAKE_CURRENT_SOURCE_DIR}/app_window_test.cpp")
+    target_include_directories(app_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_window_test PRIVATE glintfx::glintfx glintfx_test_harness)
+    target_compile_definitions(app_window_test PRIVATE _CRT_SECURE_NO_WARNINGS)
+    glintfx_apply_compile_options(app_window_test)
+    glintfx_copy_runtime_dlls_after_build(app_window_test)
+    add_test(NAME app_window_test COMMAND app_window_test)
+    set_tests_properties(app_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()

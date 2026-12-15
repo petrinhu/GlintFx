@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include <cstdint>
+#include <cstdlib>
+#include <optional>
+#include <string_view>
+
+#include <glintfx/app/app.hpp>
+#include <glintfx/core/err.hpp>
+#include <glintfx/core/err_code.hpp>
+#include <glintfx/draw2d/frame_2d_desc.hpp>
+#include <glintfx/draw2d/renderer_2d.hpp>
+#include <glintfx/platform/gl/context.hpp>
+#include <glintfx/platform/window/window.hpp>
+
+#include "harness/check.hpp"
+#include "harness/test_registry.hpp"
+
+// app_window_test.cpp - APP-RUN 2b, criteria 4b and 4c of os-app-run-2.md, with the REAL pieces.
+// Runs only inside the Wayland container (GL-09): the window is never opened on the live session.
+// The test is registered behind the container label, next to the other window tests; this file
+// does not compile until gltfx_run_app and the app/ header exist (declared red, GL-20).
+//
+// 4b: the accessors app.window(), app.context() and app.renderer() give back the same pieces
+// the run opened, open and stable for the whole callback sequence.
+// 4c: the pixel read from the back buffer inside on_render is the background colour when the game
+// draws nothing, or when it begins the frame with no clear colour; it is the game's colour when it
+// clears with one. The read happens before present(), so it is the frame glintfx is about to show.
+
+namespace {
+
+using glintfx::gltfx_app;
+using glintfx::gltfx_app_callbacks;
+using glintfx::gltfx_app_desc;
+using glintfx::gltfx_frame_2d_desc;
+using glintfx::gltfx_frame_tick;
+using glintfx::gltfx_rgba;
+using glintfx::gltfx_run_app;
+using glintfx::gltfx_window_size;
+
+constexpr std::uint32_t k_size = 64;
+constexpr int k_center = 32;
+
+// The two GL calls this test needs, resolved through the context's own loader (proc_address).
+using gl_read_pixels_fn = void (*)(int, int, int, int, unsigned int, unsigned int, void *);
+using gl_finish_fn = void (*)();
+constexpr unsigned int k_gl_rgba = 0x1908;
+constexpr unsigned int k_gl_unsigned_byte = 0x1401;
+
+// What one run saw. Filled by the callbacks, read by the case after the run returns.
+struct probe {
+    enum class mode : std::uint8_t { draw_nothing, clear_nullopt, clear_red };
+    mode how = mode::draw_nothing;
+    glintfx::gltfx_window *window_at_start = nullptr;
+    glintfx::gltfx_gl_context *context_at_start = nullptr;
+    glintfx::gltfx_renderer_2d *renderer_at_start = nullptr;
+    bool pieces_stable = true;
+    bool pieces_open = false;
+    unsigned char pixel[4] = {0, 0, 0, 0};
+    bool pixel_read = false;
+};
+
+void read_center(gltfx_app &app, probe &out) noexcept {
+    auto read = reinterpret_cast<gl_read_pixels_fn>(app.context().proc_address("glReadPixels"));
+    auto finish = reinterpret_cast<gl_finish_fn>(app.context().proc_address("glFinish"));
+    if (read == nullptr || finish == nullptr) {
+        return;
+    }
+    finish();
+    // Rows are bottom-up in GL; the centre row is the same either way for a 64-pixel window.
+    read(k_center, static_cast<int>(k_size) - 1 - k_center, 1, 1, k_gl_rgba, k_gl_unsigned_byte,
+         out.pixel);
+    out.pixel_read = true;
+}
+
+void on_start(void *context, gltfx_app &app) noexcept {
+    auto &p = *static_cast<probe *>(context);
+    p.window_at_start = &app.window();
+    p.context_at_start = &app.context();
+    p.renderer_at_start = &app.renderer();
+}
+
+void on_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
+    auto &p = *static_cast<probe *>(context);
+    p.pieces_stable = p.pieces_stable && &app.window() == p.window_at_start &&
+                      &app.context() == p.context_at_start &&
+                      &app.renderer() == p.renderer_at_start;
+    p.pieces_open = app.window().is_open() && app.context().is_open() && app.renderer().is_open();
+}
+
+void on_render(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
+    auto &p = *static_cast<probe *>(context);
+    switch (p.how) {
+    case probe::mode::draw_nothing:
+        break;
+    case probe::mode::clear_nullopt:
+        app.renderer().begin_frame(gltfx_frame_2d_desc{.clear_color = std::nullopt});
+        break;
+    case probe::mode::clear_red:
+        app.renderer().begin_frame(
+            gltfx_frame_2d_desc{.clear_color = gltfx_rgba{1.0F, 0.0F, 0.0F, 1.0F}});
+        break;
+    }
+    read_center(app, p);
+    app.quit(0);
+}
+
+// Runs the application once with the given game behaviour and default window (64x64).
+void run_once(probe &p) {
+    gltfx_app_desc desc{};
+    desc.window.title = "app_window_test";
+    desc.window.application_id = "glintfx.app_window_test";
+    desc.window.logical_size = gltfx_window_size{.width = k_size, .height = k_size};
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &p;
+    callbacks.on_start = &on_start;
+    callbacks.on_frame = &on_frame;
+    callbacks.on_render = &on_render;
+    (void)gltfx_run_app(desc, callbacks);
+}
+
+// The background colour the descriptor carries by default: 0.2 on each channel, opaque. As a byte,
+// 0.2 x 255 is 51, and the read is allowed one step of rounding either way.
+bool near_gray_background(const unsigned char (&pixel)[4]) {
+    const auto near = [](unsigned char got, unsigned char want) {
+        return got + 1U >= want && got <= want + 1U;
+    };
+    return near(pixel[0], 51) && near(pixel[1], 51) && near(pixel[2], 51) && pixel[3] == 255;
+}
+
+bool is_pure_red(const unsigned char (&pixel)[4]) {
+    return pixel[0] == 255 && pixel[1] == 0 && pixel[2] == 0 && pixel[3] == 255;
+}
+
+// The expectation of the apparatus for an empty frame: "presented", "refused", or absent. The
+// preparation of each system declares it (GLINTFX_EMPTY_FRAME_EXPECT, see
+// tests/parity/present_empty_frame_parity_test.cpp); outside CI an absent one passes both answers,
+// inside CI (GITHUB_ACTIONS defined) an absent one reproves the case.
+enum class expected_empty : std::uint8_t { none, presented, refused, malformed };
+
+expected_empty empty_frame_expectation() {
+    const char *declared = std::getenv("GLINTFX_EMPTY_FRAME_EXPECT");
+    const char *in_ci = std::getenv("GITHUB_ACTIONS");
+    if (declared == nullptr || declared[0] == '\0') {
+        const bool is_ci = in_ci != nullptr && in_ci[0] != '\0';
+        return is_ci ? expected_empty::malformed : expected_empty::none;
+    }
+    const std::string_view text{declared};
+    if (text == "presented") {
+        return expected_empty::presented;
+    }
+    if (text == "refused") {
+        return expected_empty::refused;
+    }
+    return expected_empty::malformed;
+}
+
+} // namespace
+
+// Criterion 4b: the three accessors return the pieces the run opened, and they stay the same ones.
+GLINTFX_TEST(app_window_accessors_are_the_pieces_the_run_opened) {
+    probe p;
+    run_once(p);
+    GLINTFX_CHECK(p.window_at_start != nullptr);
+    GLINTFX_CHECK(p.context_at_start != nullptr);
+    GLINTFX_CHECK(p.renderer_at_start != nullptr);
+    GLINTFX_CHECK(p.pieces_stable);
+    GLINTFX_CHECK(p.pieces_open);
+}
+
+// Criterion 4c, case 1: a game that draws nothing shows the background colour.
+GLINTFX_TEST(app_background_shows_when_game_draws_nothing) {
+    probe p;
+    p.how = probe::mode::draw_nothing;
+    run_once(p);
+    GLINTFX_CHECK(p.pixel_read);
+    GLINTFX_CHECK(near_gray_background(p.pixel));
+}
+
+// Criterion 4c, case 2: begin_frame with no clear colour draws over the background.
+GLINTFX_TEST(app_background_shows_after_begin_frame_without_clear_color) {
+    probe p;
+    p.how = probe::mode::clear_nullopt;
+    run_once(p);
+    GLINTFX_CHECK(p.pixel_read);
+    GLINTFX_CHECK(near_gray_background(p.pixel));
+}
+
+// Criterion 4c, case 3: begin_frame with a clear colour shows the game's colour, not the
+// background.
+GLINTFX_TEST(app_background_is_replaced_by_game_clear_color) {
+    probe p;
+    p.how = probe::mode::clear_red;
+    run_once(p);
+    GLINTFX_CHECK(p.pixel_read);
+    GLINTFX_CHECK(is_pure_red(p.pixel));
+}
+
+// Criterion 4c, case 4 (paint_background off): an empty frame is the game's own, so the run answers
+// with the apparatus's expectation: presented, or the driver's refusal as platform_failure. Any
+// other error, a refusal the apparatus did not declare, or an absent expectation inside CI
+// reproves.
+GLINTFX_TEST(app_empty_frame_without_background_follows_the_expectation) {
+    probe p;
+    p.how = probe::mode::draw_nothing;
+    gltfx_app_desc desc{};
+    desc.window.title = "app_window_test";
+    desc.window.application_id = "glintfx.app_window_test";
+    desc.window.logical_size = gltfx_window_size{.width = k_size, .height = k_size};
+    desc.paint_background = false;
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &p;
+    callbacks.on_frame = &on_frame;
+    callbacks.on_render = &on_render;
+    const glintfx::gltfx_rslt<int> ran = gltfx_run_app(desc, callbacks);
+    const expected_empty expected = empty_frame_expectation();
+    GLINTFX_CHECK(expected != expected_empty::malformed);
+    if (ran.has_value()) {
+        GLINTFX_CHECK(expected == expected_empty::presented || expected == expected_empty::none);
+    } else {
+        GLINTFX_CHECK(ran.err().code() == glintfx::gltfx_err_code::platform_failure);
+        GLINTFX_CHECK(expected == expected_empty::refused);
+    }
+}

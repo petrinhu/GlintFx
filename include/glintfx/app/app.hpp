@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <glintfx/core/color.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/draw2d/renderer_2d.hpp>
 #include <glintfx/draw2d/renderer_2d_desc.hpp>
@@ -10,10 +11,10 @@
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/window/window.hpp>
 
-// app/app_types.hpp - APP-RUN, parte 1 : the value
-// types of the application port, written exactly as the approved signatures. Internal for now:
-// APP-RUN 2 promotes this file to include/glintfx/app/app.hpp together with the real binding.
-// Nothing in src/platform/ or src/core/ includes it (GODS_LAWS.md GL-19: app/ sits on top).
+// glintfx/app/app.hpp - APP-RUN: the application
+// layer. gltfx_run_app() opens the display, window, GL context, 2D renderer and loop, calls your
+// callbacks, and closes everything in reverse order. Nothing in src/platform/ or src/core/ includes
+// it (GODS_LAWS.md GL-19: app/ sits on top).
 
 namespace glintfx {
 
@@ -22,6 +23,12 @@ struct gltfx_app_desc {
     gltfx_window_desc window;
     gltfx_gl_context_desc context{};
     gltfx_renderer_2d_desc renderer{};
+    // The colour the frame starts with when the game draws nothing (APP-RUN 2b, criterion 4c). A
+    // begin_frame() with its own clear colour replaces it; one with no clear colour draws over it.
+    gltfx_rgba background_color{0.2F, 0.2F, 0.2F, 1.0F};
+    // false: no background is painted, and an empty frame is the game's own (it may be refused by
+    // the system, as the loop always reports it).
+    bool paint_background = true;
 };
 
 struct app_impl;
@@ -65,5 +72,10 @@ struct gltfx_app_callbacks {
     // once, whatever the run returns, after on_stop and before the renderer closes.
     void (*destroy_context)(void *context) noexcept = nullptr;
 };
+
+// Runs the application. Returns the code given to quit(), or the error that stopped the run; the
+// callbacks are handed over, and the game's destroy_context runs once, whatever the run returns.
+[[nodiscard]] GLINTFX_API gltfx_rslt<int> gltfx_run_app(const gltfx_app_desc &desc,
+                                                        gltfx_app_callbacks callbacks) noexcept;
 
 } // namespace glintfx

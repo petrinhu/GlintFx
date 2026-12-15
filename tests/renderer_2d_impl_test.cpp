@@ -5901,6 +5901,58 @@ GLINTFX_TEST(renderer_2d_impl_background_a_new_step_forgets_the_frame_of_the_las
     renderer_2d_impl::destroy(renderer);
 }
 
+// APP-RUN 2b, criterion 4c, the decision of the CTO (15/12/2026): the armed colour is painted as
+// soon as it is armed, before on_render, so the back buffer already holds it when the game looks.
+// After that, a begin_frame() with no clear colour does not clear again, a begin_frame() with a
+// clear colour clears with its own, and settle_background() with no frame open does not clear. Red
+// before the fix (GL-20).
+GLINTFX_TEST(renderer_2d_impl_background_arm_paints_before_any_frame_is_begun) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_background_step();
+    renderer->arm_background(k_background);
+    GLINTFX_CHECK_EQ(clears_so_far(), 1);
+    GLINTFX_CHECK_EQ(card.clear_color[0], 0.2F);
+    GLINTFX_CHECK_EQ(card.clear_color[2], 0.6F);
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_background_no_clear_color_after_the_arm_does_not_clear_again) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_background_step();
+    renderer->arm_background(k_background);
+    const int before = clears_so_far();
+    renderer->begin_frame(gltfx_frame_2d_desc{std::nullopt});
+    static_cast<void>(renderer->finish_frame());
+    GLINTFX_CHECK_EQ(clears_so_far() - before, 0);
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_background_a_game_clear_color_after_the_arm_clears_with_its_own) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_background_step();
+    renderer->arm_background(k_background);
+    const int before = clears_so_far();
+    renderer->begin_frame(gltfx_frame_2d_desc{gltfx_rgba{1.0F, 0.0F, 0.0F, 1.0F}});
+    static_cast<void>(renderer->finish_frame());
+    GLINTFX_CHECK_EQ(clears_so_far() - before, 1);
+    GLINTFX_CHECK_EQ(card.clear_color[0], 1.0F);
+    renderer_2d_impl::destroy(renderer);
+}
+
+GLINTFX_TEST(renderer_2d_impl_background_settle_with_no_open_frame_does_not_clear) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_background_step();
+    renderer->arm_background(k_background);
+    const int before = clears_so_far();
+    GLINTFX_CHECK(renderer->settle_background().has_value());
+    GLINTFX_CHECK_EQ(clears_so_far() - before, 0);
+    renderer_2d_impl::destroy(renderer);
+}
+
 GLINTFX_TEST(renderer_2d_impl_background_settle_with_nothing_armed_does_nothing) {
     reset();
     renderer_2d_impl *renderer = make(true);

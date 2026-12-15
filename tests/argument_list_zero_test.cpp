@@ -63,7 +63,7 @@ GLINTFX_TEST(raw_path_puts_a_zero_after_a_megabyte_argument) {
 }
 
 GLINTFX_TEST(utf16_path_puts_a_zero_after_each_argument) {
-    const fixed_arguments list{{u"", u"ação", u"日本"}, 3};
+    const fixed_arguments list{{u"", u"a\u00E7\u00E3o", u"\u65E5\u672C"}, 3};
     const glintfx::core::utf16_argument_source source{&list, &fixed_at};
     const auto out = glintfx::core::argument_list_from_utf16(list.count, source);
     GLINTFX_CHECK(out.has_value());

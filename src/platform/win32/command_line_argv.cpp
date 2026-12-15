@@ -24,7 +24,7 @@ class local_argv_block {
     explicit local_argv_block(LPWSTR *block) noexcept : m_block(block) {}
     local_argv_block(const local_argv_block &) = delete;
     local_argv_block &operator=(const local_argv_block &) = delete;
-    ~local_argv_block() { ::LocalFree(m_block); }
+    ~local_argv_block() { ::LocalFree(static_cast<void *>(m_block)); }
 
   private:
     LPWSTR *m_block;

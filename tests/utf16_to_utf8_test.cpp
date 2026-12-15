@@ -68,7 +68,7 @@ GLINTFX_TEST(no_arguments_gives_an_empty_list) {
 
 GLINTFX_TEST(accented_latin_becomes_two_byte_sequences) {
     // u+00E7 (c cedilha) -> C3 A7, u+00E3 (a tilde) -> C3 A3.
-    const fixed_arguments list{{u"ação"}, 1};
+    const fixed_arguments list{{u"a\u00E7\u00E3o"}, 1};
     const auto out = argument_list_from_utf16(list.count, source_of(list));
     GLINTFX_CHECK(out.has_value());
     GLINTFX_CHECK(out.value().views()[0] == std::string_view("a\xc3\xa7\xc3\xa3o"));
@@ -76,7 +76,7 @@ GLINTFX_TEST(accented_latin_becomes_two_byte_sequences) {
 
 GLINTFX_TEST(cjk_becomes_three_byte_sequences) {
     // u+65E5 -> E6 97 A5, u+672C -> E6 9C AC.
-    const fixed_arguments list{{u"日本"}, 1};
+    const fixed_arguments list{{u"\u65E5\u672C"}, 1};
     const auto out = argument_list_from_utf16(list.count, source_of(list));
     GLINTFX_CHECK(out.has_value());
     GLINTFX_CHECK(out.value().views()[0] == std::string_view("\xe6\x97\xa5\xe6\x9c\xac"));

@@ -1151,3 +1151,8 @@ wayland_window_fact_delivery_test|windows|nenhum|SEM-PENDENCIA
 # Linux has no subsystem and no /ENTRY to prove, so the window build exists only on Windows. The proof itself runs
 # on the windows job, and the PE subsystem check reads the executable header there.
 app_entry_probe_test|linux|nenhum|APP-API
+
+# win32_command_line_argv_test (APP-MAIN 1): o adaptador da linha de comando do sistema, que chama
+# GetCommandLineW e CommandLineToArgvW. Existe so no Windows, sem twin Linux por desenho: a entrada
+# de argv do Linux e provada por argv_from_raw_test e argument_list_zero_test.
+win32_command_line_argv_test|linux|nenhum|SEM-PENDENCIA

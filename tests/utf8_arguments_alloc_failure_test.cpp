@@ -74,7 +74,7 @@ void operator delete[](void *p) noexcept { std::free(p); }
 void operator delete[](void *p, std::size_t /*size*/) noexcept { std::free(p); }
 
 GLINTFX_TEST(utf8_arguments_degrade_to_out_of_memory_when_the_heap_refuses) {
-    const one_argument list{{u"ação"}};
+    const one_argument list{{u"a\u00E7\u00E3o"}};
     const glintfx::core::utf16_argument_source source{&list, &one_at};
     const std::size_t calls_before = g_override_new_call_count;
     g_force_alloc_failure = true;
@@ -89,7 +89,7 @@ GLINTFX_TEST(utf8_arguments_degrade_to_out_of_memory_when_the_heap_refuses) {
 }
 
 GLINTFX_TEST(utf8_arguments_succeed_with_a_healthy_heap) {
-    const one_argument list{{u"ação"}};
+    const one_argument list{{u"a\u00E7\u00E3o"}};
     const glintfx::core::utf16_argument_source source{&list, &one_at};
     const auto converted = glintfx::core::argument_list_from_utf16(1, source);
     GLINTFX_CHECK(converted.has_value());

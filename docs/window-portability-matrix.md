@@ -2,7 +2,7 @@
 
 > **Audience: a consumer of this library, deciding whether to trust its window handle on Linux and on Windows.** This document is written for that reader, not for this project's own contributors: every row below describes an EFFECT the consumer can observe by calling the public API (`glintfx::gltfx_display`, `glintfx::gltfx_window`, `include/glintfx/platform/window/{display,window}.hpp`), never an internal function name, unless that name is itself part of the public contract (`open()`, `logical_size()`, `pixel_size()`, `state()`, `close_requested()`, `set_title()` are; `handle_message()`, `window_impl`, anything under `src/` is not).
 >
-> **This is the entregável of the API review dedicated to WL-WINDOW/WIN-WINDOW** (`docs/plano-w6a-janela.md`, fatia 6 "W-D'"). Versioned, because a matrix that only lives in a chat log or a `/var/tmp` note rots faster than one that ships with the source.
+> **This is the entregável of the API review dedicated to WL-WINDOW/WIN-WINDOW** (`docs/plans/plano-w6a-janela.md`, fatia 6 "W-D'"). Versioned, because a matrix that only lives in a chat log or a `/var/tmp` note rots faster than one that ships with the source.
 >
 > **Two house rules this document holds itself to, both new as of this same wave:**
 > 1. No sentence here claims equivalence, or divergence, that was not actually measured. Where the two systems have not been proven equal, that is written down as "not yet proven equal," never papered over with a plausible-sounding guess.
@@ -36,7 +36,7 @@ Everything a consumer can call on an open `gltfx_display` or `gltfx_window`: `is
 
 ## What this document does not cover
 
-A graphics context, what the keyboard and the mouse themselves promise (`include/glintfx/platform/input/`, where each promise names its own test), cursor/gamepad/audio, and anything else `docs/plano-w6a-janela.md` itself marks as belonging to a later wave (`W6b` and beyond) are out of scope here by construction: this matrix only ever describes the surface `include/glintfx/platform/window/{display,window}.hpp` freezes today, and grows exactly when that header does, never ahead of it.
+A graphics context, what the keyboard and the mouse themselves promise (`include/glintfx/platform/input/`, where each promise names its own test), cursor/gamepad/audio, and anything else `docs/plans/plano-w6a-janela.md` itself marks as belonging to a later wave (`W6b` and beyond) are out of scope here by construction: this matrix only ever describes the surface `include/glintfx/platform/window/{display,window}.hpp` freezes today, and grows exactly when that header does, never ahead of it.
 
 ## How this document stays honest
 

@@ -251,7 +251,7 @@ def _script_installs_package_errors(env_dir, systems, package_tokens, motivo):
 
 def _script_installs_python_errors(env_dir, systems):
     return _script_installs_package_errors(
-        env_dir, systems, _PYTHON_PACKAGE_TOKENS, "docs/plano-ci-split-per-os.md secao 4.7"
+        env_dir, systems, _PYTHON_PACKAGE_TOKENS, "docs/plans/plano-ci-split-per-os.md secao 4.7"
     )
 
 

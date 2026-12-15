@@ -1,6 +1,6 @@
 # Estado do repositório: a história das regras do `CLAUDE.md`
 
-**Para que serve.** Guarda a origem das duas regras que a seção "Estado atual do repositório" do [`CLAUDE.md`](../CLAUDE.md) impõe, e os fatos datados que saíram de lá quando o arquivo foi reduzido a ponteiro. As regras continuam no `CLAUDE.md`; aqui fica o porquê.
+**Para que serve.** Guarda a origem das duas regras que a seção "Estado atual do repositório" do [`CLAUDE.md`](../../CLAUDE.md) impõe, e os fatos datados que saíram de lá quando o arquivo foi reduzido a ponteiro. As regras continuam no `CLAUDE.md`; aqui fica o porquê.
 
 **Quem lê.** Agentes e mantenedores deste projeto, antes de editar aquela seção ou de confiar num job novo do CI.
 
@@ -8,7 +8,7 @@
 
 ## A seção não carrega contador
 
-A versão da seção escrita em 22/08/2026 gravava números, como a quantidade de commits e de casos de teste. Em 25/08/2026, uma verificação reprovou o item `DOC-ESTADO` por isso: a seção dizia cinquenta e seis commits e nove casos de teste, quando o real já era cento e dois commits e quinze casos. O próprio item criado para consertar documentação obsoleta ficou obsoleto em poucos dias. O histórico completo do item está na linha `DOC-ESTADO` do [`TODO.md`](../TODO.md).
+A versão da seção escrita em 22/08/2026 gravava números, como a quantidade de commits e de casos de teste. Em 25/08/2026, uma verificação reprovou o item `DOC-ESTADO` por isso: a seção dizia cinquenta e seis commits e nove casos de teste, quando o real já era cento e dois commits e quinze casos. O próprio item criado para consertar documentação obsoleta ficou obsoleto em poucos dias. O histórico completo do item está na linha `DOC-ESTADO` do [`TODO.md`](../../TODO.md).
 
 A regra que saiu disso está no `CLAUDE.md`: todo número que muda por fatia entra como o comando que o mede, nunca como o valor medido, porque comando não apodrece e número escrito sim. Fato estrutural (o que existe e por quê, não quanto) fica em prosa e datado.
 

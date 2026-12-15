@@ -2198,3 +2198,146 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, às 07:29 (07:29:08 no rascunho). Resposta verbatim: *"Manter o plano (Recomendado)"*.
 - **Efeito:** a barra no GNOME continua na W14 (WL-OWN-TITLEBAR), e a lacuna segue escrita pelo WINCTL-EXAMPLE. Nenhum item novo.
 - **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 07:29:08.
+
+
+## 12/12/2026 - segundo lote de registros (D-WP1-0503 a D-WP1-0510)
+
+## 12/12/2026 - 08:46 | Lei #78: juntar agora (D-WP1-0503)
+
+### D-WP1-0503 - o #78, emenda à GL-04, à GL-18 e à GL-11 sobre o pedido só de documento, entra no main
+
+- **Quem decidiu:** o líder, por AskUserQuestion ("Lei #78"), em 12/12/2026, às 08:46 (08:46:06 no rascunho). Resposta verbatim: *"Juntar agora (Recomendado)"*. A ordem deste lote dava ~07:5x; vale o carimbo do rascunho, que o horário do merge confirma.
+- **Efeito:** o #78 (ramo `w9b-lei-texto`) entrou no `main` às 08:46:09, no `6116decd`: pedido só de documento roda um trabalho leve no CI.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 08:46:06; horário do merge lido com `gh pr view 78`.
+
+## 12/12/2026 - 09:50 | Lei #87: juntar agora (D-WP1-0504)
+
+### D-WP1-0504 - o #87, com o texto da GL-04 sobre o modo estático provado só no Fedora, entra no main
+
+- **Quem decidiu:** o líder, por AskUserQuestion ("Lei #87"), em 12/12/2026, às 09:50 (09:50:27 no rascunho). Resposta verbatim: *"Juntar agora (Recomendado)"*. A ordem deste lote dava ~09:3x; vale o carimbo do rascunho, que o horário do merge confirma.
+- **Efeito:** o #87 (ramo `w9b-lei-estatico`) entrou no `main` às 09:50:33, no `b9169485`, e leva à GL-04 o texto da D-WP1-0500, que previa esse texto no lote do #78.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 09:50:27; horário do merge lido com `gh pr view 87`.
+
+## 12/12/2026 - 15:07 | Lint de teste só de Windows: fazer agora (D-WP1-0505)
+
+### D-WP1-0505 - a opção (c) do CTO para o lint de teste só de Windows entra já, no #88, dentro da W9
+
+- **Quem decidiu:** o líder, por AskUserQuestion ("Conferência"), em 12/12/2026, às 15:07 (15:07:20 no rascunho). Resposta verbatim: *"Fazer agora (Recomendado)"*. A ordem deste lote dava ~13:0x; vale o carimbo do rascunho.
+- **Efeito:** no #88, o `f918a19d` (15:15) faz o lint Linux entregar ao lint Windows os arquivos que estão fora do banco de compilação do Linux; antes, um teste só de Windows (`tests/win32_mouse_sendinput_test.cpp`) derrubava o job Lint (Fedora). Entrou no `main` com o #88, no `efdbdffc` (16:52).
+- **Inferência do agente de registro, não é decisão do líder:** que o `f918a19d` é o commit que cumpre esta resposta, pela hora e pelo assunto dele.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 15:07:20; mensagem do `f918a19d`.
+
+## 12/12/2026 - 16:07 | Universo do lint Windows: src/ mais o que o Linux entrega (D-WP1-0506)
+
+### D-WP1-0506 - o lint Windows analisa src/ mais só os arquivos que o lint Linux entrega; tests/ inteiro espera a troca de onda
+
+- **Quem decidiu:** o CTO (agente `cto-entrada-75`), em 12/12/2026, às 16:07 (16:07:24 no rascunho), pela opção a no #88.
+- **Efeito:** o `c6b4b6bb` (16:08) tira do universo do lint Windows o `tests/*.cpp` inteiro, onde 54 testes portáveis antigos reprovaram (medição do CTO), e deixa `src/*.cpp` mais a lista entregue pelo lint Linux; entrou no `main` com o #88, no `efdbdffc` (16:52). Consertar os 54 testes e abrir `tests/` vira item da troca de onda (GL-32).
+- **TODO:** LINT-WIN-TESTS
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 16:07:24; mensagem do `c6b4b6bb`.
+
+## 12/12/2026 - 16:11 | Modo autônomo, com merge, push e tag (D-WP1-0507)
+
+### D-WP1-0507 - o modo autônomo volta a valer até 13/12 às 16:10, com merge, push e tag autorizados
+
+- **Quem decidiu:** o líder, em 12/12/2026, às 16:11 (16:11:28 no rascunho). Ordens do líder, verbatim: *"Ligue modo autonomo"* e *"Autorizo merge/push/tag"*.
+- **Efeito:** a bandeira do modo autônomo (`GlintFx.json`) vale até 13/12/2026 às 16:10, e merge, push e tag ficam autorizados dentro dela.
+- **Leitura do main, não é palavra do líder:** merge, push e tag só com CI verde, e texto de lei continua exigindo OK explícito do líder.
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, entrada das 16:11:28.
+
+## 12/12/2026 - ~17:4x | Tabela para o Gus Dragon pelo bus (D-WP1-0508)
+
+### D-WP1-0508 - o Gus Dragon recebe, pelo bus, a tabela do que o framework já faz e dos próximos passos
+
+- **Quem decidiu:** o líder, em 12/12/2026, por volta das 17:4x. A ordem não está no rascunho ao vivo, e a hora exata não foi registrada: ela vem da ordem deste lote. Ordem do líder, verbatim: *"Mande para Gus, pelo bus, tabela com tudo que o framework já faz e os próximos passos"*.
+- **Efeito:** a tabela saiu na discussion #16 do bus (`gusworld_ia_autocomm`), criada às 18:12:46 (2026-12-12T21:12:46Z, lido com `gh api`).
+- **Fonte:** a ordem do main a este agente de registro, em 12/12/2026; a data de criação da discussion #16.
+
+## 12/12/2026 - 20:33 | #90 em rascunho até a troca de onda (D-WP1-0509)
+
+### D-WP1-0509 - o #90 fica em rascunho até a troca de onda e entra lá junto com o LINT-WIN-TESTS
+
+- **Quem decidiu:** o CTO (agente `cto-entrada-75`), em 12/12/2026, às 20:33 (20:33:50 na mensagem dele ao main), pela opção (c). A ordem deste lote dava 20:3x; vale o carimbo da mensagem.
+- **Efeito:** o #90 (ramo `w9b-lint-entrega`, `50de2e47`), que faz o lint Linux entregar ao lint Windows todo arquivo fora do banco dele, fica em rascunho, sem juntar, até a troca de onda, e lá entra junto com o LINT-WIN-TESTS. Nas palavras do CTO, o item *"passa a valer 29 arquivos e 457 achados"*.
+- **Medição do agente de registro, não é palavra do CTO:** o log do lint Windows do #90 (run 49036228255) dá 29 arquivos e 458 achados; a conta de 457 deixou de fora o `clang-analyzer-cplusplus.Move` da linha 646 de `tests/parity/draw2d_parity_test.cpp`. Os 29 estão todos entre os 54 que reprovavam com `tests/*.cpp` inteiro (run 49008781424, no `f918a19d`); os outros 25 ficam fora do universo do #90.
+- **Motivos do CTO:** o `main` não piora, porque o #90 só mostra uma dívida antiga; a opção (a) traria para a W9 trabalho que não é produto (GL-32); a (b) criaria uma lista de exclusão sem ganho de produto.
+- **Achados, na leitura do CTO:** nenhum precisa ir antes da troca de onda. O `use-after-move` de `tests/parity/draw2d_parity_test.cpp:646` é falso positivo, porque o contrato de `is_open()` permite a chamada depois do move; o conserto é um `NOLINT` com esse motivo.
+- **Condição que derrubaria a (c):** o lint do Linux reprovando em pedido só de teste de Windows, o problema do #88. Conferido pelo main e por este agente: o #88 entrou no `main` no `efdbdffc` (16:52), e o `main` `11306bbf` está verde (run 49036193394).
+- **TODO:** LINT-WIN-TESTS
+- **Fonte:** a mensagem do CTO ao main, às 20:33:50; a ordem do main a este agente de registro, em 12/12/2026; os logs das runs 49036228255 e 49008781424; `gh pr view 88` e `gh run list --branch main`.
+
+## 12/12/2026 - 20:45 | Dono da exceção de paridade do INPUT-EVENTS (D-WP1-0510)
+
+### D-WP1-0510 - a exceção de paridade do missed_key_release_test no Linux passa ao KWIN-DRAG-KEY-REPORT, e o INPUT-EVENTS espera a revisão pesada
+
+- **Quem decidiu:** o CTO (agente `cto-entrada-75`), em 12/12/2026, às 20:45 (20:45:08 na mensagem dele ao main), aceitando a proposta do agente de registro.
+- **Efeito:** em `tests/parity_exceptions.txt`, a exceção do `missed_key_release_test` no Linux troca de dono: sai o INPUT-EVENTS, entra o KWIN-DRAG-KEY-REPORT. O comentário acima dela passa a citar a D-WP1-0467 e o relato 523649 do KDE. O "Pronto quando" do KWIN-DRAG-KEY-REPORT ganha o caso de mover a janela no Linux, ou a revisão da exceção, para o item não fechar deixando a exceção órfã. O INPUT-EVENTS, porém, não vai a ✅: fica em 🔍 Pendente verificação, porque falta a revisão pesada do código da PR 4 (GL-12). Esse código entrou no `main` pelo #75, no `a040e464`, com o CI verde no pedido e no `main`, e foi marcado `v0.14.0.0`, mas o CTO mediu, depois desta decisão, que ele nunca passou pela revisão pesada que a ordem pedia (medição repassada pelo main a este agente, em 12/12/2026).
+- **Motivo do CTO:** o que falta na exceção é a I14, mover a janela com a tecla apertada, e esse é o defeito do relato 523649, que o KWIN-DRAG-KEY-REPORT acompanha. A D-WP1-0467 já tirou esse caso do INPUT-EVENTS.
+- **Nenhum portão afrouxa:** a exceção continua, agora com um dono vivo.
+- **TODO:** INPUT-EVENTS, KWIN-DRAG-KEY-REPORT
+- **Fonte:** a mensagem do CTO ao main, às 20:45:08; a ordem do main a este agente de registro, em 12/12/2026; `gh pr view 75`, as runs 48974176411 e 49007984928 e a marca `v0.14.0.0`, lida com `git ls-remote --tags`.
+
+
+## 12/12/2026 - terceiro lote de registros (D-WP1-0511 a D-WP1-0513)
+
+## 12/12/2026 - 23:01 | Fim do passo: quit termina, fail corta (D-WP1-0511)
+
+### D-WP1-0511 - quit() deixa o passo em curso terminar inteiro; fail() e os erros cortam o resto do passo
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, em duas respostas:
+  - às 22:58, verbatim: *"O que os semelhantes fazem?"*. O rascunho ao vivo registra essa resposta sem hora, e a hora vem da ordem do main a este agente de registro;
+  - às 23:01, depois da pesquisa, verbatim: *"Separar (Recomendado)"*.
+- **Antes:** o motor da APP-RUN 1 cortava o resto do passo nos dois casos, como o SDL3. A decisão que valia até então, do main, mandava os dois casos terminarem o passo.
+- **Agora:**
+  - com `quit(código)`, o passo em curso termina inteiro: os eventos que ainda faltam, `on_frame`, `on_render` e a apresentação;
+  - com `fail(erro)`, ou com erro de `on_start`, de `next_tick` ou da apresentação, nenhum callback do passo roda depois, e um quadro já desenhado ainda é apresentado.
+- **Opções que estavam na mesa:** (1) `quit` termina o passo e `fail` o corta, a recomendada, que o líder escolheu; (2) os dois terminam o passo, a decisão que valia; (3) os dois cortam, como o motor fazia e como o SDL3 faz.
+- **Por quê, pela pesquisa do CTO em oito semelhantes (SDL3, LÖVE, MonoGame, FNA, Godot, Bevy, raylib e sokol_app):** para sair, a maioria termina o quadro, desenho incluído: Godot, Bevy, raylib, sokol_app e o LÖVE, quando o pedido vem do update. Onde a falha tem caminho próprio, ela interrompe na hora e nada mais desenha: LÖVE, raylib, sokol_app e as exceções do MonoGame e do FNA. Desenhar depois de uma falha rodaria `on_render` com uma peça faltando, o perigo que a seção 1.4 do plano da porta aponta.
+- **Promessa pública:** sim. Nas palavras do CTO, é "texto de promessa pública". A linha "Fim" da seção 1.5 do plano da porta (`.trabalho/w9/framework/plano.md`) já diz as duas regras e põe a janela fechada junto com o `quit` (lido em 13/12/2026).
+- **Efeito:** o `0e9834ba` (12/12, 23:29), no ramo `w9c-app-run` do #98, faz `quit()` terminar o passo em curso e acrescenta testes dos quatro finais e de ticks variados. O #98 ainda não entrou no `main` (medido em 13/12/2026 com `gh pr view 98`).
+- **Inferência do agente de registro, não é decisão do líder:** que o `0e9834ba` é o commit que cumpre esta decisão, pela hora e pelo assunto dele.
+- **TODO:** APP-RUN
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linha das 23:01 de 12/12/2026; a pesquisa do CTO em `scratchpad/pesquisa-fim-do-quadro.md`; a ordem do main a este agente de registro, em 13/12/2026; a mensagem do `0e9834ba`.
+
+## 12/12/2026 - 23:07 e 23:14 | Portão de citação nos cabeçalhos instalados (D-WP1-0512)
+
+### D-WP1-0512 - o cabeçalho instalado só cita o que existe e o que o consumidor recebe (emenda da D-WP1-0455)
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, em duas respostas:
+  - às 23:07, verbatim: *"Completa agora (Recomendado)"*;
+  - às 23:14, verbatim: *"Tudo, lei como número (Recomendado)"*.
+- **Antes:** a D-WP1-0455 mandava os comentários dos cabeçalhos instalados citarem o caminho novo de `docs/plans/` e `docs/reviews/`.
+- **Agora:** o `header_doc_refs_test`, um portão novo para rodar nos cinco sistemas e no Windows, confere duas regras:
+  - **regra A:** todo caminho citado num cabeçalho de `include/` existe no repositório, mesmo quebrado na linha, e nunca é um caminho da máquina de quem escreveu;
+  - **regra B:** o cabeçalho só cita o que o consumidor recebe: outro cabeçalho, documento da raiz de `docs/`, a raiz pública ou URL.
+- **Como se cita lei e decisão (23:14):** pelo número (GL-NN, D-WP1-NNNN). A lei pode vir com o arquivo da raiz, `GODS_LAWS.md GL-NN`, a única exceção de arquivo interno que a regra B aceita.
+- **O que o mesmo pedido corrige (23:14):** saem dos cabeçalhos as citações a planos, auditorias, manuais, `src/`, `tests/` e `TODO.md`. O pedido corrige também as citações mortas além das 64 citações a planos e auditorias nos cabeçalhos, e reescreve as citações internas de `TODO.md`, `tests/` e `src/`.
+- **Por quê:** o cabeçalho vai para o computador do consumidor sem `docs/`, e um caminho morto ali só é achado por quem usa (GEOPM #3431). A mudança de pasta da W9 já tinha deixado mortas as citações aos manuais. Pesquisa pela GL-44.
+- **Exceção:** à GL-32 na W9, só para este portão.
+- **Porta de mão única:** não.
+- **Custo de reverter:** baixo, `git revert`.
+- **Estado em 13/12/2026:** o portão ainda não está no `main` (o `origin/main` não tem o `header_doc_refs_test`), e o pedido do HEADER-DOC-PATHS ainda não foi aberto.
+- **TODO:** HEADER-DOC-PATHS
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linhas das 23:07 e das 23:14 de 12/12/2026; a ordem do CTO em `scratchpad/os-header-doc-paths-2.md`; a pesquisa em `scratchpad/pesquisa-links-de-cabecalho.md`.
+
+## 12/12/2026 - 23:28, 23:35 e 23:40 | Entrada do Windows no cabeçalho, nomes da porta e lista sem o nome do programa (D-WP1-0513)
+
+### D-WP1-0513 - a entrada do Windows fica no cabeçalho main.hpp (exceção à GL-19), com os nomes novos da porta e a lista de argumentos sem o nome do programa
+
+- **Quem decidiu:** o líder, por AskUserQuestion, em 12/12/2026, em três respostas:
+  - às 23:28, verbatim: *"Função no cabeçalho (Recomendado)"*, com exceção à GL-19 e sem `windows.h`;
+  - às 23:35, os nomes, verbatim: *"background_color, paint_background, run e exit_code, gltfx_app_methods"*;
+  - às 23:40, verbatim: *"Sem o nome (Recomendado)"*.
+- **Antes:** a seção 4 do plano da porta punha a entrada do Windows num alvo CMake (`glintfx::main`), que acrescentava `/ENTRY:mainCRTStartup`. `main.hpp` definia só `main`.
+- **Agora:** `main.hpp` define `main` e também `WinMain`, que ignora os próprios parâmetros e repassa para `gltfx_run_main`, como o SDL3 faz em `SDL_main_impl.h`. Os tipos do `WinMain` são declarados à mão, sem `windows.h`, e o corpo não chama nenhuma função do sistema: quem lê a linha de comando continua sendo `platform/`. `GLINTFX_MAIN_HANDLED` desliga a entrada. O alvo `glintfx::main` não nasce.
+- **Por quê:** o `/ENTRY` só chegava a quem usa CMake com MSVC. Quem consome o framework por `.pc`, Meson, MSBuild ou Makefile ficava com um programa de janela que não liga, porque o ligador procura `WinMain`. O projeto é para consumidor desconhecido. Pesquisa pela GL-44 em SDL3, sokol e SFML.
+- **Exceção:** à GL-19, só para a declaração de entrada em `include/glintfx/app/main.hpp`. Nenhum outro cabeçalho fora de `platform/` ganha código do sistema.
+- **Nomes novos da porta (23:35):** `gltfx_app_desc::background_color` e `paint_background` (APP-RUN 2), `gltfx_app_methods` (APP-RUN 3) e `gltfx_app_setup::run` e `exit_code` (APP-MAIN 2). Completam os nomes da D-WP1-0475.
+- **A lista sem o nome do programa (23:40):** `gltfx_command_line` não traz `argv[0]`. O elemento 0 é o primeiro argumento que o usuário digitou, igual nos dois sistemas (GL-04). Se o jogo precisar do caminho do programa, ele virá de uma função própria e confiável, fora da W9 (GL-32): `GetModuleFileNameW` no Windows e `/proc/self/exe` no Linux.
+  - **Por quê, pela pesquisa do CTO:** quem entrega os argumentos do usuário (Godot e sokol_args) tira o nome do programa, e quem entrega o `argv` cru (SDL3, Rust e Python) o traz com aviso de que ele não é confiável. No Windows, `argv[0]` é o que quem abriu o programa escreveu na linha de comando; no Linux, `argv` pode chegar vazio (CVE-2021-4034).
+  - **Decisão técnica do CTO, no mesmo estudo:** o tipo mora num cabeçalho próprio, `include/glintfx/app/command_line.hpp`, que `main.hpp` inclui. Assim, um arquivo do jogo usa o tipo sem puxar a entrada.
+- **Porta de mão única:** sim, porque congela a entrada que o consumidor compila.
+- **Custo de reverter:** alto depois da 0.15.0.0. Antes dela, `git revert`.
+- **Estado em 13/12/2026:** nada disso está no `main`: o `origin/main` ainda não tem `include/glintfx/app/`.
+- **TODO:** APP-MAIN, APP-RUN
+- **Fonte:** `.trabalho/wpng1/decisoes-lider-0904b.md`, linhas das 23:28, das 23:35 e das 23:40 de 12/12/2026; a ordem do CTO em `scratchpad/os-app-main-2.md`, seção 8; `scratchpad/gl44-revisao-ordens.md`, seção 5; a pesquisa do CTO em `scratchpad/decisao-argv0.md`.

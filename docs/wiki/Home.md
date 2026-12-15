@@ -99,6 +99,11 @@ they may change before they are called stable.
 - **[API Reference: Texture atlas](API-Texture-Atlas)** - packing many small
   pictures into one texture, and where each one sits in it. Still under
   review as part of the texture API (as of 2026-11-13).
+- **[Organizing game objects](Organizing-Game-Objects)** - how to keep a
+  game's objects in plain structs and containers, update them in an order
+  you write once, and point at one that can go away. A draft written before
+  the code: the app module it builds on is not in any release yet, and its
+  names may still change (as of 2026-12-13).
 
 ### Experimental parts
 

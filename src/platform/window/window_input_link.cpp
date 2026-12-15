@@ -18,4 +18,14 @@ gltfx_rslt<void> window_input_link::link(window_input_ends ends) noexcept {
     return gltfx_rslt<void>::ok();
 }
 
+bool join_roster_then_attach(input_step_roster &roster, input_step_member &member,
+                             bool (*attach)(void *context) noexcept, void *context) noexcept {
+    roster.join(member);
+    if (attach(context)) {
+        return true;
+    }
+    roster.leave(member);
+    return false;
+}
+
 } // namespace glintfx

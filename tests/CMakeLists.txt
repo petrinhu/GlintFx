@@ -1477,8 +1477,11 @@ target_compile_definitions(walker_update_test PRIVATE GLINTFX_LIBRARY_STATIC_DEF
 
 glintfx_add_test(window_input_link_test)
 target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# join_roster_then_attach() joins and leaves a real roster, which the shared library does not
+# export, so the test compiles the roster's source too.
 target_sources(window_input_link_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
 )
 
 glintfx_add_test(input_api_links_from_outside_test)

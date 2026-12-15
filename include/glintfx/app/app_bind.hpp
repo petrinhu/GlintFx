@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include <concepts>
+
+#include <glintfx/app/app.hpp>
+
+// app_bind.hpp - APP-RUN 3 (os-app-run-3.md): binds a game's methods to gltfx_app_callbacks.
+//
+// The game stays the caller's with gltfx_bind_app_callbacks(); gltfx_adopt_app_callbacks() hands it
+// over: glintfx deletes it once, whatever the run returns. Both forms bind the same pointers.
+
+namespace glintfx {
+
+namespace detail {
+
+template <class G, void (G::*M)(gltfx_app &, const gltfx_frame_tick &) noexcept>
+void app_frame_thunk(void *context, gltfx_app &app, const gltfx_frame_tick &tick) noexcept {
+    (static_cast<G *>(context)->*M)(app, tick);
+}
+
+template <class G, void (G::*M)(gltfx_app &, const gltfx_frame_tick &) noexcept>
+void app_render_thunk(void *context, gltfx_app &app, const gltfx_frame_tick &tick) noexcept {
+    (static_cast<G *>(context)->*M)(app, tick);
+}
+
+template <class G, gltfx_rslt<void> (G::*M)(gltfx_app &) noexcept>
+gltfx_rslt<void> app_start_thunk(void *context, gltfx_app &app) noexcept {
+    return (static_cast<G *>(context)->*M)(app);
+}
+
+template <class G, void (G::*M)(gltfx_app &, const gltfx_input_event &) noexcept>
+void app_event_thunk(void *context, gltfx_app &app, const gltfx_input_event &event) noexcept {
+    (static_cast<G *>(context)->*M)(app, event);
+}
+
+template <class G, void (G::*M)(gltfx_app &) noexcept>
+void app_stop_thunk(void *context, gltfx_app &app) noexcept {
+    (static_cast<G *>(context)->*M)(app);
+}
+
+template <class G> void app_delete_thunk(void *context) noexcept {
+    delete static_cast<G *>(context);
+}
+
+template <class G>
+concept app_has_on_start = requires { &G::on_start; };
+template <class G>
+concept app_has_on_event = requires { &G::on_event; };
+template <class G>
+concept app_has_on_stop = requires { &G::on_stop; };
+
+template <class G>
+concept app_frame_shape = std::same_as<decltype(&G::on_frame),
+                                       void (G::*)(gltfx_app &, const gltfx_frame_tick &) noexcept>;
+template <class G>
+concept app_render_shape =
+    std::same_as<decltype(&G::on_render),
+                 void (G::*)(gltfx_app &, const gltfx_frame_tick &) noexcept>;
+template <class G>
+concept app_start_shape =
+    std::same_as<decltype(&G::on_start), gltfx_rslt<void> (G::*)(gltfx_app &) noexcept>;
+template <class G>
+concept app_event_shape =
+    std::same_as<decltype(&G::on_event),
+                 void (G::*)(gltfx_app &, const gltfx_input_event &) noexcept>;
+template <class G>
+concept app_stop_shape = std::same_as<decltype(&G::on_stop), void (G::*)(gltfx_app &) noexcept>;
+
+template <class G>
+concept app_by_name_ok =
+    app_frame_shape<G> && app_render_shape<G> && (!app_has_on_start<G> || app_start_shape<G>) &&
+    (!app_has_on_event<G> || app_event_shape<G>) && (!app_has_on_stop<G> || app_stop_shape<G>);
+
+// Fills the method pointers of callbacks from a method table. Touches no object: adopt(nullptr)
+// uses it too, so a null game still gets a well-formed callbacks struct.
+template <class G, auto Methods>
+constexpr void app_fill_methods(gltfx_app_callbacks &callbacks) noexcept {
+    callbacks.on_frame = &app_frame_thunk<G, Methods.on_frame>;
+    callbacks.on_render = &app_render_thunk<G, Methods.on_render>;
+    if constexpr (Methods.on_start != nullptr) {
+        callbacks.on_start = &app_start_thunk<G, Methods.on_start>;
+    }
+    if constexpr (Methods.on_event != nullptr) {
+        callbacks.on_event = &app_event_thunk<G, Methods.on_event>;
+    }
+    if constexpr (Methods.on_stop != nullptr) {
+        callbacks.on_stop = &app_stop_thunk<G, Methods.on_stop>;
+    }
+}
+
+// By name: the thunks are taken from the names the game really has. on_start, on_event and on_stop
+// are bound only when the game has the name; a wrong shape never gets here (app_by_name_ok).
+template <class G> constexpr void app_fill_by_name(gltfx_app_callbacks &callbacks) noexcept {
+    callbacks.on_frame = &app_frame_thunk<G, &G::on_frame>;
+    callbacks.on_render = &app_render_thunk<G, &G::on_render>;
+    if constexpr (app_has_on_start<G>) {
+        callbacks.on_start = &app_start_thunk<G, &G::on_start>;
+    }
+    if constexpr (app_has_on_event<G>) {
+        callbacks.on_event = &app_event_thunk<G, &G::on_event>;
+    }
+    if constexpr (app_has_on_stop<G>) {
+        callbacks.on_stop = &app_stop_thunk<G, &G::on_stop>;
+    }
+}
+
+} // namespace detail
+
+// The explicit form: a table of method pointers, the designators follow its declaration order.
+template <class G> struct gltfx_app_methods {
+    gltfx_rslt<void> (G::*on_start)(gltfx_app &) noexcept = nullptr;
+    void (G::*on_frame)(gltfx_app &, const gltfx_frame_tick &) noexcept = nullptr;
+    void (G::*on_render)(gltfx_app &, const gltfx_frame_tick &) noexcept = nullptr;
+    void (G::*on_event)(gltfx_app &, const gltfx_input_event &) noexcept = nullptr;
+    void (G::*on_stop)(gltfx_app &) noexcept = nullptr;
+};
+
+// By name: on_frame and on_render are required; the other three are bound when the struct has them.
+template <class G>
+    requires detail::app_by_name_ok<G>
+[[nodiscard]] constexpr gltfx_app_callbacks gltfx_bind_app_callbacks(G &game) noexcept {
+    gltfx_app_callbacks callbacks;
+    detail::app_fill_by_name<G>(callbacks);
+    callbacks.context = static_cast<void *>(&game);
+    return callbacks;
+}
+
+// The explicit form, by value: the table is a template argument, so a misspelled or missing
+// required field is a compile error, and a wrong shape never reaches a thunk.
+template <auto Methods, class G>
+    requires(std::same_as<decltype(Methods), gltfx_app_methods<G>> && Methods.on_frame != nullptr &&
+             Methods.on_render != nullptr)
+[[nodiscard]] constexpr gltfx_app_callbacks gltfx_bind_app_callbacks(G &game) noexcept {
+    gltfx_app_callbacks callbacks;
+    detail::app_fill_methods<G, Methods>(callbacks);
+    callbacks.context = static_cast<void *>(&game);
+    return callbacks;
+}
+
+// Handed over: glintfx deletes the game once, whatever the run returns. adopt(nullptr) is not
+// refused here: the run refuses it, with invalid_argument and rejected "context".
+template <class G>
+    requires detail::app_by_name_ok<G>
+[[nodiscard]] gltfx_app_callbacks gltfx_adopt_app_callbacks(G *game) noexcept {
+    gltfx_app_callbacks callbacks;
+    detail::app_fill_by_name<G>(callbacks);
+    callbacks.context = static_cast<void *>(game);
+    callbacks.destroy_context = &detail::app_delete_thunk<G>;
+    return callbacks;
+}
+
+} // namespace glintfx

@@ -10386,6 +10386,14 @@ if(GLINTFX_FUZZ)
     add_subdirectory(fuzz)
 endif()
 
+# APP-RUN 3 (os-app-run-3.md criteria 7, 7a-7d): the compile-time matrix of the five method shapes
+# and of gltfx_app_methods. No window; RED until app_bind.hpp exists.
+glintfx_add_test(app_bind_test)
+
+# APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on
+# every exit. Opens a window, so it runs ONLY in the container (GL-09), never on the host.
+glintfx_add_test(app_adopt_delete_test)
+
 # APP-RUN 2b (os-app-run-2.md criteria 4a, 4d and 4f): the run's own lines in the framework's event
 # registry. Scripted ports, no window; compiles app_impl.cpp the same way app_run_test does.
 glintfx_add_test(app_open_log_test)

@@ -292,6 +292,12 @@ template <app_ports P>
         return gltfx_rslt<int>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("running"));
     }
+    if (callbacks.destroy_context != nullptr && callbacks.context == nullptr) {
+        // A handed-over game that failed to allocate (adopt(nullptr)): refused by name, and
+        // destroy_context is not called, because there is no game to destroy.
+        return gltfx_rslt<int>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("context"));
+    }
     if (callbacks.on_frame == nullptr) {
         detail::destroy_game(callbacks);
         return gltfx_rslt<int>::err(

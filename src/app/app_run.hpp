@@ -209,8 +209,8 @@ template <app_ports P> bool arm_background(P &ports, app_impl &impl) noexcept {
 template <app_ports P>
 bool render_frame(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl, gltfx_app &app,
                   const gltfx_frame_tick &tick, bool paint_background) noexcept {
-    // The background is armed before on_render, so a game that draws nothing shows it (criterion
-    // 4c).
+    // The background is armed and painted before on_render, so a game that draws nothing shows it
+    // (criterion 4c).
     if (paint_background && !arm_background(ports, impl)) {
         return false;
     }

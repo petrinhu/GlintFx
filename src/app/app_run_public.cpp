@@ -10,6 +10,10 @@
 
 namespace glintfx {
 
+// The public header fixes the callbacks by value: the run owns the handed game and destroys
+// it once, and a reference would let the caller keep a handle to a context the engine already
+// destroyed.
+// cppcheck-suppress passedByValue ; reason: see the three lines above (as in app_run.hpp).
 gltfx_rslt<int> gltfx_run_app(const gltfx_app_desc &desc, gltfx_app_callbacks callbacks) noexcept {
     app::real_ports ports{};
     return app::app_run_engine(ports, desc, callbacks);

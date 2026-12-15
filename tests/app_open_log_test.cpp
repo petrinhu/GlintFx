@@ -151,6 +151,7 @@ struct ports {
         return gltfx_rslt<void>::ok();
     }
     bool close_requested() const noexcept { return tick_count >= ticks_before_close; }
+    gltfx_rslt<void> pump_events() noexcept { return gltfx_rslt<void>::ok(); }
 };
 
 // A game that can quit in on_frame, and whose optional callbacks can be left null.

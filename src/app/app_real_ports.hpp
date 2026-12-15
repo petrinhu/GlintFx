@@ -56,6 +56,9 @@ class real_ports {
     void close_window() noexcept { m_window.reset(); }
     void close_display() noexcept { m_display.reset(); }
 
+    // The display is open for the whole run, before on_start, so the reading is always possible.
+    gltfx_rslt<void> pump_events() noexcept { return held(m_display).pump_events(); }
+
     gltfx_rslt<gltfx_frame_tick> next_tick() noexcept {
         draw2d::begin_background_step(held(m_renderer));
         return held(m_loop).step();

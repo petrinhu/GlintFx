@@ -114,6 +114,7 @@ struct fake_ports {
         return gltfx_rslt<void>::ok();
     }
     bool close_requested() const noexcept { return tick_index >= ticks_before_close; }
+    gltfx_rslt<void> pump_events() noexcept { return gltfx_rslt<void>::ok(); }
 };
 
 // Where, in the run, a case makes its own decision (quit or fail).

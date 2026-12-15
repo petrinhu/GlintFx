@@ -64,6 +64,7 @@ concept app_ports = requires(P &ports, const gltfx_app_desc &desc) {
     { ports.present() } noexcept -> std::same_as<gltfx_rslt<void>>;
     { ports.pieces() } noexcept -> std::same_as<app_pieces *>;
     { ports.close_requested() } noexcept -> std::same_as<bool>;
+    { ports.pump_events() } noexcept -> std::same_as<gltfx_rslt<void>>;
 };
 
 namespace detail {

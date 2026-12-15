@@ -13,7 +13,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
-// platform/asset/file.hpp - ASSET-LOAD (TODO.md W3, GODS_LAWS.md
+// platform/asset/file.hpp - ASSET-LOAD (wave W3, GODS_LAWS.md
 // GL-19/GL-20/GL-22/GL-40, scope §2 decisions 4 and 8): the "path to
 // bytes" atom. gltfx_load_file_bytes() does exactly the three things
 // scope record's own decision 4 names, and NOTHING else: reads the file,
@@ -62,12 +62,12 @@
 // exists to forbid exactly this for gltfx_err). Staying entirely
 // inline means every allocation this file ever performs happens on ONE
 // side of the boundary, the consumer's, both ends, no crossing at all.
-// ASSET-LOAD's own TODO.md row is explicitly NOT a one-way door
+// ASSET-LOAD's own item is explicitly NOT a one-way door
 // ("Deixa de ser porta de mao unica"), so this shape can still be
 // revisited without an API-freeze review if a future slice needs to.
 //
 // ERROR CODES, REUSED ON PURPOSE, NOT INVENTED: err_code.hpp reserves
-// 1000..1999 for "resource/asset domain (TODO.md ASSET-LOAD)", but this
+// 1000..1999 for "resource/asset domain (item ASSET-LOAD)", but this
 // v1 slice maps every failure onto the three GENERIC codes that already
 // carry the exact right meaning - not_found (the path names nothing),
 // invalid_argument (the path names something that is not a regular
@@ -103,7 +103,7 @@ namespace glintfx::asset {
 
 namespace detail {
 
-// ERR-COPY-TWINS (TODO.md W-ERRCOPY F5, GODS_LAWS.md L-17 "avisar o
+// ERR-COPY-TWINS (wave W-ERRCOPY F5, GODS_LAWS.md L-17 "avisar o
 // gemeo") - DECISAO REGISTRADA, NAO OMISSAO: os dois auxiliares abaixo,
 // require_regular_file() e read_stream_bytes(), NAO sao noexcept e NAO
 // tem try/catch proprio. Toda a protecao contra std::bad_alloc escapando
@@ -191,8 +191,8 @@ namespace detail {
 // 0 - `contents` stays empty).
 //
 // TWO DIFFERENT SIGNALS FOR "this short read was a REAL I/O failure,
-// not merely end-of-file", one per platform - GODS_LAWS.md GL-04 (TODO.md
-// ASSET-PARITY-WIN, 04/09/2026): mecanismo pode diferir por sistema,
+// not merely end-of-file", one per platform - GODS_LAWS.md GL-04 (item ASSET-PARITY-WIN,
+// 04/09/2026): mecanismo pode diferir por sistema,
 // comportamento observavel e cobertura, nao. On POSIX, stream.bad() is
 // that signal (libstdc++'s own read() sets badbit for a genuine failure,
 // proved by `asset_load_test`'s own mid_stream_read_failure_is_io_

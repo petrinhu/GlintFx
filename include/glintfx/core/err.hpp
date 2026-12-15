@@ -12,11 +12,11 @@
 #include <glintfx/export.hpp>
 
 // core/err.hpp - gltfx_err (CE-2/CE-3) and gltfx_rslt<T> (CE-4) of
-// CORE-ERROR (TODO.md, GODS_LAWS.md GL-19/GL-22/GL-26): the frozen-
+// CORE-ERROR (GODS_LAWS.md GL-19/GL-22/GL-26): the frozen-
 // footprint error envelope every fallible public call in glintfx
 // returns, and the return-value envelope that carries it.
 //
-// gltfx_rslt<T> (CE-4, decision of the leader, TODO.md CORE-ERROR row,
+// gltfx_rslt<T> (CE-4, decision of the leader, the CORE-ERROR item,
 // 25/08/2026): ONE convention for the WHOLE library - every fallible
 // function returns gltfx_rslt<T>, INCLUDING when there is no success
 // value (gltfx_rslt<void>, the template specialization below) -
@@ -120,8 +120,8 @@
 // into a signed 32-bit int); glintfx does not interpret it, only
 // carries it.
 //
-// ATTACH IS BEST-EFFORT AND noexcept (decision of the leader, TODO.md
-// CORE-ERROR row, 25/08/2026): if the context cannot be allocated, or
+// ATTACH IS BEST-EFFORT AND noexcept (decision of the leader, item CORE-ERROR, 25/08/2026): if the
+// context cannot be allocated, or
 // a field cannot be copied in, the with_*() call silently does
 // nothing and returns *this UNCHANGED - the ERROR BEING DECORATED
 // degrades to carrying just its code (or whatever context it already
@@ -319,7 +319,7 @@ static_assert(std::is_nothrow_move_constructible_v<gltfx_err>,
 static_assert(std::is_nothrow_move_assignable_v<gltfx_err>,
               "gltfx_err move assignment must stay noexcept, CORE-ERROR CE-2");
 
-// scope decision 17 (TODO.md ERR-COPY-FIX): copy is now shared,
+// scope decision 17 (item ERR-COPY-FIX): copy is now shared,
 // copy-on-write, and PROVEN noexcept and allocation-free by the two
 // static_assert(s) right below, not just promised in prose - a
 // compiler-checked gate on every one of this project's five targets,

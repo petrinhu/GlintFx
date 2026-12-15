@@ -3,7 +3,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/vec2.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/vec2.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the two-component position/measure value types of
 // the core layer, and the ONLY two functions that cross between the
 // project's two precision families.

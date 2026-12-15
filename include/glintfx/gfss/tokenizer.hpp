@@ -9,7 +9,7 @@
 #include <glintfx/export.hpp>
 #include <glintfx/gfss/token.hpp>
 
-// gfss/tokenizer.hpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/
+// gfss/tokenizer.hpp - GFSS-TOKEN (GODS_LAWS.md GL-19/GL-20/
 // GL-22/GL-28): scans a gfss style sheet's raw text into the closed
 // vocabulary token.hpp declares - the CSS Syntax Module Level 3
 // tokenization grammar (see token.hpp's own header comment for the
@@ -64,7 +64,7 @@
 // report it upstream to glintfx. gltfx_gfss_diagnostic is not yet
 // ABI-frozen (token.hpp's own header comment) - this specific
 // identifier freezes together with the rest of the type at GFSS-API's
-// dedicated review (TODO.md, wave W10).
+// dedicated review (wave W10).
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
 // the compatibility contracts described in README.md ("Versioning and

@@ -6,7 +6,7 @@
 #include <string_view>
 #include <type_traits>
 
-// core/log/value.hpp - CL-2 of CORE-LOG (TODO.md W5, GODS_LAWS.md
+// core/log/value.hpp - CL-2 of CORE-LOG (wave W5, GODS_LAWS.md
 // GL-19/GL-22/GL-26): gltfx_log_value, D-LOG-3's "identifier plus typed
 // fields, never a sentence" carried one field at a time.
 //

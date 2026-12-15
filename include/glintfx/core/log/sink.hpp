@@ -5,7 +5,7 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/export.hpp>
 
-// core/log/sink.hpp - CL-4 of CORE-LOG (TODO.md W5, GODS_LAWS.md
+// core/log/sink.hpp - CL-4 of CORE-LOG (wave W5, GODS_LAWS.md
 // GL-19/GL-22/GL-26): the public recebedor of structured log events -
 // plano/core-log.md Q1/Q5, decisions D-LOG-1 and D-LOG-5.
 //

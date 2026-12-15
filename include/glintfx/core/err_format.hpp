@@ -8,12 +8,12 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
-// core/err_format.hpp - CE-5 of CORE-ERROR (TODO.md, GODS_LAWS.md
+// core/err_format.hpp - CE-5 of CORE-ERROR (GODS_LAWS.md
 // GL-17/GL-22): enumerates a gltfx_err as (name, value) TOKENS, for a
 // consumer to build ITS OWN message in ITS OWN language.
 //
 // DESIGN DECISION, NOT A v1 GAP - THIS NEVER CHANGES (decision of the
-// leader, TODO.md CORE-ERROR row, 25/08/2026): the structured data
+// leader, the CORE-ERROR item, 25/08/2026): the structured data
 // below IS the whole translation story. glintfx NEVER ships a message
 // catalog, in this slice or any future one - "code=parse_failure
 // path=scene.rcss line=12" is the complete output; a consumer reading

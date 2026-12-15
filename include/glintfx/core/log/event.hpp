@@ -8,7 +8,7 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/export.hpp>
 
-// core/log/event.hpp - CL-3 of CORE-LOG (TODO.md W5, GODS_LAWS.md
+// core/log/event.hpp - CL-3 of CORE-LOG (wave W5, GODS_LAWS.md
 // GL-19/GL-22/GL-26): gltfx_log_event, D-LOG-4's semi-opaque envelope,
 // in the mold of gltfx_err (err.hpp).
 //

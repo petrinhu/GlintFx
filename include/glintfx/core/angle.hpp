@@ -3,7 +3,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/angle.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/angle.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the core layer's angle value type, the one that
 // carries its own unit.
 //

@@ -8,7 +8,7 @@
 
 #include <glintfx/export.hpp>
 
-// gfui/node_view.hpp - GFSS-NODE-VIEW (TODO.md, GODS_LAWS.md GL-17/
+// gfui/node_view.hpp - GFSS-NODE-VIEW (GODS_LAWS.md GL-17/
 // GL-19/GL-20/GL-22/GL-26/GL-28/GL-40, scope §2 decision 6, ratified by
 // the project leader verbatim "aceito tudo" after asking to see the
 // list first): the contract by which the motor asks a consumer's

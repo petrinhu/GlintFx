@@ -103,6 +103,35 @@ bool steps_match(const std::vector<step_record> &steps) {
     return true;
 }
 
+// The sequence the two taps must produce, written by hand: a press and a release of A, then the
+// same for D. The delivered events are compared with this, not only with the window's own list.
+struct expected_event {
+    glintfx::gltfx_input_event_kind kind;
+    glintfx::gltfx_physical_key key;
+};
+constexpr expected_event k_expected_sequence[k_expected_events] = {
+    {glintfx::gltfx_input_event_kind::key_pressed, glintfx::gltfx_physical_key::letter_a},
+    {glintfx::gltfx_input_event_kind::key_released, glintfx::gltfx_physical_key::letter_a},
+    {glintfx::gltfx_input_event_kind::key_pressed, glintfx::gltfx_physical_key::letter_d},
+    {glintfx::gltfx_input_event_kind::key_released, glintfx::gltfx_physical_key::letter_d},
+};
+
+// True when every event delivered, across all steps in order, is the expected one at its place,
+// and there is no more and no fewer of them.
+bool sequence_is_expected(const std::vector<step_record> &steps) {
+    std::size_t at = 0;
+    for (const step_record &step : steps) {
+        for (const glintfx::gltfx_input_event &event : step.delivered) {
+            if (at >= k_expected_events || event.kind != k_expected_sequence[at].kind ||
+                event.physical_key != k_expected_sequence[at].key) {
+                return false;
+            }
+            ++at;
+        }
+    }
+    return at == k_expected_events;
+}
+
 } // namespace
 
 // Criterion 5: each step delivers to on_event exactly the events the window listed, once, in order,
@@ -126,11 +155,12 @@ GLINTFX_TEST(app_input_events_are_the_listed_ones_once_and_in_order) {
     callbacks.on_frame = &on_frame;
     callbacks.on_render = &on_render;
     (void)glintfx::gltfx_run_app(desc, callbacks);
-    if (p.delivered_total < k_expected_events) {
+    if (p.delivered_total != k_expected_events) {
         std::fprintf(stderr,
                      "app_input_test: %zu of %zu events arrived before the %zu-tick deadline\n",
                      p.delivered_total, k_expected_events, k_max_steps);
     }
-    GLINTFX_CHECK(p.delivered_total >= k_expected_events);
+    GLINTFX_CHECK(p.delivered_total == k_expected_events);
+    GLINTFX_CHECK(sequence_is_expected(p.steps));
     GLINTFX_CHECK(steps_match(p.steps));
 }

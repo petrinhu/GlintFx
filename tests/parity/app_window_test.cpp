@@ -352,42 +352,60 @@ GLINTFX_TEST(app_game_texture_is_dropped_while_the_renderer_is_open) {
 namespace {
 
 struct abandon_probe {
-    glintfx::gltfx_renderer_2d *renderer = nullptr;
     int ticks = 0;
     bool read = false;
-    std::uint64_t abandoned = ~std::uint64_t{0};
+    std::uint64_t worst = 0; // the largest frames_abandoned seen from the second tick on
 };
 
 void abandon_on_frame(void *context, glintfx::gltfx_app &app,
                       const glintfx::gltfx_frame_tick &) noexcept {
     auto &p = *static_cast<abandon_probe *>(context);
-    p.renderer = &app.renderer();
     ++p.ticks;
-    // The report of the frame before this one: the background frame of the previous tick.
-    if (p.ticks == 3) {
-        p.abandoned = app.renderer().last_frame_report().frames_abandoned;
+    // The report of the frame before this one: from the second tick on, every tick reads it.
+    if (p.ticks >= 2) {
         p.read = true;
+        const std::uint64_t seen = app.renderer().last_frame_report().frames_abandoned;
+        if (seen > p.worst) {
+            p.worst = seen;
+        }
+    }
+    if (p.ticks == 3) {
         app.quit(0);
     }
 }
 
 void abandon_on_render(void *, glintfx::gltfx_app &, const glintfx::gltfx_frame_tick &) noexcept {}
 
-} // namespace
-
-// Criterion 4c (os-app-run-2.md:28): the background frames the run paints are never counted in
-// frames_abandoned; the port does not throw a frame away.
-GLINTFX_TEST(app_background_frames_are_not_counted_as_abandoned) {
+// Runs three ticks with the given paint_background and returns what the reports said.
+abandon_probe run_abandon(bool paint_background) {
     abandon_probe p;
     gltfx_app_desc desc{};
     desc.window.title = "app_window_test";
     desc.window.application_id = "glintfx.app_window_test";
     desc.window.logical_size = gltfx_window_size{.width = k_size, .height = k_size};
+    desc.paint_background = paint_background;
     gltfx_app_callbacks callbacks{};
     callbacks.context = &p;
     callbacks.on_frame = &abandon_on_frame;
     callbacks.on_render = &abandon_on_render;
     (void)gltfx_run_app(desc, callbacks);
-    GLINTFX_CHECK(p.read);
-    GLINTFX_CHECK(p.abandoned == 0);
+    return p;
+}
+
+} // namespace
+
+// Criterion 4c (os-app-run-2.md:28): "nenhum quadro seja contado em frames_abandoned por causa da
+// porta". Checked with the background painted and with it off. With it off, a run that the system
+// refuses (platform_failure on Windows) has no report to read; the refusal case is the one above.
+GLINTFX_TEST(app_background_frames_are_not_counted_as_abandoned) {
+    const abandon_probe painted = run_abandon(true);
+    GLINTFX_CHECK(painted.read);
+    GLINTFX_CHECK(painted.worst == 0);
+}
+
+GLINTFX_TEST(app_unpainted_frames_are_not_counted_as_abandoned) {
+    const abandon_probe unpainted = run_abandon(false);
+    // The run may end in the apparatus's declared refusal before any report is read; then nothing
+    // was counted, which is the other half of the criterion. Otherwise every read must be zero.
+    GLINTFX_CHECK(!unpainted.read || unpainted.worst == 0);
 }

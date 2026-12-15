@@ -75,6 +75,8 @@ struct gltfx_app_callbacks {
 
 // Runs the application. Returns the code given to quit(), or the error that stopped the run; the
 // callbacks are handed over, and the game's destroy_context runs once, whatever the run returns.
+// One run per program: while a run is active, a second call is refused with invalid_argument
+// (rejected value "running"), from the same thread or from another one.
 [[nodiscard]] GLINTFX_API gltfx_rslt<int> gltfx_run_app(const gltfx_app_desc &desc,
                                                         gltfx_app_callbacks callbacks) noexcept;
 

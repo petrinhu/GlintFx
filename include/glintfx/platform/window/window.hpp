@@ -8,7 +8,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// platform/window/window.hpp - W-D' (docs/plano-w6a-janela.md fatia 6,
+// platform/window/window.hpp - W-D' (W6a fatia 6,
 // GODS_LAWS.md GL-26 "porta de mao unica"): the PUBLIC vocabulary a
 // caller uses to describe and read back a window, frozen ahead of the
 // concrete handle that will use it (gltfx_window itself is NOT in this
@@ -17,8 +17,7 @@
 // most important thing about this file).
 //
 // ============================================================
-// THE DECISION THIS HEADER EXISTS TO PROTECT (decision 15, docs/
-// plano-w6a-janela.md sec. 1, CTO, 05/09/2026)
+// THE DECISION THIS HEADER EXISTS TO PROTECT (W6a decision 15, CTO, 05/09/2026)
 // ============================================================
 //
 //   TWO SIZES, NEVER ONE, AND THE UNIT IS IN THE NAME FROM DAY ONE.
@@ -36,7 +35,7 @@
 //   for a starting size is named for its unit too, matching the
 //   accessor it feeds exactly.
 //
-//   PRIOR ART (docs/plano-w6a-janela.md sec. 0, learned not copied,
+//   PRIOR ART (learned not copied,
 //   GODS_LAWS.md GL-29): SDL needed a full major version (2.0.1's
 //   SDL_GL_GetDrawableSize() bolted on years after SDL_GetWindowSize()
 //   already shipped, consolidated properly only in SDL3's
@@ -49,16 +48,14 @@
 //   restore later.
 //
 // THE HANDLE ITSELF, gltfx_window BELOW, WAS DELIBERATELY LEFT OUT OF
-// AN EARLIER VERSION OF THIS HEADER, AND IS NOW FROZEN (WL-WINDOW-
-// HANDLE, docs/plano-w6a-janela.md fatias 6/9/11, absorbed by CTO
-// decision into one fatia): the precondition the earlier version of
-// this comment named for deferring it - that the Win32 window
-// adapter did not yet exist anywhere in this tree - is satisfied
-// today (wayland_window_adapter AND win32_window_adapter both exist
-// and work), and this fatia is the one that closes the gap. See
-// gltfx_window's own class comment below for the frozen surface.
+// AN EARLIER VERSION OF THIS HEADER, AND IS NOW FROZEN (WL-WINDOW-HANDLE, W6a fatias 6/9/11,
+// absorbed by CTO decision into one fatia): the precondition the earlier version of this comment
+// named for deferring it - that the Win32 window adapter did not yet exist anywhere in this tree -
+// is satisfied today (wayland_window_adapter AND win32_window_adapter both exist and work), and
+// this fatia is the one that closes the gap. See gltfx_window's own class comment below for the
+// frozen surface.
 //
-// PLAIN, PUBLIC LAYOUT (CONTRACT.md's own opacity exception for a
+// PLAIN, PUBLIC LAYOUT (GL-19's opacity exception for a
 // value type whose STABLE LAYOUT IS the contract - the same exception
 // glintfx::version, glintfx::gltfx_rgba and glintfx::vec2 already use):
 // gltfx_window_size and gltfx_window_desc are data, not handles over
@@ -110,7 +107,7 @@ static_assert(std::is_trivially_copyable_v<gltfx_window_size>,
 // window_state.hpp's own header comment already explains why a
 // sticky, never-reset fact and a togglable one are different subjects).
 //
-// suspended (D-W6b-51, docs/plano-w6b-fatias-6-8.md): the system's own
+// suspended (decision D-W6b-51): the system's own
 // affirmative "this window is not being repainted right now" signal -
 // see platform::window_state_bit::suspended's own header comment
 // (window_state.hpp) for the exact mechanism on each platform, and for
@@ -155,7 +152,7 @@ struct gltfx_window_desc {
 // Opaque (GODS_LAWS.md GL-19): the full layout - today, either a
 // platform::wayland_window_adapter or a platform::win32_window_adapter,
 // plus GL-CONTEXT's own D-W6b-25 open_only fixation bookkeeping
-// (docs/plano-w6b-placa-e-laco.md sec. 14.2) - is a private
+// - is a private
 // implementation detail, defined ONLY in src/platform/window/
 // window_impl.hpp (moved there from window_facade.cpp by GL-CONTEXT,
 // the same way display_impl moved into display_impl.hpp one fatia
@@ -165,32 +162,25 @@ struct gltfx_window_desc {
 // (display.hpp, this directory) already have.
 struct window_impl;
 
-// window_internal_access - GL-CONTEXT's own internal seam (docs/plano-
-// w6b-placa-e-laco.md fatia 2b, D-W6b-1/25), PASSKEY IDIOM, the exact
-// same shape display.hpp's own display_internal_access already
-// establishes one directory over - see that struct's own header
-// comment for the full reasoning (a friend struct outside gltfx_window
-// itself, never a public method on the class, and get() declared here
-// but DEFINED only in window_facade.cpp so a consumer's own
-// translation unit cannot synthesize the access itself - only the
-// linker can resolve the real, unexported symbol). gl_context_facade.
-// cpp (src/platform/gl/) needs this to reach the window's own adapter
-// (to open a context over it) AND the fixed_open_only_gfx_options
-// field (window_impl.hpp) D-W6b-25's own fixation reads and writes -
-// window_facade.cpp is the OTHER trusted sibling that already has
-// direct, non-passkey access (it defines window_impl's own contents
-// via window_impl.hpp), the same "two files on the library's own side
-// of the boundary" shape display_impl.hpp's own pair already has.
+// window_internal_access - GL-CONTEXT's own internal seam (decisions D-W6b-1/25), PASSKEY IDIOM,
+// the exact same shape display.hpp's own display_internal_access already establishes one directory
+// over - see that struct's own header comment for the full reasoning (a friend struct outside
+// gltfx_window itself, never a public method on the class, and get() declared here but DEFINED only
+// in window_facade.cpp so a consumer's own translation unit cannot synthesize the access itself -
+// only the linker can resolve the real, unexported symbol). gl_context_facade. cpp
+// (src/platform/gl/) needs this to reach the window's own adapter (to open a context over it) AND
+// the fixed_open_only_gfx_options field (window_impl.hpp) D-W6b-25's own fixation reads and writes
+// - window_facade.cpp is the OTHER trusted sibling that already has direct, non-passkey access (it
+// defines window_impl's own contents via window_impl.hpp), the same "two files on the library's own
+// side of the boundary" shape display_impl.hpp's own pair already has.
 struct window_internal_access {
     [[nodiscard]] static window_impl *get(class gltfx_window &window) noexcept;
 };
 
-// gltfx_window - WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatias
-// 6/9/11, absorbed into one fatia by the CTO's own decision, porta de
-// mão única, GODS_LAWS.md GL-26): the public window handle this header
-// deferred until both platforms had a concrete adapter to translate
-// into (see this file's own top comment). Named-constructor idiom, the
-// exact same shape gltfx_display::open() (display.hpp) already uses:
+// gltfx_window - WL-WINDOW-HANDLE (W6a fatias 6/9/11, absorbed into one fatia by the CTO's own
+// decision, porta de mão única, GODS_LAWS.md GL-26): the public window handle this header deferred
+// until both platforms had a concrete adapter to translate into (see this file's own top comment).
+// Named-constructor idiom, the exact same shape gltfx_display::open() (display.hpp) already uses:
 // open() is a FALLIBLE static factory returning gltfx_rslt<gltfx_
 // window>, never a bare constructor that could fail - a caller either
 // gets a gltfx_window that is genuinely open, or a gltfx_err and no

@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# check_header_doc_refs.py - HEADER-DOC-PATHS: the comments of the installed headers (include/) may
+# cite only what exists in the repository (rule A) and only what the consumer receives (rule B).
+#
+# Universe: `git ls-files` of the root, never the file system. A file ignored by git (a build*/
+# folder, a .gitignore entry) does not exist for this gate, so a dead citation to it is caught.
+#
+# Modes:
+#   --check <raiz>   reads include/ of the tracked tree under <raiz>; exits 1 on any failure.
+#   --selftest       builds temporary git repositories and checks each fixture's exit code and text.
+#
+# Rule A (dead citation): a path cited in a header must exist as a tracked file or directory. A bare
+# name (CONTRACT.md) exists only as a root file. A citation split across two comment lines (joined
+# with the rule below) is checked as one token, and reported at the line where it starts.
+# Rule B (not received by the consumer): the installed headers may cite include/..., a file in the
+# root of docs/, the public root files (README.md, CHANGELOG.md, LICENSE, PACKAGING.md), a URL, and
+# GODS_LAWS.md, which is cited as the id of a law (GL-NN). Anything else (docs/<subfolder>/, src/,
+# tests/, tools/, cmake/, examples/, TODO.md, other root files) is an internal reference and fails.
+# Decision identifiers (D-WP1-NNNN, GL-NN, L-NN, finding ids) are not paths and are never checked.
+# GODS_LAWS.md is accepted by rule B but not by rule A: a citation to it still needs the file.
+#
+# Floor (GL-40): zero headers or zero comment blocks swept fails, with the reader named.
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+PUBLIC_ROOT = frozenset({"README.md", "CHANGELOG.md", "LICENSE", "PACKAGING.md"})
+LAW_FILE = "GODS_LAWS.md"
+HEADER_SUFFIXES = (".h", ".hpp", ".inl")
+
+# A path that starts with a repository folder, or a bare *.md name. The lookbehind keeps a token
+# glued to a word, a slash, a dot or a dash (a URL host, a longer path) from matching.
+TOKEN = re.compile(
+    r"(?<![\w./-])((?:docs|src|tests|tools|cmake|include|examples)/[\w./-]*\w|\w[\w-]*\.md)"
+)
+TRAILING_PUNCT = ".,;:)`!?'\""
+COMMENT_LINE = re.compile(r"^\s*(?://|/\*+|\*)\s?(.*?)\s*$")
+CLOSING = "*/"
+
+
+def join_block(block):
+    """Joins the comment lines of one block into one text; returns (text, [(offset, lineno)])."""
+    text = ""
+    offsets = []
+    for lineno, line in block:
+        if text and not (text[-1] in "/-_" and line[:1].isalnum()):
+            text += " "
+        offsets.append((len(text), lineno))
+        text += line
+    return text, offsets
+
+
+def line_of(offsets, position):
+    """The line where the token that starts at `position` begins."""
+    lineno = offsets[0][1]
+    for offset, number in offsets:
+        if offset <= position:
+            lineno = number
+    return lineno
+
+
+def blocks_of(lines):
+    """The comment blocks of one file: runs of consecutive comment lines, as (lineno, text)."""
+    blocks = []
+    index = 0
+    while index < len(lines):
+        if COMMENT_LINE.match(_without_closing(lines[index])) is None:
+            index += 1
+            continue
+        block = []
+        while index < len(lines):
+            match = COMMENT_LINE.match(_without_closing(lines[index]))
+            if match is None:
+                break
+            block.append((index + 1, match.group(1)))
+            index += 1
+        blocks.append(block)
+    return blocks
+
+
+def _without_closing(line):
+    stripped = line.rstrip()
+    return stripped[: -len(CLOSING)] if stripped.endswith(CLOSING) else stripped
+
+
+def citations_of(block):
+    """Every citation in one block: (lineno, token)."""
+    text, offsets = join_block(block)
+    found = []
+    for match in TOKEN.finditer(text):
+        token = match.group(1).rstrip(TRAILING_PUNCT)
+        found.append((line_of(offsets, match.start()), token))
+    return found
+
+
+def tracked_paths(root):
+    """The universe: what git tracks under `root`. Exits when there is no git or no file."""
+    completed = subprocess.run(
+        ["git", "-C", root, "ls-files", "-z"], capture_output=True, check=False
+    )
+    if completed.returncode != 0:
+        raise SystemExit(f"header_doc_refs: '{root}' nao e um repositorio git; o universo e o git")
+    paths = [item for item in completed.stdout.decode("utf-8").split("\0") if item]
+    if not paths:
+        raise SystemExit("header_doc_refs: git ls-files devolveu lista vazia; o portao nao le nada")
+    return paths
+
+
+def existing_names(paths):
+    """Tracked files and every folder above them: what a citation may point to."""
+    names = set(paths)
+    for path in paths:
+        parts = path.split("/")
+        for count in range(1, len(parts)):
+            names.add("/".join(parts[:count]))
+    return names
+
+
+def is_internal(token):
+    """True when the consumer does not receive what `token` names (rule B)."""
+    if token == LAW_FILE:
+        return False
+    if "/" not in token:
+        return token not in PUBLIC_ROOT
+    if token.startswith("include/"):
+        return False
+    if token.startswith("docs/"):
+        return "/" in token[len("docs/"):]
+    return True
+
+
+def classify(token, names):
+    """'A' for a dead citation, 'B' for an internal one, '' for an accepted one."""
+    if token not in names and token.rstrip("/") not in names:
+        return "A"
+    if is_internal(token):
+        return "B"
+    return ""
+
+
+def read_lines(root, rel):
+    """The lines of one tracked file, read from the working tree."""
+    with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as handle:
+        return handle.read().split("\n")
+
+
+def check_root(root):
+    paths = tracked_paths(root)
+    names = existing_names(paths)
+    headers = sorted(p for p in paths if p.startswith("include/") and p.endswith(HEADER_SUFFIXES))
+    blocks_total = 0
+    cited = []
+    for rel in headers:
+        for block in blocks_of(read_lines(root, rel)):
+            blocks_total += 1
+            for lineno, token in citations_of(block):
+                cited.append((rel, lineno, token, classify(token, names)))
+    dead = [c for c in cited if c[3] == "A"]
+    internal = [c for c in cited if c[3] == "B"]
+    by_law = [c for c in cited if c[2] == LAW_FILE and c[3] == ""]
+    print(
+        f"header_doc_refs: cabecalhos={len(headers)} blocos={blocks_total} citacoes={len(cited)} "
+        f"mortas={len(dead)} internas={len(internal)} "
+        f"aceitas={len(cited) - len(dead) - len(internal)} aceitas_por_lei={len(by_law)}"
+    )
+    failures = []
+    if not headers:
+        failures.append("piso (GL-40): zero cabeçalhos varridos em include/; o portão não leu nada")
+    if blocks_total == 0:
+        failures.append("piso (GL-40): zero blocos de comentário lidos; o portão leu nada")
+    for rel, lineno, token, status in dead:
+        failures.append(f"A: {rel}:{lineno}: '{token}' não existe no repositório")
+    for rel, lineno, token, status in internal:
+        failures.append(f"B: {rel}:{lineno}: '{token}' - o consumidor não recebe")
+    for failure in failures:
+        print(failure)
+    return 1 if failures else 0
+
+
+# ---------------------------------------------------------------- selftest
+
+FIXTURE_BASE = {
+    "GODS_LAWS.md": "# leis\n",
+    "README.md": "# readme\n",
+    "docs/api-conventions.md": "# convencoes\n",
+    "include/glintfx/ok.hpp": "// ok header\n#pragma once\n",
+}
+
+
+def _make_repo(files, ignored=None):
+    """Writes `files` (and `ignored`, on disk but kept out of git) under a temporary git repo."""
+    root = tempfile.mkdtemp(prefix="hdp-selftest-", dir=os.environ.get("TMPDIR") or None)
+    for name, text in {**files, **(ignored or {})}.items():
+        path = os.path.join(root, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    if ignored:
+        with open(os.path.join(root, ".gitignore"), "w", encoding="utf-8") as handle:
+            handle.write("\n".join(ignored) + "\n")
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+    return root
+
+
+def _run_check(root):
+    completed = subprocess.run(
+        [sys.executable, os.path.abspath(__file__), "--check", root],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    return completed.returncode, completed.stdout + completed.stderr
+
+
+def _fixture(name, header, expect_rc, must_contain, extra=None, ignored=None, drop=(), exact=None):
+    files = {**FIXTURE_BASE, "include/glintfx/a.hpp": header, **(extra or {})}
+    for gone in drop:
+        files.pop(gone)
+    if name.startswith("piso-1"):
+        # no include/ at all
+        files = {k: v for k, v in files.items() if not k.startswith("include/")}
+    if name.startswith("piso-2"):
+        files.pop("include/glintfx/ok.hpp")  # only the commentless header: zero blocks swept
+    return {"name": name, "files": files, "ignored": ignored, "rc": expect_rc,
+            "has": must_contain, "exact": exact or {}}
+
+
+def _fixtures():
+    return [
+        _fixture("A-red-1 citacao morta", "// see docs/nao-existe.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "docs/nao-existe.md", "não existe"]),
+        _fixture("A-red-2 quebra de linha", "// see docs/\n// nao-existe.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "docs/nao-existe.md", "não existe"]),
+        _fixture("A-red-3 nome solto fora da raiz", "// CONTRACT.md\n#pragma once\n", 1,
+                 ["CONTRACT.md", "não existe"]),
+        _fixture("B-red-1 documento interno", "// see docs/plans/p.md\n#pragma once\n", 1,
+                 ["docs/plans/p.md", "o consumidor não recebe"],
+                 extra={"docs/plans/p.md": "# plano\n"}),
+        _fixture("B-red-2 teste, src e TODO",
+                 "// see tests/x_test.cpp, src/y.hpp and TODO.md\n#pragma once\n", 1,
+                 ["tests/x_test.cpp", "src/y.hpp", "TODO.md"],
+                 extra={"tests/x_test.cpp": "int x;\n", "src/y.hpp": "int y;\n",
+                        "TODO.md": "# tabela\n"},
+                 exact={"o consumidor não recebe": 3}),
+        _fixture("B-3 lei sem arquivo", "// see GODS_LAWS.md GL-19\n#pragma once\n", 1,
+                 ["GODS_LAWS.md", "não existe"], drop=("GODS_LAWS.md",)),
+        _fixture(
+            "verde",
+            "// see docs/api-conventions.md, include/glintfx/ok.hpp and https://example.org/x.\n"
+            "// the law GODS_LAWS.md GL-19 and a split docs/api-\n"
+            "// conventions.md citation.\n#pragma once\n",
+            0,
+            ["mortas=0", "internas=0"],
+        ),
+        _fixture("piso-1 sem include", "", 1, ["zero cabeçalhos"]),
+        _fixture("piso-2 cabecalho sem comentario", "#pragma once\nint x;\n", 1, ["zero blocos"]),
+        _fixture("ignorado pelo git", "// see docs/ignored.md\n#pragma once\n", 1,
+                 ["docs/ignored.md", "não existe"], ignored={"docs/ignored.md": "# ignorado\n"}),
+    ]
+
+
+def selftest():
+    failures = []
+    for case in _fixtures():
+        root = _make_repo(case["files"], case["ignored"])
+        rc, output = _run_check(root)
+        missing = [text for text in case["has"] if text not in output]
+        wrong = {
+            text: output.count(text)
+            for text, n in case["exact"].items()
+            if output.count(text) != n
+        }
+        if rc != case["rc"] or missing or wrong:
+            failures.append(
+                f"{case['name']}: rc={rc} (esperado {case['rc']}), faltou {missing}, "
+                f"contagem {wrong}\n{output}"
+            )
+        else:
+            print(f"OK {case['name']}")
+    if failures:
+        print("FALHOU selftest header_doc_refs:")
+        for failure in failures:
+            print(failure)
+        return 1
+    print("selftest header_doc_refs: todos os casos passaram")
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ["--selftest"]:
+        return selftest()
+    if len(argv) == 2 and argv[0] == "--check":
+        return check_root(argv[1])
+    print("uso: check_header_doc_refs.py --check <raiz> | --selftest", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -8,12 +8,10 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// platform/gl/gfx_option.hpp - C-OPT (docs/plano-w6b-placa-e-laco.md
-// fatia 2a, D-W6b-16/17, GODS_LAWS.md GL-19/GL-26): the MECHANISM the
-// leader's own three orders of 06/09/2026 resolve into - "quero o
-// maior numero possivel de opcoes graficas" against "biblioteca para
-// distribuicao, promessa minima" (this project's own LEI ZERO). The
-// two never had to fight: what freezes here, forever, is the SHAPE of
+// platform/gl/gfx_option.hpp - C-OPT (decisions D-W6b-16/17, GODS_LAWS.md GL-19/GL-26): the
+// MECHANISM the leader's own three orders of 06/09/2026 resolve into - "quero o maior numero
+// possivel de opcoes graficas" against "biblioteca para distribuicao, promessa minima" (this
+// project's own LEI ZERO). The two never had to fight: what freezes here, forever, is the SHAPE of
 // asking for an option and of asking whether one exists; the OPTIONS
 // THEMSELVES are rows of an APPEND-ONLY table (gfx_option_registry.hpp,
 // this fatia) that grows without ever touching this header again.
@@ -57,11 +55,10 @@
 // register, alongside a C++ identifier and a sheet spelling):
 // gltfx_gfx_option_info::name is exactly the string a consumer's own
 // saved settings file is expected to write and read back - "vsync",
-// "frame_rate_cap", and so on (docs/plano-w6b-placa-e-laco.md sec.
-// 11.2's own "nome (dado, GL-26)" column). Once an option ships, this
-// string never changes meaning; a name retired for one reason is never
-// handed to a different option later (the same discipline gltfx_err_
-// code's own enumerator names already carry).
+// "frame_rate_cap", and so on (each name is data, frozen by GODS_LAWS.md GL-26). Once an option
+// ships, this string never changes meaning; a name retired for one reason is never handed to a
+// different option later (the same discipline gltfx_err_ code's own enumerator names already
+// carry).
 //
 // gltfx_gfx_option_by_name() IS FALLIBLE ON PURPOSE (docs/api-
 // conventions.md R1): a consumer's saved settings file can carry a
@@ -82,8 +79,7 @@
 // exception across this boundary.
 //
 // gltfx_gfx_option_describe() IS NOT NAMED gltfx_gfx_option_info()
-// (CTO correction, docs/plano-w6b-placa-e-laco.md, team-lead briefing
-// of 06/09/2026): a free FUNCTION and the STRUCT gltfx_gfx_option_info
+// (CTO correction of 06/09/2026): a free FUNCTION and the STRUCT gltfx_gfx_option_info
 // sharing one identifier would make the function HIDE the type in
 // C++'s own unqualified name lookup - every consumer wanting to name
 // the struct itself (a return type, a local variable) would have to
@@ -117,7 +113,7 @@ enum class gltfx_gfx_option : std::uint16_t { // NOLINT(performance-enum-size) r
     preset = 5,
     auto_choice_reason = 6,
     power_source = 7,
-    // GFX-PRESET (docs/auditoria-api-gfx-preset.md, P0): `choice`,
+    // GFX-PRESET: `choice`,
     // `read_only`. The preset this library would suggest RIGHT NOW,
     // computed at the moment it is read - see the "SUGGESTED PRESET"
     // block below this enum for the full contract.
@@ -271,7 +267,7 @@ gltfx_gfx_option_by_name(std::string_view name) noexcept;
 // SUGGESTED PRESET - A SUGGESTION HANDED OVER, NEVER LIBRARY STATE
 // ============================================================
 //
-// The leader's order of 06/09/2026 (ESCOPO.md): the automatic choice
+// The leader's order of 06/09/2026 (scope record): the automatic choice
 // only HANDS OVER the best values for the consumer to use on their
 // own side; it locks nothing. What that means, rule by rule:
 //

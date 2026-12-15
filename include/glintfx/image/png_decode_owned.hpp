@@ -43,7 +43,7 @@
 // context can itself ask for memory inside a function that promised not to
 // throw, and without that memory the process ends. It is a known defect of
 // this library, the same for every refusal that carries a context
-// (docs/api-conventions.md R3; ESCOPO.md, decisions 13 and 15).
+// (docs/api-conventions.md R3; scope decisions 13 and 15).
 // Proved by: png_decode_owned_test (a small file that declares an image
 // above the limits asks for nothing; one within them asks for the pixels it
 // declares; each request, failed on purpose, comes back as out_of_memory by

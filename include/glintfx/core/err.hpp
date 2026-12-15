@@ -45,7 +45,7 @@
 // ... e noexcept, porque a fronteira captura e traduz"): every
 // FALLIBLE FUNCTION SIGNATURE in glintfx is
 // `[[nodiscard]] gltfx_rslt<T> foo(...) noexcept` - internally it may
-// use exceptions freely (GODS_LAWS.md GL-22/CONTRACT.md 6.4: exceptions
+// use exceptions freely (GODS_LAWS.md GL-22: exceptions
 // are permitted INSIDE the library, forbidden only crossing the public
 // boundary), and its own top-level try/catch translates any of them
 // into `gltfx_rslt<T>::err(...)` before returning. gltfx_rslt<T>'s OWN
@@ -135,7 +135,7 @@
 // ALLOCATE PIECEMEAL, WHILE BEING CONSTRUCTED as a mutable in-place
 // value, has no expected-typed return channel to carry that second
 // failure through, and inventing one here would be exactly the
-// "exception as control flow" CONTRACT.md 6.4 already forbids.
+// "exception as control flow" this project's code rules already forbid.
 // tests/err_context_test.cpp proves the degrade path by FORCING an
 // allocation to fail, not by inspecting the source for a try/catch.
 //
@@ -162,7 +162,7 @@
 // CRT) corrupts the heap; keeping new/delete on the SAME side is what
 // this design exists to guarantee.
 //
-// COPY IS SHARED, COPY-ON-WRITE (ESCOPO.md Decisao 17, TODO.md
+// COPY IS SHARED, COPY-ON-WRITE (scope decision 17, TODO.md
 // ERR-COPY-FIX - supersedes an earlier "copy is deep" design): copying
 // only shares the context pointer and bumps an intrusive atomic
 // refcount, NEVER allocates, and is `noexcept` (proven by the
@@ -203,7 +203,7 @@ class gltfx_err {
     // gltfx_err.
     explicit gltfx_err(gltfx_err_code code) noexcept : m_code(code) {}
 
-    // Shared, copy-on-write (ESCOPO.md Decisao 17, TODO.md
+    // Shared, copy-on-write (scope decision 17, TODO.md
     // ERR-COPY-FIX): NEVER allocates - shares the context pointer and
     // increments an intrusive atomic refcount inside err_context
     // (defined in err.cpp, opaque here). A write through with_*()
@@ -232,7 +232,7 @@ class gltfx_err {
     // see the copy constructor's own comment above), so this whole
     // function is noexcept BY CONSTRUCTION, the same "family irma"
     // fix the leader named alongside the copy constructor itself
-    // (ESCOPO.md Decisao 17: "operator=(const gltfx_err&) tem o mesmo
+    // (scope decision 17: "operator=(const gltfx_err&) tem o mesmo
     // defeito ... o mesmo desenho o conserta"). `tmp`'s destructor -
     // the exported ~gltfx_err() below - releases *this's OLD share (or
     // frees it outright, if *this held the last one) the moment `tmp`
@@ -320,7 +320,7 @@ static_assert(std::is_nothrow_move_constructible_v<gltfx_err>,
 static_assert(std::is_nothrow_move_assignable_v<gltfx_err>,
               "gltfx_err move assignment must stay noexcept, CORE-ERROR CE-2");
 
-// ESCOPO.md Decisao 17 (TODO.md ERR-COPY-FIX): copy is now shared,
+// scope decision 17 (TODO.md ERR-COPY-FIX): copy is now shared,
 // copy-on-write, and PROVEN noexcept and allocation-free by the two
 // static_assert(s) right below, not just promised in prose - a
 // compiler-checked gate on every one of this project's five targets,
@@ -331,12 +331,11 @@ static_assert(std::is_nothrow_move_assignable_v<gltfx_err>,
 // consumer compiles against this guarantee, it cannot be walked back
 // without breaking them.
 static_assert(std::is_nothrow_copy_constructible_v<gltfx_err>,
-              "gltfx_err copy construction must be noexcept, ESCOPO.md Decisao 17 "
-              "(shared context, copy-on-write, TODO.md ERR-COPY-FIX)");
+              "gltfx_err copy construction must be noexcept: the context is shared and "
+              "copied on write, so copying an error never allocates");
 static_assert(std::is_nothrow_copy_assignable_v<gltfx_err>,
-              "gltfx_err copy assignment must be noexcept, ESCOPO.md Decisao 17 - "
-              "operator=(const gltfx_err&) is a 'familia irma' of the copy "
-              "constructor fix, both consertados pelo mesmo desenho");
+              "gltfx_err copy assignment must be noexcept, for the same reason as the "
+              "copy constructor: the shared context is copied on write");
 
 // CE-4: the single return-value envelope. See the header comment above
 // for the full design rationale (one convention, [[nodiscard]] on the

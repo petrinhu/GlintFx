@@ -9559,6 +9559,19 @@ set_tests_properties(claim_citations_selftest PROPERTIES
 # written at embed_win_test): worst completed time 52.11 s (above); rule 4: 3 x 52.11 = 156.33 -> 180 s.
 set_tests_properties(claim_citations_selftest PROPERTIES TIMEOUT 180)
 
+# HEADER-DOC-PATHS (order of the CTO, 12/12/2026; part 1): the gate that reads the comments of the
+# installed headers and refuses a citation that does not exist (rule A) or that the consumer does not
+# receive (rule B). Its selftest is registered now; the gate itself (header_doc_refs_test) waits for
+# the decision on the scope of rule B, and is not registered until the citations are rewritten.
+add_test(
+    NAME header_doc_refs_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_doc_refs.py" --selftest
+)
+set_tests_properties(header_doc_refs_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+
 # DOCS-COUNT-VOCAB sub-fatia D1b (achado do main, 24/09/2026,
 # check_selftest_orphan_test #223): citation_grammar.py declara
 # --selftest no proprio analisador desde a D1, mas nenhum add_test()

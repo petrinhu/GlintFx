@@ -13,7 +13,7 @@
 // and glintfx::gltfx_rgba already use).
 //
 // THE ONE DECISION OF THE PROJECT LEADER THIS FREEZES, 27/08/2026, via
-// AskUserQuestion (ESCOPO.md SS2, decision 3 - verbatim, choosing
+// AskUserQuestion (scope §2, decision 3 - verbatim, choosing
 // between the two options he was shown): "Exato, com atalho".
 //
 //   The library reports elapsed time as an EXACT INTEGER COUNT of a
@@ -36,7 +36,7 @@
 // overflows, far past any plausible single process runtime.
 //
 // THIS HEADER CARRIES THE REPRESENTATION AND EXACTLY ONE READING,
-// gltfx_now() below (D-W6b-52, docs/plano-w6b-fatias-6-8.md sec. 8.1):
+// gltfx_now() below (decision D-W6b-52):
 // gltfx_now() reads std::chrono::steady_clock::now(), part of the C++
 // STANDARD LIBRARY, never the operating system's own clock API
 // directly - GODS_LAWS.md GL-07 admits the standard library (only a
@@ -49,8 +49,7 @@
 // (LOOP-RUN, platform/loop/loop.hpp). WHAT STAYS OUT OF SCOPE, ON
 // PURPOSE, EVEN NOW: the compositor's own reported presentation time
 // (Wayland's wp_presentation protocol) - a real, separate clock a
-// future slice may read, never this one (LOOP-PRESENTATION-TIME,
-// docs/plano-w6b-fatias-6-8.md sec. 10).
+// future slice may read, never this one (LOOP-PRESENTATION-TIME).
 //
 // CORRECTION to a claim this paragraph used to make, found and fixed
 // the same commit gltfx_now() was added (GODS_LAWS.md L-17's own "o
@@ -58,9 +57,8 @@
 // already applies to color.hpp): an earlier revision said reading the
 // real clock "belongs to the platform layer, and lands in a later
 // slice... that CONSUMES this one, never the other way around" - true
-// the day it was written, false the moment LOOP-RUN's own plan (docs/
-// plano-w6b-fatias-6-8.md, finding F16) decided the reading itself
-// belongs in THIS header, not one layer up.
+// the day it was written, false the moment LOOP-RUN's own plan (finding F16) decided the reading
+// itself belongs in THIS header, not one layer up.
 //
 // NAMES AND SHAPE BELOW - implementer inference, NOT a leader decision
 // (GODS_LAWS.md GL-27, the same discipline color.hpp's own header
@@ -110,9 +108,9 @@
 // updating both again.
 //
 // THE RULE THAT STAYS, bigger than this slice (CTO decision in autonomous
-// mode, adversarial review, 28/08/2026 - canonical record: DECISOES_AUTONOMAS.md,
-// entry D8 - this paragraph is the precedent for every FUTURE pure
-// math/conversion function this project writes, not just the two below):
+// mode, adversarial review, 28/08/2026 - canonical record: decision D8 - this
+// paragraph is the precedent for every FUTURE pure math/conversion function this
+// project writes, not just the two below):
 //
 //   A pure math or conversion function is TOTAL: deterministic,
 //   saturating (the result keeps the input's DIRECTION - out-of-range
@@ -149,7 +147,7 @@ namespace glintfx {
 // An exact elapsed span of time, as an integer count of nanoseconds -
 // the CANONICAL form decision 3 above names. Trivial aggregate, same
 // shape as glintfx::version/glintfx::gltfx_rgba - no user-declared
-// special member to default (Rule of Zero, CONTRACT.md SS2.2).
+// special member to default (Rule of Zero).
 struct gltfx_duration {
     std::int64_t nanoseconds;
 };
@@ -251,7 +249,7 @@ struct gltfx_time_point {
 [[nodiscard]] GLINTFX_API gltfx_duration gltfx_duration_from_seconds(double seconds) noexcept;
 
 // The one real clock reading this project's core layer produces
-// (D-W6b-52, docs/plano-w6b-fatias-6-8.md sec. 8.1) - see this file's
+// (decision D-W6b-52) - see this file's
 // own top comment for what it reads and why that reading belongs here
 // rather than in the platform layer. Two readings from two calls to
 // this SAME function, in the SAME process, are the only pair

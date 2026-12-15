@@ -45,7 +45,7 @@
 // https://manpages.debian.org/jessie/opengl-4-man-doc/glUniformMatrix3fv.3G.en.html)
 //
 // WHY SINGLE PRECISION AND NOTHING ELSE: OpenGL 3.3 core, the
-// project's graphics target (ESCOPO.md SS6, GODS_LAWS.md GL-31), has no
+// project's graphics target (scope §6, GODS_LAWS.md GL-31), has no
 // double-precision matrix uniform at all - that only arrives with
 // OpenGL 4.0/4.1, which the leader refused. This type is the SCREEN
 // side of the two precision families core/vec2.hpp describes, and the
@@ -106,7 +106,7 @@ struct gltfx_mat3 {
 //
 // TOTAL, per the pure-math rule this project already carries
 // (core/time.hpp's own header comment, canonical record in
-// DECISOES_AUTONOMAS.md entry D8): deterministic, never undefined
+// decision D8): deterministic, never undefined
 // behavior, never fallible, no error channel. A transform holding an
 // infinity or a non-number produces a matrix holding those same
 // values, propagated - never a crash, and never a fabricated finite

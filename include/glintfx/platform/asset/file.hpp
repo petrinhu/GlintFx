@@ -14,12 +14,12 @@
 #include <glintfx/core/err_code.hpp>
 
 // platform/asset/file.hpp - ASSET-LOAD (TODO.md W3, GODS_LAWS.md
-// GL-19/GL-20/GL-22/GL-40, ESCOPO.md SS2 decisions 4 and 8): the "path to
+// GL-19/GL-20/GL-22/GL-40, scope §2 decisions 4 and 8): the "path to
 // bytes" atom. gltfx_load_file_bytes() does exactly the three things
-// ESCOPO.md's own decision 4 names, and NOTHING else: reads the file,
+// scope record's own decision 4 names, and NOTHING else: reads the file,
 // resolves/classifies the path, and reports failure through
 // gltfx_rslt<T> - "a parte publica de carregamento faz tres coisas...
-// nao guarda o que ja leu". No cache, on purpose (ESCOPO.md, verbatim:
+// nao guarda o que ja leu". No cache, on purpose (scope record, verbatim:
 // "escolher COMO guardar seria impor a nossa politica a todo
 // consumidor").
 //
@@ -88,7 +88,7 @@
 // own internal storage or std::vector<std::byte>'s growth while
 // reading. gltfx_load_file_bytes() wraps its whole body in one
 // top-level try/catch that translates ANY escaping exception into
-// gltfx_err_code::out_of_memory (ESCOPO.md SS2, CORE-ERROR decision 1:
+// gltfx_err_code::out_of_memory (scope §2, CORE-ERROR decision 1:
 // "a lib NUNCA aborta o processo do consumidor") - the shape
 // docs/api-conventions.md R3 itself documents as the general pattern,
 // applied here for the first time by a call site outside CORE-ERROR.
@@ -114,7 +114,7 @@ namespace detail {
 // do SITIO. Isto e' fragil POR DESENHO se um segundo chamador `noexcept`
 // aparecer sem repetir esse try/catch ao redor: ele mataria o processo
 // do consumidor exatamente como os 129 sitios de gltfx_err matavam antes
-// de ERR-COPY-FIX (ESCOPO.md Decisao 17).
+// de ERR-COPY-FIX (scope decision 17).
 //
 // FICOU COMO ESTA', por decisao desta fatia, com dois argumentos
 // medidos, nao presumidos:
@@ -137,7 +137,7 @@ namespace detail {
 // idioma de gltfx_load_file_bytes() (try{...}catch(...) envolvendo a
 // chamada), nunca assume a protecao do primeiro chamador.
 
-// require_regular_file - the "resolve o caminho" half of ESCOPO.md's
+// require_regular_file - the "resolve o caminho" half of scope record's
 // three-step pipeline: classifies `path` BEFORE any attempt to open it,
 // so a caller gets not_found/invalid_argument instead of a generic
 // platform failure code for the two cases std::filesystem can already
@@ -320,7 +320,7 @@ gltfx_load_file_bytes(std::string_view path) noexcept {
 
         return detail::read_stream_bytes(stream, path);
     } catch (...) {
-        // ESCOPO.md SS2, CORE-ERROR decision 1: "a lib NUNCA aborta o
+        // scope §2, CORE-ERROR decision 1: "a lib NUNCA aborta o
         // processo do consumidor" - the only exception genuinely
         // reachable above is an allocation failure (see this header's
         // own "noexcept AT THE PUBLIC BOUNDARY" comment), so that is

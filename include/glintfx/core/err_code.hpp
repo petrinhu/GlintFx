@@ -31,7 +31,7 @@
 // and are never reused for a different meaning, even if the original
 // use is later judged a mistake. Adding a value is compatible (bumps
 // B). Renumbering or removing one breaks a consumer's already-compiled
-// switch/if-chain (bumps A, GODS_LAWS.md GL-26/CONTRACT.md 13.2). If a
+// switch/if-chain (bumps A, GODS_LAWS.md GL-26). If a
 // value is ever retired, its row stays in the table (err_code.cpp),
 // documented as retired; the number is never given to a new meaning.
 //

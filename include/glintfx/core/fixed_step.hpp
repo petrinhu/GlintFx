@@ -7,14 +7,13 @@
 #include <glintfx/core/time.hpp>
 #include <glintfx/export.hpp>
 
-// core/fixed_step.hpp - LOOP-RUN fatia 6a (docs/plano-w6b-fatias-6-8.md
-// D-W6b-47, GODS_LAWS.md GL-02/GL-19/GL-20/GL-26): the ONE optional atom a
-// consumer reaches for when it wants a passo fixo (physics, game
-// rules) instead of the loop's own raw, variable gltfx_frame_tick::
-// elapsed (platform/loop/loop.hpp).
+// core/fixed_step.hpp - the loop, slice 6a (decision D-W6b-47, GODS_LAWS.md
+// GL-02/GL-19/GL-20/GL-26): the ONE optional atom a consumer reaches for when it wants a passo fixo
+// (physics, game rules) instead of the loop's own raw, variable gltfx_frame_tick:: elapsed
+// (platform/loop/loop.hpp).
 //
 // WHY THIS EXISTS AT ALL, INSTEAD OF THE LOOP JUST IMPOSING A FIXED
-// STEP (docs/plano-w6b-fatias-6-8.md sec. 1/4, prior art read to learn
+// STEP (prior art read to learn
 // from, GODS_LAWS.md GL-29, nothing copied): GODS_LAWS.md GL-02 forbids
 // application-level RULES inside this library, and "which dt the
 // physics uses" is exactly that - a game rule, not a framework
@@ -28,7 +27,7 @@
 // arithmetic as a pure, optional value type, never wired into
 // gltfx_loop itself.
 //
-// THE SPIRAL OF DEATH, SEGURADA (docs/plano-w6b-fatias-6-8.md sec. 1):
+// THE SPIRAL OF DEATH, SEGURADA:
 // a step that costs more wall time than `dt` makes a naive accumulator
 // grow without bound, and the next call produces even more steps,
 // which cost even more time - the classic runaway. `max_steps` caps

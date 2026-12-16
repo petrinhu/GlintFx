@@ -2,6 +2,7 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <concepts>
 #include <cstddef>
 #include <span>
@@ -34,12 +35,14 @@
 // them, except that a frame already drawn is still presented. Either way, no next tick starts. A
 // close request ends the run after the tick that received it, never before, as the loop does.
 //
-// REFUSALS come before any port is touched: a null on_frame or on_render, and a call made from
-// inside a callback of a run still active on this thread. A refused run still destroys the game
-// it was handed, once, because glintfx received it.
+// REFUSALS come before any port is touched: a call made while another run of this program is
+// still active, from any thread, nested or not, and a null on_frame or on_render. A refused run
+// still destroys the game it was handed, once, because glintfx received it.
 //
-// The one piece of state outside a run is `run_active`, a thread-local flag that is set only while
-// a run is executing and cleared by its own destructor. It exists only to refuse re-entrance.
+// ONE RUN PER PROGRAM: the one piece of state outside a run is `run_claimed`, a process-wide atomic
+// flag. A run claims it on entry with a compare-and-swap and releases it in its own destructor.
+// It is not thread-local on purpose: a thread-local would give each thread its own claim, and then
+// a second run from another thread would be accepted.
 
 namespace glintfx::app {
 
@@ -83,6 +86,25 @@ inline void log_bound_callbacks(const gltfx_app_callbacks &callbacks) noexcept {
     log_emit_fields(gltfx_log_severity::info, "app", "app_callbacks", fields);
 }
 
+// APP-RUN 2b, D-CTO-1612-03: writes app_present_skipped once when a present starts to skip a hidden
+// window, and not again while it keeps skipping. A present that fails, or that presents, ends the
+// run of skips. Debug severity: it is a diagnosis of the windowing system, not a failure.
+class present_skip_log {
+  public:
+    void observe(gltfx_present_outcome outcome) noexcept {
+        const bool skipping = outcome == gltfx_present_outcome::skipped_hidden;
+        if (skipping && !m_skipping) {
+            log_emit_fields(gltfx_log_severity::debug, "app", "app_present_skipped",
+                            std::span<const gltfx_log_field>{});
+        }
+        m_skipping = skipping;
+    }
+    void observe_failure() noexcept { m_skipping = false; }
+
+  private:
+    bool m_skipping = false;
+};
+
 inline void log_present_failure(const gltfx_err &error) noexcept {
     const gltfx_log_field fields[] = {
         {.name = "code", .value = gltfx_log_value::make_text(gltfx_err_code_name(error.code()))},
@@ -90,15 +112,30 @@ inline void log_present_failure(const gltfx_err &error) noexcept {
     log_emit_fields(gltfx_log_severity::err, "app", "app_present_failed", fields);
 }
 
-// True only while a run executes on this thread. Set by run_scope, cleared by its destructor.
-inline thread_local bool run_active = false;
+// True only while a run of this program executes. Claimed by run_scope, released by its destructor.
+inline std::atomic<bool> run_claimed{false};
 
+// Holds the program's single run. `claimed()` is false when another run is already active, in any
+// thread; the scope then owns nothing and its destructor releases nothing.
 class run_scope {
   public:
-    run_scope() noexcept { run_active = true; }
-    ~run_scope() { run_active = false; }
+    run_scope() noexcept {
+        bool expected = false;
+        owned_ = run_claimed.compare_exchange_strong(expected, true, std::memory_order_acq_rel,
+                                                     std::memory_order_acquire);
+    }
+    ~run_scope() {
+        if (owned_) {
+            run_claimed.store(false, std::memory_order_release);
+        }
+    }
     run_scope(const run_scope &) = delete;
     run_scope &operator=(const run_scope &) = delete;
+
+    [[nodiscard]] bool claimed() const noexcept { return owned_; }
+
+  private:
+    bool owned_ = false;
 };
 
 // The one destroy of the handed-over game. Null: glintfx does not own it, so nothing runs.
@@ -191,8 +228,8 @@ template <app_ports P> bool arm_background(P &ports, app_impl &impl) noexcept {
 template <app_ports P>
 bool render_frame(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl, gltfx_app &app,
                   const gltfx_frame_tick &tick, bool paint_background) noexcept {
-    // The background is armed before on_render, so a game that draws nothing shows it (criterion
-    // 4c).
+    // The background is armed and painted before on_render, so a game that draws nothing shows it
+    // (criterion 4c).
     if (paint_background && !arm_background(ports, impl)) {
         return false;
     }
@@ -285,9 +322,11 @@ template <app_ports P>
                                              // reference would let the caller keep a handle to a
                                              // context the engine has already destroyed.
                                              gltfx_app_callbacks callbacks) noexcept {
-    if (detail::run_active) {
-        // Re-entrance: refused by name, before any port is touched. The handed game is still
-        // destroyed once, because glintfx received it.
+    // The claim comes first: a second run, nested or from another thread, is refused by name,
+    // before any port is touched. The handed game is still destroyed once, because glintfx
+    // received it. The scope lives to the end of this call; it is the only claim of the run.
+    const detail::run_scope scope{};
+    if (!scope.claimed()) {
         detail::destroy_game(callbacks);
         return gltfx_rslt<int>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("running"));
@@ -303,7 +342,6 @@ template <app_ports P>
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("on_render"));
     }
 
-    const detail::run_scope scope{};
     int opened = 0;
     if (const gltfx_rslt<void> opening = detail::open_all(ports, desc, opened);
         opening.has_error()) {

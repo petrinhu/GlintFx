@@ -3,7 +3,7 @@
 
 #include <glintfx/core/vec2.hpp>
 
-// core/quad.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md, B0): four
+// core/quad.hpp - R2D-BATCH: four
 // corners in WORLD space, in double precision, with no rule that the
 // sides be parallel to anything. It is the general shape a rectangle
 // becomes once it is turned, slanted or tapered, and it lives here, in

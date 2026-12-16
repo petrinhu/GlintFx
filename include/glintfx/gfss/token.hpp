@@ -7,12 +7,12 @@
 
 #include <glintfx/export.hpp>
 
-// gfss/token.hpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28):
+// gfss/token.hpp - GFSS-TOKEN (GODS_LAWS.md GL-19/GL-20/GL-28):
 // the closed vocabulary of token classes the gfss tokenizer can
 // produce, and the two value types every one of them carries.
 //
 // SOURCE OF THE VOCABULARY (GODS_LAWS.md GL-27, fact vs. inference):
-// ESCOPO.md SS4 fixes that gfss is modeled on the public web standards'
+// scope §4 fixes that gfss is modeled on the public web standards'
 // vocabulary, never on a single consumer's need. The 25 token classes
 // below, their names and the two "recovery" classes (bad_string,
 // bad_url) are a DIRECT enumeration of the CSS Syntax Module Level 3
@@ -31,17 +31,17 @@
 // throwing away only the minimum amount of content before returning to
 // parsing as normal" - tokenization NEVER aborts; a malformed string or
 // url produces a dedicated RECOVERY token (bad_string/bad_url) instead
-// of stopping. gfss inherits this on purpose (ESCOPO.md SS4: the
+// of stopping. gfss inherits this on purpose (scope §4: the
 // format is modeled on the public standard's vocabulary AND its
 // behavior, not just its spelling) - see tokenizer.hpp's own header
 // comment for how this resolves the "stop at first error or keep
 // going" question the service order for this slice raised.
 //
 // THE THIRD DIAGNOSTIC FIELD, "gltfx_gfss_diagnostic" (decision of the
-// project leader, 26/08/2026, ESCOPO.md SS4 "Legibilidade humana":
+// project leader, 26/08/2026, scope §4 "Legibilidade humana":
 // "erro de escrita se diagnostica com linha, coluna e o que se
 // esperava"): this type is BORN in this slice and is NOT yet frozen
-// ABI - GFSS-API's own dedicated API review (TODO.md, wave W10) is
+// ABI - GFSS-API's own dedicated API review (wave W10) is
 // where it congeals into a permanent contract (that row's own text:
 // "o tipo nasce em GFSS-TOKEN, e e aqui que ele vira contrato"). No
 // static_assert freezes its footprint here on purpose - doing so now
@@ -70,7 +70,7 @@
 // source buffer, unprocessed - escape sequences inside a string or
 // ident are NOT resolved to the code point they represent, and a
 // number's digits are not converted to a numeric value. This fatia is
-// the FIRST of 23 in the gfss track (TODO.md, "A trilha GFSS") and
+// the FIRST of 23 in the gfss track (the backlog's "A trilha GFSS") and
 // every later one - GFSS-VALUE-style decoding, GFSS-COLOR-PARSE's own
 // hex/rgb/hsl conversion - consumes these raw lexemes and does its own
 // decoding; bundling that here would make this единица answer two
@@ -166,7 +166,7 @@ inline constexpr std::size_t gltfx_gfss_token_kind_count = [] {
 
 // Returns the IDENTIFIER of `kind` (e.g. "bad_url"), never a sentence -
 // the same gltfx_err_code_name() convention (docs/api-conventions.md
-// R7), and what tests/tools/todo the closed-enumeration proof
+// R7), and what the closed-enumeration proof
 // (GODS_LAWS.md GL-40) prints alongside its swept count so a failure
 // names which of the 25 classes was not produced. noexcept, never
 // undefined behavior: a `kind` value outside this table (a stale
@@ -177,14 +177,14 @@ gltfx_gfss_token_kind_name(gltfx_gfss_token_kind kind) noexcept;
 
 // Line/column/"what was expected" - see this header's own comment
 // above for why this type exists and why it is not ABI-frozen yet.
-// Plain aggregate, no owned resource (Rule of Zero, CONTRACT.md SS2.2),
+// Plain aggregate, no owned resource (Rule of Zero),
 // same shape as glintfx::gltfx_rgba/glintfx::version: trivially
 // copyable, safe to pass and return by value across the library
 // boundary (tokenizer.hpp's gltfx_gfss_next_token() does exactly
 // that).
-// `detail` (GFSS-DECL-PARSE, TODO.md, decision D-DP-3, project leader's
-// item already ratified 05/09/2026 E3/A5 - the plan's own gfss-decl-
-// parse.md SS2): an OPTIONAL fourth field, empty by default (the SAME
+// `detail` (GFSS-DECL-PARSE, decision D-DP-3, project leader's item already
+// ratified 05/09/2026 E3/A5): an OPTIONAL fourth field, empty by default (the
+// SAME
 // R4 convention as `expected` - empty means "not attached", never a
 // sentinel value). Holds a SPACE-SEPARATED list of vocabulary
 // IDENTIFIERS, never a sentence (docs/api-conventions.md R7 - the SAME
@@ -193,8 +193,8 @@ gltfx_gfss_token_kind_name(gltfx_gfss_token_kind kind) noexcept;
 // alone is not enough - the recognized longhands of a refused
 // shorthand, the renamed property to write instead, or the accepted
 // keywords for a property whose value is not one of them. This type is
-// NOT ABI-frozen (see this header's own top comment) - GFSS-API (TODO.
-// md, wave W10) is what congeals it, together with the rest of this
+// NOT ABI-frozen (see this header's own top comment) - GFSS-API (wave W10) is what congeals it,
+// together with the rest of this
 // struct.
 // EVERY FIELD CARRIES ITS OWN DEFAULT MEMBER INITIALIZER, ON PURPOSE
 // (found by Clang, not GCC, GFSS-DECL-PARSE, 09/09/2026): `line`/

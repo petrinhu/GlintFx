@@ -6,7 +6,7 @@
 
 #include <glintfx/core/log/value.hpp>
 
-// core/log/field.hpp - CL-2 of CORE-LOG (TODO.md W5, GODS_LAWS.md
+// core/log/field.hpp - CL-2 of CORE-LOG (wave W5, GODS_LAWS.md
 // GL-19/GL-22/GL-26): gltfx_log_field, a name paired with one
 // gltfx_log_value (value.hpp). `name` is a view, same lifetime rule
 // as gltfx_log_value::text() - valid only during the sink call

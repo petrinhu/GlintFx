@@ -13,8 +13,8 @@
 
 // glintfx/app/app.hpp - APP-RUN: the application
 // layer. gltfx_run_app() opens the display, window, GL context, 2D renderer and loop, calls your
-// callbacks, and closes everything in reverse order. Nothing in src/platform/ or src/core/ includes
-// it (GODS_LAWS.md GL-19: app/ sits on top).
+// callbacks, and closes everything in reverse order. The layers below it never include this
+// header: the application layer sits on top of them (GODS_LAWS.md GL-19).
 
 namespace glintfx {
 
@@ -40,6 +40,8 @@ class gltfx_app {
     gltfx_app &operator=(const gltfx_app &) = delete;
     // Declared as in the approved signatures; defined by APP-RUN 2, which binds them to the real
     // pieces.
+    // Each piece belongs to the run, not to the game: do not move it, and do not keep the
+    // reference after on_stop returns. The run closes it, in reverse order, when the run ends.
     [[nodiscard]] GLINTFX_API gltfx_window &window() noexcept;
     [[nodiscard]] GLINTFX_API gltfx_gl_context &context() noexcept;
     [[nodiscard]] GLINTFX_API gltfx_renderer_2d &renderer() noexcept;
@@ -75,6 +77,8 @@ struct gltfx_app_callbacks {
 
 // Runs the application. Returns the code given to quit(), or the error that stopped the run; the
 // callbacks are handed over, and the game's destroy_context runs once, whatever the run returns.
+// One run per program: while a run is active, a second call is refused with invalid_argument
+// (rejected value "running"), from the same thread or from another one.
 [[nodiscard]] GLINTFX_API gltfx_rslt<int> gltfx_run_app(const gltfx_app_desc &desc,
                                                         gltfx_app_callbacks callbacks) noexcept;
 

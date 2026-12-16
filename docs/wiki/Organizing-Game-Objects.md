@@ -182,7 +182,8 @@ struct bouncing_balls {
         }
         // The click carries its own position, in the pixels the drawing uses.
         const double direction = (count % 2 == 0) ? 1.0 : -1.0;
-        balls[count] = ball{.center = {event.mouse_pixel_position.x, event.mouse_pixel_position.y},
+        balls[count] = ball{.center = {static_cast<double>(event.mouse_pixel_position.x),
+                                       static_cast<double>(event.mouse_pixel_position.y)},
                             .velocity = {150.0 * direction, -120.0},
                             .seconds_left = 5.0};
         ++count;
@@ -382,6 +383,9 @@ the second id finds the coin at x = 2.0
 In a game, the object that follows another one keeps the id, and looks the other object up again at each step. This seeker follows one ball of the previous example, once the balls live in an `object_pool<ball, 256>`:
 
 ```cpp
+#include <algorithm>
+#include <optional>
+
 // Follows one ball by its id, and stops once find() returns nullptr for that id.
 struct seeker {
     glintfx::gltfx_vec2_world center{320.0, 240.0};

@@ -2373,7 +2373,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 
 ### D-WP1-0516 - a falha intermitente do foco em long_stop_with_keys: medida, não consertada (D-CTO-1612-04)
 
-- **Quem decidiu:** o CTO, em 16/12/2026, na decisão D-CTO-1612-04. Aguarda ratificação do líder.
+- **Quem decidiu:** o CTO, em 16/12/2026, na decisão D-CTO-1612-04. [ratificada pelo líder em 16/12 07:37: "Confirmar (Recomendado)"]
 - **Fatos medidos:**
   - Duas rodadas reprovaram com `focus_timed_out`: a rodada vermelha, com a espera sabotada, e a primeira de três rodadas da imagem verde.
   - Na imagem antiga `app-pump-p7`, uma rodada passou, com foco.

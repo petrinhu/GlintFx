@@ -57,7 +57,7 @@
 // WHY THIS IS WRAPPED AT ALL INSTEAD OF TELLING CONSUMERS TO CALL
 // std::lerp THEMSELVES (implementer inference, GODS_LAWS.md GL-27):
 // the CORE-MATH2D item names interpolation as one of the six
-// pieces this slice freezes, so it belongs on the public surface; and
+// pieces this header freezes, so it belongs on the public surface; and
 // the wrapper is where the measurement above is written down, which is
 // the part a consumer will not rediscover on their own.
 //
@@ -101,7 +101,7 @@ namespace glintfx {
 // behavior, never fallible, no error channel.
 //
 // NON-FINITE INPUT IS THIS LIBRARY'S OWN DECISION, NOT THE STANDARD
-// LIBRARY'S - and that is a correction made DURING this slice, after
+// LIBRARY'S - and that is a correction made after
 // measuring, not a preference:
 //
 //   IF ANY OF `a`, `b` OR `t` IS NOT FINITE, THE RESULT IS

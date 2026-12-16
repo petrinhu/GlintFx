@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <glintfx/app/app.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/core/image_view.hpp>
+#include <glintfx/core/log/event.hpp>
+#include <glintfx/core/log/severity.hpp>
+#include <glintfx/core/log/sink.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
 #include <glintfx/draw2d/renderer_2d.hpp>
 #include <glintfx/draw2d/texture_2d.hpp>
@@ -56,7 +62,7 @@ constexpr unsigned int k_gl_unsigned_byte = 0x1401;
 
 // What one run saw. Filled by the callbacks, read by the case after the run returns.
 struct probe {
-    enum class mode : std::uint8_t { draw_nothing, clear_nullopt, clear_red };
+    enum class mode : std::uint8_t { draw_nothing, clear_nullopt, clear_red, two_steps };
     mode how = mode::draw_nothing;
     glintfx::gltfx_window *window_at_start = nullptr;
     glintfx::gltfx_gl_context *context_at_start = nullptr;
@@ -65,6 +71,7 @@ struct probe {
     bool pieces_open = false;
     unsigned char pixel[4] = {0, 0, 0, 0};
     bool pixel_read = false;
+    int renders = 0;
 };
 
 void read_center(gltfx_app &app, probe &out) noexcept {
@@ -96,8 +103,29 @@ void on_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept 
     p.pieces_open = app.window().is_open() && app.context().is_open() && app.renderer().is_open();
 }
 
+// Two steps of one run (criterion 4c, case 4, D-CTO-1612-02). Step 1 draws red, finishes the frame
+// and reads it back before the present; step 2 draws nothing and is the empty frame. Step 3 only
+// ends the run when step 2 was presented: a refusal of step 2 ends the run first, at step 2.
+void on_render_two_steps(probe &p, gltfx_app &app) noexcept {
+    ++p.renders;
+    if (p.renders == 1) {
+        app.renderer().begin_frame(
+            gltfx_frame_2d_desc{.clear_color = gltfx_rgba{1.0F, 0.0F, 0.0F, 1.0F}});
+        static_cast<void>(app.renderer().finish_frame());
+        read_center(app, p);
+        return;
+    }
+    if (p.renders >= 3) {
+        app.quit(0);
+    }
+}
+
 void on_render(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
     auto &p = *static_cast<probe *>(context);
+    if (p.how == probe::mode::two_steps) {
+        on_render_two_steps(p, app);
+        return;
+    }
     switch (p.how) {
     case probe::mode::draw_nothing:
         break;
@@ -107,6 +135,8 @@ void on_render(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept
     case probe::mode::clear_red:
         app.renderer().begin_frame(
             gltfx_frame_2d_desc{.clear_color = gltfx_rgba{1.0F, 0.0F, 0.0F, 1.0F}});
+        break;
+    case probe::mode::two_steps:
         break;
     }
     read_center(app, p);
@@ -242,11 +272,69 @@ GLINTFX_TEST(app_background_not_painted_does_not_show_the_background_colour) {
     GLINTFX_CHECK(!near_gray_background(p.pixel));
 }
 
-// Criterion 4c, case 4 (paint_background off): an empty frame is the game's own, so the run answers
-// with the apparatus's expectation: presented, or the driver's refusal as platform_failure. Any
-// other error, a refusal the apparatus did not declare, or an absent expectation inside CI
-// reproves.
-GLINTFX_TEST(app_empty_frame_without_background_follows_the_expectation) {
+// Log capture for case 4: the names of the events of the run, read after the run ends.
+void capture_names(void *context, const glintfx::gltfx_log_event &event) noexcept {
+    static_cast<std::vector<std::string> *>(context)->emplace_back(std::string(event.name()));
+}
+
+// Criterion 4c, case 4 (paint_background off), in two steps of one run (D-CTO-1612-02). Step 1
+// draws and presents, and the log proves it was not skipped. Step 2 is the empty frame: the
+// apparatus's expectation decides it, refused as platform_failure with a token, or presented as ok.
+// Any other outcome reproves.
+GLINTFX_TEST(app_empty_frame_after_a_presented_frame_follows_the_expectation) {
+    probe p;
+    p.how = probe::mode::two_steps;
+    gltfx_app_desc desc{};
+    desc.window.title = "app_window_test";
+    desc.window.application_id = "glintfx.app_window_test";
+    desc.window.logical_size = gltfx_window_size{.width = k_size, .height = k_size};
+    desc.paint_background = false;
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &p;
+    callbacks.on_frame = &on_frame;
+    callbacks.on_render = &on_render;
+    std::vector<std::string> names;
+    const glintfx::gltfx_log_sink previous = glintfx::gltfx_log_set_sink(glintfx::gltfx_log_sink{
+        .function = &capture_names,
+        .context = &names,
+        .minimum = glintfx::gltfx_log_severity::debug,
+    });
+    const glintfx::gltfx_rslt<int> ran = gltfx_run_app(desc, callbacks);
+    glintfx::gltfx_log_set_sink(previous);
+    const int skipped = static_cast<int>(
+        std::count(names.begin(), names.end(), std::string("app_present_skipped")));
+    const expected_empty expected = empty_frame_expectation();
+    GLINTFX_CHECK(expected != expected_empty::malformed);
+    // Step 1 drew the red and it was read back before its present.
+    GLINTFX_CHECK(p.pixel_read);
+    GLINTFX_CHECK(p.pixel[0] > 200 && p.pixel[1] < 50);
+    // Step 2 was reached, so step 1 was not an error; and no step was skipped.
+    GLINTFX_CHECK(p.renders >= 2);
+    GLINTFX_CHECK_EQ(skipped, 0);
+    if (expected == expected_empty::refused) {
+        GLINTFX_CHECK(!ran.has_value());
+        GLINTFX_CHECK(!ran.has_value() &&
+                      ran.err().code() == glintfx::gltfx_err_code::platform_failure);
+        GLINTFX_CHECK(!ran.has_value() && !ran.err().rejected_value().empty());
+        GLINTFX_CHECK(!ran.has_value() &&
+                      ran.err().rejected_value() != std::string_view("show_window"));
+        GLINTFX_CHECK_EQ(p.renders, 2);
+    } else if (expected == expected_empty::presented) {
+        GLINTFX_CHECK(ran.has_value());
+        GLINTFX_CHECK_EQ(p.renders, 3);
+    } else {
+        // No apparatus declared (a local run outside CI): either outcome, but only a refusal with a
+        // token.
+        GLINTFX_CHECK(ran.has_value() ||
+                      (ran.err().code() == glintfx::gltfx_err_code::platform_failure &&
+                       !ran.err().rejected_value().empty()));
+    }
+}
+
+// Observation, not a criterion (D-CTO-1612-02): one frame, the run's first, with paint_background
+// off. The system may present it or refuse it, and the two cannot be told apart from the run's
+// result alone. Only ok or a platform_failure is acceptable, and the outcome is printed.
+GLINTFX_TEST(app_single_empty_frame_is_observed_not_judged) {
     probe p;
     p.how = probe::mode::draw_nothing;
     gltfx_app_desc desc{};
@@ -259,14 +347,9 @@ GLINTFX_TEST(app_empty_frame_without_background_follows_the_expectation) {
     callbacks.on_frame = &on_frame;
     callbacks.on_render = &on_render;
     const glintfx::gltfx_rslt<int> ran = gltfx_run_app(desc, callbacks);
-    const expected_empty expected = empty_frame_expectation();
-    GLINTFX_CHECK(expected != expected_empty::malformed);
-    if (ran.has_value()) {
-        GLINTFX_CHECK(expected == expected_empty::presented || expected == expected_empty::none);
-    } else {
-        GLINTFX_CHECK(ran.err().code() == glintfx::gltfx_err_code::platform_failure);
-        GLINTFX_CHECK(expected == expected_empty::refused);
-    }
+    std::printf("MEASURED app_window_test.single_empty_frame=%s\n",
+                ran.has_value() ? "ok" : "platform_failure");
+    GLINTFX_CHECK(ran.has_value() || ran.err().code() == glintfx::gltfx_err_code::platform_failure);
 }
 
 namespace {

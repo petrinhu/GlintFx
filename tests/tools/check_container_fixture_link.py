@@ -145,7 +145,10 @@ def extract_builder_stage_lines(containerfile_text):
 # COPY lines in this file are always single physical lines (never a `\`
 # continuation) - confirmed against the real file before writing this
 # function (GODS_LAWS.md L-44: measured, not assumed).
-_COPY_RE = re.compile(r"^COPY\s+(\S+)\s+(/build/\S+)\s*$")
+# A single-source COPY with any destination is recognised: one whose destination is outside /build is then
+# REPROVED by apply_copy(), not ignored (FEDORA-LOCK, the CTO decision of 15/12/2026). Multi-source COPY
+# lines (the lock's own COPY --from=lock) do not match this pattern and are not applied here.
+_COPY_RE = re.compile(r"^COPY\s+(\S+)\s+(\S+)\s*$")
 
 
 # RUN blocks join `\`-continued physical lines into ONE logical string,
@@ -266,6 +269,15 @@ def target_label(subcommand):
         return match.group(1)
     tokens = _tokenize(subcommand)
     return tokens[0] if tokens else "<vazio>"
+
+
+# The lock pair of the builder stage, by its EXACT tokens: it only pins package versions and installs
+# nothing in this image, so the script's own RUN is skipped and counted (the CTO decision of 15/12/2026).
+FEDORA_LOCK_RUN_TOKENS = ["sh", "/fedora-lock/aplicar_fedora_lock.sh", "/fedora-lock"]
+
+
+def is_fedora_lock_line(subcommand):
+    return _tokenize(subcommand) == FEDORA_LOCK_RUN_TOKENS
 
 
 def is_dnf_line(subcommand):
@@ -549,6 +561,7 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
 
     copy_count = 0
     dnf_skipped = 0
+    lock_skipped = 0
     scanner_run = 0
     cmake_run = 0
     lib_linked = 0
@@ -567,6 +580,9 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
         for subcommand in split_subcommands(payload):
             if is_dnf_line(subcommand):
                 dnf_skipped += 1
+                continue
+            if is_fedora_lock_line(subcommand):
+                lock_skipped += 1
                 continue
             if is_wayland_scanner_line(subcommand):
                 returncode, _stdout, stderr = run_subcommand(subcommand, build_dir)
@@ -618,6 +634,7 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
     summary = {
         "copy": copy_count,
         "dnf_skipped": dnf_skipped,
+        "lock_skipped": lock_skipped,
         "scanner_run": scanner_run,
         "cmake_run": cmake_run,
         "lib_linked": lib_linked,
@@ -645,6 +662,7 @@ def print_summary(summary):
     print(
         f"{SCRIPT_NAME}: COPY aplicado(s): {summary['copy']} | "
         f"RUN dnf pulado(s): {summary['dnf_skipped']} | "
+        f"RUN do lock pulado(s): {summary['lock_skipped']} | "
         f"wayland-scanner executado(s): {summary['scanner_run']} | "
         f"cmake executado(s): {summary['cmake_run']} | "
         f"ligado(s) na lib instalada (pkg-config glintfx): {summary['lib_linked_ok']}/{summary['lib_linked']} | "
@@ -920,6 +938,69 @@ def selftest_sanitize_token_expands_empty(scratch, compiler):
         "selftest: controle SANITIZE-TOKEN OK (linha g++ com $GLINTFX_FIXTURE_SANITIZE embutido "
         f"liga limpo com o token nao-exportado expandindo para vazio: {summary})"
     )
+    return True
+
+
+# FEDORA-LOCK (CTO decision of 15/12/2026, scratchpad/decisao-cto-2b-fundo-e-lock.md, item 2): the
+# Containerfile's builder stage carries the pair `COPY --from=lock ... /fedora-lock/` and `RUN sh
+# /fedora-lock/aplicar_fedora_lock.sh /fedora-lock`. The lock only pins package versions and installs
+# nothing here, so the RUN is skipped by its EXACT text and counted, like `RUN dnf`. Any other RUN of
+# that script still runs, and any COPY outside /build still reproves.
+#
+# VERMELHO (before the fix): the exact pair is run and fails, so the case reproves.
+def _with_extra_builder_lines(base_containerfile, extra_lines):
+    marker = "COPY main_smoke.cpp /build/main_smoke.cpp\n"
+    assert base_containerfile.count(marker) == 1
+    return base_containerfile.replace(marker, marker + "".join(line + "\n" for line in extra_lines))
+
+
+def _run_selftest_custom(scratch, label, extra_lines, compiler):
+    root, context_dir, staged_dir, containerfile = _build_base_fixture(
+        scratch, label, include_atom_in_link=True, compiler=compiler
+    )
+    build_dir = tempfile.mkdtemp(prefix=f"glintfx-fixture-link-selftest-build-{label}-", dir=scratch)
+    try:
+        return run_link_check(_with_extra_builder_lines(containerfile, extra_lines), context_dir, staged_dir, build_dir)
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+
+def selftest_fedora_lock_pair_is_skipped_and_counted(scratch, compiler):
+    summary, errors = _run_selftest_custom(
+        scratch, "fedora-lock-pair", ["RUN sh /fedora-lock/aplicar_fedora_lock.sh /fedora-lock"], compiler
+    )
+    if errors:
+        print(f"selftest: FEDORA-LOCK FALHOU (o par do lock devia ser pulado, veio {errors})", file=sys.stderr)
+        return False
+    if summary["lock_skipped"] != 1 or summary["compile_ok"] != 1:
+        print(f"selftest: FEDORA-LOCK FALHOU (contagens erradas): {summary}", file=sys.stderr)
+        return False
+    print(f"selftest: FEDORA-LOCK OK (o RUN exato do lock e' pulado e contado): {summary}")
+    return True
+
+
+# VERMELHO (before the fix): a COPY with a destination outside /build is not recognised, so it is ignored
+# and nothing reproves. After the fix, apply_copy() calls fail(), which exits.
+def selftest_copy_outside_build_reproves(scratch, compiler):
+    try:
+        _run_selftest_custom(scratch, "copy-outside-build", ["COPY main_smoke.cpp /outro/main_smoke.cpp"], compiler)
+    except SystemExit:
+        print("selftest: COPY-FORA-DE-BUILD OK (COPY para /outro/ reprova)")
+        return True
+    print("selftest: COPY-FORA-DE-BUILD FALHOU (COPY para /outro/ devia reprovar e nao reprovou)", file=sys.stderr)
+    return False
+
+
+# Guard by construction: another RUN of the lock script is not the exact pair, so it still runs; here it
+# fails because the script does not exist in the throwaway build dir.
+def selftest_other_fedora_lock_run_still_runs(scratch, compiler):
+    summary, errors = _run_selftest_custom(
+        scratch, "fedora-lock-other", ["RUN sh /fedora-lock/outro.sh /fedora-lock"], compiler
+    )
+    if not errors or summary["lock_skipped"] != 0:
+        print(f"selftest: FEDORA-LOCK-OUTRO FALHOU (outro RUN do lock devia rodar e reprovar): {summary} {errors}", file=sys.stderr)
+        return False
+    print("selftest: FEDORA-LOCK-OUTRO OK (outro RUN de /fedora-lock/ continua sendo executado e reprova)")
     return True
 
 
@@ -1423,9 +1504,12 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
             run("multi-estreia", selftest_multi_reproves_when_compiler_missing, scratch)
             run("gancho-header", selftest_gancho_sibling_header_resolves, scratch, compiler)
             run("gancho-header-vermelho", selftest_gancho_sibling_header_missing_copy_reproves, scratch, compiler)
+            run("fedora-lock", selftest_fedora_lock_pair_is_skipped_and_counted, scratch, compiler)
+            run("copy-fora-de-build", selftest_copy_outside_build_reproves, scratch, compiler)
+            run("fedora-lock-outro", selftest_other_fedora_lock_run_still_runs, scratch, compiler)
         else:
             for name in ("positive", "sanitize-token", "missing-atom", "multi", "multi-estreia", "gancho-header",
-                         "gancho-header-vermelho"):
+                         "gancho-header-vermelho", "fedora-lock", "copy-fora-de-build", "fedora-lock-outro"):
                 skipped(name)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

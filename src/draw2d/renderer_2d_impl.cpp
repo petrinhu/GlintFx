@@ -167,11 +167,31 @@ void renderer_2d_impl::begin_frame(const gltfx_frame_2d_desc &desc) noexcept {
 
 void renderer_2d_impl::begin_background_step() noexcept { frame_begun_this_step = false; }
 
-void renderer_2d_impl::arm_background(gltfx_rgba color) noexcept { armed_background = color; }
+void renderer_2d_impl::arm_background(gltfx_rgba color) noexcept {
+    armed_background = color;
+    // Painted now, before on_render, so the back buffer holds the background when the game looks
+    // (criterion 4c, CTO decision of 15/12/2026). Not while a frame of the step is open: beginning
+    // one would discard it. Not while the context is not current: nothing is painted, and the frame
+    // stays as it is today.
+    if (frame_open || !context_current()) {
+        return;
+    }
+    begin_frame(
+        gltfx_frame_2d_desc{std::optional<gltfx_rgba>{color}}); // clears with its own colour
+    const gltfx_rslt<gltfx_frame_2d_report> painted = finish_frame();
+    if (painted.has_error()) {
+        armed_paint_error = painted.err();
+    }
+}
 
 gltfx_rslt<void> renderer_2d_impl::settle_background() noexcept {
     const std::optional<gltfx_rgba> background = armed_background;
     armed_background.reset();
+    if (armed_paint_error.has_value()) {
+        const gltfx_err failure = *armed_paint_error;
+        armed_paint_error.reset();
+        return gltfx_rslt<void>::err(failure);
+    }
     if (!background.has_value() || frame_begun_this_step) {
         return gltfx_rslt<void>::ok();
     }

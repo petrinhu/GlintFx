@@ -140,7 +140,7 @@ class gltfx_window;
 // D-W6b-6: the ONE thing swap_buffers() below promises about whether a
 // frame reached the screen (item 2 of this header's own "WHAT THIS
 // FATIA FREEZES" list, above). Also the value gltfx_frame_tick::last_
-// present (a LATER fatia, platform/loop/loop.hpp) copies straight from
+// present (platform/loop/loop.hpp) copies straight from
 // here - never re-derived from anything else (D-W6b-26). std::uint8_t:
 // a closed, structural vocabulary, the same category gltfx_gfx_
 // option_kind already is.
@@ -171,8 +171,8 @@ struct gl_context_impl;
 // gl_context_internal_access - GL-CONTEXT (decision D-W6b-53): the SAME passkey idiom
 // display_internal_access (platform/ window/display.hpp) and window_internal_access
 // (platform/window/ window.hpp) already establish, applied here so a later translation unit OUTSIDE
-// this class's own port contract - loop_facade.cpp, LOOP-RUN's own sonda de oculto, D-W6b-46 - can
-// reach the gl_context_ impl an already-open gltfx_gl_context wraps, the same way window_
+// this class's own port contract - loop_facade.cpp, the loop's own hidden-window probe, D-W6b-46 -
+// can reach the gl_context_ impl an already-open gltfx_gl_context wraps, the same way window_
 // facade.cpp already reaches display_impl through display_internal_
 // access one directory over.
 //

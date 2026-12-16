@@ -36,8 +36,8 @@
 // pump_events() IS THE ONE THING BEYOND open/close/is_open THIS
 // HANDLE NEEDS IN v1 (W6a fatia 6's own proof,
 // "abre gltfx_display publico, 50 pumps, fecha" - D-W5-1's own
-// decision: "a unica forma que deixa LOOP-RUN bombear uma vez por
-// quadro"). Backed by platform::display_backend_port, the sibling concept this fatia adds
+// decision, in plain words: the only way that lets the loop pump once
+// per frame. Backed by platform::display_backend_port, the sibling concept this fatia adds
 // specifically so this one extra capability does not have to widen
 // platform::display_connection_port itself.
 //
@@ -131,7 +131,7 @@ class gltfx_display {
     [[nodiscard]] GLINTFX_API bool is_open() const noexcept;
 
     // The non-blocking event pump a consumer's own main loop calls
-    // once per frame (LOOP-RUN, D-W5-1) - never stalls waiting for the
+    // once per frame (the loop, D-W5-1) - never stalls waiting for the
     // display server, safe to call every frame unconditionally. See
     // this header's own "pump_events() IS THE ONE THING" paragraph
     // above for why this is on gltfx_display's v1 surface at all.

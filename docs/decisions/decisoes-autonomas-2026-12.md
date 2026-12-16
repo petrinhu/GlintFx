@@ -2356,3 +2356,34 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Estado em 14/12/2026:** commit de testes em `398f9521`, no ramo `w9c-file-utf8`. O vermelho no Windows foi confirmado no CI do commit `398f9521`, nos quatro trabalhos Windows (compartilhado, estático, ASan e Debug): `asset_load_test.cpp:603` (`utf8_accented_path_reads_exact_bytes`, `result.has_value()` falhou) e `asset_load_test.cpp:649` (`invalid_utf8_path_is_invalid_argument`, `code() == invalid_argument` falhou). O conserto vai num commit depois dele. Provado no Linux: compilação com `-Werror`, `asset_load_test` com 12 casos e 0 falhas, e os quatro alvos de UTF-8 verdes.
 - **TODO:** FILE-UTF8.
 - **Fonte:** `scratchpad/os-file-utf8.md`; `scratchpad/decisao-cto-file-utf8-f4.md`; a lista de exceções de paridade não muda, porque o `asset_load_test` continua um só nome nos dois sistemas. Conferido só com `check_test_parity.py --textual` (rc 0); o `--compare` com inventário parcial deu rc 1, sem nenhum item de `asset_load`, e o veredito do CI ainda não existe.
+
+## 16/12/2026 - 04:39 | Piso e prazo do P7 (D-WP1-0515), e a falha intermitente do foco (D-WP1-0516)
+
+### D-WP1-0515 - o piso do bombeamento vira 150 chamadas, derivado, e o ritmo passa a usar prazos absolutos (D-CTO-1612-01)
+
+- **Quem decidiu:** o CTO, em 16/12/2026, na decisão D-CTO-1612-01. Aguarda ratificação do líder.
+- **Antes:** `k_min_calls = 20`, escrito à mão, com o comentário "low on purpose". O ritmo era `sleep_for(k_gap)` depois de cada chamada.
+- **Agora:** `k_min_calls` é derivado de `(3000 ms * 4) / (16 ms * 5) = 150` e travado por `static_assert`. A multiplicação vem antes da divisão: `3000 / 16` em inteiro dá 187, e `187 * 4 / 5` daria 149. O ritmo espera até o prazo `início + n * k_gap` com `sleep_until`, e não espera quando o prazo já passou.
+- **Por quê:** 20 era afrouxamento. 150 é 80% do máximo teórico de um ritmo de 16 ms em 3000 ms, o critério da ordem de serviço, e não um número copiado das chamadas medidas. A espera relativa acumula o atraso de cada volta, e no Windows `Sleep` pode durar entre um e dois ticks.
+- **Piso por sistema, rejeitado:** a GL-04 exige comportamento igual em todo sistema, provado em cada um. Um piso diferente por runner seria um critério diferente por sistema. *Inferência do CTO*: o texto da GL-04 não cita piso por runner.
+- **Fontes:** a documentação do `Sleep` da Microsoft (learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-sleep) diz: "If dwMilliseconds is greater than one tick but less than two, the wait can be anywhere between one and two ticks". O SDL3 tem `SDL_DelayPrecise`, descrita como "Wait a specified number of nanoseconds before returning" (wiki.libsdl.org/SDL3/SDL_DelayPrecise). A escolha de `sleep_until` é inferência a partir dessas fontes.
+- **Prova:** com a espera sabotada para 40 ms, `long_start` fez 76 chamadas e reprovou (rc 1). Sem a sabotagem, na imagem verde, fez 189 chamadas em cada uma de duas rodadas isoladas, com PASS.
+- **Estado:** commit `748094ab` na `w9c-app-pump`, sem push.
+- **TODO:** APP-PUMP.
+
+### D-WP1-0516 - a falha intermitente do foco em long_stop_with_keys: medida, não consertada (D-CTO-1612-04)
+
+- **Quem decidiu:** o CTO, em 16/12/2026, na decisão D-CTO-1612-04. Aguarda ratificação do líder.
+- **Fatos medidos:**
+  - Duas rodadas reprovaram com `focus_timed_out`: a rodada vermelha, com a espera sabotada, e a primeira de três rodadas da imagem verde.
+  - Na imagem antiga `app-pump-p7`, uma rodada passou, com foco.
+  - Depois do commit de diagnóstico `c16d4e6e`, que imprime no stderr o tempo pelo `steady_clock`, os passos e o bit `active`, 20 de 20 rodadas passaram, com 189 chamadas cada e isolamento provado (rc 0).
+  - Não há rastro do Wayland (configure com estado activated, `wl_keyboard.enter`), porque nenhuma rodada reprovou depois do diagnóstico.
+  - Não foi medida a duração das rodadas que reprovaram, nem a carga da máquina nelas.
+- **Inferências:**
+  - A espera do foco fica em `stop_on_frame`, fora de `pump_for_window`. Pelo código e pelo diff, a mudança de ritmo não ocupa o caminho do foco.
+  - A hipótese do token de ativação do KWin está quase descartada: pelo resumo do `src/activation.cpp` do KWin, o mapeamento no nível Low ativa sem depender do token. Isso é leitura assistida, não cópia do código, e não foi testado. O link da issue 186 do KWin, citado pelo CTO, não foi aberto nesta rodada.
+  - A causa não está provada.
+- **Nada consertado.** O diagnóstico continua no teste para pegar a próxima falha.
+- **Limite:** o relato de rodadas longas, de 10 a 20 min, com a máquina disputada não tem registro nas medições desta sessão, e não entra como fato até ser medido.
+- **TODO:** APP-PUMP.

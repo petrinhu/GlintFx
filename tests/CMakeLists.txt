@@ -10461,8 +10461,14 @@ target_sources(app_failed_step_test PRIVATE
 )
 target_compile_definitions(app_failed_step_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
-# APP-MAIN 2, criterion 11b (os-app-main-2.md, section 3). Built WITHOUT the test harness, because
-# the harness defines main and this program gets main from main.hpp's entry block.
+# APP-MAIN 2, criteria 11a and 11b (os-app-main-2.md, section 3). Built WITHOUT the test harness, because
+# the harness defines main and these programs need to define it themselves or get it from main.hpp.
+add_executable(app_main_handled_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_handled_test.cpp")
+target_link_libraries(app_main_handled_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_handled_test)
+add_test(NAME app_main_handled_test COMMAND app_main_handled_test)
+set_tests_properties(app_main_handled_test PROPERTIES LABELS unit)
+
 add_executable(app_main_no_system_header_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_no_system_header_test.cpp")
 target_link_libraries(app_main_no_system_header_test PRIVATE glintfx::glintfx)
 glintfx_apply_compile_options(app_main_no_system_header_test)

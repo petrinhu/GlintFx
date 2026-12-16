@@ -44,11 +44,41 @@ struct probe {
     bool injected = false;
 };
 
+// Keys are the only events this case counts. The window also reports focus and pointer events,
+// which on_event receives too: they are logged by kind, and checked against the window's list in
+// steps_match, but they are not counted as keys.
+bool is_key_event(const glintfx::gltfx_input_event &event) {
+    return event.kind == glintfx::gltfx_input_event_kind::key_pressed ||
+           event.kind == glintfx::gltfx_input_event_kind::key_released;
+}
+
+const char *kind_name(glintfx::gltfx_input_event_kind kind) {
+    switch (kind) {
+    case glintfx::gltfx_input_event_kind::focus_gained:
+        return "focus_gained";
+    case glintfx::gltfx_input_event_kind::focus_lost:
+        return "focus_lost";
+    case glintfx::gltfx_input_event_kind::mouse_entered:
+        return "mouse_entered";
+    case glintfx::gltfx_input_event_kind::mouse_exited:
+        return "mouse_exited";
+    case glintfx::gltfx_input_event_kind::mouse_moved:
+        return "mouse_moved";
+    default:
+        return "other";
+    }
+}
+
 void on_event(void *context, glintfx::gltfx_app &,
               const glintfx::gltfx_input_event &event) noexcept {
     auto &p = *static_cast<probe *>(context);
     p.current.delivered.push_back(event);
-    ++p.delivered_total;
+    if (is_key_event(event)) {
+        ++p.delivered_total;
+        return;
+    }
+    std::fprintf(stderr, "app_input_test: not counted, a non-key event: %s (kind %u)\n",
+                 kind_name(event.kind), static_cast<unsigned>(event.kind));
 }
 
 // The keys are sent only once the window has the focus: a key sent before that is lost, and the
@@ -122,6 +152,9 @@ bool sequence_is_expected(const std::vector<step_record> &steps) {
     std::size_t at = 0;
     for (const step_record &step : steps) {
         for (const glintfx::gltfx_input_event &event : step.delivered) {
+            if (!is_key_event(event)) {
+                continue;
+            }
             if (at >= k_expected_events || event.kind != k_expected_sequence[at].kind ||
                 event.physical_key != k_expected_sequence[at].key) {
                 return false;

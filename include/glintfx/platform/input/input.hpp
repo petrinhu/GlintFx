@@ -10,8 +10,8 @@
 #include <glintfx/platform/input/input_event.hpp>
 #include <glintfx/platform/input/physical_key.hpp>
 
-// platform/input/input.hpp - the keyboard and the mouse of one window
-// (docs/auditoria-api-input.md). gltfx_window::input() (platform/window/window.hpp) gives it.
+// platform/input/input.hpp - the keyboard and the mouse of one window. gltfx_window::input()
+// (platform/window/window.hpp) gives it.
 //
 // WHAT TO READ. The state (key_is_down(), the positions) is what was true at the END of the step:
 // use it to walk and to point. The counts say how many times something happened in the step: use

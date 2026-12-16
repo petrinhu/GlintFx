@@ -18,6 +18,7 @@
 #include <glintfx/platform/window/window.hpp>
 
 #include "app/app_impl.hpp"
+#include "app/app_run.hpp"
 #include "draw2d/renderer_2d_background.hpp"
 
 // app/app_real_ports.hpp - APP-RUN 2b: the real ports of gltfx_run_app(). Each open step fills one
@@ -81,6 +82,11 @@ class real_ports {
                                           ? draw2d::settle_background(held(m_renderer))
                                           : gltfx_rslt<void>::ok();
         const gltfx_rslt<gltfx_present_outcome> outcome = held(m_loop).present();
+        if (outcome.has_error()) {
+            m_skip_log.observe_failure();
+        } else {
+            m_skip_log.observe(outcome.value());
+        }
         if (background.has_error()) {
             return background;
         }
@@ -137,6 +143,7 @@ class real_ports {
     std::optional<gltfx_loop> m_loop;
     app_pieces m_pieces{};
     bool m_paint_background = false;
+    detail::present_skip_log m_skip_log{};
     gltfx_rgba m_background_color{};
 };
 

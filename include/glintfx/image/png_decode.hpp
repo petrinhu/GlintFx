@@ -27,7 +27,7 @@
 // context can itself ask for memory inside a function that promised not to
 // throw, and without that memory the process ends. It is a known defect of
 // this library, the same for every refusal that carries a context
-// (docs/api-conventions.md R3; ESCOPO.md, decisions 13 and 15).
+// (docs/api-conventions.md R3; scope decisions 13 and 15).
 // Proved by: png_decode_no_alloc_test (the global allocator is replaced and
 // counts zero calls through every successful call of this header).
 //

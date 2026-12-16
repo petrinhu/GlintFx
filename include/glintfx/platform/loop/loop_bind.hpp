@@ -8,16 +8,15 @@
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/loop/loop_context_mark.hpp>
 
-// platform/loop/loop_bind.hpp - LOOP-CALLBACK-BIND (S1c, docs/plano-loop-callbacks.md sec. 3.3/S1c,
-// GODS_LAWS.md GL-17/GL-19/GL-20/ GL-22/GL-28/L-32): layer 3 of the four-layer contract loop.hpp's
-// own gltfx_loop_callbacks builds (docs/api-conventions.md R10) - the ONLY layer that is
-// header-only, template-based, and buys the consumer NOTHING at the ABI boundary (it never touches
-// loop_impl, never adds a symbol to the .so/.dll): it exists purely so a consumer who wants to bind
-// an object and its methods to gltfx_loop_callbacks::on_frame/on_render/on_event never has to
-// hand-write the thunks (a free function that casts `void *context` back and calls through a
-// pointer-to-member) themselves, and never has to hand-write the delete thunk that layer 2's own
-// `destroy_context` needs when they choose to hand over ownership (gltfx_adopt_loop_callbacks
-// below).
+// platform/loop/loop_bind.hpp - LOOP-CALLBACK-BIND (S1c, GODS_LAWS.md GL-17/GL-19/GL-20/
+// GL-22/GL-28/L-32): layer 3 of the four-layer contract loop.hpp's own gltfx_loop_callbacks builds
+// (docs/api-conventions.md R10) - the ONLY layer that is header-only, template-based, and buys the
+// consumer NOTHING at the ABI boundary (it never touches loop_impl, never adds a symbol to the
+// .so/.dll): it exists purely so a consumer who wants to bind an object and its methods to
+// gltfx_loop_callbacks::on_frame/on_render/on_event never has to hand-write the thunks (a free
+// function that casts `void *context` back and calls through a pointer-to-member) themselves, and
+// never has to hand-write the delete thunk that layer 2's own `destroy_context` needs when they
+// choose to hand over ownership (gltfx_adopt_loop_callbacks below).
 //
 // ============================================================
 // THE EFFECT, IN ONE SENTENCE: a consumer who already has an object
@@ -34,14 +33,14 @@ namespace detail {
 
 // gltfx_loop_bindable - THE compile-time gate both public functions
 // below share (used exactly three times: here, once per `requires`
-// clause below - CONTRACT.md's own "rule of three" for extracting a
+// clause below - the "rule of three" for extracting a
 // helper, GODS_LAWS.md GL-17 DRY, L-32 against inventing an abstraction
 // nobody needs twice yet). Object::*OnFrame must be callable on
 // `Object &` with a `const gltfx_frame_tick &`, returning something
 // convertible to `bool`, WITHOUT throwing; Object::*OnRender the same,
 // except its return value is discarded (void).
 // std::is_nothrow_invocable_r_v/std::is_nothrow_invocable_v are what
-// F17 (docs/plano-loop-callbacks.md) found, proved by
+// finding F17 found, proved by
 // `loop_bind_test`'s own static_assert matrix: they accept a
 // const method, a non-const method, and reject one missing `noexcept`,
 // with NO special-casing needed for either.
@@ -83,24 +82,18 @@ concept gltfx_loop_event_bindable =
 // instantiation happens to have is an implementation fact those two functions hand
 // back through gltfx_loop_callbacks::on_frame/on_render/on_event/
 // destroy_context, never an API surface of its own.
-// CAMADA 4 (LOOP-CONTEXT-MARK, S1d, docs/plano-loop-callbacks.md
-// sec. 3.4/S1d) hooks in RIGHT HERE, in the THREE thunks below that call a method, and nowhere
-// else: `if constexpr (std::is_base_of_v<gltfx_loop_context_mark,
-// Object>)` is a COMPILE-TIME branch (an Object that never inherits
-// from the mark costs nothing - the branch does not even exist in the
-// compiled code for that instantiation), and the `assert()` inside it
-// is itself compiled to nothing whenever the CONSUMER'S OWN
-// translation unit defines NDEBUG (loop_context_mark.hpp's own top
-// comment, "WHERE THE CHECK LIVES" - this header is the only place in
-// the whole four-layer contract that CAN make this check, because it
-// is the only layer the consumer themselves compiles). An Object that
-// does inherit from the mark, in a build where NDEBUG is undefined,
-// gets a deterministic, named abort() the instant it is called
-// through after its own destructor already ran - proved live by
-// `loop_mark_precondition_test`'s own subprocess-based portal
-// (tests/tools/check_loop_mark_precondition.py, the SAME "the metade
-// Debug is what mutation review kills" discipline
-// `rslt_precondition_test` already proves for core/err.hpp's own
+// CAMADA 4 (LOOP-CONTEXT-MARK, S1d) hooks in RIGHT HERE, in the THREE thunks below that call a
+// method, and nowhere else: `if constexpr (std::is_base_of_v<gltfx_loop_context_mark, Object>)` is
+// a COMPILE-TIME branch (an Object that never inherits from the mark costs nothing - the branch
+// does not even exist in the compiled code for that instantiation), and the `assert()` inside it is
+// itself compiled to nothing whenever the CONSUMER'S OWN translation unit defines NDEBUG
+// (loop_context_mark.hpp's own top comment, "WHERE THE CHECK LIVES" - this header is the only place
+// in the whole four-layer contract that CAN make this check, because it is the only layer the
+// consumer themselves compiles). An Object that does inherit from the mark, in a build where NDEBUG
+// is undefined, gets a deterministic, named abort() the instant it is called through after its own
+// destructor already ran - proved live by `loop_mark_precondition_test`'s own subprocess-based
+// (`loop_mark_precondition_test`, the SAME "the metade
+// review kills" discipline `rslt_precondition_test` already proves for core/err.hpp's own
 // precondition guard, F22).
 //
 // THE THUNK NAME LIVES INSIDE THE assert()'S OWN STRING LITERAL, NOT
@@ -205,7 +198,7 @@ template <class Object> void gltfx_loop_delete_thunk(void *context) noexcept {
 //     extended here to a pointer-to-member.
 //   - Costs NOTHING beyond layer 1's own five pointers: no allocation,
 //     no virtual dispatch, a constant expression when `object` has
-//     static storage duration (tests/loop_bind_test.cpp's own
+//     static storage duration (`loop_bind_test`'s own
 //     constexpr case).
 //   - Opt-in liveness checking, layer 4 (loop_context_mark.hpp): when `Object` inherits from
 //     `gltfx_loop_context_mark`, the three thunks that call a method assert, in a build where
@@ -216,8 +209,7 @@ template <class Object> void gltfx_loop_delete_thunk(void *context) noexcept {
 //     branch that does not exist in the compiled code otherwise.
 // ============================================================
 // WHAT THIS LAYER DOES NOT SOLVE - truth (c), stated so nobody has to
-// infer it from an absence (docs/plano-loop-callbacks.md sec.
-// 3.3):
+// infer it from an absence:
 // ============================================================
 //   Borrowing (gltfx_bind_loop_callbacks) makes YOU responsible for
 //   `object` outliving the loop - exactly as layer 1's own bare
@@ -239,7 +231,7 @@ template <class Object> void gltfx_loop_delete_thunk(void *context) noexcept {
 //     callbacks.on_frame = &my_free_on_frame;
 //
 //     // 2. A stateless lambda that converts directly (layer 1's own
-//     //    property, tests/loop_callbacks_type_test.cpp) - still no
+//     //    property, `loop_callbacks_type_test`) - still no
 //     //    layer 3, as long as it is declared `noexcept`:
 //     callbacks.on_frame = [](void *, const gltfx_frame_tick &) noexcept { return true; };
 //
@@ -255,7 +247,7 @@ template <class Object> void gltfx_loop_delete_thunk(void *context) noexcept {
 // `&object`, `destroy_context` is left null (layer 2's own "nullptr
 // means borrowed", loop.hpp). Never allocates, never copies `object` -
 // the returned gltfx_loop_callbacks::context is the SAME address as
-// `&object`, byte for byte (tests/loop_bind_test.cpp's own constexpr
+// `&object`, byte for byte (`loop_bind_test`'s own constexpr
 // case (i)).
 template <auto OnFrame, auto OnRender, class Object>
     requires detail::gltfx_loop_bindable<OnFrame, OnRender, Object>
@@ -269,8 +261,7 @@ template <auto OnFrame, auto OnRender, class Object>
     };
 }
 
-// The overload the compiler actually PICKS for a temporary (F15,
-// docs/plano-loop-callbacks.md) - NOT what refuses it. The
+// The overload the compiler actually PICKS for a temporary (finding F15) - NOT what refuses it. The
 // non-const lvalue reference above already refuses an rvalue argument
 // on its own: proved by `loop_bind_test` (S1c red-before-green, this
 // sub-slice's own implementation step) by compiling

@@ -394,6 +394,9 @@ struct renderer_2d_impl {
     // APP-RUN 2b: the background armed for the step (arm_background), and whether begin_frame ran
     // since begin_background_step(). Neither allocates.
     std::optional<gltfx_rgba> armed_background;
+    // The failure of the frame that painted the armed colour at arm time: settle_background()
+    // returns it.
+    std::optional<gltfx_err> armed_paint_error;
     bool frame_begun_this_step = false;
     std::optional<gltfx_err> frame_error;
     // The textures destroyed while a frame is open, released when it ends (T3, D-W8-288).

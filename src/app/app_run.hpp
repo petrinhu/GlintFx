@@ -87,6 +87,25 @@ inline void log_bound_callbacks(const gltfx_app_callbacks &callbacks) noexcept {
     log_emit_fields(gltfx_log_severity::info, "app", "app_callbacks", fields);
 }
 
+// APP-RUN 2b, D-CTO-1612-03: writes app_present_skipped once when a present starts to skip a hidden
+// window, and not again while it keeps skipping. A present that fails, or that presents, ends the
+// run of skips. Debug severity: it is a diagnosis of the windowing system, not a failure.
+class present_skip_log {
+  public:
+    void observe(gltfx_present_outcome outcome) noexcept {
+        const bool skipping = outcome == gltfx_present_outcome::skipped_hidden;
+        if (skipping && !m_skipping) {
+            log_emit_fields(gltfx_log_severity::debug, "app", "app_present_skipped",
+                            std::span<const gltfx_log_field>{});
+        }
+        m_skipping = skipping;
+    }
+    void observe_failure() noexcept { m_skipping = false; }
+
+  private:
+    bool m_skipping = false;
+};
+
 inline void log_present_failure(const gltfx_err &error) noexcept {
     const gltfx_log_field fields[] = {
         {.name = "code", .value = gltfx_log_value::make_text(gltfx_err_code_name(error.code()))},
@@ -210,8 +229,8 @@ template <app_ports P> bool arm_background(P &ports, app_impl &impl) noexcept {
 template <app_ports P>
 bool render_frame(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl, gltfx_app &app,
                   const gltfx_frame_tick &tick, bool paint_background) noexcept {
-    // The background is armed before on_render, so a game that draws nothing shows it (criterion
-    // 4c).
+    // The background is armed and painted before on_render, so a game that draws nothing shows it
+    // (criterion 4c).
     if (paint_background && !arm_background(ports, impl)) {
         return false;
     }

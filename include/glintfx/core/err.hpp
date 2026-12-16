@@ -12,11 +12,11 @@
 #include <glintfx/export.hpp>
 
 // core/err.hpp - gltfx_err (CE-2/CE-3) and gltfx_rslt<T> (CE-4) of
-// CORE-ERROR (TODO.md, GODS_LAWS.md GL-19/GL-22/GL-26): the frozen-
+// CORE-ERROR (GODS_LAWS.md GL-19/GL-22/GL-26): the frozen-
 // footprint error envelope every fallible public call in glintfx
 // returns, and the return-value envelope that carries it.
 //
-// gltfx_rslt<T> (CE-4, decision of the leader, TODO.md CORE-ERROR row,
+// gltfx_rslt<T> (CE-4, decision of the leader, the CORE-ERROR item,
 // 25/08/2026): ONE convention for the WHOLE library - every fallible
 // function returns gltfx_rslt<T>, INCLUDING when there is no success
 // value (gltfx_rslt<void>, the template specialization below) -
@@ -27,7 +27,7 @@
 // function that returns a gltfx_rslt<T>, anywhere in this library or
 // in a consumer's own code that adopts the same convention, gets the
 // discard diagnostic FOR FREE, structurally, without anyone having to
-// remember to tag it. tests/tools/check_nodiscard_rslt.sh proves this
+// remember to tag it. `nodiscard_rslt_test` proves this
 // is a REAL compiler diagnostic, not decoration, by compiling a
 // fixture that drops the result and asserting the compile FAILS,
 // naming the diagnostic.
@@ -45,7 +45,7 @@
 // ... e noexcept, porque a fronteira captura e traduz"): every
 // FALLIBLE FUNCTION SIGNATURE in glintfx is
 // `[[nodiscard]] gltfx_rslt<T> foo(...) noexcept` - internally it may
-// use exceptions freely (GODS_LAWS.md GL-22/CONTRACT.md 6.4: exceptions
+// use exceptions freely (GODS_LAWS.md GL-22: exceptions
 // are permitted INSIDE the library, forbidden only crossing the public
 // boundary), and its own top-level try/catch translates any of them
 // into `gltfx_rslt<T>::err(...)` before returning. gltfx_rslt<T>'s OWN
@@ -100,8 +100,7 @@
 // and the SAME undefined behavior this code already had before this
 // guard still happens, completely unchanged: this guard adds
 // diagnosability in debug, never changes the release contract.
-// Proved by `rslt_precondition_test` (tests/tools/
-// check_rslt_precondition.py, the file was renamed away from a
+// Proved by `rslt_precondition_test` (the gate was renamed away from a
 // POSIX-sh script - see that script's own header): both halves live.
 // docs/api-conventions.md documents
 // this for the external, unknown consumer base (LEI ZERO): they need
@@ -121,8 +120,8 @@
 // into a signed 32-bit int); glintfx does not interpret it, only
 // carries it.
 //
-// ATTACH IS BEST-EFFORT AND noexcept (decision of the leader, TODO.md
-// CORE-ERROR row, 25/08/2026): if the context cannot be allocated, or
+// ATTACH IS BEST-EFFORT AND noexcept (decision of the leader, item CORE-ERROR, 25/08/2026): if the
+// context cannot be allocated, or
 // a field cannot be copied in, the with_*() call silently does
 // nothing and returns *this UNCHANGED - the ERROR BEING DECORATED
 // degrades to carrying just its code (or whatever context it already
@@ -135,8 +134,8 @@
 // ALLOCATE PIECEMEAL, WHILE BEING CONSTRUCTED as a mutable in-place
 // value, has no expected-typed return channel to carry that second
 // failure through, and inventing one here would be exactly the
-// "exception as control flow" CONTRACT.md 6.4 already forbids.
-// tests/err_context_test.cpp proves the degrade path by FORCING an
+// "exception as control flow" this project's code rules already forbid.
+// `err_context_test` proves the degrade path by FORCING an
 // allocation to fail, not by inspecting the source for a try/catch.
 //
 // SEMI-OPAQUE ENVELOPE, FIXED FOOTPRINT (CTO design, CORE-ERROR plan):
@@ -162,8 +161,8 @@
 // CRT) corrupts the heap; keeping new/delete on the SAME side is what
 // this design exists to guarantee.
 //
-// COPY IS SHARED, COPY-ON-WRITE (ESCOPO.md Decisao 17, TODO.md
-// ERR-COPY-FIX - supersedes an earlier "copy is deep" design): copying
+// COPY IS SHARED, COPY-ON-WRITE (scope decision 17, item ERR-COPY-FIX -
+// supersedes an earlier "copy is deep" design): copying
 // only shares the context pointer and bumps an intrusive atomic
 // refcount, NEVER allocates, and is `noexcept` (proven by the
 // static_assert right after this class). A write through with_*()
@@ -197,14 +196,14 @@ class gltfx_err {
   public:
     // Trivial: sets the code, leaves the context null. Inline, and
     // NEVER allocates - proved by `err_no_alloc_test`
-    // (tests/err_no_alloc_test.cpp, CE-2), not merely promised: that
+    // (`err_no_alloc_test`, CE-2), not merely promised: that
     // executable replaces the global allocator and COUNTS calls
     // across construct, copy, move and destroy of a context-less
     // gltfx_err.
     explicit gltfx_err(gltfx_err_code code) noexcept : m_code(code) {}
 
-    // Shared, copy-on-write (ESCOPO.md Decisao 17, TODO.md
-    // ERR-COPY-FIX): NEVER allocates - shares the context pointer and
+    // Shared, copy-on-write (scope decision 17, item ERR-COPY-FIX):
+    // NEVER allocates - shares the context pointer and
     // increments an intrusive atomic refcount inside err_context
     // (defined in err.cpp, opaque here). A write through with_*()
     // detaches (clones) first if the context is still shared -
@@ -215,7 +214,7 @@ class gltfx_err {
     // "LIFECYCLE" paragraph above for why this one crosses the
     // boundary instead of staying inline. `noexcept`: proven, not
     // promised, by the static_assert right after this class (CE-2)
-    // and by tests/err_no_alloc_test.cpp's
+    // and by `err_no_alloc_test`'s
     // context_bearing_error_copy_allocates_zero_times, which COUNTS
     // zero allocator calls copying a gltfx_err that carries context.
     GLINTFX_API gltfx_err(const gltfx_err &other) noexcept;
@@ -232,7 +231,7 @@ class gltfx_err {
     // see the copy constructor's own comment above), so this whole
     // function is noexcept BY CONSTRUCTION, the same "family irma"
     // fix the leader named alongside the copy constructor itself
-    // (ESCOPO.md Decisao 17: "operator=(const gltfx_err&) tem o mesmo
+    // (scope decision 17: "operator=(const gltfx_err&) tem o mesmo
     // defeito ... o mesmo desenho o conserta"). `tmp`'s destructor -
     // the exported ~gltfx_err() below - releases *this's OLD share (or
     // frees it outright, if *this held the last one) the moment `tmp`
@@ -320,23 +319,22 @@ static_assert(std::is_nothrow_move_constructible_v<gltfx_err>,
 static_assert(std::is_nothrow_move_assignable_v<gltfx_err>,
               "gltfx_err move assignment must stay noexcept, CORE-ERROR CE-2");
 
-// ESCOPO.md Decisao 17 (TODO.md ERR-COPY-FIX): copy is now shared,
+// scope decision 17 (item ERR-COPY-FIX): copy is now shared,
 // copy-on-write, and PROVEN noexcept and allocation-free by the two
 // static_assert(s) right below, not just promised in prose - a
 // compiler-checked gate on every one of this project's five targets,
 // at every build, strictly stronger than any text-based scanner
-// (tests/tools/check_noexcept_alloc.py's own header names this exact
+// (`noexcept_alloc_test`'s own header names this exact
 // tradeoff).
 // This is a ONE-WAY DOOR (plano da onda W-ERRCOPY secao 5.1): once a
 // consumer compiles against this guarantee, it cannot be walked back
 // without breaking them.
 static_assert(std::is_nothrow_copy_constructible_v<gltfx_err>,
-              "gltfx_err copy construction must be noexcept, ESCOPO.md Decisao 17 "
-              "(shared context, copy-on-write, TODO.md ERR-COPY-FIX)");
+              "gltfx_err copy construction must be noexcept: the context is shared and "
+              "copied on write, so copying an error never allocates");
 static_assert(std::is_nothrow_copy_assignable_v<gltfx_err>,
-              "gltfx_err copy assignment must be noexcept, ESCOPO.md Decisao 17 - "
-              "operator=(const gltfx_err&) is a 'familia irma' of the copy "
-              "constructor fix, both consertados pelo mesmo desenho");
+              "gltfx_err copy assignment must be noexcept, for the same reason as the "
+              "copy constructor: the shared context is copied on write");
 
 // CE-4: the single return-value envelope. See the header comment above
 // for the full design rationale (one convention, [[nodiscard]] on the
@@ -428,7 +426,7 @@ template <typename T> class [[nodiscard]] gltfx_rslt {
 // project's five target platforms, independent of any library's own
 // hardening flags. Proved live by `rslt_precondition_test`'s own
 // assert_release_void_faults_via_null_dereference()
-// (tests/tools/check_rslt_precondition.py) -
+// (`rslt_precondition_test`) -
 // it reproved the OLD behavior first (SIGABRT via libstdc++'s own
 // check on THIS toolchain, not the SIGSEGV this new form gives) before
 // this change made it pass. THE STRUCTURE TRAVELS WITH THE CODE; THE

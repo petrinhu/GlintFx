@@ -22,19 +22,19 @@
 // non_utf8_bytes_open_the_file_with_those_bytes (POSIX only), F4
 // invalid_utf8_path_is_invalid_argument (Windows only).
 //
-// platform/asset/file.hpp - ASSET-LOAD (TODO.md W3, GODS_LAWS.md
-// GL-19/GL-20/GL-22/GL-40, ESCOPO.md SS2 decisions 4 and 8): the "path to
+// platform/asset/file.hpp - ASSET-LOAD (wave W3, GODS_LAWS.md
+// GL-19/GL-20/GL-22/GL-40, scope §2 decisions 4 and 8): the "path to
 // bytes" atom. gltfx_load_file_bytes() does exactly the three things
-// ESCOPO.md's own decision 4 names, and NOTHING else: reads the file,
+// scope record's own decision 4 names, and NOTHING else: reads the file,
 // resolves/classifies the path, and reports failure through
 // gltfx_rslt<T> - "a parte publica de carregamento faz tres coisas...
-// nao guarda o que ja leu". No cache, on purpose (ESCOPO.md, verbatim:
+// nao guarda o que ja leu". No cache, on purpose (scope record, verbatim:
 // "escolher COMO guardar seria impor a nossa politica a todo
 // consumidor").
 //
 // UNDER include/glintfx/platform/, BY THE LIDER'S OWN RULING (28/08/2026,
 // adversarial review of ASSET-LOAD): the first version of this header
-// lived at include/glintfx/asset/, arguing that std::filesystem/
+// lived in its own asset directory, arguing that std::filesystem/
 // std::ifstream are portable stdlib (GODS_LAWS.md GL-07) and need no
 // port+concept+adapter, so the reasoning that puts Wayland/GL behind
 // that machinery ("the API genuinely differs per operating system, and
@@ -55,7 +55,7 @@
 // exercises the real filesystem directly (a scratch temp directory,
 // not a fake adapter) without touching keyboard/mouse/screen - the
 // surface GODS_LAWS.md GL-09's container isolation actually guards -
-// and src/platform/CMakeLists.txt's UNIX/WIN32/unsupported branch
+// and the build's UNIX/WIN32/unsupported branch
 // (ARCH-PORTS) never has to gate this file, because it needs no
 // per-platform backend directory to select.
 //
@@ -71,12 +71,12 @@
 // exists to forbid exactly this for gltfx_err). Staying entirely
 // inline means every allocation this file ever performs happens on ONE
 // side of the boundary, the consumer's, both ends, no crossing at all.
-// ASSET-LOAD's own TODO.md row is explicitly NOT a one-way door
+// ASSET-LOAD's own item is explicitly NOT a one-way door
 // ("Deixa de ser porta de mao unica"), so this shape can still be
 // revisited without an API-freeze review if a future slice needs to.
 //
 // ERROR CODES, REUSED ON PURPOSE, NOT INVENTED: err_code.hpp reserves
-// 1000..1999 for "resource/asset domain (TODO.md ASSET-LOAD)", but this
+// 1000..1999 for "resource/asset domain (item ASSET-LOAD)", but this
 // v1 slice maps every failure onto the three GENERIC codes that already
 // carry the exact right meaning - not_found (the path names nothing),
 // invalid_argument (the path names something that is not a regular
@@ -97,7 +97,7 @@
 // own internal storage or std::vector<std::byte>'s growth while
 // reading. gltfx_load_file_bytes() wraps its whole body in one
 // top-level try/catch that translates ANY escaping exception into
-// gltfx_err_code::out_of_memory (ESCOPO.md SS2, CORE-ERROR decision 1:
+// gltfx_err_code::out_of_memory (scope §2, CORE-ERROR decision 1:
 // "a lib NUNCA aborta o processo do consumidor") - the shape
 // docs/api-conventions.md R3 itself documents as the general pattern,
 // applied here for the first time by a call site outside CORE-ERROR.
@@ -227,7 +227,7 @@ struct utf8_sequence_shape {
     return std::filesystem::path(std::u8string_view(first, text.size()));
 }
 
-// ERR-COPY-TWINS (TODO.md W-ERRCOPY F5, GODS_LAWS.md L-17 "avisar o
+// ERR-COPY-TWINS (wave W-ERRCOPY F5, GODS_LAWS.md L-17 "avisar o
 // gemeo") - DECISAO REGISTRADA, NAO OMISSAO: os dois auxiliares abaixo,
 // require_regular_file() e read_stream_bytes(), NAO sao noexcept e NAO
 // tem try/catch proprio. Toda a protecao contra std::bad_alloc escapando
@@ -238,7 +238,7 @@ struct utf8_sequence_shape {
 // do SITIO. Isto e' fragil POR DESENHO se um segundo chamador `noexcept`
 // aparecer sem repetir esse try/catch ao redor: ele mataria o processo
 // do consumidor exatamente como os 129 sitios de gltfx_err matavam antes
-// de ERR-COPY-FIX (ESCOPO.md Decisao 17).
+// de ERR-COPY-FIX (scope decision 17).
 //
 // FICOU COMO ESTA', por decisao desta fatia, com dois argumentos
 // medidos, nao presumidos:
@@ -247,8 +247,8 @@ struct utf8_sequence_shape {
 //     noexcept+try DENTRO destas duas funcoes tambem seria duplicar uma
 //     protecao que ja existe, exatamente o excesso que GODS_LAWS.md
 //     GL-17 tambem proibe (fragmentacao/ruido sem ganho);
-// (2) a fragilidade NAO fica sem vigilancia: tests/tools/
-//     check_noexcept_alloc.py JA' pega mecanicamente um segundo chamador
+// (2) a fragilidade NAO fica sem vigilancia: `noexcept_alloc_test` JA' pega
+// mecanicamente um segundo chamador
 //     `noexcept` desprotegido, por propagacao transitiva por NOME - PROVADO
 //     ao vivo nesta fatia (nao suposto, GODS_LAWS.md L-44): um chamador
 //     `noexcept` fabricado, sem try, chamando read_stream_bytes() daqui,
@@ -261,7 +261,7 @@ struct utf8_sequence_shape {
 // idioma de gltfx_load_file_bytes() (try{...}catch(...) envolvendo a
 // chamada), nunca assume a protecao do primeiro chamador.
 
-// require_regular_file - the "resolve o caminho" half of ESCOPO.md's
+// require_regular_file - the "resolve o caminho" half of scope record's
 // three-step pipeline: classifies `path` BEFORE any attempt to open it,
 // so a caller gets not_found/invalid_argument instead of a generic
 // platform failure code for the two cases std::filesystem can already
@@ -315,8 +315,8 @@ struct utf8_sequence_shape {
 // 0 - `contents` stays empty).
 //
 // TWO DIFFERENT SIGNALS FOR "this short read was a REAL I/O failure,
-// not merely end-of-file", one per platform - GODS_LAWS.md GL-04 (TODO.md
-// ASSET-PARITY-WIN, 04/09/2026): mecanismo pode diferir por sistema,
+// not merely end-of-file", one per platform - GODS_LAWS.md GL-04 (item ASSET-PARITY-WIN,
+// 04/09/2026): mecanismo pode diferir por sistema,
 // comportamento observavel e cobertura, nao. On POSIX, stream.bad() is
 // that signal (libstdc++'s own read() sets badbit for a genuine failure,
 // proved by `asset_load_test`'s own mid_stream_read_failure_is_io_
@@ -364,7 +364,7 @@ struct utf8_sequence_shape {
 // unchanged before and after this restructuring.
 //
 // LOCAL VARIABLE NAMED "contents", NOT "bytes" (docs/api-conventions.md
-// R6, tests/tools/check_public_name_collision.sh's own mechanical gate,
+// R6, `public_name_collision_test`'s own mechanical gate,
 // GODS_LAWS.md GL-40): the gate's enumerate_names.awk flags a bare
 // "TYPE name;" line even inside an INLINE function body, on purpose -
 // this whole file is header-only (see this file's own "HEADER-ONLY,
@@ -449,7 +449,7 @@ gltfx_load_file_bytes(std::string_view path) noexcept {
 
         return detail::read_stream_bytes(stream, path);
     } catch (...) {
-        // ESCOPO.md SS2, CORE-ERROR decision 1: "a lib NUNCA aborta o
+        // scope §2, CORE-ERROR decision 1: "a lib NUNCA aborta o
         // processo do consumidor" - the only exception genuinely
         // reachable above is an allocation failure (see this header's
         // own "noexcept AT THE PUBLIC BOUNDARY" comment), so that is

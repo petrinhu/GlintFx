@@ -25,17 +25,22 @@
 // Linux: only inside the Wayland container (GL-09), the keys come from its compositor through
 // input_driver; Windows: through SendInput. Both systems must pass both cases.
 //
-// Every pump call must return ok, and the loop must last at least k_window_seconds of gltfx_now()
-// time, with at least k_min_calls calls. The floor on the calls is low on purpose: the ASan leg and
-// the Windows runner are slow, and the number of calls is not the measure. A case that never gets
-// the window focus is reproved with the cause written out, never with a fixed sleep.
+// Every pump call must return ok, and the loop must last at least k_window of gltfx_now() time,
+// with at least k_min_calls calls. The floor is derived, never typed in: a loop that waits k_gap
+// between calls makes window / k_gap calls, and the floor asks for 80% of that (4/5), so a loop
+// that sleeps much longer than k_gap per call fails. The derivation multiplies before it divides,
+// because integer division of 3000 / 16 first gives 187 and 187 * 4 / 5 gives 149. A case that
+// never gets the window focus is reproved with the cause written out, never with a fixed sleep.
 
 namespace {
 
 constexpr const char *k_title = "app_pump_window_test";
-constexpr double k_window_seconds = 3.0; // the measured span of each pump loop
-constexpr std::size_t k_min_calls = 20;  // the floor: low on purpose, see the header comment
+constexpr auto k_window = std::chrono::milliseconds(3000); // the measured span of each pump loop
+constexpr double k_window_seconds = std::chrono::duration<double>(k_window).count();
 constexpr auto k_gap = std::chrono::milliseconds(16);
+constexpr std::size_t k_min_calls =
+    static_cast<std::size_t>(k_window.count() * 4 / (k_gap.count() * 5));
+static_assert(k_min_calls == 150, "80% of the 187 calls a 16 ms cadence makes in 3000 ms");
 constexpr std::size_t k_max_steps = 600; // the focus deadline, in ticks of the loop
 constexpr int k_start_code = 7;          // the exit code quit() gives in the long_start case
 constexpr int k_stop_code = 0;           // the exit code quit() gives in the long_stop case
@@ -50,11 +55,16 @@ struct pump_loop {
     double seconds = 0.0;
 };
 
-// Calls pump_events() about every k_gap until k_window_seconds have passed on gltfx_now().
+// Calls pump_events() about every k_gap until k_window has passed on gltfx_now(). The wait is
+// measured against absolute deadlines, begin + n * k_gap, not as a sleep of k_gap after each call:
+// a relative sleep adds the overshoot of every wait to the next one, and on Windows Sleep can last
+// up to two ticks, so the calls would drift apart. A deadline that has already passed is not
+// waited.
 pump_loop pump_for_window(glintfx::gltfx_app &app) {
     pump_loop loop;
     const glintfx::gltfx_time_point begin = glintfx::gltfx_now();
-    for (;;) {
+    const auto steady_begin = std::chrono::steady_clock::now();
+    for (long long n = 1;; ++n) {
         glintfx::gltfx_rslt<void> reply = app.pump_events();
         ++loop.calls;
         if (reply.has_error()) {
@@ -68,7 +78,10 @@ pump_loop pump_for_window(glintfx::gltfx_app &app) {
         if (loop.seconds >= k_window_seconds) {
             break;
         }
-        std::this_thread::sleep_for(k_gap);
+        const auto deadline = steady_begin + k_gap * n;
+        if (deadline > std::chrono::steady_clock::now()) {
+            std::this_thread::sleep_until(deadline);
+        }
     }
     return loop;
 }

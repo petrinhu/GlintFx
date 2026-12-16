@@ -3,7 +3,7 @@
 
 #include <glintfx/core/vec2.hpp>
 
-// core/rect.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/rect.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the core layer's rectangle value types, one per
 // precision family (see core/vec2.hpp for why there are two).
 //
@@ -20,7 +20,7 @@
 // an inverted rectangle unrepresentable either.
 //
 // ============================================================
-// WHAT THIS SLICE DOES ABOUT A NEGATIVE SIZE, AND WHY
+// WHAT THIS HEADER DOES ABOUT A NEGATIVE SIZE, AND WHY
 // implementer decision, GODS_LAWS.md GL-27 - NOT the leader's, and
 // reported to the orchestrator as such
 // ============================================================
@@ -33,7 +33,7 @@
 // THE THREE OPTIONS AND WHY THIS ONE:
 //
 //   (a) REJECT AT CONSTRUCTION. Impossible without giving up the one
-//       thing this slice exists to freeze: GODS_LAWS.md GL-19 makes the
+//       thing this header exists to freeze: GODS_LAWS.md GL-19 makes the
 //       VISIBLE, STABLE LAYOUT the contract of a core value type, which
 //       means an aggregate with public members and no constructor to
 //       hook. Rejecting would require a factory function returning
@@ -48,7 +48,7 @@
 //   (c) LET IT THROUGH WITH A FROZEN MEANING - taken.
 //
 // WHY (c) IS NOT A ONE-WAY DOOR, which is the question that decides
-// whether this had to go to the leader first: NOTHING IN THIS SLICE
+// whether this had to go to the leader first: NOTHING IN THIS HEADER
 // CONSUMES A RECTANGLE. There is no intersection test, no containment
 // test, no clipping - so no function here can produce a wrong answer
 // from a negative size today. What is frozen is the LAYOUT (which
@@ -68,7 +68,7 @@
 //
 // THE ARITHMETIC CONSEQUENCE, exercised by
 // `a_negative_rect_size_places_the_far_corner_before_the_near_one` in
-// tests/math2d_test.cpp: the far corner of a rectangle is, by this
+// `math2d_test`: the far corner of a rectangle is, by this
 // shape's definition, `corner + size` component by component. With a
 // negative size component the far corner lands BEFORE the near corner
 // on that axis, which is precisely the shape that has no area - the

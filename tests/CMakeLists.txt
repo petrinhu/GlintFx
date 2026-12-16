@@ -1330,6 +1330,52 @@ target_sources(utf8_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
+# APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry argv to the library as UTF-8.
+# Both run on every platform; accented and non-system text ("acao" with cedilla, CJK) is checked
+# here, on the machine where the suite runs.
+glintfx_add_test(utf16_to_utf8_test)
+target_include_directories(utf16_to_utf8_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(utf16_to_utf8_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+glintfx_add_test(argv_from_raw_test)
+target_include_directories(argv_from_raw_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argv_from_raw_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+)
+
+glintfx_add_test(argument_list_zero_test)
+target_include_directories(argument_list_zero_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argument_list_zero_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+# Own binary: it overrides the global operator new to force a refusal (same technique as
+# loop_open_alloc_failure_test), so it must not share a link with the rest of the suite.
+glintfx_add_test(utf8_arguments_alloc_failure_test)
+target_include_directories(utf8_arguments_alloc_failure_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(utf8_arguments_alloc_failure_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+
+# The Windows system command line exists only on Windows: this case is built there and nowhere
+# else, so no placeholder case is registered on other platforms (GL-04 does not require one).
+if(WIN32)
+    glintfx_add_test(win32_command_line_argv_test)
+    target_include_directories(win32_command_line_argv_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_command_line_argv_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+endif()
+
 glintfx_add_test(window_desc_validation_test)
 target_include_directories(window_desc_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(window_desc_validation_test PRIVATE
@@ -1431,8 +1477,11 @@ target_compile_definitions(walker_update_test PRIVATE GLINTFX_LIBRARY_STATIC_DEF
 
 glintfx_add_test(window_input_link_test)
 target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# join_roster_then_attach() joins and leaves a real roster, which the shared library does not
+# export, so the test compiles the roster's source too.
 target_sources(window_input_link_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
 )
 
 glintfx_add_test(input_api_links_from_outside_test)
@@ -9559,6 +9608,19 @@ set_tests_properties(claim_citations_selftest PROPERTIES
 # written at embed_win_test): worst completed time 52.11 s (above); rule 4: 3 x 52.11 = 156.33 -> 180 s.
 set_tests_properties(claim_citations_selftest PROPERTIES TIMEOUT 180)
 
+# HEADER-DOC-PATHS (order of the CTO, 12/12/2026; part 1): the gate that reads the comments of the
+# installed headers and refuses a citation that does not exist (rule A) or that the consumer does not
+# receive (rule B). Its selftest is registered now; the gate itself (header_doc_refs_test) waits for
+# the decision on the scope of rule B, and is not registered until the citations are rewritten.
+add_test(
+    NAME header_doc_refs_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_doc_refs.py" --selftest
+)
+set_tests_properties(header_doc_refs_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+
 # DOCS-COUNT-VOCAB sub-fatia D1b (achado do main, 24/09/2026,
 # check_selftest_orphan_test #223): citation_grammar.py declara
 # --selftest no proprio analisador desde a D1, mas nenhum add_test()
@@ -10349,25 +10411,6 @@ add_test(
 )
 set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
 
-# FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
-# propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
-# CMake, de todo nome passado a add_test() neste diretorio ate aqui -
-# por isso este bloco tem de ficar DEPOIS do ultimo add_test() do
-# arquivo, nunca antes, senao testes adicionados depois dele ficariam
-# de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
-# um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
-# ORACLE em layers_oracle_test).
-get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
-foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
-    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
-    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
-    # dependencia zero, e um teste que importasse dali dependeria em silencio
-    # do que esta instalado na maquina de quem roda; desligada aqui, uma
-    # dependencia assim reprova em vez de passar so nesta maquina.
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
-endforeach()
-
 # C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
 # through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
 # here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
@@ -10463,3 +10506,22 @@ if(WIN32)
     add_test(NAME app_input_test COMMAND app_input_test)
     set_tests_properties(app_input_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()
+
+# FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
+# propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
+# CMake, de todo nome passado a add_test() neste diretorio ate aqui -
+# por isso este bloco tem de ficar DEPOIS do ultimo add_test() do
+# arquivo, nunca antes, senao testes adicionados depois dele ficariam
+# de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
+# um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
+# ORACLE em layers_oracle_test).
+get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
+foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
+    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
+    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
+    # dependencia zero, e um teste que importasse dali dependeria em silencio
+    # do que esta instalado na maquina de quem roda; desligada aqui, uma
+    # dependencia assim reprova em vez de passar so nesta maquina.
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
+endforeach()

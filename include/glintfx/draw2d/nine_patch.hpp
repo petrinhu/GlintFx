@@ -6,7 +6,7 @@
 #include <glintfx/core/color.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
 
-// draw2d/nine_patch.hpp - R2D-NINEPATCH (docs/auditoria-api-nine-patch.md). A frame drawn from
+// draw2d/nine_patch.hpp - R2D-NINEPATCH. A frame drawn from
 // one region of a texture: four corners kept whole, and four edges and a middle that stretch or
 // repeat to fill a rectangle of any size, the way dialog boxes, inventory panels and speech
 // bubbles are drawn. The words are those of CSS border-image (CSS Backgrounds and Borders Level

@@ -5,8 +5,7 @@
 
 #include <glintfx/core/color.hpp>
 
-// draw2d/frame_2d_desc.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md,
-// B0): what gltfx_renderer_2d::begin_frame() needs.
+// draw2d/frame_2d_desc.hpp - R2D-BATCH: what gltfx_renderer_2d::begin_frame() needs.
 //
 // LAYOUT IS THE CONTRACT: the same growth rule as
 // gltfx_renderer_2d_desc (see that header).

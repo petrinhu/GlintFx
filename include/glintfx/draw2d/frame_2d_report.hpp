@@ -6,10 +6,9 @@
 
 #include <glintfx/export.hpp>
 
-// draw2d/frame_2d_report.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md,
-// B0): what happened to one frame, counted. It is the ONE place a frame
-// reports anything (the leader's decision of 19/09/2026: drawing calls
-// return nothing; a problem is reported once, at the end of the frame).
+// draw2d/frame_2d_report.hpp - R2D-BATCH: what happened to one frame, counted. It is the ONE place
+// a frame reports anything (the leader's decision of 19/09/2026: drawing calls return nothing; a
+// problem is reported once, at the end of the frame).
 //
 // LAYOUT IS THE CONTRACT: the same growth rule as
 // gltfx_renderer_2d_desc (see that header). New counters are appended

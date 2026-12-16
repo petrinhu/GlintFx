@@ -8,9 +8,9 @@
 #include <glintfx/export.hpp>
 #include <glintfx/gfss/value.hpp>
 
-// property.hpp - GFSS-PROP-REGISTRY (TODO.md wave W4, GODS_LAWS.md
-// GL-17/GL-19/GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.
-// md - 340 lines, twenty-two decisions, CTO, ratified in the project
+// property.hpp - GFSS-PROP-REGISTRY (wave W4, GODS_LAWS.md
+// GL-17/GL-19/GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md
+// - 340 lines, twenty-two decisions, CTO, ratified in the project
 // leader's own autonomous-mode order of 05/09/2026): the closed,
 // PUBLIC identity of every gfss style property the v1 registry ships
 // - [PMU], ONE-WAY DOOR (docs/gfss-property-registry-v1.md's own SS1
@@ -44,8 +44,8 @@
 //      additions, docs/gfss-property-registry-v1.md SS8; the C++
 //      identifier is always plain snake_case, GODS_LAWS.md GL-21).
 //   4. WHETHER IT INHERITS, and ITS INITIAL VALUE - the only two
-//      pieces of per-property metadata docs/gfss-property-registry-
-//      v1.md's own SS4 makes PUBLIC ("so inherited e o initial sao
+//      pieces of per-property metadata docs/gfss-property-registry-v1.md's
+//      own SS4 makes PUBLIC ("so inherited e o initial sao
 //      consultaveis publicamente ... porque GFSS-INHERIT e o
 //      consumidor precisam deles"). Every other column of the SS6
 //      table (accepted type, the reading fatia's own name, applied/
@@ -60,7 +60,7 @@
 // special-casing" - that file's own header comment). A property whose
 // declared type is a NAMED COLOR (`border-top-color`, `color`, ...)
 // never needed an eighth "color" nature added here: GFSS-COLOR-PARSE
-// (src/gfss/color_parse.hpp, src/gfss/named_colors.cpp) already
+// (the internal color parser and its named-color table) already
 // resolves a bare identifier lexeme like "black" or "transparent" the
 // SAME way it resolves any other named color - so this registry's own
 // initial for a color-typed property is simply gltfx_gfss_value{kind
@@ -69,7 +69,7 @@
 // already expects to receive, never a value this file has to invent a
 // new nature for. Verified against the real table before relying on
 // it (docs/gfss-property-registry-v1.md SS9's own "medido em casa"):
-// src/gfss/named_colors.cpp carries both "black" and "transparent" as
+// the internal named-color table carries both "black" and "transparent" as
 // real table rows.
 //
 // THE ONE DECLARED GAP - `transform-origin` (id 88) - docs/gfss-
@@ -87,8 +87,8 @@
 // text = ""} - an EMPTY keyword, never a fabricated literal token that
 // would misrepresent what SS6 itself declares has no token - documented
 // here, at the one call site that returns it, not silently. This is an
-// INTERPRETATION this fatia made where docs/gfss-property-registry-v1.
-// md itself does not pick a C++ representation (it only names the
+// INTERPRETATION this fatia made where docs/gfss-property-registry-v1.md
+// itself does not pick a C++ representation (it only names the
 // design tension in prose) - flagged to the CTO/team lead in this
 // fatia's own delivery report, not decided unilaterally as if it were
 // obvious.
@@ -266,7 +266,7 @@ gltfx_gfss_property_name(gltfx_gfss_property property) noexcept;
 
 // Whether `property` participates in CSS-style inheritance (docs/
 // gfss-property-registry-v1.md SS6's own "herda" column) - the flag
-// GFSS-INHERIT (TODO.md) resolves against, together with the initial
+// GFSS-INHERIT resolves against, together with the initial
 // value below, for the three universal keywords `inherit`/`initial`/
 // `unset`. A `property` outside the table returns `false` (docs/api-
 // conventions.md R4's "never undefined behavior" convention, applied

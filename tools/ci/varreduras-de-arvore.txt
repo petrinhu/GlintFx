@@ -25,6 +25,7 @@ tests/tools/check_cachyos_onda.py *
 tests/tools/check_ci_system_uniformity.py *
 tests/tools/check_ci_timeouts.py *
 tests/tools/check_claim_citations.py include/*
+tests/tools/check_header_doc_refs.py *
 tests/tools/check_container_smokes_in_compile_db.py tests/container/*
 tests/tools/check_ctest_parallel_policy.py *.ps1
 tests/tools/check_dash_pubdoc.py *.md

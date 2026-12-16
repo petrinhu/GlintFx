@@ -39,7 +39,6 @@ using glintfx::gltfx_input_event;
 using glintfx::gltfx_log_event;
 using glintfx::gltfx_log_field;
 using glintfx::gltfx_log_sink;
-using glintfx::gltfx_log_value;
 using glintfx::gltfx_log_value_kind;
 using glintfx::gltfx_rslt;
 using glintfx::app::app_run_engine;
@@ -166,7 +165,10 @@ struct game {
 gltfx_rslt<void> g_on_start(void *, gltfx_app &) noexcept { return gltfx_rslt<void>::ok(); }
 void g_on_event(void *, gltfx_app &, const gltfx_input_event &) noexcept {}
 void g_on_stop(void *, gltfx_app &) noexcept {}
-void g_on_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
+void g_on_frame(
+    // The callback signature is void *, fixed by the public contract; the game is only read.
+    // NOLINTNEXTLINE(misc-const-correctness) reason: the public contract fixes void *.
+    void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
     const auto &g = *static_cast<const game *>(context);
     if (g.quit_in_frame) {
         app.quit(g.quit_code);
@@ -187,13 +189,34 @@ gltfx_app_callbacks callbacks_for(const game &g) noexcept {
 
 } // namespace
 
+// Criterion 4a, each of the five openings: the step that failed is named by its own word, once. The
+// words are written here, not read from the engine, so a renamed step is a failure of this case.
+GLINTFX_TEST(app_open_failure_names_each_step_once) {
+    const std::string steps[] = {"display", "window", "context", "renderer", "loop"};
+    for (int k = 0; k < 5; ++k) {
+        std::vector<captured> events;
+        const sink_scope sink(events);
+        ports p;
+        p.fail_open_at = k;
+        const game g{};
+        const gltfx_app_desc desc{};
+        (void)app_run_engine(p, desc, callbacks_for(g));
+        GLINTFX_CHECK(count_named(events, "app_open_failed") == 1);
+        const captured *event = first_named(events, "app_open_failed");
+        GLINTFX_CHECK(event != nullptr);
+        if (event != nullptr) {
+            GLINTFX_CHECK(field_of(*event, "step") == steps[static_cast<std::size_t>(k)]);
+        }
+    }
+}
+
 // Criterion 4a: a failing opening names the step that failed, once, in the registry.
 GLINTFX_TEST(app_open_failure_names_the_failed_step) {
     std::vector<captured> events;
     const sink_scope sink(events);
     ports p;
     p.fail_open_at = 1; // window
-    game g;
+    const game g{};
     const gltfx_app_desc desc{};
     (void)app_run_engine(p, desc, callbacks_for(g));
     GLINTFX_CHECK(count_named(events, "app_open_failed") == 1);
@@ -209,7 +232,7 @@ GLINTFX_TEST(app_start_error_is_named_as_start) {
     std::vector<captured> events;
     const sink_scope sink(events);
     ports p;
-    game g;
+    const game g{};
     gltfx_app_callbacks callbacks = callbacks_for(g);
     callbacks.on_start = [](void *, gltfx_app &) noexcept -> gltfx_rslt<void> {
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::invalid_argument));
@@ -279,5 +302,5 @@ GLINTFX_TEST(app_present_failure_after_quit_is_logged_and_quit_stands) {
     if (ran.has_value()) {
         GLINTFX_CHECK(ran.value() == 7);
     }
-    GLINTFX_CHECK(count_named(events, "app_present_failed") >= 1);
+    GLINTFX_CHECK(count_named(events, "app_present_failed") == 1);
 }

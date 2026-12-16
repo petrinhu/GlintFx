@@ -6,15 +6,14 @@
 
 #include <glintfx/export.hpp>
 
-// core/color.hpp - gltfx_rgba (CORE-COLOR, TODO.md, GODS_LAWS.md
+// core/color.hpp - gltfx_rgba (CORE-COLOR, GODS_LAWS.md
 // GL-19/GL-26): the frozen-layout color value type. Value type of the
 // core layer (GODS_LAWS.md GL-19's opacity clause is scoped to "handle
 // e subsistema com estado" - this is neither; the layout stable IS
 // the contract, the same exception glintfx::version already uses).
 //
 // SIX DECISIONS OF THE PROJECT LEADER, 26/08/2026, via AskUserQuestion
-// (see /var/tmp/glintfx-plan/core-color-opcoes.md for the full option
-// analysis these answer - CTO Caetano, GL-27 provenance):
+// (the CTO's option analysis of 26/08/2026 - CTO Caetano, GL-27 provenance):
 //
 //   1. FOUR 32-BIT FLOATS, 16 BYTES - not small integers. brilho
 //      intenso e soma de luz need to represent light BRIGHTER than
@@ -49,7 +48,7 @@
 //      duration of one computation, then undoes it.
 //      gltfx_rgba_premultiplied() is that transient conversion, not a
 //      second stored form.
-//   6. ONLY THE MINIMUM CONVERSIONS FREEZE IN THIS SLICE: round-trip
+//   6. ONLY THE MINIMUM CONVERSIONS ARE FROZEN: round-trip
 //      with the display's 8-bit format (gltfx_rgba_from_srgb8/
 //      gltfx_rgba_to_srgb8) and the premultiply helper
 //      (gltfx_rgba_premultiplied). Parsing #rrggbb/rgb()/hsl()/
@@ -62,13 +61,13 @@
 // above - the leader decided the canonical type is continuous/linear;
 // nothing in his six decisions names how the 8-bit round-trip
 // SIGNATURE should look, marked here as INFERENCE, GODS_LAWS.md
-// GL-27): CONTRACT.md SS6.2 caps a function at 4 parameters and tells
+// GL-27): GL-17 caps a function at 4 parameters and tells
 // the author to wrap the rest in a struct; a per-channel byte OUTPUT
 // would need FIVE parameters (the input color plus four out-params)
 // to convert TO the display's format. A packed integer would need
 // only one, but hides byte order behind an implicit convention a
 // consumer has to memorize or get wrong (the exact class of bug an
-// explicit field name exists to prevent - CONTRACT.md SS12.12, POLA).
+// explicit field name exists to prevent - POLA).
 // gltfx_rgba8 is also, incidentally, the exact memory layout a
 // GL_UNSIGNED_BYTE-normalized vertex attribute wants: four contiguous
 // bytes, no gap.
@@ -78,7 +77,7 @@
 // own option analysis offered this pairing as the alternative to the
 // shorter `r`/`g`/`b`/`a`, "escolha de gosto... com a checagem R6
 // obrigatoria sobre o escolhido"): docs/api-conventions.md R6's own
-// mechanical gate, tests/tools/check_public_name_collision.sh, run
+// mechanical gate, `public_name_collision_test`, run
 // against this header, reported a single-letter public field named
 // `a` as colliding with a Makefile COMMENT under /usr/include/pcp -
 // the English sentence "# define a target that is never up-to-date."
@@ -86,8 +85,8 @@
 // independently in this same review, GODS_LAWS.md GL-40: an
 // enumeration of every real #define in every header this project's
 // compiler actually searches, 12390 files, found zero macro literally
-// named `r`, `g`, `b`, or `a`), but the gate is what this slice is
-// instructed to satisfy, and a single English article is uniquely
+// named `r`, `g`, `b`, or `a`), but the gate is what this header is
+// required to satisfy, and a single English article is uniquely
 // fragile against a scanner that does not distinguish a header from a
 // Makefile comment. `red`/`green`/`blue`/`alpha` carries the same
 // meaning with no such fragility, and needs no abbreviation-table
@@ -99,7 +98,7 @@ namespace glintfx {
 // in that order (matching the type's own name), alpha inside, linear
 // light, straight (never premultiplied). Trivial aggregate, same
 // shape as glintfx::version - no user-declared special member to
-// default (Rule of Zero, CONTRACT.md SS2.2's "Rule of Five/Zero": the
+// default (Rule of Zero, the "Rule of Five/Zero": the
 // compiler-generated copy/move/destroy are already exactly correct
 // for four plain floats with no owned resource; declaring them by
 // hand would only add text nobody reads without changing behavior).
@@ -173,8 +172,7 @@ static_assert(std::is_trivially_copyable_v<gltfx_rgba8>,
 // for the duration of one interpolation, then undoes; this function
 // only computes the FORWARD half. Decision 6 freezes no "undo"
 // signature here - the reverse belongs to whichever future slice
-// actually interpolates (the plan's own P4 answer,
-// /var/tmp/glintfx-plan/core-color-opcoes.md).
+// actually interpolates (the plan's own P4 answer).
 [[nodiscard]] GLINTFX_API gltfx_rgba gltfx_rgba_premultiplied(gltfx_rgba color) noexcept;
 
 } // namespace glintfx

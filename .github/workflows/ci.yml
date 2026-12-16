@@ -2885,6 +2885,31 @@ jobs:
           printf 'present_empty_frame_parity_test\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
+      # APP-RUN 2b (os-app-run-2.md, criteria 4b and 4c): app_window_test, a real window of the application
+      # on the nested compositor. Same expectation as present_empty_frame_parity_test: the empty frame is
+      # presented on this system (GLINTFX_EMPTY_FRAME_EXPECT=presented).
+      - name: APP-RUN 2b - janela da aplicacao dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "app_window_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh --env GLINTFX_EMPTY_FRAME_EXPECT=presented --env GITHUB_ACTIONS=true ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} app_window_test || codigo=$?
+          printf 'app_window_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      # APP-RUN 2b, criterion 5: app_input_test, on_event against window().input().events(), with the keys of the
+      # container compositor. Same shape as input_parity_test above.
+      - name: APP-RUN 2b - entrada da aplicacao dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "app_input_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} app_input_test || codigo=$?
+          printf 'app_input_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
       # QA-SCREEN-CAPTURE P3 (D-W8-20, D-W8-33): a PROVA DA CAPTURA NO PROTOCOLO. Um segundo rele de fios, dentro do
       # MESMO container e diante do MESMO KWin, guarda o ultimo buffer wl_shm que o cliente entrega; o cliente
       # (capture_known_color_smoke) le o proprio quadro por glReadPixels antes do swap; o driver compara captura e

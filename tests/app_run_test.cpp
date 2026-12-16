@@ -5,11 +5,15 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/core/fixed_step.hpp>
+#include <glintfx/core/log/event.hpp>
+#include <glintfx/core/log/severity.hpp>
+#include <glintfx/core/log/sink.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/platform/asset/file.hpp>
 #include <glintfx/platform/input/input_event.hpp>
@@ -17,9 +21,9 @@
 
 #include "app/app_impl.hpp"
 #include "app/app_run.hpp"
-#include "app/app_types.hpp"
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
+#include <glintfx/app/app.hpp>
 
 // app_run_test.cpp - APP-RUN, parte 1 (the run's contract,
 // criteria 1, 2, 3, 6, 14, 15 and 16). The pure engine app_run_engine() is driven by
@@ -28,6 +32,7 @@
 
 namespace {
 
+using glintfx::app_pieces;
 using glintfx::gltfx_app;
 using glintfx::gltfx_app_callbacks;
 using glintfx::gltfx_app_desc;
@@ -101,6 +106,16 @@ struct fake_ports {
         log->emplace_back("present");
         return gltfx_rslt<void>::ok();
     }
+    // APP-RUN 2b, criterion 4c: the background is armed before on_render, through this port.
+    app_pieces *pieces() noexcept { return nullptr; }
+    // Logged only where a case asks for it, so the sequences of the other cases stay as they were.
+    bool log_prepare = false;
+    gltfx_rslt<void> prepare_render() noexcept {
+        if (log_prepare) {
+            log->emplace_back("prepare_render");
+        }
+        return gltfx_rslt<void>::ok();
+    }
     bool close_requested() const noexcept { return tick_index >= ticks_before_close; }
 };
 
@@ -121,6 +136,10 @@ struct scripted_game {
     bool start_error = false;
     gltfx_err start_failure{gltfx_err_code::invalid_argument};
     bool nest_on_frame = false;
+    bool nest_on_start = false;
+    // The nested call hands its own game to the engine with destroy_context set, so a refusal
+    // that destroys it can be counted in the log.
+    bool inner_with_destroy = false;
     std::string inner_rejected{};
     bool inner_refused = false;
     std::vector<gltfx_frame_tick> seen_ticks{};
@@ -143,9 +162,15 @@ void maybe_decide(const scripted_game &g, at here, gltfx_app &app) noexcept {
     }
 }
 
+void nested_call(scripted_game &g) noexcept;
+
 gltfx_rslt<void> cb_start(void *c, gltfx_app &app) noexcept {
-    const auto &g = *static_cast<scripted_game *>(c);
+    auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("start");
+    if (g.nest_on_start) {
+        g.nest_on_start = false;
+        nested_call(g);
+    }
     maybe_decide(g, at::start, app);
     if (g.start_error) {
         return gltfx_rslt<void>::err(g.start_failure);
@@ -168,16 +193,7 @@ void cb_frame(void *c, gltfx_app &app, const gltfx_frame_tick &tick) noexcept {
     g.seen_ticks.push_back(tick);
     if (g.nest_on_frame) {
         g.nest_on_frame = false;
-        gltfx_app_callbacks inner{};
-        inner.context = &g;
-        inner.on_frame = noop_frame;
-        inner.on_render = noop_render;
-        gltfx_app_desc desc{};
-        const gltfx_rslt<int> refused = app_run_engine(*g.ports, desc, inner);
-        g.inner_refused = refused.has_error();
-        if (refused.has_error()) {
-            g.inner_rejected = std::string(refused.err().rejected_value());
-        }
+        nested_call(g);
     }
     maybe_decide(g, at::frame, app);
 }
@@ -197,6 +213,21 @@ void cb_stop(void *c, gltfx_app &app) noexcept {
 void cb_destroy(void *c) noexcept {
     const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("destroy");
+}
+
+// A second run, started from inside a callback of the first. Its refusal is recorded in the game.
+void nested_call(scripted_game &g) noexcept {
+    gltfx_app_callbacks inner{};
+    inner.context = &g;
+    inner.on_frame = noop_frame;
+    inner.on_render = noop_render;
+    inner.destroy_context = g.inner_with_destroy ? cb_destroy : nullptr;
+    gltfx_app_desc desc{};
+    const gltfx_rslt<int> refused = app_run_engine(*g.ports, desc, inner);
+    g.inner_refused = refused.has_error();
+    if (refused.has_error()) {
+        g.inner_rejected = std::string(refused.err().rejected_value());
+    }
 }
 
 gltfx_app_callbacks callbacks_for(scripted_game &g, bool with_destroy) {
@@ -424,6 +455,35 @@ GLINTFX_TEST(app_run_quit_in_on_render_keeps_the_step_present) {
     GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("present")) == 1);
 }
 
+// APP-RUN 2b, criterion 4c (seam only, the pixel proof is in the container case): the run arms the
+// background through prepare_render() before on_render, once per tick that renders.
+GLINTFX_TEST(app_run_arms_the_background_before_on_render) {
+    setup s;
+    s.ports.log_prepare = true;
+    gltfx_app_desc desc{};
+    (void)app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+    const auto prepared = std::find(s.log.begin(), s.log.end(), std::string("prepare_render"));
+    const auto rendered = std::find(s.log.begin(), s.log.end(), std::string("render"));
+    GLINTFX_CHECK(prepared != s.log.end());
+    GLINTFX_CHECK(rendered != s.log.end());
+    GLINTFX_CHECK(prepared < rendered);
+}
+
+// APP-RUN 2b, criterion 4e (observation O-4 of APP-RUN 1 round 2): fail() in on_render still
+// presents the frame already drawn, and no next tick starts.
+GLINTFX_TEST(app_run_fail_in_on_render_still_presents_and_stops_before_next_tick) {
+    setup s;
+    s.ports.ticks_before_close = 5;
+    s.game.first = at::render;
+    s.game.first_is_fail = true;
+    gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran =
+        app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+    GLINTFX_CHECK(ran.has_error());
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("present")) == 1);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("tick")) == 1);
+}
+
 // Criterion 3: quit() in on_stop, when nothing decided before, sets the result.
 GLINTFX_TEST(app_run_quit_in_on_stop_sets_the_result_when_first) {
     setup s;
@@ -521,6 +581,127 @@ GLINTFX_TEST(app_run_refuses_empty_required_callback_before_opening) {
 GLINTFX_TEST(app_run_refuses_a_call_from_inside_a_callback) {
     setup s;
     s.game.nest_on_frame = true;
+    gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran =
+        app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+    GLINTFX_CHECK(ran.has_value());
+    GLINTFX_CHECK(s.game.inner_refused);
+    GLINTFX_CHECK(s.game.inner_rejected == "running");
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("open_display")) == 1);
+}
+
+namespace {
+
+// A run started from another thread while the first one is active: the program has one run, so the
+// second is refused by the same name as the nested call, and touches none of its own ports.
+struct cross_thread_probe {
+    fake_ports *inner_ports = nullptr;
+    gltfx_app_callbacks inner{};
+    bool spawned = false;
+    bool refused = false;
+    std::string rejected{};
+};
+
+void quit_on_frame(void *, gltfx_app &app, const gltfx_frame_tick &) noexcept { app.quit(0); }
+
+void cross_thread_on_frame(void *c, gltfx_app &app, const gltfx_frame_tick &) noexcept {
+    auto &p = *static_cast<cross_thread_probe *>(c);
+    if (p.spawned) {
+        app.quit(0);
+        return;
+    }
+    p.spawned = true;
+    std::thread other_run([&p] {
+        const gltfx_app_desc desc{};
+        const gltfx_rslt<int> out = app_run_engine(*p.inner_ports, desc, p.inner);
+        p.refused = out.has_error();
+        if (out.has_error()) {
+            p.rejected = std::string(out.err().rejected_value());
+        }
+    });
+    other_run.join();
+}
+
+} // namespace
+
+// Criterion 6, one run per program: a run from another thread while a run is active is refused as
+// the nested one is, and the refused run opens nothing.
+GLINTFX_TEST(app_run_refuses_a_call_from_another_thread_during_a_run) {
+    setup outer;
+    setup other;
+    cross_thread_probe probe;
+    probe.inner_ports = &other.ports;
+    probe.inner.on_frame = &quit_on_frame;
+    probe.inner.on_render = &noop_render;
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &probe;
+    callbacks.on_frame = &cross_thread_on_frame;
+    callbacks.on_render = &noop_render;
+    const gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran = app_run_engine(outer.ports, desc, callbacks);
+    GLINTFX_CHECK(ran.has_value());
+    GLINTFX_CHECK(probe.refused);
+    GLINTFX_CHECK(probe.rejected == "running");
+    GLINTFX_CHECK(std::count(other.log.begin(), other.log.end(), std::string("open_display")) == 0);
+}
+
+// Gap A4 (review of the single-run rule): a run whose opening fails must release the one-run mark,
+// at each of the five opening steps, so the run that follows is accepted.
+GLINTFX_TEST(app_run_is_accepted_after_a_refused_opening_at_each_step) {
+    const gltfx_app_desc desc{};
+    for (int k = 0; k < 5; ++k) {
+        setup failing;
+        failing.ports.fail_open_at = k;
+        const gltfx_rslt<int> failed = app_run_engine(
+            failing.ports, desc, callbacks_for(failing.game, /*with_destroy=*/false));
+        GLINTFX_CHECK(failed.has_error());
+
+        setup normal;
+        const gltfx_rslt<int> ran =
+            app_run_engine(normal.ports, desc, callbacks_for(normal.game, /*with_destroy=*/false));
+        GLINTFX_CHECK(ran.has_value());
+    }
+}
+
+// Gap A1, nested: the refused inner run destroys the game it was handed exactly once. The outer
+// game has no destroy, so the one "destroy" in the log can only come from the refused call.
+GLINTFX_TEST(app_run_refusal_destroys_the_handed_game_once_nested) {
+    setup s;
+    s.game.nest_on_frame = true;
+    s.game.inner_with_destroy = true;
+    gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran =
+        app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
+    GLINTFX_CHECK(ran.has_value());
+    GLINTFX_CHECK(s.game.inner_refused);
+    GLINTFX_CHECK(std::count(s.log.begin(), s.log.end(), std::string("destroy")) == 1);
+}
+
+// Gap A1, from another thread: the refused run destroys the game it was handed exactly once.
+GLINTFX_TEST(app_run_refusal_destroys_the_handed_game_once_from_another_thread) {
+    setup outer;
+    setup other;
+    cross_thread_probe probe;
+    probe.inner_ports = &other.ports;
+    probe.inner = callbacks_for(other.game, /*with_destroy=*/true);
+    gltfx_app_callbacks callbacks{};
+    callbacks.context = &probe;
+    callbacks.on_frame = &cross_thread_on_frame;
+    callbacks.on_render = &noop_render;
+    const gltfx_app_desc desc{};
+    const gltfx_rslt<int> ran = app_run_engine(outer.ports, desc, callbacks);
+    GLINTFX_CHECK(ran.has_value());
+    GLINTFX_CHECK(probe.refused);
+    GLINTFX_CHECK(std::count(other.log.begin(), other.log.end(), std::string("destroy")) == 1);
+}
+
+// Gap A2: a nested call from on_start, not only from on_frame, is refused by the same name, and the
+// inner run opens nothing. The outer run quits in its first frame, so the refusal alone is proved.
+GLINTFX_TEST(app_run_refuses_a_nested_call_from_on_start) {
+    setup s;
+    s.game.nest_on_start = true;
+    s.game.first = at::frame;
+    s.game.first_code = 0;
     gltfx_app_desc desc{};
     const gltfx_rslt<int> ran =
         app_run_engine(s.ports, desc, callbacks_for(s.game, /*with_destroy=*/false));
@@ -653,4 +834,75 @@ GLINTFX_TEST(app_run_file_read_before_and_after_the_run_is_unchanged) {
         app_run_engine(t.ports, desc, callbacks_for(t.game, /*with_destroy=*/false));
     GLINTFX_CHECK(again.has_value());
     GLINTFX_CHECK(again.value() == 0);
+}
+
+// APP-RUN 2b, D-CTO-1612-03: the run writes ONE app_present_skipped line when a present starts to
+// skip a hidden window, and none while it keeps skipping. Captured through the core registry, at
+// debug.
+namespace {
+
+void capture_name(void *context, const glintfx::gltfx_log_event &event) noexcept {
+    static_cast<std::vector<std::string> *>(context)->emplace_back(std::string(event.name()));
+}
+
+int count_skip_lines(const std::vector<std::string> &names) {
+    return static_cast<int>(
+        std::count(names.begin(), names.end(), std::string("app_present_skipped")));
+}
+
+// Runs `steps` on a fresh tracker with the capturing sink installed, and returns the lines written.
+template <typename Steps> int skip_lines_of(Steps &&steps) {
+    std::vector<std::string> names;
+    const glintfx::gltfx_log_sink previous = glintfx::gltfx_log_set_sink(glintfx::gltfx_log_sink{
+        .function = &capture_name,
+        .context = &names,
+        .minimum = glintfx::gltfx_log_severity::debug,
+    });
+    {
+        glintfx::app::detail::present_skip_log tracker;
+        steps(tracker);
+    }
+    glintfx::gltfx_log_set_sink(previous);
+    return count_skip_lines(names);
+}
+
+} // namespace
+
+GLINTFX_TEST(app_present_skip_log_one_line_for_a_run_of_skipped_presents) {
+    const int lines = skip_lines_of([](glintfx::app::detail::present_skip_log &tracker) {
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+    });
+    GLINTFX_CHECK_EQ(lines, 1);
+}
+
+GLINTFX_TEST(app_present_skip_log_one_line_per_new_run_of_skips) {
+    const int lines = skip_lines_of([](glintfx::app::detail::present_skip_log &tracker) {
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+    });
+    GLINTFX_CHECK_EQ(lines, 3);
+}
+
+GLINTFX_TEST(app_present_skip_log_a_failure_ends_the_run_of_skips) {
+    const int lines = skip_lines_of([](glintfx::app::detail::present_skip_log &tracker) {
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe_failure();
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+    });
+    GLINTFX_CHECK_EQ(lines, 2);
+}
+
+GLINTFX_TEST(app_present_skip_log_nothing_is_written_when_nothing_is_skipped) {
+    const int lines = skip_lines_of([](glintfx::app::detail::present_skip_log &tracker) {
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+    });
+    GLINTFX_CHECK_EQ(lines, 0);
 }

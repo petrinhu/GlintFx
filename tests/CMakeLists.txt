@@ -10411,6 +10411,62 @@ add_test(
 )
 set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
 
+# C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
+# through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
+# here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
+# itself, to count it.
+foreach(_glintfx_heap_c_target IN ITEMS
+        atlas_allocator_impl_test atlas_geometry_test atlas_slots_test kept_texels_test piece_list_test
+        renderer_2d_impl_test shadow_group_test texture_atlas_facade_test texture_atlas_test
+        texture_release_queue_test texture_release_test texture_update_region_test texture_update_test
+        texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
+    target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
+endforeach()
+
+# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
+# default build never sees the clang fuzzer runtime.
+if(GLINTFX_FUZZ)
+    add_subdirectory(fuzz)
+endif()
+
+# APP-RUN 2b (os-app-run-2.md criteria 4a, 4d and 4f): the run's own lines in the framework's event
+# registry. Scripted ports, no window; compiles app_impl.cpp the same way app_run_test does.
+glintfx_add_test(app_open_log_test)
+target_include_directories(app_open_log_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_open_log_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
+# gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is
+# the Wayland container fixture of this exact name (tests/container/Containerfile), never a second registration
+# here (GL-09). _CRT_SECURE_NO_WARNINGS only on THIS target: the case reads GLINTFX_EMPTY_FRAME_EXPECT with
+# std::getenv, the same reason present_empty_frame_parity_test gives.
+if(WIN32)
+    add_executable(app_window_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_window_test.cpp")
+    target_include_directories(app_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_window_test PRIVATE glintfx::glintfx glintfx_test_harness)
+    target_compile_definitions(app_window_test PRIVATE _CRT_SECURE_NO_WARNINGS)
+    glintfx_apply_compile_options(app_window_test)
+    glintfx_copy_runtime_dlls_after_build(app_window_test)
+    add_test(NAME app_window_test COMMAND app_window_test)
+    set_tests_properties(app_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-RUN 2b, criterion 5 (os-app-run-2.md): app_input_test, on_event against window().input().events().
+# Windows side only here, through SendInput (as input_parity_test); the Linux side is the container fixture.
+if(WIN32)
+    add_executable(app_input_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_input_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_input_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_input_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_input_test)
+    glintfx_copy_runtime_dlls_after_build(app_input_test)
+    add_test(NAME app_input_test COMMAND app_input_test)
+    set_tests_properties(app_input_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -10429,21 +10485,3 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
-
-# C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
-# through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
-# here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
-# itself, to count it.
-foreach(_glintfx_heap_c_target IN ITEMS
-        atlas_allocator_impl_test atlas_geometry_test atlas_slots_test kept_texels_test piece_list_test
-        renderer_2d_impl_test shadow_group_test texture_atlas_facade_test texture_atlas_test
-        texture_release_queue_test texture_release_test texture_update_region_test texture_update_test
-        texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
-    target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
-endforeach()
-
-# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
-# default build never sees the clang fuzzer runtime.
-if(GLINTFX_FUZZ)
-    add_subdirectory(fuzz)
-endif()

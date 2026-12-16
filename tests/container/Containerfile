@@ -1043,6 +1043,39 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
         $(pkg-config --libs wayland-client)
 
+# APP-RUN 2b (os-app-run-2.md, criteria 4b and 4c, Linux side): app_window_test, a real window of the
+# application on the nested compositor. The SAME source as Windows (tests/parity/, staged with the rest),
+# the same recipe as present_empty_frame_parity_test: the public API comes from the installed library.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        -o /build/app_window_test \
+        /build/_arch_ports_src/tests/parity/app_window_test.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+# APP-RUN 2b, criterion 5: app_input_test compares on_event with window().input().events(). It uses the
+# same Wayland driver and injector as input_parity_test, linked the same way.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/app_input_test \
+        /build/_arch_ports_src/tests/parity/app_input_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
 # CTEST-REG: window_input_facade_test, the one test that opens a real window through the PUBLIC API only. It is the same
 # recipe as facade_pin_smoke: the installed library through glintfx.pc, plus the harness that supplies main(). It runs
 # only inside this image, against the nested compositor, and nothing in it injects input.
@@ -1167,6 +1200,8 @@ COPY --from=arch-ports-builder /build/egl_probe_smoke /usr/local/bin/egl_probe_s
 COPY --from=arch-ports-builder /build/seat_test /usr/local/bin/seat_test
 COPY --from=arch-ports-builder /build/wl_keyboard_test /usr/local/bin/wl_keyboard_test
 COPY --from=arch-ports-builder /build/input_parity_test /usr/local/bin/input_parity_test
+COPY --from=arch-ports-builder /build/app_window_test /usr/local/bin/app_window_test
+COPY --from=arch-ports-builder /build/app_input_test /usr/local/bin/app_input_test
 COPY --from=arch-ports-builder /build/window_input_facade_test /usr/local/bin/window_input_facade_test
 COPY --from=arch-ports-builder /build/wl_pointer_test /usr/local/bin/wl_pointer_test
 COPY --from=arch-ports-builder /build/two_seats_test /usr/local/bin/two_seats_test
@@ -1208,6 +1243,7 @@ RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/draw2d_shadow_parity_test \
         /usr/local/bin/draw2d_texture_parity_test \
         /usr/local/bin/present_empty_frame_parity_test \
+        /usr/local/bin/app_window_test /usr/local/bin/app_input_test \
         /usr/local/bin/egl_error_read_inside_swap_smoke \
         /usr/local/bin/egl_device_reader_probe \
         /usr/local/bin/facade_pin_smoke /usr/local/bin/window_active_after_map_smoke \

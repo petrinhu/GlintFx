@@ -8,7 +8,7 @@
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/export.hpp>
 
-#include "app/app_types.hpp"
+#include <glintfx/app/app.hpp>
 
 // app/app_impl.hpp - APP-RUN, parte 1: the state of ONE run and the only decision it keeps.
 // The first quit() or fail() (or the error of on_start) is stored; later calls change nothing
@@ -22,10 +22,19 @@ namespace glintfx {
 // every noexcept request. So no request constructs a result, and no proof about one is needed.
 enum class app_decision : std::uint8_t { none, quit, fail };
 
+// The real pieces the run opened, for the accessors of gltfx_app. Filled by the run before
+// on_start; null under scripted ports, where no accessor is called.
+struct app_pieces {
+    gltfx_window *window = nullptr;
+    gltfx_gl_context *context = nullptr;
+    gltfx_renderer_2d *renderer = nullptr;
+};
+
 struct app_impl {
     app_decision kind = app_decision::none;
     int exit_code = 0;
     gltfx_err failure{gltfx_err_code::invalid_argument};
+    app_pieces *pieces = nullptr;
 
     void request_quit(int code) noexcept {
         if (kind == app_decision::none) {

@@ -122,6 +122,7 @@
 #include <utility>
 #include <vector>
 
+#include <glintfx/app/app.hpp>
 #include <glintfx/app/command_line.hpp>
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/atlas_allocator.hpp>

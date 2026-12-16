@@ -40,6 +40,7 @@ target_sources(glintfx_library PRIVATE
     texture_reader_check.cpp
     textured_quad_corners.cpp
     renderer_2d_facade.cpp
+    renderer_2d_background.cpp
     image_resolution.cpp
     renderer_2d_impl_image_resolver.cpp
     renderer_2d_facade_image_resolver.cpp

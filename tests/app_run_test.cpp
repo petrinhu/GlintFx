@@ -11,6 +11,9 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/core/fixed_step.hpp>
+#include <glintfx/core/log/event.hpp>
+#include <glintfx/core/log/severity.hpp>
+#include <glintfx/core/log/sink.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/platform/asset/file.hpp>
 #include <glintfx/platform/input/input_event.hpp>
@@ -831,4 +834,75 @@ GLINTFX_TEST(app_run_file_read_before_and_after_the_run_is_unchanged) {
         app_run_engine(t.ports, desc, callbacks_for(t.game, /*with_destroy=*/false));
     GLINTFX_CHECK(again.has_value());
     GLINTFX_CHECK(again.value() == 0);
+}
+
+// APP-RUN 2b, D-CTO-1612-03: the run writes ONE app_present_skipped line when a present starts to
+// skip a hidden window, and none while it keeps skipping. Captured through the core registry, at
+// debug.
+namespace {
+
+void capture_name(void *context, const glintfx::gltfx_log_event &event) noexcept {
+    static_cast<std::vector<std::string> *>(context)->emplace_back(std::string(event.name()));
+}
+
+int count_skip_lines(const std::vector<std::string> &names) {
+    return static_cast<int>(
+        std::count(names.begin(), names.end(), std::string("app_present_skipped")));
+}
+
+// Runs `steps` on a fresh tracker with the capturing sink installed, and returns the lines written.
+template <typename Steps> int skip_lines_of(Steps &&steps) {
+    std::vector<std::string> names;
+    const glintfx::gltfx_log_sink previous = glintfx::gltfx_log_set_sink(glintfx::gltfx_log_sink{
+        .function = &capture_name,
+        .context = &names,
+        .minimum = glintfx::gltfx_log_severity::debug,
+    });
+    {
+        glintfx::app::detail::present_skip_log tracker;
+        steps(tracker);
+    }
+    glintfx::gltfx_log_set_sink(previous);
+    return count_skip_lines(names);
+}
+
+} // namespace
+
+GLINTFX_TEST(app_present_skip_log_one_line_for_a_run_of_skipped_presents) {
+    const int lines = skip_lines_of([](glintfx::app::detail::present_skip_log &tracker) {
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+    });
+    GLINTFX_CHECK_EQ(lines, 1);
+}
+
+GLINTFX_TEST(app_present_skip_log_one_line_per_new_run_of_skips) {
+    const int lines = skip_lines_of([](glintfx::app::detail::present_skip_log &tracker) {
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+    });
+    GLINTFX_CHECK_EQ(lines, 3);
+}
+
+GLINTFX_TEST(app_present_skip_log_a_failure_ends_the_run_of_skips) {
+    const int lines = skip_lines_of([](glintfx::app::detail::present_skip_log &tracker) {
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+        tracker.observe_failure();
+        tracker.observe(glintfx::gltfx_present_outcome::skipped_hidden);
+    });
+    GLINTFX_CHECK_EQ(lines, 2);
+}
+
+GLINTFX_TEST(app_present_skip_log_nothing_is_written_when_nothing_is_skipped) {
+    const int lines = skip_lines_of([](glintfx::app::detail::present_skip_log &tracker) {
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+        tracker.observe(glintfx::gltfx_present_outcome::presented);
+    });
+    GLINTFX_CHECK_EQ(lines, 0);
 }

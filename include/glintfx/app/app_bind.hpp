@@ -55,6 +55,10 @@ struct app_name_probe {
     void on_stop();
 };
 
+// The second base is the detection itself: single inheritance cannot tell an overloaded name
+// (present) from an absent one. app_probe<G> is only named inside requires-expressions, never
+// built.
+// NOLINTNEXTLINE(misc-multiple-inheritance) reason: the second base is the probe, see above
 template <class G> struct app_probe : G, app_name_probe {};
 
 template <class G> constexpr bool app_names_on_start() {

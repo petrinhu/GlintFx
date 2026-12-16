@@ -10432,6 +10432,7 @@ endif()
 # APP-RUN 3 (os-app-run-3.md criteria 7, 7a-7d): the compile-time matrix of the five method shapes
 # and of gltfx_app_methods. No window; RED until app_bind.hpp exists.
 glintfx_add_test(app_bind_test)
+target_include_directories(app_bind_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # APP-RUN 3, criterion 7a (decided by the leader, explicit form): a final class is refused by name, and the
 # compiler output carries the sentence the framework promises. The command is the compiler itself, syntax only.

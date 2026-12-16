@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <utility>
 
+#include "app/app_impl.hpp"
 #include <glintfx/app/app.hpp>
 #include <glintfx/app/app_bind.hpp>
 #include <glintfx/core/fixed_step.hpp>
@@ -264,11 +265,14 @@ GLINTFX_TEST(thunks_call_the_method_of_the_bound_object) {
     };
     recorder game;
     const glintfx::gltfx_app_callbacks callbacks = glintfx::gltfx_bind_app_callbacks(game);
-    glintfx::gltfx_app *const no_app = nullptr;
+    // A real handle, built by the run's own factory: the thunks only forward it, so an empty
+    // impl is enough and no reference is formed from a null pointer.
+    glintfx::app_impl impl;
+    glintfx::gltfx_app app = glintfx::app_impl::handle_of(impl);
     const glintfx::gltfx_frame_tick tick{};
 
-    callbacks.on_frame(callbacks.context, *no_app, tick);
-    callbacks.on_render(callbacks.context, *no_app, tick);
+    callbacks.on_frame(callbacks.context, app, tick);
+    callbacks.on_render(callbacks.context, app, tick);
 
     GLINTFX_CHECK(game.frames == 1);
     GLINTFX_CHECK(game.renders == 1);

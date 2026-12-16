@@ -123,6 +123,7 @@ struct stop_probe {
     std::size_t events_after_stop = 0;
     pump_loop loop;
     bool stop_ran = false;
+    std::chrono::steady_clock::time_point started{};
 };
 
 void stop_on_frame(void *context, glintfx::gltfx_app &app,
@@ -135,6 +136,19 @@ void stop_on_frame(void *context, glintfx::gltfx_app &app,
         ++p.steps;
         if (p.steps >= k_max_steps) {
             p.focus_timed_out = true;
+            // Diagnosis only: the assert on focus_timed_out is unchanged. Public API only: the
+            // steady_clock span since the run started, the steps given, and the window's active
+            // bit. The public API has no query for "the seat has a keyboard", so that is not
+            // printed.
+            const double elapsed_ms = std::chrono::duration<double, std::milli>(
+                                          std::chrono::steady_clock::now() - p.started)
+                                          .count();
+            std::fprintf(stderr,
+                         "app_pump_window_test: focus timeout: %.1f ms steady, %zu steps, "
+                         "window active bit: %s, seat keyboard: not queryable in the public API\n",
+                         elapsed_ms, p.steps,
+                         app.window().state(glintfx::gltfx_window_state_bit::active) ? "yes"
+                                                                                     : "no");
             app.quit(k_no_focus_code);
         }
         return;
@@ -213,6 +227,7 @@ GLINTFX_TEST(long_stop_with_keys) {
     callbacks.on_render = &stop_on_render;
     callbacks.on_event = &stop_on_event;
     callbacks.on_stop = &stop_on_stop;
+    p.started = std::chrono::steady_clock::now();
     const glintfx::gltfx_rslt<int> reply = glintfx::gltfx_run_app(desc, callbacks);
     if (p.focus_timed_out) {
         std::fprintf(stderr,

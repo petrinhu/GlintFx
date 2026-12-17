@@ -40,6 +40,9 @@ namespace {
 int g_destroyed = 0;
 // Set by the close case when Alt+F4 was sent; read after the run, because the game is already gone.
 bool g_close_sent = false;
+// Set when the keyboard driver refused a key (its check throws): the callbacks are noexcept, so the
+// throw is caught where it happens and read after the run, where a failure can be reported.
+bool g_send_failed = false;
 
 // A game with one controllable behaviour per test. Nothing here is shared between tests.
 constexpr int k_close_deadline_frames = 600;
@@ -70,11 +73,15 @@ struct counted_game {
     // run is quit with 7, which the case refuses (it expects the run to end with 0, no decision).
     void close_from_keyboard(glintfx::gltfx_app &app) noexcept {
         if (!g_close_sent) {
-            driver->newest_window_is("glintfx app_adopt_delete_test");
-            driver->key(glintfx::gltfx_physical_key::left_alt, true);
-            driver->tap(glintfx::gltfx_physical_key::f4);
-            driver->key(glintfx::gltfx_physical_key::left_alt, false);
             g_close_sent = true;
+            try {
+                driver->newest_window_is("glintfx app_adopt_delete_test");
+                driver->key(glintfx::gltfx_physical_key::left_alt, true);
+                driver->tap(glintfx::gltfx_physical_key::f4);
+                driver->key(glintfx::gltfx_physical_key::left_alt, false);
+            } catch (const glintfx::test::case_check_failed &) {
+                g_send_failed = true;
+            }
         } else if (++frames_after_close > k_close_deadline_frames) {
             app.quit(7);
         }
@@ -188,9 +195,14 @@ GLINTFX_TEST(adopt_null_is_refused_with_context_and_deletes_nothing) {
 // Exit 5 of the order: a close request from the window. Alt+F4 is sent by the container's keyboard
 // driver; the compositor closes the focused window and the run returns without a decision: ok(0),
 // not quit(7). The game is deleted once.
+// Windows: the close case is not run there. Its driver (parity/input_driver_win32.cpp) needs the
+// newest window to be visible, and the case sends a keypress to it; the container driver is the one
+// that sends Alt+F4, so the case runs only in the container (GL-09).
+#if !defined(_WIN32)
 GLINTFX_TEST(window_close_request_deletes_the_game_once) {
     g_destroyed = 0;
     g_close_sent = false;
+    g_send_failed = false;
     {
         auto *game = new counted_game{};
         game->driver = glintfx::parity::make_platform_driver();
@@ -205,8 +217,10 @@ GLINTFX_TEST(window_close_request_deletes_the_game_once) {
         GLINTFX_CHECK(result.value() == 0);
     }
     GLINTFX_CHECK(g_close_sent);
+    GLINTFX_CHECK(!g_send_failed);
     GLINTFX_CHECK(g_destroyed == 1);
 }
+#endif
 
 // The bind mode (no ownership): the game stays the caller's, so no exit deletes it. Checked while
 // the game is still alive, so the count can only come from the run itself.

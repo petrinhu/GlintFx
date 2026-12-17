@@ -1080,7 +1080,9 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
 # and drives the application to every exit path, counting how many times the game is deleted. Its close case sends
 # Alt+F4 through the keyboard driver, so it takes the same injector sources as app_input_test. It needs the nested
 # compositor, so it is built and run ONLY in this image (GL-09). The public API comes from the installed library.
-# It links no alloc_counter source: it counts in the game's destructor, not through operator new.
+# It links the alloc_counter sources only because the allocation-counter gate (CI, prova 1 of CONTAINER-LEAK-COUNTER)
+# requires every container fixture to define the operator new substitute. The test does not use them: it counts
+# the deletes in the game's destructor.
 RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
         -I /build -I /build/_arch_ports_src/tests \
         $(pkg-config --cflags wayland-client) \
@@ -1091,6 +1093,8 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         /build/_arch_ports_src/tests/harness/check.cpp \
         /build/_arch_ports_src/tests/harness/test_registry.cpp \
         /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
         /build/fake-input-protocol.o \
         /build/xdg-shell-protocol.o \
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \

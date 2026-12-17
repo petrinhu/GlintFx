@@ -9,6 +9,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
+#include "container/checked_stdio.hpp"
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "parity/input_driver.hpp"
@@ -43,6 +44,11 @@ bool g_close_sent = false;
 // Set when the keyboard driver refused a key (its check throws): the callbacks are noexcept, so the
 // throw is caught where it happens and read after the run, where a failure can be reported.
 bool g_send_failed = false;
+// Frame of the Alt+F4 send, or -1. The send waits for the window to be active (KWin closes only the
+// active window), and the run is refused with never-active when it never is.
+int g_active_frame = -1;
+bool g_never_active = false;
+constexpr int k_active_deadline_frames = 300;
 
 // A game with one controllable behaviour per test. Nothing here is shared between tests.
 constexpr int k_close_deadline_frames = 600;
@@ -59,6 +65,7 @@ struct counted_game {
     // Set by the close case only: the keyboard driver sends Alt+F4 on the first frame.
     std::unique_ptr<glintfx::parity::input_driver> driver;
     int frames_after_close = 0;
+    int frames_seen = 0;
 
     glintfx::gltfx_rslt<void> on_start(glintfx::gltfx_app &) noexcept { return start_result; }
     void on_frame(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
@@ -69,11 +76,27 @@ struct counted_game {
             close_from_keyboard(app);
         }
     }
-    // Exit 5: Alt+F4 on the focused window. If no close request arrives within the deadline, the
-    // run is quit with 7, which the case refuses (it expects the run to end with 0, no decision).
+    // Exit 5: Alt+F4 on the active window, sent once the window reports it active. If the window is
+    // never active within the deadline, the run is quit with 8 (the case refuses it by name). After
+    // the send, no close request within the deadline quits with 7, which the case refuses (it
+    // expects the run to end with 0, no decision).
     void close_from_keyboard(glintfx::gltfx_app &app) noexcept {
+        ++frames_seen;
         if (!g_close_sent) {
+            if (!app.window().state(glintfx::gltfx_window_state_bit::active)) {
+                if (frames_seen > k_active_deadline_frames) {
+                    g_never_active = true;
+                    glintfx::container_fixture::checked_fprintf(
+                        stdout, "app_adopt_delete_test: window never active in %d frames\n",
+                        frames_seen);
+                    app.quit(8);
+                }
+                return;
+            }
             g_close_sent = true;
+            g_active_frame = frames_seen;
+            glintfx::container_fixture::checked_fprintf(
+                stdout, "MEASURED app_adopt_delete.active_frame=%d\n", g_active_frame);
             try {
                 driver->newest_window_is("glintfx app_adopt_delete_test");
                 driver->key(glintfx::gltfx_physical_key::left_alt, true);
@@ -203,6 +226,8 @@ GLINTFX_TEST(window_close_request_deletes_the_game_once) {
     g_destroyed = 0;
     g_close_sent = false;
     g_send_failed = false;
+    g_active_frame = -1;
+    g_never_active = false;
     {
         auto *game = new counted_game{};
         game->driver = glintfx::parity::make_platform_driver();
@@ -216,6 +241,7 @@ GLINTFX_TEST(window_close_request_deletes_the_game_once) {
         GLINTFX_CHECK(result.has_value());
         GLINTFX_CHECK(result.value() == 0);
     }
+    GLINTFX_CHECK(!g_never_active);
     GLINTFX_CHECK(g_close_sent);
     GLINTFX_CHECK(!g_send_failed);
     GLINTFX_CHECK(g_destroyed == 1);

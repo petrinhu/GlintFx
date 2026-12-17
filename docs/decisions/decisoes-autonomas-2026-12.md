@@ -2387,3 +2387,41 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Nada consertado.** O diagnóstico continua no teste para pegar a próxima falha.
 - **Limite:** o relato de rodadas longas, de 10 a 20 min, com a máquina disputada não tem registro nas medições desta sessão, e não entra como fato até ser medido.
 - **TODO:** APP-PUMP.
+## 16/12/2026 - 02:50 | Quadro vazio em dois passos, com o log do present (D-WP1-0517)
+
+### D-WP1-0517 - o caso de quadro vazio sem fundo vira dois passos numa rodada, e só recusa um quadro vazio que vem depois de um quadro apresentado (D-CTO-1612-02)
+
+- **Quem decidiu:** o CTO, em 16/12/2026, no modo autônomo, para ratificação (D-WP1-0010 e D-WP1-0047). Commit `8120d49b`, na APP-RUN 2b (PR #106, já mesclada).
+- **Antes:** o caso 4 de `tests/parity/app_window_test.cpp` lia um único quadro vazio. Um quadro só não separa um quadro apresentado de um quadro pulado.
+- **Agora:** o caso `app_empty_frame_after_a_presented_frame_follows_the_expectation` tem dois passos numa rodada.
+  - **Passo 1:** desenha o vermelho, termina o quadro e lê o centro antes do present. O teste exige que o pixel seja vermelho.
+  - **Passo 2:** fica vazio. A expectativa `GLINTFX_EMPTY_FRAME_EXPECT` decide só este passo: `presented` dá `ok`; `refused` dá `platform_failure`, com `rejected_value` não vazio e diferente de `show_window`, no passo 2.
+  - O quadro único virou observação impressa (`MEASURED`), com uma asserção: `ok` ou `platform_failure`.
+- **Fato (conferido no código de `8120d49b`):** o caso exige `renders >= 2` no passo 2 e `skipped == 0` no registro. Com `refused`, exige `renders == 2`. Com `presented`, exige `renders == 3`.
+- **Por quê:** o teste só promete recusar um quadro vazio que vem depois de um quadro já apresentado. A expectativa do aparelho não mudou.
+- **Fonte:** citada pelo CTO na ordem, a especificação Khronos de `eglSwapBuffers`. O commit `8120d49b` não cita a fonte, e esta seção não a reabriu. Fica como fonte do CTO, não conferida.
+- **Porta de mão única:** não. Muda só teste; API, ABI e comportamento do framework ficam como estavam.
+- **Custo de reverter:** baixo, um caso de teste.
+- **Estado:** prova no contêiner, com `check_isolation ci_udmabuf` em rc 0, expectativa `presented`, 10 de 10 casos verdes (dito no commit). O ramo `refused` só o servidor Windows prova.
+- **Inferência:** que o ramo `refused` vem de driver (Mesa WGL no Windows) é a leitura do commit e de `tests/measured_exceptions.txt`, não uma medida desta seção.
+
+## 16/12/2026 - 02:24 | Registro do pulo de present em janela oculta (D-WP1-0518)
+
+### D-WP1-0518 - a corrida registra `app_present_skipped` uma vez, na transição para pular a janela oculta, pelo rastreador `present_skip_log` (D-CTO-1612-03)
+
+- **Quem decidiu:** o CTO, em 16/12/2026, no modo autônomo, para ratificação. Commits `0b9e1d39` (implementação) e `8120d49b` (teste do caso 4). Estado do CI: ver o último bullet.
+- **Antes:** um present de janela oculta devolvia `skipped_hidden` sem rastro no registro do framework.
+- **Agora (fato, conferido no código de `0b9e1d39`):**
+  - `detail::present_skip_log`, em `src/app/app_run.hpp`, ao lado de `log_present_failure` (`app_present_failed`). Emite `app_present_skipped` por `log_emit_fields`, em `gltfx_log_severity::debug`, categoria `app`, sem campos.
+  - Emite só na passagem de apresentado para `skipped_hidden`. Pulos seguidos não repetem a linha. Uma falha (`observe_failure`) ou um quadro apresentado encerra a sequência.
+  - `real_ports::present()`, em `src/app/app_real_ports.hpp`, chama `observe(...)` com o resultado, ou `observe_failure()` quando o present falha.
+  - Quatro casos em `tests/app_run_test.cpp`, com registro falso: uma linha para uma sequência de pulos; uma linha por nova sequência; uma falha encerra a sequência; nada escrito sem pulo.
+  - Caso 4 de `tests/parity/app_window_test.cpp` (commit `8120d49b`): exige `skipped == 0`, sem condição. Uma recusa dá `platform_failure` com `rejected_value` diferente de `show_window`.
+- **Correção de texto (conferido no código):** a ordem falava em "com vsync desligado". O caso 4 não ajusta vsync em nenhum ponto; a asserção de zero linhas vale sem condição. O texto acima já reflete isso.
+- **Nome fora da API pública:** `app_present_skipped` não aparece em `include/glintfx/app/app.hpp`, porque é diagnóstico, não promessa pública.
+- **Rejeitados (pelo CTO):** (a) um acessor público para o registro; (b) um laço direto no teste, que afrouxaria o critério 4c; (c) escrever no stderr. O commit não registra motivo para (c).
+- **Porta de mão única:** não. Não muda API pública, ABI nem contrato.
+- **Custo de reverter:** baixo: um rastreador, uma chamada em `present()` e quatro casos.
+- **Estado do CI (corrigido):** o run `49747797846` é do commit `11cb060a`, que contém `0b9e1d39` e `8120d49b`. A ordem dizia "35 de 35 verdes", mas o run tem 35 jobs: 31 verdes, 4 pulados e nenhum vermelho. Os pulados são: `Gera o lock Fedora da onda (CI-PIN-PKG-B)`, `Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)`, `Versao == etiqueta (VERSION-TAG-SYNC)` e `Texto (pedido so de documento, Fedora estatico, sem compilar)`.
+- **Inferência:** a regra de "uma linha por sequência" é a leitura do CTO sobre o que o diagnóstico precisa; nenhuma medida de uso real a sustenta ainda.
+- **TODO:** APP-RUN 2b (já mesclada); nenhuma tarefa nova aberta por esta decisão.

@@ -20,9 +20,9 @@
 // /SUBSYSTEM set explicitly, either /SUBSYSTEM:WINDOWS or /SUBSYSTEM:CONSOLE.
 //
 // PROVEN BY: app_main_handled_test and app_main_no_system_header_test, on Linux. The Windows form
-// is NOT proven yet: its CI check comes with the Windows step of the entry work. MinGW and clang-cl
-// follow the SDL3 form without a CI proof. The exception to the entry-free rule of GL-19 is
-// decision D-WP1-0513.
+// is not proven yet, and no CI check proves the MinGW or clang-cl forms. The entry is the one place
+// where this header defines functions: including it in two translation units of one program fails
+// at link time.
 //
 // STATUS: this header defines the entry point (main or WinMain) unless GLINTFX_MAIN_HANDLED is set.
 

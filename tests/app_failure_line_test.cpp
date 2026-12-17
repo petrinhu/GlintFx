@@ -7,7 +7,7 @@
 // Pure function, no window, no system call: this test runs on the computer, outside the queue.
 //
 // RED, SEEN: the skeleton of report_failure() returns an empty line, so the line tests fail at run
-// time (see the log kept by the implementer in the scratchpad).
+// time.
 
 #include <string>
 

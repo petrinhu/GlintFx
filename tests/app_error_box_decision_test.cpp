@@ -13,7 +13,7 @@
 // been down since 14/10/2026.
 //
 // RED, SEEN: the skeleton of wants_error_box() answers "never", so the two "yes" rows fail at run
-// time (see the log kept by the implementer in the scratchpad).
+// time.
 
 #include <string>
 #include <string_view>

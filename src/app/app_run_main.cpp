@@ -8,9 +8,10 @@
 #include "app/app_real_ports.hpp"
 #include "app/app_run.hpp"
 
-// gltfx_run_main: the real ports over the engine. The Windows console facts and the Windows box
-// are answered conservatively until the Windows consultations of APP-MAIN 2 step 6: the box is
-// never asked there before then, so a CI run cannot block on a dialog.
+// gltfx_run_main: the real ports over the engine. The Windows console and stderr facts are not read
+// yet: box_facts answers a fixed shared console and redirected stderr, so the error box is never
+// asked for on any system in this version. The Windows command line is not read yet either: the
+// entry passes argc 0, so the argument list is empty there.
 
 namespace glintfx::app {
 namespace {

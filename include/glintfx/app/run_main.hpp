@@ -17,15 +17,16 @@
 // gives 1 (EXIT_FAILURE), and the stderr line tells that case apart from quit(1). With run = false,
 // the code is exit_code and nothing else happens.
 //
-// ARGUMENTS: on Windows they come from the system's command line, and argc and argv are ignored;
-// on Linux they come from argv, and argv == nullptr gives an empty list. The views stay valid
-// until gltfx_run_main returns (see command_line.hpp for the encoding).
+// ARGUMENTS: on Linux they come from argv, and argv == nullptr gives an empty list. On Windows the
+// arguments are not read from the system's command line yet: in this version gltfx_run_main gives
+// an empty list there. The views stay valid until gltfx_run_main returns (see command_line.hpp).
 
 namespace glintfx {
 
-// What gltfx_app_main returns. show_error_box: ask the operating system for an error box when the
-// run cannot start and there is no console to read the message in. run: false means "do not run",
-// and the function returns exit_code at once.
+// What gltfx_app_main returns. show_error_box: when the run cannot start, the error box is asked
+// for only where the console and stderr are read. In this version the Windows console and stderr
+// facts are not read yet, so the box is never asked for on any system; the stderr line is the
+// report. run: false means "do not run", and the function returns exit_code at once.
 struct gltfx_app_setup {
     gltfx_app_desc desc{};
     gltfx_app_callbacks callbacks{};

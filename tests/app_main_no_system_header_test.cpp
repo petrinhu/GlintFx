@@ -8,6 +8,8 @@
 // must link and return 0. The header_hygiene_test does not cover the entry block, because it
 // includes main.hpp with GLINTFX_MAIN_HANDLED (see that file).
 //
+// It proves the header's compilation and link only: the run it reaches is the trivial run == false
+// path, which returns 0; nothing else is proven by it.
 // The HINSTANCE below is declared by this file. If main.hpp had brought a system HINSTANCE, this
 // struct would not compile.
 //

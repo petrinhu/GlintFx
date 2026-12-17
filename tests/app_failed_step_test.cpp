@@ -1,19 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// tests/app_failed_step_test.cpp - APP-MAIN 2, criterion 9b and step 3 (os-app-main-2.md, sections
-// 3, 4.3 and 6): the run must NAME the step that failed, for the two steps the registry does not
-// name yet: "callbacks" (a refused run) and "run" (an error during the loop). The openings and
-// "start" are already named by app_open_log_test (APP-RUN 2b), and are not repeated here.
-//
-// The name is read from the event registry (core/log), so this test needs no new parameter on
-// app_run_engine(): the parameter failed_step of step 3 is added later, in app_run.hpp, and this
-// test then also asserts it. Scripted ports, no window: every case runs on all systems.
-//
-// RED, SEEN: the engine does not write a step named "callbacks" or "run" today, so both cases fail
-// at run time (see the log kept in the scratchpad).
+// tests/app_failed_step_test.cpp - APP-MAIN 2, criterion 9b (os-app-main-2.md, sections 3, 4.3, 6):
+// the run must NAME the step that failed. Each case checks two things: the event registry names
+// the step, and the failed_step parameter of app_run_engine() carries the same name. The steps are
+// the five openings (display, window, context, renderer, loop), start (on_start fails), callbacks
+// (a refused run) and run (an error during the loop). Scripted ports, no window: every case runs on
+// all systems.
 
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -99,15 +95,19 @@ struct ports {
     bool close_requested_flag = false;
     std::size_t tick_count = 0;
 
-    gltfx_rslt<void> open_display() noexcept { return gltfx_rslt<void>::ok(); }
-    gltfx_rslt<void> open_window(const gltfx_app_desc &) noexcept { return gltfx_rslt<void>::ok(); }
-    gltfx_rslt<void> open_context(const gltfx_app_desc &) noexcept {
+    // The opening that fails on purpose, by its step name; empty means that none fails.
+    std::string_view fail_at{};
+    gltfx_rslt<void> opening(std::string_view step) const noexcept {
+        if (step == fail_at) {
+            return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::platform_failure));
+        }
         return gltfx_rslt<void>::ok();
     }
-    gltfx_rslt<void> open_renderer(const gltfx_app_desc &) noexcept {
-        return gltfx_rslt<void>::ok();
-    }
-    gltfx_rslt<void> open_loop() noexcept { return gltfx_rslt<void>::ok(); }
+    gltfx_rslt<void> open_display() noexcept { return opening("display"); }
+    gltfx_rslt<void> open_window(const gltfx_app_desc &) noexcept { return opening("window"); }
+    gltfx_rslt<void> open_context(const gltfx_app_desc &) noexcept { return opening("context"); }
+    gltfx_rslt<void> open_renderer(const gltfx_app_desc &) noexcept { return opening("renderer"); }
+    gltfx_rslt<void> open_loop() noexcept { return opening("loop"); }
     void close_loop() noexcept {}
     void close_renderer() noexcept {}
     void close_context() noexcept {}
@@ -127,13 +127,22 @@ struct ports {
     bool close_requested() const noexcept { return close_requested_flag || tick_count >= 2; }
 };
 
-// A game whose on_frame fails the run on demand.
+// A game whose on_start and on_frame fail the run on demand.
 struct game {
+    bool fail_in_start = false;
     bool fail_in_frame = false;
+    int starts_seen = 0;
     int frames_seen = 0;
 };
 
-gltfx_rslt<void> g_on_start(void *, gltfx_app &) noexcept { return gltfx_rslt<void>::ok(); }
+gltfx_rslt<void> g_on_start(void *context, gltfx_app &) noexcept {
+    auto &g = *static_cast<game *>(context);
+    ++g.starts_seen;
+    if (g.fail_in_start) {
+        return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::platform_failure));
+    }
+    return gltfx_rslt<void>::ok();
+}
 void g_on_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
     auto &g = *static_cast<game *>(context);
     ++g.frames_seen;
@@ -162,8 +171,10 @@ GLINTFX_TEST(refused_run_names_the_step_callbacks) {
     game g{};
     gltfx_app_callbacks callbacks = callbacks_for(g);
     callbacks.on_frame = nullptr;
-    (void)app_run_engine(p, gltfx_app_desc{}, callbacks);
+    std::string_view named{};
+    (void)app_run_engine(p, gltfx_app_desc{}, callbacks, &named);
     GLINTFX_CHECK(any_event_names_step(events, "callbacks"));
+    GLINTFX_CHECK(named == "callbacks");
 }
 
 // 9b: an error during the loop names its step "run" in the registry.
@@ -173,7 +184,38 @@ GLINTFX_TEST(loop_error_names_the_step_run) {
     ports p;
     game g{};
     g.fail_in_frame = true;
-    (void)app_run_engine(p, gltfx_app_desc{}, callbacks_for(g));
+    std::string_view named{};
+    (void)app_run_engine(p, gltfx_app_desc{}, callbacks_for(g), &named);
     GLINTFX_CHECK(any_event_names_step(events, "run"));
+    GLINTFX_CHECK(named == "run");
     GLINTFX_CHECK(g.frames_seen >= 1);
+}
+
+// 9b: each opening that fails names its step, in the registry and in the failed_step parameter.
+GLINTFX_TEST(failed_opening_names_its_step) {
+    const std::string_view openings[] = {"display", "window", "context", "renderer", "loop"};
+    for (const std::string_view step : openings) {
+        std::vector<captured> events;
+        const sink_scope sink(events);
+        ports p;
+        p.fail_at = step;
+        game g{};
+        std::string_view named{};
+        (void)app_run_engine(p, gltfx_app_desc{}, callbacks_for(g), &named);
+        GLINTFX_CHECK(any_event_names_step(events, std::string(step)));
+        GLINTFX_CHECK(named == step);
+    }
+}
+
+// 9b: a start that fails (on_start returns the error) names its step "start" in failed_step.
+GLINTFX_TEST(failed_start_names_the_step_start) {
+    std::vector<captured> events;
+    const sink_scope sink(events);
+    ports p;
+    game g{};
+    g.fail_in_start = true;
+    std::string_view named{};
+    (void)app_run_engine(p, gltfx_app_desc{}, callbacks_for(g), &named);
+    GLINTFX_CHECK(g.starts_seen == 1);
+    GLINTFX_CHECK(named == "start");
 }

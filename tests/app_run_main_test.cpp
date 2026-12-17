@@ -7,8 +7,7 @@
 // a game handed over (9d), and an engine failure with the error box off (9a, 9b, 17).
 //
 // RED, SEEN: the skeleton of run_main_with() answers 0 and touches no port, so the cases that
-// expect another code, a stderr line or a destroy call fail at run time (see the log kept in the
-// scratchpad).
+// expect another code, a stderr line or a destroy call fail at run time.
 
 #include <string>
 #include <string_view>
@@ -124,7 +123,7 @@ GLINTFX_TEST(engine_failure_gives_code_one_and_one_line_without_box) {
     const int code = glintfx::app::run_main_with(ports, k_argc, k_argv, &would_run_with_box_off);
     GLINTFX_CHECK(code == 1);
     GLINTFX_CHECK(ports.engine_calls == 1);
-    GLINTFX_CHECK(!ports.stderr_text.empty());
+    GLINTFX_CHECK(ports.stderr_text == "glintfx: run failed: invalid_argument\n");
     GLINTFX_CHECK(ports.box_calls == 0);
 }
 

@@ -1077,10 +1077,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         $(pkg-config --libs wayland-client)
 
 # APP-RUN 3 (criteria 13 and 14 with the engine refusal): app_adopt_delete_test opens a REAL window
-# It links no alloc_counter source: it counts in the game's destructor, not through operator new.
 # and drives the application to every exit path, counting how many times the game is deleted. Its close case sends
 # Alt+F4 through the keyboard driver, so it takes the same injector sources as app_input_test. It needs the nested
 # compositor, so it is built and run ONLY in this image (GL-09). The public API comes from the installed library.
+# It links no alloc_counter source: it counts in the game's destructor, not through operator new.
 RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
         -I /build -I /build/_arch_ports_src/tests \
         $(pkg-config --cflags wayland-client) \

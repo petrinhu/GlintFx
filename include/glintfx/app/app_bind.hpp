@@ -6,10 +6,11 @@
 
 #include <glintfx/app/app.hpp>
 
-// app_bind.hpp - APP-RUN 3 (os-app-run-3.md): binds a game's methods to gltfx_app_callbacks.
+// app_bind.hpp: binds a game's methods to gltfx_app_callbacks.
 //
 // The game stays the caller's with gltfx_bind_app_callbacks(); gltfx_adopt_app_callbacks() hands it
-// over: glintfx deletes it once, whatever the run returns. Both forms bind the same pointers.
+// over: glintfx deletes it once when the run returns. The window test proves that for the run's own
+// exits, not yet for a second run refused while one is active. Both forms bind the same pointers.
 
 namespace glintfx {
 
@@ -165,12 +166,22 @@ template <class G>
 // By name: on_frame and on_render are required; the other three are bound when the struct has them.
 // A final class cannot be bound by name: use gltfx_app_methods, the explicit form.
 template <class G>
-    requires detail::app_by_name_ok<G>
+    requires(detail::app_by_name_ok<G> && !std::is_const_v<G>)
 [[nodiscard]] constexpr gltfx_app_callbacks gltfx_bind_app_callbacks(G &game) noexcept {
     gltfx_app_callbacks callbacks;
     detail::app_fill_by_name<G>(callbacks);
     callbacks.context = static_cast<void *>(&game);
     return callbacks;
+}
+
+// A const game cannot be bound by name: the run calls its methods through the context it is given,
+// and a const game would have to be cast away. Refused by name, like a final class.
+template <class G>
+    requires std::is_const_v<G>
+[[nodiscard]] gltfx_app_callbacks gltfx_bind_app_callbacks(G &) noexcept {
+    static_assert(detail::dependent_false<G>,
+                  "a const game cannot be bound by name; bind a non-const game");
+    return {};
 }
 
 // The explicit form, by value: the table is a template argument, so a misspelled or missing
@@ -185,6 +196,15 @@ template <auto Methods, class G>
     return callbacks;
 }
 
+// A const game cannot be adopted by name: the same refusal as bind, for the same reason.
+template <class G>
+    requires std::is_const_v<G>
+[[nodiscard]] gltfx_app_callbacks gltfx_adopt_app_callbacks(G *) noexcept {
+    static_assert(detail::dependent_false<G>,
+                  "a const game cannot be adopted by name; adopt a non-const game");
+    return {};
+}
+
 // A final class cannot be adopted by name: the same message as bind, for the same reason.
 template <class G>
     requires std::is_final_v<G>
@@ -194,11 +214,11 @@ template <class G>
     return {};
 }
 
-// Handed over: glintfx deletes the game once, whatever the run returns. adopt(nullptr) is not
+// Handed over: glintfx deletes the game once when the run returns. adopt(nullptr) is not
 // refused here: the run refuses it, with invalid_argument and rejected "context". As with bind, a
 // final class cannot be adopted by name: use gltfx_app_methods.
 template <class G>
-    requires detail::app_by_name_ok<G>
+    requires(detail::app_by_name_ok<G> && !std::is_const_v<G>)
 [[nodiscard]] gltfx_app_callbacks gltfx_adopt_app_callbacks(G *game) noexcept {
     gltfx_app_callbacks callbacks;
     detail::app_fill_by_name<G>(callbacks);

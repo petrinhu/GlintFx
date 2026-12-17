@@ -2,9 +2,10 @@
 #include <cstddef>
 
 #include <memory>
+#include <string_view>
 
 #include <glintfx/app/app.hpp>
-#include <glintfx/app/app_bind.hpp> // does not exist yet: red, on purpose (GL-20)
+#include <glintfx/app/app_bind.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
@@ -27,10 +28,11 @@
 //     The two cases that refuse before any window (on_render empty, adopt(nullptr)) also go through
 //     gltfx_run_app, so they are in the same container run.
 //   - exit 5 of the order (a close request from the window) is driven as a real keypress: Alt+F4
-//   goes
-//     through the container's compositor, which closes the focused window. It is one case below.
+//     goes through the container's compositor, which closes the focused window. It is one case
+//     below.
 //
-// RED, SEEN: until app_bind.hpp exists this file does not compile.
+// Written red first (GL-20): the cases were written before app_bind.hpp, and they compile against
+// it now.
 
 namespace {
 
@@ -183,8 +185,6 @@ GLINTFX_TEST(adopt_null_is_refused_with_context_and_deletes_nothing) {
     GLINTFX_CHECK(g_destroyed == 0);
 }
 
-// The bind mode (no ownership): the game stays the caller's, so no exit deletes it. Checked while
-// the game is still alive, so the count can only come from the run itself.
 // Exit 5 of the order: a close request from the window. Alt+F4 is sent by the container's keyboard
 // driver; the compositor closes the focused window and the run returns without a decision: ok(0),
 // not quit(7). The game is deleted once.
@@ -196,6 +196,7 @@ GLINTFX_TEST(window_close_request_deletes_the_game_once) {
         game->driver = glintfx::parity::make_platform_driver();
         GLINTFX_CHECK(game->driver != nullptr);
         if (game->driver == nullptr) {
+            delete game;
             return;
         }
         const glintfx::gltfx_rslt<int> result =
@@ -207,6 +208,8 @@ GLINTFX_TEST(window_close_request_deletes_the_game_once) {
     GLINTFX_CHECK(g_destroyed == 1);
 }
 
+// The bind mode (no ownership): the game stays the caller's, so no exit deletes it. Checked while
+// the game is still alive, so the count can only come from the run itself.
 GLINTFX_TEST(bind_mode_never_deletes_the_game) {
     g_destroyed = 0;
     counted_game game;

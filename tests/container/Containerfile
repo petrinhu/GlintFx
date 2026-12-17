@@ -1076,7 +1076,8 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
         $(pkg-config --libs wayland-client)
 
-# APP-RUN 3 (os-app-run-3.md, criteria 13 and 14 with the engine refusal): app_adopt_delete_test opens a REAL window
+# APP-RUN 3 (criteria 13 and 14 with the engine refusal): app_adopt_delete_test opens a REAL window
+# It links no alloc_counter source: it counts in the game's destructor, not through operator new.
 # and drives the application to every exit path, counting how many times the game is deleted. Its close case sends
 # Alt+F4 through the keyboard driver, so it takes the same injector sources as app_input_test. It needs the nested
 # compositor, so it is built and run ONLY in this image (GL-09). The public API comes from the installed library.
@@ -1090,8 +1091,6 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         /build/_arch_ports_src/tests/harness/check.cpp \
         /build/_arch_ports_src/tests/harness/test_registry.cpp \
         /build/fake_input_injector.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
         /build/fake-input-protocol.o \
         /build/xdg-shell-protocol.o \
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \

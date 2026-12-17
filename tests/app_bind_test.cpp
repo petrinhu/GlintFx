@@ -167,45 +167,45 @@ static_assert(!binds_moved<game_minimal>, "7b: std::move must not bind");
 // method is a refusal, never a silent null.
 template <class G>
 concept explicit_full_binds = requires(G &game) {
-    glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<G>{
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
         .on_start = &G::on_start,
         .on_frame = &G::on_frame,
         .on_render = &G::on_render,
         .on_event = &G::on_event,
         .on_stop = &G::on_stop,
-    }>(game);
+    })>(game);
 };
 
 template <class G>
 concept explicit_final_binds = requires(G &game) {
-    glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<G>{
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
         .on_frame = &G::on_frame,
         .on_render = &G::on_render,
-    }>(game);
+    })>(game);
 };
 
 template <class G>
 concept explicit_misspelled_method = requires(G &game) {
-    glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<G>{
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
         .on_frame = &G::on_evnet,
         .on_render = &G::on_render,
-    }>(game);
+    })>(game);
 };
 
 template <class G>
 concept explicit_misspelled_field = requires(G &game) {
-    glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<G>{
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
         .on_evnet = &G::on_event,
         .on_frame = &G::on_frame,
         .on_render = &G::on_render,
-    }>(game);
+    })>(game);
 };
 
 template <class G>
 concept explicit_missing_render = requires(G &game) {
-    glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<G>{
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
         .on_frame = &G::on_frame,
-    }>(game);
+    })>(game);
 };
 
 static_assert(explicit_full_binds<game_full>, "7c: the five methods, explicit form");
@@ -224,11 +224,11 @@ static_assert(!explicit_missing_render<game_full>,
 // its methods.
 GLINTFX_TEST(final_class_binds_through_the_explicit_form) {
     final_game game;
-    const glintfx::gltfx_app_callbacks callbacks =
-        glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<final_game>{
-            .on_frame = &final_game::on_frame,
-            .on_render = &final_game::on_render,
-        }>(game);
+    constexpr glintfx::gltfx_app_methods<final_game> methods{
+        .on_frame = &final_game::on_frame,
+        .on_render = &final_game::on_render,
+    };
+    const glintfx::gltfx_app_callbacks callbacks = glintfx::gltfx_bind_app_callbacks<methods>(game);
 
     GLINTFX_CHECK(callbacks.context == static_cast<void *>(&game));
     GLINTFX_CHECK(callbacks.destroy_context == nullptr);
@@ -303,14 +303,15 @@ GLINTFX_TEST(adopt_hands_the_game_and_a_destroy_thunk) {
 GLINTFX_TEST(explicit_and_by_name_forms_give_the_same_pointers) {
     game_full game;
     const glintfx::gltfx_app_callbacks by_name = glintfx::gltfx_bind_app_callbacks(game);
+    constexpr glintfx::gltfx_app_methods<game_full> methods{
+        .on_start = &game_full::on_start,
+        .on_frame = &game_full::on_frame,
+        .on_render = &game_full::on_render,
+        .on_event = &game_full::on_event,
+        .on_stop = &game_full::on_stop,
+    };
     const glintfx::gltfx_app_callbacks explicit_form =
-        glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<game_full>{
-            .on_start = &game_full::on_start,
-            .on_frame = &game_full::on_frame,
-            .on_render = &game_full::on_render,
-            .on_event = &game_full::on_event,
-            .on_stop = &game_full::on_stop,
-        }>(game);
+        glintfx::gltfx_bind_app_callbacks<methods>(game);
 
     GLINTFX_CHECK(by_name.context == explicit_form.context);
     GLINTFX_CHECK(by_name.on_start == explicit_form.on_start);

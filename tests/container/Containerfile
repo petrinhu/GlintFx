@@ -1147,26 +1147,29 @@ FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3
 COPY --from=lock fedora.versionlock.toml fedora-updates-archive.repo fedora-koji.txt aplicar_fedora_lock.sh /fedora-lock/
 RUN sh /fedora-lock/aplicar_fedora_lock.sh /fedora-lock
 ARG GLINTFX_IMAGE_STAMP=""
-# KWIN-KOJI (opcao A, preparada para a decisao do lider; NAO mesclar sem o lider): o updates ja nao serve o
-# kwin 6.8.4-1 (o lock trava ele, e o updates so tem 6.8.4-2), entao os cinco pacotes 6.8.4-1 vem do Koji, na
-# copia ASSINADA pela chave do Fedora 45 (caminho data/signed/f577861e/). A copia do caminho packages/ e' sem
-# assinatura e nao e' usada. O dnf instala como arquivo local com localpkg_gpgcheck=1: a assinatura e' conferida
-# pela chave do Fedora que a imagem ja traz. gpgcheck NAO e' desligado.
-# Endurecimento (revisao de seguranca do #85): SHA-256 fixo de cada RPM, conferido com sha256sum -c; e
-# rpmkeys --checksig com a chave do Fedora 45 antes do dnf, derrubando o build em NOKEY, NOT OK ou sem assinatura.
-# localpkg_gpgcheck=1 e' o nome certo no dnf5 5.4.9 (man dnf5.conf: "packages in a file, not in a repository").
-# Chave: /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary, do pacote fedora-gpg-keys-45-1 (rpm -ql no host; a
-# mesma pasta que o fedora.repo do dnf5 usa em gpgkey=). A versao anterior apontava para /etc/pki/rpm-gpg, que nao
-# existe; o test -s falhava calado. Agora cada checagem do bloco diz por que falhou.
+# KWIN-KOJI: os cinco pacotes do KWin 6.8.4-1.fc45 (kwin, kwin-common, kwin-libs, libplasma, aurorae) vem por DUAS
+# origens, nesta ordem, e as duas passam pelas MESMAS conferencias (sha256sum -c e rpmkeys --checksig):
+#   1. o repositorio de arquivo de updates (fedoraproject-updates-archive.fedoraproject.org, o mesmo que o lock ja
+#      usa, com gpgcheck=1): origem durável, a que o Fedora mantem para versoes superadas;
+#   2. reserva: a copia ASSINADA do Koji (caminho data/signed/f577861e/). Em 17/12/2026 o aurorae-6.8.4-1 deixou de
+#      existir nesse caminho (404 permanente), por isso o arquivo de updates e' a primeira origem.
+# A copia do caminho packages/ do Koji e' sem assinatura e NAO e' usada (proibida neste bloco).
+# A versao NAO mudou: o lock e o manifesto da onda continuam em 6.8.4-1.fc45. Os SHA-256 fixados abaixo sao os
+# mesmos bytes assinados, conferidos por download em 17/12/2026 nas duas origens (o aurorae do arquivo de updates
+# confere com o fixado).
+# gpgcheck NAO e' desligado. Endurecimento (revisao de seguranca do #85): SHA-256 fixo de cada RPM, conferido com
+# sha256sum -c; e rpmkeys --checksig com a chave do Fedora 45 antes do dnf, derrubando o build em NOKEY, NOT OK ou
+# sem assinatura. localpkg_gpgcheck=1 e' o nome certo no dnf5 5.4.9 (man dnf5.conf: "packages in a file, not in a
+# repository"). Chave: /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary, do pacote fedora-gpg-keys-45-1.
 RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
     && mkdir -p /var/tmp/kwin-koji \
-    && for f in kwin kwin-common kwin-libs; do \
-         curl -fsSL --max-time 900 -o "/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm" \
-           "https://kojipkgs.fedoraproject.org/packages/kwin/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; \
-       done \
-    && for f in libplasma aurorae; do \
-         curl -fsSL --max-time 900 -o "/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm" \
-           "https://kojipkgs.fedoraproject.org/packages/$f/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; \
+    && for p in kwin/kwin kwin/kwin-common kwin/kwin-libs libplasma/libplasma aurorae/aurorae; do \
+         f="${p#*/}"; fonte="${p%%/*}"; arq="/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm"; \
+         curl -fsSL --max-time 900 -o "$arq" \
+           "https://fedoraproject-updates-archive.fedoraproject.org/fedora/45/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" \
+         || { echo "KWIN: arquivo de updates sem $f, tentando a reserva do Koji assinado" >&2; \
+              curl -fsSL --max-time 900 -o "$arq" \
+                "https://kojipkgs.fedoraproject.org/packages/$fonte/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; }; \
        done \
     && cd /var/tmp/kwin-koji \
     && printf '%s  %s\n' \

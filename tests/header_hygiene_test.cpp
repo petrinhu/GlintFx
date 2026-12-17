@@ -129,6 +129,7 @@
 // header.
 #define GLINTFX_MAIN_HANDLED
 #include <glintfx/app/main.hpp>
+#include <glintfx/app/run_main.hpp>
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/atlas_allocator.hpp>
 #include <glintfx/core/color.hpp>

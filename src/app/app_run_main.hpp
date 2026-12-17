@@ -10,7 +10,7 @@
 #include "app/app_error_box.hpp"
 #include "app/app_failure_report.hpp"
 #include "core/argument_list.hpp"
-#include "glintfx/app/main.hpp"
+#include "glintfx/app/run_main.hpp"
 
 // app/app_run_main.hpp - APP-MAIN 2, steps 4 and 9a-9d (os-app-main-2.md, section 4.3): the body of
 // gltfx_run_main, over ports so that a test can drive it with fakes and never open a window.

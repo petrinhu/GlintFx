@@ -18,7 +18,7 @@
 
 #include "app/app_run_main.hpp"
 #include "core/argument_list.hpp"
-#include "glintfx/app/main.hpp"
+#include "glintfx/app/run_main.hpp"
 
 namespace {
 

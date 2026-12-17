@@ -20,9 +20,7 @@
 #error "glintfx/app/main.hpp pulled a system header or defined a system macro"
 #endif
 
-struct HINSTANCE {
-    int unused;
-};
+using HINSTANCE = int;
 
 glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line) noexcept {
     glintfx::gltfx_app_setup setup;

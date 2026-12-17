@@ -38,7 +38,7 @@ extern "C" int __stdcall WinMain(HINSTANCE__ *, HINSTANCE__ *, char *, int) {
 }
 #if defined(_MSC_VER)
 // NOLINTNEXTLINE(misc-definitions-in-headers) reason: the entry is this header's purpose
-int main(int, char *argv[]) { return glintfx::gltfx_run_main(0, nullptr, &gltfx_app_main); }
+int main(int, char *[]) { return glintfx::gltfx_run_main(0, nullptr, &gltfx_app_main); }
 #endif
 #else
 // NOLINTNEXTLINE(misc-definitions-in-headers) reason: the entry is this header's purpose

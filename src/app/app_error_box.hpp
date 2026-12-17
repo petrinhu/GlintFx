@@ -40,7 +40,7 @@ enum class stderr_target : std::uint8_t { console, redirected, none };
 struct error_box_facts {
     host_system system;
     console_state console;
-    stderr_target stderr;
+    stderr_target stderr_where;
     bool show_error_box;
 };
 

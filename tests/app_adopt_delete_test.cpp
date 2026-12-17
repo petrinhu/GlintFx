@@ -9,7 +9,9 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
+#if !defined(_WIN32)
 #include "container/checked_stdio.hpp"
+#endif
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "parity/input_driver.hpp"
@@ -39,6 +41,7 @@ namespace {
 
 // Counts the destructions of the counted games: the proof that delete ran once per run.
 int g_destroyed = 0;
+#if !defined(_WIN32) // the Alt+F4 case runs only in the container (see below)
 // Set by the close case when Alt+F4 was sent; read after the run, because the game is already gone.
 bool g_close_sent = false;
 // Set when the keyboard driver refused a key (its check throws): the callbacks are noexcept, so the
@@ -52,6 +55,7 @@ constexpr int k_active_deadline_frames = 300;
 
 // A game with one controllable behaviour per test. Nothing here is shared between tests.
 constexpr int k_close_deadline_frames = 600;
+#endif
 
 struct counted_game {
     counted_game() = default;
@@ -63,19 +67,24 @@ struct counted_game {
     bool quit_in_frame = false;
     bool fail_in_render = false;
     // Set by the close case only: the keyboard driver sends Alt+F4 on the first frame.
+#if !defined(_WIN32)
     std::unique_ptr<glintfx::parity::input_driver> driver;
     int frames_after_close = 0;
     int frames_seen = 0;
+#endif
 
     glintfx::gltfx_rslt<void> on_start(glintfx::gltfx_app &) noexcept { return start_result; }
     void on_frame(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
         if (quit_in_frame) {
             app.quit(0);
         }
+#if !defined(_WIN32)
         if (driver != nullptr) {
             close_from_keyboard(app);
         }
+#endif
     }
+#if !defined(_WIN32)
     // Exit 5: Alt+F4 on the active window, sent once the window reports it active. If the window is
     // never active within the deadline, the run is quit with 8 (the case refuses it by name). After
     // the send, no close request within the deadline quits with 7, which the case refuses (it
@@ -109,6 +118,7 @@ struct counted_game {
             app.quit(7);
         }
     }
+#endif
     void on_render(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
         if (fail_in_render) {
             app.fail(glintfx::gltfx_err(glintfx::gltfx_err_code::io_failure));

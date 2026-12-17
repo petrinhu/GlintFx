@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <string_view>
 
 // app/app_error_box.hpp - APP-MAIN 2, criterion 17 (os-app-main-2.md, section 4.3): the decision of
@@ -25,16 +26,16 @@
 
 namespace glintfx::app {
 
-enum class host_system { windows, other };
+enum class host_system : std::uint8_t { windows, other };
 
 // The console state, as the platform layer reads it: `none` when the process has no console,
 // `alone` when this process is the only one attached to it, `shared` when another process is too
 // or when the query itself failed (the decision then does not ask for a box by guess).
-enum class console_state { none, alone, shared };
+enum class console_state : std::uint8_t { none, alone, shared };
 
 // Where the stderr of the process goes: `console` for a terminal, `redirected` for a file or a
 // pipe, `none` for an invalid or null handle.
-enum class stderr_target { console, redirected, none };
+enum class stderr_target : std::uint8_t { console, redirected, none };
 
 struct error_box_facts {
     host_system system;

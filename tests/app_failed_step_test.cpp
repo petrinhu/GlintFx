@@ -130,20 +130,22 @@ struct ports {
 // A game whose on_frame fails the run on demand.
 struct game {
     bool fail_in_frame = false;
+    int frames_seen = 0;
 };
 
 gltfx_rslt<void> g_on_start(void *, gltfx_app &) noexcept { return gltfx_rslt<void>::ok(); }
 void g_on_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
-    const auto &g = *static_cast<const game *>(context);
+    auto &g = *static_cast<game *>(context);
+    ++g.frames_seen;
     if (g.fail_in_frame) {
         app.fail(gltfx_err(gltfx_err_code::platform_failure));
     }
 }
 void g_on_render(void *, gltfx_app &, const gltfx_frame_tick &) noexcept {}
 
-gltfx_app_callbacks callbacks_for(const game &g) noexcept {
+gltfx_app_callbacks callbacks_for(game &g) noexcept {
     gltfx_app_callbacks callbacks{};
-    callbacks.context = const_cast<game *>(&g);
+    callbacks.context = &g;
     callbacks.on_start = &g_on_start;
     callbacks.on_frame = &g_on_frame;
     callbacks.on_render = &g_on_render;
@@ -157,7 +159,7 @@ GLINTFX_TEST(refused_run_names_the_step_callbacks) {
     std::vector<captured> events;
     const sink_scope sink(events);
     ports p;
-    const game g{};
+    game g{};
     gltfx_app_callbacks callbacks = callbacks_for(g);
     callbacks.on_frame = nullptr;
     (void)app_run_engine(p, gltfx_app_desc{}, callbacks);
@@ -173,4 +175,5 @@ GLINTFX_TEST(loop_error_names_the_step_run) {
     g.fail_in_frame = true;
     (void)app_run_engine(p, gltfx_app_desc{}, callbacks_for(g));
     GLINTFX_CHECK(any_event_names_step(events, "run"));
+    GLINTFX_CHECK(g.frames_seen >= 1);
 }

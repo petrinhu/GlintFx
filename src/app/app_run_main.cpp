@@ -6,7 +6,7 @@
 // the real ports and the real body come in the following steps. Until then it answers 0.
 namespace glintfx {
 
-int gltfx_run_main(int argc, char **argv,
+int gltfx_run_main(int argc, const char *const *argv,
                    gltfx_app_setup (*make_app)(gltfx_command_line) noexcept) noexcept {
     (void)argc;
     (void)argv;

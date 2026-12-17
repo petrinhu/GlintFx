@@ -26,7 +26,6 @@
 namespace {
 
 using glintfx::app::console_state;
-using glintfx::app::error_box_facts;
 using glintfx::app::host_system;
 using glintfx::app::stderr_target;
 

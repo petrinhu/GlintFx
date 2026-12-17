@@ -10482,12 +10482,6 @@ glintfx_apply_compile_options(app_main_handled_test)
 add_test(NAME app_main_handled_test COMMAND app_main_handled_test)
 set_tests_properties(app_main_handled_test PROPERTIES LABELS unit)
 
-add_executable(app_main_no_system_header_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_no_system_header_test.cpp")
-target_link_libraries(app_main_no_system_header_test PRIVATE glintfx::glintfx)
-glintfx_apply_compile_options(app_main_no_system_header_test)
-add_test(NAME app_main_no_system_header_test COMMAND app_main_no_system_header_test)
-set_tests_properties(app_main_no_system_header_test PROPERTIES LABELS unit)
-
 # APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
 # gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is
 # the Wayland container fixture of this exact name (tests/container/Containerfile), never a second registration

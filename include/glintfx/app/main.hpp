@@ -5,7 +5,7 @@
 #include <glintfx/app/command_line.hpp>
 #include <glintfx/export.hpp>
 
-// glintfx/app/main.hpp - the program's entry point (APP-MAIN 2, os-app-main-2.md, section 4.1).
+// glintfx/app/main.hpp - the program's entry point.
 //
 // The program's own code is one function, gltfx_app_main, which receives the arguments the user
 // typed and returns what the run needs: the callbacks, and whether to run at all. The library's
@@ -20,8 +20,7 @@
 // on Linux they come from argv, and argv == nullptr gives an empty list. The views stay valid
 // until gltfx_run_main returns (see command_line.hpp for the encoding).
 //
-// STATUS: this header is the first slice of the entry point. The entry itself (the main or WinMain
-// this file will define unless GLINTFX_MAIN_HANDLED is set) is not in it yet.
+// STATUS: this header does not define main or WinMain yet.
 
 namespace glintfx {
 
@@ -39,7 +38,7 @@ struct gltfx_app_setup {
 // Runs the program. Returns the exit code: quit(n), 0 when the user closed the window, or 1 when
 // the run could not start. make_app == nullptr is refused with exit code 1.
 [[nodiscard]] GLINTFX_API int
-gltfx_run_main(int argc, char **argv,
+gltfx_run_main(int argc, const char *const *argv,
                gltfx_app_setup (*make_app)(gltfx_command_line) noexcept) noexcept;
 
 } // namespace glintfx

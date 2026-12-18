@@ -52,12 +52,14 @@ class gltfx_app {
     GLINTFX_API void fail(const gltfx_err &error) noexcept;
     // Reads what the system sent, as gltfx_display::pump_events() does. Call it from on_start while
     // you load, or from on_stop while you save; anywhere else the run already reads every step.
+    // Call it on the thread that called gltfx_run_app(), which runs the callbacks; the framework
+    // does not check which thread calls it.
     // In on_start, what it reads comes once, in order, to on_event in the first step, and
     // window().input() does not change until then. When on_start returns an error, or calls quit()
     // or fail(), no step runs, and what it read reaches no on_event. In on_stop no step follows, so
     // what it reads reaches no on_event either.
-    // Called from on_frame, on_render or on_event, it reads nothing and returns invalid_argument,
-    // with "pump_events" as the rejected value, and the run goes on.
+    // Called from on_frame, on_render or on_event, it reads nothing, writes one warning line to the
+    // log, and returns invalid_argument with "pump_events" as the rejected value; the run goes on.
     // When reading fails, the connection is gone: the call returns the error, and the run ends with
     // it, as with fail(), even if on_start then returns ok().
     // Once the window is shown, a program that reads nothing for some seconds is shown as not

@@ -124,6 +124,7 @@ struct ports {
     gltfx_rslt<void> prepare_render() noexcept { return gltfx_rslt<void>::ok(); }
     app_pieces *pieces() noexcept { return nullptr; }
     gltfx_rslt<void> present() noexcept { return gltfx_rslt<void>::ok(); }
+    gltfx_rslt<void> pump_events() noexcept { return gltfx_rslt<void>::ok(); }
     bool close_requested() const noexcept { return close_requested_flag || tick_count >= 2; }
 };
 

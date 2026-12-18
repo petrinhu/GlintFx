@@ -1076,6 +1076,25 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
         $(pkg-config --libs wayland-client)
 
+# APP-PUMP P7 (os-app-pump-v2.md, criterion P7): app_pump_window_test, a real window that pumps events for three
+# seconds in on_start and on_stop. Same recipe as app_input_test: the Wayland driver and the injector, linked the same way.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/app_pump_window_test \
+        /build/_arch_ports_src/tests/parity/app_pump_window_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
 # APP-RUN 3 (criteria 13 and 13a with the engine refusal): app_adopt_delete_test opens a REAL window
 # and drives the application to every exit path, counting how many times the game is deleted. Its close case sends
 # Alt+F4 through the keyboard driver, so it takes the same injector sources as app_input_test. It needs the nested
@@ -1229,6 +1248,7 @@ COPY --from=arch-ports-builder /build/wl_keyboard_test /usr/local/bin/wl_keyboar
 COPY --from=arch-ports-builder /build/input_parity_test /usr/local/bin/input_parity_test
 COPY --from=arch-ports-builder /build/app_window_test /usr/local/bin/app_window_test
 COPY --from=arch-ports-builder /build/app_input_test /usr/local/bin/app_input_test
+COPY --from=arch-ports-builder /build/app_pump_window_test /usr/local/bin/app_pump_window_test
 COPY --from=arch-ports-builder /build/app_adopt_delete_test /usr/local/bin/app_adopt_delete_test
 COPY --from=arch-ports-builder /build/window_input_facade_test /usr/local/bin/window_input_facade_test
 COPY --from=arch-ports-builder /build/wl_pointer_test /usr/local/bin/wl_pointer_test
@@ -1272,6 +1292,7 @@ RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/draw2d_texture_parity_test \
         /usr/local/bin/present_empty_frame_parity_test \
         /usr/local/bin/app_window_test /usr/local/bin/app_input_test \
+        /usr/local/bin/app_pump_window_test \
         /usr/local/bin/app_adopt_delete_test \
         /usr/local/bin/egl_error_read_inside_swap_smoke \
         /usr/local/bin/egl_device_reader_probe \

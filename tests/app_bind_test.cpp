@@ -216,7 +216,197 @@ static_assert(!explicit_misspelled_field<game_full>, "7c: a misspelled field mus
 static_assert(!explicit_missing_render<game_full>,
               "7c: a missing required on_render must not compile");
 
+// C1 (CTO D-CTO-1712-08): the explicit form of ADOPT, the per-method forms of both, and the
+// refusals for const games and for a missing required method. adopt(nullptr) does not deduce G, so
+// a null game is only spelled as a typed null G* (see the runtime half).
+struct missing_frame {
+    void on_render(gltfx_app &, const gltfx_frame_tick &) noexcept {}
+};
+
+template <class G>
+concept bind_required2 = requires(G &game) {
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+    })>(game);
+};
+
+template <class G>
+concept adopt_required2 = requires(G *game) {
+    glintfx::gltfx_adopt_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+    })>(game);
+};
+
+template <class G>
+concept adopt_full5 = requires(G *game) {
+    glintfx::gltfx_adopt_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_start = &G::on_start,
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+        .on_event = &G::on_event,
+        .on_stop = &G::on_stop,
+    })>(game);
+};
+
+template <class G>
+concept adopt_misspelled_method = requires(G *game) {
+    glintfx::gltfx_adopt_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_evnet,
+        .on_render = &G::on_render,
+    })>(game);
+};
+
+template <class G>
+concept adopt_misspelled_field = requires(G *game) {
+    glintfx::gltfx_adopt_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_evnet = &G::on_event,
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+    })>(game);
+};
+
+// One optional method at a time, with the two required ones, so a refusal has one cause only.
+template <class G>
+concept bind_start_form = requires(G &game) {
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_start = &G::on_start,
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+    })>(game);
+};
+template <class G>
+concept bind_event_form = requires(G &game) {
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+        .on_event = &G::on_event,
+    })>(game);
+};
+template <class G>
+concept bind_stop_form = requires(G &game) {
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+        .on_stop = &G::on_stop,
+    })>(game);
+};
+template <class G>
+concept adopt_start_form = requires(G *game) {
+    glintfx::gltfx_adopt_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_start = &G::on_start,
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+    })>(game);
+};
+template <class G>
+concept adopt_event_form = requires(G *game) {
+    glintfx::gltfx_adopt_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+        .on_event = &G::on_event,
+    })>(game);
+};
+template <class G>
+concept adopt_stop_form = requires(G *game) {
+    glintfx::gltfx_adopt_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+        .on_stop = &G::on_stop,
+    })>(game);
+};
+
+// A const game is refused by both forms, through the explicit table as well.
+template <class G>
+concept bind_const_explicit = requires(const G &game) {
+    glintfx::gltfx_bind_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+    })>(game);
+};
+template <class G>
+concept adopt_const_explicit = requires(const G *game) {
+    glintfx::gltfx_adopt_app_callbacks<(glintfx::gltfx_app_methods<G>{
+        .on_frame = &G::on_frame,
+        .on_render = &G::on_render,
+    })>(game);
+};
+
+// Positives, both forms.
+static_assert(adopt_full5<game_full>, "7e: adopt, the five methods, explicit form");
+static_assert(adopt_required2<game_minimal>, "7e: adopt, the two required methods");
+static_assert(adopt_required2<final_game>, "7e: adopt, a final class through the explicit form");
+static_assert(bind_required2<game_minimal>, "7e: bind, the two required methods");
+static_assert(bind_start_form<game_full>, "7e: bind, on_start in its exact shape");
+static_assert(bind_event_form<game_full>, "7e: bind, on_event in its exact shape");
+static_assert(bind_stop_form<game_full>, "7e: bind, on_stop in its exact shape");
+static_assert(adopt_start_form<game_full>, "7e: adopt, on_start in its exact shape");
+static_assert(adopt_event_form<game_full>, "7e: adopt, on_event in its exact shape");
+static_assert(adopt_stop_form<game_full>, "7e: adopt, on_stop in its exact shape");
+
+// Negatives, both forms: the same refusals as the by-name half, through the explicit table.
+static_assert(!bind_required2<missing_frame>, "7e: bind refuses a missing on_frame");
+static_assert(!bind_required2<missing_render>, "7e: bind refuses a missing on_render");
+static_assert(!adopt_required2<missing_frame>, "7e: adopt refuses a missing on_frame");
+static_assert(!adopt_required2<missing_render>, "7e: adopt refuses a missing on_render");
+static_assert(!bind_required2<no_noexcept_frame>, "7e: bind refuses a non-noexcept on_frame");
+static_assert(!bind_required2<no_noexcept_render>, "7e: bind refuses a non-noexcept on_render");
+static_assert(!adopt_required2<no_noexcept_frame>, "7e: adopt refuses a non-noexcept on_frame");
+static_assert(!adopt_required2<no_noexcept_render>, "7e: adopt refuses a non-noexcept on_render");
+static_assert(!bind_start_form<no_noexcept_start>, "7e: bind refuses a non-noexcept on_start");
+static_assert(!adopt_start_form<no_noexcept_start>, "7e: adopt refuses a non-noexcept on_start");
+static_assert(!bind_event_form<no_noexcept_event>, "7e: bind refuses a non-noexcept on_event");
+static_assert(!adopt_event_form<no_noexcept_event>, "7e: adopt refuses a non-noexcept on_event");
+static_assert(!bind_stop_form<no_noexcept_stop>, "7e: bind refuses a non-noexcept on_stop");
+static_assert(!adopt_stop_form<no_noexcept_stop>, "7e: adopt refuses a non-noexcept on_stop");
+static_assert(!bind_start_form<start_returns_void>, "7e: bind refuses on_start returning void");
+static_assert(!adopt_start_form<start_returns_void>, "7e: adopt refuses on_start returning void");
+static_assert(!bind_event_form<event_wrong_parameter>,
+              "7e: bind refuses a wrong on_event parameter");
+static_assert(!adopt_event_form<event_wrong_parameter>,
+              "7e: adopt refuses a wrong on_event parameter");
+static_assert(!explicit_misspelled_method<game_full>, "7e: bind refuses a misspelled method");
+static_assert(!adopt_misspelled_method<game_full>, "7e: adopt refuses a misspelled method");
+static_assert(!explicit_misspelled_field<game_full>, "7e: bind refuses a misspelled field");
+static_assert(!adopt_misspelled_field<game_full>, "7e: adopt refuses a misspelled field");
+static_assert(!bind_const_explicit<game_full>, "7e: bind refuses a const game, explicit form");
+static_assert(!adopt_const_explicit<game_full>, "7e: adopt refuses a const game, explicit form");
+
 } // namespace
+
+// 7d at compile time (C1): by name and explicit give the same pointers, on a namespace-scope game
+// (its address is a constant) and on a typed null G* for adopt. The table is the same one as in the
+// runtime half below. If a compiler refused this, the runtime case would stay the only check.
+namespace {
+game_full g_namespace_game;
+constexpr glintfx::gltfx_app_methods<game_full> k_namespace_methods{
+    .on_start = &game_full::on_start,
+    .on_frame = &game_full::on_frame,
+    .on_render = &game_full::on_render,
+    .on_event = &game_full::on_event,
+    .on_stop = &game_full::on_stop,
+};
+constexpr game_full *k_null_game = nullptr;
+} // namespace
+
+static_assert(glintfx::gltfx_bind_app_callbacks(g_namespace_game).context ==
+              glintfx::gltfx_bind_app_callbacks<k_namespace_methods>(g_namespace_game).context);
+static_assert(glintfx::gltfx_bind_app_callbacks(g_namespace_game).on_start ==
+              glintfx::gltfx_bind_app_callbacks<k_namespace_methods>(g_namespace_game).on_start);
+static_assert(glintfx::gltfx_bind_app_callbacks(g_namespace_game).on_frame ==
+              glintfx::gltfx_bind_app_callbacks<k_namespace_methods>(g_namespace_game).on_frame);
+static_assert(glintfx::gltfx_bind_app_callbacks(g_namespace_game).on_render ==
+              glintfx::gltfx_bind_app_callbacks<k_namespace_methods>(g_namespace_game).on_render);
+static_assert(glintfx::gltfx_bind_app_callbacks(g_namespace_game).on_event ==
+              glintfx::gltfx_bind_app_callbacks<k_namespace_methods>(g_namespace_game).on_event);
+static_assert(glintfx::gltfx_bind_app_callbacks(g_namespace_game).on_stop ==
+              glintfx::gltfx_bind_app_callbacks<k_namespace_methods>(g_namespace_game).on_stop);
+static_assert(glintfx::gltfx_adopt_app_callbacks(k_null_game).destroy_context ==
+              glintfx::gltfx_adopt_app_callbacks<k_namespace_methods>(k_null_game).destroy_context);
+static_assert(glintfx::gltfx_adopt_app_callbacks(k_null_game).on_frame ==
+              glintfx::gltfx_adopt_app_callbacks<k_namespace_methods>(k_null_game).on_frame);
+static_assert(glintfx::gltfx_adopt_app_callbacks(k_null_game).context == nullptr);
 
 // Runtime half: bind leaves the context pointing at the game and destroy_context null
 // (the game stays the caller's), and every optional method left out is null in the

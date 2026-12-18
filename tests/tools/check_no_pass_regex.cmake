@@ -15,10 +15,10 @@
 # '[' and ']' is replaced: CMake does not split a list inside unbalanced square brackets, so a comment with an
 # open '[' would swallow the lines after it (D-W8-148).
 
-# 27 = 24 + three compile refusals of APP-RUN 3 (fatia 7a), each one expect_exit_and_line site that must
-# keep failing: app_final_by_name_refused_test, app_const_by_name_refused_test and app_const_adopt_refused_test.
-# The count is exact, so every slice that adds a site moves it here.
-set(CHECK_NO_PASS_REGEX_SITES 27)
+# 28 = 24 + four compile refusals of APP-RUN 3 (fatia 7a), each one expect_exit_and_line site that must
+# keep failing: app_final_by_name_refused_test, app_const_by_name_refused_test, app_const_adopt_refused_test
+# and app_const_final_by_name_refused_test. The count is exact, so every slice that adds a site moves it here.
+set(CHECK_NO_PASS_REGEX_SITES 28)
 
 # Puts in `out_pass` and `out_sites` the non-comment uses of PASS_REGULAR_EXPRESSION and the sites of `text`.
 function(check_no_pass_regex_count text out_pass out_sites)

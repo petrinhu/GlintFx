@@ -156,7 +156,7 @@ template <class G> struct gltfx_app_methods {
 // form (gltfx_app_methods) is the way in. Its body is instantiated only when a final class is
 // passed, so the diagnostic names the class and the way out.
 template <class G>
-    requires std::is_final_v<G>
+    requires(std::is_final_v<G> && !std::is_const_v<G>)
 [[nodiscard]] constexpr gltfx_app_callbacks gltfx_bind_app_callbacks(G &) noexcept {
     static_assert(detail::dependent_false<G>,
                   "a final class cannot be bound by name; use gltfx_app_methods");
@@ -207,21 +207,34 @@ template <class G>
 
 // A final class cannot be adopted by name: the same message as bind, for the same reason.
 template <class G>
-    requires std::is_final_v<G>
-[[nodiscard]] gltfx_app_callbacks gltfx_adopt_app_callbacks(G *) noexcept {
+    requires(std::is_final_v<G> && !std::is_const_v<G>)
+[[nodiscard]] constexpr gltfx_app_callbacks gltfx_adopt_app_callbacks(G *) noexcept {
     static_assert(detail::dependent_false<G>,
                   "a final class cannot be adopted by name; use gltfx_app_methods");
     return {};
 }
 
-// Handed over: glintfx deletes the game once when the run returns. adopt(nullptr) is not
-// refused here: the run refuses it, with invalid_argument and rejected "context". As with bind, a
-// final class cannot be adopted by name: use gltfx_app_methods.
+// Handed over: glintfx deletes the game once when the run returns. A null G* is not refused here:
+// the run refuses it, with invalid_argument and rejected "context". As with bind, a final class
+// cannot be adopted by name: use gltfx_app_methods.
 template <class G>
     requires(detail::app_by_name_ok<G> && !std::is_const_v<G>)
-[[nodiscard]] gltfx_app_callbacks gltfx_adopt_app_callbacks(G *game) noexcept {
+[[nodiscard]] constexpr gltfx_app_callbacks gltfx_adopt_app_callbacks(G *game) noexcept {
     gltfx_app_callbacks callbacks;
     detail::app_fill_by_name<G>(callbacks);
+    callbacks.context = static_cast<void *>(game);
+    callbacks.destroy_context = &detail::app_delete_thunk<G>;
+    return callbacks;
+}
+
+// The explicit form of adopt: the same table as bind, and the game is deleted once when the run
+// returns. A null G* is accepted here too: the run refuses it by name.
+template <auto Methods, class G>
+    requires(std::same_as<decltype(Methods), gltfx_app_methods<G>> && Methods.on_frame != nullptr &&
+             Methods.on_render != nullptr && !std::is_const_v<G>)
+[[nodiscard]] constexpr gltfx_app_callbacks gltfx_adopt_app_callbacks(G *game) noexcept {
+    gltfx_app_callbacks callbacks;
+    detail::app_fill_methods<G, Methods>(callbacks);
     callbacks.context = static_cast<void *>(game);
     callbacks.destroy_context = &detail::app_delete_thunk<G>;
     return callbacks;

@@ -10470,6 +10470,13 @@ add_test(NAME app_const_adopt_refused_test
         "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
         "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_adopt.cpp")
 set_tests_properties(app_const_adopt_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_final_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound by name; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_final_by_name.cpp")
+set_tests_properties(app_const_final_by_name_refused_test PROPERTIES LABELS unit)
 
 # APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on every exit.
 # It opens a window, so it is registered ONLY on Windows, where it runs on the CI runner, the same as app_window_test

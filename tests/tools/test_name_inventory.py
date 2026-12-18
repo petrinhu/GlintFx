@@ -38,11 +38,13 @@ import sys
 
 import check_container_fixture_inventory
 import check_selftest_orphan
+import cmake_lexer
 
 SCRIPT_NAME = "test_name_inventory.py"
 
 _NAME_KEYWORD_RE = re.compile(r"\bNAME\s+(\S+)")
 _BARE_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_ADD_TEST_EXECUTABLE_RE = re.compile(r"\bglintfx_add_test_executable\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)")
 _GLINTFX_TEST_LINE_RE = re.compile(r"^GLINTFX_TEST\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)")
 
 
@@ -86,6 +88,20 @@ def names_from_cmake_add_test(cmake_text):
     return names
 
 
+# --- fonte 1b: glintfx_add_test_executable(nome) de tests/CMakeLists.txt ---
+
+
+def names_from_glintfx_add_test_executable(cmake_text):
+    """O executavel de um caso de teste (cmake/GlintfxTest.cmake:140: "the
+    executable of a test case, without its ctest entry"). Um caso cujas
+    entradas de ctest sao geradas por laco (png_hostile_sweep_test, shards)
+    so' aparece aqui pelo nome, nunca no add_test(NAME ...). Lido sobre o
+    texto SEM comentario (cmake_lexer, E0), para um nome dentro de comentario
+    nao entrar no inventario."""
+    code = cmake_lexer.strip_comments(cmake_text)
+    return set(_ADD_TEST_EXECUTABLE_RE.findall(code))
+
+
 # --- fonte 3: GLINTFX_TEST(nome) em *.cpp -------------------------------
 
 
@@ -118,6 +134,7 @@ def build_inventory_from_texts(cmake_text, containerfile_text, cpp_texts):
     """cpp_texts: dict[relpath] -> texto (ou None, ignorado)."""
     names = set()
     names |= names_from_cmake_add_test(cmake_text)
+    names |= names_from_glintfx_add_test_executable(cmake_text)
     if containerfile_text is not None:
         names |= check_container_fixture_inventory.parse_containerfile_fixtures(containerfile_text)
     for text in cpp_texts.values():
@@ -331,6 +348,31 @@ def _selftest_measured_inventory_on_real_tree():
     return True
 
 
+# VERMELHO (PORTAO-CITACOES-CEGO-FOREACH, contorno pela D-WP1-0196; esta
+# fatia): "glintfx_add_test_executable(<nome>)" declara o executavel de um
+# caso de teste (cmake/GlintfxTest.cmake:140), e o inventario nao o lia. O
+# png_hostile_sweep_test so' existe por esta forma (os shards sao gerados por
+# laco), e a citacao dele caia como inexistente.
+def _selftest_add_test_executable_name_inventoried():
+    cmake_text = "glintfx_add_test_executable(png_hostile_sweep_test)\n"
+    names = build_inventory_from_texts(cmake_text, None, {})
+    if "png_hostile_sweep_test" not in names:
+        print(f"selftest: EXECUTAVEL-DE-CASO FALHOU (nome de glintfx_add_test_executable fora do inventario): {sorted(names)}", file=sys.stderr)
+        return False
+    print("selftest: EXECUTAVEL-DE-CASO OK (glintfx_add_test_executable(<nome>) entra no inventario)")
+    return True
+
+
+def _selftest_add_test_executable_in_comment_not_inventoried():
+    cmake_text = "# glintfx_add_test_executable(comentado_test)\n"
+    names = build_inventory_from_texts(cmake_text, None, {})
+    if "comentado_test" in names:
+        print(f"selftest: EXECUTAVEL-COMENTADO FALHOU (nome dentro de comentario entrou no inventario): {sorted(names)}", file=sys.stderr)
+        return False
+    print("selftest: EXECUTAVEL-COMENTADO OK (nome de glintfx_add_test_executable dentro de comentario fica de fora)")
+    return True
+
+
 def selftest_main():
     controls = [
         _selftest_inventoried_names_from_cmake(),
@@ -339,6 +381,8 @@ def selftest_main():
         _selftest_container_fixture_names_included(),
         _selftest_glintfx_test_macro_names_included(),
         _selftest_all_sources_empty_yields_empty_inventory(),
+        _selftest_add_test_executable_name_inventoried(),
+        _selftest_add_test_executable_in_comment_not_inventoried(),
         _selftest_measured_inventory_on_real_tree(),
     ]
     if not all(controls):

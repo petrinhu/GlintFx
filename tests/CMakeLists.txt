@@ -4076,8 +4076,13 @@ if(WIN32)
 
     # WIN-INPUT atoms 5-8 (ordem-win-input.md §1.2): the pure tests run anywhere with no
     # window; the window-level M case needs a display and runs serially.
+    # Written out one by one, not in the foreach: the citation gate's name inventory reads
+    # glintfx_add_test(<name>) literally (D-WP1-0196; PORTAO-CITACOES-CEGO-FOREACH). The loop only wires targets.
+    glintfx_add_test(keys_down_before_focus_test)
+    glintfx_add_test(missed_key_release_test)
+    glintfx_add_test(window_keyboard_test)
+    glintfx_add_test(window_input_test)
     foreach(input_atom_test IN ITEMS keys_down_before_focus_test missed_key_release_test window_keyboard_test window_input_test)
-        glintfx_add_test(${input_atom_test})
         target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
         target_sources(${input_atom_test} PRIVATE
             "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
@@ -5121,8 +5126,15 @@ set(GLINTFX_DECODE_UNITS
     "${PROJECT_SOURCE_DIR}/src/image/png_idat_source.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_inflate_map.cpp"
 )
+# Written out one by one, not in the foreach: the citation gate's name inventory reads glintfx_add_test(<name>)
+# literally (D-WP1-0196; PORTAO-CITACOES-CEGO-FOREACH). The loop only wires targets.
+glintfx_add_test(png_byte_count_seam_test)
+glintfx_add_test(png_unfilter_unit_test)
+glintfx_add_test(png_expand_unit_test)
+glintfx_add_test(png_scratch_unit_test)
+glintfx_add_test(png_idat_source_unit_test)
+glintfx_add_test(png_inflate_map_unit_test)
 foreach(glintfx_png_decode_unit IN ITEMS png_byte_count_seam_test png_unfilter_unit_test png_expand_unit_test png_scratch_unit_test png_idat_source_unit_test png_inflate_map_unit_test)
-    glintfx_add_test(${glintfx_png_decode_unit})
     target_include_directories(${glintfx_png_decode_unit} PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(${glintfx_png_decode_unit} PRIVATE ${GLINTFX_DECODE_UNITS})
 endforeach()

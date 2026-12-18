@@ -21,9 +21,9 @@
 # literal line are both required. No regex and no list: a ';' in the output cannot split it,
 # and an alternation such as (18|19|20) cannot match by construction.
 #
-# Selftest: cmake -DSELFTEST=ON -P expect_exit_and_line.cmake runs ten cases, each one running
+# Selftest: cmake -DSELFTEST=ON -P expect_exit_and_line.cmake runs fifteen cases, each one running
 # this same script against expect_exit_and_line_double.cmake. It prints the OK line only when all
-# ten verdicts match. The child output is captured and never echoed, so the "FALHOU" word
+# all verdicts match. The child output is captured and never echoed, so the "FALHOU" word
 # appears only on a real divergence.
 
 set(EXPECT_EXIT_AND_LINE_SELF "${CMAKE_CURRENT_LIST_FILE}")
@@ -207,7 +207,9 @@ function(expect_exit_and_line_run_selftest)
   expect_exit_and_line_case_fragment("12 trecho ausente e rc nao zero reprova" nonzero "outro trecho" "${line}" 1 1 REPROVA)
   expect_exit_and_line_case_fragment("13 trecho presente e rc zero reprova" nonzero "${line}" "${line}" 1 0 REPROVA)
   expect_exit_and_line_case_both("14 linha e trecho juntos reprovam" "${line}" "${line}" "${line}" REPROVA)
-  if(NOT "${selftest_total}" EQUAL 14 OR selftest_failures GREATER 0)
+  # A fragment with ";" is one literal piece, never a list: its second half must be in the output.
+  expect_exit_and_line_case_fragment("15 trecho com ; e segunda metade ausente reprova" nonzero "${line};segunda" "${line}" 1 1 REPROVA)
+  if(NOT "${selftest_total}" EQUAL 15 OR selftest_failures GREATER 0)
     message(FATAL_ERROR "expect_exit_and_line --selftest: FALHOU ${selftest_failures} de ${selftest_total} casos")
   endif()
   message("expect_exit_and_line --selftest: os ${selftest_total} controles OK")

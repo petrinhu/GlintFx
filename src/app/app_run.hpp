@@ -347,6 +347,19 @@ template <app_ports P>
         return gltfx_rslt<int>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("running"));
     }
+    if (callbacks.destroy_context != nullptr && callbacks.context == nullptr) {
+        // A handed-over game that failed to allocate (adopt(nullptr)): refused by name, and
+        // destroy_context is not called, because there is no game to destroy. The refusal is the
+        // same as the callbacks one below: logged under the step "callbacks" and named in
+        // failed_step.
+        const gltfx_err refused =
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("context");
+        detail::log_step_failed("callbacks", refused);
+        if (failed_step != nullptr) {
+            *failed_step = "callbacks";
+        }
+        return gltfx_rslt<int>::err(refused);
+    }
     if (callbacks.on_frame == nullptr || callbacks.on_render == nullptr) {
         const gltfx_err refused =
             gltfx_err(gltfx_err_code::invalid_argument)

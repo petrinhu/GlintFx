@@ -208,6 +208,19 @@ copy_real_sources() {
     total_copied=$((total_copied + 1))
     echo "prepare_arch_ports_fixture.sh: tests/ (window_input_facade_test) - 1 encontrado(s) / 1 copiado(s)"
 
+    # APP-RUN 3 (app_adopt_delete_test): the same case as window_input_facade_test, a test at tests/ itself. The
+    # Containerfile COPYs it to _arch_ports_src/tests/ and compiles it against the installed library. Staged explicitly,
+    # counted at both ends (GODS_LAWS.md L-36/GL-40).
+    adopt_src="$repo_root/tests/app_adopt_delete_test.cpp"
+    [ -f "$adopt_src" ] || fail "tests/app_adopt_delete_test.cpp nao existe no repositorio"
+    cp "$adopt_src" "$target/tests/app_adopt_delete_test.cpp" ||
+        fail "app_adopt_delete_test.cpp nao pode ser estagiado"
+    [ -f "$target/tests/app_adopt_delete_test.cpp" ] ||
+        fail "app_adopt_delete_test.cpp nao apareceu no estagio"
+    total_found=$((total_found + 1))
+    total_copied=$((total_copied + 1))
+    echo "prepare_arch_ports_fixture.sh: tests/ (app_adopt_delete_test) - 1 encontrado(s) / 1 copiado(s)"
+
     echo "prepare_arch_ports_fixture.sh: total - $total_found encontrado(s) / $total_copied copiado(s)"
 }
 

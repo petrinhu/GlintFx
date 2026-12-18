@@ -219,3 +219,27 @@ GLINTFX_TEST(failed_start_names_the_step_start) {
     GLINTFX_CHECK(g.starts_seen == 1);
     GLINTFX_CHECK(named == "start");
 }
+
+namespace {
+int g_null_context_destroys = 0;
+void count_destroy(void *) noexcept { ++g_null_context_destroys; }
+} // namespace
+
+// 9b: a handed-over game that failed to allocate (context null, destroy_context set) names its step
+// "callbacks" in the registry and in failed_step, and destroy_context is not called: there is no
+// game to destroy.
+GLINTFX_TEST(null_context_refusal_names_the_step_callbacks) {
+    std::vector<captured> events;
+    const sink_scope sink(events);
+    ports p;
+    game g{};
+    gltfx_app_callbacks callbacks = callbacks_for(g);
+    callbacks.context = nullptr;
+    callbacks.destroy_context = &count_destroy;
+    g_null_context_destroys = 0;
+    std::string_view named{};
+    (void)app_run_engine(p, gltfx_app_desc{}, callbacks, &named);
+    GLINTFX_CHECK(any_event_names_step(events, "callbacks"));
+    GLINTFX_CHECK(named == "callbacks");
+    GLINTFX_CHECK(g_null_context_destroys == 0);
+}

@@ -104,7 +104,7 @@ concept app_by_name_ok =
     (!app_has_on_start<G> || app_start_shape<G>) && (!app_has_on_event<G> || app_event_shape<G>) &&
     (!app_has_on_stop<G> || app_stop_shape<G>);
 
-// Fills the method pointers of callbacks from a method table. Touches no object: adopt(nullptr)
+// Fills the method pointers of callbacks from a method table. Touches no object: a null G* adopted
 // uses it too, so a null game still gets a well-formed callbacks struct.
 template <class G, auto Methods>
 constexpr void app_fill_methods(gltfx_app_callbacks &callbacks) noexcept {
@@ -188,12 +188,22 @@ template <class G>
 // required field is a compile error, and a wrong shape never reaches a thunk.
 template <auto Methods, class G>
     requires(std::same_as<decltype(Methods), gltfx_app_methods<G>> && Methods.on_frame != nullptr &&
-             Methods.on_render != nullptr)
+             Methods.on_render != nullptr && !std::is_const_v<G>)
 [[nodiscard]] constexpr gltfx_app_callbacks gltfx_bind_app_callbacks(G &game) noexcept {
     gltfx_app_callbacks callbacks;
     detail::app_fill_methods<G, Methods>(callbacks);
     callbacks.context = static_cast<void *>(&game);
     return callbacks;
+}
+
+// A const game is refused through a table as well: the same refusal as by name, with a sentence
+// that names the explicit form, so the way out is the one the message gives.
+template <auto Methods, class G>
+    requires(std::same_as<decltype(Methods), gltfx_app_methods<G>> && std::is_const_v<G>)
+[[nodiscard]] gltfx_app_callbacks gltfx_bind_app_callbacks(G &) noexcept {
+    static_assert(detail::dependent_false<G>,
+                  "a const game cannot be bound through gltfx_app_methods; bind a non-const game");
+    return {};
 }
 
 // A const game cannot be adopted by name: the same refusal as bind, for the same reason.

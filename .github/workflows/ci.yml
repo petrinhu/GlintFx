@@ -2920,6 +2920,16 @@ jobs:
           codigo=0
           tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} app_pump_window_test || codigo=$?
           printf 'app_pump_window_test\t%s\n' "$codigo" >> results.tsv
+      # APP-RUN 3 (os-app-run-3.md, criteria 13 and 13a): app_adopt_delete_test, the game is deleted exactly once on every
+      # exit path of the application, against the nested compositor. Same shape as app_input_test above.
+      - name: APP-RUN 3 - adocao e destruicao do jogo dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "app_adopt_delete_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} app_adopt_delete_test || codigo=$?
+          printf 'app_adopt_delete_test\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
       # QA-SCREEN-CAPTURE P3 (D-W8-20, D-W8-33): a PROVA DA CAPTURA NO PROTOCOLO. Um segundo rele de fios, dentro do

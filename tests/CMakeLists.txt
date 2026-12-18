@@ -10429,6 +10429,70 @@ if(GLINTFX_FUZZ)
     add_subdirectory(fuzz)
 endif()
 
+# APP-RUN 3 (os-app-run-3.md criteria 7, 7a-7d): the compile-time matrix of the five method shapes
+# and of gltfx_app_methods. No window; it tests app_bind.hpp.
+glintfx_add_test(app_bind_test)
+target_include_directories(app_bind_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+# APP-RUN 3, criterion 7a (decided by the leader, explicit form): a final class is refused by name, and the
+# compiler output carries the sentence the framework promises. The command is the compiler itself, syntax only.
+# The house executor checks a NONZERO exit (a compiler has no fixed failure code) and the literal fragment
+# (EXPECT_FRAGMENT, no regex). The twin below compiles the same program with a non-final class and must exit 0.
+if(MSVC)
+    set(glintfx_app_syntax_only /Zs "${CMAKE_CXX23_STANDARD_COMPILE_OPTION}" "/I${PROJECT_SOURCE_DIR}/include" "/I${GLINTFX_GENERATED_INCLUDE_DIR}")
+else()
+    set(glintfx_app_syntax_only -std=c++23 -fsyntax-only "-I${PROJECT_SOURCE_DIR}/include" "-I${GLINTFX_GENERATED_INCLUDE_DIR}")
+endif()
+add_test(NAME app_final_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a final class cannot be bound by name; use gltfx_app_methods"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_final_by_name.cpp")
+set_tests_properties(app_final_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_nonfinal_by_name_compiles_test
+    COMMAND "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_nonfinal_by_name.cpp")
+set_tests_properties(app_nonfinal_by_name_compiles_test PROPERTIES LABELS unit)
+# APP-RUN 3, criterion 7a (the named refusal of a const game, bind and adopt): the same executor and the same syntax-only
+# compiler as above; the fragment is the sentence the header's static_assert carries.
+add_test(NAME app_const_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound by name; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_by_name.cpp")
+set_tests_properties(app_const_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_adopt_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be adopted by name; adopt a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_adopt.cpp")
+set_tests_properties(app_const_adopt_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_final_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound by name; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_final_by_name.cpp")
+set_tests_properties(app_const_final_by_name_refused_test PROPERTIES LABELS unit)
+
+# APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on every exit.
+# It opens a window, so it is registered ONLY on Windows, where it runs on the CI runner, the same as app_window_test
+# (APP-RUN 2b). On Linux it runs ONLY in the container image (GL-09), never through ctest on the host: `ctest -N`
+# on Linux does not list it. Its close case posts WM_CLOSE to the window by title (user32), so no input driver is
+# linked here.
+if(WIN32)
+    add_executable(app_adopt_delete_test "${CMAKE_CURRENT_SOURCE_DIR}/app_adopt_delete_test.cpp")
+    target_include_directories(app_adopt_delete_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_adopt_delete_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_adopt_delete_test)
+    glintfx_copy_runtime_dlls_after_build(app_adopt_delete_test)
+    add_test(NAME app_adopt_delete_test COMMAND app_adopt_delete_test)
+    set_tests_properties(app_adopt_delete_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
 # APP-RUN 2b (os-app-run-2.md criteria 4a, 4d and 4f): the run's own lines in the framework's event
 # registry. Scripted ports, no window; compiles app_impl.cpp the same way app_run_test does.
 glintfx_add_test(app_open_log_test)
@@ -10447,6 +10511,57 @@ target_sources(app_pump_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
 )
 target_compile_definitions(app_pump_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+# APP-MAIN 2, criteria 9a and 9b (os-app-main-2.md, section 3): the stderr line of a failed run. Pure
+# function over the error; compiles its own source the same way app_run_test does, no window.
+glintfx_add_test(app_failure_line_test)
+target_include_directories(app_failure_line_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_failure_line_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+)
+target_compile_definitions(app_failure_line_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criterion 17 (os-app-main-2.md, sections 3 and 4.3): the error box decision, a pure
+# function over four facts. The box is a fake here; no dialog is ever shown by a test.
+glintfx_add_test(app_error_box_decision_test)
+target_include_directories(app_error_box_decision_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_error_box_decision_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
+)
+target_compile_definitions(app_error_box_decision_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, step 4 (os-app-main-2.md, section 6): the body of gltfx_run_main through the run_main_with
+# seam, with fake ports; no window. Compiles argument_list.cpp directly, as app_run_test compiles its atoms.
+glintfx_add_test(app_run_main_test)
+target_include_directories(app_run_main_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_run_main_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+)
+target_compile_definitions(app_run_main_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criterion 9b and step 3 (os-app-main-2.md, sections 3 and 6): the registry names the steps
+# "callbacks" and "run". Compiles app_impl.cpp directly, as app_open_log_test does.
+glintfx_add_test(app_failed_step_test)
+target_include_directories(app_failed_step_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_failed_step_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_failed_step_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criteria 11a and 11b (os-app-main-2.md, section 3). Built WITHOUT the test harness, because
+# the harness defines main and these programs need to define it themselves or get it from main.hpp.
+add_executable(app_main_handled_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_handled_test.cpp")
+target_link_libraries(app_main_handled_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_handled_test)
+add_test(NAME app_main_handled_test COMMAND app_main_handled_test)
+set_tests_properties(app_main_handled_test PROPERTIES LABELS unit)
+
+add_executable(app_main_no_system_header_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_no_system_header_test.cpp")
+target_link_libraries(app_main_no_system_header_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_no_system_header_test)
+add_test(NAME app_main_no_system_header_test COMMAND app_main_no_system_header_test)
+set_tests_properties(app_main_no_system_header_test PROPERTIES LABELS unit)
 
 # APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
 # gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is

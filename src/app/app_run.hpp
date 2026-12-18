@@ -106,6 +106,15 @@ class present_skip_log {
     bool m_skipping = false;
 };
 
+// The line that names the step of a failed run (criterion 9b): the step and the error code.
+inline void log_step_failed(std::string_view step, const gltfx_err &error) noexcept {
+    const gltfx_log_field fields[] = {
+        {.name = "step", .value = gltfx_log_value::make_text(step)},
+        {.name = "code", .value = gltfx_log_value::make_text(gltfx_err_code_name(error.code()))},
+    };
+    log_emit_fields(gltfx_log_severity::err, "app", "app_step_failed", fields);
+}
+
 inline void log_present_failure(const gltfx_err &error) noexcept {
     const gltfx_log_field fields[] = {
         {.name = "code", .value = gltfx_log_value::make_text(gltfx_err_code_name(error.code()))},
@@ -217,7 +226,7 @@ void deliver_events(P &ports, const gltfx_app_callbacks &callbacks, app_impl &im
 template <app_ports P> bool arm_background(P &ports, app_impl &impl) noexcept {
     const gltfx_rslt<void> armed = ports.prepare_render();
     if (armed.has_error()) {
-        impl.request_fail(armed.err());
+        impl.request_fail(armed.err(), "run");
         return false;
     }
     return true;
@@ -237,7 +246,7 @@ bool render_frame(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl
     callbacks.on_render(callbacks.context, app, tick);
     if (const gltfx_rslt<void> presented = ports.present(); presented.has_error()) {
         log_present_failure(presented.err());
-        impl.request_fail(presented.err());
+        impl.request_fail(presented.err(), "run");
     }
     return true;
 }
@@ -251,7 +260,7 @@ void run_frames(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl, 
     while (!impl.decided()) {
         const gltfx_rslt<gltfx_frame_tick> ticked = ports.next_tick();
         if (ticked.has_error()) {
-            impl.request_fail(ticked.err());
+            impl.request_fail(ticked.err(), "run");
             return;
         }
         const gltfx_frame_tick tick = ticked.value();
@@ -290,8 +299,8 @@ template <app_ports P> gltfx_rslt<void> pump_through(void *context) noexcept {
 // The run after a successful open: on_start, the frames, on_stop, the game's destroy, and the
 // close of everything, in reverse. Returns the answer of the run.
 template <app_ports P>
-gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks,
-                         bool paint_background) noexcept {
+gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks, bool paint_background,
+                         std::string_view *failed_step) noexcept {
     app_impl impl{};
     gltfx_app app = app_impl::handle_of(impl);
     impl.pieces = ports.pieces();
@@ -303,7 +312,7 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks,
         if (const gltfx_rslt<void> started = callbacks.on_start(callbacks.context, app);
             started.has_error()) {
             log_open_failure("start");
-            impl.request_fail(started.err());
+            impl.request_fail(started.err(), "start");
         }
     }
     log_bound_callbacks(callbacks);
@@ -312,6 +321,9 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks,
         run_frames(ports, callbacks, impl, app, paint_background);
     }
 
+    if (impl.failed() && impl.failed_step == "run") {
+        log_step_failed("run", impl.failure);
+    }
     // on_stop runs once whenever on_start was reached, which is always true here.
     impl.phase = app_phase::stop;
     if (callbacks.on_stop != nullptr) {
@@ -320,6 +332,9 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks,
     impl.phase = app_phase::none;
     destroy_game(callbacks);
     close_opened(ports, 5);
+    if (failed_step != nullptr && impl.failed()) {
+        *failed_step = impl.failed_step;
+    }
 
     return impl.answer();
 }
@@ -335,7 +350,8 @@ template <app_ports P>
                                              // owned by the run, which destroys it once. A const
                                              // reference would let the caller keep a handle to a
                                              // context the engine has already destroyed.
-                                             gltfx_app_callbacks callbacks) noexcept {
+                                             gltfx_app_callbacks callbacks,
+                                             std::string_view *failed_step = nullptr) noexcept {
     // The claim comes first: a second run, nested or from another thread, is refused by name,
     // before any port is touched. The handed game is still destroyed once, because glintfx
     // received it. The scope lives to the end of this call; it is the only claim of the run.
@@ -345,27 +361,45 @@ template <app_ports P>
         return gltfx_rslt<int>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("running"));
     }
-    if (callbacks.on_frame == nullptr) {
-        detail::destroy_game(callbacks);
-        return gltfx_rslt<int>::err(
-            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("on_frame"));
+    if (callbacks.destroy_context != nullptr && callbacks.context == nullptr) {
+        // A handed-over game that failed to allocate (adopt(nullptr)): refused by name, and
+        // destroy_context is not called, because there is no game to destroy. The refusal is the
+        // same as the callbacks one below: logged under the step "callbacks" and named in
+        // failed_step.
+        const gltfx_err refused =
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("context");
+        detail::log_step_failed("callbacks", refused);
+        if (failed_step != nullptr) {
+            *failed_step = "callbacks";
+        }
+        return gltfx_rslt<int>::err(refused);
     }
-    if (callbacks.on_render == nullptr) {
+    if (callbacks.on_frame == nullptr || callbacks.on_render == nullptr) {
+        const gltfx_err refused =
+            gltfx_err(gltfx_err_code::invalid_argument)
+                .with_rejected_value(callbacks.on_frame == nullptr ? "on_frame" : "on_render");
+        detail::log_step_failed("callbacks", refused);
+        if (failed_step != nullptr) {
+            *failed_step = "callbacks";
+        }
         detail::destroy_game(callbacks);
-        return gltfx_rslt<int>::err(
-            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("on_render"));
+        return gltfx_rslt<int>::err(refused);
     }
 
     int opened = 0;
     if (const gltfx_rslt<void> opening = detail::open_all(ports, desc, opened);
         opening.has_error()) {
         // Only what opened is closed; no callback ran, and the game is destroyed once.
-        detail::log_open_failure(detail::open_step_names[static_cast<std::size_t>(opened)]);
+        const std::string_view step = detail::open_step_names[static_cast<std::size_t>(opened)];
+        detail::log_open_failure(step);
         detail::close_opened(ports, opened);
         detail::destroy_game(callbacks);
+        if (failed_step != nullptr) {
+            *failed_step = step;
+        }
         return gltfx_rslt<int>::err(opening.err());
     }
-    return detail::run_open(ports, callbacks, desc.paint_background);
+    return detail::run_open(ports, callbacks, desc.paint_background, failed_step);
 }
 
 } // namespace glintfx::app

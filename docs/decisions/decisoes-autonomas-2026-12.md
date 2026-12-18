@@ -2427,6 +2427,23 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Inferência:** a regra de "uma linha por sequência" é a leitura do CTO sobre o que o diagnóstico precisa; nenhuma medida de uso real a sustenta ainda.
 - **TODO:** APP-RUN 2b (já mesclada); nenhuma tarefa nova aberta por esta decisão.
 
+## 17/12/2026 - 23:46 | APP-RUN 3: adoção explícita, critério 13 por operator new e delete da classe (D-WP1-0519)
+
+### D-WP1-0519 - a adoção ganha a forma explícita, o critério 13 conta o par de alocação do jogo, e o caso "running" passa a ter teste (D-CTO-1712-08)
+
+- **Quem decidiu:** o CTO, pela ordem D-CTO-1712-08, relatada pelo coordenador. Ramo `w9c-app-run-3`, commits `6ae41bfd` (C1, adoção explícita e recusas), `ebf67715` (C2, critério 13, caso "running", fechamento no Windows), `a5b26eb0` (paridade das distros sem fixture de contêiner) e `a5474c72` (C3, autoteste do executor).
+- **Antes:** a adoção só tinha a forma por nome. O critério 13 contava a destruição no destrutor do jogo, por desvio declarado. O caso "running" não tinha teste.
+- **Agora (fato, conferido no código dos commits):**
+  - `gltfx_adopt_app_callbacks<Methods>(G *)` recebe a mesma tabela `gltfx_app_methods` do bind explícito; as duas formas de adoção são `constexpr`.
+  - Jogo `const` e jogo `final` pelo nome recebem a frase do framework, com a guarda `!std::is_const_v` nos dois casos.
+  - `counted_game` tem `operator new` e `operator delete` de escopo de classe, que contam, guardam o ponteiro e repassam ao par global. Cada saída confere um delete de classe com o ponteiro que o `new` devolveu, e uma destruição.
+  - O caso "running" recusa uma segunda adoção dentro de `on_frame` com `running`, e o jogo recusado é destruído uma vez.
+  - No Windows, o fechamento vai por `WM_CLOSE` à janela de título conhecido, e um caso confere que o `destroy_context` vive no módulo do programa.
+- **Desvio declarado antes, agora fechado:** a contagem no destrutor cedeu lugar à contagem pelo par de alocação. O destrutor continua como segunda testemunha.
+- **Provas:** o portão local `tools/preci.sh --changed --since origin/main` ficou verde nos quatro commits. Os casos de janela (adoção, Alt+F4 no Linux, `WM_CLOSE` no Windows, módulo do `destroy_context`) provam-se só no contêiner e no CI do Windows, não nesta máquina.
+- **Achado aberto, não corrigido nesta fatia:** o executor `expect_exit_and_line` divide em elementos de lista o argumento do comando testado, então um `;` não chega inteiro ao filho. O trecho esperado é comparado inteiro, e o controle 15 prova a recusa do caso sem a segunda metade. Ficou fora de escopo corrigir o executor.
+- **Inferência:** a recusa de adoção com a aplicação já correndo era o único caminho sem teste da parte 3; o caso "running" fecha isso, e nenhuma medida de uso real o sustenta ainda.
+- **TODO:** a linha APP-RUN de `TODO.md` ganhou a parte 3 em 🔍 Pendente verificação, sem ✅ direto.
 ## 18/12/2026 - 01:46 | APP-PUMP: piso, endurecimento do P7b, foco e nm do P8 (D-WP1-0520)
 
 ### D-WP1-0520 - medições e lacunas da APP-PUMP depois da C1 e da C2 (D-CTO-1712-09)

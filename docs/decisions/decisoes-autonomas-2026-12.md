@@ -512,9 +512,9 @@ Origem: o rascunho do main `.trabalho/wpng1/decisoes-lider-0904b.md` (linhas 47 
 - **05/12, 16:15 (main): `wpng1-docs2` (7ce279d4, 0e46d851, ed0162d1) entra na onda por fast-forward, com preci rc 0.** Item 3, marca EXPERIMENTAL em `png_decode_owned`: o main segue a opção 1, não marcar, porque o texto aceito em D-WP1-0040, `README.md:31`, `docs/wiki/Home.md:96` e o CHANGELOG dizem que a decodificação da memória não é experimental. A linha IMG-PNG-LOAD do TODO é corrigida neste registro. Pendência: `API-PNG.md:11` e a seção Related mandam à página Draw 2D, que não descreve `create_texture()` (INBOX).
 
 - **05/12, ~16:31 (CTO, por "Dúvidas com clevel", aguarda ratificação): GFX-POWER-SAVER** (`.trabalho/w9b/ordem-gfx-power-saver.md`, §2).
-  - **D-WP1-0255 [aguarda ratificação]:** executar a linha agora, sobre a D-W7D-06 ainda não ratificada. Se o líder recusar a D-W7D-06, o ramo não é mesclado.
-  - **D-WP1-0256 [aguarda ratificação, PMU]:** forma pública: linha `power_saver`, id 9, `choice`, `read_only`, valores `unknown = 0`, `off = 1`, `on = 2`.
-  - **D-WP1-0257 [aguarda ratificação, PMU]:** a regra do preset cresce, nesta ordem: bateria, economia pedida, GPU. Passa a 36 células, enumeração fechada no teste; motivo novo `k_gltfx_auto_choice_reason_power_saver_requested = 6`; as 12 células antigas saem iguais, byte a byte. Assinatura com três parâmetros.
+  - **D-WP1-0255 [ratificada pelo líder em 06/12 05:12: "Ratificar (Recomendado)"]:** executar a linha agora, sobre a D-W7D-06 ainda não ratificada. Se o líder recusar a D-W7D-06, o ramo não é mesclado.
+  - **D-WP1-0256 [ratificada pelo líder em 06/12 05:12: "Ratificar (Recomendado)", PMU]:** forma pública: linha `power_saver`, id 9, `choice`, `read_only`, valores `unknown = 0`, `off = 1`, `on = 2`.
+  - **D-WP1-0257 [ratificada pelo líder em 06/12 05:12: "Ratificar (Recomendado)", PMU]:** a regra do preset cresce, nesta ordem: bateria, economia pedida, GPU. Passa a 36 células, enumeração fechada no teste; motivo novo `k_gltfx_auto_choice_reason_power_saver_requested = 6`; as 12 células antigas saem iguais, byte a byte. Assinatura com três parâmetros.
   - **D-WP1-0258 [rotina]:** o que conta como pedido. Linux: `low-power` lê `on`; `cool`, `quiet`, `balanced`, `balanced-performance` e `performance` leem `off`; o resto lê `unknown`. Windows: `0` lê `off`, `1` lê `on`. INFERÊNCIA registrada: `quiet` e `cool` reduzem ruído e calor, não pedem economia.
   - **D-WP1-0259 [rotina]:** átomos só de cabeçalho, para nenhum `.cpp` novo entrar na lista do `Containerfile`, que fica intocado. Uma linha em `tests/measured_exceptions.txt`, só se o CI mostrar a diferença.
 
@@ -2357,6 +2357,37 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **TODO:** FILE-UTF8.
 - **Fonte:** `scratchpad/os-file-utf8.md`; `scratchpad/decisao-cto-file-utf8-f4.md`; a lista de exceções de paridade não muda, porque o `asset_load_test` continua um só nome nos dois sistemas. Conferido só com `check_test_parity.py --textual` (rc 0); o `--compare` com inventário parcial deu rc 1, sem nenhum item de `asset_load`, e o veredito do CI ainda não existe.
 
+## 16/12/2026 - 04:39 | Piso e prazo do P7 (D-WP1-0515), e a falha intermitente do foco (D-WP1-0516)
+
+### D-WP1-0515 - o piso do bombeamento vira 150 chamadas, derivado, e o ritmo passa a usar prazos absolutos (D-CTO-1612-01)
+
+- **Quem decidiu:** o CTO, em 16/12/2026, na decisão D-CTO-1612-01. Aguarda ratificação do líder.
+- **Antes:** `k_min_calls = 20`, escrito à mão, com o comentário "low on purpose". O ritmo era `sleep_for(k_gap)` depois de cada chamada.
+- **Agora:** `k_min_calls` é derivado de `(3000 ms * 4) / (16 ms * 5) = 150` e travado por `static_assert`. A multiplicação vem antes da divisão: `3000 / 16` em inteiro dá 187, e `187 * 4 / 5` daria 149. O ritmo espera até o prazo `início + n * k_gap` com `sleep_until`, e não espera quando o prazo já passou.
+- **Por quê:** 20 era afrouxamento. 150 é 80% do máximo teórico de um ritmo de 16 ms em 3000 ms, o critério da ordem de serviço, e não um número copiado das chamadas medidas. A espera relativa acumula o atraso de cada volta, e no Windows `Sleep` pode durar entre um e dois ticks.
+- **Piso por sistema, rejeitado:** a GL-04 exige comportamento igual em todo sistema, provado em cada um. Um piso diferente por runner seria um critério diferente por sistema. *Inferência do CTO*: o texto da GL-04 não cita piso por runner.
+- **Fontes:** a documentação do `Sleep` da Microsoft (learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-sleep) diz: "If dwMilliseconds is greater than one tick but less than two, the wait can be anywhere between one and two ticks". O SDL3 tem `SDL_DelayPrecise`, descrita como "Wait a specified number of nanoseconds before returning" (wiki.libsdl.org/SDL3/SDL_DelayPrecise). A escolha de `sleep_until` é inferência a partir dessas fontes.
+- **Prova:** com a espera sabotada para 40 ms, `long_start` fez 76 chamadas e reprovou (rc 1). Sem a sabotagem, na imagem verde, fez 189 chamadas em cada uma de duas rodadas isoladas, com PASS.
+- **Estado:** commit `748094ab` na `w9c-app-pump`, sem push.
+- **TODO:** APP-PUMP.
+
+### D-WP1-0516 - a falha intermitente do foco em long_stop_with_keys: medida, não consertada (D-CTO-1612-04)
+
+- **Quem decidiu:** o CTO, em 16/12/2026, na decisão D-CTO-1612-04. [ratificada pelo líder em 16/12 07:37: "Confirmar (Recomendado)"]
+- **Fatos medidos:**
+  - Duas rodadas reprovaram com `focus_timed_out`: a rodada vermelha, com a espera sabotada, e a primeira de três rodadas da imagem verde.
+  - Na imagem antiga `app-pump-p7`, uma rodada passou, com foco.
+  - Depois do commit de diagnóstico `c16d4e6e`, que imprime no stderr o tempo pelo `steady_clock`, os passos e o bit `active`, 20 de 20 rodadas passaram, com 189 chamadas cada e isolamento provado (rc 0).
+  - Não há rastro do Wayland (configure com estado activated, `wl_keyboard.enter`), porque nenhuma rodada reprovou depois do diagnóstico.
+  - Não foi medida a duração das rodadas que reprovaram, nem a carga da máquina nelas.
+- **Inferências:**
+  - A espera do foco fica em `stop_on_frame`, fora de `pump_for_window`. Pelo código e pelo diff, a mudança de ritmo não ocupa o caminho do foco.
+  - A hipótese do token de ativação do KWin está quase descartada: pelo resumo do `src/activation.cpp` do KWin, o mapeamento no nível Low ativa sem depender do token. Isso é leitura assistida, não cópia do código, e não foi testado. O link da issue 186 do KWin, citado pelo CTO, não foi aberto nesta rodada.
+  - A causa não está provada.
+- **Nada consertado.** O diagnóstico continua no teste para pegar a próxima falha.
+- **Limite:** o relato de rodadas longas, de 10 a 20 min, com a máquina disputada não tem registro nas medições desta sessão, e não entra como fato até ser medido.
+- **TODO:** APP-PUMP.
+
 ## 16/12/2026 - 02:50 | Quadro vazio em dois passos, com o log do present (D-WP1-0517)
 
 ### D-WP1-0517 - o caso de quadro vazio sem fundo vira dois passos numa rodada, e só recusa um quadro vazio que vem depois de um quadro apresentado (D-CTO-1612-02)
@@ -2413,3 +2444,49 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Achado aberto, não corrigido nesta fatia:** o executor `expect_exit_and_line` divide em elementos de lista o argumento do comando testado, então um `;` não chega inteiro ao filho. O trecho esperado é comparado inteiro, e o controle 15 prova a recusa do caso sem a segunda metade. Ficou fora de escopo corrigir o executor.
 - **Inferência:** a recusa de adoção com a aplicação já correndo era o único caminho sem teste da parte 3; o caso "running" fecha isso, e nenhuma medida de uso real o sustenta ainda.
 - **TODO:** a linha APP-RUN de `TODO.md` ganhou a parte 3 em 🔍 Pendente verificação, sem ✅ direto.
+## 18/12/2026 - 01:46 | APP-PUMP: piso, endurecimento do P7b, foco e nm do P8 (D-WP1-0520)
+
+### D-WP1-0520 - medições e lacunas da APP-PUMP depois da C1 e da C2 (D-CTO-1712-09)
+
+- **Quem decidiu:** o CTO, na ordem D-CTO-1712-09. Este registro não decide nada novo: fixa o que foi medido e o que ainda não foi provado, e marca o que aguarda ratificação do líder.
+- **Número:** o próximo livre no ramo era o 0520. O `D-WP1-0519` existe só no ramo `w9c-app-run-3` (seção de 17/12/2026, 23:46), e não na `origin/main` nem neste ramo.
+
+#### 1. Piso de chamadas do P7: 150, e a contradição do plano
+
+- **Fato, no código:** `tests/parity/app_pump_window_test.cpp` tem `k_min_calls` derivado de `3000 ms * 4 / (16 ms * 5)`, com `static_assert == 150`.
+- **Fato, no plano:** `os-app-pump-v2.md`, seção B, linha C-2, aceita "pelo menos 150 chamadas em 3 s"; a tabela da seção 3 (P7a e P7b) ainda diz "pelo menos 20". O plano se contradiz; o código segue a linha de 150.
+- **Citado da ordem do CTO, não conferido por mim:** o CI `50122915662` mediu 189 chamadas nos dois contêineres. Eu não abri esse run.
+- **Aguarda ratificação do líder** (o piso é o de D-WP1-0515 acima).
+
+#### 2. Endurecimento do P7b (commit `b7ce8d7a`)
+
+- **Fato, vermelho lido no contêiner, antes do verde:** `[FAIL] long_stop_with_keys`, com `failed: keys_are_expected(p.keys_before_stop)`. Isolamento provado antes da fixture (`check_isolation.sh` ok, `ss`/`lsof` ok).
+- **Fato, verde no contêiner, antes do clang-format:** `[PASS] long_start` e `[PASS] long_stop_with_keys`, 189 chamadas, 0 não ok, 3.008 s; `MEASURED app_pump_window.active_step=3 active_ms=115 focus_step=3 focus_ms=115`; `MEASURED app_pump_window.keys_step=0`.
+- **O que o endurecimento faz:** a porta passa a ser `active && has_focus` medida no mesmo passo; A e D são entregues e conferidos como os quatro eventos em ordem antes da parada; um S vai em voo junto com o `quit`, e o `on_stop` bombeia com essa tecla no ar.
+- **Inferência:** `keys_step=0` quer dizer que os quatro eventos já estavam no primeiro passo depois do envio. Não é prova de que a entrega é sempre imediata; é uma medida de uma rodada.
+- **Lacuna:** o verde não foi repetido depois do clang-format. Foi só formatação, conferida pelo diff.
+- **Aguarda ratificação do líder** (o endurecimento do P7b).
+
+#### 3. A causa do `focus_timed_out`: não provada
+
+- **Fato:** a falha intermitente de foco de `long_stop_with_keys` foi medida (D-WP1-0516), e o caso agora mostra qual bit falta quando reprova.
+- **Inferência, sem prova:** a causa não está estabelecida. Não atribuo a falha ao compositor, ao executor ou ao código do framework.
+
+#### 4. Prova do P8 por `nm`: ainda não fechada
+
+- **Fato, medido:** `nm -DC --defined-only` da `libglintfx.so` de `origin/main` (`bc2026eb`) contra a do `HEAD` deste ramo (`48c97521`). Saída em `.trabalho/tmp/p8-nm-diff.txt`. Diferença: `+ glintfx::gltfx_app::pump_events()` no `HEAD`, e `- glintfx::gltfx_run_main(...)` que só existe em `origin/main`.
+- **Fato, git:** `093e8b2b` (a APP-MAIN 2, que define `gltfx_run_main`) está em `origin/main` e não é ancestral do `HEAD`. A base comum é `79fb3e1d`, e `origin/main` tem 23 commits a mais que o ramo.
+- **Conclusão:** a expectativa do plano, "só `pump_events()` a mais e zero removidos", não pode ser verificada contra `origin/main` enquanto o ramo estiver atrás. A comparação certa é contra `79fb3e1d`, e ainda não foi feita. O `gltfx_run_main` não foi removido pelo ramo.
+- **Aguarda ratificação do líder** (o P8 por `nm`).
+
+#### 5. Windows Debug: vermelho sem causa atribuída
+
+- **Citado da ordem do CTO, não conferido por mim:** o job `windows` Debug perdeu o runner. O passo de testes ficou sem conclusão de 18:19Z a 19:09Z.
+- **Inferência:** não atribuo causa. Não sei se o problema é do runner, do passo ou do teste.
+- **Aguarda ratificação do líder** (o vermelho do Windows Debug).
+
+#### Estado e prova deste registro
+
+- **Estado:** commits `b7ce8d7a` (C1, P7b) e `48c97521` (C2, nits e `TIMEOUT 120`). Este registro é o C4. Nada empurrado.
+- **Não é porta de mão única.** Não muda API pública, ABI nem contrato.
+- **TODO:** APP-PUMP.

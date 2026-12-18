@@ -2910,6 +2910,18 @@ jobs:
           printf 'app_input_test\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
+      # APP-PUMP P7 (os-app-pump-v2.md, criterion P7): app_pump_window_test, a real window that pumps events for three
+      # seconds in on_start (P7a) and in on_stop after real keys (P7b). Same shape as app_input_test above.
+      - name: APP-PUMP P7 - bombeamento da aplicacao dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "app_pump_window_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} app_pump_window_test || codigo=$?
+          printf 'app_pump_window_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
       # APP-RUN 3 (os-app-run-3.md, criteria 13 and 13a): app_adopt_delete_test, the game is deleted exactly once on every
       # exit path of the application, against the nested compositor. Same shape as app_input_test above.
       - name: APP-RUN 3 - adocao e destruicao do jogo dentro do container

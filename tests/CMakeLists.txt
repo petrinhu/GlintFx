@@ -10502,6 +10502,15 @@ target_sources(app_open_log_test PRIVATE
 )
 target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
+# APP-PUMP (os-app-pump-v2.md, criteria P1 to P6 and P8): gltfx_app::pump_events(), scripted ports,
+# no window.
+# Red first: the skeleton reads nothing and refuses nothing (GL-20). Same build as app_open_log_test.
+glintfx_add_test(app_pump_test)
+target_include_directories(app_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_pump_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_pump_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 # APP-MAIN 2, criteria 9a and 9b (os-app-main-2.md, section 3): the stderr line of a failed run. Pure
 # function over the error; compiles its own source the same way app_run_test does, no window.
 glintfx_add_test(app_failure_line_test)
@@ -10581,6 +10590,19 @@ if(WIN32)
     glintfx_copy_runtime_dlls_after_build(app_input_test)
     add_test(NAME app_input_test COMMAND app_input_test)
     set_tests_properties(app_input_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-PUMP P7 (os-app-pump-v2.md, criterion P7): a real window that pumps events for three seconds in on_start and
+# on_stop. Windows side only here, through SendInput (as app_input_test); the Linux side is the container fixture.
+if(WIN32)
+    add_executable(app_pump_window_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_pump_window_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_pump_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_pump_window_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_pump_window_test)
+    glintfx_copy_runtime_dlls_after_build(app_pump_window_test)
+    add_test(NAME app_pump_window_test COMMAND app_pump_window_test)
+    set_tests_properties(app_pump_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE TIMEOUT 120)
 endif()
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a

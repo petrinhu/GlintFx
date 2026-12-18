@@ -33,6 +33,8 @@ using glintfx::parity::step_until;
 constexpr int k_tap_attempts = 5;
 
 // What one step saw of one key, read where the step ends.
+namespace {
+
 struct tap_step {
     std::uint32_t presses = 0;
     std::uint32_t releases = 0;
@@ -70,6 +72,8 @@ tap_step read_step(const glintfx::gltfx_input &input, gltfx_physical_key key) {
     return step;
 }
 
+} // namespace
+
 // Sabotage (red), i: the tap is a key(down), a step, and a key(up). The pair always splits, so no
 // attempt exercises the case and the test fails after k_tap_attempts attempts.
 // Sabotage (red), ii: the step that closes forgets its presses, so key_presses_this_step is always
@@ -80,7 +84,7 @@ GLINTFX_TEST(a_short_tap_is_counted_and_not_down) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }
@@ -102,7 +106,7 @@ GLINTFX_TEST(a_short_tap_is_counted_and_not_down) {
                     first = read_step(input, key);
                     return true;
                 }));
-                std::fprintf(
+                static_cast<void>(std::fprintf(
                     stderr,
                     "MEASURED a_short_tap.attempt_%d presses=%u releases=%u key_is_down=%d "
                     "events=%zu events_lost=%d press_sequence=%lld press_received_at=%lld "
@@ -111,7 +115,7 @@ GLINTFX_TEST(a_short_tap_is_counted_and_not_down) {
                     first.events_lost ? 1 : 0, static_cast<long long>(first.press_sequence),
                     static_cast<long long>(first.press_received_at),
                     static_cast<long long>(first.release_sequence),
-                    static_cast<long long>(first.release_received_at));
+                    static_cast<long long>(first.release_received_at)));
                 if (first.releases == 1) {
                     // (A) The pair came in the same step: the contract's case, exercised.
                     GLINTFX_CHECK(first.presses == 1);
@@ -143,11 +147,14 @@ GLINTFX_TEST(a_short_tap_is_counted_and_not_down) {
                 GLINTFX_CHECK(!input.key_is_down(key));
             }
             if (!exercised) {
-                std::fprintf(stderr, "MEASURED a_short_tap.attempts_used=%d exercised=0\n", used);
-                std::fprintf(stderr, "a_short_tap_is_counted_and_not_down: pressão e soltura em "
-                                     "passos diferentes: o caso do contrato não foi exercido\n");
+                static_cast<void>(std::fprintf(
+                    stderr, "MEASURED a_short_tap.attempts_used=%d exercised=0\n", used));
+                static_cast<void>(std::fprintf(
+                    stderr, "a_short_tap_is_counted_and_not_down: pressão e soltura em "
+                            "passos diferentes: o caso do contrato não foi exercido\n"));
             } else {
-                std::fprintf(stderr, "MEASURED a_short_tap.attempts_used=%d\n", used);
+                static_cast<void>(
+                    std::fprintf(stderr, "MEASURED a_short_tap.attempts_used=%d\n", used));
             }
             GLINTFX_CHECK(exercised);
         }));
@@ -160,7 +167,7 @@ GLINTFX_TEST(two_directions_are_down_at_the_same_time) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }
@@ -243,7 +250,7 @@ GLINTFX_TEST(a_window_closed_with_a_key_held_is_not_used_after_free) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }

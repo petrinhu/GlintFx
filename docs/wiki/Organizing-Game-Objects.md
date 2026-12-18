@@ -119,11 +119,14 @@ int main() {
 `gltfx_bind_app_callbacks(game)` finds the methods by their names. To have the compiler check the names as well, list the methods in a `gltfx_app_methods` (*not released yet*), the explicit form. It takes the place of the call in `main()` above:
 
 ```cpp
+constexpr glintfx::gltfx_app_methods<first_game> methods{
+    .on_frame = &first_game::on_frame,
+    .on_render = &first_game::on_render,
+    .on_event = &first_game::on_event,
+};
+
 const glintfx::gltfx_rslt<int> ran = glintfx::gltfx_run_app(
-    desc, glintfx::gltfx_bind_app_callbacks<glintfx::gltfx_app_methods<first_game>{
-              .on_frame = &first_game::on_frame,
-              .on_render = &first_game::on_render,
-              .on_event = &first_game::on_event}>(game));
+    desc, glintfx::gltfx_bind_app_callbacks<methods>(game));
 ```
 
 Each name in the list must be a method of your struct, and each field must be named after one of the methods GlintFx calls, or the program does not compile. That is how a method named `on_evnet` by mistake is caught: the list asks for `&first_game::on_event`, and the struct has no such method. Each field also takes only the exact form of its method. The optional methods you leave out are not called. `gltfx_adopt_app_callbacks()` (*not released yet*) takes the same explicit form.

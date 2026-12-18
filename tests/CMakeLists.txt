@@ -7636,6 +7636,25 @@ add_test(
 )
 set_tests_properties(container_fixture_inventory_selftest PROPERTIES LABELS selftest)
 
+# CI-STEP-SHAPE (APP-EXAMPLES, commit e743b2bc): a key repeated inside one step, or a step with no name, uses or run.
+# GitHub reads a comment plus `if:`/`uses:`/`with:` with no `- name:` as keys of the PREVIOUS step; the defect reached
+# the branch and the local gate did not see it. The compare run reads the real ci.yml; the selftest proves the red
+# shapes (a repeated key, an orphan block, a step without a key) and the clean one.
+add_test(
+    NAME ci_step_shape_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_step_shape.py"
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(ci_step_shape_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME ci_step_shape_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_step_shape.py" --selftest
+)
+set_tests_properties(ci_step_shape_selftest PROPERTIES LABELS selftest)
+
 # Container fixture KILL ORDER gate (13/09/2026, GODS_LAWS.md GL-04/GL-17/
 # L-36/GL-40, conserto do commit 8e88ac5): a regra "fatal_error_smoke
 # roda por ULTIMO entre as fixtures do container" vivia so' como

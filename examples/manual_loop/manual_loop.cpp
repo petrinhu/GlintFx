@@ -87,6 +87,12 @@ int run_example(std::optional<std::uint64_t> frames_to_draw) {
         if (input.key_presses_this_step(glintfx::gltfx_physical_key::escape_key) > 0) {
             break;
         }
+        // The hand-written loop answers the close request too: the framework's own loop does
+        // (src/platform/loop/loop_engine.hpp), and this one must not run on a window the system
+        // asked to close (Windows CI: the fixture was terminated 10 s after WM_CLOSE).
+        if (window.value().close_requested()) {
+            break;
+        }
         if (!tick.value().should_render) {
             continue;
         }

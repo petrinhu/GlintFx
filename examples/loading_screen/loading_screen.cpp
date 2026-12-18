@@ -152,6 +152,10 @@ class loading_game {
 
     void on_stop(glintfx::gltfx_app & /*app*/) noexcept {
         ++m_stop_calls;
+        // The textures must die while the renderer that owns them is still open: on_stop runs
+        // before the run closes the renderer, and this object outlives the run (ASan, Windows CI:
+        // heap-use-after-free in the texture release, from main's destruction of the game).
+        m_pieces.clear();
         (void)std::printf("%.*s: callbacks on_start=%u", static_cast<int>(k_example.size()),
                           k_example.data(), m_start_calls);
         if (m_tally.frames_to_draw.has_value()) {

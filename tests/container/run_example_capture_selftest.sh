@@ -560,6 +560,34 @@ selftest_escape_command_has_no_frames() {
     return 1
 }
 
+# -- APP-EXAMPLES L4b diagnosis: a tap keeps the injector's output and rc (the live run of 60 s with no exit, CI #130) --
+
+# The real send_escape_tap, with exec_fixture.sh replaced by a double that refuses: the refusal and its rc are kept in
+# <out>/<example>.escape_tap.log, one "tap <n> rc=<r>" line after the output, so a run that never exits can be read.
+selftest_escape_tap_keeps_the_injector_output_and_rc() {
+    root="$(mktemp -d)" || return 1
+    mkdir -p "$root/bin"
+    printf '%s\n' 'echo "example_escape_tap: recusado (double)"' 'exit 1' >"$root/bin/exec_fixture.sh"
+    chmod +x "$root/bin/exec_fixture.sh"
+    OUT_DIR="$root/out"
+    mkdir -p "$OUT_DIR"
+    # SCRIPT_DIR is read-only here, so the real send_escape_tap text is taken from the driver with the double's path.
+    fn_text="$(sed -n '/^send_escape_tap() {/,/^}/p' "$SCRIPT_DIR/run_example_capture.sh" | sed "s|\"\$SCRIPT_DIR/exec_fixture.sh\"|\"$root/bin/exec_fixture.sh\"|")"
+    (
+        CONTAINER=glintfx-teste
+        EXAMPLE_NAME=loading_screen_escape
+        eval "$fn_text"
+        send_escape_tap
+    )
+    log="$(cat "$OUT_DIR/loading_screen_escape.escape_tap.log" 2>/dev/null)"
+    rm -rf "${root:?}"
+    case "$log" in
+        *"example_escape_tap: recusado (double)"*"tap 1 rc=1"*) return 0 ;;
+    esac
+    echo "$log" >&2
+    return 1
+}
+
 selftest_main() {
     # selftest_main runs once per process (rev-d3a C-5): a second dispatch would run every control twice, and the
     # executor, which wants one exact OK line, would not see it. readonly, so no later line can disarm it
@@ -591,6 +619,7 @@ selftest_main() {
     selftest_check selftest_escape_run_that_ignores_escape_overruns
     selftest_check selftest_escape_run_without_quit_by_fails
     selftest_check selftest_escape_command_has_no_frames
+    selftest_check selftest_escape_tap_keeps_the_injector_output_and_rc
     selftest_check selftest_example_command_reaches_the_container loading_screen_done
     selftest_check selftest_expect_line_must_appear_exactly_once
     selftest_check selftest_example_command_reaches_the_container manual_loop

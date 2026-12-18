@@ -165,10 +165,16 @@ run_example() {
 }
 
 # send_escape_tap: one Escape press and release into the nested compositor, through the injector of the image
-# (example_escape_tap; the guard refuses anywhere but the container, GL-09). Its own refusal is not the run's verdict:
-# the run's verdict is the exact line the example prints after the Escape.
+# (example_escape_tap; the guard refuses anywhere but the container, GL-09). Its output and its rc are KEPT, in
+# <out>/<example>.escape_tap.log, one "tap <n> rc=<r>" line after the output of each tap: a live run that never exits
+# is read from that file (APP-EXAMPLES L4b; a refused or unconnected injector looked like a tap that was never sent).
+# The verdict is still the exact line the example prints after the Escape, not the injector's rc.
 send_escape_tap() {
-    "$SCRIPT_DIR/exec_fixture.sh" "$CONTAINER" example_escape_tap >/dev/null 2>&1 || true
+    ESCAPE_TAP_COUNT=$(( ${ESCAPE_TAP_COUNT:-0} + 1 ))
+    tap_log="$OUT_DIR/$EXAMPLE_NAME.escape_tap.log"
+    tap_rc=0
+    "$SCRIPT_DIR/exec_fixture.sh" "$CONTAINER" example_escape_tap >>"$tap_log" 2>&1 || tap_rc=$?
+    echo "tap $ESCAPE_TAP_COUNT rc=$tap_rc" >>"$tap_log"
 }
 
 # run_example_live <budget-seconds>: the live row's run (APP-EXAMPLES L4b). The example runs in the background, with no
@@ -177,6 +183,9 @@ send_escape_tap() {
 # sent. Prints the example's exit code (run_check writes it to <out>/<example>.example.rc).
 run_example_live() {
     rc_file="$OUT_DIR/$EXAMPLE_NAME.example.rc"
+    tap_log="$OUT_DIR/$EXAMPLE_NAME.escape_tap.log"
+    : >"$tap_log"
+    ESCAPE_TAP_COUNT=0
     run_check "$rc_file" run_example "$1" >/dev/null &
     runner=$!
     while kill -0 "$runner" 2>/dev/null; do
@@ -186,7 +195,12 @@ run_example_live() {
         sleep "$ESCAPE_TAP_PERIOD_SECONDS"
     done
     wait "$runner" || true
-    cat "$rc_file"
+    example_rc="$(cat "$rc_file")"
+    if [ "$example_rc" -ne 0 ]; then
+        echo "run_example_capture: taps de Escape enviados=$ESCAPE_TAP_COUNT, saida do injetor ($tap_log):" >&2
+        cat "$tap_log" >&2
+    fi
+    echo "$example_rc"
 }
 
 # example_exit_code <example-rc> <waited> <judged>: the driver's exit code. 3 when the example overran its budget

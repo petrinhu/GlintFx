@@ -1053,6 +1053,8 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         -o /build/example_escape_tap \
         /build/example_escape_tap.cpp \
         /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
         /build/fake-input-protocol.o \
         /build/xdg-shell-protocol.o \
         $(pkg-config --libs wayland-client)

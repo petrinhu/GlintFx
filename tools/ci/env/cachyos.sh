@@ -58,6 +58,29 @@ falhou() {
     exit 1
 }
 
+# BEGIN com_retentativas
+# Runs one network command up to 3 times (W9-C CI-ROBUSTEZ). It waits 5 s after
+# the 1st failure and 10 s after the 2nd (base x attempt number). It returns the
+# rc of the LAST attempt, so nothing is hidden: the caller's `|| falhou` still
+# stops the script right after the 3rd failure. Tests set CACHYOS_ESPERA_BASE
+# to 0 (tests/tools/check_cachyos_retentativas.sh).
+com_retentativas() {
+    _rt_max=3
+    _rt_base="${CACHYOS_ESPERA_BASE:-5}"
+    _rt_n=1
+    while :; do
+        "$@" && return 0
+        _rt_rc=$?
+        if [ "$_rt_n" -ge "$_rt_max" ]; then
+            return "$_rt_rc"
+        fi
+        echo "cachyos.sh: tentativa $_rt_n de $_rt_max falhou (rc $_rt_rc); nova tentativa em $((_rt_base * _rt_n))s" >&2
+        sleep "$((_rt_base * _rt_n))"
+        _rt_n=$((_rt_n + 1))
+    done
+}
+# END com_retentativas
+
 [ -n "$run_id" ] || falhou "CACHYOS_REPO_RUN_ID vazio: nenhum repositorio da onda gerado ainda. Dispare o job cachyos-repo-gerar e commite o run-id (GL-40)."
 [ -s "$LOCK" ] || falhou "lock ausente ou vazio: $LOCK (GL-40)"
 [ -n "${GH_TOKEN:-}" ] || falhou "GH_TOKEN vazio: o passo Instalar toolchain nao recebeu o token do run (GL-40)"
@@ -69,7 +92,7 @@ api="https://api.github.com/repos/$GITHUB_REPOSITORY/actions"
 cabecalhos=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
 
 # 1. Achar o artifact do run: exatamente um, nao expirado.
-curl --fail --silent --show-error --retry 3 --retry-delay 5 "${cabecalhos[@]}" \
+com_retentativas curl --fail --silent --show-error "${cabecalhos[@]}" \
     "$api/runs/$run_id/artifacts?name=$NOME_ARTIFACT&per_page=10" -o "$ONDA/api/artifacts.json" \
     || falhou "API de artifacts do run $run_id nao respondeu (token, permissao actions: read ou run inexistente) (GL-40)"
 achados="$(python3 - "$ONDA/api/artifacts.json" "$NOME_ARTIFACT" <<'PY'
@@ -88,7 +111,7 @@ art_estado="$(printf '%s\n' "$achados" | sed -n 2p | cut -d' ' -f2)"
 [ "$art_estado" = vigente ] || falhou "artifact $NOME_ARTIFACT do run $run_id esta expirado (retention-days 90) (GL-40)"
 
 # 2. Baixar o zip (302 para o armazenamento; curl -L nao manda o token para o outro host).
-curl --fail --silent --show-error --location --retry 3 --retry-delay 5 "${cabecalhos[@]}" \
+com_retentativas curl --fail --silent --show-error --location "${cabecalhos[@]}" \
     "$api/artifacts/$art_id/zip" -o "$ONDA/zip/artifact.zip" \
     || falhou "download do artifact $art_id do run $run_id falhou (GL-40)"
 bsdtar -xf "$ONDA/zip/artifact.zip" -C "$ONDA/zip" || falhou "zip do artifact nao abriu (GL-40)"
@@ -116,9 +139,9 @@ while read -r repo nome versao arq sha pbsha; do
     else
         letra="$(printf '%s' "$nome" | cut -c1)"
         url="$ALA/$letra/$nome/$arq"
-        curl --fail --silent --show-error --location --retry 5 --retry-delay 5 -o "$ONDA/pkgs/$arq" "$url" \
+        com_retentativas curl --fail --silent --show-error --location -o "$ONDA/pkgs/$arq" "$url" \
             || falhou "ALA nao serviu $arq (GL-40)"
-        curl --fail --silent --show-error --location --retry 5 --retry-delay 5 -o "$ONDA/pkgs/$arq.sig" "$url.sig" \
+        com_retentativas curl --fail --silent --show-error --location -o "$ONDA/pkgs/$arq.sig" "$url.sig" \
             || falhou "ALA nao serviu a assinatura de $arq (GL-40)"
         n_arch=$((n_arch + 1))
     fi

@@ -8014,6 +8014,16 @@ add_test(
 )
 set_tests_properties(cachyos_nao_republica_test PROPERTIES LABELS consume)
 
+# W9-C CI-ROBUSTEZ (GODS_LAWS.md GL-20): repeticao de 3 tentativas dos downloads
+# do cachyos.sh. Teste de shell puro, sem Docker, sem rede (comandos falsos).
+if(UNIX)
+    add_test(
+        NAME cachyos_retentativas_test
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_cachyos_retentativas.sh"
+    )
+    set_tests_properties(cachyos_retentativas_test PROPERTIES LABELS consume)
+endif()
+
 # CI-PIN-PKG-B (D-W8-2090, ordem do CTO, item 3): a UNIAO dos pacotes Fedora sai dos proprios pontos de instalacao
 # (tools/ci/env/fedora.sh, ci.yml, Containerfile). O autoteste roda em todo sistema (texto puro); o teste real le o
 # repositorio e reprova se algum ponto sumir ou vier vazio (GODS_LAWS.md GL-40: varredura vazia nunca e verde).

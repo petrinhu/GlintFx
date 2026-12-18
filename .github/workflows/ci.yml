@@ -5465,7 +5465,7 @@ jobs:
   windows-debug:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG)
     runs-on: windows-2025-vs2026
-    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    timeout-minutes: 45  # teto de 45 min: ordem do lider, 18/12/2026 (ver o bloco de classes)
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:

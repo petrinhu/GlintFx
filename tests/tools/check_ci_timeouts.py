@@ -101,6 +101,7 @@ CLASSES = {
     "compilacao": 120,
     "estatica_windows": 65,
     "dependente": 45,
+    "debug_windows": 45,
     # CI-IMAGEM-UBUNTU F1 (plano do CTO, secao 2; ordem do lider de 09/12/2026):
     # construir e publicar a imagem pronta do preparo Ubuntu. A instalacao pelo
     # snapshot leva ate' 79 min e o snapshot devolve 503; a classe compilacao nao
@@ -136,7 +137,7 @@ EXPECTED = {
         "gl-codegen-host-cross": "compilacao",
         "windows-sanitizer": "compilacao",
         "debug": "compilacao",
-        "windows-debug": "compilacao",
+        "windows-debug": "debug_windows",
         "windows-debug-varredura": "compilacao",
         "windows-sanitizer-poligono": "compilacao",
         "windows-debug-poligono": "compilacao",

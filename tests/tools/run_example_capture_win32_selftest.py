@@ -302,14 +302,15 @@ def selftest_process_level():
     old_form = subprocess.run([sys.executable, script, "T", "E", "O"], capture_output=True, text=True, check=False)
     check("processo: um exemplo fora da tabela, ou a forma antiga de tres argumentos, sai 2 com a lista dos exemplos",
           unknown.returncode == 2 and old_form.returncode == 2
-          and "(examples: first_window, shapes, textures, sprite_shadows, walk)" in unknown.stderr)
+          and "(examples: first_window, shapes, textures, sprite_shadows, walk, loading_screen, manual_loop)" in unknown.stderr)
 
 
 def selftest_decided_scene_constants():
     check("a tabela decidida: first_window com 12 sondas estaticas (D-W8-72), shapes com 80 (D-W8-1083, S6-fix1), "
           "textures com 89 (R2D-TEXTURE T7), sprite_shadows com 17 (R2D-SPRITE-SHADE H5), os quatro arquivos em "
           "tests/fixtures/, e captura de 640x480",
-          sorted(EXAMPLES) == ["first_window", "shapes", "sprite_shadows", "textures", "walk"]
+          sorted(EXAMPLES) == ["first_window", "loading_screen", "manual_loop", "shapes", "sprite_shadows", "textures",
+                               "walk"]
           and CAPTURE_SIZE == (640, 480) and EXAMPLES["walk"].probe_count == 2
           and EXAMPLES["first_window"].probe_count == 12 and EXAMPLES["shapes"].probe_count == 80
           and EXAMPLES["textures"].probe_count == 89 and EXAMPLES["sprite_shadows"].probe_count == 17
@@ -333,7 +334,7 @@ def selftest_table_probe_files_hold_their_counts():
     found = {name: probes_in(facts.probes_file) for name, facts in EXAMPLES.items()}
     check("cada arquivo de sondas da tabela existe e tem, pelo leitor real, exatamente a contagem da tabela: "
           + ", ".join(f"{name}={found[name]}/{EXAMPLES[name].probe_count}" for name in EXAMPLES),
-          len(found) == 5 and all(found[name] == EXAMPLES[name].probe_count for name in EXAMPLES))
+          len(found) == 7 and all(found[name] == EXAMPLES[name].probe_count for name in EXAMPLES))
 
 
 def ready_line_is_printed_by_harness(ready_line, name, harness_text):

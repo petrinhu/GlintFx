@@ -94,6 +94,12 @@ EXAMPLES = {
                                     FIXTURES_DIR / "sprite_shadows_probes.txt", 17),
     "walk": example_facts("GlintFx example: walk", "walk: first frame presented",
                           FIXTURES_DIR / "walk_probes.txt", 2),
+    # APP-EXAMPLES L3 on Windows: the finished scene, read after the harness's scene-ready line. The bar at the
+    # fourth frame (L2) is Linux-only: the Windows capture lands at an instant it does not choose (plan section 7).
+    "loading_screen": example_facts("GlintFx example: loading_screen", "loading_screen: scene ready",
+                                    FIXTURES_DIR / "loading_screen_done_probes.txt", 15),
+    "manual_loop": example_facts("GlintFx example: manual loop", "manual_loop: first frame presented",
+                                 FIXTURES_DIR / "manual_loop_probes.txt", 11),
 }
 MOTIVO_BY_STATUS = {"ran": "PRONTA", "failed": "FALHA_DE_EXEMPLO_OU_FERRAMENTA", "incoherent": "INCOERENTE",
                     "unknown": "CODIGO_DESCONHECIDO"}

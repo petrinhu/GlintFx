@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 #include <type_traits>
 
 #include <glintfx/core/err.hpp>
@@ -34,6 +35,9 @@ struct app_impl {
     app_decision kind = app_decision::none;
     int exit_code = 0;
     gltfx_err failure{gltfx_err_code::invalid_argument};
+    // The step that failed, named where the failure is recorded (criterion 9b, APP-MAIN 2 step 3).
+    // A fail() from a game method is a failure of the loop, so its step is "run".
+    std::string_view failed_step{};
     app_pieces *pieces = nullptr;
 
     void request_quit(int code) noexcept {
@@ -42,10 +46,11 @@ struct app_impl {
             exit_code = code;
         }
     }
-    void request_fail(const gltfx_err &error) noexcept {
+    void request_fail(const gltfx_err &error, std::string_view step = "run") noexcept {
         if (kind == app_decision::none) {
             kind = app_decision::fail;
             failure = error;
+            failed_step = step;
         }
     }
     [[nodiscard]] bool decided() const noexcept { return kind != app_decision::none; }

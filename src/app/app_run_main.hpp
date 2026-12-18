@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+
+#include <glintfx/core/err.hpp>
+#include <glintfx/core/err_code.hpp>
+
+#include "app/app_error_box.hpp"
+#include "app/app_failure_report.hpp"
+#include "core/argument_list.hpp"
+#include "glintfx/app/run_main.hpp"
+
+// app/app_run_main.hpp - APP-MAIN 2, steps 4 and 9a-9d (os-app-main-2.md, section 4.3): the body of
+// gltfx_run_main, over ports so that a test can drive it with fakes and never open a window.
+//
+// PORTS (compile-time, GL-19): read_arguments(argc, argv), write_stderr(text), show_box(text),
+// run_engine(setup). Optional, found by requires: box_facts(show) and failed_step(). The real ports
+// are in app_run_main.cpp; the tests pass fakes that have neither optional member.
+
+namespace glintfx::app {
+
+namespace detail_main {
+
+template <class Ports> void write_line(Ports &ports, std::string_view line) noexcept {
+    ports.write_stderr(line);
+    ports.write_stderr("\n");
+}
+
+template <class Ports> void show_box_sink(void *context, std::string_view text) noexcept {
+    static_cast<Ports *>(context)->show_box(text);
+}
+
+template <class Ports> error_box_facts box_facts_of(Ports &ports, bool show) noexcept {
+    if constexpr (requires(Ports &p) { p.box_facts(show); }) {
+        return ports.box_facts(show);
+    } else {
+        return error_box_facts{host_system::other, console_state::none, stderr_target::none, show};
+    }
+}
+
+template <class Ports> std::string_view step_of(const Ports &ports) noexcept {
+    if constexpr (requires(const Ports &p) { p.failed_step(); }) {
+        return ports.failed_step();
+    } else {
+        return "run";
+    }
+}
+
+// One failure: the stderr line, then the box when the decision asks for it. Returns exit code 1.
+template <class Ports>
+int fail_run(Ports &ports, std::string_view step, const gltfx_err &err, bool show) noexcept {
+    const failure_report report = report_failure(step, err);
+    write_line(ports, report.line());
+    show_error_box_if_wanted(box_facts_of(ports, show), report.line(), &show_box_sink<Ports>,
+                             &ports);
+    return report.exit_code;
+}
+
+} // namespace detail_main
+
+template <class Ports>
+int run_main_with(Ports &ports, int argc, const char *const *argv,
+                  gltfx_app_setup (*make_app)(gltfx_command_line) noexcept) noexcept {
+    if (make_app == nullptr) {
+        return detail_main::fail_run(ports, "callbacks",
+                                     gltfx_err(gltfx_err_code::invalid_argument), true);
+    }
+    auto args = ports.read_arguments(argc, argv);
+    if (args.has_error()) {
+        return detail_main::fail_run(ports, "arguments", args.err(), true);
+    }
+    const gltfx_app_setup setup = make_app(args.value().views());
+    if (!setup.run) {
+        if (setup.callbacks.destroy_context != nullptr) {
+            setup.callbacks.destroy_context(setup.callbacks.context);
+        }
+        return setup.exit_code;
+    }
+    const gltfx_rslt<int> result = ports.run_engine(setup);
+    if (result.has_error()) {
+        return detail_main::fail_run(ports, detail_main::step_of(ports), result.err(),
+                                     setup.show_error_box);
+    }
+    return result.value();
+}
+
+} // namespace glintfx::app

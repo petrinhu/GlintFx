@@ -1475,6 +1475,11 @@ target_sources(walker_update_test PRIVATE
 )
 target_compile_definitions(walker_update_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
+# LOADING-SCREEN (APP-EXAMPLES, order of service L1): the loading rule of examples/loading_screen,
+# pure and without a window. It links the library like the other unit tests; the example is the
+# only consumer of loading_progress.hpp.
+glintfx_add_test(loading_progress_test)
+
 glintfx_add_test(window_input_link_test)
 target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # join_roster_then_attach() joins and leaves a real roster, which the shared library does not

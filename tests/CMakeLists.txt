@@ -6704,7 +6704,7 @@ set_tests_properties(check_examples_consume_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME run_example_capture_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 49 controles OK"
+        "-DEXPECT_LINE=selftest: 56 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py" --selftest
@@ -9387,7 +9387,7 @@ if(UNIX)
     add_test(
         NAME run_example_capture_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 38 controles OK"
+            "-DEXPECT_LINE=selftest: 43 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/run_example_capture.sh" --selftest
     )
@@ -9494,6 +9494,20 @@ if(WIN32 AND TARGET loading_screen)
         WORKING_DIRECTORY "$<TARGET_FILE_DIR:loading_screen>"
     )
     set_tests_properties(loading_screen PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# APP-EXAMPLES L4b on Windows: the live Escape run of loading_screen (no frame argument, --tap-escape, the exact line with
+# quit_by=escape). The same name as the Linux row. Proven only by this test on the Windows CI.
+if(WIN32 AND TARGET loading_screen AND TARGET win32_window_capture)
+    add_test(
+        NAME loading_screen_escape
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" loading_screen_escape "$<TARGET_FILE:loading_screen>"
+            "${CMAKE_CURRENT_BINARY_DIR}/loading_screen_escape_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:loading_screen>"
+    )
+    set_tests_properties(loading_screen_escape PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
 # APP-EXAMPLES L5 on Windows: the hand-driven loop, judged with its own probes; the same name as the Linux capture.

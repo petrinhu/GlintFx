@@ -79,6 +79,11 @@ class example_facts:
     ready_line: str
     probes_file: Path
     probe_count: int
+    # APP-EXAMPLES L4b: the row's live Escape (--tap-escape), the exact line its run must print once, and whether its
+    # frame is judged. Defaults: the static rows, judged by image, no line and no tap.
+    tap_escape: bool = False
+    expect_line: str = ""
+    judge_image: bool = True
 
 
 # The closed table of the examples this driver captures (D-W8-1081). The name is the directory the
@@ -100,6 +105,14 @@ EXAMPLES = {
                                     FIXTURES_DIR / "loading_screen_done_probes.txt", 15),
     "manual_loop": example_facts("GlintFx example: manual loop", "manual_loop: first frame presented",
                                  FIXTURES_DIR / "manual_loop_probes.txt", 11),
+    # APP-EXAMPLES L4b on Windows: the same binary with no frame argument, Escape sent after its scene-ready line
+    # (the executor's --tap-escape), and no image judged. Proven live by the CI run; the local selftest proves the
+    # judge over the tool's output, not the tap.
+    "loading_screen_escape": example_facts("GlintFx example: loading_screen", "loading_screen: scene ready",
+                                           None, 0, tap_escape=True,
+                                           expect_line="loading_screen: callbacks on_start=1 on_stop=1 "
+                                                       "parts_loaded=8 quit_by=escape",
+                                           judge_image=False),
 }
 MOTIVO_BY_STATUS = {"ran": "PRONTA", "failed": "FALHA_DE_EXEMPLO_OU_FERRAMENTA", "incoherent": "INCOERENTE",
                     "unknown": "CODIGO_DESCONHECIDO"}
@@ -116,6 +129,9 @@ class run_config:
     probes_file: Path
     probe_count: int
     capture_size: tuple = CAPTURE_SIZE
+    tap_escape: bool = False
+    expect_line: str = ""
+    judge_image: bool = True
 
 
 def config_for(name, tool, example, out_dir):
@@ -125,7 +141,8 @@ def config_for(name, tool, example, out_dir):
         return None
     return run_config(name=name, tool=tool, example=example, out_dir=Path(out_dir),
                       window_title=facts.window_title, ready_line=facts.ready_line,
-                      probes_file=facts.probes_file, probe_count=facts.probe_count)
+                      probes_file=facts.probes_file, probe_count=facts.probe_count, tap_escape=facts.tap_escape,
+                      expect_line=facts.expect_line, judge_image=facts.judge_image)
 
 
 @dataclass
@@ -165,8 +182,9 @@ def tool_command(config):
     """The tool's own options (title, output, the two budgets, the ready line), then `--` and the example
     ALONE: no --frames, the example runs until the tool's WM_CLOSE (D-W8-73, D-W8-75)."""
     budgets = ["--present-budget-ms", str(PRESENT_BUDGET_MS), "--exit-budget-ms", str(EXIT_BUDGET_MS)]
+    flags = ["--tap-escape"] if config.tap_escape else []
     return [config.tool, "--title", config.window_title, "--out", example_dir(config) / "capture", *budgets,
-            "--ready-line", config.ready_line, "--", config.example]
+            "--ready-line", config.ready_line, *flags, "--", config.example]
 
 
 def success_line_agrees(output):
@@ -238,9 +256,10 @@ def judge_mechanism(config, mechanism, run, checks):
 
 
 def judge_captures(config, run, checks):
-    """Exactly one pair per mechanism, then each mechanism judged on its own."""
+    """Exactly one pair per mechanism, then each mechanism judged on its own (an escape row, judge_image False, has
+    no frame to judge: its pairs are counted and that is all)."""
     checks["pairs"] = check_capture_pairs(example_dir(config) / "capture", SCRIPT_NAME)
-    if checks["pairs"] != 0:
+    if checks["pairs"] != 0 or not config.judge_image:
         return
     for mechanism in MECHANISMS:
         judge_mechanism(config, mechanism, run, checks)
@@ -256,6 +275,9 @@ def run_example(config, run=run_process):
     result = example_result(status, code, motivo_of(status, code))
     if status == "ran":
         judge_captures(config, run, result.checks)
+        if config.expect_line:
+            # exactly once: a missing line (an example that quit without the Escape) and a repeated one both fail
+            result.checks["expect_line"] = 0 if output.splitlines().count(config.expect_line) == 1 else 1
     print(f"{SCRIPT_NAME}: verdict exemplo={config.name} motivo={result.motivo} codigo={code} status={status} "
           f"checks={result.checks} {'OK' if result.passed() else 'REPROVADO'}")
     print(alpha_not_compared_line(config))

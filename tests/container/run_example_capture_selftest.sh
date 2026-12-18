@@ -428,7 +428,7 @@ selftest_unknown_example_is_usage() {
     rc_old=$?
     [ "$rc" -eq 2 ] && [ "$rc_old" -eq 2 ] || return 1
     case "$out" in
-        *"uso: run_example_capture.sh"*"(exemplos: first_window, shapes, textures, sprite_shadows, walk, loading_screen, loading_screen_done, manual_loop)"*) return 0 ;;
+        *"uso: run_example_capture.sh"*"(exemplos: first_window, shapes, textures, sprite_shadows, walk, loading_screen, loading_screen_done, loading_screen_escape, manual_loop)"*) return 0 ;;
     esac
     return 1
 }
@@ -465,6 +465,101 @@ selftest_gate_fails_a_failing_control() {
     fi
 }
 
+# -- APP-EXAMPLES L4b: the live Escape run (the row, its command without --frames, and the tap loop) --------------------
+
+selftest_table_loading_screen_escape() {
+    example_facts loading_screen_escape && [ "$EXAMPLE_NAME" = loading_screen_escape ] &&
+        [ "$EXAMPLE_BINARY" = loading_screen ] && [ -z "$EXAMPLE_FRAMES" ] && [ "$EXAMPLE_JUDGE_IMAGE" -eq 0 ] &&
+        [ "$EXAMPLE_LIVE_ESCAPE" -eq 1 ] && [ "$EXAMPLE_READY_LINE" = "loading_screen: scene ready" ] &&
+        [ "$EXAMPLE_EXPECT_LINE" = "loading_screen: callbacks on_start=1 on_stop=1 parts_loaded=8 quit_by=escape" ]
+}
+
+# capture_escape_with: capture_example for the live row, with the capture collaborators stubbed and the example double
+# printing the ready line, then waiting 0.5 s, then STUB_EXAMPLE_LAST, and returning STUB_EXAMPLE_RC. The tap loop and
+# the expected-line judge are the REAL ones, with a 0.1 s tap period; the tap itself is only recorded (its proof is the
+# CI run).
+capture_escape_with() {
+    : >"$CALLS_LOG"
+    (
+        ESCAPE_TAP_PERIOD_SECONDS=0.1
+        start_capture_relay() { echo "start_capture_relay $1" >>"$CALLS_LOG"; }
+        wait_for_socket() { return 0; }
+        wait_for_capture_files() { echo "wait_for_capture_files $1" >>"$CALLS_LOG"; return 0; }
+        stop_capture_relay() { :; }
+        copy_out() { :; }
+        judge_example() { echo "judge_example" >>"$CALLS_LOG"; return 0; }
+        send_escape_tap() { echo "send_escape_tap" >>"$CALLS_LOG"; }
+        run_example() {
+            echo "run_example $1" >>"$CALLS_LOG"
+            echo "loading_screen: scene ready"
+            sleep 0.5
+            echo "$STUB_EXAMPLE_LAST"
+            return "${STUB_EXAMPLE_RC:-0}"
+        }
+        capture_example 60
+    )
+}
+
+# The live run passes when the example exits 0 with the exact line, quit_by=escape. The tap is sent while the example
+# waits, and there is no image judge (no fixed frame).
+selftest_escape_run_taps_and_passes() {
+    example_facts loading_screen_escape || return 1
+    OUT_DIR="$(mktemp -d)" || return 1
+    out="$(STUB_EXAMPLE_RC=0 STUB_EXAMPLE_LAST="loading_screen: callbacks on_start=1 on_stop=1 parts_loaded=8 quit_by=escape" capture_escape_with 2>&1)"
+    rc=$?
+    calls="$(cat "$CALLS_LOG")"
+    rm -rf "${OUT_DIR:?}"
+    [ "$rc" -eq 0 ] &&
+        printf '%s\n' "$calls" | grep -q -x "send_escape_tap" &&
+        ! printf '%s\n' "$calls" | grep -q -x "judge_example" &&
+        [ "$(printf '%s\n' "$out" | tail -n 1)" = "run_example_capture: exemplo=loading_screen_escape frames= exemplo_rc=0 espera=0 julgamento=0 codigo=0" ]
+}
+
+# An example that ignores Escape overruns its budget: timeout's 124 is the driver's exit 3, whatever the line says.
+selftest_escape_run_that_ignores_escape_overruns() {
+    example_facts loading_screen_escape || return 1
+    OUT_DIR="$(mktemp -d)" || return 1
+    out="$(STUB_EXAMPLE_RC=124 STUB_EXAMPLE_LAST="loading_screen: callbacks on_start=1 on_stop=1" capture_escape_with 2>&1)"
+    rc=$?
+    rm -rf "${OUT_DIR:?}"
+    [ "$rc" -eq 3 ] && case "$out" in *"codigo=3"*) return 0 ;; esac
+    echo "$out" >&2
+    return 1
+}
+
+# A live run that exits 0 WITHOUT quit_by=escape is not the Escape proof: the line is missing, and the run fails.
+selftest_escape_run_without_quit_by_fails() {
+    example_facts loading_screen_escape || return 1
+    OUT_DIR="$(mktemp -d)" || return 1
+    out="$(STUB_EXAMPLE_RC=0 STUB_EXAMPLE_LAST="loading_screen: callbacks on_start=1 on_stop=1 parts_loaded=8" capture_escape_with 2>&1)"
+    rc=$?
+    rm -rf "${OUT_DIR:?}"
+    [ "$rc" -eq 1 ] && case "$out" in *"linha esperada ausente ou repetida"*) return 0 ;; esac
+    echo "$out" >&2
+    return 1
+}
+
+# The live row's command: no --frames argument, the relay socket of the row, the binary of the row.
+selftest_escape_command_has_no_frames() {
+    example_facts loading_screen_escape || return 1
+    root="$(mktemp -d)" || return 1
+    with_doubles "$root"
+    write_docker_double "$root/bin" "$root/docker.argv"
+    write_example_double "$root/bin" "printf '%s\\n' \"\$*\" >'$root/example.argv'; echo 'loading_screen: duble rodou'" "loading_screen"
+    CONTAINER=glintfx-teste
+    run_example 60 >/dev/null 2>&1
+    rc=$?
+    argv="$(cat "$root/docker.argv" 2>/dev/null)"
+    example_argv="$(cat "$root/example.argv" 2>/dev/null)"
+    rm -rf "${root:?}"
+    [ "$rc" -eq 0 ] && [ -z "$example_argv" ] &&
+        case "$argv" in
+            *" -e WAYLAND_DISPLAY=glintfx-cap-loading_screen_escape glintfx-teste timeout -k 5 60 loading_screen") return 0 ;;
+        esac
+    echo "$argv" >&2
+    return 1
+}
+
 selftest_main() {
     # selftest_main runs once per process (rev-d3a C-5): a second dispatch would run every control twice, and the
     # executor, which wants one exact OK line, would not see it. readonly, so no later line can disarm it
@@ -491,6 +586,11 @@ selftest_main() {
     selftest_check selftest_table_loading_screen_half
     selftest_check selftest_table_loading_screen_done
     selftest_check selftest_table_manual_loop
+    selftest_check selftest_table_loading_screen_escape
+    selftest_check selftest_escape_run_taps_and_passes
+    selftest_check selftest_escape_run_that_ignores_escape_overruns
+    selftest_check selftest_escape_run_without_quit_by_fails
+    selftest_check selftest_escape_command_has_no_frames
     selftest_check selftest_example_command_reaches_the_container loading_screen_done
     selftest_check selftest_expect_line_must_appear_exactly_once
     selftest_check selftest_example_command_reaches_the_container manual_loop

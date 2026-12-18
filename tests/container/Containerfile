@@ -315,6 +315,7 @@ COPY fake_input_injector.cpp /build/fake_input_injector.cpp
 COPY injection_guard.hpp /build/injection_guard.hpp
 COPY wl_keyboard_test.cpp /build/wl_keyboard_test.cpp
 COPY wl_pointer_test.cpp /build/wl_pointer_test.cpp
+COPY example_escape_tap.cpp /build/example_escape_tap.cpp
 # INPUT-EVENTS (c7): the Wayland driver of the shared input parity. It lives in tests/container/ of the repository and
 # is staged into the staged tree at tests/container/, so its own include ("../parity/input_driver.hpp") resolves to
 # the staged tests/parity/.
@@ -1043,6 +1044,19 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthre
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
         $(pkg-config --libs wayland-client)
 
+# APP-EXAMPLES L4b (os-app-examples.md): example_escape_tap, one Escape tap into the nested compositor for the live run
+# of loading_screen. The same injector and protocol objects as the input tests, the same guard: it never opens
+# /dev/uinput and refuses to connect anywhere but the test container. Runs only inside this test image.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/example_escape_tap \
+        /build/example_escape_tap.cpp \
+        /build/fake_input_injector.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --libs wayland-client)
+
 # APP-RUN 2b (os-app-run-2.md, criteria 4b and 4c, Linux side): app_window_test, a real window of the
 # application on the nested compositor. The SAME source as Windows (tests/parity/, staged with the rest),
 # the same recipe as present_empty_frame_parity_test: the public API comes from the installed library.
@@ -1246,6 +1260,7 @@ COPY --from=arch-ports-builder /build/egl_probe_smoke /usr/local/bin/egl_probe_s
 COPY --from=arch-ports-builder /build/seat_test /usr/local/bin/seat_test
 COPY --from=arch-ports-builder /build/wl_keyboard_test /usr/local/bin/wl_keyboard_test
 COPY --from=arch-ports-builder /build/input_parity_test /usr/local/bin/input_parity_test
+COPY --from=arch-ports-builder /build/example_escape_tap /usr/local/bin/example_escape_tap
 COPY --from=arch-ports-builder /build/app_window_test /usr/local/bin/app_window_test
 COPY --from=arch-ports-builder /build/app_input_test /usr/local/bin/app_input_test
 COPY --from=arch-ports-builder /build/app_pump_window_test /usr/local/bin/app_pump_window_test

@@ -27,6 +27,21 @@ enum class app_decision : std::uint8_t { none, quit, fail };
 // the steps run, stop while on_stop runs. Only start and stop read the system.
 enum class app_phase : std::uint8_t { none, start, frames, stop };
 
+// The step a failure in `phase` belongs to (criterion 9b): "start" while on_start runs, "stop"
+// while on_stop runs, and "run" for the loop and for the phase none.
+constexpr std::string_view step_of(app_phase phase) noexcept {
+    switch (phase) {
+    case app_phase::start:
+        return "start";
+    case app_phase::stop:
+        return "stop";
+    case app_phase::none:
+    case app_phase::frames:
+        return "run";
+    }
+    return "run";
+}
+
 // The real pieces the run opened, for the accessors of gltfx_app. Filled by the run before
 // on_start; null under scripted ports, where no accessor is called.
 struct app_pieces {
@@ -40,7 +55,8 @@ struct app_impl {
     int exit_code = 0;
     gltfx_err failure{gltfx_err_code::invalid_argument};
     // The step that failed, named where the failure is recorded (criterion 9b, APP-MAIN 2 step 3).
-    // A fail() from a game method is a failure of the loop, so its step is "run".
+    // Taken from `phase`, the one source of the step: a failure in on_start is "start", in on_stop
+    // is "stop", and anywhere else is the loop, "run".
     std::string_view failed_step{};
     app_pieces *pieces = nullptr;
     app_phase phase = app_phase::none;
@@ -56,11 +72,11 @@ struct app_impl {
             exit_code = code;
         }
     }
-    void request_fail(const gltfx_err &error, std::string_view step = "run") noexcept {
+    void request_fail(const gltfx_err &error) noexcept {
         if (kind == app_decision::none) {
             kind = app_decision::fail;
             failure = error;
-            failed_step = step;
+            failed_step = step_of(phase);
         }
     }
     [[nodiscard]] bool decided() const noexcept { return kind != app_decision::none; }

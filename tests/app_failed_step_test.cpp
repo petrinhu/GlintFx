@@ -132,8 +132,11 @@ struct ports {
 struct game {
     bool fail_in_start = false;
     bool fail_in_frame = false;
+    bool fail_call_in_start = false;
+    bool fail_call_in_stop = false;
     int starts_seen = 0;
     int frames_seen = 0;
+    int stops_seen = 0;
 };
 
 gltfx_rslt<void> g_on_start(void *context, gltfx_app &) noexcept {
@@ -143,6 +146,18 @@ gltfx_rslt<void> g_on_start(void *context, gltfx_app &) noexcept {
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::platform_failure));
     }
     return gltfx_rslt<void>::ok();
+}
+gltfx_rslt<void> g_on_start_fail_call(void *context, gltfx_app &app) noexcept {
+    ++static_cast<game *>(context)->starts_seen;
+    app.fail(gltfx_err(gltfx_err_code::platform_failure));
+    return gltfx_rslt<void>::ok();
+}
+void g_on_stop(void *context, gltfx_app &app) noexcept {
+    auto &g = *static_cast<game *>(context);
+    ++g.stops_seen;
+    if (g.fail_call_in_stop) {
+        app.fail(gltfx_err(gltfx_err_code::platform_failure));
+    }
 }
 void g_on_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
     auto &g = *static_cast<game *>(context);
@@ -159,6 +174,7 @@ gltfx_app_callbacks callbacks_for(game &g) noexcept {
     callbacks.on_start = &g_on_start;
     callbacks.on_frame = &g_on_frame;
     callbacks.on_render = &g_on_render;
+    callbacks.on_stop = &g_on_stop;
     return callbacks;
 }
 
@@ -225,6 +241,51 @@ namespace {
 int g_null_context_destroys = 0;
 void count_destroy(void *) noexcept { ++g_null_context_destroys; }
 } // namespace
+
+// 9b: fail() called by on_start names the step "start", in the registry and in failed_step.
+GLINTFX_TEST(fail_call_in_start_names_the_step_start) {
+    std::vector<captured> events;
+    const sink_scope sink(events);
+    ports p;
+    game g{};
+    gltfx_app_callbacks callbacks = callbacks_for(g);
+    callbacks.on_start = &g_on_start_fail_call;
+    std::string_view named{};
+    (void)app_run_engine(p, gltfx_app_desc{}, callbacks, &named);
+    GLINTFX_CHECK(any_event_names_step(events, "start"));
+    GLINTFX_CHECK(!any_event_names_step(events, "run"));
+    GLINTFX_CHECK(named == "start");
+}
+
+// 9b: fail() called by on_stop names the step "stop", once, in the registry and in failed_step.
+GLINTFX_TEST(fail_call_in_stop_names_the_step_stop) {
+    std::vector<captured> events;
+    const sink_scope sink(events);
+    ports p;
+    game g{};
+    g.fail_call_in_stop = true;
+    std::string_view named{};
+    (void)app_run_engine(p, gltfx_app_desc{}, callbacks_for(g), &named);
+    GLINTFX_CHECK(g.stops_seen == 1);
+    GLINTFX_CHECK(any_event_names_step(events, "stop"));
+    GLINTFX_CHECK(!any_event_names_step(events, "run"));
+    GLINTFX_CHECK(named == "stop");
+}
+
+// 9b: a start that returns its error is named once, by app_open_failed; no second step line
+// repeats it.
+GLINTFX_TEST(start_error_is_named_once_by_the_open_line) {
+    std::vector<captured> events;
+    const sink_scope sink(events);
+    ports p;
+    game g{};
+    g.fail_in_start = true;
+    std::string_view named{};
+    (void)app_run_engine(p, gltfx_app_desc{}, callbacks_for(g), &named);
+    GLINTFX_CHECK(any_event_names_step(events, "start"));
+    GLINTFX_CHECK(!any_event_names_step(events, "run"));
+    GLINTFX_CHECK(named == "start");
+}
 
 // 9b: a handed-over game that failed to allocate (context null, destroy_context set) names its step
 // "callbacks" in the registry and in failed_step, and destroy_context is not called: there is no

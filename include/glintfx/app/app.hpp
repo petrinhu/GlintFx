@@ -50,6 +50,23 @@ class gltfx_app {
     // Ends the program now: the rest of this step is cut (a frame already drawn is still
     // presented), and gltfx_run_app() returns this error.
     GLINTFX_API void fail(const gltfx_err &error) noexcept;
+    // Reads what the system sent, as gltfx_display::pump_events() does. Call it from on_start while
+    // you load, or from on_stop while you save; anywhere else the run already reads every step.
+    // In on_start, what it reads comes once, in order, to on_event in the first step, and
+    // window().input() does not change until then. When on_start returns an error, or calls quit()
+    // or fail(), no step runs, and what it read reaches no on_event. In on_stop no step follows, so
+    // what it reads reaches no on_event either.
+    // Called from on_frame, on_render or on_event, it reads nothing and returns invalid_argument,
+    // with "pump_events" as the rejected value, and the run goes on.
+    // When reading fails, the connection is gone: the call returns the error, and the run ends with
+    // it, as with fail(), even if on_start then returns ok().
+    // Once the window is shown, a program that reads nothing for some seconds is shown as not
+    // responding on Windows, and on Linux the compositor can close its connection (see
+    // gltfx_display::pump_events()). On Windows this call may not return while the user moves or
+    // resizes the window, or has the menu of one open.
+    // Proved by: app_pump_test, app_pump_window_test, input_event_sequence_test and
+    // input_step_roster_test.
+    [[nodiscard]] GLINTFX_API gltfx_rslt<void> pump_events() noexcept;
 
   private:
     friend struct app_impl;
@@ -62,6 +79,13 @@ struct gltfx_app_callbacks {
     void *context = nullptr;
     // Load here what the program needs. Return the error when it cannot go on: no frame runs,
     // on_stop runs, and the error comes back from the run.
+    //
+    // The window is not shown until a frame is presented, and the run presents its first frame
+    // after on_start. A long load here still leaves the system unread, so call app.pump_events()
+    // about as often as you would draw a frame: between two files, for example.
+    //
+    // To show a loading screen, keep on_start short and load a part in each on_frame instead,
+    // drawing the progress in on_render.
     gltfx_rslt<void> (*on_start)(void *context, gltfx_app &app) noexcept = nullptr;
     void (*on_frame)(void *context, gltfx_app &app,
                      const gltfx_frame_tick &tick) noexcept = nullptr;

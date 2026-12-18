@@ -64,6 +64,7 @@ concept app_ports = requires(P &ports, const gltfx_app_desc &desc) {
     { ports.present() } noexcept -> std::same_as<gltfx_rslt<void>>;
     { ports.pieces() } noexcept -> std::same_as<app_pieces *>;
     { ports.close_requested() } noexcept -> std::same_as<bool>;
+    { ports.pump_events() } noexcept -> std::same_as<gltfx_rslt<void>>;
 };
 
 namespace detail {
@@ -288,6 +289,13 @@ void run_frames(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl, 
     }
 }
 
+// The reading hook of pump_events(): the port's own reading, reached through a plain function
+// pointer (docs/api-conventions.md, R8). It is set for the whole run, and only start and stop
+// ever call it.
+template <app_ports P> gltfx_rslt<void> pump_through(void *context) noexcept {
+    return static_cast<P *>(context)->pump_events();
+}
+
 // The run after a successful open: on_start, the frames, on_stop, the game's destroy, and the
 // close of everything, in reverse. Returns the answer of the run.
 template <app_ports P>
@@ -296,7 +304,10 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks, bool pa
     app_impl impl{};
     gltfx_app app = app_impl::handle_of(impl);
     impl.pieces = ports.pieces();
+    impl.pump = &pump_through<P>;
+    impl.pump_context = &ports;
 
+    impl.phase = app_phase::start;
     if (callbacks.on_start != nullptr) {
         if (const gltfx_rslt<void> started = callbacks.on_start(callbacks.context, app);
             started.has_error()) {
@@ -306,6 +317,7 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks, bool pa
     }
     log_bound_callbacks(callbacks);
     if (!impl.decided()) {
+        impl.phase = app_phase::frames;
         run_frames(ports, callbacks, impl, app, paint_background);
     }
 
@@ -313,9 +325,11 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks, bool pa
         log_step_failed("run", impl.failure);
     }
     // on_stop runs once whenever on_start was reached, which is always true here.
+    impl.phase = app_phase::stop;
     if (callbacks.on_stop != nullptr) {
         callbacks.on_stop(callbacks.context, app);
     }
+    impl.phase = app_phase::none;
     destroy_game(callbacks);
     close_opened(ports, 5);
     if (failed_step != nullptr && impl.failed()) {

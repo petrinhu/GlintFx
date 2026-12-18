@@ -42,6 +42,16 @@ glintfx_add_test(err_format_test)
 # bugprone-empty-catch reproved - see the test file's own header comment.
 glintfx_add_test(harness_check_invariant_test)
 
+# HARNESS-ZERO-CASOS (GODS_LAWS.md GL-40, CTO finding of 30/09/2026): an executable with ZERO
+# registered cases must REPROVE, never pass silently. The fixture registers no GLINTFX_TEST on
+# purpose; WILL_FAIL TRUE is the house mechanism for "this process MUST exit non-zero" (see
+# gl_registry_codegen_empty_registry_reproves_test below). See the fixture's header comment.
+add_executable(harness_zero_cases_fixture harness_zero_cases_fixture.cpp)
+target_link_libraries(harness_zero_cases_fixture PRIVATE glintfx_test_harness)
+glintfx_apply_compile_options(harness_zero_cases_fixture)
+add_test(NAME harness_zero_cases_reproves_test COMMAND harness_zero_cases_fixture)
+set_tests_properties(harness_zero_cases_reproves_test PROPERTIES LABELS unit WILL_FAIL TRUE)
+
 # CORE-COLOR (TODO.md, GODS_LAWS.md GL-19/GL-26): frozen layout of
 # gltfx_rgba plus the round-trip/premultiply conversions - see
 # color_test.cpp's own header comment.

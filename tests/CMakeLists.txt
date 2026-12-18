@@ -10481,10 +10481,10 @@ set_tests_properties(app_const_final_by_name_refused_test PROPERTIES LABELS unit
 # APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on every exit.
 # It opens a window, so it is registered ONLY on Windows, where it runs on the CI runner, the same as app_window_test
 # (APP-RUN 2b). On Linux it runs ONLY in the container image (GL-09), never through ctest on the host: `ctest -N`
-# on Linux does not list it. Its close case sends Alt+F4 through the Windows driver, so the driver is linked here.
+# on Linux does not list it. Its close case posts WM_CLOSE to the window by title (user32), so no input driver is
+# linked here.
 if(WIN32)
-    add_executable(app_adopt_delete_test "${CMAKE_CURRENT_SOURCE_DIR}/app_adopt_delete_test.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    add_executable(app_adopt_delete_test "${CMAKE_CURRENT_SOURCE_DIR}/app_adopt_delete_test.cpp")
     target_include_directories(app_adopt_delete_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(app_adopt_delete_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
     glintfx_apply_compile_options(app_adopt_delete_test)

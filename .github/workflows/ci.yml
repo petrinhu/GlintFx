@@ -2910,7 +2910,7 @@ jobs:
           printf 'app_input_test\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
-      # APP-RUN 3 (os-app-run-3.md, criteria 13 and 14): app_adopt_delete_test, the game is deleted exactly once on every
+      # APP-RUN 3 (os-app-run-3.md, criteria 13 and 13a): app_adopt_delete_test, the game is deleted exactly once on every
       # exit path of the application, against the nested compositor. Same shape as app_input_test above.
       - name: APP-RUN 3 - adocao e destruicao do jogo dentro do container
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}

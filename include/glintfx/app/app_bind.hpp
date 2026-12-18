@@ -10,7 +10,7 @@
 //
 // The game stays the caller's with gltfx_bind_app_callbacks(); gltfx_adopt_app_callbacks() hands it
 // over: glintfx deletes it once when the run returns. The window test proves that for the run's own
-// exits, not yet for a second run refused while one is active. Both forms bind the same pointers.
+// exits and for a second run refused while one is active. Both forms bind the same pointers.
 
 namespace glintfx {
 

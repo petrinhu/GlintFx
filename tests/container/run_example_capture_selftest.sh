@@ -144,6 +144,24 @@ selftest_table_walk() {
         [ "$PROBE_SETS" = "estaticas:walk_probes.txt:2" ]
 }
 
+# LOADING-SCREEN (order of service APP-EXAMPLES, L2, L3, L5): the second row of one binary. The row name is the relay
+# and output name; EXAMPLE_BINARY is the program the image holds. The rows carry their own frame and probe counts.
+selftest_table_loading_screen_half() {
+    example_facts loading_screen && [ "$EXAMPLE_NAME" = loading_screen ] && [ "$EXAMPLE_BINARY" = loading_screen ] &&
+        [ "$EXAMPLE_FRAMES" = 4 ] && [ "$PROBE_SETS" = "estaticas:loading_screen_probes.txt:17" ]
+}
+
+selftest_table_loading_screen_done() {
+    example_facts loading_screen_done && [ "$EXAMPLE_NAME" = loading_screen_done ] &&
+        [ "$EXAMPLE_BINARY" = loading_screen ] && [ "$EXAMPLE_FRAMES" = 12 ] &&
+        [ "$PROBE_SETS" = "estaticas:loading_screen_done_probes.txt:15" ]
+}
+
+selftest_table_manual_loop() {
+    example_facts manual_loop && [ "$EXAMPLE_NAME" = manual_loop ] && [ "$EXAMPLE_BINARY" = manual_loop ] &&
+        [ "$EXAMPLE_FRAMES" = 30 ] && [ "$PROBE_SETS" = "estaticas:manual_loop_probes.txt:11" ]
+}
+
 # A name outside the table returns 1 and changes nothing.
 selftest_table_refuses_an_unknown_example() {
     EXAMPLE_NAME=antes
@@ -160,7 +178,7 @@ count_probe_lines() {
 selftest_table_probe_files_hold_their_counts() {
     found=0
     matched=0
-    for name in first_window shapes textures sprite_shadows walk; do
+    for name in first_window shapes textures sprite_shadows walk loading_screen loading_screen_done manual_loop; do
         example_facts "$name" || return 1
         for probe_set in $PROBE_SETS; do
             rest="${probe_set#*:}"
@@ -170,8 +188,9 @@ selftest_table_probe_files_hold_their_counts() {
         done
     done
     echo "selftest: arquivos de sonda da tabela encontrados=$found conferidos=$matched" >&2
-    # 6 files: first_window has two probe sets (estaticas and frames30), and each other example has one, walk included.
-    [ "$found" -eq 6 ] && [ "$matched" -eq 6 ]
+    # 9 files: first_window has two probe sets (estaticas and frames30); shapes, textures, sprite_shadows, walk and the
+    # three LOADING-SCREEN rows have one each.
+    [ "$found" -eq 9 ] && [ "$matched" -eq 9 ]
 }
 
 # -- the example's command, through the REAL exec_fixture.sh and timeout -----------------------------------------------
@@ -181,10 +200,11 @@ selftest_table_probe_files_hold_their_counts() {
 # the frames.
 selftest_example_command_reaches_the_container() {
     example_facts "$1" || return 1
+    binary="$EXAMPLE_BINARY"
     root="$(mktemp -d)" || return 1
     with_doubles "$root"
     write_docker_double "$root/bin" "$root/docker.argv"
-    write_example_double "$root/bin" "printf '%s\\n' \"\$*\" >'$root/example.argv'; echo '$1: duble rodou'" "$1"
+    write_example_double "$root/bin" "printf '%s\\n' \"\$*\" >'$root/example.argv'; echo '$binary: duble rodou'" "$binary"
     CONTAINER=glintfx-teste
     run_example 60 >/dev/null 2>&1
     rc=$?
@@ -193,10 +213,10 @@ selftest_example_command_reaches_the_container() {
     rm -rf "${root:?}"
     [ "$rc" -eq 0 ] || return 1
     case "$argv" in
-        *" -e WAYLAND_DISPLAY=glintfx-cap-$1 glintfx-teste timeout -k 5 60 $1 --frames 30") ;;
+        *" -e WAYLAND_DISPLAY=glintfx-cap-$1 glintfx-teste timeout -k 5 60 $binary --frames $EXAMPLE_FRAMES") ;;
         *) echo "$argv" >&2; return 1 ;;
     esac
-    [ "$example_argv" = "--frames 30" ]
+    [ "$example_argv" = "--frames $EXAMPLE_FRAMES" ]
 }
 
 # -- the judge, with the REAL raw_to_png.py and image_probe.py ---------------------------------------------------------
@@ -389,7 +409,7 @@ selftest_unknown_example_is_usage() {
     rc_old=$?
     [ "$rc" -eq 2 ] && [ "$rc_old" -eq 2 ] || return 1
     case "$out" in
-        *"uso: run_example_capture.sh"*"(exemplos: first_window, shapes, textures, sprite_shadows, walk)"*) return 0 ;;
+        *"uso: run_example_capture.sh"*"(exemplos: first_window, shapes, textures, sprite_shadows, walk, loading_screen, loading_screen_done, manual_loop)"*) return 0 ;;
     esac
     return 1
 }
@@ -449,6 +469,11 @@ selftest_main() {
     selftest_check selftest_example_command_reaches_the_container textures
     selftest_check selftest_example_command_reaches_the_container sprite_shadows
     selftest_check selftest_example_command_reaches_the_container walk
+    selftest_check selftest_table_loading_screen_half
+    selftest_check selftest_table_loading_screen_done
+    selftest_check selftest_table_manual_loop
+    selftest_check selftest_example_command_reaches_the_container loading_screen_done
+    selftest_check selftest_example_command_reaches_the_container manual_loop
     selftest_check selftest_judge_passes_a_good_frame
     selftest_check selftest_judge_rejects_zero_images
     selftest_check selftest_judge_rejects_two_images

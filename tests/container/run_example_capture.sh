@@ -73,14 +73,32 @@ example_facts() {
             # walk: a static scene while no key is sent; read on the 30th drawn frame, as for sprite_shadows.
             EXAMPLE_FRAMES=30
             PROBE_SETS="estaticas:walk_probes.txt:2" ;;
+        loading_screen)
+            # APP-EXAMPLES L2: the bar at its fourth drawn frame (K = 8, four parts shown). Read on frame 4, not 30.
+            EXAMPLE_FRAMES=4
+            PROBE_SETS="estaticas:loading_screen_probes.txt:17" ;;
+        loading_screen_done)
+            # APP-EXAMPLES L3: the SAME binary as loading_screen, read on its twelfth drawn frame, with the load done.
+            # The row name is the relay and output name; the binary is EXAMPLE_BINARY.
+            EXAMPLE_FRAMES=12
+            PROBE_SETS="estaticas:loading_screen_done_probes.txt:15" ;;
+        manual_loop)
+            # APP-EXAMPLES L5: the hand-driven loop, read on the 30th drawn frame, as for the other static scenes.
+            EXAMPLE_FRAMES=30
+            PROBE_SETS="estaticas:manual_loop_probes.txt:11" ;;
         *) return 1 ;;
+    esac
+    # The binary the image holds: the row's own name, unless the row says otherwise (the second row of one binary).
+    case "$1" in
+        loading_screen_done) EXAMPLE_BINARY=loading_screen ;;
+        *) EXAMPLE_BINARY="$1" ;;
     esac
     EXAMPLE_NAME="$1"
 }
 
 fail_usage() {
     echo "uso: run_example_capture.sh [--env NOME=VALOR ...] <exemplo> <container> <diretorio-de-saida>" \
-        "(exemplos: first_window, shapes, textures, sprite_shadows, walk)" >&2
+        "(exemplos: first_window, shapes, textures, sprite_shadows, walk, loading_screen, loading_screen_done, manual_loop)" >&2
     exit 2
 }
 
@@ -108,7 +126,7 @@ parse_args() {
 run_example() {
     # shellcheck disable=SC2086 # ENV_ARGS is a list of "--env X" words, none with a space (parse_args)
     "$SCRIPT_DIR/exec_fixture.sh" $ENV_ARGS --env "WAYLAND_DISPLAY=$(relay_socket_name "$EXAMPLE_NAME")" \
-        "$CONTAINER" timeout -k "$EXAMPLE_KILL_GRACE_SECONDS" "$1" "$EXAMPLE_NAME" --frames "$EXAMPLE_FRAMES"
+        "$CONTAINER" timeout -k "$EXAMPLE_KILL_GRACE_SECONDS" "$1" "$EXAMPLE_BINARY" --frames "$EXAMPLE_FRAMES"
 }
 
 # example_exit_code <example-rc> <waited> <judged>: the driver's exit code. 3 when the example overran its budget

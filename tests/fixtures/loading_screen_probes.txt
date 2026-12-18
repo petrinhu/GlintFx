@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# loading_screen_probes.txt - the probes of the loading_screen example at its FOURTH drawn frame, K = 8 parts, 640 x 480,
+# origin top-left (order of service APP-EXAMPLES, L2). Written from the formula BEFORE any capture. Format:
+# tests/tools/image_probe.py ("<x> <y> <RRGGBBAA> [<tol>]", alpha included).
+#
+# Geometry: background 0.2 linear, which the sRGB formula encodes as 124 = 7C (the conta in walk_probes.txt). Bar track
+# black (000000) at x 120..519, y 220..259. Fill green (00FF00) at x 120 .. 119 + 50k; with k = 4 parts shown the fill
+# ends at x 319. Nothing of the final scene is drawn during the load. Each part is 50 px (400 / 8, no remainder).
+#
+# Values: corners 7C (background, tol 1 for the edge of the frame); (130,240) and (319,240) inside the fill (00FF00, tol 0);
+# (320,240) and (510,240) past the fill, on the black track (000000, tol 0); (320,210) above the bar (7C, tol 1); the eight
+# centres of the scene pieces, x = 64 + 72i, y = 384, i = 0..7, still background (7C, tol 1) because the scene is not
+# shown yet. 17 probes.
+0 0 7C7C7CFF 1
+639 0 7C7C7CFF 1
+0 479 7C7C7CFF 1
+639 479 7C7C7CFF 1
+130 240 00FF00FF 0
+319 240 00FF00FF 0
+320 240 000000FF 0
+510 240 000000FF 0
+320 210 7C7C7CFF 1
+64 384 7C7C7CFF 1
+136 384 7C7C7CFF 1
+208 384 7C7C7CFF 1
+280 384 7C7C7CFF 1
+352 384 7C7C7CFF 1
+424 384 7C7C7CFF 1
+496 384 7C7C7CFF 1
+568 384 7C7C7CFF 1

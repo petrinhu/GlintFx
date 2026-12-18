@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# manual_loop_probes.txt - the probes of the manual_loop example at its THIRTIETH drawn frame (order of service APP-EXAMPLES,
+# L5). Written from the formula BEFORE any capture. Format: tests/tools/image_probe.py.
+#
+# The scene: background 0.2 linear (7C); a red square (FF0000) at x 100..299, y 100..299; a blue square (0000FF) at
+# x 340..539, y 180..379; no overlap. Colours are 0 or 1 per channel, so the tolerance is 0 on the squares; the background
+# reads with tolerance 1. Probes: the four corners (7C, tol 1); (200,200) and (100,200) inside red (tol 0); (99,200) just
+# outside red (7C, tol 1); (440,280) and (539,379) inside blue (tol 0); (540,379) just outside blue (7C, tol 1); (320,240)
+# between the two squares (7C, tol 1). 4 + 2 + 1 + 2 + 1 + 1 = 11 probes.
+0 0 7C7C7CFF 1
+639 0 7C7C7CFF 1
+0 479 7C7C7CFF 1
+639 479 7C7C7CFF 1
+200 200 FF0000FF 0
+100 200 FF0000FF 0
+99 200 7C7C7CFF 1
+440 280 0000FFFF 0
+539 379 0000FFFF 0
+540 379 7C7C7CFF 1
+320 240 7C7C7CFF 1

@@ -226,7 +226,7 @@ void deliver_events(P &ports, const gltfx_app_callbacks &callbacks, app_impl &im
 template <app_ports P> bool arm_background(P &ports, app_impl &impl) noexcept {
     const gltfx_rslt<void> armed = ports.prepare_render();
     if (armed.has_error()) {
-        impl.request_fail(armed.err(), "run");
+        impl.request_fail(armed.err());
         return false;
     }
     return true;
@@ -246,7 +246,7 @@ bool render_frame(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl
     callbacks.on_render(callbacks.context, app, tick);
     if (const gltfx_rslt<void> presented = ports.present(); presented.has_error()) {
         log_present_failure(presented.err());
-        impl.request_fail(presented.err(), "run");
+        impl.request_fail(presented.err());
     }
     return true;
 }
@@ -260,7 +260,7 @@ void run_frames(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl, 
     while (!impl.decided()) {
         const gltfx_rslt<gltfx_frame_tick> ticked = ports.next_tick();
         if (ticked.has_error()) {
-            impl.request_fail(ticked.err(), "run");
+            impl.request_fail(ticked.err());
             return;
         }
         const gltfx_frame_tick tick = ticked.value();
@@ -307,12 +307,15 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks, bool pa
     impl.pump = &pump_through<P>;
     impl.pump_context = &ports;
 
+    // The on_start error is named once, by app_open_failed, and no step line repeats it.
+    bool start_refused = false;
     impl.phase = app_phase::start;
     if (callbacks.on_start != nullptr) {
         if (const gltfx_rslt<void> started = callbacks.on_start(callbacks.context, app);
             started.has_error()) {
             log_open_failure("start");
-            impl.request_fail(started.err(), "start");
+            impl.request_fail(started.err());
+            start_refused = true;
         }
     }
     log_bound_callbacks(callbacks);
@@ -321,15 +324,17 @@ gltfx_rslt<int> run_open(P &ports, const gltfx_app_callbacks &callbacks, bool pa
         run_frames(ports, callbacks, impl, app, paint_background);
     }
 
-    if (impl.failed() && impl.failed_step == "run") {
-        log_step_failed("run", impl.failure);
-    }
     // on_stop runs once whenever on_start was reached, which is always true here.
     impl.phase = app_phase::stop;
     if (callbacks.on_stop != nullptr) {
         callbacks.on_stop(callbacks.context, app);
     }
     impl.phase = app_phase::none;
+    // The first failure of the run, whatever its step, is named once here, after on_stop, so a
+    // failure in on_stop is named too.
+    if (impl.failed() && !start_refused) {
+        log_step_failed(impl.failed_step, impl.failure);
+    }
     destroy_game(callbacks);
     close_opened(ports, 5);
     if (failed_step != nullptr && impl.failed()) {

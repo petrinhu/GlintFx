@@ -461,7 +461,8 @@ GLINTFX_TEST(app_pump_start_failure_decides) {
     g.call_at = site::start;
     pump_ports p;
     p.read_codes = {gltfx_err_code::platform_failure};
-    const gltfx_rslt<int> ran = app_run_engine(p, gltfx_app_desc{}, callbacks_for(g));
+    std::string_view named{};
+    const gltfx_rslt<int> ran = app_run_engine(p, gltfx_app_desc{}, callbacks_for(g), &named);
     GLINTFX_CHECK(!ran.has_value());
     if (!ran.has_value()) {
         GLINTFX_CHECK(ran.err().code() == gltfx_err_code::platform_failure);
@@ -478,6 +479,12 @@ GLINTFX_TEST(app_pump_start_failure_decides) {
         GLINTFX_CHECK(line->category == "app");
         GLINTFX_CHECK(field_of(*line, "code") == "platform_failure");
     }
+    const captured *step_line = first_named(events, "app_step_failed");
+    GLINTFX_CHECK(step_line != nullptr);
+    if (step_line != nullptr) {
+        GLINTFX_CHECK(field_of(*step_line, "step") == "start");
+    }
+    GLINTFX_CHECK(named == "start");
 }
 
 // P4b: the read fails with E1 and then on_start returns E2. The run returns E1: the first decision.
@@ -560,10 +567,17 @@ GLINTFX_TEST(app_pump_stop_failure_decides) {
     g.call_at = site::stop;
     pump_ports p;
     p.read_codes = {gltfx_err_code::platform_failure};
-    const gltfx_rslt<int> ran = app_run_engine(p, gltfx_app_desc{}, callbacks_for(g));
+    std::string_view named{};
+    const gltfx_rslt<int> ran = app_run_engine(p, gltfx_app_desc{}, callbacks_for(g), &named);
     GLINTFX_CHECK(!ran.has_value());
     if (!ran.has_value()) {
         GLINTFX_CHECK(ran.err().code() == gltfx_err_code::platform_failure);
     }
     GLINTFX_CHECK(count_named(events, "app_pump_failed") == 1);
+    const captured *step_line = first_named(events, "app_step_failed");
+    GLINTFX_CHECK(step_line != nullptr);
+    if (step_line != nullptr) {
+        GLINTFX_CHECK(field_of(*step_line, "step") == "stop");
+    }
+    GLINTFX_CHECK(named == "stop");
 }

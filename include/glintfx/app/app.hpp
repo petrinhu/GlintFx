@@ -52,12 +52,14 @@ class gltfx_app {
     GLINTFX_API void fail(const gltfx_err &error) noexcept;
     // Reads what the system sent, as gltfx_display::pump_events() does. Call it from on_start while
     // you load, or from on_stop while you save; anywhere else the run already reads every step.
+    // Call it on the thread that called gltfx_run_app(), which runs the callbacks; the framework
+    // does not check which thread calls it.
     // In on_start, what it reads comes once, in order, to on_event in the first step, and
     // window().input() does not change until then. When on_start returns an error, or calls quit()
     // or fail(), no step runs, and what it read reaches no on_event. In on_stop no step follows, so
     // what it reads reaches no on_event either.
-    // Called from on_frame, on_render or on_event, it reads nothing and returns invalid_argument,
-    // with "pump_events" as the rejected value, and the run goes on.
+    // Called from on_frame, on_render or on_event, it reads nothing, writes one warning line to the
+    // log, and returns invalid_argument with "pump_events" as the rejected value; the run goes on.
     // When reading fails, the connection is gone: the call returns the error, and the run ends with
     // it, as with fail(), even if on_start then returns ok().
     // Once the window is shown, a program that reads nothing for some seconds is shown as not
@@ -95,12 +97,15 @@ struct gltfx_app_callbacks {
                      const gltfx_input_event &event) noexcept = nullptr;
     void (*on_stop)(void *context, gltfx_app &app) noexcept = nullptr;
     // Null: context stays yours. Not null: context is handed over, and glintfx calls this function
-    // once, whatever the run returns, after on_stop and before the renderer closes.
+    // once, whatever the run returns, after on_stop and before the renderer closes. The one
+    // exception is a handed-over context that is null (a game that failed to allocate): there is no
+    // game to destroy, so the run refuses it and does not call this function.
     void (*destroy_context)(void *context) noexcept = nullptr;
 };
 
 // Runs the application. Returns the code given to quit(), or the error that stopped the run; the
-// callbacks are handed over, and the game's destroy_context runs once, whatever the run returns.
+// callbacks are handed over, and the game's destroy_context runs once, whatever the run returns,
+// except when the handed-over context is null: that run is refused and calls nothing.
 // One run per program: while a run is active, a second call is refused with invalid_argument
 // (rejected value "running"), from the same thread or from another one.
 [[nodiscard]] GLINTFX_API gltfx_rslt<int> gltfx_run_app(const gltfx_app_desc &desc,

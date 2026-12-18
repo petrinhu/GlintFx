@@ -318,12 +318,17 @@ GLINTFX_TEST(open_failure_deletes_the_game_once) {
 }
 
 // The refusal of criterion 13a: a null game (the allocation that failed) is refused before anything
-// else, with invalid_argument and rejected "context", and no allocation, deletion or call happens.
-GLINTFX_TEST(adopt_null_is_refused_with_context_and_deletes_nothing) {
+// else, with invalid_argument and rejected "context", and no allocation, deletion or
+// destroy_context call happens. The real destroy_context of the adopt form deletes a null pointer,
+// which proves nothing, so this case replaces it with a counting function: any call would show in
+// the count.
+GLINTFX_TEST(adopt_null_is_refused_with_context_and_calls_no_destroy) {
     reset_counts();
+    static int null_destroys = 0;
+    null_destroys = 0;
     counted_game *const none = nullptr;
     glintfx::gltfx_app_callbacks callbacks = glintfx::gltfx_adopt_app_callbacks(none);
-    // The thunk must not run on a null context; the run must refuse before calling it.
+    callbacks.destroy_context = [](void *) noexcept { ++null_destroys; };
     const gltfx_rslt<int> result = glintfx::gltfx_run_app(valid_desc(), callbacks);
 
     GLINTFX_CHECK(result.has_error());
@@ -332,6 +337,7 @@ GLINTFX_TEST(adopt_null_is_refused_with_context_and_deletes_nothing) {
     GLINTFX_CHECK(g_class_new == 0);
     GLINTFX_CHECK(g_class_delete == 0);
     GLINTFX_CHECK(g_destroyed == 0);
+    GLINTFX_CHECK(null_destroys == 0);
 }
 
 // Exit 5 of the order: a close request from the window. On Linux, Alt+F4 goes through the

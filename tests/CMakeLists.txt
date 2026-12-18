@@ -10477,6 +10477,13 @@ add_test(NAME app_const_final_by_name_refused_test
         "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
         "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_final_by_name.cpp")
 set_tests_properties(app_const_final_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_table_bind_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound through gltfx_app_methods; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_table_bind.cpp")
+set_tests_properties(app_const_table_bind_refused_test PROPERTIES LABELS unit)
 
 # APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on every exit.
 # It opens a window, so it is registered ONLY on Windows, where it runs on the CI runner, the same as app_window_test
@@ -10511,6 +10518,7 @@ target_sources(app_pump_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
 )
 target_compile_definitions(app_pump_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 # APP-MAIN 2, criteria 9a and 9b (os-app-main-2.md, section 3): the stderr line of a failed run. Pure
 # function over the error; compiles its own source the same way app_run_test does, no window.
 glintfx_add_test(app_failure_line_test)

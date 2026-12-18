@@ -253,6 +253,160 @@ def has_cited_test_reference(spaced_text, tight_text, known_test_names):
     return _cited_name_in(spaced_text, pattern) or _cited_name_in(tight_text, pattern)
 
 
+# TODOS os nomes da LISTA de cada "Proved by:" (CLAIM-CITATIONS-FIRST-NAME-
+# ONLY e CLAIM-CITATION-NAME-GATE, TODO.md). Antes, has_cited_test_reference()
+# devolvia so' o primeiro nome real do escopo e nunca lia os demais: um
+# "Proved by: nome_real_test and nome_inventado_test" passava inteiro, e um
+# nome inventado numa frase-gatilho vizinha era salvo por um nome real de
+# outra frase.
+#
+# LISTA = os nomes logo depois da frase "Proved by" (com ou sem ":"), separados
+# por virgula, por "and" ou por "or" (", and " tambem), ate a primeira coisa
+# que nao e' nome: "(", ".", ou uma palavra comum ("compared"). So' o gatilho
+# "Proved by" (e variantes) abre lista. "see" nao abre: aponta para prosa e
+# para codigo ("see `static_assert`", "see the unit enum's own comment") e nao
+# para uma lista de testes. Cada nome da lista tem de estar no inventario; o
+# que nao estiver e' devolvido, e o chamador reprova o bloco.
+#
+# Dois casos tratados de proposito: (1) identificador partido pelo reflow na
+# juncao com espaco ("window_desc_ validation_test") conta como um nome so'
+# quando a juncao forma um nome do inventario; (2) caminho de arquivo colado a
+# "/" ou "." nunca e' nome (a extensao nao e' candidata; "math2d_test.cpp"
+# continua citando math2d_test pelo casamento de nome conhecido).
+#
+# PERDA DECLARADA (GL-40): um nome depois de "(" ou depois de uma palavra
+# comum dentro da lista ("A_test, compared, B_fake") nao e' lido. A forma que o
+# repositorio escreve (nomes separados por virgula/and, depois prosa entre
+# parenteses) e' a que o portao confere.
+
+_NAME_TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_LIST_SEPARATOR_RE = re.compile(r"\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+")
+
+
+def _is_name_candidate(text, match):
+    """True quando o identificador de `text` esta na posicao de nome de
+    teste: com "_" no meio (todo nome deste projeto, salvo tres curtos)
+    ou entre crases (regra 3). Caminho de arquivo nunca e' candidato."""
+    if text[match.start() - 1 : match.start()] in ("/", "."):
+        return False
+    after = text[match.end() : match.end() + 2]
+    if after[:1] == "/" or (after[:1] == "." and after[1:2].isalpha()):
+        return False
+    if _is_enveloped(text, match):
+        return True
+    return "_" in match.group(0)
+
+
+def _name_list_items(text, start, known):
+    """Nomes (na ordem do texto) da lista que comeca em `start`, logo apos
+    uma frase "Proved by". Para na primeira coisa que nao e' nome candidato
+    e no primeiro separador que nao e' virgula/and/or."""
+    names = []
+    pos = start
+    while pos < len(text) and text[pos].isspace():
+        pos += 1
+    while True:
+        opener = text[pos : pos + 1] == "`"
+        if opener:
+            pos += 1
+        match = _NAME_TOKEN_RE.match(text, pos)
+        if match is None or not _is_name_candidate(text, match):
+            break
+        name = match.group(0)
+        end = match.end()
+        if name.endswith("_") and text[end : end + 1] == " ":
+            nxt = _NAME_TOKEN_RE.match(text, end + 1)
+            if nxt is not None and name + nxt.group(0) in known:
+                name = name + nxt.group(0)
+                end = nxt.end()
+        names.append(name)
+        pos = end
+        if opener:
+            if text[pos : pos + 1] != "`":
+                break
+            pos += 1
+        separator = _LIST_SEPARATOR_RE.match(text, pos)
+        if separator is None:
+            break
+        pos = separator.end()
+    return names
+
+
+def proved_name_lists(spaced_text, known_test_names):
+    """Uma lista (de nomes, na ordem do texto) por frase "Proved by" de
+    `spaced_text` que traz ao menos um nome; nomes conhecidos ou nao. Este e'
+    o universo que o portao confere e que conta no piso (GL-40): quantas
+    listas, quantos nomes."""
+    known = frozenset(known_test_names)
+    lists = []
+    for trigger in _PROVED_BY_RE.finditer(spaced_text):
+        names = _name_list_items(spaced_text, trigger.end(), known)
+        if names:
+            lists.append(names)
+    return lists
+
+
+def unknown_cited_names(spaced_text, known_test_names):
+    """Lista, na ordem do texto e sem repeticao, dos nomes de TODAS as listas
+    de "Proved by" de `spaced_text` que NAO estao em `known_test_names`. Lista
+    vazia quando todos existem ou quando nao ha lista. O chamador reprova o
+    bloco quando a lista nao e' vazia: uma citacao com um nome inventado nunca
+    passa, mesmo que outro nome dela exista."""
+    known = frozenset(known_test_names)
+    unknown = []
+    for names in proved_name_lists(spaced_text, known):
+        for name in names:
+            if name not in known and name not in unknown:
+                unknown.append(name)
+    return unknown
+
+
+# CONTROLES da funcao de lista (um script, um selftest: o portao confere estes
+# casos antes de confiar na lista da arvore real).
+
+def _selftest_unknown_second_name_of_list_returned():
+    known = {"window_parity_test"}
+    spaced = "Measured identical on both systems. Proved by: window_parity_test and nome_inventado_test (both systems)."
+    got = unknown_cited_names(spaced, known)
+    if got != ["nome_inventado_test"]:
+        print(f"selftest: LISTA-SEGUNDO-NOME FALHOU (esperado ['nome_inventado_test']): {got!r}", file=sys.stderr)
+        return False
+    print("selftest: LISTA-SEGUNDO-NOME OK (nome inventado depois do primeiro real e' devolvido)")
+    return True
+
+
+def _selftest_list_of_real_names_has_no_unknown():
+    known = {"window_parity_test", "rslt_test"}
+    spaced = "Measured identical on both systems. Proved by: window_parity_test, rslt_test and window_parity_test (both systems)."
+    got = unknown_cited_names(spaced, known)
+    lists = proved_name_lists(spaced, known)
+    if got != [] or lists != [["window_parity_test", "rslt_test", "window_parity_test"]]:
+        print(f"selftest: LISTA-REAL-LIMPA FALHOU (unknown={got!r}, lists={lists!r})", file=sys.stderr)
+        return False
+    print("selftest: LISTA-REAL-LIMPA OK (lista so' de nomes reais: nada devolvido, uma lista de tres nomes lida)")
+    return True
+
+
+def _selftest_name_after_see_is_not_a_list():
+    known = {"window_parity_test"}
+    spaced = "Measured identical on both systems. See nome_inventado_test for the same refusal."
+    if unknown_cited_names(spaced, known) != [] or proved_name_lists(spaced, known) != []:
+        print("selftest: LISTA-SEE FALHOU (nome depois de 'see' virou lista de 'Proved by')", file=sys.stderr)
+        return False
+    print("selftest: LISTA-SEE OK ('see' nao abre lista de nomes de 'Proved by')")
+    return True
+
+
+def _selftest_wrapped_pair_is_one_name_not_unknown():
+    known = {"window_desc_validation_test"}
+    spaced = "Measured identical on both systems. Proved by: window_desc_ validation_test (both systems)."
+    if unknown_cited_names(spaced, known) != []:
+        print("selftest: LISTA-PARTIDA FALHOU (par partido pelo reflow reprovado como nome inventado)", file=sys.stderr)
+        return False
+    print("selftest: LISTA-PARTIDA OK (identificador partido pelo reflow forma um nome so')")
+    return True
+
+
 # --- controles do --selftest -------------------------------------------
 
 
@@ -658,6 +812,10 @@ def selftest_main():
         _selftest_every_closer_after_the_terminator_ends_the_sentence(),
         _selftest_every_opener_starts_a_new_sentence(),
         _selftest_sentence_end_without_space_in_tight_join(),
+        _selftest_unknown_second_name_of_list_returned(),
+        _selftest_list_of_real_names_has_no_unknown(),
+        _selftest_name_after_see_is_not_a_list(),
+        _selftest_wrapped_pair_is_one_name_not_unknown(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

@@ -10518,6 +10518,7 @@ target_sources(app_pump_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
 )
 target_compile_definitions(app_pump_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 # APP-MAIN 2, criteria 9a and 9b (os-app-main-2.md, section 3): the stderr line of a failed run. Pure
 # function over the error; compiles its own source the same way app_run_test does, no window.
 glintfx_add_test(app_failure_line_test)

@@ -336,6 +336,27 @@ def selftest_table_probe_files_hold_their_counts():
           len(found) == 5 and all(found[name] == EXAMPLES[name].probe_count for name in EXAMPLES))
 
 
+def ready_line_is_printed_by_harness(ready_line, name, harness_text):
+    """True when `ready_line` is the one the common harness prints for `name`: the first-frame line, or the
+    scene-ready line (APP-EXAMPLES, D-CTO-1812-02). `harness_text` is example_harness.hpp's source."""
+    first = ready_line == f"{name}: first frame presented" and '"%.*s: first frame presented\\n"' in harness_text
+    scene = ready_line == f"{name}: scene ready" and '"%.*s: scene ready\\n"' in harness_text
+    return first or scene
+
+
+# The ready line of a row is one the common harness prints: "<name>: first frame presented" (announce_first_frame)
+# or "<name>: scene ready" (announce_scene_ready, APP-EXAMPLES, D-CTO-1812-02). A line any example prints by
+# itself is not the harness's, and a row that names one is refused (D-W8-127).
+def selftest_ready_line_must_be_printed_by_the_harness():
+    harness = ('"%.*s: first frame presented\\n" and "%.*s: scene ready\\n"')
+    ok = (ready_line_is_printed_by_harness("loading_screen: scene ready", "loading_screen", harness)
+          and ready_line_is_printed_by_harness("walk: first frame presented", "walk", harness))
+    refused = (not ready_line_is_printed_by_harness("walk: never printed", "walk", harness)
+               and not ready_line_is_printed_by_harness("walk: scene ready", "walk", "no line at all"))
+    check("a linha de prontidao de uma linha da tabela tem de ser uma que o harness comum imprime (primeiro quadro ou "
+          "cena pronta); uma linha que o harness nao imprime reprova (D-W8-127, D-CTO-1812-02)", ok and refused)
+
+
 def selftest_example_source_matches():
     harness = HARNESS_SOURCE.read_text(encoding="utf-8", errors="replace") if HARNESS_SOURCE.is_file() else ""
     for name, facts in EXAMPLES.items():
@@ -344,8 +365,7 @@ def selftest_example_source_matches():
         check(f"o fonte de {name} existe, da a janela o titulo que o driver passa a ferramenta e se chama {name}, e a "
               "linha de prontidao que o driver espera e a que o harness comum imprime com esse nome (D-W8-127)",
               f'"{facts.window_title}"' in text and f'constexpr std::string_view k_example = "{name}";' in text
-              and facts.ready_line == f"{name}: first frame presented"
-              and '"%.*s: first frame presented\\n"' in harness)
+              and ready_line_is_printed_by_harness(facts.ready_line, name, harness))
 
 
 
@@ -495,5 +515,6 @@ def selftest_main():
     selftest_decided_scene_constants()
     selftest_table_probe_files_hold_their_counts()
     selftest_example_source_matches()
+    selftest_ready_line_must_be_printed_by_the_harness()
     selftest_driver_keeps_no_controls()
     print(f"selftest: {len(CHECKS)} controles OK")

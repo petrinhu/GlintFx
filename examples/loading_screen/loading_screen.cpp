@@ -91,6 +91,7 @@ class loading_game {
     // draws it, so the frame k shows k parts.
     void on_frame(glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &tick) noexcept {
         m_tally.announce_first_frame(tick);
+        m_tally.announce_scene_ready(tick);
         const std::uint32_t before = m_progress.parts_loaded;
         m_progress.advance(tick.should_render);
         if (m_progress.parts_loaded == before) {
@@ -131,12 +132,7 @@ class loading_game {
                 renderer.draw_texture(m_pieces[index], {.region = {.source = whole_piece()}},
                                       place);
             }
-            if (!m_scene_announced) {
-                (void)std::printf("%.*s: scene ready\n", static_cast<int>(k_example.size()),
-                                  k_example.data());
-                (void)std::fflush(stdout);
-                m_scene_announced = true;
-            }
+            m_tally.scene_drawn = true;
         }
         m_tally.count_frame(renderer.finish_frame());
         ++m_tally.frames_drawn;
@@ -182,7 +178,6 @@ class loading_game {
     std::uint32_t m_start_calls = 0;
     std::uint32_t m_render_calls = 0;
     std::uint32_t m_stop_calls = 0;
-    bool m_scene_announced = false;
     bool m_quit_by_escape = false;
 };
 

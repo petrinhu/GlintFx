@@ -50,8 +50,8 @@ your program actually looked like:
 
 `gltfx_loop_callbacks` is five plain values, never `std::function` - the
 compiler refuses, at your own assignment line, any callback that is not
-declared `noexcept` (see [`docs/api-conventions.md`](https://github.com/petrinhu/GlintFx/blob/main/docs/api-conventions.md)
-R10 for the full reasoning and what it does and does not protect you from):
+declared `noexcept` (see the section "Handing your callbacks to the library: four layers, and the three things none of them can do for you" in [`docs/api-conventions.md`](https://github.com/petrinhu/GlintFx/blob/main/docs/api-conventions.md)
+for the full reasoning and what it does and does not protect you from):
 
 | Field | Effect |
 |---|---|

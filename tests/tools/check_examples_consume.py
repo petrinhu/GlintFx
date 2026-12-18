@@ -10,7 +10,8 @@
 # The examples are a CLOSED enumeration: every examples/<name>/ with a CMakeLists.txt. Zero examples is a
 # refusal (GL-40). An example counts as built when its build directory holds an executable named like the
 # example (<name>, or <name>.exe on Windows), directly or in the <config> subdirectory a multi-config generator
-# uses: the convention of one main executable per example.
+# uses: the convention of one main executable per example. The file must have bytes and, on POSIX, the execute
+# bit: a zero-byte or non-executable file is not a built executable.
 #
 # Prints, always: `check_examples_consume: exemplos encontrados=<n> construidos=<m>`, and the exit code of
 # each step. Exit 0 only when install, configure and build exit 0, n >= 1 and m == n.
@@ -22,6 +23,7 @@
 import argparse
 import contextlib
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -61,9 +63,18 @@ def executable_candidates(build_dir, name, config):
     return [folder / file for folder in (directory, directory / config) for file in (name, f"{name}.exe")]
 
 
+def is_built_executable(path):
+    """A product of the build: a regular file with bytes in it and, where the system has an execute bit (POSIX),
+    that bit set. A zero-byte or non-executable file is not a product, so it does not count (GL-40)."""
+    if not path.is_file() or path.stat().st_size == 0:
+        return False
+    return os.name == "nt" or os.access(path, os.X_OK)
+
+
 def count_built(build_dir, names, config):
-    """How many examples left an executable named like themselves in their build directory."""
-    return sum(1 for name in names if any(path.is_file() for path in executable_candidates(build_dir, name, config)))
+    """How many examples left a built executable named like themselves in their build directory."""
+    return sum(1 for name in names
+               if any(is_built_executable(path) for path in executable_candidates(build_dir, name, config)))
 
 
 def consume_passes(codes, found, built):
@@ -136,6 +147,7 @@ def write_example(root, name, executable=None):
         target = Path(root) / "work" / "build" / name / executable
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(b"x")
+        target.chmod(0o755)
 
 
 class build_double:
@@ -154,6 +166,7 @@ class build_double:
             for name in self.built:
                 (Path(command[2]) / name).mkdir(parents=True, exist_ok=True)
                 (Path(command[2]) / name / name).write_bytes(b"x")
+                (Path(command[2]) / name / name).chmod(0o755)
         return code, ""
 
 
@@ -191,6 +204,32 @@ def selftest_counting():
         check("conta como construido o executavel com o nome do exemplo, com ou sem .exe, direto ou na pasta da "
               "configuracao pedida, e so ele", count_built(Path(tmp) / "work" / "build", ["a", "w", "v", "z", "d"],
                                                           "Release") == 3)
+
+
+def selftest_unusable_executables():
+    """Files and directories that are not a built executable must not count (GL-40: a gate that accepts a
+    zero-byte or non-executable file passes on a build that produced nothing). Windows has no execute bit, so
+    there the plain file keeps counting as before: the permission control expects 1 on Windows, 0 on POSIX."""
+    with tempfile.TemporaryDirectory() as tmp:
+        build = Path(tmp) / "work" / "build"
+        (build / "zero").mkdir(parents=True)
+        (build / "zero" / "zero").write_bytes(b"")
+        check("um executavel de 0 bytes no diretorio do exemplo nao conta como construido",
+              count_built(build, ["zero"], "Release") == 0)
+        (build / "zerocfg" / "Release").mkdir(parents=True)
+        (build / "zerocfg" / "Release" / "zerocfg.exe").write_bytes(b"")
+        check("um executavel de 0 bytes na pasta da configuracao nao conta como construido",
+              count_built(build, ["zerocfg"], "Release") == 0)
+        (build / "dirx" / "dirx").mkdir(parents=True)
+        check("um diretorio no lugar do executavel nao conta como construido",
+              count_built(build, ["dirx"], "Release") == 0)
+        noexec = build / "noexec"
+        noexec.mkdir(parents=True)
+        (noexec / "noexec").write_bytes(b"x")
+        (noexec / "noexec").chmod(0o644)
+        expected = 1 if os.name == "nt" else 0
+        check("um arquivo sem permissao de execucao conta como construido so no Windows (o .exe)",
+              count_built(build, ["noexec"], "Release") == expected)
 
 
 def selftest_verdict():
@@ -241,6 +280,7 @@ def selftest_main():
     selftest_enumeration()
     selftest_commands()
     selftest_counting()
+    selftest_unusable_executables()
     selftest_verdict()
     selftest_whole_run()
     selftest_process_level()

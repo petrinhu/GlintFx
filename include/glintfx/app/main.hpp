@@ -12,8 +12,8 @@
 // keep this entry out of its build.
 //
 // EXIT CODES: the entry returns what gltfx_run_main returns (see run_main.hpp): quit(n) gives n, 0
-// for a window closed by the user, 1 for a run that could not start (the stderr line tells it apart
-// from quit(1)), and exit_code with run = false.
+// for a window closed by the user, 1 for a run that ends with an error (the stderr line tells it
+// apart from quit(1)), and exit_code with run = false.
 //
 // ARGUMENTS: the views of gltfx_command_line stay valid until gltfx_run_main returns (see
 // command_line.hpp for the encoding). On Windows, a program built without CMake links with

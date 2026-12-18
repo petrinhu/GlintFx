@@ -229,6 +229,9 @@ def resolve_block(block, file_lines, known_test_names):
     "unresolved" (excecao e' resolvida por quem chama, comparando
     contra tests/claim_exceptions.txt - este resolvedor nao conhece
     o arquivo de excecoes)."""
+    unknown = citation_grammar.unknown_cited_names(block["spaced_text"], known_test_names)
+    if unknown:
+        return {"status": "unknown_test_name", "detail": ", ".join(unknown)}
     cited_name = citation_grammar.has_cited_test_reference(
         block["spaced_text"], block["tight_text"], known_test_names
     )
@@ -350,6 +353,9 @@ def scan_claims(hpp_paths, hpp_texts, known_test_names, exceptions):
     scanned" (denominador do piso de varredura)."""
     results = []
     blocks_scanned = 0
+    lists_read = 0
+    names_checked = 0
+    lists_multi = 0
     for relpath in hpp_paths:
         text = hpp_texts.get(relpath)
         if text is None:
@@ -360,6 +366,10 @@ def scan_claims(hpp_paths, hpp_texts, known_test_names, exceptions):
             if not terms:
                 continue
             blocks_scanned += 1
+            for names in citation_grammar.proved_name_lists(block["spaced_text"], known_test_names):
+                lists_read += 1
+                names_checked += len(names)
+                lists_multi += 1 if len(names) > 1 else 0
             resolved = resolve_block(block, file_lines, known_test_names)
             status = resolved["status"]
             detail = resolved["detail"]
@@ -377,8 +387,8 @@ def scan_claims(hpp_paths, hpp_texts, known_test_names, exceptions):
                     "detail": detail,
                 }
             )
-    counts = {"blocks_scanned": blocks_scanned}
-    for status in ("cited_test", "static_assert", "by_construction", "excepted", "unresolved"):
+    counts = {"blocks_scanned": blocks_scanned, "lists_read": lists_read, "names_checked": names_checked, "lists_multi": lists_multi}
+    for status in ("cited_test", "static_assert", "by_construction", "excepted", "unresolved", "unknown_test_name"):
         counts[status] = sum(1 for r in results if r["status"] == status)
     return results, counts
 
@@ -429,9 +439,20 @@ def real_main(args):
         f"{counts['static_assert']} por static_assert, "
         f"{counts['by_construction']} por construcao (sem teste), "
         f"{counts['excepted']} por excecao, "
-        f"{counts['unresolved']} sem citacao"
+        f"{counts['unresolved']} sem citacao, "
+        f"{counts['unknown_test_name']} com nome de teste inexistente"
     )
     print(f"{SCRIPT_NAME}: {len(exceptions)} excecao(oes) em {EXCEPTIONS_RELPATH}, {len(dead_exceptions)} morta(s)")
+    print(
+        f"{SCRIPT_NAME}: {counts['lists_read']} lista(s) 'Proved by' lida(s), "
+        f"{counts['lists_multi']} com mais de um nome, {counts['names_checked']} nome(s) conferido(s) no inventario"
+    )
+
+    if counts["lists_read"] == 0:
+        fail(
+            "varredura vazia de listas 'Proved by': nenhuma lista de nomes foi lida - GODS_LAWS.md GL-40, "
+            "isto e' sinal de leitor quebrado, nunca 'nenhuma citacao tem nome'"
+        )
 
     if counts["blocks_scanned"] == 0:
         fail(
@@ -440,6 +461,16 @@ def real_main(args):
             "alegacao existe' (o vocabulario ja apareceu em dezenas de cabecalhos, medido em "
             "24/09/2026)"
         )
+
+    unknown_names = [r for r in results if r["status"] == "unknown_test_name"]
+    if unknown_names:
+        for r in unknown_names:
+            print(
+                f"{SCRIPT_NAME}: {r['file']}:{r['line']}: 'Proved by:' cita nome(s) que nao existe(m) "
+                f"na suite: {r['detail']}",
+                file=sys.stderr,
+            )
+        fail(f"{len(unknown_names)} alegacao(oes) com nome de teste inexistente (ver acima)")
 
     unresolved = [r for r in results if r["status"] == "unresolved"]
     if unresolved:
@@ -549,8 +580,8 @@ def _selftest_cited_but_unknown_test_unresolved():
     blocks = extract_comment_blocks(_FIXTURE_HPP_TEXT_CITED)
     file_lines = _FIXTURE_HPP_TEXT_CITED.splitlines()
     resolved = [resolve_block(b, file_lines, known) for b in blocks if find_claim_terms(b["spaced_text"])]
-    if not resolved or any(r["status"] != "unresolved" for r in resolved):
-        print(f"selftest: TESTE-FANTASMA FALHOU (nome fora do inventario deveria ficar 'unresolved'): {resolved}", file=sys.stderr)
+    if not resolved or any(r["status"] != "unknown_test_name" for r in resolved):
+        print(f"selftest: TESTE-FANTASMA FALHOU (nome fora do inventario deveria ficar 'unknown_test_name'): {resolved}", file=sys.stderr)
         return False
     print("selftest: TESTE-FANTASMA OK (citacao de teste que nao existe no inventario nunca resolve)")
     return True
@@ -705,6 +736,23 @@ def _selftest_matching_exception_resolves_and_is_used():
 
 # VERMELHO da tabela E3: "varredura vazia reprova" - zero blocos com
 # vocabulario fechado no universo de arquivos varridos.
+# PISO (GL-40): a contagem de listas e de nomes conferidos sai do scan, nao de
+# um contador fixo; uma lista com dois nomes conta uma lista e dois nomes.
+def _selftest_proved_lists_counted_and_names_conferred():
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: window_parity_test and rslt_test (both systems).\n"
+        "struct thing {};\n"
+    )
+    known = {"window_parity_test", "rslt_test"}
+    _, counts = scan_claims(["include/x.hpp"], {"include/x.hpp": text}, known, [])
+    if counts["lists_read"] != 1 or counts["names_checked"] != 2 or counts["lists_multi"] != 1:
+        print(f"{SCRIPT_NAME} selftest: PISO-LISTAS FALHOU (contagem errada): {counts}", file=sys.stderr)
+        return False
+    print("selftest: PISO-LISTAS OK (uma lista de dois nomes conta uma lista, dois nomes conferidos)")
+    return True
+
+
 def _selftest_empty_scan_yields_zero_blocks():
     _, counts = scan_claims(
         ["include/glintfx/x.hpp"],
@@ -768,6 +816,131 @@ def _known_names_on_real_tree(repo_root):
     return names, True
 
 
+_SELFTEST_KNOWN_NAMES = {"window_parity_test", "rslt_test"}
+
+
+def _selftest_first_block_status(comment_text):
+    """Status do primeiro bloco de `comment_text` (so' comentario de
+    linha), resolvido contra _SELFTEST_KNOWN_NAMES - a mesma chamada
+    que scan_claims faz para cada bloco do portao real."""
+    blocks = extract_comment_blocks(comment_text)
+    if not blocks:
+        return "no_block"
+    return resolve_block(blocks[0], comment_text.splitlines(), _SELFTEST_KNOWN_NAMES)["status"]
+
+
+# VERMELHO (CLAIM-CITATIONS-FIRST-NAME-ONLY, TODO.md): "Proved by:" com
+# dois nomes; o primeiro existe, o segundo NAO. O portao so conferia o
+# primeiro, e o bloco passava como citado.
+def _selftest_second_name_unknown_rejected():
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: window_parity_test and nome_inventado_test (both systems).\n"
+        "struct thing {};\n"
+    )
+    status = _selftest_first_block_status(text)
+    if status != "unknown_test_name":
+        print(
+            f"{SCRIPT_NAME} selftest: SEGUNDO-NOME FALHOU (nome inventado no segundo lugar do "
+            f"'Proved by:' foi aceito; status={status!r})",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: SEGUNDO-NOME OK (nome inventado no segundo lugar do 'Proved by:' reprova)")
+    return True
+
+
+# VERMELHO (CLAIM-CITATION-NAME-GATE, TODO.md): nome unico, inexistente,
+# no 'Proved by:'. Hoje reprova so' por acaso (sem nenhum nome real no
+# bloco) e com a mensagem 'sem citacao', nunca pelo nome.
+def _selftest_single_unknown_name_rejected():
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: nome_inventado_test (both systems).\n"
+        "struct thing {};\n"
+    )
+    status = _selftest_first_block_status(text)
+    if status != "unknown_test_name":
+        print(
+            f"{SCRIPT_NAME} selftest: NOME-UNICO FALHOU (nome inexistente reprovado sem o nome, "
+            f"status={status!r})",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: NOME-UNICO OK ('Proved by:' com um unico nome inexistente reprova pelo nome)")
+    return True
+
+
+# VERMELHO (CLAIM-CITATION-NAME-GATE, TODO.md, o mesmo furo por outro
+# caminho): o nome inventado fica na frase do 'Proved by:' e um nome real
+# aparece na frase seguinte do mesmo bloco. Hoje o real basta.
+def _selftest_unknown_name_beside_real_one_in_other_sentence_rejected():
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: nome_inventado_test (both systems). See window_parity_test.\n"
+        "struct thing {};\n"
+    )
+    status = _selftest_first_block_status(text)
+    if status != "unknown_test_name":
+        print(
+            f"{SCRIPT_NAME} selftest: VIZINHO-REAL FALHOU (nome inventado aceito por causa de um "
+            f"nome real em outra frase; status={status!r})",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: VIZINHO-REAL OK (nome inexistente nao e' salvo por nome real de outra frase)")
+    return True
+
+
+# CONTROLE: lista de nomes reais inteira continua aceita (nenhum falso
+# positivo sobre a forma que o repositorio ja escreve).
+def _selftest_real_name_list_still_cited():
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: window_parity_test, rslt_test and window_parity_test (both systems).\n"
+        "struct thing {};\n"
+    )
+    status = _selftest_first_block_status(text)
+    if status != "cited_test":
+        print(f"{SCRIPT_NAME} selftest: LISTA-REAL FALHOU (lista de nomes reais nao aceita: {status!r})", file=sys.stderr)
+        return False
+    print("selftest: LISTA-REAL OK (lista de nomes reais inteira continua citada)")
+    return True
+
+
+# CONTROLE: identificador partido pelo reflow (tight junction) continua
+# aceito; a metade "window_parity_" sozinha nao vira nome inventado.
+def _selftest_wrapped_identifier_still_cited():
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: window_parity_\n"
+        "// test (both systems).\n"
+        "struct thing {};\n"
+    )
+    status = _selftest_first_block_status(text)
+    if status != "cited_test":
+        print(f"{SCRIPT_NAME} selftest: IDENT-PARTIDO FALHOU (identificador partido reprovado: {status!r})", file=sys.stderr)
+        return False
+    print("selftest: IDENT-PARTIDO OK (identificador partido pelo reflow continua citado)")
+    return True
+
+
+# CONTROLE: caminho de arquivo na frase do 'Proved by:' nao e' nome de
+# teste (check_x_y.py: o '.py' seguido o torna arquivo, nao candidato).
+def _selftest_file_path_in_scope_is_not_a_name():
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: window_parity_test (see tests/tools/check_x_y.py).\n"
+        "struct thing {};\n"
+    )
+    status = _selftest_first_block_status(text)
+    if status != "cited_test":
+        print(f"{SCRIPT_NAME} selftest: CAMINHO FALHOU (arquivo de caminho tratado como nome: {status!r})", file=sys.stderr)
+        return False
+    print("selftest: CAMINHO OK (arquivo citado no escopo nao e' nome de teste)")
+    return True
+
+
 def selftest_main():
     controls = [
         _selftest_find_claim_terms(),
@@ -784,6 +957,13 @@ def selftest_main():
         _selftest_exception_pointing_to_open_item_accepted(),
         _selftest_dead_exception_detected(),
         _selftest_matching_exception_resolves_and_is_used(),
+        _selftest_second_name_unknown_rejected(),
+        _selftest_single_unknown_name_rejected(),
+        _selftest_unknown_name_beside_real_one_in_other_sentence_rejected(),
+        _selftest_real_name_list_still_cited(),
+        _selftest_wrapped_identifier_still_cited(),
+        _selftest_file_path_in_scope_is_not_a_name(),
+        _selftest_proved_lists_counted_and_names_conferred(),
         _selftest_empty_scan_yields_zero_blocks(),
         _selftest_measured_scan_on_real_tree(),
     ]

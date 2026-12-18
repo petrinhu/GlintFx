@@ -2426,3 +2426,50 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Estado do CI (corrigido):** o run `49747797846` é do commit `11cb060a`, que contém `0b9e1d39` e `8120d49b`. A ordem dizia "35 de 35 verdes", mas o run tem 35 jobs: 31 verdes, 4 pulados e nenhum vermelho. Os pulados são: `Gera o lock Fedora da onda (CI-PIN-PKG-B)`, `Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)`, `Versao == etiqueta (VERSION-TAG-SYNC)` e `Texto (pedido so de documento, Fedora estatico, sem compilar)`.
 - **Inferência:** a regra de "uma linha por sequência" é a leitura do CTO sobre o que o diagnóstico precisa; nenhuma medida de uso real a sustenta ainda.
 - **TODO:** APP-RUN 2b (já mesclada); nenhuma tarefa nova aberta por esta decisão.
+
+## 18/12/2026 - 01:46 | APP-PUMP: piso, endurecimento do P7b, foco e nm do P8 (D-WP1-0520)
+
+### D-WP1-0520 - medições e lacunas da APP-PUMP depois da C1 e da C2 (D-CTO-1712-09)
+
+- **Quem decidiu:** o CTO, na ordem D-CTO-1712-09. Este registro não decide nada novo: fixa o que foi medido e o que ainda não foi provado, e marca o que aguarda ratificação do líder.
+- **Número:** o próximo livre no ramo era o 0520. O `D-WP1-0519` existe só no ramo `w9c-app-run-3` (seção de 17/12/2026, 23:46), e não na `origin/main` nem neste ramo.
+
+#### 1. Piso de chamadas do P7: 150, e a contradição do plano
+
+- **Fato, no código:** `tests/parity/app_pump_window_test.cpp` tem `k_min_calls` derivado de `3000 ms * 4 / (16 ms * 5)`, com `static_assert == 150`.
+- **Fato, no plano:** `os-app-pump-v2.md`, seção B, linha C-2, aceita "pelo menos 150 chamadas em 3 s"; a tabela da seção 3 (P7a e P7b) ainda diz "pelo menos 20". O plano se contradiz; o código segue a linha de 150.
+- **Citado da ordem do CTO, não conferido por mim:** o CI `50122915662` mediu 189 chamadas nos dois contêineres. Eu não abri esse run.
+- **Aguarda ratificação do líder** (o piso é o de D-WP1-0515 acima).
+
+#### 2. Endurecimento do P7b (commit `b7ce8d7a`)
+
+- **Fato, vermelho lido no contêiner, antes do verde:** `[FAIL] long_stop_with_keys`, com `failed: keys_are_expected(p.keys_before_stop)`. Isolamento provado antes da fixture (`check_isolation.sh` ok, `ss`/`lsof` ok).
+- **Fato, verde no contêiner, antes do clang-format:** `[PASS] long_start` e `[PASS] long_stop_with_keys`, 189 chamadas, 0 não ok, 3.008 s; `MEASURED app_pump_window.active_step=3 active_ms=115 focus_step=3 focus_ms=115`; `MEASURED app_pump_window.keys_step=0`.
+- **O que o endurecimento faz:** a porta passa a ser `active && has_focus` medida no mesmo passo; A e D são entregues e conferidos como os quatro eventos em ordem antes da parada; um S vai em voo junto com o `quit`, e o `on_stop` bombeia com essa tecla no ar.
+- **Inferência:** `keys_step=0` quer dizer que os quatro eventos já estavam no primeiro passo depois do envio. Não é prova de que a entrega é sempre imediata; é uma medida de uma rodada.
+- **Lacuna:** o verde não foi repetido depois do clang-format. Foi só formatação, conferida pelo diff.
+- **Aguarda ratificação do líder** (o endurecimento do P7b).
+
+#### 3. A causa do `focus_timed_out`: não provada
+
+- **Fato:** a falha intermitente de foco de `long_stop_with_keys` foi medida (D-WP1-0516), e o caso agora mostra qual bit falta quando reprova.
+- **Inferência, sem prova:** a causa não está estabelecida. Não atribuo a falha ao compositor, ao executor ou ao código do framework.
+
+#### 4. Prova do P8 por `nm`: ainda não fechada
+
+- **Fato, medido:** `nm -DC --defined-only` da `libglintfx.so` de `origin/main` (`bc2026eb`) contra a do `HEAD` deste ramo (`48c97521`). Saída em `.trabalho/tmp/p8-nm-diff.txt`. Diferença: `+ glintfx::gltfx_app::pump_events()` no `HEAD`, e `- glintfx::gltfx_run_main(...)` que só existe em `origin/main`.
+- **Fato, git:** `093e8b2b` (a APP-MAIN 2, que define `gltfx_run_main`) está em `origin/main` e não é ancestral do `HEAD`. A base comum é `79fb3e1d`, e `origin/main` tem 23 commits a mais que o ramo.
+- **Conclusão:** a expectativa do plano, "só `pump_events()` a mais e zero removidos", não pode ser verificada contra `origin/main` enquanto o ramo estiver atrás. A comparação certa é contra `79fb3e1d`, e ainda não foi feita. O `gltfx_run_main` não foi removido pelo ramo.
+- **Aguarda ratificação do líder** (o P8 por `nm`).
+
+#### 5. Windows Debug: vermelho sem causa atribuída
+
+- **Citado da ordem do CTO, não conferido por mim:** o job `windows` Debug perdeu o runner. O passo de testes ficou sem conclusão de 18:19Z a 19:09Z.
+- **Inferência:** não atribuo causa. Não sei se o problema é do runner, do passo ou do teste.
+- **Aguarda ratificação do líder** (o vermelho do Windows Debug).
+
+#### Estado e prova deste registro
+
+- **Estado:** commits `b7ce8d7a` (C1, P7b) e `48c97521` (C2, nits e `TIMEOUT 120`). Este registro é o C4. Nada empurrado.
+- **Não é porta de mão única.** Não muda API pública, ABI nem contrato.
+- **TODO:** APP-PUMP.

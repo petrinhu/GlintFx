@@ -154,12 +154,18 @@ parse_args() {
 # timeout INSIDE the container. WAYLAND_DISPLAY is overridden AFTER the one exec_fixture.sh always sets, so the example
 # connects to the capture relay.
 run_example() {
+    # The live row streams its output: the driver waits, in the middle of the run, for the ready line (see
+    # run_example_live). Every other row keeps the captured form, whose verdict line comes first.
+    stream_arg=""
+    if [ "${EXAMPLE_LIVE_ESCAPE:-0}" = 1 ]; then
+        stream_arg="--stream"
+    fi
     # shellcheck disable=SC2086 # ENV_ARGS is a list of "--env X" words, none with a space (parse_args)
     if [ -n "$EXAMPLE_FRAMES" ]; then
-        "$SCRIPT_DIR/exec_fixture.sh" $ENV_ARGS --env "WAYLAND_DISPLAY=$(relay_socket_name "$EXAMPLE_NAME")" \
+        "$SCRIPT_DIR/exec_fixture.sh" $stream_arg $ENV_ARGS --env "WAYLAND_DISPLAY=$(relay_socket_name "$EXAMPLE_NAME")" \
             "$CONTAINER" timeout -k "$EXAMPLE_KILL_GRACE_SECONDS" "$1" "$EXAMPLE_BINARY" --frames "$EXAMPLE_FRAMES"
     else
-        "$SCRIPT_DIR/exec_fixture.sh" $ENV_ARGS --env "WAYLAND_DISPLAY=$(relay_socket_name "$EXAMPLE_NAME")" \
+        "$SCRIPT_DIR/exec_fixture.sh" $stream_arg $ENV_ARGS --env "WAYLAND_DISPLAY=$(relay_socket_name "$EXAMPLE_NAME")" \
             "$CONTAINER" timeout -k "$EXAMPLE_KILL_GRACE_SECONDS" "$1" "$EXAMPLE_BINARY"
     fi
 }

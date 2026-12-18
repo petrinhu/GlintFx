@@ -588,6 +588,36 @@ selftest_escape_tap_keeps_the_injector_output_and_rc() {
     return 1
 }
 
+# -- APP-EXAMPLES L4b, live row: the driver must SEE the ready line while the example still runs --
+
+# Measured cause (CI #130, loading_screen_escape): exec_fixture.sh held the whole output until the fixture exited, so the
+# driver's log had no ready line during the run and no tap was sent (taps enviados=0, exemplo_rc=124). With --stream the
+# line must be in the log while the fixture is alive. A stub stands for the example: it prints the ready line, then
+# sleeps; the driver's log is read during the sleep.
+selftest_stream_shows_the_ready_line_before_exit() {
+    root="$(mktemp -d)" || return 1
+    printf '%s\n' 'echo "loading_screen: scene ready"' 'sleep 3' 'echo "loading_screen: after the sleep"' >"$root/stub.sh"
+    log="$root/out.log"
+    GLINTFX_MEASURED_LOG="$root/measured.log" "$SCRIPT_DIR/exec_fixture.sh" --stream --runner "sh $root/stub.sh" x loading_screen >"$log" 2>&1 &
+    runner=$!
+    seen=0
+    i=0
+    while [ "$i" -lt 25 ] && kill -0 "$runner" 2>/dev/null; do
+        if grep -q -x -F -- "loading_screen: scene ready" "$log" 2>/dev/null; then
+            seen=1
+            break
+        fi
+        sleep 0.1
+        i=$((i + 1))
+    done
+    wait "$runner" || true
+    if [ "$seen" -ne 1 ]; then
+        cat "$log" >&2
+    fi
+    rm -rf "${root:?}"
+    [ "$seen" -eq 1 ]
+}
+
 selftest_main() {
     # selftest_main runs once per process (rev-d3a C-5): a second dispatch would run every control twice, and the
     # executor, which wants one exact OK line, would not see it. readonly, so no later line can disarm it
@@ -620,6 +650,7 @@ selftest_main() {
     selftest_check selftest_escape_run_without_quit_by_fails
     selftest_check selftest_escape_command_has_no_frames
     selftest_check selftest_escape_tap_keeps_the_injector_output_and_rc
+    selftest_check selftest_stream_shows_the_ready_line_before_exit
     selftest_check selftest_example_command_reaches_the_container loading_screen_done
     selftest_check selftest_expect_line_must_appear_exactly_once
     selftest_check selftest_example_command_reaches_the_container manual_loop

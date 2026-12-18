@@ -2387,6 +2387,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Nada consertado.** O diagnóstico continua no teste para pegar a próxima falha.
 - **Limite:** o relato de rodadas longas, de 10 a 20 min, com a máquina disputada não tem registro nas medições desta sessão, e não entra como fato até ser medido.
 - **TODO:** APP-PUMP.
+
 ## 16/12/2026 - 02:50 | Quadro vazio em dois passos, com o log do present (D-WP1-0517)
 
 ### D-WP1-0517 - o caso de quadro vazio sem fundo vira dois passos numa rodada, e só recusa um quadro vazio que vem depois de um quadro apresentado (D-CTO-1612-02)

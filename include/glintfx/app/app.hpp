@@ -63,7 +63,7 @@ class gltfx_app {
     // Once the window is shown, a program that reads nothing for some seconds is shown as not
     // responding on Windows, and on Linux the compositor can close its connection (see
     // gltfx_display::pump_events()). On Windows this call may not return while the user moves or
-    // resizes the window.
+    // resizes the window, or has the menu of one open.
     // Proved by: app_pump_test, app_pump_window_test, input_event_sequence_test and
     // input_step_roster_test.
     [[nodiscard]] GLINTFX_API gltfx_rslt<void> pump_events() noexcept;

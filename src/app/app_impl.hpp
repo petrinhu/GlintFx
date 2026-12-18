@@ -40,8 +40,9 @@ struct app_impl {
     gltfx_err failure{gltfx_err_code::invalid_argument};
     app_pieces *pieces = nullptr;
     app_phase phase = app_phase::none;
-    // The reading hook of pump_events() (R8): a plain function pointer and its context, set by the
-    // run before on_start. No std::function, and no allocation on the way.
+    // The reading hook of pump_events() (docs/api-conventions.md, R8): a plain function pointer
+    // and its context, set by the run before on_start. No std::function, and no allocation on
+    // the way.
     gltfx_rslt<void> (*pump)(void *context) noexcept = nullptr;
     void *pump_context = nullptr;
 

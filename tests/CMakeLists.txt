@@ -10438,7 +10438,8 @@ target_sources(app_open_log_test PRIVATE
 )
 target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
-# APP-PUMP (os-app-pump.md, criteria P1 to P6): gltfx_app::pump_events(), scripted ports, no window.
+# APP-PUMP (os-app-pump-v2.md, criteria P1 to P6 and P8): gltfx_app::pump_events(), scripted ports,
+# no window.
 # Red first: the skeleton reads nothing and refuses nothing (GL-20). Same build as app_open_log_test.
 glintfx_add_test(app_pump_test)
 target_include_directories(app_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -10486,7 +10487,7 @@ if(WIN32)
     glintfx_apply_compile_options(app_pump_window_test)
     glintfx_copy_runtime_dlls_after_build(app_pump_window_test)
     add_test(NAME app_pump_window_test COMMAND app_pump_window_test)
-    set_tests_properties(app_pump_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+    set_tests_properties(app_pump_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE TIMEOUT 120)
 endif()
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a

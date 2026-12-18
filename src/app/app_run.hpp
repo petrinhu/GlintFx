@@ -281,7 +281,8 @@ void run_frames(P &ports, const gltfx_app_callbacks &callbacks, app_impl &impl, 
 }
 
 // The reading hook of pump_events(): the port's own reading, reached through a plain function
-// pointer (R8). It is set for the whole run, and only start and stop ever call it.
+// pointer (docs/api-conventions.md, R8). It is set for the whole run, and only start and stop
+// ever call it.
 template <app_ports P> gltfx_rslt<void> pump_through(void *context) noexcept {
     return static_cast<P *>(context)->pump_events();
 }

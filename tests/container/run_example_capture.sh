@@ -52,6 +52,7 @@ readonly CAPTURE_SIZE="640x480"
 # the capture keeps) and PROBE_SETS, one "<label>:<file>:<count>" word per probe file of tests/fixtures/. Returns 1, and
 # sets nothing, for a name that is not in the table.
 example_facts() {
+    row_expect=""
     case "$1" in
         first_window)
             EXAMPLE_FRAMES=30  # D-W8-79: the 30th drawn frame is the one the edge probes read
@@ -76,16 +77,19 @@ example_facts() {
         loading_screen)
             # APP-EXAMPLES L2: the bar at its fourth drawn frame (K = 8, four parts shown). Read on frame 4, not 30.
             EXAMPLE_FRAMES=4
-            PROBE_SETS="estaticas:loading_screen_probes.txt:17" ;;
+            PROBE_SETS="estaticas:loading_screen_probes.txt:17"
+            row_expect="loading_screen: callbacks on_start=1 on_render=4 on_stop=1 parts_loaded=4" ;;
         loading_screen_done)
             # APP-EXAMPLES L3: the SAME binary as loading_screen, read on its twelfth drawn frame, with the load done.
             # The row name is the relay and output name; the binary is EXAMPLE_BINARY.
             EXAMPLE_FRAMES=12
-            PROBE_SETS="estaticas:loading_screen_done_probes.txt:15" ;;
+            PROBE_SETS="estaticas:loading_screen_done_probes.txt:15"
+            row_expect="loading_screen: callbacks on_start=1 on_render=12 on_stop=1 parts_loaded=8" ;;
         manual_loop)
             # APP-EXAMPLES L5: the hand-driven loop, read on the 30th drawn frame, as for the other static scenes.
             EXAMPLE_FRAMES=30
-            PROBE_SETS="estaticas:manual_loop_probes.txt:11" ;;
+            PROBE_SETS="estaticas:manual_loop_probes.txt:11"
+            row_expect="manual_loop: presents=30 frames_drawn=30" ;;
         *) return 1 ;;
     esac
     # The binary the image holds: the row's own name, unless the row says otherwise (the second row of one binary).
@@ -93,7 +97,15 @@ example_facts() {
         loading_screen_done) EXAMPLE_BINARY=loading_screen ;;
         *) EXAMPLE_BINARY="$1" ;;
     esac
+    EXAMPLE_EXPECT_LINE="$row_expect"
     EXAMPLE_NAME="$1"
+}
+
+# expect_line_ok <log> <line>: the example printed the line exactly once in its run log (APP-EXAMPLES L4). An empty
+# line is not judged: such a row has no expected line.
+expect_line_ok() {
+    [ -z "$2" ] && return 0
+    [ "$(grep -c -x -F -- "$2" "$1" || true)" -eq 1 ]
 }
 
 fail_usage() {
@@ -219,6 +231,10 @@ capture_example() {
     judged=0
     # shellcheck disable=SC2086 # PROBE_SETS is a list of "<label>:<file>:<count>" words, none with a space
     judge_example "$CAPTURE_SIZE" "$FIXTURES_DIR" $PROBE_SETS || judged=1
+    if ! expect_line_ok "$OUT_DIR/$EXAMPLE_NAME.example.rc.log" "$EXAMPLE_EXPECT_LINE"; then
+        echo "run_example_capture: FAIL linha esperada ausente ou repetida: $EXAMPLE_EXPECT_LINE" >&2
+        judged=1
+    fi
     code="$(example_exit_code "$example_rc" "$waited" "$judged")"
     report_overrun "$example_rc" "$budget"
     echo "run_example_capture: exemplo=$EXAMPLE_NAME frames=$EXAMPLE_FRAMES exemplo_rc=$example_rc espera=$waited" \

@@ -148,18 +148,21 @@ selftest_table_walk() {
 # and output name; EXAMPLE_BINARY is the program the image holds. The rows carry their own frame and probe counts.
 selftest_table_loading_screen_half() {
     example_facts loading_screen && [ "$EXAMPLE_NAME" = loading_screen ] && [ "$EXAMPLE_BINARY" = loading_screen ] &&
-        [ "$EXAMPLE_FRAMES" = 4 ] && [ "$PROBE_SETS" = "estaticas:loading_screen_probes.txt:17" ]
+        [ "$EXAMPLE_FRAMES" = 4 ] && [ "$PROBE_SETS" = "estaticas:loading_screen_probes.txt:17" ] &&
+        [ "$EXAMPLE_EXPECT_LINE" = "loading_screen: callbacks on_start=1 on_render=4 on_stop=1 parts_loaded=4" ]
 }
 
 selftest_table_loading_screen_done() {
     example_facts loading_screen_done && [ "$EXAMPLE_NAME" = loading_screen_done ] &&
         [ "$EXAMPLE_BINARY" = loading_screen ] && [ "$EXAMPLE_FRAMES" = 12 ] &&
-        [ "$PROBE_SETS" = "estaticas:loading_screen_done_probes.txt:15" ]
+        [ "$PROBE_SETS" = "estaticas:loading_screen_done_probes.txt:15" ] &&
+        [ "$EXAMPLE_EXPECT_LINE" = "loading_screen: callbacks on_start=1 on_render=12 on_stop=1 parts_loaded=8" ]
 }
 
 selftest_table_manual_loop() {
     example_facts manual_loop && [ "$EXAMPLE_NAME" = manual_loop ] && [ "$EXAMPLE_BINARY" = manual_loop ] &&
-        [ "$EXAMPLE_FRAMES" = 30 ] && [ "$PROBE_SETS" = "estaticas:manual_loop_probes.txt:11" ]
+        [ "$EXAMPLE_FRAMES" = 30 ] && [ "$PROBE_SETS" = "estaticas:manual_loop_probes.txt:11" ] &&
+        [ "$EXAMPLE_EXPECT_LINE" = "manual_loop: presents=30 frames_drawn=30" ]
 }
 
 # A name outside the table returns 1 and changes nothing.
@@ -191,6 +194,22 @@ selftest_table_probe_files_hold_their_counts() {
     # 9 files: first_window has two probe sets (estaticas and frames30); shapes, textures, sprite_shadows, walk and the
     # three LOADING-SCREEN rows have one each.
     [ "$found" -eq 9 ] && [ "$matched" -eq 9 ]
+}
+
+# -- the expected line of the example's run (APP-EXAMPLES L4 / L8) ---------------------------------------------------
+
+# expect_line_ok is the judge of the line the example must print once: exactly one exact line, neither none nor two.
+# A row with no expected line (empty) is not judged here. Red first: the function did not exist yet.
+selftest_expect_line_must_appear_exactly_once() {
+    log="$(mktemp)" || return 1
+    printf 'loading_screen: first frame presented\nloading_screen: callbacks on_start=1 on_stop=1\n' >"$log"
+    expect_line_ok "$log" "loading_screen: callbacks on_start=1 on_stop=1" || return 1
+    expect_line_ok "$log" "" || return 1
+    ! expect_line_ok "$log" "loading_screen: callbacks on_start=1" || return 1
+    printf 'a\na\n' >"$log"
+    ! expect_line_ok "$log" "a" || return 1
+    printf 'a\n' >"$log"
+    expect_line_ok "$log" "a"
 }
 
 # -- the example's command, through the REAL exec_fixture.sh and timeout -----------------------------------------------
@@ -473,6 +492,7 @@ selftest_main() {
     selftest_check selftest_table_loading_screen_done
     selftest_check selftest_table_manual_loop
     selftest_check selftest_example_command_reaches_the_container loading_screen_done
+    selftest_check selftest_expect_line_must_appear_exactly_once
     selftest_check selftest_example_command_reaches_the_container manual_loop
     selftest_check selftest_judge_passes_a_good_frame
     selftest_check selftest_judge_rejects_zero_images

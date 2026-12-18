@@ -9473,6 +9473,32 @@ if(WIN32 AND TARGET sprite_shadows)
     set_tests_properties(sprite_shadows PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
+# APP-EXAMPLES L3 on Windows: the finished scene, judged after the harness scene-ready line; the same name as the Linux capture.
+if(WIN32 AND TARGET loading_screen)
+    add_test(
+        NAME loading_screen
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" loading_screen "$<TARGET_FILE:loading_screen>"
+            "${CMAKE_CURRENT_BINARY_DIR}/loading_screen_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:loading_screen>"
+    )
+    set_tests_properties(loading_screen PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# APP-EXAMPLES L5 on Windows: the hand-driven loop, judged with its own probes; the same name as the Linux capture.
+if(WIN32 AND TARGET manual_loop)
+    add_test(
+        NAME manual_loop
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" manual_loop "$<TARGET_FILE:manual_loop>"
+            "${CMAKE_CURRENT_BINARY_DIR}/manual_loop_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:manual_loop>"
+    )
+    set_tests_properties(manual_loop PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
 # QA-SCREEN-CAPTURE C2b-1 (D-W8-36, D-W8-37, D-W8-40; /var/tmp/cto-w8/decisao-c2b.md): the PURE rules of
 # the Windows window-capture tool (window count, client area against the virtual screen, the five
 # occlusion points and their verdict, the XRGB8888 .meta text). No <windows.h>, no system call: it runs

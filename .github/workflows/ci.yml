@@ -1689,6 +1689,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # APP-EXAMPLES parte 1: as capturas do exemplo loading_screen no Windows, irmas das do sprite_shadows acima.
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-loading_screen-${{ matrix.slug }}-${{ matrix.modo }}
+          path: ${{ matrix.builddir }}/tests/loading_screen_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo manual_loop no Windows, irmas das do sprite_shadows acima.
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-manual_loop-${{ matrix.slug }}-${{ matrix.modo }}
+          path: ${{ matrix.builddir }}/tests/manual_loop_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
       # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
       - name: Publicar a captura do exemplo walk no Windows (${{ matrix.modo }})
         if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
@@ -3093,6 +3111,24 @@ jobs:
         with:
           name: capture-out-sprite_shadows-${{ matrix.perna }}
           path: capture_out/sprite_shadows
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo loading_screen no Windows, irmas das do sprite_shadows acima.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-loading_screen-${{ matrix.perna }}
+          path: capture_out/loading_screen
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo manual_loop no Windows, irmas das do sprite_shadows acima.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-manual_loop-${{ matrix.perna }}
+          path: capture_out/manual_loop
           if-no-files-found: warn
           retention-days: 7
 
@@ -5179,6 +5215,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # APP-EXAMPLES parte 1: as capturas do exemplo loading_screen no Windows, irmas das do sprite_shadows acima.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-loading_screen-windows-sanitizer
+          path: build-shared/tests/loading_screen_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo manual_loop no Windows, irmas das do sprite_shadows acima.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-manual_loop-windows-sanitizer
+          path: build-shared/tests/manual_loop_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
       # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
       - name: Publicar a captura do exemplo walk no Windows (sanitizer)
         if: ${{ !cancelled() }}
@@ -5808,6 +5862,24 @@ jobs:
         with:
           name: capture-out-sprite_shadows-windows-debug
           path: build-debug/tests/sprite_shadows_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo loading_screen no Windows, irmas das do sprite_shadows acima.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-loading_screen-windows-debug
+          path: build-debug/tests/loading_screen_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo manual_loop no Windows, irmas das do sprite_shadows acima.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-manual_loop-windows-debug
+          path: build-debug/tests/manual_loop_capture_out
           if-no-files-found: warn
           retention-days: 7
 

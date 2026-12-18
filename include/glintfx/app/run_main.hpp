@@ -13,9 +13,11 @@
 // reports a failure on stderr, and returns the exit code. The entry point (main or WinMain) that
 // calls gltfx_run_main is in main.hpp; a program that defines its own entry includes this header.
 //
-// EXIT CODES: quit(n) gives n; a window closed by the user gives 0; a run that could not start
-// gives 1 (EXIT_FAILURE), and the stderr line tells that case apart from quit(1). With run = false,
-// the code is exit_code and nothing else happens.
+// EXIT CODES: quit(n) gives n; a window closed by the user gives 0. A run that ends with an error
+// gives 1 (EXIT_FAILURE): a step that could not open (display, window, context, renderer, loop),
+// an error from fail(), an error returned by on_start, or a frame that fails (a failed present
+// included). quit(1) also gives 1, and the stderr line tells the two apart: only an error run
+// writes it. With run = false, the code is exit_code and nothing else happens.
 //
 // ARGUMENTS: on Linux they come from argv, and argv == nullptr gives an empty list. On Windows the
 // arguments are not read from the system's command line yet: in this version gltfx_run_main gives

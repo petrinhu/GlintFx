@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstddef>
+#include <cstdio>
 
 #include <memory>
 #include <string_view>
@@ -9,9 +10,6 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
-#if !defined(_WIN32)
-#include "container/checked_stdio.hpp"
-#endif
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "parity/input_driver.hpp"
@@ -95,17 +93,16 @@ struct counted_game {
             if (!app.window().state(glintfx::gltfx_window_state_bit::active)) {
                 if (frames_seen > k_active_deadline_frames) {
                     g_never_active = true;
-                    glintfx::container_fixture::checked_fprintf(
-                        stdout, "app_adopt_delete_test: window never active in %d frames\n",
-                        frames_seen);
+                    std::fprintf(stdout,
+                                 "app_adopt_delete_test: window never active in %d frames\n",
+                                 frames_seen);
                     app.quit(8);
                 }
                 return;
             }
             g_close_sent = true;
             g_active_frame = frames_seen;
-            glintfx::container_fixture::checked_fprintf(
-                stdout, "MEASURED app_adopt_delete.active_frame=%d\n", g_active_frame);
+            std::fprintf(stdout, "MEASURED app_adopt_delete.active_frame=%d\n", g_active_frame);
             try {
                 driver->newest_window_is("glintfx app_adopt_delete_test");
                 driver->key(glintfx::gltfx_physical_key::left_alt, true);

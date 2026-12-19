@@ -951,7 +951,11 @@ def real_audit_main(args):
 
     errors = validate_legacy_entries(root, entries)
 
+    # GATE-SYMLINK-ENUMERATION: um vinculo simbolico para DIRETORIO com nome de plano nao e plano: sai
+    # da varredura, contado e declarado abaixo, nunca lido (read_text dele morria em IsADirectoryError).
     plan_paths = sorted(root.glob(parsed.plans_glob))
+    dir_link_count = sum(1 for p in plan_paths if p.is_symlink() and p.is_dir())
+    plan_paths = [p for p in plan_paths if not (p.is_symlink() and p.is_dir())]
     v1_count = 0
     legacy_count = 0
     for plan_path in plan_paths:
@@ -971,6 +975,8 @@ def real_audit_main(args):
         f"{SCRIPT_NAME} --audit: {len(plan_paths)} plano(s) varrido(s), {v1_count} com tabela v1, "
         f"{legacy_count} de legado, {len(entries)} linha(s) em {parsed.legacy}"
     )
+    if dir_link_count:
+        print(f"{SCRIPT_NAME} --audit: {dir_link_count} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     if len(plan_paths) == 0:
         fail(f'0 planos varridos por "{parsed.plans_glob}" - varredura vazia (GODS_LAWS.md GL-40)')
 
@@ -2173,6 +2179,78 @@ def selftest_symlink_file_control(tmp_path):
     return True
 
 
+# GATE-SYMLINK-ENUMERATION (GL-40): o --audit varre docs/plans/plano-*.md. Um vinculo para DIRETORIO
+# com nome de plano nao e plano: antes, read_text dele morria em IsADirectoryError. Os dois controles
+# rodam o --audit real sobre uma raiz temporaria (sem git): o vinculo para diretorio tem de ser contado
+# e declarado, sem Traceback; o vinculo para arquivo continua lido como plano.
+def _audit_symlink_case(tmp_path, name, link_name, target_rel, is_dir):
+    root = tmp_path / name
+    plans = root / "docs" / "plans"
+    plans.mkdir(parents=True)
+    (root / "tests").mkdir()
+    (root / "tests" / "plan_scope_legacy.txt").write_text("", encoding="utf-8")
+    (plans / "plano-real.md").write_text(_V1_TABLE, encoding="utf-8")
+    target = root / target_rel
+    if is_dir:
+        target.mkdir()
+    if not _symlink_or_skip(str(target), str(plans / link_name), is_dir):
+        return None
+    return root
+
+
+def _run_audit_capturing(root):
+    import contextlib
+    import io
+
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            real_audit_main(["--root", str(root)])
+    except SystemExit as exc:
+        return exc.code, out.getvalue(), err.getvalue(), None
+    except Exception as exc:  # um Traceback reprova o controle; nunca conta como ok
+        return None, out.getvalue(), err.getvalue(), exc
+    return 0, out.getvalue(), err.getvalue(), None
+
+
+def selftest_audit_symlink_dir_control(tmp_path):
+    root = _audit_symlink_case(tmp_path, "audit-symlink-dir", "plano-zz-dlink.md", "dirtarget", True)
+    if root is None:
+        print("selftest: AUDIT-SYMLINK-DIR PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out, err, exc = _run_audit_capturing(root)
+    ok = (
+        exc is None
+        and code == 0
+        and "1 plano(s) varrido(s), 1 com tabela v1" in out
+        and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in out
+    )
+    if not ok:
+        print(f"selftest: AUDIT-SYMLINK-DIR FALHOU (vinculo para diretorio no glob do --audit deve ser contado e declarado, sem Traceback): rc={code} excecao={exc!r}\n{out}{err}", file=sys.stderr)
+        return False
+    print("selftest: AUDIT-SYMLINK-DIR OK (vinculo para diretorio fora do glob do --audit, contado e declarado, sem Traceback; aprovado)")
+    return True
+
+
+def selftest_audit_symlink_file_control(tmp_path):
+    root = _audit_symlink_case(tmp_path, "audit-symlink-file", "plano-zz-flink.md", "docs/plans/plano-real.md", False)
+    if root is None:
+        print("selftest: AUDIT-SYMLINK-ARQUIVO PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out, err, exc = _run_audit_capturing(root)
+    ok = (
+        exc is None
+        and code == 0
+        and "2 plano(s) varrido(s), 2 com tabela v1" in out
+        and "vinculo(s) simbolico(s)" not in out
+    )
+    if not ok:
+        print(f"selftest: AUDIT-SYMLINK-ARQUIVO FALHOU (vinculo para arquivo no glob do --audit deve continuar lido como plano): rc={code} excecao={exc!r}\n{out}{err}", file=sys.stderr)
+        return False
+    print("selftest: AUDIT-SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido como plano; nao e declarado como diretorio; aprovado)")
+    return True
+
+
 def selftest_main():
     import tempfile
     from pathlib import Path as _Path
@@ -2204,6 +2282,8 @@ def selftest_main():
         symlink_controls = [
             selftest_symlink_dir_control(tmp_path),
             selftest_symlink_file_control(tmp_path),
+            selftest_audit_symlink_dir_control(tmp_path),
+            selftest_audit_symlink_file_control(tmp_path),
         ]
         controls += [c for c in symlink_controls if c is not None]
         if all(c is None for c in symlink_controls) and os.name == "posix":

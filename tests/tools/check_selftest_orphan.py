@@ -1002,6 +1002,25 @@ def selftest_real_run_dir_link():
 SELFTEST_SKIPPED = object()
 
 
+def _symlink_control_to_named(name, result):
+    # SELFTEST-PULO-ENGOLE-VERDE: o mapeamento de um controle de vinculo e puro. Um controle
+    # que nao pode rodar (None) vira o sentinela PULADO por identidade, nunca True; True e
+    # False passam como estao.
+    if result is None:
+        return (name, SELFTEST_SKIPPED)
+    return (name, result)
+
+
+def _selftest_symlink_control_mapping():
+    # SELFTEST-PULO-ENGOLE-VERDE: None tem de virar SELFTEST_SKIPPED (por identidade), True
+    # continua True e False continua False. O mutante "True if ... is None" morre aqui.
+    cases = [(None, SELFTEST_SKIPPED), (True, True), (False, False)]
+    got = [_symlink_control_to_named("controle", result) for result, _ in cases]
+    ok = all(pair[0] == "controle" and pair[1] is want for pair, (_, want) in zip(got, cases))
+    print(f"{SCRIPT_NAME} --selftest: MAPEIA-VINCULO {'OK' if ok else 'FALHOU'}: None vira PULADO por identidade; True e False passam como estao")
+    return ok
+
+
 def _selftest_pulo_sem_git_declared():
     # SELFTEST-PULO-ENGOLE-VERDE: sem binario git no PATH, o controle medido na
     # arvore real tem de se declarar PULADO (o sentinela), nunca devolver True.
@@ -1112,9 +1131,10 @@ def selftest_main():
     if skipped == len(symlink_results) and os.name == "posix":
         print(f"{SCRIPT_NAME} --selftest: REPROVA (TODOS os controles de vinculo PULADOS num Linux: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
         sys.exit(1)
-    controls.append(("symlink_dir_skips_dir_link", SELFTEST_SKIPPED if symlink_results[0] is None else symlink_results[0]))
-    controls.append(("symlink_file_stays_read", SELFTEST_SKIPPED if symlink_results[1] is None else symlink_results[1]))
-    controls.append(("real_run_dir_link_declared", SELFTEST_SKIPPED if symlink_results[2] is None else symlink_results[2]))
+    controls.append(_symlink_control_to_named("symlink_dir_skips_dir_link", symlink_results[0]))
+    controls.append(_symlink_control_to_named("symlink_file_stays_read", symlink_results[1]))
+    controls.append(_symlink_control_to_named("real_run_dir_link_declared", symlink_results[2]))
+    controls.append(("symlink_control_none_is_skipped_sentinel", _selftest_symlink_control_mapping()))
     _selftest_report_and_exit(controls)
 
 

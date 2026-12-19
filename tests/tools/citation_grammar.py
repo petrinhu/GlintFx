@@ -274,10 +274,16 @@ def has_cited_test_reference(spaced_text, tight_text, known_test_names):
 # "/" ou "." nunca e' nome (a extensao nao e' candidata; "math2d_test.cpp"
 # continua citando math2d_test pelo casamento de nome conhecido).
 #
-# PERDA DECLARADA (GL-40): um nome depois de "(" ou depois de uma palavra
-# comum dentro da lista ("A_test, compared, B_fake") nao e' lido. A forma que o
-# repositorio escreve (nomes separados por virgula/and, depois prosa entre
-# parenteses) e' a que o portao confere.
+# Uma palavra comum ENTRE virgulas ("A_test, fillpoly, B_fake") nao para a
+# lista: e' pulada quando um nome candidato vem depois dela na mesma lista, e
+# o nome seguinte e' conferido (antes, a lista parava na palavra e o B_fake
+# passava sem conferencia). A lista so' termina onde a prosa recomeca: ponto,
+# "(", ou palavra comum que nao e' seguida de virgula e de nome.
+#
+# PERDA DECLARADA (GL-40): um nome depois de "(" nao e' lido; e uma palavra
+# comum seguida de "and" (sem virgula) ainda para a lista ("A_test and prose
+# B_fake" nao le o B_fake). A forma que o repositorio escreve (nomes separados
+# por virgula/and, depois prosa entre parenteses) e' a que o portao confere.
 
 _NAME_TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _LIST_SEPARATOR_RE = re.compile(r"\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+")
@@ -297,15 +303,32 @@ def _is_name_candidate(text, match):
     return "_" in match.group(0)
 
 
+# Palavras comuns seguidas de virgula, dentro da lista (ver _name_list_items).
+_PLAIN_WORD_RUN_RE = re.compile(r"(?:[A-Za-z]+\s*,\s*)+")
+
+
+def _candidate_follows(text, pos):
+    """True quando o item que comeca em `pos` (com crase de abertura opcional)
+    e' um nome candidato a nome de teste."""
+    opener = text[pos : pos + 1] == "`"
+    match = _NAME_TOKEN_RE.match(text, pos + 1 if opener else pos)
+    return match is not None and _is_name_candidate(text, match)
+
+
 def _name_list_items(text, start, known):
     """Nomes (na ordem do texto) da lista que comeca em `start`, logo apos
     uma frase "Proved by". Para na primeira coisa que nao e' nome candidato
-    e no primeiro separador que nao e' virgula/and/or."""
+    e no primeiro separador que nao e' virgula/and/or, salvo palavra comum
+    entre virgulas com nome candidato depois dela (pulada, ver o comentario
+    acima de _NAME_TOKEN_RE)."""
     names = []
     pos = start
     while pos < len(text) and text[pos].isspace():
         pos += 1
     while True:
+        run = _PLAIN_WORD_RUN_RE.match(text, pos)
+        if run is not None and _candidate_follows(text, run.end()):
+            pos = run.end()
         opener = text[pos : pos + 1] == "`"
         if opener:
             pos += 1
@@ -394,6 +417,41 @@ def _selftest_name_after_see_is_not_a_list():
         print("selftest: LISTA-SEE FALHOU (nome depois de 'see' virou lista de 'Proved by')", file=sys.stderr)
         return False
     print("selftest: LISTA-SEE OK ('see' nao abre lista de nomes de 'Proved by')")
+    return True
+
+
+def _selftest_word_in_middle_of_list_does_not_hide_later_name():
+    known = {"fill_polygon_a_test", "fill_polygon_b_test", "fill_polygon_c_test", "fill_polygon_d_test"}
+    spaced = "Measured identical on both systems. Proved by: `fill_polygon_a_test`, `fill_polygon_b_test`, fillpoly, `fill_polygon_c_fake_test`, `fill_polygon_d_test`."
+    got = unknown_cited_names(spaced, known)
+    if got != ["fill_polygon_c_fake_test"]:
+        print(f"selftest: LISTA-PALAVRA-NO-MEIO FALHOU (esperado ['fill_polygon_c_fake_test'], nome depois de 'fillpoly' nao conferido): {got!r}", file=sys.stderr)
+        return False
+    print("selftest: LISTA-PALAVRA-NO-MEIO OK (palavra comum entre virgulas nao esconde o nome inventado depois dela)")
+    return True
+
+
+def _selftest_list_with_word_in_middle_of_real_names_is_clean():
+    known = {"fill_polygon_a_test", "fill_polygon_b_test", "fill_polygon_c_test", "fill_polygon_d_test"}
+    spaced = "Measured identical on both systems. Proved by: `fill_polygon_a_test`, `fill_polygon_b_test`, fillpoly, `fill_polygon_c_test`, `fill_polygon_d_test`."
+    got = unknown_cited_names(spaced, known)
+    lists = proved_name_lists(spaced, known)
+    if got != [] or lists != [["fill_polygon_a_test", "fill_polygon_b_test", "fill_polygon_c_test", "fill_polygon_d_test"]]:
+        print(f"selftest: LISTA-PALAVRA-NO-MEIO-REAL FALHOU (unknown={got!r}, lists={lists!r})", file=sys.stderr)
+        return False
+    print("selftest: LISTA-PALAVRA-NO-MEIO-REAL OK (lista com palavra comum no meio e so' nomes reais: nada devolvido, quatro nomes lidos)")
+    return True
+
+
+def _selftest_list_ends_at_period_prose_is_not_read():
+    known = {"a_test", "b_test"}
+    spaced = "Measured identical on both systems. Proved by: `a_test`, `b_test`. Words, `fake_test` appears in prose."
+    got = unknown_cited_names(spaced, known)
+    lists = proved_name_lists(spaced, known)
+    if got != [] or lists != [["a_test", "b_test"]]:
+        print(f"selftest: LISTA-FIM-PONTO-PROSA FALHOU (a prosa depois do ponto foi lida como lista; unknown={got!r}, lists={lists!r})", file=sys.stderr)
+        return False
+    print("selftest: LISTA-FIM-PONTO-PROSA OK (ponto final encerra a lista; palavras soltas depois dele nao sao lidas)")
     return True
 
 
@@ -816,6 +874,9 @@ def selftest_main():
         _selftest_list_of_real_names_has_no_unknown(),
         _selftest_name_after_see_is_not_a_list(),
         _selftest_wrapped_pair_is_one_name_not_unknown(),
+        _selftest_word_in_middle_of_list_does_not_hide_later_name(),
+        _selftest_list_with_word_in_middle_of_real_names_is_clean(),
+        _selftest_list_ends_at_period_prose_is_not_read(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

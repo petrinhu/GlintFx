@@ -6712,7 +6712,7 @@ set_tests_properties(examples_consume_installed_test PROPERTIES LABELS "consume;
 add_test(
     NAME check_examples_consume_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 15 controles OK"
+        "-DEXPECT_LINE=selftest: 19 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_examples_consume.py" --selftest
@@ -9169,6 +9169,27 @@ add_test(
 )
 set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
 
+# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que o
+# job lint grava lint-fora-do-banco-linux.txt (lista vazia guardada) antes da publicacao, sob
+# steps.build.outcome == 'success'. So a forma: o artefato real so o servidor prova. Texto puro,
+# sem Docker, sem guarda de sistema, mesma forma que check_ci_timeouts_test acima.
+add_test(
+    NAME check_ci_lista_fora_banco_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --check
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(check_ci_lista_fora_banco_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME check_ci_lista_fora_banco_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --selftest
+)
+set_tests_properties(check_ci_lista_fora_banco_selftest PROPERTIES LABELS selftest)
+
 # EFIC-CI-SELETIVO (E3, D-W8-1231; GODS_LAWS.md GL-40 do projeto): autoteste do instrumento
 # tools/ci/ci_verde_completo.py. Controles em memoria: nenhum gh, nenhum git, nenhum Docker. Sem
 # guarda de sistema, mesma forma que check_ci_timeouts_selftest acima.
@@ -10655,6 +10676,26 @@ if(WIN32)
     set_tests_properties(app_pump_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE TIMEOUT 120)
 endif()
 
+# TODO-DEP-ORDER (TODO.md item TODO-DEP-ORDER, wave INFRA-CI): reads the
+# pre-requisite column of the TODO.md table and refuses a pre-requisite in
+# a LATER wave of the same family (a new one, not in
+# tests/todo_dep_order_legacy.txt, which only shrinks) and any dependency
+# cycle. Pure python, no system guard: it runs the same on every platform,
+# so it needs no tests/parity_exceptions.txt entry.
+add_test(
+    NAME todo_dep_order_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(todo_dep_order_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME todo_dep_order_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" --selftest
+)
+set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS selftest)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -10673,3 +10714,4 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
+

@@ -2690,6 +2690,46 @@ run_selftest_assert_count_controls() {
     run_selftest_assert_count_negative_control
 }
 
+# NOLINT-PISO-FIXTURE-EXCLUSAO: enumerate_tracked_cpp_hpp is the real
+# enumeration of the cpp/hpp stages and carries ':!:tests/preci_fixtures/*'.
+# The fixture controls above call nolint_sobre_files with an explicit file,
+# so nothing else proves that exclusion: dropping it passed --selftest, and
+# the real gate then scanned the bad fixtures on the server. The function
+# hardcodes ROOT_DIR (readonly), so this control stages a copy of this
+# script inside a throwaway git repo and calls the function there (the same
+# trick as nolint_selftest_floor_expect).
+run_selftest_enumerate_fixture_exclusion_control() {
+    local repo staged out rc
+    log "selftest: varredura real exclui tests/preci_fixtures/ (enumerate_tracked_cpp_hpp)"
+    repo="$(mktemp -d "${TMPDIR}/glintfx-preci-enum-fixture.XXXXXX")" \
+        || fail "controle enumerate: mktemp falhou"
+    git init -q "$repo" || fail "controle enumerate: git init falhou"
+    mkdir -p "$repo/tools" "$repo/src" "$repo/tests/preci_fixtures/nolint"
+    printf 'int limpo() { return 0; }\n' > "$repo/src/limpo.cpp"
+    printf 'int ruim() { return 0; } // NOLINT(misc-unused-parameters)\n' \
+        > "$repo/tests/preci_fixtures/nolint/ruim.cpp"
+    git -C "$repo" add -- src tests || fail "controle enumerate: git add falhou"
+    staged="$repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$staged"
+    printf '%s\n' 'enumerate_tracked_cpp_hpp' 'printf "%s\n" "${FILES[@]}"' >> "$staged"
+    rc=0
+    out="$(bash "$staged" 2>&1)" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: a varredura real recusou o repositorio de prova (rc=$rc)"
+    fi
+    if ! printf '%s\n' "$out" | grep -qxF 'src/limpo.cpp'; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: src/limpo.cpp (arquivo limpo) nao esta na lista"
+    fi
+    if printf '%s\n' "$out" | grep -q '^tests/preci_fixtures/'; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: a varredura real enumerou arquivo sob tests/preci_fixtures/ (exclusao ':!:tests/preci_fixtures/*' perdida)"
+    fi
+    rm -rf "$repo"
+    echo "selftest: varredura real exclui tests/preci_fixtures/ OK"
+}
+
 # NOLINT-PROSA-ESCAPA-SO-COM-NOLINTNEXTLINE-LITERAL (TODO.md): the
 # justification gate must read prose as prose and a real directive as a
 # directive, in BOTH forms of prose: the literal word NOLINTNEXTLINE and a
@@ -3746,6 +3786,7 @@ run_selftest() {
     run_selftest_untracked_guard_controls
     run_selftest_assert_count_controls
     run_selftest_nolint_controls
+    run_selftest_enumerate_fixture_exclusion_control
     run_selftest_win32_link_controls
     run_selftest_noexcept_alloc_controls
     run_selftest_floor_controls

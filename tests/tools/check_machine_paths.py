@@ -16,7 +16,9 @@
 #      repository are the runner's (RUNNER~1) and the test VM's own account (glintfx), by design.
 #
 # The universe is `git ls-files` of the root (one process); a file with a NUL byte in its first 8 KiB is
-# binary and skipped, and the count says so. FAIL-CLOSED (GL-40): zero files analysed fails.
+# binary and skipped, and the count says so. A symlink to a DIRECTORY is out of the scan and counted
+# (GATE-SYMLINK-ENUMERATION); a tracked entry that is not a file (a broken link) reproves. FAIL-CLOSED (GL-40):
+# zero files analysed fails.
 #
 # USAGE: check_machine_paths.py <repository_root>
 #        check_machine_paths.py --selftest
@@ -59,6 +61,26 @@ def tracked_files(root):
     return [name for name in out.stdout.decode("utf-8").split("\0") if name]
 
 
+def is_directory_symlink(root, name):
+    full = os.path.join(root, *name.split("/"))
+    return os.path.islink(full) and os.path.isdir(full)
+
+
+def split_directory_symlinks(root, names):
+    """Vinculo simbolico para DIRETORIO sai da varredura e e contado: open()
+    recusa um diretorio, e um diretorio nao e arquivo a julgar. Vinculo para
+    arquivo, ou quebrado, continua na lista e e lido (ou contado como
+    ausente). Retorna (nomes_que_ficam, quantos_saem)."""
+    kept = []
+    dir_links = 0
+    for name in names:
+        if is_directory_symlink(root, name):
+            dir_links += 1
+        else:
+            kept.append(name)
+    return kept, dir_links
+
+
 def read_text(path):
     with open(path, "rb") as handle:
         data = handle.read()
@@ -68,10 +90,14 @@ def read_text(path):
 
 
 def scan(root, names, home):
-    analysed, binary, findings = 0, 0, []
+    """Conta analisados, binarios e ausentes (entrada rastreada que nao e
+    arquivo: vinculo quebrado ou arquivo sumido). Ausente reprova (GL-40):
+    nunca um pulo calado."""
+    analysed, binary, absent, findings = 0, 0, 0, []
     for name in names:
         path = os.path.join(root, name)
         if not os.path.isfile(path):
+            absent += 1
             continue
         text = read_text(path)
         if text is None:
@@ -79,19 +105,103 @@ def scan(root, names, home):
             continue
         analysed += 1
         findings.extend((name, number, reason) for number, reason in findings_in_text(text, home))
-    return analysed, binary, findings
+    return analysed, binary, absent, findings
 
 
 def run(root):
-    names = tracked_files(root)
-    analysed, binary, findings = scan(root, names, own_home())
+    tracked = tracked_files(root)
+    names, dir_links = split_directory_symlinks(root, tracked)
+    if dir_links:
+        print(f"check_machine_paths: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+    analysed, binary, absent, findings = scan(root, names, own_home())
     for name, number, reason in findings:
         print(f"{name}:{number}: {reason}")
-    print(f"check_machine_paths: rastreados={len(names)} analisados={analysed} binarios={binary} achados={len(findings)}")
+    print(f"check_machine_paths: rastreados={len(tracked)} vinculos_diretorio={dir_links} analisados={analysed} "
+          f"binarios={binary} ausentes={absent} achados={len(findings)}")
+    if absent:
+        print("check_machine_paths: entrada rastreada que nao e arquivo reprova (GL-40, nunca pulo calado)", file=sys.stderr)
     if analysed == 0:
         print("check_machine_paths: varredura vazia reprova (GL-40)", file=sys.stderr)
         return 1
-    return 1 if findings else 0
+    return 1 if findings or absent else 0
+
+
+# --- GATE-SYMLINK-ENUMERATION: controles de vinculo simbolico ----------
+# Mesma forma dos controles de check_law_prefix.py (bb8ed692): alvo
+# relativo ao diretorio do vinculo, tipo declarado (target_is_directory),
+# e pulo DECLARADO com contagem quando o SO nao deixa criar vinculo.
+
+
+def _symlink_or_skip(target, link, is_dir):
+    """Cria link -> target com alvo relativo ao diretorio do proprio link.
+    Retorna False quando o SO recusa vinculo (sem privilegio): o controle
+    vira pulo declarado, nunca silencio."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def _git_repo_with(tmp, link_name, target_rel, is_dir):
+    """Repo temporario com texto.md (pasta pessoal dentro) e, se link_name
+    for dado, um vinculo rastreado para target_rel. False = SO sem vinculo."""
+    with open(os.path.join(tmp, "texto.md"), "w", encoding="utf-8") as handle:
+        handle.write("ver " + "/" + "home" + "/" + "fulano" + "/notas.txt\n")
+    os.makedirs(os.path.join(tmp, "dirX"))
+    if link_name is not None:
+        target = os.path.join(tmp, *target_rel.split("/"))
+        if not _symlink_or_skip(target, os.path.join(tmp, link_name), is_dir):
+            return False
+    subprocess.run(["git", "-C", tmp, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", tmp, "add", "--", "."], check=True)
+    return True
+
+
+def selftest_symlink_controls():
+    """SYMLINK-DIR (vermelho antes do filtro): vinculo rastreado para
+    DIRETORIO sai da varredura e e CONTADO. SYMLINK-ARQUIVO: vinculo para
+    arquivo continua lido (o texto dele reprova). QUEBRADO: vinculo sem
+    alvo nao e pulado em silencio, e contado como ausente. Retorna None
+    quando o SO recusa vinculo (pulo declarado)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        if not _git_repo_with(tmp, "zz-dlink.md", "dirX", True):
+            return None
+        names, dir_links = split_directory_symlinks(tmp, tracked_files(tmp))
+        if (names, dir_links) != (["texto.md"], 1):
+            print("selftest: SYMLINK-DIR FALHOU (esperava ['texto.md'] e 1 vinculo para diretorio "
+                  "contado, veio %s)" % ((names, dir_links),), file=sys.stderr)
+            return False
+    print("selftest: SYMLINK-DIR OK (vinculo para diretorio fora da varredura, contado: 1)")
+    with tempfile.TemporaryDirectory() as tmp:
+        _git_repo_with(tmp, "alias.md", "texto.md", False)
+        names, dir_links = split_directory_symlinks(tmp, tracked_files(tmp))
+        analysed, binary, absent, findings = scan(tmp, names, "")
+        if (names, dir_links) != (["alias.md", "texto.md"], 0) or analysed != 2 \
+                or sorted(f[0] for f in findings) != ["alias.md", "texto.md"]:
+            print("selftest: SYMLINK-ARQUIVO FALHOU (esperava alias.md e texto.md lidos, 0 contados, veio "
+                  "%s analisados=%d achados=%s)" % ((names, dir_links), analysed, findings), file=sys.stderr)
+            return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido: o texto dele e achado)")
+    with tempfile.TemporaryDirectory() as tmp:
+        _git_repo_with(tmp, None, "", False)
+        try:
+            os.symlink("nao_existe.md", os.path.join(tmp, "zz-quebrado.md"))
+        except (OSError, NotImplementedError) as exc:
+            print("selftest: controle QUEBRADO PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+            return None
+        subprocess.run(["git", "-C", tmp, "add", "--", "zz-quebrado.md"], check=True)
+        names, dir_links = split_directory_symlinks(tmp, tracked_files(tmp))
+        analysed, binary, absent, findings = scan(tmp, names, "")
+        if dir_links != 0 or absent != 1:
+            print("selftest: QUEBRADO FALHOU (esperava 1 entrada ausente contada, veio "
+                  "vinculos=%d ausentes=%d)" % (dir_links, absent), file=sys.stderr)
+            return False
+    print("selftest: QUEBRADO OK (vinculo sem alvo e contado como ausente, nunca pulado em silencio)")
+    return True
 
 
 def selftest():
@@ -115,10 +225,15 @@ def selftest():
             handle.write("ver " + someone + "\n")
         with open(os.path.join(tmp, "imagem.bin"), "wb") as handle:
             handle.write(b"\0\1" + someone.encode("utf-8"))
-        analysed, binary, findings = scan(tmp, ["texto.md", "imagem.bin", "nao_existe.md"], "")
+        analysed, binary, absent, findings = scan(tmp, ["texto.md", "imagem.bin", "nao_existe.md"], "")
         check("arquivo binario e pulado e contado", (analysed, binary) == (1, 1))
         check("o achado diz o arquivo", findings == [("texto.md", 1, "uma pasta pessoal (/home ou /Users com nome)")])
         check("varredura vazia nao analisa nada", scan(tmp, [], "")[0] == 0)
+    results = [selftest_symlink_controls()]
+    if results[0] is None:
+        print("selftest: controles de vinculo PULADOS (sem privilegio), declarados")
+    elif not results[0]:
+        return 1
     print(f"selftest: {len(CHECKS)} controles OK")
     return 0
 

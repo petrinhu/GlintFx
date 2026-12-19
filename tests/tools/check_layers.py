@@ -2430,6 +2430,54 @@ def selftest_per_layer_floor(scratch, capture):
     return ok
 
 
+# Fonte INDEPENDENTE da tabela _PURE_LAYER_DIR_SPECS (GL-27): as pastas
+# exigidas por este controle sao literais aqui, nao lidas da tabela. Assim
+# tirar uma pasta da tabela do portao NAO tira o controle junto; o controle
+# reprova sozinho, citando a pasta.
+_PLANT_REQUIRED_LAYER_DIRS = (
+    ("src/gfss", ("src", "gfss")),
+    ("src/gfui", ("src", "gfui")),
+    ("include/glintfx/gfss", ("include", "glintfx", "gfss")),
+    ("include/glintfx/gfui", ("include", "glintfx", "gfui")),
+)
+
+
+def selftest_required_layer_dirs_plant(scratch, capture):
+    """Planta <fstream> dentro de cada pasta exigida e exige rc 1 citando o arquivo.
+
+    Cada pasta exigida precisa constar em _PURE_LAYER_DIR_SPECS com o mesmo
+    caminho; se nao consta, o controle reprova com o nome da pasta.
+    """
+    ok = True
+    table = dict(_PURE_LAYER_DIR_SPECS)
+    for label, parts in _PLANT_REQUIRED_LAYER_DIRS:
+        safe_label = label.replace("/", "_")
+        if table.get(label) != parts:
+            print(
+                f"selftest: controle de CAMADA ({label}) FALHOU "
+                f"(pasta exigida ausente de _PURE_LAYER_DIR_SPECS)",
+                file=sys.stderr,
+            )
+            ok = False
+        root = os.path.join(scratch, f"planted_layer_{safe_label}")
+        make_clean_fixture(root)
+        target = os.path.join(root, *parts, "planted_fstream.hpp")
+        _write_bytes(target, b"#include <fstream>\n")
+        outcome = capture(lambda: check_layers(root))
+        if outcome.result or target not in outcome.text:
+            print(
+                f"selftest: controle de CAMADA ({label}) FALHOU "
+                f"(nao reprovou ou nao citou {target})",
+                file=sys.stderr,
+            )
+            print(outcome.text, file=sys.stderr)
+            ok = False
+            continue
+        if label in table and table[label] == parts:
+            print(f"selftest: controle de CAMADA ({label}) OK (<fstream> plantado e citado)")
+    return ok
+
+
 # --- ANCHOR-ON-DIRECTIVE / PHASE-2-3 / RAW-STRING / CRLF / BOM --------
 # (heranca de L-1..L-3, migradas pro executor comum sem mudar caso)
 
@@ -3437,6 +3485,7 @@ _SELFTEST_GROUPS = (
     (selftest_empty_scan_control,),
     (selftest_per_layer_negative_control,),
     (selftest_per_layer_floor,),
+    (selftest_required_layer_dirs_plant,),
     (run_case_table, "anchor", _ANCHOR_DIRECTIVE_CASES),
     (run_case_table, "phase23", _PHASE23_DIRECTIVE_CASES),
     (run_case_table, "rawstring", _RAW_STRING_CASES),

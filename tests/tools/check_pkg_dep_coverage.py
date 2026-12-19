@@ -157,11 +157,25 @@ def _read_env_script_text(env_dir, slug):
         return handle.read()
 
 
+# Shell comment: '#' opens a comment only at the start of a word (line
+# start, or after a space or tab), as bash does. A '#' glued to a word
+# (URL fragment, token inside a word) is not a comment and stays.
+_SHELL_COMMENT_RE = re.compile(r"(?m)(?:^|(?<=[ \t]))#[^\n]*")
+
+
+def strip_shell_comments(text):
+    """Blank out comment text before any install command is searched
+    for. Without this, a package named only in a comment counted as
+    installed (measured 19/12/2026, before the fix)."""
+    return _SHELL_COMMENT_RE.sub("", text)
+
+
 def install_text_from_script(script_text):
     """Extrai o texto do comando de instalacao (dnf/apt-get/pacman) de
     um script bash real - regex de continuacao por "\\", nunca o
-    generico de YAML (ver cabecalho, defeito medido do vazamento)."""
-    match = _PKG_MANAGER_INSTALL_BASH_RE.search(script_text)
+    generico de YAML (ver cabecalho, defeito medido do vazamento).
+    Comentario sai ANTES da busca: comando comentado nao e' instalacao."""
+    match = _PKG_MANAGER_INSTALL_BASH_RE.search(strip_shell_comments(script_text))
     return match.group(1) if match else ""
 
 
@@ -274,7 +288,7 @@ def configure_targets(ci_yml_text, env_dir, image_to_slug):
             continue
         imagem = container_match.group(1)
         slug = image_to_slug.get(imagem)
-        install_match = _PKG_MANAGER_INSTALL_RE.search(chunk)
+        install_match = _PKG_MANAGER_INSTALL_RE.search(strip_shell_comments(chunk))
         install_text = install_match.group(1) if install_match else ""
         targets.append((f"job/{job_name}", slug, install_text))
     return targets
@@ -744,6 +758,95 @@ def selftest_unknown_image_reproves():
     return True
 
 
+# Shell comment text is not an install command. Measured on 19/12/2026
+# before the fix: a package named only inside a comment (whole-line or
+# trailing) was counted as installed, so the gate passed while the real
+# install line lacked it. Helper writes a custom fedora.sh over the
+# standard fixture; the wayland annotations are kept so only egl is at stake.
+def _write_custom_fedora_script(env_dir, body):
+    header = (
+        "#!/usr/bin/env bash\n"
+        "set -eu\n"
+        "# glintfx-pkgconfig: wayland-client=wayland-devel\n"
+        "# glintfx-pkgconfig: wayland-egl=wayland-devel\n"
+        "# glintfx-pkgconfig: egl=libglvnd-devel\n"
+    )
+    with open(os.path.join(env_dir, "fedora.sh"), "w", encoding="utf-8") as handle:
+        handle.write(header + body)
+
+
+def _run_custom_fedora_case(scratch, capture, case_name, body):
+    fixture_dir = os.path.join(scratch, case_name)
+    os.makedirs(fixture_dir, exist_ok=True)
+    ci_yml_path, env_dir = _write_fixture(fixture_dir, "libglvnd-devel")
+    _write_custom_fedora_script(env_dir, body)
+    with open(ci_yml_path, "r", encoding="utf-8") as handle:
+        ci_text = handle.read()
+    outcome = capture(lambda: check_coverage(os.path.join(fixture_dir, "cmake"), ci_text, env_dir, _FAKE_SYSTEMS))
+    return outcome.result
+
+
+# C1 (comment-only line): the commented install line names libglvnd-devel,
+# the real install line does not. Expected: reproves, citing the package.
+def selftest_comment_only_line_does_not_count(scratch, capture):
+    ok, report = _run_custom_fedora_case(
+        scratch,
+        capture,
+        "comment-only-line",
+        "# dnf -y install libglvnd-devel\n"
+        "dnf -y install gcc-c++ cmake wayland-devel\n",
+    )
+    if ok:
+        print("selftest: COMENTARIO-LINHA-INTEIRA FALHOU (pacote so' em comentario de linha inteira foi contado como instalado)", file=sys.stderr)
+        print(report, file=sys.stderr)
+        return False
+    if "libglvnd-devel" not in report or "nao esta na propria instalacao" not in report:
+        print("selftest: COMENTARIO-LINHA-INTEIRA FALHOU (reprovou, mas nao citou o pacote/motivo certos)", file=sys.stderr)
+        print(report, file=sys.stderr)
+        return False
+    print("selftest: COMENTARIO-LINHA-INTEIRA OK (pacote so' em comentario de linha inteira nao conta)")
+    return True
+
+
+# C2 (trailing comment on an install line): libglvnd-devel only appears
+# after a '#' on the install line. Expected: reproves, citing the package.
+def selftest_trailing_comment_does_not_count(scratch, capture):
+    ok, report = _run_custom_fedora_case(
+        scratch,
+        capture,
+        "trailing-comment",
+        "dnf -y install gcc-c++ cmake wayland-devel  # libglvnd-devel\n",
+    )
+    if ok:
+        print("selftest: COMENTARIO-FIM-DE-LINHA FALHOU (pacote so' em comentario no fim da linha foi contado como instalado)", file=sys.stderr)
+        print(report, file=sys.stderr)
+        return False
+    if "libglvnd-devel" not in report or "nao esta na propria instalacao" not in report:
+        print("selftest: COMENTARIO-FIM-DE-LINHA FALHOU (reprovou, mas nao citou o pacote/motivo certos)", file=sys.stderr)
+        print(report, file=sys.stderr)
+        return False
+    print("selftest: COMENTARIO-FIM-DE-LINHA OK (pacote so' em comentario no fim da linha nao conta)")
+    return True
+
+
+# C3 (negative control): libglvnd-devel is REALLY installed on the same
+# line that carries a trailing comment. Expected: approved, nothing missing.
+# Guards against dropping the whole line that contains a '#'.
+def selftest_real_package_next_to_comment_still_counts(scratch, capture):
+    ok, report = _run_custom_fedora_case(
+        scratch,
+        capture,
+        "real-package-with-comment",
+        "dnf -y install gcc-c++ cmake wayland-devel libglvnd-devel  # nota: pacote real na mesma linha\n",
+    )
+    if not ok or "faltando: 0" not in report:
+        print("selftest: CONTROLE-NEGATIVO-COMENTARIO FALHOU (pacote real na mesma linha de um comentario deixou de contar)", file=sys.stderr)
+        print(report, file=sys.stderr)
+        return False
+    print("selftest: CONTROLE-NEGATIVO-COMENTARIO OK (pacote real na mesma linha de um comentario continua contado)")
+    return True
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
@@ -758,6 +861,9 @@ def selftest_main():
             selftest_empty_scan_control(scratch, capture),
             selftest_unmapped_module_control(scratch, capture),
             selftest_unknown_image_reproves(),
+            selftest_comment_only_line_does_not_count(scratch, capture),
+            selftest_trailing_comment_does_not_count(scratch, capture),
+            selftest_real_package_next_to_comment_still_counts(scratch, capture),
         ]
         if not all(controls):
             print("check_pkg_dep_coverage.py --selftest: FALHOU (ver acima)", file=sys.stderr)

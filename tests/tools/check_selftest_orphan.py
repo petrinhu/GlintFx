@@ -904,6 +904,8 @@ def _selftest_relatorio_pulo():
     # o falho como FALHOU; falha vence pulo (rc != 0 mesmo com um PULADO na lista).
     falha_code, falha_text = exit_of([("ok", True), ("quebrado", False)])
     misto_code, misto_text = exit_of([("falha", False), ("pulado", SELFTEST_SKIPPED)])
+    # SELFTEST-PULO-ENGOLE-VERDE: a truthy value that is not True (1) must also reprovar.
+    truthy_code, truthy_text = exit_of([("truthy", 1)])
     ok = (
         mixed_code is None
         and "PULADO" in mixed_text
@@ -917,6 +919,9 @@ def _selftest_relatorio_pulo():
         and "quebrado" in falha_text
         and misto_code not in (None, 0, 77)
         and "falha" in misto_text
+        and truthy_code not in (None, 0, 77)
+        and "FALHOU" in truthy_text
+        and "truthy" in truthy_text
     )
     print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
     return ok

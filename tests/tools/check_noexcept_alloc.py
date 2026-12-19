@@ -1436,15 +1436,16 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
 
     # ---- DEGRAU 1: arquivos_encontrados == 0 reprova ----
     rel_paths = enumerate_fn(root)
-    # GATE-SYMLINK-ENUMERATION (slice 3): a symbolic link is not a file.
-    # It leaves the scan and is only counted and declared, never opened
+    # GATE-SYMLINK-ENUMERATION (slice 3, refinement): only a symbolic link to a
+    # DIRECTORY leaves the scan; it is only counted and declared, never opened
     # (reading a directory raised IsADirectoryError and failed the whole repo).
-    vinculos = {rel for rel in rel_paths if (root / rel).is_symlink()}
+    # A link to a FILE is read through the link, as before; a broken link
+    # (is_dir() False) keeps the old behavior.
+    vinculos = {rel for rel in rel_paths if (root / rel).is_symlink() and (root / rel).is_dir()}
     if vinculos:
         rel_paths = [rel for rel in rel_paths if rel not in vinculos]
         lines.append(
-            f"{len(vinculos)} vinculo(s) simbolico(s) fora da varredura (nao e arquivo; "
-            "o alvo, se estiver no repo, e varrido pelo proprio caminho)"
+            f"{len(vinculos)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
         )
     arquivos_encontrados = len(rel_paths)
 
@@ -2096,6 +2097,37 @@ def selftest_symlink_dir_control():
     return True
 
 
+def selftest_symlink_file_control():
+    """GATE-SYMLINK-ENUMERATION (refinement): a tracked symlink to a FILE is
+    still a file. It is read through the link, as on origin/main, so a real
+    noexcept-that-allocates in the target must still be accused under the
+    link's own path (familia B). Dropping every link made it green."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "src").mkdir()
+        (root / "tests").mkdir()
+        (root / "tests" / "probe_target.cpp").write_text(
+            "void f() noexcept { std::vector<int> v; v.push_back(1); }\n", encoding="utf-8")
+        os.symlink("../tests/probe_target.cpp", str(root / "src" / "probe.cpp"))
+
+        def enumerate_link(_root):
+            return ["src/probe.cpp"]
+
+        lines, _ok, findings = run_gate(
+            root, "# nenhuma excecao\n", "# nenhum sitio na linha de base\n",
+            None, _fixture_path("."), enumerate_fn=enumerate_link,
+        )
+    reasons = findings["reasons"]
+    if any("vinculo(s) simbolico(s)" in ln for ln in lines):
+        print(f"selftest: SYMLINK-ARQUIVO-NOEXCEPT FALHOU (vinculo para arquivo foi tratado como fora da varredura): {lines}", file=sys.stderr)
+        return False
+    if not any("familia B" in r and "src/probe.cpp" in r for r in reasons):
+        print(f"selftest: SYMLINK-ARQUIVO-NOEXCEPT FALHOU (noexcept que aloca no alvo do vinculo para arquivo nao foi pego): {reasons}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO-NOEXCEPT OK (vinculo para arquivo e lido pelo caminho do vinculo; alocacao no alvo e pega)")
+    return True
+
+
 def selftest_calibration_wired_into_real_gate():
     """Prova que run_gate() de fato roda a calibracao (nao so os
     testes dedicados acima, que chamam analyze_tree() direto) - contra
@@ -2611,6 +2643,7 @@ def selftest_main():
         selftest_empty_scan_reproves(),
         selftest_batch_loss_reproves(),
         selftest_symlink_dir_control(),
+        selftest_symlink_file_control(),
         selftest_calibration_wired_into_real_gate(),
         selftest_family_a_ratchet_new_site_reproves(),
         selftest_family_a_ratchet_orphan_reproves(),

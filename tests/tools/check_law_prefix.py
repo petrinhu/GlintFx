@@ -23,8 +23,13 @@
 #   check_law_prefix.py <repo-root>
 #   check_law_prefix.py --selftest
 #
-# --selftest roda quatro controles em memoria (positivo, negativo, congelado,
-# varredura vazia); nunca toca a arvore rastreada.
+# Vinculo simbolico: so o que aponta para DIRETORIO sai da varredura (e e
+# contado e declarado). Vinculo para arquivo e lido pelo proprio caminho do
+# vinculo, como antes; vinculo quebrado segue o comportamento antigo.
+#
+# --selftest roda seis controles em memoria (positivo, negativo, congelado,
+# varredura vazia, vinculo para diretorio, vinculo para arquivo); nunca toca
+# a arvore rastreada.
 
 import contextlib
 import io
@@ -74,8 +79,10 @@ def is_text(path):
 
 
 def tracked_texts(root):
-    """Return (texts, links). GATE-SYMLINK-ENUMERATION (slice 3): a symbolic
-    link is not a file; it leaves the scan and is only counted, never opened."""
+    """Return (texts, links). GATE-SYMLINK-ENUMERATION (slice 3, refinement):
+    only a symbolic link to a DIRECTORY leaves the scan and is only counted,
+    never opened (reading it raised IsADirectoryError). A link to a file is
+    kept and read through the link; a broken link is kept as before."""
     out = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=False)
     if out.returncode != 0:
         raise SystemExit("check_law_prefix.py: git ls-files falhou em " + root)
@@ -84,7 +91,8 @@ def tracked_texts(root):
     for p in out.stdout.decode("utf-8", "replace").split("\0"):
         if not p or not is_text(p):
             continue
-        if os.path.islink(os.path.join(root, p)):
+        full = os.path.join(root, p)
+        if os.path.islink(full) and os.path.isdir(full):
             links += 1
             continue
         texts.append(p)
@@ -101,7 +109,7 @@ def main(root):
     frozen = load_frozen(read_text(root, FROZEN_FILE))
     texts, links = tracked_texts(root)
     if links:
-        print("check_law_prefix.py: %d vinculo(s) simbolico(s) fora da varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)" % links)
+        print("check_law_prefix.py: %d vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" % links)
     files = {p: read_text(root, p) for p in texts}
     scanned, hits = scan(files, laws, frozen)
     print("check_law_prefix.py: %d arquivo(s) analisado(s), %d leis do projeto, %d citacao(oes) L-NN nova(s)"
@@ -146,6 +154,39 @@ def selftest_symlink_dir_control():
     return True
 
 
+def selftest_symlink_file_control():
+    """GATE-SYMLINK-ENUMERATION (refinement): a tracked symlink to a FILE is
+    still a file. It is read through the link, as on origin/main, so a real
+    violation in the target must still be accused (L-NN citation in a .md
+    alias pointing to a data file). Dropping every link made it green."""
+    with tempfile.TemporaryDirectory() as root:
+        os.makedirs(os.path.join(root, "docs"))
+        os.makedirs(os.path.join(root, "src"))
+        os.makedirs(os.path.join(root, "tests", "tools"))
+        with open(os.path.join(root, "GODS_LAWS.md"), "w", encoding="utf-8") as fh:
+            fh.write("## GL-17\n")
+        with open(os.path.join(root, FROZEN_FILE), "w", encoding="utf-8") as fh:
+            fh.write("")
+        with open(os.path.join(root, "src", "data.toml"), "w", encoding="utf-8") as fh:
+            fh.write("decidido em " + "L" + "-17\n")
+        os.symlink("../src/data.toml", os.path.join(root, "docs", "alias.md"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "--", "docs", "src", "GODS_LAWS.md", "tests"], check=True)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = main(root)
+        except Exception as exc:
+            print("selftest: SYMLINK-ARQUIVO-LAW-PREFIX FALHOU (vinculo para arquivo derrubou o portao: %s)" % exc, file=sys.stderr)
+            return False
+    text = buf.getvalue()
+    if rc != 1 or "1 citacao(oes) L-NN nova(s)" not in text or "docs/alias.md:1" not in text:
+        print("selftest: SYMLINK-ARQUIVO-LAW-PREFIX FALHOU (rc=%d, citacao no alvo do vinculo para arquivo nao foi pega):\n%s" % (rc, text), file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO-LAW-PREFIX OK (vinculo para arquivo e lido pelo caminho do vinculo; citacao no alvo e pega)")
+    return True
+
+
 def selftest():
     prefix = "L" + "-"  # o literal L-NN nao aparece no fonte deste portao
     controls = [
@@ -167,6 +208,7 @@ def selftest():
         falhas += 0 if ok else 1
         print(("OK   " if ok else "FALHA ") + nome + " (analisados=%d, citacoes=%d)" % (scanned, len(hits)))
     falhas += 0 if selftest_symlink_dir_control() else 1
+    falhas += 0 if selftest_symlink_file_control() else 1
     return 0 if falhas == 0 else 1
 
 

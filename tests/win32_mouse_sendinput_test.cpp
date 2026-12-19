@@ -384,9 +384,10 @@ struct fixture {
 // runner (code-yeongyu/oh-my-openagent PR 9098; not reproduced here yet): after a window is raised,
 // the compositor takes its new order for the wheel only at that frame, so a wheel sent sooner can
 // reach no window. Their numbers: 0 of 6 wheels after 5 ms, 3 of 6 after 16 ms, 6 of 6 after one
-// DwmFlush. It is a wait on the compositor, never a sleep. dwmapi.dll is not linked: the function
-// is resolved at run time, the way win32_window_capture.cpp does it, so no new import reaches the
-// link.
+// DwmFlush. It is a wait on the compositor, never a sleep. It runs before wait_for_delivery,
+// because a new window enters the delivery only after one frame. dwmapi.dll is not linked: the
+// function is resolved at run time, the way win32_window_capture.cpp does it, so no new import
+// reaches the link.
 using dwm_flush_function = HRESULT(WINAPI *)();
 
 // Returns false (the test refuses, with the cause on stderr) when DwmFlush cannot be found. A
@@ -425,10 +426,10 @@ bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
         !place_pointer(f.window.native_handle(), 10, 10)) {
         return false;
     }
-    if (!wait_for_delivery(f.window.native_handle(), 10, 10)) {
+    if (!wait_for_next_frame()) {
         return false;
     }
-    if (!wait_for_next_frame()) {
+    if (!wait_for_delivery(f.window.native_handle(), 10, 10)) {
         return false;
     }
     if (!send_mouse(MOUSEEVENTF_WHEEL, delta)) {

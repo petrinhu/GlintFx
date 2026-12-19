@@ -3045,29 +3045,26 @@ jobs:
           printf 'walk\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
-      # APP-EXAMPLES parte 1 (L2): a barra de carga no quadro 4, com as sondas de tests/fixtures/loading_screen_probes.txt.
-      - name: APP-EXAMPLES - exemplo loading_screen capturado no protocolo dentro do container (quadro 4, metade da carga)
+      # APP-EXAMPLES parte 1 (L2 e L3): o mesmo loading_screen, duas capturas no protocolo dentro do contêiner - a barra
+      # de carga no quadro 4 (sondas de loading_screen_probes.txt) e a cena pronta no quadro 12 (loading_screen_done).
+      # UM passo, UMA linha de inventario e UMA de results.tsv: o inventario conta nomes de exemplo e o agregado P-0
+      # compara totais, entao duas linhas de results para um so' nome declarado reprovavam o job inteiro. O codigo e'
+      # o primeiro nao-zero das duas capturas (as duas rodam mesmo se a primeira falhar).
+      - name: APP-EXAMPLES - exemplo loading_screen capturado no protocolo dentro do container (quadro 4 e cena pronta, quadro 12)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
         run: |
           set -eu -o pipefail
           echo "loading_screen" >> parity_inventory.txt
           codigo=0
+          codigo_pronta=0
           inicio=$(date +%s)
           tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} loading_screen glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo=$?
-          echo "loading_screen: duracao_do_passo=$(( $(date +%s) - inicio )) s (orcamento 60, D-W8-81)"
+          tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} loading_screen_done glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo_pronta=$?
+          echo "loading_screen: duracao_do_passo=$(( $(date +%s) - inicio )) s (orcamento 60 por captura, D-W8-81)"
+          if [ "$codigo" -eq 0 ]; then
+            codigo="$codigo_pronta"
+          fi
           printf 'loading_screen\t%s\n' "$codigo" >> results.tsv
-          exit "$codigo"
-
-      # APP-EXAMPLES parte 1 (L3): a mesma imagem do loading_screen, no quadro 12, com a carga feita. Roda depois do de cima.
-      - name: APP-EXAMPLES - exemplo loading_screen, cena pronta, capturado no protocolo dentro do container (quadro 12)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
-        run: |
-          set -eu -o pipefail
-          codigo=0
-          inicio=$(date +%s)
-          tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} loading_screen_done glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo=$?
-          echo "loading_screen_done: duracao_do_passo=$(( $(date +%s) - inicio )) s (orcamento 60, D-W8-81)"
-          printf 'loading_screen_done\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
       # APP-EXAMPLES parte 1 (L4b): o mesmo loading_screen, sem --frames, com o Escape ao vivo pelo injetor do contêiner.

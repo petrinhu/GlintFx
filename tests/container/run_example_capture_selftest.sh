@@ -596,7 +596,7 @@ selftest_escape_tap_keeps_the_injector_output_and_rc() {
 # sleeps; the driver's log is read during the sleep.
 selftest_stream_shows_the_ready_line_before_exit() {
     root="$(mktemp -d)" || return 1
-    printf '%s\n' 'echo "loading_screen: scene ready"' 'sleep 3' 'echo "loading_screen: after the sleep"' >"$root/stub.sh"
+    printf '%s\n' 'echo "loading_screen: scene ready"' 'sleep 0.5' 'echo "loading_screen: after the sleep"' >"$root/stub.sh"
     log="$root/out.log"
     GLINTFX_MEASURED_LOG="$root/measured.log" "$SCRIPT_DIR/exec_fixture.sh" --stream --runner "sh $root/stub.sh" x loading_screen >"$log" 2>&1 &
     runner=$!

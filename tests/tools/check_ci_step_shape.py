@@ -12,6 +12,12 @@ Stdlib only (no PyYAML: the CI python does not install it). The scan follows the
 `steps:` key, its items as `- ` lines two spaces deeper, and the keys of an item two spaces deeper than its dash.
 Deeper lines (block scalars, `with:` maps) are not keys of the step and are skipped.
 
+A third defect is refused: a step that writes a row to results.tsv (its executed-test count) without writing the
+same number of lines to parity_inventory.txt (its declared-test count), or the other way round. The aggregate gate
+(Resultado agregado do container, P-0) compares the two totals only, so a step that writes one side fails the whole
+job with a count, not with the step's name (CI #130: loading_screen_done wrote a row, no declared line, 47 != 46).
+Comment lines never count.
+
 USAGE: check_ci_step_shape.py <workflow.yml>   (exit 0 clean; 1 defect; 2 bad usage)
        check_ci_step_shape.py --selftest      (controls: clean passes, each defect fails)
 """
@@ -72,9 +78,43 @@ def step_defects(text):
     return defects
 
 
+RESULT_WRITE_RE = re.compile(r">>\s*results\.tsv")
+INVENTORY_WRITE_RE = re.compile(r">>\s*parity_inventory\.txt")
+
+
+def pairing_defects(text):
+    """The steps whose results.tsv writes and parity_inventory.txt writes differ, as messages."""
+    defects = []
+    steps = []           # [start line, results writes, inventory writes, name]
+    item_indent = None
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = raw.rstrip()
+        stripped = line.lstrip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(line) - len(stripped)
+        if item_indent is None and stripped.startswith("- "):
+            item_indent = indent
+        if indent == item_indent and stripped.startswith("- "):
+            steps.append([number, 0, 0, stripped[2:].strip()])
+            continue
+        if not steps:
+            continue
+        if RESULT_WRITE_RE.search(line):
+            steps[-1][1] += 1
+        if INVENTORY_WRITE_RE.search(line):
+            steps[-1][2] += 1
+    for start, results, inventory, name in steps:
+        if results != inventory:
+            defects.append(f"passo da linha {start} ({name[:70]}): {results} escrita(s) em results.tsv e "
+                           f"{inventory} em parity_inventory.txt - tem de ser igual")
+    return defects
+
+
 def check_file(path):
     with open(path, encoding="utf-8") as handle:
-        defects = step_defects(handle.read())
+        text = handle.read()
+    defects = step_defects(text) + pairing_defects(text)
     if defects:
         print(f"check_ci_step_shape.py: REPROVADO ({len(defects)} defeito(s))")
         for defect in defects:
@@ -130,9 +170,39 @@ jobs:
 """
 
 
+PAIRED = """\
+jobs:
+  j:
+    steps:
+      - name: a
+        run: |
+          echo "fixture_a" >> parity_inventory.txt
+          codigo=0
+          tests/run.sh fixture_a || codigo=$?
+          printf 'fixture_a\\t%s\\n' "$codigo" >> results.tsv
+          exit "$codigo"
+      # um comentario que cita >> parity_inventory.txt nao conta, nem >> results.tsv
+      - name: b
+        run: echo b
+"""
+RESULT_ONLY = """\
+jobs:
+  j:
+    steps:
+      - name: a
+        run: |
+          codigo=0
+          tests/run.sh fixture_a || codigo=$?
+          printf 'fixture_a\\t%s\\n' "$codigo" >> results.tsv
+          exit "$codigo"
+"""
+
+
 def selftest():
     controls = [
         ("limpo passa", step_defects(CLEAN) == []),
+        ("par results+inventario passa", pairing_defects(PAIRED) == []),
+        ("results sem inventario reprova", len(pairing_defects(RESULT_ONLY)) == 1),
         ("chave repetida reprova", len(step_defects(DUPLICATE_KEY)) == 1),
         ("chaves orfas sob comentario reprovam", len(step_defects(ORPHAN_KEYS)) >= 1),
         ("passo sem name, uses nem run reprova", len(step_defects(STEP_WITHOUT_KEY)) == 1),

@@ -178,10 +178,12 @@ contido_live_in_group() {
     done
 }
 
-# contido_group_has_no_live_member <pgrp>: the predicate of the wait after the KILL, in herdado-pgid mode; leaves
-# CONTIDO_LIVE set. FAST PATH: `kill -0 -- -pgrp` (a builtin) failing means nobody is in the group, not even a
-# zombie, so nothing is swept; the sweep runs only while kill -0 still answers (a live member OR a zombie: the sweep
-# is what tells them apart). In the normal case that is zero sweeps.
+# contido_group_has_no_live_member <pgrp>: the predicate of the TERM grace AND of the wait after the KILL, in
+# herdado-pgid mode; leaves CONTIDO_LIVE set. A zombie is not a member that still runs: a container whose PID 1
+# does not reap keeps the zombies of the group forever, and `kill -0 -- -pgrp` still answers for them, so a wait on
+# `kill -0` would burn the whole grace (CONTIDO-ZUMBI-RESTOS). FAST PATH: `kill -0` (a builtin) failing means nobody
+# is in the group, not even a zombie, so nothing is swept; the sweep runs only while kill -0 still answers (a live
+# member OR a zombie: the sweep is what tells them apart). In the normal case that is zero sweeps.
 contido_group_has_no_live_member() {
     if ! kill -0 -- "-$1" 2>/dev/null; then
         CONTIDO_LIVE=0
@@ -189,12 +191,6 @@ contido_group_has_no_live_member() {
     fi
     contido_live_in_group "$1"
     [ "$CONTIDO_LIVE" -eq 0 ]
-}
-
-# contido_group_is_gone <pgrp>: the predicate of the TERM grace, in herdado-pgid mode (`kill -0` still sees a
-# zombie, which is fine there: the KILL follows either way).
-contido_group_is_gone() {
-    ! kill -0 -- "-$1" 2>/dev/null
 }
 
 # contido_cgroup_survivors <absolute cgroup dir...>: sets CONTIDO_SURVIVORS to how many processes are still in the
@@ -255,7 +251,7 @@ contido_matar() {
             # the group must be numeric, above 1 and different from the caller's own group
             case "$1" in ''|*[!0-9]*) return 1 ;; esac
             [ "$1" -gt 1 ] || return 1
-            kill -TERM -- "-$1" 2>/dev/null && contido_wait_bounded "$g" contido_group_is_gone "$1"
+            kill -TERM -- "-$1" 2>/dev/null && contido_wait_bounded "$g" contido_group_has_no_live_member "$1"
             kill -KILL -- "-$1" 2>/dev/null
             # The KILL is asynchronous too (kill(2) returns once the signal is queued): wait, bounded, until
             # the group has no LIVE member, so that returning means the tree is over - or says how many are left.

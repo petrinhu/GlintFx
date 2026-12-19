@@ -26,6 +26,9 @@ if [ "${1:-}" = "--contido" ]; then
 fi
 [ -x "$contido" ] || { echo "prova_contido: '$contido' nao e' executavel" >&2; exit 2; }
 dentro="${contido%/*}/contido_dentro.sh"
+# contido_alive is the ONE helper of contido_dentro.sh (no copy here, L-17): a zombie is not alive, and the bare
+# existence probe of the kernel answers for it (a container whose PID 1 does not reap keeps the orphans as zombies)
+eval "$(sed -n '/^contido_alive() {/,/^}/p' "$dentro")"
 
 own_cgroup=""
 while read -r line; do
@@ -145,7 +148,7 @@ for mode in proprio ninho; do
         got="$(sed -n 's/^D8-RC=//p' "$scratch/d8-$mode.out")"
     fi
     report "D8-$mode-rc" "$([ "$got" = 124 ] && echo 0 || echo 1)" "esperado 124, obtido [$got]"
-    kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null
+    contido_alive "$(cat "$pidfile" 2>/dev/null)"
     report "D8-$mode-setsid-morto" "$([ $? -ne 0 ] && [ -s "$pidfile" ] && echo 0 || echo 1)" "o neto com setsid ainda vive (ou nao registrou o pid)"
 done
 
@@ -187,7 +190,7 @@ t0="${EPOCHREALTIME//[.,]/}"
 t1="${EPOCHREALTIME//[.,]/}"
 report D10b-rc "$([ "$got" -eq 0 ] && echo 0 || echo 1)" "esperado 0, obtido $got"
 report D10b-tempo "$([ $((t1 - t0)) -ge 1900000 ] && [ $((t1 - t0)) -le 4500000 ] && echo 0 || echo 1)" "o KILL veio depois de $((t1 - t0)) us (esperado ~G=2 s)"
-kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null
+contido_alive "$(cat "$pidfile" 2>/dev/null)"
 report D10b-morto "$([ $? -ne 0 ] && [ -s "$pidfile" ] && echo 0 || echo 1)" "o neto que ignora TERM sobreviveu"
 report D10b-sobreviventes "$(grep -q 'sobreviventes_apos_kill=0$' "$scratch/d10b.err" && echo 0 || echo 1)" "a linha nao diz sobreviventes_apos_kill=0: $(cat "$scratch/d10b.err")"
 
@@ -252,7 +255,7 @@ if scope_dir="$(wait_scope d12)"; then
 fi
 wait "$outer_pid"; got=$?
 report D12-rc "$([ "$got" -eq 0 ] && echo 0 || echo 1)" "esperado 0, obtido $got: $(cat "$err")"
-kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null
+contido_alive "$(cat "$pidfile" 2>/dev/null)"
 report D12-setsid-morto "$([ $? -ne 0 ] && [ -s "$pidfile" ] && echo 0 || echo 1)" "o neto com setsid do ninho orfao sobreviveu (ou o pid nao foi registrado)"
 report D12-sem-varredura "$(grep -q 'varredura_final=nada' "$err" && echo 0 || echo 1)" "a matanca do fim nao alcancou o ninho; o stop teve de varrer: $(cat "$err")"
 

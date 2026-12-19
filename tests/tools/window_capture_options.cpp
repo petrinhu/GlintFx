@@ -74,6 +74,11 @@ bool parse_tool_options(const std::vector<std::string> &args, tool_options &opti
             ++index;
             continue;
         }
+        if (args[index] == "--tap-escape") {
+            parsed.tap_escape = true;
+            ++index;
+            continue;
+        }
         const bool known = take_option(args, index, "--title", parsed.title) ||
                            take_option(args, index, "--out", parsed.out_directory) ||
                            take_option(args, index, "--present-budget-ms", present_text) ||

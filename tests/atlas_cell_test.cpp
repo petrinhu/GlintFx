@@ -172,8 +172,8 @@ GLINTFX_TEST(atlas_cell_a_filter_of_the_closed_list_is_accepted_and_the_next_is_
     std::size_t accepted = 0;
     for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{1}, std::uint8_t{2}}) {
         gltfx_texture_atlas_desc desc = desc_of(16, 16, 4, 2);
-        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the value is the
-        // case
+        // The value is a runtime loop variable: the case under test, not a constant.
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: value is the case
         desc.filter = static_cast<gltfx_texture_filter>(value);
         const bool ok = !check_atlas_desc(desc).has_error();
         accepted += ok ? 1U : 0U;
@@ -185,8 +185,8 @@ GLINTFX_TEST(atlas_cell_a_filter_of_the_closed_list_is_accepted_and_the_next_is_
     GLINTFX_CHECK(accepted == 3U);
     for (const std::uint8_t value : {std::uint8_t{3}, std::uint8_t{255}}) {
         gltfx_texture_atlas_desc desc = desc_of(16, 16, 4, 2);
-        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the value is the
-        // case
+        // The value is a runtime loop variable: the case under test, not a constant.
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: value is the case
         desc.filter = static_cast<gltfx_texture_filter>(value);
         GLINTFX_CHECK(refused_as(check_atlas_desc(desc), "filter"));
     }

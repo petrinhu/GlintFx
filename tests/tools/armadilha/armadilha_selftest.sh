@@ -237,7 +237,24 @@ g2_raiz_por_symlink_resolve_fisico() {
   cp -r "$DIR" "$work/real/tests/tools/armadilha"
   ln -s "$work/real" "$work/lnk"
   saida="$("$work/lnk/tests/tools/armadilha/run_com_armadilha.sh" bash -c 'echo "AQUI=$PWD"' 2>&1)"
-  printf '%s' "$saida" | grep -q "AQUI=$work/real\$" || falha "raiz por symlink deveria resolver para o caminho fisico $work/real: $saida"
+  local fisico_work
+  fisico_work="$(cd -- "$work" && pwd -P)"
+  printf '%s' "$saida" | grep -q "AQUI=$fisico_work/real\$" || falha "raiz por symlink deveria resolver para o caminho fisico $fisico_work/real: $saida"
+}
+
+g2_comando_por_atalho_resolve() {
+  # SANDBOX-SYMLINK-CONSUMER: um comando dado por CAMINHO COM ATALHO (a raiz do consumidor e' um link
+  # simbolico para o repositorio) tem de existir dentro da caixa. A raiz e' montada no caminho fisico;
+  # sem a resolucao do argumento, o script some e o comando sai 127 (os seis win_vm_lab_* vermelhos).
+  local raiz="$work/alvo-atalho" saida rc
+  mkdir -p "$raiz/tests/tools" "$raiz/tools"
+  cp -r "$DIR" "$raiz/tests/tools/armadilha"
+  printf '#!/usr/bin/env bash\necho alvo-ok\n' >"$raiz/tools/alvo.sh"
+  chmod +x "$raiz/tools/alvo.sh"
+  ln -s "$raiz" "$work/alvo-lnk"
+  saida="$("$work/alvo-lnk/tests/tools/armadilha/run_com_armadilha.sh" "$work/alvo-lnk/tools/alvo.sh" 2>&1)"; rc=$?
+  [ "$rc" -eq 0 ] || falha "comando dado por caminho com atalho deveria rodar dentro da caixa (rc=0), obteve $rc: $saida"
+  printf '%s' "$saida" | grep -q "alvo-ok" || falha "comando dado por caminho com atalho nao chegou dentro da caixa: $saida"
 }
 
 g2_reflink_dentro() {
@@ -286,7 +303,7 @@ g2_armadilha_na_frente_do_path() {
 }
 
 GRUPO1=(g1_ferramentas_saem_97 g1_qemu_img_nao_e_armadilha g1_gates_estaticos_do_envoltorio g1_simulacao_so_neste_script g1_sem_bwrap_sai_77 g1_auto_prova_recusa_raiz_gravavel g1_duble_e_envoltorio_com_o_mesmo_contrato)
-GRUPO2=(g2_toca_virsh_reprova g2_rc_atravessa g2_sentinela_do_hospedeiro_invisivel g2_lab_visivel_na_raiz_reprova g2_raiz_por_symlink_resolve_fisico g2_reflink_dentro g2_raiz_sob_var_tmp g2_disco_do_hospedeiro_imune g2_armadilha_na_frente_do_path g2_tmpdir_dentro_da_raiz_coberto g2_trabalho_coberta g2_trabalho_nao_ignorada_reprova g2_trabalho_fora_da_raiz_reprova g2_trabalho_prefixo_reprova g2_trabalho_link_simbolico_nao_coberta)
+GRUPO2=(g2_toca_virsh_reprova g2_rc_atravessa g2_sentinela_do_hospedeiro_invisivel g2_lab_visivel_na_raiz_reprova g2_raiz_por_symlink_resolve_fisico g2_comando_por_atalho_resolve g2_reflink_dentro g2_raiz_sob_var_tmp g2_disco_do_hospedeiro_imune g2_armadilha_na_frente_do_path g2_tmpdir_dentro_da_raiz_coberto g2_trabalho_coberta g2_trabalho_nao_ignorada_reprova g2_trabalho_fora_da_raiz_reprova g2_trabalho_prefixo_reprova g2_trabalho_link_simbolico_nao_coberta)
 
 roda_grupo() {  # roda_grupo <funcoes...>: imprime nada; devolve em $ok_grupo quantos controles passaram
   local f antes

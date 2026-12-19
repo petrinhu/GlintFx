@@ -303,14 +303,15 @@ def selftest_process_level():
     old_form = subprocess.run([sys.executable, script, "T", "E", "O"], capture_output=True, text=True, check=False)
     check("processo: um exemplo fora da tabela, ou a forma antiga de tres argumentos, sai 2 com a lista dos exemplos",
           unknown.returncode == 2 and old_form.returncode == 2
-          and "(examples: first_window, shapes, textures, sprite_shadows, walk)" in unknown.stderr)
+          and "(examples: first_window, shapes, textures, sprite_shadows, walk, loading_screen, manual_loop, loading_screen_escape)" in unknown.stderr)
 
 
 def selftest_decided_scene_constants():
     check("a tabela decidida: first_window com 12 sondas estaticas (D-W8-72), shapes com 80 (D-W8-1083, S6-fix1), "
           "textures com 89 (R2D-TEXTURE T7), sprite_shadows com 17 (R2D-SPRITE-SHADE H5), os quatro arquivos em "
           "tests/fixtures/, e captura de 640x480",
-          sorted(EXAMPLES) == ["first_window", "shapes", "sprite_shadows", "textures", "walk"]
+          sorted(EXAMPLES) == ["first_window", "loading_screen", "loading_screen_escape", "manual_loop", "shapes",
+                               "sprite_shadows", "textures", "walk"]
           and CAPTURE_SIZE == (640, 480) and EXAMPLES["walk"].probe_count == 2
           and EXAMPLES["first_window"].probe_count == 12 and EXAMPLES["shapes"].probe_count == 80
           and EXAMPLES["textures"].probe_count == 89 and EXAMPLES["sprite_shadows"].probe_count == 17
@@ -331,10 +332,37 @@ def probes_in(path):
 
 
 def selftest_table_probe_files_hold_their_counts():
-    found = {name: probes_in(facts.probes_file) for name, facts in EXAMPLES.items()}
+    # the rows that judge an image; the live escape row declares no probe file (judge_image False)
+    judged_rows = [name for name, facts in EXAMPLES.items() if facts.judge_image]
+    found = {name: probes_in(EXAMPLES[name].probes_file) for name in judged_rows}
     check("cada arquivo de sondas da tabela existe e tem, pelo leitor real, exatamente a contagem da tabela: "
-          + ", ".join(f"{name}={found[name]}/{EXAMPLES[name].probe_count}" for name in EXAMPLES),
-          len(found) == 5 and all(found[name] == EXAMPLES[name].probe_count for name in EXAMPLES))
+          + ", ".join(f"{name}={found[name]}/{EXAMPLES[name].probe_count}" for name in judged_rows),
+          len(found) == 7 and all(found[name] == EXAMPLES[name].probe_count for name in judged_rows))
+
+
+def ready_line_is_printed_by_harness(ready_line, name, harness_text):
+    """True when `ready_line` is the one the common harness prints for `name`: the first-frame line, or the
+    scene-ready line (APP-EXAMPLES, D-CTO-1812-02). `harness_text` is example_harness.hpp's source."""
+    first = ready_line == f"{name}: first frame presented" and '"%.*s: first frame presented\\n"' in harness_text
+    scene = ready_line == f"{name}: scene ready" and '"%.*s: scene ready\\n"' in harness_text
+    return first or scene
+
+
+# The ready line of a row is one the common harness prints: "<name>: first frame presented" (announce_first_frame)
+# or "<name>: scene ready" (announce_scene_ready, APP-EXAMPLES, D-CTO-1812-02). A line any example prints by
+# itself is not the harness's, and a row that names one is refused (D-W8-127).
+def selftest_ready_line_must_be_printed_by_the_harness():
+    harness = ('"%.*s: first frame presented\\n" and "%.*s: scene ready\\n"')
+    ok = (ready_line_is_printed_by_harness("loading_screen: scene ready", "loading_screen", harness)
+          and ready_line_is_printed_by_harness("walk: first frame presented", "walk", harness))
+    refused = (not ready_line_is_printed_by_harness("walk: never printed", "walk", harness)
+               and not ready_line_is_printed_by_harness("walk: scene ready", "walk", "no line at all"))
+    check("a linha de prontidao de uma linha da tabela tem de ser uma que o harness comum imprime (primeiro quadro ou "
+          "cena pronta); uma linha que o harness nao imprime reprova (D-W8-127, D-CTO-1812-02)", ok and refused)
+
+
+# The rows whose binary is another row's source (APP-EXAMPLES L4b: the Escape run of loading_screen).
+SOURCE_OF_ROW = {"loading_screen_escape": "loading_screen"}
 
 
 # A C++ string or char literal (kept whole, its escapes honored) or a comment, line or block. The literals come
@@ -353,18 +381,19 @@ def example_source_carries(name, facts, text, harness):
     ready line the driver waits for."""
     text, harness = code_only(text), code_only(harness)
     return (f'"{facts.window_title}"' in text and f'constexpr std::string_view k_example = "{name}";' in text
-            and facts.ready_line == f"{name}: first frame presented"
-            and '"%.*s: first frame presented\\n"' in harness)
+            and ready_line_is_printed_by_harness(facts.ready_line, name, harness))
 
 
 def selftest_example_source_matches():
     harness = HARNESS_SOURCE.read_text(encoding="utf-8", errors="replace") if HARNESS_SOURCE.is_file() else ""
     for name, facts in EXAMPLES.items():
-        source = example_source(name)
+        # a row may run another row's binary (loading_screen_escape runs loading_screen's source)
+        binary = SOURCE_OF_ROW.get(name, name)
+        source = example_source(binary)
         text = source.read_text(encoding="utf-8", errors="replace") if source.is_file() else ""
-        check(f"o fonte de {name} existe, da a janela o titulo que o driver passa a ferramenta e se chama {name}, e a "
+        check(f"o fonte de {binary} existe, da a janela o titulo que o driver passa a ferramenta e se chama {binary}, e a "
               "linha de prontidao que o driver espera e a que o harness comum imprime com esse nome (D-W8-127)",
-              example_source_carries(name, facts, text, harness))
+              example_source_carries(binary, facts, text, harness))
 
 
 
@@ -521,8 +550,43 @@ def selftest_driver_keeps_no_controls():
           f"{', '.join(controls) or 'nenhum'} despachos={dispatches}", driver_layout_ok(controls, dispatches))
 
 
+def selftest_live_escape_row():
+    """APP-EXAMPLES L4b, Windows: the escape row runs the example with no frames behind --tap-escape, and passes only
+    on the exact line with quit_by=escape, printed once. Its captures are counted (the pairs), but no image is judged:
+    the run has no fixed frame, so it declares no probe file."""
+    line = "loading_screen: callbacks on_start=1 on_stop=1 parts_loaded=8 quit_by=escape"
+    with tempfile.TemporaryDirectory() as tmp:
+        config = config_for("loading_screen_escape", "TOOL", "EXAMPLE", Path(tmp) / "out")
+        plain = config_for("loading_screen", "TOOL", "EXAMPLE", Path(tmp) / "out")
+        check("L4b win32: a linha loading_screen_escape da tabela pede a prontidao da cena, liga o Escape, espera a "
+              "linha exata com quit_by=escape e nao julga imagem",
+              config is not None and config.ready_line == "loading_screen: scene ready" and config.tap_escape
+              and config.expect_line == line and not config.judge_image)
+        if config is None:
+            return
+        command = tool_command(config)
+        check("L4b win32: o comando do escape leva --tap-escape antes do --; a linha loading_screen comum nao leva",
+              command.count("--tap-escape") == 1 and command.index("--tap-escape") < command.index("--")
+              and plain is not None and "--tap-escape" not in tool_command(plain))
+        check("L4b win32: o escape passa quando a linha exata sai uma vez, com as capturas da ferramenta",
+              judge_escape(config, line + "\n", frame_tool()))
+        check("L4b win32: o escape reprova sem a linha exata (saiu sem quit_by=escape)",
+              not judge_escape(config, "loading_screen: callbacks on_start=1 on_stop=1 parts_loaded=8\n", frame_tool()))
+        check("L4b win32: o escape reprova com a linha exata repetida",
+              not judge_escape(config, line + "\n" + line + "\n", frame_tool()))
+        check("L4b win32: o escape reprova sem as capturas da ferramenta, mesmo com a linha exata",
+              not judge_escape(config, line + "\n", None))
+
+
+def judge_escape(config, example_line, tool_effect):
+    """One run of the escape row: the tool's reply carries the example's line, as the real tool passes it through."""
+    with captured_output() as (out, err):
+        return run_example(config, double_run(tool_effect, (0, example_line + READY_REPLY[1])))
+
+
 def selftest_main():
     selftest_tool_command()
+    selftest_live_escape_row()
     selftest_grammar_text()
     selftest_classification()
     selftest_coherent_frame()
@@ -537,6 +601,7 @@ def selftest_main():
     selftest_decided_scene_constants()
     selftest_table_probe_files_hold_their_counts()
     selftest_example_source_matches()
+    selftest_ready_line_must_be_printed_by_the_harness()
     selftest_example_source_ignores_comments()
     selftest_driver_keeps_no_controls()
     print(f"selftest: {len(CHECKS)} controles OK")

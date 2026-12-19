@@ -739,6 +739,10 @@ def _selftest_relatorio_pulo():
     mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
     all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
     plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    # SELFTEST-PULO-ENGOLE-VERDE: um controle False reprova (rc != 0 e != 77) e nomeia
+    # o falho como FALHOU; falha vence pulo (rc != 0 mesmo com um PULADO na lista).
+    falha_code, falha_text = exit_of([("ok", True), ("quebrado", False)])
+    misto_code, misto_text = exit_of([("falha", False), ("pulado", SELFTEST_SKIPPED)])
     ok = (
         mixed_code is None
         and "PULADO" in mixed_text
@@ -747,6 +751,11 @@ def _selftest_relatorio_pulo():
         and all_code == 77
         and plain_code is None
         and "os 2 controles OK" in plain_text
+        and falha_code not in (None, 0, 77)
+        and "FALHOU" in falha_text
+        and "quebrado" in falha_text
+        and misto_code not in (None, 0, 77)
+        and "falha" in misto_text
     )
     print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
     return ok
@@ -760,8 +769,11 @@ def _selftest_report_and_exit(named_results):
     skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
     total = len(named_results)
     ran = total - len(skipped)
-    if failed or not named_results:
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+    # SELFTEST-PULO-ENGOLE-VERDE: reprovar nao depende so da lista 'failed'; qualquer
+    # valor que nao seja True nem PULADO reprova e nomeia o controle.
+    reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
+    if failed or reprovados or not named_results:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
         sys.exit(1)
     if not skipped:
         print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")

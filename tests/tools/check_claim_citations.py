@@ -82,6 +82,8 @@ import contextlib
 import io
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -776,9 +778,10 @@ def _selftest_empty_scan_yields_zero_blocks():
 # varredura nao esta zerado na arvore real e que tests/claim_
 # exceptions.txt tem forma valida. Pula, declarado, se git nao
 # funcionar aqui.
-def _selftest_measured_scan_on_real_tree():
-    here = os.path.dirname(os.path.abspath(__file__))
-    repo_root = os.path.abspath(os.path.join(here, "..", ".."))
+def _selftest_measured_scan_on_real_tree(repo_root=None):
+    if repo_root is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        repo_root = os.path.abspath(os.path.join(here, "..", ".."))
     hpp_relpaths, ok = check_selftest_orphan.scanned_paths(repo_root)
     if not ok:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (git ls-files indisponivel aqui - declarado, nao calado)")
@@ -1014,6 +1017,48 @@ def _selftest_pulo_sem_git_declared():
     return ok
 
 
+def _selftest_pulo_sem_include_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: raiz git sem include/ faz o controle medido se
+    # declarar PULADO no sitio "nenhum .hpp em include/", nunca devolver True.
+    if shutil.which("git") is None:
+        print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INCLUDE PULADO: sem git no PATH, a raiz de teste nao se monta")
+        return SELFTEST_SKIPPED
+    with tempfile.TemporaryDirectory() as tmp:
+        if subprocess.run(["git", "-C", tmp, "init", "-q"], capture_output=True, check=False).returncode != 0:
+            print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INCLUDE PULADO: git init falhou aqui")
+            return SELFTEST_SKIPPED
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            result = _selftest_measured_scan_on_real_tree(tmp)
+    text = captured.getvalue()
+    ok = result is SELFTEST_SKIPPED and "nenhum .hpp em include/" in text and "pulado" in text.lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INCLUDE {'OK' if ok else 'FALHOU'}: raiz sem include/, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_pulo_sem_inventario_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: raiz com um .hpp e sem tests/CMakeLists.txt faz o
+    # controle medido se declarar PULADO no sitio "inventario de testes indisponivel".
+    if shutil.which("git") is None:
+        print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INVENTARIO PULADO: sem git no PATH, a raiz de teste nao se monta")
+        return SELFTEST_SKIPPED
+    with tempfile.TemporaryDirectory() as tmp:
+        if subprocess.run(["git", "-C", tmp, "init", "-q"], capture_output=True, check=False).returncode != 0:
+            print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INVENTARIO PULADO: git init falhou aqui")
+            return SELFTEST_SKIPPED
+        include_dir = os.path.join(tmp, "include", "glintfx")
+        os.makedirs(include_dir)
+        with open(os.path.join(include_dir, "x.hpp"), "w", encoding="utf-8") as handle:
+            handle.write("// x\n")
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            result = _selftest_measured_scan_on_real_tree(tmp)
+    text = captured.getvalue()
+    ok = result is SELFTEST_SKIPPED and "inventario de testes indisponivel" in text and "pulado" in text.lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INVENTARIO {'OK' if ok else 'FALHOU'}: sem tests/CMakeLists.txt, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
 def _selftest_relatorio_pulo():
     # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
     def exit_of(table):
@@ -1028,6 +1073,10 @@ def _selftest_relatorio_pulo():
     mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
     all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
     plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    # SELFTEST-PULO-ENGOLE-VERDE: um controle False reprova (rc != 0 e != 77) e nomeia
+    # o falho como FALHOU; falha vence pulo (rc != 0 mesmo com um PULADO na lista).
+    falha_code, falha_text = exit_of([("ok", True), ("quebrado", False)])
+    misto_code, misto_text = exit_of([("falha", False), ("pulado", SELFTEST_SKIPPED)])
     ok = (
         mixed_code is None
         and "PULADO" in mixed_text
@@ -1036,6 +1085,11 @@ def _selftest_relatorio_pulo():
         and all_code == 77
         and plain_code is None
         and "os 2 controles OK" in plain_text
+        and falha_code not in (None, 0, 77)
+        and "FALHOU" in falha_text
+        and "quebrado" in falha_text
+        and misto_code not in (None, 0, 77)
+        and "falha" in misto_text
     )
     print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
     return ok
@@ -1049,8 +1103,11 @@ def _selftest_report_and_exit(named_results):
     skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
     total = len(named_results)
     ran = total - len(skipped)
-    if failed or not named_results:
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+    # SELFTEST-PULO-ENGOLE-VERDE: reprovar nao depende so da lista 'failed'; qualquer
+    # valor que nao seja True nem PULADO reprova e nomeia o controle.
+    reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
+    if failed or reprovados or not named_results:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
         sys.exit(1)
     if not skipped:
         print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
@@ -1092,6 +1149,8 @@ def selftest_main():
         ("empty_scan_yields_zero_blocks", _selftest_empty_scan_yields_zero_blocks()),
         ("measured_scan_on_real_tree", _selftest_measured_scan_on_real_tree()),
         ("pulo_sem_git_declared", _selftest_pulo_sem_git_declared()),
+        ("pulo_sem_include_declared", _selftest_pulo_sem_include_declared()),
+        ("pulo_sem_inventario_declared", _selftest_pulo_sem_inventario_declared()),
         ("relatorio_pulo", _selftest_relatorio_pulo()),
     ]
     _selftest_report_and_exit(controls)

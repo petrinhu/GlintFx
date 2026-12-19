@@ -887,13 +887,26 @@ def real_main(args):
     # real, exactly as before this fix (unchanged on every host that
     # already carries these packages).
     missing_packages = []
+    pkg_config_missing = False
     for pkg in ("wayland-client", "wayland-protocols"):
-        probe = subprocess.run(["pkg-config", "--exists", pkg])
+        # A host without the pkg-config executable on PATH (the Windows CI runners) makes subprocess.run
+        # raise FileNotFoundError ([WinError 2]) before any answer exists. That is the same fact as a
+        # missing package: a declared skip, never an uncaught traceback that turns the control red.
+        try:
+            probe = subprocess.run(["pkg-config", "--exists", pkg])
+        except OSError:
+            pkg_config_missing = True
+            missing_packages.append(pkg)
+            continue
         if probe.returncode != 0:
             missing_packages.append(pkg)
     if missing_packages:
+        host_note = (
+            " (o executavel pkg-config nao foi encontrado/executado no PATH deste host)"
+            if pkg_config_missing else ""
+        )
         print(
-            f"{SCRIPT_NAME}: PULADO - pkg-config nao encontra {missing_packages} neste host. Este "
+            f"{SCRIPT_NAME}: PULADO - pkg-config nao encontra {missing_packages} neste host{host_note}. Este "
             "portao roda os mesmos g++/wayland-scanner do Containerfile FORA do container, contra "
             "os pacotes de desenvolvimento que o HOST precisaria ter para isso (GODS_LAWS.md GL-14: "
             "instala-los exige autorizacao do lider, e este portao nunca instala por conta propria) "

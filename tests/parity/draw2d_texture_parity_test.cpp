@@ -2959,8 +2959,7 @@ void cell_a4_moved_atlas_four_calls(const cells_context &c) {
         return;
     }
     glintfx::gltfx_texture_atlas b = std::move(*a);
-    // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: the moved-from
-    // atlas is the promise under test (see report_holds_nothing).
+    // The moved-from atlas is the promise under test (see report_holds_nothing).
     const std::array<glintfx::gltfx_textured_vertex_2d, 6> box_triangles{
         a4_vertex({130.0, 10.0}, 0.0, 0.0), a4_vertex({150.0, 10.0}, 4.0, 0.0),
         a4_vertex({150.0, 30.0}, 4.0, 4.0), a4_vertex({130.0, 10.0}, 0.0, 0.0),
@@ -2975,6 +2974,7 @@ void cell_a4_moved_atlas_four_calls(const cells_context &c) {
     const std::array<std::uint32_t, 6> indices{0, 1, 2, 0, 2, 3};
     const std::span<const std::uint32_t> no_indices{};
     const glintfx::gltfx_quad_world quad{{60.0, 10.0}, {110.0, 10.0}, {110.0, 50.0}, {60.0, 50.0}};
+    // NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: moved-from atlas
     const auto on_moved = frame_of(c, [&] {
         c.renderer.draw_atlas_image(*a, {*red, glintfx::gltfx_texture_mirror::none, k_opaque_white},
                                     rect(10, 10, 20, 20));
@@ -2984,6 +2984,7 @@ void cell_a4_moved_atlas_four_calls(const cells_context &c) {
         c.renderer.fill_indexed_atlas_triangles(*a, glintfx::gltfx_atlas_triangles{*red, four},
                                                 no_indices);
     });
+    // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move) reason: closes the block
     const int moved_painted = painted_in(c, 0, 0, 200, 90);
     report(c, "Q1-c o atlas movido: as quatro chamadas nao pintam nada",
            on_moved.has_value() && moved_painted == 0, "pintados " + std::to_string(moved_painted));

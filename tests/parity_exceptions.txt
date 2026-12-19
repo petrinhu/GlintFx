@@ -1175,3 +1175,9 @@ app_adopt_delete_test|ubuntu|APP-RUN 3 (criterios 13 e 13a, adocao e destruicao 
 
 # cachyos_retentativas_test (tests/tools/check_cachyos_retentativas.sh, registrado em tests/CMakeLists.txt dentro de if(UNIX), W9-C CI-ROBUSTEZ): o teste e' um script POSIX sh que prova a funcao com_retentativas do preparo do alvo CachyOS (tools/ci/env/cachyos.sh). Esse preparo so existe no job CachyOS (Linux, pacman); o Windows nao tem esse preparo nem o pacman, e o script nao tem equivalente no Windows. O comportamento que o teste prova (3 tentativas, rc da ultima) so se aplica ao caminho de download do CachyOS.
 cachyos_retentativas_test|windows|nenhum|SEM-PENDENCIA
+
+# tmp_fallback_selftest (GL-09, emenda de 22/10/2026): controle do fallback de
+# TMPDIR dos gates de consumo, em shell POSIX com mktemp. Nao tem gemeo
+# Windows por desenho: o fallback e do mktemp de sh; o Windows usa o TEMP do
+# proprio sistema, fora deste contrato.
+tmp_fallback_selftest|windows|nenhum|SEM-PENDENCIA

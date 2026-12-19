@@ -126,19 +126,31 @@ def fail(message):
 # --- lado 1: o que cmake/*.cmake EXIGE ------------------------------------
 
 
+def split_directory_links(paths):
+    """GATE-SYMLINK-ENUMERATION: um vinculo simbolico para DIRETORIO nao e .cmake: sai da
+    varredura sem ser aberto (abrir daria IsADirectoryError). Devolve (caminhos sem eles,
+    quantos foram tirados); o chamador declara a contagem no relatorio."""
+    dir_links = {p for p in paths if os.path.islink(p) and os.path.isdir(p)}
+    return [p for p in paths if p not in dir_links], len(dir_links)
+
+
 def required_pkgconfig_modules(cmake_dir):
     """Varre todo cmake/*.cmake por pkg_check_modules(... REQUIRED ...)
-    e devolve {modulo: [arquivo, ...]} - a proveniencia de cada modulo
-    (qual arquivo o exige) entra no relatorio, nunca so o nome.
+    e devolve ({modulo: [arquivo, ...]}, vinculos para diretorio pulados) -
+    a proveniencia de cada modulo (qual arquivo o exige) entra no relatorio,
+    nunca so o nome.
     """
     modules = {}
-    for path in sorted(glob.glob(os.path.join(cmake_dir, "*.cmake"))):
+    paths, dir_link_count = split_directory_links(
+        sorted(glob.glob(os.path.join(cmake_dir, "*.cmake")))
+    )
+    for path in paths:
         with open(path, "r", encoding="utf-8", errors="replace") as handle:
             text = handle.read()
         for match in _PKG_CHECK_MODULES_RE.finditer(text):
             for name in match.group(1).split():
                 modules.setdefault(name, []).append(os.path.basename(path))
-    return modules
+    return modules, dir_link_count
 
 
 # --- lado 2: o que cada alvo/script INSTALA e DECLARA ----------------------
@@ -313,7 +325,7 @@ def check_coverage(cmake_dir, ci_yml_text, env_dir, systems):
         de fato na instalacao DESTE ALVO especifico (para os jobs fora
         da matriz, a instalacao inline pode divergir da do script).
     """
-    modules = required_pkgconfig_modules(cmake_dir)
+    modules, dir_link_count = required_pkgconfig_modules(cmake_dir)
     if not modules:
         return False, "varredura vazia: nenhum pkg_check_modules(... REQUIRED ...) encontrado em cmake/*.cmake"
 
@@ -323,6 +335,8 @@ def check_coverage(cmake_dir, ci_yml_text, env_dir, systems):
 
     lines = []
     lines.append(f"modulos REQUIRED encontrados: {len(modules)}")
+    if dir_link_count:
+        lines.append(f"{dir_link_count} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     for name, sources in sorted(modules.items()):
         lines.append(f"  - {name} (exigido por: {', '.join(sources)})")
 
@@ -847,6 +861,74 @@ def selftest_real_package_next_to_comment_still_counts(scratch, capture):
     return True
 
 
+# GATE-SYMLINK-ENUMERATION (GL-40): um vinculo simbolico para DIRETORIO em cmake/ nao e modulo.
+# Os controles montam cmake/ com um vinculo para diretorio e com um vinculo para arquivo, e rodam
+# check_coverage de verdade. Num posix, vinculo recusado reprova; fora dele, o controle se declara
+# PULADO (devolve None, nunca True).
+def _symlink_or_skip(target, link, is_dir):
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: {exc})")
+        return False
+    return True
+
+
+def _symlink_control_skip():
+    return None if os.name != "posix" else False
+
+
+def selftest_directory_symlink_control(scratch, capture):
+    fixture_dir = os.path.join(scratch, "dirlink")
+    os.makedirs(fixture_dir, exist_ok=True)
+    ci_yml_path, env_dir = _write_fixture(fixture_dir, "libglvnd-devel")
+    cmake_dir = os.path.join(fixture_dir, "cmake")
+    target = os.path.join(fixture_dir, "zz-dir-target")
+    os.makedirs(target, exist_ok=True)
+    if not _symlink_or_skip(target, os.path.join(cmake_dir, "zz-dlink.cmake"), True):
+        return _symlink_control_skip()
+    with open(ci_yml_path, "r", encoding="utf-8") as handle:
+        ci_text = handle.read()
+
+    try:
+        outcome = capture(lambda: check_coverage(cmake_dir, ci_text, env_dir, _FAKE_SYSTEMS))
+    except OSError as exc:
+        print(f"selftest: SYMLINK-DIR FALHOU (vinculo para diretorio deve ser pulado e declarado, nunca aberto): {exc}", file=sys.stderr)
+        return False
+    ok, report = outcome.result
+    declared = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+    if ok and "faltando: 0" in report and declared in report:
+        print("selftest: SYMLINK-DIR OK (vinculo para diretorio fora da varredura, contado e declarado; aprovado)")
+        return True
+    print("selftest: SYMLINK-DIR FALHOU (vinculo para diretorio deve ser pulado e declarado)", file=sys.stderr)
+    print(report, file=sys.stderr)
+    return False
+
+
+def selftest_file_symlink_control(scratch, capture):
+    fixture_dir = os.path.join(scratch, "filelink")
+    os.makedirs(fixture_dir, exist_ok=True)
+    ci_yml_path, env_dir = _write_fixture(fixture_dir, "libglvnd-devel")
+    cmake_dir = os.path.join(fixture_dir, "cmake")
+    target = os.path.join(fixture_dir, "zz-file-target.txt")
+    with open(target, "w", encoding="utf-8") as handle:
+        handle.write("pkg_check_modules(ZZ REQUIRED zzlink)\n")
+    if not _symlink_or_skip(target, os.path.join(cmake_dir, "zz-flink.cmake"), False):
+        return _symlink_control_skip()
+    with open(ci_yml_path, "r", encoding="utf-8") as handle:
+        ci_text = handle.read()
+
+    outcome = capture(lambda: check_coverage(cmake_dir, ci_text, env_dir, _FAKE_SYSTEMS))
+    ok, report = outcome.result
+    if not ok and "zzlink" in report and "zz-flink.cmake" in report and "vinculo(s) simbolico(s)" not in report:
+        print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido: modulo nao declarado reprova pelo vinculo)")
+        return True
+    print("selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar lido)", file=sys.stderr)
+    print(report, file=sys.stderr)
+    return False
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
@@ -864,11 +946,19 @@ def selftest_main():
             selftest_comment_only_line_does_not_count(scratch, capture),
             selftest_trailing_comment_does_not_count(scratch, capture),
             selftest_real_package_next_to_comment_still_counts(scratch, capture),
+            selftest_directory_symlink_control(scratch, capture),
+            selftest_file_symlink_control(scratch, capture),
         ]
-        if not all(controls):
+        # None = controle de vinculo simbolico PULADO (declarado acima); qualquer outro
+        # valor que nao seja True reprova.
+        if not controls or any(c is not True and c is not None for c in controls):
             print("check_pkg_dep_coverage.py --selftest: FALHOU (ver acima)", file=sys.stderr)
             sys.exit(1)
-        print(f"check_pkg_dep_coverage.py --selftest: os {len(controls)} controles OK")
+        skipped = sum(1 for c in controls if c is None)
+        if skipped:
+            print(f"check_pkg_dep_coverage.py --selftest: {len(controls) - skipped} controles OK, {skipped} PULADO(S) (vinculo simbolico, declarado acima)")
+        else:
+            print(f"check_pkg_dep_coverage.py --selftest: os {len(controls)} controles OK")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

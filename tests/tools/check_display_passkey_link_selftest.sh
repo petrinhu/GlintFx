@@ -19,8 +19,8 @@
 # Mutants are run by passing a copy of the script as the argument.
 #
 # Scratch: a NEW directory per run under ${TMPDIR:-/tmp}, created by
-# mktemp -d. This script never removes anything; the directory stays
-# for the caller to clean up.
+# mktemp -d and removed on exit by a trap that only touches that
+# directory (same pattern as check_pkgconfig.sh).
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -36,6 +36,8 @@ fail() {
 [ -f "$probe" ] || fail "probe source not found: $probe"
 work=$(mktemp -d "${TMPDIR:-/tmp}/glintfx-passkey-selftest-XXXXXX") \
     || fail "mktemp -d could not create a scratch directory"
+[ -n "$work" ] && [ -d "$work" ] || fail "scratch directory is empty or missing: '$work'"
+trap 'rm -rf "$work"' EXIT
 
 # make_fake <path> <mode>: a fake compiler/linker. With -c it compiles
 # (or fails, in compile_fail mode) and writes the -o object. Without -c
@@ -109,7 +111,6 @@ run_case c link_ok nonzero "compile ok, link succeeds: rejected"
 run_case d compile_fail nonzero "compile fails: rejected"
 
 echo "selftest: $cases casos, $ok ok"
-echo "selftest: aviso: o diretorio de trabalho fica em $work (o orquestrador limpa)"
 
 [ "$cases" -eq 4 ] || fail "$cases casos executados, esperado 4"
 [ "$ok" -eq "$cases" ] || fail "$((cases - ok)) de $cases casos falharam (ver as linhas FALHOU acima)"

@@ -217,6 +217,9 @@ def selftest_count_pairs():
 def selftest_count_pairs_skips_directory_link():
     # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY named *.raw is not a capture. Before the fix it made
     # count_pairs answer -1 with the message of a .raw without .meta; now it is skipped, counted and declared.
+    # A refusal of the OS to create a symbolic link is a DECLARED skip, named in the output and kept out of the
+    # OK count (never True, never a silent pass). Only when both link controls skip on posix does it reprove.
+    skipped = []
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         for mechanism in MECHANISMS:
@@ -229,20 +232,22 @@ def selftest_count_pairs_skips_directory_link():
         try:
             os.symlink(target, root / MECHANISMS[0] / "zz-dlink.raw", target_is_directory=True)
         except (OSError, NotImplementedError) as exc:
-            check(f"vinculo para diretorio em *.raw pode ser criado para o controle ({exc})", False)
-            return
-        check("SYMLINK-DIR: vinculo para diretorio em *.raw nao reprova o par (conta 1)",
-              count_pairs(root / MECHANISMS[0]) == 1)
-        check("SYMLINK-DIR: vinculo para diretorio em *.raw e' contado (1)",
-              directory_links(root / MECHANISMS[0]) == 1)
-        stdout = io.StringIO()
-        with contextlib.redirect_stdout(stdout):
-            code = check_capture_pairs(root, "quem_chama_teste")
-        declared = "quem_chama_teste: 1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
-        check("check_capture_pairs declara o vinculo e aceita os dois pares",
-              code == 0 and any(line.startswith(declared) for line in stdout.getvalue().splitlines()))
-        # SYMLINK-ARQUIVO: a *.raw link to a FILE is still a capture; skipping every link would miss this pair.
-        file_root = root / "flink"
+            print(f"selftest: SYMLINK-DIR PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
+            skipped.append("SYMLINK-DIR")
+        else:
+            check("SYMLINK-DIR: vinculo para diretorio em *.raw nao reprova o par (conta 1)",
+                  count_pairs(root / MECHANISMS[0]) == 1)
+            check("SYMLINK-DIR: vinculo para diretorio em *.raw e' contado (1)",
+                  directory_links(root / MECHANISMS[0]) == 1)
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = check_capture_pairs(root, "quem_chama_teste")
+            declared = "quem_chama_teste: 1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+            check("SYMLINK-DIR: check_capture_pairs declara o vinculo e aceita os dois pares",
+                  code == 0 and any(line.startswith(declared) for line in stdout.getvalue().splitlines()))
+    # SYMLINK-ARQUIVO: a *.raw link to a FILE is still a capture; skipping every link would miss this pair.
+    with tempfile.TemporaryDirectory() as tmp:
+        file_root = Path(tmp) / "flink"
         file_root.mkdir()
         (file_root / "real.raw").write_bytes(b"x")
         (file_root / "real.meta").write_text("m")
@@ -250,10 +255,13 @@ def selftest_count_pairs_skips_directory_link():
         try:
             os.symlink(file_root / "real.raw", file_root / "zz-flink.raw")
         except (OSError, NotImplementedError) as exc:
-            check(f"SYMLINK-ARQUIVO: vinculo para arquivo em *.raw pode ser criado para o controle ({exc})", False)
-            return
-        check("SYMLINK-ARQUIVO: vinculo para arquivo em *.raw continua capturado (conta 2)",
-              count_pairs(file_root) == 2)
+            print(f"selftest: SYMLINK-ARQUIVO PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
+            skipped.append("SYMLINK-ARQUIVO")
+        else:
+            check("SYMLINK-ARQUIVO: vinculo para arquivo em *.raw continua capturado (conta 2)",
+                  count_pairs(file_root) == 2)
+    if len(skipped) == 2 and os.name == "posix":
+        check("SYMLINK: os dois controles de vinculo pularam num posix (reprova: nada foi provado)", False)
 
 
 def selftest_check_capture_pairs_names_the_caller():

@@ -43,6 +43,9 @@
 #   check_facade_export_boundary.py <repo-root>
 #   check_facade_export_boundary.py --selftest
 
+import contextlib
+import io
+import os
 import re
 import shutil
 import sys
@@ -66,6 +69,18 @@ def fail(message):
 _CLASS_OPEN_RE = re.compile(r"\b(?:class|struct)\s+(\w+)\b[^;{]*\{")
 
 
+def _directory_links(directory, pattern):
+    """GATE-SYMLINK-ENUMERATION: vinculos simbolicos para DIRETORIO que casam com pattern.
+    Um vinculo para diretorio nao e cabecalho nem fonte: nao e aberto, e a contagem o declara."""
+    return {p for p in Path(directory).rglob(pattern) if p.is_symlink() and p.is_dir()}
+
+
+def _regular_paths(directory, pattern):
+    """Os arquivos que casam com pattern, sem os vinculos para diretorio (ordenados)."""
+    dir_links = _directory_links(directory, pattern)
+    return sorted(p for p in Path(directory).rglob(pattern) if p not in dir_links)
+
+
 def collect_api_symbol_names(include_dir):
     """Every GLINTFX_API-decorated declaration, as a (class_name, method_
     name) pair for a class member (class_name tracked via a simple brace-
@@ -79,7 +94,7 @@ def collect_api_symbol_names(include_dir):
     window_state.cpp/seat_adapter.cpp all define an unrelated `open`/
     `close` of their own) - qualifying by class is what tells them apart."""
     pairs = set()
-    for header in sorted(Path(include_dir).rglob("*.hpp")):
+    for header in _regular_paths(include_dir, "*.hpp"):
         text = header.read_text(encoding="utf-8", errors="replace")
         depth = 0
         current_class = None
@@ -153,7 +168,7 @@ def find_boundary_cpp_files(src_dir, api_pairs):
     gltfx_rgba_from_srgb8() - a bare-name match without it flagged that
     file as if it DEFINED the function."""
     boundary = set()
-    for cpp in sorted(Path(src_dir).rglob("*.cpp")):
+    for cpp in _regular_paths(src_dir, "*.cpp"):
         text = cpp.read_text(encoding="utf-8", errors="replace")
         for class_name, method_name in api_pairs:
             if class_name is None:
@@ -254,6 +269,10 @@ def check_facade_export_boundary(repo_root):
     except OSError as exc:
         print(f"{SCRIPT_NAME}: nao foi possivel ler {cmake_file} ({exc})", file=sys.stderr)
         return False
+
+    dir_links = len(_directory_links(include_dir, "*.hpp")) + len(_directory_links(src_dir, "*.cpp"))
+    if dir_links:
+        print(f"{SCRIPT_NAME}: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
     api_names = collect_api_symbol_names(include_dir)
     boundary_files = find_boundary_cpp_files(src_dir, api_names)
@@ -525,6 +544,80 @@ def selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir):
     return True
 
 
+def _make_link(root, link_rel, target_rel, target_is_directory):
+    link = os.path.join(root, link_rel)
+    target = os.path.relpath(os.path.join(root, target_rel), os.path.dirname(link))
+    os.symlink(target, link, target_is_directory=target_is_directory)
+
+
+def _symlink_facade_tree(base, include_dirlink, src_dirlink, file_link, real_header=True):
+    """Arvore de fronteira com vinculos: o que cada controle liga e' 1 vinculo por ponto de enumeracao."""
+    for sub in ("include/glintfx", "src", "tests", "zzdir", "elsewhere"):
+        os.makedirs(os.path.join(base, sub))
+    decl = "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n"
+    if real_header:
+        with open(os.path.join(base, "include", "glintfx", "thing.hpp"), "w", encoding="utf-8") as h:
+            h.write(decl)
+    with open(os.path.join(base, "elsewhere", "api.hpp"), "w", encoding="utf-8") as h:
+        h.write(decl)
+    with open(os.path.join(base, "src", "thing_facade.cpp"), "w", encoding="utf-8") as h:
+        h.write("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n")
+    with open(os.path.join(base, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as h:
+        h.write("# none\n")
+    if include_dirlink:
+        _make_link(base, "include/glintfx/zz-dlink.hpp", "zzdir", target_is_directory=True)
+    if src_dirlink:
+        _make_link(base, "src/zz-dlink.cpp", "zzdir", target_is_directory=True)
+    if file_link:
+        _make_link(base, "include/glintfx/zz-flink.hpp", "elsewhere/api.hpp", target_is_directory=False)
+    return base
+
+
+def _selftest_dirlink_control(label, include_dirlink, src_dirlink):
+    # GATE-SYMLINK-ENUMERATION: um vinculo para DIRETORIO em cada ponto de enumeracao
+    # (include/**/*.hpp, src/**/*.cpp) nao quebra o portao, e a contagem e declarada.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _symlink_facade_tree(os.path.join(tmp, "r"), include_dirlink, src_dirlink, file_link=False)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                ok = check_facade_export_boundary(root)
+        except OSError as exc:
+            print(f"selftest: controle {label} FALHOU (vinculo para diretorio quebrou a varredura: {exc!r})", file=sys.stderr)
+            return False
+    declarado = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in buf.getvalue()
+    if not (ok and declarado):
+        print(f"selftest: controle {label} FALHOU (ok={ok}, declarado={declarado}): {buf.getvalue()!r}", file=sys.stderr)
+        return False
+    print(f"selftest: controle {label} OK (vinculo para diretorio fora da varredura, contado e declarado)")
+    return True
+
+
+def selftest_symlink_dir_include_point(tmp_dir):
+    return _selftest_dirlink_control("SYMLINK-DIR-INCLUDE", include_dirlink=True, src_dirlink=False)
+
+
+def selftest_symlink_dir_src_point(tmp_dir):
+    return _selftest_dirlink_control("SYMLINK-DIR-SRC", include_dirlink=False, src_dirlink=True)
+
+
+def selftest_symlink_file_still_read(tmp_dir):
+    # SYMLINK-ARQUIVO: o unico GLINTFX_API da arvore esta num vinculo para ARQUIVO dentro de
+    # include/glintfx; se o vinculo for pulado, a fronteira some. Tem de continuar lido.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _symlink_facade_tree(os.path.join(tmp, "r"), False, False, file_link=True, real_header=False)
+        try:
+            pairs = collect_api_symbol_names(Path(root) / "include" / "glintfx")
+        except OSError as exc:
+            print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo quebrou: {exc!r})", file=sys.stderr)
+            return False
+    if ("gltfx_thing", "open") not in pairs:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar lido, achou {pairs})", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido)")
+    return True
+
+
 def selftest_main():
     repo_root = Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory(prefix="glintfx-facade-export-boundary-selftest-") as tmp_dir:
@@ -537,6 +630,9 @@ def selftest_main():
             selftest_exempt_by_static_define_passes(tmp_dir),
             selftest_real_tree_passes(repo_root),
             selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir),
+            selftest_symlink_dir_include_point(tmp_dir),
+            selftest_symlink_dir_src_point(tmp_dir),
+            selftest_symlink_file_still_read(tmp_dir),
         ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

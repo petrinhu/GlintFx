@@ -67,9 +67,18 @@ def _git_listing(real_source):
 
 
 def _walk_listing(real_source, real_scratch):
-    """Sem git (fonte de tarball): varre a arvore, sem .git e sem entrar no rascunho."""
+    """Sem git (fonte de tarball): varre a arvore, sem .git e sem entrar no rascunho. Devolve
+    (arquivos, vinculos simbolicos para diretorio): os.walk nao desce neles, e eles sao declarados."""
     listing = []
+    dir_links = []
     for dirpath, dirnames, filenames in os.walk(real_source):
+        # GATE-SYMLINK-ENUMERATION: os.walk lists a link to a directory among dirnames and never descends
+        # into it; it is collected here so the caller counts and declares it.
+        dir_links.extend(
+            os.path.relpath(os.path.join(dirpath, name), real_source)
+            for name in dirnames
+            if os.path.islink(os.path.join(dirpath, name))
+        )
         dirnames[:] = [
             name for name in dirnames
             if name != ".git"
@@ -77,7 +86,7 @@ def _walk_listing(real_source, real_scratch):
         ]
         for name in filenames:
             listing.append(os.path.relpath(os.path.join(dirpath, name), real_source))
-    return listing
+    return listing, dir_links
 
 
 def resolve_source(source_dir, scratch_dir):
@@ -88,12 +97,19 @@ def resolve_source(source_dir, scratch_dir):
     if not _inside(real_scratch, real_source):
         return source_dir, 0
     listing = _git_listing(real_source)
+    dir_links = set()
     if listing is None:
-        listing = _walk_listing(real_source, real_scratch)
+        listing, walk_dir_links = _walk_listing(real_source, real_scratch)
+        dir_links.update(walk_dir_links)
     destination = os.path.join(scratch_dir, "source")
     copied = 0
     for rel in sorted(set(listing)):
         origin = os.path.join(real_source, rel)
+        # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY is not a file of the snapshot: it is left out,
+        # counted and declared below, never dropped silently. A link to a file is copied as before.
+        if os.path.islink(origin) and os.path.isdir(origin):
+            dir_links.add(rel)
+            continue
         if not os.path.isfile(origin):
             continue  # apagado sem commit, ou um caminho que o disco ja' nao tem
         if _is_scratch_or_inside(os.path.realpath(origin), real_scratch):
@@ -102,6 +118,9 @@ def resolve_source(source_dir, scratch_dir):
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copy2(origin, target)
         copied += 1
+    if dir_links:
+        print(f"source_snapshot.py: {len(dir_links)} vinculo(s) simbolico(s) para diretorio fora da varredura "
+              "(nao e arquivo)", file=sys.stderr)
     if copied == 0:
         raise SnapshotError(
             f"varredura vazia: nenhum arquivo para copiar de {real_source} (GODS_LAWS.md GL-40, nunca presumida ok)"
@@ -249,6 +268,97 @@ def _control_empty(work):
     return _verdict("varredura vazia recusada", [(False, "uma varredura vazia devia ser recusada")])
 
 
+# GATE-SYMLINK-ENUMERATION: a symbolic link to a DIRECTORY is not a file of the snapshot. It is not
+# copied, and it is counted and declared on stderr, never dropped silently (the walk fallback too).
+# A link to a FILE is copied as before. A control returns None when the platform refuses symbolic
+# links (declared, skipped); skipping every link control on POSIX fails selftest().
+DIR_LINK_DECLARED = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+
+
+def _link_or_skip(src, rel, target_rel, is_dir):
+    link = os.path.join(src, rel)
+    os.makedirs(os.path.dirname(link), exist_ok=True)
+    relative = os.path.relpath(os.path.join(src, target_rel), start=os.path.dirname(link))
+    try:
+        os.symlink(relative, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"source_snapshot.py --selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: {exc})")
+        return False
+    return True
+
+
+def _resolve_capturing_stderr(src, scratch):
+    import contextlib
+    import io
+
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        dst, copied = resolve_source(src, scratch)
+    return dst, copied, err.getvalue()
+
+
+def _control_symlink_dir_git(work):
+    src = os.path.join(work, "fonte-vinculo-dir-git")
+    _repo(src)
+    _put(src, os.path.join("sub", "a.txt"), "a\n")
+    if not _link_or_skip(src, "zz-dlink", "sub", True):
+        return None
+    _git(src, "add", "-A")
+    _git(src, "commit", "-q", "-m", "base")
+    scratch = os.path.join(src, "rascunho")
+    os.makedirs(scratch)
+    _put(scratch, "lixo.txt", "do rascunho\n")
+    dst, copied, err = _resolve_capturing_stderr(src, scratch)
+    checks = [
+        (copied == 1, f"esperado 1 arquivo (sub/a.txt), vieram {copied}"),
+        (os.path.isfile(os.path.join(dst, "sub", "a.txt")), "o arquivo dentro do diretorio devia ser copiado"),
+        (not os.path.lexists(os.path.join(dst, "zz-dlink")), "o vinculo para diretorio nao devia ser copiado"),
+        (not os.path.exists(os.path.join(dst, "rascunho")), "o rascunho nao pode entrar na copia"),
+        (DIR_LINK_DECLARED in err, "a saida devia declarar o vinculo para diretorio, contado"),
+    ]
+    return _verdict("SYMLINK-DIR git", checks)
+
+
+def _control_symlink_dir_nogit(work):
+    src = os.path.join(work, "fonte-vinculo-dir-tarball")
+    os.makedirs(os.path.join(src, "sub"))
+    _put(src, os.path.join("sub", "b.txt"), "b\n")
+    if not _link_or_skip(src, "zz-dlink", "sub", True):
+        return None
+    scratch = os.path.join(src, "rascunho")
+    os.makedirs(scratch)
+    _put(scratch, "lixo.txt", "do rascunho\n")
+    dst, copied, err = _resolve_capturing_stderr(src, scratch)
+    checks = [
+        (copied == 1, f"sem git, esperado 1 arquivo (sub/b.txt), vieram {copied}"),
+        (os.path.isfile(os.path.join(dst, "sub", "b.txt")), "sem git, o subdiretorio devia ser copiado"),
+        (not os.path.lexists(os.path.join(dst, "zz-dlink")), "sem git, o vinculo para diretorio nao devia ser copiado"),
+        (DIR_LINK_DECLARED in err, "sem git, a saida devia declarar o vinculo para diretorio, contado"),
+    ]
+    return _verdict("SYMLINK-DIR sem git", checks)
+
+
+def _control_symlink_file_git(work):
+    src = os.path.join(work, "fonte-vinculo-arquivo-git")
+    _repo(src)
+    _put(src, "a.txt", "a\n")
+    if not _link_or_skip(src, "zz-flink", "a.txt", False):
+        return None
+    _git(src, "add", "-A")
+    _git(src, "commit", "-q", "-m", "base")
+    scratch = os.path.join(src, "rascunho")
+    os.makedirs(scratch)
+    dst, copied, err = _resolve_capturing_stderr(src, scratch)
+    checks = [
+        (copied == 2, f"vinculo para arquivo continua copiado: esperados 2 (a.txt e zz-flink), vieram {copied}"),
+        (os.path.isfile(os.path.join(dst, "zz-flink")) and _read(dst, "zz-flink") == "a\n",
+         "o vinculo para arquivo devia ser copiado com o conteudo do alvo"),
+        (DIR_LINK_DECLARED not in err and "vinculo(s) simbolico(s) para diretorio" not in err,
+         "vinculo para arquivo nao devia ser declarado como de diretorio"),
+    ]
+    return _verdict("SYMLINK-ARQUIVO git", checks)
+
+
 def _verdict(name, checks):
     falhas = [motivo for ok, motivo in checks if not ok]
     if falhas:
@@ -271,8 +381,18 @@ def selftest():
             _control_outside(work),
             _control_empty(work),
         ]
+        symlink_controls = [
+            _control_symlink_dir_git(work),
+            _control_symlink_dir_nogit(work),
+            _control_symlink_file_git(work),
+        ]
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    if all(c is None for c in symlink_controls) and os.name == "posix":
+        print("source_snapshot.py --selftest: vinculos PULADOS num POSIX (reprova: sem prova do GATE-SYMLINK-ENUMERATION)",
+              file=sys.stderr)
+        return 1
+    controls += [c for c in symlink_controls if c is not None]
     if not all(controls):
         print("source_snapshot.py --selftest: FALHOU (ver acima)", file=sys.stderr)
         return 1

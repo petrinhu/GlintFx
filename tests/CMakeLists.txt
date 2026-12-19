@@ -7015,6 +7015,13 @@ if(UNIX AND BUILD_SHARED_LIBS)
             "${CMAKE_CURRENT_BINARY_DIR}/display_passkey_link"
     )
     set_tests_properties(display_passkey_link_test PROPERTIES LABELS "consume")
+    # DISPLAY-PASSKEY-CONTROL: selftest of the negative control above (the script runs against a fake
+    # compiler; it needs no .so, but it sits in the same block so it is registered with its control).
+    add_test(
+        NAME display_passkey_link_selftest
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh"
+    )
+    set_tests_properties(display_passkey_link_selftest PROPERTIES LABELS "selftest")
 endif()
 
 # E2c: o autoteste do auxiliar que copia a fonte para o rascunho (tests/tools/source_snapshot.py).

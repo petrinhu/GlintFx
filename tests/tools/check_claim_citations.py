@@ -816,7 +816,7 @@ def _known_names_on_real_tree(repo_root):
     return names, True
 
 
-_SELFTEST_KNOWN_NAMES = {"window_parity_test", "rslt_test"}
+_SELFTEST_KNOWN_NAMES = {"window_parity_test", "rslt_test", "alpha_parity_test"}
 
 
 def _selftest_first_block_status(comment_text):
@@ -889,6 +889,27 @@ def _selftest_unknown_name_beside_real_one_in_other_sentence_rejected():
         )
         return False
     print("selftest: VIZINHO-REAL OK (nome inexistente nao e' salvo por nome real de outra frase)")
+    return True
+
+
+# VERMELHO (CLAIM-CITATIONS-FIRST-NAME-ONLY, mutante M3): o mesmo nome
+# inexistente repetido na mesma lista. O nome real vem primeiro; o
+# inexistente aparece duas vezes e tem de reprovar o bloco pelo nome.
+def _selftest_repeated_unknown_name_in_block_unknown():
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: alpha_parity_test and beta_fake_test and beta_fake_test (both systems).\n"
+        "struct thing {};\n"
+    )
+    status = _selftest_first_block_status(text)
+    if status != "unknown_test_name":
+        print(
+            f"{SCRIPT_NAME} selftest: NOME-REPETIDO-BLOCO FALHOU (nome inexistente repetido na "
+            f"mesma lista foi aceito; status={status!r})",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: NOME-REPETIDO-BLOCO OK (nome inexistente repetido na mesma lista reprova o bloco)")
     return True
 
 
@@ -984,6 +1005,7 @@ def selftest_main():
         _selftest_foreach_registered_name_cited(),
         _selftest_single_unknown_name_rejected(),
         _selftest_unknown_name_beside_real_one_in_other_sentence_rejected(),
+        _selftest_repeated_unknown_name_in_block_unknown(),
         _selftest_real_name_list_still_cited(),
         _selftest_wrapped_identifier_still_cited(),
         _selftest_file_path_in_scope_is_not_a_name(),

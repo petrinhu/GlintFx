@@ -301,10 +301,13 @@ roda_grupo() {  # roda_grupo <funcoes...>: imprime nada; devolve em $ok_grupo qu
 roda_grupo "${GRUPO1[@]}"
 echo "armadilha_selftest: grupo 1: ${ok_grupo} controles OK (de ${#GRUPO1[@]}; nao exigem bwrap)"
 [ "$falhas" -eq 0 ] || exit 1
+[ "$ok_grupo" -gt 0 ] || { echo "armadilha_selftest: FALHOU - varredura vazia: zero controles no grupo 1 (GODS_LAWS.md GL-40)" >&2; exit 1; }
 
+# SELFTEST-PULO-ENGOLE-VERDE: o grupo 2 pulado e' declarado e nomeado, mas nao esconde o grupo 1 que passou.
 if ! tem_bwrap; then
   echo "armadilha_selftest: grupo 2: PULADO: ${#GRUPO2[@]} controles que exigem bwrap (sem bwrap utilizavel neste host): ${GRUPO2[*]}"
-  exit 77
+  echo "armadilha_selftest: OK - grupo 1 passou (${ok_grupo} controles); grupo 2 pulado, nomeado acima"
+  exit 0
 fi
 roda_grupo "${GRUPO2[@]}"
 echo "armadilha_selftest: grupo 2: ${ok_grupo} controles OK (de ${#GRUPO2[@]}; com bwrap)"

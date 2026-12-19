@@ -199,6 +199,9 @@ display_bind_refusal_test|windows|nenhum|SEM-PENDENCIA
 # na TABELA UNIFICADA do TODO.md como item proprio, nao feita as pressas
 # aqui sem uma maquina Windows real para verificar contra.
 pkgconfig_test|windows|nenhum|SEM-PENDENCIA
+# DISPLAY-PASSKEY-CONTROL: o controle negativo e' um script sh que liga a sonda contra o
+# .so (so existe o modo compartilhado em UNIX); no Windows nao ha equivalente ainda.
+display_passkey_link_test|windows|nenhum|SEM-PENDENCIA
 
 # --- Achado do time-lead, 07/09/2026 (PARIDADE-3-BURACOS) -------------
 #

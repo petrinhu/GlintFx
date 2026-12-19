@@ -86,6 +86,7 @@ tests/tools/check_selftest_check_effect.py *.py
 tests/tools/check_selftest_orphan.py *.ps1
 tests/tools/check_selftest_orphan.py *.py
 tests/tools/check_selftest_orphan.py *.sh
+tests/tools/check_selftest_tmp_leak.py -
 tests/tools/check_sibling_lists.py *
 tests/tools/check_single_test_registry.py *
 tests/tools/check_spdx.py *

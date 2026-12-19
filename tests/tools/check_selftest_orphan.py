@@ -1011,6 +1011,25 @@ def _symlink_control_to_named(name, result):
     return (name, result)
 
 
+SYMLINK_CONTROL_NAMES = (
+    "symlink_dir_skips_dir_link",
+    "symlink_file_stays_read",
+    "real_run_dir_link_declared",
+)
+
+
+def _symlink_controls_to_report(symlink_results, is_posix):
+    # GATE-SYMLINK-ENUMERATION (PR #187 rodada 4): funcao pura da montagem dos controles de
+    # vinculo. Devolve (named, reprova). named: lista (nome, valor), com None mapeado para o
+    # sentinela PULADO por _symlink_control_to_named. reprova: a frase da regra quando TODOS
+    # os controles de vinculo ficaram PULADOS num posix; None nos demais casos (parcial ou
+    # nao-posix apenas declara o pulado nomeado).
+    named = [_symlink_control_to_named(name, result) for name, result in zip(SYMLINK_CONTROL_NAMES, symlink_results)]
+    if is_posix and all(result is None for result in symlink_results):
+        return named, "REPROVA (TODOS os controles de vinculo PULADOS num Linux: sem prova do GATE-SYMLINK-ENUMERATION)"
+    return named, None
+
+
 def _selftest_symlink_control_mapping():
     # SELFTEST-PULO-ENGOLE-VERDE: None tem de virar SELFTEST_SKIPPED (por identidade), True
     # continua True e False continua False. O mutante "True if ... is None" morre aqui.
@@ -1108,32 +1127,80 @@ def _selftest_report_and_exit(named_results):
         sys.exit(77)
 
 
-def selftest_main():
-    controls = [
-        ("positive_control_registered_tools_no_orphans", selftest_positive_control_registered_tools_no_orphans()),
-        ("orphan_reproves_by_name", selftest_orphan_reproves_by_name()),
-        ("path_without_flag_still_orphan", selftest_path_without_flag_still_orphan()),
-        ("same_basename_different_dir_not_confused", selftest_same_basename_different_dir_not_confused()),
-        ("comment_only_mention_never_flagged", selftest_comment_only_mention_never_flagged()),
-        ("empty_file_map_yields_zero_declared", selftest_empty_file_map_yields_zero_declared()),
-        ("non_candidate_extension_ignored", selftest_non_candidate_extension_ignored()),
-        ("nested_parens_in_add_test_handled", selftest_nested_parens_in_add_test_handled()),
-        ("registration_inside_bracket_comment_still_orphan", selftest_registration_inside_bracket_comment_still_orphan()),
-        ("measured_false_positive_count_on_real_tree", selftest_measured_false_positive_count_on_real_tree()),
-        ("exception_applied_removes_from_remaining", selftest_exception_applied_removes_from_remaining()),
-        ("stale_exception_reproves", selftest_stale_exception_reproves()),
-        ("malformed_exception_line_reproves", selftest_malformed_exception_line_reproves()),
-        ("pulo_sem_git_declared", _selftest_pulo_sem_git_declared()),
-        ("relatorio_pulo", _selftest_relatorio_pulo()),
-    ]
-    symlink_results = [selftest_symlink_dir_control(), selftest_symlink_file_control(), selftest_real_run_dir_link()]
-    skipped = sum(1 for result in symlink_results if result is None)
-    if skipped == len(symlink_results) and os.name == "posix":
-        print(f"{SCRIPT_NAME} --selftest: REPROVA (TODOS os controles de vinculo PULADOS num Linux: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+def _selftest_symlink_report_case(symlink_results, is_posix):
+    # GATE-SYMLINK-ENUMERATION rodada 4: roda selftest_main com resultados simulados e SEM a
+    # suite de base (base_controls=[]), para nao reentrar na suite inteira. Sem monkeypatch.
+    captured = io.StringIO()
+    code = None
+    try:
+        with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+            selftest_main(symlink_results=symlink_results, is_posix=is_posix, base_controls=[])
+    except SystemExit as exit_request:
+        code = exit_request.code
+    return code, captured.getvalue()
+
+
+def _selftest_symlink_all_skipped_posix_reproves():
+    code, text = _selftest_symlink_report_case([None, None, None], True)
+    ok = code == 1 and "TODOS os controles de vinculo PULADOS" in text and "GATE-SYMLINK-ENUMERATION" in text
+    print(f"{SCRIPT_NAME} --selftest: SIMBOLICO-TODOS-PULADOS-POSIX {'OK' if ok else 'FALHOU'}: todos os controles de vinculo PULADOS num posix reprovam (rc 1, com a frase da regra)")
+    return ok
+
+
+def _selftest_symlink_partial_skip_named():
+    code, text = _selftest_symlink_report_case([None, True, True], True)
+    ok = code is None and "PULADO(S)" in text and "symlink_dir_skips_dir_link" in text and "3 de 4" in text and "os 4 controles OK" not in text
+    print(f"{SCRIPT_NAME} --selftest: SIMBOLICO-PARCIAL-PULADO-NOMEADO {'OK' if ok else 'FALHOU'}: pulado parcial num posix e' declarado com o nome do controle e fica fora dos OK")
+    return ok
+
+
+def _selftest_symlink_all_skipped_nonposix_declared():
+    code, text = _selftest_symlink_report_case([None, None, None], False)
+    ok = code is None and "PULADO(S)" in text and "REPROVA" not in text and "TODOS os controles" not in text
+    print(f"{SCRIPT_NAME} --selftest: SIMBOLICO-TODOS-PULADOS-NAO-POSIX {'OK' if ok else 'FALHOU'}: fora de posix, todos os vinculos PULADOS sao declarados e nao reprovam")
+    return ok
+
+
+def _selftest_symlink_no_skip_no_pulado():
+    code, text = _selftest_symlink_report_case([True, True, True], True)
+    ok = code is None and "PULADO(S)" not in text and "os 4 controles OK" in text
+    print(f"{SCRIPT_NAME} --selftest: SIMBOLICO-SEM-PULADO {'OK' if ok else 'FALHOU'}: vinculos todos rodados e passando nao declaram pulado")
+    return ok
+
+
+def selftest_main(symlink_results=None, is_posix=None, base_controls=None):
+    # base_controls=None roda a suite de base; [] e' o seam dos controles de regra acima.
+    if base_controls is None:
+        base_controls = [
+            ("positive_control_registered_tools_no_orphans", selftest_positive_control_registered_tools_no_orphans()),
+            ("orphan_reproves_by_name", selftest_orphan_reproves_by_name()),
+            ("path_without_flag_still_orphan", selftest_path_without_flag_still_orphan()),
+            ("same_basename_different_dir_not_confused", selftest_same_basename_different_dir_not_confused()),
+            ("comment_only_mention_never_flagged", selftest_comment_only_mention_never_flagged()),
+            ("empty_file_map_yields_zero_declared", selftest_empty_file_map_yields_zero_declared()),
+            ("non_candidate_extension_ignored", selftest_non_candidate_extension_ignored()),
+            ("nested_parens_in_add_test_handled", selftest_nested_parens_in_add_test_handled()),
+            ("registration_inside_bracket_comment_still_orphan", selftest_registration_inside_bracket_comment_still_orphan()),
+            ("measured_false_positive_count_on_real_tree", selftest_measured_false_positive_count_on_real_tree()),
+            ("exception_applied_removes_from_remaining", selftest_exception_applied_removes_from_remaining()),
+            ("stale_exception_reproves", selftest_stale_exception_reproves()),
+            ("malformed_exception_line_reproves", selftest_malformed_exception_line_reproves()),
+            ("pulo_sem_git_declared", _selftest_pulo_sem_git_declared()),
+            ("relatorio_pulo", _selftest_relatorio_pulo()),
+            ("symlink_all_skipped_posix_reproves", _selftest_symlink_all_skipped_posix_reproves()),
+            ("symlink_partial_skip_named", _selftest_symlink_partial_skip_named()),
+            ("symlink_all_skipped_nonposix_declared", _selftest_symlink_all_skipped_nonposix_declared()),
+            ("symlink_no_skip_no_pulado", _selftest_symlink_no_skip_no_pulado()),
+        ]
+    if symlink_results is None:
+        symlink_results = [selftest_symlink_dir_control(), selftest_symlink_file_control(), selftest_real_run_dir_link()]
+    if is_posix is None:
+        is_posix = os.name == "posix"
+    named, reprova = _symlink_controls_to_report(symlink_results, is_posix)
+    if reprova:
+        print(f"{SCRIPT_NAME} --selftest: {reprova}", file=sys.stderr)
         sys.exit(1)
-    controls.append(_symlink_control_to_named("symlink_dir_skips_dir_link", symlink_results[0]))
-    controls.append(_symlink_control_to_named("symlink_file_stays_read", symlink_results[1]))
-    controls.append(_symlink_control_to_named("real_run_dir_link_declared", symlink_results[2]))
+    controls = list(base_controls) + named
     controls.append(("symlink_control_none_is_skipped_sentinel", _selftest_symlink_control_mapping()))
     _selftest_report_and_exit(controls)
 

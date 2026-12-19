@@ -2514,14 +2514,14 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 ### D-WP1-0528 - uma rodada extra só para o controle do clang-tidy, e a rodada extra reprovou
 
 - **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Uma rodada extra só para o clang-tidy (Recomendado)".
-- **O que fixou:** a rodada extra cobre só o controle do piso do clang-tidy. O relato da sessão diz que essa rodada reprovou, com o mutante B1 vivo. Esse resultado não foi conferido por mim neste registro; a prova está nos commits do ramo.
-- **Prova deste registro:** commits `ace9001a` (o controle do piso clang-tidy exige a linha do próprio piso) e `ef028730` (retira o controle do piso clang-tidy, "3 de 3 controles") no ramo `PRECI-REQUIRE-NONEMPTY-PISO`.
+- **O que fixou:** a rodada extra cobre só o controle do piso do clang-tidy. A revisão final reprovou o controle do clang-tidy porque um mutante (piso removido e a ramificação 5 de `tidy_sobre_files_em` reescrita para imprimir a frase do piso) continua passando; isso foi relatado pelo revisor e declarado no corpo do PR #191.
+- **Prova deste registro:** commits `ace9001a` (o controle do piso clang-tidy exige a linha do próprio piso) e `ef028730` (retira o controle do piso clang-tidy, "3 de 3 controles") no ramo `w9c-preci-piso` (PR #191).
 
 ### D-WP1-0529 - o PR abre sem o controle do clang-tidy, com três controles e a pendência registrada
 
 - **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Abrir PR sem o controle do clang-tidy (Recomendado)".
 - **O que fixou:** o PR #191 sai com três controles. O controle do clang-tidy fica como pendência, e não entra no PR.
-- **Prova deste registro:** commit `ef028730`, mensagem "retira o controle do piso clang-tidy (3 de 3 controles)". O PR #191 não está no histórico local do `origin/main` nesta rodada.
+- **Prova deste registro:** commit `ef028730`, mensagem "retira o controle do piso clang-tidy (3 de 3 controles)". O PR #191 foi aberto em 19/12 com três controles (ramo `w9c-preci-piso`, ainda OPEN no momento deste registro).
 
 ## 19/12/2026 - ~20:2x | LAYERS-GATE-GFSS-GFUI: rebaixado de ✅ para pendente de verificação (D-WP1-0530)
 
@@ -2536,17 +2536,17 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 ### D-WP1-0531 - ligar o `--selftest-tree` no `ci.yml` em fatia própria
 
 - **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Ligar em fatia própria".
-- **Ramo ligado:** `w9c-selftest-tree-ci`. A PR #185 não aparece no histórico local do `origin/main`; a ligação com a PR é a informada pela sessão, não conferida aqui.
+- **Ramo ligado:** `w9c-selftest-tree-ci`. Ligação: PR #185 (ramo `w9c-selftest-tree-ci`, aberta em 19/12 e ainda OPEN no momento deste registro).
 
 ### D-WP1-0532 - a fatia de conserto dos achados do #174 segue para o #183
 
 - **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Abrir fatia de conserto".
-- **Ligação:** PR #183 (`432726cb`, merge de 19/12 20:06). O #174 não foi localizado no histórico local do `origin/main`.
+- **Ligação:** PR #183 (`432726cb`, merge de 19/12 20:06), que é o conserto dos achados do PR #174; o #174 (ramo `w9c-verif-tmpleak`) está aberto no momento deste registro.
 
 ### D-WP1-0533 - mesclar a PR #44 só com o CI verde
 
 - **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Mesclar com CI verde".
-- **Ligação:** PR #44, ramo `w9b-power-saver`. Ainda sem mesclagem no momento deste registro (ver D-WP1-0521 no mesmo ramo).
+- **Ligação:** PR #44, ramo `w9b-power-saver`. Ainda aberto no momento deste registro (ver D-WP1-0521 no mesmo ramo).
 
 ### D-WP1-0534 - a contagem da PR #43 é pública
 

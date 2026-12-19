@@ -46,6 +46,7 @@ tests/tools/check_examples_pass.py tests/examples_pass/plantas/*
 tests/tools/check_facade_export_boundary.py include/*
 tests/tools/check_facade_export_boundary.py src/*
 tests/tools/check_format.py *
+tests/tools/check_gl_codegen_host_cross.sh *
 tests/tools/check_gl_codegen_host_leak.py *
 tests/tools/check_hygiene_coverage.py include/*
 tests/tools/check_ignored_fixtures.py tests/*

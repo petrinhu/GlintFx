@@ -77,10 +77,12 @@ if [ "${1:-}" = "--dentro-do-ns" ]; then
     exit $?
 fi
 
-# outside: the proof runs only inside the PID namespace; anything else is a failure, not a skip (GL-40)
-if ! command -v unshare >/dev/null 2>&1 || ! unshare -Urp --fork true >/dev/null 2>&1; then
-    echo "prova_contido_zumbi: FALHOU - sem unshare com namespaces de usuario e de PID: o zumbi nao se reproduz nesta maquina" >&2
-    exit 1
+# outside: the proof runs only inside the PID namespace. Where the host forbids user and PID namespaces (a CI
+# container under the default seccomp, or AppArmor on Ubuntu 24.04), the absence is DECLARED with its count and
+# the exit is 77, which ctest reports as Skipped (SKIP_RETURN_CODE): never a silent green, never a fake failure.
+if ! command -v unshare >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1 || ! unshare -Urp --fork true >/dev/null 2>&1; then
+    echo "prova_contido_zumbi: AUSENTE - 0 de 6 provas rodaram: sem unshare com namespaces de usuario e de PID (ou sem python3) nesta maquina; o zumbi nao se reproduz aqui" >&2
+    exit 77
 fi
 out="$(unshare -Urp --fork --mount-proc python3 -I -c 'import subprocess, sys; sys.exit(subprocess.call(["bash", sys.argv[1], "--dentro-do-ns", sys.argv[2]]))' "$0" "$dentro" 2>&1)"
 rc=$?

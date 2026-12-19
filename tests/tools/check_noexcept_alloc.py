@@ -2066,6 +2066,22 @@ def selftest_batch_loss_reproves():
     return True
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
 def selftest_symlink_dir_control():
     """GATE-SYMLINK-ENUMERATION (slice 3): a tracked symlink to a directory
     under src/ is not a file. Before the fix, the read opened the directory
@@ -2077,7 +2093,8 @@ def selftest_symlink_dir_control():
         (root / "src" / "app").mkdir(parents=True)
         (root / "include").mkdir()
         (root / "src" / "app" / "real.cpp").write_text("void f() noexcept {}\n", encoding="utf-8")
-        os.symlink("../../include", str(root / "src" / "app" / "linkdir.cpp"))
+        if not _symlink_or_skip(str(root / "include"), str(root / "src" / "app" / "linkdir.cpp"), True):
+            return None
 
         def enumerate_with_link(_root):
             return ["src/app/linkdir.cpp", "src/app/real.cpp"]
@@ -2108,7 +2125,8 @@ def selftest_symlink_file_control():
         (root / "tests").mkdir()
         (root / "tests" / "probe_target.cpp").write_text(
             "void f() noexcept { std::vector<int> v; v.push_back(1); }\n", encoding="utf-8")
-        os.symlink("../tests/probe_target.cpp", str(root / "src" / "probe.cpp"))
+        if not _symlink_or_skip(str(root / "tests" / "probe_target.cpp"), str(root / "src" / "probe.cpp"), False):
+            return None
 
         def enumerate_link(_root):
             return ["src/probe.cpp"]
@@ -2661,10 +2679,14 @@ def selftest_main():
         selftest_err_copy_type_flag_flips_verdict(),
         selftest_err_copy_type_calibration_wired_into_real_gate(),
     ]
-    if not all(controls):
+    pulados = sum(1 for c in controls if c is None)
+    if pulados == 2 and os.name == "posix":
+        print(f"{SCRIPT_NAME} --selftest: TODOS os controles de vinculo PULADOS num Linux (reprova)", file=sys.stderr)
+        sys.exit(1)
+    if not all(c for c in controls if c is not None):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls) - pulados} controles OK, {pulados} vinculo(s) pulado(s) declarado(s)")
 
 
 def main():

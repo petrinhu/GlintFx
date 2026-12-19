@@ -121,6 +121,22 @@ def main(root):
     return 0 if verdict(scanned, hits) else 1
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
 def selftest_symlink_dir_control():
     """GATE-SYMLINK-ENUMERATION (slice 3): a tracked symlink to a directory
     with a text name (.md) is not a file. Before the fix, reading it raised
@@ -136,7 +152,8 @@ def selftest_symlink_dir_control():
             fh.write("")
         with open(os.path.join(root, "docs", "real.md"), "w", encoding="utf-8") as fh:
             fh.write("GL-17 ok\n")
-        os.symlink("../include", os.path.join(root, "docs", "linkdir.md"))
+        if not _symlink_or_skip(os.path.join(root, "include"), os.path.join(root, "docs", "linkdir.md"), True):
+            return None
         subprocess.run(["git", "-C", root, "init", "-q"], check=True)
         subprocess.run(["git", "-C", root, "add", "--", "docs", "GODS_LAWS.md", "tests"], check=True)
         buf = io.StringIO()
@@ -169,7 +186,8 @@ def selftest_symlink_file_control():
             fh.write("")
         with open(os.path.join(root, "src", "data.toml"), "w", encoding="utf-8") as fh:
             fh.write("decidido em " + "L" + "-17\n")
-        os.symlink("../src/data.toml", os.path.join(root, "docs", "alias.md"))
+        if not _symlink_or_skip(os.path.join(root, "src", "data.toml"), os.path.join(root, "docs", "alias.md"), False):
+            return None
         subprocess.run(["git", "-C", root, "init", "-q"], check=True)
         subprocess.run(["git", "-C", root, "add", "--", "docs", "src", "GODS_LAWS.md", "tests"], check=True)
         buf = io.StringIO()
@@ -207,8 +225,18 @@ def selftest():
         ok = obtido == esperado
         falhas += 0 if ok else 1
         print(("OK   " if ok else "FALHA ") + nome + " (analisados=%d, citacoes=%d)" % (scanned, len(hits)))
-    falhas += 0 if selftest_symlink_dir_control() else 1
-    falhas += 0 if selftest_symlink_file_control() else 1
+    pulados = 0
+    for ctrl in (selftest_symlink_dir_control, selftest_symlink_file_control):
+        resultado = ctrl()
+        if resultado is None:
+            pulados += 1
+        else:
+            falhas += 0 if resultado else 1
+    if pulados == 2 and os.name == "posix":
+        print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+        falhas += 1
+    elif pulados:
+        print("selftest: controles de vinculo PULADOS (sem privilegio): %d de 2, declarados" % pulados)
     return 0 if falhas == 0 else 1
 
 

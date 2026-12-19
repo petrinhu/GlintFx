@@ -46,7 +46,7 @@ glintfx_add_test(harness_check_invariant_test)
 # registered cases must REPROVE, never pass silently, and for the RIGHT reason. The fixture registers
 # no GLINTFX_TEST on purpose. WILL_FAIL is NOT used: it accepts any non-zero exit (a crash, an exit(2),
 # a reworded refusal). tests/tools/harness_zero_cases_reproves.cmake requires rc == 1 exactly and the
-# refusal line "harness: 0 cases registered" once. See the fixture's header comment.
+# refusal line (spelled out in that script) exactly once. See the fixture's header comment.
 add_executable(harness_zero_cases_fixture harness_zero_cases_fixture.cpp)
 target_link_libraries(harness_zero_cases_fixture PRIVATE glintfx_test_harness)
 glintfx_apply_compile_options(harness_zero_cases_fixture)

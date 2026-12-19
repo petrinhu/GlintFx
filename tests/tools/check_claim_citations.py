@@ -78,9 +78,14 @@
 #   check_claim_citations.py --check <repo-root>
 #   check_claim_citations.py --selftest
 
+import contextlib
+import io
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 # GATE-ENV-SWEEP, categoria OUTPUT_ENCODING (TODO.md; achado de
 # 05/09/2026, GHA run 33986752839, job "Windows - compartilhado";
@@ -773,22 +778,23 @@ def _selftest_empty_scan_yields_zero_blocks():
 # varredura nao esta zerado na arvore real e que tests/claim_
 # exceptions.txt tem forma valida. Pula, declarado, se git nao
 # funcionar aqui.
-def _selftest_measured_scan_on_real_tree():
-    here = os.path.dirname(os.path.abspath(__file__))
-    repo_root = os.path.abspath(os.path.join(here, "..", ".."))
+def _selftest_measured_scan_on_real_tree(repo_root=None):
+    if repo_root is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        repo_root = os.path.abspath(os.path.join(here, "..", ".."))
     hpp_relpaths, ok = check_selftest_orphan.scanned_paths(repo_root)
     if not ok:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (git ls-files indisponivel aqui - declarado, nao calado)")
-        return True
+        return SELFTEST_SKIPPED
     hpp_relpaths = sorted(p for p in hpp_relpaths if p.startswith("include/") and p.endswith(".hpp"))
     if not hpp_relpaths:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (nenhum .hpp em include/ aqui - declarado, nao calado)")
-        return True
+        return SELFTEST_SKIPPED
     hpp_texts = {p: read_text_lenient(os.path.join(repo_root, p)) for p in hpp_relpaths}
     known_test_names, ok2 = _known_names_on_real_tree(repo_root)
     if not ok2:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (inventario de testes indisponivel aqui - declarado, nao calado)")
-        return True
+        return SELFTEST_SKIPPED
     exceptions_text = read_text_lenient(os.path.join(repo_root, EXCEPTIONS_RELPATH))
     exceptions = parse_claim_exceptions_text(exceptions_text) if exceptions_text is not None else []
     results, counts = scan_claims(hpp_relpaths, hpp_texts, known_test_names, exceptions)
@@ -985,38 +991,174 @@ def _selftest_foreach_registered_name_cited():
     return True
 
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve
+# SELFTEST_SKIPPED, nunca True. O relatorio do --selftest nomeia o pulado como PULADO
+# e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _selftest_pulo_sem_git_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: sem binario git no PATH, o controle medido na
+    # arvore real tem de se declarar PULADO (o sentinela), nunca devolver True.
+    with tempfile.TemporaryDirectory() as empty_path:
+        saved_path = os.environ.get("PATH")
+        os.environ["PATH"] = empty_path
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured):
+                result = _selftest_measured_scan_on_real_tree()
+        finally:
+            if saved_path is None:
+                os.environ.pop("PATH", None)
+            else:
+                os.environ["PATH"] = saved_path
+    ok = result is SELFTEST_SKIPPED and "pulado" in captured.getvalue().lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-GIT {'OK' if ok else 'FALHOU'}: sem git no PATH, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_pulo_sem_include_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: raiz git sem include/ faz o controle medido se
+    # declarar PULADO no sitio "nenhum .hpp em include/", nunca devolver True.
+    if shutil.which("git") is None:
+        print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INCLUDE PULADO: sem git no PATH, a raiz de teste nao se monta")
+        return SELFTEST_SKIPPED
+    with tempfile.TemporaryDirectory() as tmp:
+        if subprocess.run(["git", "-C", tmp, "init", "-q"], capture_output=True, check=False).returncode != 0:
+            print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INCLUDE PULADO: git init falhou aqui")
+            return SELFTEST_SKIPPED
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            result = _selftest_measured_scan_on_real_tree(tmp)
+    text = captured.getvalue()
+    ok = result is SELFTEST_SKIPPED and "nenhum .hpp em include/" in text and "pulado" in text.lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INCLUDE {'OK' if ok else 'FALHOU'}: raiz sem include/, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_pulo_sem_inventario_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: raiz com um .hpp e sem tests/CMakeLists.txt faz o
+    # controle medido se declarar PULADO no sitio "inventario de testes indisponivel".
+    if shutil.which("git") is None:
+        print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INVENTARIO PULADO: sem git no PATH, a raiz de teste nao se monta")
+        return SELFTEST_SKIPPED
+    with tempfile.TemporaryDirectory() as tmp:
+        if subprocess.run(["git", "-C", tmp, "init", "-q"], capture_output=True, check=False).returncode != 0:
+            print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INVENTARIO PULADO: git init falhou aqui")
+            return SELFTEST_SKIPPED
+        include_dir = os.path.join(tmp, "include", "glintfx")
+        os.makedirs(include_dir)
+        with open(os.path.join(include_dir, "x.hpp"), "w", encoding="utf-8") as handle:
+            handle.write("// x\n")
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            result = _selftest_measured_scan_on_real_tree(tmp)
+    text = captured.getvalue()
+    ok = result is SELFTEST_SKIPPED and "inventario de testes indisponivel" in text and "pulado" in text.lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-INVENTARIO {'OK' if ok else 'FALHOU'}: sem tests/CMakeLists.txt, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_relatorio_pulo():
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
+    def exit_of(table):
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                _selftest_report_and_exit(table)
+        except SystemExit as exit_request:
+            return exit_request.code, captured.getvalue()
+        return None, captured.getvalue()
+
+    mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
+    all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
+    plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    # SELFTEST-PULO-ENGOLE-VERDE: um controle False reprova (rc != 0 e != 77) e nomeia
+    # o falho como FALHOU; falha vence pulo (rc != 0 mesmo com um PULADO na lista).
+    falha_code, falha_text = exit_of([("ok", True), ("quebrado", False)])
+    misto_code, misto_text = exit_of([("falha", False), ("pulado", SELFTEST_SKIPPED)])
+    # SELFTEST-PULO-ENGOLE-VERDE: a truthy value that is not True (1) must also reprovar.
+    truthy_code, truthy_text = exit_of([("truthy", 1)])
+    ok = (
+        mixed_code is None
+        and "PULADO" in mixed_text
+        and "pulado-x" in mixed_text
+        and "os 2 controles OK" not in mixed_text
+        and all_code == 77
+        and plain_code is None
+        and "os 2 controles OK" in plain_text
+        and falha_code not in (None, 0, 77)
+        and "FALHOU" in falha_text
+        and "quebrado" in falha_text
+        and misto_code not in (None, 0, 77)
+        and "falha" in misto_text
+        and truthy_code not in (None, 0, 77)
+        and "FALHOU" in truthy_text
+        and "truthy" in truthy_text
+    )
+    print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
+    return ok
+
+
+def _selftest_report_and_exit(named_results):
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle pulado nao e OK. Sem pulo, a
+    # linha "os N controles OK" fica como estava; com pulo, nomeia cada PULADO e
+    # sai 0 se algum controle rodou e passou; sai 77 so se NENHUM rodou.
+    failed = [name for name, ok in named_results if ok is not SELFTEST_SKIPPED and not ok]
+    skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
+    total = len(named_results)
+    ran = total - len(skipped)
+    # SELFTEST-PULO-ENGOLE-VERDE: reprovar nao depende so da lista 'failed'; qualquer
+    # valor que nao seja True nem PULADO reprova e nomeia o controle.
+    reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
+    if failed or reprovados or not named_results:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
+        sys.exit(1)
+    if not skipped:
+        print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
+        return
+    print(
+        f"{SCRIPT_NAME} --selftest: {ran} de {total} controles rodaram e passaram; "
+        f"{len(skipped)} PULADO(S), nao rodaram aqui e nao sao OK: {', '.join(skipped)}"
+    )
+    if ran == 0:
+        print(f"{SCRIPT_NAME} --selftest: nenhum controle rodou (todos PULADOS)", file=sys.stderr)
+        sys.exit(77)
+
+
 def selftest_main():
     controls = [
-        _selftest_find_claim_terms(),
-        _selftest_extract_comment_blocks(),
-        _selftest_uncited_claim_unresolved(),
-        _selftest_cited_but_unknown_test_unresolved(),
-        _selftest_cited_real_test_resolved(),
-        _selftest_common_word_in_prose_unresolved(),
-        _selftest_static_assert_nearby_resolved(),
-        _selftest_static_assert_mentioned_without_real_one_unresolved(),
-        _selftest_by_construction_resolved_and_counted_apart(),
-        _selftest_no_claim_vocabulary_no_blocks_flagged(),
-        _selftest_exception_pointing_to_concluded_item_rejected(),
-        _selftest_exception_pointing_to_open_item_accepted(),
-        _selftest_dead_exception_detected(),
-        _selftest_matching_exception_resolves_and_is_used(),
-        _selftest_second_name_unknown_rejected(),
-        _selftest_foreach_registered_name_cited(),
-        _selftest_single_unknown_name_rejected(),
-        _selftest_unknown_name_beside_real_one_in_other_sentence_rejected(),
-        _selftest_repeated_unknown_name_in_block_unknown(),
-        _selftest_real_name_list_still_cited(),
-        _selftest_wrapped_identifier_still_cited(),
-        _selftest_file_path_in_scope_is_not_a_name(),
-        _selftest_proved_lists_counted_and_names_conferred(),
-        _selftest_empty_scan_yields_zero_blocks(),
-        _selftest_measured_scan_on_real_tree(),
+        ("find_claim_terms", _selftest_find_claim_terms()),
+        ("extract_comment_blocks", _selftest_extract_comment_blocks()),
+        ("uncited_claim_unresolved", _selftest_uncited_claim_unresolved()),
+        ("cited_but_unknown_test_unresolved", _selftest_cited_but_unknown_test_unresolved()),
+        ("cited_real_test_resolved", _selftest_cited_real_test_resolved()),
+        ("common_word_in_prose_unresolved", _selftest_common_word_in_prose_unresolved()),
+        ("static_assert_nearby_resolved", _selftest_static_assert_nearby_resolved()),
+        ("static_assert_mentioned_without_real_one_unresolved", _selftest_static_assert_mentioned_without_real_one_unresolved()),
+        ("by_construction_resolved_and_counted_apart", _selftest_by_construction_resolved_and_counted_apart()),
+        ("no_claim_vocabulary_no_blocks_flagged", _selftest_no_claim_vocabulary_no_blocks_flagged()),
+        ("exception_pointing_to_concluded_item_rejected", _selftest_exception_pointing_to_concluded_item_rejected()),
+        ("exception_pointing_to_open_item_accepted", _selftest_exception_pointing_to_open_item_accepted()),
+        ("dead_exception_detected", _selftest_dead_exception_detected()),
+        ("matching_exception_resolves_and_is_used", _selftest_matching_exception_resolves_and_is_used()),
+        ("second_name_unknown_rejected", _selftest_second_name_unknown_rejected()),
+        ("foreach_registered_name_cited", _selftest_foreach_registered_name_cited()),
+        ("single_unknown_name_rejected", _selftest_single_unknown_name_rejected()),
+        ("unknown_name_beside_real_one_in_other_sentence_rejected", _selftest_unknown_name_beside_real_one_in_other_sentence_rejected()),
+        ("repeated_unknown_name_in_block_unknown", _selftest_repeated_unknown_name_in_block_unknown()),
+        ("real_name_list_still_cited", _selftest_real_name_list_still_cited()),
+        ("wrapped_identifier_still_cited", _selftest_wrapped_identifier_still_cited()),
+        ("file_path_in_scope_is_not_a_name", _selftest_file_path_in_scope_is_not_a_name()),
+        ("proved_lists_counted_and_names_conferred", _selftest_proved_lists_counted_and_names_conferred()),
+        ("empty_scan_yields_zero_blocks", _selftest_empty_scan_yields_zero_blocks()),
+        ("measured_scan_on_real_tree", _selftest_measured_scan_on_real_tree()),
+        ("pulo_sem_git_declared", _selftest_pulo_sem_git_declared()),
+        ("pulo_sem_include_declared", _selftest_pulo_sem_include_declared()),
+        ("pulo_sem_inventario_declared", _selftest_pulo_sem_inventario_declared()),
+        ("relatorio_pulo", _selftest_relatorio_pulo()),
     ]
-    if not all(controls):
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
-        sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    _selftest_report_and_exit(controls)
 
 
 def main():

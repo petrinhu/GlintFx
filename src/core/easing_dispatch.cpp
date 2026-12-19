@@ -59,6 +59,9 @@ double curve_progress(const gltfx_easing &easing, double input) noexcept {
     case gltfx_easing_kind::bounce_out:
     case gltfx_easing_kind::bounce_in_out:
         return penner_progress(easing.kind(), input);
+    case gltfx_easing_kind::count:
+        // The sentinel is not a curve: no gltfx_easing carries it, so this is a build mistake.
+        break;
     }
     // Unreachable while every enumerator has a branch above. A kind that gets here is a build
     // mistake: it trips the assert in a debug build, and a release build gets NaN, never a silent

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 #include <glintfx/core/err.hpp>
@@ -46,7 +47,9 @@
 
 namespace glintfx {
 
-// Which curve. Adding a curve means adding an enumerator here and to easing_test.cpp's array.
+// Which curve. Adding a curve means adding its enumerator BEFORE `count`, here, and to the test's
+// list (easing_test.cpp). `count` is not a curve: it is the sentinel that gltfx_easing_kind_count
+// reads, so the number of curves follows the enum by itself. No gltfx_easing can carry `count`.
 enum class gltfx_easing_kind : std::uint8_t {
     linear,
     css_ease,
@@ -85,7 +88,15 @@ enum class gltfx_easing_kind : std::uint8_t {
     bounce_in,
     bounce_out,
     bounce_in_out,
+    // The sentinel: the number of curves, not a curve (see gltfx_easing_kind_count).
+    count,
 };
+
+// The number of curves: the value of the sentinel `count`. FROZEN for distribution together with
+// the layout: a consumer may size an array by it. It moves by itself when a curve is added before
+// `count`, and easing_test.cpp checks it against the list of every curve.
+inline constexpr std::size_t gltfx_easing_kind_count =
+    static_cast<std::size_t>(gltfx_easing_kind::count);
 
 // Where the steps() jumps happen. The names are the CSS ones: jump-start, jump-end, jump-none,
 // jump-both.

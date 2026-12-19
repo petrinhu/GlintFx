@@ -42,6 +42,7 @@ namespace {
 using glintfx::gltfx_easing;
 using glintfx::gltfx_easing_jump;
 using glintfx::gltfx_easing_kind;
+using glintfx::gltfx_easing_kind_count;
 using glintfx::gltfx_err_code;
 
 constexpr double kPennerTolerance = 1e-12;
@@ -74,19 +75,18 @@ constexpr std::array k_all_kinds = {
     gltfx_easing_kind::bounce_in_out,
 };
 
-// The list is the WHOLE enumeration, in the enum's order: entry i has value i, and the list ends at
-// the last enumerator. An enumerator added to easing.hpp and not here fails one of the two checks:
-// inserted in the middle, the values after it shift and an entry no longer holds its own index;
-// appended, the count of the enum is one more than the list. Either way the build stops, so the
-// curve cannot go untested without anyone noticing (GL-40).
+// The list is the WHOLE enumeration, in the enum's order: entry i has value i, and the list has as
+// many entries as gltfx_easing_kind_count, which the enum itself sets (its sentinel `count`). A
+// curve added before `count` moves the count and breaks this check until the list is extended. A
+// curve added after `count` is caught by count_listed_values below, which counts every value of the
+// type.
 constexpr bool kind_list_is_the_whole_enum() noexcept {
     for (std::size_t i = 0; i < k_all_kinds.size(); ++i) {
         if (static_cast<std::size_t>(std::to_underlying(k_all_kinds[i])) != i) {
             return false;
         }
     }
-    return k_all_kinds.size() ==
-           static_cast<std::size_t>(std::to_underlying(gltfx_easing_kind::bounce_in_out)) + 1;
+    return k_all_kinds.size() == gltfx_easing_kind_count;
 }
 static_assert(kind_list_is_the_whole_enum(),
               "k_all_kinds must list every gltfx_easing_kind, once, in the enum's order");
@@ -170,6 +170,8 @@ constexpr bool is_listed_kind(gltfx_easing_kind kind) noexcept {
         return true;
     case gltfx_easing_kind::bounce_in_out:
         return true;
+    case gltfx_easing_kind::count:
+        return false;
     }
     return false;
 }
@@ -183,6 +185,21 @@ constexpr bool every_listed_kind_is_known() noexcept {
     return true;
 }
 static_assert(every_listed_kind_is_known(), "every k_all_kinds entry must be a known kind");
+
+// Every value the type can hold, not only the enumerators: a curve appended AFTER the sentinel is a
+// value that is_listed_kind answers true for, so this count moves and no longer equals the public
+// count. The enum has a fixed underlying type, so every uint8_t value is a valid gltfx_easing_kind.
+constexpr std::size_t count_listed_values() noexcept {
+    std::size_t listed = 0;
+    for (unsigned value = 0; value <= 0xFF; ++value) {
+        if (is_listed_kind(static_cast<gltfx_easing_kind>(static_cast<std::uint8_t>(value)))) {
+            ++listed;
+        }
+    }
+    return listed;
+}
+static_assert(count_listed_values() == gltfx_easing_kind_count,
+              "gltfx_easing_kind has a curve that is not in k_all_kinds (or the count is stale)");
 
 // One named constructor, the kind it must build, and its progress at 0.25, 0.5 and 0.75
 // (independent reference, see the header comment). The four CSS keywords are checked at the bezier
@@ -359,6 +376,8 @@ constexpr std::string_view kind_name(gltfx_easing_kind kind) {
         return "bounce_out";
     case gltfx_easing_kind::bounce_in_out:
         return "bounce_in_out";
+    case gltfx_easing_kind::count:
+        return "count";
     }
     return "";
 }
@@ -724,16 +743,83 @@ GLINTFX_TEST(non_finite_input_gives_nan_for_every_curve) {
 static bool is_penner(gltfx_easing_kind kind) {
     switch (kind) {
     case gltfx_easing_kind::linear:
+        return false;
     case gltfx_easing_kind::css_ease:
+        return false;
     case gltfx_easing_kind::css_ease_in:
+        return false;
     case gltfx_easing_kind::css_ease_out:
+        return false;
     case gltfx_easing_kind::css_ease_in_out:
+        return false;
     case gltfx_easing_kind::cubic_bezier:
+        return false;
     case gltfx_easing_kind::steps:
         return false;
-    default:
+    case gltfx_easing_kind::sine_in:
         return true;
+    case gltfx_easing_kind::sine_out:
+        return true;
+    case gltfx_easing_kind::sine_in_out:
+        return true;
+    case gltfx_easing_kind::quad_in:
+        return true;
+    case gltfx_easing_kind::quad_out:
+        return true;
+    case gltfx_easing_kind::quad_in_out:
+        return true;
+    case gltfx_easing_kind::cubic_in:
+        return true;
+    case gltfx_easing_kind::cubic_out:
+        return true;
+    case gltfx_easing_kind::cubic_in_out:
+        return true;
+    case gltfx_easing_kind::quart_in:
+        return true;
+    case gltfx_easing_kind::quart_out:
+        return true;
+    case gltfx_easing_kind::quart_in_out:
+        return true;
+    case gltfx_easing_kind::quint_in:
+        return true;
+    case gltfx_easing_kind::quint_out:
+        return true;
+    case gltfx_easing_kind::quint_in_out:
+        return true;
+    case gltfx_easing_kind::expo_in:
+        return true;
+    case gltfx_easing_kind::expo_out:
+        return true;
+    case gltfx_easing_kind::expo_in_out:
+        return true;
+    case gltfx_easing_kind::circ_in:
+        return true;
+    case gltfx_easing_kind::circ_out:
+        return true;
+    case gltfx_easing_kind::circ_in_out:
+        return true;
+    case gltfx_easing_kind::back_in:
+        return true;
+    case gltfx_easing_kind::back_out:
+        return true;
+    case gltfx_easing_kind::back_in_out:
+        return true;
+    case gltfx_easing_kind::elastic_in:
+        return true;
+    case gltfx_easing_kind::elastic_out:
+        return true;
+    case gltfx_easing_kind::elastic_in_out:
+        return true;
+    case gltfx_easing_kind::bounce_in:
+        return true;
+    case gltfx_easing_kind::bounce_out:
+        return true;
+    case gltfx_easing_kind::bounce_in_out:
+        return true;
+    case gltfx_easing_kind::count:
+        return false;
     }
+    return false;
 }
 
 // The Penner curves are not defined outside [0, 1]: their formulas are not CSS, so the ends are

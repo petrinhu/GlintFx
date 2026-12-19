@@ -44,6 +44,7 @@
 #   check_facade_export_boundary.py --selftest
 
 import contextlib
+import errno
 import io
 import os
 import re
@@ -544,6 +545,15 @@ def selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir):
     return True
 
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve SELFTEST_SKIPPED,
+# nunca True; o relatorio o nomeia PULADO e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _is_posix():
+    return os.name == "posix"
+
+
 def _make_link(root, link_rel, target_rel, target_is_directory):
     link = os.path.join(root, link_rel)
     target = os.path.relpath(os.path.join(root, target_rel), os.path.dirname(link))
@@ -573,11 +583,19 @@ def _symlink_facade_tree(base, include_dirlink, src_dirlink, file_link, real_hea
     return base
 
 
+def _skip_note(label, exc):
+    print(f"selftest: controle {label} PULADO (o SO recusou vinculo simbolico: {exc!r}; declarado, nao conta como OK)")
+    return SELFTEST_SKIPPED
+
+
 def _selftest_dirlink_control(label, include_dirlink, src_dirlink):
     # GATE-SYMLINK-ENUMERATION: um vinculo para DIRETORIO em cada ponto de enumeracao
     # (include/**/*.hpp, src/**/*.cpp) nao quebra o portao, e a contagem e declarada.
     with tempfile.TemporaryDirectory() as tmp:
-        root = _symlink_facade_tree(os.path.join(tmp, "r"), include_dirlink, src_dirlink, file_link=False)
+        try:
+            root = _symlink_facade_tree(os.path.join(tmp, "r"), include_dirlink, src_dirlink, file_link=False)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note(label, exc)
         buf = io.StringIO()
         try:
             with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
@@ -605,7 +623,10 @@ def selftest_symlink_file_still_read(tmp_dir):
     # SYMLINK-ARQUIVO: o unico GLINTFX_API da arvore esta num vinculo para ARQUIVO dentro de
     # include/glintfx; se o vinculo for pulado, a fronteira some. Tem de continuar lido.
     with tempfile.TemporaryDirectory() as tmp:
-        root = _symlink_facade_tree(os.path.join(tmp, "r"), False, False, file_link=True, real_header=False)
+        try:
+            root = _symlink_facade_tree(os.path.join(tmp, "r"), False, False, file_link=True, real_header=False)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note("SYMLINK-ARQUIVO", exc)
         try:
             pairs = collect_api_symbol_names(Path(root) / "include" / "glintfx")
         except OSError as exc:
@@ -618,9 +639,32 @@ def selftest_symlink_file_still_read(tmp_dir):
     return True
 
 
+def selftest_refusal_declares_skip(tmp_dir):
+    # SYMLINK-RECUSADO: com o SO recusando vinculo, o controle tem de declarar PULADO (o sentinela),
+    # nunca True (SELFTEST-PULO-ENGOLE-VERDE, GL-40).
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle simulado)")
+
+    os.symlink = recusa
+    try:
+        resultado = selftest_symlink_dir_include_point(tmp_dir)
+    finally:
+        os.symlink = saved
+    ok = resultado is SELFTEST_SKIPPED
+    print(f"selftest: controle SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo declara PULADO, nunca True){'' if ok else ' - ' + repr(resultado)}")
+    return ok
+
+
 def selftest_main():
     repo_root = Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory(prefix="glintfx-facade-export-boundary-selftest-") as tmp_dir:
+        sym = [
+            selftest_symlink_dir_include_point(tmp_dir),
+            selftest_symlink_dir_src_point(tmp_dir),
+            selftest_symlink_file_still_read(tmp_dir),
+        ]
         controls = [
             selftest_positive_boundary_detected(tmp_dir),
             selftest_non_boundary_not_flagged(tmp_dir),
@@ -630,14 +674,19 @@ def selftest_main():
             selftest_exempt_by_static_define_passes(tmp_dir),
             selftest_real_tree_passes(repo_root),
             selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir),
-            selftest_symlink_dir_include_point(tmp_dir),
-            selftest_symlink_dir_src_point(tmp_dir),
-            selftest_symlink_file_still_read(tmp_dir),
+            selftest_refusal_declares_skip(tmp_dir),
         ]
+        # Pulo declarado de vinculo nunca reprova; so' reprova se todos os controles de vinculo pularem num posix.
+        skipped = sum(1 for v in sym if v is SELFTEST_SKIPPED)
+        controls.extend(v for v in sym if v is not SELFTEST_SKIPPED)
+        if skipped == len(sym) and _is_posix():
+            print(f"{SCRIPT_NAME} --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
+            controls.append(False)
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    nota = f", {skipped} PULADO(s) declarado(s): o SO recusou vinculo simbolico" if skipped else ""
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK{nota}")
 
 
 def real_main(args):

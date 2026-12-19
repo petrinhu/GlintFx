@@ -316,22 +316,34 @@ assert_path_emulator_matches_golden() {
 
 # --- PATH 3: nested native build (a COPY, so it can be mutated later) -
 
+# A copia do PATH 3 e a ARVORE DE TRABALHO, nao o HEAD: `git archive HEAD` deixava
+# fora a mudanca nao commitada e o arquivo novo nao rastreado (medido no clone de
+# controle: 0 e 0). Rastreados modificados e nao rastreados nao ignorados entram por
+# `git ls-files --cached --others --exclude-standard`; rastreado apagado do disco
+# sai do pacote (tar --ignore-failed-read) e a contagem declarada conta o que entrou.
+copy_working_tree() {
+    src="$1"; dst="$2"
+    list="$dst.list"; archive="$dst.tar"
+    git -C "$src" ls-files -z --cached --others --exclude-standard >"$list" \
+        || fail "copia da arvore de trabalho: git ls-files falhou em $src"
+    listed=$(tr -cd '\0' <"$list" | wc -c)
+    [ "$listed" -gt 0 ] || fail "copia da arvore de trabalho: git ls-files nao listou nenhum arquivo em $src (GL-40: piso zero reprova)"
+    tar -C "$src" --null --ignore-failed-read -T "$list" -cf "$archive" \
+        || fail "copia da arvore de trabalho: tar nao empacotou $src"
+    tar -C "$dst" -xf "$archive" || fail "copia da arvore de trabalho: tar nao extraiu para $dst"
+    copied=$(tar -tf "$archive" | wc -l)
+    [ "$copied" -gt 0 ] || fail "copia da arvore de trabalho: nenhum arquivo copiado de $src (GL-40: piso zero reprova)"
+    echo "$SCRIPT_NAME: copia da ARVORE DE TRABALHO de $src: $copied arquivo(s) copiados de $listed listado(s) (rastreados modificados e nao rastreados nao ignorados; rastreado apagado do disco fica de fora). O PATH 3 roda sobre esta copia, nao sobre git archive HEAD."
+}
+
 copy_source_tree() {
-    dst="$1"
+    src="$1"; dst="$2"
     mkdir -p "$dst"
-    if git -C "$CROSS_SRC" rev-parse --git-dir >/dev/null 2>&1; then
-        git -C "$CROSS_SRC" archive HEAD | tar -x -C "$dst"
+    if git -C "$src" rev-parse --git-dir >/dev/null 2>&1; then
+        copy_working_tree "$src" "$dst"
     else
-        # Fallback for a source dir that is not itself a git checkout -
-        # e.g. this script's own local verification runs against a lab
-        # copy made by `git archive HEAD | tar -x`, which has no .git
-        # of its own. A single cp -a plus removing any build output
-        # produces the same clean source tree git archive would have,
-        # without a per-item loop (GODS_LAWS.md global L-11: proibido
-        # gastar um processo por item varrido). In real CI, CROSS_SRC is
-        # always the actions/checkout clone, so this branch is never
-        # taken there.
-        cp -a "$CROSS_SRC"/. "$dst"/
+        # Fallback para fonte que nao e checkout git: cp -a unico, sem laco por item (GL-11).
+        cp -a "$src"/. "$dst"/
         rm -rf "$dst"/build "$dst"/build-static "$dst"/.git
     fi
 }
@@ -398,6 +410,40 @@ assert_path4_hard_failure() {
         || fail "PATH 4 (falha alta): configure reprovou, mas a mensagem nao citou GLINTFX_GL_CODEGEN_EXECUTABLE como saida (H-4)"
 }
 
+# --- SELFTEST da arvore de trabalho (CHECK-GL-CODEGEN-HOST-CROSS-SO-CONTEUDO-COMMITADO) ---
+# Planta, num repositorio descartavel dentro do TMPDIR, uma mudanca NAO commitada e um
+# arquivo NOVO nao rastreado, e exige que a copia do PATH 3 os enxergue e que a saida
+# declare quantos arquivos foram copiados. Tambem exige que um repositorio sem nenhum
+# arquivo listado reprove (piso zero, GL-40). Nao executa cmake: custo de milissegundos.
+run_tree_selftest() {
+    st=$(make_scratch_workdir)
+    trap 'rm -rf "$st"' EXIT
+    repo="$st/repo"; mkdir -p "$repo"
+    git -C "$repo" init -q --template= || fail "selftest-tree: git init falhou"
+    printf 'commitado\n' > "$repo/a.txt"
+    git -C "$repo" add a.txt
+    git -C "$repo" -c core.hooksPath=/dev/null -c user.name=selftest -c user.email=selftest@invalid commit -qm base
+    printf 'modificado\n' > "$repo/a.txt"
+    printf 'novo\n' > "$repo/novo.txt"
+
+    copy_source_tree "$repo" "$st/dst-tree" > "$st/out-tree.txt" \
+        || fail "selftest-tree: copia da arvore de trabalho falhou"
+    [ "$(cat "$st/dst-tree/a.txt")" = "modificado" ] \
+        || fail "selftest-tree: mudanca NAO commitada nao vista na copia (o PATH 3 testaria o HEAD, nao a arvore de trabalho)"
+    [ "$(cat "$st/dst-tree/novo.txt")" = "novo" ] \
+        || fail "selftest-tree: arquivo novo nao rastreado NAO copiado para a copia (o PATH 3 nao o testaria)"
+    grep -q "2 arquivo(s) copiados" "$st/out-tree.txt" \
+        || fail "selftest-tree: a saida nao declarou a contagem de arquivos copiados (limite declarado ausente)"
+
+    empty="$st/vazio"; mkdir -p "$empty"
+    git -C "$empty" init -q --template= || fail "selftest-tree: git init (vazio) falhou"
+    zero_out=$( ( copy_source_tree "$empty" "$st/dst-zero" ) 2>&1 ) && \
+        fail "selftest-tree: repositorio sem nenhum arquivo listado passou (piso zero nao reprova - GL-40)"
+    printf '%s' "$zero_out" | grep -q "nao listou nenhum arquivo" \
+        || fail "selftest-tree: repositorio vazio reprovou, mas NAO pelo piso zero explicito (pode ter sido o tar por acidente; piso zero sem prova)"
+    echo "$SCRIPT_NAME: selftest-tree - arvore de trabalho vista (mudanca nao commitada e arquivo novo), contagem declarada, piso zero reprova - OK"
+}
+
 # --- main --------------------------------------------------------------
 
 # H-6b (revisao adversarial de 23/09/2026 contra este script, Fase 3):
@@ -461,7 +507,7 @@ run_path2_and_path3_checks() {
     echo "$SCRIPT_NAME: PATH 2 (CMAKE_CROSSCOMPILING_EMULATOR) - dublê acionado pelo nome nu do alvo, artefato bate com o golden - OK"
 
     nested_src="$CROSS_RUN_SCRATCH/nested-src"
-    copy_source_tree "$nested_src"
+    copy_source_tree "$CROSS_SRC" "$nested_src"
     assert_path_nested_matches_golden "$nested_src" "$CROSS_RUN_SCRATCH/cross-nested"
     echo "$SCRIPT_NAME: PATH 3 (construcao aninhada) - build limpo, artefato bate com o golden - OK"
 
@@ -486,6 +532,10 @@ print_summary() {
 }
 
 real_main() {
+    if [ "${1:-}" = "--selftest-tree" ]; then
+        run_tree_selftest
+        return 0
+    fi
     prepare_run "$@"
     run_path1_checks
     run_path2_and_path3_checks

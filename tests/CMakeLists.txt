@@ -6882,6 +6882,18 @@ if(UNIX)
     set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
+# Controle do fallback de TMPDIR (GL-09, emenda de 22/10/2026): os gates de
+# consumo nao caem em /tmp quando TMPDIR falta. Shell POSIX com mktemp, so Unix.
+if(UNIX)
+    # glintfx-blob: fora - sem forma --selftest; roda pelo ctest (tmp_fallback_selftest), que e o gate deste controle
+    add_test(
+        NAME tmp_fallback_selftest
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_tmp_fallback.sh"
+            "${PROJECT_SOURCE_DIR}"
+    )
+    set_tests_properties(tmp_fallback_selftest PROPERTIES LABELS selftest)
+endif()
+
 # pkg-config gate (PKG-DIST): proves the INSTALLED glintfx.pc, not just
 # the CMake package - a bare `pkg-config --cflags --libs glintfx`
 # resolves and links tests/raw_link/main.cpp with no CMake and no

@@ -63,10 +63,11 @@ def list_python_files(root):
     if tracked is None or untracked is None:
         return None
     rels = sorted({rel for rel in tracked + untracked if rel.endswith(".py")})
-    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink is not a file to probe.
-    links = [rel for rel in rels if os.path.islink(os.path.join(root, rel))]
+    # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+    # DIRECTORY is skipped; a symlink to a file is probed like any other.
+    links = [rel for rel in rels if os.path.islink(os.path.join(root, rel)) and os.path.isdir(os.path.join(root, rel))]
     if links:
-        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) fora da varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)")
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     return [rel for rel in rels if rel not in links]
 
 
@@ -282,12 +283,41 @@ def selftest_symlink_dir_control():
     return True
 
 
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is a check
+# module like any other. Its target has a mute check(), so the gate must
+# still name the symlink as a problem, as origin/main did.
+def selftest_symlink_file_control():
+    import contextlib
+    import io
+    import shutil
+    root = tempfile.mkdtemp(prefix="check_effect_symlink_file_")
+    try:
+        os.makedirs(os.path.join(root, "tests", "tools"))
+        with open(os.path.join(root, "tests", "tools", "ctl_mudo.py"), "w", encoding="utf-8") as handle:
+            handle.write("def check(name, condition):\n    pass\n")
+        os.symlink("ctl_mudo.py", os.path.join(root, "tests", "tools", "ctl_link.py"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            report = analyse_repository(root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if not verdict_names(report, "tests/tools/ctl_link.py"):
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo com check mudo nao foi reprovado): {report.problems if report else None}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua sonda; check mudo nomeado)")
+    return True
+
+
+
 def selftest_main():
     from selftest_controls import check
     controls = control_verdicts()
     for name, verdict in controls:
         check(name, verdict)
     if not selftest_symlink_dir_control():
+        sys.exit(1)
+    if not selftest_symlink_file_control():
         sys.exit(1)
     print(f"selftest: {len(controls)} controles OK")
 

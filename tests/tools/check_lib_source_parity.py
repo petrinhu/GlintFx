@@ -257,10 +257,11 @@ def git_ls_files_cpp(root, rel_dir):
         )
     raw = proc.stdout.split(b"\x00")
     paths = [p.decode("utf-8", errors="surrogateescape") for p in raw if p]
-    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink is not a source file.
-    links = [p for p in paths if os.path.islink(os.path.join(root, p))]
+    # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+    # DIRECTORY is skipped; a symlink to a file is a source like any other.
+    links = [p for p in paths if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))]
     if links:
-        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) fora da varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)")
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     return {os.path.basename(p) for p in paths if p not in links}
 
 
@@ -552,6 +553,39 @@ def selftest_symlink_dir_control():
     return True
 
 
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is a source
+# like any other. Its target is a real .cpp outside target_sources, so the
+# gate must still reprove it, as origin/main did. The islink-only filter
+# hid it and reported "paridade OK".
+def selftest_symlink_file_control():
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_symlink_file_")
+    try:
+        os.makedirs(os.path.join(root, "src", "platform", "wayland"))
+        os.makedirs(os.path.join(root, "src", "core"))
+        with open(os.path.join(root, "src", "platform", "wayland", "real.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int f();\n")
+        with open(os.path.join(root, "src", "core", "foo.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int g();\n")
+        os.symlink("../../core/foo.cpp", os.path.join(root, "src", "platform", "wayland", "zz.cpp"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        disk = git_ls_files_cpp(root, "src/platform/wayland")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if disk != {"real.cpp", "zz.cpp"}:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deveria contar como fonte no disco, veio {sorted(disk)})", file=sys.stderr)
+        return False
+    errors = evaluate(_dirs(wayland=(disk, {"real.cpp"}, None)), {})
+    if not any("zz.cpp" in e for e in errors):
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo fora de target_sources nao foi reprovado): {errors}", file=sys.stderr)
+        return False
+    print(f"selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua fonte; reprovado: {errors})")
+    return True
+
+
+
 def selftest_main():
     controls = [
         selftest_positive_control(),
@@ -566,6 +600,7 @@ def selftest_main():
         selftest_parsing_detects_generator_expression(),
         selftest_exceptions_parsing_round_trip(),
         selftest_symlink_dir_control(),
+        selftest_symlink_file_control(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

@@ -297,8 +297,9 @@ def real_main(args):
         import os
 
         abs_path = os.path.join(root, rel_path)
-        # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink is not a file.
-        if os.path.islink(abs_path):
+        # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+        # DIRECTORY is skipped; a symlink to a file is read like any other.
+        if os.path.islink(abs_path) and os.path.isdir(abs_path):
             links.append(rel_path)
             continue
         text = read_text_lenient(abs_path)
@@ -310,7 +311,7 @@ def real_main(args):
         structural_errors.extend(errors)
 
     if links:
-        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) fora da varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)")
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     group_count = len({b[0] for b in all_blocks})
     print(
         f"{SCRIPT_NAME}: {files_with_markers} arquivo(s) com marcador, {len(all_blocks)} "
@@ -559,6 +560,35 @@ def selftest_symlink_dir_control():
     return True
 
 
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is read like
+# any file. Its target holds an unterminated sibling-list block, so the gate
+# must still reprove it, as origin/main did.
+def selftest_symlink_file_control():
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    root = tempfile.mkdtemp(prefix="sibling_symlink_file_")
+    outside = tempfile.mkdtemp(prefix="sibling_symlink_target_")
+    try:
+        # The target lives OUTSIDE the repo, so the only tracked entry is the link.
+        with open(os.path.join(outside, "bad.txt"), "w", encoding="utf-8") as handle:
+            handle.write('# GLINTFX-SIBLING-LIST:sem_fim:START\nreadonly X="a b"\n')
+        os.symlink(os.path.join(outside, "bad.txt"), os.path.join(root, "zz-link.txt"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root], capture_output=True, text=True)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+        shutil.rmtree(outside, ignore_errors=True)
+    if proc.returncode == 0 or "zz-link.txt" not in proc.stderr or "Traceback" in proc.stderr:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo com bloco quebrado deveria reprovar, rc={proc.returncode}): {proc.stderr!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido; bloco quebrado reprovado)")
+    return True
+
+
+
 def selftest_main():
     controls = [
         selftest_positive_control_mixed_syntax(),
@@ -571,6 +601,7 @@ def selftest_main():
         selftest_end_without_start_reproves(),
         selftest_unmarked_divergence_never_flagged(),
         selftest_symlink_dir_control(),
+        selftest_symlink_file_control(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

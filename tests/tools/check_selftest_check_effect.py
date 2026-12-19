@@ -195,7 +195,7 @@ def verdict_names(report, needle):
     return report is not None and any(needle in problem for problem in report.problems)
 
 
-# --- --selftest: eight controls over temporary trees built here ---
+# --- --selftest: nine controls over temporary trees built here ---
 
 
 def build_tree(files):
@@ -246,6 +246,9 @@ CONTROLS = (
     ("h: o (a) mais um modulo sem a palavra passa, candidatos=1",
      {"tests/tools/ctl_h.py": GOOD_CHECK, "tests/tools/ctl_h_plain.py": "VALUE = 1\n"},
      lambda r: verdict_passes(r) and r.candidatos == 1),
+    ("i: candidato sem check() exposto reprova, com a ausencia nomeada",
+     {"tests/tools/ctl_i.py": "# check\nVALUE = 1\n"},
+     lambda r: not verdict_passes(r) and verdict_names(r, "nenhum candidato expoe check() chamavel")),
 )
 
 

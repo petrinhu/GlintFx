@@ -9017,7 +9017,7 @@ set_tests_properties(selftest_check_effect_test PROPERTIES LABELS consume)
 add_test(
     NAME check_selftest_check_effect_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 8 controles OK"
+        "-DEXPECT_LINE=selftest: 9 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_check_effect.py" --selftest

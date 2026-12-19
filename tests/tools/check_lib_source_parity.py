@@ -586,6 +586,50 @@ def selftest_symlink_file_control():
 
 
 
+# GATE-SYMLINK-ENUMERATION (revisao): the VERDICT of real_main is the gate
+# itself. Mutating its `if errors:` to `if False:` passed every control above;
+# this one runs the real --check over a planted orphan source and needs rc 1.
+def selftest_real_main_verdict_control():
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_verdict_")
+    try:
+        platform = os.path.join(root, "src", "platform", "gl")
+        os.makedirs(platform)
+        with open(os.path.join(platform, "CMakeLists.txt"), "w", encoding="utf-8") as handle:
+            handle.write("target_sources(glintfx_library PRIVATE\n    gl_ok.cpp\n)\n")
+        for name in ("gl_ok.cpp", "zz-plant.cpp"):
+            with open(os.path.join(platform, name), "w", encoding="utf-8") as handle:
+                handle.write("int f();\n")
+        exceptions = os.path.join(root, "exceptions.txt")
+        with open(exceptions, "w", encoding="utf-8") as handle:
+            handle.write("")
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        proc = subprocess.run(
+            [sys.executable, os.path.abspath(__file__), "--check", root, exceptions],
+            capture_output=True, text=True, check=False,
+        )
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if proc.returncode != 1 or "zz-plant.cpp" not in proc.stderr or "FORA de target_sources" not in proc.stderr:
+        print(f"selftest: controle VEREDITO-REAL FALHOU (--check sobre fonte orfa tinha de dar rc 1 nomeando zz-plant.cpp; rc={proc.returncode}): {proc.stderr!r}", file=sys.stderr)
+        return False
+    print("selftest: controle VEREDITO-REAL OK (--check reprova fonte orfa plantada: rc 1, nomeia zz-plant.cpp)")
+    return True
+
+
+# GL-40 floor, checked by its literal text: "varredura vazia" alone also
+# matches the zero-file branch, so the no-directory message must be named.
+def selftest_top_level_no_directory_message_control():
+    errors = evaluate({}, {})
+    if not any("nenhum diretorio de plataforma" in e for e in errors):
+        print(f"selftest: controle PISO-VAZIO FALHOU (zero diretorios tem de nomear 'nenhum diretorio de plataforma'): {errors}", file=sys.stderr)
+        return False
+    print("selftest: controle PISO-VAZIO OK (zero diretorios nomeado pelo texto do piso)")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_positive_control(),
@@ -601,6 +645,8 @@ def selftest_main():
         selftest_exceptions_parsing_round_trip(),
         selftest_symlink_dir_control(),
         selftest_symlink_file_control(),
+        selftest_real_main_verdict_control(),
+        selftest_top_level_no_directory_message_control(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

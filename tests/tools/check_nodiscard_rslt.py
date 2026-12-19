@@ -304,35 +304,22 @@ int main() {
     )
 
 
-# GCC and Clang only: what the compiler says AT a location inside the
-# fixture file. A line is kept when it names the fixture's file name
-# followed by a colon (the "file:line:column:" prefix GCC and Clang put
-# in front of every message about that file), and only the text after
-# the file name is kept. Three kinds of text are left out on purpose,
-# because each of them can contain the words this gate looks for without
-# the compiler having said them about a dropped result:
-#   - file system paths: main() creates the scratch directory with the
-#     prefix "glintfx-nodiscard-", and a checkout can sit in a directory
-#     named after this very rule, so a plain compile error ("not
-#     declared", "No such file") would show the word inside a path;
-#   - the source lines a compiler echoes back under a message: a quoted
-#     line of err.hpp carries the text [[nodiscard]] whatever the
-#     message was about, and os_error_code() even carries "error" in its
-#     name;
-#   - the notes the compiler places inside err.hpp itself ("declared
-#     here", "candidate"), for the same reason.
-# Keying on the file name, and not on the words "error" or "warning",
-# keeps this working when GCC prints its messages in another language,
-# and it does not depend on how the compiler spells the directory in
-# front of the file name.
-def diagnostic_text_inside_fixture(output, fixture_name):
-    marker = f"{fixture_name}:"
-    texts = []
-    for line in output.splitlines():
-        position = line.find(marker)
-        if position != -1:
-            texts.append(line[position + len(marker) :].lower())
-    return texts
+# NODISCARD-FIXTURA3-TAUTOLOGICA: the query-dropped fixture's verdict. Same
+# rule as nodiscard_refusal_proven(), with one difference that matters here:
+# each diagnostic line is cut down to the text from its "error:" or "warning:"
+# keyword onward BEFORE the word test. The scratch directory is named
+# "glintfx-nodiscard-...", so on GCC and Clang the file path in front of
+# every message already contains "nodiscard"; without the cut, a fixture that
+# failed on another attribute (say [[gnu::warn_unused_result]]) would pass.
+def diagnostic_message(line):
+    return line[DIAGNOSTIC_LINE.search(line).start() :]
+
+
+def query_dropped_refusal_proven(output):
+    diagnostics = [diagnostic_message(line) for line in output.splitlines() if DIAGNOSTIC_LINE.search(line)]
+    if not diagnostics:
+        return False
+    return all(is_nodiscard_diagnostic(message) for message in diagnostics)
 
 
 def assert_query_dropped_fixture_fails_naming_nodiscard(
@@ -348,26 +335,24 @@ def assert_query_dropped_fixture_fails_naming_nodiscard(
             f"gltfx_err::code()/rejected_value() is not enforced: {combined}"
         )
 
-    # The same needles, compiler by compiler, that
-    # assert_discard_fixture_fails_naming_nodiscard() uses for the
-    # envelope half (NODISCARD-R2-PRACTICE asks for the same
-    # recognition). On MSVC the text searched is the same as well, the
-    # whole output, because the needle there is a warning number that no
-    # path and no line of source here contains. On GCC and Clang the text
-    # searched is narrower, see diagnostic_text_inside_fixture().
+    # The same verdict fixture 1 uses (NODISCARD-FIXTURA1-TAUTOLOGICA, see
+    # nodiscard_refusal_proven): on GCC and Clang every diagnostic line in
+    # the output must be the [[nodiscard]] refusal, and there must be at
+    # least one. A bare word is not searched any more: "unused" appears in
+    # -Wunused-* warnings and in unrelated messages, so a fixture that failed
+    # for another reason could pass as a refusal. On MSVC the needle is the
+    # warning number C4834, which no path and no line of source here contains.
     if is_msvc(compiler_id):
-        texts = [combined.lower()]
-        needles = ("c4834",)
+        needle_found = "c4834" in combined.lower()
         expected_desc = "C4834 (learn.microsoft.com/cpp/error-messages/compiler-warnings/c4834)"
     else:
-        texts = diagnostic_text_inside_fixture(combined, src.name)
-        needles = ("nodiscard", "discard", "unused")
-        expected_desc = "nodiscard/discard/unused"
+        needle_found = query_dropped_refusal_proven(combined)
+        expected_desc = "a [[nodiscard]] diagnostic (an ignored return value) and no other error"
 
-    if not any(needle in text for text in texts for needle in needles):
+    if not needle_found:
         fail(
-            f"query-dropped fixture failed to compile, but no message about {src.name} cites "
-            f"{expected_desc} - output: {combined}"
+            f"query-dropped fixture failed to compile, but its output is not {expected_desc} "
+            f"(fixture {src.name}) - output: {combined}"
         )
 
     print(
@@ -585,13 +570,33 @@ SELFTEST_CASES = (
     ("clang: syntax error plus the nodiscard diagnostics", CLANG_SYNTAX_OUTPUT, False),
     ("gcc: unused variable plus the nodiscard diagnostics", GCC_UNUSED_OUTPUT, False),
     ("clang: undeclared identifier plus the nodiscard diagnostics", CLANG_UNDEF_OUTPUT, False),
+    ("gcc: unused-variable warning on the query-dropped fixture, no nodiscard", "query_dropped.cpp:5:9: error: unused variable 'unused_x' [-Werror=unused-variable]\n", False),
     ("one error naming the fixture file, no nodiscard", "discard.cpp:3:10: error: 'x' was not declared in this scope\n", False),
     ("nodiscard named by an attribute misuse, not an ignored value", NODISCARD_ATTRIBUTE_MISUSE, False),
     ("empty output (zero diagnostics swept)", "", False),
 )
 
 
+# Fixture 3's own cases: a full scratch path, which carries the word
+# "nodiscard" in front of every GCC and Clang message, followed by a message
+# that names another attribute (refused) or the real attribute (accepted).
+QUERY_DROPPED_SELFTEST_CASES = (
+    ("query-dropped: scratch path carries the word, attribute is not nodiscard",
+     "/x/glintfx-nodiscard-abc/query_dropped.cpp:6:5: error: ignoring return value of 'int f()', declared with attribute 'warn_unused_result' [-Werror=unused-result]\n",
+     False),
+    ("query-dropped: real nodiscard refusal under a scratch path",
+     "/x/glintfx-nodiscard-abc/query_dropped.cpp:6:5: error: ignoring returned value of type 'glintfx::gltfx_err_code', declared with attribute 'nodiscard' [-Werror=unused-result]\n",
+     True),
+)
+
+
 def run_selftest():
+    query_failures = [
+        label for label, output, expected in QUERY_DROPPED_SELFTEST_CASES
+        if query_dropped_refusal_proven(output) != expected
+    ]
+    if query_failures:
+        fail("query-dropped selftest verdict differs from the expected one for: " + "; ".join(query_failures))
     if not SELFTEST_CASES:
         fail("selftest swept zero compiler outputs")
     failures = [

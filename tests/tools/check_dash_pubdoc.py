@@ -252,7 +252,14 @@ def check_dash_pubdoc(root):
     failed = []
     offenders = []  # (path, [(line, count), ...], is_untracked)
 
+    symlink_skipped = 0
+    # Only a symbolic link to a DIRECTORY is skipped: open() refuses it and a
+    # directory is not a file to judge. A link to a FILE, or a broken link,
+    # is followed and judged exactly as origin/main judged it.
     for path, is_untracked in entries:
+        if os.path.islink(os.path.join(root, *path.split("/"))) and os.path.isdir(os.path.join(root, *path.split("/"))):
+            symlink_skipped += 1
+            continue
         if not in_scope_dash(path):
             continue
         in_scope_count += 1
@@ -275,6 +282,11 @@ def check_dash_pubdoc(root):
         )
         return False
 
+    if symlink_skipped:
+        print(
+            f"{SCRIPT_NAME}: {symlink_skipped} vinculo(s) simbolico(s) para diretorio fora da "
+            "varredura (nao e arquivo)"
+        )
     if failed:
         print(
             f"{SCRIPT_NAME}: varredura incompleta - {len(failed)} "
@@ -581,6 +593,66 @@ def selftest_dash_kinds_control(scratch):
     return ok
 
 
+def selftest_symlink_dir_control(scratch):
+    # GATE-SYMLINK-ENUMERATION (fatia 1): a link to a directory with a
+    # document extension is skipped and declared, never opened.
+    root = os.path.join(scratch, "symlink-dir")
+    init_fixture_repo(root)
+    write_file(root, "docs/clean.md", "texto limpo, sem travessao\n")
+    os.makedirs(os.path.join(root, "build-target"))
+    os.symlink("build-target", os.path.join(root, "tracked-link.md"))
+    track_all(root)
+    os.symlink("build-target", os.path.join(root, "untracked-link.md"))
+
+    # The skipped-link count is printed on stdout, so both streams are
+    # captured here (capture_stderr() only takes stderr).
+    import contextlib
+    import io
+    import types
+
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+        result = check_dash_pubdoc(root)
+    output = types.SimpleNamespace(result=result, text=buffer.getvalue())
+    if not output.result:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio com extensao de documento deveria ser pulado, e o repo passar)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    if "open refused" in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (o vinculo para diretorio foi aberto como arquivo)", file=sys.stderr)
+        return False
+    if "2 vinculo(s) simbolico(s)" not in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculos pulados nao foram declarados com contagem)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio com extensao de documento, rastreado e nao, pulado e declarado)")
+    return True
+
+
+def selftest_symlink_file_control(scratch):
+    # GATE-SYMLINK-ENUMERATION (fatia 1, refinamento): a symbolic link
+    # to a FILE is still a document to judge. Its target lives outside
+    # the repo and carries a forbidden em-dash: it must still be reproved.
+    root = os.path.join(scratch, "symlink-file")
+    init_fixture_repo(root)
+    write_file(root, "README.md", "texto limpo, sem travessao\n")
+    write_file(scratch, "symlink-file-target/doc.md", "Pausa \u2014 aqui.\n")
+    os.symlink("../symlink-file-target/doc.md", os.path.join(root, "doc-link.md"))
+    track_all(root)
+
+    output = capture_stderr(lambda: check_dash_pubdoc(root))
+    if output.result:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para documento com travessao deveria ser reprovado, o alvo nao pode sumir da varredura)", file=sys.stderr)
+        return False
+    if "doc-link.md" not in output.text:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (reprovou, mas nao citou doc-link.md)", file=sys.stderr)
+        return False
+    if "vinculo(s) simbolico(s)" in output.text:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo foi pulado e declarado como fora da varredura)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para documento com travessao, alvo fora do repo, continua reprovado)")
+    return True
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     try:
@@ -592,6 +664,8 @@ def selftest_main():
             selftest_not_a_repo_control(scratch),
             selftest_untracked_control(scratch),
             selftest_dash_kinds_control(scratch),
+            selftest_symlink_dir_control(scratch),
+            selftest_symlink_file_control(scratch),
         ]
     finally:
         remove_tree_tolerant(scratch, ignore_errors=True)

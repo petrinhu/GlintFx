@@ -6742,7 +6742,7 @@ set_tests_properties(examples_consume_installed_test PROPERTIES LABELS "consume;
 add_test(
     NAME check_examples_consume_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 19 controles OK"
+        "-DEXPECT_LINE=selftest: 22 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_examples_consume.py" --selftest

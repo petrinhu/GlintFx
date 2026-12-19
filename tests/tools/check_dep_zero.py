@@ -963,7 +963,10 @@ def run_dep_zero_engine(check_root, content_root, paths):
     for path in paths:
         if path == "":
             continue
-        if os.path.islink(os.path.join(content_root, *path.split("/"))):
+        # Only a symbolic link to a DIRECTORY is skipped (open() refuses it;
+        # a directory is not a file to judge). A link to a FILE, or a broken
+        # link, is followed and judged exactly as origin/main judged it.
+        if os.path.islink(os.path.join(content_root, *path.split("/"))) and os.path.isdir(os.path.join(content_root, *path.split("/"))):
             engine.symlinks_skipped += 1
             continue
         disp = path
@@ -1127,8 +1130,8 @@ def check_dep_zero_tree(root, library_path):
     engine = run_dep_zero_engine(root, root, paths)
     if engine.symlinks_skipped:
         print(
-            f"{SCRIPT_NAME}: {engine.symlinks_skipped} vinculo(s) simbolico(s) fora da "
-            "varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)"
+            f"{SCRIPT_NAME}: {engine.symlinks_skipped} vinculo(s) simbolico(s) para diretorio fora da "
+            "varredura (nao e arquivo)"
         )
 
     if engine.cmake_found == 0:
@@ -2629,6 +2632,36 @@ def selftest_readonly_cleanup_control():
     return True
 
 
+def selftest_symlink_file_tree_control(scratch, capture):
+    # GATE-SYMLINK-ENUMERATION (fatia 1, refinamento): a TRACKED symlink
+    # to a FILE is not skipped. The target lives outside the tree and
+    # carries a real violation (FetchContent): it must still be reproved.
+    root = os.path.join(scratch, "symlink-file-tree")
+    make_clean_fixture(root)
+    _write(
+        os.path.join(scratch, "symlink-file-tree-target", "fetch.cmake"),
+        "include(FetchContent)\nFetchContent_Declare(fmt GIT_REPOSITORY https://example.invalid/fmt.git)\n",
+    )
+    os.symlink(os.path.join("..", "symlink-file-tree-target", "fetch.cmake"), os.path.join(root, "fetch-link.cmake"))
+    git_init_fixture(root)
+
+    out = capture(lambda: check_dep_zero_tree(root, "NONE"))
+    if out.result:
+        print("selftest: SYMLINK-ARQUIVO(tree) control FAILED (a symlink to a file with a FetchContent must be reproved, not skipped)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "FetchContent" not in out.text or "fetch-link.cmake" not in out.text:
+        print("selftest: SYMLINK-ARQUIVO(tree) control FAILED (did not cite FetchContent in fetch-link.cmake)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "vinculo(s) simbolico(s)" in out.text:
+        print("selftest: SYMLINK-ARQUIVO(tree) control FAILED (symlink to a file was skipped and declared)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO(tree) control OK (symlink to a file with FetchContent is reproved, not skipped)")
+    return True
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
@@ -2679,6 +2712,7 @@ def selftest_main():
             selftest_tree_missing_worktree_file(scratch, capture),
             selftest_crlf_line_ending_control(scratch, capture),
             selftest_symlink_dir_tree_control(scratch, capture),
+            selftest_symlink_file_tree_control(scratch, capture),
             selftest_readonly_cleanup_control(),
         ]
         if not all(controls):

@@ -2716,6 +2716,36 @@ nolint_selftest_expect() {
     echo "selftest: NOLINT '$1' OK (rc=$rc, diretivas=$d, mencoes inertes=$i)"
 }
 
+# NOLINT piso (estagio 5b): a varredura vazia TEM que ser recusada pelo
+# piso (require_nonempty dentro de stage_nolint_justification), nao aprovada
+# como "0 diretiva(s)". O piso mora no corpo do estagio e ROOT_DIR e readonly,
+# entao o estagio real roda num subprocesso cujo $0 fica num repo git vazio
+# (mesmo truque de resolve_root_dir). Confere a mensagem EXATA do piso: rc 1
+# por outra causa nao conta como prova do piso.
+nolint_selftest_floor_expect() {
+    local empty_repo staged out rc
+    empty_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-nolint-piso.XXXXXX")"
+    git init -q "$empty_repo" || fail "controle NOLINT piso: git init falhou"
+    mkdir "$empty_repo/tools"
+    staged="$empty_repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$staged"
+    echo 'stage_nolint_justification' >> "$staged"
+    rc=0
+    out="$(bash "$staged" 2>&1)" || rc=$?
+    rm -rf "$empty_repo"
+    if [ "$rc" -eq 0 ]; then
+        fail "controle NOLINT 'varredura vazia' FALHOU: o estagio passou com 0 arquivos (piso desligado?)"
+    fi
+    case "$out" in
+        *'NOLINT-justification: varredura vazia (0 arquivos)'*) ;;
+        *)
+            printf '%s\n' "$out" >&2
+            fail "controle NOLINT 'varredura vazia' FALHOU: o estagio recusou, mas nao pelo piso (esperava 'NOLINT-justification: varredura vazia (0 arquivos)')"
+            ;;
+    esac
+    echo "selftest: NOLINT 'varredura vazia reprova pelo piso' OK (rc=$rc, piso recusou 0 arquivos)"
+}
+
 run_selftest_nolint_controls() {
     log "selftest: justificativa de NOLINT (estagio 5b) - prosa nas duas formas e diretivas reais"
     nolint_selftest_expect "prosa com NOLINTNEXTLINE por extenso" tests/preci_fixtures/nolint/prosa_nolintnextline.cpp 0 0 1
@@ -2723,6 +2753,7 @@ run_selftest_nolint_controls() {
     nolint_selftest_expect "diretiva real sem razao reprova" tests/preci_fixtures/nolint/diretiva_sem_razao.cpp 1 1 0
     nolint_selftest_expect "diretiva de faixa sem razao reprova" tests/preci_fixtures/nolint/diretiva_faixa_sem_razao.cpp 1 2 0
     nolint_selftest_expect "diretivas reais com razao passam" tests/preci_fixtures/nolint/diretiva_com_razao.cpp 0 2 0
+    nolint_selftest_floor_expect
 }
 
 # --- selftest controls for stage_win32_link's strict/diagnostic

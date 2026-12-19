@@ -9018,7 +9018,9 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --selftest
 )
-set_tests_properties(check_selftest_orphan_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_selftest_orphan_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # SELFTEST-CHECK-CANARY, CANARY-2 (D-W8-357, GODS_LAWS.md L-33, L-36, GL-40): one owner for check(). The
 # SELFTEST-CHECK-CANARY, CANARY-3 (D-W8-360 to D-W8-362, GODS_LAWS.md L-17, L-36, GL-40): the EFFECT of check().
@@ -9257,7 +9259,9 @@ add_test(
         --selftest
         "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
 )
-set_tests_properties(check_windows_static_parallel_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_windows_static_parallel_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # Teto de tempo por trabalho no CI (TODO.md CI-TIMEOUTS-GATE, GODS_LAWS.md
 # GL-04/GL-17/GL-20/GL-23/L-36/GL-40). A fatia CI-TIMEOUTS deu timeout-minutes
@@ -9291,7 +9295,9 @@ add_test(
         --selftest
         "${CMAKE_SOURCE_DIR}/.github/workflows"
 )
-set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_ci_timeouts_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # CI-FEDORA-DNF-RETRY (GODS_LAWS.md GL-04, GL-20, GL-40, 19/12/2026): the Fedora preparation steps retry the dnf
 # zchunk metadata error (and only that) up to 3 times. The --check mode is text-only and runs on every OS; the

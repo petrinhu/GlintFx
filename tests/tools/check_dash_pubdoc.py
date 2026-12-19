@@ -252,7 +252,11 @@ def check_dash_pubdoc(root):
     failed = []
     offenders = []  # (path, [(line, count), ...], is_untracked)
 
+    symlink_skipped = 0
     for path, is_untracked in entries:
+        if os.path.islink(os.path.join(root, *path.split("/"))):
+            symlink_skipped += 1
+            continue
         if not in_scope_dash(path):
             continue
         in_scope_count += 1
@@ -275,6 +279,11 @@ def check_dash_pubdoc(root):
         )
         return False
 
+    if symlink_skipped:
+        print(
+            f"{SCRIPT_NAME}: {symlink_skipped} vinculo(s) simbolico(s) fora da "
+            "varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)"
+        )
     if failed:
         print(
             f"{SCRIPT_NAME}: varredura incompleta - {len(failed)} "
@@ -581,6 +590,41 @@ def selftest_dash_kinds_control(scratch):
     return ok
 
 
+def selftest_symlink_dir_control(scratch):
+    # GATE-SYMLINK-ENUMERATION (fatia 1): a link to a directory with a
+    # document extension is skipped and declared, never opened.
+    root = os.path.join(scratch, "symlink-dir")
+    init_fixture_repo(root)
+    write_file(root, "docs/clean.md", "texto limpo, sem travessao\n")
+    os.makedirs(os.path.join(root, "build-target"))
+    os.symlink("build-target", os.path.join(root, "tracked-link.md"))
+    track_all(root)
+    os.symlink("build-target", os.path.join(root, "untracked-link.md"))
+
+    # The skipped-link count is printed on stdout, so both streams are
+    # captured here (capture_stderr() only takes stderr).
+    import contextlib
+    import io
+    import types
+
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+        result = check_dash_pubdoc(root)
+    output = types.SimpleNamespace(result=result, text=buffer.getvalue())
+    if not output.result:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio com extensao de documento deveria ser pulado, e o repo passar)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    if "open refused" in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (o vinculo para diretorio foi aberto como arquivo)", file=sys.stderr)
+        return False
+    if "2 vinculo(s) simbolico(s)" not in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculos pulados nao foram declarados com contagem)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio com extensao de documento, rastreado e nao, pulado e declarado)")
+    return True
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     try:
@@ -592,6 +636,7 @@ def selftest_main():
             selftest_not_a_repo_control(scratch),
             selftest_untracked_control(scratch),
             selftest_dash_kinds_control(scratch),
+            selftest_symlink_dir_control(scratch),
         ]
     finally:
         remove_tree_tolerant(scratch, ignore_errors=True)

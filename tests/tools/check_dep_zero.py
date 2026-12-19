@@ -684,6 +684,7 @@ class DepZeroEngine:
         self.cxx_found = 0
         self.cxx_analyzed = 0
         self.failed = 0
+        self.symlinks_skipped = 0
 
     def emit_violation(self, disp, lineno, raw, advice):
         self.violations.append(f"{self.check_root}/{disp}:{lineno}: {raw}\n  -> {advice}")
@@ -962,6 +963,9 @@ def run_dep_zero_engine(check_root, content_root, paths):
     for path in paths:
         if path == "":
             continue
+        if os.path.islink(os.path.join(content_root, *path.split("/"))):
+            engine.symlinks_skipped += 1
+            continue
         disp = path
         if CMAKE_SURFACE_RE.search(path):
             engine.cmake_found += 1
@@ -1121,6 +1125,11 @@ def check_dep_zero_tree(root, library_path):
         return False
 
     engine = run_dep_zero_engine(root, root, paths)
+    if engine.symlinks_skipped:
+        print(
+            f"{SCRIPT_NAME}: {engine.symlinks_skipped} vinculo(s) simbolico(s) fora da "
+            "varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)"
+        )
 
     if engine.cmake_found == 0:
         print(f"{SCRIPT_NAME}: empty scan (0 CMake surface files) - GODS_LAWS.md GL-40", file=sys.stderr)
@@ -2507,6 +2516,32 @@ def selftest_tree_missing_worktree_file(scratch, capture):
     return True
 
 
+def selftest_symlink_dir_tree_control(scratch, capture):
+    # GATE-SYMLINK-ENUMERATION (fatia 1): a TRACKED symlink to a
+    # directory, under a CMake/C++ surface name, must be skipped and
+    # declared. Before the fix, open() refused it and the tree failed.
+    root = os.path.join(scratch, "symlink-dir-tree")
+    make_clean_fixture(root)
+    os.symlink("cmake", os.path.join(root, "cmake-link.cmake"))
+    git_init_fixture(root)
+
+    out = capture(lambda: check_dep_zero_tree(root, "NONE"))
+    if not out.result:
+        print("selftest: SYMLINK-DIR(tree) control FAILED (a symlink to a directory with a CMake name must be skipped, not reproved)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "open refused" in out.text:
+        print("selftest: SYMLINK-DIR(tree) control FAILED (the symlink to a directory was opened as a file)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "1 vinculo(s) simbolico(s)" not in out.text:
+        print("selftest: SYMLINK-DIR(tree) control FAILED (skipped symlink was not declared with a count)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR(tree) control OK (symlink to a directory with a CMake name is skipped and declared, never read as a file)")
+    return True
+
+
 def selftest_crlf_line_ending_control(scratch, capture):
     """GL-04 paridade, MEASURED (CI server run 33878869418, commit
     9288916): Windows checks this repository out with core.autocrlf,
@@ -2643,6 +2678,7 @@ def selftest_main():
             selftest_staged_hostile_filename(scratch, capture),
             selftest_tree_missing_worktree_file(scratch, capture),
             selftest_crlf_line_ending_control(scratch, capture),
+            selftest_symlink_dir_tree_control(scratch, capture),
             selftest_readonly_cleanup_control(),
         ]
         if not all(controls):

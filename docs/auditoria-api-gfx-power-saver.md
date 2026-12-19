@@ -40,9 +40,12 @@ Bloco A, enumerador (depois de `suggested_preset = 8`):
 
 ```cpp
     // GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md): `choice`,
-    // `read_only`. Whether the operating system reports that the user asked
-    // for energy saving. Only what the system reports: a request made some
-    // other way is not seen here (see the limit below the constants).
+    // `read_only`. Whether the operating system reports energy saving as on.
+    // On Linux that is the name of the platform profile, which a user or a
+    // power daemon sets. On Windows it is the battery saver flag, which the
+    // system may turn on by itself when the battery runs low. Only what the
+    // system reports: a request made some other way is not seen here (see
+    // the limit below the constants).
     power_saver = 9,
 ```
 
@@ -66,10 +69,12 @@ Bloco C, constantes (depois de `k_gltfx_power_source_battery`):
 // `performance` read `off`; `custom` and any other text read `unknown`. On
 // Windows, the battery saver flag of GetSystemPowerStatus: 1 reads `on`, 0
 // reads `off`.
-// LIMIT: this row reads only the name of the platform profile. A request
-// applied only through the CPU energy preference, or recorded in the
-// platform profile as `balanced`, is not seen as `on`. This row promises
-// nothing about how the system reads the request.
+// LIMIT: this row reads only what the system reports, not the user's intent.
+// On Linux it reads the name of the platform profile, so a request applied
+// only through the CPU energy preference, or recorded in the platform
+// profile as `balanced`, is not seen as `on`. On Windows, `on` can come from
+// the battery saver turning itself on at low charge, with no request from
+// the user. This row promises nothing about how the system reads the request.
 inline constexpr std::int64_t k_gltfx_power_saver_unknown = 0;
 inline constexpr std::int64_t k_gltfx_power_saver_off = 1;
 inline constexpr std::int64_t k_gltfx_power_saver_on = 2;

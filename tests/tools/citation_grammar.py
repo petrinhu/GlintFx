@@ -843,6 +843,28 @@ def _selftest_sentence_end_without_space_in_tight_join():
     return True
 
 
+def _selftest_repeated_unknown_name_returned_once():
+    known = {"alpha_parity_test"}
+    spaced = "Measured identical on both systems. Proved by: alpha_parity_test and beta_fake_test and beta_fake_test (both systems)."
+    got = unknown_cited_names(spaced, known)
+    if got != ["beta_fake_test"]:
+        print(f"selftest: NOME-REPETIDO FALHOU (inexistente repetido na mesma lista: esperado ['beta_fake_test'], uma vez, reprova pelo nome): {got!r}", file=sys.stderr)
+        return False
+    print("selftest: NOME-REPETIDO OK (inexistente repetido na mesma lista e' devolvido uma vez e reprova pelo nome)")
+    return True
+
+
+def _selftest_repeated_unknown_name_at_first_and_last_position():
+    known = {"alpha_parity_test"}
+    spaced = "Measured identical on both systems. Proved by: beta_fake_test, alpha_parity_test and beta_fake_test."
+    got = unknown_cited_names(spaced, known)
+    if got != ["beta_fake_test"]:
+        print(f"selftest: NOME-REPETIDO-PRIMEIRO-ULTIMO FALHOU (inexistente nas posicoes primeira e ultima: esperado ['beta_fake_test']): {got!r}", file=sys.stderr)
+        return False
+    print("selftest: NOME-REPETIDO-PRIMEIRO-ULTIMO OK (inexistente nas posicoes primeira e ultima e' devolvido uma vez)")
+    return True
+
+
 def selftest_main():
     controls = [
         _selftest_run_citation_accepted(),
@@ -877,6 +899,8 @@ def selftest_main():
         _selftest_word_in_middle_of_list_does_not_hide_later_name(),
         _selftest_list_with_word_in_middle_of_real_names_is_clean(),
         _selftest_list_ends_at_period_prose_is_not_read(),
+        _selftest_repeated_unknown_name_returned_once(),
+        _selftest_repeated_unknown_name_at_first_and_last_position(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

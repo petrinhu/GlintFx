@@ -222,6 +222,9 @@ def _real_tree(tmp, files, links):
     for name, target, is_dir in links:
         link = os.path.join(tmp, *name.split("/"))
         rel = os.path.relpath(os.path.join(tmp, *target.split("/")), start=os.path.dirname(link))
+        if is_dir:
+            # VARREDURA-VAZIA: o alvo do vinculo para diretorio existe em disco e nao e rastreado.
+            os.makedirs(os.path.join(tmp, *target.split("/")), exist_ok=True)
         try:
             os.symlink(rel, link, target_is_directory=is_dir)
         except (OSError, NotImplementedError) as exc:
@@ -240,23 +243,28 @@ def selftest_real_run_controls():
     summary = "check_machine_paths: rastreados=%d vinculos_diretorio=%d analisados=%d binarios=0 ausentes=%d achados=%d"
     cases = [
         ("VINCULO-DIRETORIO", {"texto.md": "ok\n", "dirX/a.md": "ok\n"},
-         [("zz-dlink.md", "dirX", True)], 0, summary % (3, 1, 2, 0, 0)),
+         [("zz-dlink.md", "dirX", True)], 0, summary % (3, 1, 2, 0, 0), ""),
         ("VINCULO-QUEBRADO", {"texto.md": "ok\n"},
-         [("zz-quebrado.md", "nao_existe.md", False)], 0, summary % (2, 0, 1, 1, 0)),
+         [("zz-quebrado.md", "nao_existe.md", False)], 0, summary % (2, 0, 1, 1, 0), ""),
         ("VINCULO-ARQUIVO", {"texto.md": "ok\n"},
-         [("alias.md", "texto.md", False)], 0, summary % (2, 0, 2, 0, 0)),
+         [("alias.md", "texto.md", False)], 0, summary % (2, 0, 2, 0, 0), ""),
         ("ACHADO-COM-VINCULO", {"texto.md": "ver " + someone + "\n", "dirX/a.md": "ok\n"},
-         [("zz-dlink.md", "dirX", True)], 1, summary % (3, 1, 2, 0, 1)),
+         [("zz-dlink.md", "dirX", True)], 1, summary % (3, 1, 2, 0, 1), ""),
+        # VARREDURA-VAZIA (GL-40): o unico rastreado e um vinculo para diretorio, analisados=0,
+        # e o guarda de varredura vazia tem de reprovar (rc 1) com a frase literal em stderr.
+        ("VARREDURA-VAZIA", {}, [("zz-dlink.md", "dirX", True)], 1, summary % (1, 1, 0, 0, 0),
+         "varredura vazia reprova (GL-40)"),
     ]
-    for name, files, links, want_rc, want_line in cases:
+    for name, files, links, want_rc, want_line, want_err in cases:
         with tempfile.TemporaryDirectory() as tmp:
             if not _real_tree(tmp, files, links):
                 return None
             done = subprocess.run([sys.executable, os.path.abspath(__file__), tmp],
                                   capture_output=True, text=True, check=False)
-        if done.returncode != want_rc or want_line not in done.stdout.splitlines():
-            print("selftest: CAMINHO-REAL %s FALHOU (esperava rc %d e a linha '%s'; veio rc %d e saida %r)"
-                  % (name, want_rc, want_line, done.returncode, done.stdout), file=sys.stderr)
+        if done.returncode != want_rc or want_line not in done.stdout.splitlines() \
+                or (want_err and want_err not in done.stderr):
+            print("selftest: CAMINHO-REAL %s FALHOU (esperava rc %d, a linha '%s' e erro '%s'; veio rc %d e saida %r e erro %r)"
+                  % (name, want_rc, want_line, want_err, done.returncode, done.stdout, done.stderr), file=sys.stderr)
             return False
         print("selftest: CAMINHO-REAL %s OK (rc %d, %s)" % (name, want_rc, want_line.split(": ", 1)[1]))
     return True

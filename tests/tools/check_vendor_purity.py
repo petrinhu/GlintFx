@@ -595,6 +595,14 @@ def check_vendor_purity(root):
         )
         return False
 
+    # GATE-SYMLINK-ENUMERATION: a symbolic link to a DIRECTORY is not a file of the universe: it is
+    # counted and declared here, never read. A link to a file stays in the count.
+    dir_links = {
+        p for p in tracked + untracked
+        if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))
+    }
+    tracked = [p for p in tracked if p not in dir_links]
+    untracked = [p for p in untracked if p not in dir_links]
     universe_count = len(tracked) + len(untracked)
     if universe_count == 0:
         print(
@@ -649,6 +657,8 @@ def check_vendor_purity(root):
             print(f"  [{form}] {path}", file=sys.stderr)
         return False
 
+    if dir_links:
+        print(f"{SCRIPT_NAME}: {len(dir_links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     print(
         f"{SCRIPT_NAME}: {universe_count} caminho(s) varrido(s) na arvore, "
         f"{len(vendor_files)} sob diretorio de forma vendorizada, "
@@ -1553,6 +1563,67 @@ def selftest_trabalho_sem_checkignore_control(scratch, capture):
     return True
 
 
+# GATE-SYMLINK-ENUMERATION: a symbolic link to a DIRECTORY is not a file: it leaves the universe
+# count (E1) and is declared; a link to a FILE stays in the universe. Without privilege to create a
+# link the control returns None (skipped, declared); skipping both on POSIX reproves in selftest_main.
+def _link_or_skip(root, rel, target_rel, is_dir):
+    caminho = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    alvo = os.path.relpath(os.path.join(root, target_rel), start=os.path.dirname(caminho))
+    try:
+        os.symlink(alvo, caminho, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def selftest_symlink_dir_control(scratch, capture):
+    root = os.path.join(scratch, "symlink-dir")
+    init_fixture_repo(root)
+    make_clean_fixture(root)
+    os.makedirs(os.path.join(root, "src"), exist_ok=True)
+    with open(os.path.join(root, "src", "a.cpp"), "w", encoding="utf-8") as handle:
+        handle.write("int a;\n")
+    if not _link_or_skip(root, "docs/zz-dlink", "src", True):
+        return None
+    # universe: 3 khronos + src/a.cpp = 4 files; the directory link is not one of them
+    outcome = capture(lambda: check_vendor_purity(root))
+    ok = outcome.result
+    for needle in ("4 caminho(s) varrido(s) na arvore",
+                   "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"):
+        if needle not in outcome.text:
+            ok = False
+            print("selftest: SYMLINK-DIR FALHOU (faltou '%s')" % needle, file=sys.stderr)
+    if not ok:
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR OK (vinculo para diretorio fora da universe, contado e declarado; aprovado)")
+    return True
+
+
+def selftest_symlink_file_control(scratch, capture):
+    root = os.path.join(scratch, "symlink-file")
+    init_fixture_repo(root)
+    make_clean_fixture(root)
+    os.makedirs(os.path.join(root, "src"), exist_ok=True)
+    with open(os.path.join(root, "src", "a.cpp"), "w", encoding="utf-8") as handle:
+        handle.write("int a;\n")
+    if not _link_or_skip(root, "docs/zz-flink", "src/a.cpp", False):
+        return None
+    # universe: 3 khronos + src/a.cpp + the file link = 5; a link to a file stays counted
+    outcome = capture(lambda: check_vendor_purity(root))
+    ok = outcome.result and "5 caminho(s) varrido(s) na arvore" in outcome.text
+    if "vinculo(s) simbolico(s) para diretorio" in outcome.text:
+        ok = False
+    if not ok:
+        print("selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deveria continuar na universe)", file=sys.stderr)
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua contado na universe)")
+    return True
+
+
 def selftest_main():
     # Nothing that can fail runs between creating the scratch folder
     # and the try whose finally removes it.
@@ -1583,11 +1654,19 @@ def selftest_main():
             selftest_trabalho_prefixo_control(scratch, capture),
             selftest_trabalho_contencao_control(scratch, capture),
             selftest_trabalho_sem_checkignore_control(scratch, capture),
+            selftest_symlink_dir_control(scratch, capture),
+            selftest_symlink_file_control(scratch, capture),
         ]
-        if not all(controls):
+        pulados = sum(1 for c in controls if c is None)
+        if pulados == 2 and os.name == "posix":
+            print("check_vendor_purity.py --selftest: vinculos PULADOS num POSIX (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+            sys.exit(1)
+        if not all(c for c in controls if c is not None):
             print("check_vendor_purity.py --selftest: FALHOU (ver acima)", file=sys.stderr)
             sys.exit(1)
-        print(f"check_vendor_purity.py --selftest: os {len(controls)} controles OK")
+        if pulados:
+            print(f"check_vendor_purity.py --selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
+        print(f"check_vendor_purity.py --selftest: os {len(controls) - pulados} controles OK")
     finally:
         remove_tree_tolerant(scratch, ignore_errors=True)
 

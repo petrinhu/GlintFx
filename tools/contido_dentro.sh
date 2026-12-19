@@ -364,7 +364,15 @@ contido_inside_main() {
     [ -n "$TARGET" ] && peak_path="$TARGET"
     printf '%s\n' "$outcome" >"$dir/fim"
     local final_line
-    final_line="contido: modo=$mode_label, pico=$(contido_read_first "/sys/fs/cgroup$peak_path/pids.peak") de $n, recusas_de_fork=$(contido_events_max "$peak_path"), fim=$outcome, tempo=${elapsed}s"
+    # herdado-pgid reads the peak of somebody else's cgroup (a container's): the line says so, and does not print a
+    # number that would read as this command's peak (CONTIDO-PICO-HERDADO-PGID)
+    local pico_txt
+    if [ "$mode" = herdado-pgid ]; then
+        pico_txt="cgroup-alheio"
+    else
+        pico_txt="$(contido_read_first "/sys/fs/cgroup$peak_path/pids.peak") de $n"
+    fi
+    final_line="contido: modo=$mode_label, pico=$pico_txt, recusas_de_fork=$(contido_events_max "$peak_path"), fim=$outcome, tempo=${elapsed}s"
     local kill_rc=0 scope_abs="/sys/fs/cgroup$own_cgroup" ninho
     case "$mode" in
         herdado-pgid) contido_matar "$mode" "$g" "$pgrp"; kill_rc=$? ;;
@@ -505,6 +513,11 @@ contido_inside_selftest() {
     # 6. the final line is printed on stderr, with the mode and the outcome
     grep -q '^contido: modo=herdado-pgid (sem delegacao.*fim=rc=0, tempo=' "$dir/rc0/err"
     check "final line for a normal end" "$?" "stderr: $(cat "$dir/rc0/err")"
+    # 6b. CONTIDO-PICO-HERDADO-PGID: in herdado-pgid the peak is read from the cgroup of SOMEBODY ELSE (a container),
+    #     so the line must say `cgroup-alheio` instead of a number that reads as this command's peak. Exactly one
+    #     such line, and no digit after `pico=`, so an empty or absent line cannot pass.
+    n_linhas="$(grep -c '^contido: modo=herdado-pgid' "$dir/rc0/err")"
+    check "herdado-pgid line says pico=cgroup-alheio, never a number of the alien cgroup (one line)" "$([ "$n_linhas" -eq 1 ] && grep -q 'pico=cgroup-alheio, ' "$dir/rc0/err" && ! grep -q 'pico=[0-9]' "$dir/rc0/err" && echo 0 || echo 1)" "lines=$n_linhas stderr: $(cat "$dir/rc0/err")"
     # 7. the command runs in a NEW process group, different from the caller's
     read -r line <"/proc/$$/stat"; line="${line##*) }"; read -r _ _ own_pgrp _ <<<"$line"
     run_inside pgrp 5 bash -c 'read -r l </proc/$$/stat; l="${l##*) }"; read -r _ _ g _ <<<"$l"; echo "$g"'

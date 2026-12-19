@@ -88,6 +88,11 @@ struct frame_tally {
     std::optional<std::uint64_t> frames_to_draw;
     std::uint64_t frames_drawn = 0;
     bool ready_line_printed = false;
+    // The scene-ready line (APP-EXAMPLES, D-CTO-1812-02): the example sets scene_drawn in the
+    // callback that draws the finished scene; the line is printed once, on the first tick AFTER
+    // that frame was really presented.
+    bool scene_drawn = false;
+    bool scene_ready_printed = false;
     std::uint64_t pieces_lost = 0;
     bool frame_failed = false;
 
@@ -116,6 +121,20 @@ struct frame_tally {
                           example.data());
         (void)std::fflush(stdout);
         ready_line_printed = true;
+    }
+
+    // "<example>: scene ready", printed once: on a tick whose previous present went through, after
+    // the frame that drew the finished scene. The capture tools read it before they read a pixel of
+    // the scene, so the frame they capture is never the loading bar (the line comes after the
+    // present).
+    void announce_scene_ready(const glintfx::gltfx_frame_tick &tick) noexcept {
+        if (scene_ready_printed || !scene_drawn ||
+            tick.last_present != glintfx::gltfx_present_outcome::presented) {
+            return;
+        }
+        (void)std::printf("%.*s: scene ready\n", static_cast<int>(example.size()), example.data());
+        (void)std::fflush(stdout);
+        scene_ready_printed = true;
     }
 
     [[nodiscard]] bool all_frames_drawn() const noexcept {

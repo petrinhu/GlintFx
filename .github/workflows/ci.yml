@@ -1689,6 +1689,26 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # APP-EXAMPLES parte 1: as capturas do exemplo loading_screen no Windows, irmas das do sprite_shadows acima.
+      - name: Publicar a captura do exemplo loading_screen no Windows (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-loading_screen-${{ matrix.slug }}-${{ matrix.modo }}
+          path: ${{ matrix.builddir }}/tests/loading_screen_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo manual_loop no Windows, irmas das do sprite_shadows acima.
+      - name: Publicar a captura do exemplo manual_loop no Windows (${{ matrix.modo }})
+        if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-manual_loop-${{ matrix.slug }}-${{ matrix.modo }}
+          path: ${{ matrix.builddir }}/tests/manual_loop_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
       # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
       - name: Publicar a captura do exemplo walk no Windows (${{ matrix.modo }})
         if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
@@ -3025,6 +3045,55 @@ jobs:
           printf 'walk\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
+      # APP-EXAMPLES parte 1 (L2 e L3): o mesmo loading_screen, duas capturas no protocolo dentro do contêiner - a barra
+      # de carga no quadro 4 (sondas de loading_screen_probes.txt) e a cena pronta no quadro 12 (loading_screen_done).
+      # UM passo, UMA linha de inventario e UMA de results.tsv: o inventario conta nomes de exemplo e o agregado P-0
+      # compara totais, entao duas linhas de results para um so' nome declarado reprovavam o job inteiro. O codigo e'
+      # o primeiro nao-zero das duas capturas (as duas rodam mesmo se a primeira falhar).
+      - name: APP-EXAMPLES - exemplo loading_screen capturado no protocolo dentro do container (quadro 4 e cena pronta, quadro 12)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "loading_screen" >> parity_inventory.txt
+          codigo=0
+          codigo_pronta=0
+          inicio=$(date +%s)
+          tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} loading_screen glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo=$?
+          tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} loading_screen_done glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo_pronta=$?
+          echo "loading_screen: duracao_do_passo=$(( $(date +%s) - inicio )) s (orcamento 60 por captura, D-W8-81)"
+          if [ "$codigo" -eq 0 ]; then
+            codigo="$codigo_pronta"
+          fi
+          printf 'loading_screen\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      # APP-EXAMPLES parte 1 (L4b): o mesmo loading_screen, sem --frames, com o Escape ao vivo pelo injetor do contêiner.
+      # Sai 0 só com a linha exata quit_by=escape. A prova ao vivo é deste passo: o gate local só prova o autoteste.
+      - name: APP-EXAMPLES - exemplo loading_screen, Escape ao vivo pelo injetor dentro do container (L4b)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          codigo=0
+          inicio=$(date +%s)
+          echo "example_escape_tap" >> parity_inventory.txt
+          tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} loading_screen_escape glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo=$?
+          echo "loading_screen_escape: duracao_do_passo=$(( $(date +%s) - inicio )) s (orcamento 60, D-W8-81)"
+          printf 'loading_screen_escape\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      # APP-EXAMPLES parte 1 (L5): o laço à mão, no quadro 30, com as sondas de tests/fixtures/manual_loop_probes.txt.
+      - name: APP-EXAMPLES - exemplo manual_loop capturado no protocolo dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "manual_loop" >> parity_inventory.txt
+          codigo=0
+          inicio=$(date +%s)
+          tests/container/run_example_capture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} manual_loop glintfx-wltest-clean-${{ matrix.perna }} capture_out || codigo=$?
+          echo "manual_loop: duracao_do_passo=$(( $(date +%s) - inicio )) s (orcamento 60, D-W8-81)"
+          printf 'manual_loop\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
       # QA-SCREEN-CAPTURE P3 (S3 da revisao): as imagens da captura (PNG, raw, meta, log do rele) saem como artefato,
       # para que uma falha deixe o quadro para olhar. Roda mesmo com o passo anterior vermelho.
       - name: Publicar a captura no protocolo (${{ matrix.perna }})
@@ -3055,6 +3124,26 @@ jobs:
         with:
           name: capture-out-sprite_shadows-${{ matrix.perna }}
           path: capture_out/sprite_shadows
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo loading_screen no protocolo, irmas das do sprite_shadows acima.
+      - name: Publicar a captura do exemplo loading_screen no protocolo (${{ matrix.perna }})
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-loading_screen-${{ matrix.perna }}
+          path: capture_out/loading_screen
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo manual_loop no protocolo, irmas das do sprite_shadows acima.
+      - name: Publicar a captura do exemplo manual_loop no protocolo (${{ matrix.perna }})
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-manual_loop-${{ matrix.perna }}
+          path: capture_out/manual_loop
           if-no-files-found: warn
           retention-days: 7
 
@@ -5153,6 +5242,26 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # APP-EXAMPLES parte 1: as capturas do exemplo loading_screen no Windows, irmas das do sprite_shadows acima.
+      - name: Publicar a captura do exemplo loading_screen no Windows (sanitizer)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-loading_screen-windows-sanitizer
+          path: build-shared/tests/loading_screen_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo manual_loop no Windows, irmas das do sprite_shadows acima.
+      - name: Publicar a captura do exemplo manual_loop no Windows (sanitizer)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-manual_loop-windows-sanitizer
+          path: build-shared/tests/manual_loop_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
       # W9 (input events): as capturas do exemplo walk, irmas das do textures acima.
       - name: Publicar a captura do exemplo walk no Windows (sanitizer)
         if: ${{ !cancelled() }}
@@ -5782,6 +5891,26 @@ jobs:
         with:
           name: capture-out-sprite_shadows-windows-debug
           path: build-debug/tests/sprite_shadows_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo loading_screen no Windows, irmas das do sprite_shadows acima.
+      - name: Publicar a captura do exemplo loading_screen no Windows (debug)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-loading_screen-windows-debug
+          path: build-debug/tests/loading_screen_capture_out
+          if-no-files-found: warn
+          retention-days: 7
+
+      # APP-EXAMPLES parte 1: as capturas do exemplo manual_loop no Windows, irmas das do sprite_shadows acima.
+      - name: Publicar a captura do exemplo manual_loop no Windows (debug)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-manual_loop-windows-debug
+          path: build-debug/tests/manual_loop_capture_out
           if-no-files-found: warn
           retention-days: 7
 

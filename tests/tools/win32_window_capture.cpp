@@ -35,7 +35,7 @@
 //
 // USAGE: win32_window_capture --title <window title> --out <directory>
 //            [--present-budget-ms <n>] [--exit-budget-ms <n>] [--ready-line <text>]
-//            [--sabotage-occlude]
+//            [--sabotage-occlude] [--tap-escape]
 //            -- <fixture.exe> [fixture args...]
 //   the fixture's command line is passed through verbatim after `--`: the driver owns it.
 //   --sabotage-occlude (D-W8-42) is the debut proof of the occlusion guard: after the window is
@@ -264,6 +264,36 @@ int shut_down_fixture(const child_process &child, HWND window, bool presented, i
     return exit_code == 0 ? k_exit_ok : k_exit_fixture;
 }
 
+// One Escape press and release as scan code 0x01 (KEY_ESC), in one SendInput call: the system
+// queues both at once. The result is not read: a press the system refused leaves the fixture
+// running, and the run fails on its exit.
+void send_escape_press() {
+    INPUT inputs[2] = {};
+    inputs[0].type = INPUT_KEYBOARD;
+    inputs[0].ki.wScan = 0x01;
+    inputs[0].ki.dwFlags = KEYEVENTF_SCANCODE;
+    inputs[1] = inputs[0];
+    inputs[1].ki.dwFlags = KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP;
+    static_cast<void>(::SendInput(2, inputs, sizeof(INPUT)));
+}
+
+// APP-EXAMPLES L4b (--tap-escape): the window is brought to the front, then one Escape press a
+// second until the fixture exits or the budget runs out. A press that lands before the focus is
+// lost, and the next one is sent. Unlike WM_CLOSE, the press reaches the fixture's own on_event;
+// whether the fixture quit by it is judged by the driver, from the line it prints. Proven only by
+// the Windows CI run of loading_screen_escape: no local run exists for it.
+void tap_escape_until_exit(const child_process &child, HWND window, int budget_ms) {
+    static_cast<void>(::SetForegroundWindow(window));
+    const ULONGLONG deadline = ::GetTickCount64() + static_cast<ULONGLONG>(budget_ms);
+    unsigned long exit_code = 0;
+    while (::GetTickCount64() < deadline) {
+        if (glintfx::capture_tool::wait_for_exit(child, 1000, exit_code)) {
+            return;
+        }
+        send_escape_press();
+    }
+}
+
 int run(const tool_options &options) {
     child_process child;
     if (!glintfx::capture_tool::launch_child(options.fixture_command, child)) {
@@ -282,6 +312,9 @@ int run(const tool_options &options) {
                 : "FIXTURE nao apresentou o primeiro quadro no orcamento");
         code = k_exit_fixture;
     }
+    if (options.tap_escape && window != nullptr) {
+        tap_escape_until_exit(child, window, options.exit_budget_ms);
+    }
     const int shutdown_code =
         shut_down_fixture(child, window, waited == glintfx::capture_tool::wait_outcome::found,
                           options.exit_budget_ms);
@@ -299,7 +332,7 @@ int main(int argc, char **argv) {
         std::fprintf(stderr,
                      "usage: win32_window_capture --title <title> --out <directory> "
                      "[--present-budget-ms <n>] [--exit-budget-ms <n>] [--ready-line <text>] "
-                     "[--sabotage-occlude] -- <fixture.exe> [args...]\n");
+                     "[--sabotage-occlude] [--tap-escape] -- <fixture.exe> [args...]\n");
         return k_exit_tool;
     }
     const int code = run(options);

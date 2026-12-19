@@ -256,7 +256,13 @@ def git_ls_files_cpp(root, rel_dir):
             f"{proc.stderr.decode('utf-8', errors='replace').strip()}"
         )
     raw = proc.stdout.split(b"\x00")
-    return {os.path.basename(p.decode("utf-8", errors="surrogateescape")) for p in raw if p}
+    paths = [p.decode("utf-8", errors="surrogateescape") for p in raw if p]
+    # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+    # DIRECTORY is skipped; a symlink to a file is a source like any other.
+    links = [p for p in paths if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))]
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+    return {os.path.basename(p) for p in paths if p not in links}
 
 
 def _read_file(path):
@@ -522,6 +528,108 @@ def selftest_exceptions_parsing_round_trip():
     return True
 
 
+def selftest_symlink_dir_control():
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
+    # *.cpp is not a source file. Before the fix it was counted as one
+    # and reproved the library as an orphan source.
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_symlink_")
+    try:
+        os.makedirs(os.path.join(root, "src", "platform", "wayland"))
+        os.makedirs(os.path.join(root, "tests"))
+        with open(os.path.join(root, "src", "platform", "wayland", "real.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int f();\n")
+        os.symlink("../../../tests", os.path.join(root, "src", "platform", "wayland", "zz-link.cpp"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        names = git_ls_files_cpp(root, "src/platform/wayland")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if names != {"real.cpp"}:
+        print(f"selftest: controle SYMLINK-DIR FALHOU (esperava so real.cpp, veio {sorted(names)}: vinculo para diretorio contado como fonte)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio com nome .cpp nao e fonte; declarado)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is a source
+# like any other. Its target is a real .cpp outside target_sources, so the
+# gate must still reprove it, as origin/main did. The islink-only filter
+# hid it and reported "paridade OK".
+def selftest_symlink_file_control():
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_symlink_file_")
+    try:
+        os.makedirs(os.path.join(root, "src", "platform", "wayland"))
+        os.makedirs(os.path.join(root, "src", "core"))
+        with open(os.path.join(root, "src", "platform", "wayland", "real.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int f();\n")
+        with open(os.path.join(root, "src", "core", "foo.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int g();\n")
+        os.symlink("../../core/foo.cpp", os.path.join(root, "src", "platform", "wayland", "zz.cpp"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        disk = git_ls_files_cpp(root, "src/platform/wayland")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if disk != {"real.cpp", "zz.cpp"}:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deveria contar como fonte no disco, veio {sorted(disk)})", file=sys.stderr)
+        return False
+    errors = evaluate(_dirs(wayland=(disk, {"real.cpp"}, None)), {})
+    if not any("zz.cpp" in e for e in errors):
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo fora de target_sources nao foi reprovado): {errors}", file=sys.stderr)
+        return False
+    print(f"selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua fonte; reprovado: {errors})")
+    return True
+
+
+
+# GATE-SYMLINK-ENUMERATION (revisao): the VERDICT of real_main is the gate
+# itself. Mutating its `if errors:` to `if False:` passed every control above;
+# this one runs the real --check over a planted orphan source and needs rc 1.
+def selftest_real_main_verdict_control():
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_verdict_")
+    try:
+        platform = os.path.join(root, "src", "platform", "gl")
+        os.makedirs(platform)
+        with open(os.path.join(platform, "CMakeLists.txt"), "w", encoding="utf-8") as handle:
+            handle.write("target_sources(glintfx_library PRIVATE\n    gl_ok.cpp\n)\n")
+        for name in ("gl_ok.cpp", "zz-plant.cpp"):
+            with open(os.path.join(platform, name), "w", encoding="utf-8") as handle:
+                handle.write("int f();\n")
+        exceptions = os.path.join(root, "exceptions.txt")
+        with open(exceptions, "w", encoding="utf-8") as handle:
+            handle.write("")
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        proc = subprocess.run(
+            [sys.executable, os.path.abspath(__file__), "--check", root, exceptions],
+            capture_output=True, text=True, check=False,
+        )
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if proc.returncode != 1 or "zz-plant.cpp" not in proc.stderr or "FORA de target_sources" not in proc.stderr:
+        print(f"selftest: controle VEREDITO-REAL FALHOU (--check sobre fonte orfa tinha de dar rc 1 nomeando zz-plant.cpp; rc={proc.returncode}): {proc.stderr!r}", file=sys.stderr)
+        return False
+    print("selftest: controle VEREDITO-REAL OK (--check reprova fonte orfa plantada: rc 1, nomeia zz-plant.cpp)")
+    return True
+
+
+# GL-40 floor, checked by its literal text: "varredura vazia" alone also
+# matches the zero-file branch, so the no-directory message must be named.
+def selftest_top_level_no_directory_message_control():
+    errors = evaluate({}, {})
+    if not any("nenhum diretorio de plataforma" in e for e in errors):
+        print(f"selftest: controle PISO-VAZIO FALHOU (zero diretorios tem de nomear 'nenhum diretorio de plataforma'): {errors}", file=sys.stderr)
+        return False
+    print("selftest: controle PISO-VAZIO OK (zero diretorios nomeado pelo texto do piso)")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_positive_control(),
@@ -535,6 +643,10 @@ def selftest_main():
         selftest_parsing_multiline_and_other_target(),
         selftest_parsing_detects_generator_expression(),
         selftest_exceptions_parsing_round_trip(),
+        selftest_symlink_dir_control(),
+        selftest_symlink_file_control(),
+        selftest_real_main_verdict_control(),
+        selftest_top_level_no_directory_message_control(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

@@ -101,7 +101,15 @@ def tracked_container_cpp_files(root):
     """Every tests/container/*.cpp `git ls-files` reports, relative to
     root, forward-slash separated. Returns (paths, ok).
     """
-    return git_ls_files_z(root, ["--", CONTAINER_CPP_PATHSPEC])
+    paths, ok = git_ls_files_z(root, ["--", CONTAINER_CPP_PATHSPEC])
+    if not ok:
+        return paths, ok
+    # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+    # DIRECTORY is skipped; a symlink to a file is a smoke like any other.
+    links = [p for p in paths if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))]
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+    return [p for p in paths if p not in links], True
 
 
 # --- compile_commands.json reading --------------------------------------
@@ -361,6 +369,50 @@ def selftest_leaf_name_collision_control(scratch):
     return True
 
 
+def selftest_symlink_dir_control(scratch):
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
+    # tests/container/*.cpp is not a smoke. Before the fix it was required
+    # in the compile database and reproved the gate.
+    root = os.path.join(scratch, "symlink-dir")
+    write_file(os.path.join(root, "tests", "container", "real.cpp"), "int f();\n")
+    os.makedirs(os.path.join(root, "tests", "dir"))
+    os.symlink("../dir", os.path.join(root, "tests", "container", "zz-link.cpp"))
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+    paths, ok = tracked_container_cpp_files(root)
+    if not ok or paths != ["tests/container/real.cpp"]:
+        print(f"selftest: controle SYMLINK-DIR FALHOU (esperava so tests/container/real.cpp, veio {paths}: vinculo para diretorio contado como smoke)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio nao e smoke; declarado)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is a smoke
+# like any other. Its target is a real .cpp that is NOT in the compile
+# database, so the gate must still reprove it, as origin/main did.
+def selftest_symlink_file_control(scratch):
+    root = os.path.join(scratch, "symlink-file")
+    write_file(os.path.join(root, "tests", "container", "a.cpp"), "// fixture\n")
+    write_file(os.path.join(root, "src", "unlisted.cpp"), "// fixture, deliberately NOT in the compile db\n")
+    os.symlink(os.path.join("..", "..", "src", "unlisted.cpp"), os.path.join(root, "tests", "container", "zz-link.cpp"))
+    git_init_with(root)
+
+    compile_db = os.path.join(root, "build", "compile_commands.json")
+    write_compile_db(compile_db, [
+        {"directory": root, "file": os.path.join(root, "tests", "container", "a.cpp"), "command": "c++ -c a.cpp"},
+    ])
+
+    result = _capture(root, compile_db)
+    if result.ok or result.missing != ["tests/container/zz-link.cpp"]:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo fora do banco deveria ser acusado como tests/container/zz-link.cpp)", file=sys.stderr)
+        print(f"ok={result.ok} missing={result.missing}", file=sys.stderr)
+        print(result.text, file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua smoke; acusado fora do banco)")
+    return True
+
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     try:
@@ -369,6 +421,8 @@ def selftest_main():
             selftest_negative_control(scratch),
             selftest_empty_scan_control(scratch),
             selftest_leaf_name_collision_control(scratch),
+            selftest_symlink_dir_control(scratch),
+        selftest_symlink_file_control(scratch),
         ]
         if not all(controls):
             print("check_container_smokes_in_compile_db.py --selftest: FALHOU (ver acima)", file=sys.stderr)

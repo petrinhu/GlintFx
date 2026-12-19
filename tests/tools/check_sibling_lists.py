@@ -292,10 +292,16 @@ def real_main(args):
     all_blocks = []
     structural_errors = []
     files_with_markers = 0
+    links = []
     for rel_path in git_ls_files(root):
         import os
 
         abs_path = os.path.join(root, rel_path)
+        # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+        # DIRECTORY is skipped; a symlink to a file is read like any other.
+        if os.path.islink(abs_path) and os.path.isdir(abs_path):
+            links.append(rel_path)
+            continue
         text = read_text_lenient(abs_path)
         if text is None or "GLINTFX-SIBLING-LIST:" not in text:
             continue
@@ -304,6 +310,8 @@ def real_main(args):
         all_blocks.extend(blocks)
         structural_errors.extend(errors)
 
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     group_count = len({b[0] for b in all_blocks})
     print(
         f"{SCRIPT_NAME}: {files_with_markers} arquivo(s) com marcador, {len(all_blocks)} "
@@ -527,6 +535,60 @@ def selftest_unmarked_divergence_never_flagged():
     return True
 
 
+def selftest_symlink_dir_control():
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory is not a
+    # sibling-list file. Before the fix it was skipped silently, undeclared.
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    root = tempfile.mkdtemp(prefix="sibling_symlink_")
+    try:
+        os.makedirs(os.path.join(root, "src"))
+        with open(os.path.join(root, "src", "a.txt"), "w", encoding="utf-8") as handle:
+            handle.write("plain\n")
+        os.symlink("src", os.path.join(root, "zz-link.txt"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root], capture_output=True, text=True)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if "1 vinculo(s) simbolico(s)" not in proc.stdout or "Traceback" in proc.stderr:
+        print(f"selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio pulado sem declarar): {proc.stdout!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio pulado e declarado)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is read like
+# any file. Its target holds an unterminated sibling-list block, so the gate
+# must still reprove it, as origin/main did.
+def selftest_symlink_file_control():
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    root = tempfile.mkdtemp(prefix="sibling_symlink_file_")
+    outside = tempfile.mkdtemp(prefix="sibling_symlink_target_")
+    try:
+        # The target lives OUTSIDE the repo, so the only tracked entry is the link.
+        with open(os.path.join(outside, "bad.txt"), "w", encoding="utf-8") as handle:
+            handle.write('# GLINTFX-SIBLING-LIST:sem_fim:START\nreadonly X="a b"\n')
+        os.symlink(os.path.join(outside, "bad.txt"), os.path.join(root, "zz-link.txt"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root], capture_output=True, text=True)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+        shutil.rmtree(outside, ignore_errors=True)
+    if proc.returncode == 0 or "zz-link.txt" not in proc.stderr or "Traceback" in proc.stderr:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo com bloco quebrado deveria reprovar, rc={proc.returncode}): {proc.stderr!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido; bloco quebrado reprovado)")
+    return True
+
+
+
 def selftest_main():
     controls = [
         selftest_positive_control_mixed_syntax(),
@@ -538,6 +600,8 @@ def selftest_main():
         selftest_unterminated_block_reproves(),
         selftest_end_without_start_reproves(),
         selftest_unmarked_divergence_never_flagged(),
+        selftest_symlink_dir_control(),
+        selftest_symlink_file_control(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

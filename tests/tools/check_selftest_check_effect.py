@@ -62,7 +62,13 @@ def list_python_files(root):
     untracked = git_ls_files(root, ["--others", "--exclude-standard"])
     if tracked is None or untracked is None:
         return None
-    return sorted({rel for rel in tracked + untracked if rel.endswith(".py")})
+    rels = sorted({rel for rel in tracked + untracked if rel.endswith(".py")})
+    # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+    # DIRECTORY is skipped; a symlink to a file is probed like any other.
+    links = [rel for rel in rels if os.path.islink(os.path.join(root, rel)) and os.path.isdir(os.path.join(root, rel))]
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+    return [rel for rel in rels if rel not in links]
 
 
 def is_candidate(root, rel):
@@ -189,7 +195,7 @@ def verdict_names(report, needle):
     return report is not None and any(needle in problem for problem in report.problems)
 
 
-# --- --selftest: eight controls over temporary trees built here ---
+# --- --selftest: nine controls over temporary trees built here ---
 
 
 def build_tree(files):
@@ -240,6 +246,9 @@ CONTROLS = (
     ("h: o (a) mais um modulo sem a palavra passa, candidatos=1",
      {"tests/tools/ctl_h.py": GOOD_CHECK, "tests/tools/ctl_h_plain.py": "VALUE = 1\n"},
      lambda r: verdict_passes(r) and r.candidatos == 1),
+    ("i: candidato sem check() exposto reprova, com a ausencia nomeada",
+     {"tests/tools/ctl_i.py": "# check\nVALUE = 1\n"},
+     lambda r: not verdict_passes(r) and verdict_names(r, "nenhum candidato expoe check() chamavel")),
 )
 
 
@@ -248,11 +257,71 @@ def control_verdicts():
     return [(label, expects(analyse_tree(files))) for label, files, expects in CONTROLS]
 
 
+def selftest_symlink_dir_control():
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
+    # *.py is not a file to probe. Before the fix it was opened, refused
+    # ("nao lido") and the gate reproved the commit.
+    import contextlib
+    import io
+    root = tempfile.mkdtemp(prefix="check_effect_symlink_")
+    try:
+        os.makedirs(os.path.join(root, "tests", "tools"))
+        with open(os.path.join(root, "tests", "tools", "ctl_ok.py"), "w", encoding="utf-8") as handle:
+            handle.write(GOOD_CHECK)
+        os.symlink("..", os.path.join(root, "tests", "tools", "ctl_link.py"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            report = analyse_repository(root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if any("nao lido" in problem for problem in report.problems):
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio foi aberto e recusado: 'nao lido')", file=sys.stderr)
+        return False
+    if not verdict_passes(report) or report.com_check != 1 or "1 vinculo(s) simbolico(s)" not in buffer.getvalue():
+        print(f"selftest: controle SYMLINK-DIR FALHOU (esperava so ctl_ok.py, com_check=1, vinculo declarado): {report.problems}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio nao e sonda; declarado)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is a check
+# module like any other. Its target has a mute check(), so the gate must
+# still name the symlink as a problem, as origin/main did.
+def selftest_symlink_file_control():
+    import contextlib
+    import io
+    import shutil
+    root = tempfile.mkdtemp(prefix="check_effect_symlink_file_")
+    try:
+        os.makedirs(os.path.join(root, "tests", "tools"))
+        with open(os.path.join(root, "tests", "tools", "ctl_mudo.py"), "w", encoding="utf-8") as handle:
+            handle.write("def check(name, condition):\n    pass\n")
+        os.symlink("ctl_mudo.py", os.path.join(root, "tests", "tools", "ctl_link.py"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            report = analyse_repository(root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if not verdict_names(report, "tests/tools/ctl_link.py"):
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo com check mudo nao foi reprovado): {report.problems if report else None}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua sonda; check mudo nomeado)")
+    return True
+
+
+
 def selftest_main():
     from selftest_controls import check
     controls = control_verdicts()
     for name, verdict in controls:
         check(name, verdict)
+    if not selftest_symlink_dir_control():
+        sys.exit(1)
+    if not selftest_symlink_file_control():
+        sys.exit(1)
     print(f"selftest: {len(controls)} controles OK")
 
 

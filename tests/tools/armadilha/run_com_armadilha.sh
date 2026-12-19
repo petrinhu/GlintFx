@@ -60,5 +60,16 @@ if [ -d "$trab" ] && [ ! -L "$trab" ] && git -C "$raiz" check-ignore -q -- .trab
 fi
 args+=(--chdir "$raiz")
 args+=(--setenv TMPDIR /var/tmp --setenv HOME /tmp --unsetenv XDG_RUNTIME_DIR --unsetenv DBUS_SESSION_BUS_ADDRESS)
-bwrap "${args[@]}" bash "$aqui/dentro_da_sandbox.sh" "$raiz" "$@"
+# SANDBOX-SYMLINK-CONSUMER: um argumento que existe e cujo caminho fisico cai DENTRO da raiz vai como
+# caminho fisico. A raiz e' montada so' no caminho fisico: um comando dado por atalho (o consumidor
+# que roda a suite por um link simbolico) nao existiria dentro da caixa e sairia 127. Fora da raiz, nada muda.
+comando=()
+for a in "$@"; do
+  if [ -e "$a" ]; then
+    fisico="$(readlink -f -- "$a")" || fisico=""
+    case "$fisico" in "$raiz" | "$raiz"/*) a="$fisico" ;; esac
+  fi
+  comando+=("$a")
+done
+bwrap "${args[@]}" bash "$aqui/dentro_da_sandbox.sh" "$raiz" "${comando[@]}"
 exit $?

@@ -604,6 +604,15 @@ contido_inside_selftest() {
     # 12b. an invalid grace refuses with 2
     bash "$self" herdado-pgid - 64 5 abc "$dir" -- true >/dev/null 2>&1; rc=$?
     check "grace not a number refuses 2" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "got $rc"
+    # 12c2. the copy of the delegation rule in this half (contido_scope_delegated): all the pieces, or the missing one
+    #       named. Without supervisor/ the scope is not ours (the layout contido builds): refused as sem-supervisor.
+    local sd="$dir/sd" sd_rc
+    mkdir -p "$sd/com/supervisor" "$sd/sem"
+    echo pids >"$sd/com/cgroup.subtree_control"
+    echo pids >"$sd/sem/cgroup.subtree_control"
+    contido_scope_delegated "$sd/com"; check "scope delegated: pids and supervisor/ present is accepted" "$?" "rc $?"
+    contido_scope_delegated "$sd/sem"; sd_rc=$?
+    check "scope delegated: pids but NO supervisor/ is refused as sem-supervisor" "$([ "$sd_rc" -eq 1 ] && [ "$REPLY" = sem-supervisor ] && echo 0 || echo 1)" "rc $sd_rc reason [$REPLY]"
     group_cases[basico]=$((group_cases[basico] + cases - g_start))
     fi
     if selftest_wants graca; then

@@ -2808,6 +2808,11 @@ run_selftest_nolint_controls() {
 # refusal is the stage's own literal message, and the marker is absent.
 stage_floor_real_expect() {
     _pfr_fn="$1"; _pfr_tool="$2"; _pfr_expected="$3"
+    # Optional 4th argument: a line the stage must print too (the floor's OWN
+    # line, so a stage that refuses through another branch cannot pass on a
+    # shared phrase). Optional 5th argument: a phrase the stage must NOT print
+    # (the refusal of another branch that reaches the same tool-free exit).
+    _pfr_own="${4:-}"; _pfr_forbid="${5:-}"
     _pfr_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-piso-${_pfr_fn}.XXXXXX")" \
         || fail "controle piso real ($_pfr_fn): mktemp falhou"
     git init -q "$_pfr_repo" || fail "controle piso real ($_pfr_fn): git init falhou"
@@ -2841,6 +2846,23 @@ stage_floor_real_expect() {
             fail "controle piso real ($_pfr_fn) FALHOU: o estagio recusou, mas nao pela frase literal do piso (esperava '$_pfr_expected')"
             ;;
     esac
+    if [ -n "$_pfr_forbid" ]; then
+        case "$_pfr_out" in
+            *"$_pfr_forbid"*)
+                printf '%s\n' "$_pfr_out" >&2
+                fail "controle piso real ($_pfr_fn) FALHOU: saiu a frase '$_pfr_forbid' (ramificacao de banco/arquivo zero, o piso nao recusou antes)"
+                ;;
+        esac
+    fi
+    if [ -n "$_pfr_own" ]; then
+        case "$_pfr_out" in
+            *"$_pfr_own"*) ;;
+            *)
+                printf '%s\n' "$_pfr_out" >&2
+                fail "controle piso real ($_pfr_fn) FALHOU: falta a linha do proprio piso '$_pfr_own' (o estagio recusou por outro caminho)"
+                ;;
+        esac
+    fi
     rm -rf "$_pfr_repo"
     _pfr_ran=$((_pfr_ran + 1))
     echo "selftest: piso de varredura vazia no estagio real $_pfr_fn OK (rc=$_pfr_rc, '$_pfr_tool' nao chamada)"
@@ -2850,7 +2872,7 @@ run_selftest_stage_floor_real_controls() {
     log "selftest: piso de varredura vazia nos estagios reais (format, clang-tidy, cppcheck, sintaxe PowerShell)"
     _pfr_ran=0
     stage_floor_real_expect stage_format clang-format "estagio format recusado (varredura vazia)"
-    stage_floor_real_expect stage_tidy clang-tidy "estagio clang-tidy recusado (varredura vazia)"
+    stage_floor_real_expect stage_tidy clang-tidy "estagio clang-tidy recusado (varredura vazia)" "clang-tidy: varredura vazia (0 arquivos)" "0 arquivo(s) para classificar"
     stage_floor_real_expect stage_cppcheck cppcheck "estagio cppcheck recusado (varredura vazia)"
     stage_floor_real_expect stage_ps_syntax docker "estagio sintaxe PowerShell recusado (varredura vazia de *.ps1 rastreado - GATE-PS-SYNTAX, GODS_LAWS.md GL-40)"
     [ "$_pfr_ran" -eq 4 ] || fail "selftest: controles do piso real rodaram $_pfr_ran de 4 (um controle foi removido ou quebrou)"

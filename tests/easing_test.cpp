@@ -19,9 +19,11 @@
 // easing_test.cpp - ANIM-EASING (TODO.md; design in docs/auditoria-api-easing.md; GL-20 TDD,
 // GL-40 closed enumerations, GL-04 same behaviour on every system).
 //
-// EXPECTED VALUES. Every reference number here comes from an independent computation at 50 decimal
-// digits (mpmath, outside this library, never from the library's own output), or from arithmetic
-// written by hand in the case itself. None is copied from a run of gltfx_easing_progress().
+// EXPECTED VALUES. Every reference number here comes from an independent computation outside this
+// library: the published Penner formulas (easings.net, src/easings/easingsFunctions.ts, read on
+// 2026-12-19), rewritten in a Python script in double precision, never from the library's own
+// output, or from arithmetic written by hand in the case itself. None is copied from a run of
+// gltfx_easing_progress().
 //
 // TOLERANCES, both stated where they are used:
 //   - kPennerTolerance (1e-12, absolute). Penner curves use sin, cos, pow and sqrt from the
@@ -89,8 +91,9 @@ constexpr bool kind_list_is_the_whole_enum() noexcept {
 static_assert(kind_list_is_the_whole_enum(),
               "k_all_kinds must list every gltfx_easing_kind, once, in the enum's order");
 
-// One named constructor, the kind it must build, and its progress at 0.25, 0.5 and 0.75 (50-digit
-// reference, see the header comment). The four CSS keywords are checked at the bezier tolerance.
+// One named constructor, the kind it must build, and its progress at 0.25, 0.5 and 0.75
+// (independent reference, see the header comment). The four CSS keywords are checked at the bezier
+// tolerance.
 struct named_row {
     gltfx_easing_kind kind;
     gltfx_easing (*make)() noexcept;
@@ -148,18 +151,18 @@ constexpr std::array k_named = {
               0.86602540378443865, 0.96824583655185422},
     named_row{gltfx_easing_kind::circ_in_out, glintfx::gltfx_easing_circ_in_out,
               0.066987298107780677, 0.5, 0.93301270189221932},
-    named_row{gltfx_easing_kind::back_in, glintfx::gltfx_easing_back_in, -0.0641365625, -0.0876975,
-              0.1825903125},
-    named_row{gltfx_easing_kind::back_out, glintfx::gltfx_easing_back_out, 0.8174096875, 1.0876975,
-              1.0641365625},
-    named_row{gltfx_easing_kind::back_in_out, glintfx::gltfx_easing_back_in_out, -0.04384875, 0.5,
-              1.04384875},
+    named_row{gltfx_easing_kind::back_in, glintfx::gltfx_easing_back_in, -0.06413656250000001,
+              -0.08769750000000004, 0.18259031249999969},
+    named_row{gltfx_easing_kind::back_out, glintfx::gltfx_easing_back_out, 0.8174096875000002,
+              1.0876975, 1.0641365625},
+    named_row{gltfx_easing_kind::back_in_out, glintfx::gltfx_easing_back_in_out, -0.09968184375,
+              0.5, 1.09968184375},
     named_row{gltfx_easing_kind::elastic_in, glintfx::gltfx_easing_elastic_in,
-              -0.0055242717280199025, -0.015625, 0.088388347648318441},
-    named_row{gltfx_easing_kind::elastic_out, glintfx::gltfx_easing_elastic_out,
-              0.91161165235168156, 1.015625, 1.0055242717280199},
-    named_row{gltfx_easing_kind::elastic_in_out, glintfx::gltfx_easing_elastic_in_out, -0.0078125,
-              0.5, 1.0078125},
+              -0.005524271728019903, -0.015625000000000045, 0.08838834764831832},
+    named_row{gltfx_easing_kind::elastic_out, glintfx::gltfx_easing_elastic_out, 0.9116116523516816,
+              1.015625, 1.00552427172802},
+    named_row{gltfx_easing_kind::elastic_in_out, glintfx::gltfx_easing_elastic_in_out,
+              0.011969444423734044, 0.5, 0.988030555576266},
     named_row{gltfx_easing_kind::bounce_in, glintfx::gltfx_easing_bounce_in, 0.02734375, 0.234375,
               0.52734375},
     named_row{gltfx_easing_kind::bounce_out, glintfx::gltfx_easing_bounce_out, 0.47265625, 0.765625,
@@ -346,9 +349,9 @@ struct declared_jump {
 };
 } // namespace
 
-// Values from the formulas in the source at the two ends, by hand: 2^-10 for expo-in at 0, and so
-// on. The formulas differ from the exact end by 2^-12 to 2^-10 (the diff is 2^-10 for expo and
-// 2^-11 for elastic, halved for the in-out of each).
+// The value the published formula gives at each end, from the reference script (independent of the
+// C++): expo-in at 0 misses by 2^-10, expo in-out by 2^-11, the elastic in by 2^-11, and the
+// elastic in-out (period 0.45) by about 8.5e-5. Each is a declared jump, not an end.
 constexpr std::array k_declared_jumps = {
     declared_jump{gltfx_easing_kind::expo_in, 0.0, 0x1p-10},
     declared_jump{gltfx_easing_kind::expo_out, 1.0, 1.0 - 0x1p-10},
@@ -356,8 +359,8 @@ constexpr std::array k_declared_jumps = {
     declared_jump{gltfx_easing_kind::expo_in_out, 1.0, 1.0 - 0x1p-11},
     declared_jump{gltfx_easing_kind::elastic_in, 0.0, -0x1p-11},
     declared_jump{gltfx_easing_kind::elastic_out, 1.0, 1.0 + 0x1p-11},
-    declared_jump{gltfx_easing_kind::elastic_in_out, 0.0, -0x1p-12},
-    declared_jump{gltfx_easing_kind::elastic_in_out, 1.0, 1.0 + 0x1p-12},
+    declared_jump{gltfx_easing_kind::elastic_in_out, 0.0, 8.478914925143103e-05},
+    declared_jump{gltfx_easing_kind::elastic_in_out, 1.0, 0.9999152108507485},
 };
 
 static const declared_jump *find_jump(gltfx_easing_kind kind, double end) {

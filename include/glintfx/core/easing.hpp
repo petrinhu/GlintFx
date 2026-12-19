@@ -34,11 +34,11 @@
 // (e, 1) is 1, compared with ==. Proved by:
 // easing_test.cpp::every_curve_is_exact_at_both_ends_except_steps. The ends are part of the
 // definition: next to them every named curve stays within 1e-7 of its end value, except expo and
-// elastic (in, out and in-out), whose formulas miss the end value by 2^-12 to 2^-10, proved by
+// elastic (in, out and in-out), whose formulas miss the end value by at most 2^-10, proved by
 // easing_test.cpp::every_curve_meets_its_ends_continuously_or_by_a_declared_jump.
 //
 // THE MIDDLE. A cubic-bezier() curve is solved by bisection on its parameter, a fixed number of
-// steps and plain arithmetic. Its values are compared against 50-digit references with a stated
+// steps and plain arithmetic. Its values are compared against independent references with a stated
 // tolerance, never claimed bit for bit. Penner curves use sin, cos, pow and sqrt from the
 // system's math library; their last bit can differ between libraries, so they are compared with a
 // tolerance too. Proved by: easing_test.cpp::cubic_bezier_matches_reference_within_tolerance and

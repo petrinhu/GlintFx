@@ -154,7 +154,7 @@ A divisão é de um assunto por arquivo. Nenhum arquivo mistura Bézier com Penn
 
 ## 6. Valores de referência (independentes; mpmath 50 dígitos; t = 0,25 / 0,5 / 0,75)
 
-Fórmulas (Penner), usadas só pela referência: sine_in `1 - cos(t·π/2)`; sine_out `sin(t·π/2)`; quad_in `t²`; quad_out `t(2 - t)`; cubic_in `t³`; cubic_out `(t-1)³ + 1`; quart_in `t⁴`; quart_out `1 - (t-1)⁴`; quint_in `t⁵`; quint_out `(t-1)⁵ + 1`; expo_in `2^(10(t-1))`; expo_out `1 - 2^(-10t)`; circ_in `1 - √(1 - t²)`; circ_out `√(1 - (t-1)²)`; back_in `(s+1)t³ - s t²`; back_out `(t-1)²((s+1)(t-1) + s) + 1`, com s = 1,70158; elastic_in `-2^(10(t-1)) sin((t-1-s_e)·2π/p)`; elastic_out `2^(-10t) sin((t - s_e)·2π/p) + 1`, com p = 0,3 e s_e = p/4; bounce_out (piecewise, 7,5625 e 2,75), bounce_in `1 - bounce_out(1 - t)`.
+Fórmulas (Penner), usadas só pela referência: sine_in `1 - cos(t·π/2)`; sine_out `sin(t·π/2)`; quad_in `t²`; quad_out `t(2 - t)`; cubic_in `t³`; cubic_out `(t-1)³ + 1`; quart_in `t⁴`; quart_out `1 - (t-1)⁴`; quint_in `t⁵`; quint_out `(t-1)⁵ + 1`; expo_in `2^(10(t-1))`; expo_out `1 - 2^(-10t)`; circ_in `1 - √(1 - t²)`; circ_out `√(1 - (t-1)²)`; back_in `(s+1)t³ - s t²`; back_out `(t-1)²((s+1)(t-1) + s) + 1`, com s = 1,70158; back_in_out, com s = 1,70158 · 1,525 e a metade `t<1/2` `½·back_in(2t)`, a outra `½·back_out(2t-1) + ½`; elastic_in_out, com p = 0,3 · 1,5 = 0,45 e as mesmas metades com `½` (não é `combine_in_out` de in e out de p = 0,3); elastic_in `-2^(10(t-1)) sin((t-1-s_e)·2π/p)`; elastic_out `2^(-10t) sin((t - s_e)·2π/p) + 1`, com p = 0,3 e s_e = p/4; as fórmulas publicadas (back e elastic, in-out incluído) vêm de easings.net, `src/easings/easingsFunctions.ts`, lido pela web em 19/12/2026 (MIT; só leitura, nenhum trecho copiado). Os valores da tabela abaixo são recalculados por script Python independente, em precisão de `double`, a partir dessas fórmulas; bounce_out (piecewise, 7,5625 e 2,75), bounce_in `1 - bounce_out(1 - t)`.
 
 | curva | 0,25 | 0,5 | 0,75 |
 |---|---|---|---|
@@ -179,12 +179,12 @@ Fórmulas (Penner), usadas só pela referência: sine_in `1 - cos(t·π/2)`; sin
 | circ_in | 0.031754163448145779 | 0.13397459621556135 | 0.33856217223385235 |
 | circ_out | 0.66143782776614765 | 0.86602540378443865 | 0.96824583655185422 |
 | circ_in_out | 0.066987298107780677 | 0.5 | 0.93301270189221932 |
-| back_in | -0.0641365625 | -0.0876975 | 0.1825903125 |
-| back_out | 0.8174096875 | 1.0876975 | 1.0641365625 |
-| back_in_out | -0.04384875 | 0.5 | 1.04384875 |
-| elastic_in | -0.0055242717280199025 | -0.015625 | 0.088388347648318441 |
-| elastic_out | 0.91161165235168156 | 1.015625 | 1.0055242717280199 |
-| elastic_in_out | -0.0078125 | 0.5 | 1.0078125 |
+| back_in | -0.06413656250000001 | -0.08769750000000004 | 0.18259031249999969 |
+| back_out | 0.8174096875000002 | 1.0876975 | 1.0641365625 |
+| back_in_out | -0.09968184375 | 0.5 | 1.09968184375 |
+| elastic_in | -0.005524271728019903 | -0.015625000000000045 | 0.08838834764831832 |
+| elastic_out | 0.9116116523516816 | 1.015625 | 1.00552427172802 |
+| elastic_in_out | 0.011969444423734044 | 0.5 | 0.988030555576266 |
 | bounce_in | 0.02734375 | 0.234375 | 0.52734375 |
 | bounce_out | 0.47265625 | 0.765625 | 0.97265625 |
 | bounce_in_out | 0.1171875 | 0.5 | 0.8828125 |

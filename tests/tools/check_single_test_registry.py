@@ -266,8 +266,16 @@ def _symlink_or_skip(tmp, rel, alvo):
     return True
 
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle de vinculo que nao pode rodar
+# devolve SELFTEST_SKIPPED, nunca True. Ele fica FORA da contagem "os N controles OK"
+# e o relatorio o nomeia como PULADO.
+SELFTEST_SKIPPED = object()
+CONTROLES_DE_VINCULO = ("SYMLINK-DIR", "SYMLINK-ARQUIVO")
+
+
 def selftest_main():
     c = []
+    pulados = []
     rc, saida = _rc(_base())
     c.append(_check("POSITIVO (registro so' no lugar certo; definicao isenta; raiz com project() varrida) passa, linha de contagem exata",
                     rc == 0 and "arquivos_varridos=3 excluidos=1 registros_fora=0" in saida and "isento cmake/GlintfxTest.cmake:3" in saida, saida))
@@ -341,7 +349,8 @@ def selftest_main():
                         rc == 0 and "1 vinculo(s) simbolico(s) para diretorio fora da varredura" in saida
                         and "arquivos_varridos=4 excluidos=1 registros_fora=0" in saida and "ilegivel" not in saida, saida))
     else:
-        c.append(True)
+        c.append(SELFTEST_SKIPPED)
+        pulados.append("SYMLINK-DIR")
 
     with open(os.path.join(externo, "alvo.cmake"), "w", encoding="utf-8") as handle:
         handle.write("add_test(NAME alvo_arquivo_test COMMAND x)\n")
@@ -352,12 +361,26 @@ def selftest_main():
                         rc == 1 and "tests/zz-flink.cmake:1: add_test(alvo_arquivo_test)" in saida
                         and "vinculo(s) simbolico(s)" not in saida, saida))
     else:
-        c.append(True)
+        c.append(SELFTEST_SKIPPED)
+        pulados.append("SYMLINK-ARQUIVO")
 
-    if not all(c):
+    reprovados = [v for v in c if v is not True and v is not SELFTEST_SKIPPED]
+    if reprovados or not c:
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(c)} controles OK")
+    if not pulados:
+        print(f"{SCRIPT_NAME} --selftest: os {len(c)} controles OK")
+        return
+    ran = len(c) - len(pulados)
+    print(
+        f"{SCRIPT_NAME} --selftest: {ran} de {len(c)} controles rodaram e passaram; "
+        f"{len(pulados)} controle(s) de vinculo PULADO(S) (sem privilegio): {', '.join(pulados)}"
+    )
+    # Posix cria vinculo simbolico sem privilegio: pular os dois controles de vinculo
+    # ali e' o defeito que o pulo escondia. Reprova.
+    if os.name == "posix" and all(nome in pulados for nome in CONTROLES_DE_VINCULO):
+        print(f"{SCRIPT_NAME} --selftest: FALHOU: todos os controles de vinculo pularam num SO posix", file=sys.stderr)
+        sys.exit(1)
 
 
 def main():

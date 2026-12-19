@@ -123,16 +123,20 @@ contido_populated() {
 }
 
 # contido_wait_bounded <G> <predicate> [args...]: waits UP TO G seconds, ending as soon as `predicate args...`
-# returns 0. 0 when it did, 1 when G ran out (or the clock broke). A bounded loop of `read -t 0.1` on the clock
-# descriptor (no process per turn, at most 10*G turns) with the rotation guard of L-11 6(a): three turns in a row
+# returns 0. 0 when it did, 1 when G ran out (or the clock broke). A loop of `read -t 0.1` on the clock
+# descriptor (no process per turn), bounded by the wall clock, with the rotation guard of L-11 6(a): three turns in a row
 # that did not sleep end the wait (broken clock) and the caller goes on to what follows. The one wait of the file:
 # the TERM grace, the wait after the KILL and the wait for a cgroup to empty are all this loop.
 contido_wait_bounded() {
-    local g="$1" turns=0 fast=0 t0 t1
+    local g="$1" fast=0 t0 t1 deadline
     shift
-    while [ "$turns" -lt $((g * 10)) ]; do
+    # the bound is the WALL clock, not a count of turns: a predicate that sweeps /proc costs time on every turn,
+    # and a count of turns would stretch the wait past G (measured: 3.1 s to 3.5 s for G=2 s with the sweep)
+    deadline=$(( ${EPOCHREALTIME//[.,]/} + g * 1000000 ))
+    while :; do
         "$@" && return 0
         t0="${EPOCHREALTIME//[.,]/}"
+        [ "$t0" -ge "$deadline" ] && return 1
         read -r -t 0.1 -u "$CONTIDO_FD" _ 2>/dev/null
         t1="${EPOCHREALTIME//[.,]/}"
         if [ $((t1 - t0)) -lt 50000 ]; then
@@ -141,9 +145,7 @@ contido_wait_bounded() {
         else
             fast=0
         fi
-        turns=$((turns + 1))
     done
-    return 1
 }
 
 # contido_all_empty <absolute cgroup dir...>: 0 when none of them is populated.
@@ -178,10 +180,12 @@ contido_live_in_group() {
     done
 }
 
-# contido_group_has_no_live_member <pgrp>: the predicate of the wait after the KILL, in herdado-pgid mode; leaves
-# CONTIDO_LIVE set. FAST PATH: `kill -0 -- -pgrp` (a builtin) failing means nobody is in the group, not even a
-# zombie, so nothing is swept; the sweep runs only while kill -0 still answers (a live member OR a zombie: the sweep
-# is what tells them apart). In the normal case that is zero sweeps.
+# contido_group_has_no_live_member <pgrp>: the predicate of the TERM grace AND of the wait after the KILL, in
+# herdado-pgid mode; leaves CONTIDO_LIVE set. A zombie is not a member that still runs: a container whose PID 1
+# does not reap keeps the zombies of the group forever, and `kill -0 -- -pgrp` still answers for them, so a wait on
+# `kill -0` would burn the whole grace (CONTIDO-ZUMBI-RESTOS). FAST PATH: `kill -0` (a builtin) failing means nobody
+# is in the group, not even a zombie, so nothing is swept; the sweep runs only while kill -0 still answers (a live
+# member OR a zombie: the sweep is what tells them apart). In the normal case that is zero sweeps.
 contido_group_has_no_live_member() {
     if ! kill -0 -- "-$1" 2>/dev/null; then
         CONTIDO_LIVE=0
@@ -189,12 +193,6 @@ contido_group_has_no_live_member() {
     fi
     contido_live_in_group "$1"
     [ "$CONTIDO_LIVE" -eq 0 ]
-}
-
-# contido_group_is_gone <pgrp>: the predicate of the TERM grace, in herdado-pgid mode (`kill -0` still sees a
-# zombie, which is fine there: the KILL follows either way).
-contido_group_is_gone() {
-    ! kill -0 -- "-$1" 2>/dev/null
 }
 
 # contido_cgroup_survivors <absolute cgroup dir...>: sets CONTIDO_SURVIVORS to how many processes are still in the
@@ -255,7 +253,7 @@ contido_matar() {
             # the group must be numeric, above 1 and different from the caller's own group
             case "$1" in ''|*[!0-9]*) return 1 ;; esac
             [ "$1" -gt 1 ] || return 1
-            kill -TERM -- "-$1" 2>/dev/null && contido_wait_bounded "$g" contido_group_is_gone "$1"
+            kill -TERM -- "-$1" 2>/dev/null && contido_wait_bounded "$g" contido_group_has_no_live_member "$1"
             kill -KILL -- "-$1" 2>/dev/null
             # The KILL is asynchronous too (kill(2) returns once the signal is queued): wait, bounded, until
             # the group has no LIVE member, so that returning means the tree is over - or says how many are left.

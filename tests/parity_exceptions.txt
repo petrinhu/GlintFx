@@ -1027,6 +1027,7 @@ contido_dentro_selftest_basico|windows|nenhum|SEM-PENDENCIA
 contido_dentro_selftest_prazos|windows|nenhum|SEM-PENDENCIA
 contido_dentro_selftest_graca|windows|nenhum|SEM-PENDENCIA
 contido_dentro_selftest_varredura|windows|nenhum|SEM-PENDENCIA
+prova_contido_zumbi|windows|nenhum|SEM-PENDENCIA
 # power_source_adapter_test (tests/power_source_adapter_test.cpp, GFX-PRESET P2): builds a FAKE
 # /sys/class/power_supply tree and reads it with the Linux reader (src/platform/wayland/
 # power_source_adapter.cpp), which does not exist on Windows. The Windows reader is one call to

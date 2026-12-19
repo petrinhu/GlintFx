@@ -7941,6 +7941,20 @@ if(UNIX)
     set_tests_properties(contido_dentro_selftest_varredura PROPERTIES LABELS selftest)
 endif()
 
+# CONTIDO-ZUMBI-RESTOS (WM10): prova, num namespace de PID cujo PID 1 nao colhe zumbis, que a espera da graca
+# ignora zumbi e que a sonda nua do kernel nao decide "vivo". So' Unix (unshare). Onde o host proibe o namespace
+# o caso sai declarado como Skipped (rc 77, com a contagem no texto), nunca verde calado; FALHOU reprova mesmo com rc 0.
+if(UNIX)
+    # glintfx-blob: fora - prova de zumbi com PID namespace; roda pelo ctest (rc 77 = Skipped declarado), o blob reprova rc diferente de 0
+    add_test(
+        NAME prova_contido_zumbi
+        COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/contencao/prova_contido_zumbi.sh"
+    )
+    set_tests_properties(prova_contido_zumbi PROPERTIES LABELS selftest
+        SKIP_RETURN_CODE 77
+        FAIL_REGULAR_EXPRESSION "FALHOU")
+endif()
+
 # So' em Unix (D-A27, CI do 352442e): o --blob e' estagio do preci.sh, que e' bash e nunca roda no Windows,
 # e as fixtures `.sh` do selftest exigem um `bash` que o runner Windows nao tem (o `bash` de la e' o stub do
 # WSL). Excecao de paridade permanente em tests/parity_exceptions.txt.

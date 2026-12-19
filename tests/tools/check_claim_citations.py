@@ -941,6 +941,29 @@ def _selftest_file_path_in_scope_is_not_a_name():
     return True
 
 
+# VERMELHO (PORTAO-CITACOES-CEGO-FOREACH, D-WP1-0196; esta fatia): "Proved by:"
+# que cita um nome registrado por foreach tem de ser aceito. Antes da expansao,
+# o inventario nao via o nome e o bloco saia como unknown_test_name.
+def _selftest_foreach_registered_name_cited():
+    known = test_name_inventory.build_inventory_from_texts(test_name_inventory.FOREACH_FIXTURE_CMAKE_TEXT, None, {})
+    text = (
+        "// Measured identical on every platform.\n"
+        "// Proved by: `registrado_b_test` (both systems).\n"
+        "struct thing {};\n"
+    )
+    blocks = extract_comment_blocks(text)
+    status = resolve_block(blocks[0], text.splitlines(), known)["status"] if blocks else "no_block"
+    if status != "cited_test":
+        print(
+            f"{SCRIPT_NAME} selftest: FOREACH-CITADO FALHOU (nome registrado por foreach nao foi "
+            f"aceito como citacao; status={status!r})",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: FOREACH-CITADO OK (nome registrado por foreach e' citacao aceita)")
+    return True
+
+
 def selftest_main():
     controls = [
         _selftest_find_claim_terms(),
@@ -958,6 +981,7 @@ def selftest_main():
         _selftest_dead_exception_detected(),
         _selftest_matching_exception_resolves_and_is_used(),
         _selftest_second_name_unknown_rejected(),
+        _selftest_foreach_registered_name_cited(),
         _selftest_single_unknown_name_rejected(),
         _selftest_unknown_name_beside_real_one_in_other_sentence_rejected(),
         _selftest_real_name_list_still_cited(),

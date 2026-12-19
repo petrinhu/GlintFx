@@ -79,6 +79,8 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import contextlib
+import io
 import os
 import re
 import shlex
@@ -1461,6 +1463,58 @@ def selftest_cmake_failure_reproves(scratch):
     return ok
 
 
+def _selftest_report_and_exit(named_results):
+    ran = [ok for _name, ok in named_results if ok is not None]
+    skipped = [name for name, ok in named_results if ok is None]
+    print(
+        f"{SCRIPT_NAME} --selftest: controles executados: {len(ran)}/{len(named_results)} | "
+        f"pulados (sem compilador): {len(skipped)} ({', '.join(skipped) if skipped else 'nenhum'})"
+    )
+
+    if not named_results or not all(ran):
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+        sys.exit(1)
+    if not ran:
+        # Nenhum controle rodou: so' entao o autoteste inteiro se declara pulado.
+        sys.exit(GATE_SKIP_RETURN_CODE)
+    # Mistura: passa, e os pulados ficam nomeados (SELFTEST-PULO-ENGOLE-VERDE).
+    pulados_txt = f"; pulados declarados (nao rodaram, nomeados acima): {', '.join(skipped)}" if skipped else ""
+    print(f"{SCRIPT_NAME} --selftest: os {len(ran)} controles OK{pulados_txt}")
+
+
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): the report rule is itself a control.
+# It runs the real _selftest_report_and_exit on three synthetic tables and
+# checks the exit code of each shape: a mix of passed and skipped must NOT
+# exit (the skipped ones are named), all skipped must exit with
+# GATE_SKIP_RETURN_CODE, and a failure must exit 1. Output is captured so the
+# synthetic report does not leak into the real summary.
+def _report_exit_of(table):
+    captured = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+            _selftest_report_and_exit(table)
+    except SystemExit as exit_request:
+        return exit_request.code, captured.getvalue()
+    return None, captured.getvalue()
+
+
+def selftest_report_rule():
+    mixed_code, mixed_text = _report_exit_of([("passa", True), ("pulado", None)])
+    all_skipped_code, _ = _report_exit_of([("pulado-a", None), ("pulado-b", None)])
+    failed_code, _ = _report_exit_of([("passa", True), ("reprova", False)])
+    ok = True
+    if mixed_code is not None or "pulados (sem compilador): 1 (pulado)" not in mixed_text:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU - relatorio: mistura de passou e pulado saiu com {mixed_code!r} (esperava passar e nomear o pulado)", file=sys.stderr)
+        ok = False
+    if all_skipped_code != GATE_SKIP_RETURN_CODE:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU - relatorio: todos pulados saiu com {all_skipped_code!r} (esperava {GATE_SKIP_RETURN_CODE})", file=sys.stderr)
+        ok = False
+    if failed_code != 1:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU - relatorio: reprovacao saiu com {failed_code!r} (esperava 1)", file=sys.stderr)
+        ok = False
+    return ok
+
+
 def selftest_main(cli_compiler=None, cli_compiler_id=None):
     compiler, source = discover_selftest_compiler(cli_compiler, cli_compiler_id)
     if compiler:
@@ -1496,6 +1550,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("rewrite-prefix-glued-forms", selftest_rewrite_build_prefix_recognizes_glued_forms)
         run("lib-linked", selftest_lib_linked_classification)
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
+        run("relatorio-regra", selftest_report_rule)
         if compiler:
             run("positive", selftest_positive_control, scratch, compiler)
             run("sanitize-token", selftest_sanitize_token_expands_empty, scratch, compiler)
@@ -1521,19 +1576,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         f"({len(timings)} medido(s))"
     )
 
-    ran = [ok for _name, ok in named_results if ok is not None]
-    skipped = [name for name, ok in named_results if ok is None]
-    print(
-        f"{SCRIPT_NAME} --selftest: controles executados: {len(ran)}/{len(named_results)} | "
-        f"pulados (sem compilador): {len(skipped)} ({', '.join(skipped) if skipped else 'nenhum'})"
-    )
-
-    if not all(ran):
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
-        sys.exit(1)
-    if skipped:
-        sys.exit(GATE_SKIP_RETURN_CODE)
-    print(f"{SCRIPT_NAME} --selftest: os {len(ran)} controles OK")
+    _selftest_report_and_exit(named_results)
 
 
 def main():

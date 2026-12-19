@@ -107,6 +107,7 @@
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -258,8 +259,8 @@ def assert_discard_fixture_fails_naming_nodiscard(
         needle_found = "c4834" in combined.lower()
         expected_desc = "C4834 (learn.microsoft.com/cpp/error-messages/compiler-warnings/c4834)"
     else:
-        needle_found = any(needle in combined.lower() for needle in ("nodiscard", "discard", "unused"))
-        expected_desc = "nodiscard/discard/unused"
+        needle_found = nodiscard_refusal_proven(combined)
+        expected_desc = "a [[nodiscard]] diagnostic (an ignored return value) and no other error"
 
     if not needle_found:
         fail(
@@ -457,7 +458,158 @@ def assert_every_fixture_written(scratch_path):
     )
 
 
+# NODISCARD-FIXTURA1-TAUTOLOGICA: the verdict on the envelope fixture's compiler
+# output. A pure function of the text, so the selftest below can feed it the real
+# GCC and Clang output captured on the machine that wrote this gate, without a
+# compiler run (GODS_LAWS.md GL-45).
+#
+# Anchored on the diagnostic line, never on the file name: a line counts only
+# when it is a GCC or Clang "error:" or "warning:" line, and it proves the
+# [[nodiscard]] refusal only when its own message names the attribute AND the
+# construction the attribute exists to catch (an ignored return value). Every
+# diagnostic line in the output must be that one: a second error (a syntax
+# error, an unused variable, an undeclared name) refuses the fixture, because
+# the fixture exists to prove one thing and nothing else. Zero diagnostic lines
+# refuse too (GODS_LAWS.md GL-40): an empty sweep is not a proof.
+DIAGNOSTIC_LINE = re.compile(r"(?:^|: )(?:fatal )?(?:error|warning): ")
+IGNORED_RETURN_VALUE = re.compile(r"ignoring return(?:ed)? value")
+
+
+def is_nodiscard_diagnostic(line):
+    lowered = line.lower()
+    return "nodiscard" in lowered and IGNORED_RETURN_VALUE.search(lowered) is not None
+
+
+def nodiscard_refusal_proven(output):
+    diagnostics = [line for line in output.splitlines() if DIAGNOSTIC_LINE.search(line)]
+    if not diagnostics:
+        return False
+    return all(is_nodiscard_diagnostic(line) for line in diagnostics)
+
+
+GCC_DISCARD_OUTPUT = r"""discard.cpp: In function 'int main()':
+discard.cpp:27:23: error: ignoring returned value of type 'glintfx::gltfx_rslt<int>', declared with attribute 'nodiscard' [-Werror=unused-result]
+   27 |     parse_positive_int("42");
+      |     ~~~~~~~~~~~~~~~~~~^~~~~~
+discard.cpp:5:26: note: in call to 'glintfx::gltfx_rslt<int> parse_positive_int(std::string_view)', declared here
+    5 | glintfx::gltfx_rslt<int> parse_positive_int(std::string_view text) noexcept {
+      |                          ^~~~~~~~~~~~~~~~~~
+In file included from discard.cpp:1:
+include/glintcore/err.hpp:342:43: note: 'glintfx::gltfx_rslt<int>' declared here
+  342 | template <typename T> class [[nodiscard]] gltfx_rslt {
+      |                                           ^~~~~~~~~~
+discard.cpp:28:23: error: ignoring returned value of type 'glintfx::gltfx_rslt<void>', declared with attribute 'nodiscard' [-Werror=unused-result]
+   28 |     validate_non_empty("not empty");
+      |     ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+discard.cpp:19:27: note: in call to 'glintfx::gltfx_rslt<void> validate_non_empty(std::string_view)', declared here
+   19 | glintfx::gltfx_rslt<void> validate_non_empty(std::string_view text) noexcept {
+      |                           ^~~~~~~~~~~~~~~~~~
+include/glintcore/err.hpp:437:33: note: 'glintfx::gltfx_rslt<void>' declared here
+  437 | template <> class [[nodiscard]] gltfx_rslt<void> {
+      |                                 ^~~~~~~~~~~~~~~~
+cc1plus: all warnings being treated as errors
+"""
+
+CLANG_DISCARD_OUTPUT = r"""discard.cpp:27:5: error: ignoring return value of type 'gltfx_rslt<int>' declared with 'nodiscard' attribute [-Werror,-Wunused-value]
+   27 |     parse_positive_int("42");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~
+discard.cpp:28:5: error: ignoring return value of type 'gltfx_rslt<void>' declared with 'nodiscard' attribute [-Werror,-Wunused-value]
+   28 |     validate_non_empty("not empty");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 errors generated.
+"""
+
+GCC_SYNTAX_OUTPUT = r"""syntax.cpp: In function 'int main()':
+syntax.cpp:27:15: error: expected primary-expression before ';' token
+   27 |     int bad = ;
+      |               ^
+syntax.cpp:28:23: error: ignoring returned value of type 'glintfx::gltfx_rslt<void>', declared with attribute 'nodiscard' [-Werror=unused-result]
+   28 |     validate_non_empty("not empty");
+      |     ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+syntax.cpp:19:27: note: in call to 'glintfx::gltfx_rslt<void> validate_non_empty(std::string_view)', declared here
+   19 | glintfx::gltfx_rslt<void> validate_non_empty(std::string_view text) noexcept {
+      |                           ^~~~~~~~~~~~~~~~~~
+In file included from syntax.cpp:1:
+include/glintcore/err.hpp:437:33: note: 'glintfx::gltfx_rslt<void>' declared here
+  437 | template <> class [[nodiscard]] gltfx_rslt<void> {
+      |                                 ^~~~~~~~~~~~~~~~
+syntax.cpp:27:9: error: unused variable 'bad' [-Werror=unused-variable]
+   27 |     int bad = ;
+      |         ^~~
+cc1plus: all warnings being treated as errors
+"""
+
+CLANG_SYNTAX_OUTPUT = r"""syntax.cpp:27:15: error: expected expression
+   27 |     int bad = ;
+      |               ^
+syntax.cpp:28:5: error: ignoring return value of type 'gltfx_rslt<void>' declared with 'nodiscard' attribute [-Werror,-Wunused-value]
+   28 |     validate_non_empty("not empty");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 errors generated.
+"""
+
+GCC_UNUSED_OUTPUT = r"""unused.cpp: In function 'int main()':
+unused.cpp:28:23: error: ignoring returned value of type 'glintfx::gltfx_rslt<void>', declared with attribute 'nodiscard' [-Werror=unused-result]
+   28 |     validate_non_empty("not empty");
+      |     ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+unused.cpp:19:27: note: in call to 'glintfx::gltfx_rslt<void> validate_non_empty(std::string_view)', declared here
+   19 | glintfx::gltfx_rslt<void> validate_non_empty(std::string_view text) noexcept {
+      |                           ^~~~~~~~~~~~~~~~~~
+In file included from unused.cpp:1:
+include/glintcore/err.hpp:437:33: note: 'glintfx::gltfx_rslt<void>' declared here
+  437 | template <> class [[nodiscard]] gltfx_rslt<void> {
+      |                                 ^~~~~~~~~~~~~~~~
+unused.cpp:27:9: error: unused variable 'unused_x' [-Werror=unused-variable]
+   27 |     int unused_x = 0;
+      |         ^~~~~~~~
+cc1plus: all warnings being treated as errors
+"""
+
+CLANG_UNDEF_OUTPUT = r"""undef.cpp:27:5: error: use of undeclared identifier 'no_such_symbol_xyz'
+   27 |     no_such_symbol_xyz();
+      |     ^~~~~~~~~~~~~~~~~~
+undef.cpp:28:5: error: ignoring return value of type 'gltfx_rslt<void>' declared with 'nodiscard' attribute [-Werror,-Wunused-value]
+   28 |     validate_non_empty("not empty");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 errors generated.
+"""
+
+
+NODISCARD_ATTRIBUTE_MISUSE = r"""discard.cpp:4:1: warning: 'nodiscard' attribute directive ignored [-Wattributes]
+"""
+
+SELFTEST_CASES = (
+    ("gcc: only the nodiscard diagnostics", GCC_DISCARD_OUTPUT, True),
+    ("clang: only the nodiscard diagnostics", CLANG_DISCARD_OUTPUT, True),
+    ("gcc: syntax error plus the nodiscard diagnostics", GCC_SYNTAX_OUTPUT, False),
+    ("clang: syntax error plus the nodiscard diagnostics", CLANG_SYNTAX_OUTPUT, False),
+    ("gcc: unused variable plus the nodiscard diagnostics", GCC_UNUSED_OUTPUT, False),
+    ("clang: undeclared identifier plus the nodiscard diagnostics", CLANG_UNDEF_OUTPUT, False),
+    ("one error naming the fixture file, no nodiscard", "discard.cpp:3:10: error: 'x' was not declared in this scope\n", False),
+    ("nodiscard named by an attribute misuse, not an ignored value", NODISCARD_ATTRIBUTE_MISUSE, False),
+    ("empty output (zero diagnostics swept)", "", False),
+)
+
+
+def run_selftest():
+    if not SELFTEST_CASES:
+        fail("selftest swept zero compiler outputs")
+    failures = [
+        label for label, output, expected in SELFTEST_CASES if nodiscard_refusal_proven(output) != expected
+    ]
+    if failures:
+        fail("selftest verdict differs from the expected one for: " + "; ".join(failures))
+    accepted = sum(1 for _, _, expected in SELFTEST_CASES if expected)
+    print(
+        f"check_nodiscard_rslt.py: selftest swept {len(SELFTEST_CASES)} compiler outputs "
+        f"({accepted} accepted, {len(SELFTEST_CASES) - accepted} refused), all verdicts as expected"
+    )
+
+
 def main():
+    if sys.argv[1:] == ["--selftest"]:
+        run_selftest()
+        return
     includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag = require_args(sys.argv)
 
     with tempfile.TemporaryDirectory(prefix="glintfx-nodiscard-") as scratch:

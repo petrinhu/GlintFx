@@ -224,9 +224,11 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # GATE-ENV-SWEEP (mesmo remedio de check_test_parity.py/
@@ -1434,6 +1436,16 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
 
     # ---- DEGRAU 1: arquivos_encontrados == 0 reprova ----
     rel_paths = enumerate_fn(root)
+    # GATE-SYMLINK-ENUMERATION (slice 3): a symbolic link is not a file.
+    # It leaves the scan and is only counted and declared, never opened
+    # (reading a directory raised IsADirectoryError and failed the whole repo).
+    vinculos = {rel for rel in rel_paths if (root / rel).is_symlink()}
+    if vinculos:
+        rel_paths = [rel for rel in rel_paths if rel not in vinculos]
+        lines.append(
+            f"{len(vinculos)} vinculo(s) simbolico(s) fora da varredura (nao e arquivo; "
+            "o alvo, se estiver no repo, e varrido pelo proprio caminho)"
+        )
     arquivos_encontrados = len(rel_paths)
 
     files = []
@@ -2053,6 +2065,37 @@ def selftest_batch_loss_reproves():
     return True
 
 
+def selftest_symlink_dir_control():
+    """GATE-SYMLINK-ENUMERATION (slice 3): a tracked symlink to a directory
+    under src/ is not a file. Before the fix, the read opened the directory
+    (IsADirectoryError) and the gate reproved the whole repo with 'arquivo
+    pulado'. It must now be skipped, declared with a count, and no 'pulado'
+    finding may appear."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "src" / "app").mkdir(parents=True)
+        (root / "include").mkdir()
+        (root / "src" / "app" / "real.cpp").write_text("void f() noexcept {}\n", encoding="utf-8")
+        os.symlink("../../include", str(root / "src" / "app" / "linkdir.cpp"))
+
+        def enumerate_with_link(_root):
+            return ["src/app/linkdir.cpp", "src/app/real.cpp"]
+
+        lines, _ok, findings = run_gate(
+            root, "# nenhuma excecao\n", "# nenhum sitio na linha de base\n",
+            None, _fixture_path("."), enumerate_fn=enumerate_with_link,
+        )
+    reasons = findings["reasons"]
+    if any("pulado" in r for r in reasons):
+        print(f"selftest: SYMLINK-DIR-NOEXCEPT FALHOU (vinculo para diretorio foi lido como arquivo e pulado): {reasons}", file=sys.stderr)
+        return False
+    if not any("1 vinculo(s) simbolico(s)" in ln for ln in lines):
+        print(f"selftest: SYMLINK-DIR-NOEXCEPT FALHOU (vinculo fora da varredura nao foi declarado com contagem): {lines}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR-NOEXCEPT OK (vinculo para diretorio em src/ e pulado e declarado, nunca lido como arquivo)")
+    return True
+
+
 def selftest_calibration_wired_into_real_gate():
     """Prova que run_gate() de fato roda a calibracao (nao so os
     testes dedicados acima, que chamam analyze_tree() direto) - contra
@@ -2567,6 +2610,7 @@ def selftest_main():
         selftest_clean_fixtures_are_absolved(),
         selftest_empty_scan_reproves(),
         selftest_batch_loss_reproves(),
+        selftest_symlink_dir_control(),
         selftest_calibration_wired_into_real_gate(),
         selftest_family_a_ratchet_new_site_reproves(),
         selftest_family_a_ratchet_orphan_reproves(),

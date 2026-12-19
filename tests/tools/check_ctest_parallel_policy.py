@@ -29,6 +29,7 @@
 #   check_ctest_parallel_policy.py --check <tests/CMakeLists.txt> <ci.yml> <preci.sh>
 #   check_ctest_parallel_policy.py --selftest
 
+import errno
 import glob
 import os
 import re
@@ -439,6 +440,15 @@ def _expect(nome, condicao, detalhe=""):
     return condicao
 
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve SELFTEST_SKIPPED,
+# nunca True; o relatorio o nomeia PULADO e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _is_posix():
+    return os.name == "posix"
+
+
 def _make_link(root, link_rel, target_rel, target_is_directory):
     link = os.path.join(root, link_rel)
     target = os.path.relpath(os.path.join(root, target_rel), os.path.dirname(link))
@@ -457,12 +467,45 @@ def _symlink_tree(tmp):
 
 
 def _symlink_probe():
-    """_read_ps1() sobre a arvore com vinculos: (ps1, links), ou (None, motivo) se nao rodou."""
+    """_read_ps1() sobre a arvore com vinculos: (ps1, links). Se o SO recusa o vinculo, devolve
+    (SELFTEST_SKIPPED, motivo): pulo declarado, nunca True."""
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            return _read_ps1(_symlink_tree(tmp))
-        except (OSError, SystemExit) as exc:
+            tree = _symlink_tree(tmp)
+        except (OSError, NotImplementedError) as exc:
+            return SELFTEST_SKIPPED, repr(exc)
+        try:
+            return _read_ps1(tree)
+        except SystemExit as exc:
             return None, repr(exc)
+
+
+def _symlink_controls():
+    """SYMLINK-DIR e SYMLINK-ARQUIVO: True, False, ou SELFTEST_SKIPPED (SO recusou vinculo)."""
+    ps1, links = _symlink_probe()
+    if ps1 is SELFTEST_SKIPPED:
+        for nome in ("SYMLINK-DIR", "SYMLINK-ARQUIVO"):
+            print(f"selftest: {nome} PULADO (o SO recusou vinculo simbolico: {links}; declarado, nao conta como OK)")
+        return [SELFTEST_SKIPPED, SELFTEST_SKIPPED]
+    return [
+        _expect("SYMLINK-DIR vinculo para diretorio fora da varredura, contado e declarado", isinstance(ps1, dict) and links == 1 and "tools/ci/zz-dlink.ps1" not in ps1, str((ps1, links))),
+        _expect("SYMLINK-ARQUIVO vinculo para arquivo continua lido", isinstance(ps1, dict) and ps1.get("tools/ci/zz-flink.ps1") == "echo a\n", str((ps1, links))),
+    ]
+
+
+def _symlink_refusal_control():
+    """SYMLINK-RECUSADO: com o SO recusando vinculo, o probe declara PULADO, nunca True."""
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle simulado)")
+
+    os.symlink = recusa
+    try:
+        resultado, _motivo = _symlink_probe()
+    finally:
+        os.symlink = saved
+    return _expect("SYMLINK-RECUSADO o SO que recusa vinculo declara PULADO (nunca True)", resultado is SELFTEST_SKIPPED, repr(resultado))
 
 
 def selftest_main():
@@ -577,14 +620,19 @@ def selftest_main():
     erros, c, _p = run_check("add_test(NAME x COMMAND echo)\n", _CI_OK, "")
     controls.append(_expect("VARREDURA-VAZIA (0 registros com o build dir) reprova", any("varredura vazia" in e for e in erros) and c["total"] == 0, str(erros)))
     # GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO fora da varredura (contado, nao crasha);
-    # vinculo para ARQUIVO continua lido. Um vinculo sem privilegio cai como reprova (GL-40).
-    ps1, links = _symlink_probe()
-    controls.append(_expect("SYMLINK-DIR vinculo para diretorio fora da varredura, contado e declarado", ps1 is not None and links == 1 and "tools/ci/zz-dlink.ps1" not in ps1, str((ps1, links))))
-    controls.append(_expect("SYMLINK-ARQUIVO vinculo para arquivo continua lido", ps1 is not None and ps1.get("tools/ci/zz-flink.ps1") == "echo a\n", str((ps1, links))))
+    # vinculo para ARQUIVO continua lido. Um SO que recusa vinculo pula DECLARADO, nunca reprova
+    # por falta de privilegio; so' reprova se todos os controles de vinculo pularem num posix.
+    sym = _symlink_controls()
+    skipped = sum(1 for v in sym if v is SELFTEST_SKIPPED)
+    controls.append(_symlink_refusal_control())
+    controls.extend(v for v in sym if v is not SELFTEST_SKIPPED)
+    if skipped == len(sym) and _is_posix():
+        controls.append(_expect("VINCULO-RECUSADO-NUM-POSIX os controles de vinculo nao podem todos pular num posix", False, "todos os controles de vinculo foram PULADOS"))
+    nota = f", {skipped} PULADO(s) declarado(s): o SO recusou vinculo simbolico" if skipped else ""
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK{nota}")
 
 
 def main():

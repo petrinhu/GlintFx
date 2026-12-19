@@ -9209,6 +9209,29 @@ add_test(
 )
 set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
 
+# CI-FEDORA-DNF-RETRY (GODS_LAWS.md GL-04, GL-20, GL-40, 19/12/2026): the Fedora preparation steps retry the dnf
+# zchunk metadata error (and only that) up to 3 times. The --check mode is text-only and runs on every OS; the
+# --selftest mode runs the real wrapper against stub dnf/sleep binaries, so it is UNIX-only (parity exception).
+add_test(
+    NAME check_ci_dnf_retry_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_dnf_retry.py"
+        --check
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(check_ci_dnf_retry_test PROPERTIES LABELS consume)
+
+if(UNIX)
+    add_test(
+        NAME check_ci_dnf_retry_selftest
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_dnf_retry.py"
+            --selftest
+            "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+    )
+    set_tests_properties(check_ci_dnf_retry_selftest PROPERTIES LABELS selftest)
+endif()
+
 # LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que o
 # job lint grava lint-fora-do-banco-linux.txt (lista vazia guardada) antes da publicacao, sob
 # steps.build.outcome == 'success'. So a forma: o artefato real so o servidor prova. Texto puro,

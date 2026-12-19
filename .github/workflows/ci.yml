@@ -512,7 +512,26 @@ jobs:
           # CI-PIN-PKG-C (D-WP1-0014): o token do run, igual em todas as pernas, sem if:. So' a
           # perna CachyOS o usa (baixa o artifact cachyos-repo-onda pela API); as outras o ignoram.
           GH_TOKEN: ${{ github.token }}
-        run: bash _bootstrap/tools/ci/env/${{ matrix.slug }}.sh
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            bash _bootstrap/tools/ci/env/${{ matrix.slug }}.sh > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Remove o checkout de bootstrap
         run: rm -rf _bootstrap
@@ -3801,12 +3820,49 @@ jobs:
           path: _bootstrap
 
       - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
-        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Instalar toolchain e ferramentas de lint
-        run: >-
-          dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
-          wayland-devel wayland-protocols-devel libglvnd-devel clang-tools-extra cppcheck clang
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git \
+            wayland-devel wayland-protocols-devel libglvnd-devel clang-tools-extra cppcheck clang > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
         run: rm -rf _bootstrap
@@ -4724,12 +4780,49 @@ jobs:
           path: _bootstrap
 
       - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
-        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Instalar toolchain
-        run: >-
-          dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
-          wayland-devel wayland-protocols-devel libglvnd-devel libasan libubsan
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git \
+            wayland-devel wayland-protocols-devel libglvnd-devel libasan libubsan > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
         run: rm -rf _bootstrap
@@ -4846,12 +4939,49 @@ jobs:
           path: _bootstrap
 
       - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
-        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Instalar toolchain (nativo + cruzado MinGW)
-        run: >-
-          dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
-          wayland-devel wayland-protocols-devel libglvnd-devel mingw64-gcc-c++
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git \
+            wayland-devel wayland-protocols-devel libglvnd-devel mingw64-gcc-c++ > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
         run: rm -rf _bootstrap
@@ -5357,12 +5487,49 @@ jobs:
           path: _bootstrap
 
       - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
-        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Instalar toolchain
-        run: >-
-          dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
-          wayland-devel wayland-protocols-devel libglvnd-devel python3
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git \
+            wayland-devel wayland-protocols-devel libglvnd-devel python3 > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
       # 19/09/2026): este job roda `preci.sh --debug-only`, que executa
@@ -6225,12 +6392,49 @@ jobs:
           path: _bootstrap
 
       - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
-        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Instalar toolchain
-        run: >-
-          dnf -y install clang cmake ninja-build pkgconf-pkg-config git
-          wayland-devel wayland-protocols-devel libglvnd-devel
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            dnf -y install clang cmake ninja-build pkgconf-pkg-config git \
+            wayland-devel wayland-protocols-devel libglvnd-devel > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
         run: rm -rf _bootstrap
@@ -6475,11 +6679,48 @@ jobs:
         with:
           path: _bootstrap
       - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
-        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
       - name: Instalar toolchain
-        run: >-
-          dnf -y install clang cmake ninja-build pkgconf-pkg-config git
-          wayland-devel wayland-protocols-devel libglvnd-devel
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            dnf -y install clang cmake ninja-build pkgconf-pkg-config git \
+            wayland-devel wayland-protocols-devel libglvnd-devel > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
       - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
         run: rm -rf _bootstrap
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -6640,12 +6881,49 @@ jobs:
           path: _bootstrap
 
       - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
-        run: sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Instalar toolchain
-        run: >-
-          dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git
-          wayland-devel wayland-protocols-devel libglvnd-devel python3
+        run: |
+          # CI-DNF-RETRY (ordem do lider, 19/12/2026; GL-42: pesquisado na web antes): o erro
+          # "Unable to validate zchunk checksums" e' metadado de repositorio corrompido no cache do
+          # dnf. Repete ate 3 tentativas, limpando o cache de metadados (`dnf clean metadata`) entre
+          # elas. Qualquer outra falha (pacote inexistente, lock CI-PIN-PKG-B) reprova na primeira vez.
+          t=1
+          while :; do
+            rc=0
+            dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git \
+            wayland-devel wayland-protocols-devel libglvnd-devel python3 > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
 
       - name: Remove o checkout de bootstrap (CI-PIN-PKG-B)
         run: rm -rf _bootstrap

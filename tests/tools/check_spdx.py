@@ -252,7 +252,14 @@ def check_spdx(root):
     failed = []
     missing = []
 
+    symlink_skipped = 0
+    # Only a symbolic link to a DIRECTORY is skipped: open() refuses it and a
+    # directory is not a file to judge. A link to a FILE, or a broken link,
+    # is followed and judged exactly as origin/main judged it.
     for path, is_untracked in entries:
+        if os.path.islink(os.path.join(root, *path.split("/"))) and os.path.isdir(os.path.join(root, *path.split("/"))):
+            symlink_skipped += 1
+            continue
         if is_exempt(path):
             exempt_count += 1
             continue
@@ -266,6 +273,11 @@ def check_spdx(root):
             suffix = " (nao rastreado)" if is_untracked else ""
             missing.append(f"{root}/{path}{suffix}")
 
+    if symlink_skipped:
+        print(
+            f"{SCRIPT_NAME}: {symlink_skipped} vinculo(s) simbolico(s) para diretorio fora da "
+            "varredura (nao e arquivo)"
+        )
     if failed:
         print(
             f"{SCRIPT_NAME}: varredura incompleta - {len(failed)} "
@@ -712,6 +724,35 @@ def selftest_untracked_header_present_control(scratch, capture):
     return True
 
 
+def selftest_symlink_dir_control(scratch, capture):
+    # GATE-SYMLINK-ENUMERATION (fatia 1): a symbolic link to a directory
+    # is neither a file nor a header to judge. Tracked and untracked,
+    # under a source-file name, it must be skipped and declared, never
+    # opened (open() follows the link into a directory and refuses).
+    root = os.path.join(scratch, "symlink-dir")
+    init_fixture_repo(root)
+    write_file(root, "src/tracked.cpp", "// SPDX-License-Identifier: AGPL-3.0-or-later\nint f();\n")
+    os.makedirs(os.path.join(root, "build-target"))
+    os.symlink("build-target", os.path.join(root, "tracked-link.cpp"))
+    track_all(root)
+    os.symlink("build-target", os.path.join(root, "untracked-link.cpp"))
+
+    output = capture(lambda: check_spdx(root))
+    if not output.result:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio com nome de fonte deveria ser pulado, e o repo passar)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    if "open refused" in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (o vinculo para diretorio foi aberto como arquivo)", file=sys.stderr)
+        return False
+    if "2 vinculo(s) simbolico(s)" not in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculos pulados nao foram declarados com contagem)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio, rastreado e nao, pulado e declarado, nunca lido como arquivo)")
+    return True
+
+
 def selftest_readonly_cleanup_control(parent=None, removal=remove_tree_tolerant):
     """DUPLICATED from check_dep_zero.py's own control of the same
     name - see that file for the full MEASURED account (CI server
@@ -813,6 +854,33 @@ def _make_capture():
     return capture
 
 
+def selftest_symlink_file_control(scratch, capture):
+    # GATE-SYMLINK-ENUMERATION (fatia 1, refinamento): a symbolic link
+    # to a FILE is still a file. The skip must not hide its target: the
+    # target lives outside the repo, with no SPDX header, and must be
+    # reproved exactly as origin/main reproved it (it followed the link).
+    root = os.path.join(scratch, "symlink-file")
+    init_fixture_repo(root)
+    write_file(root, "src/tracked.cpp", "// SPDX-License-Identifier: AGPL-3.0-or-later\nint f();\n")
+    write_file(scratch, "symlink-file-target/leak.cpp", "int g();\n")
+    os.symlink("../symlink-file-target/leak.cpp", os.path.join(root, "leak.cpp"))
+    track_all(root)
+
+    output = capture(lambda: check_spdx(root))
+    if output.result:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo sem cabecalho deveria ser reprovado, o alvo nao pode sumir da varredura)", file=sys.stderr)
+        return False
+    if "leak.cpp" not in output.text:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (reprovou, mas nao citou leak.cpp)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    if "vinculo(s) simbolico(s)" in output.text:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo foi pulado e declarado como fora da varredura)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo sem cabecalho, alvo fora do repo, continua reprovado)")
+    return True
+
+
 def selftest_main():
     # Nothing that can fail runs between creating the scratch folder
     # and the try whose finally removes it.
@@ -830,6 +898,8 @@ def selftest_main():
             selftest_hostile_filename_negative(scratch, capture),
             selftest_untracked_header_missing_control(scratch, capture),
             selftest_untracked_header_present_control(scratch, capture),
+            selftest_symlink_dir_control(scratch, capture),
+            selftest_symlink_file_control(scratch, capture),
             selftest_readonly_cleanup_control(),
             selftest_readonly_cleanup_on_failure_control(scratch),
         ]

@@ -82,43 +82,57 @@ def run_gate(root):
 
 def selftest():
     failures = []
-    if not offending_lines("kept = std::malloc(65536);\n"):
+    fixtures = []
+
+    def probe(text):
+        fixtures.append(text)
+        return offending_lines(text)
+
+    if not probe("kept = std::malloc(65536);\n"):
         failures.append("fixture com std::malloc nao foi pega")
-    if not offending_lines("auto *p = realloc(block, bytes);\n"):
+    if not probe("auto *p = realloc(block, bytes);\n"):
         failures.append("fixture com realloc nu nao foi pega")
-    if not offending_lines("    ::free(block);\n"):
+    if not probe("    ::free(block);\n"):
         failures.append("fixture com ::free nao foi pega")
-    if offending_lines("return heap_c::reallocate(block, bytes);\n"):
+    if probe("return heap_c::reallocate(block, bytes);\n"):
         failures.append("chamada pela costura foi pega como ofensor")
-    if offending_lines("// malloc(65536) is named in prose only\n"):
+    if probe("// malloc(65536) is named in prose only\n"):
         failures.append("comentario foi pego como chamada")
-    if offending_lines("free_atlas_array(memory, array);\n"):
+    if probe("free_atlas_array(memory, array);\n"):
         failures.append("identificador free_atlas_array foi pego como free")
-    if not offending_lines("auto *copy = strdup(source);\n"):
+    if not probe("auto *copy = strdup(source);\n"):
         failures.append("fixture com strdup nu nao foi pega")
-    if not offending_lines("auto *copy = strndup(source);\n"):
+    if not probe("auto *copy = strndup(source);\n"):
         failures.append("fixture com strndup nu nao foi pega")
-    if not offending_lines("auto *copy = posix_memalign(source);\n"):
+    if not probe("auto *copy = posix_memalign(source);\n"):
         failures.append("fixture com posix_memalign nu nao foi pega")
-    if not offending_lines("auto *copy = valloc(source);\n"):
+    if not probe("auto *copy = valloc(source);\n"):
         failures.append("fixture com valloc nu nao foi pega")
-    if not offending_lines("auto *copy = pvalloc(source);\n"):
+    if not probe("auto *copy = pvalloc(source);\n"):
         failures.append("fixture com pvalloc nu nao foi pega")
-    if not offending_lines("auto *copy = memalign(source);\n"):
+    if not probe("auto *copy = memalign(source);\n"):
         failures.append("fixture com memalign nu nao foi pega")
-    if not offending_lines("auto *copy = _aligned_malloc(source);\n"):
+    if not probe("auto *copy = _aligned_malloc(source);\n"):
         failures.append("fixture com _aligned_malloc nu nao foi pega")
-    if not offending_lines("auto *copy = _aligned_free(source);\n"):
+    if not probe("auto *copy = _aligned_free(source);\n"):
         failures.append("fixture com _aligned_free nu nao foi pega")
-    if not offending_lines("auto *copy = _strdup(source);\n"):
+    if not probe("auto *copy = _strdup(source);\n"):
         failures.append("fixture com _strdup nu nao foi pega")
-    if offending_lines("obj.free(block);\n"):
+    if not probe("auto *block = calloc(count, bytes);\n"):
+        failures.append("fixture com calloc nu nao foi pega")
+    if not probe("auto *block = aligned_alloc(alignment, bytes);\n"):
+        failures.append("fixture com aligned_alloc nu nao foi pega")
+    if probe("obj.free(block);\n"):
         failures.append("membro .free foi pego como chamada da libc")
     scanned, _ = scan_tree(Path("/nonexistent-c-heap-selftest-root"))
     if scanned != 0:
         failures.append("raiz inexistente nao deu varredura vazia")
     for failure in failures:
         print(f"FALHOU: {failure}")
+    print(f"fixturas={len(fixtures)}")
+    if not fixtures:
+        print("FALHOU: selftest sem fixtura (zero casos nao prova nada)")
+        return 1
     if failures:
         return 1
     print("check_c_heap_confined selftest: a fixture com malloc e pega, a costura e os comentarios nao")

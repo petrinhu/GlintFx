@@ -120,6 +120,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 import cmake_lexer
 
@@ -335,6 +336,23 @@ def scanned_paths(root):
     return tracked + untracked, True
 
 
+def split_directory_symlinks(root, paths):
+    """Separa os vinculos simbolicos para DIRETORIO: open() os recusa e um
+    diretorio nao e arquivo a julgar, entao saem da varredura e sao
+    contados (o portao declara a contagem). Vinculo para ARQUIVO ou
+    quebrado continua na lista e e lido como antes. Retorna
+    (caminhos_que_ficam, quantos_vinculos_para_diretorio_sairam)."""
+    kept = []
+    dir_links = 0
+    for relpath in paths:
+        full = os.path.join(root, *relpath.split("/"))
+        if os.path.islink(full) and os.path.isdir(full):
+            dir_links += 1
+            continue
+        kept.append(relpath)
+    return kept, dir_links
+
+
 def read_text_lenient(path):
     try:
         with open(path, "r", encoding="utf-8", errors="surrogateescape") as handle:
@@ -405,6 +423,10 @@ def real_main(args):
     all_paths, ok = scanned_paths(root)
     if not ok:
         fail(f"'git ls-files' falhou em '{root}' (nao e repositorio git, ou git indisponivel)")
+
+    all_paths, dir_links = split_directory_symlinks(root, all_paths)
+    if dir_links:
+        print(f"{SCRIPT_NAME}: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
     if not all_paths:
         fail("varredura vazia: 0 arquivos rastreados ou nao-rastreados - GODS_LAWS.md GL-40")
@@ -754,6 +776,7 @@ def selftest_measured_false_positive_count_on_real_tree():
     here = os.path.dirname(os.path.abspath(__file__))
     repo_root = os.path.abspath(os.path.join(here, "..", ".."))
     all_paths, ok = scanned_paths(repo_root)
+    all_paths, _dir_links = split_directory_symlinks(repo_root, all_paths)
     if not ok or not all_paths:
         print("selftest: controle MEDIDO-ARVORE-REAL PULADO (sem repositorio git utilizavel aqui - declarado, nao calado)")
         return True
@@ -852,6 +875,85 @@ def selftest_malformed_exception_line_reproves():
     return True
 
 
+# --- GATE-SYMLINK-ENUMERATION: controles de vinculo simbolico ----------
+# Mesma forma dos controles de check_law_prefix.py (bb8ed692): alvo
+# relativo ao diretorio do vinculo, tipo declarado (target_is_directory),
+# e pulo DECLARADO com contagem quando o SO nao deixa criar vinculo.
+
+
+def _symlink_or_skip(target, link, is_dir):
+    """Cria link -> target com alvo relativo ao diretorio do proprio link.
+    Retorna False quando o SO recusa vinculo (sem privilegio): o controle
+    vira pulo declarado, nunca silencio."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def _repo_with_symlink(tmp, link_name, is_dir):
+    """Repo temporario: tools/real.py (ferramenta de verdade) e um vinculo
+    rastreado link_name, para diretorio (dirX) ou para o arquivo real.
+    Retorna False quando o SO nao deixa criar o vinculo."""
+    os.makedirs(os.path.join(tmp, "tools"))
+    os.makedirs(os.path.join(tmp, "dirX"))
+    with open(os.path.join(tmp, "tools", "real.py"), "w", encoding="utf-8") as handle:
+        handle.write(_PY_DISPATCH_BODY)
+    target = os.path.join(tmp, "dirX") if is_dir else os.path.join(tmp, "tools", "real.py")
+    if not _symlink_or_skip(target, os.path.join(tmp, link_name), is_dir):
+        return False
+    subprocess.run(["git", "-C", tmp, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", tmp, "add", "--", "."], check=True)
+    return True
+
+
+def selftest_symlink_dir_control():
+    """SYMLINK-DIR (vermelho antes do filtro): vinculo rastreado com nome
+    de fonte (.py) apontando para DIRETORIO sai da varredura e e CONTADO.
+    Esperado literal: 1 vinculo fora, so tools/real.py e candidato. Retorna
+    None quando o SO recusa vinculo (pulo declarado)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        if not _repo_with_symlink(tmp, "zz-dlink.py", True):
+            return None
+        paths, ok = scanned_paths(tmp)
+        paths, dir_links = split_directory_symlinks(tmp, paths)
+        candidates = sorted(p for p in paths if p.endswith(_CANDIDATE_SUFFIXES))
+        if not ok or dir_links != 1 or candidates != ["tools/real.py"]:
+            print("selftest: SYMLINK-DIR FALHOU (esperava 1 vinculo para diretorio contado e "
+                  "candidatos ['tools/real.py'], veio "
+                  "vinculos=%s candidatos=%s)" % (dir_links, candidates), file=sys.stderr)
+            return False
+    print("selftest: SYMLINK-DIR OK (vinculo para diretorio fora da varredura, contado: 1)")
+    return True
+
+
+def selftest_symlink_file_control():
+    """SYMLINK-ARQUIVO (continua lido): vinculo para ARQUIVO nao sai da
+    varredura; o texto lido por ele e classificado como ferramenta. Esperado
+    literal: 0 vinculos para diretorio, candidatos tools/real.py e
+    zz-flink.py. Retorna None quando o SO recusa vinculo."""
+    with tempfile.TemporaryDirectory() as tmp:
+        if not _repo_with_symlink(tmp, "zz-flink.py", False):
+            return None
+        paths, ok = scanned_paths(tmp)
+        paths, dir_links = split_directory_symlinks(tmp, paths)
+        candidates = sorted(p for p in paths if p.endswith(_CANDIDATE_SUFFIXES))
+        texts = {p: read_text_lenient(os.path.join(tmp, *p.split("/"))) for p in candidates}
+        declared = [relpath for relpath, _lang, _flag in discover_declared_tools(texts)]
+        if (not ok or dir_links != 0 or candidates != ["tools/real.py", "zz-flink.py"]
+                or declared != ["tools/real.py", "zz-flink.py"]):
+            print("selftest: SYMLINK-ARQUIVO FALHOU (esperava 0 vinculos para diretorio e "
+                  "['tools/real.py', 'zz-flink.py'] lidos, veio "
+                  "vinculos=%s candidatos=%s declarados=%s)" % (dir_links, candidates, declared), file=sys.stderr)
+            return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido e classificado)")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_positive_control_registered_tools_no_orphans(),
@@ -868,6 +970,14 @@ def selftest_main():
         selftest_stale_exception_reproves(),
         selftest_malformed_exception_line_reproves(),
     ]
+    symlink_results = [selftest_symlink_dir_control(), selftest_symlink_file_control()]
+    skipped = sum(1 for result in symlink_results if result is None)
+    controls.extend(result for result in symlink_results if result is not None)
+    if skipped == 2 and os.name == "posix":
+        print(f"{SCRIPT_NAME} --selftest: REPROVA (TODOS os controles de vinculo PULADOS num Linux: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+        sys.exit(1)
+    if skipped:
+        print(f"{SCRIPT_NAME} --selftest: controles de vinculo PULADOS (sem privilegio): {skipped} de 2, declarados")
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

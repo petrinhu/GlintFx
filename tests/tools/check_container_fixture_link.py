@@ -26,8 +26,9 @@
 # defines" - that is exactly the kind of hand-maintained inventory this
 # whole family of defect is about (GODS_LAWS.md L-17: a portao that
 # itself keeps a curated list just moves the disease one file over). It
-# reads the SAME COPY/RUN instructions of the Containerfile's own FIRST
-# stage (arch-ports-builder) that `docker build` reads, and actually
+# reads the SAME COPY/RUN instructions of the Containerfile's build stages that
+# `docker build --target arch-ports-builder` reads (the collector and every stage it
+# reaches through FROM / COPY --from, dependencies first), and actually
 # RUNS them - the real g++/ld, against the real staged tree
 # (tests/container/_arch_ports_src/, produced by this same script's own
 # sibling, prepare_arch_ports_fixture.sh) - in a throwaway local
@@ -118,57 +119,65 @@ def read_file(path):
         fail(f"arquivo nao encontrado: {path} ({exc})")
 
 
-# --- parsing the Containerfile's FIRST stage only ------------------------
+# --- parsing every build stage the collector reaches -----------------------
 
 
-# The image has two stages (arch-ports-builder, then the runtime
-# stage that only COPYs the already-built binaries in). Only the FIRST
-# stage compiles anything - the bare `FROM <image>` line (no `AS ...`)
-# that starts the second stage is where this walk stops, so a `RUN
-# chmod ...`/COPY --from=... in the runtime stage is never mistaken for
-# a build instruction.
-def extract_builder_stage_lines(containerfile_text):
-    lines = containerfile_text.splitlines()
-    start = None
-    end = len(lines)
-    for i, line in enumerate(lines):
+# The collector: the stage tests/ci.yml's wayland-container job builds with `target:`. Only the stages this one
+# reaches through its own `FROM <stage>` and `COPY --from=<stage>` are built - the same set `docker build
+# --target` would build. Stages no path from it reaches are never run: if one of them holds a g++/gcc line,
+# this gate reproves (a fixture nobody collects is never linked by the real build either).
+TARGET_STAGE = "arch-ports-builder"
+# True on Windows, where MinGW g++ writes `-o <x>` as `<x>.exe`. The selftest flips it to simulate that on Linux.
+_EXE_SUFFIX_ARTIFACTS = os.name == "nt"
+
+_FROM_RE = re.compile(r"^FROM\s+(\S+)(?:\s+AS\s+(\S+))?\s*$", re.IGNORECASE)
+
+
+# Splits the Containerfile into stages, in file order: a stage starts at a `FROM` line and holds every physical line
+# after it up to the next `FROM`. A `FROM` without `AS` is unnamed (the runtime stage: it only COPYs binaries in and
+# is never built here). A `FROM` line this parser cannot read is a fail(), never a line silently ignored.
+def parse_stages(containerfile_text):
+    stages = []
+    for line in containerfile_text.splitlines():
         stripped = line.strip()
-        if stripped.startswith("FROM ") and " AS " in stripped and start is None:
-            start = i + 1
-            continue
-        if start is not None and stripped.startswith("FROM ") and " AS " not in stripped:
-            end = i
-            break
-    if start is None:
-        return []
-    return lines[start:end]
+        if stripped.startswith("FROM "):
+            match = _FROM_RE.match(stripped)
+            if match is None:
+                fail(f"linha FROM que este portao nao le: {stripped}")
+            stages.append({"name": match.group(2), "base": match.group(1), "lines": []})
+        elif stages:
+            stages[-1]["lines"].append(line)
+    return stages
 
 
-# COPY lines in this file are always single physical lines (never a `\`
-# continuation) - confirmed against the real file before writing this
-# function (GODS_LAWS.md L-44: measured, not assumed).
+# COPY lines in this file are always single physical lines (never a `\` continuation) - confirmed against the real
+# file before writing this function (GODS_LAWS.md L-44: measured, not assumed).
 # A single-source COPY with any destination is recognised: one whose destination is outside /build is then
 # REPROVED by apply_copy(), not ignored (FEDORA-LOCK, the CTO decision of 15/12/2026). Multi-source COPY
 # lines (the lock's own COPY --from=lock) do not match this pattern and are not applied here.
 _COPY_RE = re.compile(r"^COPY\s+(\S+)\s+(\S+)\s*$")
 
+# `COPY --from=<stage> <src> <dst>`: one source, one destination, both under /build (checked by apply_copy_from_stage).
+# Anything else starting with `COPY --from=` is kept as COPY_FROM_MULTI: a stage name there is reproved by
+# plan_stage_walk(), an external name (the lock's `--from=lock`) is ignored exactly as before this walk existed.
+_COPY_FROM_RE = re.compile(r"^COPY\s+--from=(\S+)\s+(\S+)\s+(\S+)\s*$")
 
-# RUN blocks join `\`-continued physical lines into ONE logical string,
-# same shape as check_container_fixture_includes.py's own
-# extract_run_blocks() (duplicated here rather than imported: these two
-# scripts are independent portoes on purpose, GODS_LAWS.md L-36 - one's
-# own parsing bug must never silently disable the other).
-def extract_instructions(builder_stage_lines):
+
+# RUN blocks join `\`-continued physical lines into ONE logical string, same shape as
+# check_container_fixture_includes.py's own extract_run_blocks() (duplicated here rather than imported: these two
+# scripts are independent portoes on purpose, GODS_LAWS.md L-36 - one's own parsing bug must never silently disable
+# the other).
+def extract_instructions(stage_lines):
     instructions = []
     i = 0
-    n = len(builder_stage_lines)
+    n = len(stage_lines)
     while i < n:
-        line = builder_stage_lines[i]
+        line = stage_lines[i]
         stripped = line.strip()
         if stripped.startswith("RUN "):
             parts = []
             while True:
-                current = builder_stage_lines[i].rstrip()
+                current = stage_lines[i].rstrip()
                 if current.endswith("\\"):
                     parts.append(current[:-1].strip())
                     i += 1
@@ -184,8 +193,67 @@ def extract_instructions(builder_stage_lines):
         match = _COPY_RE.match(stripped)
         if match:
             instructions.append(("COPY", (match.group(1), match.group(2))))
+        else:
+            from_match = _COPY_FROM_RE.match(stripped)
+            if from_match:
+                instructions.append(("COPY_FROM", from_match.groups()))
+            elif stripped.startswith("COPY --from="):
+                instructions.append(("COPY_FROM_MULTI", (stripped.split()[1][len("--from="):], stripped)))
         i += 1
     return instructions
+
+
+# The stages a stage needs built first: its FROM base when that base is a named stage (it inherits that stage's whole
+# filesystem), and every COPY --from=<named stage>. An external base (fedora:44, the lock) is no dependency.
+def stage_dependencies(stage, named, errors):
+    deps = []
+    if stage["base"] in named and stage["base"] != stage["name"]:
+        deps.append(stage["base"])
+    for kind, payload in extract_instructions(stage["lines"]):
+        if kind == "COPY_FROM" and payload[0] in named and payload[0] not in deps:
+            deps.append(payload[0])
+        elif kind == "COPY_FROM_MULTI" and payload[0] in named:
+            errors.append(
+                f"{payload[1]}: COPY --from de estagio com forma nao suportada (use uma origem e um destino, "
+                "ambos sob /build) - GODS_LAWS.md GL-40, nao e ignorado em silencio"
+            )
+            if payload[0] not in deps:
+                deps.append(payload[0])
+    return deps
+
+
+# Returns (order, out_of_target, errors): `order` is the stages the collector reaches, dependencies first (each stage
+# after every stage it needs); `out_of_target` the named stages it does not reach. A cycle is an error, never a loop.
+def plan_stage_walk(stages):
+    named = {}
+    errors = []
+    for stage in stages:
+        if stage["name"] is None:
+            continue
+        if stage["name"] in named:
+            errors.append(f"estagio {stage['name']} declarado mais de uma vez no Containerfile")
+        named[stage["name"]] = stage
+    if not named:
+        return [], [], ["nenhum estagio de build (FROM ... AS <nome>) no Containerfile - GL-40, coleta quebrada"]
+    target = TARGET_STAGE if TARGET_STAGE in named else next(iter(named))
+    order = []
+    state = {}
+
+    def visit(name):
+        if state.get(name) == "done":
+            return
+        if state.get(name) == "visiting":
+            errors.append(f"ciclo entre estagios de build passando por {name}")
+            return
+        state[name] = "visiting"
+        for dep in stage_dependencies(named[name], named, errors):
+            visit(dep)
+        state[name] = "done"
+        order.append(name)
+
+    visit(target)
+    out_of_target = [name for name in named if name not in state]
+    return order, out_of_target, errors
 
 
 def split_subcommands(run_block_text):
@@ -240,10 +308,40 @@ def apply_copy(src_token, dst_token, context_dir, staged_dir, build_dir):
     shutil.copyfile(src_path, dst_path)
 
 
+# `COPY --from=<stage> /build/<src> /build/<dst>`: the stage-to-stage copy. Every stage has its own throwaway directory
+# (Docker's own model: a stage is a filesystem), so the source is read from that stage's directory and the destination
+# lands in this stage's. Returns None when copied, or the reason it could not be (the caller records it as a failure).
+# Artifact rule shared by COPY --from and test -x. An artifact cited as `-o /build/x` lands as `x` on Linux, but
+# MinGW g++ writes `x.exe`. With _EXE_SUFFIX_ARTIFACTS (Windows) the cited path counts when either `x` or `x.exe`
+# exists; off Windows the rule is exactly os.path.exists, so Linux behaviour does not change.
+def resolve_artifact(path):
+    if os.path.exists(path):
+        return path
+    if _EXE_SUFFIX_ARTIFACTS and os.path.exists(path + ".exe"):
+        return path + ".exe"
+    return None
+
+
+def apply_copy_from_stage(stage_name, src_token, dst_token, source_dir, build_dir):
+    if not (src_token.startswith("/build/") and dst_token.startswith("/build/")):
+        return f"COPY --from={stage_name} fora de /build: {src_token} -> {dst_token}"
+    src_path = resolve_artifact(os.path.join(source_dir, src_token[len("/build/"):]))
+    dst_path = os.path.join(build_dir, dst_token[len("/build/"):])
+    if src_path is None:
+        return f"cita {src_token}, que nao existe no estagio {stage_name}"
+    os.makedirs(os.path.dirname(dst_path) or build_dir, exist_ok=True)
+    if os.path.isdir(src_path):
+        shutil.copytree(src_path, dst_path, symlinks=True, dirs_exist_ok=True)
+    else:
+        shutil.copy2(src_path, dst_path)
+    return None
+
+
 # --- executing RUN subcommands against the throwaway build dir -----------
 
 
 _OUTPUT_RE = re.compile(r"-o\s+(\S+)")
+_TEST_X_RE = re.compile(r"^test -x (/build/\S+)$")
 
 
 # CONSERTO 08/09/2026 (server run 34221347502, GODS_LAWS.md L-17/GL-42/
@@ -556,39 +654,43 @@ def stderr_tail(stderr_text, n=STDERR_TAIL_LINES):
 # --- the run itself, factored out for --selftest -------------------------
 
 
-# Returns (summary_dict, errors) - summary is printed UNCONDITIONALLY
-# (GODS_LAWS.md GL-40: the count appears even when the gate passes).
-def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
-    instructions = extract_instructions(extract_builder_stage_lines(containerfile_text))
-
-    copy_count = 0
-    dnf_skipped = 0
-    lock_skipped = 0
-    scanner_run = 0
-    cmake_run = 0
-    lib_linked = 0
-    lib_linked_ok = 0
-    compile_total = 0
-    compile_ok = 0
-    failures = []
-
+# Runs one stage's instructions inside that stage's own directory. `counts` and `failures` are shared across the stages
+# of one walk, so the summary counts every fixture of every stage the collector reaches.
+def run_stage_instructions(instructions, stage_dir, context_dir, staged_dir, stage_dirs, counts, failures):
     for kind, payload in instructions:
         if kind == "COPY":
             src_token, dst_token = payload
-            apply_copy(src_token, dst_token, context_dir, staged_dir, build_dir)
-            copy_count += 1
+            apply_copy(src_token, dst_token, context_dir, staged_dir, stage_dir)
+            counts["copy"] += 1
+            continue
+        if kind == "COPY_FROM":
+            from_name, src_token, dst_token = payload
+            counts["copy_from"] += 1
+            if from_name not in stage_dirs:
+                problem = f"estagio {from_name} ainda nao foi executado quando este COPY --from o cita"
+            else:
+                problem = apply_copy_from_stage(from_name, src_token, dst_token, stage_dirs[from_name], stage_dir)
+            if problem:
+                failures.append({
+                    "target": f"COPY --from={from_name}",
+                    "command": f"COPY --from={from_name} {src_token} {dst_token}",
+                    "stderr": problem,
+                })
+            continue
+        if kind == "COPY_FROM_MULTI":
+            # Only an external name lands here (plan_stage_walk() already reproved a stage name): the lock, ignored as before.
             continue
         # kind == "RUN"
         for subcommand in split_subcommands(payload):
             if is_dnf_line(subcommand):
-                dnf_skipped += 1
+                counts["dnf_skipped"] += 1
                 continue
             if is_fedora_lock_line(subcommand):
-                lock_skipped += 1
+                counts["lock_skipped"] += 1
                 continue
             if is_wayland_scanner_line(subcommand):
-                returncode, _stdout, stderr = run_subcommand(subcommand, build_dir)
-                scanner_run += 1
+                returncode, _stdout, stderr = run_subcommand(subcommand, stage_dir)
+                counts["scanner_run"] += 1
                 if returncode != 0:
                     failures.append({
                         "target": "wayland-scanner",
@@ -597,8 +699,8 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
                     })
                 continue
             if is_cmake_line(subcommand):
-                cmake_run += 1
-                returncode, _stdout, stderr = run_subcommand(subcommand, build_dir)
+                counts["cmake_run"] += 1
+                returncode, _stdout, stderr = run_subcommand(subcommand, stage_dir)
                 if returncode != 0:
                     failures.append({
                         "target": "cmake",
@@ -607,13 +709,13 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
                     })
                 continue
             if is_compile_line(subcommand):
-                compile_total += 1
+                counts["compile_total"] += 1
                 lib_fixture = is_lib_linked_compile(subcommand)
-                lib_linked += 1 if lib_fixture else 0
-                returncode, _stdout, stderr = run_subcommand(subcommand, build_dir)
+                counts["lib_linked"] += 1 if lib_fixture else 0
+                returncode, _stdout, stderr = run_subcommand(subcommand, stage_dir)
                 if returncode == 0:
-                    compile_ok += 1
-                    lib_linked_ok += 1 if lib_fixture else 0
+                    counts["compile_ok"] += 1
+                    counts["lib_linked_ok"] += 1 if lib_fixture else 0
                 else:
                     failures.append({
                         "target": target_label(subcommand),
@@ -621,11 +723,19 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
                         "stderr": stderr_tail(stderr),
                     })
                 continue
-            # Anything else in a RUN block this stage might grow (there is
-            # none today) is neither silently run nor silently ignored -
-            # it is executed too, so a future subcommand kind is proven,
-            # not assumed harmless.
-            returncode, _stdout, stderr = run_subcommand(subcommand, build_dir)
+            test_x = _TEST_X_RE.match(subcommand.strip())
+            if test_x and _EXE_SUFFIX_ARTIFACTS:
+                # Same artifact rule as COPY --from (see resolve_artifact above).
+                if resolve_artifact(os.path.join(stage_dir, test_x.group(1)[len("/build/"):])) is None:
+                    failures.append({
+                        "target": f"test -x {test_x.group(1)}",
+                        "command": subcommand,
+                        "stderr": f"artefato {test_x.group(1)} nao existe em {stage_dir} (nem com .exe)",
+                    })
+                continue
+            # Anything else in a RUN block this stage might grow (there is none today) is neither silently run nor
+            # silently ignored - it is executed too, so a future subcommand kind is proven, not assumed harmless.
+            returncode, _stdout, stderr = run_subcommand(subcommand, stage_dir)
             if returncode != 0:
                 failures.append({
                     "target": target_label(subcommand),
@@ -633,21 +743,75 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
                     "stderr": stderr_tail(stderr),
                 })
 
+
+# Returns (summary_dict, errors) - summary is printed UNCONDITIONALLY (GODS_LAWS.md GL-40: the count appears even when
+# the gate passes). Walks the build stages the collector reaches, dependencies first; each stage runs in its own
+# directory under build_dir, inheriting its FROM stage's filesystem when that FROM is a named stage.
+def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
+    stages = parse_stages(containerfile_text)
+    order, out_of_target, errors = plan_stage_walk(stages)
+    named = {stage["name"]: stage for stage in stages if stage["name"] is not None}
+
+    counts = {
+        "copy": 0, "copy_from": 0, "dnf_skipped": 0, "lock_skipped": 0, "scanner_run": 0, "cmake_run": 0,
+        "lib_linked": 0, "lib_linked_ok": 0, "compile_total": 0, "compile_ok": 0,
+    }
+    failures = []
+    stage_dirs = {}
+    failed_stages = set()
+
+    for name in order:
+        stage = named[name]
+        broken = [dep for dep in stage_dependencies(stage, named, []) if dep in failed_stages]
+        if broken:
+            failed_stages.add(name)
+            errors.append(f"estagio {name} nao executado: depende de {', '.join(broken)}, que falhou")
+            continue
+        stage_dir = os.path.join(build_dir, "stage-" + name)
+        if stage["base"] in stage_dirs:
+            shutil.copytree(stage_dirs[stage["base"]], stage_dir, symlinks=True)
+        else:
+            os.makedirs(stage_dir)
+        before = len(failures)
+        run_stage_instructions(
+            extract_instructions(stage["lines"]), stage_dir, context_dir, staged_dir, stage_dirs, counts, failures
+        )
+        stage_dirs[name] = stage_dir
+        if len(failures) > before:
+            failed_stages.add(name)
+
+    for name in out_of_target:
+        compiles = sum(
+            1
+            for kind, payload in extract_instructions(named[name]["lines"])
+            if kind == "RUN"
+            for subcommand in split_subcommands(payload)
+            if is_compile_line(subcommand)
+        )
+        if compiles:
+            errors.append(
+                f"estagio {name} tem {compiles} invocacao(oes) g++/gcc e nao e alcancado a partir de {TARGET_STAGE}: "
+                "nunca seria ligado pelo docker build do alvo (GODS_LAWS.md GL-40)"
+            )
+
     summary = {
-        "copy": copy_count,
-        "dnf_skipped": dnf_skipped,
-        "lock_skipped": lock_skipped,
-        "scanner_run": scanner_run,
-        "cmake_run": cmake_run,
-        "lib_linked": lib_linked,
-        "lib_linked_ok": lib_linked_ok,
-        "compile_total": compile_total,
-        "compile_ok": compile_ok,
+        "copy": counts["copy"],
+        "copy_from": counts["copy_from"],
+        "dnf_skipped": counts["dnf_skipped"],
+        "lock_skipped": counts["lock_skipped"],
+        "scanner_run": counts["scanner_run"],
+        "cmake_run": counts["cmake_run"],
+        "lib_linked": counts["lib_linked"],
+        "lib_linked_ok": counts["lib_linked_ok"],
+        "compile_total": counts["compile_total"],
+        "compile_ok": counts["compile_ok"],
         "failures": failures,
+        "stages": order,
+        "stages_failed": sorted(failed_stages),
+        "out_of_target": out_of_target,
     }
 
-    errors = []
-    if compile_total == 0:
+    if counts["compile_total"] == 0:
         errors.append(
             "varredura vazia: nenhuma invocacao g++/gcc encontrada no estagio arch-ports-builder de "
             "tests/container/Containerfile - GODS_LAWS.md GL-40, isto e sinal de coleta quebrada"
@@ -671,6 +835,13 @@ def print_summary(summary):
         f"g++/gcc encontrado(s): {summary['compile_total']} | "
         f"ligaram: {summary['compile_ok']} | "
         f"falharam: {len(summary['failures'])}"
+    )
+    print(
+        f"{SCRIPT_NAME}: estagios de build percorridos a partir de {TARGET_STAGE}: "
+        f"{len(summary['stages'])} ({' -> '.join(summary['stages'])}) | "
+        f"COPY --from entre estagios: {summary['copy_from']} | "
+        f"estagios com falha: {len(summary['stages_failed'])} | "
+        f"fora do alvo (nao executados): {len(summary['out_of_target'])}"
     )
 
 
@@ -1515,6 +1686,240 @@ def selftest_report_rule():
     return ok
 
 
+# --- multi-stage DAG controls (GL-40: the walk must link every fixture of every stage it reaches) ---
+
+_DAG_ATOM_HPP = "#pragma once\nint atom_layer_value();\n"
+_DAG_ATOM_CPP = '#include "atom_layer.hpp"\nint atom_layer_value() { return 41; }\n'
+_DAG_FIXTURE_CPP = '#include "atom_layer.hpp"\nint main() { return atom_layer_value() == 41 ? 0 : 1; }\n'
+_DAG_MAIN_CPP = "int main() { return 0; }\n"
+
+
+# A synthetic DAG shaped like the real builder: a base stage holding the atom, two fixture stages (alpha and beta, each
+# with its own g++ line), and the collector, which COPY --from both fixture binaries and links its own smoke main. Each
+# flag changes ONE edge of the walk, so each control proves one edge: the FROM inheritance, the atom on beta's link
+# line, the COPY --from into the collector.
+def _build_dag_fixture(scratch, label, compiler, alpha_from_base=True, beta_links_atom=True,
+                       beta_from_base=True, collector_collects_beta=True):
+    root = os.path.join(scratch, label)
+    context_dir = os.path.join(root, "tests", "container")
+    staged_dir = os.path.join(context_dir, "_arch_ports_src")
+    _write(os.path.join(context_dir, "atom_layer.hpp"), _DAG_ATOM_HPP)
+    _write(os.path.join(context_dir, "atom_layer.cpp"), _DAG_ATOM_CPP)
+    _write(os.path.join(context_dir, "fixture_alpha.cpp"), _DAG_FIXTURE_CPP)
+    _write(os.path.join(context_dir, "fixture_beta.cpp"), _DAG_FIXTURE_CPP)
+    _write(os.path.join(context_dir, "main_smoke.cpp"), _DAG_MAIN_CPP)
+    quoted = shlex.quote(compiler)
+    beta_atom = " /build/atom_layer.cpp" if beta_links_atom else ""
+    lines = [
+        "FROM fedora:44 AS f-base",
+        "COPY atom_layer.hpp /build/atom_layer.hpp",
+        "COPY atom_layer.cpp /build/atom_layer.cpp",
+        f"FROM {'f-base' if alpha_from_base else 'fedora:44'} AS f-alpha",
+        "COPY fixture_alpha.cpp /build/fixture_alpha.cpp",
+        f"RUN {quoted} -std=c++23 -O2 -I /build -o /build/fx_alpha /build/fixture_alpha.cpp /build/atom_layer.cpp",
+        f"FROM {'f-base' if beta_from_base else 'fedora:44'} AS f-beta",
+        "COPY fixture_beta.cpp /build/fixture_beta.cpp",
+        f"RUN {quoted} -std=c++23 -O2 -I /build -o /build/fx_beta /build/fixture_beta.cpp{beta_atom}",
+        "FROM fedora:44 AS arch-ports-builder",
+        "COPY main_smoke.cpp /build/main_smoke.cpp",
+        "COPY --from=f-alpha /build/fx_alpha /build/fx_alpha",
+    ]
+    if collector_collects_beta:
+        lines.append("COPY --from=f-beta /build/fx_beta /build/fx_beta")
+    lines += [
+        f"RUN {quoted} -std=c++23 -O2 -o /build/main_smoke /build/main_smoke.cpp"
+        " && test -x /build/fx_alpha && test -x /build/fx_beta",
+        "FROM fedora:44",
+        "RUN echo runtime-stage-never-compiles-anything",
+    ]
+    return context_dir, staged_dir, "\n".join(lines) + "\n"
+
+
+def _run_dag_case(scratch, label, compiler, **flags):
+    context_dir, staged_dir, containerfile = _build_dag_fixture(scratch, label, compiler, **flags)
+    build_dir = tempfile.mkdtemp(prefix=f"glintfx-fixture-link-selftest-dag-{label}-", dir=scratch)
+    try:
+        return run_link_check(containerfile, context_dir, staged_dir, build_dir)
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+
+# Pure text, no compiler: the plan's own shapes - a cycle is reproved, an external COPY --from=lock is ignored as before,
+# a stage-name COPY --from with more than one source is reproved, and a Containerfile with no named stage is reproved.
+def selftest_dag_plan_shapes():
+    cycle = "FROM x AS a\nCOPY --from=b /build/p /build/p\nFROM x AS b\nCOPY --from=a /build/q /build/q\n"
+    _o1, _x1, errors_cycle = plan_stage_walk(parse_stages(cycle))
+    lock = "FROM x AS arch-ports-builder\nCOPY --from=lock a b c /fedora-lock/\nFROM x\nRUN echo r\n"
+    order_lock, _x2, errors_lock = plan_stage_walk(parse_stages(lock))
+    multi = ("FROM x AS s\nRUN echo s\nFROM x AS arch-ports-builder\n"
+             "COPY --from=s /build/a /build/b /build/c\n")
+    _o3, _x3, errors_multi = plan_stage_walk(parse_stages(multi))
+    unnamed = "FROM x\nRUN echo r\n"
+    _o4, _x4, errors_unnamed = plan_stage_walk(parse_stages(unnamed))
+    ok = (
+        any("ciclo" in e for e in errors_cycle)
+        and order_lock == ["arch-ports-builder"] and not errors_lock
+        and any("forma nao suportada" in e for e in errors_multi)
+        and any("nenhum estagio" in e for e in errors_unnamed)
+    )
+    if not ok:
+        print(
+            f"selftest: DAG-PLANO FALHOU (cycle={errors_cycle} lock={order_lock}/{errors_lock} "
+            f"multi={errors_multi} unnamed={errors_unnamed})",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: DAG-PLANO OK (ciclo, COPY --from=lock externo, COPY --from de estagio multi-origem e sem estagio)")
+    return True
+
+
+# Positive control: every fixture of every reached stage links, and the walk runs the four stages in dependency order.
+def selftest_dag_intact_links_every_stage(scratch, compiler):
+    summary, errors = _run_dag_case(scratch, "dag-intacto", compiler)
+    expected_order = ["f-base", "f-alpha", "f-beta", "arch-ports-builder"]
+    if errors or summary["compile_total"] != 3 or summary["compile_ok"] != 3 or summary["copy_from"] != 2 \
+            or summary["stages"] != expected_order or summary["out_of_target"]:
+        print(f"selftest: DAG-INTACTO FALHOU (erros={errors} resumo={summary})", file=sys.stderr)
+        return False
+    print(f"selftest: DAG-INTACTO OK (3 g++ ligados em {len(expected_order)} estagios, 2 COPY --from): {expected_order}")
+    return True
+
+
+# Mutant: beta's link line drops the atom. The inherited atom_layer.cpp is on disk in beta's own filesystem, but the
+# command never names it - a real undefined-reference at the beta stage. The collector that copies beta is skipped.
+def selftest_dag_child_fixture_unlinked_reproves(scratch, compiler):
+    summary, errors = _run_dag_case(scratch, "dag-filho-sem-atom", compiler, beta_links_atom=False)
+    text = "\n".join(errors)
+    if not errors or "/build/fx_beta" not in text or "undefined reference" not in text \
+            or f"estagio {TARGET_STAGE} nao executado" not in text or summary["compile_total"] != 2 \
+            or summary["compile_ok"] != 1:
+        print(f"selftest: DAG-FILHO-SEM-ATOM FALHOU (erros={errors} resumo={summary})", file=sys.stderr)
+        return False
+    print("selftest: DAG-FILHO-SEM-ATOM OK (fixture de estagio filho sem o atom reprova pelo ld real)")
+    return True
+
+
+# Mutant: the collector stops copying beta. beta is not reached, yet it holds a g++ line - the real build would never link
+# it either, so the gate reproves instead of passing with one fixture less.
+def selftest_dag_unreached_child_reproves(scratch, compiler):
+    summary, errors = _run_dag_case(scratch, "dag-filho-nao-coletado", compiler, collector_collects_beta=False)
+    text = "\n".join(errors)
+    if not errors or summary["out_of_target"] != ["f-beta"] or "f-beta" not in text \
+            or "nunca seria ligado" not in text or summary["compile_total"] != 2:
+        print(f"selftest: DAG-FILHO-NAO-COLETADO FALHOU (erros={errors} resumo={summary})", file=sys.stderr)
+        return False
+    print("selftest: DAG-FILHO-NAO-COLETADO OK (estagio com g++ fora do alvo reprova, nunca some em silencio)")
+    return True
+
+
+# Mutant: alpha is FROM the external image instead of the base stage. The FROM inheritance is then what the atom needs,
+# and it is gone - alpha's own compile must fail, and the collector is skipped.
+def selftest_dag_base_not_inherited_reproves(scratch, compiler):
+    summary, errors = _run_dag_case(scratch, "dag-base-nao-herdada", compiler, alpha_from_base=False)
+    text = "\n".join(errors)
+    if not errors or "/build/fx_alpha" not in text or f"estagio {TARGET_STAGE} nao executado" not in text:
+        print(f"selftest: DAG-BASE-NAO-HERDADA FALHOU (erros={errors} resumo={summary})", file=sys.stderr)
+        return False
+    print("selftest: DAG-BASE-NAO-HERDADA OK (FROM que nao herda o estagio base reprova o alpha)")
+    return True
+
+
+# Windows (PR #161, job "Windows - Debug", Test #459): DAG-INTACTO failed with "cita /build/fx_alpha, que nao
+# existe" and "test -x /build/fx_alpha" while the compile count was 3/3. MinGW g++ writes `-o /build/fx_alpha` as
+# `fx_alpha.exe`, and the existence checks looked for the name without `.exe`. This control reproduces that naming
+# on Linux with a fake g++ (a script in TMPDIR, basename `g++`) that turns every `-o <x>` into `-o <x>.exe` before
+# calling the real compiler. With the rule on, the whole DAG must link; an artifact that no stage ever wrote must
+# still be rejected (DAG-EXE-AUSENTE).
+def _write_exe_suffix_compiler(scratch, real_compiler):
+    fake_dir = os.path.join(scratch, "mingw-like-bin")
+    fake = os.path.join(fake_dir, "g++")
+    _write(
+        fake,
+        f"#!{sys.executable}\n"
+        "import subprocess, sys\n"
+        "args = sys.argv[1:]\n"
+        "for i, arg in enumerate(args[:-1]):\n"
+        "    if arg == '-o':\n"
+        "        args[i + 1] += '.exe'\n"
+        f"sys.exit(subprocess.run([{real_compiler!r}] + args).returncode)\n",
+    )
+    os.chmod(fake, 0o755)
+    return fake
+
+
+def selftest_dag_exe_suffix_links_like_mingw(scratch, compiler):
+    global _EXE_SUFFIX_ARTIFACTS
+    fake = _write_exe_suffix_compiler(scratch, compiler)
+    saved = _EXE_SUFFIX_ARTIFACTS
+    _EXE_SUFFIX_ARTIFACTS = True
+    try:
+        summary, errors = _run_dag_case(scratch, "dag-exe-sufixo", fake)
+    finally:
+        _EXE_SUFFIX_ARTIFACTS = saved
+    expected_order = ["f-base", "f-alpha", "f-beta", "arch-ports-builder"]
+    if errors or summary["compile_total"] != 3 or summary["compile_ok"] != 3 or summary["copy_from"] != 2 \
+            or summary["stages"] != expected_order or summary["out_of_target"]:
+        print(f"selftest: DAG-EXE-SUFIXO FALHOU (erros={errors} resumo={summary})", file=sys.stderr)
+        return False
+    # The DAG case above copies each artifact under its cited name, so its `test -x` passes from the copy alone.
+    # This solo case builds and tests /build/solo in ONE stage with no COPY: only the test -x rule can pass it.
+    context_dir = os.path.join(scratch, "dag-exe-solo", "tests", "container")
+    staged_dir = os.path.join(context_dir, "_arch_ports_src")
+    _write(os.path.join(context_dir, "main_smoke.cpp"), _DAG_MAIN_CPP)
+    containerfile = (
+        "FROM fedora:44 AS arch-ports-builder\n"
+        "COPY main_smoke.cpp /build/main_smoke.cpp\n"
+        f"RUN {shlex.quote(fake)} -std=c++23 -O2 -o /build/solo /build/main_smoke.cpp && test -x /build/solo\n"
+    )
+    build_dir = tempfile.mkdtemp(prefix="glintfx-fixture-link-selftest-dag-exe-solo-", dir=scratch)
+    _EXE_SUFFIX_ARTIFACTS = True
+    try:
+        solo_summary, solo_errors = run_link_check(containerfile, context_dir, staged_dir, build_dir)
+    finally:
+        _EXE_SUFFIX_ARTIFACTS = saved
+        shutil.rmtree(build_dir, ignore_errors=True)
+    if solo_errors or solo_summary["compile_ok"] != 1:
+        print(f"selftest: DAG-EXE-SUFIXO FALHOU (caso solo, test -x sem copia: erros={solo_errors} resumo={solo_summary})",
+              file=sys.stderr)
+        return False
+    print("selftest: DAG-EXE-SUFIXO OK (g++ que grava <saida>.exe: COPY --from e test -x acham o artefato pelo sufixo)")
+    return True
+
+
+# Mutant-proof control for the same rule: an artifact that no stage ever wrote must still be rejected with the
+# .exe rule ON. Accepting "<x>.exe" without checking that it exists turns this control red.
+def selftest_exe_suffix_rule_keeps_missing_artifact_red(scratch, compiler):
+    global _EXE_SUFFIX_ARTIFACTS
+    containerfile = (
+        "FROM fedora:44 AS f-alpha\n"
+        "RUN echo estagio-sem-artefato\n"
+        "FROM fedora:44 AS arch-ports-builder\n"
+        "COPY --from=f-alpha /build/fx_ausente /build/fx_ausente\n"
+        "FROM fedora:44\n"
+        "RUN echo runtime-stage-never-compiles-anything\n"
+    )
+    root = os.path.join(scratch, "dag-exe-ausente")
+    context_dir = os.path.join(root, "tests", "container")
+    staged_dir = os.path.join(context_dir, "_arch_ports_src")
+    os.makedirs(staged_dir, exist_ok=True)
+    build_dir = tempfile.mkdtemp(prefix="glintfx-fixture-link-selftest-dag-exe-ausente-", dir=scratch)
+    saved = _EXE_SUFFIX_ARTIFACTS
+    _EXE_SUFFIX_ARTIFACTS = True
+    try:
+        _summary, errors = run_link_check(containerfile, context_dir, staged_dir, build_dir)
+    except OSError as exc:
+        errors = [f"excecao em vez de reprovacao limpa: {exc}"]
+    finally:
+        _EXE_SUFFIX_ARTIFACTS = saved
+        shutil.rmtree(build_dir, ignore_errors=True)
+    text = "\n".join(errors)
+    if "fx_ausente" not in text or "nao existe no estagio f-alpha" not in text:
+        print(f"selftest: DAG-EXE-AUSENTE FALHOU (artefato inexistente nao reprovou: {errors})", file=sys.stderr)
+        return False
+    print("selftest: DAG-EXE-AUSENTE OK (artefato que nunca foi gerado continua reprovando com a regra do .exe ligada)")
+    return True
+
+
 def selftest_main(cli_compiler=None, cli_compiler_id=None):
     compiler, source = discover_selftest_compiler(cli_compiler, cli_compiler_id)
     if compiler:
@@ -1551,7 +1956,14 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("lib-linked", selftest_lib_linked_classification)
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
         run("relatorio-regra", selftest_report_rule)
+        run("dag-plano", selftest_dag_plan_shapes)
         if compiler:
+            run("dag-intacto", selftest_dag_intact_links_every_stage, scratch, compiler)
+            run("dag-filho-sem-atom", selftest_dag_child_fixture_unlinked_reproves, scratch, compiler)
+            run("dag-filho-nao-coletado", selftest_dag_unreached_child_reproves, scratch, compiler)
+            run("dag-base-nao-herdada", selftest_dag_base_not_inherited_reproves, scratch, compiler)
+            run("dag-exe-sufixo", selftest_dag_exe_suffix_links_like_mingw, scratch, compiler)
+            run("dag-exe-ausente", selftest_exe_suffix_rule_keeps_missing_artifact_red, scratch, compiler)
             run("positive", selftest_positive_control, scratch, compiler)
             run("sanitize-token", selftest_sanitize_token_expands_empty, scratch, compiler)
             run("missing-atom", selftest_missing_atom_reproves, scratch, compiler)
@@ -1564,7 +1976,9 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
             run("fedora-lock-outro", selftest_other_fedora_lock_run_still_runs, scratch, compiler)
         else:
             for name in ("positive", "sanitize-token", "missing-atom", "multi", "multi-estreia", "gancho-header",
-                         "gancho-header-vermelho", "fedora-lock", "copy-fora-de-build", "fedora-lock-outro"):
+                         "gancho-header-vermelho", "fedora-lock", "copy-fora-de-build", "fedora-lock-outro",
+                         "dag-intacto", "dag-filho-sem-atom", "dag-filho-nao-coletado", "dag-base-nao-herdada",
+                         "dag-exe-sufixo", "dag-exe-ausente"):
                 skipped(name)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

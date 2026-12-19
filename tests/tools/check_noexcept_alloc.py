@@ -224,9 +224,11 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # GATE-ENV-SWEEP (mesmo remedio de check_test_parity.py/
@@ -1434,6 +1436,17 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
 
     # ---- DEGRAU 1: arquivos_encontrados == 0 reprova ----
     rel_paths = enumerate_fn(root)
+    # GATE-SYMLINK-ENUMERATION (slice 3, refinement): only a symbolic link to a
+    # DIRECTORY leaves the scan; it is only counted and declared, never opened
+    # (reading a directory raised IsADirectoryError and failed the whole repo).
+    # A link to a FILE is read through the link, as before; a broken link
+    # (is_dir() False) keeps the old behavior.
+    vinculos = {rel for rel in rel_paths if (root / rel).is_symlink() and (root / rel).is_dir()}
+    if vinculos:
+        rel_paths = [rel for rel in rel_paths if rel not in vinculos]
+        lines.append(
+            f"{len(vinculos)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+        )
     arquivos_encontrados = len(rel_paths)
 
     files = []
@@ -2053,6 +2066,86 @@ def selftest_batch_loss_reproves():
     return True
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def selftest_symlink_dir_control():
+    """GATE-SYMLINK-ENUMERATION (slice 3): a tracked symlink to a directory
+    under src/ is not a file. Before the fix, the read opened the directory
+    (IsADirectoryError) and the gate reproved the whole repo with 'arquivo
+    pulado'. It must now be skipped, declared with a count, and no 'pulado'
+    finding may appear."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "src" / "app").mkdir(parents=True)
+        (root / "include").mkdir()
+        (root / "src" / "app" / "real.cpp").write_text("void f() noexcept {}\n", encoding="utf-8")
+        if not _symlink_or_skip(str(root / "include"), str(root / "src" / "app" / "linkdir.cpp"), True):
+            return None
+
+        def enumerate_with_link(_root):
+            return ["src/app/linkdir.cpp", "src/app/real.cpp"]
+
+        lines, _ok, findings = run_gate(
+            root, "# nenhuma excecao\n", "# nenhum sitio na linha de base\n",
+            None, _fixture_path("."), enumerate_fn=enumerate_with_link,
+        )
+    reasons = findings["reasons"]
+    if any("pulado" in r for r in reasons):
+        print(f"selftest: SYMLINK-DIR-NOEXCEPT FALHOU (vinculo para diretorio foi lido como arquivo e pulado): {reasons}", file=sys.stderr)
+        return False
+    if not any("1 vinculo(s) simbolico(s)" in ln for ln in lines):
+        print(f"selftest: SYMLINK-DIR-NOEXCEPT FALHOU (vinculo fora da varredura nao foi declarado com contagem): {lines}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR-NOEXCEPT OK (vinculo para diretorio em src/ e pulado e declarado, nunca lido como arquivo)")
+    return True
+
+
+def selftest_symlink_file_control():
+    """GATE-SYMLINK-ENUMERATION (refinement): a tracked symlink to a FILE is
+    still a file. It is read through the link, as on origin/main, so a real
+    noexcept-that-allocates in the target must still be accused under the
+    link's own path (familia B). Dropping every link made it green."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "src").mkdir()
+        (root / "tests").mkdir()
+        (root / "tests" / "probe_target.cpp").write_text(
+            "void f() noexcept { std::vector<int> v; v.push_back(1); }\n", encoding="utf-8")
+        if not _symlink_or_skip(str(root / "tests" / "probe_target.cpp"), str(root / "src" / "probe.cpp"), False):
+            return None
+
+        def enumerate_link(_root):
+            return ["src/probe.cpp"]
+
+        lines, _ok, findings = run_gate(
+            root, "# nenhuma excecao\n", "# nenhum sitio na linha de base\n",
+            None, _fixture_path("."), enumerate_fn=enumerate_link,
+        )
+    reasons = findings["reasons"]
+    if any("vinculo(s) simbolico(s)" in ln for ln in lines):
+        print(f"selftest: SYMLINK-ARQUIVO-NOEXCEPT FALHOU (vinculo para arquivo foi tratado como fora da varredura): {lines}", file=sys.stderr)
+        return False
+    if not any("familia B" in r and "src/probe.cpp" in r for r in reasons):
+        print(f"selftest: SYMLINK-ARQUIVO-NOEXCEPT FALHOU (noexcept que aloca no alvo do vinculo para arquivo nao foi pego): {reasons}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO-NOEXCEPT OK (vinculo para arquivo e lido pelo caminho do vinculo; alocacao no alvo e pega)")
+    return True
+
+
 def selftest_calibration_wired_into_real_gate():
     """Prova que run_gate() de fato roda a calibracao (nao so os
     testes dedicados acima, que chamam analyze_tree() direto) - contra
@@ -2567,6 +2660,8 @@ def selftest_main():
         selftest_clean_fixtures_are_absolved(),
         selftest_empty_scan_reproves(),
         selftest_batch_loss_reproves(),
+        selftest_symlink_dir_control(),
+        selftest_symlink_file_control(),
         selftest_calibration_wired_into_real_gate(),
         selftest_family_a_ratchet_new_site_reproves(),
         selftest_family_a_ratchet_orphan_reproves(),
@@ -2584,10 +2679,14 @@ def selftest_main():
         selftest_err_copy_type_flag_flips_verdict(),
         selftest_err_copy_type_calibration_wired_into_real_gate(),
     ]
-    if not all(controls):
+    pulados = sum(1 for c in controls if c is None)
+    if pulados == 2 and os.name == "posix":
+        print(f"{SCRIPT_NAME} --selftest: TODOS os controles de vinculo PULADOS num Linux (reprova)", file=sys.stderr)
+        sys.exit(1)
+    if not all(c for c in controls if c is not None):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls) - pulados} controles OK, {pulados} vinculo(s) pulado(s) declarado(s)")
 
 
 def main():

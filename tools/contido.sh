@@ -20,6 +20,9 @@
 # Exit codes: the command's own (signal death as 128+n), 2 usage, 70 refusal, 71 wrong scope or an invalid kill
 # target, 72 broken clock, 73 supervisor dead (the inside half died without a marker), 124 deadline (the
 # contido's own or the systemd's last-resort one). tools/contido_dentro.sh is the half that runs inside the scope.
+# A 2 from the inside half (a usage error of contido_dentro.sh) cannot reach a caller of THIS file through the wrap:
+# contido.sh always passes it valid arguments and marks its dir before the run. Should it come, the wrapped path
+# reports it as supervisor-morto (73) with the raw rc kept in rc_bruto; the inherit path returns the 2 as it is.
 # This is the ONLY versioned file that may call systemd-run (gate of C1c).
 #
 # Every fact is read without creating a process (`read`, `printf -v`, the /proc/self/limits file),

@@ -32,7 +32,7 @@
 // two colliding fields) so the struct stays internally consistent.
 //
 // (This comment spells out the header names in prose, not as literal
-// #include directives, on purpose: tests/tools/check_layers.sh greps
+// #include directives, on purpose: `layers_test` greps
 // this file for OS-header include patterns, and an angle-bracket
 // mention here would trip a layer-violation false positive on a
 // comment that merely explains a naming rationale.)

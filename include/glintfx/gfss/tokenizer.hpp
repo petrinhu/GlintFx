@@ -9,7 +9,7 @@
 #include <glintfx/export.hpp>
 #include <glintfx/gfss/token.hpp>
 
-// gfss/tokenizer.hpp - GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/
+// gfss/tokenizer.hpp - GFSS-TOKEN (GODS_LAWS.md GL-19/GL-20/
 // GL-22/GL-28): scans a gfss style sheet's raw text into the closed
 // vocabulary token.hpp declares - the CSS Syntax Module Level 3
 // tokenization grammar (see token.hpp's own header comment for the
@@ -48,8 +48,8 @@
 //
 // INTERNAL DEFECT SIGNAL, READ THIS BEFORE BLAMING YOUR OWN gfss FILE
 // (GODS_LAWS.md GL-40, fix for the CRITICO that reproved commit
-// 95c0f20 - src/gfss/token_progress_recovery.hpp has the full
-// rationale): if gltfx_gfss_next_token() ever returns an <EOF-token>
+// 95c0f20 - the internal token-progress recovery atom has the full rationale): if
+// gltfx_gfss_next_token() ever returns an <EOF-token>
 // carrying diagnostic.expected == "internal_tokenizer_defect" BEFORE
 // your own source is exhausted, YOUR FILE IS NOT AT FAULT. This
 // library detected that it had broken its own internal contract (a
@@ -64,7 +64,7 @@
 // report it upstream to glintfx. gltfx_gfss_diagnostic is not yet
 // ABI-frozen (token.hpp's own header comment) - this specific
 // identifier freezes together with the rest of the type at GFSS-API's
-// dedicated review (TODO.md, wave W10).
+// dedicated review (wave W10).
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
 // the compatibility contracts described in README.md ("Versioning and

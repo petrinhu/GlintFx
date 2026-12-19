@@ -10,14 +10,11 @@
 #include <glintfx/platform/gl/gfx_option.hpp>
 #include <glintfx/platform/gl/gpu.hpp>
 
-// platform/gl/context.hpp - GL-CONTEXT (docs/plano-w6b-placa-e-laco.md
-// fatia 2b, D-W6b-1/2/4/5/6/7/17/25, GODS_LAWS.md GL-19/GL-22/GL-26): the
-// public handle a consumer opens ON TOP of an already-open gltfx_
-// window (glintfx/platform/window/window.hpp) to get an OpenGL 3.3
-// core context, make it current, present a frame, and resolve GL
-// function addresses by name - the SAME call on Linux and Windows, no
-// #if in consumer code (D-W6b-1: "um handle, um assunto - contexto GL
-// sobre uma janela").
+// platform/gl/context.hpp - GL-CONTEXT (decisions D-W6b-1/2/4/5/6/7/17/25, GODS_LAWS.md
+// GL-19/GL-22/GL-26): the public handle a consumer opens ON TOP of an already-open gltfx_ window
+// (glintfx/platform/window/window.hpp) to get an OpenGL 3.3 core context, make it current, present
+// a frame, and resolve GL function addresses by name - the SAME call on Linux and Windows, no #if
+// in consumer code (D-W6b-1: "um handle, um assunto - contexto GL sobre uma janela").
 //
 // ============================================================
 // PORTA DE MAO UNICA - WHAT THIS FATIA FREEZES, FOREVER
@@ -111,18 +108,17 @@
 //      "this driver never had this" without parsing a sentence
 //      (docs/api-conventions.md R7: a token, never prose).
 //
-// WHAT THIS FATIA DOES NOT FREEZE (out of scope by construction, see
-// docs/plano-w6b-placa-e-laco.md sec. 8/10.4/11.3): choosing which GPU
+// WHAT THIS FATIA DOES NOT FREEZE (out of scope by construction): choosing which GPU
 // renders (gpu_preference stays `no_preference`-only until GL-GPU-
 // PREFERENCE), several-GPU enumeration on demand (gltfx_gpu_
 // enumeration, fatia 5b), the main loop and fixed-step accumulator
 // (fatia 6), contexts shared across threads, MSAA/sRGB actually honored by a
 // driver (fatias 3/4 answer via option_support(), never this header).
 //
-// OPAQUE, PIMPL (CONTRACT.md's own opacity clause, GODS_LAWS.md GL-19,
+// OPAQUE, PIMPL (the opacity rule of GODS_LAWS.md GL-19,
 // the SAME shape gltfx_display/gltfx_window already use): the real
 // layout - today, either a Wayland EGL adapter or a Win32 WGL adapter,
-// picked by src/platform/gl/gl_context_facade.cpp's own #if - lives
+// picked by the context facade's own #if - lives
 // entirely inside that translation unit, defined in gl_context_impl.hpp
 // (never installed, never public).
 //
@@ -144,7 +140,7 @@ class gltfx_window;
 // D-W6b-6: the ONE thing swap_buffers() below promises about whether a
 // frame reached the screen (item 2 of this header's own "WHAT THIS
 // FATIA FREEZES" list, above). Also the value gltfx_frame_tick::last_
-// present (a LATER fatia, platform/loop/loop.hpp) copies straight from
+// present (platform/loop/loop.hpp) copies straight from
 // here - never re-derived from anything else (D-W6b-26). std::uint8_t:
 // a closed, structural vocabulary, the same category gltfx_gfx_
 // option_kind already is.
@@ -156,8 +152,7 @@ enum class gltfx_present_outcome : std::uint8_t {
 // The open-time request (item 1 of this header's own "WHAT THIS FATIA
 // FREEZES" list, above): plain data, never validated by this struct
 // itself (docs/api-conventions.md's own convention for a struct like
-// this - the validation lives in src/platform/gl/gl_context_desc_
-// validation.hpp, an internal atom open() below calls before any
+// this - the validation lives in an internal atom open() below calls before any
 // adapter ever sees a request). `options` may be `nullptr` only when
 // `option_count == 0` - a non-null count with a null pointer is
 // refused the same way an unknown option id is, never dereferenced.
@@ -173,13 +168,11 @@ struct gltfx_gl_context_desc {
 // already have.
 struct gl_context_impl;
 
-// gl_context_internal_access - GL-CONTEXT (docs/plano-w6b-fatias-6-8.md
-// D-W6b-53): the SAME passkey idiom display_internal_access (platform/
-// window/display.hpp) and window_internal_access (platform/window/
-// window.hpp) already establish, applied here so a later translation
-// unit OUTSIDE this class's own port contract - loop_facade.cpp,
-// LOOP-RUN's own sonda de oculto, D-W6b-46 - can reach the gl_context_
-// impl an already-open gltfx_gl_context wraps, the same way window_
+// gl_context_internal_access - GL-CONTEXT (decision D-W6b-53): the SAME passkey idiom
+// display_internal_access (platform/ window/display.hpp) and window_internal_access
+// (platform/window/ window.hpp) already establish, applied here so a later translation unit OUTSIDE
+// this class's own port contract - loop_facade.cpp, the loop's own hidden-window probe, D-W6b-46 -
+// can reach the gl_context_ impl an already-open gltfx_gl_context wraps, the same way window_
 // facade.cpp already reaches display_impl through display_internal_
 // access one directory over.
 //
@@ -251,6 +244,13 @@ class gltfx_gl_context {
     // than one thread over the same context's lifetime gets whatever
     // the underlying driver does, undocumented until a later fatia
     // names it.
+    //
+    // With more than one window open, call make_current() on a window's
+    // context before drawing into it and presenting it. One system switches
+    // the current context by itself when a window opens, and another does
+    // not. Without the call, drawing goes to the window whose context became
+    // current last, and which window that is differs from one system to
+    // another.
     //
     // Once the connection this context uses has failed (reachable only on
     // the Wayland backend: Win32 has no such connection, so this has no

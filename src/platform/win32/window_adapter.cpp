@@ -181,6 +181,11 @@ gltfx_rslt<void> win32_window_adapter::open(const win32_display_adapter &display
 
     m_window = window;
 
+    // WIN-INPUT mark (window_message.hpp): written only here, after the window
+    // exists, so an input message can reach this window's route only if open()
+    // created it.
+    ::SetWindowLongPtrW(window, k_input_mark_slot, k_input_mark);
+
     // WIN-SIZE-AT-OPEN (docs/plano-w6a-janela.md, achado do time-lead
     // 06/09/2026, PARITY-JOB-NOT-CANCELLED's own sibling finding): the
     // contract is "the instant open() returns successfully, logical_
@@ -230,6 +235,10 @@ void win32_window_adapter::close() noexcept {
         // win32_display_adapter that registered it (display_adapter.
         // hpp's own F2/D-W6a-16 paragraph), torn down by THAT adapter's
         // own close(), never by this one.
+        // WIN-INPUT: the mark and the route go before DestroyWindow, which
+        // sends WM_KILLFOCUS to this window; that message must not reach the route.
+        ::SetWindowLongPtrW(m_window, k_input_mark_slot, 0);
+        m_input_route = win32_input_route{};
         ::DestroyWindow(m_window);
         m_window = nullptr;
     }

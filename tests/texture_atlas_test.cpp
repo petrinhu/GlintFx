@@ -109,6 +109,30 @@ struct fake_card {
     std::vector<level_record> levels;    // by level number
     int unplaced_rects = 0;              // rectangles written to a level the card does not have
 };
+// T6B-OPNEW-PONTO-CEGO: what open() asks of operator new, counted by this file's operator new below
+// (note_measured). The fake card asks for memory of its own (its vectors of rectangles and bytes),
+// so each fake GL function pauses the count for its own length: the count is the code's and not the
+// fake's.
+std::atomic<int> g_fake_pauses{0};
+std::atomic<bool> g_measuring{false};
+std::atomic<std::size_t> g_measured_news{0};
+std::atomic<std::size_t> g_measured_largest{0};
+
+void note_measured(std::size_t size) noexcept {
+    if (!g_measuring.load() || g_fake_pauses.load() != 0) {
+        return;
+    }
+    ++g_measured_news;
+    std::size_t largest = g_measured_largest.load();
+    while (size > largest && !g_measured_largest.compare_exchange_weak(largest, size)) {
+    }
+}
+
+struct fake_gl_pause {
+    fake_gl_pause() noexcept { ++g_fake_pauses; }
+    ~fake_gl_pause() { --g_fake_pauses; }
+};
+
 fake_card card;
 
 struct fake_context {
@@ -125,6 +149,7 @@ void reset() {
 }
 
 glintfx::gltfx_rslt<void> fake_make_current(void *) noexcept {
+    const fake_gl_pause pause_card;
     ++context.current_calls;
     if (context.fail) {
         return gltfx_rslt<void>::err(
@@ -134,6 +159,7 @@ glintfx::gltfx_rslt<void> fake_make_current(void *) noexcept {
 }
 
 GLenum GLINTFX_GL_APIENTRY f_get_error() {
+    const fake_gl_pause pause_card;
     ++card.gl_calls;
     if (card.error_queue.empty()) {
         return 0;
@@ -143,22 +169,40 @@ GLenum GLINTFX_GL_APIENTRY f_get_error() {
     return first;
 }
 void GLINTFX_GL_APIENTRY f_get_integer(GLenum pname, GLint *data) {
+    const fake_gl_pause pause_card;
     ++card.gl_calls;
     *data = pname == k_max_texture_size ? 4096 : 0;
 }
-void GLINTFX_GL_APIENTRY f_any_two(GLenum, GLuint) { ++card.gl_calls; }
-void GLINTFX_GL_APIENTRY f_pixel_store(GLenum, GLint) { ++card.gl_calls; }
-void GLINTFX_GL_APIENTRY f_active_texture(GLenum) { ++card.gl_calls; }
+void GLINTFX_GL_APIENTRY f_any_two(GLenum, GLuint) {
+    const fake_gl_pause pause_card;
+    ++card.gl_calls;
+}
+void GLINTFX_GL_APIENTRY f_pixel_store(GLenum, GLint) {
+    const fake_gl_pause pause_card;
+    ++card.gl_calls;
+}
+void GLINTFX_GL_APIENTRY f_active_texture(GLenum) {
+    const fake_gl_pause pause_card;
+    ++card.gl_calls;
+}
 void GLINTFX_GL_APIENTRY f_gen_textures(GLsizei n, GLuint *names) {
+    const fake_gl_pause pause_card;
     ++card.gl_calls;
     for (GLsizei i = 0; i < n; ++i) {
         names[i] = card.next_name++;
     }
 }
-void GLINTFX_GL_APIENTRY f_delete_textures(GLsizei, const GLuint *) { ++card.gl_calls; }
-void GLINTFX_GL_APIENTRY f_tex_parameter(GLenum, GLenum, GLint) { ++card.gl_calls; }
+void GLINTFX_GL_APIENTRY f_delete_textures(GLsizei, const GLuint *) {
+    const fake_gl_pause pause_card;
+    ++card.gl_calls;
+}
+void GLINTFX_GL_APIENTRY f_tex_parameter(GLenum, GLenum, GLint) {
+    const fake_gl_pause pause_card;
+    ++card.gl_calls;
+}
 void GLINTFX_GL_APIENTRY f_tex_image(GLenum, GLint level, GLint, GLsizei width, GLsizei height,
                                      GLint, GLenum, GLenum, const void *pixels) {
+    const fake_gl_pause pause_card;
     ++card.gl_calls;
     if (level >= 0) {
         const auto index = static_cast<std::size_t>(level);
@@ -205,6 +249,7 @@ void mark_rect(level_record &level, const GLint x, const GLint y, const GLsizei 
 void GLINTFX_GL_APIENTRY f_tex_sub_image(GLenum target, GLint level, GLint x, GLint y,
                                          GLsizei width, GLsizei height, GLenum, GLenum,
                                          const void *pixels) {
+    const fake_gl_pause pause_card;
     ++card.gl_calls;
     if (target != k_texture_2d) {
         return;
@@ -412,6 +457,7 @@ constexpr bool k_global_news_are_counted = true;
 // reproves that pair, measured in the Release and in the sanitizer builds.
 GLINTFX_TEST_NOINLINE void *operator new(std::size_t size) {
     ++g_global_news;
+    note_measured(size);
     void *block = std::malloc(size == 0 ? 1 : size);
     if (block == nullptr) {
         throw std::bad_alloc{};
@@ -421,6 +467,7 @@ GLINTFX_TEST_NOINLINE void *operator new(std::size_t size) {
 GLINTFX_TEST_NOINLINE void *operator new[](std::size_t size) { return ::operator new(size); }
 GLINTFX_TEST_NOINLINE void *operator new(std::size_t size, const std::nothrow_t &) noexcept {
     ++g_global_news;
+    note_measured(size);
     return std::malloc(size == 0 ? 1 : size);
 }
 GLINTFX_TEST_NOINLINE void *operator new[](std::size_t size, const std::nothrow_t &tag) noexcept {
@@ -708,9 +755,9 @@ constexpr batch_allocator k_probe_batch{&probe_reallocate, &probe_release};
 constexpr glintfx::atlas_memory k_probe_cells{&probe_reallocate, &probe_release};
 
 // What open() takes, measured: the peak of bytes alive at once over both allocators, and what was
-// still alive after the atlas was given back (0 when nothing leaks). operator new is not counted:
-// the fake card keeps its own copies of the rectangles with new, so the count would measure the
-// fake.
+// still alive after the atlas was given back (0 when nothing leaks). operator new is not in this
+// peak: it is counted apart, by record_open_requests, with the fake card paused, so that the fake's
+// own requests are not measured as the code's.
 struct open_peak {
     std::size_t peak = 0;
     std::size_t left_alive = 0;
@@ -733,6 +780,32 @@ struct open_peak {
     return result;
 }
 
+// What open() asks of operator new, over the make call only: the count of requests, the largest
+// one, and whether the atlas was made. The fake card is paused (fake_gl_pause); access() is built
+// before the count.
+struct open_requests {
+    std::size_t news = 0;
+    std::size_t largest = 0;
+    bool made = false;
+};
+
+[[nodiscard]] open_requests record_open_requests(const gltfx_texture_atlas_desc &desc) {
+    reset();
+    const texture_gl_access gl = access();
+    g_measured_news = 0;
+    g_measured_largest = 0;
+    g_measuring = true;
+    gltfx_rslt<texture_atlas_made> made =
+        glintfx::draw2d::make_texture_atlas_with_cells(gl, desc, k_probe_batch, k_probe_cells);
+    g_measuring = false;
+    open_requests result{g_measured_news.load(), g_measured_largest.load(), made.has_value()};
+    if (made.has_value()) {
+        destroy_texture_atlas(made.value().atlas);
+        delete made.value().texture;
+    }
+    return result;
+}
+
 } // namespace
 
 // The peak of open() without levels: the block of zeros, 65536 bytes, and the interior and the cell
@@ -741,6 +814,13 @@ GLINTFX_TEST(texture_atlas_open_peak_without_levels_is_the_block_and_the_tables)
     const open_peak got = measure_open(desc_of(1024, 1, 0));
     GLINTFX_CHECK(got.made && got.left_alive == 0U);
     GLINTFX_CHECK(got.peak >= 65536U && got.peak <= 65536U + 4096U);
+    const open_requests asked = record_open_requests(desc_of(1024, 1, 0));
+    GLINTFX_CHECK(asked.made);
+    // The floor: the product asks for its texture object (new_record, nothrow), so a zero count
+    // means the count does not count. The ceiling: no request of open() is larger than the block of
+    // zeros.
+    GLINTFX_CHECK(!k_global_news_are_counted || asked.news >= 1U);
+    GLINTFX_CHECK(!k_global_news_are_counted || asked.largest <= 65536U);
 }
 
 // The peak of open() with levels: the block of zeros and the kept copy (172032 bytes) are alive
@@ -749,6 +829,10 @@ GLINTFX_TEST(texture_atlas_open_peak_with_levels_is_the_block_and_the_kept_copy)
     const open_peak got = measure_open(desc_256_by_128_two_levels());
     GLINTFX_CHECK(got.made && got.left_alive == 0U);
     GLINTFX_CHECK(got.peak >= 65536U + 172032U && got.peak <= 65536U + 172032U + 4096U);
+    const open_requests asked = record_open_requests(desc_256_by_128_two_levels());
+    GLINTFX_CHECK(asked.made);
+    GLINTFX_CHECK(!k_global_news_are_counted || asked.news >= 1U);
+    GLINTFX_CHECK(!k_global_news_are_counted || asked.largest <= 65536U);
 }
 
 GLINTFX_TEST(texture_atlas_open_asks_no_block_larger_than_65536_bytes_without_levels) {

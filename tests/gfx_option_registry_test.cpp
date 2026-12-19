@@ -181,10 +181,10 @@ GLINTFX_TEST(gltfx_gfx_option_degrades_to_read_only_never_open_only_for_an_unkno
     GLINTFX_CHECK(out_of_range_index.when == gltfx_gfx_option_when::read_only);
     GLINTFX_CHECK(out_of_range_index.name.empty());
 
-    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: simulates a value a
-    // NEWER glintfx produced that this build's table has never heard of - the same pattern
-    // gfss_property_registry_test.cpp's own out-of-range case already uses.
+    // Simulates a value a NEWER glintfx produced that this build's table has never heard of -
+    // the same pattern gfss_property_registry_test.cpp's own out-of-range case already uses.
     const auto out_of_range_id =
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: id of a NEWER build
         static_cast<gltfx_gfx_option>(static_cast<std::uint16_t>(gltfx_gfx_option_count()) + 1000);
     const gltfx_gfx_option_info unknown_id = gltfx_gfx_option_describe(out_of_range_id);
     GLINTFX_CHECK(unknown_id.when == gltfx_gfx_option_when::read_only);

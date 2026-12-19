@@ -54,6 +54,16 @@ constexpr std::uint32_t k_op_xdg_surface_ack_configure = 4;
 constexpr std::uint32_t k_op_toplevel_configure = 0;
 constexpr std::uint32_t k_op_toplevel_set_minimized = 13; // xdg-shell xdg_toplevel request order
 constexpr std::uint32_t k_op_callback_done = 0;
+// WL-POINTER (wayland.xml and cursor-shape-v1.xml, request order read from the installed XML):
+constexpr std::uint32_t k_op_seat_get_pointer = 0;
+constexpr std::uint32_t k_op_seat_capabilities = 0; // event
+constexpr std::uint32_t k_capability_pointer = 1;   // wl_seat.capability enum
+constexpr std::uint32_t k_capability_keyboard = 2;  // wl_seat.capability enum
+constexpr std::uint32_t k_op_seat_get_keyboard = 1;
+constexpr std::uint32_t k_op_pointer_set_cursor = 0;
+constexpr std::uint32_t k_op_pointer_enter = 0; // wl_pointer.enter event
+constexpr std::uint32_t k_op_manager_get_pointer = 1;
+constexpr std::uint32_t k_op_device_set_shape = 1;
 constexpr std::uint32_t k_op_shm_format = 0;
 // wl_display.error code 1 is invalid_method (wayland.xml, wl_display enum error).
 constexpr std::uint32_t k_error_invalid_method = 1;
@@ -86,6 +96,11 @@ enum class object_kind : std::uint8_t {
     wm_base,
     xdg_surface,
     toplevel,
+    seat,
+    pointer,
+    keyboard,
+    cursor_manager,
+    cursor_device,
     other
 };
 
@@ -373,7 +388,13 @@ struct fake_compositor::impl {
             announce_one_locked(registry, name++, "wl_shm");
         }
         if (config.xdg) {
-            announce_one_locked(registry, name, "xdg_wm_base");
+            announce_one_locked(registry, name++, "xdg_wm_base");
+        }
+        if (config.seat) {
+            announce_one_locked(registry, name++, "wl_seat");
+        }
+        if (config.cursor_shape) {
+            announce_one_locked(registry, name, "wp_cursor_shape_manager_v1");
         }
     }
 
@@ -412,6 +433,14 @@ struct fake_compositor::impl {
             send_shm_formats_locked(new_id);
         } else if (interface == "xdg_wm_base" && config.xdg) {
             remember(new_id, object_kind::wm_base, "xdg_wm_base");
+        } else if (interface == "wl_seat" && config.seat) {
+            remember(new_id, object_kind::seat, "wl_seat");
+            std::string capabilities;
+            put_u32(capabilities,
+                    k_capability_pointer | (config.keyboard ? k_capability_keyboard : 0U));
+            send_locked(make_event(new_id, k_op_seat_capabilities, capabilities));
+        } else if (interface == "wp_cursor_shape_manager_v1" && config.cursor_shape) {
+            remember(new_id, object_kind::cursor_manager, "wp_cursor_shape_manager_v1");
         } else {
             remember(new_id, object_kind::other, interface);
         }
@@ -705,6 +734,39 @@ struct fake_compositor::impl {
         case object_kind::surface:
             dispatch_surface_locked(entry.id, opcode, body);
             return;
+        case object_kind::seat:
+            if (opcode == k_op_seat_get_pointer && body.size() >= 4) {
+                remember(read_u32(body, 0), object_kind::pointer, "wl_pointer");
+                ++counts.pointer_created;
+                return;
+            }
+            if (opcode == k_op_seat_get_keyboard && body.size() >= 4) {
+                remember(read_u32(body, 0), object_kind::keyboard, "wl_keyboard");
+                ++counts.keyboard_created;
+                return;
+            }
+            break;
+        case object_kind::pointer:
+            if (opcode == k_op_pointer_set_cursor && body.size() >= 4) {
+                counts.set_cursor_serials.push_back(read_u32(body, 0));
+                return;
+            }
+            break;
+        case object_kind::cursor_manager:
+            if (opcode == k_op_manager_get_pointer && body.size() >= 4) {
+                remember(read_u32(body, 0), object_kind::cursor_device,
+                         "wp_cursor_shape_device_v1");
+                ++counts.cursor_device_created;
+                return;
+            }
+            break;
+        case object_kind::cursor_device:
+            if (opcode == k_op_device_set_shape && body.size() >= 8) {
+                counts.set_shape_serials.push_back(read_u32(body, 0));
+                counts.set_shape_values.push_back(read_u32(body, 4));
+                return;
+            }
+            break;
         case object_kind::shm:
             if (opcode == k_op_shm_create_pool) {
                 create_pool_locked(body);
@@ -733,6 +795,7 @@ struct fake_compositor::impl {
             dispatch_xdg_locked(entry.kind, entry.id, opcode, body, entry.iface);
             return;
         case object_kind::callback:
+        case object_kind::keyboard: // WL-KEYBOARD: its requests are counted as unknown, as before
         case object_kind::other:
             break;
         }
@@ -895,6 +958,22 @@ void fake_compositor::release_held() noexcept {
     }
     impl_->held.clear();
     impl_->counts.held_at_last_frame = 0;
+}
+
+void fake_compositor::send_pointer_enter(std::uint32_t serial) noexcept {
+    const std::lock_guard lock(impl_->mutex);
+    for (const object_entry &entry : impl_->objects) {
+        if (entry.kind != object_kind::pointer) {
+            continue;
+        }
+        std::string payload;
+        put_u32(payload, serial);
+        put_u32(payload, impl_->counts.surface_id);
+        put_u32(payload, 0); // surface x, 24.8 fixed
+        put_u32(payload, 0); // surface y, 24.8 fixed
+        impl_->send_locked(make_event(entry.id, k_op_pointer_enter, payload));
+        return;
+    }
 }
 
 void fake_compositor::set_frames(frame_policy policy) noexcept {

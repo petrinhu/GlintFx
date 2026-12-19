@@ -3,7 +3,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/interpolate.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/interpolate.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the core layer's linear interpolation between two
 // numbers.
 //
@@ -18,7 +18,7 @@
 // MEASURED LIVE in a container on 05/09/2026 (GODS_LAWS.md GL-09),
 // double precision, this exact expression (proved by
 // `interpolation_returns_the_exact_endpoint_at_one_where_the_naive_form_does_not`
-// in tests/math2d_test.cpp, which computes the naive form next to the
+// in `math2d_test`, which computes the naive form next to the
 // one used here, from these starting values):
 //
 //     a = 1e17, b = 1.0, t = 1.0
@@ -56,22 +56,22 @@
 //
 // WHY THIS IS WRAPPED AT ALL INSTEAD OF TELLING CONSUMERS TO CALL
 // std::lerp THEMSELVES (implementer inference, GODS_LAWS.md GL-27):
-// TODO.md's CORE-MATH2D line names interpolation as one of the six
-// pieces this slice freezes, so it belongs on the public surface; and
+// the CORE-MATH2D item names interpolation as one of the six
+// pieces this header freezes, so it belongs on the public surface; and
 // the wrapper is where the measurement above is written down, which is
 // the part a consumer will not rediscover on their own.
 //
 // EXTRAPOLATION IS ALLOWED, not clamped: t below 0 or above 1 keeps
 // going past the endpoints, which std::lerp also defines. Clamping
 // would silently discard what an easing curve that overshoots (a
-// "ultrapassa-e-volta" curve, see TODO.md's ANIM-EASING) deliberately
+// "ultrapassa-e-volta" curve, see item ANIM-EASING) deliberately
 // asks for. Exercised at t = -0.5 and t = 1.5 by
 // `interpolation_extrapolates_past_both_ends_instead_of_clamping` in
-// tests/math2d_test.cpp.
+// `math2d_test`.
 //
 // WHAT IS NOT HERE, AND WHY: there is no interpolation of a vector,
 // of a rectangle, of an angle or of a transform. Only the number.
-// TODO.md names "interpolacao" once, and every one of those would be
+// The CORE-MATH2D line names "interpolacao" once, and every one of those would be
 // public surface frozen forever (GODS_LAWS.md GL-26) for something a
 // consumer composes from two or three calls to the function below.
 // Interpolating an ANGLE in particular is NOT a plain component-wise
@@ -93,15 +93,15 @@ namespace glintfx {
 // including the pair where the naive expression returns zero (see this
 // file's own measurement above, reproduced by
 // `interpolation_returns_the_exact_endpoint_at_one_where_the_naive_form_does_not`
-// in tests/math2d_test.cpp).
+// in `math2d_test`).
 //
 // TOTAL, per the pure-math rule this project already carries
 // (core/time.hpp's own header comment, canonical record in
-// DECISOES_AUTONOMAS.md entry D8): deterministic, never undefined
+// decision D8): deterministic, never undefined
 // behavior, never fallible, no error channel.
 //
 // NON-FINITE INPUT IS THIS LIBRARY'S OWN DECISION, NOT THE STANDARD
-// LIBRARY'S - and that is a correction made DURING this slice, after
+// LIBRARY'S - and that is a correction made after
 // measuring, not a preference:
 //
 //   IF ANY OF `a`, `b` OR `t` IS NOT FINITE, THE RESULT IS
@@ -118,8 +118,8 @@ namespace glintfx {
 //     std::lerp(0.0, 1.0, +infinity)     ->  not-a-number
 //     std::lerp(+infinity, -infinity, 0.5) -> not-a-number
 //
-// The first three are exactly the defect shape DECISOES_AUTONOMAS.md
-// entry D8 was written about: a clean, plausible, finite answer
+// The first three are exactly the defect shape decision D8
+// was written about: a clean, plausible, finite answer
 // returned for an input that carried no information at all, with
 // nothing to distinguish it from a real success. A consumer feeding a
 // position that has already gone bad gets a valid-looking coordinate

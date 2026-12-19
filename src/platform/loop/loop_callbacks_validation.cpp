@@ -14,17 +14,8 @@ gltfx_rslt<void> validate_loop_callbacks(const gltfx_loop_callbacks &callbacks) 
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("on_render"));
     }
-    if (callbacks.on_event) {
-        // on_event is RESERVED (D-W6b-24/D-W6b-43, platform/loop/
-        // loop.hpp's own header comment on gltfx_loop_callbacks::
-        // on_event): the field already exists in the frozen struct's
-        // own layout so INPUT-EVENTS (W7) can wire it in as a
-        // compatible addition later, but THIS version of run() refuses
-        // a caller that already filled it in - never silently drops a
-        // callback nobody will ever invoke.
-        return gltfx_rslt<void>::err(
-            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("on_event"));
-    }
+    // on_event is optional: null means no call; a function is called once per event of the step,
+    // before on_frame. Nothing to refuse here.
     if (callbacks.destroy_context && !callbacks.context) {
         // LOOP-CONTEXT-OWNERSHIP (S1b), D-LF-7: a destroy function with
         // NO context to destroy is refused by name - there is nothing

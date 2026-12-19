@@ -40,6 +40,7 @@ target_sources(glintfx_library PRIVATE
     texture_reader_check.cpp
     textured_quad_corners.cpp
     renderer_2d_facade.cpp
+    renderer_2d_background.cpp
     image_resolution.cpp
     renderer_2d_impl_image_resolver.cpp
     renderer_2d_facade_image_resolver.cpp
@@ -68,7 +69,6 @@ target_sources(glintfx_library PRIVATE
     texture_atlas_facade.cpp
     renderer_2d_facade_atlas.cpp
     triangle_list_check.cpp
-    polygon_call_check.cpp
     polygon_edges.cpp
     polygon_pair.cpp
     polygon_cross_point.cpp

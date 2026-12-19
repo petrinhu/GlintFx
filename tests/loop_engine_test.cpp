@@ -45,6 +45,7 @@ using glintfx::gltfx_rslt;
 using glintfx::test::fake_loop_clock;
 using glintfx::test::fake_loop_context;
 using glintfx::test::fake_loop_display;
+using glintfx::test::fake_loop_input;
 using glintfx::test::loop_call_log;
 using glintfx::test::loop_event;
 
@@ -57,7 +58,7 @@ namespace {
 // advances that SAME clock (so "a wait of N ms makes N ms pass" holds
 // by default - a case that needs otherwise says so explicitly, T10).
 struct engine_fixture {
-    engine_fixture() noexcept : display(log), context(log), clock(log) {
+    engine_fixture() noexcept : display(log), context(log), clock(log), input(log) {
         display.set_clock_to_advance(&clock);
     }
 
@@ -66,6 +67,7 @@ struct engine_fixture {
     fake_loop_display display;
     fake_loop_context context;
     fake_loop_clock clock;
+    fake_loop_input input;
     glintfx::platform::loop_book book;
 
     // LOOP-CONTEXT-OWNERSHIP (S1b): loop_run()'s own fourth parameter -
@@ -77,10 +79,14 @@ struct engine_fixture {
 
     using ports_t =
         glintfx::platform::loop_ports<fake_loop_display, glintfx::platform::window_state,
-                                      fake_loop_context, fake_loop_clock>;
+                                      fake_loop_context, fake_loop_clock, fake_loop_input>;
 
     [[nodiscard]] ports_t ports() noexcept {
-        return ports_t{.display = display, .window = window, .context = context, .clock = clock};
+        return ports_t{.display = display,
+                       .window = window,
+                       .context = context,
+                       .clock = clock,
+                       .input = input};
     }
 };
 
@@ -176,7 +182,8 @@ GLINTFX_TEST(pump_is_the_first_thing_a_tick_does) {
     GLINTFX_CHECK(result.has_value());
 
     const std::vector<loop_event> expected = {loop_event::pump, loop_event::clock,
-                                              loop_event::probe, loop_event::on_frame};
+                                              loop_event::close, loop_event::probe,
+                                              loop_event::on_frame};
     GLINTFX_CHECK(fx.log.sequence() == expected);
 }
 
@@ -254,13 +261,14 @@ GLINTFX_TEST(render_tick_is_on_render_then_present_and_the_outcome_feeds_the_nex
         glintfx::platform::loop_run(fx.ports(), fx.book, callbacks, fx.owned);
     GLINTFX_CHECK(result.has_value());
 
-    // Tique 1: on_frame -> on_render -> swap, nessa ordem.
+    // Tique 1: on_frame -> on_render -> swap, nessa ordem (o fechamento do passo cai entre o
+    // relogio e a sonda).
     const std::vector<loop_event> full_sequence = fx.log.sequence();
-    const std::vector<loop_event> first_six(full_sequence.begin(), full_sequence.begin() + 6);
-    const std::vector<loop_event> expected_first_six = {loop_event::pump,      loop_event::clock,
-                                                        loop_event::probe,     loop_event::on_frame,
-                                                        loop_event::on_render, loop_event::swap};
-    GLINTFX_CHECK(first_six == expected_first_six);
+    const std::vector<loop_event> first_seven(full_sequence.begin(), full_sequence.begin() + 7);
+    const std::vector<loop_event> expected_first_seven = {
+        loop_event::pump,     loop_event::clock,     loop_event::close, loop_event::probe,
+        loop_event::on_frame, loop_event::on_render, loop_event::swap};
+    GLINTFX_CHECK(first_seven == expected_first_seven);
 
     // Tique 2: entregue (on_frame roda), mas NAO desenha - a formula de
     // P4 com o probe forcado oculto e last_present==skipped_hidden (do
@@ -526,8 +534,9 @@ GLINTFX_TEST(hidden_wait_is_100ms_then_pump_again_before_the_probe) {
         glintfx::platform::loop_step(fx.ports(), fx.book);
     GLINTFX_CHECK(stepped.has_value());
 
-    const std::vector<loop_event> expected = {loop_event::pump, loop_event::wait, loop_event::pump,
-                                              loop_event::clock, loop_event::probe};
+    const std::vector<loop_event> expected = {loop_event::pump,  loop_event::wait,
+                                              loop_event::pump,  loop_event::clock,
+                                              loop_event::close, loop_event::probe};
     GLINTFX_CHECK(fx.log.sequence() == expected);
     const std::vector<std::uint32_t> wait_budgets = fx.log.budgets(loop_event::wait);
     GLINTFX_CHECK_EQ(wait_budgets.size(), static_cast<std::size_t>(1));
@@ -1023,4 +1032,147 @@ GLINTFX_TEST(second_step_measures_the_real_gap_from_the_first) {
     const std::int64_t real_gap_ns = step2.value().now.ticks - step1.value().now.ticks;
     GLINTFX_CHECK(real_gap_ns > 0);
     GLINTFX_CHECK_EQ(step2.value().elapsed.nanoseconds, real_gap_ns);
+}
+
+// The events of a step reach on_event, in order, before on_frame. The step closes once, after the
+// last pump, wait and clock read. A step that fails closes nothing.
+namespace {
+
+std::vector<std::uint64_t> g_delivered;
+glintfx::test::fake_loop_input *g_input_to_clear = nullptr;
+
+glintfx::gltfx_input_event make_event(std::uint64_t sequence) noexcept {
+    glintfx::gltfx_input_event event{};
+    event.sequence = sequence;
+    event.kind = glintfx::gltfx_input_event_kind::key_pressed;
+    return event;
+}
+
+void record_delivered(void *context, const glintfx::gltfx_input_event &event) noexcept {
+    static_cast<loop_call_log *>(context)->push(loop_event::on_event, 0, 0, context);
+    g_delivered.push_back(event.sequence);
+}
+
+// Like record_delivered, but the first event empties the list the engine is reading.
+void record_and_clear(void *context, const glintfx::gltfx_input_event &event) noexcept {
+    record_delivered(context, event);
+    if (g_input_to_clear != nullptr) {
+        g_input_to_clear->clear_events();
+    }
+}
+
+} // namespace
+
+GLINTFX_TEST(every_event_reaches_on_event_in_order_before_on_frame) {
+    engine_fixture fx;
+    g_delivered.clear();
+    fx.input.set_events({make_event(7), make_event(8), make_event(9)});
+    fx.log.on_frame_returns = false;
+
+    gltfx_loop_callbacks callbacks{};
+    callbacks.context = &fx.log;
+    callbacks.on_frame = &log_on_frame;
+    callbacks.on_render = &log_on_render;
+    callbacks.on_event = &record_delivered;
+
+    const gltfx_rslt<void> result =
+        glintfx::platform::loop_run(fx.ports(), fx.book, callbacks, fx.owned);
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(g_delivered == (std::vector<std::uint64_t>{7, 8, 9}));
+
+    bool frame_seen = false;
+    bool event_after_frame = false;
+    for (const glintfx::test::loop_call_record &record : fx.log.records()) {
+        if (record.event == loop_event::on_frame) {
+            frame_seen = true;
+        }
+        if (record.event == loop_event::on_event && frame_seen) {
+            event_after_frame = true;
+        }
+    }
+    GLINTFX_CHECK(frame_seen);
+    GLINTFX_CHECK(!event_after_frame);
+}
+
+GLINTFX_TEST(a_null_on_event_is_never_called) {
+    engine_fixture fx;
+    g_delivered.clear();
+    fx.input.set_events({make_event(1), make_event(2)});
+    fx.log.on_frame_returns = false;
+
+    gltfx_loop_callbacks callbacks{};
+    callbacks.context = &fx.log;
+    callbacks.on_frame = &log_on_frame;
+    callbacks.on_render = &log_on_render;
+
+    const gltfx_rslt<void> result =
+        glintfx::platform::loop_run(fx.ports(), fx.book, callbacks, fx.owned);
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(g_delivered.empty());
+    GLINTFX_CHECK_EQ(fx.log.count(loop_event::on_event), 0);
+    GLINTFX_CHECK_EQ(fx.log.count(loop_event::on_frame), 1);
+}
+
+GLINTFX_TEST(on_event_that_changes_the_list_reads_nothing_past_its_end) {
+    engine_fixture fx;
+    g_delivered.clear();
+    fx.input.set_events({make_event(1), make_event(2), make_event(3)});
+    g_input_to_clear = &fx.input;
+    fx.log.on_frame_returns = false;
+
+    gltfx_loop_callbacks callbacks{};
+    callbacks.context = &fx.log;
+    callbacks.on_frame = &log_on_frame;
+    callbacks.on_render = &log_on_render;
+    callbacks.on_event = &record_and_clear;
+
+    const gltfx_rslt<void> result =
+        glintfx::platform::loop_run(fx.ports(), fx.book, callbacks, fx.owned);
+    g_input_to_clear = nullptr;
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(g_delivered == (std::vector<std::uint64_t>{1}));
+    GLINTFX_CHECK_EQ(fx.log.count(loop_event::on_frame), 1);
+}
+
+GLINTFX_TEST(the_step_closes_once_after_the_last_pump) {
+    engine_fixture fx;
+    fx.book.last_present = glintfx::gltfx_present_outcome::skipped_hidden;
+    fx.context.set_frame_rate_cap_hz(30);
+
+    const gltfx_rslt<glintfx::gltfx_frame_tick> stepped =
+        glintfx::platform::loop_step(fx.ports(), fx.book);
+    GLINTFX_CHECK(stepped.has_value());
+    GLINTFX_CHECK_EQ(fx.input.closes(), 1);
+
+    // The cap really waited: a wait was logged, so the close is not trivially last.
+    GLINTFX_CHECK(fx.log.count(loop_event::wait) >= 1);
+
+    // The close comes after the LAST pump, wait and clock read.
+    std::size_t close_at = 0;
+    std::size_t last_pump_wait_or_clock_at = 0;
+    std::size_t index = 0;
+    for (const glintfx::test::loop_call_record &record : fx.log.records()) {
+        if (record.event == loop_event::close) {
+            close_at = index;
+        }
+        if (record.event == loop_event::pump || record.event == loop_event::wait ||
+            record.event == loop_event::clock) {
+            last_pump_wait_or_clock_at = index;
+        }
+        ++index;
+    }
+    GLINTFX_CHECK(close_at > last_pump_wait_or_clock_at);
+
+    // The close received the very instant the step read from the clock.
+    GLINTFX_CHECK(fx.input.closed_at().ticks == stepped.value().now.ticks);
+}
+
+GLINTFX_TEST(a_step_that_fails_closes_nothing) {
+    engine_fixture fx;
+    fx.display.fail_on_pump(1, glintfx::gltfx_err_code::unknown);
+
+    const gltfx_rslt<glintfx::gltfx_frame_tick> stepped =
+        glintfx::platform::loop_step(fx.ports(), fx.book);
+    GLINTFX_CHECK(stepped.has_error());
+    GLINTFX_CHECK_EQ(fx.input.closes(), 0);
 }

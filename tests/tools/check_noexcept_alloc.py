@@ -857,9 +857,11 @@ def analyze_source(text, rel_path, err_copy_is_noexcept=False):
     MEDIR o header real (GODS_LAWS.md L-43: nunca assumido)."""
     s = strip_comments_and_literals(text)
     funcs = find_functions(s, rel_path)
+    class_spans = class_bodies(s)
     for f in funcs:
         f["tries"] = try_ranges(s, f["start"], f["end"])
         f["calls"] = called_names(s, f["init_start"], f["end"])
+        f["owner"] = owner_of_function(f, class_spans)
     hits = container_hits(s, 0, len(s)) + method_hits(s, 0, len(s)) + err_copy_hits(s, 0, len(s))
     for f in funcs:
         hits += return_hits(s, f)
@@ -873,6 +875,7 @@ def analyze_source(text, rel_path, err_copy_is_noexcept=False):
         h["func"] = inner["name"] if inner else "<fora de funcao>"
         h["func_line"] = inner["line"] if inner else 0
         h["func_noexcept"] = inner["noexcept"] if inner else False
+        h["owner"] = inner["owner"] if inner else None
         prot = False
         if inner:
             for (o, c, types) in inner["tries"]:
@@ -1048,14 +1051,75 @@ def class_method_is_noexcept(type_text, method, all_files_text):
     return classes > 0 and declared > 0
 
 
-def receiver_is_project_noexcept(recv, method, all_files_text, index=None, class_cache=None):
+# RECEPTOR RESOLVIDO PELO MEMBRO DA CLASSE DONA (conserto do falso positivo de renderer_2d_impl::create,
+# 15/12/2026). Antes o receptor era resolvido SO' pelo nome em toda a arvore: um membro `pieces` de outra
+# classe (app_pieces, app_impl.hpp) fazia o nome ter um tipo sem `reserve`, e a regra, fechada por
+# padrao, acusava o `pieces.reserve` do create, que e' piece_list::reserve, noexcept. Agora a funcao
+# acha a classe dona (a do cabecalho `Classe::funcao`, ou a que a contem no corpo) e resolve o membro
+# SO' na declaracao dessa classe. Sem classe dona ou sem o membro la', cai na regra por nome, igual antes.
+CLASS_HEAD_RE = re.compile(r"\b(?:class|struct)\s+([A-Za-z_]\w*)\b[^;{()]*\{")
+
+
+def class_bodies(s):
+    """(nome, indice da '{', indice da '}') de cada class/struct com corpo em s."""
+    out = []
+    for m in CLASS_HEAD_RE.finditer(s):
+        o = m.end() - 1
+        c = match_forward(s, o, "{", "}")
+        if c > o:
+            out.append((m.group(1), o, c))
+    return out
+
+
+def owner_of_function(f, class_spans):
+    """Classe dona de uma funcao: `Classe::funcao(` no cabecalho (definicao fora do corpo da classe);
+    senao, a classe mais interna que contem a funcao (definicao dentro do corpo)."""
+    # O nome da funcao ja vem qualificado quando e' definida fora da classe ("first::fill").
+    parts = f["name"].split("::")
+    if len(parts) >= 2:
+        return parts[-2]
+    best = None
+    for name, o, c in class_spans:
+        if o < f["start"] <= c and (best is None or o > best[1]):
+            best = (name, o)
+    return best[0] if best else None
+
+
+def build_class_index(all_files_text):
+    """{nome curto da classe: [(texto do corpo, ...)]} de todas as class/struct da arvore, numa passada."""
+    index = {}
+    for text in all_files_text.values():
+        for name, o, c in class_bodies(text):
+            index.setdefault(name, []).append(text[o + 1:c])
+    return index
+
+
+MEMBER_DECL_RE = r"([A-Za-z_][\w:]*(?:<[^;{{}}()]*>)?)\s*(?:[*&]\s*)?\b{member}\b\s*(?:=[^;{{}}]*|\{{[^;{{}}]*\}})?;"
+
+
+def class_member_types(owner, member, class_index):
+    """Tipos declarados do membro `member` DENTRO da classe `owner` (vazio se a classe ou o membro nao
+    aparecem). Texto, nao tipo: a mesma aproximacao do resto do portao."""
+    types = set()
+    for body in class_index.get(owner, []):
+        for m in re.finditer(MEMBER_DECL_RE.format(member=re.escape(member)), body):
+            types.add(m.group(1))
+    return types
+
+
+def receiver_is_project_noexcept(recv, method, all_files_text, index=None, class_cache=None,
+                                 owner=None, class_index=None):
     """D-B4-3 (errata sec. 20): o receptor e' resolvido pelo TIPO DECLARADO. Absolvido so' quando
     o nome e' declarado APENAS com tipos do projeto (nada de `std::`, nada de contentor da STL) e
     o metodo de mesmo nome e' noexcept em CADA um deles. Nome declarado tambem com tipo da STL,
     sem declaracao achada, ou com um metodo sem noexcept: continua acusado."""
     if not recv:
         return False
-    declared = index[recv] if index is not None and recv in index else declared_types_of(recv, all_files_text)
+    scoped = class_member_types(owner, recv, class_index) if owner and class_index is not None else set()
+    if scoped:
+        declared = scoped
+    else:
+        declared = index[recv] if index is not None and recv in index else declared_types_of(recv, all_files_text)
     types = {ty for ty in declared if not SCALAR_TYPE.match(ty)}
     if not types:
         return False
@@ -1093,6 +1157,7 @@ def analyze_tree(files, err_copy_is_noexcept=False):
                  if h["family"] == "B" and h["type"] == "metodo" and h.get("recv")}
     receiver_index = build_declaration_index(receivers, all_files_text)
     class_cache = {}
+    class_index = build_class_index(all_files_text)
     for rel, (funcs, hits) in per_file:
         for h in hits:
             if h["family"] == "B-ambiguo-substr":
@@ -1104,7 +1169,8 @@ def analyze_tree(files, err_copy_is_noexcept=False):
                     h["family"] = "B"
             elif (h["family"] == "B" and h["type"] == "metodo"
                   and receiver_is_project_noexcept(h.get("recv"), h["kind"], all_files_text,
-                                                   receiver_index, class_cache)):
+                                                   receiver_index, class_cache, h.get("owner"),
+                                                   class_index)):
                 h["family"] = "-"
         all_funcs.extend(funcs)
         all_hits.extend(hits)
@@ -1885,6 +1951,8 @@ DIRTY_FIXTURES = [
     "bad_project_reserve_not_noexcept.cpp",
     "bad_reserve_auto_homonym.cpp",
     "bad_reserve_overload_not_noexcept.cpp",
+    "bad_scoped_member_reserve_vector.cpp",
+    "bad_scoped_member_reserve_not_noexcept.cpp",
 ]
 CLEAN_FIXTURES = [
     "good_fixed_buffer.cpp",
@@ -1897,6 +1965,7 @@ CLEAN_FIXTURES = [
     "good_err_copy_moved.cpp",
     "good_err_copy_in_try.cpp",
     "good_project_reserve_noexcept.cpp",
+    "good_scoped_member_reserve.cpp",
 ]
 
 

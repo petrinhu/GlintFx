@@ -109,7 +109,7 @@ function(glintfx_fail_no_gl_codegen_host_tool)
         "gl_registry_codegen para esta construcao cruzada (${reason}). Aponte "
         "-DGLINTFX_GL_CODEGEN_EXECUTABLE=<caminho para um binario HOST ja "
         "construido deste MESMO checkout> (GODS_LAWS.md GL-40: nunca o \"Exec "
-        "format error\" no meio da construcao - D-11 de docs/plano-fecho-w7b.md).")
+        "format error\" no meio da construcao - D-11 de docs/plans/plano-fecho-w7b.md).")
 endfunction()
 
 # PATH 1's own ABI handshake, isolated so H-1's own estreia vermelha
@@ -135,7 +135,7 @@ function(glintfx_check_gl_codegen_host_tool_abi tool_path)
             "('${tool_path}') respondeu --codegen-abi=${_glintfx_codegen_abi_actual}, "
             "esperado ${GLINTFX_GL_CODEGEN_ABI_EXPECTED} - a ferramenta de "
             "hospedeiro esta desalinhada com este checkout (D-11 de "
-            "docs/plano-fecho-w7b.md: aperto de mao de versao reprovando ANTES de "
+            "docs/plans/plano-fecho-w7b.md: aperto de mao de versao reprovando ANTES de "
             "gerar codigo incompativel, a dor do protobuf/onnxruntime)")
     endif()
 endfunction()

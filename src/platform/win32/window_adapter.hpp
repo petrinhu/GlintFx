@@ -17,6 +17,7 @@
 #include <glintfx/core/err.hpp>
 
 #include "platform/win32/display_adapter.hpp"
+#include "platform/win32/window_message.hpp"
 #include "platform/window/window_state.hpp"
 
 // platform/win32/window_adapter.hpp - X-2 (docs/plano-w6a-janela.md
@@ -179,6 +180,15 @@ class win32_window_adapter {
     [[nodiscard]] bool handle_message(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam,
                                       LRESULT &out_result) noexcept;
 
+    // WIN-INPUT: the route that receives this window's input messages (keyboard,
+    // focus, menu key). Empty by default: an empty route consumes nothing. Only
+    // a marked window (see window_message.hpp) ever reaches it.
+    void set_input_route(win32_input_route route) noexcept { m_input_route = route; }
+
+    // Hands an input message to the route. false when no route is set.
+    [[nodiscard]] bool handle_input_message(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam,
+                                            LRESULT &out_result) noexcept;
+
     // WIN-SIZE-AT-OPEN measurement seam (achado do time-lead, fatia de
     // 06/09/2026): this file's own "WHY THE FIRST WM_SIZE NEEDS A
     // SEPARATE ROUTING PATH" paragraph above claims the first WM_SIZE
@@ -204,6 +214,9 @@ class win32_window_adapter {
 
   private:
     HWND m_window = nullptr;
+
+    // The input route set by set_input_route(); cleared by close().
+    win32_input_route m_input_route{};
 
     // This adapter's OWN tracked copy of the window's current DPI -
     // window_state.hpp's own apply_dpi() setter also receives every

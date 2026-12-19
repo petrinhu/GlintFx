@@ -19,11 +19,11 @@ call below returns the same `gltfx_rslt<T>` those pages already explain.
 | `context.is_open()` | Whether the context is currently open. |
 | `context.make_current()` | Makes this context the one the calling thread draws into. A context is single-threaded: do not call this from more than one thread over the context's lifetime. |
 | `context.swap_buffers()` | Presents whatever was drawn. Returns a `gltfx_present_outcome` (below) - never blocks indefinitely, even when the window cannot currently be repainted. |
-| `context.proc_address(name)` | Resolves an OpenGL function's address by name, the way you load any GL entry point beyond the fixed set this library declares by hand. Returns `nullptr` when this driver does not have that function - this is an ordinary lookup, not a `gltfx_err`. |
+| `context.proc_address(name)` | Resolves an OpenGL function's address by name, the way you load any GL entry point beyond the fixed set glintfx declares by hand. Returns `nullptr` when this driver does not have that function - this is an ordinary lookup, not a `gltfx_err`. |
 | `context.set_option(entry)` | Changes a `live` option (see "Options" below) after the context is already open. |
 | `context.option(id)` | Reads back the current value of any option this context knows about. |
-| `context.option_support(id)` | Whether *this* system actually honors option `id` right now - distinct from whether the library knows about the option in the abstract (`gltfx_gfx_option_describe()`, below). |
-| `context.gpu()` | Which GPU this context is rendering on, as far as the system has told the library - see "GPU information" below. |
+| `context.option_support(id)` | Whether *this* system actually honors option `id` right now - distinct from whether glintfx knows about the option in the abstract (`gltfx_gfx_option_describe()`, below). |
+| `context.gpu()` | Which GPU this context is rendering on, as far as the system has told glintfx - see "GPU information" below. |
 
 `gltfx_gl_context_desc` - what you pass to `open()`:
 
@@ -59,11 +59,11 @@ own shape.
 |---|---|
 | `vsync` | Whether presenting waits for the display's own refresh. |
 | `frame_rate_cap` | An upper bound on how often the context presents, in frames per second. |
-| `gpu_preference` | Which GPU to prefer on a multi-GPU system. **Only `no_preference` is supported today** - this library does not yet let you actually choose a GPU. |
+| `gpu_preference` | Which GPU to prefer on a multi-GPU system. **Only `no_preference` is supported today** - glintfx does not yet let you actually choose a GPU. |
 | `msaa_samples` | Multisample anti-aliasing sample count. |
 | `srgb_framebuffer` | Whether the framebuffer is sRGB-encoded. |
 | `preset` | A named bundle of the rows above (`power_saving`, `balanced`, `performance`), applied all at once when you ask for it. `automatic` applies the suggestion of that moment and stores the concrete preset it applied, never `automatic`. Its value is your label: changing one row by hand afterwards never rewrites it. |
-| `suggested_preset` | Read-only. The preset the library would suggest right now, worked out at the moment you read it. Reading it changes nothing: it never applies a preset and never touches the label. |
+| `suggested_preset` | Read-only. The preset glintfx would suggest right now, worked out at the moment you read it. Reading it changes nothing: it never applies a preset and never touches the label. |
 | `auto_choice_reason` | Read-only. Why `suggested_preset` reads what it reads (on battery, software renderer, shared or dedicated GPU, unknown GPU). |
 | `power_source` | Whether the machine is on battery or mains power, where the system reports it. |
 
@@ -72,7 +72,7 @@ Each option has a **kind** (`gltfx_gfx_option_kind`: `toggle` reads
 id - never floating point) and a **when** (`gltfx_gfx_option_when`:
 `open_only` - set only in the list passed to `open()`, fixed for the
 context's life; `live` - changeable any time via `set_option()`;
-`read_only` - written by the library itself, never by you).
+`read_only` - written by glintfx itself, never by you).
 
 | Name | Effect |
 |---|---|
@@ -80,7 +80,7 @@ context's life; `live` - changeable any time via `set_option()`;
 | `gltfx_gfx_option_info{id, name, kind, when, min_value, max_value, default_value}` | The static facts about one option, known without any open context. |
 | `gltfx_gfx_option_count()` | How many options this build's table has. |
 | `gltfx_gfx_option_at(index)` | The option at `index` (`0` to `gltfx_gfx_option_count() - 1`). Out of range degrades to an empty `gltfx_gfx_option_info`, never undefined behavior. |
-| `gltfx_gfx_option_describe(id)` | The static facts about `id`, with no system in the picture - what the *library* knows, not what a real driver actually supports (that is `context.option_support(id)`, above). |
+| `gltfx_gfx_option_describe(id)` | The static facts about `id`, with no system in the picture - what *glintfx* knows, not what a real driver actually supports (that is `context.option_support(id)`, above). |
 | `gltfx_gfx_option_by_name(name)` | Looks up an option's id by its saved-settings-file name (e.g. `"vsync"`). Fails with `not_found` for an unrecognized name - useful for reading a consumer's own settings file back. |
 | `gltfx_gfx_preset_row_count(preset)` | How many rows a preset sets in this build. Zero for `manual`, for `automatic` and for a number outside the vocabulary. Never hardcode it: the rows of a preset may change in a later release. |
 | `gltfx_gfx_preset_row_at(preset, row_index)` | Which option the row sets and to what, so you can read the suggestion, read its rows and decide on your side what to apply. A row that does not exist degrades to the harmless pair `{suggested_preset, manual}`, which `set_option()` refuses and which changes nothing. |
@@ -144,7 +144,7 @@ int main() {
         return 1;
     }
 
-    // A GL function beyond what this library declares by hand is
+    // A GL function beyond what glintfx declares by hand is
     // resolved through proc_address(), never linked directly.
     using gl_clear_color_fn = void (*)(float, float, float, float);
     using gl_clear_fn = void (*)(unsigned int);
@@ -171,8 +171,8 @@ int main() {
   let you *see* what is running, not pick it.
 - **Whether a given option is actually honored is a per-system
   question**, answered by `context.option_support(id)` on a real, open
-  context - `gltfx_gfx_option_describe(id)` only tells you what the
-  library's table says in the abstract, not what your machine's driver
+  context - `gltfx_gfx_option_describe(id)` only tells you what
+  glintfx's table says in the abstract, not what your machine's driver
   does with it.
 - **A context is single-threaded.** Calling `make_current()` from more
   than one thread over its lifetime is not supported.

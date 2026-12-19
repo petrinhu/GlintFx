@@ -8,6 +8,66 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.14.0.0] - 2026-12-12
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: a program can now read the keyboard and the mouse of its window, a new public feature. `find_package(glintfx 0.14)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.13)` against it (`SameMinorVersion`), so a consumer asks for `0.14`. No public declaration was removed or changed in a way that stops a program from compiling: `gltfx_window::input()`, the three new headers under `include/glintfx/platform/input/` and the forms of `gltfx_bind_loop_callbacks` and `gltfx_adopt_loop_callbacks` with a third method are new, and the layout of `gltfx_loop_callbacks` is the same. Three changes can still affect how a program written for `0.13` runs: `on_event` is now called, the destructor of the loop now touches the window, and on Linux a long load now has to call `pump_events()`. See "Changed" for what to check.
+
+This section covers what changed after `v0.13.1.0`.
+
+### Added
+
+- **The keyboard and the mouse of a window** (`include/glintfx/platform/window/window.hpp`: `gltfx_window::input()`; the new header `include/glintfx/platform/input/input.hpp`: `gltfx_input`). Your program can now ask whether a key or a mouse button is down, how many times each one was pressed and released, which of Shift, Ctrl, Alt and Super are held, where the mouse is, in pixels and in logical units, whether it is over the window, and how far the wheel turned. The answers are about the last step, and they stay the same until the next one: a window with an open loop gets new ones at the end of that loop's `step()`, and a window without one gets them at each `pump_events()`, and at each `step()` of another window's loop on the same display.
+- **The events of the step, in order** (`input.hpp`: `gltfx_input::events()`; the new header `include/glintfx/platform/input/input_event.hpp`: `gltfx_input_event`, `gltfx_input_event_kind`, `gltfx_mouse_button`, `gltfx_held_modifiers` and `gltfx_held_modifiers_of()`). Each event arrives once, in the order the library received it, with the place of the mouse and the modifiers held at its own moment, so a program can follow a drag or answer a shortcut. When the window loses the keyboard, every key and every button held is released first, and those releases say that they were canceled.
+- **Keys by their place on the keyboard** (the new header `include/glintfx/platform/input/physical_key.hpp`: `gltfx_physical_key` and `gltfx_physical_key_name()`). A key has the same number on Linux and on Windows, and a number is never reused, so a program can save it in a settings file.
+- **`on_event` among the callbacks of the loop** (`include/glintfx/platform/loop/loop.hpp` and `loop_bind.hpp`). `run()` calls it once per event of the window of the loop, in order, all of them before `on_frame`. `gltfx_bind_loop_callbacks` and `gltfx_adopt_loop_callbacks` take it as a third method, which must be `noexcept` and return `void`. The forms with two methods stay as they were.
+- **A new example, `examples/walk`**: a square that walks with W, A, S and D or with the arrows, at the same speed at every frame rate.
+
+- The wiki's Getting Started page lists the packages to install on Fedora, Ubuntu 26.04, Arch Linux and CachyOS.
+
+### Changed
+
+- **If your program already fills `on_event`: it is now called.** Until this release, `run()` and `set_callbacks()` refused callbacks with `on_event` filled in, with `invalid_argument` and the name `"on_event"`, because nothing would have called it. That refusal is gone. The layout of `gltfx_loop_callbacks` is the same, and a program that leaves `on_event` as `nullptr` sees no difference.
+- **The display, the window and the context must still be alive when the loop is destroyed** (`loop.hpp`, P10). The three always had to outlive the loop. What is new is that the destructor of the loop touches the window, so a program that breaks this rule now touches memory that is gone. A program that declares the loop after the other three, as the examples do, is already right. Look at yours if it destroys the window before the loop, if it gives the window variable another window while the old loop still exists (that destroys the old window), or if it keeps the loop in an object that lives longer than the window.
+- **A long load now has to call `pump_events()`** (`include/glintfx/platform/window/display.hpp`). On Linux, the library now asks the compositor for the keyboard and the mouse, which it did not do before, so moves of the mouse pile up while your program reads nothing, and the compositor can close its connection. With a fast mouse, a fraction of a second can be enough. Call `pump_events()` during any long work, about as often as you would draw a frame. The header says this now, and it says what to do when the call fails.
+- **The headers now say that Windows can hold your program while the user moves the window.** `step()` and `pump_events()` may not return while the user moves or resizes a window, or has its menu open. It was already so before this release; only the text is new.
+- **With more than one window open, call `make_current()` on the context of a window before you draw into that window and present it** (`include/glintfx/platform/gl/context.hpp`). The header of the graphics context says this now. One system switches the current context by itself when a window opens, and the other does not: without the call, the drawing goes to the window whose context became current last, and which window that is differs from one system to the other. The behavior did not change; only the text is new.
+
+- The documentation now says that `state(gltfx_window_state_bit::fullscreen)` always reads `false` on Windows. The behavior did not change; the README and the header did not mention it, and the portability matrix described it wrongly.
+
+- The README, the wiki and `AGENTS.md` now describe glintfx as a 2D framework, not a library: glintfx runs the main loop and calls your code. Before it hands control to `run()`, a program still opens the display, the window, the graphics context, the 2D renderer and the loop itself. `step()` and `present()` stay available as the advanced path, for a program that has its own main loop.
+
+### Fixed
+
+- The build commands in the README, in `.github/CONTRIBUTING.md` and on the wiki now say how to configure on Ubuntu when the compiler is the package `g++-14`: CMake does not find that compiler on its own, and the configure step stopped there.
+
+### Known limitations
+
+- A key is a place on the keyboard, not the letter printed on it. The library does not read the layout of the keyboard yet, so a shortcut by letter, such as Ctrl+Z to undo, lands on another key on a French or a German keyboard.
+- There is no typed text and no gamepad input yet.
+- `gltfx_input::mouse_button_count()` is refused with `unsupported` on every Wayland system, because the system does not say how many buttons the mouse has.
+- On Windows, AltGr already held when the window gets the keyboard may show `left_control` down too, until AltGr is let go. Shift held while a number of the keypad is pressed, with Num Lock on, may give a release of Shift, and then a press, that the user did not make.
+- In every automated test, a program sends the input. No test has used a keyboard or a mouse in a real hand.
+- On Linux, the tests that drive the keyboard and the mouse through a real compositor run only on Fedora, inside the project's isolated test container; the test that runs the `walk` example does too. On Ubuntu, Arch Linux and CachyOS, only the input tests that need no compositor run.
+- On Linux, some desktops (KDE Plasma is one) do not report a key released while the user moves the window, so `key_is_down()` stays true until that key is pressed and released again or the window loses the keyboard, and that first press may not arrive. The library cannot tell and does not guess.
+
+## [0.13.1.0] - 2026-12-11
+
+This release is a `PATCH` bump: no new feature, and no public declaration changed. `find_package(glintfx 0.13)` keeps finding it, so a build that asks for `0.13` gets these fixes without any change; a build that pins a tag with `GIT_TAG` moves the pin to `v0.13.1.0`. `SOVERSION` stays 0. One thing to check if you edit `glintfx.pc` by hand: `cmake --install` now refuses, on every CMake version, three forms that it used to accept on at least some of them, listed below. This section covers what changed after `v0.13.0.0`.
+
+### Fixed
+
+- **An event that arrives while the Wayland pump is delivering is no longer left for the next pump.** A pump used to read the socket once, so events that came in during the first batch waited for the following pump. It now reads again while the socket already holds data, up to 64 reads counting the first. A server that never stops sending cannot hold the pump: at the cap, the pump returns.
+- **A dropped Wayland connection reports the reason the peer gave.** When the peer sent a protocol error before closing, the error now comes out as `EPROTO` with the interface name, instead of `EPIPE` with code zero. `EPIPE` is reported only for a drop with no reason. Other write errors are unchanged.
+- **`cmake --install` no longer refuses a good install in a directory whose name holds a blank or a `#`.** The check of the installed `glintfx.pc` read part of the directory name as syntax.
+- **`cmake --install` no longer refuses a good install when `PKG_CONFIG_SYSROOT_DIR` is set in the environment of `cmake --install`.**
+- **A value in `glintfx.pc` that ends in a lone `\`, at the end of the file or before a comment on the same line, is now refused.** The check accepted it, and pkgconf could then drop the whole field or keep the backslash inside the path (measured with pkgconf 2.5.1). This only affects a file edited by hand.
+- **A field repeated in another letter case (`Libs:` and `LIBS:`) is now refused**, as a repeated field already was. This only affects a file edited by hand.
+- **A quote or a backslash in `Libs:`, `Cflags:` or a variable of `glintfx.pc` is now refused on every system.** It used to pass or fail depending on the CMake version. This only affects a file edited by hand.
+
+### Changed
+
+- `PACKAGING.md` now lists which hand edits of `glintfx.pc` are accepted and which are refused.
+
 ## [0.13.0.0] - 2026-12-10
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: a new public function draws a nine-part frame from an atlas image, a new public feature. `find_package(glintfx 0.13)` finds this release. This section covers what changed after `v0.12.0.2`.
@@ -497,7 +557,9 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.13.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.14.0.0...HEAD
+[0.14.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.1.0...v0.14.0.0
+[0.13.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.0.0...v0.13.1.0
 [0.13.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.2...v0.13.0.0
 [0.12.0.2]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.1...v0.12.0.2
 [0.12.0.1]: https://github.com/petrinhu/GlintFx/compare/v0.12.0.0...v0.12.0.1

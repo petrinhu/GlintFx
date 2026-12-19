@@ -531,6 +531,51 @@ def caso_texto_lido(scratch):
           f"rc={rc_r} testes={tests}")
 
 
+def _repo_leitor_do_arquivo(scratch, nome, arquivo):
+    """Repo com um teste que le `arquivo` (cita o caminho, registrado no CMake) e uma mudanca so' nesse arquivo."""
+    files = dict(BASE_FILES)
+    files[arquivo] = "entrada da paridade\n"
+    files["tests/tools/leitor_paridade.py"] = f"print('le {arquivo}')\n"
+    files["tests/CMakeLists.txt"] = (
+        BASE_FILES["tests/CMakeLists.txt"]
+        + "add_test(NAME leitor_paridade_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/leitor_paridade.py)\n")
+    repo = make_repo(scratch, nome, files)
+    base = head_of(repo)
+    with open(os.path.join(repo, arquivo), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    return classificar(repo, scratch, nome, "--base", base, "--head", head)
+
+
+def caso_paridade_gods_laws(scratch):
+    # CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 1): pedido so' de texto fora das entradas da paridade segue so_texto
+    rc, data, text = _repo_leitor_do_arquivo(scratch, "paridade_gods", "GODS_LAWS.md")
+    so = data.get("so_texto") if data else None
+    check("paridade-texto: diff so' em GODS_LAWS.md (texto lido) segue so_texto verdadeiro",
+          rc == 0 and so is True, f"rc={rc} so_texto={so} {text.strip()}")
+
+
+def caso_paridade_todo(scratch):
+    # CI-TEXTO-LEVE (opcao c, parte 1): TODO.md e' entrada do check_test_parity; diff nele desliga o so_texto
+    rc, data, text = _repo_leitor_do_arquivo(scratch, "paridade_todo", "TODO.md")
+    so = data.get("so_texto") if data else None
+    motivo = data.get("motivo_so_texto", "") if data else ""
+    check("paridade-texto: diff em TODO.md desliga so_texto pelo motivo da paridade",
+          rc == 0 and so is False and "entrada da paridade" in motivo, f"rc={rc} so_texto={so} motivo={motivo!r}")
+
+
+def caso_paridade_aliases(scratch):
+    # CI-TEXTO-LEVE (opcao c, parte 1): tests/parity_aliases.txt e' entrada do check_test_parity; idem
+    rc, data, text = _repo_leitor_do_arquivo(scratch, "paridade_aliases", "tests/parity_aliases.txt")
+    so = data.get("so_texto") if data else None
+    motivo = data.get("motivo_so_texto", "") if data else ""
+    # tests/parity_aliases.txt e' C4b (dado sob tests/, completo): o modo ja sai completo antes da regra nova, entao o
+    # so_texto cai pela classe. A regra o cobre tambem, por defesa; o efeito e' o mesmo: so_texto falso.
+    modo = data.get("modo") if data else None
+    check("paridade-texto: diff em tests/parity_aliases.txt deixa so_texto falso (C4b: modo completo)",
+          rc == 0 and so is False and modo == "completo", f"rc={rc} so_texto={so} modo={modo} motivo={motivo!r}")
+
+
 def _ctest_com_leitor_de_build(build):
     """Inventario com o leitor de texto de sempre (lendo_test, sem citar o build) e um segundo teste que cita o
     diretorio de build nos argumentos: e' o caso do DECISOES_AUTONOMAS.md lido pelos testes do dep_zero."""
@@ -1260,13 +1305,129 @@ def caso_so_texto_d8(scratch):
 
 
 
+# --- CI-TEXTO-LEVE (A): conserto do seletor. Citacao por token de caminho, classe de .github/*.md e so_documento.
+def _leitores_de_documento(data, caminho):
+    for entrada in data["por_caminho"]:
+        if entrada["caminho"] == caminho:
+            return entrada.get("leitores", [])
+    return []
+
+
+def caso_a_literal_de_outro_readme(scratch):
+    # (a) um literal "third_party/khronos/README.md" num .cpp nao torna README.md completo
+    files = dict(BASE_FILES)
+    files["tests/foo/lit.cpp"] = 'const char *k = "third_party/khronos/README.md";\n'
+    files["third_party/khronos/README.md"] = "khronos\n"
+    files["README.md"] = "raiz\n"
+    repo = make_repo(scratch, "a_literal", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "README.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "a_literal", "--base", base, "--head", head)
+    check("A(a) literal third_party/khronos/README.md nao torna README.md completo",
+          rc == 0 and data and data["modo"] != "completo" and "tests/foo/lit.cpp" not in _leitores_de_documento(data, "README.md"),
+          f"rc={rc} modo={data and data['modo']} leitores={_leitores_de_documento(data, 'README.md') if data else None} {text.strip()}")
+
+
+def caso_b_cmake_cita_readme_com_source_dir(scratch):
+    # (b) "${CMAKE_SOURCE_DIR}/README.md" num CMakeLists.txt continua citacao do README.md da raiz
+    files = dict(BASE_FILES)
+    files["tests/CMakeLists.txt"] = ('add_test(NAME rd_test COMMAND python3 "${CMAKE_SOURCE_DIR}/README.md")\n')
+    files["README.md"] = "raiz\n"
+    repo = make_repo(scratch, "b_cmake", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "README.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "b_cmake", "--base", base, "--head", head)
+    check("A(b) ${CMAKE_SOURCE_DIR}/README.md num CMakeLists.txt continua citacao",
+          rc == 0 and data and "tests/CMakeLists.txt" in _leitores_de_documento(data, "README.md"),
+          f"rc={rc} leitores={_leitores_de_documento(data, 'README.md') if data else None} {text.strip()}")
+
+
+def caso_c_script_cita_readme_solto(scratch):
+    # (c) README.md solto num script continua citacao do README.md da raiz
+    files = dict(BASE_FILES)
+    files["tests/tools/rd.sh"] = "cat README.md\n"
+    files["README.md"] = "raiz\n"
+    repo = make_repo(scratch, "c_solto", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "README.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "c_solto", "--base", base, "--head", head)
+    check("A(c) README.md solto num script continua citacao",
+          rc == 0 and data and "tests/tools/rd.sh" in _leitores_de_documento(data, "README.md"),
+          f"rc={rc} leitores={_leitores_de_documento(data, 'README.md') if data else None} {text.strip()}")
+
+
+def caso_d_documento_com_nome_de_outro(scratch):
+    # (d) docs/auditoria-plano-w7d.md nao cita docs/plano-w7d.md (a lista de dado so' cita o primeiro)
+    files = dict(BASE_FILES)
+    files["docs/plano-w7d.md"] = "plano\n"
+    files["docs/auditoria-plano-w7d.md"] = "auditoria\n"
+    files["tests/fixtures/lista.txt"] = "docs/auditoria-plano-w7d.md\n"
+    repo = make_repo(scratch, "d_outro", files)
+    base = head_of(repo)
+    with open(os.path.join(repo, "docs", "plano-w7d.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "d_outro", "--base", base, "--head", head)
+    check("A(d) docs/auditoria-plano-w7d.md nao cita docs/plano-w7d.md",
+          rc == 0 and data and "tests/fixtures/lista.txt" not in _leitores_de_documento(data, "docs/plano-w7d.md"),
+          f"rc={rc} leitores={_leitores_de_documento(data, 'docs/plano-w7d.md') if data else None} {text.strip()}")
+
+
+def caso_e_classe_de_github_md(scratch):
+    # (e) .github/CONTRIBUTING.md e C5; workflows/ e ISSUE_TEMPLATE/*.yml continuam C1
+    sys.path.insert(0, os.path.join(ROOT, "tools", "ci"))
+    import seletor as _seletor
+    trio = {
+        ".github/CONTRIBUTING.md": _seletor.classe_de(".github/CONTRIBUTING.md")[0],
+        ".github/workflows/ci.yml": _seletor.classe_de(".github/workflows/ci.yml")[0],
+        ".github/ISSUE_TEMPLATE/x.yml": _seletor.classe_de(".github/ISSUE_TEMPLATE/x.yml")[0],
+    }
+    check("A(e) .github/*.md fora de workflows e actions e C5; o resto de .github e C1",
+          trio == {".github/CONTRIBUTING.md": "C5", ".github/workflows/ci.yml": "C1",
+                   ".github/ISSUE_TEMPLATE/x.yml": "C1"}, f"{trio}")
+
+
+def caso_f_so_documento(scratch):
+    # (f) so_documento verdadeiro para docs/a.md mais CHANGELOG.md; falso se entrar AGENTS.md
+    files = dict(BASE_FILES)
+    files["tests/tools/lendo.py"] = "print('ok')\n"  # sem outro leitor de docs/a.md: so o add_test decide
+    files["tests/CMakeLists.txt"] = ("add_test(NAME doc_test COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/docs/a.md)\n"
+                                     "add_test(NAME outro_test COMMAND true)\n")
+    files["CHANGELOG.md"] = "log\n"
+    files["AGENTS.md"] = "agentes\n"
+    repo = make_repo(scratch, "f_doc", files)
+    base = head_of(repo)
+    for rel in ("docs/a.md", "CHANGELOG.md"):
+        with open(os.path.join(repo, rel), "a", encoding="utf-8") as handle:
+            handle.write("mudou\n")
+    head = commit_all(repo)
+    rc, data, text = classificar(repo, scratch, "f_doc", "--base", base, "--head", head)
+    check("A(f) so_documento verdadeiro para docs/a.md e CHANGELOG.md",
+          rc == 0 and data and data.get("so_documento") is True,
+          f"rc={rc} so_documento={data and data.get('so_documento')} so_texto={data and data.get('so_texto')} {text.strip()}")
+    with open(os.path.join(repo, "AGENTS.md"), "a", encoding="utf-8") as handle:
+        handle.write("mudou\n")
+    head2 = commit_all(repo, "mudanca com AGENTS")
+    rc2, data2, text2 = classificar(repo, scratch, "f_doc2", "--base", head, "--head", head2)
+    check("A(f) so_documento falso quando entra AGENTS.md",
+          rc2 == 0 and data2 and data2.get("so_documento") is False,
+          f"rc={rc2} so_documento={data2 and data2.get('so_documento')} {text2.strip()}")
+
+
+
 def main():
     scratch = make_fenced_scratch_dir("seletor-selftest-", parent=os.environ.get("TMPDIR") or None)
     try:
         for caso in (caso_positivo, caso_teste_sem_command, caso_leitor_c3, caso_leitor_c1,
                      caso_glob_sem_citacao, caso_argv_sem_linha, caso_glob_c1,
                      caso_leitor_c3_literal, caso_cmake_positivo, caso_cmake_negativo, caso_cmake_piso,
-                     caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor,
+                     caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor, caso_paridade_gods_laws, caso_paridade_todo, caso_paridade_aliases,
                      caso_varredura, caso_orfa, caso_arvore, caso_dado_de_teste, caso_renomeacao,
                      caso_base_invalida, caso_raiz_errada, caso_raiz_por_flag, caso_unidade_ausente,
                      caso_ausentes_c4, caso_ausentes_sem_alvo, caso_mudancas_inexistente,
@@ -1278,7 +1439,10 @@ def main():
                      caso_leis_1a, caso_leis_1b, caso_leis_1c, caso_leis_1d, caso_leis_1e,
                      caso_so_texto_d1, caso_so_texto_d2, caso_so_texto_d3, caso_so_texto_d4, caso_so_texto_d5,
                      caso_so_texto_d6, caso_so_texto_d6b, caso_so_texto_d7, caso_so_texto_d8,
-                     caso_so_texto_d9):
+                     caso_so_texto_d9,
+                     caso_a_literal_de_outro_readme, caso_b_cmake_cita_readme_com_source_dir,
+                     caso_c_script_cita_readme_solto, caso_d_documento_com_nome_de_outro,
+                     caso_e_classe_de_github_md, caso_f_so_documento):
             sub = tempfile.mkdtemp(prefix=caso.__name__ + "-", dir=scratch)
             try:
                 caso(sub)

@@ -8,20 +8,20 @@
 
 #include <glintfx/export.hpp>
 
-// gfui/node_view.hpp - GFSS-NODE-VIEW (TODO.md, GODS_LAWS.md GL-17/
-// GL-19/GL-20/GL-22/GL-26/GL-28/GL-40, ESCOPO.md SS2 decision 6, ratified by
+// gfui/node_view.hpp - GFSS-NODE-VIEW (GODS_LAWS.md GL-17/
+// GL-19/GL-20/GL-22/GL-26/GL-28/GL-40, scope §2 decision 6, ratified by
 // the project leader verbatim "aceito tudo" after asking to see the
 // list first): the contract by which the motor asks a consumer's
 // alien tree exactly eight facts about one node - no more, no less,
-// nothing renamed in meaning (see ESCOPO.md SS2 decision 6's own
-// table for the eight, and /var/tmp/glintfx-plan/gfss-node-view-
-// plano.md SS1 for the ten-entry breakdown this header implements).
+// nothing renamed in meaning (see scope §2 decision 6's own table for the
+// eight, and the node-view plan's SS1 for the ten-entry breakdown this header
+// implements).
 // [PMU] - this is the ONLY contract the CONSUMER implements: a field
 // added later breaks every consumer that already filled the table
 // (the aggregate gains a new required member) the moment they upgrade
 // the .so.
 //
-// WHY gfui, NOT gfss (D-NV-1 of the plan above): ESCOPO.md SS4 fixes
+// WHY gfui, NOT gfss (D-NV-1 of the plan above): scope §4 fixes
 // the trio - gfss is the leaf FORMAT (data), gfml the markup (data),
 // gfui the motor (code, exported symbol). A node's view is not a
 // piece of the format; it is the contract by which the motor SEES a
@@ -30,7 +30,7 @@
 // GL-17).
 //
 // WHY A TABLE OF FUNCTION POINTERS, NOT A TEMPLATE OR A VIRTUAL BASE
-// (plano SS2.3/SS3.5 item 2): ESCOPO.md SS4 decision 1 (21/08/2026)
+// (plano SS2.3/SS3.5 item 2): scope §4 decision 1 (21/08/2026)
 // bans a template on the public surface ("contrato preenchido pelo
 // consumidor, sem template na superficie publica") - the CONSUMER's
 // tree type is unknown at the moment this .so is compiled, and is
@@ -48,7 +48,7 @@
 namespace glintfx::gfui {
 
 // GLINTFX_NODE_STATE_LIST(X) - the closed set of the five pseudo-
-// class bits ESCOPO.md SS2 decision 6's fact 5 names ("mouse em cima,
+// class bits scope §2 decision 6's fact 5 names ("mouse em cima,
 // sendo clicado, com foco, com foco por teclado, marcado"): hover,
 // active, focus, focus_visible, checked. Each entry carries its own
 // bit SHIFT (not a sequential enumerator value like gfss/value.hpp's
@@ -162,7 +162,7 @@ using gltfx_node_class_visitor_fn = bool (*)(void *visitor_context,
                                              std::string_view class_name) noexcept;
 
 // GLINTFX_NODE_FACTS_LIST(X) - the ten CALLBACK ENTRIES that answer
-// ESCOPO.md SS2 decision 6's eight facts (facts 7 and 8 are each two
+// scope §2 decision 6's eight facts (facts 7 and 8 are each two
 // entries - "quem e o irmao anterior e o seguinte" and "quantos filhos
 // tem e qual e o primeiro"). Used below to derive gltfx_node_facts_
 // entry_count and the if-chain inside gltfx_node_facts_first_missing()
@@ -194,7 +194,7 @@ inline constexpr std::size_t gltfx_node_facts_entry_count = [] {
 }();
 
 // Entry i (0-based, SAME order as GLINTFX_NODE_FACTS_LIST above)
-// answers WHICH of ESCOPO.md SS2 decision 6's eight facts it belongs
+// answers WHICH of scope §2 decision 6's eight facts it belongs
 // to - facts 7 and 8 are each two entries, every other fact is one.
 // This is the data gltfx_node_facts_fact_count below counts DISTINCT
 // values from, instead of a hand-typed literal 8. A raw array, not
@@ -209,7 +209,7 @@ inline constexpr std::uint8_t k_node_facts_entry_fact_number[10] = {
 // Distinct fact count, computed FROM k_node_facts_entry_fact_number
 // above, never a hand-typed literal 8 (GODS_LAWS.md GL-40): an entry
 // added with the wrong fact number, or a ninth fact opened by mistake,
-// changes this number instead of silently disagreeing with ESCOPO.md's
+// changes this number instead of silently disagreeing with scope record's
 // own eight-fact text.
 inline constexpr std::size_t gltfx_node_facts_fact_count = [] {
     bool seen[9] = {}; // index 0 unused; facts are numbered 1..8

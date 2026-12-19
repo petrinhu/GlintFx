@@ -75,7 +75,7 @@ void *resolve_wgl_proc_address(std::string_view name) noexcept {
         return nullptr;
     }
 
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: the universal
+    // the universal
     // dlsym-style function-to-object-pointer cast every GL loader already relies on (the
     // SAME technique egl_context_adapter.cpp's own proc_address() uses one file over).
     void *extension_address = reinterpret_cast<void *>(::wglGetProcAddress(name_buffer.data()));
@@ -91,7 +91,7 @@ void *resolve_wgl_proc_address(std::string_view name) noexcept {
     if (opengl32 == nullptr) {
         return nullptr;
     }
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: same universal
+    // same universal
     // dlsym-style cast as above, for GetProcAddress's own FARPROC return type.
     return reinterpret_cast<void *>(::GetProcAddress(opengl32, name_buffer.data()));
 }

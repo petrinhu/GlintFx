@@ -6,11 +6,16 @@ is used, and nothing here assumes you have built C++ software before.
 
 ## What glintfx is, in plain language
 
-glintfx is a **library**: a piece of software that does not run by itself,
-but that another program can use as a building block. Think of it like a
-box of tools a carpenter buys instead of forging from scratch - the
-carpenter still builds the actual piece of furniture, but does not have to
-also invent the hammer and the saw.
+glintfx is a **framework**: a piece of software that does not run by
+itself, but that runs the main loop of the program built on it and calls
+that program's own code at fixed moments, such as "update the game now"
+and "draw the frame now". Think of a theater: the theater runs the show
+and calls each actor on stage at the right moment, so each actor only has
+to know their own part. A **library** works the other way around. It is
+like a box of tools: the program picks up a tool when it needs one, and
+stays in charge of everything else.
+[Concepts](Concepts#framework-library-and-application) explains the
+difference.
 
 Concretely, glintfx aims to give a 2D game or app all of the following, so
 that whoever builds on top of it only has to write their own game or app
@@ -29,8 +34,8 @@ only planned - read that section before assuming a feature exists.
 - **[Getting Started](Getting-Started)** - how to get a copy of the source
   code onto your own computer, turn it into a working program (this is
   called "building" or "compiling"), and see it work for the first time.
-- **[Concepts](Concepts)** - the handful of ideas and words (library vs.
-  application, what a "build system" does, what the AGPL license asks of
+- **[Concepts](Concepts)** - the handful of ideas and words (framework,
+  library and application, what a "build system" does, what the AGPL license asks of
   you) that make the rest of this project's documentation make sense.
 - **[Pinning a Version](Pinning-a-Version)** - how to lock your own
   project to one exact, unchanging copy of glintfx, and what breaks if
@@ -68,6 +73,10 @@ section for what is still being built.
   minimized-then-restored window on Windows - the page
   says exactly which few effects still have no live proof on either
   system.
+- **[API Reference: Input](API-Input)** - the keyboard and the mouse of a
+  window: whether a key is down, how many times it was pressed, where the
+  mouse is, and every event in order. Gamepads and typed text are not here
+  yet.
 - **[API Reference: Draw 2D](API-Draw-2D)** - filled rectangles and
   quadrilaterals (four-cornered shapes) drawn into a graphics context, in
   layers, in as few draw calls (one instruction sent to the graphics card
@@ -90,6 +99,11 @@ they may change before they are called stable.
 - **[API Reference: Texture atlas](API-Texture-Atlas)** - packing many small
   pictures into one texture, and where each one sits in it. Still under
   review as part of the texture API (as of 2026-11-13).
+- **[Organizing game objects](Organizing-Game-Objects)** - how to keep a
+  game's objects in plain structs and containers, update them in an order
+  you write once, and point at one that can go away. A draft written before
+  the code: the app module it builds on is not in any release yet, and its
+  names may still change (as of 2026-12-13).
 
 ### Experimental parts
 

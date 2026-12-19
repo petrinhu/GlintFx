@@ -89,16 +89,14 @@ tests/container/_arch_ports_src/
 tests/container/_arch_ports_lib/
 tests/container/_arch_ports_examples/
 
-# Claude Code: versiona so o settings.json compartilhado (hook do bus).
-# O settings.local.json e o lock de tarefa sao estado de maquina.
-.claude/*
-!.claude/settings.json
+# Claude Code: estado de maquina (settings.json com hooks locais, settings.local.json, lock de tarefa).
+.claude/
 
 # RNG (onda W9-D): a especificacao que o lider deixou na raiz fica fora do
 # git por decisao dele (25/09/2026 15:55, AskUserQuestion, verbatim:
 # "Ignorar rng.txt no git (Recomendado)"). O arquivo e dele e nao se move;
 # a copia versionada, byte a byte e com o md5 conferivel, e
-# docs/decisoes-rng-especificacao-do-lider.md. Ancorado na raiz de
+# docs/decisions/decisoes-rng-especificacao-do-lider.md. Ancorado na raiz de
 # proposito: so este arquivo, nunca um rng.txt em outro diretorio.
 /rng.txt
 
@@ -110,3 +108,13 @@ tests/container/_arch_ports_examples/
 # builds, temporários, provas dos CTOs e cache de compilação deste projeto.
 # Nunca versionada; o orquestrador a higieniza depois de cada uso.
 /.trabalho/
+
+# Framework (11/12/2026): o documento que o lider deixou na raiz fica fora do
+# git ate a L-67 global permitir apaga-lo, como o rng.txt acima (D-WP1-0477,
+# AskUserQuestion das 16:02, verbatim: "opcao 1. Mas guarde ele na pasta
+# correta do projeto e adicione os ponteiros necessarios nas memorias se
+# precisar"). A copia versionada, byte a byte, com md5
+# d9956afacc802aca4605f91776e7c430, e
+# docs/decisions/decisoes-framework-especificacao-do-lider.md. Ancorado na
+# raiz de proposito: so este arquivo.
+/glfx_framework.md

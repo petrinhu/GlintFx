@@ -3,8 +3,8 @@
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
-#include "platform/input/physical_key.hpp"
 #include "platform/input/scan_code_key_usage.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // scan_code_key_usage_test.cpp - atom 3 of INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 2.1).
 // The Windows scan codes of tabela-teclas.md: the byte, and whether it came with the E0 prefix

@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-#include "platform/input/physical_key.hpp"
+#include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/physical_key_modifiers.hpp - atom 1: the modifier bit of a key.
 

@@ -50,9 +50,17 @@ require_args() {
 }
 
 make_scratch_workdir() {
-    mktemp -d "${TMPDIR:-/tmp}/glintfx-embed-XXXXXX"
+    # GL-09 (emenda de 22/10/2026): nunca /tmp. Sem TMPDIR, a pasta vai para
+    # o .trabalho da raiz principal, o mesmo lugar que o preci.sh usa; sem git,
+    # para o .trabalho da propria fonte.
+    if [ -z "${TMPDIR:-}" ]; then
+        _common="$(git -C "$glintfx_src" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
+            || _common="$glintfx_src/.git"
+        TMPDIR="$(dirname "$_common")/.trabalho/tmp"
+        mkdir -p "$TMPDIR"
+    fi
+    mktemp -d "$TMPDIR/glintfx-embed-XXXXXX"
 }
-
 configure_embed() {
     embed_src="$1"
     embed_build="$2"

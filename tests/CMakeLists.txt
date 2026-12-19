@@ -42,6 +42,16 @@ glintfx_add_test(err_format_test)
 # bugprone-empty-catch reproved - see the test file's own header comment.
 glintfx_add_test(harness_check_invariant_test)
 
+# HARNESS-ZERO-CASOS (GODS_LAWS.md GL-40, CTO finding of 30/09/2026): an executable with ZERO
+# registered cases must REPROVE, never pass silently. The fixture registers no GLINTFX_TEST on
+# purpose; WILL_FAIL TRUE is the house mechanism for "this process MUST exit non-zero" (see
+# gl_registry_codegen_empty_registry_reproves_test below). See the fixture's header comment.
+add_executable(harness_zero_cases_fixture harness_zero_cases_fixture.cpp)
+target_link_libraries(harness_zero_cases_fixture PRIVATE glintfx_test_harness)
+glintfx_apply_compile_options(harness_zero_cases_fixture)
+add_test(NAME harness_zero_cases_reproves_test COMMAND harness_zero_cases_fixture)
+set_tests_properties(harness_zero_cases_reproves_test PROPERTIES LABELS unit WILL_FAIL TRUE)
+
 # CORE-COLOR (TODO.md, GODS_LAWS.md GL-19/GL-26): frozen layout of
 # gltfx_rgba plus the round-trip/premultiply conversions - see
 # color_test.cpp's own header comment.
@@ -961,6 +971,46 @@ else()
     message(STATUS "glintfx: win32_runner_probe_test skipped (Windows-only probe, see its own header comment)")
 endif()
 
+# APP-API, criterion 11 (plan, section 2): a program with a plain main() must start,
+# run its static constructors, read the library and return its exit code when it is a
+# WINDOW program with no console. The same app_entry_probe.cpp is built twice: a console
+# program, and a window program (WIN32 = /SUBSYSTEM:WINDOWS). The window build takes
+# /ENTRY:mainCRTStartup, so the C runtime starts and runs the static constructors; the
+# linker's default for a window program is WinMainCRTStartup, which wants WinMain.
+# tests/tools/check_app_entry_probe.py runs both builds and checks the exit code, the
+# marker file the static destructor writes, the PE subsystem field, and a time limit.
+# Windows only: there is no subsystem to test elsewhere.
+if(WIN32)
+    # GLINTFX_PYTHON3_EXECUTABLE is found further down this file, so this block finds
+    # its own interpreter.
+    find_program(GLINTFX_APP_ENTRY_PYTHON NAMES python3 python REQUIRED)
+    add_executable(app_entry_console_probe app_entry_probe.cpp)
+    add_executable(app_entry_window_probe WIN32 app_entry_probe.cpp)
+    foreach(probe app_entry_console_probe app_entry_window_probe)
+        target_link_libraries(${probe} PRIVATE glintfx::glintfx)
+        glintfx_apply_compile_options(${probe})
+        glintfx_copy_runtime_dlls_after_build(${probe})
+    endforeach()
+    # MSVC only: the plan does not promise MinGW or clang-cl in v1.
+    if(MSVC)
+        target_link_options(app_entry_window_probe PRIVATE "/ENTRY:mainCRTStartup")
+    endif()
+    # The probe returns 19 plus the library's minor version (see app_entry_probe.cpp).
+    math(EXPR app_entry_expect_code "19 + ${PROJECT_VERSION_MINOR}")
+    add_test(
+        NAME app_entry_probe_test
+        COMMAND "${GLINTFX_APP_ENTRY_PYTHON}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_entry_probe.py"
+            --console "$<TARGET_FILE:app_entry_console_probe>"
+            --window "$<TARGET_FILE:app_entry_window_probe>"
+            --marker-dir "${CMAKE_CURRENT_BINARY_DIR}"
+            --expect-code "${app_entry_expect_code}"
+    )
+    # The probe writes its marker file into CMAKE_CURRENT_BINARY_DIR (--marker-dir), so it writes the build folder
+    # and takes the same RESOURCE_LOCK as its neighbours (ctest_parallel_policy_test, rule for "escreve").
+    set_tests_properties(app_entry_probe_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
+endif()
+
 # GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1): the minimal XML
 # pull reader tools/gl_registry_codegen/xml_reader.hpp/.cpp uses to walk
 # the vendored gl.xml at build time - see gl_xml_reader_test.cpp's own
@@ -1290,6 +1340,52 @@ target_sources(utf8_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
+# APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry argv to the library as UTF-8.
+# Both run on every platform; accented and non-system text ("acao" with cedilla, CJK) is checked
+# here, on the machine where the suite runs.
+glintfx_add_test(utf16_to_utf8_test)
+target_include_directories(utf16_to_utf8_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(utf16_to_utf8_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+glintfx_add_test(argv_from_raw_test)
+target_include_directories(argv_from_raw_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argv_from_raw_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+)
+
+glintfx_add_test(argument_list_zero_test)
+target_include_directories(argument_list_zero_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argument_list_zero_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+# Own binary: it overrides the global operator new to force a refusal (same technique as
+# loop_open_alloc_failure_test), so it must not share a link with the rest of the suite.
+glintfx_add_test(utf8_arguments_alloc_failure_test)
+target_include_directories(utf8_arguments_alloc_failure_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(utf8_arguments_alloc_failure_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+
+# The Windows system command line exists only on Windows: this case is built there and nowhere
+# else, so no placeholder case is registered on other platforms (GL-04 does not require one).
+if(WIN32)
+    glintfx_add_test(win32_command_line_argv_test)
+    target_include_directories(win32_command_line_argv_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_command_line_argv_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+endif()
+
 glintfx_add_test(window_desc_validation_test)
 target_include_directories(window_desc_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(window_desc_validation_test PRIVATE
@@ -1324,12 +1420,92 @@ target_sources(seat_capabilities_test PRIVATE
 # INPUT-SEQUENCE-CORE (ordem-nucleo.md, section 3 and E4): one contiguous block for the input
 # atoms, right after seat_capabilities_test and outside any system conditional.
 glintfx_add_test(physical_key_test)
+glintfx_add_test(physical_key_name_test)
+target_include_directories(physical_key_name_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+glintfx_add_test(input_event_layout_test)
+glintfx_add_test(input_step_roster_test)
+target_include_directories(input_step_roster_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# The roster is not exported from the shared library (it is internal to the window system), so
+# the test compiles its own source, as the Wayland pure tests do.
+target_sources(input_step_roster_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp")
+glintfx_add_test(input_open_loop_test)
+target_include_directories(input_open_loop_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_include_directories(physical_key_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 glintfx_add_test(evdev_key_usage_test)
 target_include_directories(evdev_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(evdev_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
 )
+
+# INPUT-EVENTS commit 5 (c5): the public facade of the input and the window link. The facade test
+# reaches the internal input_impl.hpp, so it compiles the facade source in; the link test does the
+# same for window_input_link. The outside-link test and the header hygiene test use only the
+# installed library. window_input_facade_test opens a real window and is NOT registered here (it
+# needs a compositor: it belongs to tests/container).
+glintfx_add_test(input_facade_test)
+target_include_directories(input_facade_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(input_facade_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+)
+target_compile_definitions(input_facade_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# INPUT-EVENTS commit 8 (c8): the walker's update test. It reaches the internal input layer, so it
+# compiles the same input sources as input_facade_test. The walk itself is an example (examples/walk).
+glintfx_add_test(walker_update_test)
+target_include_directories(walker_update_test PRIVATE "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/examples")
+target_sources(walker_update_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+)
+target_compile_definitions(walker_update_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# LOADING-SCREEN (APP-EXAMPLES, order of service L1): the loading rule of examples/loading_screen,
+# pure and without a window. It links the library like the other unit tests; the example is the
+# only consumer of loading_progress.hpp.
+glintfx_add_test(loading_progress_test)
+
+# EXAMPLE-HARNESS-EXIT-TEST (W9): the pure seam of examples/common/example_harness.hpp, the exit code
+# of the examples (frame report to rc, and the --frames range), with no window. It reaches the harness
+# header the way walker_update_test reaches examples/walk, so the test is multiplatform.
+glintfx_add_test(example_harness_exit_test)
+target_include_directories(example_harness_exit_test PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+
+glintfx_add_test(window_input_link_test)
+target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# join_roster_then_attach() joins and leaves a real roster, which the shared library does not
+# export, so the test compiles the roster's source too.
+target_sources(window_input_link_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+)
+
+glintfx_add_test(input_api_links_from_outside_test)
 glintfx_add_test(scan_code_key_usage_test)
 target_include_directories(scan_code_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(scan_code_key_usage_test PRIVATE
@@ -2725,6 +2901,23 @@ target_sources(loop_engine_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
 )
 
+# app_run_test - APP-RUN, parte 1 (criteria 1, 2, 3, 6, 14, 15 and 16 of the run's contract):
+# the pure engine app_run_engine() over scripted doubles, no window and no operating system. Compiles
+# app_impl.cpp directly, the same way loop_engine_test compiles its own motor's atoms.
+glintfx_add_test(app_run_test)
+target_include_directories(app_run_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_run_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+# Criterion 16 reads this test's own source file back. The path is absolute, set here, because the
+# compiler's __FILE__ is relative to the directory it ran in, and ctest runs the binary from another.
+target_compile_definitions(app_run_test PRIVATE
+    "GLINTFX_APP_RUN_TEST_SOURCE=\"${CMAKE_CURRENT_SOURCE_DIR}/app_run_test.cpp\"")
+# app_impl.cpp defines gltfx_app members that the public header marks with GLINTFX_API. Compiled
+# straight into this test, without the static define, MSVC raises C4273 "inconsistent dll linkage"
+# (CI #98), and /WX turns it into an error. Same define the other tests that compile src/ use.
+target_compile_definitions(app_run_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 # Wayland-only from here down: the real adapter case.
 if(UNIX)
     # wayland_display_adapter has no GLINTFX_API (deliberately - GODS_
@@ -2765,7 +2958,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -2807,7 +3000,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -2842,7 +3035,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -2914,7 +3107,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -3176,7 +3369,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
         # LOOP-RUN fatia 7, conserto pos-revisao (D-W6b-57, 07/09/2026):
         # flush_with_retry() now also calls flush_retry_policy.cpp's
-        # own flush_write_wait_is_fatal() - the SAME "second compile
+        # own flush_wait_lets_read_decide() - the SAME "second compile
         # needs every callee linked alongside it" reasoning as bounded_
         # output_wait.cpp right above.
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
@@ -3187,6 +3380,427 @@ if(UNIX)
     target_link_directories(seat_adapter_listener_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
     target_link_libraries(seat_adapter_listener_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
     target_compile_options(seat_adapter_listener_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-KEYBOARD atom 1 (ordem-wl-entrada.md section 2.1): the seat's
+    # version 8 bind and its change route. Same link set as
+    # seat_adapter_listener_test above, which it shares a .cpp with.
+    glintfx_add_test(wayland_seat_route_test)
+    target_include_directories(wayland_seat_route_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src"
+        ${GlintfxWaylandClient_INCLUDE_DIRS}
+    )
+    target_sources(wayland_seat_route_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+    )
+    target_link_directories(wayland_seat_route_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_seat_route_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_seat_route_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-KEYBOARD atom 2: a header-only pair of function pointers.
+    glintfx_add_test(wayland_fact_sink_test)
+    target_include_directories(wayland_fact_sink_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+    # WL-KEYBOARD atom 3 (ordem-wl-entrada.md section 2.1): modifiers from
+    # the wl_keyboard.enter key list, through the evdev table of the core.
+    glintfx_add_test(wayland_entered_modifiers_test)
+    target_include_directories(wayland_entered_modifiers_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_entered_modifiers_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+    )
+
+    # WL-KEYBOARD section 4 (ordem-wl-entrada.md): the injector's pure guard. Needs no
+    # compositor and no wayland library; it lives beside the container fixtures.
+    glintfx_add_test(container_injection_guard_test)
+    target_include_directories(container_injection_guard_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src"
+        "${PROJECT_SOURCE_DIR}/tests"
+    )
+
+    # WL-POINTER (ordem-wl-entrada.md section 2.2): the pure pieces of the pointer. Each
+    # test links only the one source it proves; none needs a compositor.
+    glintfx_add_test(wayland_wheel_frame_test)
+    target_include_directories(wayland_wheel_frame_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_wheel_frame_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp")
+
+    glintfx_add_test(wayland_pointer_frame_test)
+    target_include_directories(wayland_pointer_frame_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_pointer_frame_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp")
+
+    glintfx_add_test(wayland_mouse_button_count_test)
+    target_include_directories(wayland_mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_mouse_button_count_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp")
+
+    glintfx_add_test(wayland_drawn_arrow_test)
+    target_include_directories(wayland_drawn_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_drawn_arrow_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp")
+
+    # INPUT-EVENTS atom 5 (display backend).
+    glintfx_add_test(wayland_display_backend_test)
+    target_include_directories(wayland_display_backend_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    glintfx_select_cursor_shape(wayland_display_backend_test)
+    target_sources(wayland_display_backend_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_backend.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_requirements.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_configure_sequence.cpp"
+    )
+    glintfx_add_wayland_xdg_shell_binding(wayland_display_backend_test)
+    target_compile_definitions(wayland_display_backend_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_display_backend_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # INPUT-EVENTS atom 6 (fact delivery).
+    glintfx_add_test(wayland_window_fact_delivery_test)
+    target_include_directories(wayland_window_fact_delivery_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    target_sources(wayland_window_fact_delivery_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+    )
+    target_compile_definitions(wayland_window_fact_delivery_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_window_fact_delivery_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # INPUT-EVENTS atom 7, Wayland half.
+    glintfx_add_test(wayland_window_input_attachment_test)
+    target_include_directories(wayland_window_input_attachment_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests"
+    )
+    glintfx_select_cursor_shape(wayland_window_input_attachment_test)
+    target_sources(wayland_window_input_attachment_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_fact_delivery.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_backend.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_requirements.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_configure_sequence.cpp"
+    )
+    glintfx_add_wayland_xdg_shell_binding(wayland_window_input_attachment_test)
+    target_compile_definitions(wayland_window_input_attachment_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_directories(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_window_input_attachment_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-POINTER atom 11 (ordem-wl-entrada.md section 2.2): the cursor-shape choice, proven
+    # against the protocol fake. The same source list as the seat test, plus the fixture.
+    glintfx_add_test(wayland_cursor_shape_test)
+    target_include_directories(wayland_cursor_shape_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    glintfx_select_cursor_shape(wayland_cursor_shape_test)
+    target_sources(wayland_cursor_shape_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+    )
+    target_link_directories(wayland_cursor_shape_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_cursor_shape_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_cursor_shape_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-POINTER atom 10 (ordem-wl-entrada.md section 2.2): the default cursor against the
+    # protocol fake, in its own private socket. Same sources as the cursor-shape test, plus
+    # default_cursor and the drawn arrow it paints.
+    glintfx_add_test(wayland_default_cursor_test)
+    target_include_directories(wayland_default_cursor_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    glintfx_select_cursor_shape(wayland_default_cursor_test)
+    target_sources(wayland_default_cursor_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+    )
+    target_link_directories(wayland_default_cursor_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_default_cursor_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_default_cursor_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-POINTER atom 9 (ordem-wl-entrada.md section 2.2): the router that turns the read
+    # events into facts. Pure: no protocol types, so it builds without the Wayland headers.
+    glintfx_add_test(wayland_pointer_router_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_pointer_router_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_include_directories(wayland_pointer_router_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_pointer_router_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+    )
+
+    # WL-POINTER atom 9, the protocol half: the adapter against the protocol fake.
+    glintfx_add_test(wayland_pointer_adapter_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_pointer_adapter_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_include_directories(wayland_pointer_adapter_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    glintfx_select_cursor_shape(wayland_pointer_adapter_test)
+    target_sources(wayland_pointer_adapter_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+    )
+    target_link_directories(wayland_pointer_adapter_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_pointer_adapter_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_pointer_adapter_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-KEYBOARD atom 4: the pure router, then the protocol half against the fake.
+    glintfx_add_test(wayland_keyboard_router_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_keyboard_router_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_include_directories(wayland_keyboard_router_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_keyboard_router_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+    )
+
+    glintfx_add_test(wayland_keyboard_adapter_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_keyboard_adapter_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_include_directories(wayland_keyboard_adapter_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    glintfx_select_cursor_shape(wayland_keyboard_adapter_test)
+    target_sources(wayland_keyboard_adapter_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+    )
+    target_link_directories(wayland_keyboard_adapter_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_keyboard_adapter_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_keyboard_adapter_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-KEYBOARD atom 5: the seat layer, against the protocol fake. Same source set as the
+    # keyboard adapter test, plus the seat layer itself and the capabilities type.
+    glintfx_add_test(wayland_seat_input_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_seat_input_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_include_directories(wayland_seat_input_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/tests")
+    glintfx_select_cursor_shape(wayland_seat_input_test)
+    target_sources(wayland_seat_input_test PRIVATE
+        "${GLINTFX_CURSOR_SHAPE_SOURCE}"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/keyboard_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_event_router.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/wheel_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drawn_arrow.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/global_catalog.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/connection_failure.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/bounded_output_wait.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/flush_retry_policy.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_outcome.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
+    )
+    target_link_directories(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_LIBRARY_DIRS})
+    target_link_libraries(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_LIBRARIES})
+    target_compile_options(wayland_seat_input_test PRIVATE ${GlintfxWaylandClient_CFLAGS_OTHER})
+
+    # WL-KEYBOARD atom 6: the window's input step and repeat, with no protocol. Built from the
+    # input core sources the step uses, which the library also compiles.
+    glintfx_add_test(wayland_window_input_test)
+    # core/time.cpp is compiled into this target: GLINTFX_API needs the static define here.
+    target_compile_definitions(wayland_window_input_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_include_directories(wayland_window_input_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(wayland_window_input_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+    )
 endif()
 
 # WIN-DISPLAY fatia 3 (TODO.md, GODS_LAWS.md GL-04/GL-09): the Windows
@@ -3298,6 +3912,16 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
     )
     target_link_libraries(two_displays_test PRIVATE user32)
+
+    # WIN-INPUT atom 13, section 5: the window class of this program carries the system arrow.
+    glintfx_add_test(window_class_arrow_test)
+    target_include_directories(window_class_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_class_arrow_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+    )
+    target_link_libraries(window_class_arrow_test PRIVATE user32)
 endif()
 
 # Y-1 (docs/plano-w6a-janela.md fatia 13, TODO.md WIN-SEAT): the Win32
@@ -3428,6 +4052,267 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_message_translation_test PRIVATE user32 shell32 ole32 propsys)
+
+    # WIN-INPUT commit 1 (ordem-win-input.md §1.1): the pure half runs anywhere
+    # (no window), the window half needs a display and runs serially.
+    glintfx_add_test(win32_input_route_test)
+    target_include_directories(win32_input_route_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_input_route_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_input_route_test PRIVATE user32 shell32 ole32 propsys)
+
+    glintfx_add_test(win32_input_route_window_test)
+    target_include_directories(win32_input_route_window_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_input_route_window_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_input_route_window_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_input_route_window_test PROPERTIES RUN_SERIAL TRUE)
+
+    # WIN-INPUT commit 2 (ordem-win-input.md §1.1 atoms 2-3, §1.2 atom 4): pure
+    # tests with injected fakes; they need no window, so no RUN_SERIAL.
+    foreach(input_atom_test IN ITEMS key_state_reader_test modifier_virtual_key_test key_message_test)
+        glintfx_add_test(${input_atom_test})
+        target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+        target_sources(${input_atom_test} PRIVATE
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        )
+        target_link_libraries(${input_atom_test} PRIVATE user32)
+    endforeach()
+
+    # WIN-INPUT atoms 5-8 (ordem-win-input.md §1.2): the pure tests run anywhere with no
+    # window; the window-level M case needs a display and runs serially.
+    # Written out one by one, not in the foreach: the citation gate's name inventory reads
+    # glintfx_add_test(<name>) literally (D-WP1-0196; PORTAO-CITACOES-CEGO-FOREACH). The loop only wires targets.
+    glintfx_add_test(keys_down_before_focus_test)
+    glintfx_add_test(missed_key_release_test)
+    glintfx_add_test(window_keyboard_test)
+    glintfx_add_test(window_input_test)
+    foreach(input_atom_test IN ITEMS keys_down_before_focus_test missed_key_release_test window_keyboard_test window_input_test)
+        target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+        target_sources(${input_atom_test} PRIVATE
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+            "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        )
+        target_link_libraries(${input_atom_test} PRIVATE user32)
+    endforeach()
+
+    glintfx_add_test(window_input_window_test)
+    target_include_directories(window_input_window_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_input_window_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(window_input_window_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(window_input_window_test PROPERTIES RUN_SERIAL TRUE)
+
+    # INPUT-EVENTS atom 7 (Windows half): the keyboard sources, the system's button count and the
+    # link of a real window to its input. Same source set as window_input_window_test, plus the
+    # two new files of this atom. Runs only on the Windows CI (a real window, RUN_SERIAL).
+    glintfx_add_test(win32_window_input_attachment_test)
+    target_include_directories(win32_window_input_attachment_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_window_input_attachment_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_window_input_attachment_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_window_input_attachment_test PROPERTIES RUN_SERIAL TRUE)
+
+    # WIN-INPUT commit 6: the SendInput keyboard test. Rule 5 of the order (RUN_SERIAL): focus,
+    # keyboard and mouse are one thing on the runner. Only the Windows CI runs it.
+    glintfx_add_test(win32_keyboard_sendinput_test)
+    target_include_directories(win32_keyboard_sendinput_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_keyboard_sendinput_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_keyboard_sendinput_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_keyboard_sendinput_test PROPERTIES RUN_SERIAL TRUE)
+
+    glintfx_add_test(win32_mouse_sendinput_test)
+    target_include_directories(win32_mouse_sendinput_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_mouse_sendinput_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_mouse_sendinput_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_mouse_sendinput_test PROPERTIES RUN_SERIAL TRUE)
+
+    # WIN-INPUT atoms 9 and 12 (PR 3, commit 7): the pointer message reader and the mouse button count.
+    glintfx_add_test(pointer_message_test)
+    target_include_directories(pointer_message_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(pointer_message_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+    )
+    target_link_libraries(pointer_message_test PRIVATE user32)
+
+    glintfx_add_test(mouse_button_count_test)
+    target_include_directories(mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(mouse_button_count_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+    )
+
+    # WIN-INPUT atoms 10 and 11 (PR 3, commit 8): the capture rule and the pointer presence rule.
+    glintfx_add_test(pointer_capture_test)
+    target_include_directories(pointer_capture_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(pointer_capture_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+    )
+
+    glintfx_add_test(mouse_presence_test)
+    target_include_directories(mouse_presence_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(mouse_presence_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+    )
+
+    # WIN-INPUT atom 13 (PR 3, commit 9): the window mouse, with the step and the pure seams.
+    glintfx_add_test(window_mouse_test)
+    target_include_directories(window_mouse_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(window_mouse_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+    )
 
     # Sec. 5 risk 6 of the plan ("WM_CLOSE devolvido a DefWindowProc"):
     # a REAL window (windows-latest runner, the same interactive window
@@ -3633,6 +4518,39 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/loop/frame_cap_schedule.cpp"
     )
     target_link_libraries(win32_wait_events_test PRIVATE user32)
+endif()
+
+# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test is ONE binary, the shared
+# input parity. Its sources (keyboard, windows, events, mouse, walk) and the SendInput driver are linked together;
+# GLINTFX_TEST supplies main() through glintfx_test_harness. Windows side only: the Linux side is the container
+# fixture in tests/container/Containerfile, never a second ctest registration here.
+if(WIN32)
+    add_executable(input_parity_test
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_keyboard_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_windows_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_events_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_mouse_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_walk_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(input_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/examples")
+    target_link_libraries(input_parity_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(input_parity_test)
+    glintfx_copy_runtime_dlls_after_build(input_parity_test)
+    add_test(NAME input_parity_test COMMAND input_parity_test)
+    set_tests_properties(input_parity_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# CTEST-REG (cabecalho de tests/window_input_facade_test.cpp, que promete o Windows e o contêiner Linux): o teste abre
+# uma janela real pela API publica, entao roda no ctest do Windows com a biblioteca instalada/alvo, como input_parity_test,
+# e RUN_SERIAL. No Linux ele e o caso do contêiner Wayland (tests/container/Containerfile), nunca um registro aqui.
+if(WIN32)
+    add_executable(window_input_facade_test "${CMAKE_CURRENT_SOURCE_DIR}/window_input_facade_test.cpp")
+    target_include_directories(window_input_facade_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(window_input_facade_test PRIVATE glintfx::glintfx glintfx_test_harness)
+    glintfx_apply_compile_options(window_input_facade_test)
+    glintfx_copy_runtime_dlls_after_build(window_input_facade_test)
+    add_test(NAME window_input_facade_test COMMAND window_input_facade_test)
+    set_tests_properties(window_input_facade_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()
 
 # WL-WINDOW-HANDLE (docs/plano-w6a-janela.md fatia 11, absorved into
@@ -3877,6 +4795,36 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/loop/store_loop_callbacks.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/loop/loop_impl.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/loop/loop_facade.cpp"
+        # INPUT-EVENTS: loop_facade.cpp reaches the input roster and the window-input link, so the CI link
+        # (run of 893f4376) left 13 LNK2019 on input_step_roster, input_internal_access, window_input_link and
+        # window_input. These four units are the ones that define them.
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        # INPUT-EVENTS: the closure the linker asked for on loop_hidden_test once the roster and the window-input
+        # link were in (resolved by the linker, unit by unit, until rc 0 on Release).
+        "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         # core/time.cpp is gltfx_now()'s own definition - this fixture
         # reads the monotonic clock directly to measure the hidden
         # stretch, and loop_facade.cpp links it anyway.
@@ -3930,6 +4878,41 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
+        # Units the two facades above call since the input entry (INPUT-EVENTS): time, the input layer
+        # that input_facade.cpp needs, and the win32 window input. Without them, the link fails with 12
+        # unresolved externals (LNK1120, the Windows Debug run of the #75 wave).
+        "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_facade.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_target_table.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/key_repeat_schedule.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/input_event_sequence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/held_inputs.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/focus_transition.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/motion_coalescer.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/pointer_button_number.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/physical_key_name.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/key_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/keys_down_before_focus.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/missed_key_release.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_presence.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/device_change_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/seat_adapter.cpp"
     )
     target_include_directories(win32_facade_pin_test PRIVATE
         "${PROJECT_SOURCE_DIR}/include"
@@ -4165,8 +5148,15 @@ set(GLINTFX_DECODE_UNITS
     "${PROJECT_SOURCE_DIR}/src/image/png_idat_source.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_inflate_map.cpp"
 )
+# Written out one by one, not in the foreach: the citation gate's name inventory reads glintfx_add_test(<name>)
+# literally (D-WP1-0196; PORTAO-CITACOES-CEGO-FOREACH). The loop only wires targets.
+glintfx_add_test(png_byte_count_seam_test)
+glintfx_add_test(png_unfilter_unit_test)
+glintfx_add_test(png_expand_unit_test)
+glintfx_add_test(png_scratch_unit_test)
+glintfx_add_test(png_idat_source_unit_test)
+glintfx_add_test(png_inflate_map_unit_test)
 foreach(glintfx_png_decode_unit IN ITEMS png_byte_count_seam_test png_unfilter_unit_test png_expand_unit_test png_scratch_unit_test png_idat_source_unit_test png_inflate_map_unit_test)
-    glintfx_add_test(${glintfx_png_decode_unit})
     target_include_directories(${glintfx_png_decode_unit} PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(${glintfx_png_decode_unit} PRIVATE ${GLINTFX_DECODE_UNITS})
 endforeach()
@@ -4334,6 +5324,15 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/seletor_selftest.py" --selftest
 )
 set_tests_properties(seletor_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build TIMEOUT 210)
+
+# CI-TEXTO-LEVE (parte paridade, GL-40): filtro do produtor do inventario de paridade (tools/ci/inventario_paridade.py).
+# Num pedido so de texto o `ctest -N` traz o diagnostico de executavel ausente; o filtro so tira esse diagnostico.
+add_test(
+    NAME inventario_paridade_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/inventario_paridade_selftest.py" --selftest
+)
+set_tests_properties(inventario_paridade_selftest PROPERTIES LABELS selftest TIMEOUT 60)
 
 # W8 deep verification C7-1 (D-W8-2025; AUDITORIAS.md chapter 7; the leader's answer of 20/11/2026):
 # no tracked text file names the home folder of a person's machine. Rule A reads the home of whoever
@@ -4720,6 +5719,25 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layers.py" --selftest
 )
 set_tests_properties(layers_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+
+# LAYER-DIRECTION-GATE (TODO.md; docs/plans/plano-layers-l4.md section 7 and its adendo): the direction BETWEEN layers,
+# by four rules - the platform layer never includes draw2d (by name, without regard to case); draw2d includes no
+# operating-system header (a closed list); core never includes gfss or gfui; gfss never includes gfui. It reuses the
+# engine of check_layers.py through its policy knobs (GL-17: imported, never copied) and walks the tree with the Python
+# standard library only: no compiler runs (GL-45), and the same on every system (GODS_LAWS.md GL-04), so no system guard.
+add_test(
+    NAME layer_direction_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(layer_direction_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME layer_direction_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" --selftest
+)
+set_tests_properties(layer_direction_selftest PROPERTIES LABELS selftest)
 
 # R2D-IMAGE-RESOLVER R2a (CONTRACT.md 5.3; D-W8-24, D-W8-332 and D-W8-335, with the gate shape of the R2a order):
 # draw2d never includes gfss, neither directly nor through a header of core or of any other module. The gate reads the
@@ -5394,6 +6412,16 @@ add_test(
 )
 set_tests_properties(nodiscard_rslt_test PROPERTIES LABELS consume)
 
+# NODISCARD-FIXTURA1-TAUTOLOGICA (TODO.md): the verdict on the envelope
+# fixture's compiler output has its own selftest, fed with real GCC and
+# Clang output captured as text. No compiler is run here (GODS_LAWS.md GL-45).
+add_test(
+    NAME nodiscard_rslt_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_nodiscard_rslt.py" --selftest
+)
+set_tests_properties(nodiscard_rslt_selftest PROPERTIES LABELS selftest)
+
 # Debug-only precondition guard (correction of 25/08/2026, GODS_LAWS.md
 # CORE-ERROR; RSLT-PARITY-WIN, GODS_LAWS.md GL-04, ordem do lider
 # 03/09/2026): proves BOTH halves of gltfx_rslt<T>::value()/error()'s
@@ -5520,7 +6548,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(consume_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(consume_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 endif()
 
 # Embedding gate (FIX-CONSUMO, achado A7; FIX-CONSUMO-2, achado QA-2):
@@ -5548,7 +6576,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(embed_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 93.84 s ("Arch - compartilhado",
@@ -5716,7 +6744,7 @@ add_test(
         --work "${CMAKE_CURRENT_BINARY_DIR}/examples_consume_check"
         --config "$<CONFIG>"
 )
-set_tests_properties(examples_consume_installed_test PROPERTIES LABELS consume
+set_tests_properties(examples_consume_installed_test PROPERTIES LABELS "consume;compila_biblioteca"
     RESOURCE_LOCK "glintfx_build_dir;glintfx_nested_build")
 
 # DEMO-1 D7: the selftest of check_examples_consume.py. Builds trees in a temp dir and answers the cmake steps with a
@@ -5725,7 +6753,7 @@ set_tests_properties(examples_consume_installed_test PROPERTIES LABELS consume
 add_test(
     NAME check_examples_consume_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 15 controles OK"
+        "-DEXPECT_LINE=selftest: 22 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_examples_consume.py" --selftest
@@ -5744,7 +6772,7 @@ set_tests_properties(check_examples_consume_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME run_example_capture_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 45 controles OK"
+        "-DEXPECT_LINE=selftest: 61 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py" --selftest
@@ -5770,7 +6798,7 @@ if(UNIX)
             "${PROJECT_SOURCE_DIR}"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_includedir_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
@@ -5789,7 +6817,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_packager_layout_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.68 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 67.19 s ("Clang (Fedora -
@@ -5814,7 +6842,7 @@ add_test(
         "${CMAKE_CXX_COMPILER}"
         "${CMAKE_GENERATOR}"
 )
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304, a
 # killed process, not used as a time); worst completed time 72.61 s ("Windows - Debug", run
@@ -5868,7 +6896,19 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(no_target_collision_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+endif()
+
+# Controle do fallback de TMPDIR (GL-09, emenda de 22/10/2026): os gates de
+# consumo nao caem em /tmp quando TMPDIR falta. Shell POSIX com mktemp, so Unix.
+if(UNIX)
+    # glintfx-blob: fora - sem forma --selftest; roda pelo ctest (tmp_fallback_selftest), que e o gate deste controle
+    add_test(
+        NAME tmp_fallback_selftest
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_tmp_fallback.sh"
+            "${PROJECT_SOURCE_DIR}"
+    )
+    set_tests_properties(tmp_fallback_selftest PROPERTIES LABELS selftest)
 endif()
 
 # pkg-config gate (PKG-DIST): proves the INSTALLED glintfx.pc, not just
@@ -5905,7 +6945,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(pkgconfig_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # E2c (TMPDIR-NA-ARVORE): o shell chama source_snapshot.py pelo interpretador que o configure achou.
     set_tests_properties(pkgconfig_test PROPERTIES ENVIRONMENT "GLINTFX_PYTHON3=${GLINTFX_PYTHON3_EXECUTABLE}")
 
@@ -5953,6 +6993,27 @@ if(UNIX)
     # are written at embed_win_test): worst completed time 117.10 s ("Arch - compartilhado", run
     # 38665857294), above a third of 300 s; rule 4: 3 x 117.10 = 351.30 -> 360 s.
     set_tests_properties(pkgconfig_test PROPERTIES TIMEOUT 360)
+endif()
+
+# DISPLAY-PASSKEY-CONTROL: permanent NEGATIVE control of the display
+# passkey. A consumer TU with only the public headers must compile and
+# must FAIL TO LINK on glintfx::display_internal_access::get against the
+# shared library (tests/tools/check_display_passkey_link.sh). Shared
+# build only: measured with BUILD_SHARED_LIBS=OFF the archive carries the
+# symbol and the probe links (see the script's header comment).
+if(UNIX AND BUILD_SHARED_LIBS)
+    # glintfx-build-dir: private-subdir - tests/display_passkey_link/ (subdiretorio proprio: so' ali o .o da sonda, o binario que nao sai e o erro do ligador)
+    add_test(
+        NAME display_passkey_link_test
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link.sh"
+            "${CMAKE_CXX_COMPILER}"
+            "${PROJECT_SOURCE_DIR}/include"
+            "${PROJECT_BINARY_DIR}/generated/include"
+            "$<TARGET_FILE:glintfx_library>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/display_passkey_negative_probe.cpp"
+            "${CMAKE_CURRENT_BINARY_DIR}/display_passkey_link"
+    )
+    set_tests_properties(display_passkey_link_test PROPERTIES LABELS "consume")
 endif()
 
 # E2c: o autoteste do auxiliar que copia a fonte para o rascunho (tests/tools/source_snapshot.py).
@@ -6022,7 +7083,7 @@ add_test(
         "${PROJECT_SOURCE_DIR}"
         "${CMAKE_CXX_COMPILER}"
 )
-set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): worst completed time 116.84 s ("Windows - estatico", run
 # 38672501272), 97% of the 120 s default; rule 4: 3 x 116.84 = 350.52 -> 360 s.
@@ -6337,7 +7398,7 @@ add_test(
     NAME audcap9_freshness_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_auditorias_cap9_freshness.py"
-        "${PROJECT_SOURCE_DIR}/AUDITORIAS.md"
+        "${PROJECT_SOURCE_DIR}/docs/manuals/AUDITORIAS.md"
 )
 set_tests_properties(audcap9_freshness_test PROPERTIES LABELS consume)
 
@@ -6676,6 +7737,25 @@ add_test(
 )
 set_tests_properties(container_fixture_inventory_selftest PROPERTIES LABELS selftest)
 
+# CI-STEP-SHAPE (APP-EXAMPLES, commit e743b2bc): a key repeated inside one step, or a step with no name, uses or run.
+# GitHub reads a comment plus `if:`/`uses:`/`with:` with no `- name:` as keys of the PREVIOUS step; the defect reached
+# the branch and the local gate did not see it. The compare run reads the real ci.yml; the selftest proves the red
+# shapes (a repeated key, an orphan block, a step without a key) and the clean one.
+add_test(
+    NAME ci_step_shape_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_step_shape.py"
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(ci_step_shape_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME ci_step_shape_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_step_shape.py" --selftest
+)
+set_tests_properties(ci_step_shape_selftest PROPERTIES LABELS selftest)
+
 # Container fixture KILL ORDER gate (13/09/2026, GODS_LAWS.md GL-04/GL-17/
 # L-36/GL-40, conserto do commit 8e88ac5): a regra "fatal_error_smoke
 # roda por ULTIMO entre as fixtures do container" vivia so' como
@@ -6872,6 +7952,20 @@ if(UNIX)
     set_tests_properties(contido_dentro_selftest_varredura PROPERTIES LABELS selftest)
 endif()
 
+# CONTIDO-ZUMBI-RESTOS (WM10): prova, num namespace de PID cujo PID 1 nao colhe zumbis, que a espera da graca
+# ignora zumbi e que a sonda nua do kernel nao decide "vivo". So' Unix (unshare). Onde o host proibe o namespace
+# o caso sai declarado como Skipped (rc 77, com a contagem no texto), nunca verde calado; FALHOU reprova mesmo com rc 0.
+if(UNIX)
+    # glintfx-blob: fora - prova de zumbi com PID namespace; roda pelo ctest (rc 77 = Skipped declarado), o blob reprova rc diferente de 0
+    add_test(
+        NAME prova_contido_zumbi
+        COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/contencao/prova_contido_zumbi.sh"
+    )
+    set_tests_properties(prova_contido_zumbi PROPERTIES LABELS selftest
+        SKIP_RETURN_CODE 77
+        FAIL_REGULAR_EXPRESSION "FALHOU")
+endif()
+
 # So' em Unix (D-A27, CI do 352442e): o --blob e' estagio do preci.sh, que e' bash e nunca roda no Windows,
 # e as fixtures `.sh` do selftest exigem um `bash` que o runner Windows nao tem (o `bash` de la e' o stub do
 # WSL). Excecao de paridade permanente em tests/parity_exceptions.txt.
@@ -6927,8 +8021,8 @@ add_test(
     NAME auditoria_texto_congelado_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/auditoria_texto_congelado.py" verificar
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-gfx-preset.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-draw2d.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-gfx-preset.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-draw2d.md"
 )
 set_tests_properties(auditoria_texto_congelado_test PROPERTIES LABELS consume)
 
@@ -6951,10 +8045,10 @@ add_test(
     NAME auditoria_manifesto_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/auditoria_manifesto.py" verify "${PROJECT_SOURCE_DIR}"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-shapes.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-texture.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-image-resolver.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-sprite-shade.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-shapes.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-texture.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-image-resolver.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-sprite-shade.md"
 )
 set_tests_properties(auditoria_manifesto_test PROPERTIES LABELS consume)
 
@@ -6990,6 +8084,15 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_systems_source.py" --selftest
 )
 set_tests_properties(ci_systems_source_selftest PROPERTIES LABELS selftest)
+
+# SELFTEST-TMP-LEAK: os selftests Python rodam cada um com TMPDIR proprio e
+# nao deixam pasta temporaria sobrando (criadas vs sobras, GL-40).
+add_test(
+    NAME selftest_tmp_leak_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_tmp_leak.py" --selftest
+)
+set_tests_properties(selftest_tmp_leak_test PROPERTIES LABELS selftest)
 
 # CI-SPLIT-PER-OS A3b (docs/plano-ci-split-per-os.md secao 4.4): matriz
 # enxuta so' varia nas chaves permitidas, nenhum passo fora do preparo
@@ -7058,6 +8161,16 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_cachyos_nao_republica.py"
 )
 set_tests_properties(cachyos_nao_republica_test PROPERTIES LABELS consume)
+
+# W9-C CI-ROBUSTEZ (GODS_LAWS.md GL-20): repeticao de 3 tentativas dos downloads
+# do cachyos.sh. Teste de shell puro, sem Docker, sem rede (comandos falsos).
+if(UNIX)
+    add_test(
+        NAME cachyos_retentativas_test
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_cachyos_retentativas.sh"
+    )
+    set_tests_properties(cachyos_retentativas_test PROPERTIES LABELS consume)
+endif()
 
 # CI-PIN-PKG-B (D-W8-2090, ordem do CTO, item 3): a UNIAO dos pacotes Fedora sai dos proprios pontos de instalacao
 # (tools/ci/env/fedora.sh, ci.yml, Containerfile). O autoteste roda em todo sistema (texto puro); o teste real le o
@@ -7578,7 +8691,7 @@ if(WIN32)
             -BuildDir "${PROJECT_BINARY_DIR}"
             -PackageSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/package"
     )
-    set_tests_properties(consume_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(consume_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 
     # CI-CONSUME (Concluido): par de embed_test (if(UNIX) acima,
     # tools/check_embed.sh) - ver tests/parity_aliases.txt.
@@ -7590,7 +8703,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -EmbedSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed"
     )
-    set_tests_properties(embed_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-525; the same precedent as
     # public_name_collision_test and pkgconfig_test above, GODS_LAWS.md L-44): this test inherited
     # the SUITE-WIDE 120 s default until it timed out on "Windows - Debug" (run 38659724788,
@@ -7656,7 +8769,7 @@ if(WIN32)
             "${PROJECT_SOURCE_DIR}/tools/ci/check-install-includedir-win.ps1"
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
     )
-    set_tests_properties(install_includedir_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 60.11 s ("Windows - Debug", run
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
@@ -7671,7 +8784,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -FixtureSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
     )
-    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 61.04 s ("Windows - Debug", run
     # 38533813188); rule 4: 3 x 61.04 = 183.12 -> 210 s.
@@ -7686,7 +8799,7 @@ if(WIN32)
             -BuildDir "${PROJECT_BINARY_DIR}"
             -ConsumerSrcFile "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
     )
-    set_tests_properties(output_name_win_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
+    set_tests_properties(output_name_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_build_dir)
 
     # Declarado NAO APLICAVEL de proposito (ver o cabecalho do script) -
     # nao recebe argumento nenhum, e nunca reprova nesta maquina.
@@ -8172,6 +9285,50 @@ add_test(
 )
 set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
 
+# CI-FEDORA-DNF-RETRY (GODS_LAWS.md GL-04, GL-20, GL-40, 19/12/2026): the Fedora preparation steps retry the dnf
+# zchunk metadata error (and only that) up to 3 times. The --check mode is text-only and runs on every OS; the
+# --selftest mode runs the real wrapper against stub dnf/sleep binaries, so it is UNIX-only (parity exception).
+add_test(
+    NAME check_ci_dnf_retry_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_dnf_retry.py"
+        --check
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(check_ci_dnf_retry_test PROPERTIES LABELS consume)
+
+if(UNIX)
+    add_test(
+        NAME check_ci_dnf_retry_selftest
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_dnf_retry.py"
+            --selftest
+            "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+    )
+    set_tests_properties(check_ci_dnf_retry_selftest PROPERTIES LABELS selftest)
+endif()
+
+# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que o
+# job lint grava lint-fora-do-banco-linux.txt (lista vazia guardada) antes da publicacao, sob
+# steps.build.outcome == 'success'. So a forma: o artefato real so o servidor prova. Texto puro,
+# sem Docker, sem guarda de sistema, mesma forma que check_ci_timeouts_test acima.
+add_test(
+    NAME check_ci_lista_fora_banco_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --check
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(check_ci_lista_fora_banco_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME check_ci_lista_fora_banco_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --selftest
+)
+set_tests_properties(check_ci_lista_fora_banco_selftest PROPERTIES LABELS selftest)
+
 # EFIC-CI-SELETIVO (E3, D-W8-1231; GODS_LAWS.md GL-40 do projeto): autoteste do instrumento
 # tools/ci/ci_verde_completo.py. Controles em memoria: nenhum gh, nenhum git, nenhum Docker. Sem
 # guarda de sistema, mesma forma que check_ci_timeouts_selftest acima.
@@ -8417,7 +9574,7 @@ if(UNIX)
     add_test(
         NAME run_example_capture_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 30 controles OK"
+            "-DEXPECT_LINE=selftest: 45 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/run_example_capture.sh" --selftest
     )
@@ -8467,6 +9624,22 @@ if(WIN32 AND TARGET shapes)
     set_tests_properties(shapes PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
+# The Windows side of the example walk, registered exactly as first_window and shapes above (the same driver, the same
+# reasons for every line), judged with its static probes (tests/fixtures/walk_probes.txt; the count is the driver's
+# table). The SAME name as the Linux capture in the container inventory. It sits here, after GLINTFX_PYTHON3_EXECUTABLE
+# is set by the find_program above, so COMMAND is never empty (the earlier copy at the top of this file ran before it).
+if(WIN32 AND TARGET walk)
+    add_test(
+        NAME walk
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" walk "$<TARGET_FILE:walk>"
+            "${CMAKE_CURRENT_BINARY_DIR}/walk_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:walk>"
+    )
+    set_tests_properties(walk PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
 # R2D-TEXTURE T7: the Windows side of the example textures, registered exactly as shapes above (the same driver, the
 # same reasons for every line), judged with its static probes (tests/fixtures/textures_probes.txt; the count is the
 # driver's table). The SAME name as the Linux capture in the container inventory.
@@ -8495,6 +9668,46 @@ if(WIN32 AND TARGET sprite_shadows)
         WORKING_DIRECTORY "$<TARGET_FILE_DIR:sprite_shadows>"
     )
     set_tests_properties(sprite_shadows PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# APP-EXAMPLES L3 on Windows: the finished scene, judged after the harness scene-ready line; the same name as the Linux capture.
+if(WIN32 AND TARGET loading_screen)
+    add_test(
+        NAME loading_screen
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" loading_screen "$<TARGET_FILE:loading_screen>"
+            "${CMAKE_CURRENT_BINARY_DIR}/loading_screen_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:loading_screen>"
+    )
+    set_tests_properties(loading_screen PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# APP-EXAMPLES L4b on Windows: the live Escape run of loading_screen (no frame argument, --tap-escape, the exact line with
+# quit_by=escape). The same name as the Linux row. Proven only by this test on the Windows CI.
+if(WIN32 AND TARGET loading_screen AND TARGET win32_window_capture)
+    add_test(
+        NAME loading_screen_escape
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" loading_screen_escape "$<TARGET_FILE:loading_screen>"
+            "${CMAKE_CURRENT_BINARY_DIR}/loading_screen_escape_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:loading_screen>"
+    )
+    set_tests_properties(loading_screen_escape PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# APP-EXAMPLES L5 on Windows: the hand-driven loop, judged with its own probes; the same name as the Linux capture.
+if(WIN32 AND TARGET manual_loop)
+    add_test(
+        NAME manual_loop
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" manual_loop "$<TARGET_FILE:manual_loop>"
+            "${CMAKE_CURRENT_BINARY_DIR}/manual_loop_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:manual_loop>"
+    )
+    set_tests_properties(manual_loop PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
 # QA-SCREEN-CAPTURE C2b-1 (D-W8-36, D-W8-37, D-W8-40; /var/tmp/cto-w8/decisao-c2b.md): the PURE rules of
@@ -8636,6 +9849,19 @@ set_tests_properties(claim_citations_selftest PROPERTIES
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): worst completed time 52.11 s (above); rule 4: 3 x 52.11 = 156.33 -> 180 s.
 set_tests_properties(claim_citations_selftest PROPERTIES TIMEOUT 180)
+
+# HEADER-DOC-PATHS (order of the CTO, 12/12/2026; part 1): the gate that reads the comments of the
+# installed headers and refuses a citation that does not exist (rule A) or that the consumer does not
+# receive (rule B). Its selftest is registered now; the gate itself (header_doc_refs_test) waits for
+# the decision on the scope of rule B, and is not registered until the citations are rewritten.
+add_test(
+    NAME header_doc_refs_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_doc_refs.py" --selftest
+)
+set_tests_properties(header_doc_refs_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # DOCS-COUNT-VOCAB sub-fatia D1b (achado do main, 24/09/2026,
 # check_selftest_orphan_test #223): citation_grammar.py declara
@@ -9427,6 +10653,228 @@ add_test(
 )
 set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
 
+# C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
+# through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
+# here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
+# itself, to count it.
+foreach(_glintfx_heap_c_target IN ITEMS
+        atlas_allocator_impl_test atlas_geometry_test atlas_slots_test kept_texels_test piece_list_test
+        renderer_2d_impl_test shadow_group_test texture_atlas_facade_test texture_atlas_test
+        texture_release_queue_test texture_release_test texture_update_region_test texture_update_test
+        texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
+    target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
+endforeach()
+
+# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
+# default build never sees the clang fuzzer runtime.
+if(GLINTFX_FUZZ)
+    add_subdirectory(fuzz)
+endif()
+
+# APP-RUN 3 (os-app-run-3.md criteria 7, 7a-7d): the compile-time matrix of the five method shapes
+# and of gltfx_app_methods. No window; it tests app_bind.hpp.
+glintfx_add_test(app_bind_test)
+target_include_directories(app_bind_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+# APP-RUN 3, criterion 7a (decided by the leader, explicit form): a final class is refused by name, and the
+# compiler output carries the sentence the framework promises. The command is the compiler itself, syntax only.
+# The house executor checks a NONZERO exit (a compiler has no fixed failure code) and the literal fragment
+# (EXPECT_FRAGMENT, no regex). The twin below compiles the same program with a non-final class and must exit 0.
+if(MSVC)
+    set(glintfx_app_syntax_only /Zs "${CMAKE_CXX23_STANDARD_COMPILE_OPTION}" "/I${PROJECT_SOURCE_DIR}/include" "/I${GLINTFX_GENERATED_INCLUDE_DIR}")
+else()
+    set(glintfx_app_syntax_only -std=c++23 -fsyntax-only "-I${PROJECT_SOURCE_DIR}/include" "-I${GLINTFX_GENERATED_INCLUDE_DIR}")
+endif()
+add_test(NAME app_final_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a final class cannot be bound by name; use gltfx_app_methods"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_final_by_name.cpp")
+set_tests_properties(app_final_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_nonfinal_by_name_compiles_test
+    COMMAND "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_nonfinal_by_name.cpp")
+set_tests_properties(app_nonfinal_by_name_compiles_test PROPERTIES LABELS unit)
+# APP-RUN 3, criterion 7a (the named refusal of a const game, bind and adopt): the same executor and the same syntax-only
+# compiler as above; the fragment is the sentence the header's static_assert carries.
+add_test(NAME app_const_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound by name; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_by_name.cpp")
+set_tests_properties(app_const_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_adopt_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be adopted by name; adopt a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_adopt.cpp")
+set_tests_properties(app_const_adopt_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_final_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound by name; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_final_by_name.cpp")
+set_tests_properties(app_const_final_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_table_bind_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound through gltfx_app_methods; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_table_bind.cpp")
+set_tests_properties(app_const_table_bind_refused_test PROPERTIES LABELS unit)
+
+# APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on every exit.
+# It opens a window, so it is registered ONLY on Windows, where it runs on the CI runner, the same as app_window_test
+# (APP-RUN 2b). On Linux it runs ONLY in the container image (GL-09), never through ctest on the host: `ctest -N`
+# on Linux does not list it. Its close case posts WM_CLOSE to the window by title (user32), so no input driver is
+# linked here.
+if(WIN32)
+    add_executable(app_adopt_delete_test "${CMAKE_CURRENT_SOURCE_DIR}/app_adopt_delete_test.cpp")
+    target_include_directories(app_adopt_delete_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_adopt_delete_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_adopt_delete_test)
+    glintfx_copy_runtime_dlls_after_build(app_adopt_delete_test)
+    add_test(NAME app_adopt_delete_test COMMAND app_adopt_delete_test)
+    set_tests_properties(app_adopt_delete_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-RUN 2b (os-app-run-2.md criteria 4a, 4d and 4f): the run's own lines in the framework's event
+# registry. Scripted ports, no window; compiles app_impl.cpp the same way app_run_test does.
+glintfx_add_test(app_open_log_test)
+target_include_directories(app_open_log_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_open_log_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-PUMP (os-app-pump-v2.md, criteria P1 to P6 and P8): gltfx_app::pump_events(), scripted ports,
+# no window.
+# Red first: the skeleton reads nothing and refuses nothing (GL-20). Same build as app_open_log_test.
+glintfx_add_test(app_pump_test)
+target_include_directories(app_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_pump_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_pump_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criteria 9a and 9b (os-app-main-2.md, section 3): the stderr line of a failed run. Pure
+# function over the error; compiles its own source the same way app_run_test does, no window.
+glintfx_add_test(app_failure_line_test)
+target_include_directories(app_failure_line_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_failure_line_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+)
+target_compile_definitions(app_failure_line_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criterion 17 (os-app-main-2.md, sections 3 and 4.3): the error box decision, a pure
+# function over four facts. The box is a fake here; no dialog is ever shown by a test.
+glintfx_add_test(app_error_box_decision_test)
+target_include_directories(app_error_box_decision_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_error_box_decision_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
+)
+target_compile_definitions(app_error_box_decision_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, step 4 (os-app-main-2.md, section 6): the body of gltfx_run_main through the run_main_with
+# seam, with fake ports; no window. Compiles argument_list.cpp directly, as app_run_test compiles its atoms.
+glintfx_add_test(app_run_main_test)
+target_include_directories(app_run_main_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_run_main_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+)
+target_compile_definitions(app_run_main_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criterion 9b and step 3 (os-app-main-2.md, sections 3 and 6): the registry names the steps
+# "callbacks" and "run". Compiles app_impl.cpp directly, as app_open_log_test does.
+glintfx_add_test(app_failed_step_test)
+target_include_directories(app_failed_step_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_failed_step_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_failed_step_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criteria 11a and 11b (os-app-main-2.md, section 3). Built WITHOUT the test harness, because
+# the harness defines main and these programs need to define it themselves or get it from main.hpp.
+add_executable(app_main_handled_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_handled_test.cpp")
+target_link_libraries(app_main_handled_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_handled_test)
+add_test(NAME app_main_handled_test COMMAND app_main_handled_test)
+set_tests_properties(app_main_handled_test PROPERTIES LABELS unit)
+
+add_executable(app_main_no_system_header_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_no_system_header_test.cpp")
+target_link_libraries(app_main_no_system_header_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_no_system_header_test)
+add_test(NAME app_main_no_system_header_test COMMAND app_main_no_system_header_test)
+set_tests_properties(app_main_no_system_header_test PROPERTIES LABELS unit)
+
+# APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
+# gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is
+# the Wayland container fixture of this exact name (tests/container/Containerfile), never a second registration
+# here (GL-09). _CRT_SECURE_NO_WARNINGS only on THIS target: the case reads GLINTFX_EMPTY_FRAME_EXPECT with
+# std::getenv, the same reason present_empty_frame_parity_test gives.
+if(WIN32)
+    add_executable(app_window_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_window_test.cpp")
+    target_include_directories(app_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_window_test PRIVATE glintfx::glintfx glintfx_test_harness)
+    target_compile_definitions(app_window_test PRIVATE _CRT_SECURE_NO_WARNINGS)
+    glintfx_apply_compile_options(app_window_test)
+    glintfx_copy_runtime_dlls_after_build(app_window_test)
+    add_test(NAME app_window_test COMMAND app_window_test)
+    set_tests_properties(app_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-RUN 2b, criterion 5 (os-app-run-2.md): app_input_test, on_event against window().input().events().
+# Windows side only here, through SendInput (as input_parity_test); the Linux side is the container fixture.
+if(WIN32)
+    add_executable(app_input_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_input_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_input_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_input_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_input_test)
+    glintfx_copy_runtime_dlls_after_build(app_input_test)
+    add_test(NAME app_input_test COMMAND app_input_test)
+    set_tests_properties(app_input_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-PUMP P7 (os-app-pump-v2.md, criterion P7): a real window that pumps events for three seconds in on_start and
+# on_stop. Windows side only here, through SendInput (as app_input_test); the Linux side is the container fixture.
+if(WIN32)
+    add_executable(app_pump_window_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_pump_window_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_pump_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_pump_window_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_pump_window_test)
+    glintfx_copy_runtime_dlls_after_build(app_pump_window_test)
+    add_test(NAME app_pump_window_test COMMAND app_pump_window_test)
+    set_tests_properties(app_pump_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE TIMEOUT 120)
+endif()
+
+# TODO-DEP-ORDER (TODO.md item TODO-DEP-ORDER, wave INFRA-CI): reads the
+# pre-requisite column of the TODO.md table and refuses a pre-requisite in
+# a LATER wave of the same family (a new one, not in
+# tests/todo_dep_order_legacy.txt, which only shrinks) and any dependency
+# cycle. Pure python, no system guard: it runs the same on every platform,
+# so it needs no tests/parity_exceptions.txt entry.
+add_test(
+    NAME todo_dep_order_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(todo_dep_order_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME todo_dep_order_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" --selftest
+)
+set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS selftest)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -9446,20 +10894,3 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
 
-# C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
-# through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
-# here, the same shape as kept_texels.cpp above. renderer_2d_facade_refusal_test is not in this list: it defines the seam
-# itself, to count it.
-foreach(_glintfx_heap_c_target IN ITEMS
-        atlas_allocator_impl_test atlas_geometry_test atlas_slots_test kept_texels_test piece_list_test
-        renderer_2d_impl_test shadow_group_test texture_atlas_facade_test texture_atlas_test
-        texture_release_queue_test texture_release_test texture_update_region_test texture_update_test
-        texture_upload_test triangle_batch_test triangle_store_test vertex_stream_test)
-    target_sources(${_glintfx_heap_c_target} PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
-endforeach()
-
-# IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets. Only under GLINTFX_FUZZ, so the
-# default build never sees the clang fuzzer runtime.
-if(GLINTFX_FUZZ)
-    add_subdirectory(fuzz)
-endif()

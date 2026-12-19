@@ -31,6 +31,8 @@ import subprocess
 import sys
 import tempfile
 
+from selftest_scratch import remove_scratch
+
 SCRIPT_NAME = "check_ignored_fixtures.py"
 _FIXTURE_COMPONENT_RE = re.compile(r"^(?:fixtures?|preci_fixtures|fixtures_.*)$")
 
@@ -112,7 +114,7 @@ def _check(nome, condicao, detalhe=""):
     return condicao
 
 
-def selftest_main():
+def _run_selftest_controls():
     controles = []
     limpo = _repo([("tests/tools/fixtures/a/dados.json", True), ("tests/tools/__pycache__/x.pyc", False)])
     rc, saida = _rc(limpo)
@@ -134,6 +136,17 @@ def selftest_main():
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
     print(f"{SCRIPT_NAME} --selftest: os {len(controles)} controles OK")
+
+
+def selftest_main():
+    root = tempfile.mkdtemp(prefix="glintfx-ignfix-", dir=os.environ.get("TMPDIR"))
+    previous = tempfile.tempdir
+    tempfile.tempdir = root
+    try:
+        _run_selftest_controls()
+    finally:
+        tempfile.tempdir = previous
+        remove_scratch(root)
 
 
 def main():

@@ -24,10 +24,14 @@
 #   check_ci_system_uniformity.py --check <ci.yml> <systems.txt> <env_dir>
 #   check_ci_system_uniformity.py --selftest
 
+import os
 import re
 import sys
 import tempfile
+
 from pathlib import Path
+
+from selftest_scratch import remove_scratch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_systems  # noqa: E402
@@ -251,7 +255,7 @@ def _script_installs_package_errors(env_dir, systems, package_tokens, motivo):
 
 def _script_installs_python_errors(env_dir, systems):
     return _script_installs_package_errors(
-        env_dir, systems, _PYTHON_PACKAGE_TOKENS, "docs/plano-ci-split-per-os.md secao 4.7"
+        env_dir, systems, _PYTHON_PACKAGE_TOKENS, "docs/plans/plano-ci-split-per-os.md secao 4.7"
     )
 
 
@@ -628,7 +632,7 @@ def selftest_job_not_found_reproves():
     return False
 
 
-def selftest_main():
+def _run_selftest_controls():
     controls = [
         selftest_positive_control(),
         selftest_extra_field_in_one_entry_reproves(),
@@ -650,6 +654,17 @@ def selftest_main():
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
     print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+
+
+def selftest_main():
+    root = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-", dir=os.environ.get("TMPDIR"))
+    previous = tempfile.tempdir
+    tempfile.tempdir = root
+    try:
+        _run_selftest_controls()
+    finally:
+        tempfile.tempdir = previous
+        remove_scratch(root)
 
 
 def main():

@@ -960,6 +960,42 @@ def selftest_symlink_file_control():
     print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido e classificado)")
     return True
 
+def selftest_real_run_dir_link():
+    """CAMINHO REAL (GL-20): `check_selftest_orphan.py --check <raiz>` por subprocesso, a
+    forma que o CMake usa, sobre um repo minimo com um vinculo .py para DIRETORIO. Esperado
+    literal: o vinculo sai da varredura e e declarado; so tests/tools/real.py e candidato;
+    rc 0. Retorna None quando o SO recusa vinculo (pulo declarado)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        os.makedirs(os.path.join(tmp, "tests", "tools"))
+        os.makedirs(os.path.join(tmp, "tests", "dirX"))
+        with open(os.path.join(tmp, "tests", "tools", "real.py"), "w", encoding="utf-8") as handle:
+            handle.write(_PY_DISPATCH_BODY)
+        with open(os.path.join(tmp, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as handle:
+            handle.write('add_test(NAME real_selftest COMMAND python3 '
+                         '"${CMAKE_CURRENT_SOURCE_DIR}/tools/real.py" --selftest)\n')
+        with open(os.path.join(tmp, "tests", "tools", "selftest_orphan_exceptions.txt"), "w", encoding="utf-8"):
+            pass
+        if not _symlink_or_skip(os.path.join(tmp, "tests", "dirX"),
+                                os.path.join(tmp, "tests", "tools", "zz-dlink.py"), True):
+            return None
+        subprocess.run(["git", "-C", tmp, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", tmp, "add", "--", "."], check=True)
+        done = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", tmp],
+                              capture_output=True, text=True, check=False)
+    lines = (done.stdout + done.stderr).splitlines()
+    want = [
+        "check_selftest_orphan.py: 1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)",
+        "check_selftest_orphan.py: 3 arquivo(s) varrido(s) no total, 1 candidato(s) .py/.sh/.ps1, "
+        "1 ferramenta(s) com autoteste proprio declarado",
+    ]
+    if done.returncode != 0 or any(line not in lines for line in want):
+        print("selftest: CAMINHO-REAL-VINCULO-DIRETORIO FALHOU (esperava rc 0 e as duas linhas %r; veio rc %d "
+              "e saida %r)" % (want, done.returncode, done.stdout + done.stderr), file=sys.stderr)
+        return False
+    print("selftest: CAMINHO-REAL-VINCULO-DIRETORIO OK (vinculo para diretorio declarado, fora dos candidatos)")
+    return True
+
+
 # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve
 # SELFTEST_SKIPPED, nunca True. O relatorio do --selftest nomeia o pulado como PULADO
 # e nao o conta como OK.
@@ -1071,13 +1107,14 @@ def selftest_main():
         ("pulo_sem_git_declared", _selftest_pulo_sem_git_declared()),
         ("relatorio_pulo", _selftest_relatorio_pulo()),
     ]
-    symlink_results = [selftest_symlink_dir_control(), selftest_symlink_file_control()]
+    symlink_results = [selftest_symlink_dir_control(), selftest_symlink_file_control(), selftest_real_run_dir_link()]
     skipped = sum(1 for result in symlink_results if result is None)
-    if skipped == 2 and os.name == "posix":
+    if skipped == len(symlink_results) and os.name == "posix":
         print(f"{SCRIPT_NAME} --selftest: REPROVA (TODOS os controles de vinculo PULADOS num Linux: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
         sys.exit(1)
     controls.append(("symlink_dir_skips_dir_link", SELFTEST_SKIPPED if symlink_results[0] is None else symlink_results[0]))
     controls.append(("symlink_file_stays_read", SELFTEST_SKIPPED if symlink_results[1] is None else symlink_results[1]))
+    controls.append(("real_run_dir_link_declared", SELFTEST_SKIPPED if symlink_results[2] is None else symlink_results[2]))
     _selftest_report_and_exit(controls)
 
 

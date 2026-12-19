@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- **`power_saver` in `gltfx_gfx_option`** (`include/glintfx/platform/gl/gfx_option.hpp`, id 9, `read_only`): reports whether the operating system reports energy saving as on, with `unknown`, `off` and `on` as its values. This is a compatible change (type B): a program that compiles today still compiles and runs the same way. The one case that changes is a `switch` over `gltfx_gfx_option` with no `default`: it now gets a `-Wswitch` warning for the missing `power_saver` case, and the warning becomes an error under `-Werror` or `-Werror=switch`. Add that case, or a `default`, to such a `switch`.
+
 ## [0.14.0.0] - 2026-12-12
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0: a program can now read the keyboard and the mouse of its window, a new public feature. `find_package(glintfx 0.14)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.13)` against it (`SameMinorVersion`), so a consumer asks for `0.14`. No public declaration was removed or changed in a way that stops a program from compiling: `gltfx_window::input()`, the three new headers under `include/glintfx/platform/input/` and the forms of `gltfx_bind_loop_callbacks` and `gltfx_adopt_loop_callbacks` with a third method are new, and the layout of `gltfx_loop_callbacks` is the same. Three changes can still affect how a program written for `0.13` runs: `on_event` is now called, the destructor of the loop now touches the window, and on Linux a long load now has to call `pump_events()`. See "Changed" for what to check.

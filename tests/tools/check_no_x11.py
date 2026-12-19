@@ -45,9 +45,9 @@
 #   check_no_x11.py <repo-root-directory>
 #   check_no_x11.py --selftest
 #
-# --selftest roda cinco controles (positivo, negativo, varredura
-# vazia, autoexclusao estreita, excecao de caminho do lock) contra fixtures descartaveis sob
-# tempfile.mkdtemp, nunca contra a arvore rastreada real.
+# --selftest roda sete controles (positivo, negativo, varredura
+# vazia, autoexclusao estreita, excecao de caminho do lock, cache do arquivo isento e cache negativo)
+# contra fixtures descartaveis sob tempfile.mkdtemp, nunca contra a arvore rastreada real.
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
@@ -101,6 +101,25 @@ def fail(message):
 
 # --- enumeracao ------------------------------------------------------
 
+# PORTAO-X11-SE-ACUSA-PELO-CACHE: the exempt Python source also has a bytecode cache,
+# written by any local import of it, and that cache carries the forbidden terms as
+# constants. Only the cache derived from an exempt source is exempt, at its exact
+# __pycache__ path (any interpreter tag); a cache of any other module, or the same
+# name in another directory, stays under the scan.
+EXEMPT_PYTHON_SOURCES = (SELF_PATH_SUFFIX,)
+
+
+def is_bytecode_cache_of_exempt_source(rel_path):
+    for source in EXEMPT_PYTHON_SOURCES:
+        directory, _, base = source.rpartition("/")
+        stem = base[: -len(".py")]
+        prefix = f"{directory}/__pycache__/{stem}."
+        tag = rel_path[len(prefix):-len(".pyc")] if rel_path.startswith(prefix) else ""
+        if tag and rel_path.endswith(".pyc") and "/" not in tag:
+            return True
+    return False
+
+
 
 def code_dirs(root):
     for candidate in _CODE_DIR_CANDIDATES:
@@ -121,7 +140,7 @@ def scanned_files(root):
             for name in filenames:
                 full_path = os.path.join(dirpath, name)
                 rel_path = os.path.relpath(full_path, root).replace(os.sep, "/")
-                if rel_path in EXACT_PATH_EXCLUSIONS:
+                if rel_path in EXACT_PATH_EXCLUSIONS or is_bytecode_cache_of_exempt_source(rel_path):
                     continue
                 files.append(full_path)
     return files
@@ -432,6 +451,61 @@ def selftest_lock_exclusion_control(scratch, capture):
     return True
 
 
+# Cache control (PORTAO-X11-SE-ACUSA-PELO-CACHE): the bytecode cache of the exempt file,
+# planted at its exact __pycache__ path with the running interpreter's tag, must PASS.
+# Without this exemption, a cache left by a previous local run carries the forbidden
+# terms as constants and the gate reproves the file it exempts.
+def selftest_self_cache_exclusion_control(scratch, capture):
+    root = os.path.join(scratch, "self_cache")
+    make_clean_fixture(root)
+    cache_dir = os.path.join(root, "tests", "tools", "__pycache__")
+    os.makedirs(cache_dir, exist_ok=True)
+    cache_file = os.path.join(cache_dir, f"check_no_x11.{sys.implementation.cache_tag}.pyc")
+    with open(cache_file, "w", encoding="utf-8") as handle:
+        handle.write("xdotool XOpenDisplay (constantes do proprio arquivo isento)\n")
+
+    outcome = capture(lambda: check_no_x11(root))
+    if not outcome.result:
+        print(
+            "selftest: controle de CACHE DO ARQUIVO ISENTO FALHOU (o .pyc derivado do proprio arquivo "
+            "isento foi pego - resíduo de execucao local reprova o gate)",
+            file=sys.stderr,
+        )
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: controle de CACHE DO ARQUIVO ISENTO OK (.pyc derivado do arquivo isento passa)")
+    return True
+
+
+# Cache negative control: a planted cache with the forbidden term must REPROVE and be cited when it is
+# the cache of a NON-exempt module in the same __pycache__, or the exempt name in a different directory.
+def selftest_cache_negative_control(scratch, capture):
+    root = os.path.join(scratch, "cache_negative")
+    make_clean_fixture(root)
+    tag = sys.implementation.cache_tag
+    plants = (
+        os.path.join(root, "tests", "tools", "__pycache__", f"outro_modulo.{tag}.pyc"),
+        os.path.join(root, "tests", "__pycache__", f"check_no_x11.{tag}.pyc"),
+    )
+    ok = True
+    for alvo in plants:
+        os.makedirs(os.path.dirname(alvo), exist_ok=True)
+        with open(alvo, "w", encoding="utf-8") as handle:
+            handle.write("xdotool plantado no cache de modulo nao isento\n")
+        outcome = capture(lambda alvo=alvo: check_no_x11(root))
+        if outcome.result:
+            print(f"selftest: controle de CACHE NEGATIVO FALHOU (cache {alvo} escapou da varredura)", file=sys.stderr)
+            ok = False
+        elif alvo not in outcome.text:
+            print(f"selftest: controle de CACHE NEGATIVO FALHOU (reprovou, mas nao citou {alvo})", file=sys.stderr)
+            print(outcome.text, file=sys.stderr)
+            ok = False
+        os.remove(alvo)
+    if ok:
+        print("selftest: controle de CACHE NEGATIVO OK (cache de modulo nao isento e de outro diretorio reprovam e sao citados)")
+    return ok
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
@@ -442,6 +516,8 @@ def selftest_main():
             selftest_empty_scan_control(scratch, capture),
             selftest_self_exclusion_control(scratch, capture),
             selftest_lock_exclusion_control(scratch, capture),
+            selftest_self_cache_exclusion_control(scratch, capture),
+            selftest_cache_negative_control(scratch, capture),
         ]
         if not all(controls):
             print("check_no_x11.py --selftest: FALHOU (ver acima)", file=sys.stderr)

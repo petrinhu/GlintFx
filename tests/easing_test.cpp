@@ -91,6 +91,99 @@ constexpr bool kind_list_is_the_whole_enum() noexcept {
 static_assert(kind_list_is_the_whole_enum(),
               "k_all_kinds must list every gltfx_easing_kind, once, in the enum's order");
 
+// Every enumerator, once, by a switch with NO default: a kind added to easing.hpp and not here is a
+// -Wswitch warning, which the CI build (GLINTFX_WERROR=ON, -Wall) turns into an error. Every entry
+// of k_all_kinds is checked against it below.
+constexpr bool is_listed_kind(gltfx_easing_kind kind) noexcept {
+    switch (kind) {
+    case gltfx_easing_kind::linear:
+        return true;
+    case gltfx_easing_kind::css_ease:
+        return true;
+    case gltfx_easing_kind::css_ease_in:
+        return true;
+    case gltfx_easing_kind::css_ease_out:
+        return true;
+    case gltfx_easing_kind::css_ease_in_out:
+        return true;
+    case gltfx_easing_kind::cubic_bezier:
+        return true;
+    case gltfx_easing_kind::steps:
+        return true;
+    case gltfx_easing_kind::sine_in:
+        return true;
+    case gltfx_easing_kind::sine_out:
+        return true;
+    case gltfx_easing_kind::sine_in_out:
+        return true;
+    case gltfx_easing_kind::quad_in:
+        return true;
+    case gltfx_easing_kind::quad_out:
+        return true;
+    case gltfx_easing_kind::quad_in_out:
+        return true;
+    case gltfx_easing_kind::cubic_in:
+        return true;
+    case gltfx_easing_kind::cubic_out:
+        return true;
+    case gltfx_easing_kind::cubic_in_out:
+        return true;
+    case gltfx_easing_kind::quart_in:
+        return true;
+    case gltfx_easing_kind::quart_out:
+        return true;
+    case gltfx_easing_kind::quart_in_out:
+        return true;
+    case gltfx_easing_kind::quint_in:
+        return true;
+    case gltfx_easing_kind::quint_out:
+        return true;
+    case gltfx_easing_kind::quint_in_out:
+        return true;
+    case gltfx_easing_kind::expo_in:
+        return true;
+    case gltfx_easing_kind::expo_out:
+        return true;
+    case gltfx_easing_kind::expo_in_out:
+        return true;
+    case gltfx_easing_kind::circ_in:
+        return true;
+    case gltfx_easing_kind::circ_out:
+        return true;
+    case gltfx_easing_kind::circ_in_out:
+        return true;
+    case gltfx_easing_kind::back_in:
+        return true;
+    case gltfx_easing_kind::back_out:
+        return true;
+    case gltfx_easing_kind::back_in_out:
+        return true;
+    case gltfx_easing_kind::elastic_in:
+        return true;
+    case gltfx_easing_kind::elastic_out:
+        return true;
+    case gltfx_easing_kind::elastic_in_out:
+        return true;
+    case gltfx_easing_kind::bounce_in:
+        return true;
+    case gltfx_easing_kind::bounce_out:
+        return true;
+    case gltfx_easing_kind::bounce_in_out:
+        return true;
+    }
+    return false;
+}
+
+constexpr bool every_listed_kind_is_known() noexcept {
+    for (gltfx_easing_kind kind : k_all_kinds) {
+        if (!is_listed_kind(kind)) {
+            return false;
+        }
+    }
+    return true;
+}
+static_assert(every_listed_kind_is_known(), "every k_all_kinds entry must be a known kind");
+
 // One named constructor, the kind it must build, and its progress at 0.25, 0.5 and 0.75
 // (independent reference, see the header comment). The four CSS keywords are checked at the bezier
 // tolerance.

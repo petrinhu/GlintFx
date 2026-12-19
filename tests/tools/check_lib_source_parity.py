@@ -528,6 +528,22 @@ def selftest_exceptions_parsing_round_trip():
     return True
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
 def selftest_symlink_dir_control():
     # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
     # *.cpp is not a source file. Before the fix it was counted as one
@@ -540,7 +556,8 @@ def selftest_symlink_dir_control():
         os.makedirs(os.path.join(root, "tests"))
         with open(os.path.join(root, "src", "platform", "wayland", "real.cpp"), "w", encoding="utf-8") as handle:
             handle.write("int f();\n")
-        os.symlink("../../../tests", os.path.join(root, "src", "platform", "wayland", "zz-link.cpp"))
+        if not _symlink_or_skip(os.path.join(root, "tests"), os.path.join(root, "src", "platform", "wayland", "zz-link.cpp"), True):
+            return None
         subprocess.run(["git", "-C", root, "init", "-q"], check=True)
         subprocess.run(["git", "-C", root, "add", "-A"], check=True)
         names = git_ls_files_cpp(root, "src/platform/wayland")
@@ -568,7 +585,8 @@ def selftest_symlink_file_control():
             handle.write("int f();\n")
         with open(os.path.join(root, "src", "core", "foo.cpp"), "w", encoding="utf-8") as handle:
             handle.write("int g();\n")
-        os.symlink("../../core/foo.cpp", os.path.join(root, "src", "platform", "wayland", "zz.cpp"))
+        if not _symlink_or_skip(os.path.join(root, "src", "core", "foo.cpp"), os.path.join(root, "src", "platform", "wayland", "zz.cpp"), False):
+            return None
         subprocess.run(["git", "-C", root, "init", "-q"], check=True)
         subprocess.run(["git", "-C", root, "add", "-A"], check=True)
         disk = git_ls_files_cpp(root, "src/platform/wayland")
@@ -631,6 +649,7 @@ def selftest_top_level_no_directory_message_control():
 
 
 def selftest_main():
+    sym = [selftest_symlink_dir_control(), selftest_symlink_file_control()]
     controls = [
         selftest_positive_control(),
         selftest_missing_from_target_sources_reproves(),
@@ -643,11 +662,16 @@ def selftest_main():
         selftest_parsing_multiline_and_other_target(),
         selftest_parsing_detects_generator_expression(),
         selftest_exceptions_parsing_round_trip(),
-        selftest_symlink_dir_control(),
-        selftest_symlink_file_control(),
         selftest_real_main_verdict_control(),
         selftest_top_level_no_directory_message_control(),
     ]
+    controls += [r for r in sym if r is not None]
+    pulados = sum(1 for r in sym if r is None)
+    if pulados == 2 and os.name == "posix":
+        print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+        controls.append(False)
+    elif pulados:
+        print(f"selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

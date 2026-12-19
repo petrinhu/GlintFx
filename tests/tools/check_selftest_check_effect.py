@@ -257,6 +257,22 @@ def control_verdicts():
     return [(label, expects(analyse_tree(files))) for label, files, expects in CONTROLS]
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
 def selftest_symlink_dir_control():
     # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
     # *.py is not a file to probe. Before the fix it was opened, refused
@@ -268,7 +284,8 @@ def selftest_symlink_dir_control():
         os.makedirs(os.path.join(root, "tests", "tools"))
         with open(os.path.join(root, "tests", "tools", "ctl_ok.py"), "w", encoding="utf-8") as handle:
             handle.write(GOOD_CHECK)
-        os.symlink("..", os.path.join(root, "tests", "tools", "ctl_link.py"))
+        if not _symlink_or_skip(os.path.join(root, "tests"), os.path.join(root, "tests", "tools", "ctl_link.py"), True):
+            return None
         subprocess.run(["git", "-C", root, "init", "-q"], check=True)
         subprocess.run(["git", "-C", root, "add", "-A"], check=True)
         buffer = io.StringIO()
@@ -298,7 +315,8 @@ def selftest_symlink_file_control():
         os.makedirs(os.path.join(root, "tests", "tools"))
         with open(os.path.join(root, "tests", "tools", "ctl_mudo.py"), "w", encoding="utf-8") as handle:
             handle.write("def check(name, condition):\n    pass\n")
-        os.symlink("ctl_mudo.py", os.path.join(root, "tests", "tools", "ctl_link.py"))
+        if not _symlink_or_skip(os.path.join(root, "tests", "tools", "ctl_mudo.py"), os.path.join(root, "tests", "tools", "ctl_link.py"), False):
+            return None
         subprocess.run(["git", "-C", root, "init", "-q"], check=True)
         subprocess.run(["git", "-C", root, "add", "-A"], check=True)
         with contextlib.redirect_stdout(io.StringIO()):
@@ -318,9 +336,14 @@ def selftest_main():
     controls = control_verdicts()
     for name, verdict in controls:
         check(name, verdict)
-    if not selftest_symlink_dir_control():
+    sym = [selftest_symlink_dir_control(), selftest_symlink_file_control()]
+    pulados = sum(1 for r in sym if r is None)
+    if pulados == 2 and os.name == "posix":
+        print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
         sys.exit(1)
-    if not selftest_symlink_file_control():
+    if pulados:
+        print(f"selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
+    if any(r is False for r in sym):
         sys.exit(1)
     print(f"selftest: {len(controls)} controles OK")
 

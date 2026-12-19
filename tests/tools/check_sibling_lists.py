@@ -95,6 +95,7 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import os
 import re
 import subprocess
 import sys
@@ -535,6 +536,22 @@ def selftest_unmarked_divergence_never_flagged():
     return True
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
 def selftest_symlink_dir_control():
     # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory is not a
     # sibling-list file. Before the fix it was skipped silently, undeclared.
@@ -547,7 +564,8 @@ def selftest_symlink_dir_control():
         os.makedirs(os.path.join(root, "src"))
         with open(os.path.join(root, "src", "a.txt"), "w", encoding="utf-8") as handle:
             handle.write("plain\n")
-        os.symlink("src", os.path.join(root, "zz-link.txt"))
+        if not _symlink_or_skip(os.path.join(root, "src"), os.path.join(root, "zz-link.txt"), True):
+            return None
         subprocess.run(["git", "-C", root, "init", "-q"], check=True)
         subprocess.run(["git", "-C", root, "add", "-A"], check=True)
         proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root], capture_output=True, text=True)
@@ -574,7 +592,8 @@ def selftest_symlink_file_control():
         # The target lives OUTSIDE the repo, so the only tracked entry is the link.
         with open(os.path.join(outside, "bad.txt"), "w", encoding="utf-8") as handle:
             handle.write('# GLINTFX-SIBLING-LIST:sem_fim:START\nreadonly X="a b"\n')
-        os.symlink(os.path.join(outside, "bad.txt"), os.path.join(root, "zz-link.txt"))
+        if not _symlink_or_skip(os.path.join(outside, "bad.txt"), os.path.join(root, "zz-link.txt"), False):
+            return None
         subprocess.run(["git", "-C", root, "init", "-q"], check=True)
         subprocess.run(["git", "-C", root, "add", "-A"], check=True)
         proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root], capture_output=True, text=True)
@@ -590,6 +609,7 @@ def selftest_symlink_file_control():
 
 
 def selftest_main():
+    sym = [selftest_symlink_dir_control(), selftest_symlink_file_control()]
     controls = [
         selftest_positive_control_mixed_syntax(),
         selftest_divergent_token_reproves(),
@@ -600,9 +620,14 @@ def selftest_main():
         selftest_unterminated_block_reproves(),
         selftest_end_without_start_reproves(),
         selftest_unmarked_divergence_never_flagged(),
-        selftest_symlink_dir_control(),
-        selftest_symlink_file_control(),
     ]
+    controls += [r for r in sym if r is not None]
+    pulados = sum(1 for r in sym if r is None)
+    if pulados == 2 and os.name == "posix":
+        print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+        controls.append(False)
+    elif pulados:
+        print(f"selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

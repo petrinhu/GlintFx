@@ -369,6 +369,22 @@ def selftest_leaf_name_collision_control(scratch):
     return True
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
 def selftest_symlink_dir_control(scratch):
     # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
     # tests/container/*.cpp is not a smoke. Before the fix it was required
@@ -376,7 +392,8 @@ def selftest_symlink_dir_control(scratch):
     root = os.path.join(scratch, "symlink-dir")
     write_file(os.path.join(root, "tests", "container", "real.cpp"), "int f();\n")
     os.makedirs(os.path.join(root, "tests", "dir"))
-    os.symlink("../dir", os.path.join(root, "tests", "container", "zz-link.cpp"))
+    if not _symlink_or_skip(os.path.join(root, "tests", "dir"), os.path.join(root, "tests", "container", "zz-link.cpp"), True):
+        return None
     subprocess.run(["git", "-C", root, "init", "-q"], check=True)
     subprocess.run(["git", "-C", root, "add", "-A"], check=True)
     paths, ok = tracked_container_cpp_files(root)
@@ -394,7 +411,8 @@ def selftest_symlink_file_control(scratch):
     root = os.path.join(scratch, "symlink-file")
     write_file(os.path.join(root, "tests", "container", "a.cpp"), "// fixture\n")
     write_file(os.path.join(root, "src", "unlisted.cpp"), "// fixture, deliberately NOT in the compile db\n")
-    os.symlink(os.path.join("..", "..", "src", "unlisted.cpp"), os.path.join(root, "tests", "container", "zz-link.cpp"))
+    if not _symlink_or_skip(os.path.join(root, "src", "unlisted.cpp"), os.path.join(root, "tests", "container", "zz-link.cpp"), False):
+        return None
     git_init_with(root)
 
     compile_db = os.path.join(root, "build", "compile_commands.json")
@@ -416,14 +434,20 @@ def selftest_symlink_file_control(scratch):
 def selftest_main():
     scratch = make_scratch_workdir()
     try:
+        sym = [selftest_symlink_dir_control(scratch), selftest_symlink_file_control(scratch)]
         controls = [
             selftest_positive_control(scratch),
             selftest_negative_control(scratch),
             selftest_empty_scan_control(scratch),
             selftest_leaf_name_collision_control(scratch),
-            selftest_symlink_dir_control(scratch),
-        selftest_symlink_file_control(scratch),
         ]
+        controls += [r for r in sym if r is not None]
+        pulados = sum(1 for r in sym if r is None)
+        if pulados == 2 and os.name == "posix":
+            print("check_container_smokes_in_compile_db.py --selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+            controls.append(False)
+        elif pulados:
+            print(f"selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
         if not all(controls):
             print("check_container_smokes_in_compile_db.py --selftest: FALHOU (ver acima)", file=sys.stderr)
             sys.exit(1)

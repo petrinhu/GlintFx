@@ -24,6 +24,8 @@
 #
 # USAGE: check_machine_paths.py <repository_root>
 #        check_machine_paths.py --selftest
+import contextlib
+import io
 import os
 import re
 import subprocess
@@ -270,37 +272,97 @@ def selftest_real_run_controls():
     return True
 
 
-def selftest():
-    # Every path below is built at run time, so this file never names a home of its own.
-    someone = "/" + "home" + "/" + "fulano" + "/notas.txt"
-    mac = "/" + "Users" + "/" + "fulana" + "/x"
-    injected = "/" + "home" + "/" + "beltrano"
-    check("texto limpo passa", findings_in_text("cmake --build build\n", "") == [])
-    check("/home/<nome>/ reprova", len(findings_in_text("abre " + someone + "\n", "")) == 1)
-    check("/Users/<nome>/ reprova", len(findings_in_text("abre " + mac + "\n", "")) == 1)
-    check("os substitutos x, user, usuario e runner passam",
-          findings_in_text("/home/x/a /home/user/b /home/usuario/c /home/runner/d\n", "") == [])
-    check("a elisao /Users/.../ passa", findings_in_text("C:/Users/.../buildroot e /Users/.../a\n", "") == [])
-    check("o espaco reservado /home/<usuario>/ passa", findings_in_text("/home/<usuario>/a\n", "") == [])
-    check("a pasta de quem roda reprova, sem caso",
-          len(findings_in_text("ver " + injected.upper() + "/a\n", injected)) == 1)
-    check("o numero da linha e o certo", findings_in_text("a\nb\n" + someone + "\n", "")[0][0] == 3)
-    check("dois achados na mesma linha contam uma vez", len(findings_in_text(someone + " " + mac + "\n", "")) == 1)
-    with tempfile.TemporaryDirectory() as tmp:
-        with open(os.path.join(tmp, "texto.md"), "w", encoding="utf-8") as handle:
-            handle.write("ver " + someone + "\n")
-        with open(os.path.join(tmp, "imagem.bin"), "wb") as handle:
-            handle.write(b"\0\1" + someone.encode("utf-8"))
-        analysed, binary, absent, findings = scan(tmp, ["texto.md", "imagem.bin", "nao_existe.md"], "")
-        check("arquivo binario e pulado e contado", (analysed, binary) == (1, 1))
-        check("o achado diz o arquivo", findings == [("texto.md", 1, "uma pasta pessoal (/home ou /Users com nome)")])
-        check("varredura vazia nao analisa nada", scan(tmp, [], "")[0] == 0)
-    results = [selftest_symlink_controls(), selftest_real_run_controls()]
+SYMLINK_GROUP_NAMES = ("selftest_symlink_controls", "selftest_real_run_controls")
+
+
+def _symlink_groups_to_report(results, is_posix):
+    # GATE-SYMLINK-ENUMERATION (PR #187 rodada 4): funcao pura da montagem final dos dois grupos
+    # de vinculo. results: valores na ordem de SYMLINK_GROUP_NAMES; True passa, False falha,
+    # None e' PULADO. Devolve (rc, linhas). Todos PULADOS num posix reprova; parcial ou
+    # nao-posix apenas declara o pulado NOMEADO.
+    skipped = [name for name, result in zip(SYMLINK_GROUP_NAMES, results) if result is None]
     if any(result is False for result in results):
+        return 1, ["selftest: FALHOU (controle de vinculo falhou; ver a linha acima)"]
+    if is_posix and len(skipped) == len(results):
+        return 1, ["selftest: REPROVA (TODOS os controles de vinculo PULADOS num Linux: sem prova do GATE-SYMLINK-ENUMERATION)"]
+    lines = []
+    if skipped:
+        lines.append("selftest: controles de vinculo PULADOS (sem privilegio), declarados: " + ", ".join(skipped))
+    return 0, lines
+
+
+def _selftest_symlink_rules_case(results, is_posix):
+    # Roda selftest() no seam (symlink_results=...): sem a suite de base, sem vinculo real,
+    # sem reentrar em selftest_symlink_rules.
+    captured = io.StringIO()
+    with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+        rc = selftest(symlink_results=results, is_posix=is_posix)
+    return rc, captured.getvalue()
+
+
+def selftest_symlink_rules():
+    # GATE-SYMLINK-ENUMERATION rodada 4: quatro casos simulados da montagem final. Nao entram
+    # na contagem "selftest: 12 controles OK" (os controles de vinculo nao sao parte dos 12).
+    cases = [
+        ("TODOS-PULADOS-POSIX-REPROVA", [None, None], True,
+         lambda rc, text: rc == 1 and "REPROVA" in text and "TODOS os controles de vinculo PULADOS" in text),
+        ("PARCIAL-PULADO-NOMEADO", [None, True], True,
+         lambda rc, text: rc == 0 and "PULADOS" in text and "selftest_symlink_controls" in text),
+        ("TODOS-PULADOS-NAO-POSIX-DECLARA", [None, None], False,
+         lambda rc, text: rc == 0 and "PULADOS" in text and "REPROVA" not in text),
+        ("SEM-PULADO", [True, True], True,
+         lambda rc, text: rc == 0 and "PULADO" not in text),
+    ]
+    ok = True
+    for name, results, is_posix, judge in cases:
+        rc, text = _selftest_symlink_rules_case(results, is_posix)
+        good = judge(rc, text)
+        ok = ok and good
+        print(f"selftest: SIMBOLICO-{name} {'OK' if good else 'FALHOU'} (rc {rc})")
+    return ok
+
+
+def selftest(symlink_results=None, is_posix=None):
+    # Com symlink_results (seam dos controles de regra) a suite de base nao roda.
+    real = symlink_results is None
+    if real:
+        # Every path below is built at run time, so this file never names a home of its own.
+        someone = "/" + "home" + "/" + "fulano" + "/notas.txt"
+        mac = "/" + "Users" + "/" + "fulana" + "/x"
+        injected = "/" + "home" + "/" + "beltrano"
+        check("texto limpo passa", findings_in_text("cmake --build build\n", "") == [])
+        check("/home/<nome>/ reprova", len(findings_in_text("abre " + someone + "\n", "")) == 1)
+        check("/Users/<nome>/ reprova", len(findings_in_text("abre " + mac + "\n", "")) == 1)
+        check("os substitutos x, user, usuario e runner passam",
+              findings_in_text("/home/x/a /home/user/b /home/usuario/c /home/runner/d\n", "") == [])
+        check("a elisao /Users/.../ passa", findings_in_text("C:/Users/.../buildroot e /Users/.../a\n", "") == [])
+        check("o espaco reservado /home/<usuario>/ passa", findings_in_text("/home/<usuario>/a\n", "") == [])
+        check("a pasta de quem roda reprova, sem caso",
+              len(findings_in_text("ver " + injected.upper() + "/a\n", injected)) == 1)
+        check("o numero da linha e o certo", findings_in_text("a\nb\n" + someone + "\n", "")[0][0] == 3)
+        check("dois achados na mesma linha contam uma vez", len(findings_in_text(someone + " " + mac + "\n", "")) == 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "texto.md"), "w", encoding="utf-8") as handle:
+                handle.write("ver " + someone + "\n")
+            with open(os.path.join(tmp, "imagem.bin"), "wb") as handle:
+                handle.write(b"\0\1" + someone.encode("utf-8"))
+            analysed, binary, absent, findings = scan(tmp, ["texto.md", "imagem.bin", "nao_existe.md"], "")
+            check("arquivo binario e pulado e contado", (analysed, binary) == (1, 1))
+            check("o achado diz o arquivo", findings == [("texto.md", 1, "uma pasta pessoal (/home ou /Users com nome)")])
+            check("varredura vazia nao analisa nada", scan(tmp, [], "")[0] == 0)
+        symlink_results = [selftest_symlink_controls(), selftest_real_run_controls()]
+        rules_ok = selftest_symlink_rules()
+    else:
+        rules_ok = True
+    if is_posix is None:
+        is_posix = os.name == "posix"
+    rc, lines = _symlink_groups_to_report(symlink_results, is_posix)
+    for line in lines:
+        print(line, file=sys.stderr if rc else sys.stdout)
+    if rc or not rules_ok:
         return 1
-    if any(result is None for result in results):
-        print("selftest: controles de vinculo PULADOS (sem privilegio), declarados")
-    print(f"selftest: {len(CHECKS)} controles OK")
+    if real:
+        print(f"selftest: {len(CHECKS)} controles OK")
     return 0
 
 

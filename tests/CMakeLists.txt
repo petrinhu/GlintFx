@@ -6371,6 +6371,16 @@ add_test(
 )
 set_tests_properties(nodiscard_rslt_test PROPERTIES LABELS consume)
 
+# NODISCARD-FIXTURA1-TAUTOLOGICA (TODO.md): the verdict on the envelope
+# fixture's compiler output has its own selftest, fed with real GCC and
+# Clang output captured as text. No compiler is run here (GODS_LAWS.md GL-45).
+add_test(
+    NAME nodiscard_rslt_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_nodiscard_rslt.py" --selftest
+)
+set_tests_properties(nodiscard_rslt_selftest PROPERTIES LABELS selftest)
+
 # Debug-only precondition guard (correction of 25/08/2026, GODS_LAWS.md
 # CORE-ERROR; RSLT-PARITY-WIN, GODS_LAWS.md GL-04, ordem do lider
 # 03/09/2026): proves BOTH halves of gltfx_rslt<T>::value()/error()'s

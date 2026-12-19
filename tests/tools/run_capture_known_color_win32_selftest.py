@@ -7,8 +7,10 @@
 
 from pathlib import Path
 import ast
+import os
 from run_capture_known_color_win32 import *  # the driver's names, unqualified, as before the move
 from selftest_controls import CHECKS, check
+from win32_capture_protocol import directory_links
 
 DRIVER_SCRIPT = Path(__file__).resolve().parent / "run_capture_known_color_win32.py"
 
@@ -210,6 +212,48 @@ def selftest_count_pairs():
         (root / "conn2_surface1.raw").write_bytes(b"x")
         (root / "conn2_surface1.meta").write_text("m")
         check("dois pares contam 2", count_pairs(root) == 2)
+
+
+def selftest_count_pairs_skips_directory_link():
+    # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY named *.raw is not a capture. Before the fix it made
+    # count_pairs answer -1 with the message of a .raw without .meta; now it is skipped, counted and declared.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for mechanism in MECHANISMS:
+            mechanism_dir = root / mechanism
+            mechanism_dir.mkdir()
+            (mechanism_dir / "conn1_surface1.raw").write_bytes(b"x")
+            (mechanism_dir / "conn1_surface1.meta").write_text("m")
+        target = root / "alvo_dir"
+        target.mkdir()
+        try:
+            os.symlink(target, root / MECHANISMS[0] / "zz-dlink.raw", target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            check(f"vinculo para diretorio em *.raw pode ser criado para o controle ({exc})", False)
+            return
+        check("SYMLINK-DIR: vinculo para diretorio em *.raw nao reprova o par (conta 1)",
+              count_pairs(root / MECHANISMS[0]) == 1)
+        check("SYMLINK-DIR: vinculo para diretorio em *.raw e' contado (1)",
+              directory_links(root / MECHANISMS[0]) == 1)
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            code = check_capture_pairs(root, "quem_chama_teste")
+        declared = "quem_chama_teste: 1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+        check("check_capture_pairs declara o vinculo e aceita os dois pares",
+              code == 0 and any(line.startswith(declared) for line in stdout.getvalue().splitlines()))
+        # SYMLINK-ARQUIVO: a *.raw link to a FILE is still a capture; skipping every link would miss this pair.
+        file_root = root / "flink"
+        file_root.mkdir()
+        (file_root / "real.raw").write_bytes(b"x")
+        (file_root / "real.meta").write_text("m")
+        (file_root / "zz-flink.meta").write_text("m")
+        try:
+            os.symlink(file_root / "real.raw", file_root / "zz-flink.raw")
+        except (OSError, NotImplementedError) as exc:
+            check(f"SYMLINK-ARQUIVO: vinculo para arquivo em *.raw pode ser criado para o controle ({exc})", False)
+            return
+        check("SYMLINK-ARQUIVO: vinculo para arquivo em *.raw continua capturado (conta 2)",
+              count_pairs(file_root) == 2)
 
 
 def selftest_check_capture_pairs_names_the_caller():
@@ -805,6 +849,7 @@ def selftest_main():
     selftest_budgets_are_coherent()
     selftest_occlude_reaches_only_the_tool()
     selftest_count_pairs()
+    selftest_count_pairs_skips_directory_link()
     selftest_check_capture_pairs_names_the_caller()
     selftest_wiring_all_clean()
     selftest_wiring_each_part_counts()

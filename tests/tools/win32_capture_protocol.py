@@ -42,15 +42,29 @@ def line_agrees_with_code(code, output):
     return bool(lines) and lines[-1].startswith(verdict_line_prefix(VERDICT_NAME_BY_CODE[code]))
 
 
+def directory_links(directory):
+    """How many `*.raw` entries of the directory are symbolic links to a DIRECTORY. GATE-SYMLINK-ENUMERATION:
+    such a link is not a capture and is never read; count_pairs skips it and check_capture_pairs declares it."""
+    if not Path(directory).is_dir():
+        return 0
+    return sum(1 for raw in Path(directory).glob("*.raw") if raw.is_symlink() and raw.is_dir())
+
+
 def count_pairs(directory):
-    """How many .raw files the directory holds, each with its .meta beside it; -1 when a .raw has none."""
-    raws = sorted(Path(directory).glob("*.raw")) if Path(directory).is_dir() else []
+    """How many .raw files the directory holds, each with its .meta beside it; -1 when a .raw has none.
+    GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY named *.raw is not a capture: it is skipped here and
+    declared by check_capture_pairs, never read as a capture that has no .meta."""
+    raws = sorted(raw for raw in Path(directory).glob("*.raw") if raw.is_file()) if Path(directory).is_dir() else []
     return len(raws) if all(raw.with_suffix(".meta").is_file() for raw in raws) else -1
 
 
 def check_capture_pairs(directory, who):
     """0 when each mechanism's directory holds exactly one complete pair."""
     for mechanism in MECHANISMS:
+        links = directory_links(Path(directory) / mechanism)
+        if links:
+            print(f"{who}: {links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo) "
+                  f"em {Path(directory) / mechanism}")
         pairs = count_pairs(Path(directory) / mechanism)
         if pairs != 1:
             print(f"{who}: FAIL {mechanism}: {pairs} pair(s) in {Path(directory) / mechanism}, exactly 1 expected",

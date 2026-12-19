@@ -2,6 +2,7 @@
 #include "core/easing_penner.hpp"
 
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -50,6 +51,8 @@ static_assert(kind_index(gltfx_easing_kind::bounce_in_out) -
 double penner_progress(gltfx_easing_kind kind, double input) noexcept {
     const std::size_t index = kind_index(kind) - kind_index(gltfx_easing_kind::sine_in);
     if (index >= k_families.size() * k_variants_per_family) {
+        // Only the Penner kinds reach here (curve_progress); any other kind is a build mistake.
+        assert(false && "non-Penner gltfx_easing_kind passed to penner_progress");
         return std::numeric_limits<double>::quiet_NaN();
     }
     // The Penner formulas are not defined outside [0, 1]: the curve is held at its ends there.

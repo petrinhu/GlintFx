@@ -7,6 +7,7 @@
 #include <iterator>
 #include <limits>
 #include <string_view>
+#include <utility>
 
 #include <glintfx/core/easing.hpp>
 #include <glintfx/core/err.hpp>
@@ -70,6 +71,23 @@ constexpr std::array k_all_kinds = {
     gltfx_easing_kind::bounce_in,       gltfx_easing_kind::bounce_out,
     gltfx_easing_kind::bounce_in_out,
 };
+
+// The list is the WHOLE enumeration, in the enum's order: entry i has value i, and the list ends at
+// the last enumerator. An enumerator added to easing.hpp and not here fails one of the two checks:
+// inserted in the middle, the values after it shift and an entry no longer holds its own index;
+// appended, the count of the enum is one more than the list. Either way the build stops, so the
+// curve cannot go untested without anyone noticing (GL-40).
+constexpr bool kind_list_is_the_whole_enum() noexcept {
+    for (std::size_t i = 0; i < k_all_kinds.size(); ++i) {
+        if (static_cast<std::size_t>(std::to_underlying(k_all_kinds[i])) != i) {
+            return false;
+        }
+    }
+    return k_all_kinds.size() ==
+           static_cast<std::size_t>(std::to_underlying(gltfx_easing_kind::bounce_in_out)) + 1;
+}
+static_assert(kind_list_is_the_whole_enum(),
+              "k_all_kinds must list every gltfx_easing_kind, once, in the enum's order");
 
 // One named constructor, the kind it must build, and its progress at 0.25, 0.5 and 0.75 (50-digit
 // reference, see the header comment). The four CSS keywords are checked at the bezier tolerance.

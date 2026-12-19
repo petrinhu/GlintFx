@@ -45,6 +45,8 @@ import tempfile
 
 import cmake_lexer
 
+from selftest_scratch import remove_scratch
+
 SCRIPT_NAME = "check_single_test_registry.py"
 REGISTRY = "tests/CMakeLists.txt"
 DEFINITION_FILE = "cmake/GlintfxTest.cmake"
@@ -231,6 +233,19 @@ def _base(**extra):
 
 
 def selftest_main():
+    # One scratch root per selftest run (SELFTEST-TMP-LEAK): every _tree() fixture goes inside it
+    # (tempfile.tempdir points there), and it is removed in `finally`, even when a control fails.
+    root = tempfile.mkdtemp(prefix="glintfx-singlereg-selftest-", dir=os.environ.get("TMPDIR"))
+    previous = tempfile.tempdir
+    tempfile.tempdir = root
+    try:
+        _run_selftest_controls()
+    finally:
+        tempfile.tempdir = previous
+        remove_scratch(root)
+
+
+def _run_selftest_controls():
     c = []
     rc, saida = _rc(_base())
     c.append(_check("POSITIVO (registro so' no lugar certo; definicao isenta; raiz com project() varrida) passa, linha de contagem exata",

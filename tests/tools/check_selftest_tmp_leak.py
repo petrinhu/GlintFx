@@ -34,6 +34,8 @@ SCRIPTS = (
     "check_ignored_fixtures.py",
     "check_loop_callback_truths.py",
     "check_container_fixture_includes.py",
+    "check_header_doc_refs.py",
+    "check_single_test_registry.py",
 )
 
 # Runs the script's --selftest under a recording mkdtemp, as __main__, with

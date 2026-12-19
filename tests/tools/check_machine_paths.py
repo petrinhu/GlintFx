@@ -17,8 +17,10 @@
 #
 # The universe is `git ls-files` of the root (one process); a file with a NUL byte in its first 8 KiB is
 # binary and skipped, and the count says so. A symlink to a DIRECTORY is out of the scan and counted
-# (GATE-SYMLINK-ENUMERATION); a tracked entry that is not a file (a broken link) reproves. FAIL-CLOSED (GL-40):
-# zero files analysed fails.
+# (GATE-SYMLINK-ENUMERATION). A tracked entry that is not a file (a broken link, a submodule, a sparse-checkout
+# hole, a file removed without git rm) is COUNTED in `ausentes` and DECLARED on the output; it does NOT reprove
+# (the leader's order of 20/11/2026 covers directory links only; the broader reproval was reverted 19/12/2026).
+# FAIL-CLOSED (GL-40): zero files analysed fails.
 #
 # USAGE: check_machine_paths.py <repository_root>
 #        check_machine_paths.py --selftest
@@ -91,8 +93,8 @@ def read_text(path):
 
 def scan(root, names, home):
     """Conta analisados, binarios e ausentes (entrada rastreada que nao e
-    arquivo: vinculo quebrado ou arquivo sumido). Ausente reprova (GL-40):
-    nunca um pulo calado."""
+    arquivo: vinculo quebrado, submodulo, arquivo sumido). Ausente NAO
+    reprova: e contado e declarado em run(), nunca pulado calado."""
     analysed, binary, absent, findings = 0, 0, 0, []
     for name in names:
         path = os.path.join(root, name)
@@ -119,11 +121,11 @@ def run(root):
     print(f"check_machine_paths: rastreados={len(tracked)} vinculos_diretorio={dir_links} analisados={analysed} "
           f"binarios={binary} ausentes={absent} achados={len(findings)}")
     if absent:
-        print("check_machine_paths: entrada rastreada que nao e arquivo reprova (GL-40, nunca pulo calado)", file=sys.stderr)
+        print(f"check_machine_paths: {absent} entrada(s) rastreada(s) que nao e(sao) arquivo: contada(s) em ausentes, declarada(s), nao reprova")
     if analysed == 0:
         print("check_machine_paths: varredura vazia reprova (GL-40)", file=sys.stderr)
         return 1
-    return 1 if findings or absent else 0
+    return 1 if findings else 0
 
 
 # --- GATE-SYMLINK-ENUMERATION: controles de vinculo simbolico ----------
@@ -204,6 +206,62 @@ def selftest_symlink_controls():
     return True
 
 
+# --- CAMINHO REAL (GL-20): o script inteiro, por subprocesso, sobre um repo descartavel.
+# Os controles acima chamam so scan() e selftest_symlink_controls(); estes exercitam run(),
+# o caminho que o portao executa de verdade. Fora de CHECKS (a contagem de 12 fica).
+
+
+def _real_tree(tmp, files, links):
+    """Repo descartavel: files {caminho: texto}; links [(nome, alvo, e_diretorio)], alvo
+    relativo a raiz (pode nao existir: vinculo quebrado). False = SO sem vinculo."""
+    for name, text in files.items():
+        path = os.path.join(tmp, *name.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    for name, target, is_dir in links:
+        link = os.path.join(tmp, *name.split("/"))
+        rel = os.path.relpath(os.path.join(tmp, *target.split("/")), start=os.path.dirname(link))
+        try:
+            os.symlink(rel, link, target_is_directory=is_dir)
+        except (OSError, NotImplementedError) as exc:
+            print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+            return False
+    subprocess.run(["git", "-C", tmp, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", tmp, "add", "--", "."], check=True)
+    return True
+
+
+def selftest_real_run_controls():
+    """CAMINHO REAL: `check_machine_paths.py <raiz>` por subprocesso sobre um repo descartavel;
+    confere o rc e a LINHA DE RESUMO literal. Retorna None se o SO recusar vinculo (pulo
+    declarado), False numa falha, True se todos passam."""
+    someone = "/" + "home" + "/" + "fulano" + "/n.txt"
+    summary = "check_machine_paths: rastreados=%d vinculos_diretorio=%d analisados=%d binarios=0 ausentes=%d achados=%d"
+    cases = [
+        ("VINCULO-DIRETORIO", {"texto.md": "ok\n", "dirX/a.md": "ok\n"},
+         [("zz-dlink.md", "dirX", True)], 0, summary % (3, 1, 2, 0, 0)),
+        ("VINCULO-QUEBRADO", {"texto.md": "ok\n"},
+         [("zz-quebrado.md", "nao_existe.md", False)], 0, summary % (2, 0, 1, 1, 0)),
+        ("VINCULO-ARQUIVO", {"texto.md": "ok\n"},
+         [("alias.md", "texto.md", False)], 0, summary % (2, 0, 2, 0, 0)),
+        ("ACHADO-COM-VINCULO", {"texto.md": "ver " + someone + "\n", "dirX/a.md": "ok\n"},
+         [("zz-dlink.md", "dirX", True)], 1, summary % (3, 1, 2, 0, 1)),
+    ]
+    for name, files, links, want_rc, want_line in cases:
+        with tempfile.TemporaryDirectory() as tmp:
+            if not _real_tree(tmp, files, links):
+                return None
+            done = subprocess.run([sys.executable, os.path.abspath(__file__), tmp],
+                                  capture_output=True, text=True, check=False)
+        if done.returncode != want_rc or want_line not in done.stdout.splitlines():
+            print("selftest: CAMINHO-REAL %s FALHOU (esperava rc %d e a linha '%s'; veio rc %d e saida %r)"
+                  % (name, want_rc, want_line, done.returncode, done.stdout), file=sys.stderr)
+            return False
+        print("selftest: CAMINHO-REAL %s OK (rc %d, %s)" % (name, want_rc, want_line.split(": ", 1)[1]))
+    return True
+
+
 def selftest():
     # Every path below is built at run time, so this file never names a home of its own.
     someone = "/" + "home" + "/" + "fulano" + "/notas.txt"
@@ -229,11 +287,11 @@ def selftest():
         check("arquivo binario e pulado e contado", (analysed, binary) == (1, 1))
         check("o achado diz o arquivo", findings == [("texto.md", 1, "uma pasta pessoal (/home ou /Users com nome)")])
         check("varredura vazia nao analisa nada", scan(tmp, [], "")[0] == 0)
-    results = [selftest_symlink_controls()]
-    if results[0] is None:
-        print("selftest: controles de vinculo PULADOS (sem privilegio), declarados")
-    elif not results[0]:
+    results = [selftest_symlink_controls(), selftest_real_run_controls()]
+    if any(result is False for result in results):
         return 1
+    if any(result is None for result in results):
+        print("selftest: controles de vinculo PULADOS (sem privilegio), declarados")
     print(f"selftest: {len(CHECKS)} controles OK")
     return 0
 

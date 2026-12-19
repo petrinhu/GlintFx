@@ -75,6 +75,8 @@ import re
 import sys
 import tempfile
 
+from selftest_scratch import remove_scratch
+
 SCRIPT_NAME = "check_loop_callback_truths.py"
 
 # The closed, cited anchor list. `symbol_regex` (kind "code") or
@@ -579,10 +581,10 @@ def selftest_main():
     try:
         results = _run_all_controls(scratch)
     finally:
-        pass  # scratch left for post-mortem inspection on failure, same as sibling gates
+        remove_scratch(scratch)
     if not all(results):
-        fail(f"one or more selftest controls failed (scratch preserved at {scratch})")
-    print(f"{SCRIPT_NAME}: selftest OK, {len(results)} control(s) passed (scratch: {scratch})")
+        fail("one or more selftest controls failed")
+    print(f"{SCRIPT_NAME}: selftest OK, {len(results)} control(s) passed")
 
 
 def main():

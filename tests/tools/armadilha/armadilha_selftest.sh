@@ -16,8 +16,11 @@
 #    gates estaticos do envoltorio, "sem bwrap sai 77", GLINTFX_ARMADILHA_SIMULAR_SEM_BWRAP so' aqui.
 #  GRUPO 2 (exige bwrap utilizavel): isolamento, sentinela, reflink, symlink, lab visivel, disco,
 #    toca virsh, PATH, rc que atravessa.
-#  Saida: 1 se o grupo 1 falhar ou (com bwrap) o grupo 2 falhar; 77 SO' com o grupo 1 verde e o grupo 2
-#  pulado (o ctest mostra "Skipped", nunca verde); 0 so' com os dois verdes.
+#  Saida: 1 se qualquer controle falhar (grupo 1 sempre; grupo 2 quando ha bwrap utilizavel) ou se o grupo 1
+#  vier vazio; 0 nos demais casos. Sem bwrap utilizavel o grupo 2 e' PULADO e NOMEADO na saida e o selftest
+#  sai 0 com o grupo 1 verde. NUNCA 77 neste script: o ctest (armadilha_selftest, SKIP_RETURN_CODE 77 em
+#  tests/CMakeLists.txt) leria "Skipped" e esconderia o grupo 1 que passou. O 77 do envoltorio
+#  run_com_armadilha.sh (sem bwrap) e' outro caminho e nao sai por aqui.
 #  GLINTFX_ARMADILHA_SIMULAR_SEM_BWRAP=1 faz ESTE script tratar o bwrap como inutilizavel (so' para o
 #  vermelho/verde da prova; nunca lida pelo run_com_armadilha.sh nem pelo dentro_da_sandbox.sh).
 #
@@ -192,6 +195,22 @@ g1_duble_e_envoltorio_com_o_mesmo_contrato() {
   done
 }
 
+# SELFTEST-PULO-ENGOLE-VERDE: sem bwrap, o grupo 2 pula DECLARADO (nomes na saida), o grupo 1 segue verde e
+# o selftest sai 0. O ramo so' e' exercido com GLINTFX_ARMADILHA_SIMULAR_SEM_BWRAP=1 num subprocesso; a guarda
+# GLINTFX_ARMADILHA_SELFTEST_ANINHADO impede que o subprocesso rode este controle de novo (recursao).
+g1_pulo_sem_bwrap_declarado() {
+  local saida rc f
+  [ -z "${GLINTFX_ARMADILHA_SELFTEST_ANINHADO:-}" ] || return 0
+  saida="$(env GLINTFX_ARMADILHA_SELFTEST_ANINHADO=1 GLINTFX_ARMADILHA_SIMULAR_SEM_BWRAP=1 bash "$DIR/armadilha_selftest.sh" --selftest 2>&1)"; rc=$?
+  [ "$rc" -eq 0 ] || falha "sem bwrap o selftest deveria sair 0 (grupo 2 pulado, nunca 77), obteve $rc: $saida"
+  printf '%s' "$saida" | grep -q "grupo 2: PULADO" || falha "sem bwrap a linha 'grupo 2: PULADO' sumiu: $saida"
+  printf '%s' "$saida" | grep -q "OK - grupo 1 passou" || falha "sem bwrap a linha 'OK - grupo 1 passou' sumiu: $saida"
+  printf '%s' "$saida" | grep -qE "grupo 1: [1-9][0-9]* controles OK" || falha "o subprocesso sem bwrap nao rodou nenhum controle do grupo 1: $saida"
+  for f in "${GRUPO2[@]}"; do
+    printf '%s' "$saida" | grep -q " $f" || falha "controle do grupo 2 pulado sem nome na saida: $f"
+  done
+}
+
 # ---- GRUPO 2: exige bwrap ----------------------------------------------------
 
 g2_toca_virsh_reprova() {
@@ -302,7 +321,7 @@ g2_armadilha_na_frente_do_path() {
     || falha "virsh dentro do envoltorio nao resolve na armadilha"
 }
 
-GRUPO1=(g1_ferramentas_saem_97 g1_qemu_img_nao_e_armadilha g1_gates_estaticos_do_envoltorio g1_simulacao_so_neste_script g1_sem_bwrap_sai_77 g1_auto_prova_recusa_raiz_gravavel g1_duble_e_envoltorio_com_o_mesmo_contrato)
+GRUPO1=(g1_ferramentas_saem_97 g1_qemu_img_nao_e_armadilha g1_gates_estaticos_do_envoltorio g1_simulacao_so_neste_script g1_sem_bwrap_sai_77 g1_auto_prova_recusa_raiz_gravavel g1_duble_e_envoltorio_com_o_mesmo_contrato g1_pulo_sem_bwrap_declarado)
 GRUPO2=(g2_toca_virsh_reprova g2_rc_atravessa g2_sentinela_do_hospedeiro_invisivel g2_lab_visivel_na_raiz_reprova g2_raiz_por_symlink_resolve_fisico g2_comando_por_atalho_resolve g2_reflink_dentro g2_raiz_sob_var_tmp g2_disco_do_hospedeiro_imune g2_armadilha_na_frente_do_path g2_tmpdir_dentro_da_raiz_coberto g2_trabalho_coberta g2_trabalho_nao_ignorada_reprova g2_trabalho_fora_da_raiz_reprova g2_trabalho_prefixo_reprova g2_trabalho_link_simbolico_nao_coberta)
 
 roda_grupo() {  # roda_grupo <funcoes...>: imprime nada; devolve em $ok_grupo quantos controles passaram

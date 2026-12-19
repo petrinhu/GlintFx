@@ -9183,6 +9183,27 @@ add_test(
 )
 set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
 
+# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que o
+# job lint grava lint-fora-do-banco-linux.txt (lista vazia guardada) antes da publicacao, sob
+# steps.build.outcome == 'success'. So a forma: o artefato real so o servidor prova. Texto puro,
+# sem Docker, sem guarda de sistema, mesma forma que check_ci_timeouts_test acima.
+add_test(
+    NAME check_ci_lista_fora_banco_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --check
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(check_ci_lista_fora_banco_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME check_ci_lista_fora_banco_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --selftest
+)
+set_tests_properties(check_ci_lista_fora_banco_selftest PROPERTIES LABELS selftest)
+
 # EFIC-CI-SELETIVO (E3, D-W8-1231; GODS_LAWS.md GL-40 do projeto): autoteste do instrumento
 # tools/ci/ci_verde_completo.py. Controles em memoria: nenhum gh, nenhum git, nenhum Docker. Sem
 # guarda de sistema, mesma forma que check_ci_timeouts_selftest acima.

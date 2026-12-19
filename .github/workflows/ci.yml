@@ -3992,8 +3992,20 @@ jobs:
             tools/preci.sh --lint-only
           fi
 
+      # LINT-LISTA-VAZIA (18/12/2026): o estagio clang-tidy so roda quando a mudanca tem
+      # arquivo C++; sem ele o preci nao grava a lista e o upload nao cria o artefato.
+      # Se o lint Linux passou, este passo grava a lista vazia (sem truncar uma ja gravada).
+      # Se o lint falhou antes, o passo nao roda e o artefato fica ausente: o windows-lint reprova.
+      - name: Garantir a lista entregue ao lint Windows (vazia se nada foi entregue)
+        if: ${{ steps.build.outcome == 'success' }}
+        run: |
+          codigo=0
+          [ -f lint-fora-do-banco-linux.txt ] || : > lint-fora-do-banco-linux.txt || codigo=$?
+          exit "$codigo"
+
       # LINT-WIN-UNIVERSO (12/12/2026): publica os arquivos que o clang-tidy Linux
-      # entregou ao lint Windows (lista vazia quando nenhum). O job windows-lint le
+      # entregou ao lint Windows (lista vazia quando nenhum, garantida pelo passo acima
+      # quando o lint Linux passou). O job windows-lint le
       # este artefato e reprova o arquivo que nao estiver no banco Windows, pelo nome.
       - name: Publicar a lista entregue ao lint Windows
         if: ${{ always() }}

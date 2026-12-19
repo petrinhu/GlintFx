@@ -34,6 +34,10 @@
 #   - it is a system/third-party header (`<wayland-client.h>`, `<EGL/
 #     egl.h>`, `<vector>`) that this checkout never owns at all.
 #
+# STAGES (19/12/2026): a Containerfile with several `FROM ... AS` stages is read
+# stage by stage (see parse_stages()): each g++ is checked against the files of the
+# stage whose RUN compiles it, never against the union of every stage's COPY lines.
+#
 # Usage:
 #   check_container_fixture_includes.py --compare <Containerfile> <context-dir> <staged-dir> <repo-root>
 #   check_container_fixture_includes.py --selftest
@@ -54,6 +58,7 @@
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
+import posixpath
 import re
 import sys
 import tempfile
@@ -90,33 +95,37 @@ _GENERATED_HEADER_RE = re.compile(r"^/build/\S+\.h$")
 
 # Dockerfile `RUN` statements span multiple physical lines joined by a
 # trailing `\` - this reconstructs each RUN statement as ONE logical
-# string (leading "RUN" kept off; see parse_containerfile() below),
+# string (leading "RUN" kept off; see scan_instructions() below),
 # never attempting to interpret anything outside RUN blocks (COPY/FROM
 # lines carry no g++ invocation and are not this function's concern).
-def extract_run_blocks(containerfile_text):
+def scan_instructions(containerfile_text):
     lines = containerfile_text.splitlines()
-    blocks = []
+    instructions = []
     i = 0
     n = len(lines)
     while i < n:
-        if lines[i].lstrip().startswith("RUN "):
+        lead = lines[i].lstrip()
+        if lead.startswith("RUN "):
             parts = []
             while True:
                 stripped = lines[i].rstrip()
-                if stripped.endswith("\\"):
+                i += 1
+                if stripped.endswith("\\") and i < n:
                     parts.append(stripped[:-1].strip())
-                    i += 1
                 else:
                     parts.append(stripped.strip())
-                    i += 1
                     break
             joined = " ".join(parts)
-            if joined.startswith("RUN "):
-                joined = joined[len("RUN "):]
-            blocks.append(joined)
+            instructions.append(("RUN", joined[len("RUN "):] if joined.startswith("RUN ") else joined))
             continue
+        if lead.startswith("FROM ") or lead.startswith("COPY "):
+            instructions.append((lead.split()[0], lead.strip()))
         i += 1
-    return blocks
+    return instructions
+
+
+def extract_run_blocks(containerfile_text):
+    return [text for keyword, text in scan_instructions(containerfile_text) if keyword == "RUN"]
 
 
 # A RUN block chains sub-commands with literal ` && ` (this Containerfile
@@ -144,75 +153,112 @@ def lib_linked_tu_tokens(containerfile_text):
     return found
 
 
-# Returns (tu_order, tu_include_roots, generated_header_tokens):
-#   tu_order: `/build/**.cpp` tokens, in first-seen order, never repeated
-#   tu_include_roots: {tu_token: [raw "-I" tokens, in order]} for the
-#     EXACT g++/gcc invocation that names that TU
-#   generated_header_tokens: `/build/**.h` tokens that appear on a
-#     `wayland-scanner client-header` sub-command - never a real file in
-#     this checkout, always produced fresh inside the image
-def parse_containerfile(containerfile_text):
+# --- the stage model (19/12/2026) ---------------------------------------
+#
+# A Containerfile with several `FROM ... AS <name>` stages is read stage
+# by stage. Each stage owns the files its own COPY lines put in /build,
+# inherits everything its FROM parent had (when the FROM names an earlier
+# stage), and takes a file from an earlier stage through COPY --from=<name>.
+# A g++ invocation belongs to the stage whose RUN contains it, and its
+# #include closure is checked against THAT stage's files only.
+#
+# Before this model, every COPY of every stage was one flat set (the
+# TEST-WLCONT fix of 19/09/2026 only gated the flat set; it did not split
+# it by stage). A header copied into a sibling stage then passed for the
+# stage that actually compiles it: a false green (GODS_LAWS.md GL-40).
+_FROM_STAGE_RE = re.compile(r"^FROM\s+(\S+)(?:\s+AS\s+(\S+))?\s*$", re.IGNORECASE)
+
+
+def _new_stage(label):
+    return {"label": label, "names": set(), "paths": set(), "generated": set()}
+
+
+def _inherit(stage, parent):
+    stage["names"] |= parent["names"]
+    stage["paths"] |= parent["paths"]
+    stage["generated"] |= parent["generated"]
+
+
+# `names` are basenames of the files that land flat in /build (the set
+# resolve_in_fixture() consults for a quoted name under the build context);
+# `paths` are the destinations of every COPY (a directory copy covers
+# everything under it), so a TU is only "present" in a stage that copies it.
+# The staged tree itself (/build/_arch_ports_src) never adds a name: its
+# files are checked by physical presence under staged_dir, and only when a
+# COPY of that directory reaches the stage (see _covers()).
+def _apply_copy(stage, text, honor_copy_from):
+    tokens = text.split()[1:]
+    if tokens and tokens[0].startswith("--from="):
+        if not honor_copy_from:
+            return
+        tokens = tokens[1:]
+    if len(tokens) < 2:
+        return
+    srcs, dest = tokens[:-1], tokens[-1]
+    if dest != "/build" and not dest.startswith("/build/"):
+        return
+    dest_dir = dest.rstrip("/")
+    stage["paths"].add(dest_dir)
+    if dest_dir == "/build/_arch_ports_src":
+        return
+    if dest_dir == "/build" or dest.endswith("/") or len(srcs) > 1:
+        stage["names"].update(posixpath.basename(src.rstrip("/")) for src in srcs)
+    else:
+        stage["names"].add(posixpath.basename(dest_dir))
+
+
+def _apply_run(stage, text, tu_order, tu_roots, tu_stage):
+    for subcmd in split_subcommands(text):
+        tokens = subcmd.split()
+        if not tokens:
+            continue
+        if tokens[0] in ("g++", "gcc"):
+            roots = [tokens[i + 1] for i, tok in enumerate(tokens) if tok == "-I" and i + 1 < len(tokens)]
+            for tok in tokens:
+                if _TU_RE.match(tok) and tok not in tu_roots:
+                    tu_order.append(tok)
+                    tu_roots[tok] = roots
+                    tu_stage[tok] = stage["label"]
+        elif tokens[0] == "wayland-scanner" and len(tokens) > 1 and tokens[1] == "client-header":
+            for tok in tokens:
+                if _GENERATED_HEADER_RE.match(tok):
+                    stage["generated"].add(posixpath.basename(tok))
+
+
+# Returns (stages, tu_order, tu_roots, tu_stage):
+#   stages: one dict per FROM, in Containerfile order (label, names, paths,
+#     generated); an unnamed stage is labelled estagio-N;
+#   tu_order: /build/**.cpp tokens, first seen, never repeated;
+#   tu_roots: {tu: [raw -I tokens of the g++ that names it]};
+#   tu_stage: {tu: label of the stage whose RUN compiles it}.
+# inherit_parent and honor_copy_from exist for --selftest's mutants only:
+# the real gate always runs with both True.
+def parse_stages(containerfile_text, inherit_parent=True, honor_copy_from=True):
+    stages = []
+    by_alias = {}
     tu_order = []
-    tu_include_roots = {}
-    generated_header_tokens = set()
-
-    for run_block in extract_run_blocks(containerfile_text):
-        for subcmd in split_subcommands(run_block):
-            tokens = subcmd.split()
-            if not tokens:
-                continue
-            if tokens[0] in ("g++", "gcc"):
-                roots = [tokens[i + 1] for i, tok in enumerate(tokens) if tok == "-I" and i + 1 < len(tokens)]
-                for tok in tokens:
-                    if _TU_RE.match(tok) and tok not in tu_include_roots:
-                        tu_order.append(tok)
-                        tu_include_roots[tok] = roots
-            elif tokens[0] == "wayland-scanner" and len(tokens) > 1 and tokens[1] == "client-header":
-                for tok in tokens:
-                    if _GENERATED_HEADER_RE.match(tok):
-                        generated_header_tokens.add(tok)
-
-    return tu_order, tu_include_roots, generated_header_tokens
-
-
-# TEST-WLCONT fix (19/09/2026, server run 35449851650): the blind spot
-# this gate was born blind to. `context_dir` (passed by
-# prepare_arch_ports_fixture.sh) is `$repo_root/tests/container` - the
-# REAL directory, not a throwaway copy - so a header that merely EXISTS
-# there on disk was, before this fix, indistinguishable from a header
-# the Containerfile actually `COPY`s into the image. checked_stdio.hpp
-# proved this the hard way: eighteen fixtures `#include` it by a bare
-# quote-name, no COPY line ever named it, and this gate still printed
-# "OK" every time, because resolve_in_fixture() (below) only ever asked
-# "does this file exist on disk next to the includer", never "did a
-# COPY line actually put it there". flat_build_copies() answers the
-# second question - the ONLY ground truth for what lands flat in
-# `/build` inside the image (`COPY <src> /build/<name>`, never the
-# whole-directory `_arch_ports_src` stage, which is a different shape
-# entirely and already trusted via staged_dir).
-_COPY_RE = re.compile(r"^COPY\s+(\S+)\s+(/build/\S+)\s*$")
-
-
-# Every basename this Containerfile actually `COPY`s FLAT into `/build`
-# from the build context (never a `COPY --from=` stage-to-stage copy -
-# those land in the FINAL image only, after every g++/gcc invocation
-# here has already run - and never the `_arch_ports_src` directory
-# stage, which copy_source_tree() already mirrors wholesale, so a file
-# found there is trusted without this extra check).
-def flat_build_copies(containerfile_text):
-    names = set()
-    for line in containerfile_text.splitlines():
-        stripped = line.strip()
-        if not stripped.startswith("COPY ") or stripped.startswith("COPY --from="):
-            continue
-        match = _COPY_RE.match(stripped)
-        if not match:
-            continue
-        dest = match.group(2)
-        if dest == "/build/_arch_ports_src":
-            continue
-        names.add(os.path.basename(dest))
-    return names
+    tu_roots = {}
+    tu_stage = {}
+    for keyword, text in scan_instructions(containerfile_text):
+        if keyword == "FROM":
+            match = _FROM_STAGE_RE.match(text)
+            if match is None:
+                fail(f"linha FROM que este portao nao le: {text}")
+            image, alias = match.group(1), match.group(2)
+            stage = _new_stage(alias or f"estagio-{len(stages) + 1}")
+            parent = by_alias.get(image)
+            if parent is not None and inherit_parent:
+                _inherit(stage, parent)
+            if alias:
+                by_alias[alias] = stage
+            stages.append(stage)
+        elif not stages:
+            fail(f"instrucao antes do primeiro FROM do Containerfile: {text}")
+        elif keyword == "COPY":
+            _apply_copy(stages[-1], text, honor_copy_from)
+        else:
+            _apply_run(stages[-1], text, tu_order, tu_roots, tu_stage)
+    return stages, tu_order, tu_roots, tu_stage
 
 
 # --- mapping a Containerfile `/build/...` token to a real path ----------
@@ -249,7 +295,7 @@ _INCLUDE_RE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]')
 # A root that resolves to `context_dir` itself (the includer's own
 # directory when the includer is a flat-copied file, or a literal `-I
 # /build` token) is NOT a staged copy - it IS the real repository
-# directory (see flat_build_copies()'s own header comment) - so a name
+# directory (see the stage model's _apply_copy()) - so a name
 # found there only counts when a COPY line in the Containerfile actually
 # names it. A root under `staged_dir` needs no such check: copy_source_
 # tree() already mirrors that whole subtree, so physical presence there
@@ -265,7 +311,7 @@ def _is_flat_context_root(root, context_dir):
 # root, not relative to its own directory). Angle-bracket names skip the
 # includer's own directory and only ever search the `-I` roots. Every
 # root checked against `context_dir` itself is gated by `flat_copies`
-# (TEST-WLCONT fix, see flat_build_copies()'s own header comment) -
+# (TEST-WLCONT fix, see _apply_copy()'s own header comment) -
 # every other root (staged_dir or a subdirectory of it) is trusted on
 # physical presence alone, unchanged from before that fix.
 def resolve_in_fixture(name, is_quoted, includer_dir, mapped_roots, context_dir, flat_copies):
@@ -343,8 +389,8 @@ def relpath_for_display(path, repo_root):
 # rediscover the same names (GODS_LAWS.md L-11: no repeated work per
 # item scanned, not just no repeated process).
 def walk_tu(tu_path, mapped_roots, generated_basenames, staged_dir, repo_root,
-            context_dir, flat_copies,
-            resolved_headers, generated_hits, externals, missing):
+            context_dir, flat_copies, stage_label,
+            resolved_headers, generated_hits, externals, missing, walked_pairs):
     stack = [tu_path]
     walked = set()
     while stack:
@@ -362,8 +408,12 @@ def walk_tu(tu_path, mapped_roots, generated_basenames, staged_dir, repo_root,
 
             resolved = resolve_in_fixture(name, is_quoted, includer_dir, mapped_roots, context_dir, flat_copies)
             if resolved is not None:
-                if resolved not in resolved_headers:
-                    resolved_headers.add(resolved)
+                resolved_headers.add(resolved)
+                # a header is walked once PER STAGE: the same file reached
+                # from a stage that lacks one of its includes must be
+                # checked again, never trusted from the other stage's walk
+                if (stage_label, resolved) not in walked_pairs:
+                    walked_pairs.add((stage_label, resolved))
                     stack.append(resolved)
                 continue
 
@@ -379,6 +429,7 @@ def walk_tu(tu_path, mapped_roots, generated_basenames, staged_dir, repo_root,
                     "line": lineno,
                     "real_path": relpath_for_display(real_hit, repo_root),
                     "root_label": root_label_for(real_hit, repo_root),
+                    "estagio": stage_label,
                 })
                 continue
 
@@ -388,38 +439,70 @@ def walk_tu(tu_path, mapped_roots, generated_basenames, staged_dir, repo_root,
 # --- the comparison itself, factored out for --selftest ------------------
 
 
+def _union_scope(stages):
+    scope = _new_stage("uniao")
+    for stage in stages:
+        scope["names"] |= stage["names"]
+        scope["paths"] |= stage["paths"]
+        scope["generated"] |= stage["generated"]
+    return scope
+
+
+# A COPY destination covers itself and everything under it, the way a
+# directory COPY does in the image. Only ever asked about image paths.
+def _covers(paths, image_path):
+    return any(image_path == prefix or image_path.startswith(prefix + "/") for prefix in paths)
+
+
 # Returns (summary_dict, errors) - summary is printed UNCONDITIONALLY,
 # errors decide pass/fail (GODS_LAWS.md GL-40: the count appears even
 # when the gate passes, so "passou" and "nunca varreu" are never the
-# same output).
-def run_comparison(containerfile_text, context_dir, staged_dir, repo_root):
-    tu_order, tu_include_roots, generated_tokens = parse_containerfile(containerfile_text)
+# same output). The keyword flags exist for --selftest's mutants only:
+# stage_aware=False gives every stage the union of all stages (the blind
+# spot this model closes), and the other two switch off one branch each.
+def run_comparison(containerfile_text, context_dir, staged_dir, repo_root,
+                   stage_aware=True, inherit_parent=True, honor_copy_from=True):
+    stages, tu_order, tu_include_roots, tu_stage = parse_stages(
+        containerfile_text, inherit_parent=inherit_parent, honor_copy_from=honor_copy_from)
     lib_linked_tus = lib_linked_tu_tokens(containerfile_text)
     for tu in lib_linked_tus:
         if tu in tu_include_roots:
             tu_include_roots[tu] = list(tu_include_roots[tu]) + ["/build/_arch_ports_src/include"]
-    generated_basenames = {os.path.basename(tok) for tok in generated_tokens}
-    flat_copies = flat_build_copies(containerfile_text)
+    union = _union_scope(stages)
+    by_label = {stage["label"]: stage for stage in stages}
+
+    def scope_of(tu):
+        if not stage_aware:
+            return union, "uniao"
+        return by_label[tu_stage[tu]], tu_stage[tu]
 
     present_count = 0
+    per_stage = {}
     resolved_headers = set()
     generated_hits = set()
     externals = set()
     missing = []
+    walked_pairs = set()
 
     for tu in tu_order:
+        scope, label = scope_of(tu)
+        counts = per_stage.setdefault(tu_stage[tu], [0, 0])
+        counts[0] += 1
         mapped_tu = map_build_path(tu, context_dir, staged_dir)
-        if mapped_tu is None or not os.path.isfile(mapped_tu):
+        if mapped_tu is None or not os.path.isfile(mapped_tu) or not _covers(scope["paths"], tu):
             continue
         present_count += 1
+        counts[1] += 1
         mapped_roots = []
         for raw_root in tu_include_roots.get(tu, []):
+            if raw_root.startswith("/build/_arch_ports_src") and not _covers(scope["paths"], raw_root):
+                continue
             mapped_root = map_build_path(raw_root, context_dir, staged_dir)
             if mapped_root is not None:
                 mapped_roots.append(mapped_root)
-        walk_tu(mapped_tu, mapped_roots, generated_basenames, staged_dir, repo_root,
-                context_dir, flat_copies,
-                resolved_headers, generated_hits, externals, missing)
+        walk_tu(mapped_tu, mapped_roots, scope["generated"], staged_dir, repo_root,
+                context_dir, scope["names"], label,
+                resolved_headers, generated_hits, externals, missing, walked_pairs)
 
     summary = {
         "tu_total": len(tu_order),
@@ -429,6 +512,7 @@ def run_comparison(containerfile_text, context_dir, staged_dir, repo_root):
         "generated": len(generated_hits),
         "lib_linked": len(lib_linked_tus),
         "missing": missing,
+        "stage_tus": per_stage,
     }
 
     errors = []
@@ -440,7 +524,8 @@ def run_comparison(containerfile_text, context_dir, staged_dir, repo_root):
     elif summary["tu_present"] != summary["tu_total"]:
         errors.append(
             f"{summary['tu_total'] - summary['tu_present']} de {summary['tu_total']} TU(s) do Containerfile "
-            "nao existem na fixture/contexto (COPY sem arquivo correspondente)"
+            "nao existem na fixture/contexto, ou nao sao COPY para o estagio que as compila "
+            "(COPY sem arquivo correspondente)"
         )
     if summary["resolved"] == 0 and summary["tu_present"] > 0:
         errors.append(
@@ -449,8 +534,8 @@ def run_comparison(containerfile_text, context_dir, staged_dir, repo_root):
         )
     for miss in missing:
         errors.append(
-            f"{miss['name']}: incluido por {miss['includer']}:{miss['line']}, existe em "
-            f"{miss['real_path']}, raiz nao estagiada: {miss['root_label']}"
+            f"{miss['name']}: incluido por {miss['includer']}:{miss['line']} no estagio {miss['estagio']}, "
+            f"existe em {miss['real_path']}, raiz nao estagiada: {miss['root_label']}"
         )
 
     return summary, errors
@@ -466,6 +551,11 @@ def print_summary(summary):
         f"TU(s) ligada(s) na lib instalada (pkg-config glintfx): {summary['lib_linked']} | "
         f"faltando: {len(summary['missing'])}"
     )
+    # one line per stage only when more than one stage compiles something,
+    # so the single-stage output of the real Containerfile stays unchanged
+    if len(summary["stage_tus"]) > 1:
+        for label, (total, present) in summary["stage_tus"].items():
+            print(f"{SCRIPT_NAME}:   estagio {label}: TU(s) {total} | presentes e copiadas nele: {present}")
 
 
 # --- real mode -------------------------------------------------------
@@ -648,7 +738,7 @@ def selftest_only_system_include_reproves(scratch):
 # staged tree) existe fisicamente no `context_dir` - porque este e' o
 # diretorio REAL do repositorio, nunca uma copia isolada - mas nenhuma
 # linha `COPY` do Containerfile o nomeia. Antes do conserto de
-# resolve_in_fixture()/flat_build_copies(), este cenario passava limpo
+# resolve_in_fixture()/_apply_copy(), este cenario passava limpo
 # (a mesma cegueira que deixou checked_stdio.hpp faltando por 18
 # fixtures, achado real do server run 35449851650): a existencia no
 # disco bastava, sem checar se um COPY realmente colocou o arquivo
@@ -796,6 +886,108 @@ def selftest_system_header_passes(scratch):
     return True
 
 
+# --- multi-stage controls (GL-40: each branch of the stage model has a mutant) ---
+
+_MULTI_RUN = (
+    "RUN g++ -std=c++23 -Wall -Wextra -Werror -I /build \\\n"
+    "        -o /build/multi_main \\\n"
+    "        /build/multi_main.cpp\n"
+)
+
+# The header lives in the context directory (the real repository directory,
+# as checked_stdio.hpp does) and the TU quote-includes it, so every case
+# below turns on which stage actually copied the header into /build.
+_MULTI_CASES = {
+    "intacto": (
+        "FROM fedora:44 AS deps\n"
+        "COPY extra_header.hpp /build/extra_header.hpp\n"
+        "FROM fedora:44 AS app\n"
+        "COPY extra_header.hpp /build/extra_header.hpp\n"
+        "COPY multi_main.cpp /build/multi_main.cpp\n" + _MULTI_RUN
+    ),
+    "filho-sem-header": (
+        "FROM fedora:44 AS deps\n"
+        "COPY extra_header.hpp /build/extra_header.hpp\n"
+        "FROM fedora:44 AS app\n"
+        "COPY multi_main.cpp /build/multi_main.cpp\n" + _MULTI_RUN
+    ),
+    "herdado-de-from": (
+        "FROM fedora:44 AS deps\n"
+        "COPY extra_header.hpp /build/extra_header.hpp\n"
+        "FROM deps AS app\n"
+        "COPY multi_main.cpp /build/multi_main.cpp\n" + _MULTI_RUN
+    ),
+    "trazido-por-copy-from": (
+        "FROM fedora:44 AS deps\n"
+        "COPY extra_header.hpp /build/extra_header.hpp\n"
+        "FROM fedora:44 AS app\n"
+        "COPY --from=deps /build/extra_header.hpp /build/extra_header.hpp\n"
+        "COPY multi_main.cpp /build/multi_main.cpp\n" + _MULTI_RUN
+    ),
+    "tu-sem-copy-no-estagio": (
+        "FROM fedora:44 AS deps\n"
+        "COPY extra_header.hpp /build/extra_header.hpp\n"
+        "COPY multi_main.cpp /build/multi_main.cpp\n"
+        "FROM fedora:44 AS app\n"
+        "COPY extra_header.hpp /build/extra_header.hpp\n" + _MULTI_RUN
+    ),
+}
+
+
+def _build_multistage_fixture(scratch, label):
+    root = os.path.join(scratch, label)
+    context_dir = os.path.join(root, "tests", "container")
+    staged_dir = os.path.join(context_dir, "_arch_ports_src")
+    _write(os.path.join(context_dir, "extra_header.hpp"), "#pragma once\nint extra();\n")
+    _write(
+        os.path.join(context_dir, "multi_main.cpp"),
+        '#include "extra_header.hpp"\nint main() { return extra(); }\n',
+    )
+    os.makedirs(staged_dir, exist_ok=True)
+    return root, context_dir, staged_dir
+
+
+# Each case: (name, containerfile, mode flags, expected verdict green?,
+# substring the errors must carry when red, or None). The MUT- rows are the
+# proof each branch bites: switching one branch off flips its own control,
+# and switching the stage split off turns the sibling-stage defect green
+# again (the verdict the flat gate gave before this model).
+def selftest_multistage_controls(scratch):
+    cases = [
+        ("intacto", _MULTI_CASES["intacto"], {}, True, None),
+        ("filho-sem-header", _MULTI_CASES["filho-sem-header"], {}, False, "no estagio app"),
+        ("header-herdado-de-from", _MULTI_CASES["herdado-de-from"], {}, True, None),
+        ("header-trazido-por-copy-from", _MULTI_CASES["trazido-por-copy-from"], {}, True, None),
+        ("tu-sem-copy-no-estagio", _MULTI_CASES["tu-sem-copy-no-estagio"], {}, False,
+         "para o estagio que as compila"),
+        ("MUT-sem-divisao-por-estagio", _MULTI_CASES["filho-sem-header"], {"stage_aware": False}, True, None),
+        ("MUT-sem-heranca-de-from", _MULTI_CASES["herdado-de-from"], {"inherit_parent": False}, False,
+         "no estagio app"),
+        ("MUT-sem-copy-from", _MULTI_CASES["trazido-por-copy-from"], {"honor_copy_from": False}, False,
+         "no estagio app"),
+    ]
+    ok = True
+    for index, (name, containerfile, modes, expect_green, expect_text) in enumerate(cases):
+        root, context_dir, staged_dir = _build_multistage_fixture(scratch, f"multi-{index}")
+        summary, errors = run_comparison(containerfile, context_dir, staged_dir, root, **modes)
+        green = not errors
+        if summary["tu_total"] == 0:
+            print(f"selftest: {name} FALHOU (varredura vazia: nenhuma TU analisada)", file=sys.stderr)
+            ok = False
+        elif green != expect_green:
+            verdict = "verde" if green else "vermelho"
+            wanted = "verde" if expect_green else "vermelho"
+            print(f"selftest: {name} FALHOU (esperava {wanted}, veio {verdict}): {errors}", file=sys.stderr)
+            ok = False
+        elif expect_text is not None and not any(expect_text in e for e in errors):
+            print(f"selftest: {name} FALHOU (vermelho sem a frase '{expect_text}': {errors})", file=sys.stderr)
+            ok = False
+        else:
+            verdict = "verde" if green else "vermelho"
+            print(f"selftest: {name} OK ({verdict} como esperado; {summary['tu_total']} TU analisada(s): {errors})")
+    return ok
+
+
 def _run_selftest_controls(scratch):
     controls = [
         selftest_positive_control(scratch),
@@ -807,6 +999,7 @@ def _run_selftest_controls(scratch):
         selftest_generated_header_passes(scratch),
         selftest_lib_linked_resolves_public_headers(scratch),
         selftest_system_header_passes(scratch),
+        selftest_multistage_controls(scratch),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

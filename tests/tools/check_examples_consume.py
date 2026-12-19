@@ -154,9 +154,10 @@ class build_double:
     """A run() double: records the commands, answers with `codes` in order, and, on the build step, leaves
     the executables `built` names in the build tree, as a real build would."""
 
-    def __init__(self, codes, built=()):
+    def __init__(self, codes, built=(), empty=()):
         self.codes = list(codes)
         self.built = built
+        self.empty = empty
         self.calls = []
 
     def __call__(self, command):
@@ -167,6 +168,10 @@ class build_double:
                 (Path(command[2]) / name).mkdir(parents=True, exist_ok=True)
                 (Path(command[2]) / name / name).write_bytes(b"x")
                 (Path(command[2]) / name / name).chmod(0o755)
+            for name in self.empty:
+                (Path(command[2]) / name).mkdir(parents=True, exist_ok=True)
+                (Path(command[2]) / name / name).write_bytes(b"")
+                make_executable(Path(command[2]) / name / name)
         return code, ""
 
 
@@ -206,6 +211,13 @@ def selftest_counting():
                                                           "Release") == 3)
 
 
+def make_executable(path):
+    """POSIX: give the execute bit, so a zero-byte control is refused by its size and by nothing else (GL-40).
+    Windows has no execute bit; there the size alone decides."""
+    if os.name != "nt":
+        path.chmod(0o755)
+
+
 def selftest_unusable_executables():
     """Files and directories that are not a built executable must not count (GL-40: a gate that accepts a
     zero-byte or non-executable file passes on a build that produced nothing). Windows has no execute bit, so
@@ -214,10 +226,12 @@ def selftest_unusable_executables():
         build = Path(tmp) / "work" / "build"
         (build / "zero").mkdir(parents=True)
         (build / "zero" / "zero").write_bytes(b"")
+        make_executable(build / "zero" / "zero")
         check("um executavel de 0 bytes no diretorio do exemplo nao conta como construido",
               count_built(build, ["zero"], "Release") == 0)
         (build / "zerocfg" / "Release").mkdir(parents=True)
         (build / "zerocfg" / "Release" / "zerocfg.exe").write_bytes(b"")
+        make_executable(build / "zerocfg" / "Release" / "zerocfg.exe")
         check("um executavel de 0 bytes na pasta da configuracao nao conta como construido",
               count_built(build, ["zerocfg"], "Release") == 0)
         (build / "dirx" / "dirx").mkdir(parents=True)
@@ -230,6 +244,29 @@ def selftest_unusable_executables():
         expected = 1 if os.name == "nt" else 0
         check("um arquivo sem permissao de execucao conta como construido so no Windows (o .exe)",
               count_built(build, ["noexec"], "Release") == expected)
+
+
+def selftest_size_gate():
+    """The size check on its own (GL-40): a zero-byte file WITH the execute bit must be refused by its size alone,
+    and the second of two examples is the case a size check applied only to index 0 would let through."""
+    with tempfile.TemporaryDirectory() as tmp:
+        build = Path(tmp) / "work" / "build"
+        (build / "ok").mkdir(parents=True)
+        (build / "ok" / "ok").write_bytes(b"x")
+        make_executable(build / "ok" / "ok")
+        check("controle positivo: um executavel nao vazio com permissao de execucao conta como construido",
+              is_built_executable(build / "ok" / "ok") and count_built(build, ["ok"], "Release") == 1)
+        (build / "zb").mkdir(parents=True)
+        (build / "zb" / "zb").write_bytes(b"")
+        make_executable(build / "zb" / "zb")
+        check("o segundo de dois exemplos, com 0 bytes e permissao de execucao, nao conta: construidos=1",
+              count_built(build, ["ok", "zb"], "Release") == 1)
+    with tempfile.TemporaryDirectory() as tmp:
+        write_example(tmp, "ok")
+        write_example(tmp, "zb")
+        passed, out = consume_with(tmp, build_double([0, 0, 0], built=("ok",), empty=("zb",)))
+        check("integracao: dois exemplos, o segundo de 0 bytes, reprova e a linha diz encontrados=2 construidos=1",
+              not passed and "check_examples_consume: exemplos encontrados=2 construidos=1" in out.splitlines())
 
 
 def selftest_verdict():
@@ -281,6 +318,7 @@ def selftest_main():
     selftest_commands()
     selftest_counting()
     selftest_unusable_executables()
+    selftest_size_gate()
     selftest_verdict()
     selftest_whole_run()
     selftest_process_level()

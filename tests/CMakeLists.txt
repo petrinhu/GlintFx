@@ -1490,6 +1490,12 @@ target_compile_definitions(walker_update_test PRIVATE GLINTFX_LIBRARY_STATIC_DEF
 # only consumer of loading_progress.hpp.
 glintfx_add_test(loading_progress_test)
 
+# EXAMPLE-HARNESS-EXIT-TEST (W9): the pure seam of examples/common/example_harness.hpp, the exit code
+# of the examples (frame report to rc, and the --frames range), with no window. It reaches the harness
+# header the way walker_update_test reaches examples/walk, so the test is multiplatform.
+glintfx_add_test(example_harness_exit_test)
+target_include_directories(example_harness_exit_test PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+
 glintfx_add_test(window_input_link_test)
 target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # join_roster_then_attach() joins and leaves a real roster, which the shared library does not

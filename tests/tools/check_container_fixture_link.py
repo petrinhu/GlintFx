@@ -1953,15 +1953,27 @@ def selftest_exe_suffix_testx_missing_artifact_reproves(scratch):
     return True
 
 
+# Controls that need a GNU-compatible compiler: without one, each is declared skipped (named and counted).
+# DAG-EXE-TESTX-AUSENTE is not listed: it uses no compiler and always runs.
+_SELFTEST_COMPILER_CONTROLS = (
+    "positive", "sanitize-token", "missing-atom", "multi", "multi-estreia", "gancho-header",
+    "gancho-header-vermelho", "fedora-lock", "copy-fora-de-build", "fedora-lock-outro",
+    "dag-intacto", "dag-filho-sem-atom", "dag-filho-nao-coletado", "dag-base-nao-herdada",
+    "dag-exe-sufixo", "dag-exe-ausente",
+)
+
+
 def selftest_main(cli_compiler=None, cli_compiler_id=None):
+    _SELFTEST_COMPILER_CONTROL_COUNT = len(_SELFTEST_COMPILER_CONTROLS)
     compiler, source = discover_selftest_compiler(cli_compiler, cli_compiler_id)
     if compiler:
         print(f"{SCRIPT_NAME} --selftest: compilador GNU-compativel para os controles sinteticos: {compiler} ({source})")
     else:
         print(
             f"{SCRIPT_NAME} --selftest: nenhum compilador GNU-compativel encontrado (CMAKE_CXX_COMPILER nao e "
-            f"GNU/Clang/AppleClang e nenhum candidato {_SELFTEST_COMPILER_CANDIDATES} esta no PATH) - os 6 "
-            "controles que compilam ficam PULADOS, contados e declarados, nunca escondidos (GODS_LAWS.md GL-40)",
+            f"GNU/Clang/AppleClang e nenhum candidato {_SELFTEST_COMPILER_CANDIDATES} esta no PATH) - os "
+            f"{_SELFTEST_COMPILER_CONTROL_COUNT} controles que compilam ficam PULADOS, contados e declarados, "
+            "nunca escondidos (GODS_LAWS.md GL-40)",
             file=sys.stderr,
         )
 
@@ -1990,6 +2002,9 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
         run("relatorio-regra", selftest_report_rule)
         run("dag-plano", selftest_dag_plan_shapes)
+        # The body never reads `compiler` (only a fixture tree and the .exe rule), so it always runs,
+        # like the text-only controls above.
+        run("dag-exe-testx-ausente", selftest_exe_suffix_testx_missing_artifact_reproves, scratch)
         if compiler:
             run("dag-intacto", selftest_dag_intact_links_every_stage, scratch, compiler)
             run("dag-filho-sem-atom", selftest_dag_child_fixture_unlinked_reproves, scratch, compiler)
@@ -1997,7 +2012,6 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
             run("dag-base-nao-herdada", selftest_dag_base_not_inherited_reproves, scratch, compiler)
             run("dag-exe-sufixo", selftest_dag_exe_suffix_links_like_mingw, scratch, compiler)
             run("dag-exe-ausente", selftest_exe_suffix_rule_keeps_missing_artifact_red, scratch, compiler)
-            run("dag-exe-testx-ausente", selftest_exe_suffix_testx_missing_artifact_reproves, scratch)
             run("positive", selftest_positive_control, scratch, compiler)
             run("sanitize-token", selftest_sanitize_token_expands_empty, scratch, compiler)
             run("missing-atom", selftest_missing_atom_reproves, scratch, compiler)
@@ -2009,10 +2023,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
             run("copy-fora-de-build", selftest_copy_outside_build_reproves, scratch, compiler)
             run("fedora-lock-outro", selftest_other_fedora_lock_run_still_runs, scratch, compiler)
         else:
-            for name in ("positive", "sanitize-token", "missing-atom", "multi", "multi-estreia", "gancho-header",
-                         "gancho-header-vermelho", "fedora-lock", "copy-fora-de-build", "fedora-lock-outro",
-                         "dag-intacto", "dag-filho-sem-atom", "dag-filho-nao-coletado", "dag-base-nao-herdada",
-                         "dag-exe-sufixo", "dag-exe-ausente", "dag-exe-testx-ausente"):
+            for name in _SELFTEST_COMPILER_CONTROLS:
                 skipped(name)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

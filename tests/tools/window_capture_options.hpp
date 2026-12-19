@@ -30,6 +30,9 @@ struct tool_options {
     int present_budget_ms = k_default_present_budget_ms;
     int exit_budget_ms = k_default_exit_budget_ms;
     bool sabotage_occlude = false;
+    // APP-EXAMPLES L4b: after the ready line, send Escape until the fixture exits (the live proof
+    // of its on_event).
+    bool tap_escape = false;
     std::string ready_line{k_default_ready_line};
     std::vector<std::string> fixture_command;
 

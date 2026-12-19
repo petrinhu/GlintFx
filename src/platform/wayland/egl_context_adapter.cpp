@@ -1248,7 +1248,7 @@ void *wayland_egl_context_adapter::proc_address(std::string_view name) const noe
     // this project's own public proc_address() contract (context.hpp)
     // exists to hand a consumer exactly this kind of address.
     egl_proc_fn function = eglGetProcAddress(name_buffer.data());
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: the universal
+    // the universal
     // dlsym-style function-to-object-pointer cast every GL loader already relies on.
     return reinterpret_cast<void *>(function);
 }

@@ -58,6 +58,7 @@ tool_options known_options() {
     options.present_budget_ms = 1234;
     options.exit_budget_ms = 4321;
     options.sabotage_occlude = true;
+    options.tap_escape = true;
     options.ready_line = "kept_line";
     options.fixture_command = {"kept_fixture"};
     return options;
@@ -197,6 +198,19 @@ GLINTFX_TEST(sabotage_occlude_sets_the_field_only_when_present) {
     const args_list absent = with_fixture({"--title", "T", "--out", "O"});
     GLINTFX_CHECK(parse_tool_options(absent, without_flag));
     GLINTFX_CHECK(!without_flag.sabotage_occlude);
+}
+
+// Case 8b (APP-EXAMPLES L4b): --tap-escape sets the field; without it the field stays false.
+GLINTFX_TEST(tap_escape_sets_the_field_only_when_present) {
+    tool_options with_flag;
+    const args_list present = with_fixture({"--tap-escape", "--title", "T", "--out", "O"});
+    GLINTFX_CHECK(parse_tool_options(present, with_flag));
+    GLINTFX_CHECK(with_flag.tap_escape);
+
+    tool_options without_flag;
+    const args_list absent = with_fixture({"--title", "T", "--out", "O"});
+    GLINTFX_CHECK(parse_tool_options(absent, without_flag));
+    GLINTFX_CHECK(!without_flag.tap_escape);
 }
 
 // Case 9: after the separator, options belong to the fixture and pass through whole, unconsumed.

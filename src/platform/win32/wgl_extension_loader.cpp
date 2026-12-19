@@ -83,7 +83,7 @@ using wgl_get_extensions_string_ext_fn = const char *(WINAPI *)();
 // wglGetExtensionsStringEXT(). nullptr when it has neither. The string is the driver's: it is valid
 // only while the context is current, so the caller reads FACTS off it and never keeps the pointer.
 [[nodiscard]] const char *read_wgl_extension_list(HDC dc) noexcept {
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: the dlsym-style cast of
+    // the dlsym-style cast of
     // an extension entry point, as everywhere in this file.
     const auto get_arb = reinterpret_cast<wgl_get_extensions_string_arb_fn>(
         ::wglGetProcAddress("wglGetExtensionsStringARB"));
@@ -109,7 +109,7 @@ using wgl_get_extensions_string_ext_fn = const char *(WINAPI *)();
 // legacy context is current: wglGetProcAddress and the extension list both need it.
 [[nodiscard]] gltfx_rslt<wgl_extension_pointers> resolve_current_context_pointers(HDC dc) noexcept {
     wgl_extension_pointers pointers{};
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: the universal
+    // the universal
     // dlsym-style function-to-object-pointer cast every GL loader already relies on.
     pointers.choose_pixel_format_arb =
         reinterpret_cast<void *>(::wglGetProcAddress("wglChoosePixelFormatARB"));

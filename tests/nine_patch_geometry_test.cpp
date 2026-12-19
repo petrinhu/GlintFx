@@ -94,7 +94,7 @@ struct expected_piece {
 // The expected parts of the base case with the middle drawn. Each row is
 // written by hand from the arithmetic in its comment: destination columns 100,
 // 108, 160, 164 and rows 200, 202, 242, 248; source columns u 8, 12, 26, 28 and
-// rows v 16, 17, 37, 40. NOLINTNEXTLINE(readability-function-size) reason: nine
+// rows v 16, 17, 37, 40. The nine
 // literal rows, one per part, by design.
 constexpr expected_piece expected_base(nine_patch_part part) {
     switch (part) {

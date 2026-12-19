@@ -46,6 +46,11 @@ _NAME_KEYWORD_RE = re.compile(r"\bNAME\s+(\S+)")
 _BARE_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _ADD_TEST_EXECUTABLE_RE = re.compile(r"\bglintfx_add_test_executable\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)")
 _GLINTFX_TEST_LINE_RE = re.compile(r"^GLINTFX_TEST\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)")
+_COMMAND_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+_TOKEN_RE = re.compile(r'"[^"]*"|\S+')
+_VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+_MATH_EXPR_ARGS_RE = re.compile(r'\s*EXPR\s+([A-Za-z_][A-Za-z0-9_]*)\s+"(.*)"\s*$', re.S)
+_INT_EXPR_RE = re.compile(r"\s*(\d+)\s*(?:([-+])\s*(\d+))?\s*$")
 
 
 def fail(message):
@@ -133,8 +138,9 @@ def names_from_glintfx_test_macro(cpp_text):
 def build_inventory_from_texts(cmake_text, containerfile_text, cpp_texts):
     """cpp_texts: dict[relpath] -> texto (ou None, ignorado)."""
     names = set()
-    names |= names_from_cmake_add_test(cmake_text)
-    names |= names_from_glintfx_add_test_executable(cmake_text)
+    expanded, _holes = expand_cmake_registrations(cmake_text)
+    names |= names_from_cmake_add_test(expanded)
+    names |= names_from_glintfx_add_test_executable(expanded)
     if containerfile_text is not None:
         names |= check_container_fixture_inventory.parse_containerfile_fixtures(containerfile_text)
     for text in cpp_texts.values():
@@ -168,6 +174,13 @@ def real_main(args):
     if not cpp_paths:
         fail("varredura vazia: 0 arquivo(s) .cpp rastreado(s) - GODS_LAWS.md GL-40")
     cpp_texts = {p: read_text_lenient(os.path.join(root, p)) for p in cpp_paths}
+
+    _expanded, holes = expand_cmake_registrations(cmake_text)
+    if holes:
+        fail(
+            f"{len(holes)} buraco(s) declarado(s) na expansao dos registros de teste "
+            f"(GODS_LAWS.md GL-40): " + " | ".join(holes)
+        )
 
     names = build_inventory_from_texts(cmake_text, containerfile_text, cpp_texts)
 
@@ -337,6 +350,10 @@ def _selftest_measured_inventory_on_real_tree():
         return True
     cpp_paths = [p for p in cpp_paths if p.endswith(".cpp")]
     cpp_texts = {p: read_text_lenient(os.path.join(repo_root, p)) for p in cpp_paths}
+    _expanded, holes = expand_cmake_registrations(cmake_text)
+    if holes:
+        print(f"selftest: MEDIDO-ARVORE-REAL FALHOU (buracos declarados na expansao): {holes}", file=sys.stderr)
+        return False
     names = build_inventory_from_texts(cmake_text, containerfile_text, cpp_texts)
     print(
         f"selftest: MEDIDO-ARVORE-REAL: {len(cpp_paths)} arquivo(s) .cpp, "
@@ -373,6 +390,268 @@ def _selftest_add_test_executable_in_comment_not_inventoried():
     return True
 
 
+# VERMELHO (PORTAO-CITACOES-CEGO-FOREACH, D-WP1-0196; esta fatia): um foreach
+# que registra testes por laco (glintfx_add_test(${item}) e add_test(NAME x_${i}))
+# so' deixava nomes com "${" no inventario; os nomes de verdade sumiam. Aqui o
+# controle e' um foreach de 3 itens literais e um RANGE, e cada nome tem de
+# entrar no inventario, sem "$".
+FOREACH_FIXTURE_CMAKE_TEXT = (
+    "set(lote_shards 2)\n"
+    "math(EXPR lote_last \"${lote_shards} - 1\")\n"
+    "foreach(lote_item IN ITEMS registrado_a_test registrado_b_test registrado_c_test)\n"
+    "    glintfx_add_test(${lote_item})\n"
+    "endforeach()\n"
+    "foreach(lote_shard RANGE ${lote_last})\n"
+    "    add_test(NAME lote_shard_${lote_shard}_test\n"
+    "             COMMAND lote_tool --shard=${lote_shard})\n"
+    "endforeach()\n"
+)
+
+
+def _selftest_foreach_registered_names_inventoried():
+    names = build_inventory_from_texts(FOREACH_FIXTURE_CMAKE_TEXT, None, {})
+    expected = {
+        "registrado_a_test",
+        "registrado_b_test",
+        "registrado_c_test",
+        "lote_shard_0_test",
+        "lote_shard_1_test",
+    }
+    if not expected <= names or any("$" in name for name in names):
+        print(f"selftest: FOREACH-INVENTARIO FALHOU (nomes de foreach fora do inventario, ou com '$'): {sorted(names)}", file=sys.stderr)
+        return False
+    print(f"selftest: FOREACH-INVENTARIO OK (3 itens literais e 2 de RANGE entram no inventario): {sorted(names)}")
+    return True
+
+
+# VERMELHO (GL-40, ausencia declarada e contada): foreach cuja lista nao se
+# expande (IN LISTS de variavel que nunca recebeu set) tem de virar buraco
+# declarado, nunca pulo calado.
+_FOREACH_UNEXPANDABLE_CMAKE_TEXT = (
+    "foreach(lote_solto IN LISTS lista_nunca_definida)\n"
+    "    glintfx_add_test(${lote_solto})\n"
+    "endforeach()\n"
+)
+
+
+# --- expansao dos lacos de registro (PORTAO-CITACOES-CEGO-FOREACH, D-WP1-0196)
+#
+# Um foreach que registra teste (glintfx_add_test(${item}) ou add_test(NAME
+# x_${i})) so' vira nomes depois de desenrolado. A expansao e' textual e roda
+# antes do extrator acima: cada foreach cujo corpo contem "add_test" e' trocado
+# pelo corpo repetido, com a variavel do laco substituida por cada item. As
+# listas que ela aceita: IN ITEMS (literal), IN LISTS (variavel de set()) e
+# RANGE de um inteiro (variavel de set() ou math(EXPR ... "${x} - 1")), tudo
+# lido em ordem de texto, como o CMake le. Foreach sem registro passa intacto.
+# Forma que nao se expande, e nome que ainda tem "${" depois do desenrolar,
+# viram BURACO DECLARADO e reprovam (GODS_LAWS.md GL-40: ausencia declarada E
+# contada, nunca pulo calado). Escopo de funcao e set(... PARENT_SCOPE) nao
+# sao modelados: foreach dentro de function() nao existe neste arquivo.
+
+
+def _commands(code):
+    """Comandos de primeiro nivel do texto (nome, argumentos, inicio, fim).
+    Os argumentos nunca sao varridos por outro comando; o corpo de um
+    foreach e' o texto entre ele e o endforeach correspondente."""
+    out = []
+    pos = 0
+    n = len(code)
+    while True:
+        match = _COMMAND_RE.search(code, pos)
+        if match is None:
+            return out
+        depth = 1
+        k = match.end()
+        quoted = False
+        while k < n and depth:
+            char = code[k]
+            if quoted:
+                quoted = char != '"'
+            elif char == '"':
+                quoted = True
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            k += 1
+        if depth:
+            fail("comando CMake sem ')' de fechamento - arquivo de registro malformado (GL-40)")
+        out.append((match.group(1).lower(), code[match.end() : k - 1], match.start(), k))
+        pos = k
+
+
+def _tokens(text):
+    return [t[1:-1] if len(t) >= 2 and t[0] == '"' and t[-1] == '"' else t for t in _TOKEN_RE.findall(text)]
+
+
+def _subst_single(text, table):
+    """Troca cada ${x} por seu unico valor; None se sobrar variavel sem valor
+    unico (desconhecida, vazia ou lista de varios valores)."""
+
+    def replace(match):
+        values = table.get(match.group(1))
+        if values is not None and len(values) == 1:
+            return values[0]
+        return match.group(0)
+
+    out = _VAR_RE.sub(replace, text)
+    return None if "${" in out else out
+
+
+def _resolve_tokens(tokens, table):
+    """Lista de valores dos argumentos, com ${x} expandido (lista inteira
+    quando o argumento e' so' ${x}); None se algum valor ficou sem resolver."""
+    out = []
+    for token in tokens:
+        if "${" not in token:
+            out.append(token)
+            continue
+        whole = _VAR_RE.fullmatch(token)
+        if whole is not None:
+            values = table.get(whole.group(1))
+            if values is None:
+                return None
+            out.extend(values)
+            continue
+        single = _subst_single(token, table)
+        if single is None:
+            return None
+        out.append(single)
+    return out
+
+
+def _apply_set(table, args):
+    tokens = _tokens(args)
+    if not tokens:
+        return
+    values = tokens[1:]
+    for keyword in ("CACHE", "PARENT_SCOPE"):
+        if keyword in values:
+            values = values[: values.index(keyword)]
+    table[tokens[0]] = _resolve_tokens(values, table)
+
+
+def _apply_math(table, args):
+    match = _MATH_EXPR_ARGS_RE.match(args)
+    if match is None:
+        return
+    expression = _subst_single(match.group(2), table)
+    value = None
+    if expression is not None:
+        parts = _INT_EXPR_RE.match(expression)
+        if parts is not None:
+            total = int(parts.group(1))
+            if parts.group(2) is not None:
+                total += int(parts.group(3)) if parts.group(2) == "+" else -int(parts.group(3))
+            value = [str(total)]
+    table[match.group(1)] = value
+
+
+def _foreach_spec(args, table):
+    """(variavel, valores) do foreach; valores None quando a lista nao se expande."""
+    tokens = _tokens(args)
+    if not tokens:
+        return "", None
+    var, rest = tokens[0], tokens[1:]
+    if rest[:2] == ["IN", "ITEMS"]:
+        return var, _resolve_tokens(rest[2:], table)
+    if rest[:2] == ["IN", "LISTS"]:
+        return var, table.get(rest[2]) if len(rest) == 3 else None
+    if rest[:1] == ["RANGE"]:
+        if len(rest) != 2:
+            return var, None
+        last = _resolve_tokens([rest[1]], table)
+        if last is None or len(last) != 1 or not last[0].isdigit():
+            return var, None
+        return var, [str(index) for index in range(int(last[0]) + 1)]
+    return var, _resolve_tokens(rest, table)
+
+
+def _matching_endforeach(commands, start):
+    depth = 0
+    for index in range(start, len(commands)):
+        name = commands[index][0]
+        if name == "foreach":
+            depth += 1
+        elif name == "endforeach":
+            depth -= 1
+            if depth == 0:
+                return index
+    return None
+
+
+def _unroll(code, table):
+    """Texto com os foreach de registro desenrolados, e a lista de buracos."""
+    commands = _commands(code)
+    holes = []
+    pieces = []
+    cursor = 0
+    index = 0
+    while index < len(commands):
+        name, args, start, _end = commands[index]
+        if name == "set":
+            _apply_set(table, args)
+        elif name == "math":
+            _apply_math(table, args)
+        elif name == "foreach":
+            close = _matching_endforeach(commands, index)
+            if close is None:
+                holes.append("foreach sem endforeach()")
+                index += 1
+                continue
+            body = code[_end : commands[close][2]]
+            if "add_test" in body:
+                var, values = _foreach_spec(args, table)
+                if values is None:
+                    holes.append(f"foreach({var}) com lista que nao se expande: {' '.join(args.split())[:90]}")
+                else:
+                    pieces.append(code[cursor:start])
+                    for value in values:
+                        text, inner_holes = _unroll(body.replace("${%s}" % var, value), dict(table))
+                        pieces.append(text)
+                        holes.extend(inner_holes)
+                    cursor = commands[close][3]
+            index = close + 1
+            continue
+        index += 1
+    pieces.append(code[cursor:])
+    return "".join(pieces), holes
+
+
+def _registration_holes(text):
+    """Registro que ainda nao tem nome literal depois do desenrolar."""
+    holes = []
+    for name, args, _start, _end in _commands(text):
+        if name == "add_test":
+            tokens = _tokens(args)
+            if len(tokens) < 2 or tokens[0] != "NAME":
+                holes.append(f"add_test sem NAME: {' '.join(args.split())[:90]}")
+            elif not _BARE_IDENTIFIER_RE.match(tokens[1]):
+                holes.append(f"add_test com nome nao literal: {tokens[1]}")
+        elif name in ("glintfx_add_test", "glintfx_add_test_executable"):
+            tokens = _tokens(args)
+            if not tokens or not _BARE_IDENTIFIER_RE.match(tokens[0]):
+                holes.append(f"{name} com nome nao literal: {' '.join(args.split())[:90]}")
+    return holes
+
+
+def expand_cmake_registrations(cmake_text):
+    """(texto desenrolado, buracos declarados). Os buracos reprovam no portao."""
+    code = cmake_lexer.strip_comments(cmake_text)
+    text, holes = _unroll(code, {})
+    holes.extend(_registration_holes(text))
+    return text, holes
+
+
+def _selftest_unexpandable_foreach_declared_as_hole():
+    _, holes = expand_cmake_registrations(_FOREACH_UNEXPANDABLE_CMAKE_TEXT)
+    if not holes:
+        print("selftest: FOREACH-BURACO FALHOU (foreach nao expandido saiu sem buraco declarado)", file=sys.stderr)
+        return False
+    print(f"selftest: FOREACH-BURACO OK (foreach nao expandido vira buraco declarado): {holes}")
+    return True
+
+
 def selftest_main():
     controls = [
         _selftest_inventoried_names_from_cmake(),
@@ -384,6 +663,8 @@ def selftest_main():
         _selftest_add_test_executable_name_inventoried(),
         _selftest_add_test_executable_in_comment_not_inventoried(),
         _selftest_measured_inventory_on_real_tree(),
+        _selftest_foreach_registered_names_inventoried(),
+        _selftest_unexpandable_foreach_declared_as_hole(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

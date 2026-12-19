@@ -7,6 +7,7 @@
 
 from pathlib import Path
 import ast
+import re
 from run_example_capture_win32 import *  # the driver's names, unqualified, as before the move
 from image_probe import ProbeError, parse_probes
 from selftest_controls import CHECKS, check
@@ -364,6 +365,25 @@ def selftest_ready_line_must_be_printed_by_the_harness():
 SOURCE_OF_ROW = {"loading_screen_escape": "loading_screen"}
 
 
+# A C++ string or char literal (kept whole, its escapes honored) or a comment, line or block. The literals come
+# first, so a `//` or a `/*` inside a literal is never taken for the start of a comment.
+CPP_TOKEN = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', re.DOTALL)
+
+
+def code_only(text):
+    """The C++ text with every comment blanked (SELFTEST-SOURCE-MATCH-SUBSTRING): what remains is code and literals,
+    so a fact that only a comment carries does not match."""
+    return CPP_TOKEN.sub(lambda token: token.group(0) if token.group(0)[0] in "\"'" else " ", text)
+
+
+def example_source_carries(name, facts, text, harness):
+    """The example's source (text) and the harness (harness), code only, give the window title, the name and the
+    ready line the driver waits for."""
+    text, harness = code_only(text), code_only(harness)
+    return (f'"{facts.window_title}"' in text and f'constexpr std::string_view k_example = "{name}";' in text
+            and ready_line_is_printed_by_harness(facts.ready_line, name, harness))
+
+
 def selftest_example_source_matches():
     harness = HARNESS_SOURCE.read_text(encoding="utf-8", errors="replace") if HARNESS_SOURCE.is_file() else ""
     for name, facts in EXAMPLES.items():
@@ -373,10 +393,32 @@ def selftest_example_source_matches():
         text = source.read_text(encoding="utf-8", errors="replace") if source.is_file() else ""
         check(f"o fonte de {binary} existe, da a janela o titulo que o driver passa a ferramenta e se chama {binary}, e a "
               "linha de prontidao que o driver espera e a que o harness comum imprime com esse nome (D-W8-127)",
-              f'"{facts.window_title}"' in text and f'constexpr std::string_view k_example = "{binary}";' in text
-              and ready_line_is_printed_by_harness(facts.ready_line, binary, harness))
+              example_source_carries(binary, facts, text, harness))
 
 
+
+
+def selftest_example_source_ignores_comments():
+    """A fact that only a comment carries is no fact (SELFTEST-SOURCE-MATCH-SUBSTRING): the controls below mutate the
+    real source and the real harness, and the match must refuse each mutant the comment or the removal would hide."""
+    name = "shapes"
+    facts = EXAMPLES[name]
+    text = example_source(name).read_text(encoding="utf-8", errors="replace")
+    harness = HARNESS_SOURCE.read_text(encoding="utf-8", errors="replace")
+    title = f'"{facts.window_title}"'
+    decl = f'constexpr std::string_view k_example = "{name}";'
+    ready = '"%.*s: first frame presented\\n"'
+    check("o titulo que so existe num comentario de linha (//) nao confere o fonte",
+          not example_source_carries(name, facts, text.replace(title, '"removido"') + f"\n// {title}\n", harness))
+    check("o nome que so existe num comentario de bloco (/* */) nao confere o fonte",
+          not example_source_carries(name, facts, text.replace(decl, f"/* {decl} */"), harness))
+    check("a linha de prontidao que so existe num comentario (//) do harness nao confere",
+          not example_source_carries(name, facts, text, harness.replace(ready, '"removido"') + f"\n// {ready}\n"))
+    check("a linha de prontidao apagada de verdade do harness nao confere",
+          not example_source_carries(name, facts, text, harness.replace(ready, '"removido"')))
+    check("um literal com // ou /* nao esconde o codigo real que vem depois dele",
+          example_source_carries(name, facts, 'const char *url = "http://glintfx"; const char *open = "/*";\n' + text,
+                                 harness))
 
 
 CONTROL_NAME_PREFIX = "selftest_"
@@ -560,5 +602,6 @@ def selftest_main():
     selftest_table_probe_files_hold_their_counts()
     selftest_example_source_matches()
     selftest_ready_line_must_be_printed_by_the_harness()
+    selftest_example_source_ignores_comments()
     selftest_driver_keeps_no_controls()
     print(f"selftest: {len(CHECKS)} controles OK")

@@ -6932,6 +6932,27 @@ if(UNIX)
     set_tests_properties(pkgconfig_test PROPERTIES TIMEOUT 360)
 endif()
 
+# DISPLAY-PASSKEY-CONTROL: permanent NEGATIVE control of the display
+# passkey. A consumer TU with only the public headers must compile and
+# must FAIL TO LINK on glintfx::display_internal_access::get against the
+# shared library (tests/tools/check_display_passkey_link.sh). Shared
+# build only: measured with BUILD_SHARED_LIBS=OFF the archive carries the
+# symbol and the probe links (see the script's header comment).
+if(UNIX AND BUILD_SHARED_LIBS)
+    # glintfx-build-dir: private-subdir - tests/display_passkey_link/ (subdiretorio proprio: so' ali o .o da sonda, o binario que nao sai e o erro do ligador)
+    add_test(
+        NAME display_passkey_link_test
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link.sh"
+            "${CMAKE_CXX_COMPILER}"
+            "${PROJECT_SOURCE_DIR}/include"
+            "${PROJECT_BINARY_DIR}/generated/include"
+            "$<TARGET_FILE:glintfx_library>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/display_passkey_negative_probe.cpp"
+            "${CMAKE_CURRENT_BINARY_DIR}/display_passkey_link"
+    )
+    set_tests_properties(display_passkey_link_test PROPERTIES LABELS "consume")
+endif()
+
 # E2c: o autoteste do auxiliar que copia a fonte para o rascunho (tests/tools/source_snapshot.py).
 # D-W8-1282 (27/11/2026): saiu do if(UNIX), pois o autoteste e' Python puro e roda nos dois sistemas
 # (GL-04: o mesmo comportamento em todo sistema, cada um provando). Ver source_snapshot.py para o

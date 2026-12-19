@@ -43,14 +43,19 @@ glintfx_add_test(err_format_test)
 glintfx_add_test(harness_check_invariant_test)
 
 # HARNESS-ZERO-CASOS (GODS_LAWS.md GL-40, CTO finding of 30/09/2026): an executable with ZERO
-# registered cases must REPROVE, never pass silently. The fixture registers no GLINTFX_TEST on
-# purpose; WILL_FAIL TRUE is the house mechanism for "this process MUST exit non-zero" (see
-# gl_registry_codegen_empty_registry_reproves_test below). See the fixture's header comment.
+# registered cases must REPROVE, never pass silently, and for the RIGHT reason. The fixture registers
+# no GLINTFX_TEST on purpose. WILL_FAIL is NOT used: it accepts any non-zero exit (a crash, an exit(2),
+# a reworded refusal). tests/tools/harness_zero_cases_reproves.cmake requires rc == 1 exactly and the
+# refusal line (spelled out in that script) exactly once. See the fixture's header comment.
 add_executable(harness_zero_cases_fixture harness_zero_cases_fixture.cpp)
 target_link_libraries(harness_zero_cases_fixture PRIVATE glintfx_test_harness)
 glintfx_apply_compile_options(harness_zero_cases_fixture)
-add_test(NAME harness_zero_cases_reproves_test COMMAND harness_zero_cases_fixture)
-set_tests_properties(harness_zero_cases_reproves_test PROPERTIES LABELS unit WILL_FAIL TRUE)
+add_test(
+    NAME harness_zero_cases_reproves_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:harness_zero_cases_fixture>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/harness_zero_cases_reproves.cmake"
+)
+set_tests_properties(harness_zero_cases_reproves_test PROPERTIES LABELS unit)
 
 # CORE-COLOR (TODO.md, GODS_LAWS.md GL-19/GL-26): frozen layout of
 # gltfx_rgba plus the round-trip/premultiply conversions - see
@@ -9018,7 +9023,9 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --selftest
 )
-set_tests_properties(check_selftest_orphan_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_selftest_orphan_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # SELFTEST-CHECK-CANARY, CANARY-2 (D-W8-357, GODS_LAWS.md L-33, L-36, GL-40): one owner for check(). The
 # SELFTEST-CHECK-CANARY, CANARY-3 (D-W8-360 to D-W8-362, GODS_LAWS.md L-17, L-36, GL-40): the EFFECT of check().
@@ -9257,7 +9264,9 @@ add_test(
         --selftest
         "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
 )
-set_tests_properties(check_windows_static_parallel_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_windows_static_parallel_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # Teto de tempo por trabalho no CI (TODO.md CI-TIMEOUTS-GATE, GODS_LAWS.md
 # GL-04/GL-17/GL-20/GL-23/L-36/GL-40). A fatia CI-TIMEOUTS deu timeout-minutes
@@ -9291,7 +9300,9 @@ add_test(
         --selftest
         "${CMAKE_SOURCE_DIR}/.github/workflows"
 )
-set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_ci_timeouts_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # CI-FEDORA-DNF-RETRY (GODS_LAWS.md GL-04, GL-20, GL-40, 19/12/2026): the Fedora preparation steps retry the dnf
 # zchunk metadata error (and only that) up to 3 times. The --check mode is text-only and runs on every OS; the
@@ -9532,7 +9543,7 @@ if(UNIX)
     add_test(
         NAME check_isolation_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 51 controles OK"
+            "-DEXPECT_LINE=selftest: 54 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_isolation.sh" --selftest
     )

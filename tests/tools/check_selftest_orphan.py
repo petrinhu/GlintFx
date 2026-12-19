@@ -116,6 +116,8 @@
 #   check_selftest_orphan.py --check <repo-root-directory>
 #   check_selftest_orphan.py --selftest
 
+import contextlib
+import io
 import os
 import re
 import subprocess
@@ -305,11 +307,16 @@ def find_orphans(declared_tools, cmake_text):
 
 
 def git_ls_files_z(root, extra_args):
-    proc = subprocess.run(
-        ["git", "-C", root, "ls-files", "-z", *extra_args],
-        capture_output=True,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            ["git", "-C", root, "ls-files", "-z", *extra_args],
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        # SELFTEST-PULO-ENGOLE-VERDE: sem binario git no PATH a arvore nao e
+        # medida; o chamador declara PULADO. Nunca um traceback.
+        return [], False
     if proc.returncode != 0:
         return [], False
     raw = proc.stdout
@@ -779,7 +786,7 @@ def selftest_measured_false_positive_count_on_real_tree():
     all_paths, _dir_links = split_directory_symlinks(repo_root, all_paths)
     if not ok or not all_paths:
         print("selftest: controle MEDIDO-ARVORE-REAL PULADO (sem repositorio git utilizavel aqui - declarado, nao calado)")
-        return True
+        return SELFTEST_SKIPPED
     candidate_paths = [p for p in all_paths if p.endswith(_CANDIDATE_SUFFIXES)]
     file_texts = {p: read_text_lenient(os.path.join(repo_root, p)) for p in candidate_paths}
     declared = discover_declared_tools(file_texts)
@@ -953,35 +960,125 @@ def selftest_symlink_file_control():
     print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido e classificado)")
     return True
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve
+# SELFTEST_SKIPPED, nunca True. O relatorio do --selftest nomeia o pulado como PULADO
+# e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _selftest_pulo_sem_git_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: sem binario git no PATH, o controle medido na
+    # arvore real tem de se declarar PULADO (o sentinela), nunca devolver True.
+    with tempfile.TemporaryDirectory() as empty_path:
+        saved_path = os.environ.get("PATH")
+        os.environ["PATH"] = empty_path
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured):
+                result = selftest_measured_false_positive_count_on_real_tree()
+        finally:
+            if saved_path is None:
+                os.environ.pop("PATH", None)
+            else:
+                os.environ["PATH"] = saved_path
+    ok = result is SELFTEST_SKIPPED and "pulado" in captured.getvalue().lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-GIT {'OK' if ok else 'FALHOU'}: sem git no PATH, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_relatorio_pulo():
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
+    def exit_of(table):
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                _selftest_report_and_exit(table)
+        except SystemExit as exit_request:
+            return exit_request.code, captured.getvalue()
+        return None, captured.getvalue()
+
+    mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
+    all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
+    plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    # SELFTEST-PULO-ENGOLE-VERDE: um controle False reprova (rc != 0 e != 77) e nomeia
+    # o falho como FALHOU; falha vence pulo (rc != 0 mesmo com um PULADO na lista).
+    falha_code, falha_text = exit_of([("ok", True), ("quebrado", False)])
+    misto_code, misto_text = exit_of([("falha", False), ("pulado", SELFTEST_SKIPPED)])
+    # SELFTEST-PULO-ENGOLE-VERDE: a truthy value that is not True (1) must also reprovar.
+    truthy_code, truthy_text = exit_of([("truthy", 1)])
+    ok = (
+        mixed_code is None
+        and "PULADO" in mixed_text
+        and "pulado-x" in mixed_text
+        and "os 2 controles OK" not in mixed_text
+        and all_code == 77
+        and plain_code is None
+        and "os 2 controles OK" in plain_text
+        and falha_code not in (None, 0, 77)
+        and "FALHOU" in falha_text
+        and "quebrado" in falha_text
+        and misto_code not in (None, 0, 77)
+        and "falha" in misto_text
+        and truthy_code not in (None, 0, 77)
+        and "FALHOU" in truthy_text
+        and "truthy" in truthy_text
+    )
+    print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
+    return ok
+
+
+def _selftest_report_and_exit(named_results):
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle pulado nao e OK. Sem pulo, a
+    # linha "os N controles OK" fica como estava; com pulo, nomeia cada PULADO e
+    # sai 0 se algum controle rodou e passou; sai 77 so se NENHUM rodou.
+    failed = [name for name, ok in named_results if ok is not SELFTEST_SKIPPED and not ok]
+    skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
+    total = len(named_results)
+    ran = total - len(skipped)
+    # SELFTEST-PULO-ENGOLE-VERDE: reprovar nao depende so da lista 'failed'; qualquer
+    # valor que nao seja True nem PULADO reprova e nomeia o controle.
+    reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
+    if failed or reprovados or not named_results:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
+        sys.exit(1)
+    if not skipped:
+        print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
+        return
+    print(
+        f"{SCRIPT_NAME} --selftest: {ran} de {total} controles rodaram e passaram; "
+        f"{len(skipped)} PULADO(S), nao rodaram aqui e nao sao OK: {', '.join(skipped)}"
+    )
+    if ran == 0:
+        print(f"{SCRIPT_NAME} --selftest: nenhum controle rodou (todos PULADOS)", file=sys.stderr)
+        sys.exit(77)
+
 
 def selftest_main():
     controls = [
-        selftest_positive_control_registered_tools_no_orphans(),
-        selftest_orphan_reproves_by_name(),
-        selftest_path_without_flag_still_orphan(),
-        selftest_same_basename_different_dir_not_confused(),
-        selftest_comment_only_mention_never_flagged(),
-        selftest_empty_file_map_yields_zero_declared(),
-        selftest_non_candidate_extension_ignored(),
-        selftest_nested_parens_in_add_test_handled(),
-        selftest_registration_inside_bracket_comment_still_orphan(),
-        selftest_measured_false_positive_count_on_real_tree(),
-        selftest_exception_applied_removes_from_remaining(),
-        selftest_stale_exception_reproves(),
-        selftest_malformed_exception_line_reproves(),
+        ("positive_control_registered_tools_no_orphans", selftest_positive_control_registered_tools_no_orphans()),
+        ("orphan_reproves_by_name", selftest_orphan_reproves_by_name()),
+        ("path_without_flag_still_orphan", selftest_path_without_flag_still_orphan()),
+        ("same_basename_different_dir_not_confused", selftest_same_basename_different_dir_not_confused()),
+        ("comment_only_mention_never_flagged", selftest_comment_only_mention_never_flagged()),
+        ("empty_file_map_yields_zero_declared", selftest_empty_file_map_yields_zero_declared()),
+        ("non_candidate_extension_ignored", selftest_non_candidate_extension_ignored()),
+        ("nested_parens_in_add_test_handled", selftest_nested_parens_in_add_test_handled()),
+        ("registration_inside_bracket_comment_still_orphan", selftest_registration_inside_bracket_comment_still_orphan()),
+        ("measured_false_positive_count_on_real_tree", selftest_measured_false_positive_count_on_real_tree()),
+        ("exception_applied_removes_from_remaining", selftest_exception_applied_removes_from_remaining()),
+        ("stale_exception_reproves", selftest_stale_exception_reproves()),
+        ("malformed_exception_line_reproves", selftest_malformed_exception_line_reproves()),
+        ("pulo_sem_git_declared", _selftest_pulo_sem_git_declared()),
+        ("relatorio_pulo", _selftest_relatorio_pulo()),
     ]
     symlink_results = [selftest_symlink_dir_control(), selftest_symlink_file_control()]
     skipped = sum(1 for result in symlink_results if result is None)
-    controls.extend(result for result in symlink_results if result is not None)
     if skipped == 2 and os.name == "posix":
         print(f"{SCRIPT_NAME} --selftest: REPROVA (TODOS os controles de vinculo PULADOS num Linux: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
         sys.exit(1)
-    if skipped:
-        print(f"{SCRIPT_NAME} --selftest: controles de vinculo PULADOS (sem privilegio): {skipped} de 2, declarados")
-    if not all(controls):
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
-        sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    controls.append(("symlink_dir_skips_dir_link", SELFTEST_SKIPPED if symlink_results[0] is None else symlink_results[0]))
+    controls.append(("symlink_file_stays_read", SELFTEST_SKIPPED if symlink_results[1] is None else symlink_results[1]))
+    _selftest_report_and_exit(controls)
 
 
 def main():

@@ -195,12 +195,23 @@ def _step_bifurca_por_sistema_errors(job_name, ci_yml_text):
 # proprio - D-A12 do CTO, "o preparo dele e' pwsh dentro do ci.yml").
 
 
+def _env_scripts(env_dir):
+    """(slugs dos scripts em env_dir, quantos vinculos para diretorio foram pulados). So' conta
+    arquivo: um diretorio chamado slug.sh, ou um vinculo para diretorio, nao e script."""
+    slugs = set()
+    dir_links = 0
+    for path in sorted(Path(env_dir).glob("*.sh")):
+        if path.is_symlink() and path.is_dir():
+            dir_links += 1
+        elif path.is_file():
+            slugs.add(path.stem)
+    return slugs, dir_links
+
+
 def _env_script_correspondence_errors(env_dir, systems):
     errors = []
     linux_slugs = set(ci_systems.slugs_of_family(systems, "linux"))
-    script_slugs = set()
-    for path in sorted(Path(env_dir).glob("*.sh")):
-        script_slugs.add(path.stem)
+    script_slugs, _dir_links = _env_scripts(env_dir)
 
     so_no_systems = sorted(linux_slugs - script_slugs)
     for slug in so_no_systems:
@@ -340,6 +351,11 @@ def real_main(args):
 
     if not Path(env_dir).is_dir():
         fail(f"diretorio nao encontrado: {env_dir}")
+
+    # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY is not a script; it is counted and declared, never read.
+    _slugs, dir_links = _env_scripts(env_dir)
+    if dir_links:
+        print(f"{SCRIPT_NAME}: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
     errors = run_check(ci_yml_text, systems, env_dir)
     if errors:
@@ -632,6 +648,59 @@ def selftest_job_not_found_reproves():
     return False
 
 
+# GATE-SYMLINK-ENUMERATION (GL-40): um vinculo simbolico para DIRETORIO chamado slug.sh nao e script.
+# Nao satisfaz a presenca (ubuntu segue sem script e reprova com a frase literal) e e' contado e
+# declarado no --check, nunca lido. Um vinculo para ARQUIVO continua sendo script.
+SELFTEST_SKIPPED = None
+
+
+def _symlink_or_skip(link, target, is_dir, rotulo):
+    try:
+        os.symlink(target, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        if os.name == "posix":
+            print(f"selftest: {rotulo} FALHOU (posix recusou o vinculo simbolico: {exc})", file=sys.stderr)
+            return False
+        print(f"selftest: {rotulo} PULADO (sem privilegio para vinculo simbolico: {exc}, declarado)")
+        return None
+    return True
+
+
+def selftest_symlink_dir_is_not_a_script_and_is_declared():
+    env_dir = _fake_env_dir("dirlink", ["fedora"])
+    target = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-dirtarget-")
+    made = _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), target, True, "SYMLINK-DIR")
+    if made is None:
+        return SELFTEST_SKIPPED
+    if not made:
+        return False
+    errors = _env_script_correspondence_errors(env_dir, _FAKE_SYSTEMS)
+    expected_errors = ["slug 'ubuntu' (familia linux, tools/ci/systems.txt) nao tem script tools/ci/env/ubuntu.sh"]
+    expected_scripts = ({"fedora"}, 1)
+    if errors != expected_errors or _env_scripts(env_dir) != expected_scripts:
+        print(f"selftest: SYMLINK-DIR FALHOU (vinculo para diretorio nao e script: esperava {expected_errors} "
+              f"e {expected_scripts}, veio {errors} e {_env_scripts(env_dir)})", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR OK (vinculo para diretorio nao satisfaz a presenca, contado e declarado)")
+    return True
+
+
+def selftest_symlink_file_env_script_still_counts():
+    env_dir = _fake_env_dir("filelink", ["fedora"])
+    made = _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), os.path.join(env_dir, "fedora.sh"), False, "SYMLINK-ARQUIVO")
+    if made is None:
+        return SELFTEST_SKIPPED
+    if not made:
+        return False
+    errors = run_check(_FAKE_CI_YML_GOOD, _FAKE_SYSTEMS, env_dir)
+    if errors != [] or _env_scripts(env_dir) != ({"fedora", "ubuntu"}, 0):
+        print(f"selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo continua script: esperava [] e "
+              f"({{'fedora', 'ubuntu'}}, 0), veio {errors} e {_env_scripts(env_dir)})", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua script e e' lido pelo --check)")
+    return True
+
+
 def _run_selftest_controls():
     controls = [
         selftest_positive_control(),
@@ -649,11 +718,16 @@ def _run_selftest_controls():
         selftest_target_without_matrix_entry_reproves(),
         selftest_missing_piso_step_reproves(),
         selftest_job_not_found_reproves(),
+        selftest_symlink_dir_is_not_a_script_and_is_declared(),
+        selftest_symlink_file_env_script_still_counts(),
     ]
-    if not all(controls):
+    # Only True passes, and SELFTEST_SKIPPED (None) is a declared skip: any other value reproves.
+    if not all(c is True or c is SELFTEST_SKIPPED for c in controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    skipped = sum(1 for c in controls if c is SELFTEST_SKIPPED)
+    suffix = f" ({skipped} pulado(s) declarado(s))" if skipped else ""
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK{suffix}")
 
 
 def selftest_main():

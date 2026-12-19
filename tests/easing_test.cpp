@@ -97,77 +97,41 @@ static_assert(kind_list_is_the_whole_enum(),
 constexpr bool is_listed_kind(gltfx_easing_kind kind) noexcept {
     switch (kind) {
     case gltfx_easing_kind::linear:
-        return true;
     case gltfx_easing_kind::css_ease:
-        return true;
     case gltfx_easing_kind::css_ease_in:
-        return true;
     case gltfx_easing_kind::css_ease_out:
-        return true;
     case gltfx_easing_kind::css_ease_in_out:
-        return true;
     case gltfx_easing_kind::cubic_bezier:
-        return true;
     case gltfx_easing_kind::steps:
-        return true;
     case gltfx_easing_kind::sine_in:
-        return true;
     case gltfx_easing_kind::sine_out:
-        return true;
     case gltfx_easing_kind::sine_in_out:
-        return true;
     case gltfx_easing_kind::quad_in:
-        return true;
     case gltfx_easing_kind::quad_out:
-        return true;
     case gltfx_easing_kind::quad_in_out:
-        return true;
     case gltfx_easing_kind::cubic_in:
-        return true;
     case gltfx_easing_kind::cubic_out:
-        return true;
     case gltfx_easing_kind::cubic_in_out:
-        return true;
     case gltfx_easing_kind::quart_in:
-        return true;
     case gltfx_easing_kind::quart_out:
-        return true;
     case gltfx_easing_kind::quart_in_out:
-        return true;
     case gltfx_easing_kind::quint_in:
-        return true;
     case gltfx_easing_kind::quint_out:
-        return true;
     case gltfx_easing_kind::quint_in_out:
-        return true;
     case gltfx_easing_kind::expo_in:
-        return true;
     case gltfx_easing_kind::expo_out:
-        return true;
     case gltfx_easing_kind::expo_in_out:
-        return true;
     case gltfx_easing_kind::circ_in:
-        return true;
     case gltfx_easing_kind::circ_out:
-        return true;
     case gltfx_easing_kind::circ_in_out:
-        return true;
     case gltfx_easing_kind::back_in:
-        return true;
     case gltfx_easing_kind::back_out:
-        return true;
     case gltfx_easing_kind::back_in_out:
-        return true;
     case gltfx_easing_kind::elastic_in:
-        return true;
     case gltfx_easing_kind::elastic_out:
-        return true;
     case gltfx_easing_kind::elastic_in_out:
-        return true;
     case gltfx_easing_kind::bounce_in:
-        return true;
     case gltfx_easing_kind::bounce_out:
-        return true;
     case gltfx_easing_kind::bounce_in_out:
         return true;
     case gltfx_easing_kind::count:
@@ -743,77 +707,42 @@ GLINTFX_TEST(non_finite_input_gives_nan_for_every_curve) {
 static bool is_penner(gltfx_easing_kind kind) {
     switch (kind) {
     case gltfx_easing_kind::linear:
-        return false;
     case gltfx_easing_kind::css_ease:
-        return false;
     case gltfx_easing_kind::css_ease_in:
-        return false;
     case gltfx_easing_kind::css_ease_out:
-        return false;
     case gltfx_easing_kind::css_ease_in_out:
-        return false;
     case gltfx_easing_kind::cubic_bezier:
-        return false;
     case gltfx_easing_kind::steps:
         return false;
     case gltfx_easing_kind::sine_in:
-        return true;
     case gltfx_easing_kind::sine_out:
-        return true;
     case gltfx_easing_kind::sine_in_out:
-        return true;
     case gltfx_easing_kind::quad_in:
-        return true;
     case gltfx_easing_kind::quad_out:
-        return true;
     case gltfx_easing_kind::quad_in_out:
-        return true;
     case gltfx_easing_kind::cubic_in:
-        return true;
     case gltfx_easing_kind::cubic_out:
-        return true;
     case gltfx_easing_kind::cubic_in_out:
-        return true;
     case gltfx_easing_kind::quart_in:
-        return true;
     case gltfx_easing_kind::quart_out:
-        return true;
     case gltfx_easing_kind::quart_in_out:
-        return true;
     case gltfx_easing_kind::quint_in:
-        return true;
     case gltfx_easing_kind::quint_out:
-        return true;
     case gltfx_easing_kind::quint_in_out:
-        return true;
     case gltfx_easing_kind::expo_in:
-        return true;
     case gltfx_easing_kind::expo_out:
-        return true;
     case gltfx_easing_kind::expo_in_out:
-        return true;
     case gltfx_easing_kind::circ_in:
-        return true;
     case gltfx_easing_kind::circ_out:
-        return true;
     case gltfx_easing_kind::circ_in_out:
-        return true;
     case gltfx_easing_kind::back_in:
-        return true;
     case gltfx_easing_kind::back_out:
-        return true;
     case gltfx_easing_kind::back_in_out:
-        return true;
     case gltfx_easing_kind::elastic_in:
-        return true;
     case gltfx_easing_kind::elastic_out:
-        return true;
     case gltfx_easing_kind::elastic_in_out:
-        return true;
     case gltfx_easing_kind::bounce_in:
-        return true;
     case gltfx_easing_kind::bounce_out:
-        return true;
     case gltfx_easing_kind::bounce_in_out:
         return true;
     case gltfx_easing_kind::count:

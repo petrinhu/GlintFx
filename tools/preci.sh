@@ -2811,14 +2811,21 @@ stage_floor_real_expect() {
     _pfr_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-piso-${_pfr_fn}.XXXXXX")" \
         || fail "controle piso real ($_pfr_fn): mktemp falhou"
     git init -q "$_pfr_repo" || fail "controle piso real ($_pfr_fn): git init falhou"
-    mkdir "$_pfr_repo/tools" "$_pfr_repo/stubs" || fail "controle piso real ($_pfr_fn): mkdir falhou"
+    mkdir "$_pfr_repo/tools" "$_pfr_repo/stubs" "$_pfr_repo/build-preci" \
+        || fail "controle piso real ($_pfr_fn): mkdir falhou"
+    # Pre-condicoes que tidy e cppcheck exigem ANTES da ferramenta, para que
+    # um mutante sem o piso chegue ate ela: um banco de compilacao com uma
+    # entrada (tidy_sobre_files_em) e PRECI_JOBS (main nao roda no staged).
+    # Nao alteram o piso: a varredura continua vazia (nada rastreado).
+    printf '[{"directory": "%s", "file": "src/prova.cpp", "command": "c++ -std=c++23 -c src/prova.cpp"}]\n' \
+        "$_pfr_repo" > "$_pfr_repo/build-preci/compile_commands.json"
     printf '#!/bin/sh\n: > "%s"\nexit 0\n' "$_pfr_repo/ferramenta-chamada" > "$_pfr_repo/stubs/$_pfr_tool"
     chmod +x "$_pfr_repo/stubs/$_pfr_tool"
     _pfr_staged="$_pfr_repo/tools/preci-corpo.sh"
     sed '$d' "$ROOT_DIR/tools/preci.sh" > "$_pfr_staged"
     printf '%s\n' "$_pfr_fn" >> "$_pfr_staged"
     _pfr_rc=0
-    _pfr_out="$(PATH="$_pfr_repo/stubs:$PATH" bash "$_pfr_staged" 2>&1)" || _pfr_rc=$?
+    _pfr_out="$(PRECI_JOBS=1 PATH="$_pfr_repo/stubs:$PATH" bash "$_pfr_staged" 2>&1)" || _pfr_rc=$?
     if [ -e "$_pfr_repo/ferramenta-chamada" ]; then
         printf '%s\n' "$_pfr_out" >&2
         fail "controle piso real ($_pfr_fn) FALHOU: '$_pfr_tool' foi chamada com varredura vazia (o piso nao recusou antes da ferramenta)"
@@ -2831,19 +2838,23 @@ stage_floor_real_expect() {
         *"$_pfr_expected"*) ;;
         *)
             printf '%s\n' "$_pfr_out" >&2
-            fail "controle piso real ($_pfr_fn) FALHOU: o estagio recusou, mas nao pelo piso (esperava '$_pfr_expected')"
+            fail "controle piso real ($_pfr_fn) FALHOU: o estagio recusou, mas nao pela frase literal do piso (esperava '$_pfr_expected')"
             ;;
     esac
     rm -rf "$_pfr_repo"
+    _pfr_ran=$((_pfr_ran + 1))
     echo "selftest: piso de varredura vazia no estagio real $_pfr_fn OK (rc=$_pfr_rc, '$_pfr_tool' nao chamada)"
 }
 
 run_selftest_stage_floor_real_controls() {
     log "selftest: piso de varredura vazia nos estagios reais (format, clang-tidy, cppcheck, sintaxe PowerShell)"
+    _pfr_ran=0
     stage_floor_real_expect stage_format clang-format "estagio format recusado (varredura vazia)"
     stage_floor_real_expect stage_tidy clang-tidy "estagio clang-tidy recusado (varredura vazia)"
     stage_floor_real_expect stage_cppcheck cppcheck "estagio cppcheck recusado (varredura vazia)"
-    stage_floor_real_expect stage_ps_syntax docker "estagio sintaxe PowerShell recusado (varredura vazia de *.ps1 rastreado"
+    stage_floor_real_expect stage_ps_syntax docker "estagio sintaxe PowerShell recusado (varredura vazia de *.ps1 rastreado - GATE-PS-SYNTAX, GODS_LAWS.md GL-40)"
+    [ "$_pfr_ran" -eq 4 ] || fail "selftest: controles do piso real rodaram $_pfr_ran de 4 (um controle foi removido ou quebrou)"
+    echo "selftest: 4 de 4 controles do piso real rodaram"
 }
 
 # --- selftest controls for stage_win32_link's strict/diagnostic

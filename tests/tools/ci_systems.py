@@ -29,10 +29,12 @@
 
 import os
 import re
-import shutil
 import sys
 import tempfile
+
 from pathlib import Path
+
+from selftest_scratch import remove_scratch
 
 _LINE_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)\|(linux|windows)$")
 _FAMILIAS_VALIDAS = ("linux", "windows")
@@ -715,7 +717,7 @@ def selftest_main():
         _run_selftest_controls()
     finally:
         tempfile.tempdir = previous
-        shutil.rmtree(root, ignore_errors=True)
+        remove_scratch(root)
 
 
 def main():

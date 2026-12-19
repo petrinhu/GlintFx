@@ -28,9 +28,10 @@
 import os
 import re
 import subprocess
-import shutil
 import sys
 import tempfile
+
+from selftest_scratch import remove_scratch
 
 SCRIPT_NAME = "check_ignored_fixtures.py"
 _FIXTURE_COMPONENT_RE = re.compile(r"^(?:fixtures?|preci_fixtures|fixtures_.*)$")
@@ -145,7 +146,7 @@ def selftest_main():
         _run_selftest_controls()
     finally:
         tempfile.tempdir = previous
-        shutil.rmtree(root, ignore_errors=True)
+        remove_scratch(root)
 
 
 def main():

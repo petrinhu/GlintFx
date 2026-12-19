@@ -72,9 +72,10 @@
 
 import os
 import re
-import shutil
 import sys
 import tempfile
+
+from selftest_scratch import remove_scratch
 
 SCRIPT_NAME = "check_loop_callback_truths.py"
 
@@ -580,7 +581,7 @@ def selftest_main():
     try:
         results = _run_all_controls(scratch)
     finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+        remove_scratch(scratch)
     if not all(results):
         fail("one or more selftest controls failed")
     print(f"{SCRIPT_NAME}: selftest OK, {len(results)} control(s) passed")

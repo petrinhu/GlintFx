@@ -26,10 +26,12 @@
 
 import os
 import re
-import shutil
 import sys
 import tempfile
+
 from pathlib import Path
+
+from selftest_scratch import remove_scratch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ci_systems  # noqa: E402
@@ -662,7 +664,7 @@ def selftest_main():
         _run_selftest_controls()
     finally:
         tempfile.tempdir = previous
-        shutil.rmtree(root, ignore_errors=True)
+        remove_scratch(root)
 
 
 def main():

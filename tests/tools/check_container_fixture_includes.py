@@ -55,9 +55,10 @@
 
 import os
 import re
-import shutil
 import sys
 import tempfile
+
+from selftest_scratch import remove_scratch
 
 SCRIPT_NAME = "check_container_fixture_includes.py"
 
@@ -818,7 +819,7 @@ def selftest_main():
     try:
         _run_selftest_controls(scratch)
     finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+        remove_scratch(scratch)
 
 
 def main():

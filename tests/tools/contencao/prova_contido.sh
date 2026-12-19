@@ -26,7 +26,7 @@ if [ "${1:-}" = "--contido" ]; then
 fi
 [ -x "$contido" ] || { echo "prova_contido: '$contido' nao e' executavel" >&2; exit 2; }
 dentro="${contido%/*}/contido_dentro.sh"
-# contido_alive is the ONE helper of contido_dentro.sh (no copy here, L-17): a zombie is not alive, and the bare
+# contido_alive is the ONE helper of contido_dentro.sh (no copy here: a twin is never kept twice): a zombie is not alive, and the bare
 # existence probe of the kernel answers for it (a container whose PID 1 does not reap keeps the orphans as zombies)
 eval "$(sed -n '/^contido_alive() {/,/^}/p' "$dentro")"
 

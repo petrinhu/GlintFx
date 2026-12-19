@@ -256,7 +256,12 @@ def git_ls_files_cpp(root, rel_dir):
             f"{proc.stderr.decode('utf-8', errors='replace').strip()}"
         )
     raw = proc.stdout.split(b"\x00")
-    return {os.path.basename(p.decode("utf-8", errors="surrogateescape")) for p in raw if p}
+    paths = [p.decode("utf-8", errors="surrogateescape") for p in raw if p]
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink is not a source file.
+    links = [p for p in paths if os.path.islink(os.path.join(root, p))]
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) fora da varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)")
+    return {os.path.basename(p) for p in paths if p not in links}
 
 
 def _read_file(path):
@@ -522,6 +527,31 @@ def selftest_exceptions_parsing_round_trip():
     return True
 
 
+def selftest_symlink_dir_control():
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
+    # *.cpp is not a source file. Before the fix it was counted as one
+    # and reproved the library as an orphan source.
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_symlink_")
+    try:
+        os.makedirs(os.path.join(root, "src", "platform", "wayland"))
+        os.makedirs(os.path.join(root, "tests"))
+        with open(os.path.join(root, "src", "platform", "wayland", "real.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int f();\n")
+        os.symlink("../../../tests", os.path.join(root, "src", "platform", "wayland", "zz-link.cpp"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        names = git_ls_files_cpp(root, "src/platform/wayland")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if names != {"real.cpp"}:
+        print(f"selftest: controle SYMLINK-DIR FALHOU (esperava so real.cpp, veio {sorted(names)}: vinculo para diretorio contado como fonte)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio com nome .cpp nao e fonte; declarado)")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_positive_control(),
@@ -535,6 +565,7 @@ def selftest_main():
         selftest_parsing_multiline_and_other_target(),
         selftest_parsing_detects_generator_expression(),
         selftest_exceptions_parsing_round_trip(),
+        selftest_symlink_dir_control(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

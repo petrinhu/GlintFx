@@ -62,7 +62,12 @@ def list_python_files(root):
     untracked = git_ls_files(root, ["--others", "--exclude-standard"])
     if tracked is None or untracked is None:
         return None
-    return sorted({rel for rel in tracked + untracked if rel.endswith(".py")})
+    rels = sorted({rel for rel in tracked + untracked if rel.endswith(".py")})
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink is not a file to probe.
+    links = [rel for rel in rels if os.path.islink(os.path.join(root, rel))]
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) fora da varredura (nao e arquivo; o alvo, se estiver no repo, e varrido pelo proprio caminho)")
+    return [rel for rel in rels if rel not in links]
 
 
 def is_candidate(root, rel):
@@ -248,11 +253,42 @@ def control_verdicts():
     return [(label, expects(analyse_tree(files))) for label, files, expects in CONTROLS]
 
 
+def selftest_symlink_dir_control():
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
+    # *.py is not a file to probe. Before the fix it was opened, refused
+    # ("nao lido") and the gate reproved the commit.
+    import contextlib
+    import io
+    root = tempfile.mkdtemp(prefix="check_effect_symlink_")
+    try:
+        os.makedirs(os.path.join(root, "tests", "tools"))
+        with open(os.path.join(root, "tests", "tools", "ctl_ok.py"), "w", encoding="utf-8") as handle:
+            handle.write(GOOD_CHECK)
+        os.symlink("..", os.path.join(root, "tests", "tools", "ctl_link.py"))
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            report = analyse_repository(root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if any("nao lido" in problem for problem in report.problems):
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio foi aberto e recusado: 'nao lido')", file=sys.stderr)
+        return False
+    if not verdict_passes(report) or report.com_check != 1 or "1 vinculo(s) simbolico(s)" not in buffer.getvalue():
+        print(f"selftest: controle SYMLINK-DIR FALHOU (esperava so ctl_ok.py, com_check=1, vinculo declarado): {report.problems}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio nao e sonda; declarado)")
+    return True
+
+
 def selftest_main():
     from selftest_controls import check
     controls = control_verdicts()
     for name, verdict in controls:
         check(name, verdict)
+    if not selftest_symlink_dir_control():
+        sys.exit(1)
     print(f"selftest: {len(controls)} controles OK")
 
 

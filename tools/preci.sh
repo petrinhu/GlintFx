@@ -2690,6 +2690,46 @@ run_selftest_assert_count_controls() {
     run_selftest_assert_count_negative_control
 }
 
+# NOLINT-PISO-FIXTURE-EXCLUSAO: enumerate_tracked_cpp_hpp is the real
+# enumeration of the cpp/hpp stages and carries ':!:tests/preci_fixtures/*'.
+# The fixture controls above call nolint_sobre_files with an explicit file,
+# so nothing else proves that exclusion: dropping it passed --selftest, and
+# the real gate then scanned the bad fixtures on the server. The function
+# hardcodes ROOT_DIR (readonly), so this control stages a copy of this
+# script inside a throwaway git repo and calls the function there (the same
+# trick as nolint_selftest_floor_expect).
+run_selftest_enumerate_fixture_exclusion_control() {
+    local repo staged out rc
+    log "selftest: varredura real exclui tests/preci_fixtures/ (enumerate_tracked_cpp_hpp)"
+    repo="$(mktemp -d "${TMPDIR}/glintfx-preci-enum-fixture.XXXXXX")" \
+        || fail "controle enumerate: mktemp falhou"
+    git init -q "$repo" || fail "controle enumerate: git init falhou"
+    mkdir -p "$repo/tools" "$repo/src" "$repo/tests/preci_fixtures/nolint"
+    printf 'int limpo() { return 0; }\n' > "$repo/src/limpo.cpp"
+    printf 'int ruim() { return 0; } // NOLINT(misc-unused-parameters)\n' \
+        > "$repo/tests/preci_fixtures/nolint/ruim.cpp"
+    git -C "$repo" add -- src tests || fail "controle enumerate: git add falhou"
+    staged="$repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$staged"
+    printf '%s\n' 'enumerate_tracked_cpp_hpp' 'printf "%s\n" "${FILES[@]}"' >> "$staged"
+    rc=0
+    out="$(bash "$staged" 2>&1)" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: a varredura real recusou o repositorio de prova (rc=$rc)"
+    fi
+    if ! printf '%s\n' "$out" | grep -qxF 'src/limpo.cpp'; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: src/limpo.cpp (arquivo limpo) nao esta na lista"
+    fi
+    if printf '%s\n' "$out" | grep -q '^tests/preci_fixtures/'; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: a varredura real enumerou arquivo sob tests/preci_fixtures/ (exclusao ':!:tests/preci_fixtures/*' perdida)"
+    fi
+    rm -rf "$repo"
+    echo "selftest: varredura real exclui tests/preci_fixtures/ OK"
+}
+
 # NOLINT-PROSA-ESCAPA-SO-COM-NOLINTNEXTLINE-LITERAL (TODO.md): the
 # justification gate must read prose as prose and a real directive as a
 # directive, in BOTH forms of prose: the literal word NOLINTNEXTLINE and a
@@ -2716,6 +2756,36 @@ nolint_selftest_expect() {
     echo "selftest: NOLINT '$1' OK (rc=$rc, diretivas=$d, mencoes inertes=$i)"
 }
 
+# NOLINT piso (estagio 5b): a varredura vazia TEM que ser recusada pelo
+# piso (require_nonempty dentro de stage_nolint_justification), nao aprovada
+# como "0 diretiva(s)". O piso mora no corpo do estagio e ROOT_DIR e readonly,
+# entao o estagio real roda num subprocesso cujo $0 fica num repo git vazio
+# (mesmo truque de resolve_root_dir). Confere a mensagem EXATA do piso: rc 1
+# por outra causa nao conta como prova do piso.
+nolint_selftest_floor_expect() {
+    local empty_repo staged out rc
+    empty_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-nolint-piso.XXXXXX")"
+    git init -q "$empty_repo" || fail "controle NOLINT piso: git init falhou"
+    mkdir "$empty_repo/tools"
+    staged="$empty_repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$staged"
+    echo 'stage_nolint_justification' >> "$staged"
+    rc=0
+    out="$(bash "$staged" 2>&1)" || rc=$?
+    rm -rf "$empty_repo"
+    if [ "$rc" -eq 0 ]; then
+        fail "controle NOLINT 'varredura vazia' FALHOU: o estagio passou com 0 arquivos (piso desligado?)"
+    fi
+    case "$out" in
+        *'NOLINT-justification: varredura vazia (0 arquivos)'*) ;;
+        *)
+            printf '%s\n' "$out" >&2
+            fail "controle NOLINT 'varredura vazia' FALHOU: o estagio recusou, mas nao pelo piso (esperava 'NOLINT-justification: varredura vazia (0 arquivos)')"
+            ;;
+    esac
+    echo "selftest: NOLINT 'varredura vazia reprova pelo piso' OK (rc=$rc, piso recusou 0 arquivos)"
+}
+
 run_selftest_nolint_controls() {
     log "selftest: justificativa de NOLINT (estagio 5b) - prosa nas duas formas e diretivas reais"
     nolint_selftest_expect "prosa com NOLINTNEXTLINE por extenso" tests/preci_fixtures/nolint/prosa_nolintnextline.cpp 0 0 1
@@ -2723,6 +2793,7 @@ run_selftest_nolint_controls() {
     nolint_selftest_expect "diretiva real sem razao reprova" tests/preci_fixtures/nolint/diretiva_sem_razao.cpp 1 1 0
     nolint_selftest_expect "diretiva de faixa sem razao reprova" tests/preci_fixtures/nolint/diretiva_faixa_sem_razao.cpp 1 2 0
     nolint_selftest_expect "diretivas reais com razao passam" tests/preci_fixtures/nolint/diretiva_com_razao.cpp 0 2 0
+    nolint_selftest_floor_expect
 }
 
 # --- selftest controls for stage_win32_link's strict/diagnostic
@@ -3715,6 +3786,7 @@ run_selftest() {
     run_selftest_untracked_guard_controls
     run_selftest_assert_count_controls
     run_selftest_nolint_controls
+    run_selftest_enumerate_fixture_exclusion_control
     run_selftest_win32_link_controls
     run_selftest_noexcept_alloc_controls
     run_selftest_floor_controls

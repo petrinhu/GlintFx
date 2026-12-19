@@ -55,6 +55,7 @@
 
 import os
 import re
+import shutil
 import sys
 import tempfile
 
@@ -794,8 +795,7 @@ def selftest_system_header_passes(scratch):
     return True
 
 
-def selftest_main():
-    scratch = _make_scratch()
+def _run_selftest_controls(scratch):
     controls = [
         selftest_positive_control(scratch),
         selftest_missing_from_stage_reproves(scratch),
@@ -811,6 +811,14 @@ def selftest_main():
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
     print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+
+
+def selftest_main():
+    scratch = _make_scratch()
+    try:
+        _run_selftest_controls(scratch)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
 
 
 def main():

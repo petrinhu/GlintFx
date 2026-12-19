@@ -28,6 +28,7 @@
 import os
 import re
 import subprocess
+import shutil
 import sys
 import tempfile
 
@@ -112,7 +113,7 @@ def _check(nome, condicao, detalhe=""):
     return condicao
 
 
-def selftest_main():
+def _run_selftest_controls():
     controles = []
     limpo = _repo([("tests/tools/fixtures/a/dados.json", True), ("tests/tools/__pycache__/x.pyc", False)])
     rc, saida = _rc(limpo)
@@ -134,6 +135,17 @@ def selftest_main():
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
     print(f"{SCRIPT_NAME} --selftest: os {len(controles)} controles OK")
+
+
+def selftest_main():
+    root = tempfile.mkdtemp(prefix="glintfx-ignfix-", dir=os.environ.get("TMPDIR"))
+    previous = tempfile.tempdir
+    tempfile.tempdir = root
+    try:
+        _run_selftest_controls()
+    finally:
+        tempfile.tempdir = previous
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def main():

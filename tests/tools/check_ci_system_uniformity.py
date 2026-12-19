@@ -24,7 +24,9 @@
 #   check_ci_system_uniformity.py --check <ci.yml> <systems.txt> <env_dir>
 #   check_ci_system_uniformity.py --selftest
 
+import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -628,7 +630,7 @@ def selftest_job_not_found_reproves():
     return False
 
 
-def selftest_main():
+def _run_selftest_controls():
     controls = [
         selftest_positive_control(),
         selftest_extra_field_in_one_entry_reproves(),
@@ -650,6 +652,17 @@ def selftest_main():
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
     print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+
+
+def selftest_main():
+    root = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-", dir=os.environ.get("TMPDIR"))
+    previous = tempfile.tempdir
+    tempfile.tempdir = root
+    try:
+        _run_selftest_controls()
+    finally:
+        tempfile.tempdir = previous
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def main():

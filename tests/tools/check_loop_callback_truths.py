@@ -72,6 +72,7 @@
 
 import os
 import re
+import shutil
 import sys
 import tempfile
 
@@ -579,10 +580,10 @@ def selftest_main():
     try:
         results = _run_all_controls(scratch)
     finally:
-        pass  # scratch left for post-mortem inspection on failure, same as sibling gates
+        shutil.rmtree(scratch, ignore_errors=True)
     if not all(results):
-        fail(f"one or more selftest controls failed (scratch preserved at {scratch})")
-    print(f"{SCRIPT_NAME}: selftest OK, {len(results)} control(s) passed (scratch: {scratch})")
+        fail("one or more selftest controls failed")
+    print(f"{SCRIPT_NAME}: selftest OK, {len(results)} control(s) passed")
 
 
 def main():

@@ -8008,6 +8008,15 @@ add_test(
 )
 set_tests_properties(ci_systems_source_selftest PROPERTIES LABELS selftest)
 
+# SELFTEST-TMP-LEAK: os selftests Python rodam cada um com TMPDIR proprio e
+# nao deixam pasta temporaria sobrando (criadas vs sobras, GL-40).
+add_test(
+    NAME selftest_tmp_leak_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_tmp_leak.py" --selftest
+)
+set_tests_properties(selftest_tmp_leak_test PROPERTIES LABELS selftest)
+
 # CI-SPLIT-PER-OS A3b (docs/plano-ci-split-per-os.md secao 4.4): matriz
 # enxuta so' varia nas chaves permitidas, nenhum passo fora do preparo
 # bifurca por sistema, tools/ci/env/*.sh corresponde a systems.txt (so'

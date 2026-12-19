@@ -27,7 +27,9 @@
 # silencio. `slug_family()` abaixo reprova nomeando o slug (D-A12,
 # vermelho de comportamento do plano).
 
+import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -583,7 +585,7 @@ def selftest_split_artifacts_unknown_slug_reproves():
 # de NENHUM --selftest deste projeto. O controle contra o arquivo REAL
 # vira um MODO PROPRIO (--check), nunca uma entrada de --selftest -
 # registrado como um add_test SEPARADO em tests/CMakeLists.txt.
-def selftest_main():
+def _run_selftest_controls():
     controls = [
         selftest_parse_positive_control(),
         selftest_parse_ignores_comments_and_blank_lines(),
@@ -703,6 +705,17 @@ def _tool_main(args):
     except CiSystemsError as exc:
         print(f"ci_systems.py --tool {subcomando}: {exc}", file=sys.stderr)
         raise SystemExit(1)
+
+
+def selftest_main():
+    root = tempfile.mkdtemp(prefix="glintfx-ci-systems-selftest-", dir=os.environ.get("TMPDIR"))
+    previous = tempfile.tempdir
+    tempfile.tempdir = root
+    try:
+        _run_selftest_controls()
+    finally:
+        tempfile.tempdir = previous
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def main():

@@ -33,6 +33,7 @@ import glob
 import os
 import re
 import sys
+import tempfile
 
 SCRIPT_NAME = "check_ctest_parallel_policy.py"
 READS_ONLY_RE = re.compile(r"#\s*glintfx-build-dir:\s*reads-only\s*-\s*\S+")
@@ -354,13 +355,26 @@ def run_check(cmake_text, ci_text, preci_text, ps1_texts=None, known_heavy=None)
     return errors, contagens, paralelas
 
 
-def _read_ps1(preci_path):
-    """tools/ci/**/*.ps1 ao lado de tools/preci.sh (gemeo do universo, L-17)."""
-    raiz = os.path.join(os.path.dirname(os.path.abspath(preci_path)), "ci")
-    return {
-        os.path.relpath(f, os.path.dirname(os.path.dirname(raiz))): read_text(f)
-        for f in glob.glob(os.path.join(raiz, "**", "*.ps1"), recursive=True)
+def split_directory_links(root, relpaths):
+    """GATE-SYMLINK-ENUMERATION: devolve (relpaths sem os vinculos simbolicos para DIRETORIO, quantos
+    foram tirados). Um vinculo para diretorio nao e arquivo: nao e aberto, e a contagem o declara."""
+    dir_links = {
+        p for p in relpaths
+        if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))
     }
+    return [p for p in relpaths if p not in dir_links], len(dir_links)
+
+
+def _read_ps1(preci_path):
+    """tools/ci/**/*.ps1 ao lado de tools/preci.sh (gemeo do universo, L-17). Devolve
+    (dict relpath->texto, quantos vinculos para diretorio ficaram fora da varredura)."""
+    raiz = os.path.join(os.path.dirname(os.path.abspath(preci_path)), "ci")
+    base = os.path.dirname(os.path.dirname(raiz))
+    relpaths = sorted(
+        os.path.relpath(f, base) for f in glob.glob(os.path.join(raiz, "**", "*.ps1"), recursive=True)
+    )
+    relpaths, dir_links = split_directory_links(base, relpaths)
+    return {p: read_text(os.path.join(base, p)) for p in relpaths}, dir_links
 
 
 def dispatch_input_errors(ci_text):
@@ -376,7 +390,7 @@ def dispatch_input_errors(ci_text):
 def real_main(args):
     if len(args) != 3:
         fail("usage: check_ctest_parallel_policy.py --check <tests/CMakeLists.txt> <ci.yml> <preci.sh>")
-    ps1 = _read_ps1(args[2])
+    ps1, ps1_dir_links = _read_ps1(args[2])
     ci_text = read_text(args[1])
     errors, c, paralelas = run_check(read_text(args[0]), ci_text, read_text(args[2]), ps1)
     errors.extend(dispatch_input_errors(ci_text))
@@ -387,6 +401,8 @@ def real_main(args):
         f"private-subdir: {c['private-subdir']}); portoes de build aninhado com {NESTED_LOCK}: {c['nested-heavy']}; pesados medidos registrados e travados: {c['measured-heavy']}/{len(MEASURED_HEAVY)}; universo das regras 1 e 2: ci.yml, preci.sh e "
         f"{len(ps1)} .ps1 de tools/ci; chamadas ctest paralelas: {paralelas}"
     )
+    if ps1_dir_links:
+        print(f"{SCRIPT_NAME}: {ps1_dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     if not ps1:
         errors.append("varredura vazia: nenhum tools/ci/**/*.ps1 lido - GL-40, coleta quebrada")
     if errors:
@@ -421,6 +437,32 @@ _CI_OK = "      - run: ctest --test-dir b --output-on-failure\n"
 def _expect(nome, condicao, detalhe=""):
     print(f"selftest: {nome} {'OK' if condicao else 'FALHOU'}" + ("" if condicao else f" - {detalhe}"))
     return condicao
+
+
+def _make_link(root, link_rel, target_rel, target_is_directory):
+    link = os.path.join(root, link_rel)
+    target = os.path.relpath(os.path.join(root, target_rel), os.path.dirname(link))
+    os.symlink(target, link, target_is_directory=target_is_directory)
+
+
+def _symlink_tree(tmp):
+    """tools/ci com um arquivo real, um vinculo para DIRETORIO e um vinculo para ARQUIVO."""
+    os.makedirs(os.path.join(tmp, "tools", "ci"))
+    os.makedirs(os.path.join(tmp, "tools", "zzdir"))
+    with open(os.path.join(tmp, "tools", "ci", "real.ps1"), "w", encoding="utf-8") as handle:
+        handle.write("echo a\n")
+    _make_link(tmp, "tools/ci/zz-dlink.ps1", "tools/zzdir", target_is_directory=True)
+    _make_link(tmp, "tools/ci/zz-flink.ps1", "tools/ci/real.ps1", target_is_directory=False)
+    return os.path.join(tmp, "tools", "preci.sh")
+
+
+def _symlink_probe():
+    """_read_ps1() sobre a arvore com vinculos: (ps1, links), ou (None, motivo) se nao rodou."""
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            return _read_ps1(_symlink_tree(tmp))
+        except (OSError, SystemExit) as exc:
+            return None, repr(exc)
 
 
 def selftest_main():
@@ -534,6 +576,11 @@ def selftest_main():
     controls.append(_expect("COMENTARIO com --repeat nao reprova", not erros, str(erros)))
     erros, c, _p = run_check("add_test(NAME x COMMAND echo)\n", _CI_OK, "")
     controls.append(_expect("VARREDURA-VAZIA (0 registros com o build dir) reprova", any("varredura vazia" in e for e in erros) and c["total"] == 0, str(erros)))
+    # GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO fora da varredura (contado, nao crasha);
+    # vinculo para ARQUIVO continua lido. Um vinculo sem privilegio cai como reprova (GL-40).
+    ps1, links = _symlink_probe()
+    controls.append(_expect("SYMLINK-DIR vinculo para diretorio fora da varredura, contado e declarado", ps1 is not None and links == 1 and "tools/ci/zz-dlink.ps1" not in ps1, str((ps1, links))))
+    controls.append(_expect("SYMLINK-ARQUIVO vinculo para arquivo continua lido", ps1 is not None and ps1.get("tools/ci/zz-flink.ps1") == "echo a\n", str((ps1, links))))
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

@@ -42,6 +42,16 @@ glintfx_add_test(err_format_test)
 # bugprone-empty-catch reproved - see the test file's own header comment.
 glintfx_add_test(harness_check_invariant_test)
 
+# HARNESS-ZERO-CASOS (GODS_LAWS.md GL-40, CTO finding of 30/09/2026): an executable with ZERO
+# registered cases must REPROVE, never pass silently. The fixture registers no GLINTFX_TEST on
+# purpose; WILL_FAIL TRUE is the house mechanism for "this process MUST exit non-zero" (see
+# gl_registry_codegen_empty_registry_reproves_test below). See the fixture's header comment.
+add_executable(harness_zero_cases_fixture harness_zero_cases_fixture.cpp)
+target_link_libraries(harness_zero_cases_fixture PRIVATE glintfx_test_harness)
+glintfx_apply_compile_options(harness_zero_cases_fixture)
+add_test(NAME harness_zero_cases_reproves_test COMMAND harness_zero_cases_fixture)
+set_tests_properties(harness_zero_cases_reproves_test PROPERTIES LABELS unit WILL_FAIL TRUE)
+
 # CORE-COLOR (TODO.md, GODS_LAWS.md GL-19/GL-26): frozen layout of
 # gltfx_rgba plus the round-trip/premultiply conversions - see
 # color_test.cpp's own header comment.
@@ -4066,8 +4076,13 @@ if(WIN32)
 
     # WIN-INPUT atoms 5-8 (ordem-win-input.md §1.2): the pure tests run anywhere with no
     # window; the window-level M case needs a display and runs serially.
+    # Written out one by one, not in the foreach: the citation gate's name inventory reads
+    # glintfx_add_test(<name>) literally (D-WP1-0196; PORTAO-CITACOES-CEGO-FOREACH). The loop only wires targets.
+    glintfx_add_test(keys_down_before_focus_test)
+    glintfx_add_test(missed_key_release_test)
+    glintfx_add_test(window_keyboard_test)
+    glintfx_add_test(window_input_test)
     foreach(input_atom_test IN ITEMS keys_down_before_focus_test missed_key_release_test window_keyboard_test window_input_test)
-        glintfx_add_test(${input_atom_test})
         target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
         target_sources(${input_atom_test} PRIVATE
             "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
@@ -5111,8 +5126,15 @@ set(GLINTFX_DECODE_UNITS
     "${PROJECT_SOURCE_DIR}/src/image/png_idat_source.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_inflate_map.cpp"
 )
+# Written out one by one, not in the foreach: the citation gate's name inventory reads glintfx_add_test(<name>)
+# literally (D-WP1-0196; PORTAO-CITACOES-CEGO-FOREACH). The loop only wires targets.
+glintfx_add_test(png_byte_count_seam_test)
+glintfx_add_test(png_unfilter_unit_test)
+glintfx_add_test(png_expand_unit_test)
+glintfx_add_test(png_scratch_unit_test)
+glintfx_add_test(png_idat_source_unit_test)
+glintfx_add_test(png_inflate_map_unit_test)
 foreach(glintfx_png_decode_unit IN ITEMS png_byte_count_seam_test png_unfilter_unit_test png_expand_unit_test png_scratch_unit_test png_idat_source_unit_test png_inflate_map_unit_test)
-    glintfx_add_test(${glintfx_png_decode_unit})
     target_include_directories(${glintfx_png_decode_unit} PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(${glintfx_png_decode_unit} PRIVATE ${GLINTFX_DECODE_UNITS})
 endforeach()
@@ -6680,7 +6702,7 @@ set_tests_properties(examples_consume_installed_test PROPERTIES LABELS "consume;
 add_test(
     NAME check_examples_consume_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 15 controles OK"
+        "-DEXPECT_LINE=selftest: 19 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_examples_consume.py" --selftest
@@ -9136,6 +9158,27 @@ add_test(
         "${CMAKE_SOURCE_DIR}/.github/workflows"
 )
 set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
+
+# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que o
+# job lint grava lint-fora-do-banco-linux.txt (lista vazia guardada) antes da publicacao, sob
+# steps.build.outcome == 'success'. So a forma: o artefato real so o servidor prova. Texto puro,
+# sem Docker, sem guarda de sistema, mesma forma que check_ci_timeouts_test acima.
+add_test(
+    NAME check_ci_lista_fora_banco_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --check
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(check_ci_lista_fora_banco_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME check_ci_lista_fora_banco_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --selftest
+)
+set_tests_properties(check_ci_lista_fora_banco_selftest PROPERTIES LABELS selftest)
 
 # EFIC-CI-SELETIVO (E3, D-W8-1231; GODS_LAWS.md GL-40 do projeto): autoteste do instrumento
 # tools/ci/ci_verde_completo.py. Controles em memoria: nenhum gh, nenhum git, nenhum Docker. Sem

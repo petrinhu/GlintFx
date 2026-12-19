@@ -1920,6 +1920,39 @@ def selftest_exe_suffix_rule_keeps_missing_artifact_red(scratch, compiler):
     return True
 
 
+# DAG-EXE-TESTX-AUSENTE (PR #161, mutant alive): with the .exe rule ON, a `test -x /build/<x>` whose artifact no
+# stage ever wrote (neither `x` nor `x.exe`) must reprove through the test -x branch, with the fixed message text
+# "nem com .exe". No stage here has a COPY and no compiler runs, so only that branch can make this case pass or
+# fail. The expected text is the message literal, not resolve_artifact()'s answer, so a resolver that answers
+# wrong cannot keep its own control green.
+def selftest_exe_suffix_testx_missing_artifact_reproves(scratch):
+    global _EXE_SUFFIX_ARTIFACTS
+    containerfile = (
+        "FROM fedora:44 AS arch-ports-builder\n"
+        "RUN test -x /build/ausente\n"
+    )
+    root = os.path.join(scratch, "dag-exe-testx-ausente")
+    context_dir = os.path.join(root, "tests", "container")
+    staged_dir = os.path.join(context_dir, "_arch_ports_src")
+    os.makedirs(staged_dir, exist_ok=True)
+    build_dir = tempfile.mkdtemp(prefix="glintfx-fixture-link-selftest-dag-exe-testx-ausente-", dir=scratch)
+    saved = _EXE_SUFFIX_ARTIFACTS
+    _EXE_SUFFIX_ARTIFACTS = True
+    try:
+        _summary, errors = run_link_check(containerfile, context_dir, staged_dir, build_dir)
+    except OSError as exc:
+        errors = [f"excecao em vez de reprovacao limpa: {exc}"]
+    finally:
+        _EXE_SUFFIX_ARTIFACTS = saved
+        shutil.rmtree(build_dir, ignore_errors=True)
+    text = "\n".join(errors)
+    if "/build/ausente" not in text or "nem com .exe" not in text:
+        print(f"selftest: DAG-EXE-TESTX-AUSENTE FALHOU (test -x de artefato inexistente nao reprovou com 'nem com .exe': {errors})", file=sys.stderr)
+        return False
+    print("selftest: DAG-EXE-TESTX-AUSENTE OK (test -x sem artefato, com a regra do .exe ligada, reprova citando 'nem com .exe')")
+    return True
+
+
 def selftest_main(cli_compiler=None, cli_compiler_id=None):
     compiler, source = discover_selftest_compiler(cli_compiler, cli_compiler_id)
     if compiler:
@@ -1964,6 +1997,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
             run("dag-base-nao-herdada", selftest_dag_base_not_inherited_reproves, scratch, compiler)
             run("dag-exe-sufixo", selftest_dag_exe_suffix_links_like_mingw, scratch, compiler)
             run("dag-exe-ausente", selftest_exe_suffix_rule_keeps_missing_artifact_red, scratch, compiler)
+            run("dag-exe-testx-ausente", selftest_exe_suffix_testx_missing_artifact_reproves, scratch)
             run("positive", selftest_positive_control, scratch, compiler)
             run("sanitize-token", selftest_sanitize_token_expands_empty, scratch, compiler)
             run("missing-atom", selftest_missing_atom_reproves, scratch, compiler)
@@ -1978,7 +2012,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
             for name in ("positive", "sanitize-token", "missing-atom", "multi", "multi-estreia", "gancho-header",
                          "gancho-header-vermelho", "fedora-lock", "copy-fora-de-build", "fedora-lock-outro",
                          "dag-intacto", "dag-filho-sem-atom", "dag-filho-nao-coletado", "dag-base-nao-herdada",
-                         "dag-exe-sufixo", "dag-exe-ausente"):
+                         "dag-exe-sufixo", "dag-exe-ausente", "dag-exe-testx-ausente"):
                 skipped(name)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

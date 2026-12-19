@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# .editorconfig - tells an editor how to save the files of this repository
+# (https://editorconfig.org). For C++, .clang-format decides; the values below only repeat its
+# indentation, so that a new line starts in the right place.
+#
+# The rule for every change here: saving a file that already exists must not change it, apart from
+# the lines that you edited.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[{CMakeLists.txt,*.cmake,*.cpp,*.hpp,*.inc,*.ps1,*.py,*.sh}]
+indent_style = space
+indent_size = 4
+
+# These scripts already use two spaces.
+[{tests/tools/armadilha/**.sh,tests/tools/fase.sh,tools/win-vm-lab/**.sh}]
+indent_size = 2
+
+[tests/tools/{check_no_pass_regex,expect_exit_and_line,expect_exit_and_line_double,measured_leak_filter}.cmake]
+indent_size = 2
+
+[*.{json,yaml,yml}]
+indent_style = space
+indent_size = 2
+
+# In Markdown, two spaces at the end of a line are a line break.
+[*.md]
+trim_trailing_whitespace = false
+
+# In a patch, the spaces at the end of a line belong to the patched file.
+[*.patch]
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
+# Samples that the tests read as they are, some of them malformed on purpose.
+[{tests/**fixtures/**,tools/win-vm-lab/fixtures/**}]
+charset = unset
+end_of_line = unset
+indent_size = unset
+indent_style = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
+# Third-party files, kept byte by byte (see .gitattributes).
+[third_party/khronos/{gl.xml,LICENSE-APACHE-2.0.txt}]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset

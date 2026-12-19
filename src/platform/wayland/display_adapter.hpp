@@ -313,6 +313,9 @@ class wayland_display_adapter {
     wait_for_incoming_data(std::uint32_t timeout_ms,
                            incoming_poll_syscall_fn poll_impl = &::poll) noexcept;
     [[nodiscard]] gltfx_rslt<void> read_and_dispatch_incoming() noexcept;
+    // PUMP-DRAIN: repete só a leitura enquanto já há dado no socket, sem
+    // espera e sem escrita, até kMaxIncomingReadsPerPump leituras no total.
+    [[nodiscard]] gltfx_rslt<void> read_queued_incoming() noexcept;
 
     // CONT-WARMUP C-6, EMENDA: acesso de teste, nada mais - o teste de
     // fiação precisa chamar drain_pending_and_prepare_read() e

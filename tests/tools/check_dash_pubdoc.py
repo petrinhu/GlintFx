@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_dash_pubdoc.py - CI gate for the house rule against the long
-# dash (em dash, U+2014 "-") in text this project's own CLAUDE.md
+# dash (em dash U+2014 and en dash U+2013 "-") in text this project's own CLAUDE.md
 # (project rule, "documento se decide pelo LEITOR") declares written
 # for the EXTERNAL consumer, never for us. GODS_LAWS.md L-32 (global)
 # already forbids this character in "texto user-facing"; the finding
@@ -30,7 +30,8 @@
 # purity_test/readme_volatile_numbers_test, none of which get one
 # either).
 #
-# SCOPE: only `.md` and `.txt` files are IN SCOPE at all (documentation
+# SCOPE: `.md` and `.txt` files, plus the public C++ headers under
+# include/ (`.hpp`, in_scope_dash below), are IN SCOPE at all (documentation
 # and free text - never code, build, or config). Every other extension
 # is out of scope by construction, not "exempt" (a distinct category:
 # exempt is a document THAT IS in scope but declared internal).
@@ -61,7 +62,7 @@ import sys
 # GATE-ENV-SWEEP, categoria OUTPUT_ENCODING (TODO.md, mesmo remedio de
 # tests/tools/check_measured_parity.py/check_test_parity.py/check_plan_
 # scope_diff.py - arquivo inteiro por declaracao, mesma forma nos
-# quatro): este script imprime FORBIDDEN_CHAR (o proprio travessao
+# quatro): este script imprime FORBIDDEN_CHARS (os proprios travessoes
 # longo, fora de Latin-1) nas suas mensagens de reprovacao e traz o
 # mesmo caractere em fixtures do --selftest - print() em modo texto
 # estrito quebra com UnicodeEncodeError num console Windows de
@@ -72,7 +73,7 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 SCRIPT_NAME = "check_dash_pubdoc.py"
-FORBIDDEN_CHAR = "—"  # em dash
+FORBIDDEN_CHARS = ("\u2014", "\u2013")  # em dash, en dash
 
 # Exact top-level filenames this project's own CLAUDE.md ("Autoridade
 # documental" table) and GODS_LAWS.md GL-21 ("documento se decide pelo
@@ -81,19 +82,14 @@ FORBIDDEN_CHAR = "—"  # em dash
 EXEMPT_EXACT = frozenset(
     {
         "GODS_LAWS.md",
-        "CONTRACT.md",
-        "TESTES.md",
-        "AUDITORIAS.md",
-        "AGILE.md",
+        "docs/manuals/CONTRACT.md",
+        "docs/manuals/TESTES.md",
+        "docs/manuals/AUDITORIAS.md",
         "TODO.md",
-        "DECISOES_AUTONOMAS.md",
+        "docs/decisions/DECISOES_AUTONOMAS.md",
         "CLAUDE.md",
-        "ORG.md",
-        "pipeline_release_1.0.md",
-        "lideranca_pipeline_release.md",
-        "TOOLING.md",
-        "DEPLOY_CHECKLIST.md",
-        "ESCOPO.md",
+        "docs/manuals/DEPLOY_CHECKLIST.md",
+        "docs/manuals/ESCOPO.md",
         # GAP measured against docs/decisoes-inbox-tres.md's own closed
         # enumeration (SS3.6): that decision names three docs/ PREFIXES
         # (plano-, decisoes-, auditoria-), but its own SS3.2 fact table
@@ -123,7 +119,7 @@ EXEMPT_EXACT = frozenset(
 # Three closed docs/ prefixes for this project's own working
 # documents (plans, decisions, audits) - internal by their own
 # declared readership, per docs/decisoes-inbox-tres.md §3.6.
-EXEMPT_DOCS_PREFIXES = ("docs/plano-", "docs/decisoes-", "docs/auditoria-")
+EXEMPT_DOCS_PREFIXES = ("docs/plans/plano-", "docs/decisions/decisoes-", "docs/reviews/auditoria-")
 
 
 def fail(message):
@@ -139,6 +135,16 @@ def in_scope(path):
     (code, build, config, binary) is out of scope by construction,
     never reported as exempt (a distinct category below)."""
     return path.endswith(".md") or path.endswith(".txt")
+
+
+def in_scope_dash(path):
+    """The universe of THIS gate: in_scope() plus the public headers
+    under include/. Kept apart from in_scope() on purpose:
+    check_docs_count_vocab.py imports in_scope() and its universe must
+    not grow with files it was never calibrated against."""
+    if in_scope(path):
+        return True
+    return path.startswith("include/") and path.endswith(".hpp")
 
 
 def is_exempt(path):
@@ -213,7 +219,7 @@ def count_dashes(root, path):
         return None
     hits = []
     for line_number, line in enumerate(lines, start=1):
-        occurrences = line.count(FORBIDDEN_CHAR)
+        occurrences = sum(line.count(char) for char in FORBIDDEN_CHARS)
         if occurrences:
             hits.append((line_number, occurrences))
     return hits
@@ -247,7 +253,7 @@ def check_dash_pubdoc(root):
     offenders = []  # (path, [(line, count), ...], is_untracked)
 
     for path, is_untracked in entries:
-        if not in_scope(path):
+        if not in_scope_dash(path):
             continue
         in_scope_count += 1
         if is_exempt(path):
@@ -287,15 +293,15 @@ def check_dash_pubdoc(root):
         print(
             f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-32, este projeto CLAUDE.md "
             f"'Autoridade documental'): {total_occurrences} travessao(oes) longo(s) "
-            f"(U+2014) em {len(offenders)} documento(s) publico(s):",
+            f"(U+2014 ou U+2013) em {len(offenders)} documento(s) publico(s):",
             file=sys.stderr,
         )
         _print_offenders(root, offenders)
         return False
 
     print(
-        f"{SCRIPT_NAME}: 0 travessao(oes) longo(s) em documento publico "
-        f"({in_scope_count} .md/.txt no total, {exempt_count} isento(s), "
+        f"{SCRIPT_NAME}: 0 travessao(oes) (U+2014/U+2013) em documento publico "
+        f"({in_scope_count} documento(s) no universo, {exempt_count} isento(s), "
         f"{analyzed_count} analisado(s), {len(tracked)} rastreado(s), "
         f"{len(untracked)} nao rastreado(s))"
     )
@@ -320,7 +326,7 @@ def real_main(args):
     if not os.path.isdir(root):
         fail(f"directory not found: {root}")
     if not check_dash_pubdoc(root):
-        fail("travessao longo (U+2014) em documento publico nao isento (ver mensagem acima)")
+        fail("travessao (U+2014 ou U+2013) em documento publico nao isento (ver mensagem acima)")
 
 
 # --- selftest fixtures and controls -----------------------------------
@@ -405,8 +411,10 @@ def capture_stderr(callable_):
 def make_positive_fixture(root):
     write_file(root, "docs/api-conventions.md", "# api\n\nNo dash here, only a comma, and a period.\n")
     write_file(root, "GODS_LAWS.md", "Lei interna com travessao — permitido aqui, leitor e' o proprio time.\n")
-    write_file(root, "docs/plano-onda.md", "Plano interno com travessao — tambem permitido.\n")
-    write_file(root, "src/foo.cpp", "// comentario com travessao — fora de escopo, nao e .md/.txt\n")
+    write_file(root, "docs/plans/plano-onda.md", "Plano interno com travessao — tambem permitido.\n")
+    write_file(root, "src/foo.cpp", "// comentario com travessao \u2014 fora de escopo, nao e .md/.txt\n")
+    write_file(root, "src/privado.hpp", "// header privado com travessao \u2014 fora de escopo\n")
+    write_file(root, "include/glintfx/limpo.hpp", "// header publico limpo\n")
     track_all(root)
 
 
@@ -417,7 +425,7 @@ def selftest_positive_control(scratch):
     if check_dash_pubdoc(root):
         print(
             "selftest: controle POSITIVO OK (doc publico limpo passa; "
-            "GODS_LAWS.md e docs/plano-*.md com travessao nao sao cobrados; "
+            "GODS_LAWS.md e docs/plans/plano-*.md com travessao nao sao cobrados; "
             "src/foo.cpp com travessao fora de escopo nao e cobrado)"
         )
         return True
@@ -451,7 +459,7 @@ def selftest_negative_control(scratch):
     # selftest. O isento GODS_LAWS.md ja e' coberto por
     # selftest_positive_control (onde ele tem travessao e o controle
     # POSITIVO exige que o portao ainda passe).
-    for isento in ("docs/plano-onda.md", "src/foo.cpp"):
+    for isento in ("docs/plans/plano-onda.md", "src/foo.cpp", "src/privado.hpp"):
         if isento in output.text:
             print(f"selftest: controle NEGATIVO FALHOU (cobrou '{isento}', que deveria estar isento/fora de escopo)", file=sys.stderr)
             ok = False
@@ -464,14 +472,14 @@ def selftest_exempt_exact_boundary_control(scratch):
     """Dois quase-isentos, nenhum dos dois o isento exato, precisam
     ser cobrados - a mesma disciplina de casamento exato de caminho
     que check_spdx.py's own comment exige (README.md nao esconde
-    README.md.bak): 'docs/planoZZZ.md' nao comeca com o prefixo
-    'docs/plano-' (falta o hifen logo apos 'plano'), e 'sub/TODO.md'
+    README.md.bak): 'docs/plans/planoZZZ.md' nao comeca com o prefixo
+    'docs/plans/plano-' (falta o hifen logo apos 'plano'), e 'sub/TODO.md'
     tem o MESMO nome de arquivo que o isento exato 'TODO.md', mas em
     outro caminho - EXEMPT_EXACT casa o CAMINHO inteiro, nunca so o
     nome final."""
     root = os.path.join(scratch, "exempt_boundary")
     init_fixture_repo(root)
-    write_file(root, "docs/planoZZZ.md", "Nao comeca com 'docs/plano-', deve ser cobrado — aqui.\n")
+    write_file(root, "docs/plans/planoZZZ.md", "Nao comeca com 'docs/plans/plano-', deve ser cobrado — aqui.\n")
     write_file(root, "sub/TODO.md", "Mesmo nome do isento exato, caminho diferente, deve ser cobrado — aqui.\n")
     track_all(root)
 
@@ -480,7 +488,7 @@ def selftest_exempt_exact_boundary_control(scratch):
         print("selftest: controle EXEMPT-BOUNDARY FALHOU (deveria ter reprovado os dois arquivos)", file=sys.stderr)
         return False
     ok = True
-    for exigido in ("docs/planoZZZ.md", "sub/TODO.md"):
+    for exigido in ("docs/plans/planoZZZ.md", "sub/TODO.md"):
         if exigido not in output.text:
             print(f"selftest: controle EXEMPT-BOUNDARY FALHOU (nao citou '{exigido}')", file=sys.stderr)
             ok = False
@@ -542,6 +550,37 @@ def selftest_untracked_control(scratch):
     return True
 
 
+def selftest_dash_kinds_control(scratch):
+    """Os dois travessoes (U+2014 e U+2013), em .md e em include/*.hpp,
+    sao cobrados; header privado em src/ nao. Prova que o en-dash e o
+    cabecalho publico entraram no portao, e que o escopo nao vazou."""
+    root = os.path.join(scratch, "dash_kinds")
+    init_fixture_repo(root)
+    write_file(root, "README.md", "limpo\n")
+    write_file(root, "docs/en-no-md.md", "Faixa 1990–1995 aqui.\n")
+    write_file(root, "docs/em-no-md.md", "Pausa — aqui.\n")
+    write_file(root, "include/glintfx/en-no-hpp.hpp", "// faixa 1–2 aqui\n")
+    write_file(root, "include/glintfx/em-no-hpp.hpp", "// pausa — aqui\n")
+    write_file(root, "src/privado.hpp", "// pausa — header privado, fora de escopo\n")
+    track_all(root)
+
+    output = capture_stderr(lambda: check_dash_pubdoc(root))
+    if output.result:
+        print("selftest: controle DASH-KINDS FALHOU (deveria ter reprovado os quatro arquivos)", file=sys.stderr)
+        return False
+    ok = True
+    for exigido in ("docs/en-no-md.md", "docs/em-no-md.md", "include/glintfx/en-no-hpp.hpp", "include/glintfx/em-no-hpp.hpp"):
+        if exigido not in output.text:
+            print(f"selftest: controle DASH-KINDS FALHOU (nao citou '{exigido}')", file=sys.stderr)
+            ok = False
+    if "src/privado.hpp" in output.text:
+        print("selftest: controle DASH-KINDS FALHOU (cobrou src/privado.hpp, header privado fora de escopo)", file=sys.stderr)
+        ok = False
+    if ok:
+        print("selftest: controle DASH-KINDS OK (en-dash e em-dash, em .md e em include/*.hpp, cobrados; src/ fora de escopo)")
+    return ok
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     try:
@@ -552,6 +591,7 @@ def selftest_main():
             selftest_empty_scan_control(scratch),
             selftest_not_a_repo_control(scratch),
             selftest_untracked_control(scratch),
+            selftest_dash_kinds_control(scratch),
         ]
     finally:
         remove_tree_tolerant(scratch, ignore_errors=True)

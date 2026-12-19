@@ -97,12 +97,4 @@ void write_stroke_outline(const stroke_frame &frame, glintfx::gltfx_line_cap cap
                           const stroke_cap_parameters &caps,
                           std::span<pixel_position_wide> points) noexcept;
 
-// The indices of the fan of a convex polygon of `point_count` points: 3 (point_count - 2), or none
-// below three points.
-[[nodiscard]] std::size_t fan_index_count(std::size_t point_count) noexcept;
-
-// Writes the fan (0, 1, 2), (0, 2, 3), ... into all of `indices`, whose size is a
-// fan_index_count().
-void write_fan_indices(std::span<std::uint32_t> indices) noexcept;
-
 } // namespace glintfx::draw2d

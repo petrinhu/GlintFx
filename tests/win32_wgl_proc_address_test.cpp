@@ -83,7 +83,7 @@ GLINTFX_TEST(wgl_naive_proc_address_lookup_needs_a_fallback_exactly_when_unresol
     const auto naive_value = reinterpret_cast<std::intptr_t>(naive);
     std::println("MEASURED win32_wgl_proc_address_test.naive_lookup_value={}",
                  static_cast<long long>(naive_value));
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: same universal
+    // same universal
     // dlsym-style cast wgl_proc_address.cpp's own resolve_wgl_proc_address() already uses.
     const bool naive_is_unresolved =
         glintfx::platform::is_unresolved_sentinel(reinterpret_cast<void *>(naive_value));
@@ -119,7 +119,7 @@ GLINTFX_TEST(wgl_is_unresolved_sentinel_recognizes_all_five_documented_shapes) {
     // back.
     for (const std::intptr_t sentinel : {std::intptr_t{0}, std::intptr_t{1}, std::intptr_t{2},
                                          std::intptr_t{3}, std::intptr_t{-1}}) {
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: synthetic
+        // synthetic
         // sentinel values under test, never dereferenced - same dlsym-style cast category
         // wgl_proc_address.cpp's own resolve_wgl_proc_address() already uses.
         GLINTFX_CHECK(
@@ -129,7 +129,7 @@ GLINTFX_TEST(wgl_is_unresolved_sentinel_recognizes_all_five_documented_shapes) {
     // own entry point - never called through this pointer, only its
     // bit pattern compared) must NOT be misidentified as one of the
     // five unresolved shapes.
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: same universal
+    // same universal
     // dlsym-style function-to-object-pointer cast as above.
     void *ordinary_address = reinterpret_cast<void *>(&glintfx::platform::resolve_wgl_proc_address);
     GLINTFX_CHECK(!glintfx::platform::is_unresolved_sentinel(ordinary_address));

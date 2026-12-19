@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <cmath>
 
-// draw2d/stroke_geometry.cpp - R2D-SHAPES, fatia S3: the frame, the outline and the fan of
-// stroke_geometry.hpp.
+// draw2d/stroke_geometry.cpp - R2D-SHAPES, fatia S3: the frame and the outline of
+// stroke_geometry.hpp (its fan moved to fan_indices.hpp, W9-B STROKE-FAN-ATOM).
 namespace glintfx::draw2d {
 
 namespace {
@@ -118,19 +118,6 @@ void write_stroke_outline(const stroke_frame &frame, glintfx::gltfx_line_cap cap
     points[3U + at_end] = pixel_position_wide{start.x - across.x, start.y - across.y};
     write_half_disc(stroke_cap_ellipse(frame, stroke_end::start), caps.start,
                     points.subspan(4U + at_end, at_start));
-}
-
-std::size_t fan_index_count(std::size_t point_count) noexcept {
-    return point_count < 3U ? 0U : 3U * (point_count - 2U);
-}
-
-void write_fan_indices(std::span<std::uint32_t> indices) noexcept {
-    const std::size_t triangles = indices.size() / 3U;
-    for (std::size_t t = 0U; t < triangles; ++t) {
-        indices[3U * t] = 0U;
-        indices[(3U * t) + 1U] = static_cast<std::uint32_t>(t + 1U);
-        indices[(3U * t) + 2U] = static_cast<std::uint32_t>(t + 2U);
-    }
 }
 
 } // namespace glintfx::draw2d

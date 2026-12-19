@@ -246,7 +246,7 @@ FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3
 ARG GLINTFX_FIXTURE_SANITIZE=""
 # CI-PIN-PKG-B: o lock da onda entra ANTES do dnf deste estagio. O contexto `lock` (tools/ci/env/lock) e' passado
 # pelo build-push-action (build-contexts) no ci.yml; nao esta no contexto tests/container.
-COPY --from=lock fedora.versionlock.toml fedora-updates-archive.repo aplicar_fedora_lock.sh /fedora-lock/
+COPY --from=lock fedora.versionlock.toml fedora-updates-archive.repo fedora-koji.txt aplicar_fedora_lock.sh /fedora-lock/
 RUN sh /fedora-lock/aplicar_fedora_lock.sh /fedora-lock
 RUN dnf -y install gcc-c++ pkgconf-pkg-config wayland-devel wayland-protocols-devel mesa-libEGL-devel cmake ninja-build \
         libasan libubsan \
@@ -307,6 +307,19 @@ COPY alloc_counter_classify.hpp /build/alloc_counter_classify.hpp
 COPY alloc_counter_classify.cpp /build/alloc_counter_classify.cpp
 COPY alloc_counter_snapshot.hpp /build/alloc_counter_snapshot.hpp
 COPY alloc_counter_hook.cpp /build/alloc_counter_hook.cpp
+# WL-KEYBOARD (ordem-wl-entrada.md, section 4): the fake-input injector, its container guard and
+# our own fake-input protocol XML (K0 probe, never a system package). The test is wl_keyboard_test.cpp.
+COPY protocols/fake-input-min.xml /build/protocols/fake-input-min.xml
+COPY fake_input_injector.hpp /build/fake_input_injector.hpp
+COPY fake_input_injector.cpp /build/fake_input_injector.cpp
+COPY injection_guard.hpp /build/injection_guard.hpp
+COPY wl_keyboard_test.cpp /build/wl_keyboard_test.cpp
+COPY wl_pointer_test.cpp /build/wl_pointer_test.cpp
+COPY example_escape_tap.cpp /build/example_escape_tap.cpp
+# INPUT-EVENTS (c7): the Wayland driver of the shared input parity. It lives in tests/container/ of the repository and
+# is staged into the staged tree at tests/container/, so its own include ("../parity/input_driver.hpp") resolves to
+# the staged tests/parity/.
+COPY input_driver_wayland.cpp /build/_arch_ports_src/tests/container/input_driver_wayland.cpp
 RUN wayland-scanner client-header \
         "$(pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml" \
         /build/xdg-shell-client-protocol.h \
@@ -315,6 +328,11 @@ RUN wayland-scanner client-header \
         /build/xdg-shell-protocol.c \
     && gcc -O2 -Wall -Wextra -Werror $(pkg-config --cflags wayland-client) \
         -c /build/xdg-shell-protocol.c -o /build/xdg-shell-protocol.o
+# WL-KEYBOARD section 4: the fake-input client header and private code, generated here from our XML.
+RUN wayland-scanner client-header /build/protocols/fake-input-min.xml /build/fake-input-client-protocol.h \
+    && wayland-scanner private-code /build/protocols/fake-input-min.xml /build/fake-input-protocol.c \
+    && gcc -O2 -Wall -Wextra -Werror $(pkg-config --cflags wayland-client) \
+        -c /build/fake-input-protocol.c -o /build/fake-input-protocol.o
 # R2D-BATCH B5 (errata sec. 25, D-B5-1): the library built and INSTALLED the way a consumer gets it (static,
 # Release, warnings as errors, no tests, and no examples: the staged tree is a partial copy without examples/, so
 # GLINTFX_BUILD_EXAMPLES=OFF is explicit, DEMO-1), in a prefix INSIDE the image, with the same sanitizer the fixtures use.
@@ -574,6 +592,108 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp \
         $(pkg-config --libs wayland-client) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/wl_keyboard_test \
+        /build/_arch_ports_src/src/platform/wayland/seat_input.cpp \
+        /build/_arch_ports_src/src/platform/wayland/keyboard_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/keyboard_event_router.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_event_router.cpp \
+        /build/_arch_ports_src/src/platform/wayland/wheel_frame.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_frame.cpp \
+        /build/_arch_ports_src/src/platform/wayland/entered_modifiers.cpp \
+        /build/_arch_ports_src/src/platform/wayland/default_cursor.cpp \
+        /build/_arch_ports_src/src/platform/wayland/drawn_arrow.cpp \
+        /build/_arch_ports_src/src/platform/wayland/cursor_shape_absent.cpp \
+        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
+        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
+        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
+        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
+        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
+        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
+        /build/_arch_ports_src/src/platform/wayland/seat_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_input.cpp \
+        /build/_arch_ports_src/src/platform/input/input_target_table.cpp \
+        /build/_arch_ports_src/src/platform/input/evdev_key_usage.cpp \
+        /build/_arch_ports_src/src/platform/input/pointer_button_number.cpp \
+        /build/_arch_ports_src/src/platform/input/seat_capabilities.cpp \
+        /build/_arch_ports_src/src/platform/input/input_step.cpp \
+        /build/_arch_ports_src/src/platform/input/input_event_sequence.cpp \
+        /build/_arch_ports_src/src/platform/input/held_inputs.cpp \
+        /build/_arch_ports_src/src/platform/input/focus_transition.cpp \
+        /build/_arch_ports_src/src/platform/input/motion_coalescer.cpp \
+        /build/_arch_ports_src/src/platform/input/key_repeat_schedule.cpp \
+        /build/_arch_ports_src/src/platform/window/window_state.cpp \
+        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
+        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/time.cpp \
+        /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/err_code.cpp \
+        /build/wl_keyboard_test.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --libs wayland-client) \
+    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/wl_pointer_test \
+        /build/_arch_ports_src/src/platform/wayland/seat_input.cpp \
+        /build/_arch_ports_src/src/platform/wayland/keyboard_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/keyboard_event_router.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_event_router.cpp \
+        /build/_arch_ports_src/src/platform/wayland/wheel_frame.cpp \
+        /build/_arch_ports_src/src/platform/wayland/pointer_frame.cpp \
+        /build/_arch_ports_src/src/platform/wayland/entered_modifiers.cpp \
+        /build/_arch_ports_src/src/platform/wayland/default_cursor.cpp \
+        /build/_arch_ports_src/src/platform/wayland/drawn_arrow.cpp \
+        /build/_arch_ports_src/src/platform/wayland/cursor_shape_absent.cpp \
+        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
+        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
+        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
+        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
+        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
+        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
+        /build/_arch_ports_src/src/platform/wayland/seat_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
+        /build/_arch_ports_src/src/platform/wayland/window_input.cpp \
+        /build/_arch_ports_src/src/platform/input/input_target_table.cpp \
+        /build/_arch_ports_src/src/platform/input/evdev_key_usage.cpp \
+        /build/_arch_ports_src/src/platform/input/pointer_button_number.cpp \
+        /build/_arch_ports_src/src/platform/input/seat_capabilities.cpp \
+        /build/_arch_ports_src/src/platform/input/input_step.cpp \
+        /build/_arch_ports_src/src/platform/input/input_event_sequence.cpp \
+        /build/_arch_ports_src/src/platform/input/held_inputs.cpp \
+        /build/_arch_ports_src/src/platform/input/focus_transition.cpp \
+        /build/_arch_ports_src/src/platform/input/motion_coalescer.cpp \
+        /build/_arch_ports_src/src/platform/input/key_repeat_schedule.cpp \
+        /build/_arch_ports_src/src/platform/window/window_state.cpp \
+        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
+        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/time.cpp \
+        /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/err_code.cpp \
+        /build/wl_pointer_test.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --libs wayland-client) \
+    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/two_seats_test \
@@ -593,266 +713,42 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp \
         $(pkg-config --libs wayland-client) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
-        $(pkg-config --cflags wayland-client) \
+        -I /build \
         -o /build/window_parity_test \
-        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
-        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
-        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
-        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
-        /build/_arch_ports_src/src/platform/window/window_state.cpp \
-        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
-        /build/_arch_ports_src/src/platform/window/display_facade.cpp \
-        /build/_arch_ports_src/src/platform/window/window_facade.cpp \
-        /build/_arch_ports_src/src/core/err.cpp \
-        /build/_arch_ports_src/src/core/err_code.cpp \
-        /build/xdg-shell-protocol.o \
         /build/_arch_ports_src/tests/parity/window_parity_test.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
-        $(pkg-config --cflags wayland-client wayland-egl egl) \
+        -I /build \
         -o /build/gl_context_parity_test \
-        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
-        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
-        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
-        /build/_arch_ports_src/src/platform/window/window_state.cpp \
-        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
-        /build/_arch_ports_src/src/platform/window/display_facade.cpp \
-        /build/_arch_ports_src/src/platform/window/window_facade.cpp \
-        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_query.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_device_facts.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_gpu_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_dedup.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_enumeration.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_exclusion.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_seam.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_report.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_memory_facts.cpp \
-        /build/_arch_ports_src/src/platform/gl/memory_separation_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/frame_callback_sequence.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_preset_table.cpp \
-        /build/_arch_ports_src/src/platform/gl/auto_preset_rule.cpp \
-        /build/_arch_ports_src/src/platform/gl/preset_expansion.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_supply_rule.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_source_adapter.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_enumeration_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_registry.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_validation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_open_only_fixation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_desc_validation.cpp \
-        /build/_arch_ports_src/src/core/err.cpp \
-        /build/_arch_ports_src/src/core/err_code.cpp \
-        /build/_arch_ports_src/src/core/log/severity.cpp \
-        /build/_arch_ports_src/src/core/log/event.cpp \
-        /build/_arch_ports_src/src/core/log/sink.cpp \
-        /build/xdg-shell-protocol.o \
         /build/_arch_ports_src/tests/parity/gl_context_parity_test.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
-        $(pkg-config --cflags wayland-client wayland-egl egl) \
+        -I /build \
         -o /build/loop_parity_test \
-        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
-        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
-        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
-        /build/_arch_ports_src/src/platform/window/window_state.cpp \
-        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
-        /build/_arch_ports_src/src/platform/window/display_facade.cpp \
-        /build/_arch_ports_src/src/platform/window/window_facade.cpp \
-        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_query.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_device_facts.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_gpu_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_dedup.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_enumeration.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_exclusion.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_seam.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_report.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_memory_facts.cpp \
-        /build/_arch_ports_src/src/platform/gl/memory_separation_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/frame_callback_sequence.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_preset_table.cpp \
-        /build/_arch_ports_src/src/platform/gl/auto_preset_rule.cpp \
-        /build/_arch_ports_src/src/platform/gl/preset_expansion.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_supply_rule.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_source_adapter.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_enumeration_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_registry.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_validation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_open_only_fixation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/loop/frame_tick_state.cpp \
-        /build/_arch_ports_src/src/platform/loop/frame_cap_schedule.cpp \
-        /build/_arch_ports_src/src/platform/loop/loop_callbacks_validation.cpp \
-        /build/_arch_ports_src/src/platform/loop/store_loop_callbacks.cpp \
-        /build/_arch_ports_src/src/platform/loop/loop_impl.cpp \
-        /build/_arch_ports_src/src/platform/loop/loop_facade.cpp \
-        /build/_arch_ports_src/src/core/time.cpp \
-        /build/_arch_ports_src/src/core/err.cpp \
-        /build/_arch_ports_src/src/core/err_code.cpp \
-        /build/_arch_ports_src/src/core/log/severity.cpp \
-        /build/_arch_ports_src/src/core/log/event.cpp \
-        /build/_arch_ports_src/src/core/log/sink.cpp \
-        /build/xdg-shell-protocol.o \
         /build/_arch_ports_src/tests/parity/loop_parity_test.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
-        $(pkg-config --cflags wayland-client wayland-egl egl) \
+        -I /build \
+        -I /build/_arch_ports_src/src \
         -o /build/loop_hidden_test \
-        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
-        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
-        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
-        /build/_arch_ports_src/src/platform/window/window_state.cpp \
-        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
-        /build/_arch_ports_src/src/platform/window/display_facade.cpp \
-        /build/_arch_ports_src/src/platform/window/window_facade.cpp \
-        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_query.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_device_facts.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_gpu_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_dedup.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_enumeration.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_exclusion.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_seam.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_report.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_memory_facts.cpp \
-        /build/_arch_ports_src/src/platform/gl/memory_separation_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/frame_callback_sequence.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_preset_table.cpp \
-        /build/_arch_ports_src/src/platform/gl/auto_preset_rule.cpp \
-        /build/_arch_ports_src/src/platform/gl/preset_expansion.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_supply_rule.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_source_adapter.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_enumeration_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_registry.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_validation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_open_only_fixation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/loop/frame_tick_state.cpp \
-        /build/_arch_ports_src/src/platform/loop/frame_cap_schedule.cpp \
-        /build/_arch_ports_src/src/platform/loop/loop_callbacks_validation.cpp \
-        /build/_arch_ports_src/src/platform/loop/store_loop_callbacks.cpp \
-        /build/_arch_ports_src/src/platform/loop/loop_impl.cpp \
-        /build/_arch_ports_src/src/platform/loop/loop_facade.cpp \
-        /build/_arch_ports_src/src/core/time.cpp \
-        /build/_arch_ports_src/src/core/err.cpp \
-        /build/_arch_ports_src/src/core/err_code.cpp \
-        /build/_arch_ports_src/src/core/log/severity.cpp \
-        /build/_arch_ports_src/src/core/log/event.cpp \
-        /build/_arch_ports_src/src/core/log/sink.cpp \
-        /build/xdg-shell-protocol.o \
         /build/loop_hidden_test.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
-        $(pkg-config --cflags wayland-client wayland-egl egl) \
+        -I /build \
+        -I /build/_arch_ports_src/src \
         -o /build/egl_device_reader_probe \
-        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
-        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
-        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
-        /build/_arch_ports_src/src/platform/window/window_state.cpp \
-        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
-        /build/_arch_ports_src/src/platform/window/display_facade.cpp \
-        /build/_arch_ports_src/src/platform/window/window_facade.cpp \
-        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_query.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_device_facts.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_gpu_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_dedup.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_enumeration.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_exclusion.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_seam.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_report.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_memory_facts.cpp \
-        /build/_arch_ports_src/src/platform/gl/memory_separation_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/frame_callback_sequence.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_preset_table.cpp \
-        /build/_arch_ports_src/src/platform/gl/auto_preset_rule.cpp \
-        /build/_arch_ports_src/src/platform/gl/preset_expansion.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_supply_rule.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_source_adapter.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_enumeration_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_registry.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_validation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_open_only_fixation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_desc_validation.cpp \
-        /build/_arch_ports_src/src/core/err.cpp \
-        /build/_arch_ports_src/src/core/err_code.cpp \
-        /build/_arch_ports_src/src/core/log/severity.cpp \
-        /build/_arch_ports_src/src/core/log/event.cpp \
-        /build/_arch_ports_src/src/core/log/sink.cpp \
-        /build/xdg-shell-protocol.o \
         /build/egl_device_reader_probe.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client wayland-egl egl) \
@@ -980,159 +876,28 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp \
         $(pkg-config --libs wayland-client wayland-egl egl) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
-        $(pkg-config --cflags wayland-client wayland-egl egl) \
+        -I /build \
+        -I /build/_arch_ports_src/src \
         -o /build/facade_pin_smoke \
-        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
-        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
-        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
-        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
-        /build/_arch_ports_src/src/platform/window/window_state.cpp \
-        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
-        /build/_arch_ports_src/src/platform/window/display_facade.cpp \
-        /build/_arch_ports_src/src/platform/window/window_facade.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_query.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_device_facts.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_gpu_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_dedup.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_enumeration.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_exclusion.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_seam.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_report.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_memory_facts.cpp \
-        /build/_arch_ports_src/src/platform/gl/memory_separation_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/frame_callback_sequence.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
-        /build/_arch_ports_src/src/core/err.cpp \
-        /build/_arch_ports_src/src/core/err_code.cpp \
-        /build/_arch_ports_src/src/core/log/severity.cpp \
-        /build/_arch_ports_src/src/core/log/event.cpp \
-        /build/_arch_ports_src/src/core/log/sink.cpp \
-        /build/xdg-shell-protocol.o \
         /build/facade_pin_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
-        $(pkg-config --cflags wayland-client wayland-egl egl) \
+        -I /build \
         -o /build/window_active_after_map_smoke \
-        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
-        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
-        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
-        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
-        /build/_arch_ports_src/src/platform/window/window_state.cpp \
-        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
-        /build/_arch_ports_src/src/platform/window/display_facade.cpp \
-        /build/_arch_ports_src/src/platform/window/window_facade.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_query.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_device_facts.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_gpu_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_dedup.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_enumeration.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_exclusion.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_seam.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_report.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_memory_facts.cpp \
-        /build/_arch_ports_src/src/platform/gl/memory_separation_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/frame_callback_sequence.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_preset_table.cpp \
-        /build/_arch_ports_src/src/platform/gl/auto_preset_rule.cpp \
-        /build/_arch_ports_src/src/platform/gl/preset_expansion.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_supply_rule.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_source_adapter.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_enumeration_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_registry.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_validation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_open_only_fixation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_desc_validation.cpp \
-        /build/_arch_ports_src/src/core/err.cpp \
-        /build/_arch_ports_src/src/core/err_code.cpp \
-        /build/_arch_ports_src/src/core/log/severity.cpp \
-        /build/_arch_ports_src/src/core/log/event.cpp \
-        /build/_arch_ports_src/src/core/log/sink.cpp \
-        /build/xdg-shell-protocol.o \
         /build/window_active_after_map_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
-        $(pkg-config --cflags wayland-client wayland-egl egl) \
+        -I /build \
+        -I /build/_arch_ports_src/src \
         -o /build/gpu_kind_report_smoke \
-        /build/_arch_ports_src/src/platform/wayland/display_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/bounded_output_wait.cpp \
-        /build/_arch_ports_src/src/platform/wayland/flush_retry_policy.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_outcome.cpp \
-        /build/_arch_ports_src/src/platform/wayland/incoming_poll_reaction.cpp \
-        /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
-        /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
-        /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
-        /build/_arch_ports_src/src/platform/window/window_state.cpp \
-        /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
-        /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
-        /build/_arch_ports_src/src/platform/window/display_facade.cpp \
-        /build/_arch_ports_src/src/platform/window/window_facade.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_query.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_device_facts.cpp \
-        /build/_arch_ports_src/src/platform/wayland/drm_gpu_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_dedup.cpp \
-        /build/_arch_ports_src/src/platform/wayland/egl_device_enumeration.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_exclusion.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_seam.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_kind_report.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_memory_facts.cpp \
-        /build/_arch_ports_src/src/platform/gl/memory_separation_kind.cpp \
-        /build/_arch_ports_src/src/platform/wayland/frame_callback_sequence.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_preset_table.cpp \
-        /build/_arch_ports_src/src/platform/gl/auto_preset_rule.cpp \
-        /build/_arch_ports_src/src/platform/gl/preset_expansion.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_supply_rule.cpp \
-        /build/_arch_ports_src/src/platform/wayland/power_source_adapter.cpp \
-        /build/_arch_ports_src/src/platform/gl/gpu_enumeration_facade.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_registry.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_option_validation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gfx_open_only_fixation.cpp \
-        /build/_arch_ports_src/src/platform/gl/gl_context_desc_validation.cpp \
-        /build/_arch_ports_src/src/core/err.cpp \
-        /build/_arch_ports_src/src/core/err_code.cpp \
-        /build/_arch_ports_src/src/core/log/severity.cpp \
-        /build/_arch_ports_src/src/core/log/event.cpp \
-        /build/_arch_ports_src/src/core/log/sink.cpp \
-        /build/xdg-shell-protocol.o \
         /build/gpu_kind_report_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client wayland-egl egl) \
@@ -1239,7 +1004,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp
 
 # DEMO-1 D6-red (D-W8-74, D-W8-86, D-W8-186, D-W8-187): the examples (first_window; shapes since R2D-SHAPES S6;
-# textures since R2D-TEXTURE T7; sprite_shadows since R2D-SPRITE-SHADE H5),
+# textures since R2D-TEXTURE T7; sprite_shadows since R2D-SPRITE-SHADE H5; walk since W9 (input events, commit 8); loading_screen and manual_loop since APP-EXAMPLES part 1),
 # each built by ITS OWN CMakeLists.txt
 # (examples/ configured on its own: the find_package branch) against the library installed above, the way a consumer
 # builds it. The test allocation counter reaches it through CMAKE_PROJECT_INCLUDE (inject_alloc_counter.cmake), never
@@ -1251,6 +1016,139 @@ RUN cmake -S /build/_arch_ports_examples -B /build/examples-build -G Ninja -DCMA
         -DCMAKE_PREFIX_PATH=/build/lib-prefix -DCMAKE_PROJECT_INCLUDE=/build/inject_alloc_counter.cmake \
         "-DCMAKE_CXX_FLAGS=-g -Wall -Wextra -Werror $GLINTFX_FIXTURE_SANITIZE" \
     && cmake --build /build/examples-build
+
+# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test, ONE binary that links the five
+# input parity sources (keyboard, windows, events, mouse, walk) with the Wayland driver, the fake-input injector and the harness
+# that supplies main(). The public API comes from the INSTALLED library through glintfx.pc, the same recipe as
+# draw2d_parity_test; the injector and its protocol objects are our test instrument, linked the way wl_keyboard_test
+# links them. Runs only inside this test image, against the nested compositor. It sits after the examples build, at the
+# end of this stage, so a change to these sources rebuilds only this layer.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests -I /build/_arch_ports_examples \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/input_parity_test \
+        /build/_arch_ports_src/tests/parity/input_keyboard_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_windows_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_events_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_mouse_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_walk_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+# APP-EXAMPLES L4b (os-app-examples.md): example_escape_tap, one Escape tap into the nested compositor for the live run
+# of loading_screen. The same injector and protocol objects as the input tests, the same guard: it never opens
+# /dev/uinput and refuses to connect anywhere but the test container. Runs only inside this test image.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/example_escape_tap \
+        /build/example_escape_tap.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --libs wayland-client)
+
+# APP-RUN 2b (os-app-run-2.md, criteria 4b and 4c, Linux side): app_window_test, a real window of the
+# application on the nested compositor. The SAME source as Windows (tests/parity/, staged with the rest),
+# the same recipe as present_empty_frame_parity_test: the public API comes from the installed library.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        -o /build/app_window_test \
+        /build/_arch_ports_src/tests/parity/app_window_test.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+# APP-RUN 2b, criterion 5: app_input_test compares on_event with window().input().events(). It uses the
+# same Wayland driver and injector as input_parity_test, linked the same way.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/app_input_test \
+        /build/_arch_ports_src/tests/parity/app_input_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+# APP-PUMP P7 (os-app-pump-v2.md, criterion P7): app_pump_window_test, a real window that pumps events for three
+# seconds in on_start and on_stop. Same recipe as app_input_test: the Wayland driver and the injector, linked the same way.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/app_pump_window_test \
+        /build/_arch_ports_src/tests/parity/app_pump_window_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+# APP-RUN 3 (criteria 13 and 13a with the engine refusal): app_adopt_delete_test opens a REAL window
+# and drives the application to every exit path, counting how many times the game is deleted. Its close case sends
+# Alt+F4 through the keyboard driver, so it takes the same injector sources as app_input_test. It needs the nested
+# compositor, so it is built and run ONLY in this image (GL-09). The public API comes from the installed library.
+# It links the alloc_counter sources only because the allocation-counter gate (CI, prova 1 of CONTAINER-LEAK-COUNTER)
+# requires every container fixture to define the operator new substitute. The test counts the game's own class-scope
+# operator new and delete, which forward to these global ones, so the counter sees the same calls.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/app_adopt_delete_test \
+        /build/_arch_ports_src/tests/app_adopt_delete_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+# CTEST-REG: window_input_facade_test, the one test that opens a real window through the PUBLIC API only. It is the same
+# recipe as facade_pin_smoke: the installed library through glintfx.pc, plus the harness that supplies main(). It runs
+# only inside this image, against the nested compositor, and nothing in it injects input.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        -o /build/window_input_facade_test \
+        /build/_arch_ports_src/tests/window_input_facade_test.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
 
 FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
 
@@ -1286,11 +1184,53 @@ FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3
 # invalidates its cache exactly as it does this layer's, and the check reads
 # only the final stage.
 # CI-PIN-PKG-B: o lock da onda, antes de qualquer dnf deste estagio final (mesmo contexto `lock` do builder).
-COPY --from=lock fedora.versionlock.toml fedora-updates-archive.repo aplicar_fedora_lock.sh /fedora-lock/
+COPY --from=lock fedora.versionlock.toml fedora-updates-archive.repo fedora-koji.txt aplicar_fedora_lock.sh /fedora-lock/
 RUN sh /fedora-lock/aplicar_fedora_lock.sh /fedora-lock
 ARG GLINTFX_IMAGE_STAMP=""
+# KWIN-KOJI: os cinco pacotes do KWin 6.8.4-1.fc45 (kwin, kwin-common, kwin-libs, libplasma, aurorae) vem por DUAS
+# origens, nesta ordem, e as duas passam pelas MESMAS conferencias (sha256sum -c e rpmkeys --checksig):
+#   1. o repositorio de arquivo de updates (fedoraproject-updates-archive.fedoraproject.org, o mesmo que o lock ja
+#      usa, com gpgcheck=1): origem durável, a que o Fedora mantem para versoes superadas;
+#   2. reserva: a copia ASSINADA do Koji (caminho data/signed/f577861e/). Em 17/12/2026 o aurorae-6.8.4-1 deixou de
+#      existir nesse caminho (404 permanente), por isso o arquivo de updates e' a primeira origem.
+# A copia do caminho packages/ do Koji e' sem assinatura e NAO e' usada (proibida neste bloco).
+# A versao NAO mudou: o lock e o manifesto da onda continuam em 6.8.4-1.fc45. Os SHA-256 fixados abaixo sao os
+# mesmos bytes assinados, conferidos por download em 17/12/2026 nas duas origens (o aurorae do arquivo de updates
+# confere com o fixado).
+# gpgcheck NAO e' desligado. Endurecimento (revisao de seguranca do #85): SHA-256 fixo de cada RPM, conferido com
+# sha256sum -c; e rpmkeys --checksig com a chave do Fedora 45 antes do dnf, derrubando o build em NOKEY, NOT OK ou
+# sem assinatura. localpkg_gpgcheck=1 e' o nome certo no dnf5 5.4.9 (man dnf5.conf: "packages in a file, not in a
+# repository"). Chave: /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary, do pacote fedora-gpg-keys-45-1.
 RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
-    && dnf -y install \
+    && mkdir -p /var/tmp/kwin-koji \
+    && for p in kwin/kwin kwin/kwin-common kwin/kwin-libs libplasma/libplasma aurorae/aurorae; do \
+         f="${p#*/}"; fonte="${p%%/*}"; arq="/var/tmp/kwin-koji/$f-6.8.4-1.fc45.x86_64.rpm"; \
+         curl -fsSL --max-time 900 -o "$arq" \
+           "https://fedoraproject-updates-archive.fedoraproject.org/fedora/45/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" \
+         || { echo "KWIN: arquivo de updates sem $f, tentando a reserva do Koji assinado" >&2; \
+              curl -fsSL --max-time 900 -o "$arq" \
+                "https://kojipkgs.fedoraproject.org/packages/$fonte/6.8.4/1.fc45/data/signed/f577861e/x86_64/$f-6.8.4-1.fc45.x86_64.rpm" || exit 1; }; \
+       done \
+    && cd /var/tmp/kwin-koji \
+    && printf '%s  %s\n' \
+        3937d519ffb60642d0f4f69b359cf76c77f995fb12f641b06b86feff067bb678 kwin-6.8.4-1.fc45.x86_64.rpm \
+        e74efd190ca6482e19329776dd015035458cb2bb5fef74dbac2bcc318c49f5cd kwin-common-6.8.4-1.fc45.x86_64.rpm \
+        b9d366ce90ca1a0b5c634a4c8c7563ea4e6645db80a6c00c6af787861a15938a kwin-libs-6.8.4-1.fc45.x86_64.rpm \
+        5189fd9c9392b9c64f66c614511663d7f959107a9a2678c20f0c32190f0bdbce libplasma-6.8.4-1.fc45.x86_64.rpm \
+        81f6be79f66e6662bc93f9a7c1509bcde6136236134d072d88d816a159fb7583 aurorae-6.8.4-1.fc45.x86_64.rpm \
+        > SHA256SUMS \
+    && { sha256sum -c SHA256SUMS || { echo "KWIN-KOJI: SHA-256 de um dos RPMs nao confere com SHA256SUMS (o pacote do Koji mudou ou o download veio errado)" >&2; exit 1; }; } \
+    && chave=/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary \
+    && { [ -s "$chave" ] || { echo "KWIN-KOJI: chave do Fedora 45 nao encontrada em $chave (pacote fedora-gpg-keys, que o fedora-repos 45 exige)" >&2; exit 1; }; } \
+    && { rpmkeys --import "$chave" || { echo "KWIN-KOJI: rpmkeys --import falhou para $chave" >&2; exit 1; }; } \
+    && for f in /var/tmp/kwin-koji/*.rpm; do \
+         saida="$(LC_ALL=C rpmkeys --checksig "$f" 2>&1)" || { echo "KWIN-KOJI: rpmkeys --checksig falhou em $f: $saida" >&2; exit 1; }; \
+         printf '%s\n' "$saida"; \
+         printf '%s\n' "$saida" | grep -q 'digests signatures OK$' || { echo "KWIN-KOJI: pacote sem assinatura OK ($f): $saida" >&2; exit 1; }; \
+         if printf '%s\n' "$saida" | grep -Eq 'NOKEY|NOT OK|MISSING'; then echo "KWIN-KOJI: assinatura reprovada em $f: $saida" >&2; exit 1; fi; \
+       done \
+    && cd / \
+    && dnf -y install --setopt=localpkg_gpgcheck=1 /var/tmp/kwin-koji/*.rpm \
         kwin \
         mesa-dri-drivers \
         mesa-libEGL \
@@ -1305,6 +1245,7 @@ RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp \
         libasan \
         libubsan \
         binutils \
+    && rm -rf /var/tmp/kwin-koji \
     && dnf clean all
 
 COPY run_compositor.sh /usr/local/bin/run_compositor.sh
@@ -1319,6 +1260,15 @@ COPY --from=arch-ports-builder /build/shell_smoke /usr/local/bin/shell_smoke
 COPY --from=arch-ports-builder /build/window_smoke /usr/local/bin/window_smoke
 COPY --from=arch-ports-builder /build/egl_probe_smoke /usr/local/bin/egl_probe_smoke
 COPY --from=arch-ports-builder /build/seat_test /usr/local/bin/seat_test
+COPY --from=arch-ports-builder /build/wl_keyboard_test /usr/local/bin/wl_keyboard_test
+COPY --from=arch-ports-builder /build/input_parity_test /usr/local/bin/input_parity_test
+COPY --from=arch-ports-builder /build/example_escape_tap /usr/local/bin/example_escape_tap
+COPY --from=arch-ports-builder /build/app_window_test /usr/local/bin/app_window_test
+COPY --from=arch-ports-builder /build/app_input_test /usr/local/bin/app_input_test
+COPY --from=arch-ports-builder /build/app_pump_window_test /usr/local/bin/app_pump_window_test
+COPY --from=arch-ports-builder /build/app_adopt_delete_test /usr/local/bin/app_adopt_delete_test
+COPY --from=arch-ports-builder /build/window_input_facade_test /usr/local/bin/window_input_facade_test
+COPY --from=arch-ports-builder /build/wl_pointer_test /usr/local/bin/wl_pointer_test
 COPY --from=arch-ports-builder /build/two_seats_test /usr/local/bin/two_seats_test
 COPY --from=arch-ports-builder /build/window_parity_test /usr/local/bin/window_parity_test
 COPY --from=arch-ports-builder /build/gl_context_parity_test /usr/local/bin/gl_context_parity_test
@@ -1343,6 +1293,9 @@ COPY --from=arch-ports-builder /build/examples-build/first_window/first_window /
 COPY --from=arch-ports-builder /build/examples-build/shapes/shapes /usr/local/bin/shapes
 COPY --from=arch-ports-builder /build/examples-build/textures/textures /usr/local/bin/textures
 COPY --from=arch-ports-builder /build/examples-build/sprite_shadows/sprite_shadows /usr/local/bin/sprite_shadows
+COPY --from=arch-ports-builder /build/examples-build/walk/walk /usr/local/bin/walk
+COPY --from=arch-ports-builder /build/examples-build/loading_screen/loading_screen /usr/local/bin/loading_screen
+COPY --from=arch-ports-builder /build/examples-build/manual_loop/manual_loop /usr/local/bin/manual_loop
 RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/arch_ports_connect_smoke /usr/local/bin/registry_smoke \
         /usr/local/bin/two_displays_test \
@@ -1350,11 +1303,16 @@ RUN chmod 755 /usr/local/bin/run_compositor.sh /usr/local/bin/smoke.sh \
         /usr/local/bin/wait_events_smoke \
         /usr/local/bin/shell_smoke /usr/local/bin/window_smoke /usr/local/bin/egl_probe_smoke \
         /usr/local/bin/seat_test /usr/local/bin/two_seats_test /usr/local/bin/window_parity_test \
+        /usr/local/bin/input_parity_test /usr/local/bin/window_input_facade_test \
+        /usr/local/bin/wl_keyboard_test /usr/local/bin/wl_pointer_test \
         /usr/local/bin/gl_context_parity_test /usr/local/bin/draw2d_parity_test /usr/local/bin/egl_protocol_error_smoke \
         /usr/local/bin/draw2d_shapes_parity_test \
         /usr/local/bin/draw2d_shadow_parity_test \
         /usr/local/bin/draw2d_texture_parity_test \
         /usr/local/bin/present_empty_frame_parity_test \
+        /usr/local/bin/app_window_test /usr/local/bin/app_input_test \
+        /usr/local/bin/app_pump_window_test \
+        /usr/local/bin/app_adopt_delete_test \
         /usr/local/bin/egl_error_read_inside_swap_smoke \
         /usr/local/bin/egl_device_reader_probe \
         /usr/local/bin/facade_pin_smoke /usr/local/bin/window_active_after_map_smoke \

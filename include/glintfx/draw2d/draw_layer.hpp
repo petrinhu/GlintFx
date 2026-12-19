@@ -3,9 +3,8 @@
 
 #include <cstdint>
 
-// draw2d/draw_layer.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md,
-// B0): the OPTIONAL order key of one drawn piece (the leader's decision
-// of 27/08/2026, TODO.md line R2D-BATCH).
+// draw2d/draw_layer.hpp - R2D-BATCH: the OPTIONAL order key of one drawn piece (the leader's
+// decision of 27/08/2026, item R2D-BATCH).
 //
 // THE ORDER, frozen: inside one frame, between two flush() barriers,
 // pieces are painted by (layer, order of submission). A lower layer is

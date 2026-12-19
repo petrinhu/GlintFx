@@ -15,7 +15,8 @@
 #   R3  o job cachyos-repo-gerar tem exatamente um upload-artifact, e ele sobe
 #       so' a pasta publicar/;
 #   R4  nenhum passo publica imagem ou release (docker push, docker commit,
-#       docker save, ghcr.io, gh release, action-gh-release);
+#       docker save, gh release, action-gh-release). ghcr.io so' aparece na
+#       chave `imagem:` da matriz, por digest do projeto (recorte da F2);
 #   R5  piso (GL-40): ha job gerador, ha upload-artifact varrido, e cada passo
 #       varrido e' contado na saida. Zero varredura reprova.
 #
@@ -30,8 +31,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 CI_YML = REPO / ".github" / "workflows" / "ci.yml"
 JOB_GERADOR = "cachyos-repo-gerar"
-PROIBIDOS_IMAGEM = ("docker push", "docker commit", "docker save", "ghcr.io",
+PROIBIDOS_IMAGEM = ("docker push", "docker commit", "docker save",
                     "gh release", "action-gh-release")
+# R4, recorte (F2 da imagem pronta): o ghcr.io so' aparece na chave `imagem:` da matriz,
+# com 12 espacos de recuo (como as outras chaves `imagem:` do ci.yml), e so' por digest
+# do proprio projeto. Puxar a imagem pelo digest nao e' publicar; tag, outro dono e
+# ghcr.io num passo continuam reprovados.
+IMAGEM_PULL_PERMITIDA = re.compile(
+    r"^ {12}imagem: ghcr\.io/petrinhu/glintfx-ci-ubuntu@sha256:[0-9a-f]{64}\s*$")
 PROIBIDOS_CACHE = ("pacman", "/var/cache", "glintfx-onda", "cachyos")
 PROIBIDOS_UPLOAD = ("pacman", "/var/cache", "trabalho/", "/ala", "/pkgs", "/cache/", "glintfx-onda")
 
@@ -106,6 +113,9 @@ def varrer(texto):
         for i, l in enumerate(linhas):
             if p in l.lower() and not l.lstrip().startswith("#"):
                 erros.append(f"R4 linha {i + 1}: '{p}' publica imagem ou release (parecer CLO 7.2)")
+    for i, l in enumerate(linhas):
+        if "ghcr.io" in l.lower() and not l.lstrip().startswith("#") and not IMAGEM_PULL_PERMITIDA.match(l):
+            erros.append(f"R4 linha {i + 1}: 'ghcr.io' fora da chave imagem: da matriz por digest do projeto (parecer CLO 7.2)")
 
     if n_upload == 0:
         erros.append("R5: nenhum upload-artifact varrido (piso, GL-40)")
@@ -138,6 +148,150 @@ def _ci_bom():
     ])
 
 
+# R6 (C5 do parecer do CLO, F1): varre TODOS os workflows e o Dockerfile da imagem.
+#   (a) docker push so' no workflow da imagem, dentro do job publicar, e so' depois de
+#       um passo que roda o resolvedor de fonte (resolve_fontes.py, 100% dos pares);
+#   (c) o SOURCES.md entra na imagem, os tres rotulos de fonte existem e a RUN confere o
+#       ONDA_STAMP do argumento; a construcao confere os rotulos (confere_fonte.py rotulos);
+#   (d) a RUN final confere o copyright de cada pacote (confere_fonte.py copyright).
+#   Zero workflow varrido reprova (GL-40).
+R6_WORKFLOW_IMAGEM = "ci-imagem-ubuntu.yml"
+R6_JOB_PUBLICAR = "publicar"
+R6_RESOLVEDOR = "resolve_fontes.py"
+R6_PUSH = "docker push"
+R6_ROTULOS = ("glintfx.source.snapshot", "glintfx.source.list", "glintfx.source.doc")
+R6_COPY_SOURCES = "COPY tools/ci/imagem/ubuntu/SOURCES.md /usr/share/doc/glintfx-ci/SOURCES.md"
+R6_CHECA_ONDA = 'test -n "$arg_onda" && test "$arg_onda" = "$ONDA_STAMP"'
+R6_COPYRIGHT = "confere_fonte.py copyright"
+R6_CONFERE_ROTULOS = "confere_fonte.py rotulos"
+
+
+def _ativas(linhas):
+    return [(i, l) for i, l in enumerate(linhas) if not l.lstrip().startswith("#")]
+
+
+def _bloco_job_r6(texto, nome):
+    """Linhas do job `nome` (de 2 espacos), ou None se nao existe."""
+    linhas = texto.splitlines()
+    inicio = None
+    for i, l in enumerate(linhas):
+        if re.match(rf"^  {re.escape(nome)}:\s*$", l):
+            inicio = i
+            break
+    if inicio is None:
+        return None
+    fim = len(linhas)
+    for j in range(inicio + 1, len(linhas)):
+        if re.match(r"^  [A-Za-z0-9_-]+:\s*$", linhas[j]):
+            fim = j
+            break
+    return linhas[inicio:fim]
+
+
+def varrer_r6(workflows, dockerfile):
+    """Devolve (erros, contagens). Funcao pura, testada pelo autoteste."""
+    erros = []
+    if not workflows:
+        erros.append("R6: nenhum workflow varrido (piso, GL-40)")
+    n_push = 0
+    for nome, texto in sorted(workflows.items()):
+        for i, l in _ativas(texto.splitlines()):
+            if R6_PUSH in l.lower():
+                n_push += 1
+                if nome != R6_WORKFLOW_IMAGEM:
+                    erros.append(f"R6 {nome} linha {i + 1}: docker push fora do workflow da imagem (parecer CLO 7.2)")
+
+    texto_img = workflows.get(R6_WORKFLOW_IMAGEM)
+    if texto_img is not None:
+        total_img = sum(1 for _, l in _ativas(texto_img.splitlines()) if R6_PUSH in l.lower())
+        bloco = _bloco_job_r6(texto_img, R6_JOB_PUBLICAR)
+        if bloco is None:
+            erros.append(f"R6: job {R6_JOB_PUBLICAR} ausente no workflow da imagem")
+        else:
+            ativos = _ativas(bloco)
+            pushes = [i for i, l in ativos if R6_PUSH in l.lower()]
+            resolvedores = [i for i, l in ativos if R6_RESOLVEDOR in l]
+            if len(pushes) != total_img:
+                erros.append(f"R6: docker push fora do job {R6_JOB_PUBLICAR} no workflow da imagem")
+            if not pushes:
+                erros.append(f"R6: job {R6_JOB_PUBLICAR} sem docker push")
+            for p in pushes:
+                if not any(r < p for r in resolvedores):
+                    erros.append(f"R6: docker push sem o resolvedor de fonte antes dele ({R6_RESOLVEDOR}, 100% dos pares)")
+                    break
+        if R6_CONFERE_ROTULOS not in texto_img:
+            erros.append("R6 c: a construcao nao confere os rotulos de fonte (confere_fonte.py rotulos, C4)")
+
+    if R6_COPY_SOURCES not in dockerfile:
+        erros.append("R6 c: o Dockerfile nao copia o SOURCES.md para a imagem")
+    for chave in R6_ROTULOS:
+        if f"{chave}=" not in dockerfile:
+            erros.append(f"R6 c: o Dockerfile nao grava o rotulo {chave} (C4)")
+    if R6_CHECA_ONDA not in dockerfile:
+        erros.append("R6 c: o Dockerfile nao confere o ONDA_STAMP do argumento contra o wave-stamp.env (C4)")
+    if R6_COPYRIGHT not in dockerfile:
+        erros.append("R6 d: o Dockerfile nao confere o copyright de cada pacote (C3)")
+    return erros, {"workflows_varridos": len(workflows), "pushes_r6": n_push}
+
+
+def _ci_imagem_bom():
+    return "\n".join([
+        "name: imagem",
+        "jobs:",
+        "  construir:",
+        "    steps:",
+        "      - name: rotulos",
+        "        run: python3 tools/ci/imagem/ubuntu/confere_fonte.py rotulos --onda x",
+        "  publicar:",
+        "    steps:",
+        "      - name: resolver",
+        "        run: sh -c 'python3 /t/resolve_fontes.py --onda x'",
+        "      - name: publicar",
+        "        run: docker push tag",
+        "",
+    ])
+
+
+def _dockerfile_bom():
+    return "\n".join([
+        "COPY tools/ci/imagem/ubuntu/SOURCES.md /usr/share/doc/glintfx-ci/SOURCES.md",
+        'LABEL glintfx.source.snapshot="x" \\',
+        '      glintfx.source.list="y" \\',
+        '      glintfx.source.doc="z"',
+        '    test -n "$arg_onda" && test "$arg_onda" = "$ONDA_STAMP"; \\',
+        "    python3 /opt/x/confere_fonte.py copyright --lista l --raiz /; \\",
+        "",
+    ])
+
+
+def _autoteste_r6(falhas_ref):
+    def controle(nome, erros, esperar_erro):
+        ok = bool(erros) == esperar_erro
+        print(f"selftest {nome}: {'ok' if ok else 'FALHOU'} ({len(erros)} erro(s))")
+        if not ok:
+            falhas_ref[0] += 1
+
+    wf = {"ci.yml": _ci_bom(), "ci-imagem-ubuntu.yml": _ci_imagem_bom()}
+    df = _dockerfile_bom()
+    controle("R6 positivo: workflows e imagem como devem ser passam", varrer_r6(wf, df)[0], False)
+    controle("R6 negativo a: docker push no ci.yml", varrer_r6(dict(wf, **{"ci.yml": _ci_bom() + "      - run: docker push x\n"}), df)[0], True)
+    sem_resolver = _ci_imagem_bom().replace("resolve_fontes.py", "outro.py")
+    controle("R6 negativo a: publicar sem o resolvedor de fonte", varrer_r6(dict(wf, **{"ci-imagem-ubuntu.yml": sem_resolver}), df)[0], True)
+    fora = _ci_imagem_bom().replace("      - name: resolver\n        run: sh -c 'python3 /t/resolve_fontes.py --onda x'\n", "")
+    fora = fora.replace("  construir:\n", "  construir:\n    steps:\n      - run: sh -c 'python3 /t/resolve_fontes.py --onda x'\n", 1)
+    controle("R6 negativo a: resolvedor fora do job publicar", varrer_r6(dict(wf, **{"ci-imagem-ubuntu.yml": fora}), df)[0], True)
+    ordem = _ci_imagem_bom().replace("docker push tag", "docker push tag\n        run: sh -c 'python3 /t/resolve_fontes.py --onda x'")
+    ordem = ordem.replace("      - name: resolver\n        run: sh -c 'python3 /t/resolve_fontes.py --onda x'\n", "")
+    controle("R6 negativo a: o push vem antes do resolvedor", varrer_r6(dict(wf, **{"ci-imagem-ubuntu.yml": ordem}), df)[0], True)
+    controle("R6 negativo c: sem COPY do SOURCES.md", varrer_r6(wf, df.replace("COPY tools/ci/imagem/ubuntu/SOURCES.md", "COPY outro"))[0], True)
+    controle("R6 negativo c: sem o rotulo glintfx.source.snapshot", varrer_r6(wf, df.replace('glintfx.source.snapshot="x"', 'outro="x"'))[0], True)
+    controle("R6 negativo c: sem a checagem do ONDA_STAMP do argumento", varrer_r6(wf, df.replace('test -n "$arg_onda"', 'true'))[0], True)
+    controle("R6 negativo d: sem a conferencia de copyright no Dockerfile", varrer_r6(wf, df.replace("confere_fonte.py copyright", "outro.py"))[0], True)
+    sem_rotulos_ci = _ci_imagem_bom().replace("confere_fonte.py rotulos", "outro.py")
+    controle("R6 negativo c: a construcao nao confere os rotulos", varrer_r6(dict(wf, **{"ci-imagem-ubuntu.yml": sem_rotulos_ci}), df)[0], True)
+    controle("R6 varredura vazia (zero workflows) reprova", varrer_r6({}, df)[0], True)
+
+
 def _autoteste():
     falhas = 0
     base = _ci_bom()
@@ -158,8 +312,28 @@ def _autoteste():
     controle("negativo R3: gerador sobe a pasta inteira", base.replace("saida/publicar/", "saida/"), True)
     controle("negativo R4: docker push no ci", base + "      - run: docker push ghcr.io/x/y\n", True)
     controle("negativo R4: gh release", base + "      - run: gh release create v1\n", True)
+    # R4 (recorte, D-WP1-0406 nao; ver o commit): a chave imagem: da matriz pode apontar
+    # para a imagem do proprio projeto, SO' por digest. Tag, outro dono e ghcr.io num passo
+    # continuam reprovados.
+    img_ok = "ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:" + "a" * 64
+    controle("positivo R4: imagem da matriz por digest do proprio projeto passa",
+             base + "            imagem: " + img_ok + "\n", False)
+    controle("negativo R4: imagem da matriz com tag e digest",
+             base + "            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu:onda-x@sha256:" + "a" * 64 + "\n", True)
+    controle("negativo R4: imagem da matriz so' por tag",
+             base + "            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu:latest\n", True)
+    controle("negativo R4: imagem da matriz de outro dono",
+             base + "            imagem: ghcr.io/outro/x@sha256:" + "a" * 64 + "\n", True)
+    controle("negativo R4: digest com 63 digitos",
+             base + "            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:" + "a" * 63 + "\n", True)
+    controle("negativo R4: ghcr.io num passo run, mesmo com digest do projeto",
+             base + "      - run: docker pull " + img_ok + "\n", True)
     controle("negativo R5: sem nenhum upload", base.replace("uses: actions/upload-artifact@v7", "uses: actions/checkout@v4"), True)
     controle("negativo R3: sem job gerador", base.replace("  cachyos-repo-gerar:", "  outro:"), True)
+
+    falhas_r6 = [0]
+    _autoteste_r6(falhas_r6)
+    falhas += falhas_r6[0]
 
     erros_vazio, _ = varrer("")
     ok_vazio = any("piso" in e or "R5" in e for e in erros_vazio) and bool(erros_vazio)
@@ -182,6 +356,11 @@ def main(argv):
         return 2
     texto = CI_YML.read_text(encoding="utf-8")
     erros, cont = varrer(texto)
+    workflows = {p.name: p.read_text(encoding="utf-8") for p in (REPO / ".github" / "workflows").glob("*.yml")}
+    dockerfile = (REPO / "tools" / "ci" / "imagem" / "ubuntu" / "Dockerfile").read_text(encoding="utf-8")
+    erros6, cont6 = varrer_r6(workflows, dockerfile)
+    erros = erros + erros6
+    cont.update(cont6)
     resumo = ", ".join(f"{k}={v}" for k, v in cont.items())
     if cont.get("passos_upload", 0) == 0:
         print(f"check_cachyos_nao_republica: REPROVADO, zero upload varrido ({resumo}) (GL-40)", file=sys.stderr)

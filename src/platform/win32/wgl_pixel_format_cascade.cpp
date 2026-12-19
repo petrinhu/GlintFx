@@ -134,7 +134,7 @@ read_wgl_format_request(std::span<const gltfx_gfx_option_entry> options) noexcep
     if (get_pixel_format_attribiv_arb == nullptr || format <= 0) {
         return false;
     }
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: the dlsym-style cast of
+    // the dlsym-style cast of
     // an extension entry point, as everywhere in this file.
     const auto query =
         reinterpret_cast<wgl_get_pixel_format_attribiv_arb_fn>(get_pixel_format_attribiv_arb);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstddef>
 #include <cstdint>
+#include <print>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -55,6 +56,12 @@ const std::vector<std::byte> k_bytes(256, std::byte{0x40});
     return static_cast<gltfx_pixel_format>(9);
 }
 
+// A value this build does not know, whatever its number: the cast is the case.
+[[nodiscard]] gltfx_texture_filter filter_of_value(std::uint8_t value) {
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the cast is the case
+    return static_cast<gltfx_texture_filter>(value);
+}
+
 [[nodiscard]] gltfx_texture_filter unknown_filter() {
     // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: the cast is the case
     return static_cast<gltfx_texture_filter>(7);
@@ -107,6 +114,31 @@ GLINTFX_TEST(pixels_shorter_than_the_image_are_refused_by_name) {
     gltfx_image_view image = view(2, 2);
     image.pixels = std::span<const std::byte>(k_bytes).first(15);
     GLINTFX_CHECK(refused_as(check_texture_request(image, {}), "pixels"));
+}
+
+// R2D-TEXTURE-FILTER-PIXELART (D-WP1-0260): the value 2 is pixel_art, the closed list of the three
+// values is nearest 0, linear 1, pixel_art 2.
+GLINTFX_TEST(a_filter_value_of_the_closed_list_is_accepted_by_name) {
+    gltfx_texture_2d_desc desc;
+    std::size_t accepted = 0;
+    for (const auto value : {0, 1, 2}) {
+        desc.filter = static_cast<gltfx_texture_filter>(value);
+        if (!check_texture_request(view(2, 2), desc).has_error()) {
+            ++accepted;
+        } else {
+            std::println("texture_desc_validation_test: FALHOU o valor {} de filter", value);
+        }
+    }
+    std::println("texture_desc_validation_test: filter aceitos={} de 3", accepted);
+    GLINTFX_CHECK_EQ(accepted, std::size_t{3});
+}
+
+GLINTFX_TEST(a_filter_value_just_after_the_list_and_255_are_refused_by_name) {
+    gltfx_texture_2d_desc desc;
+    desc.filter = filter_of_value(3);
+    GLINTFX_CHECK(refused_as(check_texture_request(view(2, 2), desc), "filter"));
+    desc.filter = filter_of_value(255);
+    GLINTFX_CHECK(refused_as(check_texture_request(view(2, 2), desc), "filter"));
 }
 
 GLINTFX_TEST(a_filter_outside_the_enumeration_is_refused_by_name) {

@@ -138,7 +138,7 @@
 // for memory inside a function that promised not to throw, and without that
 // memory the process ends. It is a known defect of this library, the same
 // for every refusal that carries a context (docs/api-conventions.md R3;
-// ESCOPO.md, decisions 13 and 15). The same file and options give the same
+// scope decisions 13 and 15). The same file and options give the same
 // answer on every platform this library supports.
 // "Whatever `file` holds" is tested on many files, never on every one: the
 // fixtures below, cut and changed byte by byte.

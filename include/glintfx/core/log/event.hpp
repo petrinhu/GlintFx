@@ -8,14 +8,14 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/export.hpp>
 
-// core/log/event.hpp - CL-3 of CORE-LOG (TODO.md W5, GODS_LAWS.md
+// core/log/event.hpp - CL-3 of CORE-LOG (wave W5, GODS_LAWS.md
 // GL-19/GL-22/GL-26): gltfx_log_event, D-LOG-4's semi-opaque envelope,
 // in the mold of gltfx_err (err.hpp).
 //
 // OPAQUE ON PURPOSE, SAME REASON AS err_context (err.hpp's own header
 // comment): gltfx_log_event_data below is only FORWARD-declared here;
 // its real layout lives in a PRIVATE header
-// (src/core/log/event_data.hpp), included only by this library's own
+// (an internal header), included only by this library's own
 // translation units. A consumer can never construct one - it only
 // ever receives `const gltfx_log_event &` as the sink's own
 // parameter (core/log/sink.hpp, CL-4). This is what makes a field
@@ -48,8 +48,8 @@ struct gltfx_log_event_data;
 class gltfx_log_event {
   public:
     // Only callable where gltfx_log_event_data's real layout is
-    // visible (this library's own log/ sources, and this fatia's own
-    // tests, which include the private header the same way the gfss
+    // visible (this library's own log/ sources, and this library's
+    // own tests, which include the private header the same way the gfss
     // tests already include THEIR private headers) - a consumer
     // outside this library never has that, so it can never construct
     // one of these on its own.

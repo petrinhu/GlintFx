@@ -139,6 +139,32 @@ selftest_table_sprite_shadows() {
         [ "$PROBE_SETS" = "estaticas:sprite_shadows_probes.txt:17" ]
 }
 
+selftest_table_walk() {
+    example_facts walk && [ "$EXAMPLE_NAME" = walk ] && [ "$EXAMPLE_FRAMES" = 30 ] &&
+        [ "$PROBE_SETS" = "estaticas:walk_probes.txt:2" ]
+}
+
+# LOADING-SCREEN (order of service APP-EXAMPLES, L2, L3, L5): the second row of one binary. The row name is the relay
+# and output name; EXAMPLE_BINARY is the program the image holds. The rows carry their own frame and probe counts.
+selftest_table_loading_screen_half() {
+    example_facts loading_screen && [ "$EXAMPLE_NAME" = loading_screen ] && [ "$EXAMPLE_BINARY" = loading_screen ] &&
+        [ "$EXAMPLE_FRAMES" = 4 ] && [ "$PROBE_SETS" = "estaticas:loading_screen_probes.txt:17" ] &&
+        [ "$EXAMPLE_EXPECT_LINE" = "loading_screen: callbacks on_start=1 on_render=4 on_stop=1 parts_loaded=4" ]
+}
+
+selftest_table_loading_screen_done() {
+    example_facts loading_screen_done && [ "$EXAMPLE_NAME" = loading_screen_done ] &&
+        [ "$EXAMPLE_BINARY" = loading_screen ] && [ "$EXAMPLE_FRAMES" = 12 ] &&
+        [ "$PROBE_SETS" = "estaticas:loading_screen_done_probes.txt:15" ] &&
+        [ "$EXAMPLE_EXPECT_LINE" = "loading_screen: callbacks on_start=1 on_render=12 on_stop=1 parts_loaded=8" ]
+}
+
+selftest_table_manual_loop() {
+    example_facts manual_loop && [ "$EXAMPLE_NAME" = manual_loop ] && [ "$EXAMPLE_BINARY" = manual_loop ] &&
+        [ "$EXAMPLE_FRAMES" = 30 ] && [ "$PROBE_SETS" = "estaticas:manual_loop_probes.txt:11" ] &&
+        [ "$EXAMPLE_EXPECT_LINE" = "manual_loop: presents=30 frames_drawn=30" ]
+}
+
 # A name outside the table returns 1 and changes nothing.
 selftest_table_refuses_an_unknown_example() {
     EXAMPLE_NAME=antes
@@ -155,7 +181,7 @@ count_probe_lines() {
 selftest_table_probe_files_hold_their_counts() {
     found=0
     matched=0
-    for name in first_window shapes textures sprite_shadows; do
+    for name in first_window shapes textures sprite_shadows walk loading_screen loading_screen_done manual_loop; do
         example_facts "$name" || return 1
         for probe_set in $PROBE_SETS; do
             rest="${probe_set#*:}"
@@ -165,7 +191,25 @@ selftest_table_probe_files_hold_their_counts() {
         done
     done
     echo "selftest: arquivos de sonda da tabela encontrados=$found conferidos=$matched" >&2
-    [ "$found" -eq 5 ] && [ "$matched" -eq 5 ]
+    # 9 files: first_window has two probe sets (estaticas and frames30); shapes, textures, sprite_shadows, walk and the
+    # three LOADING-SCREEN rows have one each.
+    [ "$found" -eq 9 ] && [ "$matched" -eq 9 ]
+}
+
+# -- the expected line of the example's run (APP-EXAMPLES L4 / L8) ---------------------------------------------------
+
+# expect_line_ok is the judge of the line the example must print once: exactly one exact line, neither none nor two.
+# A row with no expected line (empty) is not judged here. Red first: the function did not exist yet.
+selftest_expect_line_must_appear_exactly_once() {
+    log="$(mktemp)" || return 1
+    printf 'loading_screen: first frame presented\nloading_screen: callbacks on_start=1 on_stop=1\n' >"$log"
+    expect_line_ok "$log" "loading_screen: callbacks on_start=1 on_stop=1" || return 1
+    expect_line_ok "$log" "" || return 1
+    ! expect_line_ok "$log" "loading_screen: callbacks on_start=1" || return 1
+    printf 'a\na\n' >"$log"
+    ! expect_line_ok "$log" "a" || return 1
+    printf 'a\n' >"$log"
+    expect_line_ok "$log" "a"
 }
 
 # -- the example's command, through the REAL exec_fixture.sh and timeout -----------------------------------------------
@@ -175,10 +219,11 @@ selftest_table_probe_files_hold_their_counts() {
 # the frames.
 selftest_example_command_reaches_the_container() {
     example_facts "$1" || return 1
+    binary="$EXAMPLE_BINARY"
     root="$(mktemp -d)" || return 1
     with_doubles "$root"
     write_docker_double "$root/bin" "$root/docker.argv"
-    write_example_double "$root/bin" "printf '%s\\n' \"\$*\" >'$root/example.argv'; echo '$1: duble rodou'" "$1"
+    write_example_double "$root/bin" "printf '%s\\n' \"\$*\" >'$root/example.argv'; echo '$binary: duble rodou'" "$binary"
     CONTAINER=glintfx-teste
     run_example 60 >/dev/null 2>&1
     rc=$?
@@ -187,10 +232,10 @@ selftest_example_command_reaches_the_container() {
     rm -rf "${root:?}"
     [ "$rc" -eq 0 ] || return 1
     case "$argv" in
-        *" -e WAYLAND_DISPLAY=glintfx-cap-$1 glintfx-teste timeout -k 5 60 $1 --frames 30") ;;
+        *" -e WAYLAND_DISPLAY=glintfx-cap-$1 glintfx-teste timeout -k 5 60 $binary --frames $EXAMPLE_FRAMES") ;;
         *) echo "$argv" >&2; return 1 ;;
     esac
-    [ "$example_argv" = "--frames 30" ]
+    [ "$example_argv" = "--frames $EXAMPLE_FRAMES" ]
 }
 
 # -- the judge, with the REAL raw_to_png.py and image_probe.py ---------------------------------------------------------
@@ -383,7 +428,7 @@ selftest_unknown_example_is_usage() {
     rc_old=$?
     [ "$rc" -eq 2 ] && [ "$rc_old" -eq 2 ] || return 1
     case "$out" in
-        *"uso: run_example_capture.sh"*"(exemplos: first_window, shapes, textures, sprite_shadows)"*) return 0 ;;
+        *"uso: run_example_capture.sh"*"(exemplos: first_window, shapes, textures, sprite_shadows, walk, loading_screen, loading_screen_done, loading_screen_escape, manual_loop)"*) return 0 ;;
     esac
     return 1
 }
@@ -420,6 +465,159 @@ selftest_gate_fails_a_failing_control() {
     fi
 }
 
+# -- APP-EXAMPLES L4b: the live Escape run (the row, its command without --frames, and the tap loop) --------------------
+
+selftest_table_loading_screen_escape() {
+    example_facts loading_screen_escape && [ "$EXAMPLE_NAME" = loading_screen_escape ] &&
+        [ "$EXAMPLE_BINARY" = loading_screen ] && [ -z "$EXAMPLE_FRAMES" ] && [ "$EXAMPLE_JUDGE_IMAGE" -eq 0 ] &&
+        [ "$EXAMPLE_LIVE_ESCAPE" -eq 1 ] && [ "$EXAMPLE_READY_LINE" = "loading_screen: scene ready" ] &&
+        [ "$EXAMPLE_EXPECT_LINE" = "loading_screen: callbacks on_start=1 on_stop=1 parts_loaded=8 quit_by=escape" ]
+}
+
+# capture_escape_with: capture_example for the live row, with the capture collaborators stubbed and the example double
+# printing the ready line, then waiting 0.5 s, then STUB_EXAMPLE_LAST, and returning STUB_EXAMPLE_RC. The tap loop and
+# the expected-line judge are the REAL ones, with a 0.1 s tap period; the tap itself is only recorded (its proof is the
+# CI run).
+capture_escape_with() {
+    : >"$CALLS_LOG"
+    (
+        ESCAPE_TAP_PERIOD_SECONDS=0.1
+        start_capture_relay() { echo "start_capture_relay $1" >>"$CALLS_LOG"; }
+        wait_for_socket() { return 0; }
+        wait_for_capture_files() { echo "wait_for_capture_files $1" >>"$CALLS_LOG"; return 0; }
+        stop_capture_relay() { :; }
+        copy_out() { :; }
+        judge_example() { echo "judge_example" >>"$CALLS_LOG"; return 0; }
+        send_escape_tap() { echo "send_escape_tap" >>"$CALLS_LOG"; }
+        run_example() {
+            echo "run_example $1" >>"$CALLS_LOG"
+            echo "loading_screen: scene ready"
+            sleep 0.5
+            echo "$STUB_EXAMPLE_LAST"
+            return "${STUB_EXAMPLE_RC:-0}"
+        }
+        capture_example 60
+    )
+}
+
+# The live run passes when the example exits 0 with the exact line, quit_by=escape. The tap is sent while the example
+# waits, and there is no image judge (no fixed frame).
+selftest_escape_run_taps_and_passes() {
+    example_facts loading_screen_escape || return 1
+    OUT_DIR="$(mktemp -d)" || return 1
+    out="$(STUB_EXAMPLE_RC=0 STUB_EXAMPLE_LAST="loading_screen: callbacks on_start=1 on_stop=1 parts_loaded=8 quit_by=escape" capture_escape_with 2>&1)"
+    rc=$?
+    calls="$(cat "$CALLS_LOG")"
+    rm -rf "${OUT_DIR:?}"
+    [ "$rc" -eq 0 ] &&
+        printf '%s\n' "$calls" | grep -q -x "send_escape_tap" &&
+        ! printf '%s\n' "$calls" | grep -q -x "judge_example" &&
+        [ "$(printf '%s\n' "$out" | tail -n 1)" = "run_example_capture: exemplo=loading_screen_escape frames= exemplo_rc=0 espera=0 julgamento=0 codigo=0" ]
+}
+
+# An example that ignores Escape overruns its budget: timeout's 124 is the driver's exit 3, whatever the line says.
+selftest_escape_run_that_ignores_escape_overruns() {
+    example_facts loading_screen_escape || return 1
+    OUT_DIR="$(mktemp -d)" || return 1
+    out="$(STUB_EXAMPLE_RC=124 STUB_EXAMPLE_LAST="loading_screen: callbacks on_start=1 on_stop=1" capture_escape_with 2>&1)"
+    rc=$?
+    rm -rf "${OUT_DIR:?}"
+    [ "$rc" -eq 3 ] && case "$out" in *"codigo=3"*) return 0 ;; esac
+    echo "$out" >&2
+    return 1
+}
+
+# A live run that exits 0 WITHOUT quit_by=escape is not the Escape proof: the line is missing, and the run fails.
+selftest_escape_run_without_quit_by_fails() {
+    example_facts loading_screen_escape || return 1
+    OUT_DIR="$(mktemp -d)" || return 1
+    out="$(STUB_EXAMPLE_RC=0 STUB_EXAMPLE_LAST="loading_screen: callbacks on_start=1 on_stop=1 parts_loaded=8" capture_escape_with 2>&1)"
+    rc=$?
+    rm -rf "${OUT_DIR:?}"
+    [ "$rc" -eq 1 ] && case "$out" in *"linha esperada ausente ou repetida"*) return 0 ;; esac
+    echo "$out" >&2
+    return 1
+}
+
+# The live row's command: no --frames argument, the relay socket of the row, the binary of the row.
+selftest_escape_command_has_no_frames() {
+    example_facts loading_screen_escape || return 1
+    root="$(mktemp -d)" || return 1
+    with_doubles "$root"
+    write_docker_double "$root/bin" "$root/docker.argv"
+    write_example_double "$root/bin" "printf '%s\\n' \"\$*\" >'$root/example.argv'; echo 'loading_screen: duble rodou'" "loading_screen"
+    CONTAINER=glintfx-teste
+    run_example 60 >/dev/null 2>&1
+    rc=$?
+    argv="$(cat "$root/docker.argv" 2>/dev/null)"
+    example_argv="$(cat "$root/example.argv" 2>/dev/null)"
+    rm -rf "${root:?}"
+    [ "$rc" -eq 0 ] && [ -z "$example_argv" ] &&
+        case "$argv" in
+            *" -e WAYLAND_DISPLAY=glintfx-cap-loading_screen_escape glintfx-teste timeout -k 5 60 loading_screen") return 0 ;;
+        esac
+    echo "$argv" >&2
+    return 1
+}
+
+# -- APP-EXAMPLES L4b diagnosis: a tap keeps the injector's output and rc (the live run of 60 s with no exit, CI #130) --
+
+# The real send_escape_tap, with exec_fixture.sh replaced by a double that refuses: the refusal and its rc are kept in
+# <out>/<example>.escape_tap.log, one "tap <n> rc=<r>" line after the output, so a run that never exits can be read.
+selftest_escape_tap_keeps_the_injector_output_and_rc() {
+    root="$(mktemp -d)" || return 1
+    mkdir -p "$root/bin"
+    printf '%s\n' 'echo "example_escape_tap: recusado (double)"' 'exit 1' >"$root/bin/exec_fixture.sh"
+    chmod +x "$root/bin/exec_fixture.sh"
+    OUT_DIR="$root/out"
+    mkdir -p "$OUT_DIR"
+    # SCRIPT_DIR is read-only here, so the real send_escape_tap text is taken from the driver with the double's path.
+    fn_text="$(sed -n '/^send_escape_tap() {/,/^}/p' "$SCRIPT_DIR/run_example_capture.sh" | sed "s|\"\$SCRIPT_DIR/exec_fixture.sh\"|\"$root/bin/exec_fixture.sh\"|")"
+    (
+        CONTAINER=glintfx-teste
+        EXAMPLE_NAME=loading_screen_escape
+        eval "$fn_text"
+        send_escape_tap
+    )
+    log="$(cat "$OUT_DIR/loading_screen_escape.escape_tap.log" 2>/dev/null)"
+    rm -rf "${root:?}"
+    case "$log" in
+        *"example_escape_tap: recusado (double)"*"tap 1 rc=1"*) return 0 ;;
+    esac
+    echo "$log" >&2
+    return 1
+}
+
+# -- APP-EXAMPLES L4b, live row: the driver must SEE the ready line while the example still runs --
+
+# Measured cause (CI #130, loading_screen_escape): exec_fixture.sh held the whole output until the fixture exited, so the
+# driver's log had no ready line during the run and no tap was sent (taps enviados=0, exemplo_rc=124). With --stream the
+# line must be in the log while the fixture is alive. A stub stands for the example: it prints the ready line, then
+# sleeps; the driver's log is read during the sleep.
+selftest_stream_shows_the_ready_line_before_exit() {
+    root="$(mktemp -d)" || return 1
+    printf '%s\n' 'echo "loading_screen: scene ready"' 'sleep 0.5' 'echo "loading_screen: after the sleep"' >"$root/stub.sh"
+    log="$root/out.log"
+    GLINTFX_MEASURED_LOG="$root/measured.log" "$SCRIPT_DIR/exec_fixture.sh" --stream --runner "sh $root/stub.sh" x loading_screen >"$log" 2>&1 &
+    runner=$!
+    seen=0
+    i=0
+    while [ "$i" -lt 25 ] && kill -0 "$runner" 2>/dev/null; do
+        if grep -q -x -F -- "loading_screen: scene ready" "$log" 2>/dev/null; then
+            seen=1
+            break
+        fi
+        sleep 0.1
+        i=$((i + 1))
+    done
+    wait "$runner" || true
+    if [ "$seen" -ne 1 ]; then
+        cat "$log" >&2
+    fi
+    rm -rf "${root:?}"
+    [ "$seen" -eq 1 ]
+}
+
 selftest_main() {
     # selftest_main runs once per process (rev-d3a C-5): a second dispatch would run every control twice, and the
     # executor, which wants one exact OK line, would not see it. readonly, so no later line can disarm it
@@ -435,12 +633,27 @@ selftest_main() {
     selftest_check selftest_table_shapes
     selftest_check selftest_table_textures
     selftest_check selftest_table_sprite_shadows
+    selftest_check selftest_table_walk
     selftest_check selftest_table_refuses_an_unknown_example
     selftest_check selftest_table_probe_files_hold_their_counts
     selftest_check selftest_example_command_reaches_the_container first_window
     selftest_check selftest_example_command_reaches_the_container shapes
     selftest_check selftest_example_command_reaches_the_container textures
     selftest_check selftest_example_command_reaches_the_container sprite_shadows
+    selftest_check selftest_example_command_reaches_the_container walk
+    selftest_check selftest_table_loading_screen_half
+    selftest_check selftest_table_loading_screen_done
+    selftest_check selftest_table_manual_loop
+    selftest_check selftest_table_loading_screen_escape
+    selftest_check selftest_escape_run_taps_and_passes
+    selftest_check selftest_escape_run_that_ignores_escape_overruns
+    selftest_check selftest_escape_run_without_quit_by_fails
+    selftest_check selftest_escape_command_has_no_frames
+    selftest_check selftest_escape_tap_keeps_the_injector_output_and_rc
+    selftest_check selftest_stream_shows_the_ready_line_before_exit
+    selftest_check selftest_example_command_reaches_the_container loading_screen_done
+    selftest_check selftest_expect_line_must_appear_exactly_once
+    selftest_check selftest_example_command_reaches_the_container manual_loop
     selftest_check selftest_judge_passes_a_good_frame
     selftest_check selftest_judge_rejects_zero_images
     selftest_check selftest_judge_rejects_two_images

@@ -10,7 +10,16 @@ std::vector<Case> &mutable_cases() {
     return cases;
 }
 
+shard_spec &mutable_shard() {
+    static shard_spec spec;
+    return spec;
+}
+
 } // namespace
+
+void set_shard(shard_spec spec) { mutable_shard() = spec; }
+
+shard_spec current_shard() { return mutable_shard(); }
 
 // cppcheck-suppress passedByValue ; reason: Case is trivially copyable
 // (string_view + function pointer); clang-tidy's performance-move-const-arg

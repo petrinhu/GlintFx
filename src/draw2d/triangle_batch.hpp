@@ -61,6 +61,30 @@ struct batch_vertex {
 };
 static_assert(sizeof(batch_vertex) == 36, "the vertex format is 36 bytes: 2 + 2 + 4 + 1 floats");
 
+// THE FRAME VERTEX (52 bytes, N5a of R2D-NINEPATCH, the amendment of the plan): the 9 floats of
+// batch_vertex, unchanged and in the same offsets, followed by the limits of the texture read of
+// the quad: the fragment divides by q, then clamps the coordinate between these limits (the
+// SAMPLING AT THE CUTS rule). The limits are the same for the four corners of one tile. They live
+// in the SECOND buffer of the batch, so the common vertex keeps its 36 bytes.
+struct frame_vertex {
+    float x = 0.0F;
+    float y = 0.0F;
+    float u = 0.0F;
+    float v = 0.0F;
+    float r = 0.0F;
+    float g = 0.0F;
+    float b = 0.0F;
+    float a = 0.0F;
+    float q = 1.0F;
+    float u_min = 0.0F;
+    float v_min = 0.0F;
+    float u_max = 1.0F;
+    float v_max = 1.0F;
+};
+static_assert(sizeof(frame_vertex) == 52, "the frame vertex is 52 bytes: 9 floats + 4 limits");
+static_assert(sizeof(frame_vertex) > sizeof(batch_vertex),
+              "the frame vertex is the common vertex followed by the limits");
+
 // What has to be equal for two pieces to share one draw call. A shadow never shares a run with an
 // ordinary piece, because the two use the stencil differently (shadow_group.hpp, R2D-SPRITE-SHADE
 // H3a).
@@ -69,12 +93,16 @@ struct batch_state {
     std::uint32_t texture = 0;
     std::uint32_t blend = 0;
     stencil_role stencil = stencil_role::ordinary;
+    // The texture is sampled as pixel art (R2D-TEXTURE-FILTER-PIXELART): a run apart from a linear
+    // one.
+    bool pixel_art = false;
 };
 
 [[nodiscard]] constexpr bool operator==(const batch_state &first,
                                         const batch_state &second) noexcept {
     return first.program == second.program && first.texture == second.texture &&
-           first.blend == second.blend && first.stencil == second.stencil;
+           first.blend == second.blend && first.stencil == second.stencil &&
+           first.pixel_art == second.pixel_art;
 }
 
 // One vertex of a TRIANGLE piece (S2a): its position in PIXELS and its color, LINEAR and straight
@@ -117,11 +145,35 @@ struct textured_triangles {
     std::span<const std::uint32_t> local_indices;
 };
 
-// One draw call: `index_count` indices starting at `first_index`, all with `state`.
+// Which vertex buffer a run reads: the common one (batch_vertex, 36 bytes) or the frame one
+// (frame_vertex, 52 bytes). A run never mixes the two (N5a, amendment of 06/12).
+enum class draw_buffer : std::uint8_t { common, frame };
+
+// One draw call: `index_count` indices starting at `first_index`, all with `state`, reading the
+// vertex buffer `buffer`.
 struct draw_run {
     batch_state state;
     std::size_t first_index = 0;
     std::size_t index_count = 0;
+    draw_buffer buffer = draw_buffer::common;
+};
+
+// One tile of a nine-patch frame as the batch takes it (N5a): its corners in pixels, where each
+// corner reads the texture (role order, as for a textured quad), its tint, and the limits of that
+// read in texture coordinates (u_min, v_min, u_max, v_max). Grouped to keep the calls within four
+// parameters.
+struct frame_limits {
+    float u_min = 0.0F;
+    float v_min = 0.0F;
+    float u_max = 1.0F;
+    float v_max = 1.0F;
+};
+
+struct frame_quad {
+    quad_corners_pixel corners{};
+    quad_texture_corners texture_corners = k_role_texture_corners;
+    glintfx::gltfx_rgba color{1.0F, 1.0F, 1.0F, 1.0F};
+    frame_limits limits{};
 };
 
 class triangle_batch {
@@ -137,14 +189,15 @@ class triangle_batch {
     // stored premultiplied. True when the piece was added; false when memory ran out - the batch is
     // then unchanged and pieces_dropped_out_of_memory() has grown by one.
     [[nodiscard]] bool add_quad(const quad_corners_pixel &corners, glintfx::gltfx_rgba color,
-                                batch_state state) noexcept;
+                                const batch_state &state) noexcept;
 
     // The same quad, TEXTURED (T4b-B1, D-W8-470): each corner reads `texture_corners` (stored as
     // (u q, v q, q)), and `color` is the tint, stored premultiplied like every color. add_quad() is
     // this call with k_role_texture_corners. The same atomicity and the same count of drops.
     [[nodiscard]] bool add_textured_quad(const quad_corners_pixel &corners,
                                          const quad_texture_corners &texture_corners,
-                                         glintfx::gltfx_rgba color, batch_state state) noexcept;
+                                         glintfx::gltfx_rgba color,
+                                         const batch_state &state) noexcept;
 
     // Adds one TRIANGLE piece (S2a): `vertices` in pixels with a color each, and `local_indices`
     // into them (0..n-1). NO indices means 0..n-1 in order. The same atomicity as add_quad(): every
@@ -152,7 +205,7 @@ class triangle_batch {
     // ran out, with the batch unchanged and the piece counted as dropped.
     [[nodiscard]] bool add_triangles(std::span<const colored_pixel_vertex> vertices,
                                      std::span<const std::uint32_t> local_indices,
-                                     batch_state state) noexcept;
+                                     const batch_state &state) noexcept;
 
     // The same triangle piece, TEXTURED (R2D-TEXTURE T5, D-W8-675): each vertex reads its texture
     // at the read of the same position in `piece.reads` (stored as (u, v) with q = 1), and its
@@ -160,7 +213,7 @@ class triangle_batch {
     // as vertices, or none: add_triangles() is this call with no reads, each vertex at (0, 0). The
     // same atomicity and the same count of drops.
     [[nodiscard]] bool add_textured_triangles(const textured_triangles &piece,
-                                              batch_state state) noexcept;
+                                              const batch_state &state) noexcept;
 
     // Makes room, in one go, for `pieces` MORE pieces (4 vertices and 6 indices each, plus a
     // run each, the worst case), so the fill that follows allocates nothing: what the public
@@ -169,9 +222,18 @@ class triangle_batch {
     // stay (harmlessly). reserve(0) is a no-op that succeeds.
     [[nodiscard]] bool reserve(std::size_t pieces) noexcept;
 
+    // Adds the tiles of ONE nine-patch frame to the SECOND buffer (N5a). The frame is added whole
+    // or not at all: every buffer it needs grows BEFORE anything is written, and a refusal counts
+    // the frame ONCE as dropped (pieces_dropped_out_of_memory). The indices are local to the frame
+    // buffer, so the first tile of a frame starts at 0. An empty span adds nothing and is not
+    // dropped.
+    [[nodiscard]] bool add_frame_quads(std::span<const frame_quad> quads,
+                                       const batch_state &state) noexcept;
+
     [[nodiscard]] std::span<const batch_vertex> vertices() const noexcept;
     [[nodiscard]] std::span<const std::uint32_t> indices() const noexcept;
     [[nodiscard]] std::span<const draw_run> runs() const noexcept;
+    [[nodiscard]] std::span<const frame_vertex> frame_vertices() const noexcept;
     [[nodiscard]] std::size_t pieces_dropped_out_of_memory() const noexcept;
 
     // Empties the batch and KEEPS its capacity (the next fill allocates nothing). The dropped
@@ -187,11 +249,15 @@ class triangle_batch {
     void write_triangles(const textured_triangles &piece) noexcept;
     [[nodiscard]] bool make_room_for_triangles(std::size_t vertex_count, std::size_t index_count,
                                                bool starts_a_run) noexcept;
-    void record_run(batch_state state, std::size_t first_index, std::size_t index_count,
-                    bool starts_a_run) noexcept;
+    void record_run(batch_state state, draw_buffer buffer, std::size_t first_index,
+                    std::size_t index_count, bool starts_a_run) noexcept;
+    // True when a piece with this state and buffer opens a run of its own, not the last one's.
+    [[nodiscard]] bool opens_a_run(const batch_state &state, draw_buffer buffer) const noexcept;
+    void write_frame_quads(std::span<const frame_quad> quads) noexcept;
 
     batch_allocator allocator;
     pod_buffer<batch_vertex> vertex_store;
+    pod_buffer<frame_vertex> frame_store;
     pod_buffer<std::uint32_t> index_store;
     pod_buffer<draw_run> run_store;
     std::size_t dropped = 0;

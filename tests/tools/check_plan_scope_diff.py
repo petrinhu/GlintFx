@@ -342,6 +342,32 @@ def parse_absences(absences_text):
     return absences
 
 
+# CTO decision (PLAN-SCOPE-COLUMNS, 06/09/2026): the output opens by
+# declaring its own scope, including what it does NOT sweep. Kept as one
+# constant so the --compare and --audit headers never drift apart.
+COMPARE_SCOPE_LINE = (
+    f"{SCRIPT_NAME}: ESCOPO - confere, nesta linha, os caminhos da coluna 'Nasce / muda' "
+    "e os nomes de teste das colunas Prova* e 'Par no portão' contra a arvore e o inventario "
+    "do ctest. NAO varre: a prosa das celulas, as outras linhas e tabelas do plano, caminhos "
+    "fora de crase ou com extensao fora de FILE_EXTENSIONS, nomes de teste sem crase ou sem "
+    "sufixo _test/_smoke/_selftest, nomes de teste escritos por extenso (GLINTFX_TEST), e o "
+    "conteudo dos arquivos conferidos."
+)
+AUDIT_SCOPE_LINE = (
+    f"{SCRIPT_NAME} --audit: ESCOPO - confere a classificacao de cada plano (esquema v1 ou "
+    "legado) e a lista de legado. NAO varre caminhos, nomes de teste, existencia de arquivo "
+    "nem o conteudo das celulas."
+)
+
+
+def validate_absence_revivals(existing, absences):
+    """Death rule, metade reaberta (PLAN-SCOPE-COLUMNS, 24/09/2026): a
+    declared absence whose path (or test name) now EXISTS is void, even
+    when its item is still open - the line excusing it has to go. Returns
+    [(path, reason, item)] for every such entry."""
+    return [(path, absences[path][0], absences[path][1]) for path in existing if path in absences]
+
+
 def validate_absence_deaths(missing, absences, todo_status, todo_text=""):
     """Returns (declared, undeclared, dead) - `dead` is the death-rule
     violation this function exists to catch: a declared absence whose
@@ -404,6 +430,7 @@ def real_main(args):
         "--todo", default="TODO.md", help="TODO.md do projeto (F3: caminho fixo por padrao, nunca opcional)"
     )
     parsed = parser.parse_args(args)
+    print(COMPARE_SCOPE_LINE)
 
     # F3 (PLAN-SCOPE-COLUMNS, docs/plano-w7c.md sec. 3.F): "ausencia nunca
     # opcional" - antes desta sub-fatia, omitir --absences/--todo fazia o
@@ -564,6 +591,16 @@ def real_main(args):
         errors.append(f"{name}: nome de teste ausente do inventario, sem linha em tests/parity_absences.txt")
     for name, _reason, item, why in test_dead:
         errors.append(f"{name}: ausencia de teste declarada mas MORTA - {why}")
+    for path, _reason, item in validate_absence_revivals(existing, absences):
+        errors.append(
+            f"{path}: ausencia declarada mas MORTA - o caminho agora EXISTE na arvore; "
+            f"apague a linha de tests/parity_absences.txt (item {item})"
+        )
+    for name, _reason, item in validate_absence_revivals(test_existing, absences):
+        errors.append(
+            f"{name}: ausencia de teste declarada mas MORTA - o nome agora EXISTE no inventario; "
+            f"apague a linha de tests/parity_absences.txt (item {item})"
+        )
 
     if errors:
         fail(
@@ -875,9 +912,10 @@ def validate_legacy_entries(root, entries):
 def real_audit_main(args):
     parser = argparse.ArgumentParser(prog=f"{SCRIPT_NAME} --audit", add_help=False)
     parser.add_argument("--root", default=".")
-    parser.add_argument("--plans-glob", default="docs/plano-*.md")
+    parser.add_argument("--plans-glob", default="docs/plans/plano-*.md")
     parser.add_argument("--legacy", default="tests/plan_scope_legacy.txt")
     parsed = parser.parse_args(args)
+    print(AUDIT_SCOPE_LINE)
 
     root = Path(parsed.root)
     legacy_path = root / parsed.legacy
@@ -1306,7 +1344,7 @@ def selftest_test_name_real_citation_against_real_tree_passes():
         try:
             real_main(
                 [
-                    "docs/plano-w6a-janela.md",
+                    "docs/plans/plano-w6a-janela.md",
                     "--marker",
                     "W-D' headers públicos",
                     "--root",
@@ -1713,8 +1751,8 @@ def _write_legacy(tmp_path, name, lines):
 
 
 def _write_docs_plan(tmp_path, name, body):
-    docs_dir = tmp_path / "docs"
-    docs_dir.mkdir(exist_ok=True)
+    docs_dir = tmp_path / "docs" / "plans"
+    docs_dir.mkdir(parents=True, exist_ok=True)
     path = docs_dir / name
     path.write_text(body, encoding="utf-8")
     return path
@@ -1821,7 +1859,7 @@ def selftest_audit_legacy_plan_that_gained_v1_table_dies(tmp_path):
     _write_legacy(
         tmp_path,
         "legacy_dead.txt",
-        ["docs/plano-graduado.md|sem-tabela-de-fatia|escrito antes de a tabela real nascer no documento"],
+        ["docs/plans/plano-graduado.md|sem-tabela-de-fatia|escrito antes de a tabela real nascer no documento"],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_dead.txt")
     if code == 1 and "LEGADO MORTO" in err:
@@ -1833,7 +1871,7 @@ def selftest_audit_legacy_plan_that_gained_v1_table_dies(tmp_path):
 
 def selftest_audit_reason_empty_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-vazio.md", _NO_FATIA_TABLE)
-    _write_legacy(tmp_path, "legacy_empty_reason.txt", ["docs/plano-motivo-vazio.md|sem-tabela-de-fatia|"])
+    _write_legacy(tmp_path, "legacy_empty_reason.txt", ["docs/plans/plano-motivo-vazio.md|sem-tabela-de-fatia|"])
     code, _out, err = _run_audit_with(tmp_path, "legacy_empty_reason.txt")
     if code == 1 and "motivo vazio" in err:
         print("selftest: motivo vazio reprova - ok")
@@ -1845,7 +1883,7 @@ def selftest_audit_reason_empty_reproves(tmp_path):
 def selftest_audit_reason_four_words_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-curto.md", _NO_FATIA_TABLE)
     _write_legacy(
-        tmp_path, "legacy_short.txt", ["docs/plano-motivo-curto.md|sem-tabela-de-fatia|so quatro palavras aqui"]
+        tmp_path, "legacy_short.txt", ["docs/plans/plano-motivo-curto.md|sem-tabela-de-fatia|so quatro palavras aqui"]
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_short.txt")
     if code == 1 and "motivo trivial" in err:
@@ -1857,7 +1895,7 @@ def selftest_audit_reason_four_words_reproves(tmp_path):
 
 def selftest_audit_reason_marker_legado_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-marcador.md", _NO_FATIA_TABLE)
-    _write_legacy(tmp_path, "legacy_marker.txt", ["docs/plano-motivo-marcador.md|sem-tabela-de-fatia|legado"])
+    _write_legacy(tmp_path, "legacy_marker.txt", ["docs/plans/plano-motivo-marcador.md|sem-tabela-de-fatia|legado"])
     code, _out, err = _run_audit_with(tmp_path, "legacy_marker.txt")
     if code == 1 and "motivo trivial" in err:
         print("selftest: motivo 'legado' (marcador da lista fechada) reprova - ok")
@@ -1876,8 +1914,8 @@ def selftest_audit_duplicate_reasons_reprove_case_and_accent_insensitive(tmp_pat
         tmp_path,
         "legacy_dup.txt",
         [
-            "docs/plano-dup-a.md|sem-tabela-de-fatia|documento cobre discussao futura ainda nao fatiada",
-            "docs/plano-dup-b.md|sem-tabela-de-fatia|DOCUMENTO COBRE DISCUSSÃO FUTURA AINDA NÃO FATIADA",
+            "docs/plans/plano-dup-a.md|sem-tabela-de-fatia|documento cobre discussao futura ainda nao fatiada",
+            "docs/plans/plano-dup-b.md|sem-tabela-de-fatia|DOCUMENTO COBRE DISCUSSÃO FUTURA AINDA NÃO FATIADA",
         ],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_dup.txt")
@@ -1897,7 +1935,7 @@ def selftest_audit_category_mismatch_is_false_reason(tmp_path):
     _write_legacy(
         tmp_path,
         "legacy_false.txt",
-        ["docs/plano-categoria-falsa.md|sem-tabela-de-fatia|categoria escrita errada de proposito aqui"],
+        ["docs/plans/plano-categoria-falsa.md|sem-tabela-de-fatia|categoria escrita errada de proposito aqui"],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_false.txt")
     if code == 1 and "motivo falso" in err and "tabela-fora-do-esquema" in err:
@@ -1916,7 +1954,7 @@ def selftest_audit_positive_control_passes(tmp_path):
         tmp_path,
         "legacy_ok.txt",
         [
-            "docs/plano-legado-de-verdade.md|sem-tabela-de-fatia|"
+            "docs/plans/plano-legado-de-verdade.md|sem-tabela-de-fatia|"
             "descreve mutacoes por caso sem nenhuma tabela de fatia"
         ],
     )
@@ -1927,6 +1965,99 @@ def selftest_audit_positive_control_passes(tmp_path):
     print(f"selftest: controle positivo deveria passar - codigo {code}, stdout {out!r}, stderr {err!r}",
           file=sys.stderr)
     return False
+
+
+def _write_v1_todo(tmp_path, name, item):
+    todo_path = tmp_path / name
+    todo_path.write_text(
+        "| WSJF | ID | Onda | Grupo | Descricao | Prioridade | Pre-requisito | Dificuldade | Status | Estado |\n"
+        "|---|---|---|---|---|---|---|---|---|---|\n"
+        f"| 1.0 | {item} | W1 | X | y | Alta | - | Media | ⏳ Pendente | - |\n",
+        encoding="utf-8",
+    )
+    return todo_path
+
+
+def selftest_absence_for_existing_path_dies(tmp_path):
+    """Death rule, metade reaberta (TODO.md PLAN-SCOPE-COLUMNS, 24/09/2026):
+    uma ausencia declarada cujo caminho JA EXISTE na arvore e' letra morta,
+    mesmo com o item ainda ABERTO - a linha que a desculpava tem de sair.
+    Antes desta regra a entrada nunca era lida, e o portao passava com
+    '0 morta(s)'."""
+    marker = "MARCADOR-ABSENCE-REVIVED"
+    existing_path = "now/exists.hpp"
+    (tmp_path / "now").mkdir()
+    (tmp_path / existing_path).write_text("// presente\n", encoding="utf-8")
+    plan_path = _write_plan(tmp_path, marker, existing_path)
+    absences_path = tmp_path / "absences_revived.txt"
+    absences_path.write_text(f"{existing_path}|ausencia antiga, ja construida|ITEM-ABERTO\n", encoding="utf-8")
+    todo_path = _write_v1_todo(tmp_path, "TODO_revived.md", "ITEM-ABERTO")
+    try:
+        real_main(
+            [
+                str(plan_path),
+                "--marker",
+                marker,
+                "--root",
+                str(tmp_path),
+                "--absences",
+                str(absences_path),
+                "--todo",
+                str(todo_path),
+            ]
+        )
+    except SystemExit as exc:
+        if exc.code == 1:
+            print("selftest: ausencia declarada de caminho que JA EXISTE reprova (ausencia morta) - ok")
+            return True
+        print(f"selftest: codigo inesperado {exc.code} para ausencia de caminho existente", file=sys.stderr)
+        return False
+    print("selftest: ausencia declarada de caminho que JA EXISTE NAO reprovou - esperado exit 1 "
+          "(ausencia morta)", file=sys.stderr)
+    return False
+
+
+def selftest_compare_output_opens_by_declaring_scope(tmp_path):
+    """CTO decision (PLAN-SCOPE-COLUMNS): a saida abre declarando o proprio
+    escopo, incluindo o que NAO varre. Primeira linha impressa, antes de
+    qualquer contagem, e contem a clausula de exclusao."""
+    import contextlib
+    import io
+
+    marker = "MARCADOR-SCOPE-DECLARED"
+    good_path = "scope/ok.hpp"
+    (tmp_path / "scope").mkdir()
+    (tmp_path / good_path).write_text("// ok\n", encoding="utf-8")
+    plan_path = _write_plan(tmp_path, marker, good_path)
+    absences_path = tmp_path / "absences_scope.txt"
+    absences_path.write_text("", encoding="utf-8")
+    todo_path = _write_v1_todo(tmp_path, "TODO_scope.md", "ITEM-QUALQUER")
+    captured = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(captured):
+            real_main(
+                [
+                    str(plan_path),
+                    "--marker",
+                    marker,
+                    "--root",
+                    str(tmp_path),
+                    "--absences",
+                    str(absences_path),
+                    "--todo",
+                    str(todo_path),
+                ]
+            )
+    except SystemExit as exc:
+        print(f"selftest: linha limpa reprovou (codigo {exc.code}) - escopo nao testado", file=sys.stderr)
+        return False
+    lines = captured.getvalue().splitlines()
+    first = lines[0] if lines else ""
+    if not (first.startswith(f"{SCRIPT_NAME}: ESCOPO") and "NAO varre" in first):
+        print(f"selftest: primeira linha da saida nao declara o escopo: {first!r}", file=sys.stderr)
+        return False
+    print("selftest: a saida abre declarando o proprio escopo, com o que NAO varre - ok")
+    return True
 
 
 def selftest_main():
@@ -1954,6 +2085,8 @@ def selftest_main():
             selftest_missing_todo_file_reproves(tmp_path),
             selftest_test_name_column_zero_candidates_reproves(tmp_path),
             selftest_test_name_declared_absence_skips_floor(tmp_path),
+            selftest_absence_for_existing_path_dies(tmp_path),
+            selftest_compare_output_opens_by_declaring_scope(tmp_path),
         ]
     controls += [
         selftest_missing_column_named_when_entrega_used(),

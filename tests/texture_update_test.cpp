@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
+#include <iterator>
 #include <map>
 #include <span>
 #include <string>
@@ -110,6 +113,7 @@ struct fake_card {
     GLenum active_unit = 0;
     std::vector<sub_upload> sub_uploads;
     std::vector<unsigned char> uploaded; // the bytes of every glTexImage2D, level after level
+    std::vector<GLuint> uploaded_to;     // the texture bound at every glTexImage2D, in order
 };
 fake_card card;
 
@@ -193,6 +197,7 @@ void GLINTFX_GL_APIENTRY f_tex_parameter(GLenum, GLenum, GLint) { ++card.gl_call
 void GLINTFX_GL_APIENTRY f_tex_image(GLenum, GLint, GLint, GLsizei width, GLsizei height, GLint,
                                      GLenum, GLenum, const void *pixels) {
     ++card.gl_calls;
+    card.uploaded_to.push_back(card.bound_texture);
     if (pixels != nullptr) {
         const auto *first = static_cast<const unsigned char *>(pixels);
         card.uploaded.insert(card.uploaded.end(), first,
@@ -821,4 +826,257 @@ GLINTFX_TEST(the_kept_texels_are_nearly_twice_a_row_and_about_four_thirds_a_squa
     GLINTFX_CHECK_EQ(square->kept.texels().size(), std::size_t{341}); // 256 + 64 + 16 + 4 + 1
     delete row;
     delete square;
+}
+
+// API-CONV-BORROWED-SPAN (docs/api-conventions.md R11): the pixels lent to the making and to an
+// update are read only during the call, and nothing the call sent to the card or kept changes
+// afterwards. Each case overwrites the image right after the call, then calls the library again:
+// an update, which writes to the card the rectangles it touches, recomputed from the texels the
+// texture keeps, or another making. Then the case reads the texture the fake card holds: what the
+// making sent with glTexImage2D, with every later glTexSubImage2D to that texture written over
+// it. After an update, it also reads the texels the texture keeps for its next update. Both are
+// still those of a texture made out of images nobody overwrote (for an update, the oracle of
+// the_kept_texels_equal_those_of_a_texture_made_from_the_whole_new_image). A library that kept a
+// pointer to the image and read it later would put the overwritten bytes in. The texture made for
+// the comparison comes after that reading, never between the call and the later call that would
+// read a kept pointer. The image is overwritten, never freed: reading freed memory is undefined
+// behaviour and can pass by chance.
+namespace {
+
+// Every byte of `image` overwritten with 0x5A.
+void overwrite(owned_image &image) {
+    for (std::byte &byte : image.bytes) {
+        byte = std::byte{0x5A};
+    }
+}
+
+// The texture the fake card holds once `writes` land on `sent`, the bytes the making sent with
+// glTexImage2D, level after level: each glTexSubImage2D replaces its rectangle of its level. The
+// texture is the 8 x 8 one of these cases, with three reduced levels: level k is 8 >> k texels on
+// a side and starts after the levels before it, at texel offsets 0, 64, 80 and 84. A write that
+// does not fit that texture gives back nothing, which no texture equals.
+[[nodiscard]] std::vector<unsigned char> held_by_the_card(std::vector<unsigned char> sent,
+                                                          const std::vector<sub_upload> &writes) {
+    constexpr std::size_t k_texels = 64U + 16U + 4U + 1U;
+    if (sent.size() != k_texels * 4U) {
+        return {};
+    }
+    for (const sub_upload &write : writes) {
+        if (write.level < 0 || write.level > 3 || write.x < 0 || write.y < 0 || write.width < 0 ||
+            write.height < 0) {
+            return {};
+        }
+        std::size_t side = 8U;
+        std::size_t start = 0U;
+        for (GLint level = 0; level < write.level; ++level) {
+            start += side * side;
+            side /= 2U;
+        }
+        const auto x = static_cast<std::size_t>(write.x);
+        const auto y = static_cast<std::size_t>(write.y);
+        const auto width = static_cast<std::size_t>(write.width);
+        const auto height = static_cast<std::size_t>(write.height);
+        if (x + width > side || y + height > side || write.bytes.size() != width * height * 4U) {
+            return {};
+        }
+        for (std::size_t row = 0U; row < height; ++row) {
+            for (std::size_t byte = 0U; byte < width * 4U; ++byte) {
+                sent[((start + ((y + row) * side) + x) * 4U) + byte] =
+                    write.bytes[(row * width * 4U) + byte];
+            }
+        }
+    }
+    return sent;
+}
+
+// Whether a glTexImage2D the card received since `card.uploaded_to` was last cleared went to the
+// texture named `name`: a whole level sent to it again, which held_by_the_card() would not see.
+[[nodiscard]] bool whole_level_sent_to(GLuint name) {
+    for (const GLuint target : card.uploaded_to) {
+        if (target == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The glTexSubImage2D calls the card received for the texture named `name`, in order.
+[[nodiscard]] std::vector<sub_upload> rectangles_sent_to(GLuint name) {
+    std::vector<sub_upload> to_it;
+    for (const sub_upload &write : card.sub_uploads) {
+        if (write.bound_texture == name) {
+            to_it.push_back(write);
+        }
+    }
+    return to_it;
+}
+
+} // namespace
+
+GLINTFX_TEST(the_image_lent_to_the_making_is_read_only_during_it) {
+    reset();
+    const std::vector<gltfx_rgba8> before = varied(8U, 8U, 1U);
+    const std::vector<gltfx_rgba8> patch_texels = varied(3U, 2U, 9U);
+    const texel_rect at{{2U, 4U}, {3U, 4U}};
+    owned_image lent = image_of(before, 8U, 8U);
+    texture_2d_impl *updated = made(lent, 3U);
+    const std::vector<unsigned char> sent = card.uploaded;
+    card.sub_uploads.clear();
+    overwrite(lent);
+    GLINTFX_CHECK(update_texture_object(*updated, at, view_of(image_of(patch_texels, 3U, 2U)),
+                                        default_batch_allocator())
+                      .has_value());
+    // The update writes rectangles only: a whole level sent again would replace what the card
+    // holds, and held_by_the_card() would not see it.
+    GLINTFX_CHECK(card.uploaded == sent);
+    const std::vector<unsigned char> held = held_by_the_card(sent, card.sub_uploads);
+    card.uploaded.clear();
+    texture_2d_impl *whole = made(image_of(pasted(before, 8U, patch_texels, at), 8U, 8U), 3U);
+    GLINTFX_CHECK(held == card.uploaded);
+    GLINTFX_CHECK(same_texels(updated->kept.texels(), whole->kept.texels()));
+    delete updated;
+    delete whole;
+}
+
+GLINTFX_TEST(the_image_lent_to_an_update_is_read_only_during_it) {
+    reset();
+    const std::vector<gltfx_rgba8> before = varied(8U, 8U, 1U);
+    const std::vector<gltfx_rgba8> first_patch = varied(3U, 2U, 9U);
+    const std::vector<gltfx_rgba8> second_patch = varied(2U, 2U, 5U);
+    const texel_rect first_at{{2U, 4U}, {3U, 4U}};
+    const texel_rect second_at{{5U, 6U}, {0U, 1U}};
+    // The image of the making is kept intact here: only the update's image is overwritten.
+    const owned_image base = image_of(before, 8U, 8U);
+    texture_2d_impl *updated = made(base, 3U);
+    const std::vector<unsigned char> sent = card.uploaded;
+    card.sub_uploads.clear();
+    owned_image lent = image_of(first_patch, 3U, 2U);
+    GLINTFX_CHECK(
+        update_texture_object(*updated, first_at, view_of(lent), default_batch_allocator())
+            .has_value());
+    overwrite(lent);
+    GLINTFX_CHECK(update_texture_object(*updated, second_at,
+                                        view_of(image_of(second_patch, 2U, 2U)),
+                                        default_batch_allocator())
+                      .has_value());
+    // As in the case above: the updates write rectangles only.
+    GLINTFX_CHECK(card.uploaded == sent);
+    const std::vector<unsigned char> held = held_by_the_card(sent, card.sub_uploads);
+    const std::vector<gltfx_rgba8> after =
+        pasted(pasted(before, 8U, first_patch, first_at), 8U, second_patch, second_at);
+    card.uploaded.clear();
+    texture_2d_impl *whole = made(image_of(after, 8U, 8U), 3U);
+    GLINTFX_CHECK(held == card.uploaded);
+    GLINTFX_CHECK(same_texels(updated->kept.texels(), whole->kept.texels()));
+    delete updated;
+    delete whole;
+}
+
+// The later call is another making: texture A is made from `lent`, `lent` is overwritten, and
+// texture B is made from the same, overwritten, `lent`. What the card holds of A is still the
+// texture made from the image as it was lent: a library that kept the pointer to A's image and
+// read it in the next making would send the overwritten bytes to A.
+GLINTFX_TEST(the_image_lent_to_the_making_is_not_read_again_by_a_later_making) {
+    reset();
+    const std::vector<gltfx_rgba8> texels = varied(8U, 8U, 1U);
+    owned_image lent = image_of(texels, 8U, 8U);
+    texture_2d_impl *first = made(lent, 3U);
+    const std::vector<unsigned char> sent = card.uploaded;
+    card.uploaded_to.clear();
+    card.sub_uploads.clear();
+    overwrite(lent);
+    texture_2d_impl *second = made(lent, 3U);
+    // B's making sends whole levels, and none of them may go to A.
+    GLINTFX_CHECK(!whole_level_sent_to(first->gl_name));
+    const std::vector<unsigned char> held =
+        held_by_the_card(sent, rectangles_sent_to(first->gl_name));
+    card.uploaded.clear();
+    texture_2d_impl *intact = made(image_of(texels, 8U, 8U), 3U);
+    GLINTFX_CHECK(held == card.uploaded);
+    delete first;
+    delete second;
+    delete intact;
+}
+
+// kept_bytes (R2D-TEXTURE-KEPT-BYTES, P1): the bytes the record keeps, row by row, with the values
+// of the order's table (Emenda 2) and of the audit's section 4 and 9. The expected values are
+// constants written here; the oracle below is a loop of its own, in uint64_t, from width, height
+// and the reduced levels. A row that is not updatable, or has no reduced level, keeps nothing.
+namespace {
+
+struct kept_case {
+    std::uint32_t width;
+    std::uint32_t height;
+    std::uint32_t reduced_levels;
+    bool updatable;
+    std::uint64_t expected_bytes;
+};
+
+constexpr kept_case k_kept_cases[] = {
+    {256U, 1U, 8U, true, 2044U},    {1024U, 1024U, 10U, true, 5592404U},
+    {4096U, 2U, 12U, true, 49148U}, {3U, 5U, 2U, true, 72U},
+    {64U, 64U, 3U, true, 21760U},   {1U, 1U, 0U, true, 0U},
+    {1U, 1U, 0U, false, 0U},        {3U, 5U, 2U, false, 0U},
+    {64U, 64U, 0U, false, 0U},      {64U, 64U, 6U, false, 0U},
+};
+static_assert(std::size(k_kept_cases) == 10, "the kept_bytes table has ten rows");
+
+// The count of the order's A1 to A3, by a loop over levels 0 to k, from width, height and k.
+[[nodiscard]] std::uint64_t kept_bytes_oracle(const kept_case &row) {
+    if (!row.updatable || row.reduced_levels == 0U) {
+        return 0U;
+    }
+    std::uint64_t texels = 0U;
+    for (std::uint32_t level = 0U; level <= row.reduced_levels; ++level) {
+        const std::uint64_t width = std::max<std::uint64_t>(1U, std::uint64_t{row.width} >> level);
+        const std::uint64_t height =
+            std::max<std::uint64_t>(1U, std::uint64_t{row.height} >> level);
+        texels += width * height;
+    }
+    return 4U * texels;
+}
+
+} // namespace
+
+GLINTFX_TEST(kept_bytes_of_each_row_of_the_table_is_the_count_of_the_order) {
+    std::size_t checked = 0U;
+    for (const kept_case &row : k_kept_cases) {
+        reset();
+        texture_2d_impl *texture =
+            made(image_of(varied(row.width, row.height, 1U), row.width, row.height),
+                 row.reduced_levels, row.updatable);
+        GLINTFX_CHECK(texture != nullptr);
+        if (texture != nullptr) {
+            GLINTFX_CHECK_EQ(static_cast<std::uint64_t>(texture->kept.byte_count()),
+                             row.expected_bytes);
+            GLINTFX_CHECK_EQ(kept_bytes_oracle(row), row.expected_bytes);
+            ++checked;
+            delete texture;
+        }
+    }
+    GLINTFX_CHECK_EQ(checked, std::size(k_kept_cases));
+    std::printf("kept_bytes: casos=%zu\n", checked);
+}
+
+// A5: the count is the same before an accepted update, after it, and after a refused one. The
+// 64 x 64 texture with 6 reduced levels keeps 21 844 bytes (the audit's section 9).
+GLINTFX_TEST(kept_bytes_do_not_change_with_an_accepted_or_a_refused_update) {
+    reset();
+    texture_2d_impl *texture = made(image_of(varied(64U, 64U, 1U), 64U, 64U), 6U);
+    GLINTFX_CHECK(texture != nullptr);
+    if (texture == nullptr) {
+        return;
+    }
+    GLINTFX_CHECK_EQ(texture->kept.byte_count(), std::size_t{21844});
+    const owned_image patch = image_of(varied(3U, 2U, 9U), 3U, 2U);
+    GLINTFX_CHECK(update_texture_object(*texture, texel_rect{{2U, 4U}, {3U, 4U}}, view_of(patch),
+                                        default_batch_allocator())
+                      .has_value());
+    GLINTFX_CHECK_EQ(texture->kept.byte_count(), std::size_t{21844});
+    card.error_after_sub_upload = k_out_of_memory;
+    GLINTFX_CHECK(!update_texture_object(*texture, texel_rect{{2U, 4U}, {3U, 4U}}, view_of(patch),
+                                         default_batch_allocator())
+                       .has_value());
+    GLINTFX_CHECK_EQ(texture->kept.byte_count(), std::size_t{21844});
+    delete texture;
 }

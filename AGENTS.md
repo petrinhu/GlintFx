@@ -7,10 +7,13 @@ sections below - read the one that matches yours.
 
 ## What this project is, in three lines
 
-glintfx is a **library**, not a finished application: a C++23 codebase
-that gives a 2D game or app a window, a main loop, rendering, input,
-audio and similar building blocks, so the consumer only writes their own
-logic on top. It is **pre-1.0** and under active construction: large
+glintfx is a **2D framework**, not a library and not a finished game:
+a C++23 codebase that runs the main loop of a 2D game or app and calls
+the consumer's code from it, and that gives it a window, rendering,
+input, audio and similar building blocks, so the consumer only writes
+their own logic. A program that already has its own main loop can drive
+each frame with `step()` and `present()` instead of `run()`: that is the
+advanced path, not the usual one. It is **pre-1.0** and under active construction: large
 parts of the above do not exist yet, and the parts that do exist can
 still change shape without notice. It is public on GitHub, under the
 **GNU AGPL-3.0-or-later** license, which imposes real obligations on
@@ -20,7 +23,7 @@ a closed-source product).
 
 ## Handing the loop your callbacks
 
-`gltfx_loop`'s `run()`/`set_callbacks()` take a plain `gltfx_loop_callbacks` struct of function pointers - no `std::function`, no virtual dispatch (`docs/api-conventions.md` R10, R8). If your `on_frame`/`on_render` are methods on an object rather than free functions or stateless lambdas, the **recommended form** is `gltfx_bind_loop_callbacks<&Type::on_frame, &Type::on_render>(object)` (borrow) or `gltfx_adopt_loop_callbacks<&Type::on_frame, &Type::on_render>(heap_object)` (hand ownership to the loop) - `include/glintfx/platform/loop/loop_bind.hpp`. Read R10's own "Layer 3" section before hand-writing a thunk yourself; it already exists, is header-only, and costs nothing beyond the four layers R10 documents in full.
+`run()` is how a glintfx program normally runs: the program opens its pieces, hands control to `run()`, and the loop calls its callbacks once per frame. `gltfx_loop`'s `run()`/`set_callbacks()` take a plain `gltfx_loop_callbacks` struct of function pointers - no `std::function`, no virtual dispatch (`docs/api-conventions.md` R10, R8). If your `on_frame`/`on_render` are methods on an object rather than free functions or stateless lambdas, the **recommended form** is `gltfx_bind_loop_callbacks<&Type::on_frame, &Type::on_render>(object)` (borrow) or `gltfx_adopt_loop_callbacks<&Type::on_frame, &Type::on_render>(heap_object)` (hand ownership to the loop) - `include/glintfx/platform/loop/loop_bind.hpp`. Read R10's own "Layer 3" section before hand-writing a thunk yourself; it already exists, is header-only, and costs nothing beyond the four layers R10 documents in full.
 
 ## Consuming glintfx from another project
 
@@ -91,7 +94,7 @@ that was tested - the failure mode ranges from a compiler error to a
 runtime bug with no compile-time signal at all.
 
 **Several versions have been tagged; the most recent at the time of
-writing is `v0.7.1.0`, cut 05/12/2026.** Run
+writing is `v0.14.0.0`, cut 12/12/2026.** Run
 `git tag --list 'v*' --sort=-v:refname` against a clone to see all of
 them, newest first. None is accompanied by a formal GitHub Release
 (checked directly against the repository: no entry exists on the
@@ -102,7 +105,7 @@ together describe what it marks. `CHANGELOG.md` has one dated section per versio
 Pin `GIT_TAG` to the tag name directly:
 
 ```bash
-GIT_TAG v0.7.1.0
+GIT_TAG v0.14.0.0
 ```
 
 A raw commit hash still works in the same field (find one with
@@ -128,19 +131,20 @@ the original the first time it changes. Read the source instead:
 
 | Question | Where the answer lives |
 |---|---|
-| Coding standards, architecture, C++ rules | [`CONTRACT.md`](CONTRACT.md) |
-| Testing, static analysis, sanitizers | [`TESTES.md`](TESTES.md) |
+| Coding standards, architecture, C++ rules | [`CONTRACT.md`](docs/manuals/CONTRACT.md) |
+| Testing, static analysis, sanitizers | [`TESTES.md`](docs/manuals/TESTES.md) |
 | Product and process rules specific to this project | [`GODS_LAWS.md`](GODS_LAWS.md) (written in Portuguese, the maintainer's working language) |
 | What actually runs in continuous integration | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
-| The same checks, runnable on your own machine before committing | `tools/preci.sh` |
+| The checks to run on your own machine before a pull request | [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) |
+| The maintainers' local mirror of the continuous integration | `tools/preci.sh`; outside the CI it stops if it runs without a memory limit |
 | Open work and its current state | [`TODO.md`](TODO.md) |
 
 ## The prohibitions that cost the most here
 
 - **No third-party dependency**, beyond the C++ standard library and the
-  operating system's own APIs. Why: this is a library other projects
-  link against - a dependency glintfx pulled in would become every
-  consumer's problem too, silently, so the project writes that surface
+  operating system's own APIs. Why: other projects link against
+  glintfx, so a dependency glintfx pulled in would become every
+  consumer's problem too, silently. The project writes that surface
   itself instead of importing it.
 - **A test that opens a window, reads input, or touches a real display
   never runs directly against the machine that started it - only inside

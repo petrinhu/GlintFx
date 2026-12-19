@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Bug report
+description: Something does not work as the documentation says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not use this form for a security problem. Follow the [security policy](https://github.com/petrinhu/GlintFx/security/policy) instead."
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Say what you expected and what you got.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+      description: Give the steps and the smallest code that shows the problem. Put the code between two lines of three backticks.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: glintfx version
+      description: A tag or a commit. `glintfx::version_string()` returns the version that your program uses.
+    validations:
+      required: true
+
+  - type: input
+    id: system
+    attributes:
+      label: Operating system
+      description: Name and version. For a build problem, add the compiler and the CMake version.
+    validations:
+      required: true
+
+  - type: input
+    id: compositor
+    attributes:
+      label: Wayland compositor (Linux only)
+      description: Name and version. Examples of compositors are KWin, GNOME Shell and Sway.
+
+  - type: input
+    id: graphics
+    attributes:
+      label: Graphics card and driver
+      description: Needed when the problem is in a window, in drawing or in speed. On Linux, `eglinfo -B` shows both. On Windows, see "Display adapters" in Device Manager.
+
+  - type: textarea
+    id: messages
+    attributes:
+      label: Error messages
+      description: Paste the full text, not an image. Remove personal data first, such as your user name in a path.
+      render: text

@@ -55,7 +55,9 @@ struct row {
 
 GLINTFX_TEST(texture_sampling_closed_table_of_filter_and_reduced_levels) {
     // 12 is the most reduced levels a side of 4096 allows (floor(log2(4096))).
-    const std::array<row, 6> rows{{
+    // R2D-TEXTURE-FILTER-PIXELART: pixel_art samples as linear does, with and without
+    // reduced levels, so its pair is the linear pair.
+    const std::array<row, 8> rows{{
         {"nearest, 0 niveis reduzidos", gltfx_texture_filter::nearest, 0U, k_nearest, k_nearest},
         {"linear, 0 niveis reduzidos", gltfx_texture_filter::linear, 0U, k_linear, k_linear},
         {"nearest, 1 nivel reduzido", gltfx_texture_filter::nearest, 1U, k_nearest,
@@ -65,6 +67,9 @@ GLINTFX_TEST(texture_sampling_closed_table_of_filter_and_reduced_levels) {
         {"nearest, 12 niveis reduzidos", gltfx_texture_filter::nearest, 12U, k_nearest,
          k_nearest_mipmap_nearest},
         {"linear, 12 niveis reduzidos", gltfx_texture_filter::linear, 12U, k_linear,
+         k_linear_mipmap_linear},
+        {"pixel_art, 0 niveis reduzidos", gltfx_texture_filter::pixel_art, 0U, k_linear, k_linear},
+        {"pixel_art, 3 niveis reduzidos", gltfx_texture_filter::pixel_art, 3U, k_linear,
          k_linear_mipmap_linear},
     }};
     std::size_t counted = 0;
@@ -77,7 +82,7 @@ GLINTFX_TEST(texture_sampling_closed_table_of_filter_and_reduced_levels) {
         }
     }
     std::println("texture_sampling_test: casos={} falhas={}", counted, failed);
-    GLINTFX_CHECK_EQ(counted, std::size_t{6});
+    GLINTFX_CHECK_EQ(counted, std::size_t{8});
     GLINTFX_CHECK_EQ(failed, std::size_t{0});
 }
 

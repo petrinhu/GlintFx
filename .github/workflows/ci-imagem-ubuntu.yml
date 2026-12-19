@@ -1,0 +1,502 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# .github/workflows/ci-imagem-ubuntu.yml - CI-IMAGEM-UBUNTU, fatia F1 (plano do
+# CTO em .trabalho/w9b/ci-ubuntu-img/plano.md, secao 2; ordem do lider de
+# 09/12/2026, com excecao nomeada a GL-04 e a GL-32 so' para este item).
+#
+# Constroi a imagem pronta do preparo Ubuntu (tools/ci/imagem/ubuntu/Dockerfile),
+# roda os tres controles da guarda, compara a lista de pacotes dela com a de um
+# container limpo e, so' em push ao main, publica por digest. Nesta fatia o
+# ci.yml NAO usa a imagem (isso e' a F2).
+#
+# Classe de teto: imagem (150 min), registrada em tests/tools/check_ci_timeouts.py.
+# Esta classe existe porque a instalacao pelo snapshot leva ate' 79 min e o
+# snapshot devolve 503 de vez em quando; a classe compilacao nao cobre isso.
+#
+# Permissoes: contents: read no topo. So' o job publicar tem packages: write, e
+# so' ele roda, e so' em push ao main (github.ref == refs/heads/main).
+#
+# Pacote novo nasce privado; quem torna publico e' o lider, pela interface (R2
+# do plano), antes da F2.
+
+name: ci-imagem-ubuntu
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/ci/imagem/ubuntu/**
+      - tools/ci/env/ubuntu.sh
+      - tools/ci/wave-stamp.env
+      - tools/ci/wave-manifest/ubuntu.txt
+      - tests/tools/check_wave_manifest.py
+      - .github/workflows/ci-imagem-ubuntu.yml
+  pull_request:
+    paths:
+      - tools/ci/imagem/ubuntu/**
+      - tools/ci/env/ubuntu.sh
+      - tools/ci/wave-stamp.env
+      - tools/ci/wave-manifest/ubuntu.txt
+      - tests/tools/check_wave_manifest.py
+      - .github/workflows/ci-imagem-ubuntu.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-imagem-ubuntu-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGEM: ghcr.io/petrinhu/glintfx-ci-ubuntu
+
+jobs:
+  construir:
+    name: Construir a imagem e rodar os controles da guarda
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    outputs:
+      onda: ${{ steps.entrada.outputs.onda }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ler a onda, a base e o sha do Dockerfile
+        id: entrada
+        run: |
+          set -euo pipefail
+          onda="$(sed -n 's/^ONDA_STAMP=//p' tools/ci/wave-stamp.env)"
+          base="$(sed -n 's/^ARG BASE=//p' tools/ci/imagem/ubuntu/Dockerfile | head -n 1)"
+          sha="$(sha256sum tools/ci/imagem/ubuntu/Dockerfile | cut -c1-64)"
+          if [ -z "$onda" ] || [ -z "$base" ] || [ -z "$sha" ]; then
+            echo "FALHOU: onda, base ou sha do Dockerfile vazio (GL-40)" >&2
+            exit 1
+          fi
+          carimbo_build="$(date -u +%Y%m%dT%H%M%SZ)"
+          docker pull "$base" >/dev/null
+          criado="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.created"}}' "$base")"
+          if [ -z "$criado" ] || [ "$criado" = "<no value>" ]; then
+            echo "FALHOU: rotulo org.opencontainers.image.created ausente ou ilegivel na base (GL-40)" >&2
+            exit 1
+          fi
+          carimbo_base="$(python3 tools/ci/imagem/ubuntu/resolve_fontes.py --converter-iso "$criado")"
+          {
+            echo "onda=$onda"
+            echo "base=$base"
+            echo "sha=$sha"
+            echo "carimbo_build=$carimbo_build"
+            echo "carimbo_base=$carimbo_base"
+          } >> "$GITHUB_OUTPUT"
+          echo "onda=$onda base=$base dockerfile_sha=$sha"
+
+      - name: Construir a imagem, sem provenance nem SBOM (manifesto de uma plataforma)
+        env:
+          BASE: ${{ steps.entrada.outputs.base }}
+          DOCKERFILE_SHA: ${{ steps.entrada.outputs.sha }}
+          ONDA_STAMP: ${{ steps.entrada.outputs.onda }}
+        run: |
+          set -euo pipefail
+          docker buildx build --load --no-cache --provenance=false --sbom=false \
+            --build-arg "BASE=$BASE" \
+            --build-arg "DOCKERFILE_SHA=$DOCKERFILE_SHA" \
+            --build-arg "ONDA_STAMP=$ONDA_STAMP" \
+            -t candidata:local \
+            -f tools/ci/imagem/ubuntu/Dockerfile .
+
+      - name: Conferir os rotulos de fonte da imagem contra o ONDA_STAMP (condicao C4)
+        env:
+          ONDA_STAMP: ${{ steps.entrada.outputs.onda }}
+        run: |
+          set -euo pipefail
+          rotulo_snap="$(docker image inspect candidata:local --format '{{index .Config.Labels "glintfx.source.snapshot"}}')"
+          rotulo_lista="$(docker image inspect candidata:local --format '{{index .Config.Labels "glintfx.source.list"}}')"
+          python3 tools/ci/imagem/ubuntu/confere_fonte.py rotulos --onda "$ONDA_STAMP" \
+            --snapshot "$rotulo_snap" --lista "$rotulo_lista"
+
+      - name: Controles da guarda (positivo, negativo, vazio), cada um com rc e mensagem
+        run: |
+          set -uo pipefail
+          falhas=0
+
+          # Positivo: a imagem recem-construida roda o ubuntu.sh do checkout e sai 0.
+          rc=0
+          docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD":/repo:ro -w /repo candidata:local \
+            bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/ubuntu.sh' > positivo.log 2>&1 || rc=$?
+          cat positivo.log
+          if [ "$rc" -eq 0 ] && grep -q 'modo: imagem pronta' positivo.log \
+            && grep -Eq 'guarda de conteudo: [0-9]+ de [0-9]+ pacotes' positivo.log \
+            && grep -Eq 'guarda de integridade: lista gravada \([0-9]+ linhas\) e instalada \([0-9]+ linhas\)' positivo.log; then
+            echo "CONTROLE positivo: OK (rc 0, as tres guardas imprimiram o sucesso)"
+          else
+            echo "CONTROLE positivo: FALHOU (rc $rc)"; falhas=1
+          fi
+
+          # Copia da arvore com um pacote a mais na linha de instalacao (htop). O sed
+          # tem de mudar o arquivo: se nao mudou, nenhum negativo foi exercido (GL-40).
+          rm -rf neg && mkdir neg && cp -r tools tests neg/
+          sed -i 's/libegl-dev python3 \\$/libegl-dev python3 htop \\/' neg/tools/ci/env/ubuntu.sh
+          if cmp -s tools/ci/env/ubuntu.sh neg/tools/ci/env/ubuntu.sh; then
+            echo "CONTROLE negativo: FALHOU (o sed nao mudou o ubuntu.sh; nenhum negativo foi exercido)"; falhas=1
+          fi
+
+          # Negativo (marca): o ubuntu.sh muda sem reconstruir a imagem. A marca da
+          # imagem nao confere com o checkout, e a guarda 1 tem de reprovar.
+          rc=0
+          docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD/neg":/repo:ro -w /repo candidata:local \
+            bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/ubuntu.sh' > negativo-marca.log 2>&1 || rc=$?
+          cat negativo-marca.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: imagem velha: a marca nao bate' negativo-marca.log; then
+            echo "CONTROLE negativo (marca): OK (rc $rc, a marca reprovou o ubuntu.sh alterado)"
+          else
+            echo "CONTROLE negativo (marca): FALHOU (rc $rc, a marca nao reprovou o ubuntu.sh alterado)"; falhas=1
+          fi
+
+          # Negativo (conteudo): a marca da imagem recebe o sha do ubuntu.sh alterado,
+          # para a guarda 1 passar e a guarda de conteudo (sem download) reprovar.
+          docker run --rm candidata:local cat /etc/glintfx-ci/ubuntu-pronta.env > marca-real.env
+          sed "s/^UBUNTU_SH_SHA=.*/UBUNTU_SH_SHA=$(sha256sum neg/tools/ci/env/ubuntu.sh | cut -c1-64)/" marca-real.env > marca-neg.env
+          rc=0
+          docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD/neg":/repo:ro -v "$PWD/marca-neg.env":/etc/glintfx-ci/ubuntu-pronta.env:ro \
+            -w /repo candidata:local \
+            bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/ubuntu.sh' > negativo.log 2>&1 || rc=$?
+          cat negativo.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: guarda de conteudo' negativo.log; then
+            echo "CONTROLE negativo (conteudo): OK (rc $rc, guarda de conteudo reprovou)"
+          else
+            echo "CONTROLE negativo (conteudo): FALHOU (rc $rc, a guarda de conteudo nao reprovou)"; falhas=1
+          fi
+
+          # Vazio: uma marca com valores vazios tem de sair diferente de 0 com a mensagem.
+          printf 'ONDA_STAMP=\nBASE=\nDOCKERFILE_SHA=\n' > marca-vazia.env
+          rc=0
+          docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD":/repo:ro \
+            -v "$PWD/marca-vazia.env":/etc/glintfx-ci/ubuntu-pronta.env:ro -w /repo candidata:local \
+            bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/ubuntu.sh' > vazio.log 2>&1 || rc=$?
+          cat vazio.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: imagem velha ou vazia' vazio.log; then
+            echo "CONTROLE vazio: OK (rc $rc, marca vazia reprovou)"
+          else
+            echo "CONTROLE vazio: FALHOU (rc $rc, a marca vazia nao reprovou)"; falhas=1
+          fi
+
+          exit "$falhas"
+
+      - name: Extrair a lista de pacotes gravada na imagem
+        run: |
+          set -euo pipefail
+          docker run --rm candidata:local cat /etc/glintfx-ci/dpkg-ubuntu.txt > dpkg-imagem.txt
+          test -s dpkg-imagem.txt
+
+      - name: Subir a lista da imagem
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dpkg-imagem
+          path: dpkg-imagem.txt
+          if-no-files-found: error
+
+      - name: Medir o C1 e guardar a copia das fontes (todo evento; N == M > 0 ou reprova)
+        env:
+          ONDA: ${{ steps.entrada.outputs.onda }}
+          CARIMBO_BUILD: ${{ steps.entrada.outputs.carimbo_build }}
+          CARIMBO_BASE: ${{ steps.entrada.outputs.carimbo_base }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/fontes-copia"
+          docker run --rm -e ONDA -e CARIMBO_BUILD -e CARIMBO_BASE \
+            -v "$GITHUB_WORKSPACE/fontes-copia:/copia" \
+            -v "$PWD/tools/ci/imagem/ubuntu:/t:ro" \
+            candidata:local \
+            sh -c 'python3 /t/resolve_fontes.py --onda "$ONDA" --carimbo-build "$CARIMBO_BUILD" --carimbo-base "$CARIMBO_BASE" --destino /copia --paralelo 4 --tempo-limite 600 --prazo 3600'
+
+      - name: Subir o MANIFESTO das fontes (todo evento, para a leitura do C1)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fontes-manifesto
+          path: fontes-copia/MANIFESTO.txt
+          if-no-files-found: warn
+
+      - name: Subir a copia das fontes para o job de publicacao (so em push, 3 dias)
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fontes-copia
+          path: fontes-copia/
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Gravar a imagem para o job de publicacao (so em push)
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        run: |
+          set -euo pipefail
+          docker save candidata:local | gzip -1 > imagem-ubuntu.tar.gz
+          ls -l imagem-ubuntu.tar.gz
+
+      - name: Subir a imagem para o job de publicacao (so em push)
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: imagem-ubuntu
+          path: imagem-ubuntu.tar.gz
+          if-no-files-found: error
+
+  referencia:
+    name: Referencia, o preparo de hoje sem marca, em container limpo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rodar o caminho de instalacao de hoje e listar os pacotes
+        run: |
+          set -euo pipefail
+          base="$(sed -n 's/^ARG BASE=//p' tools/ci/imagem/ubuntu/Dockerfile | head -n 1)"
+          if [ -z "$base" ]; then
+            echo "FALHOU: ARG BASE vazio no Dockerfile (GL-40)" >&2
+            exit 1
+          fi
+          mkdir -p ref-saida
+          cat > ref-saida/ref.sh <<'REF'
+          set -eu
+          touch /tmp/ghenv
+          bash /repo/tools/ci/env/ubuntu.sh
+          dpkg-query -W -f='${binary:Package} ${Version}\n' | sort > /out/dpkg-referencia.txt
+          REF
+          rc=0
+          docker run --rm -e GITHUB_ENV=/tmp/ghenv \
+            -v "$PWD":/repo:ro -v "$PWD/ref-saida":/out \
+            -v "$PWD/ref-saida/ref.sh":/ref.sh:ro \
+            "$base" bash /ref.sh 2>&1 | tee ref-saida/preparo.log || rc=$?
+          exit "$rc"
+
+      - name: Conferir que a lista de referencia nao esta vazia
+        run: |
+          set -euo pipefail
+          test -s ref-saida/dpkg-referencia.txt
+          wc -l ref-saida/dpkg-referencia.txt
+
+      - name: Subir a lista de referencia e o log do preparo
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dpkg-referencia
+          path: ref-saida/
+          if-no-files-found: error
+
+  comparar:
+    name: Comparar a lista da imagem com a de referencia
+    needs: [construir, referencia]
+    if: ${{ always() && needs.construir.result == 'success' && needs.referencia.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar as duas listas
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: dpkg-*
+          path: listas
+          merge-multiple: false
+
+      - name: Igualdade nos dois sentidos, pelo portao de manifesto
+        run: |
+          set -euo pipefail
+          imagem=listas/dpkg-imagem/dpkg-imagem.txt
+          referencia=listas/dpkg-referencia/dpkg-referencia.txt
+          test -s "$imagem"
+          test -s "$referencia"
+          python3 tests/tools/check_wave_manifest.py --slug ubuntu \
+            --manifesto "$referencia" --instalado-fixture "$imagem"
+          python3 tests/tools/check_wave_manifest.py --slug ubuntu \
+            --manifesto "$imagem" --instalado-fixture "$referencia"
+
+      - name: Piso, os pacotes da linha de instalacao de ubuntu.sh estao nas duas listas
+        run: |
+          set -euo pipefail
+          python3 - tools/ci/env/ubuntu.sh listas/dpkg-imagem/dpkg-imagem.txt listas/dpkg-referencia/dpkg-referencia.txt <<'PY'
+          import importlib.util
+          import re
+          import sys
+
+          spec = importlib.util.spec_from_file_location("cpc", "tests/tools/check_pkg_dep_coverage.py")
+          cpc = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(cpc)
+
+          script, imagem, referencia = sys.argv[1:4]
+          with open(script, encoding="utf-8") as handle:
+              texto = handle.read()
+          tokens = cpc.install_tokens(cpc.install_text_from_script(texto))
+          pacotes = sorted(t for t in tokens if re.fullmatch(r"[a-z0-9][a-z0-9.+-]*", t))
+          if not pacotes:
+              print("FALHOU: piso zerado: a linha de instalacao nao tem pacote (GL-40)")
+              sys.exit(1)
+          faltam = []
+          for caminho in (imagem, referencia):
+              with open(caminho, encoding="utf-8") as handle:
+                  # O dpkg grava nome:arquitetura (libwayland-dev:amd64); o piso compara so o nome.
+                  nomes = {linha.split()[0].split(":")[0] for linha in handle if linha.strip()}
+              faltam += [f"{caminho}: {p}" for p in pacotes if p not in nomes]
+          print(f"piso: {len(pacotes)} pacote(s) da linha de instalacao, conferidos nas duas listas")
+          if faltam:
+              for f in faltam:
+                  print(f"FALTA: {f}")
+              sys.exit(1)
+          PY
+
+  publicar:
+    name: Publicar a imagem e a copia das fontes por digest (so em push)
+    needs: [construir, comparar]
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.comparar.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar a copia das fontes gravada pela construcao
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: fontes-copia
+          path: fontes-copia
+
+      - name: Baixar a imagem gravada pela construcao
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: imagem-ubuntu
+          path: imagem
+
+      - name: Carregar a imagem no Docker
+        run: |
+          set -euo pipefail
+          gunzip -c imagem/imagem-ubuntu.tar.gz | docker load
+
+      - name: Entrar no ghcr.io com o GITHUB_TOKEN
+        env:
+          TOKEN: ${{ github.token }}
+          ATOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$ATOR" --password-stdin
+
+      - name: Conferir a copia das fontes antes de qualquer envio (zero reprova)
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/fontes-copia:/copia:ro" -v "$PWD/tools/ci/imagem/ubuntu:/t:ro" \
+            candidata:local sh -c 'python3 /t/resolve_fontes.py --conferir /copia'
+
+      - name: Montar a imagem de fontes (FROM scratch, so os arquivos da copia)
+        env:
+          ONDA: ${{ needs.construir.outputs.onda }}
+          FONTES: ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes
+        run: |
+          set -euo pipefail
+          printf 'FROM scratch\nCOPY . /fontes/\n' > "$RUNNER_TEMP/Dockerfile.fontes"
+          rotulo_id="$(docker image inspect candidata:local --format '{{.Id}}')"
+          tag="onda-$ONDA-${GITHUB_SHA:0:12}"
+          docker build --provenance=false --sbom=false -f "$RUNNER_TEMP/Dockerfile.fontes" \
+            --label "glintfx.source.of.tag=$tag" \
+            --label "glintfx.source.of.image-id=$rotulo_id" \
+            --label "glintfx.source.onda=$ONDA" \
+            --label "org.opencontainers.image.source=https://github.com/petrinhu/GlintFx" \
+            -t "$FONTES:$tag" fontes-copia
+          docker push "$FONTES:$tag"
+          repodigest="$(docker inspect --format '{{index .RepoDigests 0}}' "$FONTES:$tag")"
+          digest_fontes="${repodigest##*@}"
+          if ! printf '%s' "$digest_fontes" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "FALHOU: digest ilegivel da copia das fontes: $repodigest (GL-40)" >&2
+            exit 1
+          fi
+          echo "DIGEST_FONTES=$digest_fontes" >> "$GITHUB_ENV"
+          # Apaga a tag e o ID locais: a leitura de volta tem de vir do registro, nao do cache local.
+          id_local="$(docker image inspect --format '{{.Id}}' "$FONTES:$tag")"
+          docker image rm -f "$FONTES:$tag" >/dev/null 2>&1 || true
+          docker image rm -f "$id_local" >/dev/null 2>&1 || true
+          if docker image inspect "$id_local" >/dev/null 2>&1; then
+            echo "FALHOU: a imagem de fontes local ainda existe depois de apagar a tag e o ID (a leitura de volta compararia local com local, GL-40)" >&2
+            exit 1
+          fi
+
+      - name: Ler a copia das fontes de volta pelo digest e comparar o MANIFESTO
+        env:
+          FONTES: ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes
+        run: |
+          set -euo pipefail
+          docker pull "$FONTES@$DIGEST_FONTES" >/dev/null
+          # FROM scratch nao tem comando; docker create exige um, e o contentor nunca roda.
+          cid="$(docker create "$FONTES@$DIGEST_FONTES" /nunca-roda)"
+          docker cp "$cid:/fontes/MANIFESTO.txt" "$RUNNER_TEMP/manifesto-lido.txt"
+          docker rm "$cid" >/dev/null
+          lido="$(sha256sum "$RUNNER_TEMP/manifesto-lido.txt" | cut -c1-64)"
+          local_sha="$(sha256sum fontes-copia/MANIFESTO.txt | cut -c1-64)"
+          if [ -z "$lido" ] || [ "$lido" != "$local_sha" ]; then
+            echo "FALHOU: o MANIFESTO lido do envio ($lido) nao e o da copia ($local_sha) (GL-40)" >&2
+            exit 1
+          fi
+          echo "copia de fontes conferida pelo digest $DIGEST_FONTES"
+
+      - name: Publicar a imagem principal e ler o digest
+        env:
+          ONDA: ${{ needs.construir.outputs.onda }}
+        run: |
+          set -euo pipefail
+          tag="$IMAGEM:onda-$ONDA-${GITHUB_SHA:0:12}"
+          docker tag candidata:local "$tag"
+          docker push "$tag"
+          repodigest="$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")"
+          digest="${repodigest##*@}"
+          if ! printf '%s' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "FALHOU: digest ilegivel: $repodigest (GL-40)" >&2
+            exit 1
+          fi
+          echo "DIGEST_PRINCIPAL=$digest" >> "$GITHUB_ENV"
+
+      - name: Marcar a copia das fontes com a tag sha256-<digest da imagem> e conferir que o digest nao mudou
+        env:
+          FONTES: ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes
+        run: |
+          set -euo pipefail
+          hex="${DIGEST_PRINCIPAL#sha256:}"
+          id_fontes="$(docker image inspect --format '{{.Id}}' "$FONTES@$DIGEST_FONTES")"
+          docker tag "$id_fontes" "$FONTES:sha256-$hex"
+          docker push "$FONTES:sha256-$hex"
+          lido="$(docker inspect --format '{{index .RepoDigests 0}}' "$FONTES:sha256-$hex")"
+          if [ "${lido##*@}" != "$DIGEST_FONTES" ]; then
+            echo "FALHOU: o digest da tag sha256-$hex (${lido##*@}) nao e o da copia ($DIGEST_FONTES) (GL-40)" >&2
+            exit 1
+          fi
+          echo "FONTES_TAG_SHA256=sha256-$hex" >> "$GITHUB_ENV"
+
+      - name: Escrever as duas linhas de digest no resumo
+        env:
+          IMAGEM: ghcr.io/petrinhu/glintfx-ci-ubuntu
+          FONTES: ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes
+          ONDA: ${{ needs.construir.outputs.onda }}
+        run: |
+          set -euo pipefail
+          bytes="$(du -sb fontes-copia | cut -f1)"
+          echo "imagem: $IMAGEM:onda-$ONDA-${GITHUB_SHA:0:12}@$DIGEST_PRINCIPAL"
+          echo "fontes: $FONTES:$FONTES_TAG_SHA256@$DIGEST_FONTES (bytes: $bytes)"
+          {
+            echo "- imagem pronta do Ubuntu (F1, para a F2 no ci.yml): \`imagem: $IMAGEM:onda-$ONDA-${GITHUB_SHA:0:12}@$DIGEST_PRINCIPAL\`"
+            echo "- copia privada das fontes: \`fontes: $FONTES:$FONTES_TAG_SHA256@$DIGEST_FONTES\` (bytes: $bytes)"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -43,36 +43,18 @@
 // looping forever if it refuses to die), the same "prove it, do not
 // assume a delay was enough" fix `wait_for_compositor_ready()`
 // (run_compositor.sh, CONT-WARMUP C-1) already applies to the mirror
-// problem of waiting for the compositor to come UP. (2) display_
-// adapter.cpp's own wait_for_incoming_data() conserto (this SAME
-// commit) is correct by poll(2)'s own general contract (POLLHUP/
-// POLLERR without POLLIN now fall through to read_and_dispatch_
-// incoming() instead of being absorbed as "nothing to read yet";
-// POLLNVAL latches directly) - but D-10's own PROMISE that this makes
-// the FIRST pump_events()/wait_events() call after the kill latch is
-// REFUTED BY MEASUREMENT (this fatia's own report, four independent
-// container runs, deterministic every time): instrumented poll()
-// shows revents=POLLIN|POLLHUP on the FIRST call, never POLLHUP alone
-// - this kernel reports POLLIN alongside POLLHUP for a peer-closed
-// AF_UNIX stream socket (POLLIN here also means "read() will not
-// block", which covers returning 0 for EOF). The first read_events()
-// call genuinely, successfully drains one last legitimately-buffered
-// protocol chunk from the compositor's own teardown; only the SECOND
-// call observes the true EOF and latches. Measured identical against
-// the code BEFORE this conserto too - the old composite condition
-// never took its buggy branch here either, since POLLIN was always
-// present. What actually closes: the untamed `kPumpAttemptsAfterCut`
-// loop this file used to need (up to TEN tries, "whichever eventually
-// catches it" - D-10's own diagnosis: "o teste se ajustando ao
-// programa", the exact "teste que copia o valor da implementacao"
-// family) becomes a TIGHT, EXPLAINED, DETERMINISTIC bound of TWO - the
-// exact number measured, never a guess with slack padded in. A second
-// adapter (`gemeo_adapter` below) proves the SAME shape holds for
-// `wait_events()` too (L-17: the write-side twin, bounded_output_
-// wait.cpp, already treated POLLERR|POLLHUP|POLLNVAL as failure - the
-// two read-side entry points now agree with each other on the LOGIC,
-// even though this exact kill-timing never exercises the specific
-// branch that changed).
+// problem of waiting for the compositor to come UP. (2) The read side of
+// display_adapter.cpp (dispatch_ready_events() -> read_queued_incoming(),
+// PUMP-DRAIN) reads the socket until it is empty. The last buffered chunk
+// of the closed compositor and the EOF are then both seen by the SAME
+// pump_events() call: the EOF comes back from wl_display_read_events() as
+// an error and latches has_fatal_error() on the first call. Before
+// PUMP-DRAIN the loop did one read per call, so the EOF showed up on the
+// second call: that was the measured contract of 2, and it is now 1.
+// The tolerance of up to ten tries (D-10: "o teste se ajustando ao
+// programa") stays gone: the bound is exact, and a return to 2 fails it.
+// gemeo_adapter below checks the same contract for wait_events(), which
+// goes through the same dispatch_ready_events() path.
 
 int main() {
     // Unbuffer stdout explicitly - same fix, same reason, applied to
@@ -172,10 +154,10 @@ int main() {
     // the pump_events()/wait_events() calls below need the socket to be
     // genuinely, deterministically gone - the fixture's whole point
     // after this fatia is a TIGHT, DETERMINISTIC bound on how many
-    // calls it takes to latch (measured: exactly two, see this file's
-    // own header comment - not "the first call", D-10's own promise,
-    // refuted by measurement; and never the untamed "up to ten" this
-    // file had before), so a racy "probably dead by now" wait would
+    // calls it takes to latch (contract: exactly one, see this file's
+    // own header comment - PUMP-DRAIN reads the EOF in the same call as
+    // the last chunk; never the untamed "up to ten" this file had
+    // before), so a racy "probably dead by now" wait would
     // undermine the exact determinism being proven. Bounded (GODS_LAWS.md
     // GL-40): fails loudly instead of looping forever if the process
     // refuses to die.
@@ -210,37 +192,10 @@ int main() {
     // with_retry() / wait_for_incoming_data() / read_and_dispatch_
     // incoming()), never wl_display_roundtrip() itself.
     //
-    // CONT-WARMUP C-2's own fechamento, CORRIGIDO (docs/plano-fecho-w7b.md
-    // D-10, GODS_LAWS.md L-44): D-10's own text promised the FIRST
-    // pump_events() call would already latch. Measured against a REAL
-    // kwin_wayland, four independent runs, deterministic every time
-    // (this fatia's own report, /var/tmp/glintfx-plan/impl-cont-warmup.md):
-    // that promise is REFUTED. Instrumented poll() shows revents=POLLIN|
-    // POLLHUP on the connection's fd on the FIRST call - never POLLHUP
-    // ALONE, the shape D-10's own research assumed - because this
-    // kernel reports POLLIN alongside POLLHUP for a peer-closed AF_UNIX
-    // stream socket (POLLIN meaning "read() will not block", which
-    // covers returning 0 for EOF too). The first read_events() call
-    // genuinely, successfully drains one last legitimately-buffered
-    // protocol chunk from the compositor's own teardown (rc=0, no
-    // error); only the SECOND call, with nothing left to drain, sees
-    // wl_display_read_events() fail with EPIPE and latches. This holds
-    // for the code BEFORE this fatia's conserto too (measured the same
-    // way, same 2-call shape) - for THIS exact scenario, POLLIN was
-    // always present, so wait_for_incoming_data()'s old composite
-    // condition never took its buggy branch either. The conserto to
-    // wait_for_incoming_data() (this same commit) is kept - it is
-    // correct by poll(2)'s own general contract and closes a REAL gap
-    // (a hangup with genuinely NO trailing data, or POLLNVAL, which the
-    // old composite condition mishandled) - it simply is not the thing
-    // THIS specific fixture's kill-timing exercises. What actually
-    // closes here, replacing the old file's own header comment: the
-    // untamed "up to ten attempts, whichever eventually catches it"
-    // tolerance (D-10's own diagnosis: "o teste se ajustando ao
-    // programa") becomes a TIGHT, EXPLAINED, DETERMINISTIC bound of
-    // two - the exact number this fatia measured, not a guess with
-    // slack padded in.
-    constexpr int kPumpAttemptsAfterCut = 2;
+    // PUMP-DRAIN: the pump drains the socket in one call, so the EOF is
+    // seen, and latched, by the FIRST pump_events() after the kill. The
+    // bound is exact, not "up to N": see the file header, item (2).
+    constexpr int kPumpAttemptsAfterCut = 1;
     glintfx::gltfx_rslt<void> pumped_after_cut = glintfx::gltfx_rslt<void>::ok();
     int pump_calls_taken = 0;
     for (int attempt = 0; attempt < kPumpAttemptsAfterCut && !adapter.has_fatal_error();
@@ -252,27 +207,9 @@ int main() {
         glintfx::container_fixture::checked_fprintf(
             stderr,
             "fatal_error_smoke: pump_events() never latched has_fatal_error() within "
-            "%d attempt(s) (measured contract: exactly 2) after the process was "
-            "confirmed gone\n",
+            "%d attempt(s) (contract: exactly 1; a return to 2 is a regression) "
+            "after the process was confirmed gone\n",
             kPumpAttemptsAfterCut);
-        return EXIT_FAILURE;
-    }
-    // CONT-WARMUP C-5 (revisao adversarial C-4, achado IMPORTANTE-2,
-    // mutante m4 da revisao: afrouxar kPumpAttemptsAfterCut de 2 para
-    // 10 sobrevivia porque o laco acima so' reprovava se o numero de
-    // chamadas EXCEDESSE o teto, nunca se fosse DIFERENTE do valor
-    // medido. Igualdade estrita contra a MESMA constante que dimensiona
-    // o laco: o comportamento real (latch na chamada #2, medido quatro
-    // vezes contra kwin_wayland de verdade) nao muda so' porque alguem
-    // afrouxa o teto, entao mutar a constante agora DESCASA do valor
-    // realmente medido e reprova.
-    if (pump_calls_taken != kPumpAttemptsAfterCut) {
-        glintfx::container_fixture::checked_fprintf(
-            stderr,
-            "fatal_error_smoke: pump_events() latchou na chamada #%d, mas o contrato "
-            "medido e' exatamente %d - regressao (ou o teto foi afrouxado sem que o "
-            "comportamento real tivesse mudado)\n",
-            pump_calls_taken, kPumpAttemptsAfterCut);
         return EXIT_FAILURE;
     }
     if (!pumped_after_cut.has_error()) {
@@ -289,7 +226,7 @@ int main() {
     }
     glintfx::container_fixture::checked_fprintf(
         stdout,
-        "fatal_error_smoke: pump_events() latched on call #%d (medido: exatamente 2) "
+        "fatal_error_smoke: pump_events() latched on call #%d (contrato: exatamente 1) "
         "reportando %s (os_error_code=%lld), has_fatal_error() == true\n",
         pump_calls_taken,
         std::string(glintfx::gltfx_err_code_name(pumped_after_cut.err().code())).c_str(),
@@ -361,22 +298,11 @@ int main() {
         stdout, "fatal_error_smoke: second roundtrip() after the cut also reported "
                 "an error, as expected - no crash\n");
 
-    // CONT-WARMUP C-3, CORRIGIDO (docs/plano-fecho-w7b.md D-10,
-    // GODS_LAWS.md L-17 "gemeo", L-44): a mesma refutacao medida do
-    // bloco pump_events() acima se aplica aqui - a mesma sonda
-    // instrumentada (relatorio desta fatia) mostrou wait_events()
-    // seguindo IDENTICO: primeira chamada com revents=POLLIN|POLLHUP,
-    // read_events() bem-sucedido (uma ultima mensagem legitimamente
-    // bufferizada), latch so' na SEGUNDA. `gemeo_adapter` - um cliente
-    // com NADA na fila para escrever (o cenario do plano: "cliente sem
-    // nada a escrever") - continua provando o que de fato importa: NAO
-    // um laco ocupado (cada chamada volta bem ANTES do orcamento
-    // inteiro - se tivesse esperado o orcamento todo, seria sinal de
-    // que POLLHUP nao acordou o poll() na hora) e um bound APERTADO e
-    // DETERMINISTICO (2, nao "ate dez" nem "para sempre"), nunca a
-    // suposicao errada de "so' uma chamada".
+    // PUMP-DRAIN: wait_events() goes through dispatch_ready_events() too,
+    // so the same read loop applies: the latch comes on the FIRST call.
+    // Exact bound, the same rule as the pump_events() block above.
     constexpr std::uint32_t kGemeoWaitEventsBudgetMs = 2000;
-    constexpr int kGemeoWaitAttemptsAfterCut = 2;
+    constexpr int kGemeoWaitAttemptsAfterCut = 1;
     glintfx::gltfx_rslt<bool> gemeo_waited = glintfx::gltfx_rslt<bool>::ok(false);
     int gemeo_wait_calls_taken = 0;
     long long gemeo_wait_elapsed_ms = 0;
@@ -406,21 +332,10 @@ int main() {
         glintfx::container_fixture::checked_fprintf(
             stderr,
             "fatal_error_smoke: wait_events() de gemeo_adapter nunca latchou "
-            "has_fatal_error() dentro de %d tentativa(s) (contrato medido: exatamente 2) "
+            "has_fatal_error() dentro de %d tentativa(s) (contrato: exatamente 1; voltar a 2 e' "
+            "regressao) "
             "apos o processo confirmado morto\n",
             kGemeoWaitAttemptsAfterCut);
-        return EXIT_FAILURE;
-    }
-    // CONT-WARMUP C-5, gemeo da checagem de pump_events() acima (mesmo
-    // achado IMPORTANTE-2 da revisao C-4, mesma constante usada para o
-    // teto do laco E para o valor esperado).
-    if (gemeo_wait_calls_taken != kGemeoWaitAttemptsAfterCut) {
-        glintfx::container_fixture::checked_fprintf(
-            stderr,
-            "fatal_error_smoke: wait_events() de gemeo_adapter latchou na chamada #%d, "
-            "mas o contrato medido e' exatamente %d - regressao (ou o teto foi afrouxado "
-            "sem que o comportamento real tivesse mudado)\n",
-            gemeo_wait_calls_taken, kGemeoWaitAttemptsAfterCut);
         return EXIT_FAILURE;
     }
     if (!gemeo_waited.has_error()) {
@@ -438,7 +353,7 @@ int main() {
     glintfx::container_fixture::checked_fprintf(
         stdout,
         "fatal_error_smoke: wait_events(%u) de gemeo_adapter latchou na chamada #%d "
-        "(medido: exatamente 2) reportando %s (os_error_code=%lld) em %lldms, "
+        "(contrato: exatamente 1) reportando %s (os_error_code=%lld) em %lldms, "
         "has_fatal_error() == true\n",
         kGemeoWaitEventsBudgetMs, gemeo_wait_calls_taken,
         std::string(glintfx::gltfx_err_code_name(gemeo_waited.err().code())).c_str(),

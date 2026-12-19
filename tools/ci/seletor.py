@@ -10,7 +10,7 @@
 #       Classifica cada caminho tocado numa tabela fechada (C1 a C6) e decide o modo:
 #       completo, subconjunto ou texto-sem-leitor. Imprime e grava um JSON.
 #   resolver --mudancas <json> --build <dir> --saida-testes <arq> --saida-lint <arq>
-#            [--ctest-json <arq>] [--raiz <dir>]
+#            [--ctest-json <arq> | --sem-inventario] [--raiz <dir>]
 #       Lê o inventario de testes (ctest --show-only=json-v1) e o codemodel da CMake File API do diretorio
 #       de construcao, e escreve a lista de testes e a de unidades de lint. A raiz efetiva e' --raiz, se dado,
 #       senao o campo `raiz` do JSON (que e' da maquina que classificou); ela tem de ser a raiz do git (E1-fix2).
@@ -62,6 +62,60 @@ CLASSES = (
     ("C6", "desconhecido", True),
 )
 COMPLETA = {classe for classe, _nome, completo in CLASSES if completo}
+
+# Textos normativos da raiz (decisao do CTO sobre a mudanca so' de lei, decisao-cto.md secao 1). So' para estes,
+# citacao em prosa nao conta como leitura: o nome tem de aparecer em forma de caminho. Limite declarado: um script
+# que passe o nome nu numa lista de argumentos (`for f in GODS_LAWS.md CLAUDE.md`) nao e' pego; o leitor real
+# recebe o caminho pelo add_test (`${...}/GODS_LAWS.md`), que e' pego, e o varredor da arvore tem linha na lista.
+NORMATIVOS = ("GODS_LAWS.md", "CLAUDE.md")
+
+
+def _forma_de_caminho(texto, nome):
+    """O nome aparece em forma de caminho? Duas formas: (1) o nome fecha a linha, depois de '/' ou '=' ou no
+    inicio da linha, sem espaco antes (`"$R"/GODS_LAWS.md`); (2) vem precedido de aspas, '/', '=', espaco ou inicio
+    de linha, e seguido de aspas, crase, ')', ']', de um apostrofo que nao e' possessivo (`'` sem letra depois),
+    ou de espaco seguido de '|', ';', '&', '>', '<' ou '\\'. Prosa como `GODS_LAWS.md GL-26`, `(GODS_LAWS.md` no
+    fim da linha, e `CLAUDE.md's own` nao casam."""
+    nome_re = re.escape(nome)
+    padrao = (r"(?:(?<=[/=])|^)" + nome_re + r"[ \t]*$"
+              + r"|(?:(?<=[\"'`/=\s])|^)" + nome_re
+              + r"(?=[\"`)\]]|'(?![A-Za-z])|[ \t]+[|;&<>\\])")
+    return re.search(padrao, texto, re.MULTILINE) is not None
+
+
+# Caracteres de um caminho no texto (CI-TEXTO-LEVE, conserto A1 do plano-ci-texto.md).
+TOKEN_CAMINHO = re.compile(r"[A-Za-z0-9_.\-/]")
+
+
+def _cita_por_token(caminho, nome, texto, rastreados):
+    """Nao normativo: cada ocorrencia do nome conta, salvo se o token que ela termina escreve um diretorio e nomeia
+    OUTRO arquivo rastreado. O token e' a sequencia de [A-Za-z0-9_.-/] que termina no nome, sem './' e '/' do comeco. O caractere
+    depois do nome tem de ficar fora do token, ou ser '.' (fim de frase). Nome solto continua contando."""
+    i = texto.find(nome)
+    while i >= 0:
+        a = i
+        while a > 0 and TOKEN_CAMINHO.match(texto[a - 1]):
+            a -= 1
+        fim = i + len(nome)
+        depois_ok = fim >= len(texto) or not TOKEN_CAMINHO.match(texto[fim]) or texto[fim] == "."
+        token = texto[a:fim]
+        while token.startswith("./"):
+            token = token[2:]
+        token = token.lstrip("/")
+        # So' deixa de contar o token que escreve um diretorio (tem '/') e nomeia OUTRO arquivo rastreado.
+        outro = "/" in token and token != caminho and token in rastreados
+        if depois_ok and not outro:
+            return True
+        i = texto.find(nome, i + 1)
+    return False
+
+
+def _cita_do_nome(caminho, nome, texto, rastreados):
+    """O texto cita o caminho (ou o nome)? Para os normativos da raiz, so' em forma de caminho; para os demais, pelo
+    token de caminho (_cita_por_token). `rastreados` e' o conjunto de arquivos rastreados do repositorio."""
+    if caminho in NORMATIVOS:
+        return _forma_de_caminho(texto, nome)
+    return _cita_por_token(caminho, nome, texto, rastreados)
 
 
 class Guarda(Exception):
@@ -147,6 +201,9 @@ def mudancas_base(raiz, base, head):
 def classe_de(caminho):
     """Primeira regra que casa vence. Tabela fechada: nova classe ou regra nova muda este arquivo, e so ele."""
     nome = caminho.rsplit("/", 1)[-1]
+    if (caminho.startswith(".github/") and caminho.endswith(".md")
+            and not caminho.startswith((".github/workflows/", ".github/actions/"))):
+        return "C5", "C5: documento sob .github/ (.md fora de workflows e actions; CI-TEXTO-LEVE)"
     if (nome == "CMakeLists.txt" or caminho.endswith(".cmake")
             or caminho.startswith(("cmake/", ".github/", "tools/ci/", "tests/harness/", "tests/container/",
                                    "third_party/"))
@@ -244,9 +301,8 @@ def _cita_util(leitor, caminho, nome, ctx):
     """Um leitor cita o caminho (ou o nome) de forma que conta? CMake: so' numa invocacao (o lexer ja separou
     comentario). Os outros: no texto que sobra. Citacao so' em comentario nao e' leitor (decisao do CTO, N1)."""
     if papel_de(leitor) == PAPEL_CMAKE:
-        return any(_cita_chamada(c, caminho, nome) for c in ctx["cmake"][leitor]["chamadas"])
-    texto = _texto_util(leitor, ctx)
-    return (caminho in texto) or (nome in texto)
+        return any(_cita_chamada(c, caminho, nome, ctx["rastreados"]) for c in ctx["cmake"][leitor]["chamadas"])
+    return _cita_do_nome(caminho, nome, _texto_util(leitor, ctx), ctx["rastreados"])
 
 
 def leitores_de(caminho, classe, textos, varreduras, ctx):
@@ -464,16 +520,16 @@ def _soma(a, b):
     return a
 
 
-def _cita_chamada(chamada, p, nome):
-    return any((p in a) or (nome and nome in a) for a in chamada["args"])
+def _cita_chamada(chamada, p, nome, rastreados):
+    return any(_cita_do_nome(p, nome, a, rastreados) for a in chamada["args"])
 
 
-def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, profundo=False):
+def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, rastreados, profundo=False):
     """Efeito de UMA invocacao de comando que cita p. Tabela do CTO: add_test, set_tests_properties, set_property(TEST),
     target_compile_definitions, message, option (texto de ajuda), set (com e sem CACHE). Qualquer outra: completo."""
     cmd = c["name"].lower()
     args, kinds = c["args"], c["kinds"]
-    idx = [i for i, a in enumerate(args) if (p in a) or (nome and nome in a)]
+    idx = [i for i, a in enumerate(args) if _cita_do_nome(p, nome, a, rastreados)]
     local = f"{arquivo}:{c['line']} {c['name']}"
     if cmd == "message":
         return _vazio()
@@ -526,11 +582,11 @@ def _efeito_chamada(c, p, nome, arquivo, chamadas, outros, profundo=False):
             return _completo(f"{local}: citacao em set CACHE fora do texto de ajuda")
         if profundo:
             return _completo(f"{local}: segundo nivel de set (so um nivel e' seguido)")
-        return _segue_variavel(args[0], c, arquivo, chamadas, outros)
+        return _segue_variavel(args[0], c, arquivo, chamadas, outros, rastreados)
     return _completo(f"{local}: outra invocacao ({c['name']}) com a citacao de {p}")
 
 
-def _segue_variavel(var, origem, arquivo, chamadas, outros):
+def _segue_variavel(var, origem, arquivo, chamadas, outros, rastreados):
     """set(var ...) com a citacao no valor: segue cada ${var} do arquivo, um nivel. Completo se var aparece pelo nome
     sem ${} em outra invocacao, se aparece em outro arquivo CMake, ou se nao tem uso."""
     marca = "${" + var + "}"
@@ -548,28 +604,28 @@ def _segue_variavel(var, origem, arquivo, chamadas, outros):
         return _completo(f"{local}: {marca} sem uso")
     e = _vazio()
     for u in usos:
-        _soma(e, _efeito_chamada(u, marca, marca, arquivo, chamadas, outros, profundo=True))
+        _soma(e, _efeito_chamada(u, marca, marca, arquivo, chamadas, outros, rastreados, profundo=True))
     return e
 
 
-def _efeito_arquivo_cmake(p, nome, arquivo, chamadas, outros):
+def _efeito_arquivo_cmake(p, nome, arquivo, chamadas, outros, rastreados):
     """Efeito das invocacoes de um arquivo CMake que citam p (ou o nome). Comentario nao aparece aqui: nada."""
     e = _vazio()
     for c in chamadas:
-        if _cita_chamada(c, p, nome):
-            _soma(e, _efeito_chamada(c, p, nome, arquivo, chamadas, outros))
+        if _cita_chamada(c, p, nome, rastreados):
+            _soma(e, _efeito_chamada(c, p, nome, arquivo, chamadas, outros, rastreados))
     return e
 
 
 def _cita_em_cmake(p, nome, ctx):
-    return any(_cita_chamada(c, p, nome) for info in ctx["cmake"].values() for c in info["chamadas"])
+    return any(_cita_chamada(c, p, nome, ctx["rastreados"]) for info in ctx["cmake"].values() for c in info["chamadas"])
 
 
 def _efeito_cmake_todos(p, nome, ctx):
     e = _vazio()
     outros = {a: info["texto"] for a, info in ctx["cmake"].items()}
     for arquivo, info in ctx["cmake"].items():
-        _soma(e, _efeito_arquivo_cmake(p, nome, arquivo, info["chamadas"], outros))
+        _soma(e, _efeito_arquivo_cmake(p, nome, arquivo, info["chamadas"], outros, ctx["rastreados"]))
     return e
 
 
@@ -601,7 +657,7 @@ def _efeito_dado(d, ctx):
     e = _vazio()
     achou = False
     for arquivo, info in ctx["cmake"].items():
-        if _cita_em_cmake(d, nome, {"cmake": {arquivo: info}}):
+        if _cita_em_cmake(d, nome, {"cmake": {arquivo: info}, "rastreados": ctx["rastreados"]}):
             achou = True
     if achou:
         _soma(e, _efeito_cmake_todos(d, nome, ctx))
@@ -614,10 +670,10 @@ def _efeito_dado(d, ctx):
     return e
 
 
-def _efeito_compilado(bruto, p, nome, leitor):
+def _efeito_compilado(bruto, p, nome, leitor, rastreados):
     """Compilado: citacao que sobra fora de comentario (literal ou codigo): completo. Comentario nao executa nada."""
     limpo = _sem_comentarios_cpp(bruto.decode("utf-8", "replace"))
-    if (p in limpo) or (nome and nome in limpo):
+    if _cita_do_nome(p, nome, limpo, rastreados):
         return _completo(f"{leitor}: citacao de {p} em literal ou codigo do compilado")
     return _vazio()
 
@@ -627,11 +683,12 @@ def efeito_do_leitor(p, nome, leitor, ctx):
     papel = papel_de(leitor)
     if papel == PAPEL_CMAKE:
         info = ctx["cmake"][leitor]
-        return _efeito_arquivo_cmake(p, nome, leitor, info["chamadas"], {a: i["texto"] for a, i in ctx["cmake"].items()})
+        return _efeito_arquivo_cmake(p, nome, leitor, info["chamadas"], {a: i["texto"] for a, i in ctx["cmake"].items()},
+                                     ctx["rastreados"])
     if papel == PAPEL_SCRIPT:
         return _efeito_script(leitor, ctx)
     if papel == PAPEL_COMPILADO:
-        return _efeito_compilado(ctx["bruto"][leitor], p, nome, leitor)
+        return _efeito_compilado(ctx["bruto"][leitor], p, nome, leitor, ctx["rastreados"])
     if papel == PAPEL_DADO:
         return _efeito_dado(leitor, ctx)
     if papel == PAPEL_FORA:
@@ -677,6 +734,62 @@ def _entrada_c5_ou_c4(caminho, classe, ctx, textos, varreduras):
 
 
 
+# so_texto (decisao-cto-D.md): so' texto, sem build. Um add_test de texto nao cita build, alvo ou gerador ($<), e
+# ${CMAKE_COMMAND} so' entra no invólucro -P .../expect_exit_and_line.cmake.
+PROIBIDOS_NO_TEXTO = ("TARGET_FILE", "_BINARY_DIR", "$<")
+INVOLUCRO_TEXTO = "expect_exit_and_line.cmake"
+
+
+def _add_test_de_texto(args):
+    if any(p in a for a in args for p in PROIBIDOS_NO_TEXTO):
+        return False
+    if any("CMAKE_COMMAND" in a for a in args):
+        return any(args[i] == "-P" and i + 1 < len(args) and args[i + 1].endswith(INVOLUCRO_TEXTO)
+                   for i in range(len(args)))
+    return True
+
+
+def _so_texto(modo, por_caminho, cmake):
+    """(verdadeiro, motivo). Verdadeiro so' se o modo e' subconjunto, todo caminho e' texto (C5), nenhum alvo foi
+    selecionado, e cada teste selecionado e' um add_test de nome literal cujos argumentos sao de texto."""
+    if modo != "subconjunto":
+        return False, f"modo {modo}: nao e' subconjunto"
+    if any(e["classe"] != "C5" for e in por_caminho):
+        return False, "ha caminho que nao e' texto (C1 a C4b ou C6)"
+    if any(e["alvos"] for e in por_caminho):
+        return False, "ha alvo do codemodel selecionado"
+    nomes = sorted({t for e in por_caminho for t in e["testes"]})
+    if not nomes:
+        return False, "nenhum teste selecionado"
+    literais = {}
+    for info in cmake.values():
+        for c in info["chamadas"]:
+            if c["name"].lower() == "add_test" and "NAME" in c["args"]:
+                i = c["args"].index("NAME")
+                if i + 1 < len(c["args"]):
+                    literais.setdefault(c["args"][i + 1], []).append(c["args"])
+    for nome in nomes:
+        if "${" in nome or nome not in literais:
+            return False, f"{nome}: nome que nao e' add_test literal"
+        if not all(_add_test_de_texto(args) for args in literais[nome]):
+            return False, f"{nome}: add_test com build ou gerador nos argumentos"
+    return True, f"{len(nomes)} teste(s) de texto, todos add_test literal, sem build"
+
+
+# CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 1): estas entradas alimentam o check_test_parity e o check_test_parity
+# le TODO.md. Um pedido que as toca nao e' so' texto: o build, o conteiner e a paridade completa rodam.
+ENTRADAS_DA_PARIDADE = ("tests/parity_aliases.txt", "tests/parity_exceptions.txt", "TODO.md")
+
+
+def _e_documento_do_lider(caminho):
+    """Lista fechada do lider (GL-04, emenda de 11/12/2026): docs/**, CHANGELOG.md e README.md da raiz, e .md de
+    .github fora de workflows e actions. Ampliar esta lista e' decisao do lider, nunca de agente."""
+    if caminho.startswith("docs/") or caminho in ("CHANGELOG.md", "README.md"):
+        return True
+    return (caminho.startswith(".github/") and caminho.endswith(".md")
+            and not caminho.startswith((".github/workflows/", ".github/actions/")))
+
+
 def classificar(raiz, base, head, arvore):
     rastreados = tracked(raiz)
     varreduras = ler_varreduras(raiz, set(rastreados))
@@ -704,6 +817,7 @@ def classificar(raiz, base, head, arvore):
     por_caminho = []
     contagem = {classe: 0 for classe, _n, _c in CLASSES}
     ctx = contexto_de_leitura(textos)
+    ctx["rastreados"] = frozenset(rastreados)
     for caminho in caminhos:
         classe, regra = classe_de(caminho)
         if classe in ("C4", "C5"):
@@ -740,9 +854,17 @@ def classificar(raiz, base, head, arvore):
             sem_leitor = sum(1 for e in por_caminho if e["classe"] == "C5" and not e["leitores"])
             motivo = f"{len(por_caminho)} caminhos; {sem_leitor} de texto sem leitor (nao selecionam teste)"
 
+    so_texto, motivo_so_texto = _so_texto(modo, por_caminho, ctx["cmake"])
+    tocadas = [c for c in caminhos if c in ENTRADAS_DA_PARIDADE]
+    if so_texto and tocadas:
+        so_texto = False
+        motivo_so_texto = f"toca entrada da paridade ({', '.join(tocadas)}): so_texto desligado"
     return {
         "modo": modo,
         "motivo": motivo,
+        "so_texto": so_texto,
+        "motivo_so_texto": motivo_so_texto,
+        "so_documento": bool(so_texto and all(_e_documento_do_lider(c) for c in caminhos)),
         "base": origem,
         "head": head_usado,
         "raiz": os.path.abspath(raiz),
@@ -825,6 +947,17 @@ def _cita(teste, caminho):
     return caminho in " ".join(teste["command"])
 
 
+def _le_a_build(teste, alvos, build):
+    """F2 (plano w9b 3.2, item 1): o teste le a arvore de build quando algum argumento do comando (do segundo
+    em diante) cita o diretorio que o resolver recebe em --build. Teste sem 'command' e sem alvo compilado nao se
+    verifica por argumento: conta como leitor (errar para mais custa um build; errar para menos e' o defeito).
+    Teste sem 'command' que e' alvo compilado ja liga o build pela propria compilacao."""
+    if not teste["command"]:
+        return _alvo_do_teste(teste) not in alvos
+    padrao = re.compile(re.escape(build) + r"(?![-\w])")
+    return any(padrao.search(arg) for arg in teste["command"][1:])
+
+
 def _alvo_do_teste(teste):
     """Alvo do CMake que o teste executa. O ctest --show-only=json-v1 so traz 'command' em parte dos testes (no
     ctest real, 197 de 405 nao trazem): nesses, o teste leva o nome do alvo (glintfx_add_test), e e' esse o nome."""
@@ -888,11 +1021,17 @@ def _conferir_raiz(raiz):
         raise Guarda(f"raiz {raiz} nao e a raiz do repositorio (passe --raiz); a raiz do repositorio e {topo}")
 
 
-def resolver(mudancas, build, ctest_json, raiz):
+def resolver(mudancas, build, ctest_json, raiz, sem_inventario=False):
     """Devolve (testes, lint, total, precisa_build, ausentes, geradas_fora). `ausentes` são os nomes que a
-    classificação selecionou e que não estão no inventário do ctest (E1-fix2 d); não é falha, mas é contado."""
+    classificação selecionou e que não estão no inventário do ctest (E1-fix2 d); não é falha, mas é contado.
+    `sem_inventario` (D-WP1-0406, só o passo de lint): não lê o inventário, seleciona zero testes e não conta ausentes."""
     _conferir_raiz(raiz)
-    testes = _inventario_testes(build, ctest_json)
+    if sem_inventario:
+        testes = []
+    else:
+        testes = _inventario_testes(build, ctest_json)
+        if not testes:
+            raise Guarda("inventario vazio: o ctest --show-only=json-v1 nao traz nenhum teste (GL-40 do projeto)")
     alvos, geradas = _codemodel(build)
     todas_fontes = set().union(*alvos.values()) if alvos else set()
     unidades_cpp = sorted(f for f in todas_fontes if f.endswith(".cpp"))
@@ -935,7 +1074,8 @@ def resolver(mudancas, build, ctest_json, raiz):
             elif classe in ("C4", "C5"):
                 # o efeito ja foi decidido no classificar (tabela do CTO): aqui so cruza nomes com o inventario
                 selecionados |= {nome for nome in entrada.get("testes", []) if nome in nomes}
-                ausentes |= {nome for nome in entrada.get("testes", []) if nome not in nomes}
+                if not sem_inventario:
+                    ausentes |= {nome for nome in entrada.get("testes", []) if nome not in nomes}
                 for alvo in entrada.get("alvos", []):
                     selecionados |= {t["name"] for t in testes if _alvo_do_teste(t) == alvo}
         if not selecionados and not lint:
@@ -946,37 +1086,67 @@ def resolver(mudancas, build, ctest_json, raiz):
             raise erro
     if any(_alvo_do_teste(t) in alvos for t in testes if t["name"] in selecionados):
         precisa_build = True  # teste compilado selecionado liga o build
+    escolhidos = [t for t in testes if t["name"] in selecionados]
+    leitores = [t["name"] for t in escolhidos if _le_a_build(t, alvos, os.path.abspath(build))]
+    if leitores:
+        precisa_build = True  # F2: teste selecionado que le a arvore de build liga o build, compilado ou nao
+    if mudancas.get("so_texto") is True:
+        # Decisao do CTO (opcao i): teste compilado selecionado contradiz o so_texto e sai com 2 (GL-40, item 2).
+        # Teste que so' le o build desliga o so_texto: precisa_build ja' esta' ligado acima, e o cmd_resolver avisa.
+        compilados = sorted(t["name"] for t in escolhidos if _alvo_do_teste(t) in alvos)
+        if compilados:
+            raise Guarda(f"so_texto contradito: o classificar disse so' texto, mas o inventario tem teste compilado "
+                         f"({compilados}) (GL-40, item 2)")
     lista_testes = sorted(selecionados)
     lista_lint = sorted(lint)
-    return lista_testes, lista_lint, len(nomes), precisa_build, sorted(ausentes), geradas_fora
+    return lista_testes, lista_lint, len(nomes), precisa_build, sorted(ausentes), geradas_fora, leitores, len(escolhidos)
 
 
-def _linhas_contagem(ausentes, geradas_fora):
-    """E1-fix2 (d) e (c): as contagens que o rc 0 e o rc 1 mostram, sempre, para que nada saia calado."""
-    nomes = f" ({', '.join(ausentes)})" if ausentes else ""
-    return [f"seletor: ausentes deste inventario: {len(ausentes)}{nomes}",
+def _linhas_contagem(ausentes, geradas_fora, sem_inventario=False):
+    """E1-fix2 (d) e (c): as contagens que o rc 0 e o rc 1 mostram, sempre, para que nada saia calado.
+    Sem inventario (D-WP1-0406), os ausentes nao existem: a linha diz 'nao aplicavel', nunca 0 calado."""
+    if sem_inventario:
+        ausentes_linha = "seletor: ausentes deste inventario: nao aplicavel"
+    else:
+        nomes = f" ({', '.join(ausentes)})" if ausentes else ""
+        ausentes_linha = f"seletor: ausentes deste inventario: {len(ausentes)}{nomes}"
+    return [ausentes_linha,
             f"seletor: geradas fora da busca de include: {len(geradas_fora)}"]
 
 
 def cmd_resolver(args):
+    sem = args.sem_inventario
+    if sem and args.ctest_json:
+        print("seletor: --sem-inventario nao se combina com --ctest-json (D-WP1-0406)", file=sys.stderr)
+        return 2
     with open(args.mudancas, encoding="utf-8") as handle:
         mudancas = json.load(handle)
     raiz = args.raiz or mudancas["raiz"]
     try:
-        testes, lint, total, precisa_build, ausentes, geradas_fora = resolver(
-            mudancas, args.build, args.ctest_json, raiz)
+        testes, lint, total, precisa_build, ausentes, geradas_fora, leitores, escolhidos = resolver(
+            mudancas, args.build, args.ctest_json, raiz, sem_inventario=sem)
     except SemAlvo as exc:
         print(f"seletor: {exc}", file=sys.stderr)
-        for linha in _linhas_contagem(exc.ausentes, exc.geradas_fora):
+        for linha in _linhas_contagem(exc.ausentes, exc.geradas_fora, sem):
             print(linha, file=sys.stderr)
         return 1
     with open(args.saida_testes, "w", encoding="utf-8") as handle:
         handle.write("".join(f"{nome}\n" for nome in testes))
     with open(args.saida_lint, "w", encoding="utf-8") as handle:
         handle.write("".join(f"{caminho}\n" for caminho in lint))
-    print(f"seletor: {len(testes)} testes de {total} no inventario; {len(lint)} arquivos para lint; "
-          f"precisa de build: {'sim' if precisa_build else 'nao'}")
-    for linha in _linhas_contagem(ausentes, geradas_fora):
+    if sem:
+        print("seletor: inventario de testes: nao lido (modo lint)")
+        print(f"seletor: {len(lint)} arquivos para lint; precisa de build: {'sim' if precisa_build else 'nao'}")
+    else:
+        print(f"seletor: {len(testes)} testes de {total} no inventario; {len(lint)} arquivos para lint; "
+              f"precisa de build: {'sim' if precisa_build else 'nao'}")
+        print(f"seletor: leitores do build: {len(leitores)} de {escolhidos} testes selecionados; "
+              f"inventario examinado: {total} testes")
+    if mudancas.get("so_texto") is True and leitores:
+        print(f"seletor: so_texto desligado: teste(s) que leem o build {leitores}; o build roda (precisa de build: sim)")
+    so_texto_efetivo = mudancas.get("so_texto") is True and not leitores
+    print(f"seletor: so_texto efetivo: {'sim' if so_texto_efetivo else 'nao'}")
+    for linha in _linhas_contagem(ausentes, geradas_fora, sem):
         print(linha)
     return 0
 
@@ -999,6 +1169,8 @@ def main(argv=None):
     p_res.add_argument("--saida-testes", required=True)
     p_res.add_argument("--saida-lint", required=True)
     p_res.add_argument("--ctest-json")
+    p_res.add_argument("--sem-inventario", action="store_true",
+                       help="so' o lint: nao le o inventario de testes; nao se combina com --ctest-json (D-WP1-0406)")
     p_res.add_argument("--raiz", help="raiz do repositorio; vence o campo `raiz` do JSON (E1-fix2)")
     p_res.set_defaults(func=cmd_resolver)
 

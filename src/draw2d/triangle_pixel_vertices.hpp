@@ -53,6 +53,16 @@ class triangle_pixel_vertices {
     convert_textured(std::span<const gltfx_textured_vertex_2d> vertices, const pixel_affine &affine,
                      texture_extent extent) noexcept;
 
+    // The same for a call of an ATLAS (A3): each texel is moved into the cell first, by adding
+    // `origin` (the top-left corner of the image, in texels of the atlas), then divided by
+    // `extent`, in double, as fill_textured_triangles() does for the texture with the texels so
+    // moved. The range and the memory are asked as in convert_textured(). This is a separate
+    // overload, not a call with a zero origin: -0.0 + 0.0 is +0.0, and the other path keeps the
+    // sign of a texel.
+    [[nodiscard]] triangle_pixels_outcome
+    convert_textured(std::span<const gltfx_textured_vertex_2d> vertices, const pixel_affine &affine,
+                     texture_extent extent, gltfx_vec2_texel origin) noexcept;
+
     // The vertices of the last convert() or convert_textured(); empty when it did not answer
     // `converted`.
     [[nodiscard]] std::span<const colored_pixel_vertex> converted() const noexcept;

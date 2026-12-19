@@ -89,6 +89,10 @@
 # Format/DescribePixelFormat/SwapBuffers - the same two libraries tests/
 # CMakeLists.txt's own win32_runner_probe_test target already links for
 # the identical set of calls (X-GL-0, that test's own header comment).
+# APP-MAIN 1 (w9 plan, criterion 10): the system command line, read by GetCommandLineW and
+# CommandLineToArgvW and handed to core/utf16_to_utf8. Its own entry, like app_user_model_id.cpp.
+target_sources(glintfx_library PRIVATE command_line_argv.cpp)
+
 target_sources(glintfx_library PRIVATE
     display_adapter.cpp
     selected_display_adapter_check.cpp
@@ -111,6 +115,20 @@ target_sources(glintfx_library PRIVATE
     power_status_rule.cpp
     power_source_adapter.cpp
     selected_power_source_adapter_check.cpp
+    key_state_reader.cpp
+    modifier_virtual_key.cpp
+    key_message.cpp
+    keys_down_before_focus.cpp
+    missed_key_release.cpp
+    window_keyboard.cpp
+    window_input.cpp
+    system_keyboard_sources.cpp
+    window_input_attachment.cpp
+    window_mouse.cpp
+    mouse_presence.cpp
+    pointer_capture.cpp
+    pointer_message.cpp
+    mouse_button_count.cpp
 )
 
 # GEMEO (L-17): cmake/GlintfxInstall.cmake's own

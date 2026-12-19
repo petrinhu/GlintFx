@@ -4,6 +4,7 @@
 #include <span>
 
 #include "draw2d/arc_parameters.hpp"
+#include "draw2d/fan_indices.hpp"
 #include "draw2d/quad_vertices.hpp"
 #include "draw2d/stroke_geometry.hpp"
 
@@ -54,8 +55,8 @@ stroke_pixels_outcome stroke_line_pixels::build(const glintfx::gltfx_segment_wor
         pixels[i] = colored_pixel_vertex{narrowed_to_pixel(outline[i]), color};
     }
     point_count = count;
-    index_count = fan_index_count(count);
-    write_fan_indices(std::span<std::uint32_t>(fan.data(), index_count));
+    index_count = polygon_fan_index_count(count);
+    write_polygon_fan_indices(std::span<std::uint32_t>(fan.data(), index_count));
     return stroke_pixels_outcome::built;
 }
 

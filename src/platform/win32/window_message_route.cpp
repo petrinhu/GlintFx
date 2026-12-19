@@ -57,10 +57,50 @@ namespace glintfx::platform {
 // through, without ever including this file's own header. See that
 // header's own comment for the full safety argument (why `self` is
 // always genuinely a win32_window_adapter* here).
+namespace {
+
+// WM_ACTIVATE (WIN-INPUT §1.1): DefWindowProcW would give the keyboard focus to
+// an activated, not minimized window, and this route answers WM_ACTIVATE itself,
+// so it does the same. wParam: LOWORD is the activation state, HIWORD is the
+// minimized flag.
+void give_keyboard_focus_on_activation(HWND hwnd, WPARAM wparam) noexcept {
+    const bool activated = LOWORD(wparam) != WA_INACTIVE;
+    const bool minimized = HIWORD(wparam) != 0;
+    if (activated && !minimized && hwnd != nullptr) {
+        ::SetFocus(hwnd);
+    }
+}
+
+// An input message reaches the route only for a window this adapter marked in
+// open(). The mark is read BEFORE `self` is cast: for the message-only display
+// window, `self` is a win32_display_adapter*, and no cast may touch it.
+bool route_input_message(void *self, HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam,
+                         LRESULT &out_result) noexcept {
+    if (hwnd == nullptr || ::GetWindowLongPtrW(hwnd, k_input_mark_slot) != k_input_mark) {
+        return false;
+    }
+    auto *adapter = static_cast<win32_window_adapter *>(self);
+    return adapter->handle_input_message(hwnd, msg, wparam, lparam, out_result);
+}
+
+} // namespace
+
 bool win32_window_adapter_route_message(void *self, HWND hwnd, UINT msg, WPARAM wparam,
                                         LPARAM lparam, LRESULT &out_result) noexcept {
+    if (is_input_message(msg)) {
+        return route_input_message(self, hwnd, msg, wparam, lparam, out_result);
+    }
     auto *adapter = static_cast<win32_window_adapter *>(self);
     return adapter->handle_message(hwnd, msg, wparam, lparam, out_result);
+}
+
+bool win32_window_adapter::handle_input_message(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam,
+                                                LRESULT &out_result) noexcept {
+    if (m_input_route.handle == nullptr) {
+        return false;
+    }
+    const win32_window_message message{hwnd, msg, wparam, lparam, m_dpi};
+    return m_input_route.handle(m_input_route.context, message, out_result);
 }
 
 bool win32_window_adapter::handle_message(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam,
@@ -126,6 +166,7 @@ bool win32_window_adapter::handle_message(HWND hwnd, UINT msg, WPARAM wparam, LP
         // anything other than WA_INACTIVE.
         const WORD activation = LOWORD(wparam);
         m_state.set_state(window_state_bit::active, activation != WA_INACTIVE);
+        give_keyboard_focus_on_activation(hwnd, wparam);
         out_result = 0;
         return true;
     }

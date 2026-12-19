@@ -135,7 +135,7 @@ def check_gl_codegen_host_leak(root, tokens=FORBIDDEN_TOKENS):
     if violations:
         print(
             f"{SCRIPT_NAME}: PROIBIDO (GL-CODEGEN-HOST-TOOL H-5, D-11 de "
-            "docs/plano-fecho-w7b.md - variavel de ferramenta HOST vazou para o instalado):",
+            "docs/plans/plano-fecho-w7b.md - variavel de ferramenta HOST vazou para o instalado):",
             file=sys.stderr,
         )
         for path, lineno, token in violations:

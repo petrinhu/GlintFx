@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <string_view>
 #include <vector>
 
@@ -21,6 +22,18 @@ struct Case {
 
 void register_case(Case c);
 [[nodiscard]] const std::vector<Case> &all_cases();
+
+// A shard of a case that sweeps a universe of items (png_hostile_sweep_test). Shard `index` of
+// `count` sweeps the items whose owner is `index` (owners: harness/png_sweep_shard.hpp). The
+// default {0, 1} takes everything (an unsharded run).
+struct shard_spec {
+    std::size_t index = 0;
+    std::size_t count = 1;
+};
+
+// Set once by the harness entry point from "--shard=i/N", before any case runs.
+void set_shard(shard_spec spec);
+[[nodiscard]] shard_spec current_shard();
 
 struct CaseRegistrar {
     CaseRegistrar(std::string_view name, void (*fn)());

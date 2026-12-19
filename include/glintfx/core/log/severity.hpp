@@ -6,7 +6,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/log/severity.hpp - CL-1 of CORE-LOG (TODO.md W5, GODS_LAWS.md
+// core/log/severity.hpp - CL-1 of CORE-LOG (wave W5, GODS_LAWS.md
 // GL-19/GL-22/GL-26): the numeric identity of how grave a log event is.
 //
 // D-LOG-2 (plano/core-log.md Q2), the decision this file executes:

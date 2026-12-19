@@ -9,7 +9,7 @@
 // (docs/plano-w6b-fatias-6-8.md, D-W6b-57), REABERTO por
 // WL-WRITE-TIMEOUT-NAO-FATAL (TODO.md; ordem do lider, 08/09/2026, via
 // AskUserQuestion): the TDD red/green witness for glintfx::platform::
-// flush_write_wait_is_fatal() (src/platform/wayland/flush_retry_
+// flush_wait_lets_read_decide() (src/platform/wayland/flush_retry_
 // policy.hpp).
 //
 // A DECISAO NOVA, E O QUE ELA REVERTE: pesquisa externa (citada na
@@ -35,7 +35,7 @@
 //
 // RED, SEEN (WL-WRITE-TIMEOUT-NAO-FATAL): antes deste conserto,
 // flush_retry_policy_nonzero_budget_timeout_is_never_fatal chamava
-// `flush_write_wait_is_fatal(100, bounded_wait_outcome::timed_out)` e
+// `flush_wait_lets_read_decide(100, bounded_wait_outcome::timed_out)` e
 // exigia falso - a implementacao antiga devolvia verdadeiro para
 // qualquer budget_ms != 0, reprovando o caso. Ver o relato da fatia
 // para o codigo de saida medido do binario antes e depois.
@@ -45,12 +45,12 @@
 // for_writable_until() (already proven bounded and never-hanging by
 // tests/bounded_output_wait_test.cpp) - this atom only decides what
 // that outcome MEANS for the connection, which is exactly the two
-// cases below (the precondition on flush_write_wait_is_fatal()'s own
+// cases below (the precondition on flush_wait_lets_read_decide()'s own
 // header comment excludes bounded_wait_outcome::ready - the caller's
 // retry loop already keeps flushing whenever it is).
 
 using glintfx::platform::bounded_wait_outcome;
-using glintfx::platform::flush_write_wait_is_fatal;
+using glintfx::platform::flush_wait_lets_read_decide;
 
 GLINTFX_TEST(flush_retry_policy_timeout_is_never_fatal) {
     // WL-WRITE-TIMEOUT-NAO-FATAL: nem pump_events() (antigo budget_ms
@@ -58,14 +58,14 @@ GLINTFX_TEST(flush_retry_policy_timeout_is_never_fatal) {
     // como morta so' porque o tempo de escrita esgotou - a mesma
     // clemencia que wait_for_incoming_data() (display_adapter.cpp) ja
     // dava ao lado leitura, agora simetrica dos dois lados.
-    GLINTFX_CHECK(!flush_write_wait_is_fatal(bounded_wait_outcome::timed_out));
+    GLINTFX_CHECK(!flush_wait_lets_read_decide(bounded_wait_outcome::timed_out));
 }
 
-GLINTFX_TEST(flush_retry_policy_poll_failure_is_always_fatal) {
+GLINTFX_TEST(flush_retry_policy_poll_failure_lets_read_decide) {
     // Perdoar um buffer que so' ainda nao drenou nunca perdoa um
     // socket genuinamente quebrado - bounded_output_wait.hpp's own
     // "conexao inutilizavel" verdict for poll_failed continua valendo
     // sem excecao, e' a UNICA coisa que ainda derruba a conexao por
     // este caminho.
-    GLINTFX_CHECK(flush_write_wait_is_fatal(bounded_wait_outcome::poll_failed));
+    GLINTFX_CHECK(flush_wait_lets_read_decide(bounded_wait_outcome::poll_failed));
 }

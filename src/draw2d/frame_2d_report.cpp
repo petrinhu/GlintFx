@@ -1,44 +1,48 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <glintfx/draw2d/frame_2d_report.hpp>
 
+#include <array>
+#include <cstddef>
+#include <string_view>
+
 namespace glintfx {
 
+namespace {
+
+// One name per enumerator, in value order. The table is indexed by the enum's value, so a name
+// cannot drift from its value; the static_assert ties its length to the last enumerator.
+constexpr std::array<std::string_view, 18> kRefusalNames = {
+    "none",
+    "not_a_number",
+    "infinite",
+    "negative_size",
+    "index_out_of_range",
+    "count_not_multiple_of_three",
+    "unknown_option",
+    "too_many_vertices",
+    "pixel_position_out_of_range",
+    "texture_not_open",
+    "texture_other_renderer",
+    "region_out_of_range",
+    "degenerate_quad",
+    "stencil_unavailable",
+    "stale_region",
+    "region_other_atlas",
+    "invalid_contour_ends",
+    "too_many_crossings",
+};
+
+static_assert(kRefusalNames.size() ==
+              static_cast<std::size_t>(gltfx_draw_2d_refusal::too_many_crossings) + 1);
+
+} // namespace
+
 std::string_view gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexcept {
-    switch (reason) {
-    case gltfx_draw_2d_refusal::none:
-        return "none";
-    case gltfx_draw_2d_refusal::not_a_number:
-        return "not_a_number";
-    case gltfx_draw_2d_refusal::infinite:
-        return "infinite";
-    case gltfx_draw_2d_refusal::negative_size:
-        return "negative_size";
-    case gltfx_draw_2d_refusal::index_out_of_range:
-        return "index_out_of_range";
-    case gltfx_draw_2d_refusal::count_not_multiple_of_three:
-        return "count_not_multiple_of_three";
-    case gltfx_draw_2d_refusal::unknown_option:
-        return "unknown_option";
-    case gltfx_draw_2d_refusal::too_many_vertices:
-        return "too_many_vertices";
-    case gltfx_draw_2d_refusal::pixel_position_out_of_range:
-        return "pixel_position_out_of_range";
-    case gltfx_draw_2d_refusal::texture_not_open:
-        return "texture_not_open";
-    case gltfx_draw_2d_refusal::texture_other_renderer:
-        return "texture_other_renderer";
-    case gltfx_draw_2d_refusal::region_out_of_range:
-        return "region_out_of_range";
-    case gltfx_draw_2d_refusal::degenerate_quad:
-        return "degenerate_quad";
-    case gltfx_draw_2d_refusal::stencil_unavailable:
-        return "stencil_unavailable";
-    case gltfx_draw_2d_refusal::stale_region:
-        return "stale_region";
-    case gltfx_draw_2d_refusal::region_other_atlas:
-        return "region_other_atlas";
+    const auto index = static_cast<std::size_t>(reason);
+    if (index >= kRefusalNames.size()) {
+        return "unknown"; // a value a NEWER glintfx produced (docs/api-conventions.md R4)
     }
-    return "unknown"; // a value a NEWER glintfx produced (docs/api-conventions.md R4)
+    return kRefusalNames[index];
 }
 
 } // namespace glintfx

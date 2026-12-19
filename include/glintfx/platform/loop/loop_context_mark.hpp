@@ -3,13 +3,12 @@
 
 #include <cstdint>
 
-// platform/loop/loop_context_mark.hpp - LOOP-CONTEXT-MARK (S1d, docs/plano-loop-callbacks.md
-// sec. 3.4/S1d, GODS_LAWS.md GL-17/GL-19/GL-20/ GL-22/GL-28/GL-32): layer 4 of the four-layer
-// contract loop.hpp's own gltfx_loop_callbacks builds (docs/api-conventions.md R10) - an OPT-IN,
-// DEBUG-ONLY liveness mark a consumer's own type can inherit from, so the thunks loop_bind.hpp's
-// own layer 3 generates can catch, in a build where NDEBUG is undefined, the single most dangerous
-// way layer 3's own borrowing contract can be violated: calling a bound method on an object whose
-// destructor has already run.
+// platform/loop/loop_context_mark.hpp - LOOP-CONTEXT-MARK (S1d, GODS_LAWS.md GL-17/GL-19/GL-20/
+// GL-22/GL-28/GL-32): layer 4 of the four-layer contract loop.hpp's own gltfx_loop_callbacks builds
+// (docs/api-conventions.md R10) - an OPT-IN, DEBUG-ONLY liveness mark a consumer's own type can
+// inherit from, so the thunks loop_bind.hpp's own layer 3 generates can catch, in a build where
+// NDEBUG is undefined, the single most dangerous way layer 3's own borrowing contract can be
+// violated: calling a bound method on an object whose destructor has already run.
 //
 // ============================================================
 // THE EFFECT, IN ONE SENTENCE: a consumer who writes `struct my_app :
@@ -24,7 +23,7 @@
 // it.
 // ============================================================
 //
-// PRECEDENT (F22, docs/plano-loop-callbacks.md): the SAME shape
+// PRECEDENT (finding F22): the SAME shape
 // include/glintfx/core/err.hpp already uses for gltfx_rslt<T>::
 // value()/err()'s own debug-only precondition guard - a check
 // compiled ONLY into a build without NDEBUG, that turns an existing
@@ -49,7 +48,7 @@
 // optimization IS honored by all three compilers this project
 // targets, so inheriting from an empty base class costs zero in
 // Release (sizeof(marked) == sizeof(unmarked), proved by
-// tests/loop_context_mark_test.cpp's own static_assert) where an
+// `loop_context_mark_test`'s own static_assert) where an
 // EMPTY MEMBER of the same type, on MSVC, would not.
 
 namespace glintfx {
@@ -85,10 +84,10 @@ inline constexpr std::uint32_t k_gltfx_loop_context_mark_live = 0x584C5447;
 //     every compiler this project targets already applies makes a
 //     derived object's size identical to one that never inherited
 //     from this class at all (F19; proved by the static_assert of
-//     loop_context_mark_test, in tests/loop_context_mark_test.cpp).
+//     `loop_context_mark_test`).
 // ============================================================
 // WHAT THIS LAYER DOES NOT SOLVE - stated so nobody has to infer it
-// from an absence (docs/plano-loop-callbacks.md sec. 3.4):
+// from an absence:
 // ============================================================
 //   - Does NOT stop the object from dying - it only lets a
 //     SUBSEQUENT call notice, after the fact, that it already did.

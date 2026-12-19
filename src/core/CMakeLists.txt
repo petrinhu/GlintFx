@@ -49,4 +49,8 @@ target_sources(glintfx_library PRIVATE easing.cpp easing_named.cpp easing_constr
 # call out on three atoms: the shelves and free runs (atlas_geometry.cpp), the numbers of the cells
 # (atlas_slots.cpp) and the refusals by name (atlas_request_check.cpp) (GODS_LAWS.md GL-17).
 target_sources(glintfx_library PRIVATE atlas_allocator.cpp atlas_allocator_impl.cpp
-                                       atlas_geometry.cpp atlas_slots.cpp atlas_request_check.cpp)
+                                       atlas_geometry.cpp atlas_slots.cpp atlas_request_check.cpp heap_c.cpp)
+
+# APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry the program's arguments as UTF-8.
+# Both touch no operating-system header (GL-19), so they build on every platform.
+target_sources(glintfx_library PRIVATE argument_list.cpp utf16_to_utf8.cpp)

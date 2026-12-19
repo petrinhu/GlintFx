@@ -161,10 +161,26 @@ endfunction()
 # The glintfx options of ONE example executable: the common compile
 # options (standard, warnings, sanitizer) and its own output directory,
 # which lives under the build root that the pass was given.
+#
+# SERIAL ORDER (D-WP1-0306, WIN-EXAMPLE-DLL-COPY-RACE). Every example copies
+# the same glintfx DLL into the same examples/bin folder in its POST_BUILD.
+# Run in parallel, two of those copies race on the same file (CI 47598329647,
+# Windows Debug: "Error copying file (if different)"). So each executable
+# depends on the one treated before it: the link of example N, and with it
+# its POST_BUILD copy, can only start after example N-1 has finished. The
+# later copies then find the file already equal and copy nothing. The chain
+# follows the order the pass treats the executables, so a new example joins
+# it without anyone editing this file. The previous name lives in a GLOBAL
+# property, not a variable, because the pass recurses through directories.
 function(glintfx_examples_treat_target target binary_root)
     glintfx_apply_compile_options(${target})
     set_target_properties(${target} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${binary_root}/examples/bin")
+    get_property(_previous GLOBAL PROPERTY GLINTFX_EXAMPLES_PREVIOUS_TARGET)
+    if(NOT _previous STREQUAL "")
+        add_dependencies(${target} ${_previous})
+    endif()
+    set_property(GLOBAL PROPERTY GLINTFX_EXAMPLES_PREVIOUS_TARGET "${target}")
 endfunction()
 
 # Treats the executable targets declared IN ONE directory (not below it);

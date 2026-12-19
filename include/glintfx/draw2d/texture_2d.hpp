@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include <glintfx/export.hpp>
@@ -53,6 +54,34 @@ class gltfx_texture_2d {
     // Size in texels, fixed at creation.
     [[nodiscard]] GLINTFX_API std::uint32_t width() const noexcept;
     [[nodiscard]] GLINTFX_API std::uint32_t height() const noexcept;
+    // The bytes of texels this texture keeps in the library's memory, on the CPU, besides
+    // whatever the graphics driver holds. A texture made with gltfx_texture_2d_desc::updatable
+    // and with k reduced levels, k at least 1, keeps exactly 4 bytes for each texel of levels 0
+    // to k, level i having max(1, width >> i) x max(1, height >> i) texels: the count that the
+    // comment on gltfx_texture_2d_desc::updatable writes out, with examples
+    // (texture_2d_desc.hpp). A texture made without updatable keeps nothing, whatever its
+    // reduced levels, and so does an updatable texture without reduced levels: both give 0.
+    //
+    // The count is fixed when the texture is made: update_texture() does not change it, whether
+    // the update succeeds or is refused. A handle that is not open (moved from, or the texture()
+    // of a moved-from atlas) gives 0, as width() does. By construction, the count reads only the
+    // size of this texture's own block of kept texels: it leaves out the memory around that
+    // block (the block can be a little larger than its texels), the small record the library
+    // keeps for every texture and, for the texture of an atlas, the atlas's own blocks
+    // (texture_atlas.hpp, THE COST); and reading it allocates nothing, makes no context current
+    // and makes no GL call. It never throws.
+    // Proved by: texture_update_test (each count against a sum written in the test: 2044 bytes
+    // for 256 x 1 with 8 levels, 5592404 for 1024 x 1024 with 10, 49148 for 4096 x 2 with 12,
+    // 72 for 3 x 5 with 2, 21760 for 64 x 64 with 3; 0 for a texture made without updatable at
+    // 1 x 1, at 3 x 5 with 2 levels and at 64 x 64 with none and with 6; 0 for an updatable
+    // 1 x 1, which has no reduced levels; the same count before and after an update the library
+    // accepts and one it refuses).
+    // Proved by: kept_texels_test (a block of n texels counts 4n bytes; no block counts 0).
+    // Proved by: texture_atlas_facade_test (through the public handle: an updatable texture
+    // gives its count, a moved-from handle gives 0).
+    // Proved by: noexcept_alloc_test (that it never throws: every noexcept function of the
+    // library is swept for an allocation that could throw).
+    [[nodiscard]] GLINTFX_API std::size_t kept_bytes() const noexcept;
 
   private:
     friend class gltfx_renderer_2d;

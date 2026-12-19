@@ -26,6 +26,18 @@ void gltfx_renderer_2d::fill_triangles(std::span<const gltfx_vertex_2d_world> ve
     impl->fill_triangles(vertices, layer);
 }
 
+// cppcheck-suppress-begin passedByValue
+// reason: gltfx_polygon_world is a VIEW of two spans (a few words), and fill_polygon() takes it by
+// value as docs/auditoria-api-fill-polygon.md section 2.3 fixes: the caller's lifetime is only
+// the call, whichever way it is passed, and the copy is cheaper than a reference that outlives it.
+void gltfx_renderer_2d::fill_polygon(gltfx_polygon_world polygon, gltfx_fill_rule rule,
+                                     gltfx_rgba color, gltfx_draw_layer layer) noexcept {
+    assert(impl != nullptr && "gltfx_renderer_2d::fill_polygon() called on a moved-from renderer - "
+                              "the object no longer owns its drawing state");
+    impl->fill_polygon(polygon, rule, color, layer);
+}
+// cppcheck-suppress-end passedByValue
+
 void gltfx_renderer_2d::fill_indexed_triangles(std::span<const gltfx_vertex_2d_world> vertices,
                                                std::span<const std::uint32_t> indices,
                                                gltfx_draw_layer layer) noexcept {

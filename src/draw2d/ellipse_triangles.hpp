@@ -11,9 +11,8 @@
 // filled ellipse and a thick outline, as indices into its points. Pure: no GL, no window,
 // allocates nothing.
 //
-// THE FAN (D-W8-272): vertex 0 is the centre and vertices 1 to n go once around the rim; triangle k
-// is (0, k, k + 1), the last one closing on vertex 1. n triangles, 3 n indices. A filled ellipse,
-// and an outline whose hole is empty, are fans.
+// THE FAN (D-W8-272) is no longer written here: it is the rim fan of draw2d/fan_indices.hpp, which
+// a filled ellipse and an outline whose hole is empty use.
 //
 // THE RING: points 0 to n - 1 go once around the outer polygon, points n to 2 n - 1 once around the
 // inner one, the same way, point n + k facing point k. Each pair of neighbours k, k + 1 (k + 1
@@ -24,12 +23,6 @@
 // of a thick outline has a corner, ellipse_outline.hpp) is then still covered once, never twice. No
 // triangle is left out, so the count of indices is fixed by n.
 namespace glintfx::draw2d {
-
-// Writes the fan of a rim of `rim_count` points into `out` and answers the count written, 3
-// rim_count; 0, writing nothing, when rim_count is 0, when the vertices would not fit a 32-bit
-// index, or when `out` holds fewer.
-[[nodiscard]] std::size_t write_fan_indices(std::size_t rim_count,
-                                            std::span<std::uint32_t> out) noexcept;
 
 // Writes the ring of `points` (2 n of them, n at least 3, positions on the screen) into `out` and
 // answers the count written, 6 n; 0, writing nothing, when the count of points is odd or below 6,

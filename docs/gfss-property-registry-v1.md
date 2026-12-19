@@ -220,7 +220,7 @@ Colunas: **id** · **nome na folha** · **identificador no código** · **tipo a
 | 60 | `border-image-slice` | `border_image_slice` | número ou % (1 a 4), `fill` opcional | `100%` | não | `R2D-NINEPATCH` | = |
 | 61 | `border-image-width` | `border_image_width` | comprimento, %, número, `auto` (1 a 4) | `1` | não | `R2D-NINEPATCH` | = |
 | 62 | `border-image-outset` | `border_image_outset` | comprimento ou número (1 a 4) | `0` | não | `R2D-NINEPATCH` | = (D5) |
-| 63 | `border-image-repeat` | `border_image_repeat` | `stretch \| repeat` | `stretch` | não | `R2D-NINEPATCH` | = (conjunto menor: `round`/`space` fora) |
+| 63 | `border-image-repeat` | `border_image_repeat` | `stretch \| repeat` | `stretch` | não | `R2D-NINEPATCH` | = (conjunto menor hoje; `round` e `space` entram na W11 com a gramática, decisão Q4 de 06/12) |
 | 64 | `outline-width` | `outline_width` | comprimento, `thin \| medium \| thick` | `medium` | não | `GFSS-OUTLINE` | fixa (1/3/5 px) |
 | 65 | `outline-style` | `outline_style` | `none \| solid` | `none` | não | `GFSS-OUTLINE` | = (conjunto menor; `auto` fora) |
 | 66 | `outline-color` | `outline_color` | cor | preta | não | `GFSS-OUTLINE` | ≠ (A3; padrão é `auto` → `currentColor`) |

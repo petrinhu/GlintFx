@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# tests/todo_dep_order_legacy.txt - TODO-DEP-ORDER legacy list (TODO.md item
+# TODO-DEP-ORDER). Read by tests/tools/check_todo_dep_order.py.
+#
+# Each line records one dependency pair ITEM|PREREQUISITE|motivo that the
+# TODO table already had when the gate was written: the item sits in an
+# EARLIER wave than its pre-requisite. The list only shrinks: a new
+# violation not listed here reproves, and a line whose pair is no longer a
+# violation reproves as dead, so it must be deleted. Cycles never belong
+# here. The motive must state the measured fact, not a placeholder.
+#
+# Measured on 18/12/2026 with the gate's own reading rules (closed ID set,
+# pre-requisite column read by header name). The fix (move the item or the
+# pre-requisite) is the TODO owner's decision, not this list's.
+LINT-PARITY-WIN|WIN-DISPLAY|medido em 18/12/2026: item de W1 aponta para pre-requisito de W5-P; conserto a decidir pelo dono do TODO
+DEPZERO-PARITY-WIN|WIN-WINDOW|medido em 18/12/2026: item de W5 aponta para pre-requisito de W6a; conserto a decidir pelo dono do TODO
+PORT-PRIVACY-WIN|WIN-WINDOW|medido em 18/12/2026: item de W5 aponta para pre-requisito de W6a; conserto a decidir pelo dono do TODO
+CURVE-FLOAT-NARROW|ARC-HALF-SWEEP|medido em 18/12/2026: item de W8 aponta para pre-requisito de W9-K; conserto a decidir pelo dono do TODO
+WL-DISPLAY|WIN-DISPLAY|medido em 18/12/2026: mencao em prosa na coluna Pré-requisito, de W5-P, contra item de W4; conserto a decidir pelo dono do TODO

@@ -45,8 +45,10 @@ constexpr std::size_t k_default_reserve_pieces = 1024;
 renderer_2d_impl::renderer_2d_impl(const renderer_2d_host &host_in,
                                    const render::gl_function_table &gl_in,
                                    const renderer_2d_options &options) noexcept
-    : host(host_in), output(gl_in, options.allocator, options.srgb_framebuffer),
-      pieces(options.allocator), shapes(options.allocator, options.curve_max_error_pixels) {}
+    : host(host_in), allocator(options.allocator),
+      output(gl_in, options.allocator, options.srgb_framebuffer), pieces(options.allocator),
+      scratch_allocator(options.allocator),
+      shapes(options.allocator, options.curve_max_error_pixels) {}
 
 gltfx_rslt<renderer_2d_impl *>
 renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function_table &gl,
@@ -113,8 +115,7 @@ gltfx_rslt<void> renderer_2d_impl::update_texture(texture_2d_impl *texture, std:
     if (!rect.value().has_value()) {
         return gltfx_rslt<void>::ok(); // T3: an update with no width or no height writes nothing
     }
-    return draw2d::update_texture_object(*texture, *rect.value(), image,
-                                         draw2d::default_batch_allocator());
+    return draw2d::update_texture_object(*texture, *rect.value(), image, allocator);
 }
 
 bool renderer_2d_impl::context_current() noexcept {
@@ -141,18 +142,66 @@ void renderer_2d_impl::begin_frame(const gltfx_frame_2d_desc &desc) noexcept {
     frame_error.reset();
     tally.begin_frame();
     frame_open = true;
+    frame_begun_this_step = true;
     affine = draw2d::pixel_affine{}; // the pixel-direct batch every frame starts with
 
+    // The colour this frame clears to: its own, or else the armed background (APP-RUN 2b, 4c). A
+    // clear colour of its own discards the armed one, and so does a frame refused for its context.
+    const std::optional<gltfx_rgba> clear =
+        desc.clear_color.has_value() ? desc.clear_color : armed_background;
+    if (desc.clear_color.has_value()) {
+        armed_background.reset();
+    }
     gl_ready = context_current();
     if (!gl_ready) {
+        armed_background.reset();
         return;
     }
     const auto size = host.surface_size(host.context);
     surface_width = size.first;
     surface_height = size.second;
-    if (desc.clear_color.has_value()) {
-        output.clear_surface(surface_width, surface_height, *desc.clear_color);
+    if (clear.has_value()) {
+        output.clear_surface(surface_width, surface_height, *clear);
     }
+}
+
+void renderer_2d_impl::begin_background_step() noexcept { frame_begun_this_step = false; }
+
+void renderer_2d_impl::arm_background(gltfx_rgba color) noexcept {
+    armed_background = color;
+    // Painted now, before on_render, so the back buffer holds the background when the game looks
+    // (criterion 4c, CTO decision of 15/12/2026). Not while a frame of the step is open: beginning
+    // one would discard it. Not while the context is not current: nothing is painted, and the frame
+    // stays as it is today.
+    if (frame_open || !context_current()) {
+        return;
+    }
+    begin_frame(
+        gltfx_frame_2d_desc{std::optional<gltfx_rgba>{color}}); // clears with its own colour
+    const gltfx_rslt<gltfx_frame_2d_report> painted = finish_frame();
+    if (painted.has_error()) {
+        armed_paint_error = painted.err();
+    }
+}
+
+gltfx_rslt<void> renderer_2d_impl::settle_background() noexcept {
+    const std::optional<gltfx_rgba> background = armed_background;
+    armed_background.reset();
+    if (armed_paint_error.has_value()) {
+        const gltfx_err failure = *armed_paint_error;
+        armed_paint_error.reset();
+        return gltfx_rslt<void>::err(failure);
+    }
+    if (!background.has_value() || frame_begun_this_step) {
+        return gltfx_rslt<void>::ok();
+    }
+    // No frame of the step was begun: the background is the frame, drawn and finished here.
+    begin_frame(gltfx_frame_2d_desc{background});
+    const gltfx_rslt<gltfx_frame_2d_report> finished = finish_frame();
+    if (finished.has_error()) {
+        return gltfx_rslt<void>::err(finished.err());
+    }
+    return gltfx_rslt<void>::ok();
 }
 
 void renderer_2d_impl::begin_batch() noexcept {

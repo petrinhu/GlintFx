@@ -809,10 +809,39 @@ stage_tidy() {
 }
 
 # Estagio 4 sobre FILES ja escolhido (o --changed passa so' a lista do seletor).
-tidy_sobre_files() {
-    compile_db="$BUILD_DIR/compile_commands.json"
-    [ -f "$compile_db" ] || fail "estagio clang-tidy recusado: $compile_db ausente (configure nao rodou ainda)"
+# Decide, para FILES contra o banco de compilacao $1, o que o estagio
+# clang-tidy faz. Funcao PURA: nunca chama fail, nunca roda clang-tidy,
+# e por isso o --selftest a chama contra tests/preci_fixtures/tidy_banco/
+# sem tocar no BUILD_DIR. Preenche IN_BANK, OUT_BANK e DB_ENTRIES.
+# Codigos de retorno:
+#   0  rodar: pelo menos um arquivo de FILES esta no banco
+#   3  entregar: o banco tem entradas, FILES nao esta vazio e NENHUM
+#      arquivo de FILES esta nele - esses arquivos so o lint do Windows
+#      compila (o piso de varredura passa a ser conferido por ele)
+#   4  recusar: o banco tem zero entradas (configure quebrado ou ilegivel)
+#   5  recusar: nenhum arquivo para classificar (varredura vazia)
+tidy_gate_decide() {
+    gate_db="$1"; shift
+    IN_BANK=()
+    OUT_BANK=()
+    EXACT_IN=()
+    EXACT_LINES=""
+    DB_ENTRIES="$(python3 -c '
+import json
+import sys
 
+with open(sys.argv[1], encoding="utf-8") as handle:
+    print(len(json.load(handle)))
+' "$gate_db")" || return 4
+    if [ "$DB_ENTRIES" -eq 0 ]; then
+        return 4
+    fi
+    if [ "$#" -eq 0 ]; then
+        return 5
+    fi
+
+    # Name-based match: decides whether to run, what goes to the Windows
+    # lint and which arguments run-clang-tidy receives. Unchanged on purpose.
     bank_list="$(mktemp "${TMPDIR}/glintfx-tidy-bank.XXXXXX")"
     python3 -c '
 import json
@@ -822,34 +851,163 @@ with open(sys.argv[1], encoding="utf-8") as handle:
     entries = json.load(handle)
 for entry in entries:
     print(entry.get("file", ""))
-' "$compile_db" >"$bank_list"
+' "$gate_db" >"$bank_list"
 
-    in_bank=()
-    out_of_bank=()
-    for f in "${FILES[@]}"; do
+    for f in "$@"; do
         base="$(basename "$f")"
         if grep -qF "/${base}" "$bank_list" || grep -qxF "$base" "$bank_list"; then
-            in_bank+=("$f")
+            IN_BANK+=("$f")
         else
-            out_of_bank+=("$f")
+            OUT_BANK+=("$f")
         fi
     done
     rm -f "$bank_list"
 
-    echo "clang-tidy: encontrados=${#FILES[@]} no_banco=${#in_bank[@]} analisados=${#in_bank[@]} fora_do_banco=${#out_of_bank[@]}"
-    if [ "${#out_of_bank[@]}" -gt 0 ]; then
-        printf 'clang-tidy: fora do banco de compilacao deste container/ambiente (nunca analisado aqui): %s\n' \
-            "${out_of_bank[@]}"
+    # Exact-path match: only for the count and the report (no_banco and the
+    # reasons for each file outside the bank). Never changes what runs.
+    EXACT_LINES="$(tidy_cruza_exato "$gate_db" "$ROOT_DIR" "$@")" || return 6
+    while IFS=$'\t' read -r kind _rest; do
+        if [ "$kind" = "IN" ]; then
+            EXACT_IN+=("${_rest}")
+        fi
+    done <<< "$EXACT_LINES"
+
+    if [ "${#IN_BANK[@]}" -gt 0 ]; then
+        return 0
     fi
-    # analisados == no_banco vale AQUI por construcao (in_bank e a
-    # MESMA lista que run-clang-tidy recebe abaixo, nunca uma segunda
-    # contagem que poderia divergir em silencio) - a forma mais forte
-    # de garantir a invariante que GODS_LAWS.md L-36 exige, em vez de
-    # computar duas vezes e comparar depois.
-    if [ "${#in_bank[@]}" -eq 0 ]; then
-        fail "estagio clang-tidy recusado: 0 arquivo(s) no banco de compilacao (GODS_LAWS.md GL-40, piso de varredura nao-vazia)"
+    return 3
+}
+
+# Classifies every file of $@ against the compile database $1 by exact
+# real path. Prints "IN<TAB>file" or "OUT<TAB>reason<TAB>file". Python
+# does the path work; bash only reads the lines back.
+tidy_cruza_exato() {
+    python3 -c '
+import json
+import os
+import sys
+
+db, root = sys.argv[1], sys.argv[2]
+bank = set()
+bank_names = set()
+with open(db, encoding="utf-8") as handle:
+    for entry in json.load(handle):
+        path = entry.get("file", "")
+        if not os.path.isabs(path):
+            path = os.path.join(entry.get("directory", ""), path)
+        bank.add(os.path.realpath(path))
+        bank_names.add(os.path.basename(path))
+
+
+def reason(name):
+    if name.startswith("src/platform/win32/") or name.startswith("tests/win32_"):
+        return "so Windows: o banco Linux nao compila este arquivo"
+    if name.startswith("tests/container/"):
+        return "fixture de container: roda dentro do Docker (GL-09), nao no banco deste host"
+    if name.startswith(("tests/compile_fail/", "tests/precondition_fixtures/")):
+        return "fixture de falha de compilacao: nao e alvo de executavel"
+    if name.startswith(("tests/tools/", "tests/examples_pass/", "tests/embed", "tests/raw_link/", "tests/package/", "tests/parity/", "tests/fuzz/")):
+        return "fixture ou harness de gate: nao e alvo deste configure"
+    if name.startswith("tools/"):
+        return "ferramenta fora dos alvos CMake deste configure"
+    return "sem alvo CMake neste configure"
+
+
+for name in sys.argv[3:]:
+    path = name if os.path.isabs(name) else os.path.join(root, name)
+    if os.path.realpath(path) in bank:
+        print("IN\t" + name)
+        continue
+    why = reason(name)
+    if os.path.basename(name) in bank_names:
+        why += " (nome-base igual ao de arquivo do banco)"
+    print("OUT\t" + why + "\t" + name)
+' "$1" "$2" "${@:3}"
+}
+
+# Reads the file count from the header that run-clang-tidy prints before it
+# analyses anything ("Running clang-tidy in N threads for X files out of Y").
+# Prints X, or nothing when the header is absent.
+tidy_conta_analisados() {
+    sed -E -n '/^Running clang-tidy in [0-9]+ threads for [0-9]+ files out of [0-9]+ in compilation database/ { s/^Running clang-tidy in [0-9]+ threads for ([0-9]+) files .*/\1/p; q }' "$1"
+}
+
+# Prints the files outside the exact bank grouped by reason. The file list
+# is shown only for the group with no catalogued reason.
+tidy_imprime_fora_do_banco() {
+    printf '%s\n' "$1" | grep '^OUT' | LC_ALL=C sort -t "$(printf '\t')" -k2,2 -k3,3 \
+        | awk -F'\t' '
+            function fecha() {
+                printf "clang-tidy: fora do banco - %s: %d arquivo(s)\n", atual, n
+                if (atual ~ /sem alvo CMake/) printf "%s\n", substr(lista, 2)
+            }
+            $2 != atual { if (atual != "") fecha(); atual = $2; n = 0; lista = "" }
+            { n++; lista = lista "\n    " $3 }
+            END { if (atual != "") fecha() }
+        ' || true
+}
+
+# Publica a lista de arquivos entregues ao lint do Windows no caminho de
+# PRECI_LISTA_FORA_DO_BANCO (CI: artefato lido pelo job windows-lint). Sem
+# argumentos grava arquivo VAZIO, para o artefato existir sempre e o
+# Windows distinguir "nada entregue" de "Linux nao rodou".
+publica_lista_fora_do_banco() {
+    [ -n "${PRECI_LISTA_FORA_DO_BANCO:-}" ] || return 0
+    if [ "$#" -gt 0 ]; then
+        printf '%s\n' "$@" >"$PRECI_LISTA_FORA_DO_BANCO"
+    else
+        : >"$PRECI_LISTA_FORA_DO_BANCO"
     fi
-    run_tidy_batch "$BUILD_DIR" "$PRECI_JOBS" "${in_bank[@]}"
+}
+
+tidy_sobre_files() {
+    tidy_sobre_files_em "$BUILD_DIR"
+}
+
+# Mesmo estagio com o diretorio de build como argumento. BUILD_DIR e' readonly
+# neste script, por isso o --selftest chama esta forma contra um diretorio
+# temporario com um compile_commands.json de fixture.
+tidy_sobre_files_em() {
+    build_dir_em="$1"
+    compile_db="$build_dir_em/compile_commands.json"
+    [ -f "$compile_db" ] || fail "estagio clang-tidy recusado: $compile_db ausente (configure nao rodou ainda)"
+
+    gate_rc=0
+    tidy_gate_decide "$compile_db" "${FILES[@]}" || gate_rc=$?
+    case "$gate_rc" in
+        4) fail "estagio clang-tidy recusado: banco de compilacao sem entradas ou ilegivel ($compile_db) - configure quebrado (GODS_LAWS.md GL-40)" ;;
+        5) fail "estagio clang-tidy recusado: 0 arquivo(s) para classificar (GODS_LAWS.md GL-40, piso de varredura nao-vazia)" ;;
+        6) fail "estagio clang-tidy recusado: cruzamento exato com o banco de compilacao falhou ($compile_db) (GODS_LAWS.md GL-40)" ;;
+    esac
+
+    tidy_imprime_fora_do_banco "$EXACT_LINES"
+
+    if [ "$gate_rc" -eq 3 ]; then
+        # Todos os arquivos estao fora do banco Linux: a analise e do lint
+        # do Windows. O Windows reprova se algum arquivo entregue nao
+        # estiver no banco dele, com o nome do arquivo (ci.yml, windows-lint).
+        [ "${#EXACT_IN[@]}" -eq 0 ] || fail "estagio clang-tidy recusado: casamentos divergem (0 no banco por nome-base, ${#EXACT_IN[@]} no banco exato) (GODS_LAWS.md L-36)"
+        publica_lista_fora_do_banco "${OUT_BANK[@]}"
+        lista_virgulas="$(printf '%s, ' "${OUT_BANK[@]}")"
+        echo "clang-tidy: encontrados=${#FILES[@]} no_banco=0 analisados=0 fora_do_banco=${#FILES[@]}"
+        echo "clang-tidy: ${#OUT_BANK[@]} arquivo(s) fora do banco Linux, entregues ao lint do Windows: ${lista_virgulas%, }"
+        return 0
+    fi
+
+    # Pelo menos um arquivo no banco: a lista entregue ao Windows fica vazia.
+    publica_lista_fora_do_banco
+    tidy_log="$build_dir_em/preci-tidy-run.log"
+    rc_tidy=0
+    run_tidy_batch "$build_dir_em" "$PRECI_JOBS" "${IN_BANK[@]}" >"$tidy_log" 2>&1 || rc_tidy=$?
+    cat "$tidy_log"
+
+    # analisados vem do proprio run-clang-tidy (cabecalho), nunca de uma
+    # segunda contagem nossa. Sem cabecalho, o numero nao e presumido.
+    analisados="$(tidy_conta_analisados "$tidy_log")"
+    [ -n "$analisados" ] || fail "estagio clang-tidy recusado: run-clang-tidy nao imprimiu a contagem 'Running clang-tidy in ... for N files' - analisados desconhecido, nao presumido (GODS_LAWS.md GL-40)"
+    echo "clang-tidy: encontrados=${#FILES[@]} no_banco=${#EXACT_IN[@]} analisados=$analisados fora_do_banco=$(( ${#FILES[@]} - ${#EXACT_IN[@]} ))"
+    [ "$analisados" = "${#EXACT_IN[@]}" ] || fail "estagio clang-tidy recusado: analisados=$analisados != no_banco=${#EXACT_IN[@]} (o run-clang-tidy analisou conjunto diferente do banco de compilacao - GODS_LAWS.md L-36)"
+    return "$rc_tidy"
 }
 
 # The two batch calls of stages 4 and 5, with the degree as an explicit
@@ -944,13 +1102,21 @@ stage_cppcheck() {
 # to real code (or, for NOLINT/NOLINTBEGIN/NOLINTEND, is not a
 # NEXTLINE form at all, so adjacency does not apply the same way).
 #
-# So: NOLINTNEXTLINE is a directive candidate only when the next
-# physical line is NOT itself a bare `//` comment (nor blank) - that
-# is genuinely what clang-tidy will act on. NOLINT/NOLINTBEGIN/
-# NOLINTEND are ALWAYS candidates regardless of adjacency (NOLINT
-# suppresses on its OWN line; BEGIN/END open/close a range) - no
-# escape route by picking one of those three forms instead. A
-# candidate still MUST carry `reason:` on its own line, parens or not
+# So, probed against the real clang-tidy binary on 18/12/2026 (a scratch
+# file, modernize-use-nullptr): a directive is live only where clang-tidy
+# acts on it, and each form is judged by that rule.
+# - NOLINTBEGIN / NOLINTEND: always candidates, wherever they sit. A
+#   NOLINTBEGIN on a comment-only line opens a range that suppresses the
+#   code after it (measured), so it is a live directive, not prose.
+# - NOLINTNEXTLINE: a candidate only when the next physical line is NOT
+#   itself a bare `//` comment (nor blank) - that is what it applies to
+#   (measured: a NEXTLINE followed by a comment suppresses nothing).
+# - bare NOLINT: suppresses only its OWN physical line (measured), so it
+#   is a candidate only when that line carries code. On a comment-only
+#   line it is inert prose - the case this gate used to over-report.
+# No escape route: a comment-only NOLINT is inert for clang-tidy as well,
+# so the diagnostic it was meant to silence still fires and fails the CI.
+# A candidate still MUST carry `reason:` on its own line, parens or not
 # - dropping the check list never exempts it.
 stage_nolint_justification() {
     enumerate_tracked_cpp_hpp
@@ -968,13 +1134,24 @@ nolint_sobre_files() {
             lineno="${match%%:*}"
             content="${match#*:}"
             is_candidate=1
-            if [[ "$content" == *NOLINTNEXTLINE* ]]; then
-                nextline=$(sed -n "$((lineno + 1))p" "$ROOT_DIR/$f")
-                trimmed="${nextline#"${nextline%%[![:space:]]*}"}"
-                case "$trimmed" in
-                    "" | //*) is_candidate=0 ;;
-                esac
-            fi
+            own_trimmed="${content#"${content%%[![:space:]]*}"}"
+            # Each form is live only where clang-tidy acts on it (probed, 18/12/2026):
+            # range markers always; NEXTLINE only over code; bare NOLINT only on its own code line.
+            case "$content" in
+                *NOLINTBEGIN* | *NOLINTEND*) ;;
+                *NOLINTNEXTLINE*)
+                    nextline=$(sed -n "$((lineno + 1))p" "$ROOT_DIR/$f")
+                    trimmed="${nextline#"${nextline%%[![:space:]]*}"}"
+                    case "$trimmed" in
+                        "" | //*) is_candidate=0 ;;
+                    esac
+                    ;;
+                *)
+                    case "$own_trimmed" in
+                        "" | //*) is_candidate=0 ;;
+                    esac
+                    ;;
+            esac
             if [ "$is_candidate" -eq 1 ]; then
                 directive_count=$((directive_count + 1))
                 case "$content" in
@@ -1260,8 +1437,17 @@ ccache_run_state() {
     fi
 }
 
+# Default folder for per-stage timing and the green-run baseline: the .trabalho of the MAIN
+# checkout, so a preci run in a separate worktree writes to the same place as one run in the
+# main root. --git-common-dir is the main .git folder; its parent is the main root.
+preci_tempos_default() {
+    _pt_common="$(git -C "$ROOT_DIR" rev-parse --path-format=absolute --git-common-dir)" \
+        || fail "nao foi possivel localizar a raiz principal do repositorio (tempos por estagio)"
+    echo "$(dirname "$_pt_common")/.trabalho/preci-tempos"
+}
+
 preci_tempos_dir() {
-    echo "${GLINTFX_PRECI_TEMPOS_DIR:-/var/tmp/glintfx-preci-tempos}"
+    echo "${GLINTFX_PRECI_TEMPOS_DIR:-$(preci_tempos_default)}"
 }
 
 stage_ctest_report() {
@@ -1922,6 +2108,127 @@ run_selftest_negative_control() {
     echo "selftest: controle negativo OK (fixture suja reprovada nos 3 estagios)"
 }
 
+# Controle do estagio clang-tidy diante do banco de compilacao (conserto
+# do lint so-Windows): "todos fora do banco" passa, declara e publica a
+# lista SEM rodar clang-tidy; banco com zero entradas e nenhum arquivo
+# continuam reprovando; "um dentro, um fora" roda como antes.
+tidy_banco_fixture() {
+    sed "s#__FIXTURES__#$FIXTURES_DIR#g" "$1" > "$2"
+}
+
+run_selftest_tidy_gate_control() {
+    log "selftest: controle do estagio clang-tidy diante do banco de compilacao"
+    gate_dir="$(mktemp -d "${TMPDIR}/glintfx-preci-tidy-gate.XXXXXX")"
+    gate_fora="$FIXTURES_DIR/fora_do_banco/example.cpp"
+    gate_unit="$FIXTURES_DIR/tidy_banco/unit.cpp"
+    gate_lista="$gate_dir/lista-fora-do-banco.txt"
+
+    # 1. todos fora do banco: passa, declara o nome, publica a lista e NAO roda clang-tidy
+    tidy_banco_fixture "$FIXTURES_DIR/tidy_banco/banco_sem_unit.json" "$gate_dir/compile_commands.json"
+    gate_rc=0
+    gate_out="$(
+        PRECI_LISTA_FORA_DO_BANCO="$gate_lista"
+        FILES=("$gate_fora")
+        run_tidy_batch() { echo "Running clang-tidy in 1 threads for 1 files out of 1 in compilation database ..."; echo "SENTINELA: clang-tidy rodou"; }
+        tidy_sobre_files_em "$gate_dir" 2>&1
+    )" || gate_rc=$?
+    if [ "$gate_rc" -ne 0 ]; then
+        rm -rf "$gate_dir"
+        fail "controle clang-tidy FALHOU: todos fora do banco deveria passar (rc $gate_rc): $gate_out"
+    fi
+    case "$gate_out" in
+        *"1 arquivo(s) fora do banco Linux, entregues ao lint do Windows:"*"fora_do_banco/example.cpp"*) ;;
+        *) rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: a declaracao de entrega nao saiu: $gate_out" ;;
+    esac
+    case "$gate_out" in
+        *"SENTINELA"*) rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: clang-tidy rodou com todos fora do banco" ;;
+    esac
+    if ! grep -qxF "$gate_fora" "$gate_lista"; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: a lista publicada nao contem o arquivo entregue"
+    fi
+
+    # 2. banco com zero entradas: reprova, mesmo com arquivos
+    cp "$FIXTURES_DIR/tidy_banco/banco_vazio.json" "$gate_dir/compile_commands.json"
+    gate_rc=0
+    gate_out="$(
+        FILES=("$gate_fora")
+        run_tidy_batch() { echo "Running clang-tidy in 1 threads for 1 files out of 1 in compilation database ..."; echo "SENTINELA: clang-tidy rodou"; }
+        tidy_sobre_files_em "$gate_dir" 2>&1
+    )" || gate_rc=$?
+    if [ "$gate_rc" -eq 0 ]; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: banco vazio foi aprovado"
+    fi
+    case "$gate_out" in
+        *"SENTINELA"*) rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: clang-tidy rodou com banco vazio" ;;
+    esac
+
+    # 3. zero arquivos para classificar, com banco cheio: reprova
+    tidy_banco_fixture "$FIXTURES_DIR/tidy_banco/banco_com_unit.json" "$gate_dir/compile_commands.json"
+    gate_rc=0
+    gate_out="$(
+        FILES=()
+        run_tidy_batch() { echo "Running clang-tidy in 1 threads for 1 files out of 1 in compilation database ..."; echo "SENTINELA: clang-tidy rodou"; }
+        tidy_sobre_files_em "$gate_dir" 2>&1
+    )" || gate_rc=$?
+    if [ "$gate_rc" -eq 0 ]; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: varredura vazia foi aprovada"
+    fi
+
+    # 4. um dentro, um fora: roda como antes, e a lista entregue fica vazia
+    gate_rc=0
+    gate_out="$(
+        PRECI_LISTA_FORA_DO_BANCO="$gate_lista"
+        FILES=("$gate_unit" "$gate_fora")
+        run_tidy_batch() { echo "Running clang-tidy in 1 threads for 1 files out of 1 in compilation database ..."; echo "SENTINELA: clang-tidy rodou"; }
+        tidy_sobre_files_em "$gate_dir" 2>&1
+    )" || gate_rc=$?
+    if [ "$gate_rc" -ne 0 ]; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto deveria rodar (rc $gate_rc): $gate_out"
+    fi
+    case "$gate_out" in
+        *"SENTINELA"*) ;;
+        *) rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto nao chamou o lote de clang-tidy" ;;
+    esac
+    if [ -s "$gate_lista" ]; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: misto publicou lista nao vazia"
+    fi
+
+    # 5. analisados diferente do no banco: run-clang-tidy declara 0 arquivos
+    #    para 1 entrada exata no banco - reprova antes de dar o estagio por verde
+    tidy_banco_fixture "$FIXTURES_DIR/tidy_banco/banco_com_unit.json" "$gate_dir/compile_commands.json"
+    gate_rc=0
+    gate_out="$(
+        FILES=("$gate_unit")
+        run_tidy_batch() { echo "Running clang-tidy in 1 threads for 0 files out of 1 in compilation database ..."; }
+        tidy_sobre_files_em "$gate_dir" 2>&1
+    )" || gate_rc=$?
+    if [ "$gate_rc" -eq 0 ]; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: analisados 0 != no banco 1 foi aprovado"
+    fi
+    case "$gate_out" in
+        *"analisados=0 != no_banco=1"*) ;;
+        *) rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: mensagem de analisados != no banco ausente: $gate_out" ;;
+    esac
+
+    # 6. cabecalho de contagem ausente: analisados desconhecido reprova, nunca presumido
+    gate_rc=0
+    gate_out="$(
+        FILES=("$gate_unit")
+        run_tidy_batch() { echo "SENTINELA: clang-tidy rodou"; }
+        tidy_sobre_files_em "$gate_dir" 2>&1
+    )" || gate_rc=$?
+    if [ "$gate_rc" -eq 0 ]; then
+        rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: cabecalho de contagem ausente foi aprovado"
+    fi
+    case "$gate_out" in
+        *"nao imprimiu a contagem"*) ;;
+        *) rm -rf "$gate_dir"; fail "controle clang-tidy FALHOU: mensagem de cabecalho ausente nao saiu: $gate_out" ;;
+    esac
+
+    rm -rf "$gate_dir"
+    echo "selftest: controle do estagio clang-tidy OK (fora do banco declara e passa; banco vazio e varredura vazia reprovam; misto roda)"
+}
+
 run_selftest_empty_scan_control() {
     log "selftest: controle de varredura vazia"
     empty_dir="$(mktemp -d "${TMPDIR}/glintfx-preci-empty.XXXXXX")"
@@ -2381,6 +2688,41 @@ run_selftest_assert_count_controls() {
     log "selftest: piso de contagem de assert() de produto (stage_debug)"
     run_selftest_assert_count_positive_control
     run_selftest_assert_count_negative_control
+}
+
+# NOLINT-PROSA-ESCAPA-SO-COM-NOLINTNEXTLINE-LITERAL (TODO.md): the
+# justification gate must read prose as prose and a real directive as a
+# directive, in BOTH forms of prose: the literal word NOLINTNEXTLINE and a
+# bare NOLINT. Each control runs nolint_sobre_files over one fixture under
+# tests/preci_fixtures/nolint/ (ROOT_DIR is the real tree, so the path is
+# relative to it) and checks the exit code and the two counts the stage
+# prints. Those fixtures are excluded from every enumeration by
+# ':!:tests/preci_fixtures/*', so the real gate never scans them.
+# `set -e` is on: the capture uses `|| rc=$?` so a refusing gate is read,
+# not allowed to abort the control before it is compared.
+nolint_selftest_expect() {
+    # $1 label, $2 fixture (relative to ROOT_DIR), $3 expected rc,
+    # $4 expected real directives, $5 expected inert mentions.
+    local out rc summary d i
+    rc=0
+    out="$( (FILES=("$2"); nolint_sobre_files) 2>&1 )" || rc=$?
+    summary="$(printf '%s\n' "$out" | grep -m1 '^NOLINT-justification: [0-9]' || true)"
+    d="$(printf '%s\n' "$summary" | sed -nE 's/^NOLINT-justification: ([0-9]+) diretiva.*, ([0-9]+) mencao.*/\1/p')"
+    i="$(printf '%s\n' "$summary" | sed -nE 's/^NOLINT-justification: ([0-9]+) diretiva.*, ([0-9]+) mencao.*/\2/p')"
+    if [ "$rc" -ne "$3" ] || [ "$d" != "$4" ] || [ "$i" != "$5" ]; then
+        printf '%s\n' "$out" >&2
+        fail "controle NOLINT '$1' FALHOU: esperava rc=$3 diretivas=$4 mencoes=$5, veio rc=$rc diretivas='$d' mencoes='$i'"
+    fi
+    echo "selftest: NOLINT '$1' OK (rc=$rc, diretivas=$d, mencoes inertes=$i)"
+}
+
+run_selftest_nolint_controls() {
+    log "selftest: justificativa de NOLINT (estagio 5b) - prosa nas duas formas e diretivas reais"
+    nolint_selftest_expect "prosa com NOLINTNEXTLINE por extenso" tests/preci_fixtures/nolint/prosa_nolintnextline.cpp 0 0 1
+    nolint_selftest_expect "prosa com NOLINT solto" tests/preci_fixtures/nolint/prosa_nolint_solto.cpp 0 0 1
+    nolint_selftest_expect "diretiva real sem razao reprova" tests/preci_fixtures/nolint/diretiva_sem_razao.cpp 1 1 0
+    nolint_selftest_expect "diretiva de faixa sem razao reprova" tests/preci_fixtures/nolint/diretiva_faixa_sem_razao.cpp 1 2 0
+    nolint_selftest_expect "diretivas reais com razao passam" tests/preci_fixtures/nolint/diretiva_com_razao.cpp 0 2 0
 }
 
 # --- selftest controls for stage_win32_link's strict/diagnostic
@@ -3367,10 +3709,12 @@ run_selftest() {
     run_selftest_positive_control
     run_selftest_negative_control
     run_selftest_empty_scan_control
+    run_selftest_tidy_gate_control
     run_selftest_rootdir_cd_failure_control
     run_selftest_ctest_count_controls
     run_selftest_untracked_guard_controls
     run_selftest_assert_count_controls
+    run_selftest_nolint_controls
     run_selftest_win32_link_controls
     run_selftest_noexcept_alloc_controls
     run_selftest_floor_controls
@@ -3511,7 +3855,7 @@ STAGE_TIMES_FILE=""
 
 stage_times_init() {
     _ts_modo="$1"
-    _ts_dir="${GLINTFX_PRECI_TEMPOS_DIR:-/var/tmp/glintfx-preci-tempos}"
+    _ts_dir="${GLINTFX_PRECI_TEMPOS_DIR:-$(preci_tempos_default)}"
     mkdir -p "$_ts_dir" || fail "nao foi possivel criar $_ts_dir (tempos por estagio)"
     STAGE_TIMES_NAMES=()
     STAGE_TIMES_SECS=()

@@ -35,4 +35,8 @@ std::uint32_t gltfx_texture_2d::height() const noexcept {
     return impl == nullptr ? 0U : impl->height;
 }
 
+std::size_t gltfx_texture_2d::kept_bytes() const noexcept {
+    return impl == nullptr ? 0 : impl->kept.byte_count();
+}
+
 } // namespace glintfx

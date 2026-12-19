@@ -14,14 +14,13 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// ellipse_triangles_test.cpp - R2D-SHAPES, fatia S5-B (D-W8-413): the indices of the fan and of the
-// ring (draw2d/ellipse_triangles.hpp). The indices of the closed cases are written by hand from the
-// rule of the header; the sweep checks the two properties that make a ring cover each pixel once:
-// every triangle turns the way the outer polygon turns (or has no area), and the triangles add up
-// to the outer polygon less the inner one. No GL, no window.
+// ellipse_triangles_test.cpp - R2D-SHAPES, fatia S5-B (D-W8-413): the indices of the ring
+// (draw2d/ellipse_triangles.hpp; the fan is in fan_indices_test, W9-B). The indices of the closed
+// cases are written by hand from the rule of the header; the sweep checks the two properties that
+// make a ring cover each pixel once: every triangle turns the way the outer polygon turns (or has
+// no area), and the triangles add up to the outer polygon less the inner one. No GL, no window.
 
 using glintfx::draw2d::pixel_position_wide;
-using glintfx::draw2d::write_fan_indices;
 using glintfx::draw2d::write_ring_indices;
 
 namespace {
@@ -55,18 +54,6 @@ namespace {
 }
 
 } // namespace
-
-GLINTFX_TEST(ellipse_triangles_the_fan_of_four_rim_points) {
-    std::array<std::uint32_t, 12> out{};
-    GLINTFX_CHECK_EQ(write_fan_indices(4U, out), std::size_t{12});
-    const std::array<std::uint32_t, 12> want{0U, 1U, 2U, 0U, 2U, 3U, 0U, 3U, 4U, 0U, 4U, 1U};
-    GLINTFX_CHECK(out == want);
-    std::array<std::uint32_t, 11> short_out{};
-    GLINTFX_CHECK_EQ(write_fan_indices(4U, short_out), std::size_t{0});
-    const std::array<std::uint32_t, 11> untouched_11{};
-    GLINTFX_CHECK(short_out == untouched_11);
-    GLINTFX_CHECK_EQ(write_fan_indices(0U, out), std::size_t{0});
-}
 
 GLINTFX_TEST(ellipse_triangles_the_ring_takes_the_diagonal_that_keeps_the_turn) {
     const std::array<pixel_position_wide, 8> ring = folded_ring(1.0);

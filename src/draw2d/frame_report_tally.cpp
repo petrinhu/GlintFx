@@ -61,6 +61,10 @@ namespace {
         return &report.pieces_refused_stale_region;
     case gltfx_draw_2d_refusal::region_other_atlas:
         return &report.pieces_refused_region_other_atlas;
+    case gltfx_draw_2d_refusal::invalid_contour_ends:
+        return &report.pieces_refused_invalid_contour_ends;
+    case gltfx_draw_2d_refusal::too_many_crossings:
+        return &report.pieces_refused_too_many_crossings;
     case gltfx_draw_2d_refusal::none:
         return nullptr;
     }

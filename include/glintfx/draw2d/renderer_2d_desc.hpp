@@ -3,8 +3,8 @@
 
 #include <cstddef>
 
-// draw2d/renderer_2d_desc.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md,
-// B0): what gltfx_renderer_2d::open() needs besides the context.
+// draw2d/renderer_2d_desc.hpp - R2D-BATCH: what gltfx_renderer_2d::open() needs besides the
+// context.
 //
 // LAYOUT IS THE CONTRACT (GODS_LAWS.md GL-19): adding a field is an ABI
 // change. Before 1.0 (SOVERSION 0, GODS_LAWS.md GL-26) that is allowed
@@ -31,8 +31,10 @@ struct gltfx_renderer_2d_desc {
     // own comment whether it reads it.
     // Smaller is smoother and costs more triangles. Must be a finite number
     // greater than zero; anything else is refused by open() as
-    // invalid_argument, rejected_value() "curve_max_error_pixels", before
-    // anything is made. There is no other interval (D-W8-284). The cost has
+    // invalid_argument, rejected_value() "curve_max_error_pixels". The
+    // library makes nothing for that call and keeps none of its memory
+    // (renderer_2d.hpp, open(): proved by renderer_2d_facade_refusal_test).
+    // There is no other interval (D-W8-284). The cost has
     // a ceiling whatever the value: one ellipse is drawn with at most 1024
     // straight segments for its fill, and its outline with at most 2048
     // points on each edge; each rounded cap of a line with at most 1024

@@ -8,14 +8,14 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
-// core/err_format.hpp - CE-5 of CORE-ERROR (TODO.md, GODS_LAWS.md
+// core/err_format.hpp - CE-5 of CORE-ERROR (GODS_LAWS.md
 // GL-17/GL-22): enumerates a gltfx_err as (name, value) TOKENS, for a
 // consumer to build ITS OWN message in ITS OWN language.
 //
 // DESIGN DECISION, NOT A v1 GAP - THIS NEVER CHANGES (decision of the
-// leader, TODO.md CORE-ERROR row, 25/08/2026): the structured data
+// leader, the CORE-ERROR item, 25/08/2026): the structured data
 // below IS the whole translation story. glintfx NEVER ships a message
-// catalog, in this slice or any future one - "code=parse_failure
+// catalog, in this release or any future one - "code=parse_failure
 // path=scene.rcss line=12" is the complete output; a consumer reading
 // those tokens decides whether to render "Falha ao analisar
 // scene.rcss na linha 12" or "Parse failed at scene.rcss:12" or a
@@ -29,7 +29,7 @@
 // ...), and the `code` field's own value is
 // gltfx_err_code_name(err.code()) - CE-1's identifier lookup,
 // literally built "safe to log or match on", reused here for exactly
-// that. tests/err_format_test.cpp's own vocabulary case asserts on
+// that. `err_format_test`'s own vocabulary case asserts on
 // this: no name contains a space, and the `code` value never does
 // either - the shape a natural-language sentence would have and an
 // identifier token never does.

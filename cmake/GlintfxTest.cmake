@@ -137,11 +137,17 @@ endfunction()
 # version_test - is safe to run sanitized, so only this function sets
 # the label; tests/CMakeLists.txt sets LABELS consume on its own
 # add_test() calls instead.
-function(glintfx_add_test name)
+# The executable of a test case, without its ctest entry: a case that registers several entries
+# (the shards of png_hostile_sweep_test) adds them itself.
+function(glintfx_add_test_executable name)
     add_executable(${name} "${CMAKE_CURRENT_SOURCE_DIR}/${name}.cpp")
     target_link_libraries(${name} PRIVATE glintfx::glintfx glintfx_test_harness)
     glintfx_apply_compile_options(${name})
     glintfx_copy_runtime_dlls_after_build(${name})
+endfunction()
+
+function(glintfx_add_test name)
+    glintfx_add_test_executable(${name})
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES LABELS unit)
 endfunction()

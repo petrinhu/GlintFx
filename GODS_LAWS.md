@@ -2,13 +2,13 @@
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é biblioteca pública sob AGPL-3.0, consumida por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0, consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 
 # GODS_LAWS.md
 
-> Ordens expressas do líder (petrus). Este arquivo **não é declaração, é execução**: cada lei tem um **gatilho**, e o gatilho é conferido **no momento da ação**, não no fim. **Desde 26/08/2026, este arquivo trata só de CONDUTA** (como o agente trabalha); decisão de **PRODUTO** (o que o GlintFx é) mora em `ESCOPO.md`, na raiz — ordem do líder, verbatim: *"As god laws são leis minhas para você executar ao fazer o projeto, não decisões sobre o projeto."*
+> Ordens expressas do líder (petrus). Este arquivo **não é declaração, é execução**: cada lei tem um **gatilho**, e o gatilho é conferido **no momento da ação**, não no fim. **Desde 26/08/2026, este arquivo trata só de CONDUTA** (como o agente trabalha); decisão de **PRODUTO** (o que o GlintFx é) mora em `docs/manuals/ESCOPO.md` — ordem do líder, verbatim: *"As god laws são leis minhas para você executar ao fazer o projeto, não decisões sobre o projeto."*
 
 ## Protocolo de uso (obrigatório)
 
@@ -18,7 +18,7 @@
 4. **Lei nova entra aqui no instante em que o líder a dá**, com data e o texto dele verbatim entre aspas. Não espere "um momento melhor" para registrar.
 5. **Nenhum agente revoga, flexibiliza ou reinterpreta lei.** Só o líder. Na dúvida sobre o alcance de uma lei, pergunte via `AskUserQuestion` antes de agir.
 6. Conflito entre uma lei daqui e qualquer outro documento (manual, memória, hábito, preferência do agente): **a lei daqui vence**.
-7. **`ESCOPO.md` (raiz) é o registro do que o produto É** — nome, formato, plataforma, API pública, versão. Onde uma lei aqui diz "migrado" ou "migrada" para `ESCOPO.md`, leia lá antes de decidir: a ausência de texto aqui não é ausência de decisão. Bloco marcado com âncora de comentário `DUP-BLOCK` (ver cabeçalho de `tests/tools/check_dup_laws.sh`) existe **integralmente nos dois arquivos**, byte a byte igual — o gate reprova se divergir.
+7. **`docs/manuals/ESCOPO.md` é o registro do que o produto É** — nome, formato, plataforma, API pública, versão. Onde uma lei aqui diz "migrado" ou "migrada" para `ESCOPO.md`, leia lá antes de decidir: a ausência de texto aqui não é ausência de decisão. Bloco marcado com âncora de comentário `DUP-BLOCK` (ver cabeçalho de `tests/tools/check_dup_laws.sh`) existe **integralmente nos dois arquivos**, byte a byte igual — o gate reprova se divergir.
 8. Até 28/11/2026 as leis deste projeto se chamavam `L-NN`. Desde então se chamam `GL-NN`, com o mesmo número e o mesmo texto (decisão do líder: *"Prefixar GL- e GW-"*). `L-NN` sem prefixo é lei global (`~/.claude/GODS_LAWS.md`), `GW-NN` é lei do GusWorld e `GM-NN` é lei do gusworld_mapeditor (prefixo `GM-`, decidido pelo líder pela sessão `configs`). Em registro anterior a essa data (`DECISOES_AUTONOMAS.md`, mensagens de commit, citações verbatim), `L-NN` pode ser deste projeto ou global: leia pelo assunto. `L-NN` cujo número não existe mais no arquivo global é da numeração antiga dele.
 
 ## Índice de gatilhos
@@ -26,9 +26,9 @@
 | Lei | Gatilho: dispara quando você vai... | Resumo |
 |---|---|---|
 | [GL-01](#gl-01) | procurar prior art, base de código ou "como era antes" | Projeto é do zero; o glintfx anterior não é base |
-| [GL-02](#gl-02) | desenhar API, escopo ou entregável | É biblioteca reutilizável, não aplicação final |
+| [GL-02](#gl-02) | desenhar API, escopo ou entregável | É framework 2D, não biblioteca nem jogo pronto |
 | [GL-03](#gl-03) | criar build, escolher padrão de linguagem | C++23 + CMake |
-| [GL-04](#gl-04) | escrever CI, declarar suporte de plataforma, ou trocar a imagem ou uma ferramenta do CI | Cinco alvos; Fedora 44 primário; CachyOS é próprio, não Arch; a imagem e as ferramentas do CI ficam fixas durante a onda, e as novas só entram na troca de onda (20/11); no meio do ramo o CI para no primeiro erro e roda o mesmo subconjunto em todo sistema, e no fechamento todos os sistemas vão até o fim (26/11) |
+| [GL-04](#gl-04) | escrever CI, declarar suporte de plataforma, ou trocar a imagem ou uma ferramenta do CI | Cinco alvos; Fedora 44 primário; CachyOS é próprio, não Arch; modo estático provado só no Fedora (12/12); a imagem e as ferramentas do CI ficam fixas durante a onda, e as novas só entram na troca de onda (20/11); no meio do ramo o CI para no primeiro erro e roda o mesmo subconjunto em todo sistema, e no fechamento todos os sistemas vão até o fim (26/11); pedido só de documento roda um trabalho leve, e a rodada completa vai no envio ao main (11/12) |
 | [GL-05](#gl-05) | tocar janela, input, display ou exemplo de internet | Linux é Wayland puro, sem X11 |
 | [GL-06](#gl-06) | implementar teclado, keymap, texto digitado | Parser XKB próprio; `libxkbcommon` está fora |
 | [GL-07](#gl-07) | adicionar dependência, `FetchContent`, vendorizar | Zero além de stdlib e API do SO |
@@ -42,7 +42,7 @@
 | [GL-15](#gl-15) | fechar um marco ou notar a hora | Nunca mandar o líder descansar, dormir ou parar |
 | [GL-16](#gl-16) | abrir sessão, precisar de algo de outro projeto, ou receber ideia do Gus | Bus `gusworld_ia_autocomm`: como ler, enviar e responder |
 | [GL-17](#gl-17) | escrever função, arquivo, classe ou módulo novo do framework (`include/`, `src/`) | Proibido monolito; cada função é um átomo; teste, ferramenta e documento se organizam como for melhor; as cinco perguntas do revisor, só na revisão pesada (26/11) |
-| [GL-18](#gl-18) | ir executar qualquer trabalho de produto | Main só orquestra; C-level audita e cria e o agente operacional implementa, cada um no modelo e esforço de `/modelos_sessao`, sem modelo fixo, e prosa ou texto longo para leitor humano vai em `opus` com effort max (emendas de 02/10/2026 e 20/11/2026; `fable` só como advisor); commit ao fim de cada fatia; push ao fim de cada onda só se o GHA fechar verde, se todos os testes verdes. Desde 26/11, push ao `main` ao fim de cada parte, e CI seletivo no meio do ramo, completo no fechamento e no merge. |
+| [GL-18](#gl-18) | ir executar qualquer trabalho de produto | Main só orquestra; C-level audita e cria e o agente operacional implementa, cada um no modelo e esforço de `/modelos_sessao`, sem modelo fixo, e prosa ou texto longo para leitor humano vai em `opus` com effort max (emendas de 02/10/2026 e 20/11/2026; `fable` só como advisor); commit ao fim de cada fatia; push ao fim de cada onda só se o GHA fechar verde, se todos os testes verdes. Desde 26/11, push ao `main` ao fim de cada parte, e CI seletivo no meio do ramo, completo no fechamento e no merge (no pedido só de documento, só no merge, 11/12). |
 | [GL-19](#gl-19) | criar módulo, tocar a fronteira do SO, ou desenhar API pública | Camadas, portas em compile-time, fronteira pública opaca |
 | [GL-20](#gl-20) | escrever qualquer código com comportamento | TDD estrito: vermelho antes de verde, sem exceção |
 | [GL-21](#gl-21) | nomear qualquer coisa, ou escrever comentário e commit | Identificador e comentário em inglês, `snake_case`; commit escrito para quem não estava lá: título claro, texto explicativo em português e o mesmo em inglês, códigos internos só na linha de referências do fim (emenda de 21/10/2026) |
@@ -58,7 +58,7 @@
 | [GL-31](#gl-31) | tocar contexto gráfico, shader ou carregador de GL | OpenGL 3.3 core, nativo nas duas plataformas |
 | [GL-32](#gl-32) | escolher a próxima fatia a implementar, antes de a demo rodar, ou pôr item novo numa onda | Caminho principal sempre, mais no máximo UMA trilha paralela; a W9-I e a W9 são só produto, sem item novo de infraestrutura ou de processo (20/11); exceções de processo, só na troca de onda: GL-RENAME, congelamento dos pacotes do CI e o lote de eficácia (26/11) |
 | [GL-33](#gl-33) | tocar QUALQUER coisa de mapa: decisão, fatia, formato, código | Avisar o `mapeditor`; sessão fora do ar, mandar pelo bus |
-| [GL-34](#gl-34) | iniciar uma fatia ou onda de trabalho de produto | Ciclo de 4 passos: main+líder faz brainstorm, o C-level planeja e audita, main verifica e orquestra, agentes operacionais implementam, cada um no modelo de `/modelos_sessao` (emenda de 20/11/2026 na GL-18); quem define fatia ou onda é o líder; a pesquisa só vale para a decisão que sobe ao líder, e a escolha de rotina vira uma linha (20/11); o main anota as decisões ao vivo num rascunho fora do repositório, e o agente da fatia as leva ao diário (26/11) |
+| [GL-34](#gl-34) | iniciar uma fatia ou onda de trabalho de produto | Ciclo de 4 passos: main+líder faz brainstorm, o C-level planeja e audita, main verifica e orquestra, agentes operacionais implementam, cada um no modelo de `/modelos_sessao` (emenda de 20/11/2026 na GL-18); quem define fatia ou onda é o líder; toda dúvida tem pesquisa, também no modo autônomo, e a escolha de rotina, que não é dúvida, vira uma linha (20/11 e 13/12, a emenda de 12/12 da GL-44 vence); o main anota as decisões ao vivo num rascunho fora do repositório, e o agente da fatia as leva ao diário (26/11) |
 | [GL-35](#gl-35) | desenhar ou implementar a entrega de evento de entrada | Promessa pública do contrato: determinística, sem duplicação, sem reordenação; nasce com teste que a prova |
 | [GL-36](#gl-36) | decidir cursor do ponteiro, áudio no Linux, mapeamento de gamepad ou compose/tecla morta | Quatro decisões de escopo do líder que saem de `🎨 Pendente design` |
 | [GL-37](#gl-37) | o líder aprovar, rejeitar ou mudar algo, ou fechar item de alta prioridade | Avisar o Gus Dragon sem ele precisar perguntar |
@@ -67,6 +67,11 @@
 | [GL-40](#gl-40) | escrever, revisar ou confiar em QUALQUER portão de qualidade | Piso de varredura não-vazia: contou zero, reprova; a contagem aparece na saída mesmo quando passa |
 | [GL-41](#gl-41) | escrever QUALQUER coisa dirigida ao líder: mensagem, pergunta, relatório | Explique pelo EFEITO, nunca pela implementação; nome de arquivo, função ou tipo só se ele pedir |
 | [GL-42](#gl-42) | uma falha voltar para revisão pela SEGUNDA vez | Buscar na web ANTES da terceira tentativa; a busca traz opções, a escolha continua do projeto |
+| [GL-43](#gl-43) | iniciar onda de build, antes da primeira linha | Buscar na web, no RmlUi e no SDL3 como se faz o que a onda vai fazer e quais são as armadilhas (ordem do líder de 27/08/2026) |
+| [GL-44](#gl-44) | tiver uma dúvida, ou for decidir no lugar do líder | Buscar na web, nos frameworks e bibliotecas semelhantes e na comunidade, o que o mercado usa e as dores dos usuários, e juntar o achado antes de responder; o C-level decide pelo mais completo, procurando resolver o problema que a comunidade relata, nunca pelo mais fácil (emenda de 12/12) |
+| [GL-45](#gl-45) | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | Oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
+| [GL-46](#gl-46) | chega a esta sessão uma mensagem da sessão `claude_configs` | Seguir o que ela pedir sobre a divisão da máquina; o que mexe em lei, produto, publicação ou permissão volta ao líder |
+| [GL-47](#gl-47) | um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste | Confirmar a causa pelo log e repetir só os jobs que falharam, com `gh run rerun --failed <id>`; falha de teste não se repete |
 
 ---
 
@@ -82,7 +87,7 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **Data:** 21/08/2026, via `AskUserQuestion`.
 
-**[Migrado para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026, fase 2 da separação LEI/ESCOPO.]** A definição de "o que é o GlintFx" (biblioteca/framework reutilizável, não aplicação; domínio 2D completo) vive lá por inteiro, verbatim.
+**[Migrado para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026, fase 2 da separação LEI/ESCOPO.]** A definição de "o que é o GlintFx" (framework 2D, não biblioteca nem aplicação, desde a emenda de 11/12/2026; domínio 2D completo) vive lá por inteiro, verbatim.
 
 **Aplicação:** toda decisão de API se julga pelo consumidor externo, não pela conveniência interna. Regra de aplicação específica nunca entra na lib.
 
@@ -112,14 +117,18 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 **Forma confirmada pelo líder (24/09/2026, `AskUserQuestion`, depois da medição do CTO de que separar em arquivos não ganha tempo e obrigaria a paridade a juntar execuções diferentes):** ***"Espírito do astrometrica"***: um trabalho por sistema **no mesmo arquivo de CI**, e não um arquivo por sistema; a paridade continua sendo provada numa única execução.
 **Decisões do líder sobre a lista (24/09/2026, `AskUserQuestion`, respostas verbatim):** o Debian 12 não tem caminho oficial para o GCC 14 → ***"Trocar por Debian 13"***; o astrometrica roda Pop!_OS e Zorin como Ubuntu 24.04 com outro rótulo, o que o item 3 desta lei proíbe tomar como suporte → ***"Imagem real de cada um"*** (montada do Ubuntu base mais o repositório oficial de cada distro; Zorin na versão 18); as análises extras (sanitizers, clang-tidy, cppcheck) → ***"Só no Fedora"***, e os testes de comportamento rodam em todas.
 
-**EMENDA de 26/11/2026, ordem do líder: no meio do ramo o CI para no primeiro erro; no fechamento, todos os sistemas vão até o fim.** A pergunta foi se a matriz para no primeiro sistema que reprova, como pede a L-35 global, contra a ordem de 24/09/2026 acima, em que a falha de um sistema não cancela os outros. A recomendação era manter todos os sistemas até o fim: eles rodam em paralelo, então parar quase não adianta a hora do vermelho, e esconde em quais outros sistemas o mesmo defeito aparece. O líder não escolheu a recomendada e respondeu por AskUserQuestion, verbatim: *"Parar no meio, completo no fim"*. **A regra** (o primeiro item é a decisão dele; os outros são desdobramento do agente, para torná-la executável):
-- Nos envios do meio do ramo, o CI para no primeiro erro; no fechamento, todos os sistemas rodam até o fim.
-- Na forma da troca de onda de 26/11/2026, o meio do ramo liga a parada nas quatro matrizes do CI (as pernas Linux, as do Windows, as do contêiner Wayland e as do Clang): a primeira perna vermelha cancela as irmãs da mesma matriz. O fechamento (rótulo `ci-completo` no PR), o envio ao `main` e o disparo manual rodam todas as pernas até o fim, sem cancelar nenhuma.
+**EMENDA de 26/11/2026, ordem do líder: no meio do ramo o CI para no primeiro erro; no fechamento, todos os sistemas vão até o fim.** A pergunta foi se a matriz para no primeiro sistema que reprova, como pede a L-35 global, contra a ordem de 24/09/2026 acima, em que a falha de um sistema não cancela os outros. A recomendação era manter todos os sistemas até o fim: eles rodam em paralelo, então parar quase não adianta a hora do vermelho, e esconde em quais outros sistemas o mesmo defeito aparece. O líder não escolheu a recomendada e respondeu por AskUserQuestion, verbatim: *"Parar no meio, completo no fim"*. **A regra** (o primeiro item é a decisão dele; os outros são desdobramento do agente, para torná-la executável, menos o item de 11/12/2026, 18:29, que é ordem do líder):
+- Nos envios do meio do ramo, o CI para no primeiro erro; no fechamento, todos os sistemas rodam até o fim, menos no pedido só de documento, cujo fechamento é o trabalho leve (itens de 11/12/2026, abaixo).
+- Na forma da troca de onda de 26/11/2026, o meio do ramo liga a parada nas quatro matrizes do CI (as pernas Linux, as do Windows, as do contêiner Wayland e as do Clang): a primeira perna vermelha cancela as irmãs da mesma matriz. O fechamento (rótulo `ci-completo` no PR), o envio ao `main` e o disparo manual rodam todas as pernas até o fim, sem cancelar nenhuma, menos no pedido só de documento, cujo fechamento é o trabalho leve (itens de 11/12/2026, abaixo).
 - Dentro de cada sistema, um passo vermelho continua sem esconder os seguintes, e os trabalhos fora das matrizes seguem independentes, porque a pergunta foi sobre sistemas. Esta leitura é INFERÊNCIA do agente; cancelar a rodada inteira no primeiro erro é decisão nova.
-- No meio do ramo, o portão de paridade só roda com todas as pernas verdes; no fechamento, roda como antes.
-- A paridade desta lei não muda: o fechamento de cada parte prova cada sistema numa rodada só.
+- No meio do ramo, o portão de paridade só roda com todas as pernas verdes; no fechamento, roda como antes, menos no pedido só de documento, em que ele só roda no envio ao `main` (itens de 11/12/2026, abaixo).
+- A paridade desta lei não muda: o fechamento de cada parte prova cada sistema numa rodada só, menos no pedido só de documento, em que a prova em cada sistema vem no envio ao `main` (itens de 11/12/2026, abaixo).
 - A frase "A mesma suíte roda em todo sistema", no parágrafo de 24/09/2026 acima, vale no meio do ramo como o mesmo subconjunto em todo sistema (emenda de 26/11/2026 na GL-18 do projeto, sobre o CI seletivo).
-- **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: no fechamento e no merge, todos os sistemas vão até o fim, porque a paridade desta lei se prova em cada sistema.
+- **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: no fechamento e no merge, todos os sistemas vão até o fim (no pedido só de documento, só no merge: itens de 11/12/2026, abaixo), porque a paridade desta lei se prova em cada sistema.
+- **11/12/2026, 18:29, ordem do líder: pedido que muda só documento roda um trabalho leve; a rodada completa segue no envio ao `main`.** Às 18:12, depois de dizer *"continua sendo OE esses runners para documento"*, o líder escolheu por AskUserQuestion *"Um trabalho leve só (Recomendado)"*: um pedido só de texto subia a matriz inteira dos sistemas e compilava. A emenda a esta lei foi levada com o argumento contra: há texto que teste lê (as âncoras do README, as listas sob `tests/`), e o seletor confundia o README e os `.md` de `.github` com código. **Verbatim:** *"Exceção estreita (Recomendado)"*. A decisão dele: pedido que muda só documento (`docs/`, `CHANGELOG`, `README` e os `.md` de `.github`) entra com o trabalho leve; a rodada completa segue no envio ao `main`; antes, o seletor deixa de confundir o README e os `.md` de `.github` com código. Às 20:12, depois de ler este texto e as onze ressalvas no lugar, nesta lei, na GL-18 e na GL-11, o líder aprovou os dois por AskUserQuestion, verbatim: *"Plano e as 11 ressalvas (Recomendado)"*.
+- Desdobramento do agente, para torná-la executável: "só documento" é o que o seletor (`tools/ci/seletor.py`) mede. Todo caminho do pedido está na lista fechada (`docs/**`, `CHANGELOG.md` e `README.md` da raiz, e os `.md` sob `.github/` fora de `workflows/` e `actions/`), e todo teste que o lê é um portão de texto. Ampliar a lista é decisão do líder. Arquivo de dado sob `tests/` nunca é documento.
+- O trabalho leve roda no alvo primário, na imagem fixa da onda, sem compilar a biblioteca, os portões que o seletor escolhe. Os testes que compilam a biblioteca por dentro (rótulo `compila_biblioteca`) ficam para o envio ao `main`. Contou zero, reprova (GL-40 do projeto); um teste escolhido que lê o build reprova e pede o rótulo `ci-completo`. A busca de segredo e o portão das leis rodam como sempre.
+- **Exceção nomeada à frase "A mesma suíte roda em todo sistema" (24/09/2026) e à leitura dela no meio do ramo (item acima, 26/11/2026):** no pedido só de documento, os portões de texto se provam num sistema só, e a prova em cada sistema vem no envio ao `main`. Custo aceito e declarado: um defeito de texto que só apareça num sistema (fim de linha ou codificação no Windows) só aparece no `main`, e o conserto vai num ramo novo, na hora. Pedido com qualquer caminho fora da lista roda como antes.
 
 **Data:** 24/09/2026, verbatim: *"varra também os mesmos SO que ela varre, junto com os que ja varremos"* ("ela" = o projeto astrometrica). Depois de o main argumentar contra (compilador abaixo do piso de C++23 em Rocky 9, Debian 12 e bases Ubuntu 22.04; Wayland/KWin antigos; custo por fatia com ~14 sistemas), o líder escolheu por `AskUserQuestion`: ***"Confirmar: suporte pleno nos ~14"***. **As plataformas suportadas passam a ser as cinco originais MAIS as distros que o projeto astrometrica varre** (lista exata, lida do CI dele, no plano de `PLATFORMS-ASTRO-PARITY`; na leitura de 24/09: Debian 12, Manjaro, Mint 22, openSUSE Tumbleweed, Pop!_OS 22, Rocky 9, Ubuntu 24 e Zorin 17, além do Arch que já era alvo). **Todas com suporte pleno:** cada uma com trabalho próprio verde, e as três consequências desta lei valem para todas, sem exceção. Onde o compilador padrão da distro não atinge o piso de C++23 do projeto, o preparo do ambiente daquela distro traz o compilador (mesma ordem de 27/08: *"instale a ferramenta nos que precisarem"*); **distro que não tiver caminho para o piso volta ao líder**, que decide se ela sai. Nenhum agente tira distro da lista por conta própria.
 
@@ -128,6 +137,16 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 **AS FERRAMENTAS DO CI FICAM FIXAS DURANTE A ONDA. Decisão do líder de 20/11/2026, por `AskUserQuestion`, verbatim: *"Ferramentas fixas na onda"*.** **A regra:** a imagem de CI não muda enquanto a onda está aberta, e CMake, KWin e Clang novos só entram na troca de onda. **O efeito:** uma atualização que sai no meio da onda não derruba trabalho que estava verde. **O custo, que vem junto:** o alvo primário só passa a falhar como a máquina do líder na troca de onda, e não mais no dia da atualização. O motivo é a medição de 20/11/2026 descrita na GL-32. Até a fatia que fixa a imagem no arquivo de CI entrar, o CI ainda pega a imagem do dia.
 
 **EMENDA de 04/12/2026: quebra declarada da trava Fedora, em dois passos, ordem do líder.** **Data:** 03/12/2026, primeira resposta, e 04/12/2026, segunda resposta, por `AskUserQuestion`. **Verbatim (1):** *"Subir só os 11 (Recomendado)"*. **Verbatim (2):** *"Subir o mínimo do KWin (Recomendado)"*. **O fato:** o Fedora 45 retirou de todas as fontes oficiais as versões travadas de 11 pacotes (updates, releases, updates-archive e updates-testing). Só o primeiro passo foi aprovado antes do segundo; ao subir os 11, o instalador ainda recusou o KWin 6.8.4 porque ele pede `libplasma` e `aurorae` na versão 6.8.4, e a trava pinava as duas em 6.8.3-1. **A quebra:** a trava sobe, e só estes doze pacotes, cada um para a versão mais próxima que o Fedora oferece na mesma série, `antiga -> nova`: `kwin`, `kwin-common` e `kwin-libs` (6.8.3-2 -> 6.8.4-1); `mingw64-cpp`, `mingw64-gcc`, `mingw64-gcc-c++`, `mingw64-libgcc` e `mingw64-libstdc++` (16.2.1-2 -> 16.2.1-3); `selinux-policy` e `selinux-policy-targeted` (45.26-1 -> 45.27-1); `libplasma` e `aurorae` (6.8.3-1 -> 6.8.4-1). **O resto da trava fica byte a byte igual.** `openh264` 2.6.0-3 não tem versão nos repositórios desta fonte e segue como está, inerte: nenhum job do CI o instala, e a decisão de trocar o nome ou remover a linha fica para outra ordem. **A prova:** o instalador resolve, num contêiner `fedora:45` com o mesmo digest do CI, o job MinGW, o estágio do builder e o estágio final do contêiner de janela, sem `Problem` nem pacote faltando; o checador acusa só `openh264`. **Desvio declarado:** a trava passa a depender de o Fedora ainda oferecer as versões novas, e a cópia própria da trava segue como decisão D-WP1-0056, para a troca de onda.
+
+**EMENDA de 06/12/2026: quebra declarada da trava Fedora, um passo, ordem do líder.** **Data:** 06/12/2026, 05:12, por `AskUserQuestion` (D-WP1-0306, falha 1 do CI 47598329647). **Verbatim:** *"Subir para 45.28 (Recomendado)"*. **O fato:** o Fedora 45 retirou de todas as fontes oficiais as versões travadas de `selinux-policy` e `selinux-policy-targeted` 45.27-1, e o job MinGW parou no preparo, com a versão filtrada pela trava. **A quebra:** a trava sobe, e só estes dois pacotes, de 45.27-1 para 45.28-1 (a versão que o Fedora oferece hoje, em updates). **O resto da trava fica byte a byte igual.** Nenhum manifesto de `tools/ci/wave-manifest/` cita `selinux-policy`, então nenhum manifesto muda. **A prova:** o job MinGW, o estágio builder e o estágio final do contêiner de janela resolvem com a trava nova, sem `Problem`; a prova é a rodada do CI no servidor, ainda não feita nesta data. **Desvio declarado:** é a segunda quebra da trava em dois dias (ver a de 04/12), e a 45.28-1 também pode sair do mirror; a cópia própria da trava segue como decisão D-WP1-0056, para a troca de onda.
+
+**EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo (`timeout-minutes`) dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml`, e o valor dessa classe no portão `tests/tools/check_ci_timeouts.py`. Não troca imagem e não troca ferramenta; a regra de ferramentas fixas da onda, acima, segue valendo.
+
+**EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
+
+**EXCEÇÃO de 09/12/2026, ordem do líder (data da decisão registrada na linha `CI-IMAGEM-UBUNTU-F3` do `TODO.md`, sem hora registrada): o teto de tempo da classe `compilacao` do CI volta de 150 para 120 min, nesta onda.** Verbatim: *"120 nesta onda"*. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. Medido antes: o maior trabalho da classe levou 39 min na rodada completa 3 de 3 (run 48765922575, main `a2e197ee`). **O limite volta a cair na troca de onda.**
+
+**EMENDA de 12/12/2026, 07:27, ordem do líder: o modo estático da biblioteca é provado só no Fedora.** Verbatim: *"Provar só no Fedora"*, por `AskUserQuestion`, depois do argumento contra do orquestrador, na própria pergunta (a opção recomendada era manter o modo estático nas quatro distros). **A regra:** o modo estático (`BUILD_SHARED_LIBS=OFF`) é provado só no alvo primário, o Fedora. O Ubuntu, o Arch e o CachyOS provam só o modo compartilhado. As pernas estáticas dessas três saem do CI na troca de onda, pelo item `ESTATICO-SO-FEDORA` do `TODO.md`, e não no meio da onda (GL-32 do projeto: a W9 é só produto). **O que não muda:** no modo compartilhado a paridade desta lei segue valendo nos cinco sistemas, e a regra de ferramentas fixas da onda segue valendo para a imagem e as ferramentas do CI.
 
 ## GL-05
 
@@ -266,6 +285,11 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 ⚠️ **Consequência retroativa, dita para não se perder:** toda prova de suíte verde produzida nesta máquina **antes** de 29/08/2026 foi obtida na sessão viva. Ela não é invalidada — o que ela mediu continua medido —, mas o método muda daqui em diante, e a próxima execução de qualquer suíte é em container.
 
+**EMENDA de 09/12/2026, 12:10, ordem do líder: tetos de tempo da fila local e do CI.** O líder disse, verbatim: *"está tudo reprovando por tempo, não por falha real. Melhore esses tetos"*. A aprovação dele, verbatim: *"Fila local: 15→25, --fast 25→35"* e *"CI: compilação 40→90 min"*.
+- O teto padrão da fila de trabalho pesado do projeto (`.trabalho/bin/pesado3`, `TETO_PADRAO_MIN`) sobe de 15 para 25 minutos.
+- A rodada completa `tools/preci.sh --fast` vai pela fila com teto de 35 minutos (antes, 25).
+- A regra do teto não muda (núcleos, prioridade, memória e processos da fila); muda só o número. O teto de tempo do CI da classe `compilacao` está na exceção da GL-04 deste arquivo.
+
 ## GL-10
 
 **Data:** regra permanente do líder, reafirmada neste projeto. **Alcance ampliado em 28/08/2026 por ordem dele, verbatim:** *"askuserquestion SEMPRE"*.
@@ -301,7 +325,7 @@ Diante de dúvida ou de mais de uma opção viável, apresentar 2 a 3 alternativ
 - Cada parte pronta é mesclada no `main` sozinha, com uma passagem só do CI, e ganha a sua versão. O OK do líder vale para cada versão, ou o modo autônomo do projeto ligado e dentro do prazo (sexta emenda desta lei). O número segue a tabela da GL-26 do projeto, que não muda.
 - **Parte** é o conjunto de linhas do `TODO.md` que entrega uma capacidade pública utilizável e completa em todos os sistemas suportados (GL-04 do projeto). O plano da onda, escrito antes da primeira fatia, lista as partes e a linha `CI-VERDE-<parte>` de cada uma, sempre a última da parte.
 - **Ramo:** cada parte vive no seu ramo, `<onda>-<parte>`, aberto a partir do `main`, com o PR em rascunho desde o primeiro envio. O ramo da parte é apagado ao mesclar, provado ancestral do `main` antes (quarta emenda desta lei). A conferência de ramos esquecidos da quinta emenda, item 3, passa a aceitar o `main`, os ramos de parte vivos (no máximo um do caminho principal e um da trilha paralela, GL-32 do projeto) e uma sonda de prova em curso.
-- **Uma passagem só** quer dizer uma rodada completa antes do merge, no fechamento da parte, sem repetir a mesma conferência. O CI do `main` depois do merge também roda tudo (emenda de 26/11/2026 na GL-18 do projeto), porque é a rede contra a interação entre partes (L-35 global). São duas rodadas completas por parte, contra três no fechamento da W8.
+- **Uma passagem só** quer dizer uma rodada completa antes do merge, no fechamento da parte (no pedido só de documento, o trabalho leve: GL-04 do projeto, 11/12/2026), sem repetir a mesma conferência. O CI do `main` depois do merge também roda tudo (emenda de 26/11/2026 na GL-18 do projeto), porque é a rede contra a interação entre partes (L-35 global). São duas rodadas completas por parte (no pedido só de documento, uma: a do `main`), contra três no fechamento da W8.
 - A ordem completa do fim de onda, no parágrafo desta lei que começa com "A ordem completa do fim de onda", vale para o fim de cada parte, com a linha `CI-VERDE-<parte>` no lugar de `CI-VERDE-<onda>`. O merge sai por agente operacional, nunca pela conversa principal (L-10 global).
 - A marca de versão da biblioteca não passa mais pelas fases do `DEPLOY_CHECKLIST.md`: elas ficam para as sete classes irreversíveis da L-70 global. A marca segue a publicação comum, com o portão e o aval acima.
 
@@ -314,9 +338,9 @@ Diante de dúvida ou de mais de uma opção viável, apresentar 2 a 3 alternativ
 | Situação | Destino |
 |---|---|
 | Trabalho **não verificado**, onda **em andamento**, ou qualquer envio que não seja o fecho | **Ramo próprio.** Nunca `main`. |
-| **Fim de onda**, com **tudo verde** (construção limpa nos dois modos, suíte inteira, portões locais, e o servidor verde) | `main`, e só então. |
+| **Fim de onda**, com **tudo verde** (construção limpa nos dois modos, suíte inteira, portões locais, e o servidor verde; no pedido só de documento, a construção é a do merge: GL-04 do projeto, 11/12/2026) | `main`, e só então. |
 
-**Nota de 26/11/2026:** a "suíte inteira" da tabela acima é a da rodada completa do fechamento e do merge. No meio do ramo, o CI é seletivo (emenda de 26/11/2026 na GL-18 do projeto).
+**Nota de 26/11/2026:** a "suíte inteira" da tabela acima é a da rodada completa do fechamento e do merge (no pedido só de documento, só a do merge: GL-04 do projeto, 11/12/2026). No meio do ramo, o CI é seletivo (emenda de 26/11/2026 na GL-18 do projeto).
 
 **SEGUNDA EMENDA, de 06/09/2026, ordem do lider.** A auditoria das decisoes
 autonomas mediu que esta lei vinha sendo quebrada: um agente decidiu em 04/09
@@ -625,17 +649,17 @@ Esta lei também carrega, na própria linha de gatilho do índice, o texto do l�
 
 **Aplicação:** antes de todo push, diga em qual estado está cada um dos dois portões. Silêncio sobre um deles conta como vermelho, pela mesma razão do protocolo deste arquivo: silêncio não é prova de conformidade.
 
-**EMENDA de 26/11/2026, ordem do líder: no meio do ramo o CI confere só o que mudou; no fechamento e no merge, tudo.** A pergunta foi se o CI podia testar só o que mudou nos envios do meio do ramo, sempre a suíte inteira no fechamento, e pular os testes quando só muda texto que nenhum teste lê, como pede a L-35 global. Ela foi levada com o argumento contra: quase toda fatia registra teste no mesmo arquivo de construção, e mudança nele obriga a rodar tudo; muitos documentos deste projeto são lidos por portão; e no GitHub um teste exigido pulado por filtro de caminho pode ficar pendente e travar o merge. O líder respondeu por AskUserQuestion, verbatim: *"Os dois (Recomendado)"*. **A regra** (os quatro primeiros itens são a decisão dele; os outros são desdobramento do agente, para torná-la executável):
-- No meio do ramo, o CI compara com o último commit do ramo cujo CI fechou verde e roda o mesmo subconjunto em todos os sistemas.
-- No fechamento e no merge, o CI roda tudo.
+**EMENDA de 26/11/2026, ordem do líder: no meio do ramo o CI confere só o que mudou; no fechamento e no merge, tudo.** A pergunta foi se o CI podia testar só o que mudou nos envios do meio do ramo, sempre a suíte inteira no fechamento, e pular os testes quando só muda texto que nenhum teste lê, como pede a L-35 global. Ela foi levada com o argumento contra: quase toda fatia registra teste no mesmo arquivo de construção, e mudança nele obriga a rodar tudo; muitos documentos deste projeto são lidos por portão; e no GitHub um teste exigido pulado por filtro de caminho pode ficar pendente e travar o merge. O líder respondeu por AskUserQuestion, verbatim: *"Os dois (Recomendado)"*. **A regra** (os quatro primeiros itens são a decisão dele, fora as ressalvas de 11/12/2026, que vêm da GL-04 do projeto; os outros são desdobramento do agente, para torná-la executável):
+- No meio do ramo, o CI compara com o último commit do ramo cujo CI fechou verde e roda o mesmo subconjunto em todos os sistemas, menos no pedido só de documento, que roda num sistema só (GL-04 do projeto, 11/12/2026).
+- No fechamento e no merge, o CI roda tudo; no pedido só de documento, o fechamento é o trabalho leve verde, e só o merge (o envio ao `main`) roda tudo (GL-04 do projeto, 11/12/2026).
 - A busca de segredo e o portão das leis rodam sempre, em todo modo.
 - O envio só de texto que nenhum teste lê pula os testes.
 - Sem commit verde no ramo, a base é o ponto em que o ramo saiu do `main` (L-35 global). Roda tudo quando a base não é ancestral do commit atual, quando muda um arquivo de tipo desconhecido, a construção, o CI, uma ferramenta ou o próprio seletor, e quando nenhum arquivo mudou: nada mudado nunca vira verde sem teste (GL-40 do projeto).
 - Texto que nenhum teste lê é o arquivo que fica fora de `tests/`, que o seletor não acha citado, por caminho nem por nome, em nenhum teste, ferramenta ou arquivo de construção, e que não cai na varredura declarada de nenhum portão que percorre a árvore. Arquivo de dado sob `tests/` nunca conta como sem leitor, porque um teste pode carregá-lo pela pasta sem citar o nome.
 - O mecanismo é a condição em cada trabalho do CI, lida de um trabalho que calcula as mudanças, e nunca o filtro de caminho no gatilho. A documentação do GitHub diz que o trabalho pulado por filtro de caminho deixa a checagem exigida "Pending" e trava o merge, e que o trabalho pulado por condição conta como "Success".
-- O fechamento é o rótulo `ci-completo` no PR da parte; o merge é o envio ao `main`. O CI do meio do ramo roda pelo PR, e por isso a parte abre o PR, em rascunho, no primeiro envio.
-- A linha `CI-VERDE-<parte>` (emenda de 26/11/2026 na GL-11 do projeto, publicação por parte) só fecha sobre uma rodada em modo completo, sem nenhum trabalho pulado além do `version-tag`, porque o trabalho pulado também aparece verde.
-- "Todos os testes verdes", o segundo portão de push desta lei, se lê nessas rodadas completas.
+- O fechamento é o rótulo `ci-completo` no PR da parte (no pedido só de documento, o trabalho leve verde: GL-04 do projeto, 11/12/2026); o merge é o envio ao `main`. O CI do meio do ramo roda pelo PR, e por isso a parte abre o PR, em rascunho, no primeiro envio.
+- A linha `CI-VERDE-<parte>` (emenda de 26/11/2026 na GL-11 do projeto, publicação por parte) só fecha sobre uma rodada em modo completo, sem nenhum trabalho pulado além do `version-tag` e do trabalho leve do pedido só de documento, que na rodada completa sai pulado por construção e só pode sair pulado (GL-04 do projeto, 11/12/2026), porque o trabalho pulado também aparece verde.
+- "Todos os testes verdes", o segundo portão de push desta lei, se lê nessas rodadas completas; no pedido só de documento, antes do envio ao `main`, se lê no trabalho leve (GL-04 do projeto, 11/12/2026).
 
 ## GL-19
 
@@ -706,7 +730,7 @@ O manual `TESTES.md` continua normativo para **como** testar; esta lei fixa **qu
 | leitor | idioma |
 |---|---|
 | **consumidor externo desconhecido** — `README`, guia de primeiros passos, referência de API, convenções de API, empacotamento, wiki, registro de mudanças | **inglês internacional** |
-| **nós** — `GODS_LAWS.md`, `CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`, `AGILE.md`, `TODO.md`, `DECISOES_AUTONOMAS.md`, `CLAUDE.md`, mensagem de commit | **pt-br** |
+| **nós** — `GODS_LAWS.md`, `CONTRACT.md`, `TESTES.md`, `AUDITORIAS.md`, `TODO.md`, `DECISOES_AUTONOMAS.md`, `CLAUDE.md`, mensagem de commit | **pt-br** |
 
 **Por que a linha passa aí, e não em "tudo em inglês":** o líder lê e escreve os manuais internos **todo dia**, e o `GODS_LAWS.md` carrega **ordens dele em verbatim**. Traduzir verbatim é adulterá-lo. O ganho de coerência não paga o custo de o dono do projeto trabalhar numa língua que não é a dele, dentro dos próprios documentos de governança.
 
@@ -775,7 +799,7 @@ Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, se
 - O `--changed` escolhe o que rodar pelo mesmo seletor do CI (emenda de 26/11/2026 na GL-18 do projeto): formatação e lint só nos arquivos tocados, os testes dos alvos e dos portões que dependem deles, e tudo quando muda a construção, uma ferramenta ou o próprio seletor. A busca de segredo roda sempre.
 - Nada tocado não é verde: o `--changed` que não acha o que conferir reprova e pede a base (GL-40 do projeto).
 - O envio agrupa fatias: cada fatia fecha com o `--changed` e o commit local, e o envio, com a rodada inteira antes, sai quando os commits revisados pedem o veredito do servidor, e sempre no fechamento da parte. Um envio a cada fatia devolveria a rodada inteira a cada fatia.
-- A rodada `--fast` inteira vai pela fila `pesado` com teto de 25 minutos (medida em 17 minutos em 26/11/2026); a do `--changed`, com o teto padrão da fila.
+- A rodada `--fast` inteira vai pela fila `pesado` com teto de 35 minutos (emenda de 09/12/2026 na GL-09 do projeto; antes, 25; medida em 17 minutos em 26/11/2026); a do `--changed`, com o teto padrão da fila.
 - O N4 continua sem espelho (GL-12 do projeto).
 - **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: a L-35 global diz que, com CI na nuvem, não se faz pré-CI obrigatório antes do push. Aqui a rodada inteira antes do envio continua, porque foi a escolha do líder nesta resposta.
 
@@ -1007,6 +1031,14 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 - O lote anda antes do caminho principal e não ocupa o slot da trilha paralela: nenhuma fatia de produto da W-PNG-1 começa antes de ele fechar.
 - Com isto, as exceções de processo à decisão acima são três, todas da troca de onda: a renomeação das leis (GL-RENAME, 20/11/2026); o congelamento dos pacotes do CI, que a D-W8-1200 (21/11/2026, verbatim *"Agora só o pequeno (Recomendado)"*) mandou para a troca de onda e que não tinha entrado neste texto; e este lote.
 
+**EXCEÇÃO de 09/12/2026, ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 40 para 90 min.** Verbatim: *"CI: compilação 40→90 min"*. A exceção é só o teto de tempo dos trabalhos da classe `compilacao`, sem troca de imagem e sem troca de ferramenta. Ela não abre frente nova e não muda o teto de implementação desta lei.
+
+**EXCEÇÃO de 09/12/2026, 15:15 (hora da ordem), ordem do líder: o teto de tempo da classe `compilacao` do CI sobe de 90 para 150 min.** Verbatim: *"Subir a 150 min só agora (Recomendado)"*. Motivo medido: a instalação de pacotes do Ubuntu levou 79 min no run 48350403096 (PR #41, das 16:33 às 17:52), e o trabalho foi cortado aos 90 min, com os dois trabalhos Ubuntu cancelados. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. **O limite volta a cair na troca de onda**, com cache de pacotes ou imagem pronta, para que a instalação deixe de depender de 79 min.
+
+**EXCEÇÃO de 09/12/2026, ordem do líder (data da decisão registrada na linha `CI-IMAGEM-UBUNTU-F3` do `TODO.md`, sem hora registrada): o teto de tempo da classe `compilacao` do CI volta de 150 para 120 min, nesta onda.** Verbatim: *"120 nesta onda"*. A exceção é só o `timeout-minutes` dos trabalhos da classe `compilacao` em `.github/workflows/ci.yml` e o valor dessa classe em `tests/tools/check_ci_timeouts.py`; não troca imagem nem ferramenta. Medido antes: o maior trabalho da classe levou 39 min na rodada completa 3 de 3 (run 48765922575, main `a2e197ee`). **O limite volta a cair na troca de onda.**
+
+**EXCEÇÃO de 11/12/2026, 15:33, ordem do líder: o que faz do GlintFx um framework entra no meio da W9.** Verbatim, por `AskUserQuestion`: *"Abrir, só para isto (Recomendado)"*. A exceção vale para a emenda do escopo e das leis, os textos públicos e a porta de início, e para nada mais. A `INPUT-EVENTS` segue em paralelo. O argumento contra foi apresentado antes: é o segundo desvio do dia, depois da reorganização de arquivos e pastas. Itens e alcance na D-WP1-0474.
+
 ## GL-33
 
 **Data:** 21/08/2026. **Verbatim do líder:** *"sempre que tocar em mapa, avise o que fez a @MapEditor e se ele estiver inalcancavel, mande via bus"*.
@@ -1071,9 +1103,9 @@ Ordem do líder, por `AskUserQuestion`, verbatim: *"Próximas ondas só produto"
 - a regra vale para **dúvida de desenho, comportamento ou decisão**, e não para ajuste mecânico óbvio;
 - ler outra biblioteca é **para aprender, nunca para copiar** (GL-29).
 
-Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder por `AskUserQuestion` (GL-10).
+Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder por `AskUserQuestion` (GL-10). (**Nota de 13/12/2026:** o limite ao modo autônomo cede à GL-44, pela decisão do líder das 09:13: em qualquer modo, quem decide uma dúvida vai pelo mais completo. Ver a nota de 13/12/2026, mais abaixo, depois da emenda de 20/11/2026.)
 
-**O main vira escrivão, e essa é a contrapartida do poder que o C-level recebe.** Toda decisão tomada no lugar do líder é registrada **no instante em que é tomada**, em `DECISOES_AUTONOMAS.md` na raiz (quem escreve e onde foram REVOGADOS em 26/11/2026, ver a emenda abaixo), com:
+**O main vira escrivão, e essa é a contrapartida do poder que o C-level recebe.** Toda decisão tomada no lugar do líder é registrada **no instante em que é tomada**, em `docs/decisions/DECISOES_AUTONOMAS.md` (quem escreve e onde foram REVOGADOS em 26/11/2026, ver a emenda abaixo), com:
 
 - **data e hora reais** (GL-13), a **fatia ou onda** em que caiu, e **quem decidiu**;
 - **a pergunta que teria ido a ele**, escrita como teria sido feita;
@@ -1113,6 +1145,10 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **O efeito:** a pesquisa e o registro longo ficam para o que o líder decide ou ratifica, e a escolha do dia a dia cabe numa linha.
 
+**Nota de 13/12/2026: dois trechos desta lei cedem à emenda de 12/12/2026, 23:04, da GL-44.** O líder decidiu cada um por `AskUserQuestion`:
+- **A emenda de 20/11/2026, logo acima.** Decisão das 07:58, verbatim da opção que ele escolheu: *"A de hoje vence (Recomendado)"*. A frase *"Pesquisa só se vai a você"* cede à GL-44: toda dúvida tem pesquisa, e não só a decisão que sobe ao líder, também no modo autônomo. A escolha de rotina, que não é dúvida, continua virando uma linha, sem pesquisa.
+- **O parágrafo de 29/09/2026 do modo autônomo, mais acima,** que limitava ao modo autônomo o critério do mais completo (verbatim *"Opção um, apenas fazer isso em modo autônomo."*). Decisão das 09:13, verbatim da opção que ele escolheu: *"Sempre o mais completo (Recomendado)"*. O parágrafo também cede à GL-44: em qualquer modo, quem decide uma dúvida vai pelo mais completo.
+
 **Emenda de 09/09/2026 — o C-level NÃO decide de cabeça: pesquisa PRIMEIRO, e o próprio aprendizado é o ÚLTIMO recurso.** Ordem do líder, verbatim: *"o fable ao decidir deve antes buscar na web por manuais, dores/explicacoes da comunidade, web em geral, aprender com rmlui e sdl3, aprender com outras bibliotecas. Se nada disso ajudar, deve tentar usar o proprio aprendizado."*
 
 **A ordem das fontes, e ela é uma ORDEM, não uma lista de sugestões:**
@@ -1131,7 +1167,7 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **Relação com as leis vizinhas:** a **GL-18** diz **quem** faz o quê (main orquestra, o C-level audita e cria, o agente operacional implementa, cada um no modelo de `/modelos_sessao`); a **GL-34** fixa **em que ordem** e acrescenta o passo que faltava — o brainstorm com o líder **antes** de qualquer planejamento. A **GL-10** continua valendo dentro do ciclo: decisão de design que apareça no passo 2 vai ao líder por `AskUserQuestion`, não é resolvida pelo C-level.
 
-**Emenda de 10/10/2026: dúvida vai ao C-level antes de ir ao líder.** Ordem do líder, verbatim: *"se tiver dúvidas consulte clevel"*. **A regra:** quando o main tiver dúvida de execução ou de desenho, consulta primeiro o C-level do domínio (o CTO, para engenharia), no modelo e esforço da `/modelos_sessao`, e segue a decisão dele, registrada em `DECISOES_AUTONOMAS.md` para confirmação retroativa. **Refinamento do mesmo dia, verbatim:** *"se tiver duvidas, clevel busca outras libs para aprender, busque comunidade e web em geral, antes de resolver o problema sozinho"*: quando a dúvida sobe ao líder, o C-level consultado não a resolve de cabeça; antes de decidir, ou de levar as opções a ele, estuda como outras bibliotecas do tipo resolvem o mesmo problema (GL-29: ler para aprender, nunca copiar), procura na comunidade (issues, fóruns, listas, revisões de código) e na web em geral, e cita as fontes. Sem essa pesquisa, a decisão volta para ser refeita. A dúvida de rotina ele resolve numa linha, sem pesquisa (emenda de 20/11/2026, acima). **Continua indo ao líder, sem exceção:** o que a GL-11 reserva a ele (merge em `main`, marca, publicação), o que mexe em lei ou em canon global fora do projeto, o que apaga ou instala fora do que ele já autorizou, e a decisão de produto que ele já declarou como dele. Esta emenda não reduz a L-01 global; ela fixa que o C-level é o primeiro destino da dúvida, e o líder o segundo. **Refinamento de 11/10/2026, com regra nova, verbatim do líder:** *"o modo que indiquei antes é buscar como fazem as outras libs, comunidade, nunca fazer pelo mais facil, mas o mais completo. Se a duvida continuar, peça ajuda ao advisor (regra nova)."* (dita logo depois de *"pode continuar até eu mandar parar. Duvidas com um clevel do modo que indiquei antes"*). **A regra:** o C-level escolhe a opção mais completa, nunca a mais fácil, e pesquisa outras bibliotecas e a comunidade quando a dúvida sobe ao líder. **Regra nova:** se a dúvida continuar depois da decisão do C-level (pesquisa sem resposta clara, duas opções igualmente fundamentadas, ou o main vendo furo na decisão), o main consulta o advisor, que é a ferramenta de revisor mais forte disponível na sessão principal, e registra no `DECISOES_AUTONOMAS.md` a pergunta, a resposta e o que foi feito com ela. O advisor desempata depois do C-level, nunca no lugar da pesquisa dele. **Refinamento de 13/10/2026, verbatim do líder:** *"nunca busque pela resposta mais fácil, busque sempre a mais completa que satisfaça pelo menos 10 queixas da comunidade"*. **A regra:** na decisão que sobe ao líder, a opção escolhida pelo C-level tem de atender a pelo menos 10 queixas reais da comunidade (issues, fóruns, listas, revisões de código, discussões de bibliotecas do tipo), cada uma citada com a fonte na decisão e marcada como atendida pela opção; decisão que não chega a 10 queixas citadas volta para a pesquisa, e se a comunidade não tiver 10 queixas sobre o assunto, o C-level diz isso com a busca que fez, e a dúvida segue ao advisor. O piso de 10 vale para a escolha entre caminhos de desenho que sobe ao líder, não para a escolha de rotina nem para o conserto mecânico de um achado de revisão já especificado.
+**Emenda de 10/10/2026: dúvida vai ao C-level antes de ir ao líder.** Ordem do líder, verbatim: *"se tiver dúvidas consulte clevel"*. **A regra:** quando o main tiver dúvida de execução ou de desenho, consulta primeiro o C-level do domínio (o CTO, para engenharia), no modelo e esforço da `/modelos_sessao`, e segue a decisão dele, registrada em `DECISOES_AUTONOMAS.md` para confirmação retroativa. **Refinamento do mesmo dia, verbatim:** *"se tiver duvidas, clevel busca outras libs para aprender, busque comunidade e web em geral, antes de resolver o problema sozinho"*: quando a dúvida sobe ao líder, o C-level consultado não a resolve de cabeça; antes de decidir, ou de levar as opções a ele, estuda como outras bibliotecas do tipo resolvem o mesmo problema (GL-29: ler para aprender, nunca copiar), procura na comunidade (issues, fóruns, listas, revisões de código) e na web em geral, e cita as fontes. Sem essa pesquisa, a decisão volta para ser refeita. (**Nota de 13/12/2026:** a pesquisa vale para toda dúvida, e não só para a que sobe ao líder: GL-44 e a nota de 13/12/2026 desta lei, acima, depois da emenda de 20/11/2026.) A dúvida de rotina ele resolve numa linha, sem pesquisa (emenda de 20/11/2026, acima). (**Nota de 13/12/2026:** isto é escolha de rotina, que não é dúvida, e por isso continua numa linha; toda dúvida tem pesquisa: GL-44 e a nota de 13/12/2026 desta lei.) **Continua indo ao líder, sem exceção:** o que a GL-11 reserva a ele (merge em `main`, marca, publicação), o que mexe em lei ou em canon global fora do projeto, o que apaga ou instala fora do que ele já autorizou, e a decisão de produto que ele já declarou como dele. Esta emenda não reduz a L-01 global; ela fixa que o C-level é o primeiro destino da dúvida, e o líder o segundo. **Refinamento de 11/10/2026, com regra nova, verbatim do líder:** *"o modo que indiquei antes é buscar como fazem as outras libs, comunidade, nunca fazer pelo mais facil, mas o mais completo. Se a duvida continuar, peça ajuda ao advisor (regra nova)."* (dita logo depois de *"pode continuar até eu mandar parar. Duvidas com um clevel do modo que indiquei antes"*). **A regra:** o C-level escolhe a opção mais completa, nunca a mais fácil, e pesquisa outras bibliotecas e a comunidade quando a dúvida sobe ao líder. (**Nota de 13/12/2026:** a pesquisa e o mais completo valem para toda dúvida, e não só quando ela sobe ao líder: GL-44 e a nota de 13/12/2026 desta lei.) **Regra nova:** se a dúvida continuar depois da decisão do C-level (pesquisa sem resposta clara, duas opções igualmente fundamentadas, ou o main vendo furo na decisão), o main consulta o advisor, que é a ferramenta de revisor mais forte disponível na sessão principal, e registra no `DECISOES_AUTONOMAS.md` a pergunta, a resposta e o que foi feito com ela. O advisor desempata depois do C-level, nunca no lugar da pesquisa dele. **Refinamento de 13/10/2026, verbatim do líder:** *"nunca busque pela resposta mais fácil, busque sempre a mais completa que satisfaça pelo menos 10 queixas da comunidade"*. **A regra:** na decisão que sobe ao líder, a opção escolhida pelo C-level tem de atender a pelo menos 10 queixas reais da comunidade (issues, fóruns, listas, revisões de código, discussões de bibliotecas do tipo), cada uma citada com a fonte na decisão e marcada como atendida pela opção; decisão que não chega a 10 queixas citadas volta para a pesquisa, e se a comunidade não tiver 10 queixas sobre o assunto, o C-level diz isso com a busca que fez, e a dúvida segue ao advisor. O piso de 10 vale para a escolha entre caminhos de desenho que sobe ao líder, não para a escolha de rotina nem para o conserto mecânico de um achado de revisão já especificado.
 
 ## GL-35
 
@@ -1145,7 +1181,12 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **Data:** 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion` (GL-10).
 
-**[Migrada inteira para `ESCOPO.md` §7 — Entrada e periféricos, 26/08/2026.]** As quatro decisões (cursor do ponteiro, áudio ALSA/PipeWire, gamepad sem banco, compose lendo arquivo do sistema) vivem lá por inteiro, verbatim, numeradas 1-4 como no original.
+**[Migrada inteira para `ESCOPO.md` §7 — Entrada e periféricos, 26/08/2026.]** As quatro decisões (cursor do ponteiro, áudio no Linux, gamepad sem banco, compose lendo arquivo do sistema) vivem lá por inteiro, verbatim, numeradas 1-4 como no original.
+
+**Emendas de 06/12/2026, decisões do líder. O texto inteiro, com todos os verbatim, está no `ESCOPO.md` §7, nas decisões 2 e 3:**
+- **Decisão 2, áudio no Linux: revogada e trocada.** Ordem das 08:50, verbatim: *"A onda de audio no GlintFx será apenas ligada ao pipewire"*. Foi argumentada contra e confirmada por `AskUserQuestion` às 08:56 (LEI DAS LEIS), verbatim: *"Confirmo"*. A biblioteca fala só com o PipeWire, sem caminho ALSA direto, e sem PipeWire rodando não toca som.
+- **Decisão 3, gamepad: complementada.** Por `AskUserQuestion` às 09:05, verbatim: *"Direto, com foco, compositor depois (Recomendado)"*. O controle é lido direto do kernel só enquanto a janela do jogo tem foco, e o protocolo de controle do compositor, quando existir e for suportado, vira o caminho principal.
+- **Emenda de 10/12/2026, 13:24, decisão do líder por `AskUserQuestion` (D-WP1-0434), exceção fechada à decisão 3 (GL-36.3, gamepad sem banco de mapeamento):** o reconhecimento do controle pelo modelo vale só para os dois modelos de Joy-Con e nada mais; qualquer outro modelo volta ao líder. Verbatim: *"Só para os Joy-Cons (Recomendado)"*. Os Joy-Cons juntos ou separados pelo jeito de segurar, verbatim: *"O jogador, pelo jeito de segurar"*. A primeira resposta, *"Juntos ou separados, dependendo de como"*, chegou incompleta e foi esclarecida pela segunda.
 
 ## GL-37
 
@@ -1320,7 +1361,17 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 > *"nas duvidas, o clevel deve buscar na web o que o mercado utiliza na maioria das vezes e as dores dos usuários da web devem ser resolvidas também. Juntar isso tudo para responder as questões, não responder sozinho."*
 
-**Gatilho:** dispara quando um C-level vai **decidir, com dúvida, algo que sobe ao líder** — desenho de API, escolha entre alternativas, o que uma opção promete, o que fica de fora. A escolha de rotina vira uma linha, sem esta busca (emenda de 20/11/2026 na GL-34).
+**EMENDA de 12/12/2026, 23:04, ordem do líder dada nesta sessão. Verbatim dele:**
+
+> *"Lei sobre Duvidas: busque sempre na web (libs e frameworks semelhantes) e comunidade. Clevel resolve usando essas informações sempre pelo mais completo e tentando resolver problema da comunidade. Não pelo mais fácil."*
+
+A ordem chegou como lei nova, e o líder decidiu o alcance por `AskUserQuestion`, verbatim da opção: *"Só o GlintFx"*. Depois, também por `AskUserQuestion`, decidiu juntá-la a esta lei, verbatim da opção: *"Juntar na lei 44 (Recomendado)"*. **O que a emenda muda:**
+
+- **A lei vale para toda dúvida, técnica ou de produto**, e não só para a que sobe ao líder. Vale também quando um C-level decide no lugar dele.
+- **A busca olha os frameworks e as bibliotecas semelhantes**, e como cada um resolve a mesma questão, **e a comunidade**: issues, fóruns e as perguntas recorrentes.
+- **O C-level decide pelo mais completo**, procurando resolver o problema que a comunidade relata, **nunca pelo caminho mais fácil.**
+
+**Gatilho:** dispara quando um agente tem uma dúvida, técnica ou de produto, ou quando um C-level vai decidir no lugar do líder: desenho de API, escolha entre alternativas, o que uma opção promete, o que fica de fora. Até a emenda de 12/12/2026, disparava só quando um C-level ia **decidir, com dúvida, algo que sobe ao líder**.
 
 **A lei tem DUAS metades, e nenhuma dispensa a outra:**
 
@@ -1329,9 +1380,15 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **E a terceira parte, que é a ordem propriamente dita:** *"juntar isso tudo para responder as questões, **não responder sozinho**"*. A decisão sai da **soma** das duas buscas com o julgamento do C-level, e a resposta **cita as fontes**. Decisão que sobe ao líder sem fonte, quando havia dúvida, viola esta lei.
 
-**Relação com a GL-43, e as duas são distintas:** a GL-43 obriga a busca **no início de onda**, sobre como o problema costuma ser atacado. Esta obriga a busca **em toda dúvida de decisão que sobe ao líder**, e acrescenta o eixo das **dores relatadas por quem usa**. A GL-43 é sobre construir; esta é sobre **decidir**.
+**Relação com a GL-43, e as duas são distintas:** a GL-43 obriga a busca **no início de onda**, sobre como o problema costuma ser atacado. Esta obriga a busca **em toda dúvida** (emenda de 12/12/2026), e acrescenta o eixo das **dores relatadas por quem usa**. A GL-43 é sobre construir; esta é sobre **decidir**.
 
 **O que o líder está protegendo:** ele é o consumidor final do que a biblioteca decide, e a biblioteca é para distribuição, com base de consumidores aberta e desconhecida (o preâmbulo do `CLAUDE.md`). Um C-level que decide só com a documentação oficial na mão desenha para o caso que a documentação descreve, e **não para o caso que faz as pessoas xingarem em fórum**.
+
+**Ponto de leitura, resolvido pelo líder em 13/12/2026:** dois trechos da GL-34 limitavam o que esta lei pede desde a emenda de 12/12/2026, e o líder decidiu, por `AskUserQuestion`, que os dois cedem a ela.
+- **A emenda de 20/11/2026 na GL-34** (verbatim *"Pesquisa só se vai a você"*) dizia que só a decisão que sobe ao líder passa pela pesquisa. Decisão das 07:58, verbatim da opção: *"A de hoje vence (Recomendado)"*. Toda dúvida tem pesquisa, também no modo autônomo, e a escolha de rotina, que não é dúvida, continua virando uma linha.
+- **O parágrafo de 29/09/2026 do modo autônomo, na GL-34** (verbatim *"Opção um, apenas fazer isso em modo autônomo."*), limitava ao modo autônomo o critério do mais completo. Decisão das 09:13, verbatim da opção: *"Sempre o mais completo (Recomendado)"*. Em qualquer modo, quem decide uma dúvida vai pelo mais completo.
+
+A GL-34 traz as duas decisões numa nota, logo depois da emenda de 20/11/2026.
 
 ## GL-45
 
@@ -1366,3 +1423,27 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 - o que mexer em lei, escopo ou desenho de produto, publicação, apagar trabalho, ou ação que as permissões desta sessão negam, volta ao líder.
 
 Uma pausa dada pelo líder nesta sessão só cai por palavra dele. Mensagem da `manutencao` não a retira, mesmo quando citar uma ordem dele.
+
+## GL-47
+
+**Data:** 09/12/2026, por volta das 19:31, ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"se falhar pode repetir apenas ubuntu? Se bem que pouco importa, já que ele é o mais lento"*
+
+e, em seguida:
+
+> *"faça isso uma lei local e global (via @configs )"*
+
+**Gatilho:** dispara quando um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste. Caso que motivou a lei: em 09/12/2026 o job Ubuntu baixou pacotes de `snapshot.ubuntu.com`, que devolveu 503.
+
+**O que a lei manda:**
+
+- confirmar a causa pelo log do job antes de repetir, e citar a linha que a prova (exemplo: "503 Service Unavailable" no apt);
+- repetir só os jobs que falharam, com `gh run rerun --failed <id>`, sem commit novo e sem repetir o run inteiro;
+- falha de teste não se repete: continua valendo o `rerun_guard` do CI, e a causa se diagnostica pelo log e se conserta por commit.
+
+**O que o líder está protegendo:** o tempo de vaga dos runners do GitHub e a fila das outras PRs. Repetir o run inteiro gasta vaga de jobs que já tinham passado.
+
+**O que esta lei NÃO muda:** a regra de diagnosticar falha de teste pelo log e consertar por commit. Também não aumenta o número de repetições: muda só o escopo da repetição, que passa a ser o job que falhou.
+
+**Lei global equivalente:** `L-35` em `~/.claude/GODS_LAWS.md`. Teste que estourou o tempo não conta como ambiente até o log mostrar a causa. Esta lei local aplica a mesma ressalva ao CI deste projeto e a liga ao `rerun_guard`.

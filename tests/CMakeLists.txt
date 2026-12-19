@@ -10666,6 +10666,26 @@ if(WIN32)
     set_tests_properties(app_pump_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE TIMEOUT 120)
 endif()
 
+# TODO-DEP-ORDER (TODO.md item TODO-DEP-ORDER, wave INFRA-CI): reads the
+# pre-requisite column of the TODO.md table and refuses a pre-requisite in
+# a LATER wave of the same family (a new one, not in
+# tests/todo_dep_order_legacy.txt, which only shrinks) and any dependency
+# cycle. Pure python, no system guard: it runs the same on every platform,
+# so it needs no tests/parity_exceptions.txt entry.
+add_test(
+    NAME todo_dep_order_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(todo_dep_order_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME todo_dep_order_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" --selftest
+)
+set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS selftest)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -10684,3 +10704,4 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
+

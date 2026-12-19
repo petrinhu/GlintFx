@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# loading_screen_done_probes.txt - the probes of the loading_screen example at its TWELFTH drawn frame, with the load done
+# (order of service APP-EXAMPLES, L3). Written from the formula BEFORE any capture. Format: tests/tools/image_probe.py.
+#
+# The scene: eight pieces of 48 x 48, piece i at x 40 + 72i .. 87 + 72i, y 360 .. 407. Piece colour from the bits of i:
+# R = FF if i & 4, G = FF if i & 2, B = FF if i & 1, alpha FF. Only the values 0 and 1 per channel, which the sRGB encoding
+# does not change (0 stays 0, 1 stays 1), so the tolerance is 0. The bar is gone: the track is not drawn once the scene
+# is up, so its three probe points read background (7C, tol 1). Corners: background (tol 1).
+#
+# Centres of the pieces: x = 64 + 72i, y = 384. 4 + 3 + 8 = 15 probes.
+0 0 7C7C7CFF 1
+639 0 7C7C7CFF 1
+0 479 7C7C7CFF 1
+639 479 7C7C7CFF 1
+130 240 7C7C7CFF 1
+320 240 7C7C7CFF 1
+510 240 7C7C7CFF 1
+64 384 000000FF 0
+136 384 0000FFFF 0
+208 384 00FF00FF 0
+280 384 00FFFFFF 0
+352 384 FF0000FF 0
+424 384 FF00FFFF 0
+496 384 FFFF00FF 0
+568 384 FFFFFFFF 0

@@ -7903,6 +7903,7 @@ endif()
 # ignora zumbi e que a sonda nua do kernel nao decide "vivo". So' Unix (unshare). Onde o host proibe o namespace
 # o caso sai declarado como Skipped (rc 77, com a contagem no texto), nunca verde calado; FALHOU reprova mesmo com rc 0.
 if(UNIX)
+    # glintfx-blob: fora - prova de zumbi com PID namespace; roda pelo ctest (rc 77 = Skipped declarado), o blob reprova rc diferente de 0
     add_test(
         NAME prova_contido_zumbi
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/contencao/prova_contido_zumbi.sh"

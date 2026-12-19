@@ -346,6 +346,16 @@ def read_text_lenient(path):
         return None
 
 
+def split_directory_links(root, relpaths):
+    """GATE-SYMLINK-ENUMERATION: devolve (relpaths sem os vinculos simbolicos para DIRETORIO, quantos
+    foram tirados). Um vinculo para diretorio nao e cabecalho: nao e aberto, e a contagem o declara."""
+    dir_links = {
+        p for p in relpaths
+        if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))
+    }
+    return [p for p in relpaths if p not in dir_links], len(dir_links)
+
+
 # --- modo real -------------------------------------------------------------
 
 
@@ -409,6 +419,11 @@ def real_main(args):
     if not ok:
         fail(f"'git ls-files' falhou em '{root}' (nao e repositorio git, ou git indisponivel)")
     hpp_relpaths = sorted(p for p in hpp_relpaths if p.startswith("include/") and p.endswith(".hpp"))
+    # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY is not a header; it is counted and declared,
+    # never opened (a silent skip there was the defect). A link to a file stays in the scan.
+    hpp_relpaths, dir_link_count = split_directory_links(root, hpp_relpaths)
+    if dir_link_count:
+        print(f"{SCRIPT_NAME}: {dir_link_count} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     if not hpp_relpaths:
         fail("varredura vazia: 0 cabecalho(s) .hpp em include/ - GODS_LAWS.md GL-40")
     hpp_texts = {p: read_text_lenient(os.path.join(root, p)) for p in hpp_relpaths}
@@ -787,6 +802,7 @@ def _selftest_measured_scan_on_real_tree(repo_root=None):
         print("selftest: MEDIDO-ARVORE-REAL PULADO (git ls-files indisponivel aqui - declarado, nao calado)")
         return SELFTEST_SKIPPED
     hpp_relpaths = sorted(p for p in hpp_relpaths if p.startswith("include/") and p.endswith(".hpp"))
+    hpp_relpaths, _dir_links = split_directory_links(repo_root, hpp_relpaths)
     if not hpp_relpaths:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (nenhum .hpp em include/ aqui - declarado, nao calado)")
         return SELFTEST_SKIPPED
@@ -1126,6 +1142,99 @@ def _selftest_report_and_exit(named_results):
         sys.exit(77)
 
 
+# GATE-SYMLINK-ENUMERATION (GL-40): um vinculo simbolico para DIRETORIO em include/ nao e cabecalho.
+# O --check conta o vinculo e declara a linha "N vinculo(s) simbolico(s) para diretorio fora da
+# varredura (nao e arquivo)"; um vinculo para ARQUIVO continua lido pelo proprio link. Os controles
+# rodam o --check de verdade (processo filho, o mesmo real_main) sobre um repositorio git temporario.
+_SYMLINK_CLAIM_HPP = "// Identical on both systems. Proved by: `alpha_test`.\n#pragma once\n"
+_SYMLINK_CLAIM_DEAD = "// Identical on both systems. Proved by: `nao_existe_test`.\n"
+
+
+def _symlink_or_skip(target, link, is_dir):
+    """Cria link -> target (alvo relativo ao diretorio do link; target_is_directory para diretorio).
+    False quando a plataforma recusa vinculo simbolico (sem privilegio): o controle se declara PULADO."""
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: {exc})")
+        return False
+    return True
+
+
+def _symlink_claim_repo(links):
+    """Repositorio git temporario: um teste real, um cabecalho que o cita, um alvo fora de include/
+    (docs/alvo.txt, com citacao morta) e `links` (link -> (alvo, e_diretorio)). None se o SO recusa vinculo."""
+    root = tempfile.mkdtemp(prefix="claim-symlink-selftest-", dir=os.environ.get("TMPDIR") or None)
+    files = {
+        os.path.join("tests", "CMakeLists.txt"): "add_test(NAME alpha_test COMMAND true)\n",
+        os.path.join("tests", "container", "Containerfile"): "",
+        os.path.join("tests", "claim_exceptions.txt"): "",
+        os.path.join("tests", "x.cpp"): "GLINTFX_TEST(beta_test)\n",
+        "TODO.md": "# tabela\n",
+        os.path.join("include", "glintfx", "alpha.hpp"): _SYMLINK_CLAIM_HPP,
+        os.path.join("include", "glintfx", "sub", "inner.txt"): "x\n",
+        os.path.join("docs", "alvo.txt"): _SYMLINK_CLAIM_DEAD,
+    }
+    for name, text in files.items():
+        path = os.path.join(root, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    for link, (target, is_dir) in links.items():
+        if not _symlink_or_skip(os.path.join(root, target), os.path.join(root, link), is_dir):
+            return None
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+    return root
+
+
+def _run_claim_check(root):
+    completed = subprocess.run(
+        [sys.executable, os.path.abspath(__file__), "--check", root],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    return completed.returncode, completed.stdout + completed.stderr
+
+
+def _selftest_symlink_dir_control():
+    link = os.path.join("include", "glintfx", "zz-dlink.hpp")
+    root = _symlink_claim_repo({link: (os.path.join("include", "glintfx", "sub"), True)})
+    if root is None:
+        print("selftest: SYMLINK-DIR PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return SELFTEST_SKIPPED if os.name != "posix" else False
+    rc, out = _run_claim_check(root)
+    ok = (
+        rc == 0
+        and f"{SCRIPT_NAME}: 1 cabecalho(s) .hpp varrido(s)," in out
+        and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in out
+    )
+    if not ok:
+        print(f"selftest: SYMLINK-DIR FALHOU (vinculo para diretorio deve ser pulado e declarado): rc={rc}\n{out}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR OK (vinculo para diretorio fora da varredura, contado e declarado; aprovado)")
+    return True
+
+
+def _selftest_symlink_file_control():
+    link = os.path.join("include", "glintfx", "zz-flink.hpp")
+    root = _symlink_claim_repo({link: (os.path.join("docs", "alvo.txt"), False)})
+    if root is None:
+        print("selftest: SYMLINK-ARQUIVO PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return SELFTEST_SKIPPED if os.name != "posix" else False
+    rc, out = _run_claim_check(root)
+    ok = rc == 1 and "zz-flink.hpp:1:" in out and "nao_existe_test" in out and "vinculo(s) simbolico(s)" not in out
+    if not ok:
+        print(f"selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar lido: citacao morta reprova): rc={rc}\n{out}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido: citacao morta reprova pelo vinculo)")
+    return True
+
+
 def selftest_main():
     controls = [
         ("find_claim_terms", _selftest_find_claim_terms()),
@@ -1157,6 +1266,8 @@ def selftest_main():
         ("pulo_sem_include_declared", _selftest_pulo_sem_include_declared()),
         ("pulo_sem_inventario_declared", _selftest_pulo_sem_inventario_declared()),
         ("relatorio_pulo", _selftest_relatorio_pulo()),
+        ("symlink_dir_control", _selftest_symlink_dir_control()),
+        ("symlink_file_control", _selftest_symlink_file_control()),
     ]
     _selftest_report_and_exit(controls)
 

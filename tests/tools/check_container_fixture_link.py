@@ -1953,13 +1953,85 @@ def selftest_exe_suffix_testx_missing_artifact_reproves(scratch):
     return True
 
 
+# AGREGADOR-SE-JULGA (GL-40, revisor independente, mutante A2): the process exit must not rest only on the aggregator
+# that prints the verdict. selftest_verdict() is a pure rule over the named results, and _finish_selftest() applies it
+# BEFORE the aggregator, so a failed control reproves the process even if the aggregator's own branch is broken.
+def selftest_verdict(named_results):
+    if not named_results:
+        return False
+    return all(ok for _name, ok in named_results if ok is not None)
+
+
+def _finish_selftest(named_results):
+    if not selftest_verdict(named_results):
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (veredito puro: lista vazia ou controle reprovado)", file=sys.stderr)
+        sys.exit(1)
+    _selftest_report_and_exit(named_results)
+
+
+def selftest_aggregator_verdict_and_process_rc():
+    literal_ok = (
+        selftest_verdict([]) is False
+        and selftest_verdict([("falho", False)]) is False
+        and selftest_verdict([("passa-a", True), ("passa-b", True)]) is True
+    )
+    probe = (
+        "import importlib.util, sys\n"
+        "spec = importlib.util.spec_from_file_location('check_container_fixture_link_probe', sys.argv[1])\n"
+        "mod = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(mod)\n"
+        "mod._finish_selftest([('forcado-falho', False)])\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", probe, os.path.abspath(__file__)], capture_output=True, text=True
+    )
+    rc_ok = proc.returncode == 1 and "FALHOU" in proc.stderr
+    ok = literal_ok and rc_ok
+    print(
+        f"selftest: AGREGADOR-PROCESSO {'OK' if ok else 'FALHOU'} (veredito puro: vazio, falho e todos-ok "
+        f"{'batem' if literal_ok else 'NAO batem'}; processo com controle falho injetado saiu com rc={proc.returncode}, "
+        f"esperado 1)"
+    )
+    return ok
+
+
+# VEREDITO-REAL (GL-40, revisor independente, mutante A1): the verdict of real_main() - the path --exec uses - must
+# reprove a Containerfile whose link really misses an object. The fixture is the same missing-atom shape the other
+# controls use, but it runs through real_main itself, so `if errors:` in real_main is what decides the exit code.
+def selftest_real_verdict_reproves_broken_link(scratch):
+    if shutil.which("g++") is None:
+        return None
+    root, context_dir, staged_dir, containerfile = _build_base_fixture(
+        scratch, "veredito-real", include_atom_in_link=False, compiler="g++"
+    )
+    containerfile_path = os.path.join(context_dir, "Containerfile")
+    _write(containerfile_path, containerfile)
+    captured = io.StringIO()
+    code = 0
+    try:
+        with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+            real_main([containerfile_path, context_dir, staged_dir, root])
+    except SystemExit as exit_request:
+        code = exit_request.code
+    if code == GATE_SKIP_RETURN_CODE:
+        print("selftest: VEREDITO-REAL PULADO (real_main declarou pulo por pacote ou ferramenta do host ausente, GL-14)")
+        return None
+    text = captured.getvalue()
+    ok = code == 1 and "REPROVADO" in text and "atom_value" in text
+    if not ok:
+        print(f"selftest: VEREDITO-REAL FALHOU (link quebrado no caminho real saiu com {code!r}, esperava 1 com REPROVADO): {text}", file=sys.stderr)
+        return False
+    print("selftest: VEREDITO-REAL OK (real_main reprova o link que falta o atomo: rc 1 e REPROVADO)")
+    return True
+
+
 # Controls that need a GNU-compatible compiler: without one, each is declared skipped (named and counted).
 # DAG-EXE-TESTX-AUSENTE is not listed: it uses no compiler and always runs.
 _SELFTEST_COMPILER_CONTROLS = (
     "positive", "sanitize-token", "missing-atom", "multi", "multi-estreia", "gancho-header",
     "gancho-header-vermelho", "fedora-lock", "copy-fora-de-build", "fedora-lock-outro",
     "dag-intacto", "dag-filho-sem-atom", "dag-filho-nao-coletado", "dag-base-nao-herdada",
-    "dag-exe-sufixo", "dag-exe-ausente",
+    "dag-exe-sufixo", "dag-exe-ausente", "veredito-real",
 )
 
 
@@ -2001,6 +2073,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("lib-linked", selftest_lib_linked_classification)
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
         run("relatorio-regra", selftest_report_rule)
+        run("agregador-processo", selftest_aggregator_verdict_and_process_rc)
         run("dag-plano", selftest_dag_plan_shapes)
         # The body never reads `compiler` (only a fixture tree and the .exe rule), so it always runs,
         # like the text-only controls above.
@@ -2012,6 +2085,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
             run("dag-base-nao-herdada", selftest_dag_base_not_inherited_reproves, scratch, compiler)
             run("dag-exe-sufixo", selftest_dag_exe_suffix_links_like_mingw, scratch, compiler)
             run("dag-exe-ausente", selftest_exe_suffix_rule_keeps_missing_artifact_red, scratch, compiler)
+            run("veredito-real", selftest_real_verdict_reproves_broken_link, scratch)
             run("positive", selftest_positive_control, scratch, compiler)
             run("sanitize-token", selftest_sanitize_token_expands_empty, scratch, compiler)
             run("missing-atom", selftest_missing_atom_reproves, scratch, compiler)
@@ -2035,7 +2109,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         f"({len(timings)} medido(s))"
     )
 
-    _selftest_report_and_exit(named_results)
+    _finish_selftest(named_results)
 
 
 def main():

@@ -6497,6 +6497,18 @@ add_test(
 )
 set_tests_properties(rslt_precondition_test PROPERTIES LABELS consume)
 
+# rslt_precondition_selftest - the controls of check_rslt_precondition.py
+# (--selftest). They read the err.hpp phrases and compile nothing, so this
+# is plain text and runs on every platform, with no guard. It is registered
+# because the orphan gate (check_selftest_orphan.py) requires every
+# self-declared --selftest to be cited by an add_test() here.
+add_test(
+    NAME rslt_precondition_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rslt_precondition.py" --selftest
+)
+set_tests_properties(rslt_precondition_selftest PROPERTIES LABELS selftest)
+
 # loop_mark_precondition_test - LOOP-CONTEXT-MARK (S1d, docs/plano-
 # loop-callbacks.md sec. 3.4 item 4): the SAME subprocess-based
 # molde as rslt_precondition_test right above (see check_loop_mark_

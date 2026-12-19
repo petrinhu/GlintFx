@@ -5686,6 +5686,25 @@ add_test(
 )
 set_tests_properties(layers_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 
+# LAYER-DIRECTION-GATE (TODO.md; docs/plans/plano-layers-l4.md section 7 and its adendo): the direction BETWEEN layers,
+# by four rules - the platform layer never includes draw2d (by name, without regard to case); draw2d includes no
+# operating-system header (a closed list); core never includes gfss or gfui; gfss never includes gfui. It reuses the
+# engine of check_layers.py through its policy knobs (GL-17: imported, never copied) and walks the tree with the Python
+# standard library only: no compiler runs (GL-45), and the same on every system (GODS_LAWS.md GL-04), so no system guard.
+add_test(
+    NAME layer_direction_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(layer_direction_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME layer_direction_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" --selftest
+)
+set_tests_properties(layer_direction_selftest PROPERTIES LABELS selftest)
+
 # R2D-IMAGE-RESOLVER R2a (CONTRACT.md 5.3; D-W8-24, D-W8-332 and D-W8-335, with the gate shape of the R2a order):
 # draw2d never includes gfss, neither directly nor through a header of core or of any other module. The gate reads the
 # dependency list the COMPILER wrote during this build (the Ninja deps log, read by ONE `ninja -t deps`) for every

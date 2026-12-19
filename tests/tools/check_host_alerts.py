@@ -265,6 +265,9 @@ def read_jsonl(path: Path) -> list[dict]:
 
 # --- modo --live ---------------------------------------------------------------
 
+# Recipe: the last (unnamed) stage of tests/container/Containerfile, the same one CI builds.
+# From the repo root (the lock context is what the COPY --from=lock lines need):
+#   docker build --build-context lock=tools/ci/env/lock -f tests/container/Containerfile -t glintfx-devbuild:verify tests/container
 HOUSE_IMAGE = "glintfx-devbuild:verify"
 SENTINEL_TAG = "glintfx-host-alert-gate"
 

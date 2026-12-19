@@ -99,8 +99,9 @@ enum class gltfx_easing_jump : std::uint8_t {
 // A guardable value: a curve, with its parameters already checked when it was built. It can only
 // be built by the named constructors below, so an invalid value is not constructible.
 //
-// Layout is part of the contract: 40 bytes, alignment 8 (static_assert below). Changing it is an
-// ABI change.
+// THE LAYOUT IS FROZEN FOR DISTRIBUTION: size 40 bytes and alignment 8, checked by the two
+// static_asserts below. The layout is frozen: changing either value is an ABI change, signalled by
+// the version (GL-19, docs/auditoria-api-easing.md). A consumer may rely on it.
 class gltfx_easing {
   public:
     // The linear curve.

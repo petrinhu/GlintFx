@@ -78,7 +78,7 @@ gltfx_easing_steps(std::uint32_t steps, gltfx_easing_jump jump) noexcept;
 **Notas de decisão:**
 - **Campos privados e acesso por `friend`:** GL-19 permite layout visível em tipo de valor, mas o invariante vive no construtor (CONTRACT §4 e §12.8). Campos públicos deixariam um consumidor montar `cubic_bezier` com `x1 = 3`. O `friend` é a única porta de escrita, e fica em `src/core/easing_access.hpp`, interno.
 - **`operator==` padrão:** um valor guardável (P-EASE-2) precisa de igualdade. Não há ponto de ponteiro nem alocação.
-- **`static_assert` de layout:** 40 bytes, alinhamento 8 (`kind_` 1, `jump_` 1, folga 2, `steps_` 4, `points_` 32). Mudar isso é mudança de ABI, sinalizada pela versão (GL-19).
+- **`static_assert` de layout:** 40 bytes, alinhamento 8 (`kind_` 1, `jump_` 1, folga 2, `steps_` 4, `points_` 32). Mudar isso é mudança de ABI, sinalizada pela versão (GL-19). **Layout CONGELADO na distribuição** (tamanho e alinhamento): o cabeçalho público o declara, e os dois `static_assert` do cabeçalho o provam em compilação.
 - **Sem `GLINTFX_API` nos métodos inline** do tipo de valor (como `gltfx_vec2_world`). As funções que têm `.cpp` levam `GLINTFX_API`.
 - **Aliases CSS `start` e `end`:** não entram na v1. São `jump_start` e `jump_end` no CSS; o mapeamento de palavra fica para a folha `gfss` (outra fatia, fora desta).
 - **Sem posição padrão de `steps`:** a construtora exige a posição (`jump`). No CSS, `jump-end` é o padrão quando nada é dito; a folha `gfss` cuidará desse padrão na fatia dela, não esta API. Por isso a sabotagem 9 da ordem não se aplica.

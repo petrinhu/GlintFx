@@ -82,6 +82,19 @@ def classify_failure(job):
     if not failed:
         return "desconhecida", f"job com conclusao {job.get('conclusion')!r} e nenhum passo com falha"
     first = failed[0]
+    # GL-47 (F2, 19/12/2026): job CANCELADO no preparo (passo de preparo com
+    # conclusao 'cancelled') tem passos `if: always()` depois do marco que rodam
+    # sem o build e falham - cascata do cancelamento, nao falha de teste. Sem
+    # falha propria de preparo, essa falha pos-marco nao e' veredito de teste:
+    # cai no fail-fast (_fail_fast), que confere a falha de preparo real do vizinho.
+    if (job.get("conclusion") == "cancelled"
+            and first.get("number", 0) > marker.get("number", 0)
+            and any(s.get("conclusion") == "cancelled" and s.get("number", 0) <= marker.get("number", 0)
+                    for s in steps)):
+        return "desconhecida", (
+            f"cancelado durante o preparo; a falha em {first.get('name', '?')!r}, depois do marco, "
+            f"e' cascata do cancelamento (passo com if: always()), nao falha de teste"
+        )
     fase = "prep" if first.get("number", 0) <= marker.get("number", 0) else "teste"
     return fase, first.get("name", "?")
 
@@ -335,6 +348,7 @@ def selftest_main():
         decide(2, _mut_prep_failure(real, "Windows - Lint", so_a_primeira=True)["jobs"], lint_win)[0]))
     controles.extend(_selftest_derivado(real))
     controles.extend(_selftest_fail_fast())
+    controles.extend(_selftest_cancelado_preparo())
     controles.extend(_selftest_run_guard(real, lint_win))
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -553,6 +567,84 @@ def _selftest_run_guard(real, lint_win):
         _check("run_guard: tentativa 2 sem repositorio/job no ambiente rc=1", rc2s == 1),
         _check("run_guard: GITHUB_RUN_ATTEMPT nao numerico rc=1", rcbad == 1),
     ]
+
+
+CANC_FIXTURE = "run50441296408_attempt1_cancelado_preparo.json"
+CANC_ALVO = "Clang (Fedora - segundo compilador, compartilhado)"
+CANC_FALHA = "Clang (Fedora - segundo compilador, estatico)"
+
+
+def _mut_nenhuma_falha(data):
+    """MUTACAO do arquivo real: nenhum job nem passo falha em lugar nenhum (o
+    cancelado fica 'cancelled' sem falha de preparo vizinha e sem cascata)."""
+    novo = json.loads(json.dumps(data))
+    for job in novo["jobs"]:
+        if job["conclusion"] == "failure":
+            job["conclusion"] = "success"
+        for passo in job["steps"]:
+            if passo["conclusion"] == "failure":
+                passo["conclusion"] = "success"
+    return novo
+
+
+def _selftest_cancelado_preparo():
+    """F2 (19/12/2026, PR #151, run 50441296408, tentativa 1, `gh api`, fixtura
+    recortada do real): o job cancelado pelo fail-fast NO PREPARO ('Instalar
+    toolchain' cancelado) tem um passo DEPOIS do marco, 'Relatorio do oraculo'
+    (if: always()), que roda sem o snapshot e falha - cascata do cancelamento,
+    nao falha de teste. A decisao tem de cair no fail-fast (a, b, c), nao em
+    'falha de TESTE'. Os negativos sao MUTACOES do arquivo real, marcadas."""
+    real = _load(CANC_FIXTURE)
+    jobs = real["jobs"]
+    permite, msg = decide(2, jobs, CANC_ALVO)
+    controles = [
+        _check("F2 REAL: cancelado no preparo, falha de cascata depois do marco (oraculo, always()), permite",
+               permite, msg),
+        _check("F2 REAL: a mensagem nomeia o job de preparo que falhou (fail-fast), nao um passo de teste",
+               CANC_FALHA in msg and "Aplica o lock" in msg and "TESTE" not in msg, msg),
+        _check("F2 REAL: tentativa 3 continua reprovando, mesmo com a assinatura",
+               not decide(3, jobs, CANC_ALVO)[0]),
+        _check("F2 REAL: o mesmo cenario como job derivado (RERUN_DERIVADO=1) tambem permite",
+               decide(2, jobs, CANC_ALVO, derivado=True)[0]),
+    ]
+    p, m = decide(2, _mut_nenhuma_falha(real)["jobs"], CANC_ALVO)
+    controles.append(_check("F2 MUTACAO (a): cancelado sem falha nenhuma no run (cancelamento manual) reprova, citando (a)",
+                            (not p) and "(a)" in m, m))
+    falha_estatico = _mut_nenhuma_falha(real)
+    _jobs_named(falha_estatico, CANC_FALHA)["conclusion"] = "failure"
+    _jobs_named(falha_estatico, CANC_FALHA)["steps"][3]["conclusion"] = "failure"
+    p, m = decide(2, falha_estatico["jobs"], CANC_ALVO)
+    controles.append(_check("F2 controle: com a falha de preparo do estatico de volta, o mesmo cancelado volta a permitir",
+                            p, m))
+    antes = json.loads(json.dumps(real))
+    _jobs_named(antes, CANC_ALVO)["completed_at"] = "2026-12-19T04:58:05Z"
+    p, m = decide(2, antes["jobs"], CANC_ALVO)
+    controles.append(_check("F2 MUTACAO (c): cancelado que concluiu ANTES da falha de preparo reprova, citando (c)",
+                            (not p) and "(c)" in m, m))
+    teste = json.loads(json.dumps(real))
+    _jobs_named(teste, CANC_FALHA)["steps"][3]["conclusion"] = "success"
+    for passo in _jobs_named(teste, CANC_FALHA)["steps"]:
+        if passo["number"] == 20:
+            passo["conclusion"] = "failure"
+    _jobs_named(teste, CANC_FALHA)["conclusion"] = "failure"
+    p, m = decide(2, teste["jobs"], CANC_ALVO)
+    controles.append(_check("F2 MUTACAO (b): o vizinho falhou em TESTE (passo 20), nao em preparo, reprova, citando (b)",
+                            (not p) and "(b)" in m, m))
+    cancel_teste = json.loads(json.dumps(real))
+    for passo in _jobs_named(cancel_teste, CANC_ALVO)["steps"]:
+        if passo["number"] == 5:
+            passo["conclusion"] = "success"
+        if passo["number"] == 16:
+            passo["conclusion"] = "cancelled"
+    p, m = decide(2, cancel_teste["jobs"], CANC_ALVO)
+    controles.append(_check("F2 MUTACAO (GL-47): cancelado DEPOIS do marco (no build) com falha de teste nao vira cascata: reprova como TESTE",
+                            (not p) and "TESTE" in m, m))
+    proprio = json.loads(json.dumps(real))
+    _jobs_named(proprio, CANC_ALVO)["steps"][3]["conclusion"] = "failure"
+    p, m = decide(2, proprio["jobs"], CANC_ALVO)
+    controles.append(_check("F2 controle: falha PROPRIA de preparo do cancelado (passo 4) segue como INFRAESTRUTURA",
+                            p and "INFRAESTRUTURA" in m, m))
+    return controles
 
 
 def main():

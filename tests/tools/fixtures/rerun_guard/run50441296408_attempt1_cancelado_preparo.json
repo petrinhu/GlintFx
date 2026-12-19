@@ -1,0 +1,184 @@
+{
+ "_derivacao": "Recorte REAL de `gh api repos/petrinhu/GlintFx/actions/runs/50441296408/attempts/1/jobs` (PR #151, ramo w9c-preci-tmp-gemeas, 19/12/2026): so os dois jobs Clang (Fedora - segundo compilador) e so os passos 1-5, 12, 16, 20, 21 e 43; nomes, ids, horarios e conclusoes sem edicao. Sem tokens, sem campos de runner.",
+ "total_count": 2,
+ "jobs": [
+  {
+   "id": 155640301354,
+   "name": "Clang (Fedora - segundo compilador, compartilhado)",
+   "conclusion": "cancelled",
+   "started_at": "2026-12-19T04:54:58Z",
+   "completed_at": "2026-12-19T04:58:13Z",
+   "steps": [
+    {
+     "number": 1,
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:54:59Z",
+     "completed_at": "2026-12-19T04:55:00Z"
+    },
+    {
+     "number": 2,
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:55:00Z",
+     "completed_at": "2026-12-19T04:55:04Z"
+    },
+    {
+     "number": 3,
+     "name": "Checkout de bootstrap (so' o lock e o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:55:04Z",
+     "completed_at": "2026-12-19T04:55:06Z"
+    },
+    {
+     "number": 4,
+     "name": "Aplica o lock Fedora da onda (CI-PIN-PKG-B)",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:55:06Z",
+     "completed_at": "2026-12-19T04:55:17Z"
+    },
+    {
+     "number": 5,
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "started_at": "2026-12-19T04:55:17Z",
+     "completed_at": "2026-12-19T04:58:09Z"
+    },
+    {
+     "number": 12,
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-19T04:58:09Z",
+     "completed_at": "2026-12-19T04:58:09Z"
+    },
+    {
+     "number": 16,
+     "name": "Consulta da File API (E3, compartilhado)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-19T04:58:09Z",
+     "completed_at": "2026-12-19T04:58:09Z"
+    },
+    {
+     "number": 20,
+     "name": "Relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-19T04:58:09Z",
+     "completed_at": "2026-12-19T04:58:10Z"
+    },
+    {
+     "number": 21,
+     "name": "Publicar relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:58:10Z",
+     "completed_at": "2026-12-19T04:58:10Z"
+    },
+    {
+     "number": 43,
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:58:10Z",
+     "completed_at": "2026-12-19T04:58:10Z"
+    }
+   ]
+  },
+  {
+   "id": 155640301373,
+   "name": "Clang (Fedora - segundo compilador, estatico)",
+   "conclusion": "failure",
+   "started_at": "2026-12-19T04:57:33Z",
+   "completed_at": "2026-12-19T04:58:09Z",
+   "steps": [
+    {
+     "number": 1,
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:57:34Z",
+     "completed_at": "2026-12-19T04:57:35Z"
+    },
+    {
+     "number": 2,
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:57:35Z",
+     "completed_at": "2026-12-19T04:57:40Z"
+    },
+    {
+     "number": 3,
+     "name": "Checkout de bootstrap (so' o lock e o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:57:40Z",
+     "completed_at": "2026-12-19T04:57:42Z"
+    },
+    {
+     "number": 4,
+     "name": "Aplica o lock Fedora da onda (CI-PIN-PKG-B)",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-19T04:57:42Z",
+     "completed_at": "2026-12-19T04:58:07Z"
+    },
+    {
+     "number": 5,
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-19T04:58:07Z",
+     "completed_at": "2026-12-19T04:58:07Z"
+    },
+    {
+     "number": 12,
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-19T04:58:07Z",
+     "completed_at": "2026-12-19T04:58:07Z"
+    },
+    {
+     "number": 16,
+     "name": "Consulta da File API (E3, estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-19T04:58:07Z",
+     "completed_at": "2026-12-19T04:58:07Z"
+    },
+    {
+     "number": 20,
+     "name": "Relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-19T04:58:07Z",
+     "completed_at": "2026-12-19T04:58:07Z"
+    },
+    {
+     "number": 21,
+     "name": "Publicar relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-19T04:58:07Z",
+     "completed_at": "2026-12-19T04:58:07Z"
+    },
+    {
+     "number": 43,
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-19T04:58:08Z",
+     "completed_at": "2026-12-19T04:58:08Z"
+    }
+   ]
+  }
+ ]
+}

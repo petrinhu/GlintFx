@@ -10,17 +10,17 @@ namespace glintfx {
 gltfx_easing gltfx_easing_linear() noexcept {
     return easing_access::make_fixed(gltfx_easing_kind::linear, {});
 }
-gltfx_easing gltfx_easing_ease() noexcept {
-    return easing_access::make_fixed(gltfx_easing_kind::ease, {0.25, 0.1, 0.25, 1.0});
+gltfx_easing gltfx_easing_css_ease() noexcept {
+    return easing_access::make_fixed(gltfx_easing_kind::css_ease, {0.25, 0.1, 0.25, 1.0});
 }
-gltfx_easing gltfx_easing_ease_in() noexcept {
-    return easing_access::make_fixed(gltfx_easing_kind::ease_in, {0.42, 0.0, 1.0, 1.0});
+gltfx_easing gltfx_easing_css_ease_in() noexcept {
+    return easing_access::make_fixed(gltfx_easing_kind::css_ease_in, {0.42, 0.0, 1.0, 1.0});
 }
-gltfx_easing gltfx_easing_ease_out() noexcept {
-    return easing_access::make_fixed(gltfx_easing_kind::ease_out, {0.0, 0.0, 0.58, 1.0});
+gltfx_easing gltfx_easing_css_ease_out() noexcept {
+    return easing_access::make_fixed(gltfx_easing_kind::css_ease_out, {0.0, 0.0, 0.58, 1.0});
 }
-gltfx_easing gltfx_easing_ease_in_out() noexcept {
-    return easing_access::make_fixed(gltfx_easing_kind::ease_in_out, {0.42, 0.0, 0.58, 1.0});
+gltfx_easing gltfx_easing_css_ease_in_out() noexcept {
+    return easing_access::make_fixed(gltfx_easing_kind::css_ease_in_out, {0.42, 0.0, 0.58, 1.0});
 }
 gltfx_easing gltfx_easing_sine_in() noexcept {
     return easing_access::make_fixed(gltfx_easing_kind::sine_in, {});

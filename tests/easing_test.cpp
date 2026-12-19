@@ -50,24 +50,24 @@ constexpr double k_inf = std::numeric_limits<double>::infinity();
 // EVERY curve kind, once. The last enumerator must be the last entry: a new kind added to the enum
 // and not to this array fails the check below (GL-40: the enumeration is closed).
 constexpr std::array k_all_kinds = {
-    gltfx_easing_kind::linear,        gltfx_easing_kind::ease,
-    gltfx_easing_kind::ease_in,       gltfx_easing_kind::ease_out,
-    gltfx_easing_kind::ease_in_out,   gltfx_easing_kind::cubic_bezier,
-    gltfx_easing_kind::steps,         gltfx_easing_kind::sine_in,
-    gltfx_easing_kind::sine_out,      gltfx_easing_kind::sine_in_out,
-    gltfx_easing_kind::quad_in,       gltfx_easing_kind::quad_out,
-    gltfx_easing_kind::quad_in_out,   gltfx_easing_kind::cubic_in,
-    gltfx_easing_kind::cubic_out,     gltfx_easing_kind::cubic_in_out,
-    gltfx_easing_kind::quart_in,      gltfx_easing_kind::quart_out,
-    gltfx_easing_kind::quart_in_out,  gltfx_easing_kind::quint_in,
-    gltfx_easing_kind::quint_out,     gltfx_easing_kind::quint_in_out,
-    gltfx_easing_kind::expo_in,       gltfx_easing_kind::expo_out,
-    gltfx_easing_kind::expo_in_out,   gltfx_easing_kind::circ_in,
-    gltfx_easing_kind::circ_out,      gltfx_easing_kind::circ_in_out,
-    gltfx_easing_kind::back_in,       gltfx_easing_kind::back_out,
-    gltfx_easing_kind::back_in_out,   gltfx_easing_kind::elastic_in,
-    gltfx_easing_kind::elastic_out,   gltfx_easing_kind::elastic_in_out,
-    gltfx_easing_kind::bounce_in,     gltfx_easing_kind::bounce_out,
+    gltfx_easing_kind::linear,          gltfx_easing_kind::css_ease,
+    gltfx_easing_kind::css_ease_in,     gltfx_easing_kind::css_ease_out,
+    gltfx_easing_kind::css_ease_in_out, gltfx_easing_kind::cubic_bezier,
+    gltfx_easing_kind::steps,           gltfx_easing_kind::sine_in,
+    gltfx_easing_kind::sine_out,        gltfx_easing_kind::sine_in_out,
+    gltfx_easing_kind::quad_in,         gltfx_easing_kind::quad_out,
+    gltfx_easing_kind::quad_in_out,     gltfx_easing_kind::cubic_in,
+    gltfx_easing_kind::cubic_out,       gltfx_easing_kind::cubic_in_out,
+    gltfx_easing_kind::quart_in,        gltfx_easing_kind::quart_out,
+    gltfx_easing_kind::quart_in_out,    gltfx_easing_kind::quint_in,
+    gltfx_easing_kind::quint_out,       gltfx_easing_kind::quint_in_out,
+    gltfx_easing_kind::expo_in,         gltfx_easing_kind::expo_out,
+    gltfx_easing_kind::expo_in_out,     gltfx_easing_kind::circ_in,
+    gltfx_easing_kind::circ_out,        gltfx_easing_kind::circ_in_out,
+    gltfx_easing_kind::back_in,         gltfx_easing_kind::back_out,
+    gltfx_easing_kind::back_in_out,     gltfx_easing_kind::elastic_in,
+    gltfx_easing_kind::elastic_out,     gltfx_easing_kind::elastic_in_out,
+    gltfx_easing_kind::bounce_in,       gltfx_easing_kind::bounce_out,
     gltfx_easing_kind::bounce_in_out,
 };
 
@@ -83,13 +83,13 @@ struct named_row {
 
 constexpr std::array k_named = {
     named_row{gltfx_easing_kind::linear, glintfx::gltfx_easing_linear, 0.25, 0.5, 0.75},
-    named_row{gltfx_easing_kind::ease, glintfx::gltfx_easing_ease, 0.40851059135539587,
+    named_row{gltfx_easing_kind::css_ease, glintfx::gltfx_easing_css_ease, 0.40851059135539587,
               0.80240338758485699, 0.96045897834897408},
-    named_row{gltfx_easing_kind::ease_in, glintfx::gltfx_easing_ease_in, 0.093464650718824863,
-              0.31535681257253931, 0.62186186917489021},
-    named_row{gltfx_easing_kind::ease_out, glintfx::gltfx_easing_ease_out, 0.37813813082510981,
-              0.68464318742746071, 0.90653534928117515},
-    named_row{gltfx_easing_kind::ease_in_out, glintfx::gltfx_easing_ease_in_out,
+    named_row{gltfx_easing_kind::css_ease_in, glintfx::gltfx_easing_css_ease_in,
+              0.093464650718824863, 0.31535681257253931, 0.62186186917489021},
+    named_row{gltfx_easing_kind::css_ease_out, glintfx::gltfx_easing_css_ease_out,
+              0.37813813082510981, 0.68464318742746071, 0.90653534928117515},
+    named_row{gltfx_easing_kind::css_ease_in_out, glintfx::gltfx_easing_css_ease_in_out,
               0.12916193104731982, 0.5, 0.87083806895268021},
     named_row{gltfx_easing_kind::sine_in, glintfx::gltfx_easing_sine_in, 0.076120467488713244,
               0.29289321881345248, 0.61731656763491023},
@@ -173,14 +173,14 @@ constexpr std::string_view kind_name(gltfx_easing_kind kind) {
     switch (kind) {
     case gltfx_easing_kind::linear:
         return "linear";
-    case gltfx_easing_kind::ease:
-        return "ease";
-    case gltfx_easing_kind::ease_in:
-        return "ease_in";
-    case gltfx_easing_kind::ease_out:
-        return "ease_out";
-    case gltfx_easing_kind::ease_in_out:
-        return "ease_in_out";
+    case gltfx_easing_kind::css_ease:
+        return "css_ease";
+    case gltfx_easing_kind::css_ease_in:
+        return "css_ease_in";
+    case gltfx_easing_kind::css_ease_out:
+        return "css_ease_out";
+    case gltfx_easing_kind::css_ease_in_out:
+        return "css_ease_in_out";
     case gltfx_easing_kind::cubic_bezier:
         return "cubic_bezier";
     case gltfx_easing_kind::steps:
@@ -266,8 +266,8 @@ bool contains(gltfx_easing_kind kind) {
 
 // The four CSS keywords and the bezier ones use the bezier tolerance; the rest the Penner one.
 static bool uses_bezier_tolerance(gltfx_easing_kind kind) {
-    return kind == gltfx_easing_kind::ease || kind == gltfx_easing_kind::ease_in ||
-           kind == gltfx_easing_kind::ease_out || kind == gltfx_easing_kind::ease_in_out ||
+    return kind == gltfx_easing_kind::css_ease || kind == gltfx_easing_kind::css_ease_in ||
+           kind == gltfx_easing_kind::css_ease_out || kind == gltfx_easing_kind::css_ease_in_out ||
            kind == gltfx_easing_kind::cubic_bezier;
 }
 
@@ -610,10 +610,10 @@ GLINTFX_TEST(non_finite_input_gives_nan_for_every_curve) {
 static bool is_penner(gltfx_easing_kind kind) {
     switch (kind) {
     case gltfx_easing_kind::linear:
-    case gltfx_easing_kind::ease:
-    case gltfx_easing_kind::ease_in:
-    case gltfx_easing_kind::ease_out:
-    case gltfx_easing_kind::ease_in_out:
+    case gltfx_easing_kind::css_ease:
+    case gltfx_easing_kind::css_ease_in:
+    case gltfx_easing_kind::css_ease_out:
+    case gltfx_easing_kind::css_ease_in_out:
     case gltfx_easing_kind::cubic_bezier:
     case gltfx_easing_kind::steps:
         return false;
@@ -650,8 +650,8 @@ GLINTFX_TEST(penner_curves_hold_their_ends_outside_the_unit_interval) {
 }
 
 GLINTFX_TEST(equal_parameters_compare_equal_and_different_curves_do_not) {
-    GLINTFX_CHECK(glintfx::gltfx_easing_ease() == glintfx::gltfx_easing_ease());
-    GLINTFX_CHECK(glintfx::gltfx_easing_ease() != glintfx::gltfx_easing_ease_in());
+    GLINTFX_CHECK(glintfx::gltfx_easing_css_ease() == glintfx::gltfx_easing_css_ease());
+    GLINTFX_CHECK(glintfx::gltfx_easing_css_ease() != glintfx::gltfx_easing_css_ease_in());
     GLINTFX_CHECK(gltfx_easing{} == glintfx::gltfx_easing_linear());
     const gltfx_easing a = glintfx::gltfx_easing_steps(4, gltfx_easing_jump::jump_end).value();
     const gltfx_easing b = glintfx::gltfx_easing_steps(4, gltfx_easing_jump::jump_start).value();

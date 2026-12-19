@@ -49,10 +49,10 @@ namespace glintfx {
 // Which curve. Adding a curve means adding an enumerator here and to easing_test.cpp's array.
 enum class gltfx_easing_kind : std::uint8_t {
     linear,
-    ease,
-    ease_in,
-    ease_out,
-    ease_in_out,
+    css_ease,
+    css_ease_in,
+    css_ease_out,
+    css_ease_in_out,
     cubic_bezier,
     steps,
     sine_in,
@@ -131,10 +131,10 @@ static_assert(alignof(gltfx_easing) == 8, "gltfx_easing layout is part of the AB
 
 // The named constructors that cannot fail. Each one is a curve, with no parameters to check.
 [[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_linear() noexcept;
-[[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_ease() noexcept;
-[[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_ease_in() noexcept;
-[[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_ease_out() noexcept;
-[[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_ease_in_out() noexcept;
+[[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_css_ease() noexcept;
+[[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_css_ease_in() noexcept;
+[[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_css_ease_out() noexcept;
+[[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_css_ease_in_out() noexcept;
 [[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_sine_in() noexcept;
 [[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_sine_out() noexcept;
 [[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_sine_in_out() noexcept;

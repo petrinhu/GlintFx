@@ -25,7 +25,7 @@ namespace glintfx {
 
 enum class gltfx_easing_kind : std::uint8_t {
     linear,                                    // CSS nível 1: y = x
-    ease, ease_in, ease_out, ease_in_out,      // CSS nível 1: cubic-bezier pré-definidos
+    css_ease, css_ease_in, css_ease_out, css_ease_in_out,      // CSS nível 1: cubic-bezier pré-definidos
     cubic_bezier,                              // CSS nível 1: cubic-bezier(x1, y1, x2, y2)
     steps,                                     // CSS nível 1: steps(n, posição)
     sine_in, sine_out, sine_in_out,            // Penner
@@ -58,7 +58,7 @@ private:
 };
 static_assert(sizeof(gltfx_easing) == 40 && alignof(gltfx_easing) == 8);
 
-// Construtoras nomeadas, sem falha: 35 funções (linear, ease, ease_in, ease_out, ease_in_out e as 30 de Penner),
+// Construtoras nomeadas, sem falha: 35 funções (linear, css_ease, css_ease_in, css_ease_out, css_ease_in_out e as 30 de Penner),
 // cada uma no padrão gltfx_easing_<nome>(), por exemplo gltfx_easing_quad_in(), gltfx_easing_bounce_out().
 [[nodiscard]] GLINTFX_API gltfx_easing gltfx_easing_linear() noexcept;
 // ... (uma por kind fixo, mesmo padrão)
@@ -188,10 +188,10 @@ Fórmulas (Penner), usadas só pela referência: sine_in `1 - cos(t·π/2)`; sin
 | bounce_in | 0.02734375 | 0.234375 | 0.52734375 |
 | bounce_out | 0.47265625 | 0.765625 | 0.97265625 |
 | bounce_in_out | 0.1171875 | 0.5 | 0.8828125 |
-| ease | 0.40851059135539587 | 0.80240338758485699 | 0.96045897834897408 |
-| ease_in | 0.093464650718824863 | 0.31535681257253931 | 0.62186186917489021 |
-| ease_out | 0.37813813082510981 | 0.68464318742746071 | 0.90653534928117515 |
-| ease_in_out | 0.12916193104731982 | 0.50000000000000004 | 0.87083806895268021 |
+| css_ease | 0.40851059135539587 | 0.80240338758485699 | 0.96045897834897408 |
+| css_ease_in | 0.093464650718824863 | 0.31535681257253931 | 0.62186186917489021 |
+| css_ease_out | 0.37813813082510981 | 0.68464318742746071 | 0.90653534928117515 |
+| css_ease_in_out | 0.12916193104731982 | 0.50000000000000004 | 0.87083806895268021 |
 
 `steps` (n = 4) e `linear` têm referência fechada à parte: `linear(t) = t`; `steps(4, jump_start)` em 0 é 1/4, e em 0,25 é 1/2.
 
@@ -204,7 +204,7 @@ Fórmulas (Penner), usadas só pela referência: sine_in `1 - cos(t·π/2)`; sin
 
 ## 8. Sabotagens previstas (ordem, seção 7; cada uma tem de deixar a suíte vermelha)
 
-1. `ease` com ponto de controle 0,25 trocado por 0,26: B3.
+1. `css_ease` com ponto de controle 0,25 trocado por 0,26: B3.
 2. Resolvedor com uma iteração de bissecção: B3, em especial inclinação quase nula.
 3. Prender a saída de Bézier em [0, 1]: B4.
 4. Prender a entrada em [0, 1]: B5 (escolha 1 da pergunta 3 foi "seguir o CSS", então esta sabotagem não se aplica; registrada como não aplicável).

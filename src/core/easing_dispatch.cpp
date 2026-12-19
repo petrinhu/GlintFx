@@ -15,10 +15,10 @@ double curve_progress(const gltfx_easing &easing, double input) noexcept {
     switch (easing.kind()) {
     case gltfx_easing_kind::linear:
         return input;
-    case gltfx_easing_kind::ease:
-    case gltfx_easing_kind::ease_in:
-    case gltfx_easing_kind::ease_out:
-    case gltfx_easing_kind::ease_in_out:
+    case gltfx_easing_kind::css_ease:
+    case gltfx_easing_kind::css_ease_in:
+    case gltfx_easing_kind::css_ease_out:
+    case gltfx_easing_kind::css_ease_in_out:
     case gltfx_easing_kind::cubic_bezier:
         return bezier_progress(easing_access::points(easing), input);
     case gltfx_easing_kind::steps:

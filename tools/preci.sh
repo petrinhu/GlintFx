@@ -1102,13 +1102,21 @@ stage_cppcheck() {
 # to real code (or, for NOLINT/NOLINTBEGIN/NOLINTEND, is not a
 # NEXTLINE form at all, so adjacency does not apply the same way).
 #
-# So: NOLINTNEXTLINE is a directive candidate only when the next
-# physical line is NOT itself a bare `//` comment (nor blank) - that
-# is genuinely what clang-tidy will act on. NOLINT/NOLINTBEGIN/
-# NOLINTEND are ALWAYS candidates regardless of adjacency (NOLINT
-# suppresses on its OWN line; BEGIN/END open/close a range) - no
-# escape route by picking one of those three forms instead. A
-# candidate still MUST carry `reason:` on its own line, parens or not
+# So, probed against the real clang-tidy binary on 18/12/2026 (a scratch
+# file, modernize-use-nullptr): a directive is live only where clang-tidy
+# acts on it, and each form is judged by that rule.
+# - NOLINTBEGIN / NOLINTEND: always candidates, wherever they sit. A
+#   NOLINTBEGIN on a comment-only line opens a range that suppresses the
+#   code after it (measured), so it is a live directive, not prose.
+# - NOLINTNEXTLINE: a candidate only when the next physical line is NOT
+#   itself a bare `//` comment (nor blank) - that is what it applies to
+#   (measured: a NEXTLINE followed by a comment suppresses nothing).
+# - bare NOLINT: suppresses only its OWN physical line (measured), so it
+#   is a candidate only when that line carries code. On a comment-only
+#   line it is inert prose - the case this gate used to over-report.
+# No escape route: a comment-only NOLINT is inert for clang-tidy as well,
+# so the diagnostic it was meant to silence still fires and fails the CI.
+# A candidate still MUST carry `reason:` on its own line, parens or not
 # - dropping the check list never exempts it.
 stage_nolint_justification() {
     enumerate_tracked_cpp_hpp
@@ -1126,13 +1134,24 @@ nolint_sobre_files() {
             lineno="${match%%:*}"
             content="${match#*:}"
             is_candidate=1
-            if [[ "$content" == *NOLINTNEXTLINE* ]]; then
-                nextline=$(sed -n "$((lineno + 1))p" "$ROOT_DIR/$f")
-                trimmed="${nextline#"${nextline%%[![:space:]]*}"}"
-                case "$trimmed" in
-                    "" | //*) is_candidate=0 ;;
-                esac
-            fi
+            own_trimmed="${content#"${content%%[![:space:]]*}"}"
+            # Each form is live only where clang-tidy acts on it (probed, 18/12/2026):
+            # range markers always; NEXTLINE only over code; bare NOLINT only on its own code line.
+            case "$content" in
+                *NOLINTBEGIN* | *NOLINTEND*) ;;
+                *NOLINTNEXTLINE*)
+                    nextline=$(sed -n "$((lineno + 1))p" "$ROOT_DIR/$f")
+                    trimmed="${nextline#"${nextline%%[![:space:]]*}"}"
+                    case "$trimmed" in
+                        "" | //*) is_candidate=0 ;;
+                    esac
+                    ;;
+                *)
+                    case "$own_trimmed" in
+                        "" | //*) is_candidate=0 ;;
+                    esac
+                    ;;
+            esac
             if [ "$is_candidate" -eq 1 ]; then
                 directive_count=$((directive_count + 1))
                 case "$content" in
@@ -2671,6 +2690,41 @@ run_selftest_assert_count_controls() {
     run_selftest_assert_count_negative_control
 }
 
+# NOLINT-PROSA-ESCAPA-SO-COM-NOLINTNEXTLINE-LITERAL (TODO.md): the
+# justification gate must read prose as prose and a real directive as a
+# directive, in BOTH forms of prose: the literal word NOLINTNEXTLINE and a
+# bare NOLINT. Each control runs nolint_sobre_files over one fixture under
+# tests/preci_fixtures/nolint/ (ROOT_DIR is the real tree, so the path is
+# relative to it) and checks the exit code and the two counts the stage
+# prints. Those fixtures are excluded from every enumeration by
+# ':!:tests/preci_fixtures/*', so the real gate never scans them.
+# `set -e` is on: the capture uses `|| rc=$?` so a refusing gate is read,
+# not allowed to abort the control before it is compared.
+nolint_selftest_expect() {
+    # $1 label, $2 fixture (relative to ROOT_DIR), $3 expected rc,
+    # $4 expected real directives, $5 expected inert mentions.
+    local out rc summary d i
+    rc=0
+    out="$( (FILES=("$2"); nolint_sobre_files) 2>&1 )" || rc=$?
+    summary="$(printf '%s\n' "$out" | grep -m1 '^NOLINT-justification: [0-9]' || true)"
+    d="$(printf '%s\n' "$summary" | sed -nE 's/^NOLINT-justification: ([0-9]+) diretiva.*, ([0-9]+) mencao.*/\1/p')"
+    i="$(printf '%s\n' "$summary" | sed -nE 's/^NOLINT-justification: ([0-9]+) diretiva.*, ([0-9]+) mencao.*/\2/p')"
+    if [ "$rc" -ne "$3" ] || [ "$d" != "$4" ] || [ "$i" != "$5" ]; then
+        printf '%s\n' "$out" >&2
+        fail "controle NOLINT '$1' FALHOU: esperava rc=$3 diretivas=$4 mencoes=$5, veio rc=$rc diretivas='$d' mencoes='$i'"
+    fi
+    echo "selftest: NOLINT '$1' OK (rc=$rc, diretivas=$d, mencoes inertes=$i)"
+}
+
+run_selftest_nolint_controls() {
+    log "selftest: justificativa de NOLINT (estagio 5b) - prosa nas duas formas e diretivas reais"
+    nolint_selftest_expect "prosa com NOLINTNEXTLINE por extenso" tests/preci_fixtures/nolint/prosa_nolintnextline.cpp 0 0 1
+    nolint_selftest_expect "prosa com NOLINT solto" tests/preci_fixtures/nolint/prosa_nolint_solto.cpp 0 0 1
+    nolint_selftest_expect "diretiva real sem razao reprova" tests/preci_fixtures/nolint/diretiva_sem_razao.cpp 1 1 0
+    nolint_selftest_expect "diretiva de faixa sem razao reprova" tests/preci_fixtures/nolint/diretiva_faixa_sem_razao.cpp 1 2 0
+    nolint_selftest_expect "diretivas reais com razao passam" tests/preci_fixtures/nolint/diretiva_com_razao.cpp 0 2 0
+}
+
 # --- selftest controls for stage_win32_link's strict/diagnostic
 # contract (WIN-CROSS-STAGE S2, GODS_LAWS.md L-02). Aponta para uma
 # imagem docker deliberadamente inexistente (nunca para a real
@@ -3660,6 +3714,7 @@ run_selftest() {
     run_selftest_ctest_count_controls
     run_selftest_untracked_guard_controls
     run_selftest_assert_count_controls
+    run_selftest_nolint_controls
     run_selftest_win32_link_controls
     run_selftest_noexcept_alloc_controls
     run_selftest_floor_controls

@@ -5698,6 +5698,25 @@ add_test(
 )
 set_tests_properties(layers_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 
+# LAYER-DIRECTION-GATE (TODO.md; docs/plans/plano-layers-l4.md section 7 and its adendo): the direction BETWEEN layers,
+# by four rules - the platform layer never includes draw2d (by name, without regard to case); draw2d includes no
+# operating-system header (a closed list); core never includes gfss or gfui; gfss never includes gfui. It reuses the
+# engine of check_layers.py through its policy knobs (GL-17: imported, never copied) and walks the tree with the Python
+# standard library only: no compiler runs (GL-45), and the same on every system (GODS_LAWS.md GL-04), so no system guard.
+add_test(
+    NAME layer_direction_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(layer_direction_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME layer_direction_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" --selftest
+)
+set_tests_properties(layer_direction_selftest PROPERTIES LABELS selftest)
+
 # R2D-IMAGE-RESOLVER R2a (CONTRACT.md 5.3; D-W8-24, D-W8-332 and D-W8-335, with the gate shape of the R2a order):
 # draw2d never includes gfss, neither directly nor through a header of core or of any other module. The gate reads the
 # dependency list the COMPILER wrote during this build (the Ninja deps log, read by ONE `ninja -t deps`) for every
@@ -6940,6 +6959,27 @@ if(UNIX)
     # are written at embed_win_test): worst completed time 117.10 s ("Arch - compartilhado", run
     # 38665857294), above a third of 300 s; rule 4: 3 x 117.10 = 351.30 -> 360 s.
     set_tests_properties(pkgconfig_test PROPERTIES TIMEOUT 360)
+endif()
+
+# DISPLAY-PASSKEY-CONTROL: permanent NEGATIVE control of the display
+# passkey. A consumer TU with only the public headers must compile and
+# must FAIL TO LINK on glintfx::display_internal_access::get against the
+# shared library (tests/tools/check_display_passkey_link.sh). Shared
+# build only: measured with BUILD_SHARED_LIBS=OFF the archive carries the
+# symbol and the probe links (see the script's header comment).
+if(UNIX AND BUILD_SHARED_LIBS)
+    # glintfx-build-dir: private-subdir - tests/display_passkey_link/ (subdiretorio proprio: so' ali o .o da sonda, o binario que nao sai e o erro do ligador)
+    add_test(
+        NAME display_passkey_link_test
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link.sh"
+            "${CMAKE_CXX_COMPILER}"
+            "${PROJECT_SOURCE_DIR}/include"
+            "${PROJECT_BINARY_DIR}/generated/include"
+            "$<TARGET_FILE:glintfx_library>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/display_passkey_negative_probe.cpp"
+            "${CMAKE_CURRENT_BINARY_DIR}/display_passkey_link"
+    )
+    set_tests_properties(display_passkey_link_test PROPERTIES LABELS "consume")
 endif()
 
 # E2c: o autoteste do auxiliar que copia a fonte para o rascunho (tests/tools/source_snapshot.py).

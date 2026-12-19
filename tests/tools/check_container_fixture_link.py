@@ -127,6 +127,8 @@ def read_file(path):
 # --target` would build. Stages no path from it reaches are never run: if one of them holds a g++/gcc line,
 # this gate reproves (a fixture nobody collects is never linked by the real build either).
 TARGET_STAGE = "arch-ports-builder"
+# True on Windows, where MinGW g++ writes `-o <x>` as `<x>.exe`. The selftest flips it to simulate that on Linux.
+_EXE_SUFFIX_ARTIFACTS = os.name == "nt"
 
 _FROM_RE = re.compile(r"^FROM\s+(\S+)(?:\s+AS\s+(\S+))?\s*$", re.IGNORECASE)
 
@@ -309,12 +311,23 @@ def apply_copy(src_token, dst_token, context_dir, staged_dir, build_dir):
 # `COPY --from=<stage> /build/<src> /build/<dst>`: the stage-to-stage copy. Every stage has its own throwaway directory
 # (Docker's own model: a stage is a filesystem), so the source is read from that stage's directory and the destination
 # lands in this stage's. Returns None when copied, or the reason it could not be (the caller records it as a failure).
+# Artifact rule shared by COPY --from and test -x. An artifact cited as `-o /build/x` lands as `x` on Linux, but
+# MinGW g++ writes `x.exe`. With _EXE_SUFFIX_ARTIFACTS (Windows) the cited path counts when either `x` or `x.exe`
+# exists; off Windows the rule is exactly os.path.exists, so Linux behaviour does not change.
+def resolve_artifact(path):
+    if os.path.exists(path):
+        return path
+    if _EXE_SUFFIX_ARTIFACTS and os.path.exists(path + ".exe"):
+        return path + ".exe"
+    return None
+
+
 def apply_copy_from_stage(stage_name, src_token, dst_token, source_dir, build_dir):
     if not (src_token.startswith("/build/") and dst_token.startswith("/build/")):
         return f"COPY --from={stage_name} fora de /build: {src_token} -> {dst_token}"
-    src_path = os.path.join(source_dir, src_token[len("/build/"):])
+    src_path = resolve_artifact(os.path.join(source_dir, src_token[len("/build/"):]))
     dst_path = os.path.join(build_dir, dst_token[len("/build/"):])
-    if not os.path.exists(src_path):
+    if src_path is None:
         return f"cita {src_token}, que nao existe no estagio {stage_name}"
     os.makedirs(os.path.dirname(dst_path) or build_dir, exist_ok=True)
     if os.path.isdir(src_path):
@@ -328,6 +341,7 @@ def apply_copy_from_stage(stage_name, src_token, dst_token, source_dir, build_di
 
 
 _OUTPUT_RE = re.compile(r"-o\s+(\S+)")
+_TEST_X_RE = re.compile(r"^test -x (/build/\S+)$")
 
 
 # CONSERTO 08/09/2026 (server run 34221347502, GODS_LAWS.md L-17/GL-42/
@@ -707,6 +721,16 @@ def run_stage_instructions(instructions, stage_dir, context_dir, staged_dir, sta
                         "target": target_label(subcommand),
                         "command": subcommand,
                         "stderr": stderr_tail(stderr),
+                    })
+                continue
+            test_x = _TEST_X_RE.match(subcommand.strip())
+            if test_x and _EXE_SUFFIX_ARTIFACTS:
+                # Same artifact rule as COPY --from (see resolve_artifact above).
+                if resolve_artifact(os.path.join(stage_dir, test_x.group(1)[len("/build/"):])) is None:
+                    failures.append({
+                        "target": f"test -x {test_x.group(1)}",
+                        "command": subcommand,
+                        "stderr": f"artefato {test_x.group(1)} nao existe em {stage_dir} (nem com .exe)",
                     })
                 continue
             # Anything else in a RUN block this stage might grow (there is none today) is neither silently run nor
@@ -1800,6 +1824,102 @@ def selftest_dag_base_not_inherited_reproves(scratch, compiler):
     return True
 
 
+# Windows (PR #161, job "Windows - Debug", Test #459): DAG-INTACTO failed with "cita /build/fx_alpha, que nao
+# existe" and "test -x /build/fx_alpha" while the compile count was 3/3. MinGW g++ writes `-o /build/fx_alpha` as
+# `fx_alpha.exe`, and the existence checks looked for the name without `.exe`. This control reproduces that naming
+# on Linux with a fake g++ (a script in TMPDIR, basename `g++`) that turns every `-o <x>` into `-o <x>.exe` before
+# calling the real compiler. With the rule on, the whole DAG must link; an artifact that no stage ever wrote must
+# still be rejected (DAG-EXE-AUSENTE).
+def _write_exe_suffix_compiler(scratch, real_compiler):
+    fake_dir = os.path.join(scratch, "mingw-like-bin")
+    fake = os.path.join(fake_dir, "g++")
+    _write(
+        fake,
+        f"#!{sys.executable}\n"
+        "import subprocess, sys\n"
+        "args = sys.argv[1:]\n"
+        "for i, arg in enumerate(args[:-1]):\n"
+        "    if arg == '-o':\n"
+        "        args[i + 1] += '.exe'\n"
+        f"sys.exit(subprocess.run([{real_compiler!r}] + args).returncode)\n",
+    )
+    os.chmod(fake, 0o755)
+    return fake
+
+
+def selftest_dag_exe_suffix_links_like_mingw(scratch, compiler):
+    global _EXE_SUFFIX_ARTIFACTS
+    fake = _write_exe_suffix_compiler(scratch, compiler)
+    saved = _EXE_SUFFIX_ARTIFACTS
+    _EXE_SUFFIX_ARTIFACTS = True
+    try:
+        summary, errors = _run_dag_case(scratch, "dag-exe-sufixo", fake)
+    finally:
+        _EXE_SUFFIX_ARTIFACTS = saved
+    expected_order = ["f-base", "f-alpha", "f-beta", "arch-ports-builder"]
+    if errors or summary["compile_total"] != 3 or summary["compile_ok"] != 3 or summary["copy_from"] != 2 \
+            or summary["stages"] != expected_order or summary["out_of_target"]:
+        print(f"selftest: DAG-EXE-SUFIXO FALHOU (erros={errors} resumo={summary})", file=sys.stderr)
+        return False
+    # The DAG case above copies each artifact under its cited name, so its `test -x` passes from the copy alone.
+    # This solo case builds and tests /build/solo in ONE stage with no COPY: only the test -x rule can pass it.
+    context_dir = os.path.join(scratch, "dag-exe-solo", "tests", "container")
+    staged_dir = os.path.join(context_dir, "_arch_ports_src")
+    _write(os.path.join(context_dir, "main_smoke.cpp"), _DAG_MAIN_CPP)
+    containerfile = (
+        "FROM fedora:44 AS arch-ports-builder\n"
+        "COPY main_smoke.cpp /build/main_smoke.cpp\n"
+        f"RUN {shlex.quote(fake)} -std=c++23 -O2 -o /build/solo /build/main_smoke.cpp && test -x /build/solo\n"
+    )
+    build_dir = tempfile.mkdtemp(prefix="glintfx-fixture-link-selftest-dag-exe-solo-", dir=scratch)
+    _EXE_SUFFIX_ARTIFACTS = True
+    try:
+        solo_summary, solo_errors = run_link_check(containerfile, context_dir, staged_dir, build_dir)
+    finally:
+        _EXE_SUFFIX_ARTIFACTS = saved
+        shutil.rmtree(build_dir, ignore_errors=True)
+    if solo_errors or solo_summary["compile_ok"] != 1:
+        print(f"selftest: DAG-EXE-SUFIXO FALHOU (caso solo, test -x sem copia: erros={solo_errors} resumo={solo_summary})",
+              file=sys.stderr)
+        return False
+    print("selftest: DAG-EXE-SUFIXO OK (g++ que grava <saida>.exe: COPY --from e test -x acham o artefato pelo sufixo)")
+    return True
+
+
+# Mutant-proof control for the same rule: an artifact that no stage ever wrote must still be rejected with the
+# .exe rule ON. Accepting "<x>.exe" without checking that it exists turns this control red.
+def selftest_exe_suffix_rule_keeps_missing_artifact_red(scratch, compiler):
+    global _EXE_SUFFIX_ARTIFACTS
+    containerfile = (
+        "FROM fedora:44 AS f-alpha\n"
+        "RUN echo estagio-sem-artefato\n"
+        "FROM fedora:44 AS arch-ports-builder\n"
+        "COPY --from=f-alpha /build/fx_ausente /build/fx_ausente\n"
+        "FROM fedora:44\n"
+        "RUN echo runtime-stage-never-compiles-anything\n"
+    )
+    root = os.path.join(scratch, "dag-exe-ausente")
+    context_dir = os.path.join(root, "tests", "container")
+    staged_dir = os.path.join(context_dir, "_arch_ports_src")
+    os.makedirs(staged_dir, exist_ok=True)
+    build_dir = tempfile.mkdtemp(prefix="glintfx-fixture-link-selftest-dag-exe-ausente-", dir=scratch)
+    saved = _EXE_SUFFIX_ARTIFACTS
+    _EXE_SUFFIX_ARTIFACTS = True
+    try:
+        _summary, errors = run_link_check(containerfile, context_dir, staged_dir, build_dir)
+    except OSError as exc:
+        errors = [f"excecao em vez de reprovacao limpa: {exc}"]
+    finally:
+        _EXE_SUFFIX_ARTIFACTS = saved
+        shutil.rmtree(build_dir, ignore_errors=True)
+    text = "\n".join(errors)
+    if "fx_ausente" not in text or "nao existe no estagio f-alpha" not in text:
+        print(f"selftest: DAG-EXE-AUSENTE FALHOU (artefato inexistente nao reprovou: {errors})", file=sys.stderr)
+        return False
+    print("selftest: DAG-EXE-AUSENTE OK (artefato que nunca foi gerado continua reprovando com a regra do .exe ligada)")
+    return True
+
+
 def selftest_main(cli_compiler=None, cli_compiler_id=None):
     compiler, source = discover_selftest_compiler(cli_compiler, cli_compiler_id)
     if compiler:
@@ -1842,6 +1962,8 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
             run("dag-filho-sem-atom", selftest_dag_child_fixture_unlinked_reproves, scratch, compiler)
             run("dag-filho-nao-coletado", selftest_dag_unreached_child_reproves, scratch, compiler)
             run("dag-base-nao-herdada", selftest_dag_base_not_inherited_reproves, scratch, compiler)
+            run("dag-exe-sufixo", selftest_dag_exe_suffix_links_like_mingw, scratch, compiler)
+            run("dag-exe-ausente", selftest_exe_suffix_rule_keeps_missing_artifact_red, scratch, compiler)
             run("positive", selftest_positive_control, scratch, compiler)
             run("sanitize-token", selftest_sanitize_token_expands_empty, scratch, compiler)
             run("missing-atom", selftest_missing_atom_reproves, scratch, compiler)
@@ -1855,7 +1977,8 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         else:
             for name in ("positive", "sanitize-token", "missing-atom", "multi", "multi-estreia", "gancho-header",
                          "gancho-header-vermelho", "fedora-lock", "copy-fora-de-build", "fedora-lock-outro",
-                         "dag-intacto", "dag-filho-sem-atom", "dag-filho-nao-coletado", "dag-base-nao-herdada"):
+                         "dag-intacto", "dag-filho-sem-atom", "dag-filho-nao-coletado", "dag-base-nao-herdada",
+                         "dag-exe-sufixo", "dag-exe-ausente"):
                 skipped(name)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

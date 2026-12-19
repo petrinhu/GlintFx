@@ -679,7 +679,7 @@ def selftest_arvore_real(dir_path):
     28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
-        return True
+        return SELFTEST_SKIPPED
     rc, saida = _run_real_main_capturing(["--check", dir_path])
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
@@ -707,26 +707,93 @@ def selftest_bonus_arquivo_nao_classificado():
     return True
 
 
-def selftest_main(dir_path):
-    controls = [
-        selftest_positivo_dois_jobs_tetos_certos(),
-        selftest_negativo_sem_timeout_minutes(),
-        selftest_negativo_teto_fora_da_classe(),
-        selftest_negativo_job_novo(),
-        selftest_negativo_entrada_morta(),
-        selftest_negativo_reusable_com_teto(),
-        selftest_varredura_vazia_diretorio_sem_yml(),
-        selftest_varredura_vazia_jobs_sem_trabalho(),
-        selftest_varredura_vazia_sem_ancora(),
-        selftest_negativo_timeout_so_em_comentario(),
-        selftest_negativo_timeout_indentacao_de_passo(),
-        selftest_arvore_real(dir_path),
-        selftest_bonus_arquivo_nao_classificado(),
-    ]
-    if not all(controls):
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve
+# SELFTEST_SKIPPED, nunca True. O relatorio do --selftest nomeia o pulado como PULADO
+# e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _selftest_pulo_arquivo_ausente_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: arvore ausente faz o controle se declarar PULADO
+    # (o sentinela), nunca devolver True.
+    with tempfile.TemporaryDirectory() as tmp:
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            result = selftest_arvore_real(os.path.join(tmp, "nao-existe"))
+    ok = result is SELFTEST_SKIPPED and "pulado" in captured.getvalue().lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-ARVORE-AUSENTE {'OK' if ok else 'FALHOU'}: arvore ausente, o controle se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_relatorio_pulo():
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
+    def exit_of(table):
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                _selftest_report_and_exit(table)
+        except SystemExit as exit_request:
+            return exit_request.code, captured.getvalue()
+        return None, captured.getvalue()
+
+    mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
+    all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
+    plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    ok = (
+        mixed_code is None
+        and "PULADO" in mixed_text
+        and "pulado-x" in mixed_text
+        and "os 2 controles OK" not in mixed_text
+        and all_code == 77
+        and plain_code is None
+        and "os 2 controles OK" in plain_text
+    )
+    print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
+    return ok
+
+
+def _selftest_report_and_exit(named_results):
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle pulado nao e OK. Sem pulo, a
+    # linha "os N controles OK" fica como estava; com pulo, nomeia cada PULADO e
+    # sai 0 se algum controle rodou e passou; sai 77 so se NENHUM rodou.
+    failed = [name for name, ok in named_results if ok is not SELFTEST_SKIPPED and not ok]
+    skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
+    total = len(named_results)
+    ran = total - len(skipped)
+    if failed or not named_results:
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    if not skipped:
+        print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
+        return
+    print(
+        f"{SCRIPT_NAME} --selftest: {ran} de {total} controles rodaram e passaram; "
+        f"{len(skipped)} PULADO(S), nao rodaram aqui e nao sao OK: {', '.join(skipped)}"
+    )
+    if ran == 0:
+        print(f"{SCRIPT_NAME} --selftest: nenhum controle rodou (todos PULADOS)", file=sys.stderr)
+        sys.exit(77)
+
+
+def selftest_main(dir_path):
+    controls = [
+        ("positivo_dois_jobs_tetos_certos", selftest_positivo_dois_jobs_tetos_certos()),
+        ("negativo_sem_timeout_minutes", selftest_negativo_sem_timeout_minutes()),
+        ("negativo_teto_fora_da_classe", selftest_negativo_teto_fora_da_classe()),
+        ("negativo_job_novo", selftest_negativo_job_novo()),
+        ("negativo_entrada_morta", selftest_negativo_entrada_morta()),
+        ("negativo_reusable_com_teto", selftest_negativo_reusable_com_teto()),
+        ("varredura_vazia_diretorio_sem_yml", selftest_varredura_vazia_diretorio_sem_yml()),
+        ("varredura_vazia_jobs_sem_trabalho", selftest_varredura_vazia_jobs_sem_trabalho()),
+        ("varredura_vazia_sem_ancora", selftest_varredura_vazia_sem_ancora()),
+        ("negativo_timeout_so_em_comentario", selftest_negativo_timeout_so_em_comentario()),
+        ("negativo_timeout_indentacao_de_passo", selftest_negativo_timeout_indentacao_de_passo()),
+        ("arvore_real", selftest_arvore_real(dir_path)),
+        ("bonus_arquivo_nao_classificado", selftest_bonus_arquivo_nao_classificado()),
+        ("pulo_arquivo_ausente_declared", _selftest_pulo_arquivo_ausente_declared()),
+        ("relatorio_pulo", _selftest_relatorio_pulo()),
+    ]
+    _selftest_report_and_exit(controls)
 
 
 def main():

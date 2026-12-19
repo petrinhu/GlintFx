@@ -32,9 +32,12 @@
 #   test_name_inventory.py --check <repo-root>
 #   test_name_inventory.py --selftest
 
+import contextlib
+import io
 import os
 import re
 import sys
+import tempfile
 
 import check_container_fixture_inventory
 import check_selftest_orphan
@@ -342,12 +345,12 @@ def _selftest_measured_inventory_on_real_tree():
     cmake_text = read_text_lenient(cmake_path)
     if cmake_text is None:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (tests/CMakeLists.txt indisponivel aqui - declarado, nao calado)")
-        return True
+        return SELFTEST_SKIPPED
     containerfile_text = read_text_lenient(os.path.join(repo_root, "tests", "container", "Containerfile"))
     cpp_paths, ok = check_selftest_orphan.scanned_paths(repo_root)
     if not ok:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (git ls-files indisponivel aqui - declarado, nao calado)")
-        return True
+        return SELFTEST_SKIPPED
     cpp_paths = [p for p in cpp_paths if p.endswith(".cpp")]
     cpp_texts = {p: read_text_lenient(os.path.join(repo_root, p)) for p in cpp_paths}
     _expanded, holes = expand_cmake_registrations(cmake_text)
@@ -652,24 +655,99 @@ def _selftest_unexpandable_foreach_declared_as_hole():
     return True
 
 
-def selftest_main():
-    controls = [
-        _selftest_inventoried_names_from_cmake(),
-        _selftest_malformed_block_without_name_keyword_ignored(),
-        _selftest_bracket_commented_registration_excluded(),
-        _selftest_container_fixture_names_included(),
-        _selftest_glintfx_test_macro_names_included(),
-        _selftest_all_sources_empty_yields_empty_inventory(),
-        _selftest_add_test_executable_name_inventoried(),
-        _selftest_add_test_executable_in_comment_not_inventoried(),
-        _selftest_measured_inventory_on_real_tree(),
-        _selftest_foreach_registered_names_inventoried(),
-        _selftest_unexpandable_foreach_declared_as_hole(),
-    ]
-    if not all(controls):
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve
+# SELFTEST_SKIPPED, nunca True. O relatorio do --selftest nomeia o pulado como PULADO
+# e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _selftest_pulo_sem_git_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: sem binario git no PATH, o controle medido na
+    # arvore real tem de se declarar PULADO (o sentinela), nunca devolver True.
+    with tempfile.TemporaryDirectory() as empty_path:
+        saved_path = os.environ.get("PATH")
+        os.environ["PATH"] = empty_path
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured):
+                result = _selftest_measured_inventory_on_real_tree()
+        finally:
+            if saved_path is None:
+                os.environ.pop("PATH", None)
+            else:
+                os.environ["PATH"] = saved_path
+    ok = result is SELFTEST_SKIPPED and "pulado" in captured.getvalue().lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-GIT {'OK' if ok else 'FALHOU'}: sem git no PATH, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_relatorio_pulo():
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
+    def exit_of(table):
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                _selftest_report_and_exit(table)
+        except SystemExit as exit_request:
+            return exit_request.code, captured.getvalue()
+        return None, captured.getvalue()
+
+    mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
+    all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
+    plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    ok = (
+        mixed_code is None
+        and "PULADO" in mixed_text
+        and "pulado-x" in mixed_text
+        and "os 2 controles OK" not in mixed_text
+        and all_code == 77
+        and plain_code is None
+        and "os 2 controles OK" in plain_text
+    )
+    print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
+    return ok
+
+
+def _selftest_report_and_exit(named_results):
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle pulado nao e OK. Sem pulo, a
+    # linha "os N controles OK" fica como estava; com pulo, nomeia cada PULADO e
+    # sai 0 se algum controle rodou e passou; sai 77 so se NENHUM rodou.
+    failed = [name for name, ok in named_results if ok is not SELFTEST_SKIPPED and not ok]
+    skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
+    total = len(named_results)
+    ran = total - len(skipped)
+    if failed or not named_results:
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    if not skipped:
+        print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
+        return
+    print(
+        f"{SCRIPT_NAME} --selftest: {ran} de {total} controles rodaram e passaram; "
+        f"{len(skipped)} PULADO(S), nao rodaram aqui e nao sao OK: {', '.join(skipped)}"
+    )
+    if ran == 0:
+        print(f"{SCRIPT_NAME} --selftest: nenhum controle rodou (todos PULADOS)", file=sys.stderr)
+        sys.exit(77)
+
+
+def selftest_main():
+    controls = [
+        ("inventoried_names_from_cmake", _selftest_inventoried_names_from_cmake()),
+        ("malformed_block_without_name_keyword_ignored", _selftest_malformed_block_without_name_keyword_ignored()),
+        ("bracket_commented_registration_excluded", _selftest_bracket_commented_registration_excluded()),
+        ("container_fixture_names_included", _selftest_container_fixture_names_included()),
+        ("glintfx_test_macro_names_included", _selftest_glintfx_test_macro_names_included()),
+        ("all_sources_empty_yields_empty_inventory", _selftest_all_sources_empty_yields_empty_inventory()),
+        ("add_test_executable_name_inventoried", _selftest_add_test_executable_name_inventoried()),
+        ("add_test_executable_in_comment_not_inventoried", _selftest_add_test_executable_in_comment_not_inventoried()),
+        ("measured_inventory_on_real_tree", _selftest_measured_inventory_on_real_tree()),
+        ("foreach_registered_names_inventoried", _selftest_foreach_registered_names_inventoried()),
+        ("unexpandable_foreach_declared_as_hole", _selftest_unexpandable_foreach_declared_as_hole()),
+        ("pulo_sem_git_declared", _selftest_pulo_sem_git_declared()),
+        ("relatorio_pulo", _selftest_relatorio_pulo()),
+    ]
+    _selftest_report_and_exit(controls)
 
 
 def main():

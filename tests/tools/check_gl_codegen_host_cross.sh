@@ -441,7 +441,30 @@ run_tree_selftest() {
         fail "selftest-tree: repositorio sem nenhum arquivo listado passou (piso zero nao reprova - GL-40)"
     printf '%s' "$zero_out" | grep -q "nao listou nenhum arquivo" \
         || fail "selftest-tree: repositorio vazio reprovou, mas NAO pelo piso zero explicito (pode ter sido o tar por acidente; piso zero sem prova)"
-    echo "$SCRIPT_NAME: selftest-tree - arvore de trabalho vista (mudanca nao commitada e arquivo novo), contagem declarada, piso zero reprova - OK"
+    # Controle (a), GL-27: arquivo listado no .gitignore e presente no disco NAO entra na copia.
+    # Controle (b), contrato declarado no PR e no comentario de copy_working_tree: rastreado
+    # apagado do disco fica de fora (tar --ignore-failed-read) e a contagem conta so o que entrou.
+    # Esperados em LITERAL: 2 copiados de 3 listados (.gitignore, a.txt, apagado.txt).
+    ign="$st/ignorado"; mkdir -p "$ign"
+    git -C "$ign" init -q --template= || fail "selftest-tree: git init (ignorados) falhou"
+    printf 'ignorado.log\n' > "$ign/.gitignore"
+    printf 'visivel\n' > "$ign/a.txt"
+    printf 'vai sumir\n' > "$ign/apagado.txt"
+    git -C "$ign" add .gitignore a.txt apagado.txt
+    git -C "$ign" -c core.hooksPath=/dev/null -c user.name=selftest -c user.email=selftest@invalid commit -qm base
+    printf 'ignorado\n' > "$ign/ignorado.log"
+    mv "$ign/apagado.txt" "$st/apagado-fora.txt"
+    copy_source_tree "$ign" "$st/dst-ign" > "$st/out-ign.txt" \
+        || fail "selftest-tree: rastreado apagado do disco derrubou a copia (contrato: ignora a falta e segue)"
+    [ ! -e "$st/dst-ign/ignorado.log" ] \
+        || fail "selftest-tree: arquivo IGNORADO pelo .gitignore foi copiado (listagem sem --exclude-standard)"
+    [ ! -e "$st/dst-ign/apagado.txt" ] \
+        || fail "selftest-tree: rastreado apagado do disco apareceu na copia"
+    [ "$(cat "$st/dst-ign/a.txt")" = "visivel" ] \
+        || fail "selftest-tree: rastreado presente no disco nao foi copiado junto com a falta"
+    grep -q "2 arquivo(s) copiados de 3 listado(s)" "$st/out-ign.txt" \
+        || fail "selftest-tree: contagem com ignorado e apagado nao bate com o literal 2 copiados de 3 listados"
+    echo "$SCRIPT_NAME: selftest-tree - arvore de trabalho vista (mudanca nao commitada e arquivo novo), contagem declarada, piso zero reprova, ignorado fica de fora, rastreado apagado fica de fora e a contagem bate - OK"
 }
 
 # --- main --------------------------------------------------------------

@@ -4,7 +4,7 @@
 # check_display_passkey_link_selftest.sh - DISPLAY-PASSKEY-CONTROL: the
 # self-test of check_display_passkey_link.sh. It runs the REAL script
 # against a fake compiler/linker (a shell double, not a compiler) and
-# demands four outcomes, so the script's own guards are proven to bite:
+# demands five outcomes, so the script's own guards are proven to bite:
 #   (a) compile ok, link fails on display_internal_access::get   -> script rc 0
 #       (the positive control: the expected failure is accepted)
 #   (b) compile ok, link fails on ANOTHER undefined symbol        -> script rc != 0
@@ -13,6 +13,10 @@
 #       (kills the mutant where a passkey leak passes)
 #   (d) compile FAILS                                             -> script rc != 0
 #       (kills the mutant that accepts a broken probe as a negative)
+#   (e) compile reports success but writes NO object (-o)         -> script rc != 0
+#       (kills the mutant that drops the "produced no object" guard; the
+#       fake linker of this case still reports the passkey symbol, so the
+#       only thing that can reject the run is that guard)
 #
 # usage: check_display_passkey_link_selftest.sh [script_under_test]
 # Default script under test: check_display_passkey_link.sh next to this file.
@@ -59,12 +63,15 @@ case " $* " in
             echo "fake: error: probe does not compile" >&2
             exit 1
         fi
+        if [ "$mode" = noobj_passkey ]; then
+            exit 0
+        fi
         : > "$out"
         exit 0
         ;;
 esac
 case "$mode" in
-    link_passkey|compile_fail)
+    link_passkey|compile_fail|noobj_passkey)
         echo "fake: undefined reference to glintfx::display_internal_access::get(glintfx::gltfx_display&)" >&2
         exit 1
         ;;
@@ -110,9 +117,12 @@ run_case a link_passkey zero "compile ok, link fails on display_internal_access:
 run_case b link_other nonzero "compile ok, link fails on another symbol: rejected"
 run_case c link_ok nonzero "compile ok, link succeeds: rejected"
 run_case d compile_fail nonzero "compile fails: rejected"
+run_case e noobj_passkey nonzero "compile reports success but produces no object: rejected"
+grep "compile reported success but produced no object" "$work/caso_e/out.log" >/dev/null 2>&1 \
+    || fail "caso (e): a recusa nao veio da guarda do objeto ausente (mensagem literal faltando)"
 
 echo "selftest: $cases casos, $ok ok"
 
-[ "$cases" -eq 4 ] || fail "$cases casos executados, esperado 4"
+[ "$cases" -eq 5 ] || fail "$cases casos executados, esperado 5"
 [ "$ok" -eq "$cases" ] || fail "$((cases - ok)) de $cases casos falharam (ver as linhas FALHOU acima)"
 exit 0

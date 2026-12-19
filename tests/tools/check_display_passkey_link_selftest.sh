@@ -101,7 +101,8 @@ run_case() {
         ok=$((ok + 1))
         echo "selftest: caso ($1) ok: $4 (rc $rc)"
     else
-        echo "selftest: caso ($1) FALHOU: $4 (rc $rc, esperado $3); saida em $dir/out.log" >&2
+        echo "selftest: caso ($1) FALHOU: $4 (rc $rc, esperado $3); saida do caso:" >&2
+        sed 's/^/selftest:   | /' "$dir/out.log" >&2
     fi
 }
 

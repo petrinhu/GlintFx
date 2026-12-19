@@ -123,16 +123,20 @@ contido_populated() {
 }
 
 # contido_wait_bounded <G> <predicate> [args...]: waits UP TO G seconds, ending as soon as `predicate args...`
-# returns 0. 0 when it did, 1 when G ran out (or the clock broke). A bounded loop of `read -t 0.1` on the clock
-# descriptor (no process per turn, at most 10*G turns) with the rotation guard of L-11 6(a): three turns in a row
+# returns 0. 0 when it did, 1 when G ran out (or the clock broke). A loop of `read -t 0.1` on the clock
+# descriptor (no process per turn), bounded by the wall clock, with the rotation guard of L-11 6(a): three turns in a row
 # that did not sleep end the wait (broken clock) and the caller goes on to what follows. The one wait of the file:
 # the TERM grace, the wait after the KILL and the wait for a cgroup to empty are all this loop.
 contido_wait_bounded() {
-    local g="$1" turns=0 fast=0 t0 t1
+    local g="$1" fast=0 t0 t1 deadline
     shift
-    while [ "$turns" -lt $((g * 10)) ]; do
+    # the bound is the WALL clock, not a count of turns: a predicate that sweeps /proc costs time on every turn,
+    # and a count of turns would stretch the wait past G (measured: 3.1 s to 3.5 s for G=2 s with the sweep)
+    deadline=$(( ${EPOCHREALTIME//[.,]/} + g * 1000000 ))
+    while :; do
         "$@" && return 0
         t0="${EPOCHREALTIME//[.,]/}"
+        [ "$t0" -ge "$deadline" ] && return 1
         read -r -t 0.1 -u "$CONTIDO_FD" _ 2>/dev/null
         t1="${EPOCHREALTIME//[.,]/}"
         if [ $((t1 - t0)) -lt 50000 ]; then
@@ -141,9 +145,7 @@ contido_wait_bounded() {
         else
             fast=0
         fi
-        turns=$((turns + 1))
     done
-    return 1
 }
 
 # contido_all_empty <absolute cgroup dir...>: 0 when none of them is populated.

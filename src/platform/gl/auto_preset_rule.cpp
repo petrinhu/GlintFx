@@ -3,10 +3,13 @@
 
 namespace glintfx::platform {
 
-auto_preset_choice choose_preset_automatically(gltfx_gpu_kind kind,
-                                               gltfx_power_source power) noexcept {
+auto_preset_choice choose_preset_automatically(gltfx_gpu_kind kind, gltfx_power_source power,
+                                               gltfx_power_saver saver) noexcept {
     if (power == gltfx_power_source::battery) {
         return {k_gltfx_preset_power_saving, k_gltfx_auto_choice_reason_on_battery};
+    }
+    if (saver == gltfx_power_saver::on) {
+        return {k_gltfx_preset_power_saving, k_gltfx_auto_choice_reason_power_saver_requested};
     }
     switch (kind) {
     case gltfx_gpu_kind::dedicated:

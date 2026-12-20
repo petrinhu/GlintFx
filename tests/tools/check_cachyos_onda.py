@@ -29,7 +29,10 @@
 # so' existe no modo --publicar, que roda no contenedor.
 
 import hashlib
+import io
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -212,7 +215,10 @@ def ler_lock(caminho):
 
 
 def ler_membro_do_pacote(pacote, membro):
-    z = subprocess.run(["zstd", "-dc", "-q", str(pacote)], capture_output=True, check=True)
+    # GATE-SYMLINK-ENUMERATION: o zstd CLI recusa vinculo simbolico passado como caminho
+    # (rc 1). Os bytes lidos pelo Python seguem o vinculo para arquivo; o zstd le pela entrada.
+    z = subprocess.run(["zstd", "-dc", "-q"], input=Path(pacote).read_bytes(),
+                       capture_output=True, check=True)
     t = subprocess.run(["tar", "-xOf", "-", membro], input=z.stdout, capture_output=True)
     if t.returncode != 0:
         raise SystemExit(f"{pacote.name}: sem {membro}: {t.stderr.decode(errors='replace')}")
@@ -244,8 +250,20 @@ def coletar(pub):
         else:
             tar.extractall(tmp)
 
+    # GATE-SYMLINK-ENUMERATION: so' arquivo e' pacote. Vinculo para DIRETORIO nao e pacote:
+    # e' contado e declarado, nunca lido. Vinculo para arquivo continua lido (is_file segue o link).
+    entradas = sorted((tmp / "binarios").glob("*.pkg.tar.zst"))
+    dir_links = [p for p in entradas if p.is_symlink() and p.is_dir()]
+    if dir_links:
+        print(f"check_cachyos_onda: {len(dir_links)} vinculo(s) simbolico(s) para diretorio "
+              "fora da varredura (nao e arquivo)")
+    pacotes = [p for p in entradas if p not in dir_links]
+    for pkg in pacotes:
+        if not pkg.is_file():
+            raise SystemExit(f"{pkg.name}: nao e arquivo nem vinculo para diretorio (GL-40)")
+
     binarios = {}
-    for pkg in sorted((tmp / "binarios").glob("*.pkg.tar.zst")):
+    for pkg in pacotes:
         info = ler_membro_do_pacote(pkg, ".PKGINFO")
         bi = ler_membro_do_pacote(pkg, ".BUILDINFO")
         binarios[pkg.name] = {
@@ -396,11 +414,142 @@ def _autoteste():
     if not ok_vazio:
         falhas += 1
 
+    falhas += _controles_de_vinculo()
+
     if falhas:
         print(f"check_cachyos_onda: {falhas} controle(s) falharam")
         return 1
     print("check_cachyos_onda: selftest verde")
     return 0
+
+
+# ---------------------------------------------------------------------------
+# GATE-SYMLINK-ENUMERATION: controles de vinculo simbolico em --publicar. Cada
+# controle monta uma publicacao real e minima (tar com pacote zstd) num
+# diretorio temporario e roda o --publicar de verdade, em processo filho.
+# ---------------------------------------------------------------------------
+
+SELFTEST_SKIPPED = object()
+PACOTE_MINIMO = "zzpkg-1.0-1-x86_64.pkg.tar.zst"
+DECLARA_VINCULO_DIR = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+
+
+def _vinculo_disponivel(raiz):
+    """False quando o SO recusa vinculo simbolico (sem privilegio): o controle se declara PULADO."""
+    try:
+        os.symlink("alvo", os.path.join(raiz, "vinculo-sonda"))
+    except (OSError, NotImplementedError):
+        return False
+    return True
+
+
+def _publicacao_minima(raiz, vinculos=()):
+    """Publicacao real e minima em raiz/pub: um pacote zstd (zzpkg) com fonte, licenca,
+    assinatura, manifesto, SOURCES.md com a ressalva do CLO e cachyos-onda.tar.
+    vinculos: (nome, alvo, e_diretorio) dentro de binarios/. Vinculo para arquivo ganha
+    linha no lock, assinatura e manifesto, como um binario real; vinculo para diretorio
+    nao entra no lock nem no manifesto."""
+    raiz = Path(raiz)
+    stage, pub = raiz / "stage", raiz / "pub"
+    for d in (stage / "binarios", stage / "fonte" / "zzpkg" / "tarballs",
+              stage / "licencas" / "zzpkg", pub):
+        d.mkdir(parents=True, exist_ok=True)
+    pkgbuild = b"pkgname=zzpkg\n"
+    (stage / "fonte" / "zzpkg" / "PKGBUILD").write_bytes(pkgbuild)
+    pbsha = hashlib.sha256(pkgbuild).hexdigest()
+    fonte = b"fonte de teste\n"
+    (stage / "fonte" / "zzpkg" / "tarballs" / "src.tar.xz").write_bytes(fonte)
+    srcinfo = ("pkgbase = zzpkg\n\tpkgver = 1.0\n\tsource = src.tar.xz\n"
+               f"\tsha256sums = {hashlib.sha256(fonte).hexdigest()}\n\npkgname = zzpkg\n")
+    (stage / "fonte" / "zzpkg" / ".SRCINFO").write_text(srcinfo, encoding="utf-8")
+    (stage / "fonte" / "zzpkg" / "COMMIT").write_text("0a748aa\n", encoding="utf-8")
+    (stage / "licencas" / "zzpkg" / "LICENSE").write_text("GPL de teste\n", encoding="utf-8")
+
+    interno = io.BytesIO()
+    with tarfile.open(fileobj=interno, mode="w") as t:
+        for nome, dados in ((".PKGINFO", b"pkgname = zzpkg\npkgbase = zzpkg\npkgver = 1.0-1\n"),
+                            (".BUILDINFO", f"pkgbuild_sha256sum = {pbsha}\n".encode())):
+            ti = tarfile.TarInfo(nome)
+            ti.size = len(dados)
+            t.addfile(ti, io.BytesIO(dados))
+    zst = subprocess.run(["zstd", "-q", "-c"], input=interno.getvalue(),
+                         capture_output=True, check=True).stdout
+    (stage / "binarios" / PACOTE_MINIMO).write_bytes(zst)
+    sha = hashlib.sha256(zst).hexdigest()
+    (stage / "binarios" / (PACOTE_MINIMO + ".sig")).write_bytes(b"assinatura de teste\n")
+    lock = [f"core gcc 16.2.1-1 gcc-16.2.1-1-x86_64.pkg.tar.zst {'0' * 64} -",
+            f"cachyos zzpkg 1.0-1 {PACOTE_MINIMO} {sha} {pbsha}"]
+    manifesto = [f"zzpkg zzpkg 1.0-1 cachyos {sha} {pbsha}"]
+    for nome, alvo, e_dir in vinculos:
+        os.symlink(alvo, stage / "binarios" / nome, target_is_directory=e_dir)
+        if not e_dir:
+            os.symlink(PACOTE_MINIMO + ".sig", stage / "binarios" / (nome + ".sig"))
+            lock.append(f"cachyos zzpkg 1.0-1 {nome} {sha} {pbsha}")
+            manifesto.append(f"zzpkg zzpkg 1.0-1 cachyos {sha} {pbsha}")
+    (pub / "cachyos.lock").write_text("\n".join(lock) + "\n", encoding="utf-8")
+    (pub / "manifesto.txt").write_text("\n".join(manifesto) + "\n", encoding="utf-8")
+    (pub / "SOURCES.md").write_text("fontes de teste\n> " + FRASE_CLO + "\n", encoding="utf-8")
+    (pub / "cachyos-versoes.txt").write_text("zzpkg 1.0-1\n", encoding="utf-8")
+    with tarfile.open(pub / "cachyos-onda.tar", "w") as tar:
+        for d in ("binarios", "fonte", "licencas"):
+            tar.add(stage / d, arcname=d)
+    return pub
+
+
+def _rodar_publicar(pub, raiz, nome):
+    """Roda --publicar em processo filho; o TMPDIR do filho e' dentro da raiz temporaria,
+    para que o diretorio de extracao do script nao vaze para o TMPDIR do usuario."""
+    tmp_filho = Path(raiz) / ("tmp-" + nome)
+    tmp_filho.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env["TMPDIR"] = str(tmp_filho)
+    r = subprocess.run([sys.executable, os.path.abspath(__file__), "--publicar", str(pub)],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       env=env, check=False)
+    return r.returncode, r.stdout + r.stderr
+
+
+def _controle_symlink_dir(raiz):
+    pub = _publicacao_minima(Path(raiz) / "dir", [("zz-dlink.pkg.tar.zst", "../licencas", True)])
+    rc, out = _rodar_publicar(pub, raiz, "dir")
+    ok = rc == 0 and DECLARA_VINCULO_DIR in out and "binarios=1" in out
+    print(f"selftest controle SYMLINK-DIR: {'ok' if ok else 'FALHOU'} "
+          f"(vinculo para diretorio fora da varredura, contado e declarado; rc={rc})")
+    if not ok:
+        print(out, file=sys.stderr)
+    return ok
+
+
+def _controle_symlink_arquivo(raiz):
+    pub = _publicacao_minima(Path(raiz) / "arq", [("zz-flink.pkg.tar.zst", PACOTE_MINIMO, False)])
+    rc, out = _rodar_publicar(pub, raiz, "arq")
+    ok = rc == 0 and "binarios=2" in out and "vinculo(s) simbolico(s)" not in out
+    print(f"selftest controle SYMLINK-ARQUIVO: {'ok' if ok else 'FALHOU'} "
+          f"(vinculo para arquivo continua lido e conta como binario; rc={rc})")
+    if not ok:
+        print(out, file=sys.stderr)
+    return ok
+
+
+def _controles_de_vinculo():
+    """Devolve quantos controles de vinculo falharam. Sem vinculo simbolico, ou sem zstd e
+    tar, o controle se declara PULADO (nunca True). Num posix em que o SO recusa vinculo e
+    todos pulam, reprova."""
+    with tempfile.TemporaryDirectory(prefix="cachyos-onda-selftest-",
+                                     dir=os.environ.get("TMPDIR") or None) as raiz:
+        if not _vinculo_disponivel(raiz):
+            print("selftest controle SYMLINK-DIR: PULADO (o SO recusa vinculo simbolico, declarado)")
+            print("selftest controle SYMLINK-ARQUIVO: PULADO (o SO recusa vinculo simbolico, declarado)")
+            if os.name == "posix":
+                print("check_cachyos_onda --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU "
+                      "(todos os controles de vinculo pulados num posix)", file=sys.stderr)
+                return 1
+            return 0
+        if not (shutil.which("zstd") and shutil.which("tar")):
+            print("selftest controles SYMLINK-DIR e SYMLINK-ARQUIVO: PULADOS (zstd ou tar ausente, declarado)")
+            return 0
+        resultados = [_controle_symlink_dir(raiz), _controle_symlink_arquivo(raiz)]
+    return resultados.count(False)
 
 
 def main(argv):

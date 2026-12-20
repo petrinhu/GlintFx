@@ -655,13 +655,11 @@ SELFTEST_SKIPPED = None
 
 
 def _symlink_or_skip(link, target, is_dir, rotulo):
+    """True when the link was made; None (declared skip, named, outside the OK count) when the OS refuses it."""
     try:
         os.symlink(target, link, target_is_directory=is_dir)
     except (OSError, NotImplementedError) as exc:
-        if os.name == "posix":
-            print(f"selftest: {rotulo} FALHOU (posix recusou o vinculo simbolico: {exc})", file=sys.stderr)
-            return False
-        print(f"selftest: {rotulo} PULADO (sem privilegio para vinculo simbolico: {exc}, declarado)")
+        print(f"selftest: {rotulo} PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
         return None
     return True
 
@@ -669,11 +667,8 @@ def _symlink_or_skip(link, target, is_dir, rotulo):
 def selftest_symlink_dir_is_not_a_script_and_is_declared():
     env_dir = _fake_env_dir("dirlink", ["fedora"])
     target = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-dirtarget-")
-    made = _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), target, True, "SYMLINK-DIR")
-    if made is None:
+    if _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), target, True, "SYMLINK-DIR") is None:
         return SELFTEST_SKIPPED
-    if not made:
-        return False
     errors = _env_script_correspondence_errors(env_dir, _FAKE_SYSTEMS)
     expected_errors = ["slug 'ubuntu' (familia linux, tools/ci/systems.txt) nao tem script tools/ci/env/ubuntu.sh"]
     expected_scripts = ({"fedora"}, 1)
@@ -690,8 +685,6 @@ def selftest_symlink_file_env_script_still_counts():
     made = _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), os.path.join(env_dir, "fedora.sh"), False, "SYMLINK-ARQUIVO")
     if made is None:
         return SELFTEST_SKIPPED
-    if not made:
-        return False
     errors = run_check(_FAKE_CI_YML_GOOD, _FAKE_SYSTEMS, env_dir)
     if errors != [] or _env_scripts(env_dir) != ({"fedora", "ubuntu"}, 0):
         print(f"selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo continua script: esperava [] e "
@@ -701,7 +694,36 @@ def selftest_symlink_file_env_script_still_counts():
     return True
 
 
+def selftest_symlink_refusal_is_a_declared_skip():
+    # SYMLINK-RECUSADO: the OS refusing a symbolic link is a DECLARED skip (SELFTEST_SKIPPED), never True.
+    real_symlink = os.symlink
+
+    def refused(*_args, **_kwargs):
+        raise OSError(1, "simulado: SO recusa vinculo simbolico")
+
+    os.symlink = refused
+    try:
+        result = selftest_symlink_dir_is_not_a_script_and_is_declared()
+    finally:
+        os.symlink = real_symlink
+    if result is not SELFTEST_SKIPPED:
+        print(f"selftest: SYMLINK-RECUSADO FALHOU (recusa do SO deve ser pulo declarado, veio {result!r})", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-RECUSADO OK (recusa do SO e' pulo declarado, nunca True)")
+    return True
+
+
 def _run_selftest_controls():
+    # The two real link controls: a refusal is a declared skip. Only when BOTH skip on posix nothing was
+    # proven, and that reproves. SYMLINK-RECUSADO is not in this rule: it simulates a refusal on purpose.
+    link_controls = [
+        selftest_symlink_dir_is_not_a_script_and_is_declared(),
+        selftest_symlink_file_env_script_still_counts(),
+    ]
+    if os.name == "posix" and all(c is SELFTEST_SKIPPED for c in link_controls):
+        print("selftest: SYMLINK: os dois controles de vinculo pularam num posix (reprova: nada foi provado) FALHOU",
+              file=sys.stderr)
+        sys.exit(1)
     controls = [
         selftest_positive_control(),
         selftest_extra_field_in_one_entry_reproves(),
@@ -718,16 +740,18 @@ def _run_selftest_controls():
         selftest_target_without_matrix_entry_reproves(),
         selftest_missing_piso_step_reproves(),
         selftest_job_not_found_reproves(),
-        selftest_symlink_dir_is_not_a_script_and_is_declared(),
-        selftest_symlink_file_env_script_still_counts(),
+        *link_controls,
+        selftest_symlink_refusal_is_a_declared_skip(),
     ]
     # Only True passes, and SELFTEST_SKIPPED (None) is a declared skip: any other value reproves.
     if not all(c is True or c is SELFTEST_SKIPPED for c in controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
+    ok = sum(1 for c in controls if c is True)
     skipped = sum(1 for c in controls if c is SELFTEST_SKIPPED)
-    suffix = f" ({skipped} pulado(s) declarado(s))" if skipped else ""
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK{suffix}")
+    print(f"{SCRIPT_NAME} --selftest: os {ok} controles OK")
+    if skipped:
+        print(f"{SCRIPT_NAME} --selftest: {skipped} PULADO(s) declarado(s), fora dos OK")
 
 
 def selftest_main():

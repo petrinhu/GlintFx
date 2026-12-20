@@ -61,9 +61,10 @@ def fail(message):
     sys.exit(1)
 
 
-def find_legs(round_dir, pulados=None):
-    """Pernas `ctest-junit-*` (diretorios) de uma rodada. Vinculo simbolico para DIRETORIO nao e' perna
-    nova: e' pulado (nao entra no relatorio nem na contagem) e vai para `pulados`, que quem chama declara.
+def find_legs(round_dir, pulados=None, quebrados=None):
+    """Pernas `ctest-junit-*` (diretorios) de uma rodada. Vinculo simbolico para DIRETORIO nao e' perna nova:
+    e' pulado (nao entra no relatorio nem na contagem) e vai para `pulados`, que quem chama declara.
+    Vinculo QUEBRADO com esse nome vai para `quebrados`: quem chama reprova nomeado (GL-40), nunca descarta calado.
     Vinculo para arquivo nao e' perna (perna e' diretorio), e o JUnit dentro dela segue sendo lido."""
     legs = []
     for d in sorted(os.listdir(round_dir)):
@@ -73,6 +74,10 @@ def find_legs(round_dir, pulados=None):
         if os.path.islink(caminho) and os.path.isdir(caminho):
             if pulados is not None:
                 pulados.append(d)
+            continue
+        if os.path.islink(caminho) and not os.path.exists(caminho):
+            if quebrados is not None:
+                quebrados.append(d)
             continue
         if os.path.isdir(caminho):
             legs.append(d)
@@ -186,13 +191,15 @@ def compare(round_dirs, jobs_files=None):
     relatorio, erros = [], []
     legs_por_rodada = []
     for rd in round_dirs:
-        pulados = []
-        legs_por_rodada.append(find_legs(rd, pulados))
+        pulados, quebrados = [], []
+        legs_por_rodada.append(find_legs(rd, pulados, quebrados))
+        for d in quebrados:
+            erros.append(f"GL-40: perna {d} em {os.path.basename(rd)} e' vinculo simbolico quebrado (nao aponta para pasta nem arquivo): reprova, nunca descartada em silencio")
         if pulados:
             relatorio.append(f"{os.path.basename(rd)}: {len(pulados)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo): {', '.join(pulados)}")
     legs = legs_por_rodada[0]
     if not legs:
-        return 1, [], [f"varredura vazia: nenhuma perna `ctest-junit-*` em {round_dirs[0]} - GL-40"]
+        return 1, relatorio, erros + [f"varredura vazia: nenhuma perna `ctest-junit-*` em {round_dirs[0]} - GL-40"]
     maximos, timeouts = {}, {}
     for leg in legs:
         por_rodada = []
@@ -244,9 +251,13 @@ def _rounds(variante):
     return [os.path.join(base, f"r{i}") for i in range(ROUNDS)]
 
 
-def _copia_rodadas(variante):
-    """Copia das 6 rodadas reais em TMPDIR (a fixture nao e' alterada); devolve os caminhos da copia."""
-    tmp = tempfile.mkdtemp(prefix="p1-vinculo-selftest-", dir=os.environ.get("TMPDIR") or None)
+def _tmp_selftest():
+    """Diretorio temporario do selftest, em TMPDIR; some ao sair do bloco (context manager, sem rm proprio)."""
+    return tempfile.TemporaryDirectory(prefix="p1-vinculo-selftest-", dir=os.environ.get("TMPDIR") or None)
+
+
+def _copia_rodadas(variante, tmp):
+    """Copia das 6 rodadas reais para `tmp` (a fixture nao e' alterada); devolve os caminhos da copia."""
     copias = []
     for origem in _rounds(variante):
         destino = os.path.join(tmp, os.path.basename(origem))
@@ -264,17 +275,22 @@ def _check(nome, condicao, detalhe=""):
 SELFTEST_SKIPPED = object()
 
 
+def _perna_ref(rodada):
+    return sorted(d for d in os.listdir(rodada) if d.startswith("ctest-junit-"))[0]
+
+
 def _caso_vinculo_dir():
     """SYMLINK-DIR: vinculo para o diretorio de uma perna nao vira perna nova nem infla a contagem, e e'
     declarado em cada uma das 6 rodadas (a varredura de pernas roda em todas)."""
-    rodadas = _copia_rodadas("ok")
-    perna_ref = sorted(d for d in os.listdir(rodadas[0]) if d.startswith("ctest-junit-"))[0]
-    try:
-        for rd in rodadas:
-            os.symlink(perna_ref, os.path.join(rd, "ctest-junit-zz-dlink"), target_is_directory=True)
-    except (OSError, NotImplementedError):
-        return SELFTEST_SKIPPED
-    rc, rel, erros = compare(rodadas)
+    with _tmp_selftest() as tmp:
+        rodadas = _copia_rodadas("ok", tmp)
+        perna_ref = _perna_ref(rodadas[0])
+        try:
+            for rd in rodadas:
+                os.symlink(perna_ref, os.path.join(rd, "ctest-junit-zz-dlink"), target_is_directory=True)
+        except (OSError, NotImplementedError):
+            return SELFTEST_SKIPPED
+        rc, rel, erros = compare(rodadas)
     texto = "\n".join(rel)
     declarado = "vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
     ok = rc == 0 and "P1 ctest-junit-zz-dlink" not in texto and texto.count(declarado) == ROUNDS
@@ -283,25 +299,42 @@ def _caso_vinculo_dir():
 
 def _caso_vinculo_arquivo():
     """SYMLINK-ARQUIVO: o JUnit de uma perna que e' vinculo para arquivo continua lido (a perna conta)."""
-    rodadas = _copia_rodadas("ok")
-    perna_ref = sorted(d for d in os.listdir(rodadas[0]) if d.startswith("ctest-junit-"))[0]
-    junit = _one("ctest-results-junit.xml", os.path.join(rodadas[0], perna_ref))
-    try:
-        os.replace(junit, junit + ".real")
-        os.symlink(os.path.basename(junit) + ".real", junit)
-    except (OSError, NotImplementedError):
-        return SELFTEST_SKIPPED
-    try:
-        rc, rel, erros = compare(rodadas)
-    except SystemExit as exc:  # fail() do leitor: o controle registra FALHOU, nao derruba o --selftest
-        rc, rel, erros = 1, [], [f"leitor saiu com {exc.code}"]
+    with _tmp_selftest() as tmp:
+        rodadas = _copia_rodadas("ok", tmp)
+        perna_ref = _perna_ref(rodadas[0])
+        junit = _one("ctest-results-junit.xml", os.path.join(rodadas[0], perna_ref))
+        try:
+            os.replace(junit, junit + ".real")
+            os.symlink(os.path.basename(junit) + ".real", junit)
+        except (OSError, NotImplementedError):
+            return SELFTEST_SKIPPED
+        try:
+            rc, rel, erros = compare(rodadas)
+        except SystemExit as exc:  # fail() do leitor: o controle registra FALHOU, nao derruba o --selftest
+            rc, rel, erros = 1, [], [f"leitor saiu com {exc.code}"]
     texto = "\n".join(rel)
     return rc == 0 and f"P1 {perna_ref}: " in texto and "IDENTICO" in texto, texto + str(erros)
+
+
+def _caso_vinculo_quebrado():
+    """VINCULO-QUEBRADO: vinculo simbolico QUEBRADO com nome ctest-junit-* reprova nomeado (GL-40); nunca some calado."""
+    with _tmp_selftest() as tmp:
+        rodadas = _copia_rodadas("ok", tmp)
+        try:
+            for rd in rodadas:
+                os.symlink("nao-existe-perna", os.path.join(rd, "ctest-junit-zz-quebrado"))
+        except (OSError, NotImplementedError):
+            return SELFTEST_SKIPPED
+        rc, rel, erros = compare(rodadas)
+    texto = "\n".join(rel)
+    ok = rc == 1 and any("ctest-junit-zz-quebrado" in e and "GL-40" in e for e in erros) and "P1 ctest-junit-zz-quebrado" not in texto
+    return ok, texto + str(erros)
 
 
 VINCULO_CASOS = (
     ("SYMLINK-DIR: vinculo para diretorio de perna nao duplica a perna nem infla a contagem, e e' declarado em cada rodada", _caso_vinculo_dir),
     ("SYMLINK-ARQUIVO: JUnit de perna que e' vinculo para arquivo continua lido (perna conta, rc 0)", _caso_vinculo_arquivo),
+    ("VINCULO-QUEBRADO: vinculo quebrado com nome ctest-junit-* reprova nomeado (GL-40), nunca some calado", _caso_vinculo_quebrado),
 )
 
 
@@ -350,27 +383,34 @@ def _caso_recusa_injetada():
 
 
 def _caso_reprova_selftest_sob_recusa():
-    """VINCULO-RECUSADO-NUM-POSIX: roda o --selftest deste arquivo num subprocesso com os.symlink recusado. O filho
-    nao registra este controle (guarda GLINTFX_CTEST_SUBSELFTEST, sem recursao). Num posix tem de sair com rc 1 e
-    nomear VINCULO-RECUSADO-NUM-POSIX; fora de posix o controle se declara PULADO."""
+    """VINCULO-RECUSADO-NUM-POSIX: roda o --selftest deste arquivo num processo filho, com os.symlink recusado.
+    `python -I` mantem o cwd fora do sys.path (um json.py ali nao entra). O filho recebe a flag
+    --filho-sem-recursao e nao registra este controle. Num posix tem de sair com rc 1 e nomear o veredito;
+    timeout e' falha nomeada. Fora de posix o controle se declara PULADO."""
     if os.name != "posix":
         return SELFTEST_SKIPPED
+    if "--filho-sem-recursao" in sys.argv:  # barreira: um filho nunca abre outro filho (falha nomeada, sem spawn)
+        print("VINCULO-RECUSADO-NUM-POSIX: recursao barrada no processo filho (FALHA)")
+        return False
     codigo = (
         "import os, runpy, sys\n"
         "def _recusa(*_a, **_k):\n"
         "    raise OSError('recusa injetada pelo selftest')\n"
         "os.symlink = _recusa\n"
-        "sys.argv = [sys.argv[1], '--selftest']\n"
+        "sys.argv = [sys.argv[1], '--selftest', '--filho-sem-recursao']\n"
         "runpy.run_path(sys.argv[0], run_name='__main__')\n"
     )
-    env = dict(os.environ)
-    env["GLINTFX_CTEST_SUBSELFTEST"] = "1"
-    proc = subprocess.run([sys.executable, "-c", codigo, os.path.abspath(__file__)],
-                          capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=900)
-    return proc.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in proc.stdout + proc.stderr
+    try:
+        proc = subprocess.run([sys.executable, "-I", "-c", codigo, os.path.abspath(__file__)],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    except subprocess.TimeoutExpired:
+        print("VINCULO-RECUSADO-NUM-POSIX: o filho do --selftest nao terminou em 120 s (FALHA nomeada, nunca pulada)")
+        return False
+    filho_honrou = "omitido no processo filho" in proc.stdout
+    return proc.returncode == 1 and filho_honrou and "VINCULO-RECUSADO-NUM-POSIX" in proc.stdout + proc.stderr
 
 
-def selftest_main():
+def selftest_main(filho=False):
     if not os.path.isdir(os.path.join(FIXTURES, "p1_rounds", "ok")):
         fail(f"fixtures ausentes em {FIXTURES}/p1_rounds - varredura vazia (GL-40)")
     controles = []
@@ -416,17 +456,19 @@ def selftest_main():
     controles.append(_check("P3: jobs medidos >= pernas do P1 nao dispara o piso (o P3 reprova so' pelo ganho 0%)",
                             not any("varredura vazia" in e for e in erros3), str(erros3)))
     resultados_vinculo = _registra_vinculos(controles)
-    if _vinculos_reprovam(resultados_vinculo):
-        print("VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pularam num posix (reprova)", file=sys.stderr)
-        sys.exit(1)
-    if not os.environ.get("GLINTFX_CTEST_SUBSELFTEST"):  # o filho do controle de subprocesso nao se chama de novo
-        controles.append(_check("VINCULO-RECUSADO: com o SO recusando vinculo, cada caso pula com SELFTEST_SKIPPED (nunca True) e o veredito reprova num posix",
-                                _caso_recusa_injetada()))
+    controles.append(_check("VINCULO-RECUSADO: com o SO recusando vinculo, cada caso pula com SELFTEST_SKIPPED (nunca True) e o veredito reprova num posix",
+                            _caso_recusa_injetada()))
+    if filho:
+        print("selftest: VINCULO-RECUSADO-NUM-POSIX omitido no processo filho (declarado: o filho nao se chama de novo)")
+    else:
         res = _caso_reprova_selftest_sob_recusa()
         if res is SELFTEST_SKIPPED:
             print("selftest: VINCULO-RECUSADO-NUM-POSIX PULADO (fora de posix, declarado)")
         else:
             controles.append(_check("VINCULO-RECUSADO-NUM-POSIX: o --selftest inteiro com o SO recusando vinculo reprova (rc 1, nomeado)", res))
+    if _vinculos_reprovam(resultados_vinculo):
+        print("VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pularam num posix (reprova)", file=sys.stderr)
+        sys.exit(1)
     controles.extend(_selftest_p3())
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -476,7 +518,7 @@ def _selftest_p3():
 def main():
     args = sys.argv[1:]
     if args and args[0] == "--selftest":
-        selftest_main()
+        selftest_main(filho="--filho-sem-recursao" in args)
         return
     if not args or args[0] != "--rounds":
         fail("usage: ctest_p1_compare.py --rounds <r0> ... <r5> [--jobs <j0> ... <j5>]  |  --selftest")

@@ -24,8 +24,11 @@
 #   (sem argumento) confere tests/ ... .github/workflows/ci.yml da arvore.
 #   --selftest      fixtures: positivo e sabotagem em cada regra, varredura vazia.
 
+import errno
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -292,6 +295,82 @@ def _autoteste_r6(falhas_ref):
     controle("R6 varredura vazia (zero workflows) reprova", varrer_r6({}, df)[0], True)
 
 
+def workflows_da_pasta(pasta):
+    """Le os *.yml da pasta: devolve ({nome: texto}, vinculos para diretorio pulados).
+    GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO nao e' workflow; sai da varredura sem ser
+    aberto (abrir daria IsADirectoryError) e main declara a contagem."""
+    lidos, pulados = {}, 0
+    for p in pasta.glob("*.yml"):
+        if p.is_symlink() and p.is_dir():
+            pulados += 1
+            continue
+        lidos[p.name] = p.read_text(encoding="utf-8")
+    return lidos, pulados
+
+
+# GATE-SYMLINK-ENUMERATION (GL-40): vinculo simbolico para DIRETORIO em .github/workflows nao e
+# workflow. Os controles montam uma pasta temporaria com um vinculo para diretorio e outro para
+# arquivo, e rodam workflows_da_pasta de verdade. Quando o SO RECUSA criar o vinculo (falta de
+# privilegio), o controle se declara PULADO e nao conta como OK. So reprova se TODOS os controles
+# de vinculo pularem num posix (SELFTEST-PULO-ENGOLE-VERDE, GL-40).
+
+
+def _symlink_ou_pulo(alvo, link, is_dir):
+    rel = os.path.relpath(alvo, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: controle de vinculo PULADO (o SO recusou vinculo simbolico: {exc!r}; declarado, nao conta como OK)")
+        return False
+    return True
+
+
+def _autoteste_vinculos_diretorio():
+    """Devolve (falhas, pulados): pulados e' 2 quando o SO recusou os dois vinculos."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        pasta = Path(tmp) / "workflows"
+        pasta.mkdir()
+        (pasta / "ci.yml").write_text("name: ci\n", encoding="utf-8")
+        alvo_dir = Path(tmp) / "alvo-dir"
+        alvo_dir.mkdir()
+        alvo_arq = Path(tmp) / "alvo.txt"
+        alvo_arq.write_text("name: arq\n", encoding="utf-8")
+        ok_link_dir = _symlink_ou_pulo(alvo_dir, pasta / "zz-dlink.yml", True)
+        ok_link_arq = _symlink_ou_pulo(alvo_arq, pasta / "zz-flink.yml", False)
+        if not (ok_link_dir and ok_link_arq):
+            print("selftest SYMLINK-DIR: PULADO (o SO recusou vinculo simbolico; declarado)")
+            print("selftest SYMLINK-ARQUIVO: PULADO (o SO recusou vinculo simbolico; declarado)")
+            return 0, 2
+        try:
+            lidos, pulados = workflows_da_pasta(pasta)
+        except OSError as exc:
+            print(f"selftest SYMLINK-DIR FALHOU (vinculo para diretorio deve ser pulado e declarado, nunca aberto): {exc}")
+            return 1, 0
+        ok_dir = "zz-dlink.yml" not in lidos and pulados == 1
+        ok_arq = lidos.get("zz-flink.yml") == "name: arq\n"
+        print(f"selftest SYMLINK-DIR: {'ok' if ok_dir else 'FALHOU'} (vinculo para diretorio fora da varredura, contado={pulados})")
+        print(f"selftest SYMLINK-ARQUIVO: {'ok' if ok_arq else 'FALHOU'} (vinculo para arquivo continua lido)")
+        return (not ok_dir) + (not ok_arq), 0
+
+
+def _autoteste_recusa_declara_pulo():
+    """SYMLINK-RECUSADO: com o SO recusando vinculo, os dois controles de vinculo tem de se
+    declarar PULADOS, nunca OK. Devolve True quando a declaracao acontece."""
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle simulado)")
+
+    os.symlink = recusa
+    try:
+        falhas, pulados = _autoteste_vinculos_diretorio()
+    finally:
+        os.symlink = saved
+    ok = falhas == 0 and pulados == 2
+    print(f"selftest SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo declara PULADO, nunca True)")
+    return ok
+
+
 def _autoteste():
     falhas = 0
     base = _ci_bom()
@@ -335,6 +414,13 @@ def _autoteste():
     _autoteste_r6(falhas_r6)
     falhas += falhas_r6[0]
 
+    falhas_sym, pulados_sym = _autoteste_vinculos_diretorio()
+    falhas += falhas_sym
+    if pulados_sym == 2 and os.name == "posix":
+        print("selftest VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)")
+        falhas += 1
+    falhas += 0 if _autoteste_recusa_declara_pulo() else 1
+
     erros_vazio, _ = varrer("")
     ok_vazio = any("piso" in e or "R5" in e for e in erros_vazio) and bool(erros_vazio)
     print(f"selftest varredura vazia reprova: {'ok' if ok_vazio else 'FALHOU'} ({len(erros_vazio)} erro(s))")
@@ -356,7 +442,9 @@ def main(argv):
         return 2
     texto = CI_YML.read_text(encoding="utf-8")
     erros, cont = varrer(texto)
-    workflows = {p.name: p.read_text(encoding="utf-8") for p in (REPO / ".github" / "workflows").glob("*.yml")}
+    workflows, vinculos_dir = workflows_da_pasta(REPO / ".github" / "workflows")
+    if vinculos_dir:
+        print(f"check_cachyos_nao_republica: {vinculos_dir} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     dockerfile = (REPO / "tools" / "ci" / "imagem" / "ubuntu" / "Dockerfile").read_text(encoding="utf-8")
     erros6, cont6 = varrer_r6(workflows, dockerfile)
     erros = erros + erros6

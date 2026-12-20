@@ -36,6 +36,8 @@ import subprocess
 import sys
 import tempfile
 
+from selftest_scratch import remove_scratch
+
 PUBLIC_ROOT = frozenset({"README.md", "CHANGELOG.md", "LICENSE", "PACKAGING.md"})
 LAW_FILE = "GODS_LAWS.md"
 HEADER_SUFFIXES = (".h", ".hpp", ".inl")
@@ -265,10 +267,10 @@ def _symlink_or_skip(target, link, is_dir):
     return True
 
 
-def _make_repo(files, ignored=None, links=None):
-    """Writes `files` (and `ignored`, on disk but kept out of git) under a temporary git repo.
+def _make_repo(files, base, ignored=None, links=None):
+    """Writes `files` (and `ignored`, on disk but kept out of git) under a new git repo inside `base`.
     `links` maps link -> (target, is_dir); None when the platform refuses symlinks."""
-    root = tempfile.mkdtemp(prefix="hdp-selftest-", dir=os.environ.get("TMPDIR") or None)
+    root = tempfile.mkdtemp(prefix="caso-", dir=base)
     for name, text in {**files, **(ignored or {})}.items():
         path = os.path.join(root, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -411,10 +413,20 @@ def selftest():
 
 
 def _selftest_cases():
+    # One scratch root per selftest run (SELFTEST-TMP-LEAK): every fixture repo lives inside it,
+    # and it is removed in `finally`, even when a case fails.
+    base = tempfile.mkdtemp(prefix="hdp-selftest-", dir=os.environ.get("TMPDIR") or None)
+    try:
+        return _run_fixture_cases(base)
+    finally:
+        remove_scratch(base)
+
+
+def _run_fixture_cases(base):
     failures = []
     skipped = 0
     for case in _fixtures():
-        root = _make_repo(case["files"], case["ignored"], case["links"])
+        root = _make_repo(case["files"], base, case["ignored"], case["links"])
         if root is None:
             skipped += 1
             print(f"PULADO {case['name']} (sem privilegio para vinculo simbolico, declarado)")

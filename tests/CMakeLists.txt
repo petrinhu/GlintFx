@@ -1813,6 +1813,17 @@ if(UNIX)
     )
 endif()
 
+# GFX-POWER-SAVER P1 (D-WP1-0258): the pure header-only rules of the power-saver row. Both compile on all five systems
+# (no if(UNIX) guard): the Linux text rule and the Windows status rule are plain data-to-value functions.
+glintfx_add_test(power_profile_rule_test)
+target_include_directories(power_profile_rule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+glintfx_add_test(power_saver_status_rule_test)
+target_include_directories(power_saver_status_rule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+glintfx_add_test(power_saver_adapter_test)
+target_include_directories(power_saver_adapter_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
 # R2D-BATCH (docs/plano-w7d.md sec. 4.3): the PURE atoms of src/draw2d/ - each test compiles the translation
 # units it proves (they are not exported), the same shape the atoms of src/platform/gl/ use.
 glintfx_add_test(quad_vertices_test)
@@ -9043,7 +9054,7 @@ set_tests_properties(selftest_check_effect_test PROPERTIES LABELS consume)
 add_test(
     NAME check_selftest_check_effect_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 8 controles OK"
+        "-DEXPECT_LINE=selftest: 9 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_check_effect.py" --selftest

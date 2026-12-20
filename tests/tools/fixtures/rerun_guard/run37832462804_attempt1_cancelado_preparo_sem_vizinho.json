@@ -1,0 +1,5437 @@
+{
+ "_derivacao": "Resposta REAL de gh api repos/petrinhu/GlintFx/actions/runs/37832462804/attempts/1/jobs (08/10/2026), sem edicao: o job Gitleaks (scan de segredo) cancelado no passo 3 (Instalar gitleaks, preparo) sem nenhum job falho no run.",
+ "total_count": 26,
+ "jobs": [
+  {
+   "id": 113501031812,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBNhA",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501031812",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501031812",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:40:13Z",
+   "name": "Lint (Fedora - clang-format, clang-tidy, cppcheck)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:35Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:41Z"
+    },
+    {
+     "name": "Instalar toolchain e ferramentas de lint",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:41Z",
+     "completed_at": "2026-10-08T19:31:08Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:31:08Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "preci.sh --selftest",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "preci.sh --lint-only",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:40:07Z"
+    },
+    {
+     "name": "Inventario de paridade (lint)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:40:07Z",
+     "completed_at": "2026-10-08T19:40:07Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (lint)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:40:07Z",
+     "completed_at": "2026-10-08T19:40:09Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:40:09Z",
+     "completed_at": "2026-10-08T19:40:09Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:40:09Z",
+     "completed_at": "2026-10-08T19:40:11Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:40:11Z",
+     "completed_at": "2026-10-08T19:40:11Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501031812",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017307,
+   "runner_name": "GitHub Actions 1000017307",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032131,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBOww",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032131",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032131",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:42:22Z",
+   "name": "Arch - estatico",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:45Z"
+    },
+    {
+     "name": "Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:45Z",
+     "completed_at": "2026-10-08T19:30:46Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:46Z",
+     "completed_at": "2026-10-08T19:30:56Z"
+    },
+    {
+     "name": "Remove o checkout de bootstrap",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:30:56Z",
+     "completed_at": "2026-10-08T19:30:56Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:30:56Z",
+     "completed_at": "2026-10-08T19:30:59Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:30:59Z",
+     "completed_at": "2026-10-08T19:30:59Z"
+    },
+    {
+     "name": "Configurar diretorio seguro do git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:30:59Z",
+     "completed_at": "2026-10-08T19:30:59Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:30:59Z",
+     "completed_at": "2026-10-08T19:30:59Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:30:59Z",
+     "completed_at": "2026-10-08T19:30:59Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:30:59Z",
+     "completed_at": "2026-10-08T19:30:59Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:30:59Z",
+     "completed_at": "2026-10-08T19:31:00Z"
+    },
+    {
+     "name": "Protocolos Wayland presentes",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:31:00Z",
+     "completed_at": "2026-10-08T19:31:00Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:31:00Z",
+     "completed_at": "2026-10-08T19:31:00Z"
+    },
+    {
+     "name": "Build (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:31:00Z",
+     "completed_at": "2026-10-08T19:35:51Z"
+    },
+    {
+     "name": "Testes (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:35:51Z",
+     "completed_at": "2026-10-08T19:42:12Z"
+    },
+    {
+     "name": "Inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:42:12Z",
+     "completed_at": "2026-10-08T19:42:12Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:42:12Z",
+     "completed_at": "2026-10-08T19:42:12Z"
+    },
+    {
+     "name": "Resultado agregado (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:42:12Z",
+     "completed_at": "2026-10-08T19:42:12Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:42:12Z",
+     "completed_at": "2026-10-08T19:42:14Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:42:14Z",
+     "completed_at": "2026-10-08T19:42:16Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:42:16Z",
+     "completed_at": "2026-10-08T19:42:16Z"
+    },
+    {
+     "name": "Coleta MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:42:16Z",
+     "completed_at": "2026-10-08T19:42:16Z"
+    },
+    {
+     "name": "Publicar MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:42:16Z",
+     "completed_at": "2026-10-08T19:42:17Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 25,
+     "started_at": "2026-10-08T19:42:17Z",
+     "completed_at": "2026-10-08T19:42:17Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 26,
+     "started_at": "2026-10-08T19:42:17Z",
+     "completed_at": "2026-10-08T19:42:17Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:42:17Z",
+     "completed_at": "2026-10-08T19:42:18Z"
+    },
+    {
+     "name": "Post Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:42:18Z",
+     "completed_at": "2026-10-08T19:42:18Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:42:18Z",
+     "completed_at": "2026-10-08T19:42:19Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:42:19Z",
+     "completed_at": "2026-10-08T19:42:19Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032131",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017308,
+   "runner_name": "GitHub Actions 1000017308",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032163,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBO4w",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032163",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032163",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:45:16Z",
+   "name": "Windows - Lint (clang-tidy sobre src/)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:35Z",
+     "completed_at": "2026-10-08T19:30:36Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:41Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:41Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Preparar ambiente do compilador (MSVC x64)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:30:47Z"
+    },
+    {
+     "name": "Piso de ferramentas (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:30:47Z",
+     "completed_at": "2026-10-08T19:31:02Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:02Z",
+     "completed_at": "2026-10-08T19:31:04Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:04Z",
+     "completed_at": "2026-10-08T19:31:04Z"
+    },
+    {
+     "name": "CMake pinado (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:04Z",
+     "completed_at": "2026-10-08T19:31:05Z"
+    },
+    {
+     "name": "Configurar (gera compile_commands.json)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:05Z",
+     "completed_at": "2026-10-08T19:31:08Z"
+    },
+    {
+     "name": "Gerar as fontes geradas (glintfx_generated_sources)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:08Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Prova - compile_commands.json contem o backend Win32",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "clang-tidy - src/",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:45:12Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:45:12Z",
+     "completed_at": "2026-10-08T19:45:14Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:45:14Z",
+     "completed_at": "2026-10-08T19:45:14Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032163",
+   "labels": [
+    "windows-latest"
+   ],
+   "runner_id": 1000017314,
+   "runner_name": "GitHub Actions 1000017314",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032179,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBO8w",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032179",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032179",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:34Z",
+   "completed_at": "2026-10-08T19:30:39Z",
+   "name": "Gate das leis",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:35Z",
+     "completed_at": "2026-10-08T19:30:35Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:35Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032179",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017312,
+   "runner_name": "GitHub Actions 1000017312",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032187,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBO-w",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032187",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032187",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:34Z",
+   "completed_at": "2026-10-08T19:35:22Z",
+   "name": "Container Wayland isolado (TEST-WLCONT, L-09) - asan",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:35Z",
+     "completed_at": "2026-10-08T19:30:38Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:38Z",
+     "completed_at": "2026-10-08T19:30:39Z"
+    },
+    {
+     "name": "Run docker/setup-buildx-action@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:39Z",
+     "completed_at": "2026-10-08T19:30:45Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:45Z",
+     "completed_at": "2026-10-08T19:30:46Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:30:46Z",
+     "completed_at": "2026-10-08T19:30:46Z"
+    },
+    {
+     "name": "Verifica fiacao Containerfile x inventario do container (P-0)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:30:46Z",
+     "completed_at": "2026-10-08T19:30:46Z"
+    },
+    {
+     "name": "Prepara a fixture ARCH-PORTS e confere includes (R4, L-40)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:30:46Z",
+     "completed_at": "2026-10-08T19:30:46Z"
+    },
+    {
+     "name": "Marca o inicio do build da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:30:46Z",
+     "completed_at": "2026-10-08T19:30:46Z"
+    },
+    {
+     "name": "Build da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:30:46Z",
+     "completed_at": "2026-10-08T19:34:04Z"
+    },
+    {
+     "name": "Tempo de build da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:34:04Z",
+     "completed_at": "2026-10-08T19:34:04Z"
+    },
+    {
+     "name": "Build da imagem do estagio builder (para inspecionar o compilador)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:34:04Z",
+     "completed_at": "2026-10-08T19:34:23Z"
+    },
+    {
+     "name": "gcc --version e libasan da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:34:23Z",
+     "completed_at": "2026-10-08T19:34:23Z"
+    },
+    {
+     "name": "Sobe o compositor limpo (nenhuma montagem do host)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:34:23Z",
+     "completed_at": "2026-10-08T19:34:25Z"
+    },
+    {
+     "name": "Isolamento provado (controle positivo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:34:25Z",
+     "completed_at": "2026-10-08T19:34:26Z"
+    },
+    {
+     "name": "Controle negativo 5 - sinal nomeado antes do ruido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:34:26Z",
+     "completed_at": "2026-10-08T19:34:26Z"
+    },
+    {
+     "name": "Smoke test - wayland-info dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:34:26Z",
+     "completed_at": "2026-10-08T19:34:26Z"
+    },
+    {
+     "name": "Substitutos de alocacao presentes (prova 1, CONTAINER-LEAK-COUNTER)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:34:26Z",
+     "completed_at": "2026-10-08T19:34:29Z"
+    },
+    {
+     "name": "Inicia o inventario de fixtures do container (P-0)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:34:29Z",
+     "completed_at": "2026-10-08T19:34:29Z"
+    },
+    {
+     "name": "Registra wire_relay no inventario (rele ja provado vivo por check_isolation.sh)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:34:29Z",
+     "completed_at": "2026-10-08T19:34:29Z"
+    },
+    {
+     "name": "Inicia a colheita MEASURED do container (MEASURED-COLLECTOR)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:34:29Z",
+     "completed_at": "2026-10-08T19:34:29Z"
+    },
+    {
+     "name": "ARCH-PORTS - conecta e desconecta via o adaptador real (R4)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:34:29Z",
+     "completed_at": "2026-10-08T19:34:29Z"
+    },
+    {
+     "name": "WL-DISPLAY fatia B - registry real dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:34:29Z",
+     "completed_at": "2026-10-08T19:34:29Z"
+    },
+    {
+     "name": "WIN-WINDOW fatia 7 - dois displays no mesmo processo dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:34:29Z",
+     "completed_at": "2026-10-08T19:34:29Z"
+    },
+    {
+     "name": "WL-DISPLAY fatia D - pump nao-bloqueante dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:34:29Z",
+     "completed_at": "2026-10-08T19:34:30Z"
+    },
+    {
+     "name": "LOOP-RUN fatia 7 - wait_events com orcamento dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:34:30Z",
+     "completed_at": "2026-10-08T19:34:31Z"
+    },
+    {
+     "name": "WL-WINDOW fatia W-B - shell (wl_compositor/xdg_wm_base) dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 26,
+     "started_at": "2026-10-08T19:34:31Z",
+     "completed_at": "2026-10-08T19:34:31Z"
+    },
+    {
+     "name": "WL-WINDOW fatia W-E - janela com buffer real dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 27,
+     "started_at": "2026-10-08T19:34:31Z",
+     "completed_at": "2026-10-08T19:34:31Z"
+    },
+    {
+     "name": "GL-CONTEXT fatia 1 - sonda EGL/GL 3.3 core dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 28,
+     "started_at": "2026-10-08T19:34:31Z",
+     "completed_at": "2026-10-08T19:34:31Z"
+    },
+    {
+     "name": "WL-WINDOW-HANDLE - paridade da API publica de janela dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 29,
+     "started_at": "2026-10-08T19:34:31Z",
+     "completed_at": "2026-10-08T19:34:31Z"
+    },
+    {
+     "name": "GL-CONTEXT fatia 5 - erro de protocolo nomeado pelo adaptador EGL",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 30,
+     "started_at": "2026-10-08T19:34:31Z",
+     "completed_at": "2026-10-08T19:34:32Z"
+    },
+    {
+     "name": "EGL-DEAD-DISPLAY-GUARD S0 - erro lido dentro do proprio swap (vsync=off)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 31,
+     "started_at": "2026-10-08T19:34:32Z",
+     "completed_at": "2026-10-08T19:34:32Z"
+    },
+    {
+     "name": "GL-CONTEXT fatia 5 - paridade do contexto GL dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 32,
+     "started_at": "2026-10-08T19:34:32Z",
+     "completed_at": "2026-10-08T19:34:39Z"
+    },
+    {
+     "name": "R2D-BATCH B5 - prova viva do desenho 2D (pixels lidos) dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 33,
+     "started_at": "2026-10-08T19:34:39Z",
+     "completed_at": "2026-10-08T19:34:40Z"
+    },
+    {
+     "name": "PRESENT-EMPTY-FRAME - quadro vazio apresentado ou recusado, dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 34,
+     "started_at": "2026-10-08T19:34:40Z",
+     "completed_at": "2026-10-08T19:34:41Z"
+    },
+    {
+     "name": "QA-SCREEN-CAPTURE P3 - captura no protocolo igual a leitura interna dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 35,
+     "started_at": "2026-10-08T19:34:41Z",
+     "completed_at": "2026-10-08T19:34:43Z"
+    },
+    {
+     "name": "Publicar a captura no protocolo (asan)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 36,
+     "started_at": "2026-10-08T19:34:43Z",
+     "completed_at": "2026-10-08T19:34:44Z"
+    },
+    {
+     "name": "LOOP-RUN fatia 8 (S4) - paridade do laco principal dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 37,
+     "started_at": "2026-10-08T19:34:44Z",
+     "completed_at": "2026-10-08T19:34:56Z"
+    },
+    {
+     "name": "LOOP-RUN fatia 8 (S4) - janela escondida nao desenha nem gira o processador",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 38,
+     "started_at": "2026-10-08T19:34:56Z",
+     "completed_at": "2026-10-08T19:35:02Z"
+    },
+    {
+     "name": "GL-GPU-KIND - sonda de leitor EGL, valores crus (paridade com dxcore_reader_probe_test)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 39,
+     "started_at": "2026-10-08T19:35:02Z",
+     "completed_at": "2026-10-08T19:35:03Z"
+    },
+    {
+     "name": "WL-SEAT fatia S-B - seat (wl_seat) dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 40,
+     "started_at": "2026-10-08T19:35:03Z",
+     "completed_at": "2026-10-08T19:35:03Z"
+    },
+    {
+     "name": "WIN-SEAT SF-1 - dois assentos no mesmo processo dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 41,
+     "started_at": "2026-10-08T19:35:03Z",
+     "completed_at": "2026-10-08T19:35:03Z"
+    },
+    {
+     "name": "FACADE-PIN T0/G3 - pino do adaptador provado contra o compositor real",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 42,
+     "started_at": "2026-10-08T19:35:03Z",
+     "completed_at": "2026-10-08T19:35:03Z"
+    },
+    {
+     "name": "FACADE-PIN T1/G3 - janela ativa apos mapear dentro do orcamento",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 43,
+     "started_at": "2026-10-08T19:35:03Z",
+     "completed_at": "2026-10-08T19:35:04Z"
+    },
+    {
+     "name": "CORE-LOG CL-7 - gpu_kind_resolved emitido pelo adaptador EGL real",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 44,
+     "started_at": "2026-10-08T19:35:04Z",
+     "completed_at": "2026-10-08T19:35:04Z"
+    },
+    {
+     "name": "SURFACE-SIZE-POLICY-ADAPTER-GAP - resize real (fullscreen) chega ao wl_egl_window_resize()",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 45,
+     "started_at": "2026-10-08T19:35:04Z",
+     "completed_at": "2026-10-08T19:35:04Z"
+    },
+    {
+     "name": "CONTAINER-LEAK-COUNTER S4 - crescimento por ciclo dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 46,
+     "started_at": "2026-10-08T19:35:04Z",
+     "completed_at": "2026-10-08T19:35:05Z"
+    },
+    {
+     "name": "WL-DISPLAY fatia C - erro fatal dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 47,
+     "started_at": "2026-10-08T19:35:05Z",
+     "completed_at": "2026-10-08T19:35:06Z"
+    },
+    {
+     "name": "Resultado agregado do container (P-0)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 48,
+     "started_at": "2026-10-08T19:35:06Z",
+     "completed_at": "2026-10-08T19:35:06Z"
+    },
+    {
+     "name": "Varredura do contador de alocacao (CONTAINER-LEAK-COUNTER S3)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 49,
+     "started_at": "2026-10-08T19:35:06Z",
+     "completed_at": "2026-10-08T19:35:06Z"
+    },
+    {
+     "name": "Prova de instrumentacao por fixture (ldd libasan)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:35:06Z",
+     "completed_at": "2026-10-08T19:35:07Z"
+    },
+    {
+     "name": "Varredura de relatorios do sanitizer",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:35:07Z",
+     "completed_at": "2026-10-08T19:35:07Z"
+    },
+    {
+     "name": "Coleta MEASURED do container (MEASURED-COLLECTOR)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:35:07Z",
+     "completed_at": "2026-10-08T19:35:07Z"
+    },
+    {
+     "name": "Publicar MEASURED do container (MEASURED-COLLECTOR)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:35:07Z",
+     "completed_at": "2026-10-08T19:35:08Z"
+    },
+    {
+     "name": "Monta o inventario publicado com STATUS (P-0)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 54,
+     "started_at": "2026-10-08T19:35:08Z",
+     "completed_at": "2026-10-08T19:35:08Z"
+    },
+    {
+     "name": "Publica o inventario do container (P-0)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 55,
+     "started_at": "2026-10-08T19:35:08Z",
+     "completed_at": "2026-10-08T19:35:08Z"
+    },
+    {
+     "name": "Controle negativo 1 - montagem proibida (FURO 1/3)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 56,
+     "started_at": "2026-10-08T19:35:08Z",
+     "completed_at": "2026-10-08T19:35:08Z"
+    },
+    {
+     "name": "Controle negativo 2 - device passado (FURO 1)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 57,
+     "started_at": "2026-10-08T19:35:08Z",
+     "completed_at": "2026-10-08T19:35:08Z"
+    },
+    {
+     "name": "Controle negativo 3 - --pid=host (FURO 2)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 58,
+     "started_at": "2026-10-08T19:35:08Z",
+     "completed_at": "2026-10-08T19:35:08Z"
+    },
+    {
+     "name": "Controle negativo 4 - --security-opt systempaths=unconfined",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 59,
+     "started_at": "2026-10-08T19:35:08Z",
+     "completed_at": "2026-10-08T19:35:08Z"
+    },
+    {
+     "name": "Limpeza",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 60,
+     "started_at": "2026-10-08T19:35:08Z",
+     "completed_at": "2026-10-08T19:35:09Z"
+    },
+    {
+     "name": "Post Build da imagem do estagio builder (para inspecionar o compilador)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 117,
+     "started_at": "2026-10-08T19:35:09Z",
+     "completed_at": "2026-10-08T19:35:10Z"
+    },
+    {
+     "name": "Post Build da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 118,
+     "started_at": "2026-10-08T19:35:10Z",
+     "completed_at": "2026-10-08T19:35:12Z"
+    },
+    {
+     "name": "Post Run docker/setup-buildx-action@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 119,
+     "started_at": "2026-10-08T19:35:12Z",
+     "completed_at": "2026-10-08T19:35:20Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 120,
+     "started_at": "2026-10-08T19:35:20Z",
+     "completed_at": "2026-10-08T19:35:20Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 121,
+     "started_at": "2026-10-08T19:35:20Z",
+     "completed_at": "2026-10-08T19:35:20Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032187",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017309,
+   "runner_name": "GitHub Actions 1000017309",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032189,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBO_Q",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032189",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032189",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:34Z",
+   "completed_at": "2026-10-08T19:34:06Z",
+   "name": "Container Wayland isolado (TEST-WLCONT, L-09) - plain",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:35Z",
+     "completed_at": "2026-10-08T19:30:36Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:38Z"
+    },
+    {
+     "name": "Run docker/setup-buildx-action@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:38Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Verifica fiacao Containerfile x inventario do container (P-0)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Prepara a fixture ARCH-PORTS e confere includes (R4, L-40)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Marca o inicio do build da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Build da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:33:04Z"
+    },
+    {
+     "name": "Tempo de build da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:33:04Z",
+     "completed_at": "2026-10-08T19:33:04Z"
+    },
+    {
+     "name": "Build da imagem do estagio builder (para inspecionar o compilador)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:33:04Z",
+     "completed_at": "2026-10-08T19:33:17Z"
+    },
+    {
+     "name": "gcc --version e libasan da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:33:17Z",
+     "completed_at": "2026-10-08T19:33:17Z"
+    },
+    {
+     "name": "Sobe o compositor limpo (nenhuma montagem do host)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:33:17Z",
+     "completed_at": "2026-10-08T19:33:18Z"
+    },
+    {
+     "name": "Isolamento provado (controle positivo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:33:18Z",
+     "completed_at": "2026-10-08T19:33:19Z"
+    },
+    {
+     "name": "Controle negativo 5 - sinal nomeado antes do ruido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:33:19Z",
+     "completed_at": "2026-10-08T19:33:19Z"
+    },
+    {
+     "name": "Smoke test - wayland-info dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:33:19Z",
+     "completed_at": "2026-10-08T19:33:19Z"
+    },
+    {
+     "name": "Substitutos de alocacao presentes (prova 1, CONTAINER-LEAK-COUNTER)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:33:19Z",
+     "completed_at": "2026-10-08T19:33:23Z"
+    },
+    {
+     "name": "Inicia o inventario de fixtures do container (P-0)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:33:23Z",
+     "completed_at": "2026-10-08T19:33:23Z"
+    },
+    {
+     "name": "Registra wire_relay no inventario (rele ja provado vivo por check_isolation.sh)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:33:23Z",
+     "completed_at": "2026-10-08T19:33:23Z"
+    },
+    {
+     "name": "Inicia a colheita MEASURED do container (MEASURED-COLLECTOR)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:33:23Z",
+     "completed_at": "2026-10-08T19:33:23Z"
+    },
+    {
+     "name": "ARCH-PORTS - conecta e desconecta via o adaptador real (R4)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:33:23Z",
+     "completed_at": "2026-10-08T19:33:23Z"
+    },
+    {
+     "name": "WL-DISPLAY fatia B - registry real dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:33:23Z",
+     "completed_at": "2026-10-08T19:33:23Z"
+    },
+    {
+     "name": "WIN-WINDOW fatia 7 - dois displays no mesmo processo dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:33:23Z",
+     "completed_at": "2026-10-08T19:33:23Z"
+    },
+    {
+     "name": "WL-DISPLAY fatia D - pump nao-bloqueante dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:33:23Z",
+     "completed_at": "2026-10-08T19:33:23Z"
+    },
+    {
+     "name": "LOOP-RUN fatia 7 - wait_events com orcamento dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:33:23Z",
+     "completed_at": "2026-10-08T19:33:24Z"
+    },
+    {
+     "name": "WL-WINDOW fatia W-B - shell (wl_compositor/xdg_wm_base) dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 26,
+     "started_at": "2026-10-08T19:33:24Z",
+     "completed_at": "2026-10-08T19:33:24Z"
+    },
+    {
+     "name": "WL-WINDOW fatia W-E - janela com buffer real dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 27,
+     "started_at": "2026-10-08T19:33:24Z",
+     "completed_at": "2026-10-08T19:33:24Z"
+    },
+    {
+     "name": "GL-CONTEXT fatia 1 - sonda EGL/GL 3.3 core dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 28,
+     "started_at": "2026-10-08T19:33:24Z",
+     "completed_at": "2026-10-08T19:33:25Z"
+    },
+    {
+     "name": "WL-WINDOW-HANDLE - paridade da API publica de janela dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 29,
+     "started_at": "2026-10-08T19:33:25Z",
+     "completed_at": "2026-10-08T19:33:25Z"
+    },
+    {
+     "name": "GL-CONTEXT fatia 5 - erro de protocolo nomeado pelo adaptador EGL",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 30,
+     "started_at": "2026-10-08T19:33:25Z",
+     "completed_at": "2026-10-08T19:33:25Z"
+    },
+    {
+     "name": "EGL-DEAD-DISPLAY-GUARD S0 - erro lido dentro do proprio swap (vsync=off)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 31,
+     "started_at": "2026-10-08T19:33:25Z",
+     "completed_at": "2026-10-08T19:33:25Z"
+    },
+    {
+     "name": "GL-CONTEXT fatia 5 - paridade do contexto GL dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 32,
+     "started_at": "2026-10-08T19:33:25Z",
+     "completed_at": "2026-10-08T19:33:29Z"
+    },
+    {
+     "name": "R2D-BATCH B5 - prova viva do desenho 2D (pixels lidos) dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 33,
+     "started_at": "2026-10-08T19:33:29Z",
+     "completed_at": "2026-10-08T19:33:30Z"
+    },
+    {
+     "name": "PRESENT-EMPTY-FRAME - quadro vazio apresentado ou recusado, dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 34,
+     "started_at": "2026-10-08T19:33:30Z",
+     "completed_at": "2026-10-08T19:33:31Z"
+    },
+    {
+     "name": "QA-SCREEN-CAPTURE P3 - captura no protocolo igual a leitura interna dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 35,
+     "started_at": "2026-10-08T19:33:31Z",
+     "completed_at": "2026-10-08T19:33:33Z"
+    },
+    {
+     "name": "Publicar a captura no protocolo (plain)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 36,
+     "started_at": "2026-10-08T19:33:33Z",
+     "completed_at": "2026-10-08T19:33:34Z"
+    },
+    {
+     "name": "LOOP-RUN fatia 8 (S4) - paridade do laco principal dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 37,
+     "started_at": "2026-10-08T19:33:34Z",
+     "completed_at": "2026-10-08T19:33:45Z"
+    },
+    {
+     "name": "LOOP-RUN fatia 8 (S4) - janela escondida nao desenha nem gira o processador",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 38,
+     "started_at": "2026-10-08T19:33:45Z",
+     "completed_at": "2026-10-08T19:33:51Z"
+    },
+    {
+     "name": "GL-GPU-KIND - sonda de leitor EGL, valores crus (paridade com dxcore_reader_probe_test)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 39,
+     "started_at": "2026-10-08T19:33:51Z",
+     "completed_at": "2026-10-08T19:33:52Z"
+    },
+    {
+     "name": "WL-SEAT fatia S-B - seat (wl_seat) dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 40,
+     "started_at": "2026-10-08T19:33:52Z",
+     "completed_at": "2026-10-08T19:33:52Z"
+    },
+    {
+     "name": "WIN-SEAT SF-1 - dois assentos no mesmo processo dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 41,
+     "started_at": "2026-10-08T19:33:52Z",
+     "completed_at": "2026-10-08T19:33:52Z"
+    },
+    {
+     "name": "FACADE-PIN T0/G3 - pino do adaptador provado contra o compositor real",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 42,
+     "started_at": "2026-10-08T19:33:52Z",
+     "completed_at": "2026-10-08T19:33:52Z"
+    },
+    {
+     "name": "FACADE-PIN T1/G3 - janela ativa apos mapear dentro do orcamento",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 43,
+     "started_at": "2026-10-08T19:33:52Z",
+     "completed_at": "2026-10-08T19:33:52Z"
+    },
+    {
+     "name": "CORE-LOG CL-7 - gpu_kind_resolved emitido pelo adaptador EGL real",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 44,
+     "started_at": "2026-10-08T19:33:52Z",
+     "completed_at": "2026-10-08T19:33:53Z"
+    },
+    {
+     "name": "SURFACE-SIZE-POLICY-ADAPTER-GAP - resize real (fullscreen) chega ao wl_egl_window_resize()",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 45,
+     "started_at": "2026-10-08T19:33:53Z",
+     "completed_at": "2026-10-08T19:33:53Z"
+    },
+    {
+     "name": "CONTAINER-LEAK-COUNTER S4 - crescimento por ciclo dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 46,
+     "started_at": "2026-10-08T19:33:53Z",
+     "completed_at": "2026-10-08T19:33:54Z"
+    },
+    {
+     "name": "WL-DISPLAY fatia C - erro fatal dentro do container",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 47,
+     "started_at": "2026-10-08T19:33:54Z",
+     "completed_at": "2026-10-08T19:33:54Z"
+    },
+    {
+     "name": "Resultado agregado do container (P-0)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 48,
+     "started_at": "2026-10-08T19:33:54Z",
+     "completed_at": "2026-10-08T19:33:54Z"
+    },
+    {
+     "name": "Varredura do contador de alocacao (CONTAINER-LEAK-COUNTER S3)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 49,
+     "started_at": "2026-10-08T19:33:54Z",
+     "completed_at": "2026-10-08T19:33:54Z"
+    },
+    {
+     "name": "Prova de instrumentacao por fixture (ldd libasan)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 50,
+     "started_at": "2026-10-08T19:33:54Z",
+     "completed_at": "2026-10-08T19:33:54Z"
+    },
+    {
+     "name": "Varredura de relatorios do sanitizer",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 51,
+     "started_at": "2026-10-08T19:33:54Z",
+     "completed_at": "2026-10-08T19:33:54Z"
+    },
+    {
+     "name": "Coleta MEASURED do container (MEASURED-COLLECTOR)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:33:54Z",
+     "completed_at": "2026-10-08T19:33:54Z"
+    },
+    {
+     "name": "Publicar MEASURED do container (MEASURED-COLLECTOR)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:33:54Z",
+     "completed_at": "2026-10-08T19:33:55Z"
+    },
+    {
+     "name": "Monta o inventario publicado com STATUS (P-0)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 54,
+     "started_at": "2026-10-08T19:33:55Z",
+     "completed_at": "2026-10-08T19:33:55Z"
+    },
+    {
+     "name": "Publica o inventario do container (P-0)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 55,
+     "started_at": "2026-10-08T19:33:55Z",
+     "completed_at": "2026-10-08T19:33:55Z"
+    },
+    {
+     "name": "Controle negativo 1 - montagem proibida (FURO 1/3)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 56,
+     "started_at": "2026-10-08T19:33:55Z",
+     "completed_at": "2026-10-08T19:33:55Z"
+    },
+    {
+     "name": "Controle negativo 2 - device passado (FURO 1)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 57,
+     "started_at": "2026-10-08T19:33:55Z",
+     "completed_at": "2026-10-08T19:33:56Z"
+    },
+    {
+     "name": "Controle negativo 3 - --pid=host (FURO 2)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 58,
+     "started_at": "2026-10-08T19:33:56Z",
+     "completed_at": "2026-10-08T19:33:56Z"
+    },
+    {
+     "name": "Controle negativo 4 - --security-opt systempaths=unconfined",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 59,
+     "started_at": "2026-10-08T19:33:56Z",
+     "completed_at": "2026-10-08T19:33:56Z"
+    },
+    {
+     "name": "Limpeza",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 60,
+     "started_at": "2026-10-08T19:33:56Z",
+     "completed_at": "2026-10-08T19:33:56Z"
+    },
+    {
+     "name": "Post Build da imagem do estagio builder (para inspecionar o compilador)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 117,
+     "started_at": "2026-10-08T19:33:56Z",
+     "completed_at": "2026-10-08T19:33:57Z"
+    },
+    {
+     "name": "Post Build da imagem",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 118,
+     "started_at": "2026-10-08T19:33:57Z",
+     "completed_at": "2026-10-08T19:33:58Z"
+    },
+    {
+     "name": "Post Run docker/setup-buildx-action@v4",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 119,
+     "started_at": "2026-10-08T19:33:58Z",
+     "completed_at": "2026-10-08T19:34:04Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 120,
+     "started_at": "2026-10-08T19:34:04Z",
+     "completed_at": "2026-10-08T19:34:04Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 121,
+     "started_at": "2026-10-08T19:34:04Z",
+     "completed_at": "2026-10-08T19:34:04Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032189",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017311,
+   "runner_name": "GitHub Actions 1000017311",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032245,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPNQ",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032245",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032245",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:34Z",
+   "completed_at": "2026-10-08T19:45:29Z",
+   "name": "Windows - compartilhado",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:35Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:44Z"
+    },
+    {
+     "name": "Preparar ambiente do compilador (MSVC x64)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:44Z",
+     "completed_at": "2026-10-08T19:30:50Z"
+    },
+    {
+     "name": "Piso de ferramentas (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:50Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "CMake pinado (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Diagnostico pkg-config no Windows (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:16Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:16Z",
+     "completed_at": "2026-10-08T19:31:19Z"
+    },
+    {
+     "name": "Build (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:19Z",
+     "completed_at": "2026-10-08T19:36:55Z"
+    },
+    {
+     "name": "Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0 (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:36:55Z",
+     "completed_at": "2026-10-08T19:36:58Z"
+    },
+    {
+     "name": "Diagnostico Windows - layout de runtime (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:36:58Z",
+     "completed_at": "2026-10-08T19:36:59Z"
+    },
+    {
+     "name": "Testes (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:36:59Z",
+     "completed_at": "2026-10-08T19:45:11Z"
+    },
+    {
+     "name": "Inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:45:11Z",
+     "completed_at": "2026-10-08T19:45:12Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:45:12Z",
+     "completed_at": "2026-10-08T19:45:12Z"
+    },
+    {
+     "name": "Resultado agregado (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:45:12Z",
+     "completed_at": "2026-10-08T19:45:13Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:45:13Z",
+     "completed_at": "2026-10-08T19:45:14Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:45:14Z",
+     "completed_at": "2026-10-08T19:45:15Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:45:15Z",
+     "completed_at": "2026-10-08T19:45:16Z"
+    },
+    {
+     "name": "Coleta MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:45:16Z",
+     "completed_at": "2026-10-08T19:45:16Z"
+    },
+    {
+     "name": "Saida lida do draw2d_parity_test (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:45:16Z",
+     "completed_at": "2026-10-08T19:45:17Z"
+    },
+    {
+     "name": "Publicar MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:45:17Z",
+     "completed_at": "2026-10-08T19:45:18Z"
+    },
+    {
+     "name": "Publicar a captura no Windows (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:45:18Z",
+     "completed_at": "2026-10-08T19:45:19Z"
+    },
+    {
+     "name": "Consumo instalado (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:45:19Z",
+     "completed_at": "2026-10-08T19:45:24Z"
+    },
+    {
+     "name": "Com pkg-config no prefixo Windows (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:45:24Z",
+     "completed_at": "2026-10-08T19:45:24Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:45:24Z",
+     "completed_at": "2026-10-08T19:45:27Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:45:27Z",
+     "completed_at": "2026-10-08T19:45:27Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032245",
+   "labels": [
+    "windows-latest"
+   ],
+   "runner_id": 1000017317,
+   "runner_name": "GitHub Actions 1000017317",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032252,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPPA",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032252",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032252",
+   "status": "completed",
+   "conclusion": "cancelled",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:40:51Z",
+   "name": "Gitleaks (scan de segredo)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:36Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:39Z"
+    },
+    {
+     "name": "Instalar gitleaks",
+     "status": "completed",
+     "conclusion": "cancelled",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:39Z",
+     "completed_at": "2026-10-08T19:40:49Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 4,
+     "started_at": "2026-10-08T19:40:49Z",
+     "completed_at": "2026-10-08T19:40:49Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 5,
+     "started_at": "2026-10-08T19:40:49Z",
+     "completed_at": "2026-10-08T19:40:49Z"
+    },
+    {
+     "name": "gitleaks detect",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 6,
+     "started_at": "2026-10-08T19:40:49Z",
+     "completed_at": "2026-10-08T19:40:49Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:40:49Z",
+     "completed_at": "2026-10-08T19:40:50Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:40:50Z",
+     "completed_at": "2026-10-08T19:40:50Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032252",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017318,
+   "runner_name": "GitHub Actions 1000017318",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032254,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPPg",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032254",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032254",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:30:57Z",
+   "name": "Sintaxe PowerShell (GATE-PS-SYNTAX, container pwsh)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:36Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:38Z"
+    },
+    {
+     "name": "Popular o cache da imagem pwsh (GLINTFX_PS_IMAGE)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:38Z",
+     "completed_at": "2026-10-08T19:30:50Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:50Z",
+     "completed_at": "2026-10-08T19:30:50Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:30:50Z",
+     "completed_at": "2026-10-08T19:30:50Z"
+    },
+    {
+     "name": "preci.sh --ps-syntax-only",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:30:50Z",
+     "completed_at": "2026-10-08T19:30:55Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:30:55Z",
+     "completed_at": "2026-10-08T19:30:55Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:30:55Z",
+     "completed_at": "2026-10-08T19:30:55Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032254",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017319,
+   "runner_name": "GitHub Actions 1000017319",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032255,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPPw",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032255",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032255",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:44:06Z",
+   "name": "Windows - estatico",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:44Z"
+    },
+    {
+     "name": "Preparar ambiente do compilador (MSVC x64)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:44Z",
+     "completed_at": "2026-10-08T19:30:49Z"
+    },
+    {
+     "name": "Piso de ferramentas (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:49Z",
+     "completed_at": "2026-10-08T19:31:08Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:08Z",
+     "completed_at": "2026-10-08T19:31:09Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:09Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "CMake pinado (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Diagnostico pkg-config no Windows (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:17Z"
+    },
+    {
+     "name": "Build (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:17Z",
+     "completed_at": "2026-10-08T19:36:40Z"
+    },
+    {
+     "name": "Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0 (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:36:40Z",
+     "completed_at": "2026-10-08T19:36:44Z"
+    },
+    {
+     "name": "Diagnostico Windows - layout de runtime (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:36:44Z",
+     "completed_at": "2026-10-08T19:36:44Z"
+    },
+    {
+     "name": "Testes (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:36:44Z",
+     "completed_at": "2026-10-08T19:43:48Z"
+    },
+    {
+     "name": "Inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:43:48Z",
+     "completed_at": "2026-10-08T19:43:48Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:43:48Z",
+     "completed_at": "2026-10-08T19:43:49Z"
+    },
+    {
+     "name": "Resultado agregado (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:43:49Z",
+     "completed_at": "2026-10-08T19:43:49Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:43:49Z",
+     "completed_at": "2026-10-08T19:43:51Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:43:51Z",
+     "completed_at": "2026-10-08T19:43:52Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:43:52Z",
+     "completed_at": "2026-10-08T19:43:53Z"
+    },
+    {
+     "name": "Coleta MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:43:53Z",
+     "completed_at": "2026-10-08T19:43:53Z"
+    },
+    {
+     "name": "Saida lida do draw2d_parity_test (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:43:53Z",
+     "completed_at": "2026-10-08T19:43:53Z"
+    },
+    {
+     "name": "Publicar MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:43:53Z",
+     "completed_at": "2026-10-08T19:43:55Z"
+    },
+    {
+     "name": "Publicar a captura no Windows (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:43:55Z",
+     "completed_at": "2026-10-08T19:43:56Z"
+    },
+    {
+     "name": "Consumo instalado (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:43:56Z",
+     "completed_at": "2026-10-08T19:44:01Z"
+    },
+    {
+     "name": "Com pkg-config no prefixo Windows (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:44:01Z",
+     "completed_at": "2026-10-08T19:44:01Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:44:01Z",
+     "completed_at": "2026-10-08T19:44:04Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:44:04Z",
+     "completed_at": "2026-10-08T19:44:04Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032255",
+   "labels": [
+    "windows-latest"
+   ],
+   "runner_id": 1000017316,
+   "runner_name": "GitHub Actions 1000017316",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032277,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPVQ",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032277",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032277",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:40:15Z",
+   "name": "Fedora (primario) - compartilhado",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:43Z"
+    },
+    {
+     "name": "Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:43Z",
+     "completed_at": "2026-10-08T19:30:45Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:45Z",
+     "completed_at": "2026-10-08T19:31:08Z"
+    },
+    {
+     "name": "Remove o checkout de bootstrap",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:08Z",
+     "completed_at": "2026-10-08T19:31:09Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:09Z",
+     "completed_at": "2026-10-08T19:31:11Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:11Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Configurar diretorio seguro do git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Protocolos Wayland presentes",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:31:12Z"
+    },
+    {
+     "name": "Build (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:31:12Z",
+     "completed_at": "2026-10-08T19:35:01Z"
+    },
+    {
+     "name": "Testes (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:35:01Z",
+     "completed_at": "2026-10-08T19:40:03Z"
+    },
+    {
+     "name": "Inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:40:03Z",
+     "completed_at": "2026-10-08T19:40:03Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:40:03Z",
+     "completed_at": "2026-10-08T19:40:03Z"
+    },
+    {
+     "name": "Resultado agregado (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:40:03Z",
+     "completed_at": "2026-10-08T19:40:03Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:40:03Z",
+     "completed_at": "2026-10-08T19:40:05Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:40:05Z",
+     "completed_at": "2026-10-08T19:40:06Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:40:06Z",
+     "completed_at": "2026-10-08T19:40:06Z"
+    },
+    {
+     "name": "Coleta MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:40:06Z",
+     "completed_at": "2026-10-08T19:40:06Z"
+    },
+    {
+     "name": "Publicar MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:40:06Z",
+     "completed_at": "2026-10-08T19:40:08Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:40:08Z",
+     "completed_at": "2026-10-08T19:40:08Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 26,
+     "started_at": "2026-10-08T19:40:08Z",
+     "completed_at": "2026-10-08T19:40:09Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:40:09Z",
+     "completed_at": "2026-10-08T19:40:10Z"
+    },
+    {
+     "name": "Post Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:40:10Z",
+     "completed_at": "2026-10-08T19:40:10Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:40:10Z",
+     "completed_at": "2026-10-08T19:40:11Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:40:11Z",
+     "completed_at": "2026-10-08T19:40:11Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032277",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017313,
+   "runner_name": "GitHub Actions 1000017313",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032291,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPYw",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032291",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032291",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:34Z",
+   "completed_at": "2026-10-08T19:37:11Z",
+   "name": "Sanitizer (Fedora - ASan/UBSan)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:35Z",
+     "completed_at": "2026-10-08T19:30:35Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:45Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:45Z",
+     "completed_at": "2026-10-08T19:31:25Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:31:25Z",
+     "completed_at": "2026-10-08T19:31:26Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:26Z",
+     "completed_at": "2026-10-08T19:31:26Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:26Z",
+     "completed_at": "2026-10-08T19:31:26Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:26Z",
+     "completed_at": "2026-10-08T19:31:26Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:26Z",
+     "completed_at": "2026-10-08T19:31:26Z"
+    },
+    {
+     "name": "preci.sh --sanitizer-only",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:26Z",
+     "completed_at": "2026-10-08T19:37:03Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:37:03Z",
+     "completed_at": "2026-10-08T19:37:03Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:37:03Z",
+     "completed_at": "2026-10-08T19:37:10Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:37:10Z",
+     "completed_at": "2026-10-08T19:37:10Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032291",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017310,
+   "runner_name": "GitHub Actions 1000017310",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032347,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPmw",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032347",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032347",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:36:26Z",
+   "name": "Debug (Fedora - assert() de produto ligado, GATE-DEBUG)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:36Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:47Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:47Z",
+     "completed_at": "2026-10-08T19:31:11Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:31:11Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "preci.sh --debug-only",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:36:21Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:36:21Z",
+     "completed_at": "2026-10-08T19:36:22Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:36:22Z",
+     "completed_at": "2026-10-08T19:36:23Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:36:23Z",
+     "completed_at": "2026-10-08T19:36:23Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032347",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017326,
+   "runner_name": "GitHub Actions 1000017326",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032354,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPog",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032354",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032354",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:36Z",
+   "completed_at": "2026-10-08T19:46:14Z",
+   "name": "Windows - Debug (assert() de produto ligado, GATE-DEBUG)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:38Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:38Z",
+     "completed_at": "2026-10-08T19:30:46Z"
+    },
+    {
+     "name": "Preparar ambiente do compilador (MSVC x64)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:46Z",
+     "completed_at": "2026-10-08T19:30:51Z"
+    },
+    {
+     "name": "Piso de ferramentas (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:51Z",
+     "completed_at": "2026-10-08T19:31:11Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:11Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "CMake pinado (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Contar assert() de produto (GATE-DEBUG)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:16Z"
+    },
+    {
+     "name": "Configurar e compilar (Debug)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:16Z",
+     "completed_at": "2026-10-08T19:35:29Z"
+    },
+    {
+     "name": "Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:35:29Z",
+     "completed_at": "2026-10-08T19:35:33Z"
+    },
+    {
+     "name": "Prova - suite nao esta vazia",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:35:33Z",
+     "completed_at": "2026-10-08T19:35:33Z"
+    },
+    {
+     "name": "Testes (Debug, suite inteira)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:35:33Z",
+     "completed_at": "2026-10-08T19:46:05Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (Debug)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:46:05Z",
+     "completed_at": "2026-10-08T19:46:06Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (Debug)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:46:06Z",
+     "completed_at": "2026-10-08T19:46:07Z"
+    },
+    {
+     "name": "Publicar a captura no Windows (Debug)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:46:07Z",
+     "completed_at": "2026-10-08T19:46:09Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 30,
+     "started_at": "2026-10-08T19:46:09Z",
+     "completed_at": "2026-10-08T19:46:12Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 31,
+     "started_at": "2026-10-08T19:46:12Z",
+     "completed_at": "2026-10-08T19:46:12Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032354",
+   "labels": [
+    "windows-latest"
+   ],
+   "runner_id": 1000017315,
+   "runner_name": "GitHub Actions 1000017315",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032395,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBPyw",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032395",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032395",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:36Z",
+   "completed_at": "2026-10-08T19:31:43Z",
+   "name": "GL-CODEGEN-HOST-TOOL (Fedora - construcao cruzada MinGW, 4 vias)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:38Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:38Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Instalar toolchain (nativo + cruzado MinGW)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:31:17Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:31:17Z",
+     "completed_at": "2026-10-08T19:31:18Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:18Z",
+     "completed_at": "2026-10-08T19:31:18Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:18Z",
+     "completed_at": "2026-10-08T19:31:18Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:18Z",
+     "completed_at": "2026-10-08T19:31:19Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:19Z",
+     "completed_at": "2026-10-08T19:31:19Z"
+    },
+    {
+     "name": "check_gl_codegen_host_cross.sh (Ninja)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:19Z",
+     "completed_at": "2026-10-08T19:31:39Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:31:39Z",
+     "completed_at": "2026-10-08T19:31:40Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:31:40Z",
+     "completed_at": "2026-10-08T19:31:41Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:31:41Z",
+     "completed_at": "2026-10-08T19:31:42Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032395",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017324,
+   "runner_name": "GitHub Actions 1000017324",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032478,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBQHg",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032478",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032478",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:31:46Z",
+   "completed_at": "2026-10-08T19:36:48Z",
+   "name": "Windows - Sanitizer (ASan)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:31:47Z",
+     "completed_at": "2026-10-08T19:31:48Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:31:48Z",
+     "completed_at": "2026-10-08T19:31:55Z"
+    },
+    {
+     "name": "Preparar ambiente do compilador (MSVC x64)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:31:55Z",
+     "completed_at": "2026-10-08T19:32:00Z"
+    },
+    {
+     "name": "Piso de ferramentas (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:32:00Z",
+     "completed_at": "2026-10-08T19:32:23Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:32:23Z",
+     "completed_at": "2026-10-08T19:32:25Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:32:25Z",
+     "completed_at": "2026-10-08T19:32:26Z"
+    },
+    {
+     "name": "CMake pinado (Windows)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:32:26Z",
+     "completed_at": "2026-10-08T19:32:26Z"
+    },
+    {
+     "name": "Configurar e compilar (Release, ASan)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:32:26Z",
+     "completed_at": "2026-10-08T19:36:23Z"
+    },
+    {
+     "name": "Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:36:23Z",
+     "completed_at": "2026-10-08T19:36:25Z"
+    },
+    {
+     "name": "Prova - rotulo 'unit' nao esta vazio",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:36:25Z",
+     "completed_at": "2026-10-08T19:36:26Z"
+    },
+    {
+     "name": "Testes (ASan, rotulo unit)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:36:26Z",
+     "completed_at": "2026-10-08T19:36:42Z"
+    },
+    {
+     "name": "Publicar a captura no Windows (ASan)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:36:42Z",
+     "completed_at": "2026-10-08T19:36:44Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:36:44Z",
+     "completed_at": "2026-10-08T19:36:46Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:36:46Z",
+     "completed_at": "2026-10-08T19:36:46Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032478",
+   "labels": [
+    "windows-latest"
+   ],
+   "runner_id": 1000017329,
+   "runner_name": "GitHub Actions 1000017329",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032548,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBQZA",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032548",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032548",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:59Z",
+   "completed_at": "2026-10-08T19:41:23Z",
+   "name": "Clang (Fedora - segundo compilador, estatico)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:31:00Z",
+     "completed_at": "2026-10-08T19:31:02Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:31:02Z",
+     "completed_at": "2026-10-08T19:31:06Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:31:06Z",
+     "completed_at": "2026-10-08T19:31:32Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:31:32Z",
+     "completed_at": "2026-10-08T19:31:33Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:33Z",
+     "completed_at": "2026-10-08T19:31:33Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:33Z",
+     "completed_at": "2026-10-08T19:31:33Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:33Z",
+     "completed_at": "2026-10-08T19:31:33Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:33Z",
+     "completed_at": "2026-10-08T19:31:33Z"
+    },
+    {
+     "name": "Versao do Clang",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:33Z",
+     "completed_at": "2026-10-08T19:31:33Z"
+    },
+    {
+     "name": "Build (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:33Z",
+     "completed_at": "2026-10-08T19:34:44Z"
+    },
+    {
+     "name": "ctest (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:34:44Z",
+     "completed_at": "2026-10-08T19:41:19Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 12,
+     "started_at": "2026-10-08T19:41:19Z",
+     "completed_at": "2026-10-08T19:41:19Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 13,
+     "started_at": "2026-10-08T19:41:19Z",
+     "completed_at": "2026-10-08T19:41:19Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:41:19Z",
+     "completed_at": "2026-10-08T19:41:19Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 26,
+     "started_at": "2026-10-08T19:41:19Z",
+     "completed_at": "2026-10-08T19:41:20Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 27,
+     "started_at": "2026-10-08T19:41:20Z",
+     "completed_at": "2026-10-08T19:41:20Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032548",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017328,
+   "runner_name": "GitHub Actions 1000017328",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032559,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBQbw",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032559",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032559",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:40:44Z",
+   "name": "Clang (Fedora - segundo compilador, compartilhado)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:42Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:42Z",
+     "completed_at": "2026-10-08T19:31:05Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:31:05Z",
+     "completed_at": "2026-10-08T19:31:07Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:07Z",
+     "completed_at": "2026-10-08T19:31:07Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:07Z",
+     "completed_at": "2026-10-08T19:31:07Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:07Z",
+     "completed_at": "2026-10-08T19:31:07Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:07Z",
+     "completed_at": "2026-10-08T19:31:07Z"
+    },
+    {
+     "name": "Versao do Clang",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:07Z",
+     "completed_at": "2026-10-08T19:31:08Z"
+    },
+    {
+     "name": "Build (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:08Z",
+     "completed_at": "2026-10-08T19:34:10Z"
+    },
+    {
+     "name": "ctest (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:34:10Z",
+     "completed_at": "2026-10-08T19:40:39Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:40:39Z",
+     "completed_at": "2026-10-08T19:40:39Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:40:39Z",
+     "completed_at": "2026-10-08T19:40:40Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:40:40Z",
+     "completed_at": "2026-10-08T19:40:41Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 26,
+     "started_at": "2026-10-08T19:40:41Z",
+     "completed_at": "2026-10-08T19:40:42Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 27,
+     "started_at": "2026-10-08T19:40:42Z",
+     "completed_at": "2026-10-08T19:40:42Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032559",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017320,
+   "runner_name": "GitHub Actions 1000017320",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032572,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBQfA",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032572",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032572",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:37:35Z",
+   "name": "CachyOS - estatico",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:54Z"
+    },
+    {
+     "name": "Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:54Z",
+     "completed_at": "2026-10-08T19:30:56Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:56Z",
+     "completed_at": "2026-10-08T19:31:01Z"
+    },
+    {
+     "name": "Remove o checkout de bootstrap",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:01Z",
+     "completed_at": "2026-10-08T19:31:01Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:01Z",
+     "completed_at": "2026-10-08T19:31:03Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:03Z",
+     "completed_at": "2026-10-08T19:31:03Z"
+    },
+    {
+     "name": "Configurar diretorio seguro do git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:03Z",
+     "completed_at": "2026-10-08T19:31:03Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:03Z",
+     "completed_at": "2026-10-08T19:31:04Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:04Z",
+     "completed_at": "2026-10-08T19:31:04Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:31:04Z",
+     "completed_at": "2026-10-08T19:31:04Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:31:04Z",
+     "completed_at": "2026-10-08T19:31:04Z"
+    },
+    {
+     "name": "Protocolos Wayland presentes",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:31:04Z",
+     "completed_at": "2026-10-08T19:31:04Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:31:04Z",
+     "completed_at": "2026-10-08T19:31:04Z"
+    },
+    {
+     "name": "Build (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:31:04Z",
+     "completed_at": "2026-10-08T19:33:49Z"
+    },
+    {
+     "name": "Testes (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:33:49Z",
+     "completed_at": "2026-10-08T19:37:24Z"
+    },
+    {
+     "name": "Inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:37:24Z",
+     "completed_at": "2026-10-08T19:37:24Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:37:24Z",
+     "completed_at": "2026-10-08T19:37:24Z"
+    },
+    {
+     "name": "Resultado agregado (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:37:24Z",
+     "completed_at": "2026-10-08T19:37:24Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:37:24Z",
+     "completed_at": "2026-10-08T19:37:25Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:37:25Z",
+     "completed_at": "2026-10-08T19:37:26Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:37:26Z",
+     "completed_at": "2026-10-08T19:37:27Z"
+    },
+    {
+     "name": "Coleta MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:37:27Z",
+     "completed_at": "2026-10-08T19:37:27Z"
+    },
+    {
+     "name": "Publicar MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:37:27Z",
+     "completed_at": "2026-10-08T19:37:28Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 25,
+     "started_at": "2026-10-08T19:37:28Z",
+     "completed_at": "2026-10-08T19:37:28Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 26,
+     "started_at": "2026-10-08T19:37:28Z",
+     "completed_at": "2026-10-08T19:37:28Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:37:28Z",
+     "completed_at": "2026-10-08T19:37:28Z"
+    },
+    {
+     "name": "Post Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:37:28Z",
+     "completed_at": "2026-10-08T19:37:28Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:37:28Z",
+     "completed_at": "2026-10-08T19:37:33Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:37:33Z",
+     "completed_at": "2026-10-08T19:37:33Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032572",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017321,
+   "runner_name": "GitHub Actions 1000017321",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032575,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBQfw",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032575",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032575",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:39:38Z",
+   "name": "Ubuntu - estatico",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:38Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:38Z",
+     "completed_at": "2026-10-08T19:30:45Z"
+    },
+    {
+     "name": "Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:45Z",
+     "completed_at": "2026-10-08T19:30:47Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:47Z",
+     "completed_at": "2026-10-08T19:31:11Z"
+    },
+    {
+     "name": "Remove o checkout de bootstrap",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:11Z",
+     "completed_at": "2026-10-08T19:31:11Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:11Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Configurar diretorio seguro do git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Protocolos Wayland presentes",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:15Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:31:15Z",
+     "completed_at": "2026-10-08T19:31:15Z"
+    },
+    {
+     "name": "Build (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:31:15Z",
+     "completed_at": "2026-10-08T19:34:39Z"
+    },
+    {
+     "name": "Testes (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:34:39Z",
+     "completed_at": "2026-10-08T19:39:30Z"
+    },
+    {
+     "name": "Inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:39:30Z",
+     "completed_at": "2026-10-08T19:39:30Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:39:30Z",
+     "completed_at": "2026-10-08T19:39:30Z"
+    },
+    {
+     "name": "Resultado agregado (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:39:30Z",
+     "completed_at": "2026-10-08T19:39:30Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:39:30Z",
+     "completed_at": "2026-10-08T19:39:31Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:39:31Z",
+     "completed_at": "2026-10-08T19:39:33Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:39:33Z",
+     "completed_at": "2026-10-08T19:39:33Z"
+    },
+    {
+     "name": "Coleta MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:39:33Z",
+     "completed_at": "2026-10-08T19:39:33Z"
+    },
+    {
+     "name": "Publicar MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:39:33Z",
+     "completed_at": "2026-10-08T19:39:34Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 25,
+     "started_at": "2026-10-08T19:39:34Z",
+     "completed_at": "2026-10-08T19:39:34Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 26,
+     "started_at": "2026-10-08T19:39:34Z",
+     "completed_at": "2026-10-08T19:39:34Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:39:34Z",
+     "completed_at": "2026-10-08T19:39:35Z"
+    },
+    {
+     "name": "Post Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:39:35Z",
+     "completed_at": "2026-10-08T19:39:35Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:39:35Z",
+     "completed_at": "2026-10-08T19:39:36Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:39:36Z",
+     "completed_at": "2026-10-08T19:39:36Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032575",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017322,
+   "runner_name": "GitHub Actions 1000017322",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032612,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBQpA",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032612",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032612",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:41:56Z",
+   "name": "Arch - compartilhado",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:36Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:43Z"
+    },
+    {
+     "name": "Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:43Z",
+     "completed_at": "2026-10-08T19:30:45Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:45Z",
+     "completed_at": "2026-10-08T19:30:55Z"
+    },
+    {
+     "name": "Remove o checkout de bootstrap",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:30:55Z",
+     "completed_at": "2026-10-08T19:30:55Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:30:55Z",
+     "completed_at": "2026-10-08T19:30:57Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:30:57Z",
+     "completed_at": "2026-10-08T19:30:57Z"
+    },
+    {
+     "name": "Configurar diretorio seguro do git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:30:57Z",
+     "completed_at": "2026-10-08T19:30:57Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:30:57Z",
+     "completed_at": "2026-10-08T19:30:57Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:30:57Z",
+     "completed_at": "2026-10-08T19:30:58Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:30:58Z",
+     "completed_at": "2026-10-08T19:30:58Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:30:58Z",
+     "completed_at": "2026-10-08T19:30:58Z"
+    },
+    {
+     "name": "Protocolos Wayland presentes",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:30:58Z",
+     "completed_at": "2026-10-08T19:30:58Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:30:58Z",
+     "completed_at": "2026-10-08T19:30:58Z"
+    },
+    {
+     "name": "Build (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:30:58Z",
+     "completed_at": "2026-10-08T19:35:39Z"
+    },
+    {
+     "name": "Testes (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:35:39Z",
+     "completed_at": "2026-10-08T19:41:49Z"
+    },
+    {
+     "name": "Inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:41:49Z",
+     "completed_at": "2026-10-08T19:41:49Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:41:49Z",
+     "completed_at": "2026-10-08T19:41:49Z"
+    },
+    {
+     "name": "Resultado agregado (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:41:49Z",
+     "completed_at": "2026-10-08T19:41:49Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:41:49Z",
+     "completed_at": "2026-10-08T19:41:50Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:41:50Z",
+     "completed_at": "2026-10-08T19:41:51Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:41:51Z",
+     "completed_at": "2026-10-08T19:41:51Z"
+    },
+    {
+     "name": "Coleta MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:41:51Z",
+     "completed_at": "2026-10-08T19:41:51Z"
+    },
+    {
+     "name": "Publicar MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:41:51Z",
+     "completed_at": "2026-10-08T19:41:52Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:41:52Z",
+     "completed_at": "2026-10-08T19:41:52Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 26,
+     "started_at": "2026-10-08T19:41:52Z",
+     "completed_at": "2026-10-08T19:41:53Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:41:53Z",
+     "completed_at": "2026-10-08T19:41:53Z"
+    },
+    {
+     "name": "Post Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:41:53Z",
+     "completed_at": "2026-10-08T19:41:53Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:41:53Z",
+     "completed_at": "2026-10-08T19:41:55Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:41:55Z",
+     "completed_at": "2026-10-08T19:41:55Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032612",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017323,
+   "runner_name": "GitHub Actions 1000017323",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032660,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBQ1A",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032660",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032660",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:35Z",
+   "completed_at": "2026-10-08T19:38:01Z",
+   "name": "Ubuntu - compartilhado",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:36Z",
+     "completed_at": "2026-10-08T19:30:37Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:37Z",
+     "completed_at": "2026-10-08T19:30:46Z"
+    },
+    {
+     "name": "Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:46Z",
+     "completed_at": "2026-10-08T19:30:47Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:47Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Remove o checkout de bootstrap",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Configurar diretorio seguro do git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:13Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:31:13Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Protocolos Wayland presentes",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:31:14Z"
+    },
+    {
+     "name": "Build (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:31:14Z",
+     "completed_at": "2026-10-08T19:33:58Z"
+    },
+    {
+     "name": "Testes (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:33:58Z",
+     "completed_at": "2026-10-08T19:37:52Z"
+    },
+    {
+     "name": "Inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:37:52Z",
+     "completed_at": "2026-10-08T19:37:52Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:37:52Z",
+     "completed_at": "2026-10-08T19:37:52Z"
+    },
+    {
+     "name": "Resultado agregado (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:37:52Z",
+     "completed_at": "2026-10-08T19:37:53Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:37:53Z",
+     "completed_at": "2026-10-08T19:37:54Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:37:54Z",
+     "completed_at": "2026-10-08T19:37:55Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:37:55Z",
+     "completed_at": "2026-10-08T19:37:55Z"
+    },
+    {
+     "name": "Coleta MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:37:55Z",
+     "completed_at": "2026-10-08T19:37:55Z"
+    },
+    {
+     "name": "Publicar MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:37:55Z",
+     "completed_at": "2026-10-08T19:37:56Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:37:56Z",
+     "completed_at": "2026-10-08T19:37:56Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 26,
+     "started_at": "2026-10-08T19:37:56Z",
+     "completed_at": "2026-10-08T19:37:57Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:37:57Z",
+     "completed_at": "2026-10-08T19:37:57Z"
+    },
+    {
+     "name": "Post Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:37:57Z",
+     "completed_at": "2026-10-08T19:37:57Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:37:57Z",
+     "completed_at": "2026-10-08T19:37:59Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:37:59Z",
+     "completed_at": "2026-10-08T19:38:00Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032660",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017325,
+   "runner_name": "GitHub Actions 1000017325",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032686,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBQ7g",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032686",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032686",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:42Z",
+   "completed_at": "2026-10-08T19:40:11Z",
+   "name": "Fedora (primario) - estatico",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:30:43Z",
+     "completed_at": "2026-10-08T19:30:43Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:30:43Z",
+     "completed_at": "2026-10-08T19:30:47Z"
+    },
+    {
+     "name": "Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:30:47Z",
+     "completed_at": "2026-10-08T19:30:48Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:30:48Z",
+     "completed_at": "2026-10-08T19:31:07Z"
+    },
+    {
+     "name": "Remove o checkout de bootstrap",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:31:07Z",
+     "completed_at": "2026-10-08T19:31:08Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:31:08Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Configurar diretorio seguro do git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Protocolos Wayland presentes",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:10Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:31:10Z",
+     "completed_at": "2026-10-08T19:31:11Z"
+    },
+    {
+     "name": "Build (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:31:11Z",
+     "completed_at": "2026-10-08T19:35:00Z"
+    },
+    {
+     "name": "Testes (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:35:00Z",
+     "completed_at": "2026-10-08T19:40:04Z"
+    },
+    {
+     "name": "Inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:40:04Z",
+     "completed_at": "2026-10-08T19:40:04Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:40:04Z",
+     "completed_at": "2026-10-08T19:40:04Z"
+    },
+    {
+     "name": "Resultado agregado (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:40:04Z",
+     "completed_at": "2026-10-08T19:40:05Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:40:05Z",
+     "completed_at": "2026-10-08T19:40:05Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:40:05Z",
+     "completed_at": "2026-10-08T19:40:06Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:40:06Z",
+     "completed_at": "2026-10-08T19:40:06Z"
+    },
+    {
+     "name": "Coleta MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:40:06Z",
+     "completed_at": "2026-10-08T19:40:06Z"
+    },
+    {
+     "name": "Publicar MEASURED (estatico)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:40:06Z",
+     "completed_at": "2026-10-08T19:40:07Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 25,
+     "started_at": "2026-10-08T19:40:07Z",
+     "completed_at": "2026-10-08T19:40:07Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (estatico)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "number": 26,
+     "started_at": "2026-10-08T19:40:07Z",
+     "completed_at": "2026-10-08T19:40:07Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:40:07Z",
+     "completed_at": "2026-10-08T19:40:08Z"
+    },
+    {
+     "name": "Post Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:40:08Z",
+     "completed_at": "2026-10-08T19:40:08Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:40:08Z",
+     "completed_at": "2026-10-08T19:40:09Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:40:09Z",
+     "completed_at": "2026-10-08T19:40:09Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032686",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017327,
+   "runner_name": "GitHub Actions 1000017327",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501032942,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBR7g",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501032942",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501032942",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:34:08Z",
+   "completed_at": "2026-10-08T19:45:44Z",
+   "name": "CachyOS - compartilhado",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:34:09Z",
+     "completed_at": "2026-10-08T19:34:10Z"
+    },
+    {
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:34:10Z",
+     "completed_at": "2026-10-08T19:34:27Z"
+    },
+    {
+     "name": "Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:34:27Z",
+     "completed_at": "2026-10-08T19:34:29Z"
+    },
+    {
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:34:29Z",
+     "completed_at": "2026-10-08T19:34:35Z"
+    },
+    {
+     "name": "Remove o checkout de bootstrap",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:34:35Z",
+     "completed_at": "2026-10-08T19:34:36Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:34:36Z",
+     "completed_at": "2026-10-08T19:34:38Z"
+    },
+    {
+     "name": "Checkout e' repositorio git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:34:38Z",
+     "completed_at": "2026-10-08T19:34:38Z"
+    },
+    {
+     "name": "Configurar diretorio seguro do git",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:34:38Z",
+     "completed_at": "2026-10-08T19:34:38Z"
+    },
+    {
+     "name": "Piso de ferramentas",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:34:38Z",
+     "completed_at": "2026-10-08T19:34:38Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:34:38Z",
+     "completed_at": "2026-10-08T19:34:38Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:34:38Z",
+     "completed_at": "2026-10-08T19:34:38Z"
+    },
+    {
+     "name": "Versoes da toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:34:38Z",
+     "completed_at": "2026-10-08T19:34:38Z"
+    },
+    {
+     "name": "Protocolos Wayland presentes",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 13,
+     "started_at": "2026-10-08T19:34:38Z",
+     "completed_at": "2026-10-08T19:34:39Z"
+    },
+    {
+     "name": "Padrao C++23 aceito",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 14,
+     "started_at": "2026-10-08T19:34:39Z",
+     "completed_at": "2026-10-08T19:34:39Z"
+    },
+    {
+     "name": "Build (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 15,
+     "started_at": "2026-10-08T19:34:39Z",
+     "completed_at": "2026-10-08T19:39:22Z"
+    },
+    {
+     "name": "Testes (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 16,
+     "started_at": "2026-10-08T19:39:22Z",
+     "completed_at": "2026-10-08T19:45:37Z"
+    },
+    {
+     "name": "Inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 17,
+     "started_at": "2026-10-08T19:45:37Z",
+     "completed_at": "2026-10-08T19:45:37Z"
+    },
+    {
+     "name": "Propriedades dos testes (json-v1, compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 18,
+     "started_at": "2026-10-08T19:45:37Z",
+     "completed_at": "2026-10-08T19:45:37Z"
+    },
+    {
+     "name": "Resultado agregado (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 19,
+     "started_at": "2026-10-08T19:45:37Z",
+     "completed_at": "2026-10-08T19:45:37Z"
+    },
+    {
+     "name": "Publicar inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 20,
+     "started_at": "2026-10-08T19:45:37Z",
+     "completed_at": "2026-10-08T19:45:38Z"
+    },
+    {
+     "name": "Publicar JUnit do ctest (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 21,
+     "started_at": "2026-10-08T19:45:38Z",
+     "completed_at": "2026-10-08T19:45:39Z"
+    },
+    {
+     "name": "Fases do portao de colisao de nome (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 22,
+     "started_at": "2026-10-08T19:45:39Z",
+     "completed_at": "2026-10-08T19:45:39Z"
+    },
+    {
+     "name": "Coleta MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 23,
+     "started_at": "2026-10-08T19:45:39Z",
+     "completed_at": "2026-10-08T19:45:39Z"
+    },
+    {
+     "name": "Publicar MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:45:39Z",
+     "completed_at": "2026-10-08T19:45:40Z"
+    },
+    {
+     "name": "Relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:45:40Z",
+     "completed_at": "2026-10-08T19:45:40Z"
+    },
+    {
+     "name": "Publicar relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 26,
+     "started_at": "2026-10-08T19:45:40Z",
+     "completed_at": "2026-10-08T19:45:40Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 50,
+     "started_at": "2026-10-08T19:45:40Z",
+     "completed_at": "2026-10-08T19:45:41Z"
+    },
+    {
+     "name": "Post Checkout de bootstrap (so' o preparo)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 51,
+     "started_at": "2026-10-08T19:45:41Z",
+     "completed_at": "2026-10-08T19:45:41Z"
+    },
+    {
+     "name": "Stop containers",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 52,
+     "started_at": "2026-10-08T19:45:41Z",
+     "completed_at": "2026-10-08T19:45:43Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 53,
+     "started_at": "2026-10-08T19:45:43Z",
+     "completed_at": "2026-10-08T19:45:43Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501032942",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017330,
+   "runner_name": "GitHub Actions 1000017330",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  },
+  {
+   "id": 113501034777,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabTBZGQ",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113501034777",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113501034777",
+   "status": "completed",
+   "conclusion": "skipped",
+   "created_at": "2026-10-08T19:30:32Z",
+   "started_at": "2026-10-08T19:30:32Z",
+   "completed_at": "2026-10-08T19:30:31Z",
+   "name": "Versao == etiqueta (VERSION-TAG-SYNC)",
+   "steps": [],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113501034777",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": null,
+   "runner_name": null,
+   "runner_group_id": null,
+   "runner_group_name": null
+  },
+  {
+   "id": 113507505151,
+   "run_id": 37832462804,
+   "workflow_name": "CI",
+   "head_branch": "onda-w8",
+   "run_url": "https://api.github.com/repos/petrinhu/GlintFx/actions/runs/37832462804",
+   "run_attempt": 1,
+   "node_id": "CR_kwDOT_d9bs8AAAAabZMT_w",
+   "head_sha": "80db83e7f9ac6c4306bb6794967249a3aeec162b",
+   "url": "https://api.github.com/repos/petrinhu/GlintFx/actions/jobs/113507505151",
+   "html_url": "https://github.com/petrinhu/GlintFx/actions/runs/37832462804/job/113507505151",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-10-08T19:45:45Z",
+   "started_at": "2026-10-08T19:45:48Z",
+   "completed_at": "2026-10-08T19:46:01Z",
+   "name": "Paridade Linux x Windows (PARITY-GATE, GODS_LAWS.md L-04)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 1,
+     "started_at": "2026-10-08T19:45:49Z",
+     "completed_at": "2026-10-08T19:45:51Z"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 2,
+     "started_at": "2026-10-08T19:45:51Z",
+     "completed_at": "2026-10-08T19:45:54Z"
+    },
+    {
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 3,
+     "started_at": "2026-10-08T19:45:54Z",
+     "completed_at": "2026-10-08T19:45:54Z"
+    },
+    {
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 4,
+     "started_at": "2026-10-08T19:45:54Z",
+     "completed_at": "2026-10-08T19:45:54Z"
+    },
+    {
+     "name": "Baixar inventarios (todos os sistemas)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 5,
+     "started_at": "2026-10-08T19:45:54Z",
+     "completed_at": "2026-10-08T19:45:55Z"
+    },
+    {
+     "name": "Separar e unir inventarios por sistema",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 6,
+     "started_at": "2026-10-08T19:45:55Z",
+     "completed_at": "2026-10-08T19:45:55Z"
+    },
+    {
+     "name": "check_test_parity.py --compare",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 7,
+     "started_at": "2026-10-08T19:45:55Z",
+     "completed_at": "2026-10-08T19:45:55Z"
+    },
+    {
+     "name": "check_test_parity.py --per-system",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 8,
+     "started_at": "2026-10-08T19:45:55Z",
+     "completed_at": "2026-10-08T19:45:55Z"
+    },
+    {
+     "name": "Baixar MEASURED (todos os sistemas)",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 9,
+     "started_at": "2026-10-08T19:45:55Z",
+     "completed_at": "2026-10-08T19:45:57Z"
+    },
+    {
+     "name": "Separar MEASURED por sistema",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 10,
+     "started_at": "2026-10-08T19:45:57Z",
+     "completed_at": "2026-10-08T19:45:57Z"
+    },
+    {
+     "name": "check_measured_parity.py --compare",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 11,
+     "started_at": "2026-10-08T19:45:57Z",
+     "completed_at": "2026-10-08T19:45:57Z"
+    },
+    {
+     "name": "check_measured_parity.py --per-system",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 12,
+     "started_at": "2026-10-08T19:45:57Z",
+     "completed_at": "2026-10-08T19:45:57Z"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 24,
+     "started_at": "2026-10-08T19:45:57Z",
+     "completed_at": "2026-10-08T19:45:57Z"
+    },
+    {
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "number": 25,
+     "started_at": "2026-10-08T19:45:57Z",
+     "completed_at": "2026-10-08T19:45:57Z"
+    }
+   ],
+   "check_run_url": "https://api.github.com/repos/petrinhu/GlintFx/check-runs/113507505151",
+   "labels": [
+    "ubuntu-latest"
+   ],
+   "runner_id": 1000017331,
+   "runner_name": "GitHub Actions 1000017331",
+   "runner_group_id": 0,
+   "runner_group_name": "GitHub Actions"
+  }
+ ]
+}

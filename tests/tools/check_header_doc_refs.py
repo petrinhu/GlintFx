@@ -200,7 +200,13 @@ def read_lines(root, rel):
 def check_root(root):
     paths = tracked_paths(root)
     names = existing_names(paths)
-    headers = sorted(p for p in paths if p.startswith("include/") and p.endswith(HEADER_SUFFIXES))
+    # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY is not a header; it is counted and declared,
+    # never opened. A link to a file stays in the scan and is read through the link.
+    dir_links = [p for p in paths if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))]
+    headers = sorted(
+        p for p in paths
+        if p.startswith("include/") and p.endswith(HEADER_SUFFIXES) and p not in dir_links
+    )
     blocks_total = 0
     cited = []
     for rel in headers:
@@ -221,6 +227,8 @@ def check_root(root):
         f"aceitas={len(cited) - len(dead) - len(internal)} aceitas_por_lei={len(by_law)} "
         + " ".join(f"{name}={per_class[name]}" for name in CLASSES)
     )
+    if dir_links:
+        print(f"header_doc_refs: {len(dir_links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     failures = []
     if not headers:
         failures.append("piso (GL-40): zero cabeçalhos varridos em include/; o portão não leu nada")
@@ -245,8 +253,23 @@ FIXTURE_BASE = {
 }
 
 
-def _make_repo(files, base, ignored=None):
-    """Writes `files` (and `ignored`, on disk but kept out of git) under a new git repo inside `base`."""
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: creates link -> target with a relative target resolved from the
+    link's own directory, and target_is_directory for a directory (on Windows the flag decides the
+    kind of link). False when the platform refuses symlinks (no privilege): the control is then
+    declared as skipped, never silent."""
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def _make_repo(files, base, ignored=None, links=None):
+    """Writes `files` (and `ignored`, on disk but kept out of git) under a new git repo inside `base`.
+    `links` maps link -> (target, is_dir); None when the platform refuses symlinks."""
     root = tempfile.mkdtemp(prefix="caso-", dir=base)
     for name, text in {**files, **(ignored or {})}.items():
         path = os.path.join(root, name)
@@ -256,6 +279,9 @@ def _make_repo(files, base, ignored=None):
     if ignored:
         with open(os.path.join(root, ".gitignore"), "w", encoding="utf-8") as handle:
             handle.write("\n".join(ignored) + "\n")
+    for link, (target, is_dir) in (links or {}).items():
+        if not _symlink_or_skip(os.path.join(root, target), os.path.join(root, link), is_dir):
+            return None
     subprocess.run(["git", "-C", root, "init", "-q"], check=True)
     subprocess.run(["git", "-C", root, "add", "-A"], check=True)
     return root
@@ -277,7 +303,8 @@ def _run_check(root):
     return completed.returncode, completed.stdout + completed.stderr
 
 
-def _fixture(name, header, expect_rc, must_contain, extra=None, ignored=None, drop=(), exact=None):
+def _fixture(name, header, expect_rc, must_contain, extra=None, ignored=None, drop=(), exact=None,
+             links=None):
     files = {**FIXTURE_BASE, "include/glintfx/a.hpp": header, **(extra or {})}
     for gone in drop:
         files.pop(gone)
@@ -287,7 +314,7 @@ def _fixture(name, header, expect_rc, must_contain, extra=None, ignored=None, dr
     if name.startswith("piso-2"):
         files.pop("include/glintfx/ok.hpp")  # only the commentless header: zero blocks swept
     return {"name": name, "files": files, "ignored": ignored, "rc": expect_rc,
-            "has": must_contain, "exact": exact or {}}
+            "has": must_contain, "exact": exact or {}, "links": links or {}}
 
 
 def _fixtures():
@@ -353,6 +380,20 @@ def _fixtures():
                    "tests/x_test.cpp": "int x;\n", "TODO.md": "# tabela\n",
                    "CONTRACT.md": "# manual\n"},
         ),
+        # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY is not a header: skipped and declared,
+        # never opened (open() raised IsADirectoryError and the gate died with rc 1 and no verdict).
+        _fixture("SYMLINK-DIR vinculo para diretorio em include/ e' pulado e declarado",
+                 "// ok header\n#pragma once\n", 0,
+                 ["1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"],
+                 extra={"include/glintfx/sub/inner.txt": "x\n"},
+                 links={"include/glintfx/zz-dlink.h": ("include/glintfx/sub", True)}),
+        # A link to a FILE stays in the scan: read through the link, its dead citation is reported
+        # under the link's own path.
+        _fixture("SYMLINK-ARQUIVO vinculo para arquivo continua lido: citacao morta reprova pelo vinculo",
+                 "// ok header\n#pragma once\n", 1,
+                 ["zz-flink.h:1:", "docs/nao-existe.md", "não existe"],
+                 extra={"include/glintfx/alvo.hpp": "// see docs/nao-existe.md\n#pragma once\n"},
+                 links={"include/glintfx/zz-flink.h": ("include/glintfx/alvo.hpp", False)}),
     ]
 
 
@@ -383,8 +424,13 @@ def _selftest_cases():
 
 def _run_fixture_cases(base):
     failures = []
+    skipped = 0
     for case in _fixtures():
-        root = _make_repo(case["files"], base, case["ignored"])
+        root = _make_repo(case["files"], base, case["ignored"], case["links"])
+        if root is None:
+            skipped += 1
+            print(f"PULADO {case['name']} (sem privilegio para vinculo simbolico, declarado)")
+            continue
         rc, output = _run_check(root)
         missing = [text for text in case["has"] if text not in output]
         wrong = {
@@ -404,7 +450,10 @@ def _run_fixture_cases(base):
         for failure in failures:
             print(failure)
         return 1
-    print("selftest header_doc_refs: todos os casos passaram")
+    if skipped and os.name == "posix":
+        print("FALHOU selftest header_doc_refs: vinculos PULADOS num POSIX (reprova: sem prova do GATE-SYMLINK-ENUMERATION)")
+        return 1
+    print(f"selftest header_doc_refs: todos os casos passaram (pulados por falta de privilegio: {skipped})")
     return 0
 
 

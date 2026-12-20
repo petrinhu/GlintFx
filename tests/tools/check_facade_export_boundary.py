@@ -70,16 +70,29 @@ def fail(message):
 _CLASS_OPEN_RE = re.compile(r"\b(?:class|struct)\s+(\w+)\b[^;{]*\{")
 
 
-def _directory_links(directory, pattern):
-    """GATE-SYMLINK-ENUMERATION: vinculos simbolicos para DIRETORIO que casam com pattern.
-    Um vinculo para diretorio nao e cabecalho nem fonte: nao e aberto, e a contagem o declara."""
-    return {p for p in Path(directory).rglob(pattern) if p.is_symlink() and p.is_dir()}
+def _walk_tree(directory):
+    """(arquivos sob directory, vinculos para diretorio sob directory), ordenados. os.walk nao segue
+    vinculo para diretorio (followlinks=False): o vinculo e' contado, nunca aberto, qualquer que seja
+    o nome dele, em qualquer versao do Python (GATE-SYMLINK-ENUMERATION)."""
+    files, dir_links = [], []
+    for dirpath, dirnames, filenames in os.walk(directory):
+        for name in dirnames:
+            full = os.path.join(dirpath, name)
+            if os.path.islink(full):
+                dir_links.append(Path(full))
+        for name in filenames:
+            files.append(Path(dirpath) / name)
+    return sorted(files), sorted(dir_links)
 
 
-def _regular_paths(directory, pattern):
-    """Os arquivos que casam com pattern, sem os vinculos para diretorio (ordenados)."""
-    dir_links = _directory_links(directory, pattern)
-    return sorted(p for p in Path(directory).rglob(pattern) if p not in dir_links)
+def _directory_links(directory):
+    """Vinculos simbolicos para DIRETORIO sob directory, qualquer que seja o nome."""
+    return _walk_tree(directory)[1]
+
+
+def _regular_paths(directory, suffix):
+    """Os arquivos sob directory cujo nome termina em suffix (sem vinculo para diretorio, por construcao)."""
+    return [p for p in _walk_tree(directory)[0] if p.name.endswith(suffix)]
 
 
 def collect_api_symbol_names(include_dir):
@@ -95,7 +108,7 @@ def collect_api_symbol_names(include_dir):
     window_state.cpp/seat_adapter.cpp all define an unrelated `open`/
     `close` of their own) - qualifying by class is what tells them apart."""
     pairs = set()
-    for header in _regular_paths(include_dir, "*.hpp"):
+    for header in _regular_paths(include_dir, ".hpp"):
         text = header.read_text(encoding="utf-8", errors="replace")
         depth = 0
         current_class = None
@@ -169,7 +182,7 @@ def find_boundary_cpp_files(src_dir, api_pairs):
     gltfx_rgba_from_srgb8() - a bare-name match without it flagged that
     file as if it DEFINED the function."""
     boundary = set()
-    for cpp in _regular_paths(src_dir, "*.cpp"):
+    for cpp in _regular_paths(src_dir, ".cpp"):
         text = cpp.read_text(encoding="utf-8", errors="replace")
         for class_name, method_name in api_pairs:
             if class_name is None:
@@ -271,7 +284,7 @@ def check_facade_export_boundary(repo_root):
         print(f"{SCRIPT_NAME}: nao foi possivel ler {cmake_file} ({exc})", file=sys.stderr)
         return False
 
-    dir_links = len(_directory_links(include_dir, "*.hpp")) + len(_directory_links(src_dir, "*.cpp"))
+    dir_links = len(_directory_links(include_dir)) + len(_directory_links(src_dir))
     if dir_links:
         print(f"{SCRIPT_NAME}: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
@@ -639,9 +652,46 @@ def selftest_symlink_file_still_read(tmp_dir):
     return True
 
 
+def selftest_symlink_dir_name_free(tmp_dir):
+    # GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO cujo nome nao casa *.hpp nem *.cpp (zzsub) e'
+    # contado e declarado, e o que esta dentro dele nunca e' lido como cabecalho.
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, "r")
+        try:
+            for sub in ("include/glintfx", "src", "tests", "hidden"):
+                os.makedirs(os.path.join(base, sub))
+            with open(os.path.join(base, "include", "glintfx", "thing.hpp"), "w", encoding="utf-8") as h:
+                h.write("class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n")
+            with open(os.path.join(base, "src", "thing_facade.cpp"), "w", encoding="utf-8") as h:
+                h.write("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n")
+            with open(os.path.join(base, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as h:
+                h.write("# none\n")
+            with open(os.path.join(base, "hidden", "hid.hpp"), "w", encoding="utf-8") as h:
+                h.write("class gltfx_hidden {\n public:\n  GLINTFX_API static gltfx_hidden lurk() noexcept;\n};\n")
+            _make_link(base, "include/glintfx/zzsub", "hidden", target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note("SYMLINK-DIR-NOME-LIVRE", exc)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                ok = check_facade_export_boundary(base)
+            pairs = collect_api_symbol_names(Path(base) / "include" / "glintfx")
+        except OSError as exc:
+            print(f"selftest: controle SYMLINK-DIR-NOME-LIVRE FALHOU (vinculo para diretorio quebrou a varredura: {exc!r})", file=sys.stderr)
+            return False
+    declarado = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in buf.getvalue()
+    lido = ("gltfx_hidden", "lurk") in pairs
+    if not (ok and declarado and not lido):
+        print(f"selftest: controle SYMLINK-DIR-NOME-LIVRE FALHOU (ok={ok}, declarado={declarado}, lido_pelo_vinculo={lido}): {buf.getvalue()!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR-NOME-LIVRE OK (vinculo para diretorio com nome livre: contado, declarado, nunca lido)")
+    return True
+
+
 def selftest_refusal_declares_skip(tmp_dir):
-    # SYMLINK-RECUSADO: com o SO recusando vinculo, o controle tem de declarar PULADO (o sentinela),
-    # nunca True (SELFTEST-PULO-ENGOLE-VERDE, GL-40).
+    # SYMLINK-RECUSADO: com o SO recusando QUALQUER vinculo, cada controle de vinculo tem de devolver o
+    # sentinela SELFTEST_SKIPPED por identidade (nunca bool), e a contagem de OK nao o inclui
+    # (SELFTEST-PULO-ENGOLE-VERDE, GL-40). True no lugar do sentinela reprova aqui.
     saved = os.symlink
 
     def recusa(*_args, **_kwargs):
@@ -649,11 +699,16 @@ def selftest_refusal_declares_skip(tmp_dir):
 
     os.symlink = recusa
     try:
-        resultado = selftest_symlink_dir_include_point(tmp_dir)
+        sym = [
+            selftest_symlink_dir_include_point(tmp_dir),
+            selftest_symlink_dir_src_point(tmp_dir),
+            selftest_symlink_file_still_read(tmp_dir),
+            selftest_symlink_dir_name_free(tmp_dir),
+        ]
     finally:
         os.symlink = saved
-    ok = resultado is SELFTEST_SKIPPED
-    print(f"selftest: controle SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo declara PULADO, nunca True){'' if ok else ' - ' + repr(resultado)}")
+    ok = not isinstance(SELFTEST_SKIPPED, bool) and len(sym) == 4 and all(v is SELFTEST_SKIPPED for v in sym)
+    print(f"selftest: controle SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo pula declarado: sentinela, nunca True, fora da contagem de OK)" + ("" if ok else f" - {sym!r}"))
     return ok
 
 
@@ -664,6 +719,7 @@ def selftest_main():
             selftest_symlink_dir_include_point(tmp_dir),
             selftest_symlink_dir_src_point(tmp_dir),
             selftest_symlink_file_still_read(tmp_dir),
+            selftest_symlink_dir_name_free(tmp_dir),
         ]
         controls = [
             selftest_positive_boundary_detected(tmp_dir),

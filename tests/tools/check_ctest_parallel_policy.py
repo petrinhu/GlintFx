@@ -29,8 +29,9 @@
 #   check_ctest_parallel_policy.py --check <tests/CMakeLists.txt> <ci.yml> <preci.sh>
 #   check_ctest_parallel_policy.py --selftest
 
+import contextlib
 import errno
-import glob
+import io
 import os
 import re
 import sys
@@ -356,14 +357,23 @@ def run_check(cmake_text, ci_text, preci_text, ps1_texts=None, known_heavy=None)
     return errors, contagens, paralelas
 
 
-def split_directory_links(root, relpaths):
-    """GATE-SYMLINK-ENUMERATION: devolve (relpaths sem os vinculos simbolicos para DIRETORIO, quantos
-    foram tirados). Um vinculo para diretorio nao e arquivo: nao e aberto, e a contagem o declara."""
-    dir_links = {
-        p for p in relpaths
-        if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))
-    }
-    return [p for p in relpaths if p not in dir_links], len(dir_links)
+def _walk_ps1(raiz, base):
+    """GATE-SYMLINK-ENUMERATION: (relpaths dos *.ps1 sob raiz, quantos vinculos para diretorio sob raiz).
+    os.walk nao segue vinculo para diretorio (followlinks=False): o vinculo e' contado e declarado, qualquer
+    que seja o nome, e o que esta dentro dele nunca e' lido. Nomes ocultos ficam fora, como no glob."""
+    files, dir_links = [], 0
+    for dirpath, dirnames, filenames in os.walk(raiz):
+        kept = []
+        for name in dirnames:
+            if os.path.islink(os.path.join(dirpath, name)):
+                dir_links += 1
+            elif not name.startswith("."):
+                kept.append(name)
+        dirnames[:] = kept
+        for name in filenames:
+            if name.endswith(".ps1") and not name.startswith("."):
+                files.append(os.path.relpath(os.path.join(dirpath, name), base))
+    return sorted(files), dir_links
 
 
 def _read_ps1(preci_path):
@@ -371,10 +381,7 @@ def _read_ps1(preci_path):
     (dict relpath->texto, quantos vinculos para diretorio ficaram fora da varredura)."""
     raiz = os.path.join(os.path.dirname(os.path.abspath(preci_path)), "ci")
     base = os.path.dirname(os.path.dirname(raiz))
-    relpaths = sorted(
-        os.path.relpath(f, base) for f in glob.glob(os.path.join(raiz, "**", "*.ps1"), recursive=True)
-    )
-    relpaths, dir_links = split_directory_links(base, relpaths)
+    relpaths, dir_links = _walk_ps1(raiz, base)
     return {p: read_text(os.path.join(base, p)) for p in relpaths}, dir_links
 
 
@@ -443,6 +450,9 @@ def _expect(nome, condicao, detalhe=""):
 # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve SELFTEST_SKIPPED,
 # nunca True; o relatorio o nomeia PULADO e nao o conta como OK.
 SELFTEST_SKIPPED = object()
+_LINK_REFUSED = (OSError, NotImplementedError)
+_REAL_SET = {"tools/ci/real.ps1": "echo a\n"}
+_FILE_SET = {"tools/ci/real.ps1": "echo a\n", "tools/ci/zz-flink.ps1": "echo a\n"}
 
 
 def _is_posix():
@@ -456,26 +466,33 @@ def _make_link(root, link_rel, target_rel, target_is_directory):
 
 
 def _symlink_tree(tmp, kinds):
-    """tools/ci com um arquivo real e os vinculos pedidos: 'dir' (para tools/zzdir) e/ou 'file'
-    (para real.ps1). Cada vinculo e' criado a parte: um SO que recusa um tipo nao impede o outro."""
+    """tools/ci com real.ps1; tools/zzdir com x.ps1 (fora de tools/ci). Vinculos pedidos, cada um a
+    parte: 'dir' (zz-dlink.ps1 -> zzdir), 'dirfree' (zdl -> zzdir, sem .ps1), 'cycle' (loop -> tools),
+    'file' (zz-flink.ps1 -> real.ps1)."""
     os.makedirs(os.path.join(tmp, "tools", "ci"))
     os.makedirs(os.path.join(tmp, "tools", "zzdir"))
     with open(os.path.join(tmp, "tools", "ci", "real.ps1"), "w", encoding="utf-8") as handle:
         handle.write("echo a\n")
+    with open(os.path.join(tmp, "tools", "zzdir", "x.ps1"), "w", encoding="utf-8") as handle:
+        handle.write("echo inner\n")
     if "dir" in kinds:
         _make_link(tmp, "tools/ci/zz-dlink.ps1", "tools/zzdir", target_is_directory=True)
+    if "dirfree" in kinds:
+        _make_link(tmp, "tools/ci/zdl", "tools/zzdir", target_is_directory=True)
+    if "cycle" in kinds:
+        _make_link(tmp, "tools/ci/loop", "tools", target_is_directory=True)
     if "file" in kinds:
         _make_link(tmp, "tools/ci/zz-flink.ps1", "tools/ci/real.ps1", target_is_directory=False)
     return os.path.join(tmp, "tools", "preci.sh")
 
 
 def _symlink_probe(kind):
-    """_read_ps1() sobre a arvore com UM vinculo ('dir' ou 'file'). Se o SO recusa esse vinculo,
-    devolve (SELFTEST_SKIPPED, motivo): pulo declarado deste vinculo, nunca True."""
+    """_read_ps1() sobre a arvore com UM tipo de vinculo. Se o SO recusa esse vinculo, devolve
+    (SELFTEST_SKIPPED, motivo): pulo declarado deste vinculo, nunca True."""
     with tempfile.TemporaryDirectory() as tmp:
         try:
             tree = _symlink_tree(tmp, (kind,))
-        except (OSError, NotImplementedError) as exc:
+        except _LINK_REFUSED as exc:
             return SELFTEST_SKIPPED, repr(exc)
         try:
             return _read_ps1(tree)
@@ -483,28 +500,58 @@ def _symlink_probe(kind):
             return None, repr(exc)
 
 
-def _symlink_controls():
-    """SYMLINK-DIR e SYMLINK-ARQUIVO, um por vinculo e independentes entre si. Cada um devolve True,
-    False ou SELFTEST_SKIPPED (so' o SO que recusou AQUELE vinculo pula, declarado)."""
-    dir_ps1, dir_links = _symlink_probe("dir")
-    if dir_ps1 is SELFTEST_SKIPPED:
-        print(f"selftest: SYMLINK-DIR PULADO (o SO recusou este vinculo para diretorio: {dir_links}; declarado, nao conta como OK)")
-        r_dir = SELFTEST_SKIPPED
-    else:
-        r_dir = _expect("SYMLINK-DIR vinculo para diretorio fora da varredura, contado e declarado", isinstance(dir_ps1, dict) and dir_links == 1 and "tools/ci/zz-dlink.ps1" not in dir_ps1, str((dir_ps1, dir_links)))
-    file_ps1, file_links = _symlink_probe("file")
-    if file_ps1 is SELFTEST_SKIPPED:
-        print(f"selftest: SYMLINK-ARQUIVO PULADO (o SO recusou este vinculo para arquivo: {file_links}; declarado, nao conta como OK)")
-        r_file = SELFTEST_SKIPPED
-    else:
-        r_file = _expect("SYMLINK-ARQUIVO vinculo para arquivo continua lido", isinstance(file_ps1, dict) and file_ps1.get("tools/ci/zz-flink.ps1") == "echo a\n", str((file_ps1, file_links)))
-    return [r_dir, r_file]
+def _check_probe(kind, label, expected, expected_links, probe=None):
+    """Um controle de vinculo: True, False, ou SELFTEST_SKIPPED se o SO recusou AQUELE vinculo."""
+    ps1, links = (probe or _symlink_probe)(kind)
+    if ps1 is SELFTEST_SKIPPED:
+        print(f"selftest: {label.split()[0]} PULADO (o SO recusou este vinculo: {links}; declarado, nao conta como OK)")
+        return SELFTEST_SKIPPED
+    return _expect(label, isinstance(ps1, dict) and ps1 == expected and links == expected_links, str((ps1, links)))
+
+
+def _declaration_control():
+    """CT-SEM-DECLARACAO: o --check declara no stdout o vinculo para diretorio fora da varredura."""
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            preci = _symlink_tree(tmp, ("dir",))
+            with open(preci, "w", encoding="utf-8") as handle:
+                handle.write("ctest x\n")
+        except _LINK_REFUSED as exc:
+            print(f"selftest: CT-SEM-DECLARACAO PULADO (o SO recusou este vinculo: {exc!r}; declarado, nao conta como OK)")
+            return SELFTEST_SKIPPED
+        ci_path = os.path.join(tmp, "ci.yml")
+        cmake_path = os.path.join(tmp, "CMakeLists.txt")
+        with open(ci_path, "w", encoding="utf-8") as handle:
+            handle.write(_CI_OK)
+        with open(cmake_path, "w", encoding="utf-8") as handle:
+            handle.write(_CMAKE_OK)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                real_main([cmake_path, ci_path, preci])
+            except SystemExit:
+                pass  # o --check reprova por falta de alvo real; so' a declaracao importa aqui
+    linha = f"{SCRIPT_NAME}: 1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+    return _expect("CT-SEM-DECLARACAO --check declara o vinculo para diretorio fora da varredura", linha in buf.getvalue().splitlines(), buf.getvalue())
+
+
+def _symlink_controls(probe=None, declaracao=None):
+    """Os cinco controles de vinculo, um por caso, independentes entre si. probe e declaracao podem ser
+    injetados (controle de composicao independente do SO); por padrao, o SO de verdade."""
+    probe = probe or _symlink_probe
+    declaracao = declaracao or _declaration_control
+    return [
+        _check_probe("dir", "SYMLINK-DIR-COM-PS1 vinculo com nome .ps1 para diretorio: contado, declarado, conteudo nao lido", _REAL_SET, 1, probe),
+        _check_probe("dirfree", "SYMLINK-DIR-NOME-LIVRE vinculo para diretorio sem .ps1 no nome: contado, declarado, conteudo nao lido", _REAL_SET, 1, probe),
+        _check_probe("cycle", "CICLO vinculo para diretorio que volta ao pai: contado, sem repeticao", _REAL_SET, 1, probe),
+        _check_probe("file", "SYMLINK-ARQUIVO vinculo para arquivo .ps1 continua lido", _FILE_SET, 0, probe),
+        declaracao(),
+    ]
 
 
 def _symlink_refusal_control():
-    """SYMLINK-RECUSADO: com o SO recusando QUALQUER vinculo, cada controle de vinculo tem de devolver
-    o sentinela SELFTEST_SKIPPED por identidade (nunca bool), e a contagem de OK nao o inclui
-    (SELFTEST-PULO-ENGOLE-VERDE, GL-40). True no lugar do sentinela reprova aqui."""
+    """SYMLINK-RECUSADO: com o SO recusando QUALQUER vinculo, cada controle de vinculo devolve o
+    sentinela SELFTEST_SKIPPED (identidade, nao bool) e fica fora da contagem de OK (GL-40)."""
     saved = os.symlink
 
     def recusa(*_args, **_kwargs):
@@ -515,8 +562,54 @@ def _symlink_refusal_control():
         sym = _symlink_controls()
     finally:
         os.symlink = saved
-    ok = not isinstance(SELFTEST_SKIPPED, bool) and len(sym) == 2 and all(v is SELFTEST_SKIPPED for v in sym)
+    ok = len(sym) == 5 and all(v is SELFTEST_SKIPPED and not isinstance(v, bool) for v in sym)
     return _expect("SYMLINK-RECUSADO o SO que recusa vinculo pula declarado: sentinela (nunca True), fora da contagem de OK", ok, repr(sym))
+
+
+def _compose(base, sym):
+    """Monta os controles: base + os controles de vinculo que nao pularam. O pulo declarado
+    (SELFTEST_SKIPPED) nunca entra na contagem de OK. So' todos pulados num posix reprova (GL-40).
+    Devolve (controles, quantos pularam, se todos pularam num posix)."""
+    skipped = sum(1 for v in sym if v is SELFTEST_SKIPPED)
+    controls = list(base) + [v for v in sym if v is not SELFTEST_SKIPPED]
+    posix_all = skipped == len(sym) and _is_posix()
+    return controls, skipped, posix_all
+
+
+def _compose_controls():
+    """CONTA-OK e REGRA-TODOS-PULADOS, com a plataforma fixada em posix para o teste."""
+    global _is_posix
+    saved = _is_posix
+    _is_posix = lambda: True
+    try:
+        controls, skipped, posix_partial = _compose([True, True], [SELFTEST_SKIPPED, True])
+        _c2, _s2, posix_all = _compose([True], [SELFTEST_SKIPPED, SELFTEST_SKIPPED])
+    finally:
+        _is_posix = saved
+    conta = _expect("CONTA-OK o pulo declarado sai da contagem de OK (3 de 3, 1 pulado)", len(controls) == 3 and skipped == 1 and all(c is True for c in controls), str((controls, skipped)))
+    regra = _expect("REGRA-TODOS-PULADOS so' todos pulados num posix reprovam (parcial passa)", posix_partial is False and posix_all is True, str((posix_partial, posix_all)))
+    return [conta, regra]
+
+
+def _partial_refusal_control():
+    """RECUSA-PARCIAL-RC0: o SO recusa so' vinculo para diretorio. Probe e declaracao falsos, injetados,
+    para nao depender do SO desta maquina: os controles de diretorio pulam declarados, o de arquivo roda,
+    a composicao fica com 2 controles e nada reprova (rc 0)."""
+    def probe_parcial(kind):
+        if kind == "file":
+            return _FILE_SET, 0
+        return SELFTEST_SKIPPED, "vinculo para diretorio recusado (simulado)"
+
+    global _is_posix
+    saved = _is_posix
+    _is_posix = lambda: True
+    try:
+        sym = _symlink_controls(probe=probe_parcial, declaracao=lambda: SELFTEST_SKIPPED)
+        controls, skipped, posix_all = _compose([True], sym)
+    finally:
+        _is_posix = saved
+    ok = skipped == 4 and posix_all is False and len(controls) == 2 and controls[-1] is True
+    return _expect("RECUSA-PARCIAL-RC0 so vinculo para diretorio recusado: 4 pulados declarados, 2 controles, nada reprova", ok, str((controls, skipped, posix_all)))
 
 
 def selftest_main():
@@ -630,14 +723,14 @@ def selftest_main():
     controls.append(_expect("COMENTARIO com --repeat nao reprova", not erros, str(erros)))
     erros, c, _p = run_check("add_test(NAME x COMMAND echo)\n", _CI_OK, "")
     controls.append(_expect("VARREDURA-VAZIA (0 registros com o build dir) reprova", any("varredura vazia" in e for e in erros) and c["total"] == 0, str(erros)))
-    # GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO fora da varredura (contado, nao crasha);
-    # vinculo para ARQUIVO continua lido. Um SO que recusa vinculo pula DECLARADO, nunca reprova
-    # por falta de privilegio; so' reprova se todos os controles de vinculo pularem num posix.
-    sym = _symlink_controls()
-    skipped = sum(1 for v in sym if v is SELFTEST_SKIPPED)
-    controls.append(_symlink_refusal_control())
-    controls.extend(v for v in sym if v is not SELFTEST_SKIPPED)
-    if skipped == len(sym) and _is_posix():
+    # GATE-SYMLINK-ENUMERATION: cada vinculo pula so' se o SO recusou aquele; o pulo declarado fica fora
+    # da contagem de OK; so' reprova por vinculo se TODOS pularam num posix (regra em _compose).
+    extra, skipped, posix_all = _compose(
+        [_symlink_refusal_control(), *_compose_controls(), _partial_refusal_control()],
+        _symlink_controls(),
+    )
+    controls.extend(extra)
+    if posix_all:
         controls.append(_expect("VINCULO-RECUSADO-NUM-POSIX os controles de vinculo nao podem todos pular num posix", False, "todos os controles de vinculo foram PULADOS"))
     nota = f", {skipped} PULADO(s) declarado(s): o SO recusou vinculo simbolico" if skipped else ""
     if not all(controls):

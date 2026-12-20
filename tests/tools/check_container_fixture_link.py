@@ -181,6 +181,12 @@ def extract_instructions(stage_lines):
                 if current.endswith("\\"):
                     parts.append(current[:-1].strip())
                     i += 1
+                    # Docker drops comment-only and empty lines inside a `\` continuation, so they do not end
+                    # the RUN (CONTAINER-BUILD-PER-FIXTURE-LAYERS, round 2): a `&&` after them is still this RUN.
+                    while i < n and (stage_lines[i].strip() == "" or stage_lines[i].strip().startswith("#")):
+                        i += 1
+                    if i >= n:
+                        break
                 else:
                     parts.append(current.strip())
                     i += 1
@@ -754,6 +760,48 @@ def run_stage_instructions(instructions, stage_dir, context_dir, staged_dir, sta
 _OUTPUT_FLAG_RE = re.compile(r"-o\s+/build/\S+")
 
 
+_BUILD_PATH_RE = re.compile(r"/build/[^\s\"'`$()]+")
+_SOURCE_SUFFIXES = (".cpp", ".cc", ".c", ".hpp", ".h", ".xml", ".o", ".cmake")
+
+
+# CONTAINER-BUILD-PER-FIXTURE-LAYERS (round 2): every source a fixture target compiles from /build/ must reach the stage
+# by a COPY ABOVE the RUN that uses it (a COPY dir covers the paths under it), or be written by an earlier RUN. Without
+# this, a COPY removed or moved below its RUN was invisible to the static rules; only the real g++ run caught it.
+def copy_order_errors(containerfile_text):
+    stages = parse_stages(containerfile_text)
+    target = [stage for stage in stages if stage["name"] == TARGET_STAGE]
+    if len(target) != 1:
+        return []
+    errors = []
+    copies = []
+    generated = set()
+    for kind, payload in extract_instructions(target[0]["lines"]):
+        if kind == "COPY":
+            copies.append(payload[1])
+            continue
+        if kind != "RUN":
+            continue
+        text = payload
+        outputs = [match.split()[-1] for match in _OUTPUT_FLAG_RE.findall(text)]
+        fixture_names = [os.path.basename(out) for out in outputs if "." not in os.path.basename(out)]
+        for name in fixture_names:
+            for token in dict.fromkeys(_BUILD_PATH_RE.findall(text)):
+                if not token.endswith(_SOURCE_SUFFIXES) or token in outputs or token in generated:
+                    continue
+                covered = any(
+                    token == dest or token.startswith(dest.rstrip("/") + "/") for dest in copies
+                )
+                if not covered:
+                    errors.append(
+                        f"alvo {name}: fonte {token} sem COPY anterior no estagio {TARGET_STAGE} "
+                        "(nem RUN anterior que o gere)"
+                    )
+        generated.update(outputs)
+        if "wayland-scanner" in text:
+            generated.update(_BUILD_PATH_RE.findall(text))
+    return errors
+
+
 def layer_shape_errors(containerfile_text):
     stages = parse_stages(containerfile_text)
     target = [stage for stage in stages if stage["name"] == TARGET_STAGE]
@@ -778,6 +826,7 @@ def layer_shape_errors(containerfile_text):
             f"varredura vazia: nenhuma RUN de compilacao com saida -o /build/ no estagio {TARGET_STAGE} "
             "(GL-40: zero reprova)"
         )
+    errors.extend(copy_order_errors(containerfile_text))
     return errors
 
 
@@ -2115,6 +2164,85 @@ def selftest_layer_shape_rule():
     return ok
 
 
+def _real_containerfile_text():
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "..", "container", "Containerfile"), encoding="utf-8") as handle:
+        return handle.read()
+
+
+_LAYER_COMMENT_JOINED = _LAYER_STAGE_HEAD + (
+    "COPY a.cpp /build/a.cpp\n"
+    "COPY b.cpp /build/b.cpp\n"
+    "RUN g++ -o /build/alpha /build/a.cpp \\\n"
+    "    # comment inside the continuation\n"
+    "\n"
+    "    && g++ -o /build/beta /build/b.cpp\n"
+    "FROM fedora:44\n"
+)
+_WINDOW_COPY_LINE = "COPY window_smoke.cpp /build/window_smoke.cpp"
+_WINDOW_COPY_ERROR = (
+    f"alvo window_smoke: fonte /build/window_smoke.cpp sem COPY anterior no estagio {TARGET_STAGE} "
+    "(nem RUN anterior que o gere)"
+)
+
+
+def selftest_layer_comment_continuation():
+    errors = layer_shape_errors(_LAYER_COMMENT_JOINED)
+    expected = "RUN com 2 saidas de compilacao (/build/alpha, /build/beta)"
+    ok = len(errors) == 1 and expected in errors[0]
+    print(
+        f"selftest: CAMADAS-COMENTARIO {'OK' if ok else 'FALHOU'} (comentario e linha vazia dentro da continuacao "
+        f"nao quebram o RUN: duas saidas num RUN reprovam; esperado {expected!r}, veio {errors})"
+    )
+    return ok
+
+
+def selftest_copy_removed_reproves():
+    text = _real_containerfile_text()
+    if text.count(_WINDOW_COPY_LINE + "\n") != 1:
+        print("selftest: COPIA-REMOVIDA FALHOU (linha COPY de window_smoke nao achada no Containerfile real)")
+        return False
+    mutant = text.replace(_WINDOW_COPY_LINE + "\n", "", 1)
+    errors = layer_shape_errors(mutant)
+    ok = _WINDOW_COPY_ERROR in errors
+    print(
+        f"selftest: COPIA-REMOVIDA {'OK' if ok else 'FALHOU'} (COPY de window_smoke removido reprova citando o alvo "
+        f"e o fonte; veio {errors})"
+    )
+    return ok
+
+
+def selftest_copy_moved_below_run_reproves():
+    text = _real_containerfile_text()
+    lines = text.split("\n")
+    if lines.count(_WINDOW_COPY_LINE) != 1:
+        print("selftest: COPIA-DEPOIS-DO-RUN FALHOU (linha COPY de window_smoke nao achada no Containerfile real)")
+        return False
+    lines.remove(_WINDOW_COPY_LINE)
+    start = next(i for i, line in enumerate(lines) if "-o /build/window_smoke " in line)
+    end = start
+    while lines[end].rstrip().endswith("\\"):
+        end += 1
+    lines.insert(end + 1, _WINDOW_COPY_LINE)
+    errors = layer_shape_errors("\n".join(lines))
+    ok = _WINDOW_COPY_ERROR in errors
+    print(
+        f"selftest: COPIA-DEPOIS-DO-RUN {'OK' if ok else 'FALHOU'} (COPY de window_smoke movido para depois do RUN "
+        f"que o usa reprova citando o alvo e o fonte; veio {errors})"
+    )
+    return ok
+
+
+def selftest_real_tree_copy_order_clean():
+    errors = layer_shape_errors(_real_containerfile_text())
+    ok = errors == []
+    print(
+        f"selftest: CAMADAS-ARVORE-REAL {'OK' if ok else 'FALHOU'} (Containerfile real: regra de forma e de COPY "
+        f"sem erro; veio {errors})"
+    )
+    return ok
+
+
 def selftest_main(cli_compiler=None, cli_compiler_id=None):
     _SELFTEST_COMPILER_CONTROL_COUNT = len(_SELFTEST_COMPILER_CONTROLS)
     compiler, source = discover_selftest_compiler(cli_compiler, cli_compiler_id)
@@ -2154,6 +2282,10 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
         run("relatorio-regra", selftest_report_rule)
         run("camadas-forma", selftest_layer_shape_rule)
+        run("camadas-comentario", selftest_layer_comment_continuation)
+        run("copia-removida", selftest_copy_removed_reproves)
+        run("copia-depois-do-run", selftest_copy_moved_below_run_reproves)
+        run("camadas-arvore-real", selftest_real_tree_copy_order_clean)
         run("agregador-processo", selftest_aggregator_verdict_and_process_rc)
         run("dag-plano", selftest_dag_plan_shapes)
         # The body never reads `compiler` (only a fixture tree and the .exe rule), so it always runs,

@@ -61,11 +61,12 @@ def fail(message):
     sys.exit(1)
 
 
-def find_legs(round_dir, pulados=None, quebrados=None):
+def find_legs(round_dir, pulados=None, invalidos=None):
     """Pernas `ctest-junit-*` (diretorios) de uma rodada. Vinculo simbolico para DIRETORIO nao e' perna nova:
     e' pulado (nao entra no relatorio nem na contagem) e vai para `pulados`, que quem chama declara.
-    Vinculo QUEBRADO com esse nome vai para `quebrados`: quem chama reprova nomeado (GL-40), nunca descarta calado.
-    Vinculo para arquivo nao e' perna (perna e' diretorio), e o JUnit dentro dela segue sendo lido."""
+    Vinculo QUEBRADO, ou vinculo para ARQUIVO, com esse nome vai para `invalidos` como (nome, motivo): quem
+    chama reprova nomeado (GL-40), nunca descarta calado. Um arquivo de verdade com esse nome nao e' perna
+    (pre-existente, declarado no PR). Vinculo para arquivo DENTRO de uma perna continua sendo lido."""
     legs = []
     for d in sorted(os.listdir(round_dir)):
         if not d.startswith("ctest-junit-"):
@@ -76,8 +77,12 @@ def find_legs(round_dir, pulados=None, quebrados=None):
                 pulados.append(d)
             continue
         if os.path.islink(caminho) and not os.path.exists(caminho):
-            if quebrados is not None:
-                quebrados.append(d)
+            if invalidos is not None:
+                invalidos.append((d, "vinculo simbolico quebrado (nao aponta para pasta nem arquivo)"))
+            continue
+        if os.path.islink(caminho) and os.path.isfile(caminho):
+            if invalidos is not None:
+                invalidos.append((d, "vinculo simbolico para ARQUIVO (perna e' pasta, nao arquivo)"))
             continue
         if os.path.isdir(caminho):
             legs.append(d)
@@ -191,10 +196,10 @@ def compare(round_dirs, jobs_files=None):
     relatorio, erros = [], []
     legs_por_rodada = []
     for rd in round_dirs:
-        pulados, quebrados = [], []
-        legs_por_rodada.append(find_legs(rd, pulados, quebrados))
-        for d in quebrados:
-            erros.append(f"GL-40: perna {d} em {os.path.basename(rd)} e' vinculo simbolico quebrado (nao aponta para pasta nem arquivo): reprova, nunca descartada em silencio")
+        pulados, invalidos = [], []
+        legs_por_rodada.append(find_legs(rd, pulados, invalidos))
+        for d, motivo in invalidos:
+            erros.append(f"GL-40: perna {d} em {os.path.basename(rd)} e' {motivo}: reprova, nunca descartada em silencio")
         if pulados:
             relatorio.append(f"{os.path.basename(rd)}: {len(pulados)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo): {', '.join(pulados)}")
     legs = legs_por_rodada[0]
@@ -331,10 +336,31 @@ def _caso_vinculo_quebrado():
     return ok, texto + str(erros)
 
 
+def _caso_vinculo_arquivo_com_nome():
+    """VINCULO-ARQUIVO-COM-NOME: vinculo para ARQUIVO com nome ctest-junit-* nao e' perna (perna e' pasta):
+    reprova nomeado (GL-40); nao e' lido como perna e nao some calado."""
+    with _tmp_selftest() as tmp:
+        rodadas = _copia_rodadas("ok", tmp)
+        try:
+            for rd in rodadas:
+                alvo = os.path.join(rd, "zz-alvo.txt")
+                with open(alvo, "w", encoding="utf-8") as f:
+                    f.write("nao e pasta\n")
+                os.symlink("zz-alvo.txt", os.path.join(rd, "ctest-junit-zz-arq"))
+        except (OSError, NotImplementedError):
+            return SELFTEST_SKIPPED
+        rc, rel, erros = compare(rodadas)
+    texto = "\n".join(rel)
+    ok = rc == 1 and any("ctest-junit-zz-arq" in e and "GL-40" in e and "ARQUIVO" in e for e in erros) \
+        and "P1 ctest-junit-zz-arq" not in texto
+    return ok, texto + str(erros)
+
+
 VINCULO_CASOS = (
     ("SYMLINK-DIR: vinculo para diretorio de perna nao duplica a perna nem infla a contagem, e e' declarado em cada rodada", _caso_vinculo_dir),
     ("SYMLINK-ARQUIVO: JUnit de perna que e' vinculo para arquivo continua lido (perna conta, rc 0)", _caso_vinculo_arquivo),
     ("VINCULO-QUEBRADO: vinculo quebrado com nome ctest-junit-* reprova nomeado (GL-40), nunca some calado", _caso_vinculo_quebrado),
+    ("VINCULO-ARQUIVO-COM-NOME: vinculo para arquivo com nome ctest-junit-* reprova nomeado (GL-40)", _caso_vinculo_arquivo_com_nome),
 )
 
 
@@ -342,7 +368,10 @@ def _registra_vinculos(controles):
     """Roda os casos de vinculo. Caso que pulou vai so' para a linha PULADO (nao conta como OK, nunca vira True)."""
     resultados = []
     for nome, caso in VINCULO_CASOS:
-        res = caso()
+        try:
+            res = caso()
+        except OSError as exc:  # p.ex. TMPDIR somente leitura: falha nomeada, nunca traceback
+            res = (False, f"diretorio temporario indisponivel: {exc}")
         resultados.append((nome, res))
         if res is SELFTEST_SKIPPED:
             print(f"selftest: {nome} PULADO (sem privilegio para vinculo simbolico, declarado)")
@@ -382,6 +411,27 @@ def _caso_recusa_injetada():
     return todos_pulados and lista == [] and _vinculos_reprovam(resultados) == (os.name == "posix")
 
 
+TIMEOUT_FILHO_S = 120  # tempo maximo do processo filho do controle de recusa (a mensagem usa a mesma constante)
+VEREDITO_FILHO = "VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pularam num posix (reprova)"
+
+
+def _filho_reprovou_pelo_vinculo(rc, saida, erro):
+    """Causa do filho: sai com rc 1, declara o controle omitido, e a linha do veredito dos vinculos esta
+    na saida, sem nenhum controle FALHOU nem Traceback. Outra causa de rc 1 reprova o pai."""
+    texto = saida + erro
+    return rc == 1 and "omitido no processo filho" in saida and VEREDITO_FILHO in texto \
+        and "FALHOU" not in texto and "Traceback" not in texto
+
+
+def _caso_veredito_filho():
+    """VEREDITO-FILHO (negativo): so' a causa dos vinculos passa; outra causa, rc 0 ou saida sem o veredito reprova."""
+    causa = _filho_reprovou_pelo_vinculo(1, "omitido no processo filho\n", VEREDITO_FILHO + "\n")
+    outra = _filho_reprovou_pelo_vinculo(1, "omitido no processo filho\nselftest OUTRA: FALHOU - x\n", VEREDITO_FILHO + "\n")
+    rc_zero = _filho_reprovou_pelo_vinculo(0, "omitido no processo filho\n", VEREDITO_FILHO + "\n")
+    sem_veredito = _filho_reprovou_pelo_vinculo(1, "omitido no processo filho\n", "Traceback (x)\n")
+    return causa and not outra and not rc_zero and not sem_veredito
+
+
 def _caso_reprova_selftest_sob_recusa():
     """VINCULO-RECUSADO-NUM-POSIX: roda o --selftest deste arquivo num processo filho, com os.symlink recusado.
     `python -I` mantem o cwd fora do sys.path (um json.py ali nao entra). O filho recebe a flag
@@ -402,12 +452,11 @@ def _caso_reprova_selftest_sob_recusa():
     )
     try:
         proc = subprocess.run([sys.executable, "-I", "-c", codigo, os.path.abspath(__file__)],
-                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT_FILHO_S)
     except subprocess.TimeoutExpired:
-        print("VINCULO-RECUSADO-NUM-POSIX: o filho do --selftest nao terminou em 120 s (FALHA nomeada, nunca pulada)")
+        print(f"VINCULO-RECUSADO-NUM-POSIX: o filho do --selftest nao terminou em {TIMEOUT_FILHO_S} s (FALHA nomeada, nunca pulada)")
         return False
-    filho_honrou = "omitido no processo filho" in proc.stdout
-    return proc.returncode == 1 and filho_honrou and "VINCULO-RECUSADO-NUM-POSIX" in proc.stdout + proc.stderr
+    return _filho_reprovou_pelo_vinculo(proc.returncode, proc.stdout, proc.stderr)
 
 
 def selftest_main(filho=False):
@@ -456,6 +505,8 @@ def selftest_main(filho=False):
     controles.append(_check("P3: jobs medidos >= pernas do P1 nao dispara o piso (o P3 reprova so' pelo ganho 0%)",
                             not any("varredura vazia" in e for e in erros3), str(erros3)))
     resultados_vinculo = _registra_vinculos(controles)
+    controles.append(_check("VEREDITO-FILHO: so' a causa dos vinculos aceita o filho; outra causa de rc 1 reprova o pai",
+                            _caso_veredito_filho()))
     controles.append(_check("VINCULO-RECUSADO: com o SO recusando vinculo, cada caso pula com SELFTEST_SKIPPED (nunca True) e o veredito reprova num posix",
                             _caso_recusa_injetada()))
     if filho:

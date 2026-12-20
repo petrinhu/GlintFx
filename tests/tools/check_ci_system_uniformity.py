@@ -753,10 +753,9 @@ def selftest_broken_link_named_script_reproves():
 
 # PINNED by name: the rule "every link control skipped on posix reproves" is proved by running this script's own
 # --selftest in a CHILD process (python -I, named time limit) with os.symlink refused. A child is recognised ONLY when
-# it is isolated (sys.flags.isolated, which only `python -I` sets) AND carries the builtins marker, which must name its
-# parent (== os.getppid()). The parent never treats itself as a child, and without isolated the marker is ignored: an
-# environment that forges the marker (PYTHONPATH + sitecustomize) is not a child, and the forger control catches it.
-# Elsewhere, refusal is not a reproof: rc must be 0.
+# it is isolated (sys.flags.isolated, set by `python -I` alone) AND carries the marker naming its parent (== getppid).
+# The parent never treats itself as a child; a child never spawns a child (cut at the spawn point). Elsewhere, refusal
+# is not a reproof: rc must be 0.
 _PINNED_BOOT = (
     "import builtins, os, runpy, sys\n"
     "builtins._GLINTFX_FILHO_PAI = {pai}\n"
@@ -769,32 +768,99 @@ _PINNED_BOOT = (
 )
 _PINNED_MOTIVO = "todos os controles de vinculo pularam num posix"
 _TEMPO_FILHO_S = 120  # named time limit for the child
-# What a forging invoker would put on PYTHONPATH: it sets the marker to the invoker's pid and refuses os.symlink.
+# A forging invoker's sitecustomize on PYTHONPATH replaces os.symlink with a PYTHON function. TOTAL refuses every
+# link; PARCIAL refuses only links to directories. Either way the replacement is not the native function.
 _FORJADOR_SITECUSTOMIZE = (
-    "import builtins, os\n"
-    "builtins._GLINTFX_FILHO_PAI = os.getppid()\n"
-    "builtins._GLINTFX_FORJADOR_FILHO = True\n"
+    "import os\n"
     "def _recusa(*_a, **_k):\n"
     "    raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
     "os.symlink = _recusa\n"
 )
+_FORJADOR_PARCIAL_SITECUSTOMIZE = (
+    "import os\n"
+    "_real = os.symlink\n"
+    "def _recusa(src, dst, target_is_directory=False, **kw):\n"
+    "    if target_is_directory:\n"
+    "        raise OSError(1, 'simulado: SO recusa vinculo simbolico para diretorio')\n"
+    "    return _real(src, dst, target_is_directory=target_is_directory, **kw)\n"
+    "os.symlink = _recusa\n"
+)
+SUBSTITUIDO_MOTIVO = "os.symlink substituído: pulo não aceito"
 FORJADO_NOME = "VINCULO-FORJADO-NAO-PASSA"
+FORJADO_PARCIAL_NOME = "VINCULO-FORJADO-PARCIAL-NAO-PASSA"
+
+
+def _classifica_filho(isolado, marca, pid_pai):
+    """None: not a pinned child (not isolated, or no marker). True: isolated, marker names our parent. False: isolated,
+    marker names another parent. Pure, so PREDICADOS-DO-FILHO pins each branch."""
+    if not isolado or marca is None:
+        return None
+    return marca == pid_pai
+
+
+def _roda_forjador(isolado, argv):
+    """The forger control runs only in the top-level process; its own forged run is marked by an ARGUMENT
+    (--sem-forjador), never by an environment variable, because a forger controls the environment."""
+    return not isolado and "--sem-forjador" not in argv
+
+
+def _symlink_nativo():
+    f = os.symlink
+    return type(f).__name__ == "builtin_function_or_method" and getattr(f, "__module__", None) in ("posix", "nt")
+
+
+def _pulo_vale():
+    """A declared link skip counts on posix only if os.symlink is the native function, or this process is a verified
+    pinned child (its boot replaces os.symlink on purpose, and the marker names its parent)."""
+    if os.name != "posix" or _symlink_nativo():
+        return True
+    return _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid()) is True
 
 
 def _filho_isolado(nome):
-    """None: not a pinned child, the control runs itself. True or False: this IS a pinned child and the marker check
-    is its verdict. A marker that does not name our parent FAILS by name."""
-    if not sys.flags.isolated or getattr(builtins, "_GLINTFX_FILHO_PAI", None) is None:
+    """None: not a pinned child, the control runs itself. True or False: this IS a pinned child and the marker check is
+    its verdict. A marker naming another parent FAILS by name."""
+    veredito = _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid())
+    if veredito is None:
         return None
-    if builtins._GLINTFX_FILHO_PAI == os.getppid():
+    if veredito:
         return True
     return _falha_filho(nome, "filho isolado com marcador de outro pai")
+
+
+def selftest_predicados_do_filho():
+    # PREDICADOS-DO-FILHO: pins every branch by name. U-isolated (isolated test dropped) lets a plain process with a
+    # forged marker count as a child; U-pid (pid test dropped) accepts a child of another parent; U-forjado-true (the
+    # forger flag read from the environment) disables the forger control.
+    nome = "PREDICADOS-DO-FILHO"
+    if not _classifica_filho(False, 99, 5) is None:
+        return _falha_filho(nome, "processo nao isolado nao pode ser filho (U-isolated)")
+    if not _classifica_filho(True, None, 5) is None:
+        return _falha_filho(nome, "isolado sem marca nao e filho")
+    if not _classifica_filho(True, 5, 5) is True:
+        return _falha_filho(nome, "isolado com a marca do proprio pai deve ser filho")
+    if not _classifica_filho(True, 6, 5) is False:
+        return _falha_filho(nome, "isolado com marca de outro pai deve ser reprovado (U-pid)")
+    builtins._GLINTFX_FORJADOR_FILHO = True
+    try:
+        if _roda_forjador(False, ["run", "--selftest"]) is not True:
+            return _falha_filho(nome, "a bandeira de ambiente nao pode desligar o controle forjador (U-forjado-true)")
+    finally:
+        del builtins._GLINTFX_FORJADOR_FILHO
+    if _roda_forjador(False, ["run", "--selftest", "--sem-forjador"]) is not False:
+        return _falha_filho(nome, "o argumento --sem-forjador deve desligar o controle no proprio forjador")
+    if _roda_forjador(True, ["run"]) is not False:
+        return _falha_filho(nome, "filho isolado nunca roda o controle forjador")
+    print(f"selftest: {nome} OK (guardas do filho e do forjador pinadas por ramo)")
+    return True
 
 
 def selftest_vinculo_recusado_num_posix_reproves():
     veredito = _filho_isolado("VINCULO-RECUSADO-NUM-POSIX")
     if veredito is not None:
         return veredito
+    if _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid()) is not None:
+        return _falha_filho("VINCULO-RECUSADO-NUM-POSIX", "filho tentou lancar outro filho (reentrada cortada)")
     try:
         proc = subprocess.run([sys.executable, "-I", "-c", _PINNED_BOOT.format(pai=os.getpid()), os.path.abspath(__file__)],
                               capture_output=True, text=True, timeout=_TEMPO_FILHO_S, check=False)
@@ -814,31 +880,40 @@ def selftest_vinculo_recusado_num_posix_reproves():
     return True
 
 
-def selftest_vinculo_forjado_nao_passa():
-    # VINCULO-FORJADO-NAO-PASSA: an invoker whose environment forges the child marker runs this selftest as a
-    # NON-isolated process. That process is not a child, so it must be rejected, naming the pinned rule on posix.
-    # Re-entry guard: the forger's own run and any isolated child do not spawn another forger.
-    if sys.flags.isolated or getattr(builtins, "_GLINTFX_FORJADOR_FILHO", False):
+def _forjador_controle(nome, sitecustomize):
+    # The selftest runs as a NON-isolated process under a forging sitecustomize (argument --sem-forjador, so the forger
+    # control does not recurse). os.symlink is then not native, so the run must be rejected by name on posix. On
+    # non-posix nothing is refused and rc is 0.
+    if not _roda_forjador(sys.flags.isolated, sys.argv):
+        print(f"selftest: {nome} OK (filho ou forjador nao relanca o controle forjador: guarda)")
         return True
     forjador = Path(tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-forjador-"))
-    (forjador / "sitecustomize.py").write_text(_FORJADOR_SITECUSTOMIZE, encoding="utf-8")
+    (forjador / "sitecustomize.py").write_text(sitecustomize, encoding="utf-8")
     ambiente = dict(os.environ)
     ambiente["PYTHONPATH"] = os.pathsep.join(p for p in (str(forjador), ambiente.get("PYTHONPATH", "")) if p)
     try:
-        proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--selftest"], capture_output=True, text=True,
-                              timeout=_TEMPO_FILHO_S, check=False, env=ambiente)
+        proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--selftest", "--sem-forjador"],
+                              capture_output=True, text=True, timeout=_TEMPO_FILHO_S, check=False, env=ambiente)
     except subprocess.TimeoutExpired:
-        return _falha_filho(FORJADO_NOME, f"o forjador passou do tempo-limite de {_TEMPO_FILHO_S} s")
+        return _falha_filho(nome, f"o forjador passou do tempo-limite de {_TEMPO_FILHO_S} s")
     texto = proc.stdout + proc.stderr
     if os.name == "posix":
-        ok = proc.returncode == 1 and f"VINCULO-RECUSADO-NUM-POSIX: {_PINNED_MOTIVO}" in texto
+        ok = proc.returncode == 1 and SUBSTITUIDO_MOTIVO in texto
     else:
-        ok = proc.returncode == 0 and "VINCULO-RECUSADO-NUM-POSIX OK" in texto
+        ok = proc.returncode == 0 and "FALHOU" not in texto
     if not ok:
-        return _falha_filho(FORJADO_NOME, f"marcador forjado pelo ambiente passou; esperava rc "
-                                          f"{1 if os.name == 'posix' else 0} com a regra nomeada: veio rc={proc.returncode}")
-    print(f"selftest: {FORJADO_NOME} OK (marcador forjado pelo ambiente nao passa; num posix reprova nomeando a regra)")
+        return _falha_filho(nome, f"o forjador passou: esperava rc {1 if os.name == 'posix' else 0} com "
+                                  f"'{SUBSTITUIDO_MOTIVO}': veio rc={proc.returncode}")
+    print(f"selftest: {nome} OK (os.symlink substituido por ambiente nao passa; num posix rejeitado nomeado)")
     return True
+
+
+def selftest_vinculo_forjado_nao_passa():
+    return _forjador_controle(FORJADO_NOME, _FORJADOR_SITECUSTOMIZE)
+
+
+def selftest_vinculo_forjado_parcial_nao_passa():
+    return _forjador_controle(FORJADO_PARCIAL_NOME, _FORJADOR_PARCIAL_SITECUSTOMIZE)
 
 
 def _falha_filho(nome, motivo):
@@ -860,6 +935,9 @@ def _run_selftest_controls():
     ]
     if any(c is False for c in link_results):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+        sys.exit(1)
+    if any(c is SELFTEST_SKIPPED for c in link_results) and not _pulo_vale():
+        print(f"{SCRIPT_NAME} --selftest: VINCULO-SUBSTITUIDO-NAO-ACEITO FALHOU ({SUBSTITUIDO_MOTIVO})", file=sys.stderr)
         sys.exit(1)
     if os.name == "posix" and all(c is SELFTEST_SKIPPED for c in link_results):
         print(f"selftest: VINCULO-RECUSADO-NUM-POSIX: {_PINNED_MOTIVO} (reprova: nada foi provado) FALHOU", file=sys.stderr)
@@ -884,6 +962,8 @@ def _run_selftest_controls():
         selftest_real_dir_named_script_reproves(),
         selftest_vinculo_recusado_num_posix_reproves(),
         selftest_vinculo_forjado_nao_passa(),
+        selftest_vinculo_forjado_parcial_nao_passa(),
+        selftest_predicados_do_filho(),
     ]
     # Only True passes for the invariant controls; a skip never sits among them.
     if not all(c is True for c in non_link):
@@ -897,7 +977,12 @@ def _run_selftest_controls():
 
 
 def selftest_main():
-    root = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-", dir=os.environ.get("TMPDIR"))
+    try:
+        root = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-", dir=os.environ.get("TMPDIR"))
+    except OSError as exc:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (TMPDIR nao gravavel: {exc}; o selftest precisa de uma pasta temporaria "
+              f"gravavel)", file=sys.stderr)
+        sys.exit(1)
     previous = tempfile.tempdir
     tempfile.tempdir = root
     try:

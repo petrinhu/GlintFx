@@ -42,6 +42,10 @@ glintfx_add_test(err_format_test)
 # bugprone-empty-catch reproved - see the test file's own header comment.
 glintfx_add_test(harness_check_invariant_test)
 
+# CHECK-EQ-VALUES (TODO.md): GLINTFX_CHECK_EQ must print both compared values on failure. See the
+# test file's own header comment.
+glintfx_add_test(harness_check_eq_values_test)
+
 # HARNESS-ZERO-CASOS (GODS_LAWS.md GL-40, CTO finding of 30/09/2026): an executable with ZERO
 # registered cases must REPROVE, never pass silently, and for the RIGHT reason. The fixture registers
 # no GLINTFX_TEST on purpose. WILL_FAIL is NOT used: it accepts any non-zero exit (a crash, an exit(2),

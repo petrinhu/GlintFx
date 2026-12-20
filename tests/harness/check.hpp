@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cstdio>
+#include <format>
+#include <string>
 #include <string_view>
+#include <type_traits>
 
 // check.hpp - assertions of the in-house harness (FUND-1).
 //
@@ -64,6 +68,15 @@ void record_check_failure(std::string_view file, int line, std::string_view expr
 [[nodiscard]] int failure_count();
 void reset_failure_count();
 
+// Test hooks for the harness's own cases (harness_check_eq_values_test.cpp). The sink is where
+// record_check_failure() prints; nullptr silences it. Default: stderr. last_check_failure() is the
+// whole line the most recent failure recorded, kept so a case can inspect it without a pipe.
+void set_check_sink(std::FILE *sink);
+[[nodiscard]] std::string_view last_check_failure();
+
+// Printed in place of a value whose type has no std::formatter (or whose formatter throws).
+inline constexpr std::string_view k_unprintable_value = "<unprintable>";
+
 // Invariant guard called from the catch clause that unwinds
 // case_check_failed (harness_main.cpp's invoke_case_body): the whole
 // contract GLINTFX_CHECK promises is "record, THEN throw" - a
@@ -82,6 +95,30 @@ void reset_failure_count();
 // (so the case is correctly reported as FAIL) when it does not.
 void ensure_check_failure_was_recorded();
 
+// Text of one operand for a failing GLINTFX_CHECK_EQ. Never throws: a type without a usable
+// formatter (enum class included) gets the marker, and so does a formatter that throws.
+template <class T> [[nodiscard]] std::string check_value_text(const T &value) {
+    if constexpr (std::formattable<T, char> && !std::is_enum_v<T>) {
+        try {
+            return std::format("{}", value);
+        } catch (...) {
+            return std::string(k_unprintable_value);
+        }
+    } else {
+        return std::string(k_unprintable_value);
+    }
+}
+
+// Records a failed GLINTFX_CHECK_EQ with both values. Defined in check.cpp.
+void record_check_eq_failure_text(std::string_view file, int line, std::string_view expr,
+                                  const std::string &lhs_text, const std::string &rhs_text);
+
+template <class A, class B>
+void record_check_eq_values(std::string_view file, int line, std::string_view expr, const A &lhs,
+                            const B &rhs) {
+    record_check_eq_failure_text(file, line, expr, check_value_text(lhs), check_value_text(rhs));
+}
+
 } // namespace glintfx::test
 
 // NOLINTBEGIN(bugprone-std-exception-baseclass) reason: harness signal by design, see above
@@ -92,6 +129,17 @@ void ensure_check_failure_was_recorded();
             throw ::glintfx::test::case_check_failed{};                                            \
         }                                                                                          \
     } while (false)
-// NOLINTEND(bugprone-std-exception-baseclass) reason: same region
 
-#define GLINTFX_CHECK_EQ(a, b) GLINTFX_CHECK((a) == (b))
+// Each operand is evaluated ONCE, into a reference, then compared; on failure both values are
+// printed next to the expression (file:line: failed: (a) == (b) [lhs = .., rhs = ..]).
+#define GLINTFX_CHECK_EQ(a, b)                                                                     \
+    do {                                                                                           \
+        auto &&glintfx_check_lhs = (a);                                                            \
+        auto &&glintfx_check_rhs = (b);                                                            \
+        if (!(glintfx_check_lhs == glintfx_check_rhs)) {                                           \
+            ::glintfx::test::record_check_eq_values(__FILE__, __LINE__, "(" #a ") == (" #b ")",    \
+                                                    glintfx_check_lhs, glintfx_check_rhs);         \
+            throw ::glintfx::test::case_check_failed{};                                            \
+        }                                                                                          \
+    } while (false)
+// NOLINTEND(bugprone-std-exception-baseclass) reason: same region

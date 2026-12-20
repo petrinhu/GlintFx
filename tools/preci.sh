@@ -2796,6 +2796,71 @@ run_selftest_nolint_controls() {
     nolint_selftest_floor_expect
 }
 
+# PRECI-REQUIRE-NONEMPTY-PISO: the real stages (stage_format, stage_tidy,
+# stage_cppcheck, stage_ps_syntax) call require_nonempty on a scan that
+# comes from enumerate_*, and no other control reaches that call site:
+# the selftest helpers above call selftest_stage_* with their own copies.
+# Like nolint_selftest_floor_expect, this stages a copy of this script
+# (minus its last line, `main "$@"`) inside a throwaway git repo with no
+# tracked .cpp/.hpp/.ps1, and runs the REAL stage there. Stub tools on PATH
+# record a call to the external tool with a marker file: the tool must never
+# run when the floor works. Passes only if the stage refuses (rc != 0), the
+# refusal is the stage's own literal message, and the marker is absent.
+stage_floor_real_expect() {
+    _pfr_fn="$1"; _pfr_tool="$2"; _pfr_expected="$3"
+    _pfr_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-piso-${_pfr_fn}.XXXXXX")" \
+        || fail "controle piso real ($_pfr_fn): mktemp falhou"
+    git init -q "$_pfr_repo" || fail "controle piso real ($_pfr_fn): git init falhou"
+    mkdir "$_pfr_repo/tools" "$_pfr_repo/stubs" "$_pfr_repo/build-preci" \
+        || fail "controle piso real ($_pfr_fn): mkdir falhou"
+    # Pre-condicoes que tidy e cppcheck exigem ANTES da ferramenta, para que
+    # um mutante sem o piso chegue ate ela: um banco de compilacao com uma
+    # entrada (tidy_sobre_files_em) e PRECI_JOBS (main nao roda no staged).
+    # Nao alteram o piso: a varredura continua vazia (nada rastreado).
+    printf '[{"directory": "%s", "file": "src/prova.cpp", "command": "c++ -std=c++23 -c src/prova.cpp"}]\n' \
+        "$_pfr_repo" > "$_pfr_repo/build-preci/compile_commands.json"
+    printf '#!/bin/sh\n: > "%s"\nexit 0\n' "$_pfr_repo/ferramenta-chamada" > "$_pfr_repo/stubs/$_pfr_tool"
+    chmod +x "$_pfr_repo/stubs/$_pfr_tool"
+    _pfr_staged="$_pfr_repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$_pfr_staged"
+    printf '%s\n' "$_pfr_fn" >> "$_pfr_staged"
+    _pfr_rc=0
+    _pfr_out="$(PRECI_JOBS=1 PATH="$_pfr_repo/stubs:$PATH" bash "$_pfr_staged" 2>&1)" || _pfr_rc=$?
+    if [ -e "$_pfr_repo/ferramenta-chamada" ]; then
+        printf '%s\n' "$_pfr_out" >&2
+        fail "controle piso real ($_pfr_fn) FALHOU: '$_pfr_tool' foi chamada com varredura vazia (o piso nao recusou antes da ferramenta)"
+    fi
+    if [ "$_pfr_rc" -eq 0 ]; then
+        printf '%s\n' "$_pfr_out" >&2
+        fail "controle piso real ($_pfr_fn) FALHOU: o estagio passou com 0 arquivos (piso desligado?)"
+    fi
+    case "$_pfr_out" in
+        *"$_pfr_expected"*) ;;
+        *)
+            printf '%s\n' "$_pfr_out" >&2
+            fail "controle piso real ($_pfr_fn) FALHOU: o estagio recusou, mas nao pela frase literal do piso (esperava '$_pfr_expected')"
+            ;;
+    esac
+    rm -rf "$_pfr_repo"
+    _pfr_ran=$((_pfr_ran + 1))
+    echo "selftest: piso de varredura vazia no estagio real $_pfr_fn OK (rc=$_pfr_rc, '$_pfr_tool' nao chamada)"
+}
+
+# Limite honesto: o piso do clang-tidy (stage_tidy, recusa de tidy_gate_decide
+# com 0 arquivos) NAO tem controle de selftest. Mutante conhecido: piso
+# removido + ramificacao 5 reescrita com a frase do piso passa neste
+# selftest (pendencia PRECI-REQUIRE-NONEMPTY-PISO). O piso em si continua
+# no estagio; so o controle ficou de fora.
+run_selftest_stage_floor_real_controls() {
+    log "selftest: piso de varredura vazia nos estagios reais (format, cppcheck, sintaxe PowerShell)"
+    _pfr_ran=0
+    stage_floor_real_expect stage_format clang-format "estagio format recusado (varredura vazia)"
+    stage_floor_real_expect stage_cppcheck cppcheck "estagio cppcheck recusado (varredura vazia)"
+    stage_floor_real_expect stage_ps_syntax docker "estagio sintaxe PowerShell recusado (varredura vazia de *.ps1 rastreado - GATE-PS-SYNTAX, GODS_LAWS.md GL-40)"
+    [ "$_pfr_ran" -eq 3 ] || fail "selftest: controles do piso real rodaram $_pfr_ran de 3 (um controle foi removido ou quebrou)"
+    echo "selftest: 3 de 3 controles do piso real rodaram"
+}
+
 # --- selftest controls for stage_win32_link's strict/diagnostic
 # contract (WIN-CROSS-STAGE S2, GODS_LAWS.md L-02). Aponta para uma
 # imagem docker deliberadamente inexistente (nunca para a real
@@ -3786,6 +3851,7 @@ run_selftest() {
     run_selftest_untracked_guard_controls
     run_selftest_assert_count_controls
     run_selftest_nolint_controls
+    run_selftest_stage_floor_real_controls
     run_selftest_enumerate_fixture_exclusion_control
     run_selftest_win32_link_controls
     run_selftest_noexcept_alloc_controls

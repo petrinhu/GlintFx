@@ -7908,7 +7908,7 @@ set_tests_properties(single_test_registry_test PROPERTIES LABELS consume)
 add_test(
     NAME single_test_registry_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=check_single_test_registry.py --selftest: os 15 controles OK"
+        "-DEXPECT_LINE=check_single_test_registry.py --selftest: os 17 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_single_test_registry.py" --selftest

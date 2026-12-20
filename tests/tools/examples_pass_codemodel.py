@@ -195,15 +195,43 @@ def check_model(build_dir, planta_examples_dir):
 # declara PULADO (sentinela SELFTEST_SKIPPED, nunca True). So reprova se TODOS os controles de
 # vinculo pularem num posix (SELFTEST-PULO-ENGOLE-VERDE, GL-40).
 SELFTEST_SKIPPED = object()
+# SO REAL, capturado no import (antes de qualquer politica de teste): o controle ERRNO-NAO-RECUSA
+# empilha os seus erros sobre ele, nunca sobre a politica de outro controle.
+_SYMLINK_REAL = os.symlink
 _CODEMODEL_FILE = "codemodel-v2-zz.json"
 
 
+# Recusa do SO (GATE-SYMLINK-ENUMERATION, rodada 4): so' estes errnos e NotImplementedError pulam.
+# Qualquer outro OSError (ENOSPC, EIO, EROFS, EEXIST, ELOOP, ENAMETOOLONG, EMFILE, ENOENT, sem errno)
+# NAO e recusa: reprova nomeado.
+_ERRNOS_RECUSA_DO_SO = frozenset(
+    e for e in (errno.EPERM, errno.EACCES, getattr(errno, "ENOSYS", None), getattr(errno, "ENOTSUP", None),
+                getattr(errno, "EOPNOTSUPP", None)) if e is not None)
+
+
+def _e_recusa_do_so(exc):
+    if isinstance(exc, NotImplementedError):
+        return True
+    return isinstance(exc, OSError) and exc.errno in _ERRNOS_RECUSA_DO_SO
+
+
+def _nome_errno(exc):
+    if not isinstance(exc, OSError) or exc.errno is None:
+        return "sem errno"
+    return errno.errorcode.get(exc.errno, str(exc.errno))
+
+
 def _symlink_ou_pulo(alvo, link, is_dir):
+    """True: vinculo criado. SELFTEST_SKIPPED: o SO recusou (errno estreito). False: erro que nao e
+    recusa, FALHOU nomeado aqui (quem chama propaga o False e o controle reprova)."""
     rel = os.path.relpath(alvo, start=os.path.dirname(link))
     try:
         os.symlink(rel, link, target_is_directory=is_dir)
     except (OSError, NotImplementedError) as exc:
-        print(f"selftest: controle de vinculo PULADO (o SO recusou vinculo simbolico: {exc!r}; declarado, nao conta como OK)")
+        if _e_recusa_do_so(exc):
+            return SELFTEST_SKIPPED
+        print(f"selftest: controle de vinculo FALHOU (erro do SO que nao e recusa, errno={_nome_errno(exc)}: {exc!r}; "
+              f"so EPERM, EACCES, ENOSYS, ENOTSUP, EOPNOTSUPP e NotImplementedError pulam)", file=sys.stderr)
         return False
     return True
 
@@ -220,21 +248,23 @@ def _reply_com_indices(tmp, indice_arquivo, indice_dir_link):
     if indice_arquivo == "arquivo-real":
         os.replace(real, os.path.join(reply, "index-a.json"))
     elif indice_arquivo == "arquivo-vinculo":
-        if not _symlink_ou_pulo(real, os.path.join(reply, "index-a.json"), False):
-            return None
+        estado = _symlink_ou_pulo(real, os.path.join(reply, "index-a.json"), False)
+        if estado is not True:
+            return estado
     if indice_dir_link:
         alvo_dir = os.path.join(tmp, "alvo-dir")
         os.makedirs(alvo_dir, exist_ok=True)
-        if not _symlink_ou_pulo(alvo_dir, os.path.join(reply, "index-zz.json"), True):
-            return None
+        estado = _symlink_ou_pulo(alvo_dir, os.path.join(reply, "index-zz.json"), True)
+        if estado is not True:
+            return estado
     return build
 
 
 def _selftest_dir_link():
     with tempfile.TemporaryDirectory(dir=_tmp_selftest()) as tmp:
         build = _reply_com_indices(tmp, "arquivo-real", indice_dir_link=True)
-        if build is None:
-            return SELFTEST_SKIPPED
+        if not isinstance(build, str):
+            return build
         buf = io.StringIO()
         try:
             with contextlib.redirect_stdout(buf):
@@ -251,8 +281,8 @@ def _selftest_dir_link():
 def _selftest_file_link():
     with tempfile.TemporaryDirectory(dir=_tmp_selftest()) as tmp:
         build = _reply_com_indices(tmp, "arquivo-vinculo", indice_dir_link=False)
-        if build is None:
-            return SELFTEST_SKIPPED
+        if not isinstance(build, str):
+            return build
         try:
             achado = codemodel_path(build)
         except (OSError, CodemodelError) as exc:
@@ -293,8 +323,9 @@ def _selftest_nome_filtro(kind):
             json.dump({"reply": {"codemodel-v2": {"jsonFile": _CODEMODEL_FILE}}}, handle)
         zz = os.path.join(reply, "index-zz.json")
         if kind == "quebrado":
-            if not _symlink_ou_pulo(os.path.join(tmp, "zz-nao-existe.json"), zz, False):
-                return SELFTEST_SKIPPED
+            estado = _symlink_ou_pulo(os.path.join(tmp, "zz-nao-existe.json"), zz, False)
+            if estado is not True:
+                return estado
         else:
             os.makedirs(zz)
         try:
@@ -439,6 +470,64 @@ def _selftest_guarda_recursao():
     return ok
 
 
+def _politica_errno(quando):
+    """os.symlink que falha com o erro de quando(n), n = numero da chamada (1-based): errno int, -1 =
+    OSError sem errno, -2 = NotImplementedError, None = chamada real."""
+    real = _SYMLINK_REAL
+    n = [0]
+
+    def falso(src, dst, target_is_directory=False, **_kw):
+        n[0] += 1
+        e = quando(n[0])
+        if e is None:
+            return real(src, dst, target_is_directory=target_is_directory)
+        if e == -1:
+            raise OSError("erro sem errno (controle)")
+        if e == -2:
+            raise NotImplementedError("sem suporte (controle)")
+        raise OSError(e, os.strerror(e))
+
+    return falso
+
+
+_ERRNO_CASOS = [
+    ("ENOSPC em todas", lambda n: errno.ENOSPC, "ENOSPC", [False, False, False]),
+    ("ENOSPC so na 3a", lambda n: errno.ENOSPC if n == 3 else None, "ENOSPC", [True, True, False]),
+    ("ENOSPC a partir da 2a", lambda n: errno.ENOSPC if n >= 2 else None, "ENOSPC", [True, False, False]),
+    ("EIO em todas", lambda n: errno.EIO, "EIO", [False, False, False]),
+    ("OSError sem errno", lambda n: -1, "sem errno", [False, False, False]),
+    ("NotImplementedError (recusa)", lambda n: -2, None, [SELFTEST_SKIPPED] * 3),
+    ("EPERM em todas (recusa do SO)", lambda n: errno.EPERM, None, [SELFTEST_SKIPPED] * 3),
+]
+
+
+def _selftest_errno_nao_recusa():
+    # ERRNO-NAO-RECUSA (GATE-SYMLINK-ENUMERATION, rodada 4): so' errno de recusa do SO pula. Qualquer
+    # outro erro reprova NOMEADO, com o errno no texto, em qualquer chamada; nunca vira PULADO.
+    ok_total = True
+    relatorio = []
+    with tempfile.TemporaryDirectory(dir=_tmp_selftest()) as tmp:
+        cmake_dir = os.path.join(tmp, "cmake")
+        os.makedirs(cmake_dir)
+        alvo = os.path.join(tmp, "zz-alvo.txt")
+        with open(alvo, "w", encoding="utf-8") as handle:
+            handle.write("x\n")
+        real = os.symlink
+        for ci, (nome, quando, marca, esperado) in enumerate(_ERRNO_CASOS):
+            os.symlink = _politica_errno(quando)
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                    obtido = [_symlink_ou_pulo(alvo, os.path.join(cmake_dir, f"zz-{ci}-{i}.link"), False) for i in range(3)]
+            finally:
+                os.symlink = real
+            ok = obtido == esperado and (marca is None or marca in buf.getvalue())
+            ok_total = ok_total and ok
+            relatorio.append(f"{nome}: {'ok' if ok else 'FALHOU obtido=' + repr([x if x is not SELFTEST_SKIPPED else 'PULADO' for x in obtido])}")
+    print(f"selftest: ERRNO-NAO-RECUSA {'OK' if ok_total else 'FALHOU'} ({'; '.join(relatorio)})")
+    return ok_total
+
+
 def selftest_codemodel_links():
     """Devolve True quando os controles passam. Pulo declarado (SELFTEST_SKIPPED) nunca reprova;
     so' o veredito 'todos pulam num posix' reprova. Nada aqui devolve True por sentinela."""
@@ -452,6 +541,7 @@ def selftest_codemodel_links():
         _selftest_dir_real(),
         _selftest_refusal_declares_skip(),
         _selftest_recusa_total_veredito(),
+        _selftest_errno_nao_recusa(),
         _selftest_timeout_nomeado(),
         _selftest_guarda_recursao(),
     ]

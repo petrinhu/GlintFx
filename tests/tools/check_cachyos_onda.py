@@ -542,7 +542,7 @@ def _montar_ou_pular(controle, pasta, raiz, vinculos=(), diretorios=()):
         unica = Path(raiz) / f"{pasta}-{uuid.uuid4().hex[:8]}"
         return _publicacao_minima(unica, vinculos, diretorios)
     except OSError as exc:
-        _pulo(controle, f"recusa parcial do SO: {exc}")
+        _pulo(controle, f"recusa do SO ao criar vinculo: {exc}")
         return None
 
 
@@ -701,7 +701,7 @@ def _controle_recusa_so_diretorio(raiz):
         falhas = _veredito_vinculo(resultados, motivo, True)
     texto = buf.getvalue()
     ok = (resultados[0] is SELFTEST_SKIPPED and resultados[1] is True and falhas == 0
-          and "SYMLINK-DIR" in texto and "PULADO" in texto and "recusa parcial" in texto)
+          and "SYMLINK-DIR" in texto and "PULADO" in texto and "recusa do SO ao criar vinculo" in texto)
     print(f"selftest controle SYMLINK-RECUSA-PARCIAL: {'ok' if ok else 'FALHOU'} "
           f"(SO recusa so vinculo para diretorio: SYMLINK-DIR pulado e declarado, "
           f"SYMLINK-ARQUIVO lido, nada reprova)")
@@ -729,7 +729,7 @@ def _controle_recusa_a_partir_da_segunda(raiz):
     texto = buf.getvalue()
     ok = (all(r is SELFTEST_SKIPPED for r in resultados) and motivo == "recusa"
           and falhas_posix == 1 and falhas_nao_posix == 0
-          and "recusa parcial" in texto and "VINCULO-RECUSADO-NUM-POSIX" in texto)
+          and "recusa do SO ao criar vinculo" in texto and "VINCULO-RECUSADO-NUM-POSIX" in texto)
     print(f"selftest controle SYMLINK-RECUSA-A-PARTIR-DA-2A: {'ok' if ok else 'FALHOU'} "
           f"(probe passa, da 2a chamada em diante o SO recusa: pulos declarados; posix reprova)")
     if not ok:
@@ -771,30 +771,135 @@ def _seguro(nome, fn, *args):
         return False
 
 
-def _controles_de_vinculo():
-    """Devolve quantos controles de vinculo falharam."""
+GUARDA_FILHO = "CACHYOS_SELFTEST_RECUSA_TOTAL_FILHO"
+CODIGO_FILHO = """
+import errno, importlib.util, os, sys
+caminho, sistema = sys.argv[1], sys.argv[2]
+spec = importlib.util.spec_from_file_location("alvo_recusa_total", caminho)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+class _OsProxy:
+    name = sistema
+
+    def __getattr__(self, nome):
+        return getattr(os, nome)
+
+    def symlink(self, *args, **kwargs):
+        raise OSError(errno.EPERM, "recusa total do SO (controle injetado)")
+
+
+m.os = _OsProxy()
+print("CACHYOS_FALHAS_RECUSA_TOTAL=" + str(m._controles_de_vinculo_locais()))
+"""
+
+
+def _controles_de_vinculo_locais():
+    """Controles de vinculo que rodam neste processo. Devolve quantos falharam. Com o SO
+    recusando vinculo (total), pula em declarado e nomeado tudo o que depende de vinculo;
+    so' VINCULO-RECUSADO-NUM-POSIX pode reprovar, e so' num posix."""
     with tempfile.TemporaryDirectory(prefix="cachyos-onda-selftest-",
                                      dir=os.environ.get("TMPDIR") or None) as raiz:
+        disponivel = _vinculo_disponivel(raiz)
         resultados, motivo = _resultados_de_vinculo(raiz)
         falhas = _veredito_vinculo(resultados, motivo, os.name == "posix")
         falhas += 0 if _controle_recusado() else 1
+        dependentes = (
+            ("SYMLINK-RECUSA-PARCIAL", lambda: _controle_recusa_so_diretorio(raiz)),
+            ("SYMLINK-RECUSA-A-PARTIR-DA-2A", lambda: _controle_recusa_a_partir_da_segunda(raiz)),
+            ("VINCULO-QUEBRADO-COM-SUFIXO", lambda: _controle_vinculo_quebrado_com_sufixo(raiz)),
+            ("VINCULO-QUEBRADO-SEM-SUFIXO", lambda: _controle_vinculo_quebrado_sem_sufixo(raiz)),
+            ("DIRETORIO-REAL", lambda: _controle_diretorio_real(raiz)),
+        )
+        if not disponivel:
+            _pulo("SEM-FERRAMENTAS", "o SO recusa vinculo simbolico")
+            for nome, _fn in dependentes:
+                _pulo(nome, "o SO recusa vinculo simbolico")
+            return falhas
         falhas += 0 if _seguro("SEM-FERRAMENTAS", _controle_sem_ferramentas, raiz) else 1
         if not _tem_ferramentas():
-            for nome in ("SYMLINK-RECUSA-PARCIAL", "SYMLINK-RECUSA-A-PARTIR-DA-2A",
-                         "VINCULO-QUEBRADO-COM-SUFIXO", "VINCULO-QUEBRADO-SEM-SUFIXO",
-                         "DIRETORIO-REAL"):
+            for nome, _fn in dependentes:
                 _pulo(nome, "zstd ou tar ausentes: nenhum controle de vinculo foi exercitado")
             return falhas
-        controles = (
-            ("SYMLINK-RECUSA-PARCIAL", _controle_recusa_so_diretorio),
-            ("SYMLINK-RECUSA-A-PARTIR-DA-2A", _controle_recusa_a_partir_da_segunda),
-            ("VINCULO-QUEBRADO-COM-SUFIXO", _controle_vinculo_quebrado_com_sufixo),
-            ("VINCULO-QUEBRADO-SEM-SUFIXO", _controle_vinculo_quebrado_sem_sufixo),
-            ("DIRETORIO-REAL", _controle_diretorio_real),
-        )
-        for nome, fn in controles:
-            if _seguro(nome, fn, raiz) is False:
+        for nome, fn in dependentes:
+            if _seguro(nome, fn) is False:
                 falhas += 1
+    return falhas
+
+
+def _controle_recusa_total(nome_controle, sistema, esperado):
+    """RECUSA-TOTAL: recusa total do SO simulada num subprocesso 'python -I' com os.name
+    injetado (nt ou posix). 'sem-falha': nao pode reprovar nada. 'so-numposix': so' a linha
+    VINCULO-RECUSADO-NUM-POSIX pode falhar. A guarda de ambiente barra recursao: variavel
+    herdada faz o controle falhar nomeado, nunca virar ok calado."""
+    if os.environ.get(GUARDA_FILHO) is not None:
+        print(f"selftest controle {nome_controle}: FALHOU ({GUARDA_FILHO} herdada: recursao "
+              "barrada, o controle nao pode virar ok calado)")
+        return False
+    with tempfile.TemporaryDirectory(prefix="cachyos-onda-recusa-total-",
+                                     dir=os.environ.get("TMPDIR") or None) as tmp:
+        env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
+        if os.environ.get("SYSTEMROOT"):
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__),
+                            sistema],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env=env, check=False)
+    saida = r.stdout + r.stderr
+    marcas = [l for l in saida.splitlines() if l.startswith("CACHYOS_FALHAS_RECUSA_TOTAL=")]
+    try:
+        falhas = int(marcas[-1].split("=", 1)[1])
+    except (IndexError, ValueError):
+        falhas = -1
+    linhas_falhou = [l for l in saida.splitlines() if "FALHOU" in l]
+    if esperado == "sem-falha":
+        ok = r.returncode == 0 and falhas == 0 and not linhas_falhou
+    else:
+        ok = (r.returncode == 0 and falhas == 1 and len(linhas_falhou) == 1
+              and "VINCULO-RECUSADO-NUM-POSIX" in linhas_falhou[0])
+    print(f"selftest controle {nome_controle}: {'ok' if ok else 'FALHOU'} "
+          f"(recusa total do SO simulada com os.name={sistema!r}; falhas={falhas}; "
+          f"esperado: {esperado})")
+    if not ok:
+        print(saida, file=sys.stderr)
+    return ok
+
+
+def _controle_guarda_recursao():
+    """RECUSA-TOTAL-GUARDA: com a variavel de guarda herdada, o controle de recusa total tem de
+    falhar nomeado (sem spawn), nunca devolver ok calado."""
+    anterior = os.environ.get(GUARDA_FILHO)
+    os.environ[GUARDA_FILHO] = "1"
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            resultado = _controle_recusa_total("RECUSA-TOTAL-GUARDA", "nt", "sem-falha")
+    finally:
+        if anterior is None:
+            os.environ.pop(GUARDA_FILHO, None)
+        else:
+            os.environ[GUARDA_FILHO] = anterior
+    ok = resultado is False and "recursao barrada" in buf.getvalue()
+    print(f"selftest controle RECUSA-TOTAL-GUARDA: {'ok' if ok else 'FALHOU'} "
+          f"(variavel de guarda herdada: o controle falha nomeado, nunca vira ok calado)")
+    return ok
+
+
+def _controle_recusa_total_nao_posix():
+    return _controle_recusa_total("RECUSA-TOTAL-NAO-POSIX", "nt", "sem-falha")
+
+
+def _controle_recusa_total_posix():
+    return _controle_recusa_total("RECUSA-TOTAL-POSIX", "posix", "so-numposix")
+
+
+def _controles_de_vinculo():
+    """Todos os controles de vinculo: os locais e os que simulam recusa total num subprocesso."""
+    falhas = _controles_de_vinculo_locais()
+    for fn in (_controle_guarda_recursao, _controle_recusa_total_nao_posix,
+               _controle_recusa_total_posix):
+        falhas += 0 if _seguro(fn.__name__, fn) else 1
     return falhas
 
 

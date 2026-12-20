@@ -871,14 +871,42 @@ def selftest_real_package_next_to_comment_still_counts(scratch, capture):
 # devolve SELFTEST_SKIPPED, nunca True, e o relatorio o nomeia PULADO. So reprova se TODOS os
 # controles de vinculo pularem num posix (SELFTEST-PULO-ENGOLE-VERDE, GL-40).
 SELFTEST_SKIPPED = object()
+# SO REAL, capturado no import (antes de qualquer politica de teste): o controle ERRNO-NAO-RECUSA
+# empilha os seus erros sobre ele, nunca sobre a politica de outro controle.
+_SYMLINK_REAL = os.symlink
 
 
-def _symlink_or_skip(target, link, is_dir):
-    rel = os.path.relpath(target, start=os.path.dirname(link))
+# Recusa do SO (GATE-SYMLINK-ENUMERATION, rodada 4): so' estes errnos e NotImplementedError pulam.
+# Qualquer outro OSError (ENOSPC, EIO, EROFS, EEXIST, ELOOP, ENAMETOOLONG, EMFILE, ENOENT, sem errno)
+# NAO e recusa: reprova nomeado.
+_ERRNOS_RECUSA_DO_SO = frozenset(
+    e for e in (errno.EPERM, errno.EACCES, getattr(errno, "ENOSYS", None), getattr(errno, "ENOTSUP", None),
+                getattr(errno, "EOPNOTSUPP", None)) if e is not None)
+
+
+def _e_recusa_do_so(exc):
+    if isinstance(exc, NotImplementedError):
+        return True
+    return isinstance(exc, OSError) and exc.errno in _ERRNOS_RECUSA_DO_SO
+
+
+def _nome_errno(exc):
+    if not isinstance(exc, OSError) or exc.errno is None:
+        return "sem errno"
+    return errno.errorcode.get(exc.errno, str(exc.errno))
+
+
+def _symlink_or_skip(alvo, link, is_dir):
+    """True: vinculo criado. SELFTEST_SKIPPED: o SO recusou (errno estreito). False: erro que nao e
+    recusa, FALHOU nomeado aqui (quem chama propaga o False e o controle reprova)."""
+    rel = os.path.relpath(alvo, start=os.path.dirname(link))
     try:
         os.symlink(rel, link, target_is_directory=is_dir)
     except (OSError, NotImplementedError) as exc:
-        print(f"selftest: controle de vinculo PULADO (o SO recusou vinculo simbolico: {exc!r}; declarado, nao conta como OK)")
+        if _e_recusa_do_so(exc):
+            return SELFTEST_SKIPPED
+        print(f"selftest: controle de vinculo FALHOU (erro do SO que nao e recusa, errno={_nome_errno(exc)}: {exc!r}; "
+              f"so EPERM, EACCES, ENOSYS, ENOTSUP, EOPNOTSUPP e NotImplementedError pulam)", file=sys.stderr)
         return False
     return True
 
@@ -890,8 +918,9 @@ def selftest_directory_symlink_control(scratch, capture):
     cmake_dir = os.path.join(fixture_dir, "cmake")
     target = os.path.join(fixture_dir, "zz-dir-target")
     os.makedirs(target, exist_ok=True)
-    if not _symlink_or_skip(target, os.path.join(cmake_dir, "zz-dlink.cmake"), True):
-        return SELFTEST_SKIPPED
+    estado = _symlink_or_skip(target, os.path.join(cmake_dir, "zz-dlink.cmake"), True)
+    if estado is not True:
+        return estado
     with open(ci_yml_path, "r", encoding="utf-8") as handle:
         ci_text = handle.read()
 
@@ -918,8 +947,9 @@ def selftest_file_symlink_control(scratch, capture):
     target = os.path.join(fixture_dir, "zz-file-target.txt")
     with open(target, "w", encoding="utf-8") as handle:
         handle.write("pkg_check_modules(ZZ REQUIRED zzlink)\n")
-    if not _symlink_or_skip(target, os.path.join(cmake_dir, "zz-flink.cmake"), False):
-        return SELFTEST_SKIPPED
+    estado = _symlink_or_skip(target, os.path.join(cmake_dir, "zz-flink.cmake"), False)
+    if estado is not True:
+        return estado
     with open(ci_yml_path, "r", encoding="utf-8") as handle:
         ci_text = handle.read()
 
@@ -940,8 +970,9 @@ def selftest_broken_link_control(scratch, capture):
     os.makedirs(fixture_dir, exist_ok=True)
     ci_yml_path, env_dir = _write_fixture(fixture_dir, "libglvnd-devel")
     cmake_dir = os.path.join(fixture_dir, "cmake")
-    if not _symlink_or_skip(os.path.join(fixture_dir, "zz-nao-existe.txt"), os.path.join(cmake_dir, "zz-quebrado.cmake"), False):
-        return SELFTEST_SKIPPED
+    estado = _symlink_or_skip(os.path.join(fixture_dir, "zz-nao-existe.txt"), os.path.join(cmake_dir, "zz-quebrado.cmake"), False)
+    if estado is not True:
+        return estado
     with open(ci_yml_path, "r", encoding="utf-8") as handle:
         ci_text = handle.read()
     try:
@@ -1105,6 +1136,64 @@ def selftest_refusal_declares_skip(scratch, capture):
     return ok
 
 
+def _politica_errno(quando):
+    """os.symlink que falha com o erro de quando(n), n = numero da chamada (1-based): errno int, -1 =
+    OSError sem errno, -2 = NotImplementedError, None = chamada real."""
+    real = _SYMLINK_REAL
+    n = [0]
+
+    def falso(src, dst, target_is_directory=False, **_kw):
+        n[0] += 1
+        e = quando(n[0])
+        if e is None:
+            return real(src, dst, target_is_directory=target_is_directory)
+        if e == -1:
+            raise OSError("erro sem errno (controle)")
+        if e == -2:
+            raise NotImplementedError("sem suporte (controle)")
+        raise OSError(e, os.strerror(e))
+
+    return falso
+
+
+_ERRNO_CASOS = [
+    ("ENOSPC em todas", lambda n: errno.ENOSPC, "ENOSPC", [False, False, False]),
+    ("ENOSPC so na 3a", lambda n: errno.ENOSPC if n == 3 else None, "ENOSPC", [True, True, False]),
+    ("ENOSPC a partir da 2a", lambda n: errno.ENOSPC if n >= 2 else None, "ENOSPC", [True, False, False]),
+    ("EIO em todas", lambda n: errno.EIO, "EIO", [False, False, False]),
+    ("OSError sem errno", lambda n: -1, "sem errno", [False, False, False]),
+    ("NotImplementedError (recusa)", lambda n: -2, None, [SELFTEST_SKIPPED] * 3),
+    ("EPERM em todas (recusa do SO)", lambda n: errno.EPERM, None, [SELFTEST_SKIPPED] * 3),
+]
+
+
+def selftest_errno_nao_recusa_control(scratch, capture):
+    # ERRNO-NAO-RECUSA (GATE-SYMLINK-ENUMERATION, rodada 4): so' errno de recusa do SO pula. Qualquer
+    # outro erro reprova NOMEADO, com o errno no texto, em qualquer chamada; nunca vira PULADO.
+    ok_total = True
+    relatorio = []
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        cmake_dir = os.path.join(tmp, "cmake")
+        os.makedirs(cmake_dir)
+        alvo = os.path.join(tmp, "zz-alvo.txt")
+        with open(alvo, "w", encoding="utf-8") as handle:
+            handle.write("x\n")
+        real = os.symlink
+        for ci, (nome, quando, marca, esperado) in enumerate(_ERRNO_CASOS):
+            os.symlink = _politica_errno(quando)
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                    obtido = [_symlink_or_skip(alvo, os.path.join(cmake_dir, f"zz-{ci}-{i}.link"), False) for i in range(3)]
+            finally:
+                os.symlink = real
+            ok = obtido == esperado and (marca is None or marca in buf.getvalue())
+            ok_total = ok_total and ok
+            relatorio.append(f"{nome}: {'ok' if ok else 'FALHOU obtido=' + repr([x if x is not SELFTEST_SKIPPED else 'PULADO' for x in obtido])}")
+    print(f"selftest: ERRNO-NAO-RECUSA {'OK' if ok_total else 'FALHOU'} ({'; '.join(relatorio)})")
+    return ok_total
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
@@ -1132,6 +1221,7 @@ def selftest_main():
             selftest_real_dir_named_filter_control(scratch, capture),
             selftest_guarda_recursao(scratch, capture),
             selftest_recusa_total_veredito(scratch, capture),
+            selftest_errno_nao_recusa_control(scratch, capture),
             selftest_timeout_nomeado(scratch, capture),
         ]
         # Pulo declarado (SELFTEST_SKIPPED) nunca e' OK e nunca reprova; so o veredito reprova.

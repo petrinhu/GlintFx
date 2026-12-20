@@ -262,6 +262,9 @@ MEASURED_HEAVY = {
     # Windows estatico); varredura de 181 jobs Windows (38087850239 a 39546765562) nao achou outro.
     "layers_oracle_selftest": "58,5 s Windows estatico, 39546765562",
     "libdir_includedir_mix_rejected_test": "41,3 s Windows estatico, 39546765562",
+    # CI-SELFTEST-DRIVER-TRINCO: o driver de captura roda filhos aninhados (pinado e forjador, cada um re-executa o
+    # selftest inteiro); mediu 49,7 s no Windows compartilhado (run 50574721810), sem trinco.
+    "run_capture_known_color_win32_selftest": "49,7 s Windows compartilhado, 50574721810",
 }
 
 
@@ -280,7 +283,7 @@ def measured_heavy_errors(cmake_text, known):
     return errors, travados
 
 
-MEASURED_HEAVY_MIN = 19  # piso LITERAL: a lista so' cresce; encolher exige editar ESTA linha, visivel no diff
+MEASURED_HEAVY_MIN = 20  # piso LITERAL: a lista so' cresce; encolher exige editar ESTA linha, visivel no diff
 
 
 def measured_heavy_floor_errors(cmake_text, known, minimo):

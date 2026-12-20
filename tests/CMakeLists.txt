@@ -9516,6 +9516,7 @@ set_tests_properties(capture_vs_readback_selftest PROPERTIES LABELS selftest)
 # system (the sh driver's selftest above is UNIX-only). The executor requires exit 0 and the exact line
 # with the control count: dropping a control is a visible change, never a silent one. The real run is registered with the fixture
 # (C2b-4); this is only the selftest.
+# glintfx-nested-build: heavy - o --selftest roda filhos aninhados (o pinado e o forjador, cada um re-executa o selftest inteiro) e mediu 49,7 s no Windows compartilhado (run 50574721810, 20/12/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por medicao, como os demais pesados deste arquivo.
 add_test(
     NAME run_capture_known_color_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
@@ -9526,7 +9527,7 @@ add_test(
 )
 # FAIL_REGULAR_EXPRESSION: a MEASURED or SCANCOUNT line in the selftest output fails it. The value and its rule
 # (anything but a letter, a digit or '_' after the word) live in tests/tools/measured_leak_filter.cmake (D-W8-200).
-set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest
+set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
 
 # QA-SCREEN-CAPTURE P3, revision of the adversarial review: the pure decisions of

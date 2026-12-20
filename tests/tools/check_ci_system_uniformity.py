@@ -26,6 +26,7 @@
 
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -664,10 +665,10 @@ def _symlink_or_skip(link, target, is_dir, rotulo):
     return True
 
 
-def selftest_symlink_dir_is_not_a_script_and_is_declared():
+def selftest_symlink_dir_is_not_a_script_and_is_declared(rotulo="SYMLINK-DIR"):
     env_dir = _fake_env_dir("dirlink", ["fedora"])
     target = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-dirtarget-")
-    if _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), target, True, "SYMLINK-DIR") is None:
+    if _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), target, True, rotulo) is None:
         return SELFTEST_SKIPPED
     errors = _env_script_correspondence_errors(env_dir, _FAKE_SYSTEMS)
     expected_errors = ["slug 'ubuntu' (familia linux, tools/ci/systems.txt) nao tem script tools/ci/env/ubuntu.sh"]
@@ -703,7 +704,7 @@ def selftest_symlink_refusal_is_a_declared_skip():
 
     os.symlink = refused
     try:
-        result = selftest_symlink_dir_is_not_a_script_and_is_declared()
+        result = selftest_symlink_dir_is_not_a_script_and_is_declared("SYMLINK-RECUSADO (simulado)")
     finally:
         os.symlink = real_symlink
     if result is not SELFTEST_SKIPPED:
@@ -713,16 +714,86 @@ def selftest_symlink_refusal_is_a_declared_skip():
     return True
 
 
+_PRESENCA_UBUNTU = "slug 'ubuntu' (familia linux, tools/ci/systems.txt) nao tem script tools/ci/env/ubuntu.sh"
+
+
+def selftest_real_dir_named_script_reproves():
+    # U4: a REAL directory named ubuntu.sh is not a script: the presence gate still reproves it.
+    env_dir = _fake_env_dir("realdir", ["fedora"])
+    Path(env_dir, "ubuntu.sh").mkdir()
+    errors = _env_script_correspondence_errors(env_dir, _FAKE_SYSTEMS)
+    if errors != [_PRESENCA_UBUNTU] or _env_scripts(env_dir) != ({"fedora"}, 0):
+        print(f"selftest: DIR-REAL-NAO-SCRIPT FALHOU (diretorio real nao e script: esperava [{_PRESENCA_UBUNTU!r}], "
+              f"veio {errors} e {_env_scripts(env_dir)})", file=sys.stderr)
+        return False
+    print("selftest: DIR-REAL-NAO-SCRIPT OK (diretorio real chamado slug.sh nao satisfaz a presenca)")
+    return True
+
+
+def selftest_broken_link_named_script_reproves():
+    # U5/U7: a BROKEN link named ubuntu.sh is not a script. It must reprove by the presence gate, never crash
+    # the install check, and never be accepted. A refused link is a declared skip.
+    env_dir = _fake_env_dir("brokenlink", ["fedora"])
+    if _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), os.path.join(env_dir, "nao_existe.sh"),
+                        False, "VINCULO-QUEBRADO-NAO-SCRIPT") is None:
+        return SELFTEST_SKIPPED
+    try:
+        errors = run_check(_FAKE_CI_YML_GOOD, _FAKE_SYSTEMS, env_dir)
+    except OSError as exc:
+        print(f"selftest: VINCULO-QUEBRADO-NAO-SCRIPT FALHOU (vinculo quebrado derrubou o --check: {exc})", file=sys.stderr)
+        return False
+    if errors != [_PRESENCA_UBUNTU] or _env_scripts(env_dir) != ({"fedora"}, 0):
+        print(f"selftest: VINCULO-QUEBRADO-NAO-SCRIPT FALHOU (vinculo quebrado nao e script: esperava "
+              f"[{_PRESENCA_UBUNTU!r}] e ({{'fedora'}}, 0), veio {errors} e {_env_scripts(env_dir)})", file=sys.stderr)
+        return False
+    print("selftest: VINCULO-QUEBRADO-NAO-SCRIPT OK (vinculo quebrado nao satisfaz a presenca, nao derruba o --check)")
+    return True
+
+
+# PINNED by name: the rule "every link control skipped on posix reproves" is proved by running this script's own
+# --selftest in a child process with os.symlink refused. The guard env var stops the child from running this again.
+_PINNED_GUARD = "GLINTFX_UNIFORMITY_PINNED_CHILD"
+_PINNED_BOOT = (
+    "import os, runpy, sys\n"
+    "sys.path.insert(0, os.path.dirname(sys.argv[1]))\n"
+    "def _recusa(*_a, **_k):\n"
+    "    raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
+    "os.symlink = _recusa\n"
+    "sys.argv = [sys.argv[1], '--selftest']\n"
+    "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+)
+_PINNED_MOTIVO = "todos os controles de vinculo pularam num posix"
+
+
+def selftest_vinculo_recusado_num_posix_reproves():
+    if os.environ.get(_PINNED_GUARD):
+        return True  # inside the child run: the pin does not run again (no recursion)
+    if os.name != "posix":
+        print("selftest: VINCULO-RECUSADO-NUM-POSIX PULADO (fora de posix; declarado, fora dos OK)")
+        return SELFTEST_SKIPPED
+    env = dict(os.environ)
+    env[_PINNED_GUARD] = "1"
+    proc = subprocess.run([sys.executable, "-c", _PINNED_BOOT, os.path.abspath(__file__)],
+                          capture_output=True, text=True, env=env, check=False)
+    texto = proc.stdout + proc.stderr
+    if proc.returncode != 1 or _PINNED_MOTIVO not in texto:
+        print(f"selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (recusa total num posix deve reprovar com o motivo "
+              f"{_PINNED_MOTIVO!r}; veio rc={proc.returncode}): {texto[-400:]}", file=sys.stderr)
+        return False
+    print("selftest: VINCULO-RECUSADO-NUM-POSIX OK (recusa total num posix reprova, com o motivo nomeado)")
+    return True
+
+
 def _run_selftest_controls():
     # The two real link controls: a refusal is a declared skip. Only when BOTH skip on posix nothing was
     # proven, and that reproves. SYMLINK-RECUSADO is not in this rule: it simulates a refusal on purpose.
     link_controls = [
         selftest_symlink_dir_is_not_a_script_and_is_declared(),
         selftest_symlink_file_env_script_still_counts(),
+        selftest_broken_link_named_script_reproves(),
     ]
     if os.name == "posix" and all(c is SELFTEST_SKIPPED for c in link_controls):
-        print("selftest: SYMLINK: os dois controles de vinculo pularam num posix (reprova: nada foi provado) FALHOU",
-              file=sys.stderr)
+        print(f"selftest: SYMLINK: {_PINNED_MOTIVO} (reprova: nada foi provado) FALHOU", file=sys.stderr)
         sys.exit(1)
     controls = [
         selftest_positive_control(),
@@ -742,6 +813,8 @@ def _run_selftest_controls():
         selftest_job_not_found_reproves(),
         *link_controls,
         selftest_symlink_refusal_is_a_declared_skip(),
+        selftest_real_dir_named_script_reproves(),
+        selftest_vinculo_recusado_num_posix_reproves(),
     ]
     # Only True passes, and SELFTEST_SKIPPED (None) is a declared skip: any other value reproves.
     if not all(c is True or c is SELFTEST_SKIPPED for c in controls):

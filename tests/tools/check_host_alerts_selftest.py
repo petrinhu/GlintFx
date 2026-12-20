@@ -383,6 +383,19 @@ def measure_cells():
             lambda: (lambda r: r[0] == 1 and "rc=2" in r[1]
                      and "Resource temporarily unavailable" in r[1])(measured(
                          start_rc=2, start_err="fork: Resource temporarily unavailable\n")))),
+        # ALERT-GATE-RC-CALADO, cobertura (mutantes m4 a m6): rc negativo (sinal) reprova; o stderr
+        # None nao quebra; com rc diferente de 0, o docker rm da casa e chamado.
+        ("68 rc -9 (sinal) do conteiner da casa: reprova, com o rc impresso", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=-9" in r[1])(measured(start_rc=-9)))),
+        ("69 rc 137 do conteiner da casa: reprova, com o rc impresso", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=137" in r[1])(measured(start_rc=137)))),
+        ("70 stderr None com rc 2: reprova sem AttributeError", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=2" in r[1])(measured(start_rc=2, start_err=None)))),
+        ("71 stderr None com rc 0: passa sem AttributeError", safe(
+            lambda: measured(start_err=None)[0] == 0)),
+        ("72 rc 2 da casa: o docker rm -f do conteiner e chamado no caminho de erro", safe(
+            lambda: (lambda r: r[0] == 1 and any(a[:3] == ["docker", "rm", "-f"]
+                                                 for a in r[2].argvs))(measured(start_rc=2)))),
     ] + ceiling_cells()
 
 
@@ -604,7 +617,7 @@ def main(argv: list[str]) -> int:
     for name in failed:
         print(f"check_host_alerts_selftest: FALHOU a celula {name}")
     print(f"check_host_alerts_selftest: celulas={len(table)} falhas={len(failed)}")
-    if len(table) < 66:
+    if len(table) < 79:
         print("check_host_alerts_selftest: menos celulas que o piso (varredura quebrada)")
         return 1
     return 1 if failed else 0

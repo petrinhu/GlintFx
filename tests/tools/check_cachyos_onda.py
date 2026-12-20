@@ -909,7 +909,41 @@ print("CACHYOS_FALHAS_RECUSA_TOTAL=" + str(m._controles_de_vinculo_locais()))
 """
 
 
+def _zstd_de_teste(pasta):
+    """Dublê local do zstd, so' no posix e so' quando o zstd real nao esta no PATH (container do
+    CI sem o CLI). Identidade: lê a entrada e a devolve. Com isso os controles de vinculo
+    exercitam a enumeracao e o fluxo de leitura de verdade, sem depender do zstd externo. A
+    compressao real do zstd nao e' provada por este caminho: so' no ambiente que o tem."""
+    if os.name != "posix" or shutil.which("zstd"):
+        return None
+    pasta = Path(pasta)
+    pasta.mkdir(parents=True, exist_ok=True)
+    f = pasta / "zstd"
+    f.write_text("#!" + sys.executable + "\n"
+                 "import shutil, sys\n"
+                 "shutil.copyfileobj(sys.stdin.buffer, sys.stdout.buffer)\n", encoding="utf-8")
+    f.chmod(0o755)
+    return str(pasta)
+
+
 def _controles_de_vinculo_locais():
+    """Instala o dublê de zstd no PATH (so' se preciso) e roda os controles de vinculo."""
+    with tempfile.TemporaryDirectory(prefix="cachyos-onda-zstd-de-teste-",
+                                     dir=os.environ.get("TMPDIR") or None) as pasta:
+        antigo = os.environ.get("PATH")
+        novo = _zstd_de_teste(Path(pasta) / "bin")
+        if novo:
+            os.environ["PATH"] = novo + os.pathsep + (antigo or "")
+        try:
+            return _controles_de_vinculo_locais_base()
+        finally:
+            if antigo is None:
+                os.environ.pop("PATH", None)
+            else:
+                os.environ["PATH"] = antigo
+
+
+def _controles_de_vinculo_locais_base():
     """Controles de vinculo que rodam neste processo. Devolve quantos falharam. A sonda do SO
     roda UMA vez e o resultado vale para o fluxo inteiro. Com o SO recusando vinculo (total),
     pula em declarado e nomeado tudo o que depende de vinculo; so' VINCULO-RECUSADO-NUM-POSIX

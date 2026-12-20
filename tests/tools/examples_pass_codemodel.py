@@ -33,6 +33,7 @@ import glob
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -280,14 +281,131 @@ def _selftest_refusal_declares_skip():
     return ok
 
 
-def selftest_codemodel_links():
-    """Devolve True quando os controles passam (pulos declarados nao reprovam, exceto se todos
-    os de vinculo pularem num posix)."""
-    sym = [_selftest_dir_link(), _selftest_file_link()]
-    pulados = sum(1 for c in sym if c is SELFTEST_SKIPPED)
-    controles = [c for c in sym if c is not SELFTEST_SKIPPED]
-    if pulados == len(sym) and os.name == "posix":
-        print("selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
+def _selftest_nome_filtro(kind):
+    """kind 'quebrado': index-zz.json e' vinculo QUEBRADO; 'dir-real': index-zz.json e' DIRETORIO
+    real. Ambos tem nome de filtro (index-*.json) e sao o ULTIMO (o escolhido). A main NAO os pula:
+    codemodel_path quebra com OSError. O controle exige a mesma quebra."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        build = os.path.join(tmp, "build")
+        reply = os.path.join(build, ".cmake", "api", "v1", "reply")
+        os.makedirs(reply)
+        with open(os.path.join(reply, "index-a.json"), "w", encoding="utf-8") as handle:
+            json.dump({"reply": {"codemodel-v2": {"jsonFile": _CODEMODEL_FILE}}}, handle)
+        zz = os.path.join(reply, "index-zz.json")
+        if kind == "quebrado":
+            if not _symlink_ou_pulo(os.path.join(tmp, "zz-nao-existe.json"), zz, False):
+                return SELFTEST_SKIPPED
+        else:
+            os.makedirs(zz)
+        try:
+            codemodel_path(build)
+        except OSError:
+            return True
         return False
-    controles.append(_selftest_refusal_declares_skip())
-    return all(c is True for c in controles)
+
+
+def _selftest_quebrado_link():
+    r = _selftest_nome_filtro("quebrado")
+    if r is SELFTEST_SKIPPED:
+        print("selftest: SYMLINK-QUEBRADO-NOME PULADO (o SO recusou vinculo simbolico; declarado)")
+    else:
+        print(f"selftest: SYMLINK-QUEBRADO-NOME {'OK' if r else 'FALHOU'} (indice quebrado com nome de filtro quebra alto, como na main, nunca some calado)")
+    return r
+
+
+def _selftest_dir_real():
+    r = _selftest_nome_filtro("dir-real")
+    print(f"selftest: DIR-REAL-NOME {'OK' if r else 'FALHOU'} (indice DIRETORIO real com nome de filtro quebra alto, como na main, nunca some calado)")
+    return r
+
+
+def vinculos_veredito(sym):
+    """O unico veredito de vinculo: (falhou, pulados). Falha so' se TODOS pularem num posix."""
+    pulados = sum(1 for c in sym if c is SELFTEST_SKIPPED)
+    falhou = pulados == len(sym) and os.name == "posix"
+    if falhou:
+        print("selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
+    return falhou, pulados
+
+
+GUARDA_FILHO = "EXAMPLES_PASS_CODEMODEL_RECUSA_TOTAL_FILHO"
+CODIGO_FILHO = """
+import errno, importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("alvo_recusa_total", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+class _OsProxy:
+    name = "posix"
+
+    def __getattr__(self, nome):
+        return getattr(os, nome)
+
+    def symlink(self, *args, **kwargs):
+        raise OSError(errno.EPERM, "recusa total do SO (controle injetado)")
+
+
+m.os = _OsProxy()
+sym = [m._selftest_dir_link(), m._selftest_file_link(), m._selftest_quebrado_link()]
+falhou, pulados = m.vinculos_veredito(sym)
+print("CM_PULADOS_RECUSA_TOTAL=" + str(pulados))
+sys.exit(1 if falhou else 0)
+"""
+
+
+def _selftest_recusa_total_veredito():
+    # RECUSA-TOTAL-VEREDITO: o unico ramo que reprova por vinculo roda de verdade num 'python -I'
+    # com os.symlink recusado e os.name posix: exige rc 1, a linha VINCULO-RECUSADO-NUM-POSIX e 3 pulados.
+    if os.environ.get(GUARDA_FILHO) is not None:
+        print(f"selftest: RECUSA-TOTAL-VEREDITO FALHOU ({GUARDA_FILHO} herdada: recursao barrada, o controle nao pode virar OK calado)")
+        return False
+    if os.name != "posix":
+        print("selftest: RECUSA-TOTAL-VEREDITO PULADO (fora do posix o veredito nao reprova: declarado)")
+        return SELFTEST_SKIPPED
+    with tempfile.TemporaryDirectory(prefix="codemodel-recusa-total-", dir=os.environ.get("TMPDIR") or None) as tmp:
+        env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
+        if os.environ.get("SYSTEMROOT"):
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
+    saida = r.stdout + r.stderr
+    marcas = [l for l in saida.splitlines() if l.startswith("CM_PULADOS_RECUSA_TOTAL=")]
+    ok = r.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and marcas == ["CM_PULADOS_RECUSA_TOTAL=3"]
+    print(f"selftest: RECUSA-TOTAL-VEREDITO {'OK' if ok else 'FALHOU'} (subprocesso com os.symlink recusado e posix: rc={r.returncode}, pulados={marcas})")
+    if not ok:
+        print(saida, file=sys.stderr)
+    return ok
+
+
+def _selftest_guarda_recursao():
+    # RECUSA-TOTAL-GUARDA: com a variavel herdada, o veredito falha nomeado, nunca OK calado.
+    anterior = os.environ.get(GUARDA_FILHO)
+    os.environ[GUARDA_FILHO] = "1"
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            resultado = _selftest_recusa_total_veredito()
+    finally:
+        if anterior is None:
+            os.environ.pop(GUARDA_FILHO, None)
+        else:
+            os.environ[GUARDA_FILHO] = anterior
+    ok = resultado is False and "recursao barrada" in buf.getvalue()
+    print(f"selftest: RECUSA-TOTAL-GUARDA {'OK' if ok else 'FALHOU'} (variavel herdada: o controle falha nomeado, nunca vira OK calado)")
+    return ok
+
+
+def selftest_codemodel_links():
+    """Devolve True quando os controles passam. Pulo declarado (SELFTEST_SKIPPED) nunca reprova;
+    so' o veredito 'todos pulam num posix' reprova. Nada aqui devolve True por sentinela."""
+    sym = [_selftest_dir_link(), _selftest_file_link(), _selftest_quebrado_link()]
+    falhou, _ = vinculos_veredito(sym)
+    resultados = [c for c in sym if c is not SELFTEST_SKIPPED]
+    resultados += [
+        _selftest_dir_real(),
+        _selftest_refusal_declares_skip(),
+        _selftest_recusa_total_veredito(),
+        _selftest_guarda_recursao(),
+    ]
+    return (not falhou) and all(c is True or c is SELFTEST_SKIPPED for c in resultados)

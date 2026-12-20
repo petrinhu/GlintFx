@@ -707,9 +707,41 @@ def selftest_refusal_declares_skip(tmp_dir):
         ]
     finally:
         os.symlink = saved
-    ok = not isinstance(SELFTEST_SKIPPED, bool) and len(sym) == 4 and all(v is SELFTEST_SKIPPED for v in sym)
+    ok = len(sym) == 4 and all(v is SELFTEST_SKIPPED and not isinstance(v, bool) for v in sym)
     print(f"selftest: controle SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo pula declarado: sentinela, nunca True, fora da contagem de OK)" + ("" if ok else f" - {sym!r}"))
     return ok
+
+
+def _compose(base, sym):
+    """Compoe os controles: base mais os de vinculo que nao pularam. Devolve (controles, pulados, posix_todos_pulados).
+    Pulo declarado fica FORA da contagem de OK; so reprova num posix se TODOS os de vinculo pularem."""
+    skipped = sum(1 for v in sym if v is SELFTEST_SKIPPED)
+    controls = list(base)
+    controls.extend(v for v in sym if v is not SELFTEST_SKIPPED)
+    posix_all = skipped == len(sym) and _is_posix()
+    return controls, skipped, posix_all
+
+
+def _compose_controls():
+    """CONTA-OK, REGRA-TODOS-PULADOS e RECUSA-PARCIAL-RC0 sobre valores injetados (sem SO): nenhum depende
+    do privilegio de vinculo desta maquina, e cada mutante da composicao morre nomeando o controle."""
+    global _is_posix
+    saved = _is_posix
+    _is_posix = lambda: True
+    try:
+        conta, pulados, _ = _compose([True, True], [True, SELFTEST_SKIPPED, True, True])
+        _, _, posix_todos = _compose([True], [SELFTEST_SKIPPED] * 4)
+        _, _, posix_parcial = _compose([True], [SELFTEST_SKIPPED, SELFTEST_SKIPPED, True, SELFTEST_SKIPPED])
+        parcial, n_pulados, posix_rc0 = _compose([True] * 9, [SELFTEST_SKIPPED, SELFTEST_SKIPPED, True, SELFTEST_SKIPPED])
+    finally:
+        _is_posix = saved
+    ok_conta = len(conta) == 5 and pulados == 1 and all(v is True for v in conta)
+    ok_regra = posix_todos is True and posix_parcial is False
+    ok_rc0 = len(parcial) == 10 and n_pulados == 3 and posix_rc0 is False and all(v is True for v in parcial)
+    print(f"selftest: CONTA-OK o pulo declarado sai da contagem de OK (2 base + 3 de vinculo, 1 pulado) {'OK' if ok_conta else 'FALHOU'}" + ("" if ok_conta else f" - {conta!r}, {pulados}"))
+    print(f"selftest: REGRA-TODOS-PULADOS so todos pulados num posix reprovam (parcial passa) {'OK' if ok_regra else 'FALHOU'}" + ("" if ok_regra else f" - {posix_todos!r}, {posix_parcial!r}"))
+    print(f"selftest: RECUSA-PARCIAL-RC0 so vinculo para diretorio recusado: 3 pulados, 10 controles, rc 0 {'OK' if ok_rc0 else 'FALHOU'}" + ("" if ok_rc0 else f" - {parcial!r}, {n_pulados}, {posix_rc0!r}"))
+    return [ok_conta, ok_regra, ok_rc0]
 
 
 def selftest_main():
@@ -721,7 +753,7 @@ def selftest_main():
             selftest_symlink_file_still_read(tmp_dir),
             selftest_symlink_dir_name_free(tmp_dir),
         ]
-        controls = [
+        base = [
             selftest_positive_boundary_detected(tmp_dir),
             selftest_non_boundary_not_flagged(tmp_dir),
             selftest_violation_detected(tmp_dir),
@@ -732,10 +764,10 @@ def selftest_main():
             selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir),
             selftest_refusal_declares_skip(tmp_dir),
         ]
+        base.extend(_compose_controls())
         # Pulo declarado de vinculo nunca reprova; so' reprova se todos os controles de vinculo pularem num posix.
-        skipped = sum(1 for v in sym if v is SELFTEST_SKIPPED)
-        controls.extend(v for v in sym if v is not SELFTEST_SKIPPED)
-        if skipped == len(sym) and _is_posix():
+        controls, skipped, posix_all = _compose(base, sym)
+        if posix_all:
             print(f"{SCRIPT_NAME} --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
             controls.append(False)
     if not all(controls):

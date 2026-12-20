@@ -46,6 +46,7 @@
 # cresce sem ninguém notar).
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -246,11 +247,27 @@ def path_exists_in_worktree(root, path):
     return (Path(root) / path).is_file()
 
 
-def basename_exists_in_worktree(root, name):
+def directory_link_relpaths(root):
+    """GATE-SYMLINK-ENUMERATION: tracked symbolic links that point to a DIRECTORY. They are not files,
+    so the full-path check (is_file) already refuses them; the bare-name search must refuse them too."""
     result = subprocess.run(
         ["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True
     )
-    return any(Path(line).name == name for line in result.stdout.splitlines())
+    return [
+        line
+        for line in result.stdout.splitlines()
+        if (Path(root) / line).is_symlink() and (Path(root) / line).is_dir()
+    ]
+
+
+def basename_exists_in_worktree(root, name):
+    dir_links = set(directory_link_relpaths(root))
+    result = subprocess.run(
+        ["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True
+    )
+    return any(
+        Path(line).name == name and line not in dir_links for line in result.stdout.splitlines()
+    )
 
 
 def path_exists_in_ref(root, ref, path):
@@ -516,6 +533,12 @@ def real_main(args):
 
     existing, missing = check_existence(parsed.root, parsed.ref, candidates)
     ref_label = parsed.ref if parsed.ref is not None else "árvore de trabalho"
+    # GATE-SYMLINK-ENUMERATION: a directory link leaves the bare-name search above; it is counted and
+    # declared here, never silently dropped (same rule as check_claim_citations.py / check_vendor_purity.py).
+    if parsed.ref is None and any("/" not in candidate for candidate in candidates):
+        dir_link_count = len(directory_link_relpaths(parsed.root))
+        if dir_link_count:
+            print(f"{SCRIPT_NAME}: {dir_link_count} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
     declared, undeclared, dead = validate_absence_deaths(missing, absences, todo_status, todo_text)
 
@@ -928,7 +951,11 @@ def real_audit_main(args):
 
     errors = validate_legacy_entries(root, entries)
 
+    # GATE-SYMLINK-ENUMERATION: um vinculo simbolico para DIRETORIO com nome de plano nao e plano: sai
+    # da varredura, contado e declarado abaixo, nunca lido (read_text dele morria em IsADirectoryError).
     plan_paths = sorted(root.glob(parsed.plans_glob))
+    dir_link_count = sum(1 for p in plan_paths if p.is_symlink() and p.is_dir())
+    plan_paths = [p for p in plan_paths if not (p.is_symlink() and p.is_dir())]
     v1_count = 0
     legacy_count = 0
     for plan_path in plan_paths:
@@ -948,6 +975,8 @@ def real_audit_main(args):
         f"{SCRIPT_NAME} --audit: {len(plan_paths)} plano(s) varrido(s), {v1_count} com tabela v1, "
         f"{legacy_count} de legado, {len(entries)} linha(s) em {parsed.legacy}"
     )
+    if dir_link_count:
+        print(f"{SCRIPT_NAME} --audit: {dir_link_count} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     if len(plan_paths) == 0:
         fail(f'0 planos varridos por "{parsed.plans_glob}" - varredura vazia (GODS_LAWS.md GL-40)')
 
@@ -2060,6 +2089,168 @@ def selftest_compare_output_opens_by_declaring_scope(tmp_path):
     return True
 
 
+# GATE-SYMLINK-ENUMERATION (GL-40): a symbolic link to a DIRECTORY is not a file. Looked up by bare
+# name it used to be found (git ls-files lists links), while the full path (is_file) refused it. The
+# two controls run the real --compare on a temporary git repository: the directory link must be
+# missing and declared in the output; the file link must stay found. Without privilege to create a
+# link the control returns None (skipped, declared); skipping both on POSIX fails selftest_main.
+def _symlink_or_skip(target, link, is_dir):
+    relative = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(relative, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: {exc})")
+        return False
+    return True
+
+
+def _symlink_plan_repo(tmp_path, name, link, target, is_dir):
+    root = tmp_path / name
+    (root / "sub").mkdir(parents=True)
+    (root / "sub" / "a.txt").write_text("x\n", encoding="utf-8")
+    if not _symlink_or_skip(str(root / target), str(root / link), is_dir):
+        return None
+    subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "--", "."], check=True)
+    return root
+
+
+def _compare_symlink_case(tmp_path, repo, name, deliverable, marker):
+    import contextlib
+    import io
+
+    case = tmp_path / name
+    case.mkdir()
+    plan_path = _write_plan(case, marker, deliverable)
+    absences_path = case / "absences.txt"
+    absences_path.write_text("", encoding="utf-8")
+    todo_path = _write_v1_todo(case, "TODO.md", "ITEM-QUALQUER")
+    captured = io.StringIO()
+    code = 0
+    try:
+        with contextlib.redirect_stdout(captured):
+            real_main(
+                [
+                    str(plan_path),
+                    "--marker",
+                    marker,
+                    "--root",
+                    str(repo),
+                    "--absences",
+                    str(absences_path),
+                    "--todo",
+                    str(todo_path),
+                ]
+            )
+    except SystemExit as exc:
+        code = exc.code
+    return code, captured.getvalue()
+
+
+def selftest_symlink_dir_control(tmp_path):
+    repo = _symlink_plan_repo(tmp_path, "symlink-dir", "zz-dlink.hpp", "sub", True)
+    if repo is None:
+        print("selftest: SYMLINK-DIR PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out = _compare_symlink_case(tmp_path, repo, "case-dir", "zz-dlink.hpp", "MARCADOR-SYMLINK-DIR")
+    ok = (
+        "[FALTA] zz-dlink.hpp" in out
+        and "[OK ] zz-dlink.hpp" not in out
+        and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in out
+    )
+    if not ok:
+        print(f"selftest: SYMLINK-DIR FALHOU (vinculo para diretorio deve ser falta declarada, nunca existe): rc={code}\n{out}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR OK (vinculo para diretorio nao conta como arquivo; contado e declarado; aprovado)")
+    return True
+
+
+def selftest_symlink_file_control(tmp_path):
+    repo = _symlink_plan_repo(tmp_path, "symlink-file", "zz-flink.hpp", "sub/a.txt", False)
+    if repo is None:
+        print("selftest: SYMLINK-ARQUIVO PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out = _compare_symlink_case(tmp_path, repo, "case-file", "zz-flink.hpp", "MARCADOR-SYMLINK-FILE")
+    ok = "[OK ] zz-flink.hpp" in out and "vinculo(s) simbolico(s)" not in out
+    if not ok:
+        print(f"selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar encontrado): rc={code}\n{out}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua encontrado; nao e declarado como diretorio)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (GL-40): o --audit varre docs/plans/plano-*.md. Um vinculo para DIRETORIO
+# com nome de plano nao e plano: antes, read_text dele morria em IsADirectoryError. Os dois controles
+# rodam o --audit real sobre uma raiz temporaria (sem git): o vinculo para diretorio tem de ser contado
+# e declarado, sem Traceback; o vinculo para arquivo continua lido como plano.
+def _audit_symlink_case(tmp_path, name, link_name, target_rel, is_dir):
+    root = tmp_path / name
+    plans = root / "docs" / "plans"
+    plans.mkdir(parents=True)
+    (root / "tests").mkdir()
+    (root / "tests" / "plan_scope_legacy.txt").write_text("", encoding="utf-8")
+    (plans / "plano-real.md").write_text(_V1_TABLE, encoding="utf-8")
+    target = root / target_rel
+    if is_dir:
+        target.mkdir()
+    if not _symlink_or_skip(str(target), str(plans / link_name), is_dir):
+        return None
+    return root
+
+
+def _run_audit_capturing(root):
+    import contextlib
+    import io
+
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            real_audit_main(["--root", str(root)])
+    except SystemExit as exc:
+        return exc.code, out.getvalue(), err.getvalue(), None
+    except Exception as exc:  # um Traceback reprova o controle; nunca conta como ok
+        return None, out.getvalue(), err.getvalue(), exc
+    return 0, out.getvalue(), err.getvalue(), None
+
+
+def selftest_audit_symlink_dir_control(tmp_path):
+    root = _audit_symlink_case(tmp_path, "audit-symlink-dir", "plano-zz-dlink.md", "dirtarget", True)
+    if root is None:
+        print("selftest: AUDIT-SYMLINK-DIR PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out, err, exc = _run_audit_capturing(root)
+    ok = (
+        exc is None
+        and code == 0
+        and "1 plano(s) varrido(s), 1 com tabela v1" in out
+        and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in out
+    )
+    if not ok:
+        print(f"selftest: AUDIT-SYMLINK-DIR FALHOU (vinculo para diretorio no glob do --audit deve ser contado e declarado, sem Traceback): rc={code} excecao={exc!r}\n{out}{err}", file=sys.stderr)
+        return False
+    print("selftest: AUDIT-SYMLINK-DIR OK (vinculo para diretorio fora do glob do --audit, contado e declarado, sem Traceback; aprovado)")
+    return True
+
+
+def selftest_audit_symlink_file_control(tmp_path):
+    root = _audit_symlink_case(tmp_path, "audit-symlink-file", "plano-zz-flink.md", "docs/plans/plano-real.md", False)
+    if root is None:
+        print("selftest: AUDIT-SYMLINK-ARQUIVO PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out, err, exc = _run_audit_capturing(root)
+    ok = (
+        exc is None
+        and code == 0
+        and "2 plano(s) varrido(s), 2 com tabela v1" in out
+        and "vinculo(s) simbolico(s)" not in out
+    )
+    if not ok:
+        print(f"selftest: AUDIT-SYMLINK-ARQUIVO FALHOU (vinculo para arquivo no glob do --audit deve continuar lido como plano): rc={code} excecao={exc!r}\n{out}{err}", file=sys.stderr)
+        return False
+    print("selftest: AUDIT-SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido como plano; nao e declarado como diretorio; aprovado)")
+    return True
+
+
 def selftest_main():
     import tempfile
     from pathlib import Path as _Path
@@ -2088,6 +2279,16 @@ def selftest_main():
             selftest_absence_for_existing_path_dies(tmp_path),
             selftest_compare_output_opens_by_declaring_scope(tmp_path),
         ]
+        symlink_controls = [
+            selftest_symlink_dir_control(tmp_path),
+            selftest_symlink_file_control(tmp_path),
+            selftest_audit_symlink_dir_control(tmp_path),
+            selftest_audit_symlink_file_control(tmp_path),
+        ]
+        controls += [c for c in symlink_controls if c is not None]
+        if all(c is None for c in symlink_controls) and os.name == "posix":
+            print(f"{SCRIPT_NAME} --selftest: vinculos PULADOS num POSIX (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+            sys.exit(1)
     controls += [
         selftest_missing_column_named_when_entrega_used(),
         selftest_prova_prefix_not_substring(),

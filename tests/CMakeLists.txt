@@ -267,6 +267,10 @@ target_sources(gpu_kind_report_test PRIVATE
 # exactly like version_test.
 glintfx_add_test(math2d_test)
 
+# ANIM-EASING (TODO.md; docs/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
+# references and tolerances, and the closed enumeration (GL-40). No if(UNIX) guard: pure core.
+glintfx_add_test(easing_test)
+
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
 # include/glintfx/platform/asset/file.hpp's own header comment (moved
@@ -9054,7 +9058,7 @@ set_tests_properties(selftest_check_effect_test PROPERTIES LABELS consume)
 add_test(
     NAME check_selftest_check_effect_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 8 controles OK"
+        "-DEXPECT_LINE=selftest: 9 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_check_effect.py" --selftest

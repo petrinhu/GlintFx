@@ -455,23 +455,26 @@ def _make_link(root, link_rel, target_rel, target_is_directory):
     os.symlink(target, link, target_is_directory=target_is_directory)
 
 
-def _symlink_tree(tmp):
-    """tools/ci com um arquivo real, um vinculo para DIRETORIO e um vinculo para ARQUIVO."""
+def _symlink_tree(tmp, kinds):
+    """tools/ci com um arquivo real e os vinculos pedidos: 'dir' (para tools/zzdir) e/ou 'file'
+    (para real.ps1). Cada vinculo e' criado a parte: um SO que recusa um tipo nao impede o outro."""
     os.makedirs(os.path.join(tmp, "tools", "ci"))
     os.makedirs(os.path.join(tmp, "tools", "zzdir"))
     with open(os.path.join(tmp, "tools", "ci", "real.ps1"), "w", encoding="utf-8") as handle:
         handle.write("echo a\n")
-    _make_link(tmp, "tools/ci/zz-dlink.ps1", "tools/zzdir", target_is_directory=True)
-    _make_link(tmp, "tools/ci/zz-flink.ps1", "tools/ci/real.ps1", target_is_directory=False)
+    if "dir" in kinds:
+        _make_link(tmp, "tools/ci/zz-dlink.ps1", "tools/zzdir", target_is_directory=True)
+    if "file" in kinds:
+        _make_link(tmp, "tools/ci/zz-flink.ps1", "tools/ci/real.ps1", target_is_directory=False)
     return os.path.join(tmp, "tools", "preci.sh")
 
 
-def _symlink_probe():
-    """_read_ps1() sobre a arvore com vinculos: (ps1, links). Se o SO recusa o vinculo, devolve
-    (SELFTEST_SKIPPED, motivo): pulo declarado, nunca True."""
+def _symlink_probe(kind):
+    """_read_ps1() sobre a arvore com UM vinculo ('dir' ou 'file'). Se o SO recusa esse vinculo,
+    devolve (SELFTEST_SKIPPED, motivo): pulo declarado deste vinculo, nunca True."""
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            tree = _symlink_tree(tmp)
+            tree = _symlink_tree(tmp, (kind,))
         except (OSError, NotImplementedError) as exc:
             return SELFTEST_SKIPPED, repr(exc)
         try:
@@ -481,20 +484,27 @@ def _symlink_probe():
 
 
 def _symlink_controls():
-    """SYMLINK-DIR e SYMLINK-ARQUIVO: True, False, ou SELFTEST_SKIPPED (SO recusou vinculo)."""
-    ps1, links = _symlink_probe()
-    if ps1 is SELFTEST_SKIPPED:
-        for nome in ("SYMLINK-DIR", "SYMLINK-ARQUIVO"):
-            print(f"selftest: {nome} PULADO (o SO recusou vinculo simbolico: {links}; declarado, nao conta como OK)")
-        return [SELFTEST_SKIPPED, SELFTEST_SKIPPED]
-    return [
-        _expect("SYMLINK-DIR vinculo para diretorio fora da varredura, contado e declarado", isinstance(ps1, dict) and links == 1 and "tools/ci/zz-dlink.ps1" not in ps1, str((ps1, links))),
-        _expect("SYMLINK-ARQUIVO vinculo para arquivo continua lido", isinstance(ps1, dict) and ps1.get("tools/ci/zz-flink.ps1") == "echo a\n", str((ps1, links))),
-    ]
+    """SYMLINK-DIR e SYMLINK-ARQUIVO, um por vinculo e independentes entre si. Cada um devolve True,
+    False ou SELFTEST_SKIPPED (so' o SO que recusou AQUELE vinculo pula, declarado)."""
+    dir_ps1, dir_links = _symlink_probe("dir")
+    if dir_ps1 is SELFTEST_SKIPPED:
+        print(f"selftest: SYMLINK-DIR PULADO (o SO recusou este vinculo para diretorio: {dir_links}; declarado, nao conta como OK)")
+        r_dir = SELFTEST_SKIPPED
+    else:
+        r_dir = _expect("SYMLINK-DIR vinculo para diretorio fora da varredura, contado e declarado", isinstance(dir_ps1, dict) and dir_links == 1 and "tools/ci/zz-dlink.ps1" not in dir_ps1, str((dir_ps1, dir_links)))
+    file_ps1, file_links = _symlink_probe("file")
+    if file_ps1 is SELFTEST_SKIPPED:
+        print(f"selftest: SYMLINK-ARQUIVO PULADO (o SO recusou este vinculo para arquivo: {file_links}; declarado, nao conta como OK)")
+        r_file = SELFTEST_SKIPPED
+    else:
+        r_file = _expect("SYMLINK-ARQUIVO vinculo para arquivo continua lido", isinstance(file_ps1, dict) and file_ps1.get("tools/ci/zz-flink.ps1") == "echo a\n", str((file_ps1, file_links)))
+    return [r_dir, r_file]
 
 
 def _symlink_refusal_control():
-    """SYMLINK-RECUSADO: com o SO recusando vinculo, o probe declara PULADO, nunca True."""
+    """SYMLINK-RECUSADO: com o SO recusando QUALQUER vinculo, cada controle de vinculo tem de devolver
+    o sentinela SELFTEST_SKIPPED por identidade (nunca bool), e a contagem de OK nao o inclui
+    (SELFTEST-PULO-ENGOLE-VERDE, GL-40). True no lugar do sentinela reprova aqui."""
     saved = os.symlink
 
     def recusa(*_args, **_kwargs):
@@ -502,10 +512,11 @@ def _symlink_refusal_control():
 
     os.symlink = recusa
     try:
-        resultado, _motivo = _symlink_probe()
+        sym = _symlink_controls()
     finally:
         os.symlink = saved
-    return _expect("SYMLINK-RECUSADO o SO que recusa vinculo declara PULADO (nunca True)", resultado is SELFTEST_SKIPPED, repr(resultado))
+    ok = not isinstance(SELFTEST_SKIPPED, bool) and len(sym) == 2 and all(v is SELFTEST_SKIPPED for v in sym)
+    return _expect("SYMLINK-RECUSADO o SO que recusa vinculo pula declarado: sentinela (nunca True), fora da contagem de OK", ok, repr(sym))
 
 
 def selftest_main():

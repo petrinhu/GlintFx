@@ -9527,8 +9527,10 @@ add_test(
 )
 # FAIL_REGULAR_EXPRESSION: a MEASURED or SCANCOUNT line in the selftest output fails it. The value and its rule
 # (anything but a letter, a digit or '_' after the word) live in tests/tools/measured_leak_filter.cmake (D-W8-200).
-set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build
+set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
+# glintfx-nested-build trinco (CI-SELFTEST-DRIVER-TRINCO): chamada separada, a forma da linha LABELS acima e' guardada pelo measured_leak_filter.cmake.
+set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES RESOURCE_LOCK glintfx_nested_build)
 
 # QA-SCREEN-CAPTURE P3, revision of the adversarial review: the pure decisions of
 # the driver tests/container/run_capture_known_color.sh (stale output directory

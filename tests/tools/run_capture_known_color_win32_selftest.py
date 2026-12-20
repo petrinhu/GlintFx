@@ -282,8 +282,11 @@ def selftest_count_pairs_skips_directory_link():
 
 
 # PINNED children run the driver's own --selftest in a CHILD process (python -I, named time limit) with os.symlink
-# refused. The child is marked by a builtins attribute set by the boot in the child only, never an environment
-# variable: nothing inherited from outside can fake it, and the flag must name our own pid or the child FAILS.
+# refused. A child is recognised ONLY when it is isolated (sys.flags.isolated, which only `python -I` sets) AND carries
+# the builtins marker, which must name its parent (== os.getppid()). The parent never treats itself as a child, and
+# without isolated the marker is ignored: an environment that forges the marker (PYTHONPATH + sitecustomize) is not a
+# child, and the forger control below rejects it. This is a boundary against inherited environment; code the invoker
+# runs in this same process is outside it (declared).
 _CHILD_BOOT = (
     "import builtins, os, runpy, sys\n"
     "builtins._GLINTFX_FILHO_PAI = {pai}\n"
@@ -297,16 +300,24 @@ _CHILD_BOOT = (
     "sys.argv = [sys.argv[1], '--selftest']\n"
     "runpy.run_path(sys.argv[0], run_name='__main__')\n"
 )
-MOTIVO_TODOS_PULADOS = "todos os controles de vinculo pularam num posix"
 _TEMPO_FILHO_S = 120  # named time limit for each child
+# What a forging invoker would put on PYTHONPATH: it sets the marker to the invoker's pid and refuses os.symlink.
+_FORJADOR_SITECUSTOMIZE = (
+    "import builtins, os\n"
+    "builtins._GLINTFX_FILHO_PAI = os.getppid()\n"
+    "builtins._GLINTFX_FORJADOR_FILHO = True\n"
+    "def _recusa(*_a, **_k):\n"
+    "    raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
+    "os.symlink = _recusa\n"
+)
 
 
-def _filho_do_pai(nome):
-    """True when this process is a pinned child. The flag must name its parent, or the control FAILS by name."""
-    pai = getattr(builtins, "_GLINTFX_FILHO_PAI", None)
-    if pai is None:
+def _filho_isolado(nome):
+    """False: not a pinned child, the control runs itself. True: a pinned child whose marker names our parent (the
+    control stops here). A marker naming another parent FAILS by name."""
+    if not sys.flags.isolated or getattr(builtins, "_GLINTFX_FILHO_PAI", None) is None:
         return False
-    check(f"{nome}: filho lancado pelo pai certo (guarda)", pai == os.getppid())
+    check(f"{nome}: filho isolado lancado pelo pai certo (guarda)", builtins._GLINTFX_FILHO_PAI == os.getppid())
     return True
 
 
@@ -326,7 +337,7 @@ def selftest_vinculo_recusado_pinned_by_name():
     # every link refused, the child reproves with the reason named on posix; elsewhere (no privilege is not a
     # reproof) it passes.
     nome = "VINCULO-RECUSADO-NUM-POSIX"
-    if _filho_do_pai(nome):
+    if _filho_isolado(nome):
         return
     proc = _roda_filho("True", nome)
     texto = proc.stdout + proc.stderr
@@ -342,7 +353,7 @@ def selftest_pulado_fora_da_contagem():
     # stays "115 controles OK" and the skip is reported on the vinculos line, never counted as OK. A skip that
     # counts as True (the sentinel mutant) moves the invariant line, and this control names it.
     nome = "VINCULO-PULADO-FORA-DA-CONTAGEM"
-    if _filho_do_pai(nome):
+    if _filho_isolado(nome):
         return
     proc = _roda_filho("target_is_directory", nome)
     if proc is None:
@@ -352,6 +363,32 @@ def selftest_pulado_fora_da_contagem():
                  "selftest: vinculos: 2 ok, 1 PULADO(s) declarado(s), fora dos controles OK (SYMLINK-DIR)"]
     check(f"{nome}: recusa parcial mantem a linha invariante e declara o pulo fora dos OK",
           proc.returncode == 0 and all(linha in linhas for linha in esperadas))
+
+
+def selftest_vinculo_forjado_nao_passa():
+    # VINCULO-FORJADO-NAO-PASSA: an invoker whose environment forges the child marker runs this selftest as a
+    # NON-isolated process. That process is not a child, so it must be rejected, naming the pinned rule on posix.
+    # Re-entry guard: the forger's own run and any isolated child do not spawn another forger.
+    nome = "VINCULO-FORJADO-NAO-PASSA"
+    if sys.flags.isolated or getattr(builtins, "_GLINTFX_FORJADOR_FILHO", False):
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        forjador = Path(tmp)
+        (forjador / "sitecustomize.py").write_text(_FORJADOR_SITECUSTOMIZE, encoding="utf-8")
+        ambiente = dict(os.environ)
+        ambiente["PYTHONPATH"] = os.pathsep.join(p for p in (str(forjador), ambiente.get("PYTHONPATH", "")) if p)
+        try:
+            proc = subprocess.run([sys.executable, str(DRIVER_SCRIPT), "--selftest"], capture_output=True, text=True,
+                                  timeout=_TEMPO_FILHO_S, check=False, env=ambiente)
+        except subprocess.TimeoutExpired:
+            check(f"{nome}: o forjador passou do tempo-limite de {_TEMPO_FILHO_S} s", False)
+            return
+    texto = proc.stdout + proc.stderr
+    if os.name == "posix":
+        ok = proc.returncode == 1 and f"VINCULO-RECUSADO-NUM-POSIX: {MOTIVO_TODOS_PULADOS}" in texto
+    else:
+        ok = proc.returncode == 0 and "FALHOU" not in texto
+    check(f"{nome}: marcador forjado pelo ambiente nao passa; num posix reprova nomeando a regra", ok)
 
 
 def selftest_declared_skip_is_not_counted_ok():
@@ -987,6 +1024,7 @@ def selftest_main():
     selftest_count_pairs_rejects_real_dir_and_broken_link()
     selftest_declared_skip_is_not_counted_ok()
     selftest_vinculo_recusado_pinned_by_name()
+    selftest_vinculo_forjado_nao_passa()
     selftest_pulado_fora_da_contagem()
     selftest_check_capture_pairs_names_the_caller()
     selftest_wiring_all_clean()
@@ -1010,5 +1048,5 @@ def selftest_main():
     print(f"selftest: vinculos: {len(LINK_OK)} ok, {len(DECLARED_SKIPS)} PULADO(s) declarado(s), fora dos controles OK"
           + (f" ({skipped_names})" if DECLARED_SKIPS else ""))
     if os.name == "posix" and not LINK_OK and set(LINK_CONTROLS) <= set(DECLARED_SKIPS):
-        print(f"selftest: SYMLINK: {MOTIVO_TODOS_PULADOS} (reprova: nada foi provado) FALHOU", file=sys.stderr)
+        print(f"selftest: VINCULO-RECUSADO-NUM-POSIX: {MOTIVO_TODOS_PULADOS} (reprova: nada foi provado) FALHOU", file=sys.stderr)
         sys.exit(1)

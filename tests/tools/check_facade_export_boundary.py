@@ -43,12 +43,21 @@
 #   check_facade_export_boundary.py <repo-root>
 #   check_facade_export_boundary.py --selftest
 
+import contextlib
+import errno
+import io
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+# O filho do RECUSA-TOTAL-VEREDITO roda com python -I, que tira o diretorio do script do sys.path:
+# so' nesse caso o diretorio e' reposto, por caminho explicito (nunca por variavel de ambiente).
+if sys.flags.isolated and "--recusa-total-filho" in sys.argv[1:2]:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cmake_lexer
 
 SCRIPT_NAME = "check_facade_export_boundary.py"
@@ -66,6 +75,31 @@ def fail(message):
 _CLASS_OPEN_RE = re.compile(r"\b(?:class|struct)\s+(\w+)\b[^;{]*\{")
 
 
+def _walk_tree(directory):
+    """(arquivos sob directory, vinculos para diretorio sob directory), ordenados. os.walk nao segue
+    vinculo para diretorio (followlinks=False): o vinculo e' contado, nunca aberto, qualquer que seja
+    o nome dele, em qualquer versao do Python (GATE-SYMLINK-ENUMERATION)."""
+    files, dir_links = [], []
+    for dirpath, dirnames, filenames in os.walk(directory):
+        for name in dirnames:
+            full = os.path.join(dirpath, name)
+            if os.path.islink(full):
+                dir_links.append(Path(full))
+        for name in filenames:
+            files.append(Path(dirpath) / name)
+    return sorted(files), sorted(dir_links)
+
+
+def _directory_links(directory):
+    """Vinculos simbolicos para DIRETORIO sob directory, qualquer que seja o nome."""
+    return _walk_tree(directory)[1]
+
+
+def _regular_paths(directory, suffix):
+    """Os arquivos sob directory cujo nome termina em suffix (sem vinculo para diretorio, por construcao)."""
+    return [p for p in _walk_tree(directory)[0] if p.name.endswith(suffix)]
+
+
 def collect_api_symbol_names(include_dir):
     """Every GLINTFX_API-decorated declaration, as a (class_name, method_
     name) pair for a class member (class_name tracked via a simple brace-
@@ -79,7 +113,7 @@ def collect_api_symbol_names(include_dir):
     window_state.cpp/seat_adapter.cpp all define an unrelated `open`/
     `close` of their own) - qualifying by class is what tells them apart."""
     pairs = set()
-    for header in sorted(Path(include_dir).rglob("*.hpp")):
+    for header in _regular_paths(include_dir, ".hpp"):
         text = header.read_text(encoding="utf-8", errors="replace")
         depth = 0
         current_class = None
@@ -153,7 +187,7 @@ def find_boundary_cpp_files(src_dir, api_pairs):
     gltfx_rgba_from_srgb8() - a bare-name match without it flagged that
     file as if it DEFINED the function."""
     boundary = set()
-    for cpp in sorted(Path(src_dir).rglob("*.cpp")):
+    for cpp in _regular_paths(src_dir, ".cpp"):
         text = cpp.read_text(encoding="utf-8", errors="replace")
         for class_name, method_name in api_pairs:
             if class_name is None:
@@ -254,6 +288,10 @@ def check_facade_export_boundary(repo_root):
     except OSError as exc:
         print(f"{SCRIPT_NAME}: nao foi possivel ler {cmake_file} ({exc})", file=sys.stderr)
         return False
+
+    dir_links = len(_directory_links(include_dir)) + len(_directory_links(src_dir))
+    if dir_links:
+        print(f"{SCRIPT_NAME}: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
     api_names = collect_api_symbol_names(include_dir)
     boundary_files = find_boundary_cpp_files(src_dir, api_names)
@@ -525,10 +563,302 @@ def selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir):
     return True
 
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve SELFTEST_SKIPPED,
+# nunca True; o relatorio o nomeia PULADO e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+# Recusa do SO a criar vinculo: so' estes erros contam como pulo declarado. Qualquer outro OSError
+# (ENOSPC, ...) e' falha de verdade e reprova nomeado.
+_ERRNO_RECUSA = {errno.EPERM, errno.EACCES}
+for _nome_errno in ("ENOSYS", "ENOTSUP", "EOPNOTSUPP"):
+    if hasattr(errno, _nome_errno):
+        _ERRNO_RECUSA.add(getattr(errno, _nome_errno))
+TIMEOUT_FILHO_RECUSA_TOTAL = 120  # segundos; o filho e' um processo python -I que so' compoe e decide
+_FILHO_RECUSA_TOTAL = "--recusa-total-filho"
+
+
+def _e_recusa_do_so(exc):
+    """True so para recusa do SO a vinculo: NotImplementedError, ou OSError com errno de permissao/suporte."""
+    if isinstance(exc, NotImplementedError):
+        return True
+    return isinstance(exc, OSError) and exc.errno in _ERRNO_RECUSA
+
+
+def _is_posix():
+    return os.name == "posix"
+
+
+def _make_link(root, link_rel, target_rel, target_is_directory):
+    link = os.path.join(root, link_rel)
+    target = os.path.relpath(os.path.join(root, target_rel), os.path.dirname(link))
+    os.symlink(target, link, target_is_directory=target_is_directory)
+
+
+def _symlink_facade_tree(base, include_dirlink, src_dirlink, file_link, real_header=True):
+    """Arvore de fronteira com vinculos: o que cada controle liga e' 1 vinculo por ponto de enumeracao."""
+    for sub in ("include/glintfx", "src", "tests", "zzdir", "elsewhere"):
+        os.makedirs(os.path.join(base, sub))
+    decl = "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n"
+    if real_header:
+        with open(os.path.join(base, "include", "glintfx", "thing.hpp"), "w", encoding="utf-8") as h:
+            h.write(decl)
+    with open(os.path.join(base, "elsewhere", "api.hpp"), "w", encoding="utf-8") as h:
+        h.write(decl)
+    with open(os.path.join(base, "src", "thing_facade.cpp"), "w", encoding="utf-8") as h:
+        h.write("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n")
+    with open(os.path.join(base, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as h:
+        h.write("# none\n")
+    if include_dirlink:
+        _make_link(base, "include/glintfx/zz-dlink.hpp", "zzdir", target_is_directory=True)
+    if src_dirlink:
+        _make_link(base, "src/zz-dlink.cpp", "zzdir", target_is_directory=True)
+    if file_link:
+        _make_link(base, "include/glintfx/zz-flink.hpp", "elsewhere/api.hpp", target_is_directory=False)
+    return base
+
+
+def _skip_note(label, exc):
+    if not _e_recusa_do_so(exc):
+        print(f"selftest: controle {label} FALHOU (erro nao-recusa, nao e pulo: {exc!r})", file=sys.stderr)
+        return False
+    print(f"selftest: controle {label} PULADO (o SO recusou vinculo simbolico: {exc!r}; declarado, nao conta como OK)")
+    return SELFTEST_SKIPPED
+
+
+def _selftest_dirlink_control(label, include_dirlink, src_dirlink):
+    # GATE-SYMLINK-ENUMERATION: um vinculo para DIRETORIO em cada ponto de enumeracao
+    # (include/**/*.hpp, src/**/*.cpp) nao quebra o portao, e a contagem e declarada.
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            root = _symlink_facade_tree(os.path.join(tmp, "r"), include_dirlink, src_dirlink, file_link=False)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note(label, exc)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                ok = check_facade_export_boundary(root)
+        except OSError as exc:
+            print(f"selftest: controle {label} FALHOU (vinculo para diretorio quebrou a varredura: {exc!r})", file=sys.stderr)
+            return False
+    declarado = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in buf.getvalue()
+    if not (ok and declarado):
+        print(f"selftest: controle {label} FALHOU (ok={ok}, declarado={declarado}): {buf.getvalue()!r}", file=sys.stderr)
+        return False
+    print(f"selftest: controle {label} OK (vinculo para diretorio fora da varredura, contado e declarado)")
+    return True
+
+
+def selftest_symlink_dir_include_point(tmp_dir):
+    return _selftest_dirlink_control("SYMLINK-DIR-INCLUDE", include_dirlink=True, src_dirlink=False)
+
+
+def selftest_symlink_dir_src_point(tmp_dir):
+    return _selftest_dirlink_control("SYMLINK-DIR-SRC", include_dirlink=False, src_dirlink=True)
+
+
+def selftest_symlink_file_still_read(tmp_dir):
+    # SYMLINK-ARQUIVO: o unico GLINTFX_API da arvore esta num vinculo para ARQUIVO dentro de
+    # include/glintfx; se o vinculo for pulado, a fronteira some. Tem de continuar lido.
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            root = _symlink_facade_tree(os.path.join(tmp, "r"), False, False, file_link=True, real_header=False)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note("SYMLINK-ARQUIVO", exc)
+        try:
+            pairs = collect_api_symbol_names(Path(root) / "include" / "glintfx")
+        except OSError as exc:
+            print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo quebrou: {exc!r})", file=sys.stderr)
+            return False
+    if ("gltfx_thing", "open") not in pairs:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar lido, achou {pairs})", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido)")
+    return True
+
+
+def selftest_symlink_dir_name_free(tmp_dir):
+    # GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO cujo nome nao casa *.hpp nem *.cpp (zzsub) e'
+    # contado e declarado, e o que esta dentro dele nunca e' lido como cabecalho.
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, "r")
+        try:
+            for sub in ("include/glintfx", "src", "tests", "hidden"):
+                os.makedirs(os.path.join(base, sub))
+            with open(os.path.join(base, "include", "glintfx", "thing.hpp"), "w", encoding="utf-8") as h:
+                h.write("class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n")
+            with open(os.path.join(base, "src", "thing_facade.cpp"), "w", encoding="utf-8") as h:
+                h.write("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n")
+            with open(os.path.join(base, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as h:
+                h.write("# none\n")
+            with open(os.path.join(base, "hidden", "hid.hpp"), "w", encoding="utf-8") as h:
+                h.write("class gltfx_hidden {\n public:\n  GLINTFX_API static gltfx_hidden lurk() noexcept;\n};\n")
+            _make_link(base, "include/glintfx/zzsub", "hidden", target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note("SYMLINK-DIR-NOME-LIVRE", exc)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                ok = check_facade_export_boundary(base)
+            pairs = collect_api_symbol_names(Path(base) / "include" / "glintfx")
+        except OSError as exc:
+            print(f"selftest: controle SYMLINK-DIR-NOME-LIVRE FALHOU (vinculo para diretorio quebrou a varredura: {exc!r})", file=sys.stderr)
+            return False
+    declarado = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in buf.getvalue()
+    lido = ("gltfx_hidden", "lurk") in pairs
+    if not (ok and declarado and not lido):
+        print(f"selftest: controle SYMLINK-DIR-NOME-LIVRE FALHOU (ok={ok}, declarado={declarado}, lido_pelo_vinculo={lido}): {buf.getvalue()!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR-NOME-LIVRE OK (vinculo para diretorio com nome livre: contado, declarado, nunca lido)")
+    return True
+
+
+def selftest_refusal_declares_skip(tmp_dir):
+    # SYMLINK-RECUSADO: com o SO recusando QUALQUER vinculo, cada controle de vinculo tem de devolver o
+    # sentinela SELFTEST_SKIPPED por identidade (nunca bool), e a contagem de OK nao o inclui
+    # (SELFTEST-PULO-ENGOLE-VERDE, GL-40). True no lugar do sentinela reprova aqui.
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle simulado)")
+
+    os.symlink = recusa
+    try:
+        sym = [
+            selftest_symlink_dir_include_point(tmp_dir),
+            selftest_symlink_dir_src_point(tmp_dir),
+            selftest_symlink_file_still_read(tmp_dir),
+            selftest_symlink_dir_name_free(tmp_dir),
+        ]
+    finally:
+        os.symlink = saved
+    ok = len(sym) == 4 and all(v is SELFTEST_SKIPPED and not isinstance(v, bool) for v in sym)
+    print(f"selftest: controle SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo pula declarado: sentinela, nunca True, fora da contagem de OK)" + ("" if ok else f" - {sym!r}"))
+    return ok
+
+
+def _compose(base, sym):
+    """Compoe os controles: base mais os de vinculo que nao pularam. Devolve (controles, pulados, posix_todos_pulados).
+    Pulo declarado fica FORA da contagem de OK; so reprova num posix se TODOS os de vinculo pularem."""
+    skipped = sum(1 for v in sym if v is SELFTEST_SKIPPED)
+    controls = list(base)
+    controls.extend(v for v in sym if v is not SELFTEST_SKIPPED)
+    posix_all = skipped == len(sym) and _is_posix()
+    return controls, skipped, posix_all
+
+
+def _compose_controls():
+    """CONTA-OK, REGRA-TODOS-PULADOS e RECUSA-PARCIAL-RC0 sobre valores injetados (sem SO): nenhum depende
+    do privilegio de vinculo desta maquina, e cada mutante da composicao morre nomeando o controle."""
+    global _is_posix
+    saved = _is_posix
+    _is_posix = lambda: True
+    try:
+        conta, pulados, _ = _compose([True, True], [True, SELFTEST_SKIPPED, True, True])
+        _, _, posix_todos = _compose([True], [SELFTEST_SKIPPED] * 4)
+        _, _, posix_parcial = _compose([True], [SELFTEST_SKIPPED, SELFTEST_SKIPPED, True, SELFTEST_SKIPPED])
+        parcial, n_pulados, posix_rc0 = _compose([True] * 9, [SELFTEST_SKIPPED, SELFTEST_SKIPPED, True, SELFTEST_SKIPPED])
+        _is_posix = lambda: False
+        _, _, posix_nao = _compose([], [SELFTEST_SKIPPED, SELFTEST_SKIPPED])
+        veredito_nao_posix = _fecha_vinculo([], posix_nao)
+    finally:
+        _is_posix = saved
+    ok_nao_posix = posix_nao is False and veredito_nao_posix == []
+    print(f"selftest: RECUSA-TOTAL-NAO-POSIX-RC0 recusa total fora do posix nao reprova (sem FALHOU) {'OK' if ok_nao_posix else 'FALHOU'}" + ("" if ok_nao_posix else f" - {posix_nao!r}, {veredito_nao_posix!r}"))
+    ok_conta = len(conta) == 5 and pulados == 1 and all(v is True for v in conta)
+    ok_regra = posix_todos is True and posix_parcial is False
+    ok_rc0 = len(parcial) == 10 and n_pulados == 3 and posix_rc0 is False and all(v is True for v in parcial)
+    print(f"selftest: CONTA-OK o pulo declarado sai da contagem de OK (2 base + 3 de vinculo, 1 pulado) {'OK' if ok_conta else 'FALHOU'}" + ("" if ok_conta else f" - {conta!r}, {pulados}"))
+    print(f"selftest: REGRA-TODOS-PULADOS so todos pulados num posix reprovam (parcial passa) {'OK' if ok_regra else 'FALHOU'}" + ("" if ok_regra else f" - {posix_todos!r}, {posix_parcial!r}"))
+    print(f"selftest: RECUSA-PARCIAL-RC0 so vinculo para diretorio recusado: 3 pulados, 10 controles, rc 0 {'OK' if ok_rc0 else 'FALHOU'}" + ("" if ok_rc0 else f" - {parcial!r}, {n_pulados}, {posix_rc0!r}"))
+    return [ok_conta, ok_regra, ok_rc0, ok_nao_posix]
+
+
+def selftest_erro_nao_recusa_reprova(tmp_dir):
+    # ERRO-NAO-RECUSA-REPROVA: ENOSPC ao criar vinculo nao e pulo; o controle devolve False (reprova), nunca o sentinela.
+    saved = os.symlink
+
+    def cheio(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "disco cheio (controle simulado)")
+
+    os.symlink = cheio
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            valor = selftest_symlink_file_still_read(tmp_dir)
+    finally:
+        os.symlink = saved
+    ok = valor is False
+    print(f"selftest: controle ERRO-NAO-RECUSA-REPROVA {'OK' if ok else 'FALHOU'} (ENOSPC num vinculo nao e pulo: reprova nomeado)" + ("" if ok else f" - {valor!r}"))
+    return ok
+
+
+def _fecha_vinculo(controls, posix_all):
+    """VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pulados num posix reprovam. E' o veredito
+    usado pelo selftest E pelo filho do RECUSA-TOTAL-VEREDITO, para que o veredito seja o mesmo codigo."""
+    if posix_all:
+        print(f"{SCRIPT_NAME} --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
+        controls.append(False)
+    return controls
+
+
+def _filho_recusa_total():
+    """Filho do RECUSA-TOTAL-VEREDITO (python -I): o SO recusa todo vinculo; compoe os controles de vinculo
+    e fecha o veredito. Sai com rc 1 se reprovar. Sem -I, falha nomeado (nao herda ambiente do pai)."""
+    if not sys.flags.isolated:
+        print("RECUSA-TOTAL-VEREDITO filho sem -I: nao isolado, herdou o ambiente do pai", file=sys.stderr)
+        sys.exit(3)
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (filho simulado)")
+
+    os.symlink = recusa
+    try:
+        sym = [
+            selftest_symlink_dir_include_point(None),
+            selftest_symlink_dir_src_point(None),
+            selftest_symlink_file_still_read(None),
+            selftest_symlink_dir_name_free(None),
+        ]
+    finally:
+        os.symlink = saved
+    controls, _skipped, posix_all = _compose([], sym)
+    _fecha_vinculo(controls, posix_all)
+    sys.exit(0 if all(controls) else 1)
+
+
+def _recusa_total_veredito():
+    """RECUSA-TOTAL-VEREDITO: num posix, o SO recusando todo vinculo tem de dar rc 1 com a linha
+    VINCULO-RECUSADO-NUM-POSIX. Provado por subprocesso isolado (python -I), com timeout nomeado.
+    Fora do posix, PULADO declarado. Devolve True/False, ou SELFTEST_SKIPPED."""
+    if not _is_posix():
+        print("selftest: RECUSA-TOTAL-VEREDITO PULADO (o SO nao e posix; declarado, nao conta como OK)")
+        return SELFTEST_SKIPPED
+    if _FILHO_RECUSA_TOTAL in sys.argv:
+        print("selftest: RECUSA-TOTAL-VEREDITO FALHOU (guarda de recursao: o filho herdou este controle)", file=sys.stderr)
+        return False
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", os.path.abspath(__file__), _FILHO_RECUSA_TOTAL],
+            capture_output=True, text=True, timeout=TIMEOUT_FILHO_RECUSA_TOTAL,
+        )
+    except subprocess.TimeoutExpired:
+        print(f"selftest: RECUSA-TOTAL-VEREDITO FALHOU (filho estourou o timeout nomeado de {TIMEOUT_FILHO_RECUSA_TOTAL}s)", file=sys.stderr)
+        return False
+    saida = proc.stdout + proc.stderr
+    ok = proc.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and "Traceback" not in saida
+    print(f"selftest: RECUSA-TOTAL-VEREDITO recusa total num posix: filho rc 1 com a linha VINCULO-RECUSADO-NUM-POSIX {'OK' if ok else 'FALHOU'}" + ("" if ok else f" - rc={proc.returncode} {saida[-300:]!r}"))
+    return ok
+
+
 def selftest_main():
     repo_root = Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory(prefix="glintfx-facade-export-boundary-selftest-") as tmp_dir:
-        controls = [
+        sym = [
+            selftest_symlink_dir_include_point(tmp_dir),
+            selftest_symlink_dir_src_point(tmp_dir),
+            selftest_symlink_file_still_read(tmp_dir),
+            selftest_symlink_dir_name_free(tmp_dir),
+        ]
+        base = [
             selftest_positive_boundary_detected(tmp_dir),
             selftest_non_boundary_not_flagged(tmp_dir),
             selftest_violation_detected(tmp_dir),
@@ -537,11 +867,21 @@ def selftest_main():
             selftest_exempt_by_static_define_passes(tmp_dir),
             selftest_real_tree_passes(repo_root),
             selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir),
+            selftest_refusal_declares_skip(tmp_dir),
+            selftest_erro_nao_recusa_reprova(tmp_dir),
         ]
+        base.extend(_compose_controls())
+        # Pulo declarado de vinculo nunca reprova; so' reprova se todos os controles de vinculo pularem num posix.
+        controls, skipped, posix_all = _compose(base, sym)
+        _fecha_vinculo(controls, posix_all)
+        veredito = _recusa_total_veredito()
+        if veredito is not SELFTEST_SKIPPED:
+            controls.append(veredito)
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    nota = f", {skipped} PULADO(s) declarado(s): o SO recusou vinculo simbolico" if skipped else ""
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK{nota}")
 
 
 def real_main(args):
@@ -556,6 +896,8 @@ def real_main(args):
 
 def main():
     args = sys.argv[1:]
+    if args and args[0] == _FILHO_RECUSA_TOTAL:
+        _filho_recusa_total()
     if args and args[0] == "--selftest":
         selftest_main()
     else:

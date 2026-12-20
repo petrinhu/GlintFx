@@ -445,16 +445,34 @@ PACOTE_MINIMO = "zzpkg-1.0-1-x86_64.pkg.tar.zst"
 DECLARA_VINCULO_DIR = "2 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
 MSG_GL40_ENTRADA = "nao e arquivo nem vinculo para diretorio (GL-40)"
 NOMES_VINCULO = ("SYMLINK-DIR", "SYMLINK-ARQUIVO")
+# Erros que significam "o SO recusa vinculo simbolico" (privilegio, nao suportado). Qualquer
+# outro OSError (ENOSPC, EIO...) e' falha do ambiente e reprova nomeado, nunca vira PULADO.
+ERRNOS_RECUSA_SO = {errno.EPERM, errno.EACCES, errno.ENOSYS}
+for _nome in ("ENOTSUP", "EOPNOTSUPP"):
+    if hasattr(errno, _nome):
+        ERRNOS_RECUSA_SO.add(getattr(errno, _nome))
+WINERRORS_RECUSA_SO = {5, 1314}  # ERROR_ACCESS_DENIED, ERROR_PRIVILEGE_NOT_HELD
+
+
+def _e_recusa(exc):
+    """True quando o erro e' o SO recusando vinculo simbolico (privilegio ou nao suportado)."""
+    if isinstance(exc, NotImplementedError):
+        return True
+    return exc.errno in ERRNOS_RECUSA_SO or getattr(exc, "winerror", None) in WINERRORS_RECUSA_SO
 
 
 def _vinculo_disponivel(raiz):
-    """True se o SO cria vinculo simbolico; recusa (OSError) devolve False."""
-    # Nome unico por chamada: varias sondas na mesma raiz nao podem colidir (FileExistsError
-    # seria lido como recusa do SO).
+    """True se o SO cria vinculo simbolico. Recusa do SO devolve False; qualquer outro erro
+    levanta (quem chama o transforma em falha nomeada)."""
+    # Nome unico por chamada: varias sondas na mesma raiz nao podem colidir.
     try:
         os.symlink("alvo", os.path.join(raiz, "vinculo-sonda-" + uuid.uuid4().hex))
-    except (OSError, NotImplementedError):
+    except NotImplementedError:
         return False
+    except OSError as exc:
+        if _e_recusa(exc):
+            return False
+        raise
     return True
 
 
@@ -542,6 +560,8 @@ def _montar_ou_pular(controle, pasta, raiz, vinculos=(), diretorios=()):
         unica = Path(raiz) / f"{pasta}-{uuid.uuid4().hex[:8]}"
         return _publicacao_minima(unica, vinculos, diretorios)
     except OSError as exc:
+        if not _e_recusa(exc):
+            raise  # falha do ambiente (ENOSPC, EIO...): reprova nomeado pelo chamador
         _pulo(controle, f"recusa do SO ao criar vinculo: {exc}")
         return None
 
@@ -610,13 +630,13 @@ def _controle_diretorio_real(raiz):
 
 
 @contextlib.contextmanager
-def _symlink_recusado_quando(condicao):
+def _symlink_recusado_quando(condicao, erro=errno.EPERM):
     """os.symlink levanta OSError quando condicao(args, kwargs) e' True; restaurado em finally."""
     saved = os.symlink
 
     def falso(*args, **kwargs):
         if condicao(args, kwargs):
-            raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle injetado)")
+            raise OSError(erro, "vinculo recusado pelo SO (controle injetado)")
         return saved(*args, **kwargs)
 
     os.symlink = falso
@@ -691,6 +711,22 @@ def _controle_recusado():
           f"fora do OK; posix reprova; {detalhe})")
     if not ok:
         print(buf.getvalue(), file=sys.stderr)
+    return ok
+
+
+def _controle_erro_nao_recusa(raiz):
+    """ERRO-NAO-RECUSA: ENOSPC ao criar vinculo nao e recusa do SO. Tem de reprovar nomeado
+    (FALHOU), nunca virar PULADO declarado."""
+    buf = io.StringIO()
+    with _symlink_recusado_quando(lambda a, k: True, errno.ENOSPC), \
+            contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        resultado = _seguro("SYMLINK-DIR", _controle_symlink_dir, raiz)
+    texto = buf.getvalue()
+    ok = resultado is False and "SYMLINK-DIR: FALHOU" in texto and "PULADO" not in texto
+    print(f"selftest controle ERRO-NAO-RECUSA: {'ok' if ok else 'FALHOU'} "
+          f"(ENOSPC simulado ao criar vinculo reprova nomeado; nunca PULADO)")
+    if not ok:
+        print(texto, file=sys.stderr)
     return ok
 
 
@@ -812,10 +848,15 @@ def _controles_de_vinculo_locais():
     de recusa injetada pulam (ambiente ja recusa), e o veredito segue a regra de posix."""
     with tempfile.TemporaryDirectory(prefix="cachyos-onda-selftest-",
                                      dir=os.environ.get("TMPDIR") or None) as raiz:
-        disponivel = _vinculo_disponivel(raiz)
+        try:
+            disponivel = _vinculo_disponivel(raiz)
+        except OSError as exc:
+            print(f"selftest controle SONDA-VINCULO: FALHOU (erro do SO que nao e recusa: {exc!r})")
+            return 1
         resultados, motivo = _resultados_de_vinculo(raiz, disponivel)
         falhas = _veredito_vinculo(resultados, motivo, os.name == "posix")
         falhas += 0 if _controle_recusado() else 1
+        falhas += 0 if _controle_erro_nao_recusa(raiz) else 1
         dependentes = (
             ("SEM-FERRAMENTAS", lambda: _controle_sem_ferramentas(raiz, disponivel)),
             ("SYMLINK-RECUSA-PARCIAL", lambda: _controle_recusa_so_diretorio(raiz)),

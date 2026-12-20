@@ -34,6 +34,7 @@ import errno
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -450,7 +451,21 @@ def _expect(nome, condicao, detalhe=""):
 # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve SELFTEST_SKIPPED,
 # nunca True; o relatorio o nomeia PULADO e nao o conta como OK.
 SELFTEST_SKIPPED = object()
-_LINK_REFUSED = (OSError, NotImplementedError)
+# Recusa do SO a criar vinculo: so' estes erros contam como recusa (pulo declarado). Qualquer outro
+# OSError (ENOSPC, ...) e' falha de verdade e reprova nomeado: nunca vira "PULADO (o SO recusou)".
+_ERRNO_RECUSA = {errno.EPERM, errno.EACCES}
+for _nome_errno in ("ENOSYS", "ENOTSUP", "EOPNOTSUPP"):
+    if hasattr(errno, _nome_errno):
+        _ERRNO_RECUSA.add(getattr(errno, _nome_errno))
+TIMEOUT_FILHO_RECUSA_TOTAL = 120  # segundos; o filho e' um processo python -I que so' compoe e decide
+_FILHO_RECUSA_TOTAL = "--recusa-total-filho"
+
+
+def _e_recusa_do_so(exc):
+    """True so para recusa do SO a vinculo: NotImplementedError, ou OSError com errno de permissao/suporte."""
+    if isinstance(exc, NotImplementedError):
+        return True
+    return isinstance(exc, OSError) and exc.errno in _ERRNO_RECUSA
 _REAL_SET = {"tools/ci/real.ps1": "echo a\n"}
 _FILE_SET = {"tools/ci/real.ps1": "echo a\n", "tools/ci/zz-flink.ps1": "echo a\n"}
 
@@ -492,8 +507,10 @@ def _symlink_probe(kind):
     with tempfile.TemporaryDirectory() as tmp:
         try:
             tree = _symlink_tree(tmp, (kind,))
-        except _LINK_REFUSED as exc:
-            return SELFTEST_SKIPPED, repr(exc)
+        except (OSError, NotImplementedError) as exc:
+            if _e_recusa_do_so(exc):
+                return SELFTEST_SKIPPED, repr(exc)
+            return None, f"erro nao-recusa: {exc!r}"
         try:
             return _read_ps1(tree)
         except SystemExit as exc:
@@ -516,7 +533,9 @@ def _declaration_control():
             preci = _symlink_tree(tmp, ("dir",))
             with open(preci, "w", encoding="utf-8") as handle:
                 handle.write("ctest x\n")
-        except _LINK_REFUSED as exc:
+        except (OSError, NotImplementedError) as exc:
+            if not _e_recusa_do_so(exc):
+                return _expect("CT-SEM-DECLARACAO --check declara o vinculo para diretorio fora da varredura", False, f"erro nao-recusa: {exc!r}")
             print(f"selftest: CT-SEM-DECLARACAO PULADO (o SO recusou este vinculo: {exc!r}; declarado, nao conta como OK)")
             return SELFTEST_SKIPPED
         ci_path = os.path.join(tmp, "ci.yml")
@@ -577,18 +596,22 @@ def _compose(base, sym):
 
 
 def _compose_controls():
-    """CONTA-OK e REGRA-TODOS-PULADOS, com a plataforma fixada em posix para o teste."""
+    """CONTA-OK, REGRA-TODOS-PULADOS e RECUSA-TOTAL-NAO-POSIX-RC0, com a plataforma fixada para o teste."""
     global _is_posix
     saved = _is_posix
     _is_posix = lambda: True
     try:
         controls, skipped, posix_partial = _compose([True, True], [SELFTEST_SKIPPED, True])
         _c2, _s2, posix_all = _compose([True], [SELFTEST_SKIPPED, SELFTEST_SKIPPED])
+        _is_posix = lambda: False
+        _c3, _s3, posix_nao = _compose([], [SELFTEST_SKIPPED, SELFTEST_SKIPPED])
+        veredito_nao_posix = _fecha_vinculo([], posix_nao)
     finally:
         _is_posix = saved
     conta = _expect("CONTA-OK o pulo declarado sai da contagem de OK (3 de 3, 1 pulado)", len(controls) == 3 and skipped == 1 and all(c is True for c in controls), str((controls, skipped)))
     regra = _expect("REGRA-TODOS-PULADOS so' todos pulados num posix reprovam (parcial passa)", posix_partial is False and posix_all is True, str((posix_partial, posix_all)))
-    return [conta, regra]
+    nao_posix = _expect("RECUSA-TOTAL-NAO-POSIX-RC0 recusa total fora do posix nao reprova (sem FALHOU)", posix_nao is False and veredito_nao_posix == [], str((posix_nao, veredito_nao_posix)))
+    return [conta, regra, nao_posix]
 
 
 def _partial_refusal_control():
@@ -610,6 +633,72 @@ def _partial_refusal_control():
         _is_posix = saved
     ok = skipped == 4 and posix_all is False and len(controls) == 2 and controls[-1] is True
     return _expect("RECUSA-PARCIAL-RC0 so vinculo para diretorio recusado: 4 pulados declarados, 2 controles, nada reprova", ok, str((controls, skipped, posix_all)))
+
+
+def _erro_nao_recusa_control():
+    """ERRO-NAO-RECUSA-REPROVA: ENOSPC ao criar vinculo nao e pulo; o probe devolve erro, nunca SELFTEST_SKIPPED."""
+    saved = os.symlink
+
+    def cheio(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "disco cheio (controle simulado)")
+
+    os.symlink = cheio
+    try:
+        ps1, detalhe = _symlink_probe("dir")
+    finally:
+        os.symlink = saved
+    ok = ps1 is None and "nao-recusa" in detalhe
+    return _expect("ERRO-NAO-RECUSA-REPROVA ENOSPC num vinculo nao e pulo: reprova nomeado", ok, str((ps1, detalhe)))
+
+
+def _fecha_vinculo(controls, posix_all):
+    """VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pulados num posix reprovam. E' o veredito
+    usado pelo selftest E pelo filho do RECUSA-TOTAL-VEREDITO, para que o veredito seja o mesmo codigo."""
+    if posix_all:
+        controls.append(_expect("VINCULO-RECUSADO-NUM-POSIX os controles de vinculo nao podem todos pular num posix", False, "todos os controles de vinculo foram PULADOS"))
+    return controls
+
+
+def _filho_recusa_total():
+    """Filho do RECUSA-TOTAL-VEREDITO (python -I): o SO recusa todo vinculo; compoe os controles de vinculo
+    e fecha o veredito. Sai com rc 1 se reprovar. Sem -I, falha nomeado (nao herda ambiente do pai)."""
+    if not sys.flags.isolated:
+        print("RECUSA-TOTAL-VEREDITO filho sem -I: nao isolado, herdou o ambiente do pai", file=sys.stderr)
+        sys.exit(3)
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (filho simulado)")
+
+    os.symlink = recusa
+    try:
+        sym = _symlink_controls()
+    finally:
+        os.symlink = saved
+    controls, _skipped, posix_all = _compose([], sym)
+    _fecha_vinculo(controls, posix_all)
+    sys.exit(0 if all(controls) else 1)
+
+
+def _recusa_total_veredito():
+    """RECUSA-TOTAL-VEREDITO: num posix, o SO recusando todo vinculo tem de dar rc 1 com a linha
+    VINCULO-RECUSADO-NUM-POSIX. Provado por subprocesso isolado (python -I), com timeout nomeado.
+    Fora do posix, PULADO declarado. Devolve True/False, ou SELFTEST_SKIPPED."""
+    if not _is_posix():
+        print("selftest: RECUSA-TOTAL-VEREDITO PULADO (o SO nao e posix; declarado, nao conta como OK)")
+        return SELFTEST_SKIPPED
+    if _FILHO_RECUSA_TOTAL in sys.argv:
+        return _expect("RECUSA-TOTAL-VEREDITO guarda de recursao: o filho herdou este controle", False, "o filho nao pode rodar o controle que o criou")
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", os.path.abspath(__file__), _FILHO_RECUSA_TOTAL],
+            capture_output=True, text=True, timeout=TIMEOUT_FILHO_RECUSA_TOTAL,
+        )
+    except subprocess.TimeoutExpired:
+        return _expect("RECUSA-TOTAL-VEREDITO filho estourou o timeout nomeado", False, f"timeout={TIMEOUT_FILHO_RECUSA_TOTAL}s")
+    saida = proc.stdout + proc.stderr
+    ok = proc.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and "Traceback" not in saida
+    return _expect("RECUSA-TOTAL-VEREDITO recusa total num posix: filho rc 1 com a linha VINCULO-RECUSADO-NUM-POSIX", ok, f"rc={proc.returncode} {saida[-300:]!r}")
 
 
 def selftest_main():
@@ -726,12 +815,14 @@ def selftest_main():
     # GATE-SYMLINK-ENUMERATION: cada vinculo pula so' se o SO recusou aquele; o pulo declarado fica fora
     # da contagem de OK; so' reprova por vinculo se TODOS pularam num posix (regra em _compose).
     extra, skipped, posix_all = _compose(
-        [_symlink_refusal_control(), *_compose_controls(), _partial_refusal_control()],
+        [_symlink_refusal_control(), *_compose_controls(), _partial_refusal_control(), _erro_nao_recusa_control()],
         _symlink_controls(),
     )
     controls.extend(extra)
-    if posix_all:
-        controls.append(_expect("VINCULO-RECUSADO-NUM-POSIX os controles de vinculo nao podem todos pular num posix", False, "todos os controles de vinculo foram PULADOS"))
+    _fecha_vinculo(controls, posix_all)
+    veredito = _recusa_total_veredito()
+    if veredito is not SELFTEST_SKIPPED:
+        controls.append(veredito)
     nota = f", {skipped} PULADO(s) declarado(s): o SO recusou vinculo simbolico" if skipped else ""
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -741,6 +832,8 @@ def selftest_main():
 
 def main():
     args = sys.argv[1:]
+    if args and args[0] == _FILHO_RECUSA_TOTAL:
+        _filho_recusa_total()
     if args and args[0] == "--selftest":
         selftest_main()
     elif args and args[0] == "--check":

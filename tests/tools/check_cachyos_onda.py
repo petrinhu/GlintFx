@@ -249,6 +249,19 @@ def ler_campo(texto, chave):
     return ""
 
 
+def _e_vinculo_para_diretorio(p):
+    """Vinculo cujo alvo e' diretorio. No Windows, tarfile.extractall cria todo vinculo com
+    os.symlink(alvo) sem target_is_directory: o vinculo de diretorio vira vinculo de arquivo e
+    is_dir() da False. O tipo, entao, vem do alvo: resolve() segue o vinculo. Quebrado ou em
+    laco nao e' diretorio (False), e cai no ramo que reprova."""
+    if p.is_dir():
+        return True
+    try:
+        return p.resolve().is_dir()
+    except (OSError, RuntimeError):
+        return False
+
+
 def coletar(pub):
     """Le o tar e a pasta de publicacao; devolve os argumentos de decidir()."""
     pub = Path(pub)
@@ -268,7 +281,7 @@ def coletar(pub):
     # para arquivo continua lido (is_file segue o link).
     bin_dir = tmp / "binarios"
     todas = sorted(bin_dir.iterdir()) if bin_dir.is_dir() else []
-    dir_links = [p for p in todas if p.is_symlink() and p.is_dir()]
+    dir_links = [p for p in todas if p.is_symlink() and _e_vinculo_para_diretorio(p)]
     if dir_links:
         print(f"check_cachyos_onda: {len(dir_links)} vinculo(s) simbolico(s) para diretorio "
               "fora da varredura (nao e arquivo)")

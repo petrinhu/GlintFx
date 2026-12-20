@@ -231,7 +231,7 @@ def _reply_com_indices(tmp, indice_arquivo, indice_dir_link):
 
 
 def _selftest_dir_link():
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=_tmp_selftest()) as tmp:
         build = _reply_com_indices(tmp, "arquivo-real", indice_dir_link=True)
         if build is None:
             return SELFTEST_SKIPPED
@@ -249,7 +249,7 @@ def _selftest_dir_link():
 
 
 def _selftest_file_link():
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=_tmp_selftest()) as tmp:
         build = _reply_com_indices(tmp, "arquivo-vinculo", indice_dir_link=False)
         if build is None:
             return SELFTEST_SKIPPED
@@ -285,7 +285,7 @@ def _selftest_nome_filtro(kind):
     """kind 'quebrado': index-zz.json e' vinculo QUEBRADO; 'dir-real': index-zz.json e' DIRETORIO
     real. Ambos tem nome de filtro (index-*.json) e sao o ULTIMO (o escolhido). A main NAO os pula:
     codemodel_path quebra com OSError. O controle exige a mesma quebra."""
-    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+    with tempfile.TemporaryDirectory(dir=_tmp_selftest()) as tmp:
         build = os.path.join(tmp, "build")
         reply = os.path.join(build, ".cmake", "api", "v1", "reply")
         os.makedirs(reply)
@@ -328,6 +328,8 @@ def vinculos_veredito(sym):
     return falhou, pulados
 
 
+# Teto do subprocesso 'python -I' (GL-09): estouro vira FALHA nomeada, nunca traceback.
+_TIMEOUT_FILHO_S = 60
 GUARDA_FILHO = "EXAMPLES_PASS_CODEMODEL_RECUSA_TOTAL_FILHO"
 CODIGO_FILHO = """
 import errno, importlib.util, os, sys
@@ -363,18 +365,59 @@ def _selftest_recusa_total_veredito():
     if os.name != "posix":
         print("selftest: RECUSA-TOTAL-VEREDITO PULADO (fora do posix o veredito nao reprova: declarado)")
         return SELFTEST_SKIPPED
-    with tempfile.TemporaryDirectory(prefix="codemodel-recusa-total-", dir=os.environ.get("TMPDIR") or None) as tmp:
+    with tempfile.TemporaryDirectory(prefix="codemodel-recusa-total-", dir=_tmp_selftest()) as tmp:
         env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
         if os.environ.get("SYSTEMROOT"):
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
-        r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
+        try:
+            r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               env=env, check=False, timeout=_TIMEOUT_FILHO_S)
+        except subprocess.TimeoutExpired:
+            print(f"selftest: RECUSA-TOTAL-VEREDITO FALHOU (TIMEOUT: o filho passou de {_TIMEOUT_FILHO_S} s)", file=sys.stderr)
+            return False
     saida = r.stdout + r.stderr
     marcas = [l for l in saida.splitlines() if l.startswith("CM_PULADOS_RECUSA_TOTAL=")]
     ok = r.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and marcas == ["CM_PULADOS_RECUSA_TOTAL=3"]
     print(f"selftest: RECUSA-TOTAL-VEREDITO {'OK' if ok else 'FALHOU'} (subprocesso com os.symlink recusado e posix: rc={r.returncode}, pulados={marcas})")
     if not ok:
         print(saida, file=sys.stderr)
+    return ok
+
+
+def _tmp_selftest():
+    """TMPDIR do selftest (GL-09: nada em /tmp). None cai no padrao do sistema so' quando TMPDIR nao
+    esta definido; TMPDIR definido e inutilizavel e' reprovado nomeado em selftest_codemodel_links."""
+    return os.environ.get("TMPDIR") or None
+
+
+def _tmpdir_utilizavel():
+    t = os.environ.get("TMPDIR")
+    return (not t) or (os.path.isdir(t) and os.access(t, os.W_OK))
+
+
+def _selftest_timeout_nomeado():
+    # TIMEOUT-NOMEADO: o subprocesso do controle de recusa total leva timeout=; estouro vira FALHA
+    # nomeada. Espiao no subprocess.run grava o kwarg e estoura; sem o kwarg, reprova nomeado.
+    if os.name != "posix":
+        print("selftest: TIMEOUT-NOMEADO PULADO (fora do posix o veredito nao chama o filho: declarado)")
+        return SELFTEST_SKIPPED
+    registro = {}
+    real_run = subprocess.run
+
+    def espiao(*_a, **kw):
+        registro["timeout"] = kw.get("timeout")
+        raise subprocess.TimeoutExpired(cmd="espiao", timeout=kw.get("timeout") or 0)
+
+    buf = io.StringIO()
+    subprocess.run = espiao
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            resultado = _selftest_recusa_total_veredito()
+    finally:
+        subprocess.run = real_run
+    ok = resultado is False and "TIMEOUT" in buf.getvalue() and registro.get("timeout") == _TIMEOUT_FILHO_S
+    print(f"selftest: TIMEOUT-NOMEADO {'OK' if ok else 'FALHOU'} (subprocesso do veredito com timeout={registro.get('timeout')!r}; estouro vira FALHA nomeada)")
     return ok
 
 
@@ -399,6 +442,9 @@ def _selftest_guarda_recursao():
 def selftest_codemodel_links():
     """Devolve True quando os controles passam. Pulo declarado (SELFTEST_SKIPPED) nunca reprova;
     so' o veredito 'todos pulam num posix' reprova. Nada aqui devolve True por sentinela."""
+    if not _tmpdir_utilizavel():
+        print(f"selftest: FALHOU - TMPDIR inutilizavel ({os.environ.get('TMPDIR')!r} nao e diretorio gravavel): os controles nao rodam (GL-09)", file=sys.stderr)
+        return False
     sym = [_selftest_dir_link(), _selftest_file_link(), _selftest_quebrado_link()]
     falhou, _ = vinculos_veredito(sym)
     resultados = [c for c in sym if c is not SELFTEST_SKIPPED]
@@ -406,6 +452,7 @@ def selftest_codemodel_links():
         _selftest_dir_real(),
         _selftest_refusal_declares_skip(),
         _selftest_recusa_total_veredito(),
+        _selftest_timeout_nomeado(),
         _selftest_guarda_recursao(),
     ]
     return (not falhou) and all(c is True or c is SELFTEST_SKIPPED for c in resultados)

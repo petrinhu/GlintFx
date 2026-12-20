@@ -230,7 +230,8 @@ OUR_AVC = {"MESSAGE": "avc:  denied { write } for pid=42 comm=\"sh\" "
 CEILING_FORMAT = "{{.HostConfig.PidsLimit}} {{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}"
 CEILING = "128 2147483648 2147483648"
 CEILING_ARGS = ["--pids-limit", "128", "--memory", "2147483648", "--memory-swap", "2147483648"]
-SCENE = {"leaf": "", "dump_ts": "", "host_rc": 0, "create_rc": 0, "label": "system_u:system_r:container_t:" + OURS,
+SCENE = {"leaf": "", "dump_ts": "", "host_rc": 0, "create_rc": 0, "start_rc": 0, "start_err": "",
+         "label": "system_u:system_r:container_t:" + OURS,
          "ceiling": CEILING,
          "extra_mount": "", "raise": {}, "after": {}, "our_dump": False,
          "window": {"_TRANSPORT=audit": [AUDIT_BPF], "_TRANSPORT=kernel": [KERNEL_VETH]}}
@@ -255,7 +256,8 @@ class FakeHost:
         rc, out = self.answer(argv)
         if check and rc != 0:
             raise subprocess.CalledProcessError(rc, argv)
-        return types.SimpleNamespace(returncode=rc, stdout=out, stderr="")
+        err = self.scene["start_err"] if argv[:2] == ["docker", "start"] else ""
+        return types.SimpleNamespace(returncode=rc, stdout=out, stderr=err)
 
     def answer(self, argv):
         if argv[0] == "systemd-run" and "--unit" in argv:
@@ -272,6 +274,8 @@ class FakeHost:
     def docker(self, args):
         if args[0] == "create":
             return self.scene["create_rc"], CONTAINER + "\n"
+        if args[0] == "start":
+            return self.scene["start_rc"], ""
         if args[0] == "inspect" and args[2] == CEILING_FORMAT:
             return 0, self.scene["ceiling"] + "\n"
         if args[0] == "inspect" and args[2] == "{{.ProcessLabel}}":
@@ -372,6 +376,13 @@ def measure_cells():
             lambda: measured(extra_mount="/home/lider")[0] == 1)),
         ("55 o conteiner da casa nao sobe: reprova com a razao, sem traceback", safe(
             lambda: (lambda r: r[0] == 1 and "nao subiu" in r[1])(measured(create_rc=125)))),
+        # HOUSE-RC (ALERT-GATE-RC-CALADO, D-W8-1174): um fork recusado sob o teto faz o selftest
+        # dentro do conteiner sair com rc diferente de 0, e a causa vai ao stderr do `docker start -a`.
+        # Antes, o portao so imprimia o rc e passava (rc 0 na medicao); agora reprova, com a causa.
+        ("67 o conteiner da casa sai rc 2 com o fork recusado: reprova, e a causa aparece", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=2" in r[1]
+                     and "Resource temporarily unavailable" in r[1])(measured(
+                         start_rc=2, start_err="fork: Resource temporarily unavailable\n")))),
     ] + ceiling_cells()
 
 

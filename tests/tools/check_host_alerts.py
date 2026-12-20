@@ -445,9 +445,10 @@ def create_house_container(repo: Path, run) -> str:
     return cid
 
 
-def run_house_container(repo: Path, run=None) -> tuple[str, str, list[str]]:
-    """Sobe o conteiner da casa: (id, MCS, origens das montagens). Roda dentro
-    dele o python sem -I e o exec_fixture.sh --selftest como root."""
+def run_house_container(repo: Path, run=None) -> tuple[str, str, list[str], int]:
+    """Sobe o conteiner da casa: (id, MCS, origens das montagens, rc do selftest dentro dele).
+    Roda dentro dele o python sem -I e o exec_fixture.sh --selftest como root. O rc diferente
+    de 0 e falha do portao (ALERT-GATE-RC-CALADO): a causa vai ao stderr, impressa aqui."""
     run = subprocess.run if run is None else run
     cid = create_house_container(repo, run)
     label = run(["docker", "inspect", "-f", "{{.ProcessLabel}}", cid],
@@ -456,8 +457,10 @@ def run_house_container(repo: Path, run=None) -> tuple[str, str, list[str]]:
                   capture_output=True, text=True, check=True).stdout.split()
     started = run(["docker", "start", "-a", cid], capture_output=True, text=True)
     print(f"conteiner {cid[:12]} rc={started.returncode} rotulo={label}")
+    for line in (started.stderr or "").strip().splitlines()[-5:]:
+        print(f"conteiner {cid[:12]} stderr: {line}")
     run(["docker", "rm", "-f", cid], capture_output=True)
-    return cid, mcs_of(label), sources
+    return cid, mcs_of(label), sources, started.returncode
 
 
 def wait_for_sentinel(since: float, marker: str, run=None, sleep=None) -> bool:
@@ -503,8 +506,8 @@ def measure(repo: Path, python: str, facts: HostFacts, run=None, sleep=None) -> 
     leaf = facts.heranca if facts.heranca else f"{own}.scope"
     host_rc = run_host_selftest(repo, python, own, core_dump_applies(facts) and not facts.heranca, run)
     try:
-        cid, mcs, sources = (run_house_container(repo, run) if facts.docker_image
-                             else ("", "", []))
+        cid, mcs, sources, house_rc = (run_house_container(repo, run) if facts.docker_image
+                                       else ("", "", [], 0))
     except CeilingMissing as error:
         print(f"REPROVADO: o conteiner da casa nao tem o teto, e foi removido sem subir: {error}")
         return 1
@@ -527,6 +530,10 @@ def measure(repo: Path, python: str, facts: HostFacts, run=None, sleep=None) -> 
     for gap in gaps:
         print(f"REPROVADO: fonte ausente na janela: {gap}")
     result = 1 if gaps else judge(avc_records, dump_records, mcs, leaf, cid, since)
+    if house_rc != 0:
+        print(f"REPROVADO: o selftest dentro do conteiner da casa saiu rc={house_rc}: "
+              "a causa esta no stderr impresso acima")
+        return 1
     if host_rc != 0 or foreign:
         print("REPROVADO: o selftest do hospedeiro falhou, ou o conteiner montou algo fora do repo")
         return 1

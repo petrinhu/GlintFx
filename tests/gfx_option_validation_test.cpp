@@ -112,6 +112,21 @@ GLINTFX_TEST(validate_gfx_option_entry_refuses_a_read_only_option_in_either_call
     GLINTFX_CHECK(after_open.err().rejected_value() == "power_source");
 }
 
+GLINTFX_TEST(validate_gfx_option_entry_refuses_power_saver_in_either_call_shape) {
+    // power_saver (id 9) is read_only - refused by name in both call shapes (GFX-POWER-SAVER).
+    const glintfx::gltfx_rslt<void> at_open = validate_gfx_option_entry(
+        gltfx_gfx_option_entry{.id = gltfx_gfx_option::power_saver, .value = 0}, false);
+    GLINTFX_CHECK(at_open.has_error());
+    GLINTFX_CHECK(at_open.err().code() == glintfx::gltfx_err_code::invalid_argument);
+    GLINTFX_CHECK(at_open.err().rejected_value() == "power_saver");
+
+    const glintfx::gltfx_rslt<void> after_open = validate_gfx_option_entry(
+        gltfx_gfx_option_entry{.id = gltfx_gfx_option::power_saver, .value = 0}, true);
+    GLINTFX_CHECK(after_open.has_error());
+    GLINTFX_CHECK(after_open.err().code() == glintfx::gltfx_err_code::invalid_argument);
+    GLINTFX_CHECK(after_open.err().rejected_value() == "power_saver");
+}
+
 GLINTFX_TEST(validate_gfx_option_entry_accepts_a_valid_value) {
     // vsync (id 0) is `live`: valid in both call shapes.
     const glintfx::gltfx_rslt<void> at_open = validate_gfx_option_entry(

@@ -265,6 +265,7 @@ tests/tools/fixtures/loop_mark_fixture.cpp
 tests/tools/fixtures/noexcept_alloc/bad_duplicate_site_merges.cpp
 tests/tools/fixtures/noexcept_alloc/calib_clean_complex_match.cpp
 tests/tools/fixtures/rerun_guard/run36523231561_attempt1_jobs.json
+tests/tools/fixtures/rerun_guard/run37832462804_attempt1_cancelado_preparo_sem_vizinho.json
 tests/tools/run_capture_known_color_win32.py
 tests/tools/run_example_capture_win32.py
 tests/tools/test_name_inventory.py

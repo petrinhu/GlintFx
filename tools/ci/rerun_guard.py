@@ -73,30 +73,40 @@ def find_job(attempt1_jobs, name):
 
 def classify_failure(job):
     """(fase, passo) da falha do job da tentativa 1: fase e' 'prep', 'teste'
-    ou 'desconhecida'."""
+    ou 'desconhecida'. Regra (RERUN-GUARD-CANCELLED-PREP, decisao do lider de
+    19/12/2026):
+    1. passo ate' o marco de preparo com conclusao 'failure' OU 'cancelled' ->
+       'prep'. Cancelado no preparo permite 1 reexecucao, inclusive o
+       cancelamento manual: a API do GitHub nao distingue timeout de
+       cancelamento manual, e isso e' aceito. Falha de passo `if: always()`
+       depois do marco e' cascata e nao muda a fase.
+    2. sem passo de preparo decisivo, falha de passo DEPOIS do marco -> 'teste'
+       (falha de teste nao se reexecuta).
+    3. so' cancelado depois do marco -> 'desconhecida': quem decide e' o
+       fail-fast (_fail_fast, chamado por decide()).
+    """
     steps = job.get("steps") or []
     marker = next((s for s in steps if s.get("name") == PREP_MARKER), None)
     if marker is None:
         return "desconhecida", f"job sem o passo marco {PREP_MARKER!r} (nao da' para separar preparo de teste)"
-    failed = sorted((s for s in steps if s.get("conclusion") == "failure"), key=lambda s: s.get("number", 0))
-    if not failed:
-        return "desconhecida", f"job com conclusao {job.get('conclusion')!r} e nenhum passo com falha"
-    first = failed[0]
-    # GL-47 (F2, 19/12/2026): job CANCELADO no preparo (passo de preparo com
-    # conclusao 'cancelled') tem passos `if: always()` depois do marco que rodam
-    # sem o build e falham - cascata do cancelamento, nao falha de teste. Sem
-    # falha propria de preparo, essa falha pos-marco nao e' veredito de teste:
-    # cai no fail-fast (_fail_fast), que confere a falha de preparo real do vizinho.
-    if (job.get("conclusion") == "cancelled"
-            and first.get("number", 0) > marker.get("number", 0)
-            and any(s.get("conclusion") == "cancelled" and s.get("number", 0) <= marker.get("number", 0)
-                    for s in steps)):
-        return "desconhecida", (
-            f"cancelado durante o preparo; a falha em {first.get('name', '?')!r}, depois do marco, "
-            f"e' cascata do cancelamento (passo com if: always()), nao falha de teste"
-        )
-    fase = "prep" if first.get("number", 0) <= marker.get("number", 0) else "teste"
-    return fase, first.get("name", "?")
+    marco = marker.get("number", 0)
+    decisivos = sorted(
+        (s for s in steps if s.get("conclusion") in ("failure", "cancelled")),
+        key=lambda s: s.get("number", 0),
+    )
+    if not decisivos:
+        return "desconhecida", f"job com conclusao {job.get('conclusion')!r} e nenhum passo com falha ou cancelado"
+    antes = [s for s in decisivos if s.get("number", 0) <= marco]
+    if antes:
+        return "prep", antes[0].get("name", "?")
+    falhas = [s for s in decisivos if s.get("conclusion") == "failure"]
+    if falhas:
+        return "teste", falhas[0].get("name", "?")
+    primeiro = decisivos[0]
+    return "desconhecida", (
+        f"cancelado depois do marco no passo {primeiro.get('name', '?')!r}: "
+        f"so' o fail-fast de um vizinho de preparo permite (_fail_fast)"
+    )
 
 
 def _quando(job, campo):
@@ -349,6 +359,7 @@ def selftest_main():
     controles.extend(_selftest_derivado(real))
     controles.extend(_selftest_fail_fast())
     controles.extend(_selftest_cancelado_preparo())
+    controles.extend(_selftest_cancelado_preparo_sem_vizinho())
     controles.extend(_selftest_run_guard(real, lint_win))
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -592,24 +603,25 @@ def _selftest_cancelado_preparo():
     recortada do real): o job cancelado pelo fail-fast NO PREPARO ('Instalar
     toolchain' cancelado) tem um passo DEPOIS do marco, 'Relatorio do oraculo'
     (if: always()), que roda sem o snapshot e falha - cascata do cancelamento,
-    nao falha de teste. A decisao tem de cair no fail-fast (a, b, c), nao em
-    'falha de TESTE'. Os negativos sao MUTACOES do arquivo real, marcadas."""
+    nao falha de teste. Decisao do lider de 19/12/2026: cancelado no preparo
+    permite (infraestrutura), e a cascata depois do marco nao vira teste.
+    Os negativos de teste sao MUTACOES do arquivo real, marcadas."""
     real = _load(CANC_FIXTURE)
     jobs = real["jobs"]
     permite, msg = decide(2, jobs, CANC_ALVO)
     controles = [
         _check("F2 REAL: cancelado no preparo, falha de cascata depois do marco (oraculo, always()), permite",
                permite, msg),
-        _check("F2 REAL: a mensagem nomeia o job de preparo que falhou (fail-fast), nao um passo de teste",
-               CANC_FALHA in msg and "Aplica o lock" in msg and "TESTE" not in msg, msg),
+        _check("F2 REAL: a mensagem diz INFRAESTRUTURA e nomeia o passo de preparo cancelado, nao um passo de teste",
+               "INFRAESTRUTURA" in msg and "Instalar toolchain" in msg and "TESTE" not in msg, msg),
         _check("F2 REAL: tentativa 3 continua reprovando, mesmo com a assinatura",
                not decide(3, jobs, CANC_ALVO)[0]),
         _check("F2 REAL: o mesmo cenario como job derivado (RERUN_DERIVADO=1) tambem permite",
                decide(2, jobs, CANC_ALVO, derivado=True)[0]),
     ]
     p, m = decide(2, _mut_nenhuma_falha(real)["jobs"], CANC_ALVO)
-    controles.append(_check("F2 MUTACAO (a): cancelado sem falha nenhuma no run (cancelamento manual) reprova, citando (a)",
-                            (not p) and "(a)" in m, m))
+    controles.append(_check("F2 (decisao do lider de 19/12/2026): cancelamento manual no preparo, sem falha nenhuma no run, permite",
+                            p and "INFRAESTRUTURA" in m, m))
     falha_estatico = _mut_nenhuma_falha(real)
     _jobs_named(falha_estatico, CANC_FALHA)["conclusion"] = "failure"
     _jobs_named(falha_estatico, CANC_FALHA)["steps"][3]["conclusion"] = "failure"
@@ -619,8 +631,8 @@ def _selftest_cancelado_preparo():
     antes = json.loads(json.dumps(real))
     _jobs_named(antes, CANC_ALVO)["completed_at"] = "2026-12-19T04:58:05Z"
     p, m = decide(2, antes["jobs"], CANC_ALVO)
-    controles.append(_check("F2 MUTACAO (c): cancelado que concluiu ANTES da falha de preparo reprova, citando (c)",
-                            (not p) and "(c)" in m, m))
+    controles.append(_check("F2 controle (c): cancelado no preparo permite mesmo concluindo antes do vizinho (a ordem so' vale depois do marco)",
+                            p and "INFRAESTRUTURA" in m, m))
     teste = json.loads(json.dumps(real))
     _jobs_named(teste, CANC_FALHA)["steps"][3]["conclusion"] = "success"
     for passo in _jobs_named(teste, CANC_FALHA)["steps"]:
@@ -628,8 +640,8 @@ def _selftest_cancelado_preparo():
             passo["conclusion"] = "failure"
     _jobs_named(teste, CANC_FALHA)["conclusion"] = "failure"
     p, m = decide(2, teste["jobs"], CANC_ALVO)
-    controles.append(_check("F2 MUTACAO (b): o vizinho falhou em TESTE (passo 20), nao em preparo, reprova, citando (b)",
-                            (not p) and "(b)" in m, m))
+    controles.append(_check("F2 controle (b): o vizinho falhou em TESTE (passo 20), mas o cancelado e' de preparo: permite (a falha do vizinho nao e' deste job)",
+                            p and "INFRAESTRUTURA" in m, m))
     cancel_teste = json.loads(json.dumps(real))
     for passo in _jobs_named(cancel_teste, CANC_ALVO)["steps"]:
         if passo["number"] == 5:
@@ -644,6 +656,58 @@ def _selftest_cancelado_preparo():
     p, m = decide(2, proprio["jobs"], CANC_ALVO)
     controles.append(_check("F2 controle: falha PROPRIA de preparo do cancelado (passo 4) segue como INFRAESTRUTURA",
                             p and "INFRAESTRUTURA" in m, m))
+    return controles
+
+
+SEM_VIZINHO_FIXTURE = "run37832462804_attempt1_cancelado_preparo_sem_vizinho.json"
+SEM_VIZINHO_ALVO = "Gitleaks (scan de segredo)"
+
+
+def _selftest_cancelado_preparo_sem_vizinho():
+    """F3 (RERUN-GUARD-CANCELLED-PREP, D-W8-108, run 37832462804, tentativa 1,
+    `gh api`, resposta real sem edicao): o job cancelado no PREPARO ('Instalar
+    gitleaks' cancelado) sem nenhum job falho no run. Pela regra nova, o primeiro
+    passo com conclusao failure OU cancelled decide a fase: cancelado no preparo
+    permite; cancelado depois do marco reprova; nenhum passo falho/cancelado
+    reprova. A falha de TESTE segue recusada. Os negativos sao MUTACOES marcadas."""
+    real = _load(SEM_VIZINHO_FIXTURE)
+    jobs = real["jobs"]
+    permite, msg = decide(2, jobs, SEM_VIZINHO_ALVO)
+    controles = [
+        _check("F3 REAL: cancelado no preparo (Instalar gitleaks), sem falha no run, permite",
+               permite, msg),
+        _check("F3 REAL: a mensagem nomeia o passo de preparo cancelado, como INFRAESTRUTURA",
+               "Instalar gitleaks" in msg and "INFRAESTRUTURA" in msg, msg),
+        _check("F3 REAL: tentativa 3 continua reprovando, mesmo com o cancelado de preparo",
+               not decide(3, jobs, SEM_VIZINHO_ALVO)[0]),
+    ]
+    depois = json.loads(json.dumps(real))
+    alvo = _jobs_named(depois, SEM_VIZINHO_ALVO)
+    for passo in alvo["steps"]:
+        if passo["number"] in (3, 5):
+            passo["conclusion"] = "success"
+        if passo["number"] == 6:
+            passo["conclusion"] = "cancelled"
+    p, m = decide(2, depois["jobs"], SEM_VIZINHO_ALVO)
+    controles.append(_check("F3 MUTACAO (GL-47): cancelado DEPOIS do marco (gitleaks detect), sem assinatura do fail-fast, reprova, citando (a)",
+                            (not p) and "(a)" in m, m))
+    falha_teste = json.loads(json.dumps(depois))
+    _jobs_named(falha_teste, SEM_VIZINHO_ALVO)["conclusion"] = "failure"
+    for passo in _jobs_named(falha_teste, SEM_VIZINHO_ALVO)["steps"]:
+        if passo["number"] == 6:
+            passo["conclusion"] = "failure"
+    p, m = decide(2, falha_teste["jobs"], SEM_VIZINHO_ALVO)
+    controles.append(_check("F3 MUTACAO: falha de TESTE no passo gitleaks detect (nao cancelado) reprova, sem reexecucao",
+                            (not p) and "TESTE" in m, m))
+    nada = json.loads(json.dumps(real))
+    alvo = _jobs_named(nada, SEM_VIZINHO_ALVO)
+    alvo["conclusion"] = "cancelled"
+    for passo in alvo["steps"]:
+        if passo["conclusion"] in ("cancelled", "skipped", "failure"):
+            passo["conclusion"] = "success"
+    p, m = decide(2, nada["jobs"], SEM_VIZINHO_ALVO)
+    controles.append(_check("F3 MUTACAO: job cancelado sem nenhuma falha no run reprova, citando (a)",
+                            (not p) and "(a)" in m, m))
     return controles
 
 

@@ -523,6 +523,10 @@ def _check_probe(kind, label, expected, expected_links, probe=None):
     if ps1 is SELFTEST_SKIPPED:
         print(f"selftest: {label.split()[0]} PULADO (o SO recusou este vinculo: {links}; declarado, nao conta como OK)")
         return SELFTEST_SKIPPED
+    if isinstance(ps1, dict):
+        # os.path.relpath no Windows usa barra invertida. So' a forma da chave muda: o conjunto e o conteudo
+        # continuam exigidos por igualdade exata.
+        ps1 = {k.replace("\\", "/"): v for k, v in ps1.items()}
     return _expect(label, isinstance(ps1, dict) and ps1 == expected and links == expected_links, str((ps1, links)))
 
 
@@ -633,6 +637,16 @@ def _partial_refusal_control():
         _is_posix = saved
     ok = skipped == 4 and posix_all is False and len(controls) == 2 and controls[-1] is True
     return _expect("RECUSA-PARCIAL-RC0 so vinculo para diretorio recusado: 4 pulados declarados, 2 controles, nada reprova", ok, str((controls, skipped, posix_all)))
+
+
+def _separador_control():
+    """SEPARADOR-WINDOWS-NORMALIZADO: no Windows os.path.relpath devolve barra invertida (job Windows
+    156039488859, controles SYMLINK-DIR-COM-PS1 e CICLO). A chave tem de casar com a forma normal, sem
+    afrouxar o conteudo. Reproduzido aqui com a mesma forma de chave que o Windows produziu."""
+    def probe_windows(kind):
+        return {"tools\\ci\\real.ps1": "echo a\n"}, 1
+
+    return _check_probe("dir", "SEPARADOR-WINDOWS-NORMALIZADO relpath com barra invertida casa com a chave normal", _REAL_SET, 1, probe_windows)
 
 
 def _erro_nao_recusa_control():
@@ -815,7 +829,7 @@ def selftest_main():
     # GATE-SYMLINK-ENUMERATION: cada vinculo pula so' se o SO recusou aquele; o pulo declarado fica fora
     # da contagem de OK; so' reprova por vinculo se TODOS pularam num posix (regra em _compose).
     extra, skipped, posix_all = _compose(
-        [_symlink_refusal_control(), *_compose_controls(), _partial_refusal_control(), _erro_nao_recusa_control()],
+        [_symlink_refusal_control(), *_compose_controls(), _partial_refusal_control(), _erro_nao_recusa_control(), _separador_control()],
         _symlink_controls(),
     )
     controls.extend(extra)

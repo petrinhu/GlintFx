@@ -1298,6 +1298,7 @@ wayland_egl_context_adapter::option_support(gltfx_gfx_option id) const noexcept 
         return srgb_option_support(m_srgb_requested, m_srgb_advertised, m_srgb_confirmed);
     case gltfx_gfx_option::auto_choice_reason:
     case gltfx_gfx_option::power_source:
+    case gltfx_gfx_option::power_saver:
     case gltfx_gfx_option::suggested_preset:
         return gltfx_gfx_option_support::read_only_here;
     }

@@ -2491,6 +2491,29 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Não é porta de mão única.** Não muda API pública, ABI nem contrato.
 - **TODO:** APP-PUMP.
 
+## 19/12/2026 - 19:50 | GFX-POWER-SAVER: ratificação da D-W7D-06, texto corrigido, CHANGELOG e CI (D-WP1-0521)
+
+### D-WP1-0521 - o líder ratifica a D-W7D-06 e decide três ações sobre a economia de energia
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion. Respostas verbatim:
+  - "Ratificar a D-W7D-06 (Recomendado)";
+  - "Corrigir o texto (Recomendado)";
+  - "Declarar no CHANGELOG, tipo B (Recomendado)";
+  - "Esperar o CI mostrar (Recomendado)".
+- **O que cada resposta fixou:**
+  1. **D-W7D-06 ratificada:** o modo de economia do sistema vira a fatia `GFX-POWER-SAVER` (W9-B). Esta ratificação fecha a dependência declarada na D-WP1-0255, que executou a linha "sobre a D-W7D-06 ainda não ratificada" e disse que, se o líder recusasse a D-W7D-06, o ramo não seria mesclado.
+  2. **Texto corrigido:** o comentário do enumerador `power_saver` e o `LIMIT` de `include/glintfx/platform/gl/gfx_option.hpp` passam a dizer que o valor é o que o sistema relata, não o pedido do usuário. No Linux o valor vem do nome do perfil de energia, que um usuário ou um daemon define. No Windows vem do flag de economia de bateria, que o sistema liga sozinho com bateria baixa. Mesmo trecho em `docs/auditoria-api-gfx-power-saver.md`. Commit `c9d36f43`. Sem mudança de comportamento nem de identificador.
+  3. **CHANGELOG, tipo B:** entrada em `[Unreleased]`, sem número de versão. O enumerador novo (id 9) é mudança compatível; um `switch` exaustivo sem `default` sobre `gltfx_gfx_option` passa a receber `-Wswitch`, e vira erro com `-Werror` ou `-Werror=switch`. Commit `5ec982aa`.
+  4. **CI:** nenhuma linha em `tests/measured_exceptions.txt`. O comportamento de `power_saver` em máquina real fica como o CI mostrar; até lá não há exceção medida.
+- **Fato:** as três ações de texto e changelog estão nos commits citados. Nesta rodada não se rodou cmake, ninja, ctest, preci, docker nem Wine, por ordem do líder; nenhum teste foi executado.
+- **Inferência:** o texto anterior podia ser lido como "o usuário pediu economia". No Windows isso é falso quando o sistema liga o flag sozinho. Tratado como correção de texto, não de comportamento.
+- **Prova deste registro:** `tests/tools/check_layers.py .` com rc 0 (0 violações em 274 arquivos). `clang-format --dry-run --Werror` do cabeçalho com rc 0. O número `D-WP1-0521` estava livre: a maior ocorrência em `origin/main` e nos ramos remotos `w9*` é `D-WP1-0520`.
+- **Não muda API pública, ABI nem contrato.** O enumerador já estava no ramo antes deste registro.
+- **Em aberto, fora desta ordem:** `src/platform/port/power_saver.hpp`, linha 7, ainda repete a frase antiga ("the operating system report that the user asked for energy saving"). Só comentário interno; não foi tocado porque a ordem do líder restringia a mudança ao cabeçalho público, à auditoria e ao changelog.
+- **Pendente:** o CI do ramo ainda não mostrou `power_saver`; o PR #44 segue sem mesclagem.
+
+---
+
 ## 19/12/2026 - ~20:2x | GATE-SYMLINK-ENUMERATION (#187): rodada 3 fora da regra das duas rodadas (D-WP1-0526)
 
 ### D-WP1-0526 - o líder abre uma terceira rodada de revisão do #187, exceção à regra de duas rodadas do GL-12
